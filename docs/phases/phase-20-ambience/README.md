@@ -2,7 +2,7 @@
 
 **Objetivo**: aprovechar de forma recurrente la luz, las capas, la cámara y el foco para dar ambiente y sensación de exploración: luces donde el fondo las pinta, fuentes que parpadean o arden, huecos por los que se pasa y fondos que se mueven y emiten luz.
 **Duración estimada**: 3–4 semanas
-**Estado**: planning (2026-12-14). Diseño en [ADR-0015](../../decisions/0015-ambient-lights-and-scene-planes.md)
+**Estado**: active (2026-12-14), decisiones tomadas. Diseño en [ADR-0015](../../decisions/0015-ambient-lights-and-scene-planes.md)
 **Owner**: Daniel Martínez Sebastián
 **Version target**: paquetes 0.8.x (aditivo)
 
@@ -30,12 +30,12 @@ El owner (2026-12-14): "quiero que coloques luces en zonas de iluminación segú
 | adv-engine | Dos apliques, pantalla de la consola, tuberías con datos, interfono | `bulb`, área `led` roja/verde (según el estado), `led` cian |
 | adv-heap | Río de magma, chorro de `malloc()`, lámpara flotante | luces emitidas por la capa viva, `flame` naranja, `bulb` |
 
-## Decisiones del owner
+## Decisiones del owner (2026-12-14: sí a las cuatro)
 
-1. **Luz en la aventura ya**: activar `lighting` en las cinco escenas de `/adventure` *(recomendado: es lo que pides)*, o probar antes en `/lab/lighting`.
-2. **Arte de luz**: versión oscura pintada y máscara emisiva por fondo con Codex *(recomendado: es lo que da calidad)*, o empezar oscureciendo por cálculo y pintar después.
-3. **Cámara**: seguimiento suave y limitado del jugador para que el parallax se note *(recomendado)*, o cámara fija con parallax solo en encuadres preparados.
-4. **Reparto**: motor (perfiles, área, planos) a sonnet; arte (oscuros, emisivos, recortes, fondo del magma) a Codex; colocación y calibración de luces y huecos, opus con los laboratorios.
+1. **Luz en la aventura ya**: `lighting` en las cinco escenas de `/adventure`.
+2. **Arte de luz**: versión oscura pintada y máscara emisiva por fondo, con Codex.
+3. **Cámara**: seguimiento suave y limitado del jugador para que se note el parallax.
+4. **Reparto**: motor a sonnet; arte a Codex por la QUEUE; colocación y calibración de luces y huecos, opus con los laboratorios.
 
 ## Más adelante (anotado, fuera de esta fase)
 

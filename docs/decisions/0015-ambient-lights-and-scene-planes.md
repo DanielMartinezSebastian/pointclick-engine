@@ -1,6 +1,6 @@
 # ADR-0015: Fuentes de luz con carácter, planos de escena con huecos y fondos vivos
 
-**Status**: proposed (pedido por el owner el 2026-12-14; pendiente de sus decisiones en la Fase 20)
+**Status**: accepted (el owner aceptó las cuatro decisiones de la Fase 20 el 2026-12-14)
 **Date**: 2026-12-14
 
 ## Context

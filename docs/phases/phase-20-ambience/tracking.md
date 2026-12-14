@@ -5,21 +5,19 @@
 
 ## Luces con carácter
 
-- [ ] 01-light-profiles — sonnet — `profile` (`steady`, `bulb`, `flame`, `led`) con fórmulas puras deterministas en el core; luz de área `kind: "area"`; validación; tests
-- [ ] 02-light-profiles-renderer — sonnet — perfiles y área en el shader del fondo, en el tinte de sprites y en `/lab/lighting` (selector de perfil)
-- [ ] 03-dark-emissive-art — Codex vía QUEUE — versión oscura pintada y máscara emisiva de los cinco fondos
+- [ ] [01-light-profiles](tasks/01-light-profiles.md) — sonnet — perfiles `bulb`, `flame`, `led` y luz de área, core + renderer + laboratorio (absorbe la antigua 02)
+- [ ] 03-dark-emissive-art — Codex vía QUEUE (Q-018..Q-027) — versión oscura pintada y máscara emisiva de los cinco fondos
 - [ ] 04-adventure-light-design — opus — luces en las fuentes pintadas de cada escena (inventario del README), ambiente bajo, calibrado en `/lab/lighting`; capturas por escena
 
 ## Huecos y planos
 
-- [ ] 05-scene-planes-core — sonnet — `planes` (imagen o polígono, profundidad, `baseZ`), pertenencia de hotspots/zonas/ítems a un plano, validación
-- [ ] 06-scene-planes-renderer — sonnet — orden frente al jugador por sus pies, parallax con seguimiento suave de cámara, luz y foco por plano, interacción que se mueve con su plano
+- [ ] [05-scene-planes](tasks/05-scene-planes.md) — sonnet — `planes` con huecos, orden por los pies, cámara con seguimiento y parallax, interacción, luz y foco por plano; `/lab/planes` (absorbe la antigua 06)
 - [ ] 07-doorway-cutouts — Codex (arte) + opus (datos) — puerta de la habitación y mina recortadas, con lo de detrás pintado; David pasa y queda enmarcado; una zona solo visible por un hueco
 
 ## Fondos vivos
 
 - [ ] 08-living-layers — sonnet — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
-- [ ] 09-heap-magma — Codex (fondo limpio y vista del río) + opus (polígono de la máscara, polilínea, luces) — río de magma vivo con letras hexadecimales que iluminan a David
+- [ ] 09-heap-magma — Codex (Q-028 plano cercano, Q-029 vista del río) + opus (polígono de la máscara, polilínea, luces) — río de magma vivo con letras hexadecimales que iluminan a David
 
 ## Gate
 

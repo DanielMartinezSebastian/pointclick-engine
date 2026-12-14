@@ -523,3 +523,189 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 
 **Revisión de Claude**
 - **Aprobada v1** → capa `bg-engine-ok.png` (`overlay --rect 0.35,0.24,0.40,0.34`): pantalla "0 ERRORS" y palanca bajada. Revisada sobre el fondo.
+
+## Fase 20: capas de luz y fondos vivos
+
+Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conservar el encuadre: el motor superpone las tres capas (iluminado, oscuro y emisivo) píxel a píxel.
+
+### Q-018 · room-dark (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila room
+- **Tipo**: edición de `raw/bg-room/v2.png`
+- **Variantes**: 2
+- **Salida**: `raw/room-dark/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-019 · room-emissive (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila room
+- **Tipo**: edición de `raw/bg-room/v2.png`
+- **Variantes**: 1
+- **Salida**: `raw/room-emissive/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-020 · town-dark (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila town
+- **Tipo**: edición de `raw/bg-town/v3.png`
+- **Variantes**: 2
+- **Salida**: `raw/town-dark/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-021 · town-emissive (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila town
+- **Tipo**: edición de `raw/bg-town/v3.png`
+- **Variantes**: 1
+- **Salida**: `raw/town-emissive/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-022 · backlog-dark (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila backlog
+- **Tipo**: edición de `raw/bg-backlog/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/backlog-dark/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-023 · backlog-emissive (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila backlog
+- **Tipo**: edición de `raw/bg-backlog/v1.png`
+- **Variantes**: 1
+- **Salida**: `raw/backlog-emissive/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-024 · engine-dark (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila engine
+- **Tipo**: edición de `raw/bg-engine/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/engine-dark/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-025 · engine-emissive (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila engine
+- **Tipo**: edición de `raw/bg-engine/v1.png`
+- **Variantes**: 1
+- **Salida**: `raw/engine-emissive/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-026 · heap-dark (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila heap
+- **Tipo**: edición de `raw/bg-heap/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/heap-dark/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-027 · heap-emissive (edición) · [ ]
+
+- **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila heap
+- **Tipo**: edición de `raw/bg-heap/v1.png`
+- **Variantes**: 1
+- **Salida**: `raw/heap-emissive/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-028 · heap-plate (edición) · [ ]
+
+- **Prompt**: [prompts/heap-vista.md](prompts/heap-vista.md), sección heap-plate
+- **Tipo**: edición de `raw/bg-heap/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/heap-plate/vN.png`
+- **Notas**: la vista central sale en magenta puro #FF00FF para recortarla
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-029 · heap-vista · [ ]
+
+- **Prompt**: [prompts/heap-vista.md](prompts/heap-vista.md), sección heap-vista · bloque de estilo sin cámara
+- **Referencias**: `raw/bg-heap/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/heap-vista/vN.png`
+- **Notas**: más ancha que el fondo y sin dígitos en el magma
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
