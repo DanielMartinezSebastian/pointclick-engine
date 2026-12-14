@@ -21,7 +21,17 @@ import {
 
 import { adventureItems } from "./items";
 import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "./dialogues";
-import { boxOver, floorBlock, floorZone, groundBehind, itemAt, standAt, standOn } from "./layout";
+import {
+  boxOver,
+  depthScaleRows,
+  floorBlock,
+  floorZone,
+  groundBehind,
+  itemAt,
+  npcClickBox,
+  standAt,
+  standOn,
+} from "./layout";
 
 export const ADVENTURE_INITIAL_SCENE_ID = "adv-room";
 
@@ -90,6 +100,13 @@ const exit = (
   ...gate,
 });
 
+// Altura de David (px del fondo) con los pies en una fila lejana y en una cercana de cada fondo.
+const ROOM_DEPTH = depthScaleRows({ by: 665, px: 420 }, { by: 1040, px: 620 });
+const TOWN_DEPTH = depthScaleRows({ by: 490, px: 180 }, { by: 915, px: 215 });
+const BACKLOG_DEPTH = depthScaleRows({ by: 660, px: 400 }, { by: 1040, px: 600 });
+const ENGINE_DEPTH = depthScaleRows({ by: 730, px: 430 }, { by: 1060, px: 620 });
+const HEAP_DEPTH = depthScaleRows({ by: 610, px: 260 }, { by: 1060, px: 440 });
+
 // Donde aparece el jugador al entrar por cada puerta.
 const ARRIVE = {
   roomDoor: standAt(985, 770),
@@ -120,6 +137,8 @@ const room: GameSceneConfig = {
   ],
   playerSpawn: standAt(960, 830),
   ground: groundBehind(665),
+  // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
+  depthScale: ROOM_DEPTH,
   music: {
     trackUrl: "/assets/audio/music/personal-room-loop.mp3",
     persistAcrossScenes: false,
@@ -222,6 +241,8 @@ const town: GameSceneConfig = {
   ],
   playerSpawn: standAt(760, 915),
   ground: groundBehind(490),
+  // Referencias: la puerta de la mina (210 px, fila ~480) y la de la casa de David (255 px, fila ~915).
+  depthScale: TOWN_DEPTH,
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
   walls: [
     floorBlock(0, 540, 250, 935), // casa de David
@@ -263,6 +284,7 @@ const town: GameSceneConfig = {
       name: "npc.glitch.name",
       characterId: "glitch",
       position: standAt(1250, 700),
+      clickBox: npcClickBox(TOWN_DEPTH, standAt(1250, 700)),
       facing: "south",
       visibleWhen: cond.not(cond.flag("glitch.fixed")),
       dialogueId: GLITCH_DIALOGUE_ID,
@@ -294,6 +316,7 @@ const town: GameSceneConfig = {
       name: "npc.glitch.name",
       characterId: "glitch",
       position: standAt(1110, 560),
+      clickBox: npcClickBox(TOWN_DEPTH, standAt(1110, 560)),
       facing: "south",
       visibleWhen: cond.flag("glitch.fixed"),
       dialogueId: GLITCH_FREE_DIALOGUE_ID,
@@ -322,6 +345,8 @@ const backlog: GameSceneConfig = {
   background: `${BG}/bg-backlog.jpg`,
   playerSpawn: standAt(960, 860),
   ground: groundBehind(660),
+  // Referencia: las estanterias del fondo (~525 px).
+  depthScale: BACKLOG_DEPTH,
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.5, fadeMs: 1200 },
   walls: [
     floorBlock(0, 640, 250, 765), // escalera
@@ -341,6 +366,7 @@ const backlog: GameSceneConfig = {
       characterId: "imported",
       // De pie sobre el pedestal `imported_asset_FINAL_v3`.
       position: standOn(515, 545, 700),
+      clickBox: npcClickBox(BACKLOG_DEPTH, standOn(515, 545, 700)),
       facing: "south",
       visibleWhen: cond.not(cond.flag("helix.home")),
       dialogueId: HELIX_DIALOGUE_ID,
@@ -388,6 +414,8 @@ const engine: GameSceneConfig = {
   ],
   playerSpawn: standAt(960, 900),
   ground: groundBehind(730),
+  // Referencia: la puerta de la izquierda (~510 px).
+  depthScale: ENGINE_DEPTH,
   walls: [],
   interactions: [],
   hotspots: [
@@ -474,6 +502,8 @@ const heap: GameSceneConfig = {
   ],
   playerSpawn: standAt(900, 770),
   ground: groundBehind(610),
+  // Sin puerta: la referencia es la escalera de mano de la izquierda.
+  depthScale: HEAP_DEPTH,
   walls: [
     floorBlock(0, 800, 340, 1080), // rocas de abajo a la izquierda
     floorBlock(1500, 830, 1920, 1080), // rocas de abajo a la derecha

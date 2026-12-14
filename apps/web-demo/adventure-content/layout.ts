@@ -3,7 +3,7 @@
 // ortografica en (0, 5.4, 25), girada -0.24 rad en x, con 19.28 unidades de alto visibles; el
 // fondo ocupa la vista entera. Con un suelo de 34 unidades de ancho centrado en x = 0, la camara
 // no se desplaza en horizontal y un pixel del fondo cae siempre en el mismo punto de la pantalla.
-import type { GameSceneWall } from "@pointclick-engine/engine-core";
+import { characterHeightAt, type GameSceneWall, type SceneDepthScale } from "@pointclick-engine/engine-core";
 
 type Vec3 = [number, number, number];
 
@@ -88,6 +88,37 @@ export function floorZone(bx0: number, by0: number, bx1: number, by1: number, he
 export function floorBlock(bx0: number, by0: number, bx1: number, by1: number): GameSceneWall {
   const zone = floorZone(bx0, by0, bx1, by1, 2);
   return { position: [zone.position[0], GROUND_Y + 2, zone.position[2]], rotationY: 0, halfSize: zone.halfSize };
+}
+
+/**
+ * Altura de mundo de un sprite que mide `px` pixeles del fondo. El sprite esta de pie y la camara
+ * lo ve inclinada 0.24 rad, asi que en pantalla se acorta por el coseno.
+ */
+const spriteHeight = (px: number) => round((px * UNIT) / COS);
+
+/**
+ * `depthScale` de una escena a partir de dos filas del fondo: David mide `far.px` pixeles con los
+ * pies en la fila `far.by` y `near.px` con los pies en `near.by`. `maxPx` es el tope opcional.
+ */
+export function depthScaleRows(far: { by: number; px: number }, near: { by: number; px: number }, maxPx?: number) {
+  return {
+    far: { z: floorZ(far.by), height: spriteHeight(far.px) },
+    near: { z: floorZ(near.by), height: spriteHeight(near.px) },
+    ...(maxPx === undefined ? {} : { maxHeight: spriteHeight(maxPx) }),
+  };
+}
+
+/**
+ * Caja de click de un NPC de tamano por defecto en `position` que cubre su sprite de los pies
+ * (`y - 0.95`) a la cabeza con la escala de la escena. La caja por defecto del motor cubre un
+ * sprite de 5.8 de alto, que con `depthScale` puede quedarse corta o sobrar.
+ */
+export function npcClickBox(depthScale: SceneDepthScale, position: Vec3) {
+  const height = characterHeightAt(depthScale, position[2]);
+  return {
+    halfSize: [round((1.1 * height) / 5.8), round(height / 2), 0.5] as Vec3,
+    offset: [0, round(height / 2 - 0.95), 0] as Vec3,
+  };
 }
 
 /** Pixel del fondo -> punto de la pantalla de 1280x720 del smoke. */

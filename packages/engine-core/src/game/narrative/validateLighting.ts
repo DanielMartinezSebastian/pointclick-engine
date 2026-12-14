@@ -87,6 +87,29 @@ export function validateSceneCamera(ctx: ValidationCtx, scene: GameSceneConfig, 
   }
 }
 
+/** `depthScale` de una escena: alturas > 0, `far.z < near.z` y `maxHeight` > 0. */
+export function validateSceneDepthScale(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
+  const depthScale = scene.depthScale;
+  if (!depthScale) return;
+  const at = `${base} > depthScale`;
+  for (const key of ["far", "near"] as const) {
+    const point = depthScale[key];
+    if (!isNum(point?.z)) {
+      report(ctx, "error", "invalid-depth-scale", `${at} > ${key}.z`, `${key}.z debe ser un numero`);
+    }
+    if (!isNum(point?.height) || point.height <= 0) {
+      report(ctx, "error", "invalid-depth-scale", `${at} > ${key}.height`, `${key}.height debe ser un numero > 0`);
+    }
+  }
+  if (isNum(depthScale.far?.z) && isNum(depthScale.near?.z) && depthScale.far.z >= depthScale.near.z) {
+    report(ctx, "error", "invalid-depth-scale", at, "far.z debe ser menor que near.z");
+  }
+  const max = depthScale.maxHeight;
+  if (max !== undefined && (!isNum(max) || max <= 0)) {
+    report(ctx, "error", "invalid-depth-scale", `${at} > maxHeight`, "maxHeight debe ser un numero > 0");
+  }
+}
+
 /** Luz del jugador (`GameRuntimeConfig.playerLight`): como una luz de escena, sin posicion ni direccion. */
 export function validatePlayerLight(ctx: ValidationCtx, light: PlayerLight | undefined): void {
   if (!light) return;

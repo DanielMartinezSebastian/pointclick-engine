@@ -1,8 +1,10 @@
 import {
+  characterHeightAt,
   DEFAULT_SPOT_ANGLE,
   DEFAULT_SPOT_SOFTNESS,
   parseHexColor,
   type GameVec3,
+  type SceneDepthScale,
   type SceneLight,
 } from "@pointclick-engine/engine-core";
 
@@ -25,9 +27,12 @@ export function selectLightsForQuality(lights: readonly SceneLight[], quality: L
 
 /**
  * Factor por el que se escala el radio de una luz en la profundidad `z`: el mismo que el
- * tamano de un sprite respecto a su tamano en primer plano (`spriteScaleAtDepth`).
+ * tamano de un sprite respecto a su tamano en primer plano. Sin `depthScale`, respecto a
+ * `spriteScaleAtDepth` en `DEPTH_NEAR_Z`; con ella, respecto a la altura en `near` (y se
+ * extrapola igual que la altura del personaje).
  */
-export function radiusDepthFactor(z: number): number {
+export function radiusDepthFactor(z: number, depthScale?: SceneDepthScale): number {
+  if (depthScale) return characterHeightAt(depthScale, z) / depthScale.near.height;
   return spriteScaleAtDepth(z, DEFAULT_CHARACTER_SIZE) / DEFAULT_CHARACTER_SIZE[1];
 }
 
@@ -38,6 +43,8 @@ export interface BackgroundView {
   cameraUp: GameVec3;
   /** x del centro del plano del fondo (el centro del suelo). */
   planeCenterX: number;
+  /** Escala por profundidad de la escena, si tiene (`radiusDepthFactor`). */
+  depthScale?: SceneDepthScale;
 }
 
 /** Luz proyectada al plano del fondo, en unidades de mundo desde su centro. */
@@ -75,7 +82,7 @@ export function projectLight(light: SceneLight, view: BackgroundView): Projected
   return {
     x: light.position[0] - view.planeCenterX,
     y: dot(rel, view.cameraUp),
-    radius: light.radius * radiusDepthFactor(light.position[2]),
+    radius: light.radius * radiusDepthFactor(light.position[2], view.depthScale),
     direction,
     light,
   };

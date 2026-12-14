@@ -23,7 +23,7 @@ import {
   type GameDirection,
 } from "./sprite/clips";
 import { buildSpeakingAnimation } from "./sprite/speakingAnimation";
-import { DEPTH_FAR_Z, DEPTH_NEAR_Z } from "./sprite/depthScale";
+import { DEPTH_FAR_Z, DEPTH_NEAR_Z, sceneSpriteScale } from "./sprite/depthScale";
 import { SceneCollisionSphere } from "./scene/SceneCollisionSphere";
 import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
@@ -263,6 +263,7 @@ export function GameTouchSpriteRuntime({
   // }
   const sceneId = useSceneStore((s) => s.sceneId);
   const ground = useSceneStore((s) => s.scene.ground);
+  const depthScale = useSceneStore((s) => s.scene.depthScale);
   const setPlayerPosition = useSceneStore((s) => s.setPlayerPosition);
   const respawnSignal = useSceneStore((s) => s.respawnSignal);
 
@@ -522,7 +523,8 @@ export function GameTouchSpriteRuntime({
     () => (character ? speakingBaseFrames(character) : undefined),
     [character],
   );
-  const [spriteMinScale, spriteMaxScale] = character?.size ?? DEFAULT_CHARACTER_SIZE;
+  const characterSize = character?.size ?? DEFAULT_CHARACTER_SIZE;
+  const spriteMinScale = characterSize[0];
   const activeAnimation = useMemo(
     () =>
       speechVisible && action === "idle"
@@ -824,11 +826,6 @@ export function GameTouchSpriteRuntime({
       }
     }
 
-    const depthFactor = MathUtils.clamp(
-      MathUtils.inverseLerp(DEPTH_FAR_Z, DEPTH_NEAR_Z, safePosition.z),
-      0,
-      1,
-    );
 
     const roundedX = Number(safePosition.x.toFixed(2));
     const roundedY = Number(safePosition.y.toFixed(2));
@@ -844,7 +841,7 @@ export function GameTouchSpriteRuntime({
       });
     }
 
-    const spriteScale = MathUtils.lerp(spriteMinScale, spriteMaxScale, depthFactor);
+    const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize);
     if (meshRef.current) {
       const flipX = characterClips[action]?.flipX ? -1 : 1;
       meshRef.current.scale.set(spriteScale * flipX, spriteScale, 1);

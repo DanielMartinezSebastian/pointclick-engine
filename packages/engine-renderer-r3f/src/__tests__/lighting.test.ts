@@ -47,6 +47,14 @@ describe("projectLight", () => {
     expect(radiusDepthFactor(-16)).toBeCloseTo(1.4 / 2.94);
     expect(projectLight(light("a", { position: [0, 0, -16] }), front).radius).toBeCloseTo(4 * (1.4 / 2.94));
   });
+  it("con depthScale el radio sigue la altura del personaje respecto a near (y se extrapola)", () => {
+    const depthScale = { far: { z: 0, height: 4 }, near: { z: 10, height: 8 } };
+    expect(radiusDepthFactor(10, depthScale)).toBeCloseTo(1);
+    expect(radiusDepthFactor(0, depthScale)).toBeCloseTo(0.5);
+    expect(radiusDepthFactor(15, depthScale)).toBeCloseTo(1.25);
+    const view = { ...front, depthScale };
+    expect(projectLight(light("a", { position: [0, 0, 5] }), view).radius).toBeCloseTo(4 * 0.75);
+  });
   it("un spot proyecta su direccion al plano; de frente a la camara se pinta como puntual", () => {
     const right = projectLight(light("s", { kind: "spot", direction: [2, 0, 0] }), front);
     expect(right.direction).toEqual([1, 0]);

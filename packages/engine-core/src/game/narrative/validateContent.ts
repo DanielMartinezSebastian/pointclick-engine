@@ -1,7 +1,12 @@
 import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
-import { validatePlayerLight, validateSceneCamera, validateSceneLighting } from "./validateLighting";
+import {
+  validatePlayerLight,
+  validateSceneCamera,
+  validateSceneDepthScale,
+  validateSceneLighting,
+} from "./validateLighting";
 import {
   addEdge,
   ANY_SCENE,
@@ -134,6 +139,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   validateOverlays(ctx, scene, base);
   validateSceneLighting(ctx, scene, base);
   validateSceneCamera(ctx, scene, base);
+  validateSceneDepthScale(ctx, scene, base);
   validateTransitions(ctx, scene, base);
 }
 

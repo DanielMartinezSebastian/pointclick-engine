@@ -305,6 +305,8 @@ export interface GameScene {
   lighting?: SceneLighting;
   /** Efectos de camara de la escena (ADR-0012). */
   camera?: SceneCameraConfig;
+  /** Escala de los personajes por profundidad. Sin ella, la escala global del renderer. */
+  depthScale?: SceneDepthScale;
 }
 
 /** Color en hexadecimal: `#rgb` o `#rrggbb`. */
@@ -371,6 +373,25 @@ export interface SceneCameraEffects {
 
 export interface SceneCameraConfig {
   effects?: SceneCameraEffects;
+}
+
+/** Altura en mundo del sprite de un personaje de tamano por defecto con los pies en `z`. */
+export interface DepthScalePoint {
+  z: number;
+  /** > 0. */
+  height: number;
+}
+
+/**
+ * Escala de los personajes segun la profundidad, propia de la escena. La altura es lineal en `z`
+ * entre `far` y `near`, se extrapola fuera y se limita a [0.5, `maxHeight`]. La evalua
+ * `characterHeightAt`.
+ */
+export interface SceneDepthScale {
+  far: DepthScalePoint;
+  near: DepthScalePoint;
+  /** Tope de altura. Por defecto, `DEFAULT_MAX_CHARACTER_HEIGHT`. */
+  maxHeight?: number;
 }
 
 /**

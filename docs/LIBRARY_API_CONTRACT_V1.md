@@ -132,6 +132,12 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
 - `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.
 - `engine-renderer-r3f`: sin API nueva. `GameViewport` pinta las capas visibles encima del fondo, con su mismo encuadre, y debajo de ítems, NPCs y jugador, en el orden del array. No reciben clicks ni tienen colisión. Sus texturas se cargan con la escena y se precargan al disparar una transición.
 
+- Escala de personajes por escena (18.13), opcional:
+  - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
+  - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].
+  - `validateContent`: `invalid-depth-scale` si una altura no es > 0, una `z` no es un número, `far.z >= near.z` o `maxHeight <= 0`.
+  - `engine-renderer-r3f`: sin API nueva. Con `depthScale`, el jugador (y su colisionador), los NPCs, el bocadillo y el radio de las luces siguen `characterHeightAt`; un personaje de otro `size` se escala por `size[1] / DEFAULT_CHARACTER_SIZE[1]`. Sin `depthScale`, la escala global de siempre (`spriteScaleAtDepth`).
+
 ## 3. No soportado para consumidores externos
 
 No se garantiza estabilidad en:

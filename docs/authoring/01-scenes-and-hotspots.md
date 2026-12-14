@@ -126,6 +126,7 @@ El renderer aplica `when`/`blocked` con `evaluateTransitionGate` antes de cambia
 | `initialItems` | ítems sembrados una vez por escena, con `when` opcional | [04](04-items-and-combining.md) |
 | `onEnter` | ramas que corren en cada entrada | [02](02-conditions-and-actions.md) |
 | `overlays` | capas de imagen sobre el fondo, con `when` opcional | esta (abajo) |
+| `depthScale` | tamaño de los personajes según la profundidad | esta (abajo) |
 
 Los hotspots y NPC se conservan al registrar la escena (`registerScene` / `scenes` de `createGameRuntime`).
 
@@ -188,3 +189,18 @@ camera: { effects: { vignette: 0.3, focus: { mode: "layers", background: 3 } } }
 - La luz que lleva el jugador va en `createGameRuntime({ playerLight })`, no en la escena. Ejemplo: `{ id: "torch", kind: "spot", color: "#fff1d0", intensity: 1, radius: 7, angle: 0.9, when: cond.hasItem("flashlight") }`. Apunta hacia donde mira el sprite (`facingToDirection`).
 - `evaluateLight(lights, point, ambient)` da la luz que llega a un punto. Sirve en tests y para condiciones de juego.
 - `camera.effects`: `vignette`, `grain` y `chromaticAberration` van de 0 a 1. `focus` (`mode: "layers"`) desenfoca cada capa con su radio, en px a 1080p: `background` para el fondo y las capas `overlays`, `foreground` para las capas con `layer: "foreground"`, y `sprites` para el jugador, los NPCs y los ítems. Un guion lo anima con `act.focus` (ver [02](02-conditions-and-actions.md)). Con la calidad `low` del viewport no hay grano ni aberración, y el desenfoque va a media resolución.
+
+## Tamaño de los personajes (`depthScale`)
+
+Cada fondo tiene su perspectiva, así que la escena dice cuánto mide un personaje según lo lejos que pisa. Se dan dos puntos: la altura en mundo del sprite de un personaje de tamaño por defecto con los pies en `far.z` y en `near.z`. Entre ellos la altura es lineal; fuera se extrapola, de modo que el personaje sigue creciendo al acercarse a la cámara, hasta `maxHeight` (por defecto, 0.62 del alto de la vista). Nunca baja de 0.5.
+
+```ts
+depthScale: { far: { z: 8, height: 7.5 }, near: { z: 30, height: 11 } },
+```
+
+- Calíbrala junto a una puerta: con los pies en su umbral, el personaje debe medir algo menos que ella.
+- Un personaje con otro `size` se escala en proporción (`size[1]` frente al tamaño por defecto). El radio de las luces sigue la misma escala.
+- Sin `depthScale`, el renderer usa su escala global de siempre.
+- `characterHeightAt(depthScale, z)` da la altura en un punto. `validateContent` avisa con `invalid-depth-scale` si una altura no es mayor que 0 o `far.z` no es menor que `near.z`.
+- La caja de click por defecto de un NPC cubre un sprite de 5.8 de alto: si con la escala mide otra cosa, dale `clickBox`.
+- En la aventura, `depthScaleRows({ by, px }, { by, px })` de `layout.ts` la escribe en píxeles del fondo (la fila de los pies y la altura de David en esa fila), y `npcClickBox` ajusta la caja de click de un NPC.

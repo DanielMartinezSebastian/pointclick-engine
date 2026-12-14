@@ -1,4 +1,5 @@
 import { MathUtils } from "three";
+import { characterHeightAt, type SceneDepthScale } from "@pointclick-engine/engine-core";
 
 import { DEFAULT_CHARACTER_SIZE } from "./character";
 
@@ -16,4 +17,17 @@ export function spriteScaleAtDepth(
 ): number {
   const depthFactor = MathUtils.clamp(MathUtils.inverseLerp(DEPTH_FAR_Z, DEPTH_NEAR_Z, z), 0, 1);
   return MathUtils.lerp(size[0], size[1], depthFactor);
+}
+
+/**
+ * Escala del sprite en la escena: con `depthScale`, la mitad de `characterHeightAt` (el plano del
+ * sprite mide 2) por `size[1] / DEFAULT_CHARACTER_SIZE[1]`; sin ella, `spriteScaleAtDepth`.
+ */
+export function sceneSpriteScale(
+  depthScale: SceneDepthScale | undefined,
+  z: number,
+  size: readonly [number, number] = DEFAULT_CHARACTER_SIZE,
+): number {
+  if (!depthScale) return spriteScaleAtDepth(z, size);
+  return (characterHeightAt(depthScale, z) / 2) * (size[1] / DEFAULT_CHARACTER_SIZE[1]);
 }

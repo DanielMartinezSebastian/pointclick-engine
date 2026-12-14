@@ -11,6 +11,7 @@ import type {
   SceneOverlay,
   SceneLighting,
   SceneCameraConfig,
+  SceneDepthScale,
   PlayerLight,
 } from "../types";
 import type {
@@ -50,6 +51,8 @@ export type GameSceneConfig = {
   lighting?: SceneLighting;
   /** Efectos de camara (se conservan al registrar la escena). */
   camera?: SceneCameraConfig;
+  /** Escala de los personajes por profundidad (se conserva al registrar la escena). */
+  depthScale?: SceneDepthScale;
 };
 
 export type GameItemDropOutcome =

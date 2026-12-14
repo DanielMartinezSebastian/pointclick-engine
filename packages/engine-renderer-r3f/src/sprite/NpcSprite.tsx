@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Mesh } from "three";
-import type { GameSceneNpc, GameVec3 } from "@pointclick-engine/engine-core";
+import { useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
@@ -11,7 +11,7 @@ import { useSpriteLightTint } from "../lighting/spriteTint";
 import SpeechBubble from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
 import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, type CharacterDefinition } from "./character";
-import { spriteScaleAtDepth } from "./depthScale";
+import { sceneSpriteScale } from "./depthScale";
 import { selectNpcAnimation } from "./npcAnimation";
 
 export type NpcSpeech = {
@@ -52,7 +52,8 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   }, [missing, npc.characterId, npc.id]);
 
   const size = character?.size ?? DEFAULT_CHARACTER_SIZE;
-  const scale = spriteScaleAtDepth(npc.position[2], size);
+  const depthScale = useSceneStore((s) => s.scene.depthScale);
+  const scale = sceneSpriteScale(depthScale, npc.position[2], size);
   const speaking = speech !== undefined;
   const animation = useMemo(
     () =>

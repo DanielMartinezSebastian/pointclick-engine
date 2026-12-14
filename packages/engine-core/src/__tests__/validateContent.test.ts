@@ -333,6 +333,27 @@ describe("validateContent", () => {
     });
   });
 
+  describe("depthScale", () => {
+    const withDepth = (depthScale: unknown) =>
+      validateContent({ scenes: [scene("a", { depthScale } as Partial<GameSceneConfig>)], items: [] });
+    it("una escala valida no produce incidencias", () => {
+      expect(withDepth({ far: { z: -4, height: 4 }, near: { z: 8, height: 7 }, maxHeight: 10 })).toEqual([]);
+    });
+    it("invalid-depth-scale: alturas <= 0, far.z >= near.z y maxHeight <= 0", () => {
+      const wheres = find(withDepth({ far: { z: 8, height: 0 }, near: { z: 2, height: -1 }, maxHeight: 0 }), "invalid-depth-scale").map((i) => i.where);
+      expect(wheres).toEqual([
+        "scene:a > depthScale > far.height",
+        "scene:a > depthScale > near.height",
+        "scene:a > depthScale",
+        "scene:a > depthScale > maxHeight",
+      ]);
+    });
+    it("invalid-depth-scale: z que no es numero", () => {
+      const wheres = find(withDepth({ far: { height: 2 }, near: { z: 1, height: 3 } }), "invalid-depth-scale").map((i) => i.where);
+      expect(wheres).toEqual(["scene:a > depthScale > far.z"]);
+    });
+  });
+
   describe("dialogos", () => {
     it("unknown-dialogue-start", () => {
       const c = { scenes: [], items: [], dialogues: [dlg("d", "ghost", [{ id: "n", line: "x" }])] };

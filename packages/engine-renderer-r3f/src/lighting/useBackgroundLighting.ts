@@ -64,6 +64,7 @@ export function useBackgroundLighting(
   plane: { width: number; height: number; centerX: number },
 ): BackgroundLighting {
   const lighting = useSceneStore((s) => s.scene.lighting) ?? null;
+  const depthScale = useSceneStore((s) => s.scene.depthScale);
   const data = useMemo(() => createLightUniformData(), []);
   const shared = useMemo(() => createSharedLightingUniforms(data), [data]);
   const dark = useOptionalTexture(lighting?.dark);
@@ -84,6 +85,7 @@ export function useBackgroundLighting(
       cameraPosition: [camera.position.x, camera.position.y, camera.position.z] as [number, number, number],
       cameraUp: [UP.x, UP.y, UP.z] as [number, number, number],
       planeCenterX: centerX,
+      depthScale,
     };
     const active = collectLights(lighting, getConditionContext(), quality, getActivePlayerLight());
     packLightUniforms(active.map((light) => projectLight(light, view)), data);

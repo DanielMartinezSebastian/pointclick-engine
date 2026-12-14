@@ -6,6 +6,8 @@ import { type Group, type Mesh } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 
+import { sceneSpriteScale } from "./sprite/depthScale";
+
 type SpeechBubbleProps = {
   text: string;
   visible: boolean;
@@ -27,10 +29,6 @@ type SpeechBubbleProps = {
 
 const SPRITE_HALF_WIDTH_WORLD = 0.62;
 const BUBBLE_GAP_WORLD = 0.22;
-const DEPTH_FAR_Z = -16;
-const DEPTH_NEAR_Z = 8;
-const SPRITE_MIN_SCALE = 1.4;
-const SPRITE_MAX_SCALE = 2.94;
 const SPRITE_HALF_WIDTH_FACTOR = 0.36;
 const BORDER_PADDING = 0.09;
 const SPRITE_CENTER_Y_OFFSET = -0.95;
@@ -52,9 +50,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-function lerp(start: number, end: number, t: number) {
-  return start + (end - start) * t;
-}
 
 function wrapParagraphByWords(paragraph: string, maxCharsPerLine: number) {
   const words = paragraph.trim().split(/\s+/).filter(Boolean);
@@ -200,13 +195,10 @@ export default function SpeechBubble({
     return spaceLeft > spaceRight;
   }, [ground.maxX, ground.minX, playerPosition]);
 
-  const depthFactor = useMemo(() => {
-    return clamp((playerPosition[2] - DEPTH_FAR_Z) / (DEPTH_NEAR_Z - DEPTH_FAR_Z), 0, 1);
-  }, [playerPosition]);
-
+  const depthScale = useSceneStore((state) => state.scene.depthScale);
   const spriteScale = useMemo(() => {
-    return lerp(SPRITE_MIN_SCALE, SPRITE_MAX_SCALE, depthFactor);
-  }, [depthFactor]);
+    return sceneSpriteScale(depthScale, playerPosition[2]);
+  }, [depthScale, playerPosition]);
 
   // ── Alto dinámico: displayedText ya tiene \n → solo contar líneas ─────────
   const bubbleHeight = useMemo(() => {

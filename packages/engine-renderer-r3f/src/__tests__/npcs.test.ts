@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { ConditionContext, GameSceneNpc } from "@pointclick-engine/engine-core";
 import { DAVE_CHARACTER_DEFINITION, DEFAULT_CHARACTER_SIZE, type CharacterDefinition } from "../sprite/character";
 import { selectNpcAnimation } from "../sprite/npcAnimation";
-import { DEPTH_FAR_Z, DEPTH_NEAR_Z, spriteScaleAtDepth } from "../sprite/depthScale";
+import { DEPTH_FAR_Z, DEPTH_NEAR_Z, sceneSpriteScale, spriteScaleAtDepth } from "../sprite/depthScale";
 import { filterVisibleNpcs, resolveSpeakingNpcId } from "../scene/visibleNpcs";
 
 const npc = (id: string, extra: Partial<GameSceneNpc> = {}): GameSceneNpc => ({
@@ -69,5 +69,22 @@ describe("spriteScaleAtDepth", () => {
     expect(spriteScaleAtDepth(DEPTH_NEAR_Z)).toBeCloseTo(DEFAULT_CHARACTER_SIZE[1]);
     expect(spriteScaleAtDepth(100)).toBeCloseTo(DEFAULT_CHARACTER_SIZE[1]);
     expect(spriteScaleAtDepth(-100, [1, 2])).toBeCloseTo(1);
+  });
+});
+
+describe("sceneSpriteScale", () => {
+  const depthScale = { far: { z: 0, height: 4 }, near: { z: 10, height: 8 } };
+  test("sin depthScale es spriteScaleAtDepth", () => {
+    expect(sceneSpriteScale(undefined, 3)).toBe(spriteScaleAtDepth(3));
+    expect(sceneSpriteScale(undefined, -4, [1, 2])).toBe(spriteScaleAtDepth(-4, [1, 2]));
+  });
+  test("con depthScale es la mitad de la altura (el plano mide 2)", () => {
+    expect(sceneSpriteScale(depthScale, 0)).toBeCloseTo(2);
+    expect(sceneSpriteScale(depthScale, 5)).toBeCloseTo(3);
+    expect(sceneSpriteScale(depthScale, 15)).toBeCloseTo(5);
+  });
+  test("un personaje de otro tamano se escala por size[1] / DEFAULT_CHARACTER_SIZE[1]", () => {
+    const half: [number, number] = [0.7, DEFAULT_CHARACTER_SIZE[1] / 2];
+    expect(sceneSpriteScale(depthScale, 10, half)).toBeCloseTo(2);
   });
 });
