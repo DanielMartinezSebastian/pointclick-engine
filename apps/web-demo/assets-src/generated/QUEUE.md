@@ -217,7 +217,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - v5 y v6 añaden hombreras que no se pidieron; v6 tiene además una mano duplicada en el brazo de la espada.
 - Con `postprocess.mjs sprite --height 255` el conjunto (etiqueta y barra incluidas) mide lo mismo que David, así que el cuerpo queda más bajo. Se acepta: es "bajito y robusto". La etiqueta y la barra más grandes de lo pedido se leen mejor en el juego.
 
-### Q-006 · bg-backlog · [x]
+### Q-006 · bg-backlog · [✓]
 
 - **Prompt**: [prompts/bg-backlog.md](prompts/bg-backlog.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -253,9 +253,9 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: sin reformulaciones. Todos los elementos obligatorios visibles, textos legibles y sin personajes. El rótulo v2.0 y la etiqueta imported_asset_FINAL_v3 conservan las minúsculas explícitas pese a la regla general de mayúsculas. El suelo aparece hacia el 60 % como la habitación. v1 usa suelo de piedra y v2 madera (material no fijado). En v2 hay trazos que parecen escritura sobre papeles junto a las paredes, sin texto legible. No se verificó igualdad exacta del tamaño de píxel con David.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `public/assets/adventure/background/bg-backlog.jpg`. El suelo de piedra violeta la distingue de la madera de la habitación, y el pedestal con su etiqueta deja sitio delante para el NPC. v2 tenía rótulos algo más limpios, pero otro suelo de madera.
 
-### Q-007 · bg-engine · [x]
+### Q-007 · bg-engine · [✓]
 
 - **Prompt**: [prompts/bg-engine.md](prompts/bg-engine.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -291,9 +291,9 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: sin reformulaciones. Todos los elementos y rótulos obligatorios visibles, sin personajes ni detalles de demo extra. En ambas GEAR es una silueta dentada gris plana, no un círculo simple. Suelo desde ~65 %, algo por debajo del ~60 % pedido. Los engranajes y paquetes se representan estáticos por ser imágenes. No se verificó igualdad exacta del tamaño de píxel con David.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-engine.jpg`. La consola queda de frente con "2 ERRORS" y la palanca BUILD; el interfono "PROGRAMADOR" está en la pared derecha y la trampilla HEAP es grande. El suelo empieza al ~65 %: hay menos espacio para caminar, pero vale.
 
-### Q-008 · bg-heap · [x]
+### Q-008 · bg-heap · [✓]
 
 - **Prompt**: [prompts/bg-heap.md](prompts/bg-heap.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -329,9 +329,9 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: sin reformulaciones. Todos los elementos obligatorios visibles, sin personajes ni huesos. Dígitos hexadecimales y direcciones mayores que los diminutos pedidos, legibles como cadenas. Suelo despejado empieza aproximadamente al 55–60 %, más abajo del ~45 % pedido. v1 la grieta de la tubería se abre en una boca rota; v2 la tubería gotea por su extremo y la grieta lateral es poco clara. La zona vacía del futuro cubo se representa como un óvalo oscuro con lava alrededor. Solo una roca magenta por variante; sin wireframe.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-heap.jpg`. La tubería `malloc()` gotea sobre un charco con sitio para el cubo, y la roca magenta queda en la esquina, fuera del paso. En v2 el goteo queda en el borde.
 
-### Q-009 · bg-ending · [x]
+### Q-009 · bg-ending · [✓]
 
 - **Prompt**: [prompts/bg-ending.md](prompts/bg-ending.md) · bloque de estilo **sin** el párrafo "World"
 - **Variantes**: 2
@@ -361,9 +361,9 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: sin reformulaciones. En ambas el pato conserva un pico visible: falta el requisito de pato sin pico. BUILD OK correcto; programador dormido, brazo colgante, café, latas, notas, segundo monitor y amanecer visibles. En v2 la cabeza descansa más sobre la mesa delante del teclado que encima de las teclas. La regla común de no personas contradice al programador explícito; se envió tal cual y se cumple el sujeto específico. En el monitor pequeño se reproduce la habitación con su wireframe y nota; fuera del monitor no hay demo rota. Notas con trazos minúsculos en v1, sin palabras legibles.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-ending.jpg`. El Programador está claramente dormido sobre el teclado y "BUILD OK" es lo primero que se lee. El pato aún tiene pico (para el pulido: debería faltarle, lo lleva David).
 
-### Q-010 · bg-room-door (edición) · [x]
+### Q-010 · bg-room-door (edición) · [✓]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-room-door
 - **Tipo**: edición de `raw/bg-room/v2.png`
@@ -378,9 +378,9 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: sin reformulaciones. Puerta de madera nítida con marco profundo, bisagras, pomo de latón y luz por la rendija; nota eliminada en ambas. v1 abre con bisagras a la izquierda; v2 a la derecha (lado no fijado). La composición exterior parece conservada, pero NO es pixel-idéntica: muestreo cada 10 px de la región izquierda x<650, fuera de la edición, detecta diferencias ARGB en 6139/6175 muestras de v1 y 6109/6175 de v2. v2 además pierde un píxel de ancho frente al original 1672×941. No se han corregido estas desviaciones; deben valorarse antes de extraer overlays.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → capa `bg-room-door.png` (`postprocess.mjs overlay --rect 0.42,0.11,0.27,0.56`). Como avisó Codex, la edición no es idéntica píxel a píxel, así que la capa se recorta por rectángulo difuminado en vez de por diferencia. Revisada sobre el fondo: sin costura visible.
 
-### Q-011 · npc-imported-speaking (edición) · [~]
+### Q-011 · npc-imported-speaking (edición) · [x]
 
 - **Prompt**: [prompts/npc-imported-speaking.md](prompts/npc-imported-speaking.md) · bloque de sprite
 - **Tipo**: edición de `raw/npc-imported/v4.png`, una llamada por frame
@@ -388,14 +388,24 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Notas**: transparente; pies y lienzo idénticos al original.
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/npc-imported-speaking/v1.png`…`v4.png`, frame N = vN. Cuatro llamadas image_gen integrado en edición, cada una desde raw/npc-imported/v4.png cargado con view_image. PNG transparentes (alfa 0 en esquina), todos 757×2078. Inspeccionados antes de guardar, sin postproceso.
+- Prompt final: bloque de sprite + instrucción de edición; se sustituyó la lista Frame por la única línea correspondiente, conforme al pedido. Base exacta enviada para v1:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+> 
+> Edit the attached character sprite. Keep EVERYTHING identical: same canvas size, same position of the feet, same pose, same helmet, scarf, shield, sword, colors, pixel size, health bar and "HERO_01" tag. Change ONLY the mouth and, at most, a small eyebrow movement, to make one frame of a talking animation.
+> 
+> Frame: mouth half open, neutral eyebrows.
+> 
+> Transparent background. No other changes.
+- Prompt final de v2: misma base, con Frame: mouth wide open (saying "ah"), eyebrows slightly raised.
+- Prompt final de v3: misma base, con Frame: mouth closed in a small polite smile.
+- Prompt final de v4: misma base, con Frame: mouth small and round (saying "oh"), eyebrows raised in surprise.
+- Desviaciones: las cuatro expresiones de boca se distinguen, HERO_01 correcto y equipo conservado visualmente. El original es 757×2076: todos los frames ganan 2 píxeles de alto; no cumplen lienzo idéntico. Los cuatro tienen la fila inferior opaca de pies en y=2029 frente a y=2055 del original (muestreo de x=100…649, alfa>128), y hay pequeños reajustes del contorno, tonos y posiciones frente al original; no son ediciones pixel-idénticas fuera de la boca. En v4 la cara muestra dos ojos completos, cambiando también su forma/visibilidad y cabello junto al casco, más allá de boca y cejas. No se corrigió ni reescaló.
 
 **Revisión de Claude**
 - 
 
-### Q-012 · npc-glitch (edición) · [ ]
+### Q-012 · npc-glitch (edición) · [~]
 
 - **Prompt**: [prompts/npc-glitch.md](prompts/npc-glitch.md) · bloque de sprite
 - **Tipo**: edición de 5 frames de David (lista en el prompt), una llamada por frame
@@ -455,10 +465,10 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 **Revisión de Claude**
 - 
 
-### Q-016 · bg-heap-bucket (edición) · [-]
+### Q-016 · bg-heap-bucket (edición) · [ ]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-heap-bucket
-- **Tipo**: edición del `bg-heap` aprobado (Claude lo anota al desbloquear)
+- **Tipo**: edición de `raw/bg-heap/v1.png` (aprobado)
 - **Variantes**: 2
 - **Salida**: `raw/bg-heap-bucket/vN.png`
 
@@ -470,10 +480,10 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 **Revisión de Claude**
 - 
 
-### Q-017 · bg-engine-ok (edición) · [-]
+### Q-017 · bg-engine-ok (edición) · [ ]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-engine-ok
-- **Tipo**: edición del `bg-engine` aprobado (Claude lo anota al desbloquear)
+- **Tipo**: edición de `raw/bg-engine/v1.png` (aprobado)
 - **Variantes**: 2
 - **Salida**: `raw/bg-engine-ok/vN.png`
 
