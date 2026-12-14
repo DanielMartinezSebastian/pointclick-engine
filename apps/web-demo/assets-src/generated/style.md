@@ -32,6 +32,7 @@ Bloque fijo que encabeza cada prompt de imagen. Plan completo: `docs/phases/phas
 | Asset | Archivo | Motivo |
 |---|---|---|
 | bg-room | `raw/bg-room/v2.png` (1672×941) | Puerta-textura legible, punto y coma visible, solo los detalles pedidos. Su cámara (suelo desde ~60 %) es la de referencia |
+| bg-town | `raw/bg-town/v3.png` | Casas idénticas, mina 403 con teclado, portón WIP; solo los detalles pedidos. Cámara más abierta (suelo desde ~43 %), aceptable en exteriores |
 
 ## Qué ha funcionado y qué no
 
@@ -40,3 +41,5 @@ Bloque fijo que encabeza cada prompt de imagen. Plan completo: `docs/phases/phas
 - Pedir "2 details" da a veces 3 (aparece un magenta extra). Si molesta, nombrar los detalles exactos y añadir "no other broken-demo details".
 - Regularizar el píxel en el postproceso (`--pixel 3`) emborrona; no se usa.
 - imagegen entrega 1672×941; el postproceso lo lleva a 1920×1080.
+- Los detalles de demo rota tienden a repetirse en la misma posición (wireframe verde arriba a la derecha). En cada fondo nuevo: nombrar los detalles exactos, decir dónde van y prohibir el wireframe si ya salió en la escena anterior.
+- Si el prompt pide un rótulo (PLACEHOLDER) no hay que prohibir "other signage" sin incluirlo en la lista: el modelo obedece a lo concreto y el informe lo marca como contradicción.
