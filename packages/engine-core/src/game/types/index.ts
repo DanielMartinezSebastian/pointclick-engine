@@ -296,6 +296,19 @@ export interface GameScene {
    * (`not(flag(...))` y `setFlag` en el guion), no `not(visited(...))`.
    */
   onEnter?: Branch[];
+  /**
+   * Capas de imagen del mismo encuadre que el fondo, pintadas encima de el y debajo de
+   * items, NPCs y jugador, en el orden del array. Solo se ven las que cumplen `when`.
+   */
+  overlays?: SceneOverlay[];
+}
+
+/** Capa de escena: imagen a pantalla completa (normalmente un PNG transparente) sobre el fondo. */
+export interface SceneOverlay {
+  id: string;
+  image: string;
+  /** Sin `when`, siempre visible. Se recalcula al cambiar el estado. */
+  when?: Condition;
 }
 
 export interface SceneInitialItem {

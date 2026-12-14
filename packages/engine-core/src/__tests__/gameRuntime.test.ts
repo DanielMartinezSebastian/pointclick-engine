@@ -83,6 +83,12 @@ describe("registry", () => {
     expect(scene.music).toEqual({ trackUrl: "/m.mp3" });
     expect(scene.transitions).toHaveLength(1);
   });
+
+  it("toRuntimeScene conserva overlays (y sin ellos, undefined)", () => {
+    const overlays = [{ id: "door", image: "/door.png", when: { flag: "door.fixed" } }];
+    expect(toRuntimeScene(makeScene("rt-over-a", { overlays })).overlays).toBe(overlays);
+    expect(toRuntimeScene(makeScene("rt-over-b")).overlays).toBeUndefined();
+  });
 });
 
 describe("scene commands", () => {

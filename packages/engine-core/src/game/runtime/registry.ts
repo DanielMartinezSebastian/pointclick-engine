@@ -35,7 +35,7 @@ export function registerDialogue(def: DialogueDefinition): void {
 
 /**
  * Convierte la config pública en `GameScene` completa.
- * Único punto de conversión: conserva `transitions` y `music`.
+ * Único punto de conversión: conserva `transitions`, `music` y `overlays`.
  */
 export function toRuntimeScene(config: GameSceneConfig): GameScene {
   // Un NPC es un hotspot con sprite: se anade a `hotspots` para que `hotspot:interact` lo vea.
@@ -57,5 +57,6 @@ export function toRuntimeScene(config: GameSceneConfig): GameScene {
     npcs: config.npcs,
     initialItems: config.initialItems,
     onEnter: config.onEnter,
+    overlays: config.overlays,
   };
 }

@@ -65,6 +65,19 @@ function validateTransitions(ctx: ValidationCtx, scene: GameSceneConfig, base: s
   }
 }
 
+function validateOverlays(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
+  const scope = { sceneId: scene.id };
+  const list = scene.overlays ?? [];
+  checkDuplicates(ctx, "capa", base, list.map((o) => o.id));
+  for (const o of list) {
+    const at = `${base} > overlay:${o.id}`;
+    if (typeof o.image !== "string" || o.image.trim() === "") {
+      report(ctx, "error", "empty-overlay-image", `${at} > image`, "la capa no tiene imagen");
+    }
+    scanCondition(ctx, o.when, `${at} > when`, scope);
+  }
+}
+
 function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   const base = `scene:${scene.id}`;
   const scope = { sceneId: scene.id };
@@ -104,6 +117,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
     // `interactionId` de un item colocado es una etiqueta libre (p. ej. la de su recogida): no se valida.
   });
   scanBranches(ctx, scene.onEnter, `${base} > onEnter`, scope);
+  validateOverlays(ctx, scene, base);
   validateTransitions(ctx, scene, base);
 }
 

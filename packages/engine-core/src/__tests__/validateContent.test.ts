@@ -212,6 +212,29 @@ describe("validateContent", () => {
     });
   });
 
+  describe("capas (overlays)", () => {
+    it("capas validas no producen incidencias", () => {
+      const s = scene("a", { overlays: [{ id: "o1", image: "/o1.png" }, { id: "o2", image: "/o2.png", when: { not: { visited: "a" } } }] });
+      expect(validateContent({ scenes: [s], items: [] })).toEqual([]);
+    });
+    it("duplicate-id: dos capas con el mismo id", () => {
+      const s = scene("a", { overlays: [{ id: "o", image: "/a.png" }, { id: "o", image: "/b.png" }] });
+      const issue = find(validateContent({ scenes: [s], items: [] }), "duplicate-id");
+      expect(issue).toHaveLength(1);
+      expect(issue[0].where).toBe("scene:a");
+    });
+    it("empty-overlay-image: image vacia", () => {
+      const s = scene("a", { overlays: [{ id: "o", image: " " }] });
+      const issue = find(validateContent({ scenes: [s], items: [] }), "empty-overlay-image")[0];
+      expect(issue.severity).toBe("error");
+      expect(issue.where).toBe("scene:a > overlay:o > image");
+    });
+    it("unknown-condition en when", () => {
+      const s = scene("a", { overlays: [{ id: "o", image: "/o.png", when: { wat: 1 } as unknown as Condition }] });
+      expect(codes({ scenes: [s], items: [] })).toContain("unknown-condition");
+    });
+  });
+
   describe("dialogos", () => {
     it("unknown-dialogue-start", () => {
       const c = { scenes: [], items: [], dialogues: [dlg("d", "ghost", [{ id: "n", line: "x" }])] };

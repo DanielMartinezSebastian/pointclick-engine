@@ -125,5 +125,18 @@ El renderer aplica `when`/`blocked` con `evaluateTransitionGate` antes de cambia
 | `npcs` | personajes con los que hablar | [03](03-dialogues-and-npcs.md) |
 | `initialItems` | ítems sembrados una vez por escena, con `when` opcional | [04](04-items-and-combining.md) |
 | `onEnter` | ramas que corren en cada entrada | [02](02-conditions-and-actions.md) |
+| `overlays` | capas de imagen sobre el fondo, con `when` opcional | esta (abajo) |
 
 Los hotspots y NPC se conservan al registrar la escena (`registerScene` / `scenes` de `createGameRuntime`).
+
+## Capas de escena (`overlays`)
+
+Una capa es una imagen con el mismo encuadre que el fondo, normalmente un PNG transparente del mismo tamaño que solo contiene lo que cambia: la puerta reparada, la consola en verde. Se pinta encima del fondo y debajo de ítems, NPCs y jugador, en el orden del array. Solo se ven las capas cuyo `when` se cumple (sin `when`, siempre). Se recalcula al cambiar el estado, igual que `visibleWhen`.
+
+```ts
+overlays: [
+  { id: "door-fixed", image: "/assets/adventure/overlays/room-door-fixed.png", when: cond.flag("door.fixed") },
+],
+```
+
+Las capas no reciben clicks ni tienen colisión: si algo de la capa debe ser interactivo, declara un hotspot aparte. `validateContent` da error si dos capas de una escena comparten `id` o si `image` está vacía.

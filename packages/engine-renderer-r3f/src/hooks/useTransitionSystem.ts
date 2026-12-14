@@ -137,8 +137,9 @@ export function useTransitionSystem(opts?: UseTransitionSystemOpts) {
 
       // Preload the target scene background so it's in browser cache when we switch.
       const resolveScene = optsRef.current?.resolveScene ?? resolveSceneFromRuntime;
-      const targetBg = resolveScene(targetSceneId)?.background;
-      if (targetBg) preloadSceneBackground(targetBg);
+      const targetScene = resolveScene(targetSceneId);
+      if (targetScene?.background) preloadSceneBackground(targetScene.background);
+      for (const overlay of targetScene?.overlays ?? []) preloadSceneBackground(overlay.image);
 
       getGameRuntime()?.emit({
         type: "transition:triggered",

@@ -102,6 +102,14 @@ Solo adiciones. Guía de uso: [`authoring/README.md`](authoring/README.md); mode
 - `engine-renderer-r3f`: props nuevas de `GameViewport` / `GameViewportView`: `characters`, `verbMenu`, `noActionDialogKey`, `dialogueChoices`. Componentes y hooks: `VerbMenu`, `DialogueChoices`, `SceneHotspots`, `SceneNpcs`, `NpcSprite`, `useDialogue`, `useHotspotInteractions`, `useVisibleHotspots`, `useVisibleNpcs`, `ensureEngineTexts`, `ENGINE_VERB_LABEL_KEYS`, `ENGINE_NO_ACTION_KEY`.
 - Vía avanzada (siguen soportados, se evalúan después de las reglas declarativas): `canLeaveScene`, `onSceneEnter`, `getInitialPlacedItems`.
 
+### 2.5 Novedades 0.7.0 (sin publicar)
+
+Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md)).
+
+- Tipo `SceneOverlay = { id: string; image: string; when?: Condition }` y campo opcional `overlays?: SceneOverlay[]` en `GameSceneConfig` y `GameScene`. `toRuntimeScene` lo conserva.
+- `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.
+- `engine-renderer-r3f`: sin API nueva. `GameViewport` pinta las capas visibles encima del fondo, con su mismo encuadre, y debajo de ítems, NPCs y jugador, en el orden del array. No reciben clicks ni tienen colisión. Sus texturas se cargan con la escena y se precargan al disparar una transición.
+
 ## 3. No soportado para consumidores externos
 
 No se garantiza estabilidad en:

@@ -8,6 +8,7 @@ import type {
   GameSceneNpc,
   SceneInitialItem,
   SceneMusicConfig,
+  SceneOverlay,
 } from "../types";
 import type {
   GameEvent,
@@ -40,6 +41,8 @@ export type GameSceneConfig = {
   initialItems?: SceneInitialItem[];
   /** Ramas de entrada declarativas (se conservan al registrar la escena). */
   onEnter?: Branch[];
+  /** Capas condicionales sobre el fondo (se conservan al registrar la escena). */
+  overlays?: SceneOverlay[];
 };
 
 export type GameItemDropOutcome =

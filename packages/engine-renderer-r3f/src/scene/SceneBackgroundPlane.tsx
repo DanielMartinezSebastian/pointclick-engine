@@ -6,6 +6,7 @@ import { DoubleSide, Mesh, TextureLoader, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import { WORLD_VIEW_HEIGHT } from "./cameraConstants";
+import { SceneOverlayPlanes } from "./SceneOverlays";
 
 /** Precarga el fondo de una escena en el caché del navegador. */
 export function preloadSceneBackground(url: string): void {
@@ -93,6 +94,7 @@ export function SceneBackgroundPlane({
     <mesh ref={meshRef} frustumCulled={false} renderOrder={-100}>
       <planeGeometry args={[width, height]} />
       <meshBasicMaterial map={texture} side={DoubleSide} depthTest={false} depthWrite={false} />
+      <SceneOverlayPlanes width={width} height={height} />
     </mesh>
   );
 }
