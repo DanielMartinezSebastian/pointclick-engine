@@ -1,12 +1,12 @@
 # items-sheet — Hoja de los 10 ítems
 
-**Salida**: `raw/items-sheet/v1.png`… · cuadrada · **fondo transparente**
-**Referencias**: `david_idle.png` (estilo) + `bg-room` aprobado
+**Salida**: `raw/items-sheet/vN.png` · 2:1 o cuadrada · **fondo transparente**
+**Referencias**: solo `david_idle.png` (estilo). Sin fondos: ver "Bloque de sprite" en `style.md`
 **Postproceso**: recorte por rejilla 5×2 y reducción a 64×64 sin suavizado; nombres en este orden.
 
 ## Prompt
 
-[Bloque de estilo de `style.md`, sin el párrafo de cámara]
+[Bloque de sprite de `style.md`; la hoja lleva 10 sujetos en rejilla en lugar de uno]
 
 An inventory icon sheet: 10 game items on a transparent background, arranged in a strict 5-column × 2-row grid, each item centered in its cell with generous padding, same top-left light, same dark outline, same pixel size. Each item must stay readable when downscaled to 64×64 pixels: bold shapes, few details.
 

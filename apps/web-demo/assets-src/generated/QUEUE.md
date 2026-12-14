@@ -27,8 +27,8 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 ## Estado del piloto (tarea 06)
 
 - [x] `bg-room` aprobado (v2) → desbloquea Q-002, Q-003 y Q-004
-- [ ] `bg-town` aprobado
-- [ ] hoja de ítems aprobada
+- [x] `bg-town` aprobado (v3)
+- [x] hoja de ítems aprobada (v2)
 - [ ] NPC importado aprobado
 - [ ] hoja de contacto del piloto aprobada por el owner → desbloquea las tareas 07 y 08
 
@@ -73,7 +73,7 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - La cámara está más cerca que en la habitación antigua y el suelo empieza al ~60 %. Se acepta, y desde ahora es la cámara de referencia para todas las escenas.
 - Probado `--pixel 3` en el postproceso: emborrona. Se usa la imagen tal cual.
 
-### Q-002 · bg-town · [ ]
+### Q-002 · bg-town · [✓]
 
 - **Prompt**: [prompts/bg-town.md](prompts/bg-town.md)
 - **Variantes**: 3
@@ -82,14 +82,36 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - **Notas**: misma cámara que la habitación.
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-town/v1.png`, `raw/bg-town/v2.png`, `raw/bg-town/v3.png`. Tres llamadas independientes con image_gen integrado; sin transparencia ni postproceso; inspeccionadas antes de guardar.
+- Prompt final: idéntico en las tres variantes. Bloque de estilo + sección Prompt de prompts/bg-town.md; las dos imágenes adjuntas son referencias de estilo, no objetivos de edición.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Scene: "test_town", a small village square built by copy-pasting the same asset. Must look like the same game and same camera as the attached room background. Accent: amber late-afternoon light.
+> 
+> Must be clearly visible:
+> - BACKGROUND: three IDENTICAL little houses in a row (exact copies, same windows, same chimney smoke).
+> - BOTTOM LEFT: the front door of David's house (exit back to the room).
+> - LEFT: a mine entrance in a stone arch with wooden beams, closed by a heavy door; above it a sign reading "403 FORBIDDEN"; beside it a small numeric keypad.
+> - RIGHT: a wooden gate crossed with yellow-and-black tape reading "WIP" (exit to the engine room).
+> - CENTER-RIGHT: an open cobblestone area with a worn circular path of footprints on the ground, as if someone walked in the same circle forever.
+> - Broken-demo details (2–3): one tree with a magenta-and-black checkerboard "missing texture" canopy; a painted "SPAWN" marker on the ground; one floating grey PLACEHOLDER crate.
+> 
+> Avoid: characters, a watermark, any signage other than "403 FORBIDDEN", "WIP" and "SPAWN".
+- Desviaciones: sin reformulaciones ni requisitos añadidos. v1: añade wireframe verde en la esquina superior derecha (cuarto detalle de demo); la caja lleva PLACEHOLDER pese a la restricción final de rótulos del prompt. Suelo desde ~48 %, cámara más abierta que la habitación. Casas muy similares, con pequeñas diferencias de vegetación y humo. v2: wireframe verde adicional (cuarto detalle); PLACEHOLDER visible; suelo desde ~47 %, cámara más abierta que la referencia. Casas casi idénticas, pequeñas diferencias de textura. v3: solo los tres detalles pedidos; PLACEHOLDER visible pese a la restricción final de rótulos. Suelo desde ~43 %, cámara más abierta que la referencia. Casas casi idénticas con variaciones menores de textura. No hay personajes; se ven la mina y su teclado, puerta inferior izquierda, barrera WIP, árbol, SPAWN, caja flotante y círculo de huellas; los textos son legibles. El prompt contiene la tensión entre la caja PLACEHOLDER y la exclusión de rótulos distintos de 403 FORBIDDEN/WIP/SPAWN; se ha enviado tal cual.
 
 **Revisión de Claude**
-- 
+- **Aprobada v3** → `raw/bg-town/v3.png` pasa a ser referencia de estilo para los fondos siguientes. Motivos: solo los detalles pedidos, las tres casas son copias exactas (el chiste se lee), la mina con "403 FORBIDDEN" y el teclado, el portón WIP y la casa de David se reconocen sin explicación, y el círculo de huellas deja un sitio claro para el glitch.
+- v1 y v2 repiten el wireframe verde en la misma esquina que la habitación, y ya parece un sello. El SPAWN cian de v2 era mejor idea: se probará en otra escena.
+- La cámara es más abierta que en la habitación (suelo desde ~43 %). Se acepta: un exterior pide más profundidad, y David está a buena escala respecto a las casas.
+- La contradicción del prompt (PLACEHOLDER frente a "no other signage") era mía; se corrige en los prompts siguientes. La caja flotante está en el suelo transitable: la geometría le pondrá un muro.
 
-### Q-003 · items-sheet · [ ]
+### Q-003 · items-sheet · [✓]
 
 - **Prompt**: [prompts/items-sheet.md](prompts/items-sheet.md)
 - **Variantes**: 2
@@ -98,20 +120,77 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - **Notas**: rejilla estricta 5×2; los textos deben salir bien escritos.
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/items-sheet/v1.png`, `raw/items-sheet/v2.png`. Dos llamadas independientes con image_gen integrado; transparencia solicitada y conservada (PNG ARGB, alfa 0 en esquina); 1774×887 ambas. Inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: idéntico en ambas variantes; bloque de estilo sin párrafo de cámara, conforme al marcador del pedido, seguido de la sección Prompt. Referencias David y habitación v2 solo de estilo.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> An inventory icon sheet: 10 game items on a transparent background, arranged in a strict 5-column × 2-row grid, each item centered in its cell with generous padding, same top-left light, same dark outline, same pixel size. Each item must stay readable when downscaled to 64×64 pixels: bold shapes, few details.
+> 
+> Row 1, left to right:
+> 1. duck-beak — only the orange beak of a rubber duck, with a visible mold seam.
+> 2. semicolon — a polished stone semicolon ";" the size of a hand.
+> 3. sticky-note — a crumpled yellow sticky note with "0xC0FFEE" handwritten.
+> 4. empty-mug — a white mug with a dried coffee ring inside.
+> 5. coffee-beans — a small burlap sack of coffee beans with a label "JAVA".
+> 
+> Row 2, left to right:
+> 6. coffee — the same white mug, full of dark cold coffee, no steam.
+> 7. null-pointer — a grey, dull mouse-cursor arrow with "NULL" engraved.
+> 8. valid-pointer — the same mouse-cursor arrow, bright white and glowing.
+> 9. break — a keyboard key labeled "BREAK" fixed on a short handle, half key, half pickaxe.
+> 10. bucket — a dented metal bucket with a label "GC".
+> 
+> Avoid: shadows on the ground, background, text other than the labels given.
+- Desviaciones: sin reformulaciones ni requisitos añadidos. Ambas hojas son horizontales 2:1, no cuadradas como pide la cabecera de salida (la sección Prompt no especifica formato cuadrado). Contienen diez ítems en 5×2 y en el orden indicado; etiquetas 0xC0FFEE, JAVA, NULL, BREAK y GC legibles, sin sombras de suelo. El puntero válido tiene halo suave amplio y tamaño distinto al puntero NULL; el halo se acerca al borde inferior y reduce el padding, contrario al píxel estricto y al margen generoso. Los márgenes por celda no son uniformes. La costura del pico es poco inequívoca. No se han recortado ni reducido a 64×64: se conservan las hojas raw para el postproceso posterior.
 
 **Revisión de Claude**
-- 
+- **Aprobada v2** → `raw/items-sheet/v2.png`. Recortada con `postprocess.mjs items --names duck-beak,semicolon,sticky-note,empty-mug,coffee-beans,coffee,null-pointer,valid-pointer,break,bucket`: los 10 se leen a 64 px y comparten luz y contorno con los fondos.
+- v2 frente a v1: la tecla BREAK en diagonal se lee a la vez como tecla y como piqueta; en v1 el brillo del cursor válido invade la celda de BREAK y deja un resto al recortar.
+- Ambas escriben "OxCOFFEE" (letra O) en lugar de "0xC0FFEE" (ceros). A 64 px no se distingue: se acepta. Si se rehace el pósit, pedir "digit zero" explícitamente.
+- La hoja 2:1 en lugar de cuadrada no es problema: el recorte es por rejilla.
 
-### Q-004 · npc-imported · [ ]
+### Q-004 · npc-imported · [↻]
 
 - **Prompt**: [prompts/npc-imported.md](prompts/npc-imported.md)
 - **Variantes**: 3
 - **Referencias**: `david_idle.png` + `apps/web-demo/assets-src/generated/raw/bg-room/v2.png` (bg-room aprobado)
 - **Salida**: `raw/npc-imported/vN.png` (fondo transparente)
 - **Notas**: más tosco que David a propósito, pero con su misma altura y encuadre.
+
+**Informe de Codex**
+- Archivos: `raw/npc-imported/v1.png`, `raw/npc-imported/v2.png`, `raw/npc-imported/v3.png`. Tres llamadas independientes con image_gen integrado y transparent_background=true; inspeccionadas antes de guardar. PNG ARGB: v1 y v2 1672×941, v3 1671×941. Sin recorte ni corrección.
+- Prompt final: idéntico en las tres variantes; bloque de estilo completo de style.md + sección Prompt de prompts/npc-imported.md, conforme a CODEX.md. Las dos imágenes se adjuntaron como referencias; no se solicitó edición.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> A full-body character sprite, front-facing idle pose, transparent background, same framing as the attached reference sprite (whole body, feet at the bottom, centered).
+> 
+> Character: the hero of an old 8-bit fantasy RPG, imported into this game by mistake and forgotten. Short tunic, tiny cape, a wooden sword on his back, a confused but polite expression. He is drawn on purpose in a CHUNKIER, lower-resolution pixel art than the reference (pixels about three times bigger, limited 16-color palette), so he looks like he belongs to another game. Floating above his head: a small green health bar and a tiny name tag "HERO_01".
+> 
+> Same height as the reference character. No ground shadow, no background, no other text.
+- Desviaciones: las tres variantes incumplen el sprite aislado y el formato vertical: reproducen una habitación de fondo. v1 y v2 muestran la habitación a la izquierda y el héroe a la derecha, con transparencia exterior (alfa 0 en esquina), pero no está centrado en el lienzo ni ocupa la misma altura relativa que David. v1 añade un signo de interrogación. v3 coloca el héroe dentro de la habitación, con suelo y sombra; no tiene fondo transparente utilizable (esquina alfa 242 y habitación visible). Las tres incluyen textos extra del decorado (TODO/DOOR, 42 y PLACEHOLDER), y elementos de demo adicionales. HERO_01 y la barra verde son legibles y se ven túnica, capa y espada; la paleta limitada a 16 colores y el píxel exactamente triple no quedan acreditados visualmente. El bloque común solicita cámara y detalles de mundo, mientras el prompt de personaje pide sin fondo: se envió sin reformular según CODEX.md, sin intentar corregir por cuenta propia. Estado [x] indica generación realizada y pendiente de revisión; ninguna variante cumple el entregable de sprite aislado.
+
+**Revisión de Claude**
+- **Rechazadas las tres** (`[↻]`, sustituido por Q-005). El fallo era del pedido, no de Codex: el bloque de estilo de fondos (cámara y mundo) y la habitación como referencia hacen que el modelo pinte la habitación. Codex lo señaló bien en sus desviaciones.
+- Diseño: v2 (gorro verde puntiagudo, túnica verde) y en parte v1 recuerdan a un héroe conocido de otra saga. El NPC tiene que ser original: el prompt nuevo fija un diseño propio y prohíbe ese aspecto.
+- Lo aprovechable: la barra de vida y la etiqueta HERO_01 se leen bien, y el píxel más grueso funciona como chiste de "otro juego".
+
+### Q-005 · npc-imported (repetición de Q-004) · [ ]
+
+- **Prompt**: [prompts/npc-imported.md](prompts/npc-imported.md) (reescrito: usa el **bloque de sprite**)
+- **Variantes**: 3
+- **Referencias**: solo `apps/web-demo/public/assets/sprites/david/david_idle.png`. **No adjuntar ningún fondo.**
+- **Salida**: `raw/npc-imported/vN.png` (fondo transparente; siguiente N libre: v4, v5, v6)
+- **Notas**: sprite aislado de cuerpo entero, de frente y centrado. Diseño original: si se parece a un héroe conocido de otro juego, anótalo en "Desviaciones".
 
 **Informe de Codex**
 - Archivos:

@@ -12,6 +12,12 @@ Bloque fijo que encabeza cada prompt de imagen. Plan completo: `docs/phases/phas
 >
 > No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
 
+## Bloque de sprite (personajes e ítems aislados; sustituye al bloque de estilo)
+
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+
+Los prompts de personajes e ítems usan este bloque, nunca el de fondos, y solo `david_idle.png` como referencia: un fondo como referencia hace que el modelo lo reproduzca.
+
 ## Acento de color por escena
 
 | Escena | Acento |
