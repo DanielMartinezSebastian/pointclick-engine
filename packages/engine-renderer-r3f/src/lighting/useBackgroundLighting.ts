@@ -15,6 +15,7 @@ import { collectLights, getActivePlayerLight } from "./playerLight";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
+  setNeutralUniforms,
   type SharedLightingUniforms,
 } from "./lightingMaterial";
 
@@ -73,10 +74,11 @@ export function useBackgroundLighting(
   });
 
   useFrame(({ camera }) => {
-    if (!lighting) return;
-    setAmbientUniforms(shared, lighting);
     const { width, height, centerX } = planeRef.current;
     shared.uSize.value.set(width, height);
+    // Sin `lighting` (pero con foco por capas) el shader pinta las capas tal cual.
+    if (!lighting) return setNeutralUniforms(shared);
+    setAmbientUniforms(shared, lighting);
     UP.set(0, 1, 0).applyQuaternion(camera.quaternion);
     const view = {
       cameraPosition: [camera.position.x, camera.position.y, camera.position.z] as [number, number, number],

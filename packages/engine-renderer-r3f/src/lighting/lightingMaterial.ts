@@ -1,7 +1,8 @@
-import { DataTexture, DoubleSide, ShaderMaterial, Vector2, type IUniform, type Texture } from "three";
+import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, type IUniform, type Texture } from "three";
 import { parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import { MAX_SHADER_LIGHTS, type LightUniformData } from "./backgroundLights";
+import { MAX_BLUR_TAPS } from "./cameraEffects";
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -18,10 +19,15 @@ const vertexShader = /* glsl */ `
  *   color     = (color_ambiente * ambiente + sum(color_i * a_i)) / total
  *   pixel     = mix(oscuro, lit * color, clamp(luz + emisivo, 0, 1))
  * Sin version oscura pintada, `oscuro` es negro: sin luces queda `lit * ambiente`. Lo emisivo se
- * ve tal cual (sin teñir) y no se apaga.
+ * ve tal cual (sin teñir) y no se apaga. Con ambiente blanco a 1 y sin luces, el plano sale tal
+ * cual: asi lo usa el foco por capas en una escena sin `lighting`.
+ *
+ * Foco por capas: con `uBlur` > 0 cada capa se lee con un disco de `uBlurTaps` muestras (espiral
+ * aurea) de radio `uBlur` (UV), con un sesgo de mipmap `uBlurBias` (1 = media resolucion).
  */
 const fragmentShader = /* glsl */ `
   #define MAX_LIGHTS ${MAX_SHADER_LIGHTS}
+  #define MAX_BLUR_TAPS ${MAX_BLUR_TAPS}
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
@@ -35,7 +41,25 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uLightColors[MAX_LIGHTS];
   uniform vec4 uLightParams[MAX_LIGHTS];
   uniform vec3 uLightDirections[MAX_LIGHTS];
+  uniform vec2 uBlur;
+  uniform int uBlurTaps;
+  uniform float uBlurBias;
   varying vec2 vUv;
+
+  vec4 sampleLayer(sampler2D tex, vec2 uv) {
+    if (uBlur.x <= 0.0 && uBlur.y <= 0.0) return texture2D(tex, uv);
+    vec4 acc = texture2D(tex, uv, uBlurBias);
+    float n = 1.0;
+    for (int i = 0; i < MAX_BLUR_TAPS; i++) {
+      if (i >= uBlurTaps) break;
+      float fi = float(i);
+      float r = sqrt((fi + 0.5) / float(uBlurTaps));
+      float a = fi * 2.39996323;
+      acc += texture2D(tex, uv + vec2(cos(a), sin(a)) * r * uBlur, uBlurBias);
+      n += 1.0;
+    }
+    return acc / n;
+  }
 
   float hermite(float edge0, float edge1, float x) {
     float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
@@ -43,7 +67,7 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec4 lit = texture2D(uLit, vUv);
+    vec4 lit = sampleLayer(uLit, vUv);
     vec2 p = (vUv - 0.5) * uSize;
     float total = uAmbientIntensity;
     vec3 sum = uAmbientColor * uAmbientIntensity;
@@ -67,9 +91,9 @@ const fragmentShader = /* glsl */ `
     }
     float light = min(1.0, total);
     vec3 color = total > 0.0 ? sum / total : uAmbientColor;
-    vec3 e3 = uHasEmissive > 0.5 ? texture2D(uEmissive, vUv).rgb : vec3(0.0);
+    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, vUv).rgb : vec3(0.0);
     float emissive = max(e3.r, max(e3.g, e3.b));
-    vec3 dark = uHasDark > 0.5 ? texture2D(uDark, vUv).rgb : vec3(0.0);
+    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, vUv).rgb : vec3(0.0);
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
     gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a);
     #include <tonemapping_fragment>
@@ -112,6 +136,13 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
   };
 }
 
+/** Luz neutra: ambiente blanco a 1 y sin luces (el plano se ve tal cual; para el foco sin luz). */
+export function setNeutralUniforms(shared: SharedLightingUniforms): void {
+  shared.uAmbientColor.value.set([1, 1, 1]);
+  shared.uAmbientIntensity.value = 1;
+  shared.uLightCount.value = 0;
+}
+
 /** Copia el ambiente de la escena a los uniformes (un color no valido cuenta como blanco). */
 export function setAmbientUniforms(shared: SharedLightingUniforms, lighting: SceneLighting): void {
   const c = parseHexColor(lighting.ambient.color) ?? [1, 1, 1];
@@ -123,6 +154,18 @@ export function setAmbientUniforms(shared: SharedLightingUniforms, lighting: Sce
  * Material con luz para un plano del fondo o de una capa. Comparte los objetos de `shared`, asi
  * que actualizar sus valores una vez por frame ilumina a la vez el fondo y todas sus capas.
  */
+/**
+ * Las imagenes de color van en sRGB. R3F lo marca solo en las texturas que recibe por JSX
+ * (`map={...}`); en un uniform hay que hacerlo a mano, o el plano sale lavado.
+ */
+function asColorTexture(texture: Texture): Texture {
+  if (texture.colorSpace !== SRGBColorSpace) {
+    texture.colorSpace = SRGBColorSpace;
+    texture.needsUpdate = true;
+  }
+  return texture;
+}
+
 export function createLightingMaterial(
   shared: SharedLightingUniforms,
   layers: { lit: Texture; dark?: Texture | null; emissive?: Texture | null; transparent?: boolean },
@@ -132,11 +175,15 @@ export function createLightingMaterial(
     fragmentShader,
     uniforms: {
       ...shared,
-      uLit: { value: layers.lit },
-      uDark: { value: layers.dark ?? black() },
+      uLit: { value: asColorTexture(layers.lit) },
+      uDark: { value: layers.dark ? asColorTexture(layers.dark) : black() },
       uEmissive: { value: layers.emissive ?? black() },
       uHasDark: { value: layers.dark ? 1 : 0 },
       uHasEmissive: { value: layers.emissive ? 1 : 0 },
+      // Propios de cada material: el radio depende de la capa (fondo o primer plano).
+      uBlur: { value: new Vector2(0, 0) },
+      uBlurTaps: { value: 12 },
+      uBlurBias: { value: 0 },
     },
     side: DoubleSide,
     depthTest: false,

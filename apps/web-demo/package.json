@@ -21,6 +21,7 @@
     "next": "16.2.6",
     "nipplejs": "^1.0.2",
     "pixelarticons": "^2.1.0",
+    "postprocessing": "^6.39.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "three": "^0.184.0",

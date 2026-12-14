@@ -33,6 +33,16 @@ export {
 } from "./dialogueStore";
 export { useInputLockStore, getInputLockState, type InputLockStoreState } from "./inputLockStore";
 export {
+  useCameraFocusStore,
+  getCameraFocusState,
+  sceneFocus,
+  focusAt,
+  currentFocus,
+  type CameraFocusAnimation,
+  type CameraFocusStoreState,
+  type ResolvedFocus,
+} from "./cameraFocusStore";
+export {
   useInventoryUiStore,
   getInventoryUiState,
   type InventoryUiStoreState,

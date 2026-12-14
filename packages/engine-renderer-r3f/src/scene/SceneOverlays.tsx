@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import { DoubleSide, TextureLoader, type ShaderMaterial, type Texture } from "three";
 
 import {
@@ -10,7 +11,10 @@ import {
   useWorldStateStore,
   type SceneOverlay,
 } from "@pointclick-engine/engine-core";
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
+import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
 
 const NO_OVERLAYS: SceneOverlay[] = [];
@@ -45,10 +49,13 @@ export function SceneOverlayPlanes({
   width,
   height,
   lighting = null,
+  lightingQuality = "medium",
 }: {
   width: number;
   height: number;
+  /** Uniformes de luz del fondo; con ellos las capas usan su composicion y el foco por capas. */
   lighting?: SharedLightingUniforms | null;
+  lightingQuality?: LightingQuality;
 }) {
   const allOverlays = useSceneStore((s) => s.scene.overlays);
   const visible = useVisibleOverlays();
@@ -97,6 +104,23 @@ export function SceneOverlayPlanes({
     },
     [lightingMaterials],
   );
+
+  // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
+  const focusActive = useFocusActive();
+  useFrame(() => {
+    if (!lightingMaterials) return;
+    const focus = focusActive ? readFocus() : null;
+    const blur = BLUR_QUALITY[lightingQuality];
+    for (const overlay of visible) {
+      const material = lightingMaterials[overlay.image];
+      if (!material) continue;
+      const radius = focus ? (overlay.layer === "foreground" ? focus.foreground : focus.background) : 0;
+      const [u, v] = fullscreenBlurUv(radius);
+      material.uniforms.uBlur.value.set(u, v);
+      material.uniforms.uBlurTaps.value = blur.taps;
+      material.uniforms.uBlurBias.value = blur.bias;
+    }
+  });
 
   return (
     <>

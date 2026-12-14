@@ -6,6 +6,7 @@ import type { Mesh } from "three";
 import type { GameSceneNpc, GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
+import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import SpeechBubble from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
@@ -67,6 +68,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const [px, py, pz] = npc.position;
   const getFeet = useCallback((): GameVec3 => [px, py - 0.95, pz], [px, py, pz]);
   useSpriteLightTint(meshRef, getFeet, lightingQuality);
+  useSpriteFocusBlur(meshRef);
 
   const centerY = scale - 0.95;
   return (

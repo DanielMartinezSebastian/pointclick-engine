@@ -6,6 +6,8 @@ import { DoubleSide, Mesh, TextureLoader, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "../lighting/backgroundLights";
+import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
+import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { createLightingMaterial } from "../lighting/lightingMaterial";
 import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
 import { WORLD_VIEW_HEIGHT } from "./cameraConstants";
@@ -83,17 +85,31 @@ export function SceneBackgroundPlane({
   const groundCenterX = groundCenterXRef.current;
   const width = height * aspect;
 
-  // Con `lighting` el fondo (y sus capas) pasan al material con luz; sin ella, el de siempre.
+  // Con `lighting` o con foco por capas, el fondo (y sus capas) pasan al material con luz y
+  // desenfoque; sin ninguno de los dos, el de siempre.
   const { lighting, shared, dark, emissive } = useBackgroundLighting(lightingQuality, {
     width,
     height,
     centerX: groundCenterX,
   });
+  const focusActive = useFocusActive();
+  const shaded = lighting !== null || focusActive;
   const lightingMaterial = useMemo(
-    () => (lighting && texture ? createLightingMaterial(shared, { lit: texture, dark, emissive }) : null),
-    [lighting, texture, shared, dark, emissive],
+    () =>
+      shaded && texture
+        ? createLightingMaterial(shared, { lit: texture, dark: lighting ? dark : null, emissive: lighting ? emissive : null })
+        : null,
+    [shaded, lighting, texture, shared, dark, emissive],
   );
   useEffect(() => () => lightingMaterial?.dispose(), [lightingMaterial]);
+  useFrame(() => {
+    if (!lightingMaterial) return;
+    const blur = BLUR_QUALITY[lightingQuality];
+    const [u, v] = fullscreenBlurUv(focusActive ? readFocus().background : 0);
+    lightingMaterial.uniforms.uBlur.value.set(u, v);
+    lightingMaterial.uniforms.uBlurTaps.value = blur.taps;
+    lightingMaterial.uniforms.uBlurBias.value = blur.bias;
+  });
 
   useFrame(({ camera }) => {
     if (!meshRef.current) return;
@@ -116,7 +132,12 @@ export function SceneBackgroundPlane({
       ) : (
         <meshBasicMaterial map={texture} side={DoubleSide} depthTest={false} depthWrite={false} />
       )}
-      <SceneOverlayPlanes width={width} height={height} lighting={lighting ? shared : null} />
+      <SceneOverlayPlanes
+        width={width}
+        height={height}
+        lighting={shaded ? shared : null}
+        lightingQuality={lightingQuality}
+      />
     </mesh>
   );
 }

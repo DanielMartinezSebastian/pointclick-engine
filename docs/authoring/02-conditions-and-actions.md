@@ -41,13 +41,16 @@ export type Action =
   | { startDialogue: string } // tarea 07; espera al final
   | { lockInput: boolean }
   | { emit: string; payload?: unknown } // evento { type: "custom", name, payload }
-  | { call: string; args?: unknown }; // manejador registrado por el host
+  | { call: string; args?: unknown } // manejador registrado por el host
+  | { focus: FocusRadii; ms?: number }; // interpola los radios del foco por capas; espera `ms`
 
 export type Script = Action[];
 export type Branch = { when?: Condition; do: Script };
 ```
 
 Un **guion** es una lista de acciones que se ejecutan **en orden**, una a la vez. Constructores `act.*` (uno por acción) y, para ramas, `branch(when, ...acciones)` y `otherwise(...acciones)` (rama sin condición, siempre la última).
+
+`act.focus({ background?, foreground?, sprites?, ms })` anima el foco por capas de la escena (`camera.effects.focus`, ver [01](01-scenes-and-hotspots.md)) desde el vigente hasta esos radios en `ms`. Los radios que no se pasan no cambian, y la acción espera a que termine. Vale para la escena actual: al cambiar de escena vuelve el foco que declara la nueva. Ejemplo, pasar el foco del fondo a David: `act.focus({ background: 6, sprites: 0, ms: 400 })`.
 
 Un guion lo ejecuta el secuenciador: cola FIFO, cancelable, con `ClockPort` inyectado. Desde fuera: `runtime.runScript(script, { interrupt? })` o el comando `script:run` (`interrupt` cancela el actual y vacía la cola); `script:cancelAll` los cancela todos. Eventos: `script:started`, `script:finished` (`result: "finished" | "cancelled"`).
 

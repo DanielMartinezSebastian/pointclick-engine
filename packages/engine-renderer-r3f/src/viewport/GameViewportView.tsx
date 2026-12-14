@@ -15,6 +15,7 @@ import { PlacedSceneItems } from "../inventory/PlacedSceneItems";
 import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import type { LightingQuality } from "../lighting/backgroundLights";
+import { CameraEffects } from "../scene/CameraEffects";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { SceneHotspots } from "../scene/SceneHotspots";
@@ -81,8 +82,9 @@ export type GameViewportViewProps = {
   /** Lista de opciones de las conversaciones. Por defecto, `DialogueChoices` del paquete. */
   dialogueChoices?: ComponentType<DialogueChoicesProps>;
   /**
-   * Cuantas luces de la escena se pintan si tiene `lighting` (ADR-0012): `low` 2, `medium` 4,
-   * `high` 8. Por defecto `medium`. Sin `lighting` no tiene efecto.
+   * Calidad de la luz y de los efectos de camara (ADR-0012). Luces: `low` 2, `medium` 4, `high` 8.
+   * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Por
+   * defecto `medium`. Sin `lighting` ni `camera.effects` no tiene efecto.
    */
   lightingQuality?: LightingQuality;
 };
@@ -205,6 +207,7 @@ export function GameViewportView({
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
         <SceneBackgroundPlane url={sceneBackground} onReady={handleBackgroundReady} lightingQuality={lightingQuality} />
         {cameraMode === "fixed" && <CameraController />}
+        <CameraEffects quality={lightingQuality} />
         {canvasChildren}
         <Physics gravity={[0, -20, 0]}>
           <Suspense fallback={null}>

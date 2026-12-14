@@ -19,6 +19,7 @@ export const ACTION_KINDS = [
   "lockInput",
   "emit",
   "call",
+  "focus",
 ] as const;
 
 /** En el orden en que `evaluateCondition` las reconoce. */

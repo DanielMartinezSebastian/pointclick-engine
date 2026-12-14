@@ -34,6 +34,7 @@ import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import { computePlayableBounds, resolvePlayerResetPosition } from "./hooks/playerPlacement";
 import type { LightingQuality } from "./lighting/backgroundLights";
+import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { usePlayerLight } from "./lighting/usePlayerLight";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
@@ -296,6 +297,7 @@ export function GameTouchSpriteRuntime({
     return [pos[0], pos[1] - 0.95, pos[2]];
   }, []);
   useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality);
+  useSpriteFocusBlur(meshRef);
   // La luz del jugador (`playerLight`): le sigue y apunta hacia donde mira su clip.
   const getPlayerBody = useCallback((): [number, number, number] => {
     const p = characterBodyRef.current?.translation();

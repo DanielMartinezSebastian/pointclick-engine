@@ -348,11 +348,18 @@ export interface SceneLighting {
 }
 
 /** Radios de desenfoque en px a 1080p para el foco por capas. */
-export interface SceneCameraFocusLayers {
-  mode: "layers";
+/** Radios de desenfoque del foco por capas, en px a 1080p (0 = nitido). */
+export interface FocusRadii {
+  /** El fondo y las capas `overlays` de fondo. */
   background?: number;
+  /** Las capas `overlays` con `layer: "foreground"`. */
   foreground?: number;
+  /** Jugador, NPCs e items colocados. */
   sprites?: number;
+}
+
+export interface SceneCameraFocusLayers extends FocusRadii {
+  mode: "layers";
 }
 
 export interface SceneCameraEffects {
@@ -381,6 +388,11 @@ export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
 export interface SceneOverlay {
   id: string;
   image: string;
+  /**
+   * Para el foco por capas (`camera.effects.focus`): una capa de fondo (por defecto) se desenfoca
+   * con el radio `background`; una de primer plano, con `foreground`. No cambia el orden de pintado.
+   */
+  layer?: "background" | "foreground";
   /** Sin `when`, siempre visible. Se recalcula al cambiar el estado. */
   when?: Condition;
 }

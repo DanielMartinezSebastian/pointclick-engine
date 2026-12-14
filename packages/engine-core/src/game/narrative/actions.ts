@@ -1,4 +1,4 @@
-import type { GameVec3, PlacedSceneItem } from "../types";
+import type { FocusRadii, GameVec3, PlacedSceneItem } from "../types";
 import type { FlagValue } from "../state/worldStateStore";
 import type { Condition } from "./conditions";
 
@@ -20,7 +20,8 @@ export type Action =
   | { startDialogue: string } // tarea 07; espera al final
   | { lockInput: boolean }
   | { emit: string; payload?: unknown } // evento { type: "custom", name, payload }
-  | { call: string; args?: unknown }; // manejador registrado por el host
+  | { call: string; args?: unknown } // manejador registrado por el host
+  | { focus: FocusRadii; ms?: number }; // interpola los radios del foco por capas; espera `ms`
 
 export type Script = Action[];
 
@@ -55,6 +56,9 @@ export const act = {
   call: (name: string, args?: unknown): Action =>
     args === undefined ? { call: name } : { call: name, args },
   startDialogue: (id: string): Action => ({ startDialogue: id }),
+  /** Cambia el foco por capas a estos radios (los que falten no cambian) en `ms` (0: de golpe). */
+  focus: ({ ms, ...radii }: FocusRadii & { ms?: number }): Action =>
+    ms === undefined ? { focus: radii } : { focus: radii, ms },
 };
 
 /** Rama con condicion: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */

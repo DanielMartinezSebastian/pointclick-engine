@@ -109,6 +109,17 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
             report(ctx, "warning", "unknown-handler", at, `call a un manejador no declarado: "${a.call}"`);
           }
           break;
+        case "focus": {
+          const radii = (a.focus ?? {}) as Record<string, unknown>;
+          const bad = ["background", "foreground", "sprites", "ms"].filter((k) => {
+            const v = k === "ms" ? a.ms : radii[k];
+            return v !== undefined && !(typeof v === "number" && Number.isFinite(v) && v >= 0);
+          });
+          if (bad.length > 0) {
+            report(ctx, "error", "invalid-focus", at, `focus: ${bad.join(", ")} debe ser un numero >= 0`);
+          }
+          break;
+        }
       }
     },
     condition(kind, c, where) {

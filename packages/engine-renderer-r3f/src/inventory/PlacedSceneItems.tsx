@@ -6,6 +6,7 @@ import { Texture, TextureLoader, type Sprite } from "three";
 import type { GameVec3, PlacedSceneItem } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
+import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 
 function PlacedSceneItemMesh({
@@ -26,6 +27,7 @@ function PlacedSceneItemMesh({
   const [ix, iy, iz] = item.worldPosition;
   const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
   useSpriteLightTint(spriteRef, getPoint, lightingQuality);
+  useSpriteFocusBlur(spriteRef);
 
   const [texture, setTexture] = useState<Texture | null>(null);
   const [spriteAspectRatio, setSpriteAspectRatio] = useState(1);

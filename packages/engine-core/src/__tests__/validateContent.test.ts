@@ -294,6 +294,30 @@ describe("validateContent", () => {
     });
   });
 
+  describe("camara (camera.effects y act.focus)", () => {
+    const withEffects = (effects: unknown) =>
+      validateContent({ scenes: [scene("a", { camera: { effects } as GameSceneConfig["camera"] })], items: [] });
+    it("efectos validos no producen incidencias", () => {
+      expect(withEffects({ vignette: 0.4, grain: 0.1, chromaticAberration: 1, focus: { mode: "layers", background: 4, sprites: 0 } })).toEqual([]);
+    });
+    it("invalid-camera-effect: rangos de viñeta, grano y aberracion, y radios negativos", () => {
+      const wheres = find(withEffects({ vignette: 1.5, grain: -0.1, focus: { mode: "depth", sprites: -2 } }), "invalid-camera-effect").map((i) => i.where);
+      expect(wheres).toEqual([
+        "scene:a > camera.effects > vignette",
+        "scene:a > camera.effects > grain",
+        "scene:a > camera.effects > focus.mode",
+        "scene:a > camera.effects > focus.sprites",
+      ]);
+    });
+    it("invalid-focus: radios o ms negativos en act.focus", () => {
+      const s = scene("a", { hotspots: [hotspot("h", { verbs: { look: run([{ focus: { background: -1 }, ms: -5 }]) } })] });
+      const issue = find(validateContent({ scenes: [s], items: [] }), "invalid-focus")[0];
+      expect(issue.message).toContain("background, ms");
+      const ok = scene("a", { hotspots: [hotspot("h", { verbs: { look: run([{ focus: { sprites: 3 }, ms: 200 }]) } })] });
+      expect(codes({ scenes: [ok], items: [] })).not.toContain("invalid-focus");
+    });
+  });
+
   describe("dialogos", () => {
     it("unknown-dialogue-start", () => {
       const c = { scenes: [], items: [], dialogues: [dlg("d", "ghost", [{ id: "n", line: "x" }])] };

@@ -60,6 +60,33 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
   }
 }
 
+/**
+ * `camera.effects` de una escena: viñeta, grano y aberracion cromatica en [0, 1]; el foco, en modo
+ * `layers` y con radios >= 0 (px a 1080p).
+ */
+export function validateSceneCamera(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
+  const effects = scene.camera?.effects;
+  if (!effects) return;
+  const at = `${base} > camera.effects`;
+  for (const key of ["vignette", "grain", "chromaticAberration"] as const) {
+    const v = effects[key];
+    if (v !== undefined && (!isNum(v) || v < 0 || v > 1)) {
+      report(ctx, "error", "invalid-camera-effect", `${at} > ${key}`, `${key} debe estar en [0, 1]`);
+    }
+  }
+  const focus = effects.focus;
+  if (!focus) return;
+  if (focus.mode !== "layers") {
+    report(ctx, "error", "invalid-camera-effect", `${at} > focus.mode`, 'focus.mode debe ser "layers"');
+  }
+  for (const key of ["background", "foreground", "sprites"] as const) {
+    const v = focus[key];
+    if (v !== undefined && (!isNum(v) || v < 0)) {
+      report(ctx, "error", "invalid-camera-effect", `${at} > focus.${key}`, `focus.${key} debe ser un numero >= 0`);
+    }
+  }
+}
+
 /** Luz del jugador (`GameRuntimeConfig.playerLight`): como una luz de escena, sin posicion ni direccion. */
 export function validatePlayerLight(ctx: ValidationCtx, light: PlayerLight | undefined): void {
   if (!light) return;

@@ -8,7 +8,8 @@ import {
   getSceneState,
   usePlacedItemsStateStore,
 } from "../state";
-import type { GameVec3 } from "../types";
+import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
+import type { FocusRadii, GameVec3 } from "../types";
 import type { Action, Script } from "./actions";
 
 /** Lo que el secuenciador necesita del runtime (todo inyectado: sin acoplarse a el). */
@@ -157,6 +158,28 @@ async function callExecutor(action: Action, ctx: ActionContext): Promise<void> {
   }
 }
 
+/**
+ * focus: anima el foco por capas desde el vigente hasta los radios pedidos (los que falten no
+ * cambian) en `ms`, y espera a que termine. La animacion vale para la escena actual.
+ */
+function focusExecutor(action: Action, ctx: ActionContext): Promise<void> | void {
+  const radii = field<FocusRadii>(action, "focus") ?? {};
+  const raw = field<number | undefined>(action, "ms");
+  const ms = typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 0;
+  const { sceneId, scene } = getSceneState();
+  const now = ctx.env.clock.now();
+  const store = useCameraFocusStore.getState();
+  const from = currentFocus(scene, sceneId, store.animation, now);
+  const pick = (k: keyof FocusRadii) => {
+    const v = radii[k];
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : from[k];
+  };
+  const to = { background: pick("background"), foreground: pick("foreground"), sprites: pick("sprites") };
+  store.setAnimation({ sceneId, from, to, startMs: now, durationMs: ms });
+  if (ms === 0) return;
+  return ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, ms));
+}
+
 /** startDialogue: la tarea 07 lo sustituye con `registerExecutor("startDialogue", ...)`. */
 function startDialogueFallback(action: Action): void {
   console.warn(
@@ -173,6 +196,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["removeItem", removeItemExecutor],
     ["call", callExecutor],
     ["startDialogue", startDialogueFallback],
+    ["focus", focusExecutor],
     [
       "setFlag",
       (a, ctx) =>

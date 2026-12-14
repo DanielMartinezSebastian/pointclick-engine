@@ -116,7 +116,16 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
     - `invalid-light` si `intensity < 0`, `radius <= 0`, `angle` está fuera de (0, π), `softness` fuera de [0, 1], `ambient.intensity` fuera de [0, 1], o hay un `spot` de escena sin `direction`.
     - `invalid-color` si un color no es `#rgb` ni `#rrggbb`.
     - Condiciones `when` válidas. `GameContent` gana `playerLight?`, que se valida igual.
-  - El renderer todavía no pinta nada de esto (Fase 19, tareas 02 a 04).
+  - Foco y efectos de cámara (19.04):
+    - Acción `act.focus({ background?, foreground?, sprites?, ms })` (`{ focus: FocusRadii; ms? }`); `validateContent` da `invalid-focus` con radios o `ms` negativos.
+    - Tipos `FocusRadii` y `ResolvedFocus`, y `SceneOverlay.layer?: "background" | "foreground"`.
+    - Estado `useCameraFocusStore` / `getCameraFocusState` y funciones puras `sceneFocus`, `focusAt` y `currentFocus`.
+    - `invalid-camera-effect`: viñeta, grano o aberración fuera de [0, 1], `focus.mode` distinto de `"layers"` o radios negativos.
+  - `GameRuntime.getPlayerLight()`; `PlayerLight.flicker?` y `flickerFactor(amount, timeMs)`.
+  - `engine-renderer-r3f`:
+    - Prop `lightingQuality` (`"low" | "medium" | "high"`) en `GameViewport` y `GameViewportView`; exporta `QUALITY_LIGHT_COUNT` y `LightingQuality`.
+    - Pinta `lighting`, la luz del jugador, el tinte de sprites e ítems, el foco por capas y los efectos de pantalla.
+    - Peer dependency nueva: `postprocessing` (^6.36). Solo se monta un `EffectComposer` si la escena enciende viñeta, grano o aberración.
 
 - Tipo `SceneOverlay = { id: string; image: string; when?: Condition }` y campo opcional `overlays?: SceneOverlay[]` en `GameSceneConfig` y `GameScene`. `toRuntimeScene` lo conserva.
 - `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.
