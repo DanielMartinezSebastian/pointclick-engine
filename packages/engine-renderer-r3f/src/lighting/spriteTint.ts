@@ -14,7 +14,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "./backgroundLights";
-import { collectLights, getActivePlayerLight } from "./playerLight";
+import { collectLights, getActivePlayerLight, lightingClock } from "./playerLight";
 
 /**
  * Tinte de un sprite con los pies en `feet`: el color de `evaluateLight` por su intensidad, con
@@ -27,9 +27,10 @@ export function spriteTintAt(
   ctx: ConditionContext,
   quality: LightingQuality,
   playerLight: SceneLight | null = null,
+  timeMs = 0,
 ): [number, number, number] | null {
   if (!lighting) return null;
-  const lights = collectLights(lighting, ctx, quality, playerLight);
+  const lights = collectLights(lighting, ctx, quality, playerLight, timeMs);
   const { color, intensity } = evaluateLight(lights, feet, lighting.ambient);
   return [color[0] * intensity, color[1] * intensity, color[2] * intensity];
 }
@@ -65,6 +66,7 @@ export function useSpriteLightTint(
       getConditionContext(),
       quality,
       getActivePlayerLight(),
+      lightingClock().now(),
     );
     if (tint) color.setRGB(tint[0], tint[1], tint[2]);
   });

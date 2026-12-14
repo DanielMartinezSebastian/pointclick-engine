@@ -144,6 +144,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     getRules: () => Object.fromEntries(ruleRegistry),
     getDialogues: () => Object.fromEntries(dialogueRegistry),
     getPlayerLight: () => config.playerLight,
+    getClock: () => config.clock ?? systemClock,
     executeCommand: (cmd) => commands.execute(cmd),
     on: <T extends GameEventType>(type: T, handler: GameEventHandler<T>) =>
       bus.on(type, handler as (data: unknown) => void),

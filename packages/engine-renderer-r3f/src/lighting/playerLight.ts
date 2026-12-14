@@ -1,7 +1,11 @@
 import {
+  applyLightProfile,
   facingToDirection,
   flickerFactor,
+  getGameRuntime,
   selectActiveLights,
+  systemClock,
+  type ClockPort,
   type ConditionContext,
   type GameVec3,
   type NpcFacing,
@@ -73,14 +77,23 @@ export function getActivePlayerLight(): SceneLight | null {
 
 /**
  * Las luces que cuentan para el fondo y los tintes: la del jugador primero (si esta encendida)
- * y luego las de la escena encendidas, recortadas al nivel de calidad. Pura.
+ * y luego las de la escena encendidas, recortadas al nivel de calidad y con su perfil aplicado en
+ * `timeMs` (`applyLightProfile`; una luz sin perfil sale tal cual). Pura.
  */
 export function collectLights(
   lighting: SceneLighting,
   ctx: ConditionContext,
   quality: LightingQuality,
   playerLight: SceneLight | null,
+  timeMs = 0,
 ): SceneLight[] {
   const scene = selectActiveLights(lighting.lights, ctx);
-  return selectLightsForQuality(playerLight ? [playerLight, ...scene] : scene, quality);
+  return selectLightsForQuality(playerLight ? [playerLight, ...scene] : scene, quality).map((light) =>
+    applyLightProfile(light, timeMs),
+  );
+}
+
+/** Reloj de los perfiles de luz: el del runtime (`GameRuntime.getClock()`), o `systemClock` sin runtime. */
+export function lightingClock(): ClockPort {
+  return getGameRuntime()?.getClock() ?? systemClock;
 }

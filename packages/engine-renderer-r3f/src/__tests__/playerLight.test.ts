@@ -1,5 +1,11 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { HeadlessClock, flickerFactor, type PlayerLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import {
+  HeadlessClock,
+  applyLightProfile,
+  flickerFactor,
+  type PlayerLight,
+  type SceneLighting,
+} from "@pointclick-engine/engine-core";
 import {
   collectLights,
   directionAngle,
@@ -85,6 +91,15 @@ describe("collectLights y tinte con la luz del jugador", () => {
     const lights = collectLights(lighting, ctx, "low", player);
     expect(lights.map((l) => l.id)).toEqual(["torch", "l1"]);
     expect(collectLights(lighting, ctx, "low", null).map((l) => l.id)).toEqual(["l1", "l2"]);
+  });
+  it("aplica el perfil de cada luz en timeMs; sin perfil devuelve la misma luz", () => {
+    const withFlame: SceneLighting = {
+      ...lighting,
+      lights: [{ ...lighting.lights![0]!, profile: "flame" }, lighting.lights![1]!],
+    };
+    const [flame, plain] = collectLights(withFlame, ctx, "low", null, 777);
+    expect(flame).toEqual(applyLightProfile(withFlame.lights![0]!, 777));
+    expect(plain).toBe(withFlame.lights![1]);
   });
   it("tiñe lo que tiene delante (un NPC al sur) y no lo que tiene detras", () => {
     const player = playerLightToSceneLight({ ...torch, offset: [0, 0, 0] }, [0, 0, 0], 0, 0); // mira al sur (+z)

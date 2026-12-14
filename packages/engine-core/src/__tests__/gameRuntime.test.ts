@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   createGameRuntime,
+  HeadlessClock,
+  systemClock,
   getGameRuntime,
   getGameState,
   getGameActions,
@@ -97,6 +99,11 @@ describe("registry", () => {
     rt.dispose();
     rt = createGameRuntime({ scenes: [makeScene("rt-pl-b")] });
     expect(rt.getPlayerLight()).toBeUndefined();
+    expect(rt.getClock()).toBe(systemClock);
+    rt.dispose();
+    const clock = new HeadlessClock();
+    rt = createGameRuntime({ scenes: [makeScene("rt-pl-c")], clock });
+    expect(rt.getClock()).toBe(clock);
   });
 
   it("toRuntimeScene conserva lighting y camera (y sin ellos, undefined)", () => {

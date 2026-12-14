@@ -9,6 +9,9 @@ aventura. Se han retirado los guiones y las salidas de estas copias de laborator
 
 - Clic/toque en el suelo o WASD/flechas para caminar. Los botones de dirección dan un paso corto.
 - Ambiente, lámpara fija e intensidad, alcance, apertura, borde y color de la linterna.
+- Tipo y carácter de cada luz (ADR-0015): la lámpara puede ser puntual o de área (un panel de
+  3 × 2) y la linterna, foco o puntual; las dos admiten los perfiles estable, bombilla, llama
+  (vela) y LED.
 - Calidad baja/media/alta; aplica los límites y muestras de desenfoque del renderer.
 - Enfocar a David: fondo y recortes borrosos, personajes nítidos.
 - Enfocar el fondo: fondo y recortes nítidos, personajes e ítems borrosos.
@@ -30,7 +33,8 @@ profundidad, normales, sombras ni oclusión. Los efectos de pantalla (viñeta, g
 no se activan en este panel. No se modifica la iluminación declarada en `/adventure`.
 
 Con el servidor arrancado, `npm run smoke:lighting` comprueba iluminación y desenfoque sobre
-píxeles reales, transición de foco, conservación de posición, calidad, cinco escenarios,
+píxeles reales, que una llama cambia los píxeles entre instantes (y una luz estable no), la luz de
+área, transición de foco, conservación de posición, calidad, cinco escenarios,
 movimiento táctil a 390 × 844 y ausencia de escrituras en localStorage. Capturas en
 `.playwright-mcp/lighting/` (ignoradas por git). El contador de fps es orientativo: no sustituye
 el benchmark de la fase 19 por calidad y hardware móvil.

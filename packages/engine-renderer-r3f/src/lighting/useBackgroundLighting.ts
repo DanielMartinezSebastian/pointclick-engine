@@ -11,7 +11,7 @@ import {
   projectLight,
   type LightingQuality,
 } from "./backgroundLights";
-import { collectLights, getActivePlayerLight } from "./playerLight";
+import { collectLights, getActivePlayerLight, lightingClock } from "./playerLight";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
@@ -87,7 +87,7 @@ export function useBackgroundLighting(
       planeCenterX: centerX,
       depthScale,
     };
-    const active = collectLights(lighting, getConditionContext(), quality, getActivePlayerLight());
+    const active = collectLights(lighting, getConditionContext(), quality, getActivePlayerLight(), lightingClock().now());
     packLightUniforms(active.map((light) => projectLight(light, view)), data);
     shared.uLightCount.value = data.count;
   });

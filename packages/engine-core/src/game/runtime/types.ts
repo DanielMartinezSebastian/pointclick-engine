@@ -120,6 +120,8 @@ export type GameRuntime = {
   getDialogues: () => Record<string, DialogueDefinition>;
   /** Luz que lleva el jugador (`GameRuntimeConfig.playerLight`), o `undefined` si no hay. */
   getPlayerLight: () => PlayerLight | undefined;
+  /** Reloj del runtime (`GameRuntimeConfig.clock`, por defecto `systemClock`): el de los perfiles de luz. */
+  getClock: () => ClockPort;
   /**
    * Envía un comando al motor. Sync, fire-and-forget.
    * Comandos sin executor registrado loguean warn y no hacen nada.

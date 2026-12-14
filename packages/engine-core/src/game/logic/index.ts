@@ -4,3 +4,4 @@ export * from "./rules";
 export * from "./transitions";
 export * from "./lighting";
 export * from "./depthScale";
+export * from "./lightProfiles";

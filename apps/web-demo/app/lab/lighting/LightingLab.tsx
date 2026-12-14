@@ -2,9 +2,12 @@
 
 import { Component, useRef, useState, type ReactNode } from "react";
 import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
-import type { NpcFacing } from "@pointclick-engine/engine-core";
+import type { LightProfile, NpcFacing } from "@pointclick-engine/engine-core";
 import LightingScene, { type Telemetry } from "./LightingScene";
-import { BACKGROUNDS, CLEAR_FOCUS, DEFAULT_FOCUS, DEFAULT_SETTINGS, type FocusRequest, type LightingSettings } from "./lightingModel";
+import {
+  BACKGROUNDS, CLEAR_FOCUS, DEFAULT_FOCUS, DEFAULT_SETTINGS, FLASHLIGHT_KINDS, LAMP_KINDS, LIGHT_PROFILES,
+  type FocusRequest, type LightingSettings,
+} from "./lightingModel";
 import styles from "./lighting.module.css";
 
 const DIRECTIONS: { facing: NpcFacing; label: string; arrow: string }[] = [
@@ -106,9 +109,33 @@ export default function LightingLab() {
         <fieldset><legend>Ambiente</legend>
           <Slider name="ambient" label="Luz ambiental" value={settings.ambient} min={0} max={1} onChange={(v) => change("ambient", v)} />
           <label className={styles.toggle}><input type="checkbox" checked={settings.lamp} onChange={(e) => change("lamp", e.target.checked)} />Lámpara fija</label>
+          <label className={styles.scenePicker} htmlFor="lamp-kind">Tipo de lámpara
+            <select id="lamp-kind" aria-label="Tipo de lámpara" value={settings.lampKind}
+              onChange={(e) => change("lampKind", e.target.value as LightingSettings["lampKind"])}>
+              {LAMP_KINDS.map((kind) => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
+            </select>
+          </label>
+          <label className={styles.scenePicker} htmlFor="lamp-profile">Carácter de la lámpara
+            <select id="lamp-profile" aria-label="Carácter de la lámpara" value={settings.lampProfile}
+              onChange={(e) => change("lampProfile", e.target.value as LightProfile)}>
+              {LIGHT_PROFILES.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
+            </select>
+          </label>
         </fieldset>
         <fieldset><legend>Linterna de David</legend>
           <label className={styles.toggle}><input type="checkbox" checked={settings.flashlight} onChange={(e) => change("flashlight", e.target.checked)} />Linterna encendida</label>
+          <label className={styles.scenePicker} htmlFor="flashlight-kind">Tipo de linterna
+            <select id="flashlight-kind" aria-label="Tipo de linterna" value={settings.flashlightKind}
+              onChange={(e) => change("flashlightKind", e.target.value as LightingSettings["flashlightKind"])}>
+              {FLASHLIGHT_KINDS.map((kind) => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
+            </select>
+          </label>
+          <label className={styles.scenePicker} htmlFor="flashlight-profile">Carácter de la linterna
+            <select id="flashlight-profile" aria-label="Carácter de la linterna" value={settings.flashlightProfile}
+              onChange={(e) => change("flashlightProfile", e.target.value as LightProfile)}>
+              {LIGHT_PROFILES.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
+            </select>
+          </label>
           <Slider name="intensity" label="Intensidad" value={settings.intensity} min={0} max={3} onChange={(v) => change("intensity", v)} />
           <Slider name="radius" label="Alcance" value={settings.radius} min={2} max={34} step={0.1} onChange={(v) => change("radius", v)} />
           <Slider name="angle" label="Apertura" value={settings.angle} min={10} max={170} step={1} suffix="°" onChange={(v) => change("angle", v)} />

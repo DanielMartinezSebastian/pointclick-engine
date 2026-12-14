@@ -1,4 +1,4 @@
-import type { GameSceneConfig, PlayerLight, ResolvedFocus } from "@pointclick-engine/engine-core";
+import type { GameSceneConfig, LightProfile, PlayerLight, ResolvedFocus } from "@pointclick-engine/engine-core";
 import { adventureScenes, ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { standOn } from "../../../adventure-content/layout";
 
@@ -10,22 +10,44 @@ export const BACKGROUNDS = [
   { id: "heap", label: "Volcán del heap" },
 ] as const;
 
+export const LIGHT_PROFILES: { id: LightProfile; label: string }[] = [
+  { id: "steady", label: "Estable" },
+  { id: "bulb", label: "Bombilla" },
+  { id: "flame", label: "Llama (vela)" },
+  { id: "led", label: "LED" },
+];
+export const LAMP_KINDS = [
+  { id: "point", label: "Puntual" },
+  { id: "area", label: "Área (panel)" },
+] as const;
+export const FLASHLIGHT_KINDS = [
+  { id: "spot", label: "Foco" },
+  { id: "point", label: "Puntual" },
+] as const;
+
 export const DEFAULT_SETTINGS = {
   ambient: 0.08, flashlight: true, lamp: true, intensity: 1.4,
   radius: 14, angle: 65, softness: 0.4, color: "#fff1d0", original: false,
   overlays: true,
+  lampKind: "point" as (typeof LAMP_KINDS)[number]["id"],
+  lampProfile: "steady" as LightProfile,
+  flashlightKind: "spot" as (typeof FLASHLIGHT_KINDS)[number]["id"],
+  flashlightProfile: "steady" as LightProfile,
 };
 export type LightingSettings = typeof DEFAULT_SETTINGS;
+
+/** Tamaño de la lámpara cuando es una luz de área: un panel de 3 × 2 unidades. */
+export const LAMP_AREA_SIZE: [number, number] = [3, 2];
 export const CLEAR_FOCUS: ResolvedFocus = { background: 0, foreground: 0, sprites: 0 };
 export type FocusRequest = ResolvedFocus & { ms: number; revision: number };
 export const DEFAULT_FOCUS: FocusRequest = { ...CLEAR_FOCUS, ms: 600, revision: 0 };
 
 export function playerLightSettings(settings: LightingSettings): PlayerLight {
   return {
-    id: "lab-flashlight", kind: "spot", color: settings.color,
+    id: "lab-flashlight", kind: settings.flashlightKind, color: settings.color,
     intensity: settings.flashlight && !settings.original ? settings.intensity : 0,
     radius: settings.radius, angle: settings.angle * Math.PI / 180,
-    softness: settings.softness,
+    softness: settings.softness, profile: settings.flashlightProfile,
   };
 }
 
@@ -51,8 +73,9 @@ export function buildLabScene(background: string, settings: LightingSettings): G
     lighting: settings.original ? undefined : {
       ambient: { color: "#b5cbeb", intensity: settings.ambient },
       lights: settings.lamp ? [{
-        id: "lab-lamp", kind: "point", position: lampPosition,
-        color: "#ffc376", intensity: 1.2, radius: 10,
+        id: "lab-lamp", kind: settings.lampKind, position: lampPosition,
+        color: "#ffc376", intensity: 1.2, radius: 10, profile: settings.lampProfile,
+        ...(settings.lampKind === "area" ? { size: LAMP_AREA_SIZE, radius: 6 } : {}),
       }] : [],
     },
     camera: settings.original ? undefined : { effects: { focus: { mode: "layers", ...CLEAR_FOCUS } } },

@@ -7,7 +7,6 @@ import {
   facingToDirection,
   getConditionContext,
   getGameRuntime,
-  systemClock,
   useSceneStore,
   type ClockPort,
   type GameVec3,
@@ -18,6 +17,7 @@ import {
   directionAngle,
   facingFromAction,
   INITIAL_PLAYER_LIGHT_ANGLE,
+  lightingClock,
   playerLightToSceneLight,
   setActivePlayerLight,
   turnToward,
@@ -31,7 +31,7 @@ import {
 export function usePlayerLight(
   getBody: () => GameVec3,
   getAction: () => NpcFacing | "idle",
-  clock: ClockPort = systemClock,
+  clock?: ClockPort,
 ): void {
   const facingRef = useRef<NpcFacing>("south");
   const angleRef = useRef(INITIAL_PLAYER_LIGHT_ANGLE);
@@ -48,6 +48,7 @@ export function usePlayerLight(
     facingRef.current = facingFromAction(getAction(), facingRef.current);
     const target = directionAngle(facingToDirection(facingRef.current));
     angleRef.current = turnToward(angleRef.current, target, delta * 1000);
-    setActivePlayerLight(playerLightToSceneLight(light, getBody(), angleRef.current, clock.now()));
+    const now = (clock ?? lightingClock()).now();
+    setActivePlayerLight(playerLightToSceneLight(light, getBody(), angleRef.current, now));
   });
 }

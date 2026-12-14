@@ -299,6 +299,32 @@ describe("validateContent", () => {
     it("unknown-condition en when", () => {
       expect(codes({ scenes: [lit([light("l", { when: { wat: 1 } })])], items: [] })).toContain("unknown-condition");
     });
+    it("perfiles y luz de area: validos sin incidencias; perfil, params y size erroneos", () => {
+      const withLights = (lights: unknown[]) =>
+        validateContent({
+          scenes: [scene("a", { lighting: { ambient: { color: "#000", intensity: 0.2 }, lights } as GameSceneConfig["lighting"] })],
+          items: [],
+        });
+      const base = { color: "#fff", intensity: 1, radius: 3, position: [0, 0, 0] };
+      expect(withLights([
+        { ...base, id: "c", kind: "point", profile: "flame", profileParams: { strength: 0.3, speed: 1.5, jitter: 0.1, seed: 7 } },
+        { ...base, id: "p", kind: "area", size: [2, 1], profile: "led" },
+      ])).toEqual([]);
+      const wheres = find(withLights([
+        { ...base, id: "x", kind: "point", profile: "neon", profileParams: { strength: -1, speed: 0, jitter: -2, seed: "a" } },
+        { ...base, id: "y", kind: "area" },
+        { ...base, id: "z", kind: "area", size: [2, 0] },
+      ]), "invalid-light").map((i) => i.where);
+      expect(wheres).toEqual([
+        "scene:a > lighting > light:x > profile",
+        "scene:a > lighting > light:x > profileParams.strength",
+        "scene:a > lighting > light:x > profileParams.jitter",
+        "scene:a > lighting > light:x > profileParams.speed",
+        "scene:a > lighting > light:x > profileParams.seed",
+        "scene:a > lighting > light:y > size",
+        "scene:a > lighting > light:z > size",
+      ]);
+    });
     it("playerLight se valida igual (sin posicion ni direction)", () => {
       const ok = { id: "torch", kind: "spot" as const, color: "#fff", intensity: 1, radius: 6, angle: 0.8, when: { hasItem: "i" } };
       expect(errorsOf(validateContent({ scenes: [], items: [item("i")], playerLight: ok }))).toEqual([]);

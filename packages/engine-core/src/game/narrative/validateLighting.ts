@@ -12,6 +12,28 @@ function checkColor(ctx: ValidationCtx, color: unknown, at: string): void {
   }
 }
 
+const PROFILES = ["steady", "bulb", "flame", "led"];
+
+/** `profile` y `profileParams`: perfil conocido, `strength` y `jitter` >= 0, `speed` > 0, `seed` numero. */
+function checkProfile(ctx: ValidationCtx, light: Partial<SceneLight> | PlayerLight, at: string): void {
+  if (light.profile !== undefined && !PROFILES.includes(light.profile)) {
+    report(ctx, "error", "invalid-light", `${at} > profile`, `profile debe ser uno de ${PROFILES.join(", ")}`);
+  }
+  const p = light.profileParams;
+  if (p === undefined) return;
+  for (const key of ["strength", "jitter"] as const) {
+    if (p[key] !== undefined && (!isNum(p[key]) || p[key] < 0)) {
+      report(ctx, "error", "invalid-light", `${at} > profileParams.${key}`, `${key} debe ser un numero >= 0`);
+    }
+  }
+  if (p.speed !== undefined && (!isNum(p.speed) || p.speed <= 0)) {
+    report(ctx, "error", "invalid-light", `${at} > profileParams.speed`, "speed debe ser un numero > 0");
+  }
+  if (p.seed !== undefined && !isNum(p.seed)) {
+    report(ctx, "error", "invalid-light", `${at} > profileParams.seed`, "seed debe ser un numero");
+  }
+}
+
 /** Comprobaciones comunes de una luz de escena y de la del jugador. */
 function checkLight(
   ctx: ValidationCtx,
@@ -19,9 +41,16 @@ function checkLight(
   at: string,
   scope: { sceneId?: string },
 ): void {
-  if (light.kind !== "point" && light.kind !== "spot") {
-    report(ctx, "error", "invalid-light", `${at} > kind`, `kind debe ser "point" o "spot"`);
+  if (light.kind !== "point" && light.kind !== "spot" && light.kind !== "area") {
+    report(ctx, "error", "invalid-light", `${at} > kind`, `kind debe ser "point", "spot" o "area"`);
   }
+  if (light.kind === "area") {
+    const size = light.size;
+    if (!Array.isArray(size) || size.length !== 2 || !size.every((v) => isNum(v) && v > 0)) {
+      report(ctx, "error", "invalid-light", `${at} > size`, "una luz area necesita size: [ancho, alto] con numeros > 0");
+    }
+  }
+  checkProfile(ctx, light, at);
   checkColor(ctx, light.color, `${at} > color`);
   if (!isNum(light.intensity) || light.intensity < 0) {
     report(ctx, "error", "invalid-light", `${at} > intensity`, "intensity debe ser un numero >= 0");

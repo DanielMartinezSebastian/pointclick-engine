@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
 import {
   createLightUniformData,
+  LIGHT_KIND_AREA,
   MAX_SHADER_LIGHTS,
   packLightUniforms,
   projectLight,
@@ -82,6 +83,18 @@ describe("packLightUniforms", () => {
     expect([...data.params.slice(4, 8)].map((n) => Number(n.toFixed(4)))).toEqual([1, 4, 0.5, 0.4]);
     expect([...data.directions.slice(3, 6)]).toEqual([1, 0, 1]);
   });
+  it("una luz de area pasa su semi-tamano en el plano y el tipo 2; su suavidad por defecto es 1", () => {
+    const tilted: BackgroundView = { ...front, cameraUp: [0, Math.cos(0.24), Math.sin(0.24)] };
+    const p = projectLight(light("panel", { kind: "area", size: [4, 2] }), tilted);
+    expect(p.halfSize![0]).toBeCloseTo(2);
+    expect(p.halfSize![1]).toBeCloseTo(Math.cos(0.24));
+    expect(p.direction).toBeNull();
+    const data = packLightUniforms([p], createLightUniformData());
+    expect(data.directions[2]).toBe(LIGHT_KIND_AREA);
+    expect(data.directions[0]).toBeCloseTo(2);
+    expect(data.params[3]).toBe(1);
+    expect(projectLight(light("a"), front).halfSize).toBeNull();
+  });
   it("no pasa de MAX_SHADER_LIGHTS y reutiliza los arrays", () => {
     const data = createLightUniformData();
     const before = data.positions;
@@ -102,5 +115,13 @@ describe("spriteTintAt", () => {
     const ref = evaluateLight(lighting.lights, [1, 0, 8], lighting.ambient);
     expect(on[0]).toBeCloseTo(ref.color[0] * ref.intensity);
     expect(on[0]).toBeGreaterThan(0.2);
+  });
+  it("aplica el perfil en el instante dado: una llama tiñe distinto en dos instantes", () => {
+    const flame = { ambient: { color: "#000000", intensity: 0 }, lights: [light("candle", { profile: "flame", position: [0, 0, 8] })] };
+    const tints = [0, 500, 1000, 1500, 2000].map((t) => spriteTintAt(flame, [1.5, 0, 8], ctx, "medium", null, t)![0]);
+    expect(new Set(tints.map((v) => v.toFixed(4))).size).toBeGreaterThan(1);
+    // Sin perfil, el instante no importa.
+    expect(spriteTintAt(lighting, [1, 0, 8], { ...ctx, flags: { lamp: true } }, "medium", null, 123))
+      .toEqual(spriteTintAt(lighting, [1, 0, 8], { ...ctx, flags: { lamp: true } }, "medium", null, 9999));
   });
 });

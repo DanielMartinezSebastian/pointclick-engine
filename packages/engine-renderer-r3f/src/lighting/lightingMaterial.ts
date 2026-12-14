@@ -15,6 +15,7 @@ const vertexShader = /* glsl */ `
 /**
  * Composicion de ADR-0012, con la formula de `evaluateLight` del core en el plano del fondo:
  *   a_i       = intensidad * smoothstep(radio, 0, d) * cono
+ *               (area: intensidad * caida desde el borde del rectangulo, ver `lightContribution`)
  *   total     = ambiente + sum(a_i);  luz = min(1, total)
  *   color     = (color_ambiente * ambiente + sum(color_i * a_i)) / total
  *   pixel     = mix(oscuro, lit * color, clamp(luz + emisivo, 0, 1))
@@ -78,17 +79,26 @@ const fragmentShader = /* glsl */ `
       if (i >= uLightCount) break;
       vec4 prm = uLightParams[i];
       vec2 toPoint = p - uLightPositions[i];
-      float d = length(toPoint);
-      float falloff = hermite(prm.y, 0.0, d);
-      float cone = 1.0;
       vec3 dir = uLightDirections[i];
-      if (dir.z > 0.5 && d > 0.0) {
-        float theta = acos(clamp(dot(toPoint / d, dir.xy), -1.0, 1.0));
-        float halfAngle = prm.z;
-        float inner = halfAngle * (1.0 - prm.w);
-        cone = inner >= halfAngle ? step(theta, halfAngle) : hermite(halfAngle, inner, theta);
+      float a;
+      if (dir.z > 1.5) {
+        // Area: distancia al rectangulo (semi-tamano en dir.xy) y caida a lo largo de radio * suavidad.
+        float da = length(max(abs(toPoint) - dir.xy, 0.0));
+        float reach = prm.y * prm.w;
+        float areaFalloff = da <= 0.0 ? 1.0 : (reach > 0.0 ? hermite(reach, 0.0, da) : 0.0);
+        a = prm.x * areaFalloff;
+      } else {
+        float d = length(toPoint);
+        float falloff = hermite(prm.y, 0.0, d);
+        float cone = 1.0;
+        if (dir.z > 0.5 && d > 0.0) {
+          float theta = acos(clamp(dot(toPoint / d, dir.xy), -1.0, 1.0));
+          float halfAngle = prm.z;
+          float inner = halfAngle * (1.0 - prm.w);
+          cone = inner >= halfAngle ? step(theta, halfAngle) : hermite(halfAngle, inner, theta);
+        }
+        a = prm.x * falloff * cone;
       }
-      float a = prm.x * falloff * cone;
       sum += uLightColors[i] * a;
       total += a;
     }

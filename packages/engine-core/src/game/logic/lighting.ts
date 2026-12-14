@@ -25,6 +25,20 @@ export function parseHexColor(hex: HexColor): LightColor | null {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as LightColor;
 }
 
+/** Difuminado por defecto de una luz de area: cae a lo largo de todo `radius`. */
+export const DEFAULT_AREA_SOFTNESS = 1;
+
+/** Caida de una luz de area en el desplazamiento (dx, dy, dz) desde su centro (ver `lightContribution`). */
+function areaFalloff(light: SceneLight, dx: number, dy: number, dz: number): number {
+  const [w, h] = light.size ?? [0, 0];
+  const ox = Math.max(Math.abs(dx) - w / 2, 0);
+  const oy = Math.max(Math.abs(dy) - h / 2, 0);
+  const d = Math.sqrt(ox * ox + oy * oy + dz * dz);
+  if (d === 0) return 1;
+  const reach = light.radius * Math.min(1, Math.max(0, light.softness ?? DEFAULT_AREA_SOFTNESS));
+  return reach > 0 ? smoothstep(reach, 0, d) : 0;
+}
+
 /** Interpolacion de Hermite como la de GLSL: 0 en `edge0`, 1 en `edge1` (admite `edge0 > edge1`). */
 function smoothstep(edge0: number, edge1: number, x: number): number {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
@@ -43,13 +57,20 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
  *             cono  = smoothstep(half, half * (1 - softness), theta)
  *                     (con softness = 0, borde duro: 1 si theta <= half, si no 0)
  *   aporte  = intensity * caida * cono
+ *
+ * Luz de area (`area`): un rectangulo vertical de `size = [w, h]` centrado en `position`, sin cono.
+ *   ox      = max(|dx| - w/2, 0),  oy = max(|dy| - h/2, 0)   (dx, dy, dz = point - position)
+ *   d       = sqrt(ox² + oy² + dz²)                          (0 dentro del rectangulo)
+ *   alcance = radius * softness                              (softness por defecto 1)
+ *   caida   = 1 si d = 0; si no, smoothstep(alcance, 0, d)  (0 si alcance = 0: borde duro)
  */
 export function lightContribution(light: SceneLight, point: GameVec3): number {
   const dx = point[0] - light.position[0];
   const dy = point[1] - light.position[1];
   const dz = point[2] - light.position[2];
-  const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (!(light.radius > 0) || light.intensity <= 0) return 0;
+  if (light.kind === "area") return light.intensity * areaFalloff(light, dx, dy, dz);
+  const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
   const falloff = smoothstep(light.radius, 0, d);
   if (falloff === 0) return 0;
 

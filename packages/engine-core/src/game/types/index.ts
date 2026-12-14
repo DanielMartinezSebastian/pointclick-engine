@@ -312,10 +312,32 @@ export interface GameScene {
 /** Color en hexadecimal: `#rgb` o `#rrggbb`. */
 export type HexColor = string;
 
+/**
+ * Caracter de una luz (ADR-0015). La formula de cada perfil esta en `lightProfileAt`.
+ * - `steady`: sin variacion (por defecto).
+ * - `bulb`: bombilla: casi estable, con caidas breves y raras y un zumbido leve.
+ * - `flame`: fuego, vela o candil: vaivén de intensidad, radio y posicion; se calienta al bajar.
+ * - `led`: estable, con un parpadeo de PWM muy sutil opcional.
+ */
+export type LightProfile = "steady" | "bulb" | "flame" | "led";
+
+/** Ajustes de un perfil de luz. Todos opcionales; cada perfil tiene sus valores por defecto. */
+export interface LightProfileParams {
+  /** >= 0. Cuanto varia la luz (ver `lightProfileAt`). */
+  strength?: number;
+  /** > 0. Multiplica la velocidad del perfil. Por defecto 1. */
+  speed?: number;
+  /** >= 0. Solo `flame`: temblor de posicion, en unidades de mundo. Por defecto 0.05. */
+  jitter?: number;
+  /** Semilla del ruido. Por defecto, un hash del `id` (dos velas no van sincronizadas). */
+  seed?: number;
+}
+
 /** Luz de escena en coordenadas de mundo. La evalua `evaluateLight`. */
 export interface SceneLight {
   id: string;
-  kind: "point" | "spot";
+  /** `area`: un rectangulo vertical (de cara a la camara) que ilumina desde sus bordes. */
+  kind: "point" | "spot" | "area";
   position: GameVec3;
   color: HexColor;
   /** >= 0. Aporte en el centro de la luz. */
@@ -326,8 +348,17 @@ export interface SceneLight {
   direction?: GameVec3;
   /** Solo `spot`: apertura total del cono en radianes, en (0, π). Por defecto π/3. */
   angle?: number;
-  /** Solo `spot`: fraccion del semiangulo que se difumina en el borde, en [0, 1]. Por defecto 0.25. */
+  /**
+   * En [0, 1]. `spot`: fraccion del semiangulo que se difumina en el borde (por defecto 0.25).
+   * `area`: fraccion de `radius` en la que la luz cae desde el borde del rectangulo (por defecto 1;
+   * 0 es un borde duro).
+   */
   softness?: number;
+  /** Solo `area` (obligatorio): ancho (x) y alto (y) del rectangulo en mundo, centrado en `position`. */
+  size?: [number, number];
+  /** Caracter de la luz; sin el, `steady`. */
+  profile?: LightProfile;
+  profileParams?: LightProfileParams;
   /** Sin `when`, siempre encendida. */
   when?: Condition;
 }

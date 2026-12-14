@@ -186,6 +186,17 @@ camera: { effects: { vignette: 0.3, focus: { mode: "layers", background: 3 } } }
 ```
 
 - `point` ilumina en todas direcciones y cae suavemente hasta `radius`. `spot` necesita `direction`, y admite `angle` (apertura total, en radianes, entre 0 y π) y `softness` (0 da un borde duro, 1 lo difumina del todo).
+- `area` es un rectángulo vertical, de cara a la cámara, para paneles, pantallas y ventanas: `size: [ancho, alto]` centrado en `position`. Dentro ilumina entero y cae desde el borde a lo largo de `radius × softness` (`softness` por defecto 1; 0 da un borde duro). Ejemplo: `{ id: "screen", kind: "area", position: [0, 1, 2], size: [3, 1.5], color: "#9fd8ff", intensity: 0.8, radius: 4 }`.
+- `profile` da carácter a una luz (también a la del jugador). Todo es determinista con el reloj del runtime, y cada luz lleva su propia semilla (un hash de su `id`), así que dos velas no van a la vez:
+
+  | `profile` | Para | Qué hace | `strength` por defecto |
+  |---|---|---|---|
+  | `steady` | cualquier luz | nada (por defecto) | — |
+  | `bulb` | bombillas, farolas | casi estable; caídas de 80–200 ms, raras; zumbido de ±2 % | 0.6 (profundidad de las caídas) |
+  | `flame` | fuego, velas, candiles | vaivén de intensidad (±25 %) y radio (±8 %), temblor de posición (`jitter`, 0.05) y color más cálido al bajar | 0.25 |
+  | `led` | paneles, pantallas | estable; con `strength` 1, PWM de ±1 % | 0 |
+
+  `profileParams` ajusta `strength`, `speed` (multiplica la velocidad), `jitter` y `seed`. Ejemplo: `{ id: "candle", kind: "point", position: [-3, 0.5, 6], color: "#ffb35c", intensity: 1, radius: 4, profile: "flame", profileParams: { strength: 0.35 } }`. Para probarlos, `/lab/lighting` tiene un selector de tipo y de carácter.
 - La luz que lleva el jugador va en `createGameRuntime({ playerLight })`, no en la escena. Ejemplo: `{ id: "torch", kind: "spot", color: "#fff1d0", intensity: 1, radius: 7, angle: 0.9, when: cond.hasItem("flashlight") }`. Apunta hacia donde mira el sprite (`facingToDirection`).
 - `evaluateLight(lights, point, ambient)` da la luz que llega a un punto. Sirve en tests y para condiciones de juego.
 - `camera.effects`: `vignette`, `grain` y `chromaticAberration` van de 0 a 1. `focus` (`mode: "layers"`) desenfoca cada capa con su radio, en px a 1080p: `background` para el fondo y las capas `overlays`, `foreground` para las capas con `layer: "foreground"`, y `sprites` para el jugador, los NPCs y los ítems. Un guion lo anima con `act.focus` (ver [02](02-conditions-and-actions.md)). Con la calidad `low` del viewport no hay grano ni aberración, y el desenfoque va a media resolución.

@@ -132,6 +132,16 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
 - `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.
 - `engine-renderer-r3f`: sin API nueva. `GameViewport` pinta las capas visibles encima del fondo, con su mismo encuadre, y debajo de ítems, NPCs y jugador, en el orden del array. No reciben clicks ni tienen colisión. Sus texturas se cargan con la escena y se precargan al disparar una transición.
 
+- Entrada (18.14): `engine-renderer-r3f` exporta `setRayFromCamera(raycaster, pointer, camera)`, un `raycaster.setFromCamera` que con la cámara ortográfica de `near` negativo lleva el origen del rayo al plano cercano (three lo pone en el plano de la cámara y no toca el suelo de la franja inferior). `GameViewportView` lo usa para sus eventos.
+
+- Perfiles de luz y luz de área (20.01, [ADR-0015](decisions/0015-ambient-lights-and-scene-planes.md)), opcionales:
+  - En `SceneLight` (y `PlayerLight`): `profile?: LightProfile` (`"steady" | "bulb" | "flame" | "led"`) y `profileParams?: LightProfileParams` (`strength?`, `speed?`, `jitter?`, `seed?`).
+  - `kind` admite `"area"`, con `size: [ancho, alto]` (rectángulo vertical centrado en `position`) y `softness` (fracción de `radius` en la que cae desde el borde; por defecto `DEFAULT_AREA_SOFTNESS` = 1). `lightContribution` la evalúa.
+  - Funciones puras: `lightProfileAt(light, timeMs)` → `{ intensity, radius, offset, colorShift }` (factores; la fórmula está en su JSDoc), `applyLightProfile(light, timeMs)`, `shiftLightColor(color, shift)` y `lightSeed(id)`. Constantes `DEFAULT_PROFILE_STRENGTH` y `DEFAULT_FLAME_JITTER`.
+  - `GameRuntime.getClock()`: el reloj del runtime (`GameRuntimeConfig.clock`, por defecto `systemClock`).
+  - `validateContent`: `invalid-light` si `profile` no es uno de los cuatro, `strength` o `jitter` < 0, `speed` <= 0, `seed` no es un número, o una `area` no trae `size` con dos números > 0.
+  - `engine-renderer-r3f`: sin API nueva. El fondo, sus capas y el tinte de sprites aplican el perfil cada frame con `GameRuntime.getClock()` y pintan la luz de área. Sin perfiles ni áreas, nada cambia.
+
 - Escala de personajes por escena (18.13), opcional:
   - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
   - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].

@@ -1,5 +1,6 @@
 import {
   characterHeightAt,
+  DEFAULT_AREA_SOFTNESS,
   DEFAULT_SPOT_ANGLE,
   DEFAULT_SPOT_SOFTNESS,
   parseHexColor,
@@ -55,6 +56,8 @@ export interface ProjectedLight {
   radius: number;
   /** Direccion de un `spot` en el plano (unitaria), o `null` si ilumina en todas direcciones. */
   direction: [number, number] | null;
+  /** Solo `area`: semi-ancho y semi-alto del rectangulo en el plano; `null` en las demas. */
+  halfSize: [number, number] | null;
   light: SceneLight;
 }
 
@@ -64,7 +67,8 @@ const dot = (a: GameVec3, b: GameVec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2
  * Proyecta una luz de mundo al plano del fondo con la camara ortografica: x en horizontal desde
  * el centro del plano, y como la altura en pantalla respecto a la camara. Un `spot` proyecta
  * tambien su direccion; si apunta de frente a la camara (sin componente en el plano) se pinta
- * como luz puntual.
+ * como luz puntual. Una `area` (rectangulo vertical) proyecta su tamano: el ancho tal cual y el
+ * alto acortado por la inclinacion de la camara.
  */
 export function projectLight(light: SceneLight, view: BackgroundView): ProjectedLight {
   const rel: GameVec3 = [
@@ -84,6 +88,10 @@ export function projectLight(light: SceneLight, view: BackgroundView): Projected
     y: dot(rel, view.cameraUp),
     radius: light.radius * radiusDepthFactor(light.position[2], view.depthScale),
     direction,
+    halfSize:
+      light.kind === "area" && light.size
+        ? [light.size[0] / 2, (light.size[1] / 2) * Math.abs(view.cameraUp[1])]
+        : null,
     light,
   };
 }
@@ -97,9 +105,17 @@ export interface LightUniformData {
   colors: Float32Array;
   /** vec4 por luz: intensidad, radio, semiangulo (rad) y suavidad. */
   params: Float32Array;
-  /** vec3 por luz: direccion en el plano y 1 si es un cono (0 si es puntual). */
+  /**
+   * vec3 por luz: tipo en z (`LIGHT_KIND_*`). En un cono, su direccion en el plano; en un area, su
+   * semi-ancho y semi-alto en el plano; en una puntual, 0.
+   */
   directions: Float32Array;
 }
+
+/** Tipo de luz en el shader (componente z de `directions`). */
+export const LIGHT_KIND_POINT = 0;
+export const LIGHT_KIND_SPOT = 1;
+export const LIGHT_KIND_AREA = 2;
 
 export function createLightUniformData(): LightUniformData {
   return {
@@ -123,18 +139,21 @@ export function packLightUniforms(projected: readonly ProjectedLight[], data: Li
     const { light } = p;
     if (!(p.radius > 0) || !(light.intensity > 0)) continue;
     const color = parseHexColor(light.color) ?? [1, 1, 1];
+    const softness = light.softness ?? (p.halfSize ? DEFAULT_AREA_SOFTNESS : DEFAULT_SPOT_SOFTNESS);
     data.positions.set([p.x, p.y], n * 2);
     data.colors.set(color, n * 3);
     data.params.set(
-      [
-        light.intensity,
-        p.radius,
-        (light.angle ?? DEFAULT_SPOT_ANGLE) / 2,
-        Math.min(1, Math.max(0, light.softness ?? DEFAULT_SPOT_SOFTNESS)),
-      ],
+      [light.intensity, p.radius, (light.angle ?? DEFAULT_SPOT_ANGLE) / 2, Math.min(1, Math.max(0, softness))],
       n * 4,
     );
-    data.directions.set(p.direction ? [p.direction[0], p.direction[1], 1] : [0, 0, 0], n * 3);
+    data.directions.set(
+      p.halfSize
+        ? [p.halfSize[0], p.halfSize[1], LIGHT_KIND_AREA]
+        : p.direction
+          ? [p.direction[0], p.direction[1], LIGHT_KIND_SPOT]
+          : [0, 0, LIGHT_KIND_POINT],
+      n * 3,
+    );
     n++;
   }
   data.count = n;

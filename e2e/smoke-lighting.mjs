@@ -88,6 +88,35 @@ try {
   assert(ambient > dark + 10, "La luz ambiental debe iluminar el fondo");
   console.log("PASS luz ambiental, puntual, linterna y comparación (píxeles reales)");
 
+  // Perfiles (ADR-0015): una llama cambia los píxeles de un instante a otro; una luz estable no.
+  await page.getByRole("button", { name: "Restablecer prueba" }).click();
+  await page.getByLabel("Linterna encendida").uncheck();
+  await page.locator("#ambient").focus();
+  await page.keyboard.press("Home");
+  const lampRegion = [0.04, 0.15, 0.45, 0.8];
+  const brightnessRange = async (name) => {
+    const values = [];
+    for (let i = 0; i < 6; i++) {
+      values.push(await brightness(page, stage, `${name}-${i}`, lampRegion));
+      await page.waitForTimeout(170);
+    }
+    return Math.max(...values) - Math.min(...values);
+  };
+  await page.getByLabel("Carácter de la lámpara").selectOption("steady");
+  const steadyRange = await brightnessRange("lamp-steady");
+  await page.getByLabel("Carácter de la lámpara").selectOption("flame");
+  const flameRange = await brightnessRange("lamp-flame");
+  assert(flameRange > 0.5 && flameRange > steadyRange * 3 + 0.2,
+    `La llama debe cambiar entre instantes: llama=${flameRange.toFixed(2)}, estable=${steadyRange.toFixed(2)}`);
+  await page.getByLabel("Carácter de la lámpara").selectOption("steady");
+  await page.getByLabel("Lámpara fija").uncheck();
+  const lampOff = await brightness(page, stage, "lamp-off", lampRegion);
+  await page.getByLabel("Lámpara fija").check();
+  await page.getByLabel("Tipo de lámpara").selectOption("area");
+  const areaLamp = await brightness(page, stage, "lamp-area", lampRegion);
+  assert(areaLamp > lampOff + 1, `La lámpara de área debe iluminar: apagada=${lampOff}, área=${areaLamp}`);
+  console.log(`PASS perfil de llama (rango ${flameRange.toFixed(2)} frente a ${steadyRange.toFixed(2)}) y luz de área`);
+
   await page.getByRole("button", { name: "Restablecer prueba" }).click();
   for (const [key, facing] of [["w", "north"], ["a", "west"], ["s", "south"], ["d", "east"]]) {
     await stage.focus();
