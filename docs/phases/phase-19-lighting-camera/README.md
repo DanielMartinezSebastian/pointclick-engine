@@ -55,6 +55,10 @@ La versión oscura **pintada** es la que da calidad: la linterna "revela" el fon
 2. **Dirección de la linterna**: según hacia dónde mira el sprite (funciona igual en táctil).
 3. **Aventura**: primero en `/lab/lighting`; si entra en la aventura se decide tras probarlo.
 
+## Banco de ajuste
+
+`/lab/lighting` (Codex, 2026-12-14) es un banco independiente del runtime: los cinco fondos de la aventura con deslizadores de ambiente, intensidad, alcance, apertura, borde y color. Sirve para elegir valores a ojo antes de escribirlos como dato de escena. Su shader replica la fórmula del core, pero no usa el renderer del motor.
+
 ## Tareas
 
 Ver [tracking.md](tracking.md). Empieza cuando la Fase 18 termine la tarea 12 (`overlays`, ADR-0011): toca el mismo plano de fondo.

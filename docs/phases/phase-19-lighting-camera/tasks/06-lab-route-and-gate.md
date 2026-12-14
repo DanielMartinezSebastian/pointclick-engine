@@ -2,7 +2,9 @@
 
 **Modelo**: sonnet, revisado por opus | **Blocks**: medio plazo (07–09) | **Blocked by**: 02, 03, 04, 05
 
-**Archivos permitidos**: `apps/web-demo/app/lab/**` (nuevo), `apps/web-demo/lab-content/**` (nuevo), `e2e/smoke-lab.mjs` (nuevo), script `smoke` de `package.json` raíz.
+**Archivos permitidos**: `apps/web-demo/app/lab/**`, `apps/web-demo/lab-content/**` (nuevo), `e2e/smoke-lab.mjs` (nuevo), script `smoke` de `package.json` raíz.
+
+**Contexto (2026-12-14)**: ya existe `/lab/lighting`, un banco de ajuste independiente hecho por Codex (shader propio con la fórmula de `evaluateLight`, deslizadores y `npm run smoke:lighting`). Se conserva. Esta tarea añade la versión que usa el motor de verdad en `/lab/lighting/engine` (o una pestaña "Motor" en la misma ruta) y reutiliza sus controles donde se pueda. El smoke nuevo se suma a `smoke:lighting`.
 
 ## 🎯 Objetivo
 
