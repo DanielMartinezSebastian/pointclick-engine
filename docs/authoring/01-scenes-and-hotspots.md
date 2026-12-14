@@ -141,6 +141,33 @@ overlays: [
 
 Las capas no reciben clicks ni tienen colisión: si algo de la capa debe ser interactivo, declara un hotspot aparte. `validateContent` da error si dos capas de una escena comparten `id` o si `image` está vacía.
 
+Para un recorte pequeño, usa `rect: [x, y, ancho, alto]` en fracciones del fondo,
+con origen arriba a la izquierda. La imagen contiene solo esa región. Sin `rect`,
+se conserva el comportamiento de pantalla completa.
+
+```ts
+{
+  id: "drip",
+  image: "/drip-0.png", // fallback quieto
+  rect: [0.77, 0.38, 0.055, 0.22],
+  animation: { frames: ["/drip-0.png", "/drip-1.png", "/drip-2.png", "/drip-3.png"], fps: 8 },
+  when: cond.not(cond.flag("leak.fixed")),
+}
+```
+
+`animation` es un bucle ambiental: precarga los frames y cambia la textura sin
+actualizar React cada tick. Todas sus imágenes deben compartir lienzo y encuadre.
+`pulse: { min: 0.02, max: 0.10, periodMs: 2600 }` anima suavemente la opacidad
+(por ejemplo, una máscara oscura sobre el monitor). Son datos visuales, sin flags
+nuevos ni efectos de juego. El reloj se reinicia al cambiar de escena y se pausa
+al ocultar la pestaña. Con movimiento reducido se usa `image` y la opacidad media.
+No se implementan todavía clips de una sola ejecución ni eventos al terminar.
+
+`validateContent` comprueba región dentro de [0,1], tamaño positivo, frames no
+vacíos, fps en (0,60] y opacidades/periodo válidos. Las capas recortadas comparten
+las coordenadas de iluminación del fondo. Para regenerar los recortes de la
+aventura: `node apps/web-demo/assets-src/build-state-overlays.mjs`.
+
 ## Luz y efectos de cámara (`lighting`, `camera`)
 
 Todo es opcional: sin `lighting`, la escena se ve como siempre. Es dato ([ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md)): el core lo declara y lo valida, y cada renderer decide cómo pintarlo.

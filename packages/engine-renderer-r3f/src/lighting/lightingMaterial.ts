@@ -1,4 +1,4 @@
-import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, type IUniform, type Texture } from "three";
+import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, Vector4, type IUniform, type Texture } from "three";
 import { parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import { MAX_SHADER_LIGHTS, type LightUniformData } from "./backgroundLights";
@@ -44,6 +44,8 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uBlur;
   uniform int uBlurTaps;
   uniform float uBlurBias;
+  uniform float uLayerOpacity;
+  uniform vec4 uRegion;
   varying vec2 vUv;
 
   vec4 sampleLayer(sampler2D tex, vec2 uv) {
@@ -68,7 +70,8 @@ const fragmentShader = /* glsl */ `
 
   void main() {
     vec4 lit = sampleLayer(uLit, vUv);
-    vec2 p = (vUv - 0.5) * uSize;
+    vec2 sceneUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
+    vec2 p = (sceneUv - 0.5) * uSize;
     float total = uAmbientIntensity;
     vec3 sum = uAmbientColor * uAmbientIntensity;
     for (int i = 0; i < MAX_LIGHTS; i++) {
@@ -95,7 +98,7 @@ const fragmentShader = /* glsl */ `
     float emissive = max(e3.r, max(e3.g, e3.b));
     vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, vUv).rgb : vec3(0.0);
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
-    gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a);
+    gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -168,7 +171,7 @@ function asColorTexture(texture: Texture): Texture {
 
 export function createLightingMaterial(
   shared: SharedLightingUniforms,
-  layers: { lit: Texture; dark?: Texture | null; emissive?: Texture | null; transparent?: boolean },
+  layers: { lit: Texture; dark?: Texture | null; emissive?: Texture | null; transparent?: boolean; rect?: [number, number, number, number] },
 ): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader,
@@ -184,6 +187,8 @@ export function createLightingMaterial(
       uBlur: { value: new Vector2(0, 0) },
       uBlurTaps: { value: 12 },
       uBlurBias: { value: 0 },
+      uLayerOpacity: { value: 1 },
+      uRegion: { value: new Vector4(...(layers.rect ?? [0, 0, 1, 1])) },
     },
     side: DoubleSide,
     depthTest: false,

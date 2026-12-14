@@ -139,7 +139,10 @@ export function useTransitionSystem(opts?: UseTransitionSystemOpts) {
       const resolveScene = optsRef.current?.resolveScene ?? resolveSceneFromRuntime;
       const targetScene = resolveScene(targetSceneId);
       if (targetScene?.background) preloadSceneBackground(targetScene.background);
-      for (const overlay of targetScene?.overlays ?? []) preloadSceneBackground(overlay.image);
+      for (const overlay of targetScene?.overlays ?? []) {
+        preloadSceneBackground(overlay.image);
+        for (const frame of overlay.animation?.frames ?? []) preloadSceneBackground(frame);
+      }
 
       getGameRuntime()?.emit({
         type: "transition:triggered",

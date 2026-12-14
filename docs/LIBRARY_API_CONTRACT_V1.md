@@ -128,6 +128,7 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
     - Peer dependency nueva: `postprocessing` (^6.36). Solo se monta un `EffectComposer` si la escena enciende viñeta, grano o aberración.
 
 - Tipo `SceneOverlay = { id: string; image: string; when?: Condition }` y campo opcional `overlays?: SceneOverlay[]` en `GameSceneConfig` y `GameScene`. `toRuntimeScene` lo conserva.
+    - Extensión aditiva: `rect?: [x,y,w,h]` normalizado, `animation?: { frames: string[]; fps: number }` en bucle y `pulse?: { min: number; max: number; periodMs: number }`. `image` sigue siendo obligatorio y sirve de fallback estático. El renderer respeta movimiento reducido y pausa el reloj en pestañas ocultas. La API anterior no cambia.
 - `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.
 - `engine-renderer-r3f`: sin API nueva. `GameViewport` pinta las capas visibles encima del fondo, con su mismo encuadre, y debajo de ítems, NPCs y jugador, en el orden del array. No reciben clicks ni tienen colisión. Sus texturas se cargan con la escena y se precargan al disparar una transición.
 

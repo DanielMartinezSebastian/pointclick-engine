@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, TextureLoader, type ShaderMaterial, type Texture } from "three";
+import { DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
 
 import {
   useInventoryStateStore,
@@ -16,6 +16,7 @@ import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
+import { overlayFrame, overlayOpacity, overlayPlacement } from "./overlayAnimation";
 
 const NO_OVERLAYS: SceneOverlay[] = [];
 /** Separacion de cada capa sobre el fondo, hacia la camara (unidades locales del plano). */
@@ -60,8 +61,19 @@ export function SceneOverlayPlanes({
   const allOverlays = useSceneStore((s) => s.scene.overlays);
   const visible = useVisibleOverlays();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
+  const sceneId = useSceneStore((s) => s.sceneId);
+  const elapsed = useRef(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => { elapsed.current = 0; }, [sceneId]);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
-  const imageKey = (allOverlays ?? []).map((o) => o.image).join("\n");
+  const imageKey = (allOverlays ?? []).flatMap((o) => [o.image, ...(o.animation?.frames ?? [])]).join("\n");
   useEffect(() => {
     const images = imageKey ? [...new Set(imageKey.split("\n"))] : [];
     const loader = new TextureLoader();
@@ -75,6 +87,7 @@ export function SceneOverlayPlanes({
             tex.dispose();
             return;
           }
+          tex.colorSpace = SRGBColorSpace;
           loaded.push(tex);
           setTextures((prev) => ({ ...prev, [image]: tex }));
         },
@@ -90,33 +103,47 @@ export function SceneOverlayPlanes({
   }, [imageKey]);
 
   // Un material con luz por textura de capa (comparten los uniformes de luz del fondo).
-  const lightingMaterials = useMemo(() => {
-    if (!lighting) return null;
-    const out: Record<string, ShaderMaterial> = {};
-    for (const [image, tex] of Object.entries(textures)) {
-      out[image] = createLightingMaterial(lighting, { lit: tex, transparent: true });
+  const materials = useMemo(() => {
+    const out: Record<string, ShaderMaterial | MeshBasicMaterial> = {};
+    for (const overlay of allOverlays ?? []) {
+      const tex = textures[overlay.image];
+      if (!tex) continue;
+      out[overlay.id] = lighting
+        ? createLightingMaterial(lighting, { lit: tex, transparent: true, rect: overlay.rect })
+        : new MeshBasicMaterial({ map: tex, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false });
     }
     return out;
-  }, [lighting, textures]);
+  }, [lighting, textures, allOverlays]);
   useEffect(
     () => () => {
-      for (const m of Object.values(lightingMaterials ?? {})) m.dispose();
+      for (const m of Object.values(materials)) m.dispose();
     },
-    [lightingMaterials],
+    [materials],
   );
 
   // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
   const focusActive = useFocusActive();
-  useFrame(() => {
-    if (!lightingMaterials) return;
+  useFrame((_state, delta) => {
+    if (!document.hidden) elapsed.current += Math.min(delta, 0.1) * 1000;
     const focus = focusActive ? readFocus() : null;
     const blur = BLUR_QUALITY[lightingQuality];
     for (const overlay of visible) {
-      const material = lightingMaterials[overlay.image];
+      const material = materials[overlay.id];
       if (!material) continue;
+      // Esperar todos los frames evita un destello de fallback durante la precarga.
+      const ready = overlay.animation?.frames.every((url) => textures[url]) ?? true;
+      const texture = textures[ready ? overlayFrame(overlay, elapsed.current, reducedMotion) : overlay.image];
+      const opacity = overlayOpacity(overlay, elapsed.current, reducedMotion);
+      if (material instanceof MeshBasicMaterial) {
+        material.map = texture ?? textures[overlay.image]!;
+        material.opacity = opacity;
+        continue;
+      }
+      material.uniforms.uLit.value = texture ?? textures[overlay.image];
+      material.uniforms.uLayerOpacity.value = opacity;
       const radius = focus ? (overlay.layer === "foreground" ? focus.foreground : focus.background) : 0;
       const [u, v] = fullscreenBlurUv(radius);
-      material.uniforms.uBlur.value.set(u, v);
+      material.uniforms.uBlur.value.set(u / (overlay.rect?.[2] ?? 1), v / (overlay.rect?.[3] ?? 1));
       material.uniforms.uBlurTaps.value = blur.taps;
       material.uniforms.uBlurBias.value = blur.bias;
     }
@@ -127,27 +154,19 @@ export function SceneOverlayPlanes({
       {visible.map((overlay, index) => {
         const texture = textures[overlay.image];
         if (!texture) return null;
-        const litMaterial = lightingMaterials?.[overlay.image];
+        const material = materials[overlay.id];
+        if (!material) return null;
+        const placement = overlayPlacement(overlay.rect, width, height);
         return (
           <mesh
             key={overlay.id}
-            position={[0, 0, OVERLAY_Z_STEP * (index + 1)]}
+            position={[placement.x, placement.y, OVERLAY_Z_STEP * (index + 1)]}
             renderOrder={overlayRenderOrder(index)}
             frustumCulled={false}
             raycast={() => null}
           >
-            <planeGeometry args={[width, height]} />
-            {litMaterial ? (
-              <primitive object={litMaterial} attach="material" />
-            ) : (
-              <meshBasicMaterial
-                map={texture}
-                side={DoubleSide}
-                transparent
-                depthTest={false}
-                depthWrite={false}
-              />
-            )}
+            <planeGeometry args={[placement.width, placement.height]} />
+            <primitive object={material} attach="material" />
           </mesh>
         );
       })}

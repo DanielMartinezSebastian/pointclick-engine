@@ -388,6 +388,12 @@ export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
 export interface SceneOverlay {
   id: string;
   image: string;
+  /** Region del fondo, normalizada y con origen arriba a la izquierda; sin ella, pantalla completa. */
+  rect?: [number, number, number, number];
+  /** Secuencia ambiental en bucle. image es el fallback estatico (movimiento reducido). */
+  animation?: { frames: string[]; fps: number };
+  /** Pulso suave de opacidad, sin cambiar el estado del juego. */
+  pulse?: { min: number; max: number; periodMs: number };
   /**
    * Para el foco por capas (`camera.effects.focus`): una capa de fondo (por defecto) se desenfoca
    * con el radio `background`; una de primer plano, con `foreground`. No cambia el orden de pintado.

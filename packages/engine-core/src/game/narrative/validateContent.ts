@@ -75,6 +75,19 @@ function validateOverlays(ctx: ValidationCtx, scene: GameSceneConfig, base: stri
     if (typeof o.image !== "string" || o.image.trim() === "") {
       report(ctx, "error", "empty-overlay-image", `${at} > image`, "la capa no tiene imagen");
     }
+    if (o.rect && (o.rect.length !== 4 || o.rect.some((v) => !Number.isFinite(v) || v < 0 || v > 1) ||
+      o.rect[2] <= 0 || o.rect[3] <= 0 || o.rect[0] + o.rect[2] > 1 || o.rect[1] + o.rect[3] > 1)) {
+      report(ctx, "error", "invalid-overlay-rect", `${at} > rect`, "region fuera del fondo o vacia");
+    }
+    if (o.animation && (!Array.isArray(o.animation.frames) || o.animation.frames.length === 0 ||
+      o.animation.frames.some((f) => typeof f !== "string" || !f.trim()) ||
+      !Number.isFinite(o.animation.fps) || o.animation.fps <= 0 || o.animation.fps > 60)) {
+      report(ctx, "error", "invalid-overlay-animation", `${at} > animation`, "frames y fps (0, 60] obligatorios");
+    }
+    if (o.pulse && (![o.pulse.min, o.pulse.max, o.pulse.periodMs].every(Number.isFinite) ||
+      o.pulse.min < 0 || o.pulse.max > 1 || o.pulse.min > o.pulse.max || o.pulse.periodMs <= 0)) {
+      report(ctx, "error", "invalid-overlay-pulse", `${at} > pulse`, "opacidad [0,1] y periodo positivo obligatorios");
+    }
     scanCondition(ctx, o.when, `${at} > when`, scope);
   }
 }

@@ -213,6 +213,21 @@ describe("validateContent", () => {
   });
 
   describe("capas (overlays)", () => {
+    it("valida regiones, frames y pulsos antes de montar el renderer", () => {
+      const bad = scene("a", { overlays: [{
+        id: "bad", image: "/o.png", rect: [0.9, 0, 0.2, 1],
+        animation: { frames: [""], fps: 0 }, pulse: { min: 0.8, max: 0.2, periodMs: -1 },
+      }] });
+      expect(codes({ scenes: [bad], items: [] })).toEqual(expect.arrayContaining([
+        "invalid-overlay-rect", "invalid-overlay-animation", "invalid-overlay-pulse",
+      ]));
+      const good = scene("a", { overlays: [{
+        id: "good", image: "/still.png", rect: [0.5, 0.5, 0.5, 0.5],
+        animation: { frames: ["/a.png", "/b.png"], fps: 8 },
+        pulse: { min: 0.02, max: 0.1, periodMs: 2600 },
+      }] });
+      expect(validateContent({ scenes: [good], items: [] }).filter((i) => i.severity === "error")).toEqual([]);
+    });
     it("capas validas no producen incidencias", () => {
       const s = scene("a", { overlays: [{ id: "o1", image: "/o1.png" }, { id: "o2", image: "/o2.png", when: { not: { visited: "a" } } }] });
       expect(validateContent({ scenes: [s], items: [] })).toEqual([]);
