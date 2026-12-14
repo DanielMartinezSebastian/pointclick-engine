@@ -36,6 +36,17 @@ Con imagegen cada fondo puede **contar su puzzle**: la temática deja de ser fan
 
 **Variantes de estado** (edición sobre el fondo aprobado, mismo encuadre): `bg-room-door` (la puerta ya tiene relieve y pomo), `bg-heap-bucket` (cubo bajo la fuga), `bg-engine-ok` (pantalla en verde). Si el motor no cambia de fondo por flag, se hacen como sprite superpuesto (lo decide la tarea 10).
 
+### Lo que admite el motor hoy (revisado el 2026-12-14)
+
+- **Fondo por estado: no.** `GameScene.background` es una cadena fija y no hay capas decorativas condicionales.
+- **`placeItem` sí, pero con el tamaño de un ítem.** Sirve para el cubo bajo la fuga (`placeItem` con `canPickup: false`), no para una puerta ni una pantalla.
+- **NPC usado como decorado: funciona, pero es un apaño.** Un `CharacterDefinition` admite cualquier `size`, y `visibleWhen` se recalcula al cambiar el estado. Así es como se pinta hoy el glitch liberado. Con una caja de click mínima no roba clicks, pero se escala con la profundidad y cuadrarlo con los píxeles del fondo es delicado.
+- **Clip de una sola vez: no.** Un NPC solo tiene reposo (el primer frame, quieto) y habla, y ninguna acción lanza una animación. El desvanecerse del NPC importado y un reposo animado del glitch (parpadeo) no se pueden reproducir sin una primitiva nueva.
+
+**Propuesta**: una primitiva aditiva `overlays?: { image: string; when?: Condition }[]` en la escena, con capas a pantalla completa del tamaño del fondo pintadas encima de él. Las variantes de estado se generan como edición del fondo y el postproceso deja solo la diferencia como PNG transparente de 1920×1080. Es un campo opcional nuevo, pero toca los tipos públicos, así que necesita el visto bueno del owner (y su issue, según CLAUDE.md). Sin ella, la puerta y la consola se hacen como NPC-decorado y el cubo con `placeItem`.
+
+Mientras no se decida, el desvanecerse y el reposo animado quedan fuera del alcance: se generan los frames, pero no se integran.
+
 ## Personajes
 
 | Id | Qué | Frames |

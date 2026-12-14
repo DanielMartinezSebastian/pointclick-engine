@@ -10,7 +10,7 @@ Que `/adventure` use solo arte nuevo (más David), con la geometría hecha para 
 
 ## 📝 Instructions
 
-1. Fondos de las cinco escenas a `/assets/adventure/background/`. Variantes de estado con lo que el contenido permita (fondo por flag o sprite superpuesto); si el motor no lo admite, sprite, y anótalo como primitiva que falta.
+1. Fondos de las cinco escenas a `/assets/adventure/background/`. Variantes de estado según lo que haya decidido el owner (ver "Lo que admite el motor hoy" en [art-plan.md](../art-plan.md)): capas con `overlays` si existe la primitiva; si no, la puerta y la consola como NPC-decorado (`visibleWhen` y caja de click mínima) y el cubo con `placeItem`.
 2. `characters.ts`: `glitch` e `imported` con los frames nuevos; fuera `HELIX` y `sprites/david-glitch`. Si el motor no reproduce un clip una sola vez, el desvanecerse se queda fuera y se anota.
 3. Geometría por escena, sin copiar la de la demo: suelo, muros, hotspots, NPCs, ítems y zonas de salida sobre el fondo nuevo, con `spawnPosition` en cada transición. Verifica con capturas de Playwright y míralas.
 4. Pantalla final sobre `bg-ending`; tarjeta de título en la intro; mochila y cursores de `ui/` si la ruta lo permite sin tocar `packages/`.
