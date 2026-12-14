@@ -29,8 +29,14 @@ Bloque fijo que encabeza cada prompt de imagen. Plan completo: `docs/phases/phas
 
 ## Aprobados
 
-_(vacío: se rellena en el piloto con el archivo elegido y el motivo)_
+| Asset | Archivo | Motivo |
+|---|---|---|
+| bg-room | `raw/bg-room/v2.png` (1672×941) | Puerta-textura legible, punto y coma visible, solo los detalles pedidos. Su cámara (suelo desde ~60 %) es la de referencia |
 
 ## Qué ha funcionado y qué no
 
-_(vacío: una línea por cambio de prompt probado)_
+- El bloque de estilo, tal cual, da pixel art limpio y coherente con David a la primera.
+- "Back wall in the upper third" no se cumple: el modelo deja el suelo al ~60 %. Aceptado. En los fondos siguientes se pide "same camera as the attached room" en vez de porcentajes.
+- Pedir "2 details" da a veces 3 (aparece un magenta extra). Si molesta, nombrar los detalles exactos y añadir "no other broken-demo details".
+- Regularizar el píxel en el postproceso (`--pixel 3`) emborrona; no se usa.
+- imagegen entrega 1672×941; el postproceso lo lleva a 1920×1080.
