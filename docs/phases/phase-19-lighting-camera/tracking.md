@@ -5,7 +5,7 @@
 
 ## Corto plazo
 
-- [ ] [01-lighting-model-core](tasks/01-lighting-model-core.md) — sonnet — tipos `lighting`, `camera.effects` y luz del jugador; función pura `evaluateLight` con tests; `validateContent`
+- [x] [01-lighting-model-core](tasks/01-lighting-model-core.md) — sonnet — _core 748 tests; smoke verde_ — tipos `lighting`, `camera.effects` y luz del jugador; función pura `evaluateLight` con tests; `validateContent`
 - [ ] [02-background-lighting-shader](tasks/02-background-lighting-shader.md) — sonnet — shader del fondo (lit/dark/emissive + hasta 8 luces analíticas), tinte de sprites, niveles de calidad
 - [ ] [03-flashlight](tasks/03-flashlight.md) — sonnet — luz `spot` unida al jugador, dirección por sprite con giro suavizado, parpadeo opcional, encendido por condición
 - [ ] [04-camera-effects](tasks/04-camera-effects.md) — sonnet — `@react-three/postprocessing`: viñeta, grano, aberración; desenfoque por capas y cambio de foco animado (acción declarativa)
