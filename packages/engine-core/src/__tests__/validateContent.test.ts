@@ -289,6 +289,8 @@ describe("validateContent", () => {
       expect(errorsOf(validateContent({ scenes: [], items: [item("i")], playerLight: ok }))).toEqual([]);
       const bad = find(validateContent({ scenes: [], items: [], playerLight: { ...ok, radius: -1, when: undefined } }), "invalid-light");
       expect(bad.map((i) => i.where)).toEqual(["playerLight > radius"]);
+      const flicker = find(validateContent({ scenes: [], items: [], playerLight: { ...ok, flicker: 1.5, when: undefined } }), "invalid-light");
+      expect(flicker.map((i) => i.where)).toEqual(["playerLight > flicker"]);
     });
   });
 

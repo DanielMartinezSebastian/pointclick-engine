@@ -90,6 +90,15 @@ describe("registry", () => {
     expect(toRuntimeScene(makeScene("rt-over-b")).overlays).toBeUndefined();
   });
 
+  it("getPlayerLight devuelve la playerLight de la configuracion (o undefined)", () => {
+    const torch = { id: "torch", kind: "spot" as const, color: "#fff", intensity: 1, radius: 6, flicker: 0.2 };
+    rt = createGameRuntime({ scenes: [makeScene("rt-pl-a")], playerLight: torch });
+    expect(rt.getPlayerLight()).toBe(torch);
+    rt.dispose();
+    rt = createGameRuntime({ scenes: [makeScene("rt-pl-b")] });
+    expect(rt.getPlayerLight()).toBeUndefined();
+  });
+
   it("toRuntimeScene conserva lighting y camera (y sin ellos, undefined)", () => {
     const lighting = { ambient: { color: "#000", intensity: 0.1 }, dark: "/dark.png", lights: [] };
     const camera = { effects: { vignette: 0.3, focus: { mode: "layers" as const, background: 4 } } };

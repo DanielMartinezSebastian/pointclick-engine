@@ -1,0 +1,98 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { HeadlessClock, flickerFactor, type PlayerLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import {
+  collectLights,
+  directionAngle,
+  facingFromAction,
+  getActivePlayerLight,
+  INITIAL_PLAYER_LIGHT_ANGLE,
+  playerLightToSceneLight,
+  setActivePlayerLight,
+  TURN_DURATION_MS,
+  turnToward,
+} from "../lighting/playerLight";
+import { spriteTintAt } from "../lighting/spriteTint";
+
+const torch: PlayerLight = { id: "torch", kind: "spot", color: "#ffffff", intensity: 1, radius: 6, angle: 1, offset: [0, 0.5, 0] };
+const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSceneIds: [] };
+
+afterEach(() => setActivePlayerLight(null));
+
+describe("direccion por clip", () => {
+  it("el clip de caminar fija la direccion; en reposo se conserva la ultima", () => {
+    expect(facingFromAction("east", "south")).toBe("east");
+    expect(facingFromAction("idle", "west")).toBe("west");
+  });
+  it("angulos: sur 0, este π/2, norte π, oeste -π/2; empieza mirando al sur", () => {
+    expect(directionAngle([0, 0, 1])).toBeCloseTo(0);
+    expect(directionAngle([1, 0, 0])).toBeCloseTo(Math.PI / 2);
+    expect(Math.abs(directionAngle([0, 0, -1]))).toBeCloseTo(Math.PI);
+    expect(directionAngle([-1, 0, 0])).toBeCloseTo(-Math.PI / 2);
+    expect(INITIAL_PLAYER_LIGHT_ANGLE).toBeCloseTo(0);
+  });
+});
+
+describe("turnToward (suavizado del giro)", () => {
+  it("en TURN_DURATION_MS recorre el 95 % del giro, no de golpe", () => {
+    const half = turnToward(0, Math.PI / 2, TURN_DURATION_MS / 3);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(Math.PI / 2 * 0.7);
+    expect(turnToward(0, Math.PI / 2, TURN_DURATION_MS)).toBeCloseTo((Math.PI / 2) * 0.95, 2);
+  });
+  it("gira por el camino corto (de 170 a -170 grados pasa por 180)", () => {
+    const from = (170 * Math.PI) / 180;
+    const next = turnToward(from, (-170 * Math.PI) / 180, 1000);
+    expect(next).toBeGreaterThan(from);
+  });
+  it("con dt 0 no se mueve", () => {
+    expect(turnToward(0.3, 2, 0)).toBe(0.3);
+  });
+});
+
+describe("playerLightToSceneLight", () => {
+  it("en el cuerpo mas el offset, apuntando segun el angulo, sin offset ni flicker", () => {
+    const light = playerLightToSceneLight(torch, [2, -1, 10], Math.PI / 2, 0);
+    expect(light.position).toEqual([2, -0.5, 10]);
+    expect(light.direction![0]).toBeCloseTo(1);
+    expect(light.direction![2]).toBeCloseTo(0);
+    expect(light.intensity).toBe(1);
+    expect("offset" in light || "flicker" in light).toBe(false);
+  });
+  it("parpadeo con reloj falso: determinista y dentro de [1 - flicker, 1]", () => {
+    const clock = new HeadlessClock();
+    const flicky = { ...torch, flicker: 0.3 };
+    const seen: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      clock.advance(37);
+      const now = clock.now();
+      const a = playerLightToSceneLight(flicky, [0, 0, 0], 0, now).intensity;
+      expect(a).toBe(flickerFactor(0.3, now));
+      expect(a).toBeGreaterThanOrEqual(0.7);
+      expect(a).toBeLessThanOrEqual(1);
+      seen.push(a);
+    }
+    expect(new Set(seen.map((n) => n.toFixed(3))).size).toBeGreaterThan(3);
+  });
+});
+
+describe("collectLights y tinte con la luz del jugador", () => {
+  const lighting: SceneLighting = {
+    ambient: { color: "#000000", intensity: 0 },
+    lights: [1, 2, 3, 4, 5].map((i) => ({ id: `l${i}`, kind: "point" as const, position: [100, 0, 0] as [number, number, number], color: "#fff", intensity: 1, radius: 1 })),
+  };
+  it("la del jugador va primero y cuenta para el nivel de calidad", () => {
+    const player = playerLightToSceneLight(torch, [0, 0, 0], 0, 0);
+    const lights = collectLights(lighting, ctx, "low", player);
+    expect(lights.map((l) => l.id)).toEqual(["torch", "l1"]);
+    expect(collectLights(lighting, ctx, "low", null).map((l) => l.id)).toEqual(["l1", "l2"]);
+  });
+  it("tiñe lo que tiene delante (un NPC al sur) y no lo que tiene detras", () => {
+    const player = playerLightToSceneLight({ ...torch, offset: [0, 0, 0] }, [0, 0, 0], 0, 0); // mira al sur (+z)
+    setActivePlayerLight(player);
+    expect(getActivePlayerLight()).toBe(player);
+    const ahead = spriteTintAt(lighting, [0, 0, 3], ctx, "medium", player)!;
+    const behind = spriteTintAt(lighting, [0, 0, -3], ctx, "medium", player)!;
+    expect(ahead[0]).toBeGreaterThan(0);
+    expect(behind[0]).toBe(0);
+  });
+});

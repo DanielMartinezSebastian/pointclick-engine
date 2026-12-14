@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateLight,
   facingToDirection,
+  flickerFactor,
   lightContribution,
   parseHexColor,
   selectActiveLights,
@@ -124,5 +125,21 @@ describe("facingToDirection", () => {
     expect(facingToDirection("south")).toEqual([0, 0, 1]);
     expect(facingToDirection("east")).toEqual([1, 0, 0]);
     expect(facingToDirection("west")).toEqual([-1, 0, 0]);
+  });
+});
+
+describe("flickerFactor", () => {
+  it("sin parpadeo vale 1", () => {
+    expect(flickerFactor(undefined, 1234)).toBe(1);
+    expect(flickerFactor(0, 1234)).toBe(1);
+  });
+  it("es determinista, continuo y esta en [1 - amount, 1]", () => {
+    for (let t = 0; t < 3000; t += 17) {
+      const v = flickerFactor(0.4, t);
+      expect(v).toBe(flickerFactor(0.4, t));
+      expect(v).toBeGreaterThanOrEqual(0.6);
+      expect(v).toBeLessThanOrEqual(1);
+      expect(Math.abs(flickerFactor(0.4, t + 1) - v)).toBeLessThan(0.05);
+    }
   });
 });

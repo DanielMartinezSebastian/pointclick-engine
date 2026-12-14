@@ -267,6 +267,7 @@ export function GameViewportView({
             onPickup={handlePickupPlacedItem}
             onInteract={handleItemInteract}
             canPickup={!isInventoryOpen && canPickupItems && !speechVisible}
+            lightingQuality={lightingQuality}
           />
           {children}
           <SceneTransitions

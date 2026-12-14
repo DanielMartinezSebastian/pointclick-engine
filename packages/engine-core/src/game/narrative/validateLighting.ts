@@ -62,5 +62,9 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
 
 /** Luz del jugador (`GameRuntimeConfig.playerLight`): como una luz de escena, sin posicion ni direccion. */
 export function validatePlayerLight(ctx: ValidationCtx, light: PlayerLight | undefined): void {
-  if (light) checkLight(ctx, light, "playerLight", {});
+  if (!light) return;
+  checkLight(ctx, light, "playerLight", {});
+  if (light.flicker !== undefined && (!isNum(light.flicker) || light.flicker < 0 || light.flicker > 1)) {
+    report(ctx, "error", "invalid-light", "playerLight > flicker", "flicker debe estar en [0, 1]");
+  }
 }

@@ -1,21 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { Texture, TextureLoader } from "three";
-import type { PlacedSceneItem } from "@pointclick-engine/engine-core";
+import { Texture, TextureLoader, type Sprite } from "three";
+import type { GameVec3, PlacedSceneItem } from "@pointclick-engine/engine-core";
+
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { useSpriteLightTint } from "../lighting/spriteTint";
 
 function PlacedSceneItemMesh({
   item,
   onPickup,
   onInteract,
   canPickup,
+  lightingQuality,
 }: {
   item: PlacedSceneItem;
   onPickup: (item: PlacedSceneItem) => void;
   onInteract?: (item: PlacedSceneItem) => void;
   canPickup: boolean;
+  lightingQuality?: LightingQuality;
 }) {
+  // Con luz en la escena, el item se tiñe con la luz que llega a su posicion.
+  const spriteRef = useRef<Sprite | null>(null);
+  const [ix, iy, iz] = item.worldPosition;
+  const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
+  useSpriteLightTint(spriteRef, getPoint, lightingQuality);
+
   const [texture, setTexture] = useState<Texture | null>(null);
   const [spriteAspectRatio, setSpriteAspectRatio] = useState(1);
   const collisionHalfSize = item.collisionHalfSize ?? [0.34, 0.34, 0.34];
@@ -71,7 +82,7 @@ function PlacedSceneItemMesh({
         <meshBasicMaterial transparent opacity={0.01} depthWrite={false} />
       </mesh>
       {texture && (
-        <sprite scale={[1.35 * spriteAspectRatio, 1.35, 1]}>
+        <sprite ref={spriteRef} scale={[1.35 * spriteAspectRatio, 1.35, 1]}>
           <spriteMaterial map={texture} transparent />
         </sprite>
       )}
@@ -84,16 +95,26 @@ export function PlacedSceneItems({
   onPickup,
   onInteract,
   canPickup,
+  lightingQuality,
 }: {
   items: PlacedSceneItem[];
   onPickup: (item: PlacedSceneItem) => void;
   onInteract?: (item: PlacedSceneItem) => void;
   canPickup: boolean;
+  /** Cuantas luces de la escena tiñen los items (solo con `lighting`). */
+  lightingQuality?: LightingQuality;
 }) {
   return (
     <>
       {items.map((item) => (
-        <PlacedSceneItemMesh key={item.id} item={item} onPickup={onPickup} onInteract={onInteract} canPickup={canPickup} />
+        <PlacedSceneItemMesh
+          key={item.id}
+          item={item}
+          onPickup={onPickup}
+          onInteract={onInteract}
+          canPickup={canPickup}
+          lightingQuality={lightingQuality}
+        />
       ))}
     </>
   );

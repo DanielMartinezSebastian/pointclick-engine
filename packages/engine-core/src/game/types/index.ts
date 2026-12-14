@@ -371,7 +371,11 @@ export interface SceneCameraConfig {
  * Se coloca en la posicion del jugador mas `offset` y, si es `spot`, apunta segun
  * `facingToDirection`. Su `when` decide si esta encendida.
  */
-export type PlayerLight = Omit<SceneLight, "position" | "direction"> & { offset?: GameVec3 };
+export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
+  offset?: GameVec3;
+  /** Parpadeo en [0, 1]: cuanto puede bajar la intensidad (ruido determinista, `flickerFactor`). */
+  flicker?: number;
+};
 
 /** Capa de escena: imagen a pantalla completa (normalmente un PNG transparente) sobre el fondo. */
 export interface SceneOverlay {

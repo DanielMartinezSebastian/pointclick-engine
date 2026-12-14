@@ -113,6 +113,35 @@ export function evaluateLight(
   };
 }
 
+/** Duracion de cada paso del ruido del parpadeo, en ms. */
+export const FLICKER_STEP_MS = 90;
+
+const hash01 = (n: number) => {
+  const s = Math.sin(n * 12.9898) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/**
+ * Factor de intensidad de una luz que parpadea, en `[1 - amount, 1]`, en el instante `timeMs`.
+ * Ruido de valor determinista (mismo `timeMs`, mismo resultado), sin estado:
+ *
+ *   k = floor(timeMs / FLICKER_STEP_MS),  f = fraccion,  s = f * f * (3 - 2 * f)
+ *   ruido  = mix(hash(k), hash(k + 1), s),  hash(n) = fract(sin(n * 12.9898) * 43758.5453)
+ *   factor = 1 - amount * ruido
+ *
+ * El tiempo lo da quien llama (un `ClockPort`), asi que los tests no dependen del reloj real.
+ */
+export function flickerFactor(amount: number | undefined, timeMs: number): number {
+  const a = Math.min(1, Math.max(0, amount ?? 0));
+  if (a === 0) return 1;
+  const t = timeMs / FLICKER_STEP_MS;
+  const k = Math.floor(t);
+  const f = t - k;
+  const s = f * f * (3 - 2 * f);
+  const noise = hash01(k) * (1 - s) + hash01(k + 1) * s;
+  return 1 - a * noise;
+}
+
 /** Luces encendidas: las que cumplen su `when` en `ctx` (sin `when`, siempre), en orden. */
 export function selectActiveLights(
   lights: readonly SceneLight[] | undefined,

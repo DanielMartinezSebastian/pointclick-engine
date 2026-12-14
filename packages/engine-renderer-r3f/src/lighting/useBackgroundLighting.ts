@@ -3,20 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { TextureLoader, Vector3, type Texture } from "three";
-import {
-  getConditionContext,
-  selectActiveLights,
-  useSceneStore,
-  type SceneLighting,
-} from "@pointclick-engine/engine-core";
+import { getConditionContext, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import {
   createLightUniformData,
   packLightUniforms,
   projectLight,
-  selectLightsForQuality,
   type LightingQuality,
 } from "./backgroundLights";
+import { collectLights, getActivePlayerLight } from "./playerLight";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
@@ -59,8 +54,9 @@ export type BackgroundLighting = {
 const UP = new Vector3();
 
 /**
- * Luz del fondo: carga `dark` y `emissive` y, cada frame, proyecta las luces encendidas al plano
- * del fondo (de tamano `size` y centrado en `planeCenterX`) y actualiza los uniformes compartidos.
+ * Luz del fondo: carga `dark` y `emissive` y, cada frame, proyecta las luces encendidas (la del
+ * jugador primero) al plano del fondo (de tamano `size` y centrado en `planeCenterX`) y actualiza
+ * los uniformes compartidos.
  */
 export function useBackgroundLighting(
   quality: LightingQuality,
@@ -87,7 +83,7 @@ export function useBackgroundLighting(
       cameraUp: [UP.x, UP.y, UP.z] as [number, number, number],
       planeCenterX: centerX,
     };
-    const active = selectLightsForQuality(selectActiveLights(lighting.lights, getConditionContext()), quality);
+    const active = collectLights(lighting, getConditionContext(), quality, getActivePlayerLight());
     packLightUniforms(active.map((light) => projectLight(light, view)), data);
     shared.uLightCount.value = data.count;
   });

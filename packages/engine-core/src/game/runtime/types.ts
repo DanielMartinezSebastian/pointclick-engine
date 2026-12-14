@@ -115,6 +115,8 @@ export type GameRuntime = {
   getItems: () => Record<string, GameItemConfig>;
   getRules: () => Record<string, GameRuleConfig>;
   getDialogues: () => Record<string, DialogueDefinition>;
+  /** Luz que lleva el jugador (`GameRuntimeConfig.playerLight`), o `undefined` si no hay. */
+  getPlayerLight: () => PlayerLight | undefined;
   /**
    * Envía un comando al motor. Sync, fire-and-forget.
    * Comandos sin executor registrado loguean warn y no hacen nada.
