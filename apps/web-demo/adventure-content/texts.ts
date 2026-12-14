@@ -24,10 +24,10 @@ const TEXTS: Record<string, Pair> = {
   ],
   "item.semicolon": ["Punto y coma", "Semicolon"],
   "item.semicolon.description": [
-    "O un colmillo. En este motor es lo mismo.",
-    "Or a fang. In this engine it's the same thing.",
+    "De piedra pulida. Alguien lo arrancó del código y lo escondió aquí.",
+    "Polished stone. Someone pulled it out of the code and hid it here.",
   ],
-  "item.sticky-note": ["Pergamino adhesivo", "Sticky scroll"],
+  "item.sticky-note": ["Pósit", "Sticky note"],
   "item.sticky-note.description": [
     "La contraseña, donde siempre: bajo el monitor. Pone 0xC0FFEE.",
     "The password, where it always is: under the monitor. It reads 0xC0FFEE.",
@@ -45,7 +45,7 @@ const TEXTS: Record<string, Pair> = {
     "Just how the Programmer likes it: late and cold.",
   ],
   "item.null-pointer": ["Puntero nulo", "Null pointer"],
-  "item.null-pointer.description": ["Un palo que no señala nada.", "A stick that points at nothing."],
+  "item.null-pointer.description": ["Un cursor gris con NULL grabado. No señala nada.", "A grey cursor engraved with NULL. It points at nothing."],
   "item.valid-pointer": ["Puntero válido", "Valid pointer"],
   "item.valid-pointer.description": [
     "Ahora señala. Da un poco de miedo.",
@@ -53,11 +53,17 @@ const TEXTS: Record<string, Pair> = {
   ],
   "item.break": ["Un break", "A break"],
   "item.break.description": [
-    "Rompe bucles. Tiene forma de pico.",
-    "Breaks loops. Shaped like a pickaxe.",
+    "Una tecla BREAK con mango. Rompe bucles, y de paso piedras.",
+    "A BREAK key on a handle. Breaks loops, and rocks while it's at it.",
   ],
   "item.bucket": ["Cubo", "Bucket"],
-  "item.bucket.description": ["Para goteras. Y para fugas.", "For drips. And for leaks."],
+  "item.bucket.description": ["Pone GC. Para goteras. Y para fugas.", "It says GC. For drips. And for leaks."],
+
+  // --- Frase al recoger un item del suelo (`pickupSuccessDialogKey` en scenes.ts) ---------
+  "item.duck-beak.pickup": ["Un pico de pato de goma. Me lo llevo: nunca se sabe.", "A rubber duck beak. I'll take it: you never know."],
+  "item.empty-mug.pickup": ["Una taza vacía. Alguien la abandonó a medio café.", "An empty mug. Someone abandoned it mid-coffee."],
+  "item.coffee-beans.pickup": ["Un saco de café en grano. Pone JAVA.", "A sack of coffee beans. It says JAVA."],
+  "item.bucket.pickup": ["Un cubo con las letras GC. Me lo quedo.", "A bucket marked GC. I'll keep it."],
 
   // --- Nombres de hotspots y personajes ---------------------------------------------------
   "hotspot.computer": ["Ordenador", "Computer"],
@@ -68,7 +74,7 @@ const TEXTS: Record<string, Pair> = {
   "hotspot.leak": ["Fuga de memoria", "Memory leak"],
   "npc.programmer.name": ["El Programador", "The Programmer"],
   "npc.glitch.name": ["Glitch", "Glitch"],
-  "npc.helix.name": ["Helix", "Helix"],
+  "npc.helix.name": ["HERO_01", "HERO_01"],
 
   // --- Habitacion: intro, puerta, ordenador y cama ----------------------------------------
   "intro.1": [
@@ -88,8 +94,8 @@ const TEXTS: Record<string, Pair> = {
     "LOG: door.ts, line 42. Missing ; on line 42. It must be lying around the room somewhere.",
   ],
   "computer.note": [
-    "Bajo el monitor hay un pergamino adhesivo. Contraseña: 0xC0FFEE. Seguridad ante todo.",
-    "There's a sticky scroll under the monitor. Password: 0xC0FFEE. Security first.",
+    "Bajo el monitor hay un pósit. Contraseña: 0xC0FFEE. Seguridad ante todo.",
+    "There's a sticky note under the monitor. Password: 0xC0FFEE. Security first.",
   ],
   "computer.idle": [
     "El log sigue igual. El ordenador me mira con desgana.",
@@ -112,8 +118,8 @@ const TEXTS: Record<string, Pair> = {
     "That doesn't get typed in anywhere on this computer.",
   ],
   "bed.look": [
-    "Bajo la almohada hay un punto y coma. O un colmillo. En este motor es lo mismo. Me lo quedo.",
-    "Under the pillow there's a semicolon. Or a fang. In this engine it's the same thing. I'll keep it.",
+    "Bajo la almohada hay un punto y coma de piedra. El que falta en la línea 42, seguro. Me lo quedo.",
+    "Under the pillow there's a stone semicolon. The one missing from line 42, surely. I'll keep it.",
   ],
   "bed.empty": [
     "Una cama. No hay nada más debajo; ya lo he mirado.",
@@ -139,8 +145,8 @@ const TEXTS: Record<string, Pair> = {
   ],
   "glitch.duck.david": ["A ver, cuéntaselo al pato.", "Go on, tell it to the duck."],
   "glitch.duck.reveal": [
-    "Pues resulta que entro al bucle, saludo, y… oh. La contraseña del backlog está en un pergamino bajo el monitor. No sé por qué he dicho eso.",
-    "So I enter the loop, I say hello, and… oh. The backlog password is on a scroll under the monitor. I don't know why I said that.",
+    "Pues resulta que entro al bucle, saludo, y… oh. La contraseña del backlog está en un pósit bajo el monitor. No sé por qué he dicho eso.",
+    "So I enter the loop, I say hello, and… oh. The backlog password is on a sticky note under the monitor. I don't know why I said that.",
   ],
   "glitch.duck.again": [
     "Ya te lo he contado todo. Y ahora vuelvo a… ¡Bienvenido al pueblo!",
@@ -151,8 +157,8 @@ const TEXTS: Record<string, Pair> = {
     "I show it. The glitch looks at it, says hello and carries on.",
   ],
   "glitch.look": [
-    "Una copia de mí, con el color mal y un fantasma al lado. Lleva un rato diciendo lo mismo.",
-    "A copy of me, with the wrong colours and a ghost next to it. It has been saying the same thing for a while.",
+    "Una copia de mí, desplazada y con los colores separados. Lleva un rato diciendo lo mismo.",
+    "A copy of me, offset and with its colours split. It has been saying the same thing for a while.",
   ],
   "glitch.freed": [
     "…al pueblo. Oh. Se acabó. ¡Qué silencio! Me aparto, que estoy en medio.",
@@ -176,15 +182,15 @@ const TEXTS: Record<string, Pair> = {
     "I type 0xC0FFEE on the door's keypad. Click. Goodbye, 403.",
   ],
   "mine.already": [
-    "La puerta ya está abierta. El pergamino sigue pegajoso.",
-    "The door is already open. The scroll is still sticky.",
+    "La puerta ya está abierta. El pósit sigue pegajoso.",
+    "The door is already open. The sticky note is still sticky.",
   ],
   "mine.nothing": [
     "La puerta de la mina responde 403 a eso también.",
     "The mine door answers 403 to that too.",
   ],
 
-  // --- Backlog: Helix ---------------------------------------------------------------------
+  // --- Backlog: HERO_01, el heroe importado ----------------------------------------------
   "helix.hello": [
     "Soy de otro juego. Me importaron por error y nadie vino a recogerme.",
     "I'm from another game. They imported me by mistake and nobody came to pick me up.",
@@ -206,16 +212,16 @@ const TEXTS: Record<string, Pair> = {
     "0xC0FFEE. That's my home. Keep this, I don't break loops.",
   ],
   "helix.nothing": [
-    "Helix lo mira y se encoge de hombros. No es su puntero de vuelta.",
-    "Helix looks at it and shrugs. It's not his return pointer.",
+    "HERO_01 lo mira y se encoge de hombros. No es su puntero de vuelta.",
+    "HERO_01 looks at it and shrugs. It's not his return pointer.",
   ],
   "helix.look": [
-    "Un tipo de otro juego, con otra paleta de colores y mucha paciencia.",
-    "A guy from another game, with a different colour palette and a lot of patience.",
+    "Un héroe de un juego de 8 bits, con los píxeles el triple de gordos, su barra de vida y mucha paciencia.",
+    "A hero from an 8-bit game, with pixels three times chunkier, his own health bar and a lot of patience.",
   ],
   "combine.valid-pointer": [
-    "Pego el pergamino al palo. Ahora el puntero señala a 0xC0FFEE. Hasta tiene sentido.",
-    "I stick the scroll to the stick. Now the pointer points at 0xC0FFEE. It even makes sense.",
+    "Pego el pósit al cursor. Ahora el puntero brilla y señala a 0xC0FFEE. Hasta tiene sentido.",
+    "I stick the note onto the cursor. Now the pointer glows and points at 0xC0FFEE. It even makes sense.",
   ],
   "combine.coffee": [
     "Echo el café en la taza. Frío, amargo y a deshoras: perfecto.",

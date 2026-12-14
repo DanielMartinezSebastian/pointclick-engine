@@ -11,7 +11,7 @@ const buttonStyle = {
   cursor: "pointer",
 } as const;
 
-/** Pantalla final: créditos (con las atribuciones de `public/assets/LICENSES-art.md`) y nueva partida. */
+/** Pantalla final sobre el escritorio del Programador: créditos (ver `public/assets/LICENSES-art.md`) y nueva partida. */
 export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; onNewGame: () => void }) {
   const { t } = useI18n();
   return (
@@ -27,7 +27,8 @@ export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; 
         display: "grid",
         placeItems: "center",
         overflowY: "auto",
-        background: "rgb(7 13 31 / 94%)",
+        // El escritorio del Programador (bg-ending): la unica escena fuera de la demo.
+        background: "linear-gradient(rgb(7 13 31 / 62%), rgb(7 13 31 / 88%)), url(/assets/adventure/background/bg-ending.jpg) center / cover",
         color: "#d9fbff",
         fontFamily: "var(--font-pixel), monospace",
         padding: "24px",
@@ -52,9 +53,8 @@ export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; 
             gap: "8px",
           }}
         >
-          <li>{t("adv.credits.art.lab")}</li>
-          <li>{t("adv.credits.art.helix")}</li>
-          <li>{t("adv.credits.art.icons")}</li>
+          <li>{t("adv.credits.art.generated")}</li>
+          <li>{t("adv.credits.art.david")}</li>
           <li>{t("adv.credits.art.more")}</li>
         </ul>
         <div style={{ display: "flex", gap: "14px", justifyContent: "center", flexWrap: "wrap" }}>

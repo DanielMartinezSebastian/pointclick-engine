@@ -1,12 +1,12 @@
 // Personajes de los NPCs de la aventura por `characterId` (prop `characters` del viewport).
 //
-// - `glitch`: la copia de David (mismos nombres de frame que `sprites/david`).
-// - `helix`: reutiliza la definicion de la demo.
+// - `glitch`: la copia de David (mismos nombres de frame que `sprites/david`). Provisional hasta
+//   que llegue su arte nuevo.
+// - `imported`: el heroe importado "HERO_01" (NPC `helix`). Mismo lienzo que David (97x256, con la
+//   barra de vida y la etiqueta encima), asi que usa el mismo tamano. Sin clips de caminar: no anda.
 // - `programmer`: SIN sprite a proposito (solo voz). Un NPC con `characterId` sin registrar avisa
 //   una vez por consola y no pinta sprite, pero su bocadillo si se pinta: ver NpcSprite.tsx.
 import { buildFrameUrls, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
-
-import { HELIX } from "../demo-content/characters/helix";
 
 const ROOT = "/assets/sprites/david-glitch";
 
@@ -23,7 +23,17 @@ export const GLITCH: CharacterDefinition = {
   size: [1.4, 2.94],
 };
 
+const IMPORTED_ROOT = "/assets/adventure/sprites/imported";
+const importedIdle = { frames: [`${IMPORTED_ROOT}/imported_idle.png`], fps: 1, loop: true };
+
+export const IMPORTED: CharacterDefinition = {
+  id: "imported",
+  clips: { idle: importedIdle, north: importedIdle, south: importedIdle, west: importedIdle, east: importedIdle },
+  speaking: { frames: buildFrameUrls(IMPORTED_ROOT, "imported_speaking", 4), fps: 6, loop: true },
+  size: [1.4, 2.94],
+};
+
 export const ADVENTURE_CHARACTERS: Record<string, CharacterDefinition> = {
   [GLITCH.id]: GLITCH,
-  [HELIX.id]: HELIX,
+  [IMPORTED.id]: IMPORTED,
 };

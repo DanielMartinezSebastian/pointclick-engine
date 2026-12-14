@@ -54,22 +54,15 @@ const UI: Record<string, Pair> = {
     "Una aventura de demostración del Point & Click Engine.",
     "A demo adventure for the Point & Click Engine.",
   ],
-  "adv.credits.art": ["Arte de terceros", "Third-party art"],
-  "adv.credits.art.lab": [
-    "Fondo de la sala de máquinas: «Sci Fi Level», de Jeremy Gooch (CC-BY 3.0).",
-    "Engine room background: \"Sci Fi Level\" by Jeremy Gooch (CC-BY 3.0).",
+  "adv.credits.art": ["Arte", "Art"],
+  "adv.credits.art.generated": [
+    "Fondos, objetos, HERO_01 y la pantalla final: generados con OpenAI image_gen a partir de los prompts del repositorio (apps/web-demo/assets-src/generated/).",
+    "Backgrounds, items, HERO_01 and the ending screen: generated with OpenAI image_gen from the prompts in the repository (apps/web-demo/assets-src/generated/).",
   ],
-  "adv.credits.art.helix": [
-    "Sprites de Helix: «8 Directional 2D Point and Click Male Character», de DeMoNiCaTeD (CC-BY-SA 4.0), recortados y escalados; la obra derivada se distribuye también bajo CC-BY-SA 4.0.",
-    "Helix sprites: \"8 Directional 2D Point and Click Male Character\" by DeMoNiCaTeD (CC-BY-SA 4.0), cropped and scaled; the derived work is also distributed under CC-BY-SA 4.0.",
-  ],
-  "adv.credits.art.icons": [
-    "Iconos de objetos (CC0): «496 pixel art icons for medieval/fantasy RPG», de Henrique Lazarini (7Soul1), e «Idylwild's Inventory», de Idylwild. Escalados ×2.",
-    "Item icons (CC0): \"496 pixel art icons for medieval/fantasy RPG\" by Henrique Lazarini (7Soul1), and \"Idylwild's Inventory\" by Idylwild. Scaled ×2.",
-  ],
+  "adv.credits.art.david": ["David: el sprite de siempre del motor.", "David: the engine's usual sprite."],
   "adv.credits.art.more": [
-    "El resto del arte y la música: ver el repositorio del motor.",
-    "The rest of the art and the music: see the engine repository.",
+    "La música y el resto del arte: ver el repositorio del motor.",
+    "The music and the rest of the art: see the engine repository.",
   ],
   "adv.credits.back": ["Seguir explorando", "Keep exploring"],
 };

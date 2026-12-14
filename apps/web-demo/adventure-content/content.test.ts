@@ -76,8 +76,8 @@ describe("contenido de la aventura", () => {
     for (const scene of ADVENTURE_CONTENT.scenes) {
       for (const npc of scene.npcs ?? []) needed.add(npc.characterId);
     }
-    expect([...needed].sort()).toEqual(["glitch", "helix", "programmer"]);
-    expect(Object.keys(ADVENTURE_CHARACTERS).sort()).toEqual(["glitch", "helix"]);
+    expect([...needed].sort()).toEqual(["glitch", "imported", "programmer"]);
+    expect(Object.keys(ADVENTURE_CHARACTERS).sort()).toEqual(["glitch", "imported"]);
   });
 
   it("el unico call es credits", () => {

@@ -1,12 +1,9 @@
 // Escenas de la aventura "No es un bug, es una feature".
 //
-// Geometria: suelo, spawn y muros se reutilizan de la escena de la demo que comparte fondo (sin sus
-// puertas ni sus interacciones). Hotspots, NPCs, items y zonas de transicion estan colocados sobre
-// cada fondo y comprobados con capturas (viewport 1280x720, camara fija). Notas del renderer:
-//   - El jugador no pasa de z ~ 23.8 (borde inferior): las zonas del sur se ponen por debajo de eso.
-//   - `spawnPosition` de una transicion no tiene efecto (se llega al `playerSpawn` de la escena
-//     destino) y `approach` (walkTo con y = suelo) hace que el jugador reaparezca en el spawn: por eso
-//     no se usan; los hotspots actuan desde donde esta el jugador.
+// Geometria hecha para cada fondo de /assets/adventure/background/ (1920x1080): las posiciones se
+// escriben en pixeles del fondo y `layout.ts` las pasa a mundo con la camara fija. Suelo, muros
+// (muebles y obstaculos), hotspots, NPCs, items y zonas de salida estan comprobados con capturas.
+// Cada transicion deja al jugador junto a la puerta por la que entra (`spawnPosition`).
 //
 //   adv-room (inicial) <-> adv-town <-> adv-backlog
 //                              ^
@@ -22,13 +19,13 @@ import {
   type PlacedSceneItem,
 } from "@pointclick-engine/engine-core";
 
-import { SCENES as DEMO_SCENES } from "../demo-content/scenes/scenes";
 import { adventureItems } from "./items";
 import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "./dialogues";
+import { boxOver, floorBlock, floorZone, groundBehind, itemAt, standAt, standOn } from "./layout";
 
 export const ADVENTURE_INITIAL_SCENE_ID = "adv-room";
 
-const zone = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
+const BG = "/assets/adventure/background";
 
 /** Item colocado en el suelo de una escena (`interactionId` es una etiqueta libre). */
 const floorItem = (
@@ -44,6 +41,8 @@ const floorItem = (
   spriteUrl: `/assets/adventure/items/${itemId}.png`,
   worldPosition,
   canPickup: true,
+  // Sin ella el motor usa `item.<id>.pickup.allowed`, que la aventura no define.
+  pickupSuccessDialogKey: `item.${itemId}.pickup`,
   sceneId,
 });
 
@@ -75,39 +74,55 @@ const npcItemRules = (
   ...rules,
 });
 
-const collision = (
+/** Zona de salida sobre el suelo; `spawnPosition` es donde aparece el jugador en el destino. */
+const exit = (
   id: string,
   targetSceneId: string,
-  position: [number, number, number],
-  halfSize: [number, number, number],
-  spawnPosition?: [number, number, number],
+  zone: { position: [number, number, number]; halfSize: [number, number, number] },
+  spawnPosition: [number, number, number],
   gate: Pick<GameSceneTransition, "when" | "blocked"> = {},
 ): GameSceneTransition => ({
   id,
   kind: "collision",
   targetSceneId,
-  position,
-  halfSize,
-  ...(spawnPosition ? { spawnPosition } : {}),
+  ...zone,
+  spawnPosition,
   ...gate,
 });
 
+// Donde aparece el jugador al entrar por cada puerta.
+const ARRIVE = {
+  roomDoor: standAt(985, 770),
+  townHouse: standAt(520, 900),
+  townMine: standAt(310, 610),
+  townGate: standAt(1680, 660),
+  backlogStairs: standAt(430, 870),
+  engineDoor: standAt(340, 860),
+  engineHatch: standAt(1330, 900),
+  heapLadder: standAt(400, 750),
+};
+
 // ---------------------------------------------------------------------------------------------
-// adv-room: tutorial. La puerta no tiene transicion hasta que se repara (puzzle 1).
+// adv-room: tutorial. La puerta pintada no tiene transicion hasta que se repara (puzzle 1); al
+// repararla, la capa `room-door` pone una puerta de verdad encima.
 // ---------------------------------------------------------------------------------------------
 const room: GameSceneConfig = {
   id: "adv-room",
   label: "scene.adv-room",
-  background: "/assets/background/personalRoom.png",
-  playerSpawn: [0, -1.1, 13.44],
-  ground: { minX: -16.9, maxX: 16.8, minZ: 2.9, maxZ: 71, y: -2.15 },
+  background: `${BG}/bg-room.jpg`,
+  overlays: [{ id: "room-door", image: `${BG}/bg-room-door.png`, when: cond.flag("door.fixed") }],
+  playerSpawn: standAt(960, 830),
+  ground: groundBehind(665),
   music: {
     trackUrl: "/assets/audio/music/personal-room-loop.mp3",
     persistAcrossScenes: false,
     volume: 0.55,
     fadeMs: 1000,
   },
-  walls: DEMO_SCENES.personalRoom.walls,
+  walls: [
+    floorBlock(0, 640, 560, 870), // escritorio
+    floorBlock(1440, 640, 1920, 930), // cama
+  ],
   interactions: [],
   // Solo la primera vez: el flag, no `visited`.
   onEnter: [
@@ -118,15 +133,16 @@ const room: GameSceneConfig = {
       act.say("intro.2", "programmer"),
     ),
   ],
-  initialItems: [{ item: floorItem("duck-beak-floor", "duck-beak", "adv-room", [-3, -1.3, 22]) }],
+  initialItems: [{ item: floorItem("duck-beak-floor", "duck-beak", "adv-room", itemAt(720, 880)) }],
   hotspots: [
     {
       id: "computer",
       label: "hotspot.computer",
-      position: [-10.6, 3.0, 10],
-      halfSize: zone(1.2, 1.0, 0.8),
+      ...boxOver(160, 365, 400, 545, 700),
+      // El jugador se acerca a la esquina del escritorio antes de actuar.
+      approach: standAt(640, 820),
       verbs: {
-        // Tres estados: leer el log; dar el pergamino (tras la pista del glitch); relleno.
+        // Tres estados: leer el log; dar el posit (tras la pista del glitch); relleno.
         look: [
           branch(cond.not(cond.flag("log.read")), act.setFlag("log.read"), act.say("computer.log")),
           branch(
@@ -154,8 +170,7 @@ const room: GameSceneConfig = {
     {
       id: "bed",
       label: "hotspot.bed",
-      position: [9.9, -1.2, 7],
-      halfSize: zone(4, 2, 1.5),
+      ...boxOver(1430, 420, 1910, 930, 800),
       verbs: {
         look: [
           branch(cond.flag("semicolon.found"), act.say("bed.empty")),
@@ -172,7 +187,7 @@ const room: GameSceneConfig = {
   npcs: [programmer([0, 4, 15])],
   transitions: [
     // La puerta: sin `door.fixed` no lleva a ninguna parte.
-    collision("room-to-town", "adv-town", [-1.9, -1, 2.5], [1.9, 2.5, 2], undefined, {
+    exit("room-to-town", "adv-town", floorZone(860, 640, 1110, 705), ARRIVE.townHouse, {
       when: cond.flag("door.fixed"),
       blocked: [act.say("door.blocked")],
     }),
@@ -185,19 +200,22 @@ const room: GameSceneConfig = {
 const town: GameSceneConfig = {
   id: "adv-town",
   label: "scene.adv-town",
-  background: "/assets/background/town.jpg",
-  playerSpawn: [3.08, 1.05, 13.44],
-  ground: { minX: -12, maxX: 17, minZ: -3.5, maxZ: 30, y: -3.25 },
+  background: `${BG}/bg-town.jpg`,
+  playerSpawn: standAt(760, 915),
+  ground: groundBehind(490),
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
-  walls: [],
+  walls: [
+    floorBlock(0, 540, 250, 935), // casa de David
+    floorBlock(505, 625, 690, 715), // la caja PLACEHOLDER (su sombra)
+    floorBlock(1580, 890, 1920, 1080), // valla de abajo a la derecha
+  ],
   interactions: [],
-  initialItems: [{ item: floorItem("empty-mug-floor", "empty-mug", "adv-town", [-5, -2.4, 20]) }],
+  initialItems: [{ item: floorItem("empty-mug-floor", "empty-mug", "adv-town", itemAt(1040, 800)) }],
   hotspots: [
     {
       id: "mine-door",
       label: "hotspot.mine-door",
-      position: [-5.5, -1.5, -0.9],
-      halfSize: zone(1.3, 3, 0.8),
+      ...boxOver(195, 250, 480, 475, 490),
       verbs: {
         look: [
           branch(cond.flag("backlog.open"), act.say("mine.open")),
@@ -209,7 +227,7 @@ const town: GameSceneConfig = {
         ],
       },
       useItem: {
-        // El pergamino no se consume: la mina queda abierta por flag.
+        // El posit no se consume: la mina queda abierta por flag.
         "sticky-note": [
           branch(cond.flag("backlog.open"), act.say("mine.already")),
           otherwise(act.setFlag("backlog.open"), act.say("mine.unlock")),
@@ -219,13 +237,13 @@ const town: GameSceneConfig = {
     },
   ],
   npcs: [
-    // El glitch en bucle, junto al paso al motor. Se oculta al liberarlo; en su lugar aparece
-    // `glitch-free`, apartado (el `speaker` debe ser el id del NPC visible).
+    // El glitch en bucle, dando vueltas en el circulo de huellas. Se oculta al liberarlo; en su
+    // lugar aparece `glitch-free`, apartado (el `speaker` debe ser el id del NPC visible).
     {
       id: "glitch",
       name: "npc.glitch.name",
       characterId: "glitch",
-      position: [11, -2.1, 4],
+      position: standAt(1250, 700),
       facing: "south",
       visibleWhen: cond.not(cond.flag("glitch.fixed")),
       dialogueId: GLITCH_DIALOGUE_ID,
@@ -256,7 +274,7 @@ const town: GameSceneConfig = {
       id: "glitch-free",
       name: "npc.glitch.name",
       characterId: "glitch",
-      position: [6, -2.1, 10],
+      position: standAt(1110, 560),
       facing: "south",
       visibleWhen: cond.flag("glitch.fixed"),
       dialogueId: GLITCH_FREE_DIALOGUE_ID,
@@ -264,12 +282,12 @@ const town: GameSceneConfig = {
     programmer([0, 3, 15]),
   ],
   transitions: [
-    collision("town-to-room", "adv-room", [3, -2.1, 22], [3, 2, 1.5]),
-    collision("town-to-backlog", "adv-backlog", [-5.5, -2.25, 4.4], [1.3, 2, 1], undefined, {
+    exit("town-to-room", "adv-room", floorZone(160, 960, 430, 1070), ARRIVE.roomDoor),
+    exit("town-to-backlog", "adv-backlog", floorZone(210, 490, 410, 540), ARRIVE.backlogStairs, {
       when: cond.flag("backlog.open"),
       blocked: [act.say("mine.locked")],
     }),
-    collision("town-to-engine", "adv-engine", [9.5, -2.25, -2.3], [1.5, 2, 1.2], undefined, {
+    exit("town-to-engine", "adv-engine", floorZone(1660, 500, 1890, 580), ARRIVE.engineDoor, {
       when: cond.flag("glitch.fixed"),
       blocked: [act.say("glitch.welcome", "glitch"), act.say("glitch.blocked.david")],
     }),
@@ -277,35 +295,40 @@ const town: GameSceneConfig = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-backlog: Helix y el material que nadie mira (puzzle 4).
+// adv-backlog: el heroe importado y el material que nadie mira (puzzle 4).
 // ---------------------------------------------------------------------------------------------
 const backlog: GameSceneConfig = {
   id: "adv-backlog",
   label: "scene.adv-backlog",
-  background: "/assets/background/mazmorra.jpg",
-  playerSpawn: [0, -1.1, 13.44],
-  ground: { minX: -14.4, maxX: 15.8, minZ: -20.6, maxZ: 60.6, y: -3.15 },
+  background: `${BG}/bg-backlog.jpg`,
+  playerSpawn: standAt(960, 860),
+  ground: groundBehind(660),
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.5, fadeMs: 1200 },
-  // Sin el muro con puerta de la demo: aqui no hay puerta interactiva y su textura no encaja.
-  walls: [],
+  walls: [
+    floorBlock(0, 640, 250, 765), // escalera
+    floorBlock(345, 640, 690, 745), // pedestal
+    floorBlock(1560, 640, 1920, 740), // cajas de la derecha
+  ],
   interactions: [],
   initialItems: [
-    { item: floorItem("coffee-beans-floor", "coffee-beans", "adv-backlog", [-6, -2.4, 22]) },
-    { item: floorItem("bucket-floor", "bucket", "adv-backlog", [6, -2.4, 22]) },
+    { item: floorItem("coffee-beans-floor", "coffee-beans", "adv-backlog", itemAt(820, 870)) },
+    { item: floorItem("bucket-floor", "bucket", "adv-backlog", itemAt(1260, 870)) },
   ],
   npcs: [
     {
+      // El id `helix` se conserva (dialogos, guardado); el personaje es el heroe importado.
       id: "helix",
       name: "npc.helix.name",
-      characterId: "helix",
-      position: [4, -2.1, 10],
+      characterId: "imported",
+      // De pie sobre el pedestal `imported_asset_FINAL_v3`.
+      position: standOn(515, 545, 700),
       facing: "south",
       visibleWhen: cond.not(cond.flag("helix.home")),
       dialogueId: HELIX_DIALOGUE_ID,
       verbs: { look: [otherwise(act.say("helix.look"))] },
       useItem: npcItemRules({
         // Devolverle su puntero: da el `break` y se va. El `break` se entrega antes de la
-        // frase; el flag que oculta a Helix va DESPUES (si no, la frase saldria sobre David).
+        // frase; el flag que lo oculta va DESPUES (si no, la frase saldria sobre David).
         "valid-pointer": [
           otherwise(
             act.removeItem("valid-pointer"),
@@ -319,8 +342,8 @@ const backlog: GameSceneConfig = {
     programmer([0, 3, 15]),
   ],
   transitions: [
-    // Salida al pueblo por el norte, como en la mazmorra de la demo.
-    collision("backlog-to-town", "adv-town", [0, -2.2, -9], [1, 1, 1]),
+    // La escalera de vuelta al pueblo: la zona esta al pie de los escalones.
+    exit("backlog-to-town", "adv-town", floorZone(40, 765, 260, 880), ARRIVE.townMine),
   ],
 };
 
@@ -330,17 +353,16 @@ const backlog: GameSceneConfig = {
 const engine: GameSceneConfig = {
   id: "adv-engine",
   label: "scene.adv-engine",
-  background: "/assets/background/sciFiLab.jpg",
-  playerSpawn: [0, -1.1, 13.44],
-  ground: { minX: -17, maxX: 16.8, minZ: -7.6, maxZ: 69.7, y: -2.05 },
+  background: `${BG}/bg-engine.jpg`,
+  playerSpawn: standAt(960, 900),
+  ground: groundBehind(730),
   walls: [],
   interactions: [],
   hotspots: [
     {
       id: "console",
       label: "hotspot.console",
-      position: [3.4, 0, 0.7],
-      halfSize: zone(4, 1.5, 1),
+      ...boxOver(700, 290, 1400, 600, 730),
       verbs: {
         look: [otherwise(act.say("console.look"))],
         use: [
@@ -367,8 +389,7 @@ const engine: GameSceneConfig = {
     {
       id: "intercom",
       label: "hotspot.intercom",
-      position: [12.75, 0, -0.4],
-      halfSize: zone(1.2, 1.2, 1),
+      ...boxOver(1625, 325, 1820, 510, 700),
       verbs: {
         look: [otherwise(act.say("intercom.look"))],
         use: [
@@ -391,8 +412,9 @@ const engine: GameSceneConfig = {
   ],
   npcs: [programmer([0, 3, 15])],
   transitions: [
-    collision("engine-to-town", "adv-town", [0, -1, 21], [5, 2.5, 1.5]),
-    collision("engine-to-heap", "adv-heap", [14.5, -1, 16], [1.5, 3, 5]),
+    exit("engine-to-town", "adv-town", floorZone(20, 730, 200, 860), ARRIVE.townGate),
+    // La trampilla `HEAP` del suelo.
+    exit("engine-to-heap", "adv-heap", floorZone(1500, 720, 1850, 900), ARRIVE.heapLadder),
   ],
 };
 
@@ -402,17 +424,20 @@ const engine: GameSceneConfig = {
 const heap: GameSceneConfig = {
   id: "adv-heap",
   label: "scene.adv-heap",
-  background: "/assets/background/volcanico.jpg",
-  playerSpawn: [0, -1.1, 13.44],
-  ground: { minX: -17, maxX: 16.8, minZ: -7.6, maxZ: 69.7, y: -2.05 },
-  walls: [],
+  background: `${BG}/bg-heap.jpg`,
+  playerSpawn: standAt(900, 770),
+  ground: groundBehind(610),
+  walls: [
+    floorBlock(0, 800, 340, 1080), // rocas de abajo a la izquierda
+    floorBlock(1500, 830, 1920, 1080), // rocas de abajo a la derecha
+    floorBlock(1700, 560, 1920, 830), // pared de roca de la derecha
+  ],
   interactions: [],
   hotspots: [
     {
       id: "leak",
       label: "hotspot.leak",
-      position: [6.3, 0, -4.9],
-      halfSize: zone(3, 2.5, 1.5),
+      ...boxOver(1430, 220, 1820, 660, 690),
       verbs: {
         look: [otherwise(act.say("leak.look"))],
         use: [
@@ -435,7 +460,10 @@ const heap: GameSceneConfig = {
     },
   ],
   npcs: [programmer([0, 3, 25])],
-  transitions: [collision("heap-to-engine", "adv-engine", [-14, -1, 16], [1.5, 3, 5])],
+  transitions: [
+    // La escalera de mano de la izquierda, de vuelta arriba.
+    exit("heap-to-engine", "adv-engine", floorZone(60, 610, 260, 730), ARRIVE.engineHatch),
+  ],
 };
 
 export const adventureScenes: GameSceneConfig[] = [room, town, backlog, engine, heap];

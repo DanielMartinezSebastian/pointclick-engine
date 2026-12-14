@@ -114,7 +114,18 @@ export function AdventureInventory({
         />
       </button>
       {isPanelOpen && (
-        <div style={{ position: "absolute", left: "18px", bottom: "118px", zIndex: 41 }}>
+        // Mientras se arrastra, el panel se vuelve translucido y deja pasar el puntero a la escena
+        // (soltar sobre un hotspot que quede detras, p. ej. el ordenador); solo los slots lo reciben,
+        // para poder combinar.
+        <div
+          style={{
+            position: "absolute",
+            left: "18px",
+            bottom: "118px",
+            zIndex: 41,
+            ...(isDragging ? { opacity: 0.55, pointerEvents: "none" as const } : {}),
+          }}
+        >
           <div
             style={{
               position: "relative",
@@ -230,7 +241,7 @@ export function AdventureInventory({
                     // "suelta fuera de una diana" de la escena (escucha en window).
                     if (onDropOnSlot?.(index)) event.nativeEvent.stopPropagation();
                   }}
-                  style={slotStyle(Boolean(stack))}
+                  style={{ ...slotStyle(Boolean(stack)), pointerEvents: "auto" }}
                   aria-label={
                     stack ? `Slot ${index + 1}: ${t(stack.name)}` : t("adv.slot.empty", { vars: { n: index + 1 } })
                   }
