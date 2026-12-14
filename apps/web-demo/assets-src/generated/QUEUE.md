@@ -29,7 +29,7 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - [x] `bg-room` aprobado (v2) → desbloquea Q-002, Q-003 y Q-004
 - [x] `bg-town` aprobado (v3)
 - [x] hoja de ítems aprobada (v2)
-- [ ] NPC importado aprobado
+- [x] NPC importado aprobado (v4, Q-005)
 - [ ] hoja de contacto del piloto aprobada por el owner → desbloquea las tareas 07 y 08
 
 ---
@@ -184,7 +184,7 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - Diseño: v2 (gorro verde puntiagudo, túnica verde) y en parte v1 recuerdan a un héroe conocido de otra saga. El NPC tiene que ser original: el prompt nuevo fija un diseño propio y prohíbe ese aspecto.
 - Lo aprovechable: la barra de vida y la etiqueta HERO_01 se leen bien, y el píxel más grueso funciona como chiste de "otro juego".
 
-### Q-005 · npc-imported (repetición de Q-004) · [ ]
+### Q-005 · npc-imported (repetición de Q-004) · [✓]
 
 - **Prompt**: [prompts/npc-imported.md](prompts/npc-imported.md) (reescrito: usa el **bloque de sprite**)
 - **Variantes**: 3
@@ -193,9 +193,22 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - **Notas**: sprite aislado de cuerpo entero, de frente y centrado. Diseño original: si se parece a un héroe conocido de otro juego, anótalo en "Desviaciones".
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/npc-imported/v4.png` (757×2076), `raw/npc-imported/v5.png` (758×2076), `raw/npc-imported/v6.png` (757×2076). Tres llamadas independientes con image_gen integrado; transparent_background=true. PNG ARGB con alfa 0 en esquina, transparencia conservada. Inspeccionadas antes de guardar; sin postproceso ni sobrescrituras.
+- Prompt final: idéntico en las tres llamadas; bloque de sprite actualizado + sección Prompt de prompts/npc-imported.md. Única referencia de estilo y proporción: apps/web-demo/public/assets/sprites/david/david_idle.png; ningún fondo adjunto, no es edición.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+> 
+> A full-body character sprite, front-facing idle pose, centered, whole body visible with the feet at the bottom of the canvas, same framing and same height proportion as the attached reference sprite. Portrait canvas.
+> 
+> Character: the hero of an old 8-bit fantasy RPG, imported into this game by mistake and forgotten. Original design: a short, stocky young knight wearing a dented steel helmet that is clearly a size too big (it tilts over one eye), a plum-purple padded tunic, a long orange scarf, mismatched boots, and a small round wooden shield painted with a yellow star. He holds a wooden practice sword lowered at his side. Polite, slightly lost expression.
+> 
+> He is drawn on purpose in a CHUNKIER, lower-resolution pixel art than the reference (pixels about three times bigger, limited 16-color palette), so he looks like he comes from another, older game.
+> 
+> Floating just above his helmet: a small green health bar and a tiny dark name tag reading exactly "HERO_01".
+> 
+> Avoid: green tunic, green pointed cap, red cape, any look borrowed from a famous game hero; background of any kind; floor; shadow; other text.
+- Desviaciones: sin reformulaciones ni requisitos añadidos. Las tres son retratos aislados, sin habitación, suelo ni sombra; cuerpo entero, pies abajo, casco grande ladeado, túnica ciruela, bufanda naranja, botas distintas, espada de madera y escudo con estrella amarilla visibles; HERO_01 correcto y barra verde. El encuadre es más estrecho que David, el casco domina la proporción y la etiqueta/barra son grandes en lugar de diminutas. La espada llega muy cerca del borde izquierdo (v4 y v6 prácticamente lo tocan). v5 añade una hombrera y v6 dos; v6 presenta una anomalía anatómica en el brazo de la espada: dos formas de mano superpuestas/duplicadas. Los píxeles son gruesos, pero no se ha verificado el factor exacto ×3 ni una paleta estricta de 16 colores; hay variaciones tonales y algo de suavizado en bordes. No identifico un parecido evidente con un héroe concreto conocido. No se han aplicado correcciones; quedan para revisión de Claude.
 
 **Revisión de Claude**
-- 
+- **Aprobada v4** → `raw/npc-imported/v4.png`, base de los frames de habla de la tarea 08. Motivos: el diseño es original y no recuerda a ningún héroe conocido, el píxel grueso lo separa de David a simple vista (el chiste de "otro juego" se lee) y la cara queda despejada para editar la boca.
+- v5 y v6 añaden hombreras que no se pidieron; v6 tiene además una mano duplicada en el brazo de la espada.
+- Con `postprocess.mjs sprite --height 255` el conjunto (etiqueta y barra incluidas) mide lo mismo que David, así que el cuerpo queda más bajo. Se acepta: es "bajito y robusto". La etiqueta y la barra más grandes de lo pedido se leen mejor en el juego.
