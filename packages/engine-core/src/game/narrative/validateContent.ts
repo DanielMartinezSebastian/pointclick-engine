@@ -1,6 +1,7 @@
 import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
+import { validatePlayerLight, validateSceneLighting } from "./validateLighting";
 import {
   addEdge,
   ANY_SCENE,
@@ -118,6 +119,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   });
   scanBranches(ctx, scene.onEnter, `${base} > onEnter`, scope);
   validateOverlays(ctx, scene, base);
+  validateSceneLighting(ctx, scene, base);
   validateTransitions(ctx, scene, base);
 }
 
@@ -197,6 +199,7 @@ export function validateContent(content: GameContent): ContentIssue[] {
   for (const scene of scenes) validateScene(ctx, scene);
   for (const dlg of dialogues) validateDialogue(ctx, dlg);
   for (const item of items) validateItem(ctx, item);
+  validatePlayerLight(ctx, content.playerLight);
   globalWarnings(ctx);
   return ctx.issues;
 }

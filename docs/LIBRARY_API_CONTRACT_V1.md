@@ -104,7 +104,19 @@ Solo adiciones. Guía de uso: [`authoring/README.md`](authoring/README.md); mode
 
 ### 2.5 Novedades 0.7.0 (sin publicar)
 
-Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md)).
+Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisions/0012-layered-lighting-and-camera-effects.md)).
+
+- Luz y cámara (ADR-0012), todo opcional:
+  - En `GameSceneConfig` y `GameScene`: `lighting?: SceneLighting` (`ambient`, `dark?`, `emissive?`, `lights?: SceneLight[]`) y `camera?: SceneCameraConfig` (`effects`: `vignette`, `grain`, `chromaticAberration`, `focus: { mode: "layers"; background?; foreground?; sprites? }`, radios en px a 1080p). `toRuntimeScene` los conserva.
+  - En `GameRuntimeConfig`: `playerLight?: PlayerLight`, la luz que lleva el jugador. Es una `SceneLight` sin `position` ni `direction`, con `offset?`.
+  - Tipos: `HexColor`, `SceneLight`, `SceneAmbientLight`, `SceneLighting`, `SceneCameraConfig`, `SceneCameraEffects`, `SceneCameraFocusLayers`, `PlayerLight`, `LightColor`, `LightSample`.
+  - Funciones puras: `evaluateLight(lights, point, ambient)` (la fórmula está documentada en `game/logic/lighting.ts`), `lightContribution`, `selectActiveLights(lights, ctx)`, `facingToDirection(facing)` y `parseHexColor`. Constantes: `DEFAULT_SPOT_ANGLE` y `DEFAULT_SPOT_SOFTNESS`.
+  - `validateContent`:
+    - `duplicate-id` para luces con el mismo id en una escena.
+    - `invalid-light` si `intensity < 0`, `radius <= 0`, `angle` está fuera de (0, π), `softness` fuera de [0, 1], `ambient.intensity` fuera de [0, 1], o hay un `spot` de escena sin `direction`.
+    - `invalid-color` si un color no es `#rgb` ni `#rrggbb`.
+    - Condiciones `when` válidas. `GameContent` gana `playerLight?`, que se valida igual.
+  - El renderer todavía no pinta nada de esto (Fase 19, tareas 02 a 04).
 
 - Tipo `SceneOverlay = { id: string; image: string; when?: Condition }` y campo opcional `overlays?: SceneOverlay[]` en `GameSceneConfig` y `GameScene`. `toRuntimeScene` lo conserva.
 - `validateContent`: `duplicate-id` si dos capas de una escena comparten id, `empty-overlay-image` si `image` está vacía, y las condiciones de `when` se validan como las de `visibleWhen`.

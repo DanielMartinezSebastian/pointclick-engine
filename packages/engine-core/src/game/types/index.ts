@@ -301,7 +301,77 @@ export interface GameScene {
    * items, NPCs y jugador, en el orden del array. Solo se ven las que cumplen `when`.
    */
   overlays?: SceneOverlay[];
+  /** Luz de la escena (ADR-0012). Sin ella, la escena se ve sin iluminar, como siempre. */
+  lighting?: SceneLighting;
+  /** Efectos de camara de la escena (ADR-0012). */
+  camera?: SceneCameraConfig;
 }
+
+/** Color en hexadecimal: `#rgb` o `#rrggbb`. */
+export type HexColor = string;
+
+/** Luz de escena en coordenadas de mundo. La evalua `evaluateLight`. */
+export interface SceneLight {
+  id: string;
+  kind: "point" | "spot";
+  position: GameVec3;
+  color: HexColor;
+  /** >= 0. Aporte en el centro de la luz. */
+  intensity: number;
+  /** > 0. Distancia a la que el aporte cae a 0. */
+  radius: number;
+  /** Solo `spot`: hacia donde apunta (no hace falta normalizar). */
+  direction?: GameVec3;
+  /** Solo `spot`: apertura total del cono en radianes, en (0, π). Por defecto π/3. */
+  angle?: number;
+  /** Solo `spot`: fraccion del semiangulo que se difumina en el borde, en [0, 1]. Por defecto 0.25. */
+  softness?: number;
+  /** Sin `when`, siempre encendida. */
+  when?: Condition;
+}
+
+/** Luz general de la escena (la "oscuridad"). */
+export interface SceneAmbientLight {
+  color: HexColor;
+  /** En [0, 1]: 0 es el fondo oscuro, 1 el fondo tal cual. */
+  intensity: number;
+}
+
+/** Modelo de luz por capas de una escena (ADR-0012). */
+export interface SceneLighting {
+  ambient: SceneAmbientLight;
+  /** Version oscura pintada del fondo. Sin ella, el renderer oscurece el fondo con `ambient`. */
+  dark?: string;
+  /** Mascara de lo que brilla por si solo y no se apaga con la oscuridad. */
+  emissive?: string;
+  lights?: SceneLight[];
+}
+
+/** Radios de desenfoque en px a 1080p para el foco por capas. */
+export interface SceneCameraFocusLayers {
+  mode: "layers";
+  background?: number;
+  foreground?: number;
+  sprites?: number;
+}
+
+export interface SceneCameraEffects {
+  vignette?: number;
+  grain?: number;
+  chromaticAberration?: number;
+  focus?: SceneCameraFocusLayers;
+}
+
+export interface SceneCameraConfig {
+  effects?: SceneCameraEffects;
+}
+
+/**
+ * Luz que lleva el jugador entre escenas (va en la configuracion del runtime, no en la escena).
+ * Se coloca en la posicion del jugador mas `offset` y, si es `spot`, apunta segun
+ * `facingToDirection`. Su `when` decide si esta encendida.
+ */
+export type PlayerLight = Omit<SceneLight, "position" | "direction"> & { offset?: GameVec3 };
 
 /** Capa de escena: imagen a pantalla completa (normalmente un PNG transparente) sobre el fondo. */
 export interface SceneOverlay {

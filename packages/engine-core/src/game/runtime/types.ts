@@ -9,6 +9,9 @@ import type {
   SceneInitialItem,
   SceneMusicConfig,
   SceneOverlay,
+  SceneLighting,
+  SceneCameraConfig,
+  PlayerLight,
 } from "../types";
 import type {
   GameEvent,
@@ -43,6 +46,10 @@ export type GameSceneConfig = {
   onEnter?: Branch[];
   /** Capas condicionales sobre el fondo (se conservan al registrar la escena). */
   overlays?: SceneOverlay[];
+  /** Luz de la escena (se conserva al registrar la escena). */
+  lighting?: SceneLighting;
+  /** Efectos de camara (se conservan al registrar la escena). */
+  camera?: SceneCameraConfig;
 };
 
 export type GameItemDropOutcome =
@@ -179,4 +186,6 @@ export type GameRuntimeConfig = {
   dialogKeys?: ReadonlySet<string>;
   /** Nombres de manejadores `call` que el host registra, para que la validacion los compruebe. */
   handlerNames?: ReadonlySet<string>;
+  /** Luz que lleva el jugador (p. ej. una linterna), con `when` para encenderla. */
+  playerLight?: PlayerLight;
 };

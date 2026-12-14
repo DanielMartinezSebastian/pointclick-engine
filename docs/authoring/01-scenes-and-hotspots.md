@@ -140,3 +140,23 @@ overlays: [
 ```
 
 Las capas no reciben clicks ni tienen colisión: si algo de la capa debe ser interactivo, declara un hotspot aparte. `validateContent` da error si dos capas de una escena comparten `id` o si `image` está vacía.
+
+## Luz y efectos de cámara (`lighting`, `camera`)
+
+Todo es opcional: sin `lighting`, la escena se ve como siempre. Es dato ([ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md)): el core lo declara y lo valida, y cada renderer decide cómo pintarlo.
+
+```ts
+lighting: {
+  ambient: { color: "#1a2040", intensity: 0.25 }, // la "oscuridad": 0 es el fondo oscuro, 1 el fondo tal cual
+  dark: "/assets/adventure/bg/mine-dark.png",      // versión oscura pintada (opcional)
+  emissive: "/assets/adventure/bg/mine-emissive.png", // lo que brilla solo (opcional)
+  lights: [
+    { id: "lamp", kind: "point", position: [-4, 0, 6], color: "#ffcc88", intensity: 1, radius: 6, when: cond.flag("lamp.on") },
+  ],
+},
+camera: { effects: { vignette: 0.3, focus: { mode: "layers", background: 3 } } },
+```
+
+- `point` ilumina en todas direcciones y cae suavemente hasta `radius`. `spot` necesita `direction`, y admite `angle` (apertura total, en radianes, entre 0 y π) y `softness` (0 da un borde duro, 1 lo difumina del todo).
+- La luz que lleva el jugador va en `createGameRuntime({ playerLight })`, no en la escena. Ejemplo: `{ id: "torch", kind: "spot", color: "#fff1d0", intensity: 1, radius: 7, angle: 0.9, when: cond.hasItem("flashlight") }`. Apunta hacia donde mira el sprite (`facingToDirection`).
+- `evaluateLight(lights, point, ambient)` da la luz que llega a un punto. Sirve en tests y para condiciones de juego.

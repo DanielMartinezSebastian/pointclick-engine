@@ -1,5 +1,6 @@
 import type { DialogueDefinition } from "./dialogueTypes";
 import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
+import type { PlayerLight } from "../types";
 
 /** Una incidencia del contenido: un error rompe el juego, un aviso huele mal. */
 export interface ContentIssue {
@@ -20,6 +21,8 @@ export interface GameContent {
   dialogKeys?: ReadonlySet<string>;
   /** Nombres de manejadores `call` que el host registra. */
   handlers?: ReadonlySet<string>;
+  /** Luz del jugador (`GameRuntimeConfig.playerLight`). */
+  playerLight?: PlayerLight;
 }
 
 /** Estado compartido de un recorrido de validacion (privado del validador). */

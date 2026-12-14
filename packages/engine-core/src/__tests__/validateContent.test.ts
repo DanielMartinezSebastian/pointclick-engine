@@ -235,6 +235,63 @@ describe("validateContent", () => {
     });
   });
 
+  describe("luz (lighting y playerLight)", () => {
+    const light = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      kind: "point" as const,
+      position: [0, 0, 0] as [number, number, number],
+      color: "#ffcc88",
+      intensity: 1,
+      radius: 5,
+      ...extra,
+    });
+    const lit = (lights: unknown[], ambient: unknown = { color: "#101020", intensity: 0.2 }) =>
+      scene("a", { lighting: { ambient, lights } as GameSceneConfig["lighting"] });
+    const issuesOf = (s: GameSceneConfig) => validateContent({ scenes: [s], items: [] });
+    const errorsOf = (issues: ContentIssue[]) => issues.filter((i) => i.severity === "error");
+
+    it("una luz valida, con spot y when, no produce errores", () => {
+      const s = lit([light("l1"), light("l2", { kind: "spot", direction: [0, 0, -1], angle: 1, softness: 0.3, when: { flag: "x" } })]);
+      expect(errorsOf(issuesOf(s))).toEqual([]);
+    });
+    it("duplicate-id: dos luces con el mismo id", () => {
+      const issue = find(issuesOf(lit([light("l"), light("l")])), "duplicate-id");
+      expect(issue).toHaveLength(1);
+      expect(issue[0].where).toBe("scene:a > lighting");
+    });
+    it("invalid-light: intensity < 0, radius <= 0, angle fuera de (0, π)", () => {
+      const wheres = find(
+        issuesOf(lit([light("a", { intensity: -1 }), light("b", { radius: 0 }), light("c", { kind: "spot", direction: [1, 0, 0], angle: Math.PI })])),
+        "invalid-light",
+      ).map((i) => i.where);
+      expect(wheres).toEqual([
+        "scene:a > lighting > light:a > intensity",
+        "scene:a > lighting > light:b > radius",
+        "scene:a > lighting > light:c > angle",
+      ]);
+    });
+    it("invalid-light: spot de escena sin direction", () => {
+      expect(find(issuesOf(lit([light("s", { kind: "spot" })])), "invalid-light")[0].where).toBe("scene:a > lighting > light:s > direction");
+    });
+    it("invalid-light: ambient.intensity fuera de [0, 1]; invalid-color", () => {
+      const issues = issuesOf(lit([light("l", { color: "orange" })], { color: "#zzz", intensity: 2 }));
+      expect(find(issues, "invalid-light").map((i) => i.where)).toEqual(["scene:a > lighting > ambient.intensity"]);
+      expect(find(issues, "invalid-color").map((i) => i.where)).toEqual([
+        "scene:a > lighting > ambient.color",
+        "scene:a > lighting > light:l > color",
+      ]);
+    });
+    it("unknown-condition en when", () => {
+      expect(codes({ scenes: [lit([light("l", { when: { wat: 1 } })])], items: [] })).toContain("unknown-condition");
+    });
+    it("playerLight se valida igual (sin posicion ni direction)", () => {
+      const ok = { id: "torch", kind: "spot" as const, color: "#fff", intensity: 1, radius: 6, angle: 0.8, when: { hasItem: "i" } };
+      expect(errorsOf(validateContent({ scenes: [], items: [item("i")], playerLight: ok }))).toEqual([]);
+      const bad = find(validateContent({ scenes: [], items: [], playerLight: { ...ok, radius: -1, when: undefined } }), "invalid-light");
+      expect(bad.map((i) => i.where)).toEqual(["playerLight > radius"]);
+    });
+  });
+
   describe("dialogos", () => {
     it("unknown-dialogue-start", () => {
       const c = { scenes: [], items: [], dialogues: [dlg("d", "ghost", [{ id: "n", line: "x" }])] };

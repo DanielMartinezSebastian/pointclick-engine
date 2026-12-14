@@ -46,6 +46,7 @@ function runContentValidation(config: GameRuntimeConfig): void {
     ...(config.dialogues ? { dialogues: config.dialogues } : {}),
     ...(config.dialogKeys ? { dialogKeys: config.dialogKeys } : {}),
     ...(config.handlerNames ? { handlers: config.handlerNames } : {}),
+    ...(config.playerLight ? { playerLight: config.playerLight } : {}),
   });
   if (issues.length === 0) return;
   const errors = issues.filter((i) => i.severity === "error");

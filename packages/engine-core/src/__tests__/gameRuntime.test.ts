@@ -89,6 +89,17 @@ describe("registry", () => {
     expect(toRuntimeScene(makeScene("rt-over-a", { overlays })).overlays).toBe(overlays);
     expect(toRuntimeScene(makeScene("rt-over-b")).overlays).toBeUndefined();
   });
+
+  it("toRuntimeScene conserva lighting y camera (y sin ellos, undefined)", () => {
+    const lighting = { ambient: { color: "#000", intensity: 0.1 }, dark: "/dark.png", lights: [] };
+    const camera = { effects: { vignette: 0.3, focus: { mode: "layers" as const, background: 4 } } };
+    const scene = toRuntimeScene(makeScene("rt-light-a", { lighting, camera }));
+    expect(scene.lighting).toBe(lighting);
+    expect(scene.camera).toBe(camera);
+    const plain = toRuntimeScene(makeScene("rt-light-b"));
+    expect(plain.lighting).toBeUndefined();
+    expect(plain.camera).toBeUndefined();
+  });
 });
 
 describe("scene commands", () => {
