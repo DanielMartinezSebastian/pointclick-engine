@@ -45,6 +45,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0009 — El runtime vive en los paquetes, no en la demo](0009-runtime-lives-in-packages.md)
 - [0010 — Modelo narrativo declarativo (flags, condiciones, acciones)](0010-declarative-narrative-model.md)
 - [0014 — Laboratorio de planos con profundidad (prototipo)](0014-layer-depth-laboratory.md)
+- [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos (propuesto)](0015-ambient-lights-and-scene-planes.md)
 
 ## Cómo añadir un ADR
 
