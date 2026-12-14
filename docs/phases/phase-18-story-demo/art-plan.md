@@ -1,6 +1,6 @@
 # Phase 18 — Plan de arte con imagegen
 
-**Estado**: aprobado en lo esencial por el owner el 2026-12-14: **se rehace todo el arte de `/adventure` salvo David**. Pendiente: aprobar el piloto (tarea 06).
+**Estado**: aprobado en lo esencial por el owner el 2026-12-14: **se rehace todo el arte de `/adventure` salvo David**. Piloto aprobado por el owner el 2026-12-14; el pulido final del arte se hará tras probar la demo jugable.
 **Herramienta**: skill `imagegen` de Codex CLI (`~/.codex/skills/.system/imagegen`), modo integrado `image_gen`, sin `OPENAI_API_KEY`. Claude la lanza con `codex exec` y revisa cada salida.
 
 Sustituye al paso 6 del plan del [README](README.md) y deja obsoleto [assets.md](assets.md) para la aventura. Los fondos y sprites de `/` no se tocan.

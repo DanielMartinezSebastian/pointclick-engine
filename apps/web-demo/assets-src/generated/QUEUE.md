@@ -30,7 +30,11 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - [x] `bg-town` aprobado (v3)
 - [x] hoja de ítems aprobada (v2)
 - [x] NPC importado aprobado (v4, Q-005)
-- [ ] hoja de contacto del piloto aprobada por el owner → desbloquea las tareas 07 y 08
+- [x] hoja de contacto del piloto aprobada por el owner (2026-12-14) → desbloquea las tareas 07 y 08
+
+## Producción (tareas 07 y 08)
+
+Calidad de "primera versión jugable": el pulido final se hará tras probar la demo. Dos variantes por fondo.
 
 ---
 
@@ -212,3 +216,184 @@ Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con 
 - **Aprobada v4** → `raw/npc-imported/v4.png`, base de los frames de habla de la tarea 08. Motivos: el diseño es original y no recuerda a ningún héroe conocido, el píxel grueso lo separa de David a simple vista (el chiste de "otro juego" se lee) y la cara queda despejada para editar la boca.
 - v5 y v6 añaden hombreras que no se pidieron; v6 tiene además una mano duplicada en el brazo de la espada.
 - Con `postprocess.mjs sprite --height 255` el conjunto (etiqueta y barra incluidas) mide lo mismo que David, así que el cuerpo queda más bajo. Se acepta: es "bajito y robusto". La etiqueta y la barra más grandes de lo pedido se leen mejor en el juego.
+
+### Q-006 · bg-backlog · [ ]
+
+- **Prompt**: [prompts/bg-backlog.md](prompts/bg-backlog.md) · bloque de estilo (fondos)
+- **Variantes**: 2
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/bg-room/v2.png` + `raw/bg-town/v3.png` (aprobados)
+- **Salida**: `raw/bg-backlog/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-007 · bg-engine · [ ]
+
+- **Prompt**: [prompts/bg-engine.md](prompts/bg-engine.md) · bloque de estilo (fondos)
+- **Variantes**: 2
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/bg-room/v2.png` + `raw/bg-town/v3.png` (aprobados)
+- **Salida**: `raw/bg-engine/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-008 · bg-heap · [ ]
+
+- **Prompt**: [prompts/bg-heap.md](prompts/bg-heap.md) · bloque de estilo (fondos)
+- **Variantes**: 2
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/bg-room/v2.png` + `raw/bg-town/v3.png` (aprobados)
+- **Salida**: `raw/bg-heap/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-009 · bg-ending · [ ]
+
+- **Prompt**: [prompts/bg-ending.md](prompts/bg-ending.md) · bloque de estilo **sin** el párrafo "World"
+- **Variantes**: 2
+- **Referencias**: `david_idle.png` + `raw/bg-room/v2.png`
+- **Salida**: `raw/bg-ending/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-010 · bg-room-door (edición) · [ ]
+
+- **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-room-door
+- **Tipo**: edición de `raw/bg-room/v2.png`
+- **Variantes**: 2
+- **Salida**: `raw/bg-room-door/vN.png`
+- **Notas**: solo cambia la puerta; compara con el original antes de guardar.
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-011 · npc-imported-speaking (edición) · [ ]
+
+- **Prompt**: [prompts/npc-imported-speaking.md](prompts/npc-imported-speaking.md) · bloque de sprite
+- **Tipo**: edición de `raw/npc-imported/v4.png`, una llamada por frame
+- **Frames**: 4 → `raw/npc-imported-speaking/v1.png`…`v4.png` (vN = frame N)
+- **Notas**: transparente; pies y lienzo idénticos al original.
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-012 · npc-glitch (edición) · [ ]
+
+- **Prompt**: [prompts/npc-glitch.md](prompts/npc-glitch.md) · bloque de sprite
+- **Tipo**: edición de 5 frames de David (lista en el prompt), una llamada por frame
+- **Salida**: `raw/npc-glitch/v1.png` (idle) … `v5.png`
+- **Notas**: transparente; el mismo glitch en los cinco frames.
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-013 · ui-backpack · [ ]
+
+- **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-backpack · bloque de sprite
+- **Variantes**: 2
+- **Referencias**: solo `david_idle.png`
+- **Salida**: `raw/ui-backpack/vN.png` (transparente)
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-014 · ui-cursors · [ ]
+
+- **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-cursors · bloque de sprite
+- **Variantes**: 2
+- **Referencias**: solo `david_idle.png`
+- **Salida**: `raw/ui-cursors/vN.png` (transparente)
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-015 · ui-title · [ ]
+
+- **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-title · bloque de estilo (fondos)
+- **Variantes**: 2
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/bg-room/v2.png` + `raw/bg-town/v3.png` (aprobados)
+- **Salida**: `raw/ui-title/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-016 · bg-heap-bucket (edición) · [-]
+
+- **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-heap-bucket
+- **Tipo**: edición del `bg-heap` aprobado (Claude lo anota al desbloquear)
+- **Variantes**: 2
+- **Salida**: `raw/bg-heap-bucket/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-017 · bg-engine-ok (edición) · [-]
+
+- **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-engine-ok
+- **Tipo**: edición del `bg-engine` aprobado (Claude lo anota al desbloquear)
+- **Variantes**: 2
+- **Salida**: `raw/bg-engine-ok/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 

@@ -10,7 +10,7 @@
 
 ## Arte con imagegen ([art-plan.md](art-plan.md), desde 2026-12-14)
 
-- [ ] [06-style-pilot](tasks/06-style-pilot.md) — opus — _gate: aprobación del owner_
+- [x] [06-style-pilot](tasks/06-style-pilot.md) — opus — _aprobado por el owner el 2026-12-14: room v2, town v3, ítems v2, NPC v4_
 - [ ] [07-backgrounds](tasks/07-backgrounds.md) — opus
 - [ ] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus
 - [x] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet — _e32d788; tests core 721, renderer 165, demo 66; smoke 69/69, 8/8, 57/57. `approach` sin reproducir; tope sur limitado a la vista_

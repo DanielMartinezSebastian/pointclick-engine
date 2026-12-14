@@ -1,6 +1,6 @@
 # ADR-0012: Iluminación por capas y efectos de cámara
 
-**Status**: proposed (pendiente del owner)
+**Status**: accepted (aprobado por el owner el 2026-12-14)
 **Date**: 2026-12-14
 
 ## Context

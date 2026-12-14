@@ -2,7 +2,7 @@
 
 **Objetivo**: que el jugador pueda llevar una linterna que ilumine la escena, y que la cámara tenga desenfoques controlados, en el renderer R3F, sin cerrar la puerta a otros renderers.
 **Duración estimada**: 2–3 semanas (corto plazo); los mapas de profundidad y normales, aparte
-**Estado**: planning. Pendiente de las decisiones del owner; diseño en [ADR-0012](../../decisions/0012-layered-lighting-and-camera-effects.md)
+**Estado**: planning, decisiones tomadas (2026-12-14). Diseño en [ADR-0012](../../decisions/0012-layered-lighting-and-camera-effects.md)
 **Owner**: Daniel Martínez Sebastián
 **Version target**: paquetes 0.7.x (cambio aditivo)
 
@@ -49,11 +49,11 @@ La versión oscura **pintada** es la que da calidad: la linterna "revela" el fon
 
 **Conclusión**: el modelo de capas con luces analíticas es portable a todos, incluso a Canvas 2D sin shaders. Lo que no viaja son los shaders, así que el contrato se queda en el dato (escena, luces, efectos), una función pura de referencia en el core y las imágenes auxiliares. Cada renderer reimplementa la composición en pocas líneas. La profundidad de campo real y la oclusión dependen del mapa de profundidad: en los renderers sin shaders se degradan a desenfoque por capas.
 
-## Decisiones del owner
+## Decisiones del owner (2026-12-14)
 
-1. **Dependencia nueva**: `@react-three/postprocessing` (y `postprocessing`) como peer del renderer *(recomendado)*, o efectos escritos a mano.
-2. **Dirección de la linterna**: según hacia dónde mira el sprite *(recomendado: funciona en táctil)*, o apuntando con el ratón en escritorio y por dirección en táctil.
-3. **¿Entra en la aventura?** Primero en `/lab/lighting` *(recomendado)*. Meter una escena oscura en "No es un bug" cambia el guion: se decide tras ver el laboratorio.
+1. **Dependencia nueva**: `@react-three/postprocessing` y `postprocessing` como peer del renderer.
+2. **Dirección de la linterna**: según hacia dónde mira el sprite (funciona igual en táctil).
+3. **Aventura**: primero en `/lab/lighting`; si entra en la aventura se decide tras probarlo.
 
 ## Tareas
 
