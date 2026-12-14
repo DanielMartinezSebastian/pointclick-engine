@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
 import type { Collider as RapierCollider } from "@dimforge/rapier3d-compat";
@@ -32,7 +32,12 @@ import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 import { findPath, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
-import { computePlayableBounds, resolvePlayerResetPosition } from "./hooks/playerPlacement";
+import {
+  computePlayableBounds,
+  resolvePlayerResetPosition,
+  resolvePlayerResetReason,
+  type PlayerResetMark,
+} from "./hooks/playerPlacement";
 import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
@@ -240,7 +245,7 @@ export function GameTouchSpriteRuntime({
   const currentInputModeRef = useRef<"auto" | "keyboard" | "joystick">("auto");
   const hadManualInputRef = useRef(false);
   const lastPublishedPositionRef = useRef<{ x: number; y: number; z: number } | null>(null);
-  const lastResetRef = useRef<{ sceneId: string; respawnSignal: number } | null>(null);
+  const lastResetRef = useRef<PlayerResetMark | null>(null);
   const [action, setAction] = useState<MovementAction>("idle");
   const [wallPointPreviewState, setWallPointPreviewState] = useState<WallPointPreview | null>(null);
   const wallInteractionRef = useRef<WallInteraction>(null);
@@ -550,12 +555,9 @@ export function GameTouchSpriteRuntime({
   useEffect(() => {
     const body = characterBodyRef.current;
     if (!body) return;
-    const previousReset = lastResetRef.current;
-    const reason = !previousReset
-      ? "initial-mount"
-      : previousReset.sceneId !== sceneId
-        ? "scene-change"
-        : "respawn";
+    const reason = resolvePlayerResetReason(lastResetRef.current, sceneId, respawnSignal);
+    // El efecto vuelve a correr sin cambios cuando un Suspense oculta y reaparece el runtime.
+    if (!reason) return;
     const entry = sceneEntryRef.current;
     const spawn = resolvePlayerResetPosition(
       reason,
@@ -944,17 +946,21 @@ export function GameTouchSpriteRuntime({
           scale={[spriteMinScale, spriteMinScale, 1]}
           isPaused={false}
         />
-        <SpeechBubble
-          key={speechTrigger}
-          text={speechText}
-          visible={speechVisible}
-          trigger={speechTrigger}
-          charsPerSecond={speechCharsPerSecond}
-          onDismiss={onSpeechDismiss}
-          onLetterRevealed={onSpeechLetterSound}
-          persistent={speechPersistent}
-          onTypingDone={onSpeechTypingDone}
-        />
+        {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
+            que oculte (y vuelva a montar) todo el runtime del jugador. */}
+        <Suspense fallback={null}>
+          <SpeechBubble
+            key={speechTrigger}
+            text={speechText}
+            visible={speechVisible}
+            trigger={speechTrigger}
+            charsPerSecond={speechCharsPerSecond}
+            onDismiss={onSpeechDismiss}
+            onLetterRevealed={onSpeechLetterSound}
+            persistent={speechPersistent}
+            onTypingDone={onSpeechTypingDone}
+          />
+        </Suspense>
       </RigidBody>
     </>
   );

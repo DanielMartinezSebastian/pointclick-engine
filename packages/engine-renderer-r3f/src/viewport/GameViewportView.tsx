@@ -14,6 +14,7 @@ import type { DraggedInventoryPayload } from "../inventory/inventoryRuntimeTypes
 import { PlacedSceneItems } from "../inventory/PlacedSceneItems";
 import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
+import { installSceneRayEvents } from "../scene/cameraRay";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
@@ -195,6 +196,7 @@ export function GameViewportView({
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         onPointerDownCapture={() => useInventoryUiStore.getState().close()}
         onCreated={(state) => {
+          installSceneRayEvents(state);
           try {
             const glCtx = state.gl.getContext();
             console.log("Three: renderer created", {

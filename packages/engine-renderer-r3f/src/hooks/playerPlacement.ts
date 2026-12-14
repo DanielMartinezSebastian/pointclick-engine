@@ -5,6 +5,25 @@ import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/ca
 /** Por que el runtime recoloca al jugador. */
 export type PlayerResetReason = "initial-mount" | "scene-change" | "respawn";
 
+/** Ultimo reset aplicado: escena y `respawnSignal` de entonces. */
+export type PlayerResetMark = { sceneId: string; respawnSignal: number };
+
+/**
+ * Por que recolocar al jugador al correr el efecto de reset, o `null` si no hay que hacerlo: con
+ * la misma escena y el mismo `respawnSignal` el efecto solo se ha vuelto a conectar (un Suspense
+ * oculto el arbol y lo ha vuelto a mostrar) y el jugador debe quedarse donde esta. Pura, sin React.
+ */
+export function resolvePlayerResetReason(
+  previous: PlayerResetMark | null,
+  sceneId: string,
+  respawnSignal: number,
+): PlayerResetReason | null {
+  if (!previous) return "initial-mount";
+  if (previous.sceneId !== sceneId) return "scene-change";
+  if (previous.respawnSignal !== respawnSignal) return "respawn";
+  return null;
+}
+
 /**
  * Donde recolocar al jugador. Pura, sin React.
  * - Cambio de escena: donde `setScene` dejo al jugador al entrar (el `spawnPosition` de la

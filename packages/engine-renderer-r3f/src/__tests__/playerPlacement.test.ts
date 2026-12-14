@@ -4,7 +4,23 @@ import {
   computePlayableBounds,
   maxVisibleGroundZ,
   resolvePlayerResetPosition,
+  resolvePlayerResetReason,
 } from "../hooks/playerPlacement";
+
+describe("resolvePlayerResetReason", () => {
+  it("primer reset: montaje inicial", () => {
+    expect(resolvePlayerResetReason(null, "a", 0)).toBe("initial-mount");
+  });
+  it("otra escena: cambio de escena; otro respawnSignal en la misma: respawn", () => {
+    expect(resolvePlayerResetReason({ sceneId: "a", respawnSignal: 0 }, "b", 0)).toBe("scene-change");
+    expect(resolvePlayerResetReason({ sceneId: "a", respawnSignal: 0 }, "a", 1)).toBe("respawn");
+  });
+  it("el efecto vuelve a correr sin cambios (Suspense oculta y reaparece el runtime): no recoloca", () => {
+    // 18.14: el primer bocadillo suspende (drei <Text> carga la fuente) y, al reaparecer el
+    // arbol, el efecto corria otra vez y devolvia a David al spawn.
+    expect(resolvePlayerResetReason({ sceneId: "a", respawnSignal: 0 }, "a", 0)).toBeNull();
+  });
+});
 
 describe("resolvePlayerResetPosition", () => {
   const spawn: [number, number, number] = [0, -1.1, 13.44];

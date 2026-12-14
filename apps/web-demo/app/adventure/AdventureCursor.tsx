@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Box3, Matrix4, Ray, Vector3 } from "three";
 
-import { useVisibleHotspots } from "@pointclick-engine/engine-renderer-r3f";
+import { setRayFromCamera, useVisibleHotspots } from "@pointclick-engine/engine-renderer-r3f";
 import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
 
 type CursorName = "hand" | "look";
@@ -75,7 +75,7 @@ export function AdventureCursor() {
     const last = lastPointer.current;
     if (last.x === pointer.x && last.y === pointer.y && last.count === hotspots.length) return;
     lastPointer.current = { x: pointer.x, y: pointer.y, count: hotspots.length };
-    raycaster.setFromCamera(pointer, camera);
+    setRayFromCamera(raycaster, pointer, camera);
     const over = hotspots.some((h) => rayHitsHotspot(raycaster.ray, h));
     const next: CursorName = over ? "look" : "hand";
     if (next !== current.current) {

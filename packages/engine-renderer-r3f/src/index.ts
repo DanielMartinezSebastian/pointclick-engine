@@ -71,6 +71,7 @@ export {
   CAMERA_POSITION,
   CAMERA_ROTATION,
 } from "./scene/cameraConstants";
+export { setRayFromCamera } from "./scene/cameraRay";
 
 // Inventory (scene-side)
 export { PlacedSceneItems } from "./inventory/PlacedSceneItems";

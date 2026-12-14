@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Mesh } from "three";
 import { useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
@@ -97,17 +97,21 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
         )
       )}
       {speech && (
-        <SpeechBubble
-          key={speech.trigger}
-          text={speech.text}
-          visible
-          trigger={speech.trigger}
-          charsPerSecond={speech.charsPerSecond}
-          onDismiss={speech.onDismiss}
-          persistent={speech.persistent}
-          onTypingDone={speech.onTypingDone}
-          anchorPosition={npc.position}
-        />
+        // Suspense propio: el <Text> del bocadillo suspende al cargar la fuente y no debe ocultar
+        // los NPCs.
+        <Suspense fallback={null}>
+          <SpeechBubble
+            key={speech.trigger}
+            text={speech.text}
+            visible
+            trigger={speech.trigger}
+            charsPerSecond={speech.charsPerSecond}
+            onDismiss={speech.onDismiss}
+            persistent={speech.persistent}
+            onTypingDone={speech.onTypingDone}
+            anchorPosition={npc.position}
+          />
+        </Suspense>
       )}
     </group>
   );

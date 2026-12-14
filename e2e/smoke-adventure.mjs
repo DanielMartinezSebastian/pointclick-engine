@@ -12,7 +12,7 @@ const SHOTS = process.env.ADVENTURE_SHOTS ?? "";
 const POS = {
   backpack: [82, 640],
   // adv-room
-  duckBeak: [480, 587], computer: [187, 303], bed: [1100, 420], roomDoorstep: [657, 480],
+  duckBeak: [480, 587], computer: [187, 303], bed: [1100, 420], roomDoorstep: [657, 480], roomBottom: [860, 690],
   // adv-town
   mug: [693, 533], glitch: [833, 410], mineDoor: [288, 262], mineDoorstep: [207, 390],
   stairs: [1183, 413], townSouth: [197, 627],
@@ -154,6 +154,18 @@ try {
   await shot("01-room-intro");
   await quiet();
   await shot("01b-room-clean");
+
+  // 0b. Un clic en el suelo pegado al borde inferior mueve a David (18.14: ese suelo queda por
+  // delante del plano de la cámara y el rayo de three no lo tocaba).
+  const playerAt = () => page.locator('[data-testid="adventure-player"]').getAttribute("data-player")
+    .then((v) => (v ? v.split(",").map(Number) : null), () => null);
+  const before = await playerAt();
+  await page.mouse.click(...POS.roomBottom);
+  await page.waitForTimeout(3500);
+  const after = await playerAt();
+  check("un clic en el suelo junto al borde inferior mueve a David hasta allí",
+    before && after && after[2] > 26.9 && after[2] - before[2] > 3,
+    `z ${before?.[2]} -> ${after?.[2]}`);
 
   // 1. Habitación: pico, puerta bloqueada, ordenador, cama, punto y coma.
   await page.mouse.click(...POS.duckBeak);

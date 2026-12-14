@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 
 import {
@@ -38,6 +38,22 @@ function playSpeechLetter(): void {
   const n = Math.floor(Math.random() * 4) + 1;
   const url = `/assets/audio/sfx/speak (${n}).mp3`;
   webAudioAdapter.playSound({ id: url, url, category: "sfx" }, { volume: 0.35 });
+}
+
+/**
+ * Posicion del jugador para el smoke (`data-player="x,y,z"`, sin efecto visual). Se escribe desde
+ * una suscripcion al store para no volver a pintar el juego en cada paso.
+ */
+function PlayerStatus() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      useSceneStore.subscribe((state) => {
+        ref.current?.setAttribute("data-player", state.playerPosition.join(","));
+      }),
+    [],
+  );
+  return <div hidden ref={ref} data-testid="adventure-player" />;
 }
 
 function AdventureViewport({
@@ -118,6 +134,7 @@ function AdventureViewport({
         data-speech={controller.speechVisible ? "on" : "off"}
         data-scene={controller.sceneId}
       />
+      <PlayerStatus />
       <PixelLoader ready={sceneReady} />
       <Joystick />
       <AdventureInventory
