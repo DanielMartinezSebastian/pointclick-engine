@@ -11,11 +11,11 @@
 ## Arte con imagegen ([art-plan.md](art-plan.md), desde 2026-12-14)
 
 - [x] [06-style-pilot](tasks/06-style-pilot.md) — opus — _aprobado por el owner el 2026-12-14: room v2, town v3, ítems v2, NPC v4_
-- [ ] [07-backgrounds](tasks/07-backgrounds.md) — opus
-- [ ] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus
+- [x] [07-backgrounds](tasks/07-backgrounds.md) — opus — _QUEUE Q-006..Q-010, Q-016, Q-017_
+- [x] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus — _QUEUE Q-003, Q-005, Q-011..Q-015_
 - [x] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet — _e32d788; tests core 721, renderer 165, demo 66; smoke 69/69, 8/8, 57/57. `approach` sin reproducir; tope sur limitado a la vista_
 - [x] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _[ADR-0011](../../decisions/0011-scene-overlays.md); tests core 726, renderer 169; smoke 69/69, 8/8, 57/57_
-- [ ] [10-art-integration](tasks/10-art-integration.md) — sonnet + opus — _integrado en 3136183 (smoke 57/57); faltan glitch nuevo, capas de cubo y consola y UI cuando Codex las entregue_
+- [x] [10-art-integration](tasks/10-art-integration.md) — sonnet + opus — _3136183 y siguiente; smoke 69/69, 8/8, 57/57. Para el pulido: glitch más marcado, selector de idioma sobre David en la intro, David oscuro con su linterna_
 - [ ] [11-art-gate](tasks/11-art-gate.md) — opus
 
 ## Gate final (ejecutado el 2026-10-12)
