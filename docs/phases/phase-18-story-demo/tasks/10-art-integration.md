@@ -12,7 +12,7 @@ Que `/adventure` use solo arte nuevo (más David), con la geometría hecha para 
 
 1. Fondos de las cinco escenas a `/assets/adventure/background/`. Variantes de estado como `overlays` con `when` sobre su estado: puerta con `door.fixed`, cubo con `leak.fixed`, consola en verde con `all(programmer.awake, leak.fixed)`, según [ADR-0011](../../../decisions/0011-scene-overlays.md).
 2. `characters.ts`: `glitch` e `imported` con los frames nuevos; fuera `HELIX` y `sprites/david-glitch`. Si el motor no reproduce un clip una sola vez, el desvanecerse se queda fuera y se anota.
-3. Geometría por escena, sin copiar la de la demo: suelo, muros, hotspots, NPCs, ítems y zonas de salida sobre el fondo nuevo, con `spawnPosition` en cada transición. Verifica con capturas de Playwright y míralas.
+3. Geometría por escena, sin copiar la de la demo: suelo, muros, hotspots, NPCs, ítems y zonas de salida sobre el fondo nuevo, con `spawnPosition` en cada transición. Quita la nota de cabecera de `scenes.ts` sobre `spawnPosition`, `approach` y z ≈ 23.8 (corregidos en la 09). Usa `approach` en al menos un hotspot y comprueba que el jugador se queda allí: el fallo original no se pudo reproducir. Verifica con capturas de Playwright y míralas.
 4. Pantalla final sobre `bg-ending`; tarjeta de título en la intro; mochila y cursores de `ui/` si la ruta lo permite sin tocar `packages/`.
 5. Textos `es` y `en`: quita los chistes que dependían del arte prestado ("el pack de iconos era gratis", "o un colmillo") y describe los ítems y hotspots como se ven ahora. Actualiza [design.md](../design.md).
 6. `LICENSES-art.md`: sección de arte generado; créditos de la aventura solo con lo que use.

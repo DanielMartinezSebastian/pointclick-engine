@@ -85,11 +85,10 @@ La aventura se juega de la intro a los créditos en `/adventure`, con partida gu
 
 - Corregido: un `say` dentro del `do` de una opción de diálogo dejaba la conversación colgada en el navegador.
 - Corregido: los NPCs no admitían `useItemDefault`.
-- Sin corregir: `approach` de un hotspot. El `walkTo` devuelve al jugador al punto de aparición de la escena. La aventura no usa `approach`.
-- Sin corregir: `spawnPosition` de una transición se ignora en el renderer; siempre se llega al `playerSpawn` de la escena destino.
-- Sin corregir: el jugador no pasa de z ≈ 23.8 aunque `ground.maxZ` sea mayor.
-
-Los tres sin corregir tocan el movimiento, que tiene dos sistemas distintos (deuda anotada en la Fase 17): conviene tratarlos juntos en una tarea propia.
+- Corregido (2026-12-14, tarea 09): `spawnPosition` de una transición se ignoraba en el renderer; ahora se llega a ese punto.
+- Corregido (2026-12-14, tarea 09): el tope fijo en z ≈ 23.8. Ahora el límite es el borde del suelo o el borde inferior de la vista, el primero que llegue; el borde de la vista cuenta porque hay suelos que se salen de la pantalla.
+- Sin reproducir (2026-12-14): `approach` de un hotspot que devolvía al jugador al punto de aparición. `walkTo` usaba la altura del suelo como centro del cuerpo y eso ya está corregido, pero no se ha podido demostrar que fuera la causa. Comprobar en la tarea 10 al usar `approach`.
+- Deuda que sigue: `walkTo` del core no aplica el margen ni el tope de la vista que sí aplica el renderer (dos sistemas de movimiento, Fase 17).
 
 **Primitivas que echó en falta el contenido**
 
