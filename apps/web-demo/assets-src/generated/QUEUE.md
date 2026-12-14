@@ -380,7 +380,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 **Revisión de Claude**
 - **Aprobada v1** → capa `bg-room-door.png` (`postprocess.mjs overlay --rect 0.42,0.11,0.27,0.56`). Como avisó Codex, la edición no es idéntica píxel a píxel, así que la capa se recorta por rectángulo difuminado en vez de por diferencia. Revisada sobre el fondo: sin costura visible.
 
-### Q-011 · npc-imported-speaking (edición) · [x]
+### Q-011 · npc-imported-speaking (edición) · [✓]
 
 - **Prompt**: [prompts/npc-imported-speaking.md](prompts/npc-imported-speaking.md) · bloque de sprite
 - **Tipo**: edición de `raw/npc-imported/v4.png`, una llamada por frame
@@ -403,7 +403,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - Desviaciones: las cuatro expresiones de boca se distinguen, HERO_01 correcto y equipo conservado visualmente. El original es 757×2076: todos los frames ganan 2 píxeles de alto; no cumplen lienzo idéntico. Los cuatro tienen la fila inferior opaca de pies en y=2029 frente a y=2055 del original (muestreo de x=100…649, alfa>128), y hay pequeños reajustes del contorno, tonos y posiciones frente al original; no son ediciones pixel-idénticas fuera de la boca. En v4 la cara muestra dos ojos completos, cambiando también su forma/visibilidad y cabello junto al casco, más allá de boca y cejas. No se corrigió ni reescaló.
 
 **Revisión de Claude**
-- 
+- **Aprobados los 4 frames** → `public/assets/adventure/sprites/imported/imported_speaking_000N.png`, exportados junto con `imported_idle.png` en un solo `postprocess.mjs sprite` (misma escala, pies alineados), así que la diferencia de lienzo y de la línea de los pies que señaló Codex desaparece. El frame 4 enseña los dos ojos; dentro de la animación no salta.
 
 ### Q-012 · npc-glitch (edición) · [~]
 
