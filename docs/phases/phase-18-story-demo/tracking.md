@@ -16,6 +16,7 @@
 - [x] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet — _e32d788; tests core 721, renderer 165, demo 66; smoke 69/69, 8/8, 57/57. `approach` sin reproducir; tope sur limitado a la vista_
 - [x] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _[ADR-0011](../../decisions/0011-scene-overlays.md); tests core 726, renderer 169; smoke 69/69, 8/8, 57/57_
 - [x] [10-art-integration](tasks/10-art-integration.md) — sonnet + opus — _3136183 y siguiente; smoke 69/69, 8/8, 57/57. Para el pulido: glitch más marcado, selector de idioma sobre David en la intro, David oscuro con su linterna_
+- [ ] [13-scene-depth-scale](tasks/13-scene-depth-scale.md) — sonnet — _petición del owner: proporción de David por escena_
 - [ ] [11-art-gate](tasks/11-art-gate.md) — opus
 
 ## Gate final (ejecutado el 2026-10-12)
