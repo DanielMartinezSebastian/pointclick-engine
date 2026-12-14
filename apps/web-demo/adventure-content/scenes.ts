@@ -110,7 +110,14 @@ const room: GameSceneConfig = {
   id: "adv-room",
   label: "scene.adv-room",
   background: `${BG}/bg-room.jpg`,
-  overlays: [{ id: "room-door", image: `${BG}/bg-room-door.png`, when: cond.flag("door.fixed") }],
+  overlays: [
+    { id: "room-door", image: `${BG}/bg-room-door.png`, when: cond.flag("door.fixed") },
+    {
+      id: "bed-empty", image: `${BG}/states/bed-empty.png`,
+      rect: [1420 / 1920, 440 / 1080, 400 / 1920, 200 / 1080],
+      when: cond.flag("semicolon.found"),
+    },
+  ],
   playerSpawn: standAt(960, 830),
   ground: groundBehind(665),
   music: {
@@ -201,6 +208,18 @@ const town: GameSceneConfig = {
   id: "adv-town",
   label: "scene.adv-town",
   background: `${BG}/bg-town.jpg`,
+  overlays: [
+    {
+      id: "mine-open", image: `${BG}/states/mine-open.png`,
+      rect: [135 / 1920, 250 / 1080, 300 / 1920, 240 / 1080],
+      when: cond.flag("backlog.open"),
+    },
+    {
+      id: "gate-open", image: `${BG}/states/gate-open.png`,
+      rect: [1630 / 1920, 260 / 1080, 290 / 1920, 300 / 1080],
+      when: cond.flag("glitch.fixed"),
+    },
+  ],
   playerSpawn: standAt(760, 915),
   ground: groundBehind(490),
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
@@ -361,6 +380,11 @@ const engine: GameSceneConfig = {
       image: `${BG}/bg-engine-ok.png`,
       when: cond.all(cond.flag("programmer.awake"), cond.flag("leak.fixed")),
     },
+    {
+      id: "monitor-pulse", image: `${BG}/states/monitor-dim.png`,
+      rect: [805 / 1920, 375 / 1080, 305 / 1920, 110 / 1080],
+      pulse: { min: 0.02, max: 0.10, periodMs: 2600 },
+    },
   ],
   playerSpawn: standAt(960, 900),
   ground: groundBehind(730),
@@ -434,7 +458,20 @@ const heap: GameSceneConfig = {
   label: "scene.adv-heap",
   background: `${BG}/bg-heap.jpg`,
   // El cubo bajo la fuga, una vez puesto.
-  overlays: [{ id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, when: cond.flag("leak.fixed") }],
+  overlays: [
+    {
+      id: "leak-dry", image: `${BG}/states/leak-dry.png`,
+      rect: [1250 / 1920, 390 / 1080, 430 / 1920, 370 / 1080],
+      when: cond.not(cond.flag("leak.fixed")),
+    },
+    {
+      id: "leak-flow", image: `${BG}/states/leak-flow-0.png`,
+      rect: [1480 / 1920, 415 / 1080, 105 / 1920, 240 / 1080],
+      animation: { frames: [0, 1, 2, 3].map((n) => `${BG}/states/leak-flow-${n}.png`), fps: 8 },
+      when: cond.not(cond.flag("leak.fixed")),
+    },
+    { id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, when: cond.flag("leak.fixed") },
+  ],
   playerSpawn: standAt(900, 770),
   ground: groundBehind(610),
   walls: [

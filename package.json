@@ -18,7 +18,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "smoke": "node e2e/smoke.mjs && node e2e/smoke-minimal.mjs && node e2e/smoke-adventure.mjs",
     "smoke:lighting": "node e2e/smoke-lighting.mjs",
-    "smoke:depth": "node e2e/smoke-depth.mjs"
+    "smoke:depth": "node e2e/smoke-depth.mjs",
+    "smoke:states": "node e2e/smoke-state-overlays.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
