@@ -1,7 +1,7 @@
 # Phase 20 — Tracking
 
 > Marca `[x]` solo con Success Criteria validados. Tras cada tarea: gate técnico y todos los smokes (`smoke`, `smoke:states`, `smoke:lighting`, `smoke:depth`).
-> Diseño: [ADR-0015](../../decisions/0015-ambient-lights-and-scene-planes.md). Decisiones del owner pendientes en el [README](README.md).
+> Diseño: [ADR-0015](../../decisions/0015-ambient-lights-and-scene-planes.md). Decisiones del owner (sí a las cuatro) en el [README](README.md).
 
 ## Luces con carácter
 
