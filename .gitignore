@@ -51,3 +51,6 @@ packages/*/dist/
 
 # Salidas en bruto de imagegen (Fase 18)
 apps/web-demo/assets-src/generated/raw/
+
+# Salidas de validación de los agentes (capturas, informes temporales)
+/output/
