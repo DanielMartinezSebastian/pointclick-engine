@@ -354,6 +354,14 @@ const engine: GameSceneConfig = {
   id: "adv-engine",
   label: "scene.adv-engine",
   background: `${BG}/bg-engine.jpg`,
+  // Con los dos errores resueltos, la pantalla de la consola pasa a verde.
+  overlays: [
+    {
+      id: "engine-ok",
+      image: `${BG}/bg-engine-ok.png`,
+      when: cond.all(cond.flag("programmer.awake"), cond.flag("leak.fixed")),
+    },
+  ],
   playerSpawn: standAt(960, 900),
   ground: groundBehind(730),
   walls: [],
@@ -425,6 +433,8 @@ const heap: GameSceneConfig = {
   id: "adv-heap",
   label: "scene.adv-heap",
   background: `${BG}/bg-heap.jpg`,
+  // El cubo bajo la fuga, una vez puesto.
+  overlays: [{ id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, when: cond.flag("leak.fixed") }],
   playerSpawn: standAt(900, 770),
   ground: groundBehind(610),
   walls: [

@@ -21,6 +21,7 @@ import { PixelLoader } from "../components/PixelLoader";
 import { webAudioAdapter } from "../lib/platform-web-audio";
 import { useInventoryStore } from "../store/inventoryStore";
 import { useMobileInputStore } from "../store/mobileInputStore";
+import { AdventureCursor } from "./AdventureCursor";
 import { AdventureDragGhost, AdventureInventory } from "./AdventureInventory";
 import {
   ADVENTURE_RUNTIME_CONFIG,
@@ -149,6 +150,7 @@ function AdventureViewport({
         getMobileInput: useMobileInputStore.getState,
       }}
       overlay={overlay}
+      canvasChildren={<AdventureCursor />}
     />
   );
 }

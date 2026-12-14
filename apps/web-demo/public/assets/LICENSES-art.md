@@ -6,9 +6,11 @@ Arte que se sirve con la demo. Las fuentes de terceros sin modificar están en `
 
 | Archivos | Cómo se hizo |
 |---|---|
-| `adventure/background/*` | Generados con OpenAI `image_gen` (skill `imagegen` de Codex) a partir de `apps/web-demo/assets-src/generated/prompts/` y la biblia de estilo `style.md`; postproceso con `postprocess.mjs` (recorte a 1920×1080; la capa `bg-room-door.png` es un recorte difuminado de una edición del fondo) |
+| `adventure/background/*` | Generados con OpenAI `image_gen` (skill `imagegen` de Codex) a partir de `apps/web-demo/assets-src/generated/prompts/` y la biblia de estilo `style.md`; postproceso con `postprocess.mjs` (recorte a 1920×1080). Las capas de estado (`bg-room-door.png`, `bg-heap-bucket.png`, `bg-engine-ok.png`) salen de ediciones del fondo aprobado (`prompts/state-variants.md`); como la edición no es idéntica píxel a píxel, se recorta un rectángulo difuminado alrededor de lo que cambia (`postprocess.mjs overlay`) |
 | `adventure/items/*.png` | Una hoja de 10 objetos generada igual (`prompts/items-sheet.md`), cortada y reducida a 64×64 |
 | `adventure/sprites/imported/*.png` | HERO_01: idle generado (`prompts/npc-imported.md`) y frames de habla por edición de ese idle (`prompts/npc-imported-speaking.md`) |
+| `adventure/sprites/glitch/*.png` | El glitch: ediciones del sprite de David (`prompts/npc-glitch.md`), un idle y cuatro frames de habla en un lienzo común |
+| `adventure/ui/*` | Mochila, cursores (mano y lupa, con @2x) y tarjeta de título (`prompts/ui-set.md`) |
 
 El registro de cada encargo, las variantes descartadas y el motivo de cada elección están en `apps/web-demo/assets-src/generated/QUEUE.md`. Las salidas en bruto no se versionan.
 
@@ -23,6 +25,6 @@ El registro de cada encargo, las variantes descartadas y el motivo de cada elecc
 
 Los frames de `sprites/helix/` son una obra derivada y se distribuyen también bajo CC-BY-SA 4.0.
 
-`sprites/david-glitch/` es una variante generada por código del sprite de David (tono girado y un fantasma desplazado). La aventura la usa hasta que se integre el glitch nuevo.
+`sprites/david-glitch/` es una variante generada por código del sprite de David (tono girado y un fantasma desplazado).
 
 Pendiente de documentar: el origen y la licencia de los fondos de `/`, del sprite de David y de los ítems de `/` (ver `docs/phases/phase-18-story-demo/assets.md`).

@@ -105,7 +105,7 @@ export function AdventureInventory({
         }}
       >
         <Image
-          src="/assets/backpack/rotations/south.png"
+          src="/assets/adventure/ui/backpack.png"
           alt={t("adv.inventory")}
           width={93}
           height={93}

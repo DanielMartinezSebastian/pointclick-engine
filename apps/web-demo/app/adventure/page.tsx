@@ -40,11 +40,17 @@ function Intro({ onStart }: { onStart: () => void }) {
         position: "fixed",
         inset: 0,
         display: "grid",
-        placeItems: "center",
-        background: "radial-gradient(ellipse at 50% 35%, #12233a 0%, #070d1f 70%)",
+        justifyItems: "center",
+        alignItems: "start",
+        overflowY: "auto",
+        // Tarjeta de titulo: el tercio superior de la imagen esta libre para el texto; el degradado
+        // lo oscurece arriba para que se lea y deja ver la escena abajo.
+        background:
+          "linear-gradient(to bottom, rgb(4 8 20 / 88%) 0%, rgb(4 8 20 / 72%) 45%, rgb(4 8 20 / 25%) 100%), url(\"/assets/adventure/ui/title.jpg\") center / cover no-repeat, #070d1f",
         color: "#d9fbff",
         fontFamily: "var(--font-pixel), monospace",
-        padding: "24px",
+        padding: "clamp(24px, 6vh, 64px) 24px 24px",
+        textShadow: "0 2px 6px rgb(0 0 0 / 80%)",
       }}
     >
       <div style={{ maxWidth: "720px", textAlign: "center" }}>

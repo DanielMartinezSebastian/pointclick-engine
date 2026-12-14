@@ -310,6 +310,7 @@ try {
   s = await waitFor((x) => flagsSet(x, "leak.fixed"), 10000);
   check("el cubo bajo la fuga la resuelve", flagsSet(s, "leak.fixed") && lacks(s, "bucket"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await quiet();
+  await shot("14b-heap-bucket");
   await page.mouse.click(...POS.heapWest);
   await page.waitForTimeout(4500);
   await page.keyboard.down("a");
@@ -318,6 +319,7 @@ try {
   s = await waitFor((x) => x.scene === "adv-engine", 15000);
   check("la escalera del heap vuelve a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
   await page.waitForTimeout(2500);
+  await shot("14c-engine-ok");
 
   // 7. Final: compila y créditos.
   await verb(POS.console, /Usar/);

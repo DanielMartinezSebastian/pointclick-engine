@@ -56,8 +56,8 @@ const UI: Record<string, Pair> = {
   ],
   "adv.credits.art": ["Arte", "Art"],
   "adv.credits.art.generated": [
-    "Fondos, objetos, HERO_01 y la pantalla final: generados con OpenAI image_gen a partir de los prompts del repositorio (apps/web-demo/assets-src/generated/).",
-    "Backgrounds, items, HERO_01 and the ending screen: generated with OpenAI image_gen from the prompts in the repository (apps/web-demo/assets-src/generated/).",
+    "Fondos, objetos, HERO_01, el glitch, la interfaz y la pantalla final: generados con OpenAI image_gen a partir de los prompts del repositorio (apps/web-demo/assets-src/generated/).",
+    "Backgrounds, items, HERO_01, the glitch, the interface and the ending screen: generated with OpenAI image_gen from the prompts in the repository (apps/web-demo/assets-src/generated/).",
   ],
   "adv.credits.art.david": ["David: el sprite de siempre del motor.", "David: the engine's usual sprite."],
   "adv.credits.art.more": [
