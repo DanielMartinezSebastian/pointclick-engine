@@ -17,7 +17,7 @@
 - [x] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _[ADR-0011](../../decisions/0011-scene-overlays.md); tests core 726, renderer 169; smoke 69/69, 8/8, 57/57_
 - [x] [10-art-integration](tasks/10-art-integration.md) — sonnet + opus — _3136183 y siguiente; smoke 69/69, 8/8, 57/57. Para el pulido: glitch más marcado, selector de idioma sobre David en la intro, David oscuro con su linterna_
 - [x] [13-scene-depth-scale](tasks/13-scene-depth-scale.md) — sonnet — _core 769, renderer 207; smokes verdes. Valores finales en el commit_
-- [ ] 14-input-bugs — sin asignar — _vistos en la 18.13: (a) clic pegado a la pared de la puerta de adv-room (fila ~690) dispara `player-reset` por respawn y David vuelve al spawn, quizá el fallo de `approach` de la 18.09; (b) los clics en la franja inferior (y > ~640 de 720) no mueven a David: parece la capa del HUD_
+- [x] 14-input-bugs — sonnet — _causas: suspensión del primer bocadillo re-montaba al jugador (respawn falso; probable origen del fallo de `approach` de la 18.09) y rayo ortográfico que nacía en el plano de la cámara. Renderer 214 tests; smoke-adventure 58/58_
 - [ ] [11-art-gate](tasks/11-art-gate.md) — opus
 
 ## Gate final (ejecutado el 2026-10-12)
