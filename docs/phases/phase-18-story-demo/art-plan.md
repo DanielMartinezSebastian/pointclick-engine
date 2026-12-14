@@ -34,7 +34,7 @@ Con imagegen cada fondo puede **contar su puzzle**: la temática deja de ser fan
 | `bg-heap` | **El heap**. La memoria del juego como caverna volcánica | La lava son bytes hexadecimales incandescentes; columnas de roca hechas de bloques de memoria apilados; objetos sin referencia flotando a la deriva | Tubería rota con la etiqueta `malloc()` en la roca centro-derecha que gotea lava (lugar del cubo); escalera de vuelta arriba |
 | `bg-ending` | **El mundo real**. El escritorio del Programador, de madrugada | La única imagen fuera de la demo: el Programador dormido sobre el teclado, café frío, monitor con `BUILD OK` y la aventura en pantalla | Fondo de los créditos; sin hotspots |
 
-**Variantes de estado** (edición sobre el fondo aprobado, mismo encuadre): `bg-room-door` (la puerta ya tiene relieve y pomo), `bg-heap-bucket` (cubo bajo la fuga), `bg-engine-ok` (pantalla en verde). Si el motor no cambia de fondo por flag, se hacen como sprite superpuesto (lo decide la tarea 10).
+**Variantes de estado** (edición sobre el fondo aprobado, mismo encuadre; se integran como `overlays`): `bg-room-door` (la puerta ya tiene relieve y pomo), `bg-heap-bucket` (cubo bajo la fuga), `bg-engine-ok` (pantalla en verde).
 
 ### Lo que admite el motor hoy (revisado el 2026-12-14)
 
@@ -43,9 +43,9 @@ Con imagegen cada fondo puede **contar su puzzle**: la temática deja de ser fan
 - **NPC usado como decorado: funciona, pero es un apaño.** Un `CharacterDefinition` admite cualquier `size`, y `visibleWhen` se recalcula al cambiar el estado. Así es como se pinta hoy el glitch liberado. Con una caja de click mínima no roba clicks, pero se escala con la profundidad y cuadrarlo con los píxeles del fondo es delicado.
 - **Clip de una sola vez: no.** Un NPC solo tiene reposo (el primer frame, quieto) y habla, y ninguna acción lanza una animación. El desvanecerse del NPC importado y un reposo animado del glitch (parpadeo) no se pueden reproducir sin una primitiva nueva.
 
-**Propuesta**: una primitiva aditiva `overlays?: { image: string; when?: Condition }[]` en la escena, con capas a pantalla completa del tamaño del fondo pintadas encima de él. Las variantes de estado se generan como edición del fondo y el postproceso deja solo la diferencia como PNG transparente de 1920×1080. Es un campo opcional nuevo, pero toca los tipos públicos, así que necesita el visto bueno del owner (y su issue, según CLAUDE.md). Sin ella, la puerta y la consola se hacen como NPC-decorado y el cubo con `placeItem`.
+**Decisión (owner, 2026-12-14)**: se añade la primitiva aditiva `overlays` ([ADR-0011](../../decisions/0011-scene-overlays.md), tarea [12](tasks/12-scene-overlays.md)): capas a pantalla completa del tamaño del fondo, visibles según una condición. Las variantes de estado se generan como edición del fondo y el postproceso deja solo la diferencia como PNG transparente de 1920×1080.
 
-Mientras no se decida, el desvanecerse y el reposo animado quedan fuera del alcance: se generan los frames, pero no se integran.
+El desvanecerse y el reposo animado siguen fuera del alcance: se generan los frames, pero no se integran.
 
 ## Personajes
 
