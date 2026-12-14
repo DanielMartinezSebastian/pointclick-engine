@@ -24,10 +24,10 @@ const settle = (page) => page.evaluate(() => new Promise((resolve) =>
 
 // Decodifica la captura en el navegador; mide píxeles reales, sin depender de un
 // PNG esperado ni confundir un cambio de controles con un cambio de iluminación.
-async function brightness(page, stage, name) {
+async function pixelStats(page, stage, name, region = [0, 0, 1, 1]) {
   await settle(page);
   const png = await stage.screenshot({ path: `${artifacts}/${name}.png` });
-  return page.evaluate(async (data) => {
+  return page.evaluate(async ({ data, region }) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
     await image.decode();
@@ -36,11 +36,23 @@ async function brightness(page, stage, name) {
     const context = canvas.getContext("2d");
     context.drawImage(image, 0, 0);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    let sum = 0;
-    for (let i = 0; i < pixels.length; i += 4) sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-    return sum / (pixels.length / 4);
-  }, png.toString("base64"));
+    let sum = 0, edges = 0, count = 0;
+    const luminance = (x, y) => {
+      const i = (y * canvas.width + x) * 4;
+      return (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+    };
+    for (let y = Math.floor(region[1] * canvas.height); y < Math.min(canvas.height - 1, region[3] * canvas.height); y++) {
+      for (let x = Math.floor(region[0] * canvas.width); x < Math.min(canvas.width - 1, region[2] * canvas.width); x++) {
+        const value = luminance(x, y);
+        sum += value;
+        edges += Math.abs(value - luminance(x + 1, y)) + Math.abs(value - luminance(x, y + 1));
+        count++;
+      }
+    }
+    return { brightness: sum / count, sharpness: edges / count };
+  }, { data: png.toString("base64"), region });
 }
+const brightness = async (...args) => (await pixelStats(...args)).brightness;
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -90,18 +102,72 @@ try {
   await page.keyboard.up("d");
   await page.waitForTimeout(400);
   assert(Number(await stage.getAttribute("data-x")) > before + 0.3, "David debe desplazarse");
-  await page.getByRole("button", { name: "Mirar al norte" }).click();
+  await page.getByRole("button", { name: "Paso al norte" }).click();
   await expect(stage).toHaveAttribute("data-facing", "north");
-  await page.getByRole("button", { name: "Mirar al este" }).click();
+  await page.getByRole("button", { name: "Paso al este" }).click();
   await expect(stage).toHaveAttribute("data-facing", "east");
   // Repetir la misma orden después de caminar debe volver a orientar la linterna.
   await stage.focus();
   await page.keyboard.down("w");
   await expect(stage).toHaveAttribute("data-facing", "north");
   await page.keyboard.up("w");
-  await page.getByRole("button", { name: "Mirar al este" }).click();
+  await page.getByRole("button", { name: "Paso al este" }).click();
   await expect(stage).toHaveAttribute("data-facing", "east");
   console.log("PASS movimiento y orientación en las cuatro direcciones");
+
+  await page.getByRole("button", { name: "Restablecer prueba" }).click();
+  await page.locator("#ambient").focus();
+  await page.keyboard.press("End");
+  await page.getByLabel("Lámpara fija").uncheck();
+  await page.getByLabel("Linterna encendida").uncheck();
+  await page.getByRole("button", { name: "Todo nítido" }).click();
+  await expect(stage).toHaveAttribute("data-focus-background", "0.00");
+  const backgroundRegion = [0.02, 0.05, 0.36, 0.55];
+  const spriteRegion = [0.46, 0.48, 0.54, 0.79];
+  const overlayRegion = [0.43, 0.15, 0.63, 0.55];
+  const sharpBackground = await pixelStats(page, stage, "sharp-background", backgroundRegion);
+  const sharpSprites = await pixelStats(page, stage, "sharp-sprites", spriteRegion);
+  const sharpOverlay = await pixelStats(page, stage, "sharp-overlay", overlayRegion);
+  const positionBeforeFocus = await stage.getAttribute("data-x");
+  await page.locator("#focus-duration").focus();
+  await page.keyboard.press("End");
+  await page.getByRole("button", { name: "Enfocar a David" }).click();
+  await expect.poll(async () => Number(await stage.getAttribute("data-focus-background"))).toBeGreaterThan(0);
+  assert(Number(await stage.getAttribute("data-focus-background")) < 14, "El enfoque debe pasar por radios intermedios");
+  await expect(stage).toHaveAttribute("data-focus-background", "14.00", { timeout: 10000 });
+  await expect(stage).toHaveAttribute("data-focus-sprites", "0.00");
+  const blurredBackground = await pixelStats(page, stage, "focus-david", backgroundRegion);
+  assert(blurredBackground.sharpness < sharpBackground.sharpness * 0.9, "El enfoque a David desenfoca el fondo (píxeles)");
+  await page.locator("#focus-duration").focus();
+  await page.keyboard.press("Home");
+  await page.getByRole("button", { name: "Enfocar el fondo" }).click();
+  await expect(stage).toHaveAttribute("data-focus-sprites", "10.00", { timeout: 10000 });
+  await expect(stage).toHaveAttribute("data-focus-background", "0.00");
+  const blurredSprites = await pixelStats(page, stage, "focus-background", spriteRegion);
+  assert(blurredSprites.sharpness < sharpSprites.sharpness * 0.95, "El enfoque al fondo desenfoca los personajes (píxeles)");
+  await page.getByRole("button", { name: "Todo nítido" }).click();
+  await expect(stage).toHaveAttribute("data-focus-sprites", "0.00");
+  await page.locator("#focus-foreground").focus();
+  await page.keyboard.press("End");
+  await expect(stage).toHaveAttribute("data-focus-foreground", "24.00");
+  const blurredOverlay = await pixelStats(page, stage, "focus-overlay", overlayRegion);
+  assert(blurredOverlay.sharpness < sharpOverlay.sharpness * 0.9, "El radio propio desenfoca los overlays (píxeles)");
+  assert.equal(await stage.getAttribute("data-x"), positionBeforeFocus, "El foco no reinicia ni desplaza a David");
+  await page.getByLabel("Comparar con el original").check();
+  await expect(stage).toHaveAttribute("data-focus-foreground", "0.00");
+  await page.getByLabel("Comparar con el original").uncheck();
+  await expect(stage).toHaveAttribute("data-focus-foreground", "24.00");
+  await page.getByLabel("Mostrar capas de la aventura").uncheck();
+  await expect(stage).toHaveAttribute("data-overlays", "0");
+  await page.getByLabel("Mostrar capas de la aventura").check();
+  await expect.poll(async () => Number(await stage.getAttribute("data-overlays"))).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Todo nítido" }).click();
+  for (const quality of ["low", "medium", "high"]) {
+    await page.getByLabel("Calidad", { exact: true }).selectOption(quality);
+    await settle(page);
+    assert.equal(await page.locator("canvas").evaluate((canvas) => canvas.getContext("webgl2").isContextLost()), false);
+  }
+  console.log("PASS enfoque independiente de fondo, overlays y sprites; calidad y posición conservada");
 
   for (const scene of ["town", "backlog", "engine", "heap", "room"]) {
     await page.getByLabel("Escena", { exact: true }).selectOption(scene);
@@ -120,9 +186,9 @@ try {
   const mobileStage = mobile.getByTestId("lighting-stage");
   await expect(mobileStage).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   const bounds = await mobileStage.boundingBox();
-  await mobile.touchscreen.tap(bounds.x + bounds.width * 0.75, bounds.y + bounds.height * 0.85);
+  await mobile.touchscreen.tap(bounds.x + bounds.width * 0.65, bounds.y + bounds.height * 0.87);
   await expect.poll(async () => Number(await mobileStage.getAttribute("data-x"))).toBeGreaterThan(1);
-  await mobile.getByRole("button", { name: "Mirar al oeste" }).click();
+  await mobile.getByRole("button", { name: "Paso al oeste" }).click();
   await expect(mobileStage).toHaveAttribute("data-facing", "west");
   assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "Sin desbordamiento horizontal");
   await mobile.locator("main").evaluate((element) => { element.scrollTop = 0; });

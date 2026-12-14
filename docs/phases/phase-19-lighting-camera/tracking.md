@@ -12,6 +12,17 @@
 - [ ] [05-lab-scene-art](tasks/05-lab-scene-art.md) — opus + Codex — fondo de laboratorio con su versión oscura pintada y su máscara emisiva
 - [ ] [06-lab-route-and-gate](tasks/06-lab-route-and-gate.md) — sonnet, revisado por opus — `/lab/lighting`, smoke con capturas, medida de fps por nivel de calidad
 
+Avance de la ruta: `/lab/lighting` usa `GameViewportView` y el runtime del motor con copias
+visuales de las cinco escenas de la aventura (geometría, personajes, ítems y overlays).
+Controles de luz, calidad y foco independiente de fondo/capas/sprites; transiciones con
+`act.focus` y duración configurable. `npm run smoke:lighting` comprueba píxeles, movimiento,
+foco animado y uso táctil. Instrucciones y límites en
+[README del laboratorio](../../../apps/web-demo/app/lab/lighting/README.md).
+La tarea 06 sigue abierta: faltan el arte de 05, el recorrido de recoger/usar linterna y las
+medidas por hardware/calidad. El smoke general no está verde en esta revisión: falla la carga
+de `/` y la recogida de `/example-minimal`; el fallo de recogida se reprodujo también compilando
+el viewport anterior a esta integración.
+
 ## Medio plazo
 
 - [ ] 07-depth-normal-pipeline — opus — mapas de profundidad (estimación de profundidad en el postproceso) y normales derivados

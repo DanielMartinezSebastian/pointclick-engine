@@ -62,6 +62,15 @@ With the defaults the game is playable: built-in character, inventory, item pick
 
 Need your own UI around the game state? Use `useGameViewportController` + `GameViewportView` instead of `GameViewport`.
 
+For an embedded preview, put the viewport inside a positioned container with an explicit height
+and pass `layout="container"`. The default remains `layout="fullscreen"`. `onSceneReady` signals
+that the player assets have loaded; `onBackgroundReady` fires whenever the active background loads.
+
+`LayeredScene` is an experimental, independent image-plane compositor for depth workbenches:
+perspective/orthographic cameras, per-plane distance and blur, parallax and transparent painter
+occlusion. It does not read the game stores or change `SceneOverlay` semantics. See `/lab/depth`
+in the demo and [ADR-0014](../../docs/decisions/0014-layer-depth-laboratory.md) before integrating it into a game.
+
 ## i18n / Localization
 
 `useI18n`, `useLocaleDetection`, `I18nProvider` and `LocaleSwitcher` are exported from the root entry point. Dictionaries are registered with `registerDictionary` from `engine-core`. Next.js recipes: [`docs/integrations/nextjs-i18n.md`](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/integrations/nextjs-i18n.md).

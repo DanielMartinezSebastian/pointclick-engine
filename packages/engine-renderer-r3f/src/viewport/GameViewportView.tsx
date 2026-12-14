@@ -75,6 +75,8 @@ export type GameViewportViewProps = {
   overlay?: ReactNode;
   /** Se llama una vez cuando los assets del personaje han resuelto. */
   onSceneReady?: () => void;
+  /** Se llama cada vez que termina de cargar la imagen del fondo activo. */
+  onBackgroundReady?: () => void;
   /** Menu de verbos de los hotspots con varios verbos. Por defecto, `VerbMenu` del paquete. */
   verbMenu?: ComponentType<VerbMenuProps>;
   /** Clave de i18n de la frase de `hotspot:noAction`. Por defecto, una clave del motor. */
@@ -87,6 +89,8 @@ export type GameViewportViewProps = {
    * defecto `medium`. Sin `lighting` ni `camera.effects` no tiene efecto.
    */
   lightingQuality?: LightingQuality;
+  /** Llena la pantalla o el contenedor del host (que debe tener una altura definida). */
+  layout?: "fullscreen" | "container";
 };
 
 /**
@@ -114,10 +118,12 @@ export function GameViewportView({
   children,
   overlay,
   onSceneReady = noop,
+  onBackgroundReady,
   verbMenu: VerbMenuComponent = VerbMenu,
   noActionDialogKey,
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
   lightingQuality = "medium",
+  layout = "fullscreen",
 }: GameViewportViewProps) {
   const {
     sceneBackground,
@@ -150,6 +156,11 @@ export function GameViewportView({
     clearDrag,
   } = controller;
 
+  const backgroundReady = useCallback(() => {
+    handleBackgroundReady();
+    onBackgroundReady?.();
+  }, [handleBackgroundReady, onBackgroundReady]);
+
   // Hotspots (y NPCs proyectados): click, menu de verbos y suelta de items.
   const hotspotUi = useHotspotInteractions({ showSpeechBubble, clearDrag, noActionDialogKey });
   // La suelta sobre un hotspot no debe disparar ademas el "miss" global de las dianas.
@@ -179,7 +190,7 @@ export function GameViewportView({
   const speechCharsPerSecond = spriteRuntimeProps?.speechCharsPerSecond ?? 28;
 
   return (
-    <div style={{ position: "fixed", inset: 0, width: "100dvw", height: "100dvh", overflow: "hidden" }}>
+    <div style={{ position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         onPointerDownCapture={() => useInventoryUiStore.getState().close()}
@@ -205,7 +216,7 @@ export function GameViewportView({
         {cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
         <ambientLight intensity={1.1} color="#8bc2ff" />
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
-        <SceneBackgroundPlane url={sceneBackground} onReady={handleBackgroundReady} lightingQuality={lightingQuality} />
+        <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
         {canvasChildren}
@@ -302,7 +313,7 @@ export function GameViewportView({
       <div
         ref={fadeOverlayRef}
         style={{
-          position: "fixed",
+          position: layout === "fullscreen" ? "fixed" : "absolute",
           inset: 0,
           zIndex: 500,
           background: "#070d1f",

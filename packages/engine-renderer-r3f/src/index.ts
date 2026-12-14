@@ -1,5 +1,9 @@
 export const RENDERER_VERSION = "0.6.0";
 
+// Experimental image-plane scene, independent of the global game runtime.
+export { LayeredScene, type LayeredSceneProps, type LayeredSceneTelemetry } from "./layers/LayeredScene";
+export type { DepthLayer, DepthLayerState, LayerViewSettings } from "./layers/layerDepth";
+
 // Canvas core
 export { GameCanvasCore } from "./components/GameCanvasCore";
 export type { GameCanvasCoreProps } from "./components/GameCanvasCore";

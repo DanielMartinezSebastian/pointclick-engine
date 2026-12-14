@@ -1,24 +1,36 @@
-# Laboratorio de iluminación
+﻿# Laboratorio de iluminación y enfoque
 
 Arranca `npm run dev` desde la raíz y abre <http://localhost:3000/lab/lighting>.
+Desde un teléfono conectado a la misma red Tailscale: <http://100.105.191.78:3000/lab/lighting>.
 
-- Cinco fondos actuales de la aventura; selector de escena en el panel.
-- Clic o toque en el suelo para mover a David. En teclado, enfoca la escena y usa WASD o flechas.
-- La linterna sigue su orientación; los botones de dirección permiten girarla sin caminar.
-- Ajustes de ambiente, lámpara fija, encendido, intensidad, alcance, apertura, borde y color.
-- Comparación con el fondo original, contador de fps y restablecimiento de parámetros y posición.
+La ruta utiliza `GameViewportView` del renderer, su linterna y su foco por capas. Reutiliza los
+fondos, suelos, muros, personajes animados, NPCs, ítems y recortes de las cinco escenas de la
+aventura. Se han retirado los guiones y las salidas de estas copias de laboratorio.
 
-Es una prueba visual R3F independiente del runtime de la aventura. No lee ni escribe partidas.
-El shader reproduce la fórmula de caída y cono de `evaluateLight`; el tinte de David se calcula
-con esa función del core en sus pies. Las posiciones viven en un plano de imagen de 16 × 9,
-con norte hacia arriba, sin proyección de la geometría del juego ni colisiones.
-David usa un frame estático por orientación.
+- Clic/toque en el suelo o WASD/flechas para caminar. Los botones de dirección dan un paso corto.
+- Ambiente, lámpara fija e intensidad, alcance, apertura, borde y color de la linterna.
+- Calidad baja/media/alta; aplica los límites y muestras de desenfoque del renderer.
+- Enfocar a David: fondo y recortes borrosos, personajes nítidos.
+- Enfocar el fondo: fondo y recortes nítidos, personajes e ítems borrosos.
+- Todo nítido y radios independientes, en píxeles de referencia a 1080p.
+- Duración configurable (0–2000 ms). El cambio se ejecuta con `act.focus` del core y puede
+  interrumpirse para orientar el foco hacia otro destino desde el valor actual.
+- Mostrar/ocultar los recortes de la aventura. En este laboratorio se etiquetan como
+  `foreground`, para probar un radio independiente. Se muestran sus variantes sin resolver puzzles.
+- Comparar con el original desactiva luz y foco; al desmarcarlo vuelven los ajustes del panel.
+- Restablecer devuelve los valores iniciales y a David a la posición de aparición.
 
-La oscuridad se calcula a partir del fondo original. No hay todavía capas oscuras pintadas,
-máscaras emisivas, profundidad, oclusión, sombras ni efectos de cámara. Esta ruta es un primer
-banco de pruebas y no completa las tareas 19.02–19.06 ni activa iluminación en `/adventure`.
+El runtime no recibe un puerto de persistencia ni los adaptadores de guardado de la aventura:
+no lee ni escribe partidas. El enlace de vuelta realiza una navegación completa para que
+`/adventure` hidrate su propia partida y no reutilice los stores del laboratorio.
 
-Con el servidor arrancado, `npm run smoke:lighting` verifica cambios reales en los píxeles al
-encender las luces, orientación, movimiento, cinco fondos y uso táctil a 390 × 844. Capturas en
-`.playwright-mcp/lighting/` (ignoradas por git). El contador de fps es orientativo, sin benchmark
-de calidad ni mediciones de hardware móvil.
+El fondo oscuro sigue calculándose: faltan las versiones oscuras pintadas y máscaras emisivas.
+El renderer admite ambas, pero esta ruta todavía no las proporciona. Tampoco hay mapas de
+profundidad, normales, sombras ni oclusión. Los efectos de pantalla (viñeta, grano y aberración)
+no se activan en este panel. No se modifica la iluminación declarada en `/adventure`.
+
+Con el servidor arrancado, `npm run smoke:lighting` comprueba iluminación y desenfoque sobre
+píxeles reales, transición de foco, conservación de posición, calidad, cinco escenarios,
+movimiento táctil a 390 × 844 y ausencia de escrituras en localStorage. Capturas en
+`.playwright-mcp/lighting/` (ignoradas por git). El contador de fps es orientativo: no sustituye
+el benchmark de la fase 19 por calidad y hardware móvil.

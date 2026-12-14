@@ -1,0 +1,58 @@
+.lab { --ink: #142435; --panel: #203a4e; --paper: #e2e8e5; --muted: #9eb4bf; --line: #3b5366; --warm: #e9b86f; height: 100dvh; overflow: auto; padding: clamp(16px, 2.8vw, 40px); background: var(--ink); color: var(--paper); color-scheme: dark; font: 13px/1.5 var(--font-geist-sans), sans-serif; }
+.header { display: flex; justify-content: space-between; align-items: end; gap: 20px; max-width: 1680px; margin: 0 auto 24px; }
+.eyebrow { margin: 0 0 6px; font: 10px var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .13em; color: var(--muted); }
+.header h1 { margin: 0; font: clamp(30px, 3.2vw, 46px)/1.1 var(--font-pixel), monospace; }
+.header nav { display: flex; gap: 18px; padding-bottom: 5px; }
+.header a { color: var(--paper); text-decoration: none; white-space: nowrap; font-size: 12px; }
+.header a:hover { color: var(--warm); }
+.workspace { max-width: 1680px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; }
+.preview { min-width: 0; }
+.stageBar { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 11px 14px; border: 1px solid var(--line); background: var(--panel); }
+.stageBar span:last-child { color: var(--warm); font: 10px var(--font-geist-mono), monospace; }
+.stage { position: relative; aspect-ratio: 16 / 9; background: #0d1d2b; touch-action: none; overflow: hidden; }
+.focusTag { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: center; gap: 7px; color: #f0dfc0; padding: 5px 9px; background: #142435d9; border: 1px solid #e9b86f55; font: 10px var(--font-geist-mono), monospace; pointer-events: none; }
+.focusDot { width: 5px; height: 5px; border-radius: 50%; background: var(--warm); }
+.caption { display: flex; align-items: start; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 11px; margin: 11px 0 16px; }
+.caption p { margin: 0; }
+.caption output { font: 10px var(--font-geist-mono), monospace; white-space: nowrap; }
+.presets { display: flex; flex-wrap: wrap; gap: 7px; }
+.presets button, .reset, .failure button, .loading button { font: inherit; background: var(--panel); color: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; }
+.presets button:hover, .reset:hover { border-color: var(--warm); }
+.presets button[aria-pressed="true"] { background: var(--warm); color: var(--ink); }
+.lab button:disabled { opacity: .4; }
+.railHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 23px; margin-bottom: 12px; }
+.railHeader h2 { font: 25px/1 var(--font-pixel), monospace; margin: 0; }
+.railHeader > span { color: var(--muted); font-size: 10px; }
+.rail { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.rail button { display: flex; flex-direction: column; align-items: start; gap: 7px; min-width: 0; border: 1px solid var(--line); background: var(--panel); color: var(--paper); padding: 11px 9px; font: inherit; font-size: 11px; text-align: left; }
+.rail button[aria-pressed="true"] { border-color: var(--layer-color); box-shadow: inset 0 -2px var(--layer-color); }
+.layerColor { display: block; width: 100%; height: 3px; background: var(--layer-color); }
+.rail small { color: var(--muted); font: 10px var(--font-geist-mono), monospace; }
+.hiddenLayer { opacity: .4; }
+.finding { display: flex; gap: 14px; padding-top: 18px; margin-top: 22px; border-top: 1px solid var(--line); max-width: 800px; }
+.finding > span { color: var(--warm); font-size: 28px; line-height: 1; }
+.finding p { margin: 0; }
+.note { font-size: 11px; line-height: 1.6; color: var(--muted); margin: 13px 0 0; max-width: 800px; }
+.controls { border: 1px solid var(--line); background: var(--panel); padding: 20px; }
+.controls fieldset { border: 0; border-top: 1px solid var(--line); padding: 16px 0 0; margin: 0 0 23px; min-width: 0; }
+.controls legend { font: 24px/1 var(--font-pixel), monospace; color: var(--warm); padding-right: 12px; }
+.range { display: grid; gap: 7px; margin-top: 15px; }
+.range > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.range output { font: 10px var(--font-geist-mono), monospace; color: var(--warm); white-space: nowrap; }
+.range input { width: 100%; min-height: 18px; margin: 0; accent-color: var(--warm); }
+.select { display: grid; gap: 7px; }
+.select select { width: 100%; padding: 8px 10px; border: 1px solid #587082; border-radius: 4px; background: var(--ink); color: var(--paper); font: inherit; }
+.toggle { display: flex; align-items: center; gap: 9px; min-height: 32px; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--warm); flex-shrink: 0; }
+.select + .toggle { margin-top: 10px; }
+.controls details { margin-top: 17px; color: var(--muted); }
+.controls summary { cursor: pointer; }
+.controls .selected { border-top-color: #e9b86f88; }
+.reset { width: 100%; margin-top: 18px; }
+.loading, .failure { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: var(--ink); color: var(--warm); text-align: center; padding: 24px; z-index: 3; }
+.loading p, .failure p { margin: 0; }
+.failure small { max-width: 420px; overflow-wrap: anywhere; color: var(--muted); }
+.lab :is(button, input, select, a, summary):focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; }
+@media (min-width: 1051px) { .controls { max-height: calc(100dvh - 155px); overflow-y: auto; } }
+@media (max-width: 1050px) { .workspace { grid-template-columns: 1fr; } .controls { max-width: 700px; width: 100%; } .header { align-items: start; } }
+@media (max-width: 600px) { .header { flex-direction: column; gap: 13px; margin-bottom: 16px; } .header nav { gap: 18px; } .rail { display: flex; overflow-x: auto; padding-bottom: 5px; } .rail button { min-width: 88px; } .railHeader { align-items: start; flex-direction: column; gap: 6px; } .stageBar { font-size: 10px; padding: 9px; } .stageBar span:last-child { font-size: 9px; } .presets { display: grid; grid-template-columns: 1fr 1fr; } .presets button { font-size: 11px; padding: 8px; } .focusTag { left: 9px; bottom: 8px; font-size: 8px; padding: 4px 6px; } .finding { font-size: 12px; } .controls { padding: 18px; } }
