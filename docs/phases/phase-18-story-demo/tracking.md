@@ -15,7 +15,7 @@
 - [ ] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus
 - [x] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet — _e32d788; tests core 721, renderer 165, demo 66; smoke 69/69, 8/8, 57/57. `approach` sin reproducir; tope sur limitado a la vista_
 - [x] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _[ADR-0011](../../decisions/0011-scene-overlays.md); tests core 726, renderer 169; smoke 69/69, 8/8, 57/57_
-- [ ] [10-art-integration](tasks/10-art-integration.md) — sonnet
+- [ ] [10-art-integration](tasks/10-art-integration.md) — sonnet + opus — _integrado en 3136183 (smoke 57/57); faltan glitch nuevo, capas de cubo y consola y UI cuando Codex las entregue_
 - [ ] [11-art-gate](tasks/11-art-gate.md) — opus
 
 ## Gate final (ejecutado el 2026-10-12)
