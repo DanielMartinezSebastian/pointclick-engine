@@ -2,7 +2,7 @@
 
 **Objetivo**: una aventura corta, completa y con historia, jugable de principio a fin en la demo.
 **Duración estimada**: 2 semanas de contenido, más el tiempo del arte
-**Estado**: primera versión jugable (2026-10-12); pendiente de la lectura del owner y de la prueba con jugadores. Diseño en [design.md](design.md), seguimiento en [tracking.md](tracking.md)
+**Estado**: primera versión jugable (2026-10-12). Desde el 2026-12-14, rehaciendo todo el arte salvo David con imagegen: plan en [art-plan.md](art-plan.md). Diseño en [design.md](design.md), seguimiento en [tracking.md](tracking.md)
 **Owner**: Daniel Martínez Sebastián
 **Version target**: demo 1.0 sobre los paquetes 0.6.x
 
@@ -23,7 +23,7 @@ La demo actual enseña mecánicas sueltas: mover, recoger, una puerta, tres esce
 ## Decisiones del owner (2026-10-10)
 
 1. **Premisa**: B, "No es un bug, es una feature".
-2. **Arte**: ítems de dos packs CC0 ya descargados; los NPCs no llevan arte nuevo (el NPC atascado es una copia con glitch de David y el Programador es una voz sin sprite). Detalle en [assets.md](assets.md). De momento la demo solo se ejecuta en local, para pruebas. Antes de enseñarla fuera hay que revisar la licencia de cada asset, incluidos los fondos actuales.
+2. **Arte** *(sustituida el 2026-12-14: se rehace todo con imagegen salvo David, ver [art-plan.md](art-plan.md))*: ítems de dos packs CC0 ya descargados; los NPCs no llevan arte nuevo (el NPC atascado es una copia con glitch de David y el Programador es una voz sin sprite). Detalle en [assets.md](assets.md). De momento la demo solo se ejecuta en local, para pruebas. Antes de enseñarla fuera hay que revisar la licencia de cada asset, incluidos los fondos actuales.
 3. **Ruta**: convive con la demo actual en una ruta propia (`/adventure`), para poder enseñarla en beta cerrada a colaboradores y revisores sin tocar `/`.
 
 ## Propuestas de premisa

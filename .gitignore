@@ -48,3 +48,6 @@ next-env.d.ts
 
 # build output de los paquetes — se regenera con npm run build:packages
 packages/*/dist/
+
+# Salidas en bruto de imagegen (Fase 18)
+apps/web-demo/assets-src/generated/raw/

@@ -8,6 +8,15 @@
 - [x] [04-adventure-route](tasks/04-adventure-route.md) — sonnet
 - [x] [05-validation-gate](tasks/05-validation-gate.md) — opus
 
+## Arte con imagegen ([art-plan.md](art-plan.md), desde 2026-12-14)
+
+- [ ] [06-style-pilot](tasks/06-style-pilot.md) — opus — _gate: aprobación del owner_
+- [ ] [07-backgrounds](tasks/07-backgrounds.md) — opus
+- [ ] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus
+- [ ] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet
+- [ ] [10-art-integration](tasks/10-art-integration.md) — sonnet
+- [ ] [11-art-gate](tasks/11-art-gate.md) — opus
+
 ## Gate final (ejecutado el 2026-10-12)
 
 - [x] Gate técnico verde; `validateContent` de la aventura sin errores ni avisos — tests: core 720, renderer 159, demo 66; typecheck y lint sin errores
