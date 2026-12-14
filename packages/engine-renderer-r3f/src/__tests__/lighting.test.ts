@@ -1,0 +1,98 @@
+import { describe, it, expect } from "vitest";
+import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
+import {
+  createLightUniformData,
+  MAX_SHADER_LIGHTS,
+  packLightUniforms,
+  projectLight,
+  QUALITY_LIGHT_COUNT,
+  radiusDepthFactor,
+  selectLightsForQuality,
+  type BackgroundView,
+} from "../lighting/backgroundLights";
+import { spriteTintAt } from "../lighting/spriteTint";
+
+const light = (id: string, extra: Partial<SceneLight> = {}): SceneLight => ({
+  id,
+  kind: "point",
+  position: [0, 0, 8],
+  color: "#ffffff",
+  intensity: 1,
+  radius: 4,
+  ...extra,
+});
+// Camara mirando de frente (arriba = +y), en (0, 5, 25); el plano del fondo centrado en x = 2.
+const front: BackgroundView = { cameraPosition: [0, 5, 25], cameraUp: [0, 1, 0], planeCenterX: 2 };
+const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSceneIds: [] };
+
+describe("selectLightsForQuality", () => {
+  const eight = Array.from({ length: 10 }, (_, i) => light(`l${i}`));
+  it("low 2, medium 4, high 8 (las primeras, en orden)", () => {
+    expect(selectLightsForQuality(eight, "low").map((l) => l.id)).toEqual(["l0", "l1"]);
+    expect(selectLightsForQuality(eight, "medium")).toHaveLength(4);
+    expect(selectLightsForQuality(eight, "high")).toHaveLength(MAX_SHADER_LIGHTS);
+    expect(QUALITY_LIGHT_COUNT).toEqual({ low: 2, medium: 4, high: 8 });
+  });
+});
+
+describe("projectLight", () => {
+  it("x desde el centro del plano; y como altura respecto a la camara", () => {
+    const p = projectLight(light("a", { position: [5, 1, 8] }), front);
+    expect(p.x).toBe(3);
+    expect(p.y).toBe(-4);
+    expect(p.direction).toBeNull();
+  });
+  it("el radio se escala con la profundidad como los sprites", () => {
+    expect(radiusDepthFactor(8)).toBeCloseTo(1);
+    expect(radiusDepthFactor(-16)).toBeCloseTo(1.4 / 2.94);
+    expect(projectLight(light("a", { position: [0, 0, -16] }), front).radius).toBeCloseTo(4 * (1.4 / 2.94));
+  });
+  it("un spot proyecta su direccion al plano; de frente a la camara se pinta como puntual", () => {
+    const right = projectLight(light("s", { kind: "spot", direction: [2, 0, 0] }), front);
+    expect(right.direction).toEqual([1, 0]);
+    const tilted: BackgroundView = { ...front, cameraUp: [0, Math.cos(0.24), -Math.sin(0.24)] };
+    const back = projectLight(light("s", { kind: "spot", direction: [0, 0, -1] }), tilted);
+    expect(back.direction).toEqual([0, 1]); // hacia el fondo de la escena = hacia arriba en pantalla
+    expect(projectLight(light("s", { kind: "spot", direction: [0, 0, 1] }), front).direction).toBeNull();
+  });
+});
+
+describe("packLightUniforms", () => {
+  it("escribe posicion, color, parametros y direccion; cuenta solo las validas", () => {
+    const data = createLightUniformData();
+    const projected = [
+      projectLight(light("a", { position: [5, 1, 8], color: "#ff0000", intensity: 0.5 }), front),
+      projectLight(light("off", { intensity: 0 }), front),
+      projectLight(light("s", { kind: "spot", direction: [1, 0, 0], angle: 1, softness: 0.4 }), front),
+    ];
+    packLightUniforms(projected, data);
+    expect(data.count).toBe(2);
+    expect([...data.positions.slice(0, 2)]).toEqual([3, -4]);
+    expect([...data.colors.slice(0, 3)]).toEqual([1, 0, 0]);
+    expect([...data.params.slice(0, 4)]).toEqual([0.5, 4, Math.fround(Math.PI / 6), 0.25].map(Math.fround));
+    expect([...data.directions.slice(0, 3)]).toEqual([0, 0, 0]);
+    expect([...data.params.slice(4, 8)].map((n) => Number(n.toFixed(4)))).toEqual([1, 4, 0.5, 0.4]);
+    expect([...data.directions.slice(3, 6)]).toEqual([1, 0, 1]);
+  });
+  it("no pasa de MAX_SHADER_LIGHTS y reutiliza los arrays", () => {
+    const data = createLightUniformData();
+    const before = data.positions;
+    packLightUniforms(Array.from({ length: 12 }, (_, i) => projectLight(light(`l${i}`), front)), data);
+    expect(data.count).toBe(MAX_SHADER_LIGHTS);
+    expect(data.positions).toBe(before);
+  });
+});
+
+describe("spriteTintAt", () => {
+  const lighting = { ambient: { color: "#ffffff", intensity: 0.2 }, lights: [light("lamp", { when: { flag: "lamp" } })] };
+  it("sin lighting no tiñe", () => {
+    expect(spriteTintAt(undefined, [0, 0, 8], ctx, "medium")).toBeNull();
+  });
+  it("es evaluateLight en los pies: color por intensidad, con las luces encendidas", () => {
+    expect(spriteTintAt(lighting, [0, 0, 8], ctx, "medium")).toEqual([0.2, 0.2, 0.2]);
+    const on = spriteTintAt(lighting, [1, 0, 8], { ...ctx, flags: { lamp: true } }, "medium")!;
+    const ref = evaluateLight(lighting.lights, [1, 0, 8], lighting.ambient);
+    expect(on[0]).toBeCloseTo(ref.color[0] * ref.intensity);
+    expect(on[0]).toBeGreaterThan(0.2);
+  });
+});

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DoubleSide, Mesh, TextureLoader, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { createLightingMaterial } from "../lighting/lightingMaterial";
+import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
 import { WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { SceneOverlayPlanes } from "./SceneOverlays";
 
@@ -18,9 +21,12 @@ export function preloadSceneBackground(url: string): void {
 export function SceneBackgroundPlane({
   url,
   onReady,
+  lightingQuality = "medium",
 }: {
   url: string | null | undefined;
   onReady?: () => void;
+  /** Cuantas luces de la escena se pintan (solo si la escena tiene `lighting`). */
+  lightingQuality?: LightingQuality;
 }) {
   const [texture, setTexture] = useState<import("three").Texture | null>(null);
   const meshRef = useRef<Mesh | null>(null);
@@ -77,6 +83,18 @@ export function SceneBackgroundPlane({
   const groundCenterX = groundCenterXRef.current;
   const width = height * aspect;
 
+  // Con `lighting` el fondo (y sus capas) pasan al material con luz; sin ella, el de siempre.
+  const { lighting, shared, dark, emissive } = useBackgroundLighting(lightingQuality, {
+    width,
+    height,
+    centerX: groundCenterX,
+  });
+  const lightingMaterial = useMemo(
+    () => (lighting && texture ? createLightingMaterial(shared, { lit: texture, dark, emissive }) : null),
+    [lighting, texture, shared, dark, emissive],
+  );
+  useEffect(() => () => lightingMaterial?.dispose(), [lightingMaterial]);
+
   useFrame(({ camera }) => {
     if (!meshRef.current) return;
     const dir = new Vector3();
@@ -93,8 +111,12 @@ export function SceneBackgroundPlane({
   return (
     <mesh ref={meshRef} frustumCulled={false} renderOrder={-100}>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} side={DoubleSide} depthTest={false} depthWrite={false} />
-      <SceneOverlayPlanes width={width} height={height} />
+      {lightingMaterial ? (
+        <primitive object={lightingMaterial} attach="material" />
+      ) : (
+        <meshBasicMaterial map={texture} side={DoubleSide} depthTest={false} depthWrite={false} />
+      )}
+      <SceneOverlayPlanes width={width} height={height} lighting={lighting ? shared : null} />
     </mesh>
   );
 }

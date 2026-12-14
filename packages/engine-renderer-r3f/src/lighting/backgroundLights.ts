@@ -1,0 +1,135 @@
+import {
+  DEFAULT_SPOT_ANGLE,
+  DEFAULT_SPOT_SOFTNESS,
+  parseHexColor,
+  type GameVec3,
+  type SceneLight,
+} from "@pointclick-engine/engine-core";
+
+import { DEFAULT_CHARACTER_SIZE } from "../sprite/character";
+import { spriteScaleAtDepth } from "../sprite/depthScale";
+
+/** Nivel de calidad de la luz: cuantas luces de la escena se pintan. */
+export type LightingQuality = "low" | "medium" | "high";
+
+/** Luces que pinta cada nivel. */
+export const QUALITY_LIGHT_COUNT: Record<LightingQuality, number> = { low: 2, medium: 4, high: 8 };
+
+/** Tope del shader (tamano de los arrays de uniformes). */
+export const MAX_SHADER_LIGHTS = 8;
+
+/** Las luces que se pintan con `quality`: las primeras encendidas, en el orden declarado. */
+export function selectLightsForQuality(lights: readonly SceneLight[], quality: LightingQuality): SceneLight[] {
+  return lights.slice(0, Math.min(QUALITY_LIGHT_COUNT[quality], MAX_SHADER_LIGHTS));
+}
+
+/**
+ * Factor por el que se escala el radio de una luz en la profundidad `z`: el mismo que el
+ * tamano de un sprite respecto a su tamano en primer plano (`spriteScaleAtDepth`).
+ */
+export function radiusDepthFactor(z: number): number {
+  return spriteScaleAtDepth(z, DEFAULT_CHARACTER_SIZE) / DEFAULT_CHARACTER_SIZE[1];
+}
+
+/** Vista del plano del fondo: camara y centro horizontal del plano (coordenadas de mundo). */
+export interface BackgroundView {
+  cameraPosition: GameVec3;
+  /** Vector "arriba" de la camara (unitario). */
+  cameraUp: GameVec3;
+  /** x del centro del plano del fondo (el centro del suelo). */
+  planeCenterX: number;
+}
+
+/** Luz proyectada al plano del fondo, en unidades de mundo desde su centro. */
+export interface ProjectedLight {
+  x: number;
+  y: number;
+  /** Radio en el plano, ya escalado con la profundidad. */
+  radius: number;
+  /** Direccion de un `spot` en el plano (unitaria), o `null` si ilumina en todas direcciones. */
+  direction: [number, number] | null;
+  light: SceneLight;
+}
+
+const dot = (a: GameVec3, b: GameVec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Proyecta una luz de mundo al plano del fondo con la camara ortografica: x en horizontal desde
+ * el centro del plano, y como la altura en pantalla respecto a la camara. Un `spot` proyecta
+ * tambien su direccion; si apunta de frente a la camara (sin componente en el plano) se pinta
+ * como luz puntual.
+ */
+export function projectLight(light: SceneLight, view: BackgroundView): ProjectedLight {
+  const rel: GameVec3 = [
+    light.position[0] - view.cameraPosition[0],
+    light.position[1] - view.cameraPosition[1],
+    light.position[2] - view.cameraPosition[2],
+  ];
+  let direction: [number, number] | null = null;
+  if (light.kind === "spot" && light.direction) {
+    const dx = light.direction[0];
+    const dy = dot(light.direction, view.cameraUp);
+    const len = Math.hypot(dx, dy);
+    if (len > 1e-6) direction = [dx / len, dy / len];
+  }
+  return {
+    x: light.position[0] - view.planeCenterX,
+    y: dot(rel, view.cameraUp),
+    radius: light.radius * radiusDepthFactor(light.position[2]),
+    direction,
+    light,
+  };
+}
+
+/** Valores de los uniformes de luz del shader (arrays planos de `MAX_SHADER_LIGHTS`). */
+export interface LightUniformData {
+  count: number;
+  /** vec2 por luz: posicion en el plano. */
+  positions: Float32Array;
+  /** vec3 por luz: color lineal [0, 1]. */
+  colors: Float32Array;
+  /** vec4 por luz: intensidad, radio, semiangulo (rad) y suavidad. */
+  params: Float32Array;
+  /** vec3 por luz: direccion en el plano y 1 si es un cono (0 si es puntual). */
+  directions: Float32Array;
+}
+
+export function createLightUniformData(): LightUniformData {
+  return {
+    count: 0,
+    positions: new Float32Array(MAX_SHADER_LIGHTS * 2),
+    colors: new Float32Array(MAX_SHADER_LIGHTS * 3),
+    params: new Float32Array(MAX_SHADER_LIGHTS * 4),
+    directions: new Float32Array(MAX_SHADER_LIGHTS * 3),
+  };
+}
+
+
+/**
+ * Escribe las luces proyectadas en `data` (sin reservar memoria). Ignora las luces sin radio o
+ * sin intensidad; un color no valido cuenta como blanco, como en `evaluateLight`.
+ */
+export function packLightUniforms(projected: readonly ProjectedLight[], data: LightUniformData): LightUniformData {
+  let n = 0;
+  for (const p of projected) {
+    if (n >= MAX_SHADER_LIGHTS) break;
+    const { light } = p;
+    if (!(p.radius > 0) || !(light.intensity > 0)) continue;
+    const color = parseHexColor(light.color) ?? [1, 1, 1];
+    data.positions.set([p.x, p.y], n * 2);
+    data.colors.set(color, n * 3);
+    data.params.set(
+      [
+        light.intensity,
+        p.radius,
+        (light.angle ?? DEFAULT_SPOT_ANGLE) / 2,
+        Math.min(1, Math.max(0, light.softness ?? DEFAULT_SPOT_SOFTNESS)),
+      ],
+      n * 4,
+    );
+    data.directions.set(p.direction ? [p.direction[0], p.direction[1], 1] : [0, 0, 0], n * 3);
+    n++;
+  }
+  data.count = n;
+  return data;
+}

@@ -79,6 +79,7 @@ export {
 
 // Viewport (juego jugable completo)
 export { GameViewport, type GameViewportProps } from "./viewport/GameViewport";
+export { QUALITY_LIGHT_COUNT, type LightingQuality } from "./lighting/backgroundLights";
 export {
   GameViewportView,
   type GameViewportViewProps,

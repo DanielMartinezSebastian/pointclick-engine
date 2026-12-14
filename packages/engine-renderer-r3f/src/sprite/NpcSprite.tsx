@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import type { GameSceneNpc } from "@pointclick-engine/engine-core";
+import type { Mesh } from "three";
+import type { GameSceneNpc, GameVec3 } from "@pointclick-engine/engine-core";
 
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { useSpriteLightTint } from "../lighting/spriteTint";
 import SpeechBubble from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
 import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, type CharacterDefinition } from "./character";
@@ -26,6 +29,8 @@ export type NpcSpriteProps = {
   /** Datos del bocadillo si este NPC es quien habla. */
   speech?: NpcSpeech;
   debug?: boolean;
+  /** Cuantas luces de la escena tiñen el sprite (solo con `lighting`). */
+  lightingQuality?: LightingQuality;
 };
 
 const warnedMissing = new Set<string>();
@@ -35,7 +40,7 @@ const warnedMissing = new Set<string>();
  * los pies quedan en `y - 0.95`). Con un `characterId` sin registrar avisa una vez por consola
  * y solo pinta un volumen en `debug`.
  */
-export function NpcSprite({ npc, character, speech, debug = false }: NpcSpriteProps) {
+export function NpcSprite({ npc, character, speech, debug = false, lightingQuality = "medium" }: NpcSpriteProps) {
   const missing = character === undefined;
   useEffect(() => {
     if (!missing || warnedMissing.has(npc.characterId)) return;
@@ -57,6 +62,12 @@ export function NpcSprite({ npc, character, speech, debug = false }: NpcSpritePr
   );
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
+  // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
+  const meshRef = useRef<Mesh | null>(null);
+  const [px, py, pz] = npc.position;
+  const getFeet = useCallback((): GameVec3 => [px, py - 0.95, pz], [px, py, pz]);
+  useSpriteLightTint(meshRef, getFeet, lightingQuality);
+
   const centerY = scale - 0.95;
   return (
     <group position={npc.position}>
@@ -67,7 +78,12 @@ export function NpcSprite({ npc, character, speech, debug = false }: NpcSpritePr
       )}
       {animation ? (
         <group position={[0, centerY, 0]}>
-          <CharacterSprite animation={animation} preloadAnimations={preload} scale={[scale, scale, 1]} />
+          <CharacterSprite
+            meshRef={meshRef}
+            animation={animation}
+            preloadAnimations={preload}
+            scale={[scale, scale, 1]}
+          />
         </group>
       ) : (
         debug && (

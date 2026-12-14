@@ -10,6 +10,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import type { CharacterDefinition } from "../sprite/character";
+import type { LightingQuality } from "../lighting/backgroundLights";
 import { NpcSprite } from "../sprite/NpcSprite";
 import { filterVisibleNpcs } from "./visibleNpcs";
 
@@ -48,6 +49,8 @@ export type SceneNpcsProps = {
   /** La linea del bocadillo termino de escribirse. */
   onSpeechTypingDone?: (trigger: number) => void;
   debug?: boolean;
+  /** Cuantas luces de la escena tiñen los sprites (solo con `lighting`). */
+  lightingQuality?: LightingQuality;
 };
 
 const noop = () => {};
@@ -64,6 +67,7 @@ export function SceneNpcs({
   speechPersistent,
   onSpeechTypingDone,
   debug = false,
+  lightingQuality,
 }: SceneNpcsProps) {
   if (npcs.length === 0) return null;
   return (
@@ -74,6 +78,7 @@ export function SceneNpcs({
           npc={npc}
           character={characters?.[npc.characterId]}
           debug={debug}
+          lightingQuality={lightingQuality}
           speech={
             npc.id === speakingNpcId
               ? { text: speechText, trigger: speechTrigger, charsPerSecond: speechCharsPerSecond, onDismiss: onSpeechDismiss, persistent: speechPersistent, onTypingDone: onSpeechTypingDone }

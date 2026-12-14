@@ -33,6 +33,8 @@ import { findPath, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTr
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import { computePlayableBounds, resolvePlayerResetPosition } from "./hooks/playerPlacement";
+import type { LightingQuality } from "./lighting/backgroundLights";
+import { useSpriteLightTint } from "./lighting/spriteTint";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
 
 // ── Main runtime component ───────────────────────────────────────────────────
@@ -126,6 +128,7 @@ export function GameTouchSpriteRuntime({
   updateSelectedWall,
   disableClickToMove = false,
   getEffectiveClickGoal,
+  lightingQuality = "medium",
 }: {
   activeCharacter: GameCharacterName;
   /**
@@ -220,6 +223,8 @@ export function GameTouchSpriteRuntime({
     playerX: number,
     playerZ: number,
   ) => { x: number; z: number } | null | undefined;
+  /** Cuantas luces de la escena tiñen el sprite (solo si la escena tiene `lighting`). */
+  lightingQuality?: LightingQuality;
 }) {
   const spriteRef = useRef<CharacterSpriteHandle | null>(null);
   const meshRef = useRef<Mesh>(null);
@@ -282,6 +287,14 @@ export function GameTouchSpriteRuntime({
 
   const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController();
   const { clearPressedKeys, getKeyboardMovement } = useKeyboardMovementInput();
+
+  // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
+  const getPlayerFeet = useCallback((): [number, number, number] => {
+    const p = characterBodyRef.current?.translation();
+    const pos = p ? [p.x, p.y, p.z] : useSceneStore.getState().playerPosition;
+    return [pos[0], pos[1] - 0.95, pos[2]];
+  }, []);
+  useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality);
 
   const playableBounds = useMemo(
     () => computePlayableBounds(ground),

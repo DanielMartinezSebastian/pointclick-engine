@@ -14,6 +14,7 @@ import type { DraggedInventoryPayload } from "../inventory/inventoryRuntimeTypes
 import { PlacedSceneItems } from "../inventory/PlacedSceneItems";
 import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
+import type { LightingQuality } from "../lighting/backgroundLights";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { SceneHotspots } from "../scene/SceneHotspots";
@@ -79,6 +80,11 @@ export type GameViewportViewProps = {
   noActionDialogKey?: string;
   /** Lista de opciones de las conversaciones. Por defecto, `DialogueChoices` del paquete. */
   dialogueChoices?: ComponentType<DialogueChoicesProps>;
+  /**
+   * Cuantas luces de la escena se pintan si tiene `lighting` (ADR-0012): `low` 2, `medium` 4,
+   * `high` 8. Por defecto `medium`. Sin `lighting` no tiene efecto.
+   */
+  lightingQuality?: LightingQuality;
 };
 
 /**
@@ -109,6 +115,7 @@ export function GameViewportView({
   verbMenu: VerbMenuComponent = VerbMenu,
   noActionDialogKey,
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
+  lightingQuality = "medium",
 }: GameViewportViewProps) {
   const {
     sceneBackground,
@@ -196,7 +203,7 @@ export function GameViewportView({
         {cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
         <ambientLight intensity={1.1} color="#8bc2ff" />
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
-        <SceneBackgroundPlane url={sceneBackground} onReady={handleBackgroundReady} />
+        <SceneBackgroundPlane url={sceneBackground} onReady={handleBackgroundReady} lightingQuality={lightingQuality} />
         {cameraMode === "fixed" && <CameraController />}
         {canvasChildren}
         <Physics gravity={[0, -20, 0]}>
@@ -219,6 +226,7 @@ export function GameViewportView({
               speechPersistent={speechPersistent}
               onSpeechTypingDone={onSpeechTypingDone}
               onRuntimeEvent={handleRuntimeEvent}
+              lightingQuality={lightingQuality}
             />
             <SceneReadyReporter onReady={onSceneReady} />
           </Suspense>
@@ -233,6 +241,7 @@ export function GameViewportView({
             speechPersistent={speechPersistent}
             onSpeechTypingDone={onSpeechTypingDone}
             debug={debug}
+            lightingQuality={lightingQuality}
           />
           <SceneDropTargets
             targets={sceneInteractions}

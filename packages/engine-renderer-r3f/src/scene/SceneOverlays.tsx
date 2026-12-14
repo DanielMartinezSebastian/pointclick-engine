@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DoubleSide, TextureLoader, type Texture } from "three";
+import { DoubleSide, TextureLoader, type ShaderMaterial, type Texture } from "three";
 
 import {
   useInventoryStateStore,
@@ -10,6 +10,7 @@ import {
   useWorldStateStore,
   type SceneOverlay,
 } from "@pointclick-engine/engine-core";
+import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
 
 const NO_OVERLAYS: SceneOverlay[] = [];
@@ -37,9 +38,18 @@ export function useVisibleOverlays(): SceneOverlay[] {
  * Planos de las capas de la escena (`scene.overlays`). Va dentro del plano del fondo, asi que
  * hereda su posicion, giro y tamano. Carga las texturas de todas las capas de la escena al
  * montarse, visibles o no, para que una capa no parpadee al cumplirse su condicion.
- * No recibe clicks ni tiene colision.
+ * No recibe clicks ni tiene colision. Con `lighting` (la escena tiene luz) usa la misma
+ * composicion que el fondo, para que las capas no brillen en la oscuridad.
  */
-export function SceneOverlayPlanes({ width, height }: { width: number; height: number }) {
+export function SceneOverlayPlanes({
+  width,
+  height,
+  lighting = null,
+}: {
+  width: number;
+  height: number;
+  lighting?: SharedLightingUniforms | null;
+}) {
   const allOverlays = useSceneStore((s) => s.scene.overlays);
   const visible = useVisibleOverlays();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
@@ -72,11 +82,28 @@ export function SceneOverlayPlanes({ width, height }: { width: number; height: n
     };
   }, [imageKey]);
 
+  // Un material con luz por textura de capa (comparten los uniformes de luz del fondo).
+  const lightingMaterials = useMemo(() => {
+    if (!lighting) return null;
+    const out: Record<string, ShaderMaterial> = {};
+    for (const [image, tex] of Object.entries(textures)) {
+      out[image] = createLightingMaterial(lighting, { lit: tex, transparent: true });
+    }
+    return out;
+  }, [lighting, textures]);
+  useEffect(
+    () => () => {
+      for (const m of Object.values(lightingMaterials ?? {})) m.dispose();
+    },
+    [lightingMaterials],
+  );
+
   return (
     <>
       {visible.map((overlay, index) => {
         const texture = textures[overlay.image];
         if (!texture) return null;
+        const litMaterial = lightingMaterials?.[overlay.image];
         return (
           <mesh
             key={overlay.id}
@@ -86,13 +113,17 @@ export function SceneOverlayPlanes({ width, height }: { width: number; height: n
             raycast={() => null}
           >
             <planeGeometry args={[width, height]} />
-            <meshBasicMaterial
-              map={texture}
-              side={DoubleSide}
-              transparent
-              depthTest={false}
-              depthWrite={false}
-            />
+            {litMaterial ? (
+              <primitive object={litMaterial} attach="material" />
+            ) : (
+              <meshBasicMaterial
+                map={texture}
+                side={DoubleSide}
+                transparent
+                depthTest={false}
+                depthWrite={false}
+              />
+            )}
           </mesh>
         );
       })}
