@@ -9,6 +9,9 @@
 //   node postprocess.mjs sprite <outDir> --height H --names a,b,... <frame1> <frame2> ...
 //       Recorta cada frame, los escala con el MISMO factor (el primer frame mide H de alto) y los
 //       coloca en un lienzo común alineados por los pies y centrados.
+//   node postprocess.mjs overlay <editada> <out.png> --rect x,y,w,h [--feather 16]
+//       Capa de estado: la zona rect (fracciones 0-1) de la edición, difuminada, sobre
+//       transparente a 1920x1080.
 //   node postprocess.mjs contact <out.png> [--bg f]... [--items dir] [--npc f]... [--label t]...
 //       Hoja de contacto: cada fondo a 1280x720 con David superpuesto a escala de juego, y una
 //       tira con los ítems a 64 px y los NPCs al lado de David.
@@ -118,6 +121,24 @@ async function sprite(outDir, names, targetHeight, frames) {
   console.log(`lienzo ${canvasW}x${canvasH}, escala ${scale.toFixed(3)}`);
 }
 
+/**
+ * Capa de estado (`overlays`, ADR-0011): la zona `rect` (fracciones 0-1 de x, y, ancho, alto)
+ * de la imagen editada, con el borde difuminado `feather` px, sobre transparente a 1920x1080.
+ * Las ediciones de imagegen no son identicas pixel a pixel fuera de la zona editada, asi que
+ * se recorta por rectangulo en vez de por diferencia.
+ */
+async function overlay(edited, output, rect, feather) {
+  const W = 1920;
+  const H = 1080;
+  const [fx, fy, fw, fh] = rect;
+  const image = await sharp(edited).resize(W, H, { fit: "cover" }).ensureAlpha().png().toBuffer();
+  const mask = Buffer.from(
+    `<svg width="${W}" height="${H}"><defs><filter id="f"><feGaussianBlur stdDeviation="${feather / 2}"/></filter></defs>` +
+      `<rect x="${fx * W}" y="${fy * H}" width="${fw * W}" height="${fh * H}" fill="#fff" filter="url(#f)"/></svg>`,
+  );
+  await sharp(image).composite([{ input: mask, blend: "dest-in" }]).png().toFile(output);
+}
+
 async function davidAt(heightPx) {
   return sharp(DAVID).resize(null, Math.round(heightPx), { kernel: "nearest" }).png().toBuffer();
 }
@@ -214,6 +235,9 @@ switch (command) {
     break;
   case "sprite":
     await sprite(positional[0], list("names"), Number(one("height", 255)), positional.slice(1));
+    break;
+  case "overlay":
+    await overlay(positional[0], positional[1], one("rect").split(",").map(Number), Number(one("feather", 16)));
     break;
   case "contact":
     await contact(positional[0], many("bg"), one("items"), many("npc"), many("label"));

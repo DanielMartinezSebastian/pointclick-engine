@@ -217,7 +217,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - v5 y v6 añaden hombreras que no se pidieron; v6 tiene además una mano duplicada en el brazo de la espada.
 - Con `postprocess.mjs sprite --height 255` el conjunto (etiqueta y barra incluidas) mide lo mismo que David, así que el cuerpo queda más bajo. Se acepta: es "bajito y robusto". La etiqueta y la barra más grandes de lo pedido se leen mejor en el juego.
 
-### Q-006 · bg-backlog · [ ]
+### Q-006 · bg-backlog · [x]
 
 - **Prompt**: [prompts/bg-backlog.md](prompts/bg-backlog.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -225,14 +225,37 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-backlog/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-backlog/v1.png`, `raw/bg-backlog/v2.png`. image_gen integrado, dos llamadas, sin transparencia ni postproceso; inspeccionadas antes de guardar. Referencias: David, habitación v2 y pueblo v3, solo estilo/cámara.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Same game, same pixel size and same camera as the attached room and town backgrounds (interior camera like the room: back wall in the upper part, floor from about 60% of the height down). Accent: violet, dust and dim light from a single hanging bulb.
+> 
+> Scene: "the backlog", a cellar-storage room where everything nobody ever finished ends up.
+> 
+> Must be clearly visible:
+> - BACK WALL: shelves crammed with sealed cardboard boxes stamped "TODO", "FIXME" and "WONTFIX" (each word at least once, spelled exactly).
+> - BACK WALL, LEFT: a dusty banner reading "v2.0", covered in cobwebs.
+> - RIGHT WALL: a wooden sign reading "MULTIPLAYER", crossed out with a red painted X.
+> - CENTER-LEFT, middle depth: an empty low stone pedestal with a paper tag hanging from it reading "imported_asset_FINAL_v3". The space in front of it is clear (a character will stand there).
+> - LEFT EDGE: a narrow wooden staircase going up (exit back to the town).
+> - FLOOR: open and walkable in the center and foreground; a little dust and a few discarded crumpled papers only near the walls.
+> 
+> Broken-demo details, exactly these two and no others: one stack of boxes on the right whose side faces are flat grey untextured polygons; one translucent cyan collision box floating slightly off a crate. No green wireframe, no magenta checkerboard in this scene.
+> 
+> Avoid: characters, extra text, a bucket or a coffee sack (they are placed later as items).
+- Desviaciones: sin reformulaciones. Todos los elementos obligatorios visibles, textos legibles y sin personajes. El rótulo v2.0 y la etiqueta imported_asset_FINAL_v3 conservan las minúsculas explícitas pese a la regla general de mayúsculas. El suelo aparece hacia el 60 % como la habitación. v1 usa suelo de piedra y v2 madera (material no fijado). En v2 hay trazos que parecen escritura sobre papeles junto a las paredes, sin texto legible. No se verificó igualdad exacta del tamaño de píxel con David.
 
 **Revisión de Claude**
 - 
 
-### Q-007 · bg-engine · [ ]
+### Q-007 · bg-engine · [x]
 
 - **Prompt**: [prompts/bg-engine.md](prompts/bg-engine.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -240,14 +263,37 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-engine/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-engine/v1.png`, `raw/bg-engine/v2.png`. Dos llamadas image_gen integrado; sin transparencia ni postproceso; inspección previa. Referencias de estilo: David, habitación v2 y pueblo v3.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Same game, same pixel size and same interior camera as the attached room (floor from about 60% of the height down). Accent: cyan glow from screens and pipes, dark steel, warm brass.
+> 
+> Scene: the engine room of the game engine, the game loop seen from the inside.
+> 
+> Must be clearly visible:
+> - BACK WALL, CENTER: a big build console: a desk-sized machine with a large screen showing red text "2 ERRORS", and a big lever on its right labeled "BUILD". It is the visual focus of the room.
+> - RIGHT WALL, at chest height: an intercom box with a speaker grille, one round button and a small brass plate reading "PROGRAMADOR".
+> - LEFT EDGE: an open doorway with daylight (exit back to the town).
+> - RIGHT SIDE OF THE FLOOR, near the right wall: a round metal hatch in the floor with a stencil "HEAP" and an arrow pointing down (exit to the heap).
+> - Atmosphere: large slowly turning gears on the back wall, transparent pipes along the ceiling with glowing data packets inside, a wall clock reading "60 FPS".
+> - FLOOR: metal plates with a faint glowing square grid painted on them (the pathfinding grid). Clear and walkable in the center.
+> 
+> Broken-demo details, exactly one: a single gear on the back wall drawn as a flat grey placeholder circle with the word "GEAR". No green wireframe, no magenta checkerboard.
+> 
+> Avoid: characters, other text, clutter on the floor.
+- Desviaciones: sin reformulaciones. Todos los elementos y rótulos obligatorios visibles, sin personajes ni detalles de demo extra. En ambas GEAR es una silueta dentada gris plana, no un círculo simple. Suelo desde ~65 %, algo por debajo del ~60 % pedido. Los engranajes y paquetes se representan estáticos por ser imágenes. No se verificó igualdad exacta del tamaño de píxel con David.
 
 **Revisión de Claude**
 - 
 
-### Q-008 · bg-heap · [ ]
+### Q-008 · bg-heap · [x]
 
 - **Prompt**: [prompts/bg-heap.md](prompts/bg-heap.md) · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -255,14 +301,37 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-heap/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-heap/v1.png`, `raw/bg-heap/v2.png`. Dos llamadas image_gen integrado; sin transparencia ni postproceso; inspección previa. Referencias de estilo: David, habitación v2 y pueblo v3.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Same game, same pixel size and same camera as the attached backgrounds. This is an open cavern, so the camera may be as open as the town (floor from about 45% of the height down). Accent: glowing orange and deep red, purple shadows.
+> 
+> Scene: "the heap", the game's memory shown as a volcanic cavern.
+> 
+> Must be clearly visible:
+> - BACKGROUND: rivers of lava whose glow is made of tiny bright hexadecimal digits (like "0xFF", "3A", "C0") floating in the flow; readable as a pattern, not as words.
+> - MIDDLE GROUND: rock columns built from stacked rectangular memory blocks, some labeled with tiny addresses.
+> - FLOATING in the air, far away: a few lost everyday objects (a chair, a lamp, a single shoe) drifting slowly: unreferenced objects.
+> - CENTER-RIGHT, at mid height on a rock wall: a cracked metal pipe with a label "malloc()" that drips glowing lava onto the floor; under it a small sizzling puddle with a clear empty spot where a bucket could stand.
+> - LEFT EDGE: a metal ladder going up through the ceiling (exit back to the engine room).
+> - FLOOR: dark cracked basalt, safe and walkable in the center and foreground, lava kept to the edges and the background.
+> 
+> Broken-demo details, exactly one: one rock in the foreground corner rendered with the magenta-and-black "missing texture" checkerboard.
+> 
+> Avoid: characters, skulls or bones, other text.
+- Desviaciones: sin reformulaciones. Todos los elementos obligatorios visibles, sin personajes ni huesos. Dígitos hexadecimales y direcciones mayores que los diminutos pedidos, legibles como cadenas. Suelo despejado empieza aproximadamente al 55–60 %, más abajo del ~45 % pedido. v1 la grieta de la tubería se abre en una boca rota; v2 la tubería gotea por su extremo y la grieta lateral es poco clara. La zona vacía del futuro cubo se representa como un óvalo oscuro con lava alrededor. Solo una roca magenta por variante; sin wireframe.
 
 **Revisión de Claude**
 - 
 
-### Q-009 · bg-ending · [ ]
+### Q-009 · bg-ending · [x]
 
 - **Prompt**: [prompts/bg-ending.md](prompts/bg-ending.md) · bloque de estilo **sin** el párrafo "World"
 - **Variantes**: 2
@@ -270,14 +339,31 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-ending/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-ending/v1.png`, `raw/bg-ending/v2.png`. Dos llamadas image_gen integrado; sin transparencia ni postproceso; inspección previa. Referencias de estilo: David y habitación v2.
+- Prompt final (idéntico para ambas): bloque de estilo sin párrafo World, seguido del pedido.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Same game, same pixel size as the attached room. This is the only scene outside the game: the real world, late at night. Accent: cold blue moonlight from a window and the warm glow of a monitor.
+> 
+> Scene: the Programmer's desk at 4 a.m.
+> 
+> Must be clearly visible:
+> - CENTER: a tired programmer (adult, messy hair, hoodie, original design) asleep with his head on the keyboard, one arm hanging. He is drawn in the same style and scale family as the reference character, seen from the side and slightly from behind.
+> - On the desk: a mug of cold coffee, empty energy-drink cans, a rubber duck missing its beak, scattered sticky notes.
+> - The main monitor shows, in big green letters, "BUILD OK". A second smaller monitor shows a tiny pixel-art room (the attached room) as if the game were running.
+> - A window behind with a city at night and the first hint of dawn.
+> 
+> Calm, tender, a little funny. No broken-demo details in this scene. No other text.
+- Desviaciones: sin reformulaciones. En ambas el pato conserva un pico visible: falta el requisito de pato sin pico. BUILD OK correcto; programador dormido, brazo colgante, café, latas, notas, segundo monitor y amanecer visibles. En v2 la cabeza descansa más sobre la mesa delante del teclado que encima de las teclas. La regla común de no personas contradice al programador explícito; se envió tal cual y se cumple el sujeto específico. En el monitor pequeño se reproduce la habitación con su wireframe y nota; fuera del monitor no hay demo rota. Notas con trazos minúsculos en v1, sin palabras legibles.
 
 **Revisión de Claude**
 - 
 
-### Q-010 · bg-room-door (edición) · [ ]
+### Q-010 · bg-room-door (edición) · [x]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-room-door
 - **Tipo**: edición de `raw/bg-room/v2.png`
@@ -286,14 +372,15 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Notas**: solo cambia la puerta; compara con el original antes de guardar.
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-room-door/v1.png` (1672×941), `raw/bg-room-door/v2.png` (1671×941). Dos ediciones independientes de raw/bg-room/v2.png mediante image_gen integrado; original cargado con view_image y comparado visualmente antes de guardar. Sin transparencia ni postproceso.
+- Prompt final (idéntico para ambas; sin bloque nuevo, conforme a state-variants.md):
+> Edit the attached background. Change ONLY the door on the back wall: it becomes a real, fully detailed wooden door, crisp and in focus like the rest of the room, with a frame with depth, a brass knob and hinges, and slightly ajar with warm light coming through the gap. Remove the "TODO: DOOR" sticky note. Everything else stays pixel-identical.
+- Desviaciones: sin reformulaciones. Puerta de madera nítida con marco profundo, bisagras, pomo de latón y luz por la rendija; nota eliminada en ambas. v1 abre con bisagras a la izquierda; v2 a la derecha (lado no fijado). La composición exterior parece conservada, pero NO es pixel-idéntica: muestreo cada 10 px de la región izquierda x<650, fuera de la edición, detecta diferencias ARGB en 6139/6175 muestras de v1 y 6109/6175 de v2. v2 además pierde un píxel de ancho frente al original 1672×941. No se han corregido estas desviaciones; deben valorarse antes de extraer overlays.
 
 **Revisión de Claude**
 - 
 
-### Q-011 · npc-imported-speaking (edición) · [ ]
+### Q-011 · npc-imported-speaking (edición) · [~]
 
 - **Prompt**: [prompts/npc-imported-speaking.md](prompts/npc-imported-speaking.md) · bloque de sprite
 - **Tipo**: edición de `raw/npc-imported/v4.png`, una llamada por frame
