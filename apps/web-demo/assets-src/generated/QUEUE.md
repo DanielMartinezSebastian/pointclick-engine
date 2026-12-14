@@ -405,7 +405,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 **Revisión de Claude**
 - **Aprobados los 4 frames** → `public/assets/adventure/sprites/imported/imported_speaking_000N.png`, exportados junto con `imported_idle.png` en un solo `postprocess.mjs sprite` (misma escala, pies alineados), así que la diferencia de lienzo y de la línea de los pies que señaló Codex desaparece. El frame 4 enseña los dos ojos; dentro de la animación no salta.
 
-### Q-012 · npc-glitch (edición) · [~]
+### Q-012 · npc-glitch (edición) · [✓]
 
 - **Prompt**: [prompts/npc-glitch.md](prompts/npc-glitch.md) · bloque de sprite
 - **Tipo**: edición de 5 frames de David (lista en el prompt), una llamada por frame
@@ -413,14 +413,26 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Notas**: transparente; el mismo glitch en los cinco frames.
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/npc-glitch/v1.png`…`v5.png`, en el orden de frames del pedido. Cinco ediciones image_gen integrado, cada fuente cargada con view_image antes de generar. Todas 757×2076, PNG ARGB; transparencia solicitada y conservada sin postproceso.
+- Fuentes: v1 ← david_idle.png; v2 ← david_speaking_0001.png; v3 ← david_speaking_0003.png; v4 ← david_speaking_0005.png; v5 ← david_speaking_0007.png. Solo la fuente correspondiente adjunta por llamada.
+- Prompt final (idéntico para los cinco):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+> 
+> Edit the attached character sprite into his glitched copy, stuck in an infinite loop. Keep the same canvas size, same pose, same outline and same position of the feet: he must still be clearly recognizable as the same character.
+> 
+> Apply this glitch, identically on every frame:
+> - RGB split: a thin cyan ghost offset 3 pixels to the left and a thin magenta ghost offset 3 pixels to the right, both semi-transparent.
+> - Three horizontal bands of the body (at the cap, the chest and the knees) shifted sideways by a few pixels, like a corrupted video frame.
+> - Colors slightly desaturated and shifted towards teal.
+> - A faint, semi-transparent duplicate of the whole character offset upwards by 6 pixels (the previous loop iteration).
+> 
+> Transparent background. Do not change the face expression or the mouth: the mouth must stay exactly as in the source frame.
+- Desviaciones: sin reformulaciones. No se mantiene el lienzo original 93×255 ni las coordenadas de pies/contorno: salida ampliada a 757×2076. Se reconocen David, separación cian/magenta, desaturación y cortes horizontales, pero no se cumplen desplazamientos exactos de 3/6 px ni el mismo glitch idéntico entre frames; bandas e intensidad cambian. v1–v4 presentan halo irregular y suavizado/ruido en bordes y duplicación que toca el borde superior. v5 añade un halo lechoso gris/cian/magenta sobre casi todo el fondo y más de tres rayas, por lo que no es un recorte limpio. Alfa de esquina v1=0, v2=1, v3=0, v4=1, v5=6; el fondo de v5 no queda plenamente transparente. Las bocas conservan en general la categoría de expresión fuente (cerradas v1/v2/v5, abiertas v3/v4), pero no sus píxeles exactos. No se corrigió ni reescaló.
 
 **Revisión de Claude**
-- 
+- **Aprobados v1–v4; v5 descartado** (halo lechoso sobre el fondo). Exportados con un solo `postprocess.mjs sprite` a `public/assets/adventure/sprites/glitch/`: `glitch_idle` ← v1 y `glitch_speaking_0001..4` ← v2, v3, v4, v3. Se reconoce como David roto. El efecto es más suave de lo pedido: reforzarlo en el pulido.
 
-### Q-013 · ui-backpack · [ ]
+### Q-013 · ui-backpack · [✓]
 
 - **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-backpack · bloque de sprite
 - **Variantes**: 2
@@ -428,14 +440,17 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/ui-backpack/vN.png` (transparente)
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/ui-backpack/v1.png`, `raw/ui-backpack/v2.png`. Dos llamadas image_gen integrado; transparencia solicitada y conservada, inspección previa; sin postproceso. Única referencia de estilo: David.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+> 
+> A single inventory-button icon: the teal backpack the reference character wears, seen from the front, slightly open with a rubber duck peeking out. Bold, readable at 64×64 pixels. Transparent background.
+- Desviaciones: sin reformulaciones. Mochila frontal verde azulada y pato asomando presentes, sin texto ni entorno. Hay suavizado y variación tonal dentro de las superficies, pese al píxel estricto. La abertura es amplia en lugar de solo ligeramente abierta. No se ha reducido a 64×64 para evaluar lectura final; se guarda raw conforme al flujo.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `public/assets/adventure/ui/backpack.png` (128×128). Con el pato asomando se lee bien a tamaño de botón.
 
-### Q-014 · ui-cursors · [ ]
+### Q-014 · ui-cursors · [✓]
 
 - **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-cursors · bloque de sprite
 - **Variantes**: 2
@@ -443,14 +458,17 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/ui-cursors/vN.png` (transparente)
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/ui-cursors/v1.png`, `raw/ui-cursors/v2.png`. Dos llamadas image_gen integrado; transparencia solicitada y conservada; inspección previa. Única referencia de estilo: David. Sin recorte ni reducción.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in outline and banded (cel) shading. Crisp, regular pixels; no blur, no anti-aliased smudges. ISOLATED ASSET ONLY: a single subject on a fully transparent background. No room, no floor, no environment, no ground shadow, no frame, no UI, no text except what is explicitly requested. The design must be ORIGINAL and must not resemble any character from an existing video game.
+> 
+> A sheet with exactly two mouse cursors side by side in a 2-column × 1-row grid, each centered in its cell: (1) a pointing white hand with a dark outline, (2) a magnifying glass with a brass rim. Bold shapes that stay readable at 32×32 pixels. Transparent background.
+- Desviaciones: sin reformulaciones. Dos elementos por hoja, mano a la izquierda y lupa de latón a la derecha, sin texto ni entorno. v1 la mano apunta en diagonal; v2 añade puño verde azulado y deja otros dedos erguidos, menos claro como cursor de señalar con índice. Hay variaciones suaves de tono y suavizado dentro del píxel. No se verificó la legibilidad reduciendo a 32×32; se conserva raw. La regla común de sujeto único se interpreta por cada celda según la hoja de dos elementos explícita.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `ui/cursor-hand.png`, `ui/cursor-look.png` (32 px) y sus `@2x` (64 px). La mano en diagonal es la clásica de aventura; en v2 los dedos erguidos se leen peor como puntero.
 
-### Q-015 · ui-title · [ ]
+### Q-015 · ui-title · [✓]
 
 - **Prompt**: [prompts/ui-set.md](prompts/ui-set.md), sección ui-title · bloque de estilo (fondos)
 - **Variantes**: 2
@@ -458,14 +476,23 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/ui-title/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/ui-title/v1.png`, `raw/ui-title/v2.png`. Dos llamadas image_gen integrado; sin transparencia ni postproceso; inspección previa. Referencias cargadas con view_image: David, habitación v2 y pueblo v3, solo estilo/composición, no edición.
+- Prompt final (idéntico para ambas):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> Key art for the title screen, same game style. The reference character, seen from behind, stands in the middle of the attached room, facing the flat painted door with the "TODO: DOOR" note. Through a crack in reality around the door frame we glimpse green wireframe and magenta checkerboard. Leave the upper third calm and darker: a title will be overlaid there by HTML. No text at all in the image.
+- Desviaciones: sin reformulaciones. David aparece de espaldas centrado, con habitación reconocible, grieta alrededor de puerta y wireframe/magenta; tercio superior oscuro y despejado en ambas. TODO: DOOR es legible pese a la frase final No text at all; ambas instrucciones contradictorias se enviaron tal cual. También el bloque común dice no personajes, mientras la sección específica pide David. La puerta queda más nítida y con marco más definido que la textura plana del original; v2 añade escombros bajo la grieta. No se han aplicado correcciones.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `ui/title.jpg` (1920×1080). El tercio superior queda libre para el título HTML. La puerta sale más nítida que la textura plana del juego, y la nota TODO es legible: se aceptan para la tarjeta.
 
-### Q-016 · bg-heap-bucket (edición) · [ ]
+### Q-016 · bg-heap-bucket (edición) · [✓]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-heap-bucket
 - **Tipo**: edición de `raw/bg-heap/v1.png` (aprobado)
@@ -473,14 +500,15 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-heap-bucket/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-heap-bucket/v1.png`, `raw/bg-heap-bucket/v2.png`, ambas 1672×941. Dos ediciones image_gen integrado de raw/bg-heap/v1.png aprobado; original cargado con view_image. Sin bloque nuevo ni transparencia, inspección previa, sin postproceso.
+- Prompt final (idéntico para ambas):
+> Edit the attached background. Change ONLY the spot under the dripping "malloc()" pipe: place a dented metal bucket with a "GC" label there, catching the glowing drip; the puddle is gone. Everything else stays pixel-identical.
+- Desviaciones: sin reformulaciones. Cubo metálico GC recoge el chorro y desaparece el charco en ambas; las abolladuras se leen mejor en v2. Composición y lienzo conservados visualmente, pero no es pixel-idéntico fuera de la zona editada: muestreo cada 10 px en x<1000 detecta diferencias ARGB en 9497/9500 muestras de v1 y 9480/9500 de v2. Se conservan sin corregir para revisión/extracción posterior de overlays.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → capa `bg-heap-bucket.png` (`overlay --rect 0.70,0.42,0.24,0.30`). Se recorta por rectángulo difuminado porque la edición no es idéntica píxel a píxel; revisada sobre el fondo.
 
-### Q-017 · bg-engine-ok (edición) · [ ]
+### Q-017 · bg-engine-ok (edición) · [✓]
 
 - **Prompt**: [prompts/state-variants.md](prompts/state-variants.md), sección bg-engine-ok
 - **Tipo**: edición de `raw/bg-engine/v1.png` (aprobado)
@@ -488,9 +516,10 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 - **Salida**: `raw/bg-engine-ok/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/bg-engine-ok/v1.png`, `raw/bg-engine-ok/v2.png`, ambas 1672×941. Dos ediciones image_gen integrado de raw/bg-engine/v1.png aprobado, cargado con view_image. Sin bloque nuevo ni transparencia, inspección previa; sin postproceso.
+- Prompt final (idéntico para ambas):
+> Edit the attached background. Change ONLY the build console screen: it now glows green and reads "0 ERRORS". The lever is pulled down. Everything else stays pixel-identical.
+- Desviaciones: sin reformulaciones. Pantalla verde con 0 ERRORS correcto y palanca bajada en ambas. Encuadre/lienzo conservados visualmente, pero no es pixel-idéntico en el resto: muestreo cada 10 px de suelo y>=700 (fuera de pantalla/palanca) detecta diferencias ARGB en 4125/4175 muestras de v1 y 4117/4175 de v2. No se corrigió; considerar al extraer overlays.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → capa `bg-engine-ok.png` (`overlay --rect 0.35,0.24,0.40,0.34`): pantalla "0 ERRORS" y palanca bajada. Revisada sobre el fondo.
