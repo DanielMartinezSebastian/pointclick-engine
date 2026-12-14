@@ -190,7 +190,9 @@ export function GameViewportView({
         }}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 1, background: "transparent", display: "block" }}
       >
-        <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={0.01} far={120} />
+        {/* Ortografica: el plano cercano negativo no cambia la imagen, pero deja ver al jugador
+            por delante de la camara (z > 25) hasta el borde inferior de la vista. */}
+        <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />
         {cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
         <ambientLight intensity={1.1} color="#8bc2ff" />
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />

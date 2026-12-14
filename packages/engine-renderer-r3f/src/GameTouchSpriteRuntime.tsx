@@ -32,6 +32,7 @@ import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 import { findPath, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
+import { computePlayableBounds, resolvePlayerResetPosition } from "./hooks/playerPlacement";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
 
 // ── Main runtime component ───────────────────────────────────────────────────
@@ -46,10 +47,7 @@ type WallInteraction =
 
 const VERTICAL_ANGLE_THRESHOLD = 55 * (Math.PI / 180);
 const MIN_WALL_HALF_EXTENT = 0.15;
-const PLAYER_BOUND_MARGIN = 1.55;
 const BOUNDARY_HIT_COOLDOWN_MS = 4000;
-const CAMERA_POSITION: [number, number, number] = [0, 5.4, 25.0];
-const CAMERA_FRONT_PLAYABLE_MARGIN = 1.2;
 const MOVEMENT_INPUT_DEADZONE = 0.12;
 const SHOULD_LOG_STATE_TRANSITIONS = process.env.NODE_ENV !== "production";
 const DEV_DUPLICATE_RESET_WINDOW_MS = 500;
@@ -285,21 +283,10 @@ export function GameTouchSpriteRuntime({
   const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController();
   const { clearPressedKeys, getKeyboardMovement } = useKeyboardMovementInput();
 
-  const playableBounds = useMemo(() => {
-    const minX = ground.minX + PLAYER_BOUND_MARGIN;
-    const maxX = ground.maxX - PLAYER_BOUND_MARGIN;
-    const minZ = ground.minZ + PLAYER_BOUND_MARGIN;
-    const maxZByGround = ground.maxZ - PLAYER_BOUND_MARGIN;
-    const maxZByCamera = CAMERA_POSITION[2] - CAMERA_FRONT_PLAYABLE_MARGIN;
-    const maxZ = Math.min(maxZByGround, maxZByCamera);
-
-    return {
-      minX: Math.min(minX, maxX),
-      maxX: Math.max(minX, maxX),
-      minZ: Math.min(minZ, maxZ),
-      maxZ: Math.max(minZ, maxZ),
-    };
-  }, [ground.maxX, ground.maxZ, ground.minX, ground.minZ]);
+  const playableBounds = useMemo(
+    () => computePlayableBounds(ground),
+    [ground],
+  );
 
   const clampToPlayableArea = useCallback((x: number, z: number) => {
     return {
@@ -521,16 +508,35 @@ export function GameTouchSpriteRuntime({
     [speechVisible, action, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames],
   );
 
+  // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
+  // transicion, si lo trae). Se anota en el mismo `set`: el efecto de abajo corre despues
+  // y para entonces un frame puede haber publicado aun la posicion de la escena anterior.
+  const sceneEntryRef = useRef<{ sceneId: string; position: [number, number, number] } | null>(null);
+  useEffect(
+    () =>
+      useSceneStore.subscribe((state, prev) => {
+        if (state.sceneId !== prev.sceneId) {
+          sceneEntryRef.current = { sceneId: state.sceneId, position: [...state.playerPosition] };
+        }
+      }),
+    [],
+  );
+
   useEffect(() => {
     const body = characterBodyRef.current;
     if (!body) return;
-    const spawn = useSceneStore.getState().scene.playerSpawn;
     const previousReset = lastResetRef.current;
     const reason = !previousReset
       ? "initial-mount"
       : previousReset.sceneId !== sceneId
         ? "scene-change"
         : "respawn";
+    const entry = sceneEntryRef.current;
+    const spawn = resolvePlayerResetPosition(
+      reason,
+      useSceneStore.getState().scene.playerSpawn,
+      entry?.sceneId === sceneId ? entry.position : null,
+    );
 
     logRuntimeState("player-reset", {
       reason,

@@ -62,10 +62,12 @@ export function registerRuntimeExecutors(
     });
 
     if (pathResult && pathResult.length > 0) {
-      // Siempre incluye el punto de partida para garantizar ≥2 puntos.
+      // Siempre incluye el punto de partida para garantizar ≥2 puntos. La caminata es
+      // plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
+      // `y` del suelo el renderer hundia el cuerpo en el suelo al terminar.
       const pathPoints: GameVec3[] = [
         from,
-        ...pathResult.map((p) => [p.x, state.scene.ground.y, p.z] as GameVec3),
+        ...pathResult.map((p) => [p.x, from[1], p.z] as GameVec3),
       ];
       state.setPlayerWalkingState({
         targetPosition: cmd.position,

@@ -65,6 +65,23 @@ describe("player:stop", () => {
     });
   });
 
+  it("player:walkTo conserva la y del jugador en la ruta (no la del suelo)", () => {
+    // Un `approach` se escribe con la y del suelo; el renderer usa la y de la ruta como
+    // centro del cuerpo, y con la del suelo lo hundia y lo devolvia al spawn.
+    rt = createGameRuntime({
+      scenes: [makeScene("rt-walk-y", { playerSpawn: [0, -1.1, 0], ground: { minX: -5, maxX: 5, minZ: -5, maxZ: 5, y: -2.15 } })],
+    });
+    rt.executeCommand({ type: "scene:set", sceneId: "rt-walk-y" });
+    useSceneStore.getState().setPlayerWalkingState(null);
+
+    rt.executeCommand({ type: "player:walkTo", position: [3, -2.15, 3] });
+    const points = useSceneStore.getState().playerWalkingState?.pathPoints ?? [];
+    expect(points.length).toBeGreaterThanOrEqual(2);
+    expect(points.every((p) => p[1] === -1.1)).toBe(true);
+    const end = points[points.length - 1]!;
+    expect([end[0], end[2]]).toEqual([3, 3]);
+  });
+
   it("player:stop sin caminata activa no emite nada", () => {
     rt = createGameRuntime({ scenes: [makeScene("rt-stop-3")] });
     rt.executeCommand({ type: "scene:set", sceneId: "rt-stop-3" });
