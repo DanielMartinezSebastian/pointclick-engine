@@ -19,9 +19,7 @@ Controles de luz, calidad y foco independiente de fondo/capas/sprites; transicio
 foco animado y uso táctil. Instrucciones y límites en
 [README del laboratorio](../../../apps/web-demo/app/lab/lighting/README.md).
 La tarea 06 sigue abierta: faltan el arte de 05, el recorrido de recoger/usar linterna y las
-medidas por hardware/calidad. El smoke general no está verde en esta revisión: falla la carga
-de `/` y la recogida de `/example-minimal`; el fallo de recogida se reprodujo también compilando
-el viewport anterior a esta integración.
+medidas por hardware/calidad. El smoke general no le pasaba a Codex (carga de `/` y recogida en `/example-minimal`). En la revisión de opus del 2026-12-14 (22:00, demo en :3000) pasa entero: 69/69, 8/8, 57/57, además de `smoke:states`, `smoke:lighting` y `smoke:depth`; parece un fallo de su entorno.
 
 ## Medio plazo
 
