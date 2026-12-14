@@ -14,7 +14,7 @@
 - [ ] [07-backgrounds](tasks/07-backgrounds.md) — opus
 - [ ] [08-characters-items-ui](tasks/08-characters-items-ui.md) — opus
 - [x] [09-movement-fixes](tasks/09-movement-fixes.md) — sonnet — _e32d788; tests core 721, renderer 165, demo 66; smoke 69/69, 8/8, 57/57. `approach` sin reproducir; tope sur limitado a la vista_
-- [ ] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _tras 09; [ADR-0011](../../decisions/0011-scene-overlays.md)_
+- [x] [12-scene-overlays](tasks/12-scene-overlays.md) — sonnet — _[ADR-0011](../../decisions/0011-scene-overlays.md); tests core 726, renderer 169; smoke 69/69, 8/8, 57/57_
 - [ ] [10-art-integration](tasks/10-art-integration.md) — sonnet
 - [ ] [11-art-gate](tasks/11-art-gate.md) — opus
 
