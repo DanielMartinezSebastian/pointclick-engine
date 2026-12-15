@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import NextImage from "next/image";
 import { useI18n } from "@pointclick-engine/engine-renderer-r3f";
 import { webAudioAdapter } from "../../lib/platform-web-audio";
 
@@ -223,9 +224,13 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
       {/* Sprite — el bocadillo se ancla en absolute a su contenedor (relative)
           y el sprite NO se mueve cuando el bocadillo aparece o crece. */}
       <div style={spriteWrapStyle}>
-        <img
+        <NextImage
           src={currentSprite}
           alt="David"
+          width={93}
+          height={255}
+          unoptimized
+          loading="eager"
           draggable={false}
           style={spriteImgStyle}
         />

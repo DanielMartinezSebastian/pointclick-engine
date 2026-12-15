@@ -1,0 +1,192 @@
+# 6. Ambientar una escena
+
+Empieza por una escena jugable y su fondo aprobado. Ajusta una señal cada vez:
+escala → fuentes de luz → arte oscuro/emisivo → estados → profundidad → foco.
+Los fragmentos siguientes son campos de `GameSceneConfig`, salvo indicación.
+Las rutas `/art/...` son ilustrativas: prepara y sustituye los recursos antes
+de usarlos. Fusiona los campos del mismo objeto, especialmente `camera`.
+
+Referencia de datos: [escenas y hotspots](01-scenes-and-hotspots.md).
+Las condiciones usan `cond` y los guiones `act`, de `@pointclick-engine/engine-core`.
+
+## 1. Calibra a David junto a una puerta
+
+Con los pies en el umbral debe medir algo menos que la puerta. Comprueba después
+un punto cercano: una escala que encaja al fondo puede crecer demasiado delante.
+
+```ts
+depthScale: {
+  far: { z: 8, height: 7.5 },
+  near: { z: 30, height: 11 },
+},
+```
+
+Son alturas y z de mundo, no píxeles. La altura interpola entre los dos puntos
+y extrapola fuera, con límites del renderer. En la aventura, `depthScaleRows`
+de `adventure-content/layout.ts` permite escribir fila de pies y altura en
+píxeles. El [afinador](/lab/scene-tuner) muestra el fondo real, a David y la escala
+sin editar la historia ni sus guardados.
+
+## 2. Coloca luz donde el dibujo ya muestra una fuente
+
+Baja el ambiente antes de añadir luces: una vela apenas destaca sobre un fondo
+ya claro. Usa el afinador para alinear su posición de mundo con los píxeles.
+
+```ts
+lighting: {
+  ambient: { color: "#1a2040", intensity: 0.25 },
+  lights: [
+    { id: "candle", kind: "point", position: [-3, 0.5, 6],
+      color: "#ffb35c", intensity: 1, radius: 4, profile: "flame",
+      profileParams: { strength: 0.35, speed: 1, jitter: 0.05 } },
+    { id: "screen", kind: "area", position: [0, 1, 2], size: [3, 1.5],
+      color: "#9fd8ff", intensity: 0.8, radius: 4, profile: "led" },
+  ],
+},
+```
+
+`steady` mantiene la luz; `bulb` introduce caídas breves; `flame`, vaivén cálido;
+`led` es estable con PWM opcional. `profileParams.seed` fija una semilla y el
+tiempo del runtime hace la variación determinista. `when: cond.flag("lamp.on")`
+puede apagar una fuente. No hace falta un timer del juego para animarla.
+
+Para un cono usa `spot`, `direction`, `angle` en radianes y `softness` en [0,1].
+La luz del jugador va en la **configuración del runtime**, no en la escena:
+
+```ts
+playerLight: { id: "torch", kind: "spot", color: "#fff1d0",
+  intensity: 1, radius: 7, angle: 0.9, when: cond.hasItem("flashlight") },
+```
+
+El renderer la orienta con el sprite. Compara tipos, perfiles y calidades en
+[iluminación](/lab/lighting). Modelo: [ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md)
+y [ADR-0015](../decisions/0015-ambient-lights-and-scene-planes.md).
+
+## 3. Pinta la oscuridad y conserva lo que brilla
+
+Añade estos campos al mismo objeto `lighting` del paso anterior:
+
+```ts
+dark: "/art/room-dark.png",
+emissive: "/art/room-emissive.png",
+```
+
+Las imágenes deben compartir lienzo y encuadre con el fondo. `dark` es su versión
+oscura pintada; sin ella se calcula con el ambiente. `emissive` identifica lo
+que brilla por sí solo: pantalla, filamento o lava. Una máscara emisiva no
+reemplaza una fuente que ilumine a David y su entorno: usa ambas cuando proceda.
+Revisa bordes y alineación con las luces apagadas y encendidas. [ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md).
+
+## 4. Expresa cambios de estado con overlays
+
+Prepara la diferencia sobre el fondo aprobado, con transparencia. Se pinta
+sobre el fondo y bajo los actores, en orden del array; no recibe clics ni colisión.
+
+```ts
+overlays: [
+  { id: "door-fixed", image: "/art/door-fixed.png",
+    when: cond.flag("door.fixed") },
+  { id: "drip", image: "/art/drip-0.png", rect: [0.77, 0.38, 0.055, 0.22],
+    animation: { frames: ["/art/drip-0.png", "/art/drip-1.png"], fps: 8 },
+    when: cond.not(cond.flag("leak.fixed")) },
+],
+```
+
+`rect` es [x,y,ancho,alto] normalizado desde arriba a la izquierda; sin él se
+ocupa el fondo entero. Todos los frames comparten encuadre. Para un monitor
+puedes usar `pulse: { min: 0.02, max: 0.1, periodMs: 2600 }` sobre una máscara
+oscura. El estado lo gobiernan los flags existentes, no la animación.
+Con movimiento reducido se usa `image` y la opacidad media; ocultar la pestaña
+pausa el reloj. No hay clips de una sola ejecución ni eventos al terminar.
+[ADR-0011](../decisions/0011-scene-overlays.md), [ADR-0013](../decisions/0013-ambient-overlay-animation.md).
+
+## 5. Añade huecos y seguimiento con moderación
+
+Necesitas el marco recortado y una vista limpia detrás, con márgenes que la
+cámara pueda descubrir. Un recorte sin reparar el fondo deja duplicados.
+
+```ts
+planes: [
+  { id: "hall", image: "/art/hall-clean.png", depth: -0.6,
+    mask: [[0.45, 0.17], [0.57, 0.17], [0.57, 0.6], [0.45, 0.6]] },
+  { id: "frame", image: "/art/frame-transparent.png", depth: 0, baseZ: 2.9 },
+],
+camera: { follow: { x: 1.6, y: 0.8, smoothing: 0.35 } },
+```
+
+`depth` debe ser > −1: negativo es detrás, cero el fondo y positivo delante.
+Respecto al fondo, el plano se desplaza `−depth × cámara`. La máscara del plano
+trasero es un hueco **fijo**; la del delantero, su silueta **móvil**. También
+puedes usar directamente el alfa de una imagen. `baseZ` es z de suelo: tapa a
+los actores cuyos pies están detrás de esa línea. No crea una pared física.
+Si una interacción pertenece al plano, declara `plane: "hall"` en su hotspot,
+transición o ítem para que la diana siga la imagen.
+
+El [editor de máscaras](/lab/mask-editor) dibuja polígonos y exporta profundidad
+y fila base convertida con `floorZ`. Su intercambio actual no conserva `rect`,
+`dark` ni `emissive` del plano: añádelos después de exportar, sin reimportarlos
+por esa vía. Su vista SVG no simula condiciones, foco, capas vivas ni actores.
+Comprueba oclusión, clics y bordes en [planos jugables](/lab/planes).
+[ADR-0014](../decisions/0014-layer-depth-laboratory.md) recoge las precauciones
+de arte; [ADR-0015](../decisions/0015-ambient-lights-and-scene-planes.md), el modelo integrado.
+El [laboratorio de profundidad](/lab/depth) es una maqueta independiente, no otro
+formato de escena que se pueda copiar directamente a la aventura.
+
+Una vista trasera puede llevar `living`, con rutas en coordenadas de su imagen:
+
+```ts
+import type { Polyline } from "@pointclick-engine/engine-core";
+const river: Polyline = {
+  points: [[0.51, 0.43], [0.52, 0.61]], widths: [0.02, 0.065],
+};
+```
+
+En el plano:
+
+```ts
+living: {
+  flow: { speed: 1.2, path: river, pulse: 0.25 },
+  glyphs: { path: river, speed: 0.05, spacing: 0.012, size: 0.03 },
+  emit: { count: 3, color: "#ff9a3c", intensity: 1.4, radius: 15 },
+},
+```
+
+El flujo mueve la textura por el cauce y los glifos lo recorren. `emit` necesita
+`lighting` para iluminar la escena; sus luces consumen el mismo presupuesto de
+calidad, después de la luz del jugador. Prueba la idea en [magma](/lab/magma)
+y la integración real en el heap. Movimiento reducido o pestaña oculta detienen
+también las luces vivas. [Referencia completa](01-scenes-and-hotspots.md#capas-vivas-living).
+
+## 6. Termina con efectos suaves y foco por capas
+
+Fusiona `effects` con el `follow` anterior, sin sustituir el objeto `camera`:
+
+```ts
+camera: {
+  follow: { x: 1.6, y: 0.8 },
+  effects: { vignette: 0.2, grain: 0.05, chromaticAberration: 0.02,
+    focus: { mode: "layers", background: 3, foreground: 1, sprites: 0 } },
+},
+```
+
+Los tres efectos van de 0 a 1. Los radios de foco son px a 1080p: deja nítido lo
+que se debe leer o tocar. Cada plano suma su foco automático y su corrección
+`focus`; `layer: "foreground"` de un overlay solo selecciona su grupo de foco,
+no lo coloca delante del jugador. En un guion, `act.focus({ background: 6,
+sprites: 0, ms: 400 })` interpola y espera; al cambiar de escena se recupera su
+configuración. [Acciones](02-conditions-and-actions.md), [ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md).
+
+## Límites y comprobación final
+
+- El foco es artístico por capas; no es profundidad de campo por píxel. Mapas
+  de profundidad/normales, sombras dinámicas, niebla, lens flare y neones del
+  ADR son posibilidades futuras, no campos que añadir al ejemplo actual.
+- Empieza con tres a cinco planos y seguimiento pequeño. Un fondo pintado no
+  ofrece vistas laterales 3D; oclusión por baseZ no sustituye colisiones.
+- Revisa las calidades: `low` elimina grano/aberración y reduce el desenfoque;
+  el número de luces está limitado. Sin calidad del host, el renderer elige
+  automáticamente; verifica también niveles explícitos en los laboratorios.
+- Comprueba estados, movimiento reducido, extremos de cámara, clics a través
+  de huecos y lectura táctil. Usa `validateContent` y el recorrido de tu aventura
+  ([guardado y tests](05-saving-and-testing.md)). Mide en el hardware objetivo;
+  la [tabla de fps](../perf/README.md) de SwiftShader no representa una GPU móvil.

@@ -44,6 +44,9 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0008 — Multiplayer architecture (agnostic transport + state partition)](0008-multiplayer-architecture.md)
 - [0009 — El runtime vive en los paquetes, no en la demo](0009-runtime-lives-in-packages.md)
 - [0010 — Modelo narrativo declarativo (flags, condiciones, acciones)](0010-declarative-narrative-model.md)
+- [0011 — Capas de escena condicionales](0011-scene-overlays.md)
+- [0012 — Iluminación por capas y efectos de cámara](0012-layered-lighting-and-camera-effects.md)
+- [0013 — Estados recortados y animación ambiental de overlays](0013-ambient-overlay-animation.md)
 - [0014 — Laboratorio de planos con profundidad (prototipo)](0014-layer-depth-laboratory.md)
 - [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos](0015-ambient-lights-and-scene-planes.md)
 

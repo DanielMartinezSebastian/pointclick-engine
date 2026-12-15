@@ -11,6 +11,7 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 3. [`03-dialogues-and-npcs.md`](03-dialogues-and-npcs.md) — árboles de diálogo con opciones y NPCs.
 4. [`04-items-and-combining.md`](04-items-and-combining.md) — ítems, reglas de drop y combinaciones.
 5. [`05-saving-and-testing.md`](05-saving-and-testing.md) — guardado, validación y test de recorrido.
+6. [`06-ambience.md`](06-ambience.md) — escala, luces, estados, planos y foco para ambientar una escena.
 
 ## Ejemplos que se ejecutan
 
