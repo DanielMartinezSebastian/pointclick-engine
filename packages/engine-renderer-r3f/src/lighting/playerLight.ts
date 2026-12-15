@@ -76,9 +76,10 @@ export function getActivePlayerLight(): SceneLight | null {
 }
 
 /**
- * Las luces que cuentan para el fondo y los tintes: la del jugador primero (si esta encendida)
- * y luego las de la escena encendidas, recortadas al nivel de calidad y con su perfil aplicado en
- * `timeMs` (`applyLightProfile`; una luz sin perfil sale tal cual). Pura.
+ * Las luces que cuentan para el fondo y los tintes: la del jugador primero (si esta encendida),
+ * luego las que emiten los planos vivos (`emitted`, ya en mundo; ver `sceneEmittedLights`) y luego
+ * las de la escena encendidas, recortadas al nivel de calidad y con su perfil aplicado en `timeMs`
+ * (`applyLightProfile`; una luz sin perfil sale tal cual). Pura.
  */
 export function collectLights(
   lighting: SceneLighting,
@@ -86,11 +87,11 @@ export function collectLights(
   quality: LightingQuality,
   playerLight: SceneLight | null,
   timeMs = 0,
+  emitted: readonly SceneLight[] = [],
 ): SceneLight[] {
   const scene = selectActiveLights(lighting.lights, ctx);
-  return selectLightsForQuality(playerLight ? [playerLight, ...scene] : scene, quality).map((light) =>
-    applyLightProfile(light, timeMs),
-  );
+  const all = [...(playerLight ? [playerLight] : []), ...emitted, ...scene];
+  return selectLightsForQuality(all, quality).map((light) => applyLightProfile(light, timeMs));
 }
 
 /** Reloj de los perfiles de luz: el del runtime (`GameRuntime.getClock()`), o `systemClock` sin runtime. */

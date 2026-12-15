@@ -431,6 +431,61 @@ export interface SceneCameraConfig {
 /** Polígono normalizado al encuadre del fondo (origen arriba a la izquierda), en orden. */
 export type PlaneMask = GameVec2[];
 
+/** Ruta normalizada al encuadre del plano, con un ancho opcional por punto (mismas unidades). */
+export interface Polyline {
+  points: GameVec2[];
+  /** Ancho del cauce en cada punto (>= 0), tantos como `points`. Por defecto 0. */
+  widths?: number[];
+}
+
+/** Textura que fluye (ADR-0015, punto 4): a lo largo de `path` o en `direction`. */
+export interface LivingFlow {
+  /** Velocidad del flujo (ciclos de desplazamiento por segundo, aprox.). */
+  speed: number;
+  /** Dirección en el plano (x a la derecha, y hacia abajo) cuando no hay `path`. */
+  direction?: GameVec2;
+  /** Cauce: la textura fluye a lo largo de él, solo dentro de su ancho. */
+  path?: Polyline;
+  /** >= 0. Latido del brillo del cauce (0 = sin latido). */
+  pulse?: number;
+}
+
+/** Corriente de caracteres que recorre una ruta (las letras hexadecimales del río). */
+export interface LivingGlyphs {
+  path: Polyline;
+  /** Caracteres que se usan. Por defecto, hexadecimal ("0123456789ABCDEF"). */
+  charset?: string;
+  /** Velocidad a lo largo de la ruta, en unidades normalizadas por segundo. */
+  speed: number;
+  /** > 0. Separación entre caracteres a lo largo de la ruta (unidades normalizadas). */
+  spacing: number;
+  /** > 0. Alto de un carácter (fracción del alto del plano). Por defecto crece hacia abajo (perspectiva). */
+  size?: number;
+  /** Color de los caracteres. Por defecto "#ffc940". */
+  color?: HexColor;
+  /** Semilla del carril y del carácter de cada glifo. Por defecto 0. */
+  seed?: number;
+}
+
+/** Luces que acompañan a una capa viva y recorren su ruta. */
+export interface LivingEmit {
+  /** Número de luces (1-8). */
+  count: number;
+  color: HexColor;
+  intensity: number;
+  radius: number;
+  profile?: LightProfile;
+  /** Por donde van: la ruta de `glyphs` (o la de `flow`). */
+  along?: "path";
+}
+
+/** Capa viva: un plano que se mueve y puede emitir luz. Ver `planeEmittedLights`. */
+export interface LivingLayer {
+  flow?: LivingFlow;
+  glyphs?: LivingGlyphs;
+  emit?: LivingEmit;
+}
+
 /**
  * Plano de escena (ADR-0015, punto 3): una imagen del encuadre del fondo, o un recorte del propio
  * fondo, a una profundidad que fija su parallax y su foco. Ver `planeParallaxShift` y
@@ -457,6 +512,8 @@ export interface ScenePlane {
   baseZ?: number;
   /** Correccion artistica del foco automatico, en px a 1080p (se suma). */
   focus?: number;
+  /** Capa viva: flujo, glifos y luz emitida (ADR-0015, punto 4). */
+  living?: LivingLayer;
   /** Sin `when`, siempre visible. */
   when?: Condition;
 }

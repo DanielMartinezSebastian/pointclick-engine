@@ -19,7 +19,10 @@ import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
+import { lightingClock } from "../lighting/playerLight";
 import { getCameraFollowOffset, planeRenderOrder } from "./cameraFollow";
+import { advanceLivingTime, usePrefersReducedMotion } from "./livingClock";
+import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
 
 const NO_PLANES: ScenePlane[] = [];
 /** Resolucion de la textura de un recorte (proporcion del fondo). */
@@ -128,6 +131,18 @@ export function ScenePlaneMeshes({
     for (const tex of Object.values(masks)) tex.dispose();
   }, [masks]);
 
+  // Capas vivas con flujo: su mapa (dirección y fuerza por texel).
+  const flowMaps = useMemo(() => {
+    const out: Record<string, Texture> = {};
+    for (const plane of allPlanes) {
+      if (plane.living?.flow) out[plane.id] = createFlowMap(plane.living.flow);
+    }
+    return out;
+  }, [allPlanes]);
+  useEffect(() => () => {
+    for (const tex of Object.values(flowMaps)) tex.dispose();
+  }, [flowMaps]);
+
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial> = {};
     for (const plane of allPlanes) {
@@ -139,16 +154,20 @@ export function ScenePlaneMeshes({
         emissive: own ? null : background.emissive,
         transparent: true,
         mask: masks[plane.id] ?? null,
+        flow: flowMaps[plane.id] ?? null,
       });
     }
     return out;
-  }, [allPlanes, textures, masks, lighting, background.lit, background.dark, background.emissive]);
+  }, [allPlanes, textures, masks, flowMaps, lighting, background.lit, background.dark, background.emissive]);
   useEffect(() => () => {
     for (const m of Object.values(materials)) m.dispose();
   }, [materials]);
 
   const focusActive = useFocusActive();
+  const reducedMotion = usePrefersReducedMotion();
   useFrame(() => {
+    // Tiempo de las capas vivas: quieto con movimiento reducido o con la pestaña oculta.
+    const t = advanceLivingTime(lightingClock().now(), !reducedMotion && !document.hidden) / 1000;
     const offset = getCameraFollowOffset();
     const focus = focusActive ? readFocus() : null;
     const blur = BLUR_QUALITY[lightingQuality];
@@ -164,6 +183,11 @@ export function ScenePlaneMeshes({
       material.uniforms.uBlur.value.set(u, v);
       material.uniforms.uBlurTaps.value = blur.taps;
       material.uniforms.uBlurBias.value = blur.bias;
+      const flow = plane.living?.flow;
+      if (flow) {
+        material.uniforms.uFlowPhase.value = t * flow.speed * 0.12;
+        material.uniforms.uFlowPulse.value = (flow.pulse ?? 0) * Math.sin(t * 1.7);
+      }
     }
   });
 
@@ -183,6 +207,9 @@ export function ScenePlaneMeshes({
           >
             <planeGeometry args={[width, height]} />
             <primitive object={material} attach="material" />
+            {plane.living?.glyphs && (
+              <PlaneGlyphs plane={plane} width={width} height={height} renderOrder={planeRenderOrder(plane, index) + 0.0001} />
+            )}
           </mesh>
         );
       })}

@@ -51,6 +51,10 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
   uniform float uHasMask;
+  uniform sampler2D uFlowMap;
+  uniform float uHasFlow;
+  uniform float uFlowPhase;
+  uniform float uFlowPulse;
   varying vec2 vUv;
 
   vec4 sampleLayer(sampler2D tex, vec2 uv) {
@@ -73,6 +77,21 @@ const fragmentShader = /* glsl */ `
     return t * t * (3.0 - 2.0 * t);
   }
 
+  // Capa viva (ADR-0015): la imagen fluye a lo largo del mapa (rg = direccion, b = fuerza) con dos
+  // fases desfasadas medio ciclo que se mezclan para que no se note el salto (prototipo /lab/magma).
+  vec4 sampleFlow(vec2 uv) {
+    if (uHasFlow < 0.5) return sampleLayer(uLit, uv);
+    vec4 f = texture2D(uFlowMap, uv);
+    vec2 dir = f.rg * 2.0 - 1.0;
+    float phase = fract(uFlowPhase);
+    float other = fract(phase + 0.5);
+    vec4 a = sampleLayer(uLit, clamp(uv - dir * phase * 0.045 * f.b, 0.001, 0.999));
+    vec4 b = sampleLayer(uLit, clamp(uv - dir * other * 0.045 * f.b, 0.001, 0.999));
+    vec4 c = mix(a, b, abs(phase - 0.5) * 2.0);
+    c.rgb *= 1.0 + f.b * uFlowPulse;
+    return c;
+  }
+
   void main() {
     // Planos (ADR-0015): el contenido se desplaza uContentShift (UV) y el recorte uClipShift.
     // Fuera de la imagen desplazada no hay nada. Las luces se calculan sobre el contenido, asi que
@@ -80,7 +99,7 @@ const fragmentShader = /* glsl */ `
     vec2 uv = vUv - uContentShift;
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
     float maskAlpha = uHasMask > 0.5 ? texture2D(uMask, vUv - uClipShift).r : 1.0;
-    vec4 lit = sampleLayer(uLit, uv);
+    vec4 lit = sampleFlow(uv);
     vec2 sceneUv = vec2(uRegion.x + uv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + uv.y * uRegion.w);
     vec2 p = (sceneUv - 0.5) * uSize;
     float total = uAmbientIntensity;
@@ -199,6 +218,8 @@ export function createLightingMaterial(
     rect?: [number, number, number, number];
     /** Recorte de un plano de escena (blanco = visible). */
     mask?: Texture | null;
+    /** Mapa de flujo de una capa viva (rg = direccion en UV, b = fuerza). */
+    flow?: Texture | null;
   },
 ): ShaderMaterial {
   return new ShaderMaterial({
@@ -222,6 +243,11 @@ export function createLightingMaterial(
       uClipShift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
       uHasMask: { value: layers.mask ? 1 : 0 },
+      // Capa viva: fase del flujo (ciclos) y latido del brillo, los pone el plano cada frame.
+      uFlowMap: { value: layers.flow ?? black() },
+      uHasFlow: { value: layers.flow ? 1 : 0 },
+      uFlowPhase: { value: 0 },
+      uFlowPulse: { value: 0 },
     },
     side: DoubleSide,
     depthTest: false,

@@ -79,7 +79,9 @@ try {
   const magenta = (r, g, b) => r > 178 && b > 178 && g < 110;
   const cyan = (r, g, b) => g > 200 && b > 200 && g - r > 45;
 
-  // 1. Oclusión por los pies, con la cámara fija (el fondo ocupa el escenario).
+  // 1. Oclusión por los pies, con la cámara fija (el fondo ocupa el escenario). Sin la capa viva
+  // (su luz se mueve) hasta la sección 4.
+  await page.getByLabel("Capa viva (río de glifos y su luz)").uncheck();
   await page.getByLabel("Seguimiento de cámara").uncheck();
   await goTo("A la derecha");
   const empty = await capture("ref-sin-david");
@@ -140,6 +142,35 @@ try {
   await page.waitForTimeout(700);
   assert(await menuOpen() > 0, "Un clic en el cartel (cámara a la izquierda) abre el menú de verbos");
   console.log(`PASS el hotspot del plano sigue a su imagen (cartel ${signL[0].toFixed(0)} -> ${signR[0].toFixed(0)} px)`);
+  await page.keyboard.press("Escape");
+  if (await menuOpen() > 0) await page.mouse.click(box.x + 20, box.y + 20);
+
+  // 4. Capa viva (20.08): el río del pasillo se mueve, se para con movimiento reducido y su luz
+  // aclara a David cuando se acerca.
+  await page.getByLabel("Seguimiento de cámara").uncheck();
+  await page.getByLabel("Capa viva (río de glifos y su luz)").check();
+  await goTo("A la derecha");
+  const HOLE = { x0: 875, y0: 330, x1: 1090, y1: 640 }; // el suelo del pasillo, por el hueco
+  const t0 = await capture("vivo-t0");
+  await page.waitForTimeout(700);
+  const t1 = await capture("vivo-t1");
+  const moving = regionDiff(t0, t1, HOLE);
+  assert(moving > 0.8, `La capa viva debe cambiar entre dos instantes: ${moving.toFixed(2)}`);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(600);
+  const r0 = await capture("reducido-t0");
+  await page.waitForTimeout(700);
+  const r1 = await capture("reducido-t1");
+  const still = regionDiff(r0, r1, HOLE);
+  assert(still < 0.2, `Con movimiento reducido la capa viva queda quieta: ${still.toFixed(2)}`);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const tintFar = Number(await stage.getAttribute("data-tint"));
+  await goTo("Delante del marco");
+  await page.waitForTimeout(400);
+  const tintNear = Number(await stage.getAttribute("data-tint"));
+  await capture("vivo-david-cerca");
+  assert(tintNear > tintFar + 0.08, `La luz del río aclara a David al acercarse: lejos ${tintFar}, cerca ${tintNear}`);
+  console.log(`PASS capa viva (cambio ${moving.toFixed(2)}, reducido ${still.toFixed(2)}; tinte de David lejos ${tintFar}, cerca ${tintNear})`);
 
   assert.deepEqual(errors, [], "Sin errores del navegador ni recursos que falten");
   console.log("PASS sin errores de consola, de página ni HTTP");

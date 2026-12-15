@@ -1,13 +1,17 @@
 import { Euler, Vector3 } from "three";
 import {
+  planeEmittedLights,
   planeParallaxShift,
+  visiblePlanes,
+  type ConditionContext,
   type GameScene,
   type GameVec2,
   type GameVec3,
+  type SceneLight,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
 
-import { CAMERA_POSITION, CAMERA_ROTATION } from "./cameraConstants";
+import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 
 /** Vector "arriba" de la camara fija, en mundo (la camara esta inclinada `CAMERA_ROTATION`). */
 export const CAMERA_UP: GameVec3 = (() => {
@@ -55,6 +59,58 @@ export function planeWorldOffset(
   const plane = planes?.find((p) => p.id === planeId);
   if (!plane) return [0, 0, 0];
   return viewToWorld(planeParallaxShift(plane.depth, offset));
+}
+
+/** Dirección de la mirada de la cámara fija, en mundo. */
+const CAMERA_DIR: GameVec3 = (() => {
+  const v = new Vector3(0, 0, -1).applyEuler(new Euler(...CAMERA_ROTATION));
+  return [v.x, v.y, v.z];
+})();
+/** Distancia del plano del fondo a la cámara (`SceneBackgroundPlane`). */
+const BACKGROUND_DISTANCE = 10;
+/** Ancho y alto del fondo en mundo (1920×1080 a `WORLD_VIEW_HEIGHT`). */
+const BACKGROUND_SIZE: GameVec2 = [WORLD_VIEW_HEIGHT * (16 / 9), WORLD_VIEW_HEIGHT];
+
+/**
+ * Punto del mundo que se ve en el punto normalizado `point` de un plano (origen arriba a la
+ * izquierda), a la profundidad del plano (`baseZ`, o el fondo del suelo `ground.minZ`), con el
+ * desplazamiento de parallax del plano. Lo que se pinte o ilumine en ese punto del plano cae
+ * ahí: es el `mapToWorld` de `planeEmittedLights`. Puro.
+ */
+export function planePointToWorld(
+  plane: ScenePlane,
+  point: GameVec2,
+  ground: Pick<GameScene["ground"], "minX" | "maxX" | "minZ">,
+  offset: GameVec2,
+): GameVec3 {
+  const centerX = (ground.minX + ground.maxX) / 2;
+  const right = (point[0] - 0.5) * BACKGROUND_SIZE[0];
+  const up = (0.5 - point[1]) * BACKGROUND_SIZE[1];
+  const p0: GameVec3 = [
+    centerX + right,
+    CAMERA_POSITION[1] + CAMERA_DIR[1] * BACKGROUND_DISTANCE + CAMERA_UP[1] * up,
+    CAMERA_POSITION[2] + CAMERA_DIR[2] * BACKGROUND_DISTANCE + CAMERA_UP[2] * up,
+  ];
+  // Mismo punto de la pantalla (cámara ortográfica) a la profundidad del plano.
+  const t = ((plane.baseZ ?? ground.minZ) - p0[2]) / CAMERA_DIR[2];
+  const shift = viewToWorld(planeParallaxShift(plane.depth, offset));
+  return [p0[0] + CAMERA_DIR[0] * t + shift[0], p0[1] + CAMERA_DIR[1] * t + shift[1], p0[2] + CAMERA_DIR[2] * t + shift[2]];
+}
+
+/**
+ * Luces que emiten los planos vivos visibles de la escena en `timeMs` (`planeEmittedLights`), en
+ * mundo y con el desplazamiento de su plano. Sin planos vivos, `[]`. Puro.
+ */
+export function sceneEmittedLights(
+  scene: Pick<GameScene, "planes" | "ground">,
+  ctx: ConditionContext,
+  timeMs: number,
+  offset: GameVec2,
+): SceneLight[] {
+  if (!scene.planes?.some((p) => p.living?.emit)) return [];
+  return visiblePlanes(scene.planes, ctx)
+    .filter((plane) => plane.living?.emit)
+    .flatMap((plane) => planeEmittedLights(plane, timeMs, (p) => planePointToWorld(plane, p, scene.ground, offset)));
 }
 
 /** Orden de pintado de un actor (jugador, NPC, item) con los pies en `z`: su z si la escena ordena por los pies. */

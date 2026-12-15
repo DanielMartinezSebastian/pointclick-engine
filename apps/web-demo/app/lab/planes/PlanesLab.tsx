@@ -9,7 +9,7 @@ import styles from "../lighting/lighting.module.css";
 export default function PlanesLab() {
   const [settings, setSettings] = useState<PlanesSettings>({ ...PLANES_SETTINGS });
   const [teleport, setTeleport] = useState<{ position: GameVec3; revision: number } | null>(null);
-  const [telemetry, setTelemetry] = useState<PlanesTelemetry>({ camX: 0, camY: 0, x: 0, z: 0 });
+  const [telemetry, setTelemetry] = useState<PlanesTelemetry>({ camX: 0, camY: 0, x: 0, z: 0, tint: 1 });
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const goTo = (position: GameVec3) => setTeleport((t) => ({ position, revision: (t?.revision ?? 0) + 1 }));
@@ -33,7 +33,7 @@ export default function PlanesLab() {
         <div className={styles.stage} tabIndex={0} role="region" aria-label="Escena interactiva. Haz clic en el suelo para mover a David."
           data-testid="planes-stage" data-ready={ready}
           data-cam-x={telemetry.camX.toFixed(3)} data-cam-y={telemetry.camY.toFixed(3)}
-          data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)}>
+          data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)} data-tint={telemetry.tint.toFixed(3)}>
           <PlanesScene settings={settings} teleport={teleport} onTelemetry={setTelemetry} onReady={onReady} />
           {!ready && <span className={styles.loading} role="status">Cargando escena…</span>}
         </div>
@@ -63,6 +63,8 @@ export default function PlanesLab() {
             onChange={(e) => change("follow", e.target.checked)} />Seguimiento de cámara</label>
           <label className={styles.toggle}><input type="checkbox" checked={settings.planes}
             onChange={(e) => change("planes", e.target.checked)} />Planos de la puerta</label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.living}
+            onChange={(e) => change("living", e.target.checked)} />Capa viva (río de glifos y su luz)</label>
         </fieldset>
       </aside>
     </div>

@@ -397,6 +397,32 @@ describe("validateContent", () => {
     });
   });
 
+  describe("planes vivos (living)", () => {
+    const path = { points: [[0.1, 0.5], [0.9, 0.5]] as [number, number][], widths: [0.02, 0.05] };
+    const withLiving = (living: unknown) =>
+      validateContent({ scenes: [scene("a", { planes: [{ id: "river", depth: -0.4, living } as never] })], items: [] });
+    it("una capa viva válida no produce incidencias", () => {
+      expect(withLiving({
+        flow: { speed: 1, path, pulse: 0.2 },
+        glyphs: { path, speed: 0.05, spacing: 0.03, size: 0.02, color: "#ffc940", charset: "01", seed: 2 },
+        emit: { count: 3, color: "#ff9040", intensity: 0.4, radius: 5, profile: "flame" },
+      })).toEqual([]);
+    });
+    it("invalid-living: rutas, parámetros y emit sin ruta", () => {
+      const wheres = find(withLiving({
+        flow: { speed: "x", direction: [1], path: { points: [[0, 0]] }, pulse: -1 },
+        glyphs: { path: { points: [[0, 0], [2, 0]] }, speed: 1, spacing: 0, size: -1, color: "rojo", charset: "" },
+      }), "invalid-living").map((i) => i.where.replace("scene:a > planes > plane:river > living > ", ""));
+      expect(wheres).toEqual([
+        "flow.speed", "flow.direction", "flow.path", "flow.pulse",
+        "glyphs.path", "glyphs.spacing", "glyphs.size", "glyphs.color", "glyphs.charset",
+      ]);
+      const emit = find(withLiving({ emit: { count: 9, color: "#fff", intensity: -1, radius: 0, profile: "neon" } }), "invalid-living")
+        .map((i) => i.where.replace("scene:a > planes > plane:river > living > ", ""));
+      expect(emit).toEqual(["emit.count", "emit.intensity", "emit.radius", "emit.profile", "emit"]);
+    });
+  });
+
   describe("depthScale", () => {
     const withDepth = (depthScale: unknown) =>
       validateContent({ scenes: [scene("a", { depthScale } as Partial<GameSceneConfig>)], items: [] });

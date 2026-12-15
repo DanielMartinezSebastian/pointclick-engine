@@ -11,6 +11,10 @@ planos (`scene.planes`, [ADR-0015](../../../../../docs/decisions/0015-ambient-li
   David cuando sus pies quedan detrás del umbral.
 - `frame` (depth 0.1, `baseZ`): el marco, un poco por delante del muro.
 - `hall-sign`: un hotspot del plano `hall` sobre el cartel magenta. Sigue a su imagen con el parallax.
+- Capa viva (20.08, casilla «Capa viva»): el pasillo es un plano vivo con un río por el suelo. La imagen
+  fluye por él, lo recorren glifos hexadecimales y emite tres luces cálidas que iluminan la pared y
+  aclaran a David cuando se acerca a la puerta. Activa una luz ambiente para que esa luz se vea. Es la
+  lógica del prototipo de `/lab/magma`, ya en el motor.
 
 La cámara sigue a David (`camera.follow`: 1.6 en horizontal, 0.8 en vertical) y la vista se acerca lo
 justo para no enseñar los bordes del fondo. El suelo sigue un poco por detrás del muro solo por el hueco.
@@ -23,5 +27,7 @@ cian del dintel y el cartel magenta existen para que el smoke siga cada plano po
 
 Con el servidor arrancado, `node e2e/smoke-planes.mjs` comprueba sobre píxeles reales que el marco y el
 muro tapan a David detrás del umbral y no delante, el parallax de cada plano respecto al fondo, y que el
-hotspot del cartel recibe el clic donde se ve en dos posiciones de cámara. Capturas en
+hotspot del cartel recibe el clic donde se ve en dos posiciones de cámara. Con la capa viva comprueba que
+el pasillo cambia entre dos instantes y no cambia con movimiento reducido, y que el tinte de David sube
+al acercarse a la puerta. Capturas en
 `.playwright-mcp/planes/` (ignoradas por git).

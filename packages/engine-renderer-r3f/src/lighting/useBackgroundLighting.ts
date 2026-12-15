@@ -11,6 +11,9 @@ import {
   projectLight,
   type LightingQuality,
 } from "./backgroundLights";
+import { CAMERA_POSITION } from "../scene/cameraConstants";
+import { getCameraFollowOffset, sceneEmittedLights } from "../scene/cameraFollow";
+import { getLivingTime } from "../scene/livingClock";
 import { collectLights, getActivePlayerLight, lightingClock } from "./playerLight";
 import {
   createSharedLightingUniforms,
@@ -81,13 +84,17 @@ export function useBackgroundLighting(
     if (!lighting) return setNeutralUniforms(shared);
     setAmbientUniforms(shared, lighting);
     UP.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    // El fondo esta fijo en el mundo frente a la camara en reposo (`CAMERA_POSITION`): las luces se
+    // proyectan respecto a ella, no a la camara desplazada por el seguimiento.
     const view = {
-      cameraPosition: [camera.position.x, camera.position.y, camera.position.z] as [number, number, number],
+      cameraPosition: CAMERA_POSITION,
       cameraUp: [UP.x, UP.y, UP.z] as [number, number, number],
       planeCenterX: centerX,
       depthScale,
     };
-    const active = collectLights(lighting, getConditionContext(), quality, getActivePlayerLight(), lightingClock().now());
+    const ctx = getConditionContext();
+    const emitted = sceneEmittedLights(useSceneStore.getState().scene, ctx, getLivingTime(), getCameraFollowOffset());
+    const active = collectLights(lighting, ctx, quality, getActivePlayerLight(), lightingClock().now(), emitted);
     packLightUniforms(active.map((light) => projectLight(light, view)), data);
     shared.uLightCount.value = data.count;
   });

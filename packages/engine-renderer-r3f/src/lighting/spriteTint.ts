@@ -14,6 +14,8 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "./backgroundLights";
+import { getCameraFollowOffset, sceneEmittedLights } from "../scene/cameraFollow";
+import { getLivingTime } from "../scene/livingClock";
 import { collectLights, getActivePlayerLight, lightingClock } from "./playerLight";
 
 /**
@@ -28,9 +30,10 @@ export function spriteTintAt(
   quality: LightingQuality,
   playerLight: SceneLight | null = null,
   timeMs = 0,
+  emitted: readonly SceneLight[] = [],
 ): [number, number, number] | null {
   if (!lighting) return null;
-  const lights = collectLights(lighting, ctx, quality, playerLight, timeMs);
+  const lights = collectLights(lighting, ctx, quality, playerLight, timeMs, emitted);
   const { color, intensity } = evaluateLight(lights, feet, lighting.ambient);
   return [color[0] * intensity, color[1] * intensity, color[2] * intensity];
 }
@@ -60,13 +63,17 @@ export function useSpriteLightTint(
     if (!hasLighting) return;
     const color = colorOf(meshRef.current);
     if (!color) return;
+    const { scene } = useSceneStore.getState();
+    const ctx = getConditionContext();
     const tint = spriteTintAt(
-      useSceneStore.getState().scene.lighting,
+      scene.lighting,
       getFeet(),
-      getConditionContext(),
+      ctx,
       quality,
       getActivePlayerLight(),
       lightingClock().now(),
+      // Las luces de los planos vivos tiñen como cualquier otra.
+      sceneEmittedLights(scene, ctx, getLivingTime(), getCameraFollowOffset()),
     );
     if (tint) color.setRGB(tint[0], tint[1], tint[2]);
   });

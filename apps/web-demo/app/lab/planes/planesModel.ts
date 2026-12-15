@@ -1,4 +1,6 @@
-import { act, otherwise, type GameSceneConfig, type GameVec2, type GameVec3, type ScenePlane } from "@pointclick-engine/engine-core";
+import {
+  act, otherwise, type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane,
+} from "@pointclick-engine/engine-core";
 import { adventureScenes } from "../../../adventure-content";
 import { boxOver, floorBlock, floorZ, groundBehind, standAt } from "../../../adventure-content/layout";
 
@@ -49,15 +51,36 @@ function frameSvg(): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export const PLANES_SETTINGS = { follow: true, planes: true, followX: 1.6, followY: 0.8 };
+export const PLANES_SETTINGS = { follow: true, planes: true, living: true, followX: 1.6, followY: 0.8 };
 export type PlanesSettings = typeof PLANES_SETTINGS;
 
+/** Fila del fondo del pasillo (más allá de donde puede pisar David): la profundidad del plano vivo. */
+export const HALL_ROW = 560;
+/** El río del pasillo (píxeles del fondo): de la luz del fondo hacia la puerta, ensanchándose. */
+const RIVER = [
+  { x: 980, y: 470, w: 18 }, { x: 968, y: 540, w: 34 }, { x: 992, y: 600, w: 52 }, { x: 980, y: 660, w: 70 },
+];
+
+/** La capa viva del pasillo: el suelo fluye por el río, lo recorren glifos y emite tres luces. */
+export const HALL_LIVING: LivingLayer = (() => {
+  const path = { points: RIVER.map((p) => n(p.x, p.y)), widths: RIVER.map((p) => p.w / 1080) };
+  return {
+    flow: { speed: 1.2, path, pulse: 0.25 },
+    glyphs: { path, speed: 0.05, spacing: 0.012, size: 0.03, color: "#ffcf5a" },
+    emit: { count: 3, color: "#ff9a3c", intensity: 1.4, radius: 15 },
+  };
+})();
+
 /** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
-export function labPlanes(): ScenePlane[] {
+export function labPlanes(living = false): ScenePlane[] {
   const { frame: f, opening: o } = DOOR;
   return [
-    // Detrás: se ve por el hueco de la puerta (la máscara es el hueco y no se mueve).
-    { id: "hall", image: corridorSvg(), mask: rect(o), depth: -0.6 },
+    // Detrás: se ve por el hueco de la puerta (la máscara es el hueco y no se mueve). Vivo, a la
+    // profundidad del fondo del pasillo, para que su luz llegue a David desde ahí.
+    {
+      id: "hall", image: corridorSvg(), mask: rect(o), depth: -0.6,
+      ...(living ? { living: HALL_LIVING, baseZ: floorZ(HALL_ROW) } : {}),
+    },
     // El muro (el propio fondo) con una muesca en la puerta: tapa a David cuando cruza el umbral.
     {
       id: "wall", depth: 0, baseZ: WALL_Z,
@@ -96,7 +119,9 @@ export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
       floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
     ],
     interactions: [],
-    planes: settings.planes ? labPlanes() : [],
+    planes: settings.planes ? labPlanes(settings.living) : [],
+    // La luz del río solo se ve con `lighting`: un ambiente que deja la habitación legible.
+    lighting: settings.planes && settings.living ? { ambient: { color: "#c9d3e8", intensity: 0.55 }, lights: [] } : undefined,
     hotspots: settings.planes ? [{
       id: "hall-sign",
       label: "lab.planes.sign",
