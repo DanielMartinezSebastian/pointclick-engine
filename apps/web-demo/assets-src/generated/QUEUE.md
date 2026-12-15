@@ -738,7 +738,7 @@ Light sources for this background: all magma and its digits, the stream from mal
 **Revisión de Claude**
 - **Aprobada v2** → `bg-heap-vista.jpg` y su emisiva `bg-heap-vista-emissive.jpg` (`postprocess.mjs glow --threshold 0.5`). El río ocupa más y las columnas quedan cerca de su sitio original. Sin dígitos: los pone la capa viva.
 
-### Q-030 · room-hallway · [ ]
+### Q-030 · room-hallway · [✓]
 
 - **Prompt**: [prompts/doorways.md](prompts/doorways.md), sección room-hallway · bloque de estilo
 - **Referencias**: `david_idle.png` + `raw/bg-room/v2.png`
@@ -746,14 +746,23 @@ Light sources for this background: all magma and its digits, the stream from mal
 - **Salida**: `raw/room-hallway/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/room-hallway/v1.png`, `raw/room-hallway/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar. Sin transparencia ni postproceso.
+- Prompt final: bloque de estilo completo de `style.md` + sección room-hallway literal de `prompts/doorways.md`. David y bg-room/v2 adjuntos solo como referencias de estilo y escala, no como objetivos de edición.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> The corridor seen through the open bedroom door of the attached room, painted alone: a short warm hallway of the same house at dusk, wooden floor continuing from the room, a family photo frame, a runner rug, a window at the far end with purple sky, and one broken-demo detail: a section of the far wall left as grey untextured PLACEHOLDER. No door frame, no bedroom, no characters. Framed as if seen straight through a doorway, but extended about 25 % on each side and above so it can slide. 16:9.
+- Desviaciones: el bloque común pide 2–3 detalles de demo rota y el pedido concreto uno: se envió sin cambios. v1 añade nota TODO (texto no solicitado) y mobiliario/plantas; el panel PLACEHOLDER ocupa pared lateral próxima al fondo. v2 añade TODO, cuadro de damero y caja cian (cuatro detalles en total con PLACEHOLDER), además de dos puertas laterales con marcos pese a no door frame. Ambas contienen foto familiar con personas representadas dentro del cuadro, sin personajes presentes en el pasillo; ventana con cielo violeta y naranja, suelo y alfombra visibles. No se acredita margen exacto del 25 % ni escala de píxel idéntica a David; perspectiva de pasillo más profunda que el encuadre frontal común. Texto PLACEHOLDER correcto.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1 por el owner** → `raw/room-hallway/v1.png`. Aprobación explícita del usuario registrada el 2026-12-15.
 
-### Q-031 · mine-tunnel · [ ]
+### Q-031 · mine-tunnel · [✓]
 
 - **Prompt**: [prompts/doorways.md](prompts/doorways.md), sección mine-tunnel · bloque de estilo
 - **Referencias**: `david_idle.png` + `raw/bg-town/v3.png`
@@ -761,9 +770,19 @@ Light sources for this background: all magma and its digits, the stream from mal
 - **Salida**: `raw/mine-tunnel/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/mine-tunnel/v1.png`, `raw/mine-tunnel/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar. Sin transparencia ni postproceso.
+- Prompt final: bloque de estilo completo de `style.md` + sección mine-tunnel literal de `prompts/doorways.md`. David y bg-town/v3 adjuntos solo como referencias de estilo y escala, no como objetivos de edición.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> Camera (backgrounds only): frontal view, slightly high angle, like a classic adventure game room. Back wall occupies the upper third; walkable floor goes from about 55% of the image height down to the bottom edge and is clear of obstacles in the center. 16:9 landscape.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> The inside of the mine behind the "403 FORBIDDEN" door of the attached village, painted alone: a wooden-propped tunnel going down into darkness, a rail track, a hanging lantern, crates stamped "TODO", and at the end a faint violet glow (the backlog). No village, no door, no characters. Extended about 25 % on each side and above. 16:9.
+- Desviaciones: ambas muestran vigas de madera, raíles, cajas TODO y brillo violeta al fondo, sin pueblo, puerta ni personajes. El descenso no se lee inequívocamente: perspectiva de túnel casi horizontal. v1 añade varios faroles, vagoneta con mineral y barril; incorpora damero y caja cian, además de TODO. v2 añade pico, caja PLACEHOLDER, nota TODO, damero, caja cian y wireframe: supera los 2–3 detalles del bloque común, con texto PLACEHOLDER adicional no pedido en la escena. TODO correcto en ambas. Margen exacto del 25 % y coincidencia de escala de píxel con David pendientes de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada v2 por el owner** → `raw/mine-tunnel/v2.png`. Selección corregida explícitamente por el usuario el 2026-12-15; sustituye la aprobación anterior de v1.
+

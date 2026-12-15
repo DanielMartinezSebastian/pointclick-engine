@@ -1,0 +1,12 @@
+diff --git a/packages/engine-renderer-r3f/src/GameTouchSpriteRuntime.tsx b/packages/engine-renderer-r3f/src/GameTouchSpriteRuntime.tsx
+--- a/packages/engine-renderer-r3f/src/GameTouchSpriteRuntime.tsx
++++ b/packages/engine-renderer-r3f/src/GameTouchSpriteRuntime.tsx
+@@ -929,6 +929,7 @@
+         <CuboidCollider
+           ref={characterColliderRef}
+-          args={[0.55, 0.95, 0.18]}
++          args={[0.55, sceneSpriteScale(depthScale, renderPosition[2], characterSize), 0.18]}
++          position={[0, sceneSpriteScale(depthScale, renderPosition[2], characterSize) - 0.95, 0]}
+           friction={0.05}
+           restitution={0}
+         />

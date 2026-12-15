@@ -15,21 +15,22 @@ function saveDraft(background: string, shapes: DraftShape[]): string {
   } catch { return "No se pudo guardar en este navegador. Descarga el JSON para conservarlo."; }
 }
 
-export default function MaskEditor({ backgrounds }: { backgrounds: string[] }) {
-  const [background, setBackground] = useState(backgrounds.includes("bg-heap.jpg") ? "bg-heap.jpg" : backgrounds[0]);
+export default function MaskEditor({ backgrounds, initialBackground, returnHref }: { backgrounds: string[]; initialBackground?: string; returnHref?: string }) {
+  const [background, setBackground] = useState(initialBackground && backgrounds.includes(initialBackground) ? initialBackground : backgrounds.includes("bg-heap.jpg") ? "bg-heap.jpg" : backgrounds[0]);
   const [imported, setImported] = useState<MaskDocument | null>(null);
   const applyImport = (document: MaskDocument) => {
     if (!backgrounds.includes(document.background)) throw new Error("El fondo del JSON no está disponible en este editor");
     setImported(document); setBackground(document.background);
   };
   if (!background) return <main className={styles.lab}><p role="alert">No hay fondos JPG disponibles.</p></main>;
-  return <EditorWorkspace key={background} background={background} backgrounds={backgrounds} imported={imported}
+  return <EditorWorkspace key={background} background={background} backgrounds={backgrounds} imported={imported} returnHref={returnHref}
     onBackground={(next) => { setImported(null); setBackground(next); }} onImport={applyImport} />;
 }
 
-function EditorWorkspace({ background, backgrounds, imported, onBackground, onImport }: {
+function EditorWorkspace({ background, backgrounds, imported, onBackground, onImport, returnHref }: {
   background: string; backgrounds: string[]; imported: MaskDocument | null;
   onBackground: (background: string) => void; onImport: (document: MaskDocument) => void;
+  returnHref?: string;
 }) {
   const [shapes, setShapes] = useState<DraftShape[]>([]);
   const [active, setActive] = useState(-1), [vertex, setVertex] = useState(-1);
@@ -85,7 +86,7 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
   const importJson = (value: string) => { try { onImport(parseDocument(value)); setError(""); } catch (e) { setError((e as Error).message); } };
   const validText = () => { parseDocument(text); return text; };
   return <main className={styles.lab}>
-    <header className={styles.header}><div><p>Point & Click / Herramientas de escena</p><h1>Dibuja el hueco.</h1></div><nav><a href="/lab/magma">Magma vivo ↗</a><a href="/lab/depth">Capas y cámara ↗</a></nav></header>
+    <header className={styles.header}><div><p>Point & Click / Herramientas de escena</p><h1>Dibuja el hueco.</h1></div><nav>{returnHref && <a href={returnHref}>← Escenarios</a>}<a href="/lab/magma">Magma vivo ↗</a><a href="/lab/depth">Capas y cámara ↗</a></nav></header>
     <div className={styles.workspace}><section className={styles.preview}>
       <div className={styles.toolbar}>
         <button disabled={!ready} onClick={() => add("polygon")}>Nuevo polígono</button><button disabled={!ready} onClick={() => add("polyline")}>Nueva polilínea</button>

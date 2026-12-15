@@ -14,15 +14,28 @@ type Props = {
 };
 export default function MaskCanvas(props: Props) {
   const { background, shapes, active, vertex, ready, preview, snap, panMode, camera, onSelect, onChange, onSize, onError } = props;
+  const backgroundUrl = background.startsWith("/") ? background : `/assets/adventure/background/${background}`;
   const shape = shapes[active];
   const stage = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState<Point>([1920, 1080]);
+  const [imageReady, setImageReady] = useState(false);
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
   const [space, setSpace] = useState(false);
   const [displayWidth, setDisplayWidth] = useState(1000);
   const drag = useRef<{ kind: "pan" | "vertex"; index: number; start: Point; pan: Point } | null>(null);
   const latest = useRef({ ...props, view, dimensions });
   useEffect(() => { latest.current = { ...props, view, dimensions }; });
+  useEffect(() => {
+    // Carga explícita: el evento load de <image> SVG puede perderse al recuperar una imagen cacheada.
+    const image = new window.Image();
+    image.onload = () => {
+      const size: Point = [image.naturalWidth, image.naturalHeight];
+      setDimensions(size); onSize(size); setImageReady(true);
+    };
+    image.onerror = () => onError("No se ha podido abrir el fondo");
+    image.src = backgroundUrl;
+    return () => { image.onload = null; image.onerror = null; };
+  }, [backgroundUrl, onSize, onError]);
   useEffect(() => {
     const node = stage.current!;
     const observer = new ResizeObserver(() => setDisplayWidth(node.clientWidth)); observer.observe(node);
@@ -52,7 +65,7 @@ export default function MaskCanvas(props: Props) {
     return snap ? snapPoint(point, ...dimensions) : point;
   };
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!ready || event.button !== 0) return;
+    if (!ready || !imageReady || event.button !== 0) return;
     stage.current!.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId);
     if (space || panMode) {
       drag.current = { kind: "pan", index: -1, start: [event.clientX, event.clientY], pan: [view.x, view.y] }; return;
@@ -94,13 +107,13 @@ export default function MaskCanvas(props: Props) {
   const planes = paths.filter((s) => s.plane).sort((a, b) => a.plane!.depth - b.plane!.depth);
   const planeImage = (s: DraftShape) => <g key={s.id} pointerEvents="none" clipPath={s.plane!.depth < 0 && !s.plane!.maskless ? `url(#plane-clip-${shapes.indexOf(s)})` : undefined}>
     <g transform={`translate(${planeShift(s.plane!.depth, camera, dimensions[0])},0)`}>
-      <image href={s.plane!.image ?? `/assets/adventure/background/${background}`} width={dimensions[0]} height={dimensions[1]}
+      <image href={s.plane!.image ?? backgroundUrl} width={dimensions[0]} height={dimensions[1]}
         clipPath={s.plane!.depth >= 0 && !s.plane!.maskless ? `url(#plane-clip-${shapes.indexOf(s)})` : undefined} onError={() => onError(`No se pudo abrir la imagen de ${s.id}`)} />
     </g>
   </g>;
   return <>
     <div ref={stage} className={styles.stage} tabIndex={0} role="region" aria-label="Lienzo de máscaras"
-      data-testid="mask-stage" data-ready={ready} data-zoom={view.zoom.toFixed(2)}
+      data-testid="mask-stage" data-ready={ready && imageReady} data-zoom={view.zoom.toFixed(2)}
       data-pan-x={view.x.toFixed(2)} data-pan-y={view.y.toFixed(2)}
       onPointerDown={pointerDown} onPointerMove={move}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
@@ -122,11 +135,8 @@ export default function MaskCanvas(props: Props) {
         </defs>
         <rect width="100%" height="100%" fill="url(#cut-checks)" />
         {preview && planes.filter((s) => s.plane!.depth < 0).map(planeImage)}
-        <image href={`/assets/adventure/background/${background}`} width={dimensions[0]} height={dimensions[1]} mask={preview ? "url(#cut-preview)" : undefined}
-          onLoad={(e) => {
-            // SVG no expone naturalWidth; se consulta la misma imagen ya cacheada.
-            const image = new Image(); image.onload = () => { const size: Point = [image.naturalWidth, image.naturalHeight]; setDimensions(size); onSize(size); }; image.onerror = () => onError("No se ha podido abrir el fondo"); image.src = e.currentTarget.href.baseVal;
-          }} onError={() => onError("No se ha podido abrir el fondo")} />
+        <image href={backgroundUrl} width={dimensions[0]} height={dimensions[1]} mask={preview ? "url(#cut-preview)" : undefined}
+          onError={() => onError("No se ha podido abrir el fondo")} />
         {preview && planes.filter((s) => s.plane!.depth >= 0).map(planeImage)}
         {shapes.map((s, index) => <g key={index} data-shape={index} data-plane-shift={outlineShift(s, camera, dimensions[0]).toFixed(3)} transform={`translate(${outlineShift(s, camera, dimensions[0])},0)`}>
           {s.plane?.baseRow !== undefined && <g pointerEvents="none" data-testid={`base-line-${index}`}><line x1="0" x2={dimensions[0]} y1={s.plane.baseRow / 1080 * dimensions[1]} y2={s.plane.baseRow / 1080 * dimensions[1]} stroke="#f2cb8c" strokeDasharray="12 8" strokeWidth="2" /><text x="20" y={s.plane.baseRow / 1080 * dimensions[1] - 12} fill="#f2cb8c" fontSize="24">{s.id} · baseZ {rowToWorldZ(s.plane.baseRow)}</text></g>}

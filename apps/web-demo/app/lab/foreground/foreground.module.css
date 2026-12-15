@@ -1,0 +1,15 @@
+.lab button, .lab label, .lab summary { min-height: 44px; }
+.lab summary { display: flex; align-items: center; cursor: pointer; }
+.lab a { color: inherit; }
+.lab textarea { width: 100%; min-height: 180px; margin-top: 12px; font-family: var(--font-geist-mono), monospace; }
+.background { object-fit: contain; }
+.scenePicker { display: flex; align-items: end; gap: 12px; max-width: 1600px; margin: 0 auto 24px; }
+.scenePicker label { display: grid; flex: 1; gap: 6px; min-width: 0; color: var(--muted); }
+.scenePicker select, .scenePicker button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--edge); background: #203147; color: var(--paper); font: inherit; border-radius: 4px; }
+.scenePicker select { width: 100%; }
+.scenePicker button:disabled { opacity: .4; }
+@media (max-width: 520px) {
+  .scenePicker { flex-wrap: wrap; }
+  .scenePicker label { order: -1; flex-basis: 100%; }
+  .scenePicker button { flex: 1; }
+}
