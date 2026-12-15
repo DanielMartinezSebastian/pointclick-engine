@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CanvasTexture, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
 import {
   planeFocusRadius,
   planeParallaxShift,
@@ -17,7 +17,7 @@ import {
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
-import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
+import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { lightingClock } from "../lighting/playerLight";
 import { getCameraFollowOffset, planeRenderOrder } from "./cameraFollow";
@@ -29,6 +29,45 @@ const NO_PLANES: ScenePlane[] = [];
 const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
 /** Resolucion de la textura de un recorte (proporcion del fondo). */
 const MASK_SIZE: [number, number] = [1024, 576];
+
+/** Caja que se pinta de un plano: en el encuadre (normalizada, origen arriba) y en UV de su imagen. */
+export interface PlaneBounds {
+  frame: [number, number, number, number];
+  uv: [number, number, number, number];
+}
+
+/**
+ * Lo que hay que pintar de un plano (20.11): su `rect` recortado a la caja de su máscara, para no
+ * sombrear fragmentos que la máscara descarta. Un plano de delante mueve su recorte con él: la caja
+ * crece lo que puede desplazarse (`margin`, normalizado, por eje). Sin máscara, todo el `rect`.
+ * `uv` = [u0, v0, u1, v1] con v hacia arriba, como las UV de la malla. Puro.
+ */
+export function planeBounds(plane: ScenePlane, margin: [number, number] = [0, 0]): PlaneBounds {
+  const [rx, ry, rw, rh] = plane.rect ?? FULL_FRAME;
+  let [x0, y0, x1, y1] = [rx, ry, rx + rw, ry + rh];
+  if (plane.mask?.length) {
+    const mx = plane.mask.map((p) => p[0]);
+    const my = plane.mask.map((p) => p[1]);
+    const [mx0, mx1] = [Math.min(...mx) - margin[0], Math.max(...mx) + margin[0]];
+    const [my0, my1] = [Math.min(...my) - margin[1], Math.max(...my) + margin[1]];
+    [x0, y0, x1, y1] = [Math.max(x0, mx0), Math.max(y0, my0), Math.min(x1, mx1), Math.min(y1, my1)];
+    if (x1 <= x0 || y1 <= y0) [x0, y0, x1, y1] = [rx, ry, rx, ry];
+  }
+  const u = (fx: number) => (fx - rx) / rw;
+  const v = (fy: number) => 1 - (fy - ry) / rh;
+  return { frame: [x0, y0, x1 - x0, y1 - y0], uv: [u(x0), v(y1), u(x1), v(y0)] };
+}
+
+/** Geometría de `bounds` (frame en unidades del encuadre de `width` x `height`), con sus UV de la imagen. */
+function boundsGeometry(bounds: PlaneBounds, width: number, height: number): PlaneGeometry {
+  const [, , fw, fh] = bounds.frame;
+  const geometry = new PlaneGeometry(Math.max(1e-4, fw * width), Math.max(1e-4, fh * height));
+  const [u0, v0, u1, v1] = bounds.uv;
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
+  uv.needsUpdate = true;
+  return geometry;
+}
 
 /** Planos visibles de la escena activa; se recalcula al cambiar el estado. */
 export function useVisiblePlanes(): ScenePlane[] {
@@ -151,6 +190,30 @@ export function ScenePlaneMeshes({
     for (const tex of Object.values(flowMaps)) tex.dispose();
   }, [flowMaps]);
 
+  // Geometría de cada plano ajustada a su máscara (20.11). Un plano de delante mueve su recorte:
+  // la caja crece lo que el seguimiento de cámara puede desplazarlo.
+  const follow = useSceneStore((s) => s.scene.camera?.follow);
+  const geometries = useMemo(() => {
+    const out: Record<string, { geometry: PlaneGeometry; x: number; y: number }> = {};
+    for (const plane of allPlanes) {
+      const reach = plane.depth >= 0 ? Math.abs(plane.depth) : 0;
+      const margin: [number, number] = [(reach * (follow?.x ?? 0)) / width, (reach * (follow?.y ?? 0)) / height];
+      const bounds = planeBounds(plane, margin);
+      const [fx, fy, fw, fh] = bounds.frame;
+      out[plane.id] = {
+        geometry: boundsGeometry(bounds, width, height),
+        x: (fx + fw / 2 - 0.5) * width,
+        y: (0.5 - fy - fh / 2) * height,
+      };
+    }
+    return out;
+  }, [allPlanes, follow, width, height]);
+  useEffect(() => () => {
+    for (const g of Object.values(geometries)) g.geometry.dispose();
+  }, [geometries]);
+
+  // Con el foco por capas activo, los materiales compilan el desenfoque (`blur`).
+  const focusActive = useFocusActive();
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial> = {};
     for (const plane of allPlanes) {
@@ -172,15 +235,15 @@ export function ScenePlaneMeshes({
         rect: plane.rect,
         mask: masks[plane.id] ?? null,
         flow: flowMaps[plane.id] ?? null,
+        blur: focusActive,
       });
     }
     return out;
-  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, background.lit, background.dark, background.emissive]);
+  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, focusActive, background.lit, background.dark, background.emissive]);
   useEffect(() => () => {
     for (const m of Object.values(materials)) m.dispose();
   }, [materials]);
 
-  const focusActive = useFocusActive();
   const reducedMotion = usePrefersReducedMotion();
   useFrame(() => {
     // Tiempo de las capas vivas: quieto con movimiento reducido o con la pestaña oculta.
@@ -191,6 +254,7 @@ export function ScenePlaneMeshes({
     for (const plane of visible) {
       const material = materials[plane.id];
       if (!material) continue;
+      syncLightCount(material);
       const [sx, sy] = planeParallaxShift(plane.depth, offset);
       // El contenido se desplaza en UV de su malla (que mide `rect`); el recorte, en UV del encuadre.
       const [, , rw, rh] = plane.rect ?? FULL_FRAME;
@@ -216,21 +280,27 @@ export function ScenePlaneMeshes({
         const material = materials[plane.id];
         if (!material) return null;
         const index = allPlanes.indexOf(plane);
+        const shape = geometries[plane.id];
+        if (!shape) return null;
+        // Los glifos se colocan respecto al `rect` del plano, no a la caja que se pinta.
         const placement = overlayPlacement(plane.rect, width, height);
         return (
-          <mesh
-            key={plane.id}
-            position={[placement.x, placement.y, 0.02 + index * 0.001]}
-            renderOrder={planeRenderOrder(plane, index)}
-            frustumCulled={false}
-            raycast={() => null}
-          >
-            <planeGeometry args={[placement.width, placement.height]} />
-            <primitive object={material} attach="material" />
+          <group key={plane.id}>
+            <mesh
+              position={[shape.x, shape.y, 0.02 + index * 0.001]}
+              renderOrder={planeRenderOrder(plane, index)}
+              frustumCulled={false}
+              raycast={() => null}
+            >
+              <primitive object={shape.geometry} attach="geometry" />
+              <primitive object={material} attach="material" />
+            </mesh>
             {plane.living?.glyphs && (
-              <PlaneGlyphs plane={plane} width={width} height={height} renderOrder={planeRenderOrder(plane, index) + 0.0001} />
+              <group position={[placement.x, placement.y, 0.02 + index * 0.001]}>
+                <PlaneGlyphs plane={plane} width={width} height={height} renderOrder={planeRenderOrder(plane, index) + 0.0001} />
+              </group>
             )}
-          </mesh>
+          </group>
         );
       })}
     </>

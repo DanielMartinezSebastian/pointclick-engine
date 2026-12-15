@@ -75,7 +75,7 @@ function ImageLayer({ layer, state, view, reducedMotion, telemetry, onSelect }: 
   useEffect(() => () => texture.dispose(), [texture]);
   const material = useMemo(() => {
     const imageMaterial = createLightingMaterial(createSharedLightingUniforms(createLightUniformData()), {
-      lit: texture, transparent: true,
+      lit: texture, transparent: true, blur: true,
     });
     // Own opacity uniform: the experimental compositor does not depend on overlay animation.
     imageMaterial.uniforms.uDepthOpacity = { value: 1 };

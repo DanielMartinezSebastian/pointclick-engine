@@ -12,9 +12,10 @@ import {
   type LightingQuality,
 } from "./backgroundLights";
 import { CAMERA_POSITION } from "../scene/cameraConstants";
-import { getCameraFollowOffset, sceneEmittedLights } from "../scene/cameraFollow";
+import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
-import { collectLights, getActivePlayerLight } from "./playerLight";
+import { lightsForFrame } from "./frameLights";
+import { getActivePlayerLight } from "./playerLight";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
@@ -96,8 +97,8 @@ export function useBackgroundLighting(
     // Perfiles y luces emitidas van con el tiempo vivo: el reloj del runtime, quieto con movimiento
     // reducido o con la pestaña oculta.
     const t = getLivingTime();
-    const emitted = sceneEmittedLights(useSceneStore.getState().scene, ctx, t, getCameraFollowOffset());
-    const active = collectLights(lighting, ctx, quality, getActivePlayerLight(), t, emitted);
+    const scene = useSceneStore.getState().scene;
+    const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLight(), t, getCameraFollowOffset());
     packLightUniforms(active.map((light) => projectLight(light, view)), data);
     shared.uLightCount.value = data.count;
   });

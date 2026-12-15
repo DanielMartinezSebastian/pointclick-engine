@@ -125,6 +125,8 @@ export function PlaneGlyphs({
   const charset = glyphs.charset || DEFAULT_GLYPH_CHARSET;
   const count = glyphCount(glyphs);
   const meshRef = useRef<InstancedMesh | null>(null);
+  // Última colocación: si ni el tiempo vivo ni la cámara han cambiado, no se recalcula (20.11).
+  const last = useRef<{ t: number; ox: number; oy: number } | null>(null);
 
   const { geometry, material } = useMemo(() => {
     const geom = new PlaneGeometry(1, 1);
@@ -153,6 +155,9 @@ export function PlaneGlyphs({
     });
     return { geometry: geom, material: mat };
   }, [glyphs, charset, count]);
+  useEffect(() => {
+    last.current = null;
+  }, [geometry]);
   useEffect(() => () => {
     geometry.dispose();
     (material.uniforms.uAtlas.value as CanvasTexture | null)?.dispose();
@@ -163,7 +168,11 @@ export function PlaneGlyphs({
     const mesh = meshRef.current;
     if (!mesh) return;
     const t = getLivingTime();
-    const [sx, sy] = planeParallaxShift(plane.depth, getCameraFollowOffset());
+    const offset = getCameraFollowOffset();
+    const prev = last.current;
+    if (prev && prev.t === t && prev.ox === offset[0] && prev.oy === offset[1]) return;
+    last.current = { t, ox: offset[0], oy: offset[1] };
+    const [sx, sy] = planeParallaxShift(plane.depth, offset);
     // La ruta va en coordenadas de la imagen; la malla del plano mide `rect` del encuadre.
     const [rx, ry, rw, rh] = plane.rect ?? [0, 0, 1, 1];
     const meshW = width * rw;

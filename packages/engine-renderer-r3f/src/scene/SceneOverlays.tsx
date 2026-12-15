@@ -13,7 +13,7 @@ import {
 } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
-import { createLightingMaterial, type SharedLightingUniforms } from "../lighting/lightingMaterial";
+import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
 import { overlayFrame, overlayOpacity, overlayPlacement } from "./overlayAnimation";
@@ -108,6 +108,8 @@ export function SceneOverlayPlanes({
     };
   }, [imageKey]);
 
+  // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
+  const focusActive = useFocusActive();
   // Un material con luz por textura de capa (comparten los uniformes de luz del fondo).
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial | MeshBasicMaterial> = {};
@@ -125,11 +127,12 @@ export function SceneOverlayPlanes({
             darkFromFrame: true,
             emissive: backgroundEmissive,
             emissiveFromFrame: true,
+            blur: focusActive,
           })
         : new MeshBasicMaterial({ map: tex, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false });
     }
     return out;
-  }, [lighting, backgroundDark, backgroundEmissive, textures, allOverlays]);
+  }, [lighting, backgroundDark, backgroundEmissive, textures, allOverlays, focusActive]);
   useEffect(
     () => () => {
       for (const m of Object.values(materials)) m.dispose();
@@ -137,8 +140,6 @@ export function SceneOverlayPlanes({
     [materials],
   );
 
-  // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
-  const focusActive = useFocusActive();
   useFrame((_state, delta) => {
     if (!document.hidden) elapsed.current += Math.min(delta, 0.1) * 1000;
     const focus = focusActive ? readFocus() : null;
@@ -155,6 +156,7 @@ export function SceneOverlayPlanes({
         material.opacity = opacity;
         continue;
       }
+      syncLightCount(material);
       material.uniforms.uLit.value = texture ?? textures[overlay.image];
       material.uniforms.uLayerOpacity.value = opacity;
       const radius = focus ? (overlay.layer === "foreground" ? focus.foreground : focus.background) : 0;

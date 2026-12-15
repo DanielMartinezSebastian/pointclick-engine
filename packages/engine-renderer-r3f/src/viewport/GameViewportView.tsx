@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
@@ -15,6 +15,7 @@ import { PlacedSceneItems } from "../inventory/PlacedSceneItems";
 import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import { installSceneRayEvents } from "../scene/cameraRay";
+import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
@@ -86,8 +87,10 @@ export type GameViewportViewProps = {
   dialogueChoices?: ComponentType<DialogueChoicesProps>;
   /**
    * Calidad de la luz y de los efectos de camara (ADR-0012). Luces: `low` 2, `medium` 4, `high` 8.
-   * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Por
-   * defecto `medium`. Sin `lighting` ni `camera.effects` no tiene efecto.
+   * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Sin
+   * ella, automatica (`autoLightingQuality`): `low` con un renderer de software o en un
+   * dispositivo tactil con poca memoria, `medium` si no; `?lighting=` en la URL la fuerza. Sin
+   * `lighting` ni `camera.effects` no tiene efecto.
    */
   lightingQuality?: LightingQuality;
   /** Llena la pantalla o el contenedor del host (que debe tener una altura definida). */
@@ -123,9 +126,12 @@ export function GameViewportView({
   verbMenu: VerbMenuComponent = VerbMenu,
   noActionDialogKey,
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
-  lightingQuality = "medium",
+  lightingQuality: hostQuality,
   layout = "fullscreen",
 }: GameViewportViewProps) {
+  // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
+  const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
+  const lightingQuality = hostQuality ?? autoQuality;
   const {
     sceneBackground,
     sceneInteractions,
@@ -199,6 +205,7 @@ export function GameViewportView({
           installSceneRayEvents(state);
           try {
             const glCtx = state.gl.getContext();
+            setAutoQuality(autoLightingQuality(readQualityEnvironment(glCtx)));
             console.log("Three: renderer created", {
               contextAttributes: glCtx?.getContextAttributes?.(),
               version: glCtx?.getParameter?.(glCtx.VERSION),

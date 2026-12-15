@@ -123,7 +123,7 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
     - `invalid-camera-effect`: viñeta, grano o aberración fuera de [0, 1], `focus.mode` distinto de `"layers"` o radios negativos.
   - `GameRuntime.getPlayerLight()`; `PlayerLight.flicker?` y `flickerFactor(amount, timeMs)`.
   - `engine-renderer-r3f`:
-    - Prop `lightingQuality` (`"low" | "medium" | "high"`) en `GameViewport` y `GameViewportView`; exporta `QUALITY_LIGHT_COUNT` y `LightingQuality`.
+    - Prop `lightingQuality` (`"low" | "medium" | "high"`) en `GameViewport` y `GameViewportView`; exporta `QUALITY_LIGHT_COUNT` y `LightingQuality`. **Desde la tarea 20.11**, si el host no la fija, el renderer la elige al crear el Canvas: `?lighting=low|medium|high` en la URL la fuerza; con renderer de software (SwiftShader, llvmpipe, softpipe, Microsoft Basic Render) o en táctil con `navigator.deviceMemory` ≤ 4, `low`; si no, `medium`. Antes era siempre `medium`.
     - Pinta `lighting`, la luz del jugador, el tinte de sprites e ítems, el foco por capas y los efectos de pantalla.
     - Peer dependency nueva: `postprocessing` (^6.36). Solo se monta un `EffectComposer` si la escena enciende viñeta, grano o aberración.
 

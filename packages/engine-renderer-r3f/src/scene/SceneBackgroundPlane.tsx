@@ -8,11 +8,14 @@ import { useSceneStore } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
-import { createLightingMaterial } from "../lighting/lightingMaterial";
+import { createLightingMaterial, syncLightCount } from "../lighting/lightingMaterial";
 import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { SceneOverlayPlanes } from "./SceneOverlays";
 import { ScenePlaneMeshes } from "./ScenePlanes";
+
+/** Vector de trabajo para la dirección de la cámara (sin reservar memoria por frame). */
+const VIEW_DIR = new Vector3();
 
 /** Precarga el fondo de una escena en el caché del navegador. */
 export function preloadSceneBackground(url: string): void {
@@ -98,13 +101,19 @@ export function SceneBackgroundPlane({
   const lightingMaterial = useMemo(
     () =>
       shaded && texture
-        ? createLightingMaterial(shared, { lit: texture, dark: lighting ? dark : null, emissive: lighting ? emissive : null })
+        ? createLightingMaterial(shared, {
+            lit: texture,
+            dark: lighting ? dark : null,
+            emissive: lighting ? emissive : null,
+            blur: focusActive,
+          })
         : null,
-    [shaded, lighting, texture, shared, dark, emissive],
+    [shaded, lighting, texture, shared, dark, emissive, focusActive],
   );
   useEffect(() => () => lightingMaterial?.dispose(), [lightingMaterial]);
   useFrame(() => {
     if (!lightingMaterial) return;
+    syncLightCount(lightingMaterial);
     const blur = BLUR_QUALITY[lightingQuality];
     const [u, v] = fullscreenBlurUv(focusActive ? readFocus().background : 0);
     lightingMaterial.uniforms.uBlur.value.set(u, v);
@@ -114,8 +123,7 @@ export function SceneBackgroundPlane({
 
   useFrame(({ camera }) => {
     if (!meshRef.current) return;
-    const dir = new Vector3();
-    camera.getWorldDirection(dir);
+    const dir = camera.getWorldDirection(VIEW_DIR);
     const distance = 10;
     // Fijo en el mundo frente a la camara en reposo: si la camara se desplaza (seguimiento), el
     // fondo se mueve en pantalla igual que el suelo jugable y no se descoloca.

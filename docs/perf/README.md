@@ -74,6 +74,68 @@ los JSON. Esta tabla es una referencia, no un gate de fps.
 En esta pasada las rutas planes y depth son las más costosas en escritorio;
 magma ronda 60 fps. No se han alterado rutas ni efectos para mejorar cifras.
 
+## Después de la tarea 20.11 (rendimiento de la luz y las capas)
+
+Misma máquina, mismo script (`npm run bench:fps`) y mismas condiciones que arriba (SwiftShader,
+servidor de desarrollo, nada más ejecutándose). «Antes» es una pasada nueva sobre el commit
+`c7988d4`, con luz ya en las cinco escenas de la aventura (20.04 y 20.09): por eso `/adventure`
+cae respecto a la primera tabla. JSON: `output/perf/2026-12-15T06-48-43-113Z.json` (antes) y
+`output/perf/2026-12-15T07-01-04-308Z.json` (después).
+
+| Perfil | Ruta | Calidad | Antes fps | Antes % >50 ms | Después fps | Después % >50 ms |
+|---|---|---|---:|---:|---:|---:|
+| desktop | / | default | 44.65 | 0.45 | 47.84 | 0 |
+| desktop | /adventure | default | 16.24 | 73.17 | 24.72 | 8.06 |
+| desktop | /lab/lighting | low | 26.23 | 15.15 | 38.67 | 2.58 |
+| desktop | /lab/lighting | medium | 24.92 | 20.8 | 39.07 | 0.51 |
+| desktop | /lab/lighting | high | 23.64 | 18.49 | 35.56 | 3.91 |
+| desktop | /lab/planes | default | 10.76 | 87.04 | 38.15 | 0.52 |
+| desktop | /lab/magma | default | 60 | 0 | 60 | 0 |
+| desktop | /lab/depth | low | 9.74 | 79.59 | 13.75 | 82.61 |
+| desktop | /lab/depth | medium | 5.69 | 86.21 | 7.58 | 81.58 |
+| desktop | /lab/depth | high | 6.51 | 78.79 | 7.72 | 79.49 |
+| mobile | /adventure | default | 60 | 0 | 60 | 0 |
+| mobile | /lab/lighting | medium | 38.74 | 9.74 | 40.86 | 3.9 |
+| mobile | /lab/planes | default | 39.74 | 7 | 40.07 | 4.98 |
+| mobile | /lab/depth | medium | 36.36 | 5.46 | 43.46 | 4.59 |
+
+`smoke-adventure` (58/58, solo, sin nada más ejecutándose): 366 s antes de la luz, 577 s con luz
+en las cinco escenas, **435 s** después.
+
+Qué se ha cambiado:
+
+- **Variantes del shader de luz** (`lightingDefines`): `HAS_DARK`, `HAS_EMISSIVE`, `HAS_MASK`,
+  `HAS_FLOW` y `USE_BLUR` como `defines`, no ramas en tiempo de ejecución. Una capa no muestrea
+  lo que no tiene, y el desenfoque solo se compila mientras el foco por capas está activo.
+- **Bucle de luces de longitud fija** (`LIGHT_COUNT`, `syncLightCount`): se recompila solo al
+  cambiar el número de luces. Con un `break` según un uniforme, SwiftShader lo ejecutaba más lento.
+- **Planos ajustados a su máscara** (`planeBounds`): un plano con máscara se pinta solo en la
+  caja de la máscara (más el margen de su desplazamiento), no a pantalla completa. Es lo que más
+  gana en `/lab/planes`.
+- **Una lista de luces por frame** (`lightsForFrame`): el fondo y los tintes de todos los sprites
+  comparten las luces del frame (las emitidas incluidas) en vez de recalcularlas cada uno.
+- **Glifos**: no se recolocan si ni el tiempo vivo ni la cámara han cambiado.
+- **Calidad automática** (`autoLightingQuality`), cuando el host no fija `lightingQuality`:
+  `low` si el renderer de WebGL es de software (SwiftShader, llvmpipe, softpipe, Microsoft Basic
+  Render) o si el dispositivo es táctil (`pointer: coarse`) con `navigator.deviceMemory` <= 4;
+  `medium` en los demás casos. `?lighting=low|medium|high` en la URL la fuerza (pruebas y
+  capturas). `low` pinta 2 luces y el desenfoque a media resolución. Por eso, en este bench
+  (software) `/adventure` y `/lab/planes` van en `low`; `/lab/lighting` y `/lab/depth` fijan la
+  calidad con su selector.
+
+Sin cambios visibles en `medium`: capturas con movimiento reducido (luces, flujo y glifos quietos)
+de las cinco escenas de `/adventure` (`?lighting=medium`) y de `/lab/planes`, antes y después.
+Las cinco escenas son idénticas píxel a píxel. En `/lab/planes` difieren 79 píxeles de 1440×810
+con una tolerancia del 2 %, y ninguno con el 8 %: el borde de la máscara del muro, ahora con
+geometría propia.
+
+Lo que queda: el perfil de CPU de `/adventure` (habitación) da el 98 % del tiempo en código
+nativo (el rasterizado de SwiftShader), no en JS. El shader con luz lee tres texturas de
+1920×1080 a pantalla completa (imagen, versión oscura y emisiva), frente a una sin luz. En una
+GPU real eso no es un problema; con software, `low` es lo razonable. `/lab/depth` (laboratorio de
+ADR-0014) compila siempre el desenfoque y sigue siendo lento con software. Su compositor es
+experimental y no se ha tocado más allá de pedir esa variante.
+
 Documentación consultada: [rAF](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame),
 [CDPSession](https://playwright.dev/docs/api/class-cdpsession) y
 [CPU throttling](https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setCPUThrottlingRate).

@@ -23,21 +23,24 @@ const vertexShader = /* glsl */ `
  * ve tal cual (sin teñir) y no se apaga. Con ambiente blanco a 1 y sin luces, el plano sale tal
  * cual: asi lo usa el foco por capas en una escena sin `lighting`.
  *
- * Foco por capas: con `uBlur` > 0 cada capa se lee con un disco de `uBlurTaps` muestras (espiral
- * aurea) de radio `uBlur` (UV), con un sesgo de mipmap `uBlurBias` (1 = media resolucion).
+ * Foco por capas: con `USE_BLUR` y `uBlur` > 0 cada capa se lee con un disco de `uBlurTaps`
+ * muestras (espiral aurea) de radio `uBlur` (UV), con un sesgo de mipmap `uBlurBias` (1 = media
+ * resolucion).
  */
 const fragmentShader = /* glsl */ `
   #define MAX_LIGHTS ${MAX_SHADER_LIGHTS}
+  #ifndef LIGHT_COUNT
+  #define LIGHT_COUNT 0
+  #endif
   #define MAX_BLUR_TAPS ${MAX_BLUR_TAPS}
   // Desplazamiento maximo del flujo (UV de la imagen): el del prototipo (0.045) rompia cauces estrechos.
   #define FLOW_AMPLITUDE 0.012
+  // Variantes (defines, 20.11): cada material compila solo lo que usa. Sin ellas, una capa con luz
+  // muestrea solo su imagen: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
+  // HAS_FLOW y USE_BLUR.
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
-  uniform float uHasDark;
-  uniform float uDarkFromFrame;
-  uniform float uHasEmissive;
-  uniform float uEmissiveFromFrame;
   uniform vec3 uAmbientColor;
   uniform float uAmbientIntensity;
   uniform vec2 uSize;
@@ -54,14 +57,15 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uContentShift;
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
-  uniform float uHasMask;
   uniform sampler2D uFlowMap;
-  uniform float uHasFlow;
   uniform float uFlowPhase;
   uniform float uFlowPulse;
   varying vec2 vUv;
 
   vec4 sampleLayer(sampler2D tex, vec2 uv) {
+  #ifndef USE_BLUR
+    return texture2D(tex, uv);
+  #else
     if (uBlur.x <= 0.0 && uBlur.y <= 0.0) return texture2D(tex, uv);
     vec4 acc = texture2D(tex, uv, uBlurBias);
     float n = 1.0;
@@ -74,6 +78,7 @@ const fragmentShader = /* glsl */ `
       n += 1.0;
     }
     return acc / n;
+  #endif
   }
 
   float hermite(float edge0, float edge1, float x) {
@@ -84,7 +89,9 @@ const fragmentShader = /* glsl */ `
   // Capa viva (ADR-0015): la imagen fluye a lo largo del mapa (rg = direccion, b = fuerza) con dos
   // fases desfasadas medio ciclo que se mezclan para que no se note el salto (prototipo /lab/magma).
   vec4 sampleFlow(vec2 uv) {
-    if (uHasFlow < 0.5) return sampleLayer(uLit, uv);
+  #ifndef HAS_FLOW
+    return sampleLayer(uLit, uv);
+  #else
     vec4 f = texture2D(uFlowMap, uv);
     vec2 dir = f.rg * 2.0 - 1.0;
     float phase = fract(uFlowPhase);
@@ -94,6 +101,7 @@ const fragmentShader = /* glsl */ `
     vec4 c = mix(a, b, abs(phase - 0.5) * 2.0);
     c.rgb *= 1.0 + f.b * uFlowPulse;
     return c;
+  #endif
   }
 
   void main() {
@@ -104,14 +112,19 @@ const fragmentShader = /* glsl */ `
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
     // El recorte va en coordenadas del encuadre (uRegion lleva el plano a su sitio en el).
     vec2 frameUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
-    float maskAlpha = uHasMask > 0.5 ? texture2D(uMask, frameUv - uClipShift).r : 1.0;
+  #ifdef HAS_MASK
+    float maskAlpha = texture2D(uMask, frameUv - uClipShift).r;
+  #else
+    float maskAlpha = 1.0;
+  #endif
     vec4 lit = sampleFlow(uv);
     vec2 sceneUv = vec2(uRegion.x + uv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + uv.y * uRegion.w);
     vec2 p = (sceneUv - 0.5) * uSize;
     float total = uAmbientIntensity;
     vec3 sum = uAmbientColor * uAmbientIntensity;
-    for (int i = 0; i < MAX_LIGHTS; i++) {
-      if (i >= uLightCount) break;
+    // Bucle de longitud fija (LIGHT_COUNT, define): el compilador lo desenrolla; con un break segun
+    // un uniforme, los renderers de software lo ejecutan mucho mas lento (20.11).
+    for (int i = 0; i < LIGHT_COUNT; i++) {
       vec4 prm = uLightParams[i];
       vec2 toPoint = p - uLightPositions[i];
       vec3 dir = uLightDirections[i];
@@ -139,10 +152,22 @@ const fragmentShader = /* glsl */ `
     }
     float light = min(1.0, total);
     vec3 color = total > 0.0 ? sum / total : uAmbientColor;
-    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, uEmissiveFromFrame > 0.5 ? sceneUv : uv).rgb : vec3(0.0);
+    // Una capa recortada del fondo usa las capas oscura y emisiva del fondo en su sitio del encuadre.
+  #if defined(HAS_EMISSIVE) && defined(EMISSIVE_FROM_FRAME)
+    vec3 e3 = sampleLayer(uEmissive, sceneUv).rgb;
+  #elif defined(HAS_EMISSIVE)
+    vec3 e3 = sampleLayer(uEmissive, uv).rgb;
+  #else
+    vec3 e3 = vec3(0.0);
+  #endif
     float emissive = max(e3.r, max(e3.g, e3.b));
-    // Una capa recortada del fondo usa la version oscura del fondo en su sitio del encuadre.
-    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, uDarkFromFrame > 0.5 ? sceneUv : uv).rgb : vec3(0.0);
+  #if defined(HAS_DARK) && defined(DARK_FROM_FRAME)
+    vec3 dark = sampleLayer(uDark, sceneUv).rgb;
+  #elif defined(HAS_DARK)
+    vec3 dark = sampleLayer(uDark, uv).rgb;
+  #else
+    vec3 dark = vec3(0.0);
+  #endif
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
     gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity * inside * maskAlpha);
     #include <tonemapping_fragment>
@@ -215,6 +240,39 @@ function asColorTexture(texture: Texture): Texture {
   return texture;
 }
 
+/**
+ * Ajusta la variante del material al numero de luces de este frame (`uLightCount` de los
+ * uniformes compartidos). Solo recompila cuando cambia: three guarda un programa por variante, asi
+ * que volver a un numero ya visto es inmediato.
+ */
+export function syncLightCount(material: ShaderMaterial): void {
+  const count = String(Math.max(0, Math.min(MAX_SHADER_LIGHTS, material.uniforms.uLightCount?.value ?? 0)));
+  if (material.defines.LIGHT_COUNT === count) return;
+  material.defines.LIGHT_COUNT = count;
+  material.needsUpdate = true;
+}
+
+/** Defines de la variante del shader que necesita una capa. Puro. */
+export function lightingDefines(layers: {
+  dark?: Texture | null;
+  emissive?: Texture | null;
+  mask?: Texture | null;
+  flow?: Texture | null;
+  darkFromFrame?: boolean;
+  emissiveFromFrame?: boolean;
+  blur?: boolean;
+}): Record<string, string> {
+  const defines: Record<string, string> = { LIGHT_COUNT: "0" };
+  if (layers.dark) defines.HAS_DARK = "";
+  if (layers.dark && layers.darkFromFrame) defines.DARK_FROM_FRAME = "";
+  if (layers.emissive) defines.HAS_EMISSIVE = "";
+  if (layers.emissive && layers.emissiveFromFrame) defines.EMISSIVE_FROM_FRAME = "";
+  if (layers.mask) defines.HAS_MASK = "";
+  if (layers.flow) defines.HAS_FLOW = "";
+  if (layers.blur) defines.USE_BLUR = "";
+  return defines;
+}
+
 export function createLightingMaterial(
   shared: SharedLightingUniforms,
   layers: {
@@ -234,20 +292,22 @@ export function createLightingMaterial(
     darkFromFrame?: boolean;
     /** Igual que `darkFromFrame`, para `emissive` (la mascara emisiva del fondo entero). */
     emissiveFromFrame?: boolean;
+    /**
+     * Compila el desenfoque del foco por capas (`uBlur`). Sin el, cada textura se lee una vez.
+     * Solo hace falta mientras el foco por capas esta activo.
+     */
+    blur?: boolean;
   },
 ): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader,
     fragmentShader,
+    defines: lightingDefines(layers),
     uniforms: {
       ...shared,
       uLit: { value: asColorTexture(layers.lit) },
       uDark: { value: layers.dark ? asColorTexture(layers.dark) : black() },
       uEmissive: { value: layers.emissive ?? black() },
-      uHasDark: { value: layers.dark ? 1 : 0 },
-      uDarkFromFrame: { value: layers.darkFromFrame ? 1 : 0 },
-      uEmissiveFromFrame: { value: layers.emissiveFromFrame ? 1 : 0 },
-      uHasEmissive: { value: layers.emissive ? 1 : 0 },
       // Propios de cada material: el radio depende de la capa (fondo o primer plano).
       uBlur: { value: new Vector2(0, 0) },
       uBlurTaps: { value: 12 },
@@ -258,10 +318,8 @@ export function createLightingMaterial(
       uContentShift: { value: new Vector2(0, 0) },
       uClipShift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
-      uHasMask: { value: layers.mask ? 1 : 0 },
       // Capa viva: fase del flujo (ciclos) y latido del brillo, los pone el plano cada frame.
       uFlowMap: { value: layers.flow ?? black() },
-      uHasFlow: { value: layers.flow ? 1 : 0 },
       uFlowPhase: { value: 0 },
       uFlowPulse: { value: 0 },
     },
