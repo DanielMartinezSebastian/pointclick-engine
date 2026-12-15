@@ -6,7 +6,14 @@ import { execFileSync } from "node:child_process";
 import os from "node:os";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const routes = ["/", "/adventure", "/lab/lighting", "/lab/planes", "/lab/magma", "/lab/depth"];
+const routes = [
+  { path: "/", label: "/" },
+  { path: "/adventure", label: "/adventure (adv-room)", sceneId: "adv-room" },
+  ...["lighting", "planes", "magma", "depth"].map((id) => ({ path: `/lab/${id}`, label: `/lab/${id}` })),
+  { path: "/adventure", label: "/adventure (adv-heap sin cubo)", sceneId: "adv-heap", flags: { "leak.fixed": false } },
+  { path: "/adventure", label: "/adventure (adv-heap con cubo)", sceneId: "adv-heap", flags: { "leak.fixed": true } },
+  { path: "/adventure", label: "/adventure (adv-engine)", sceneId: "adv-engine" },
+];
 const profiles = [
   { name: "desktop", viewport: { width: 1280, height: 720 }, cpu: 1, mobile: false },
   { name: "mobile", viewport: { width: 390, height: 844 }, cpu: 4, mobile: true },
@@ -30,9 +37,11 @@ async function probe(args) {
   try { const page = await browser.newPage(); return { ...await renderer(page), chrome: browser.version() }; }
   finally { await browser.close(); }
 }
-async function prepare(page, route) {
-  console.log(`Preparando ${route}`);
-  await page.goto(`${base}${route}`, { waitUntil: "networkidle", timeout: 60000 });
+async function prepare(page, scenario, level = "default") {
+  const route = scenario.path;
+  const suffix = scenario.sceneId ? `?lighting=${level}` : "";
+  console.log(`Preparando ${scenario.label}${suffix}`);
+  await page.goto(`${base}${route}${suffix}`, { waitUntil: "networkidle", timeout: 60000 });
   if (route === "/") {
     // Empieza y salta la escritura; repite si el primer clic llegó antes de hidratar.
     await expect.poll(async () => {
@@ -44,7 +53,7 @@ async function prepare(page, route) {
   } else if (route === "/adventure") {
     await expect.poll(async () => {
       if (await page.locator("canvas").count()) return true;
-      const start = page.getByRole("button", { name: /EMPEZAR|START/ });
+      const start = page.getByRole("button", { name: /EMPEZAR|START|CONTINUAR|CONTINUE/ });
       if (await start.isVisible()) await start.click();
       return false;
     }, { timeout: 60000, intervals: [500] }).toBe(true);
@@ -56,8 +65,9 @@ async function prepare(page, route) {
     await page.locator("canvas").waitFor({ timeout: 60000 });
     await expect(page.locator('[aria-label="Cargando…"]')).toHaveCount(0, { timeout: 60000 });
     if (route === "/adventure") {
-      await expect(page.getByTestId("adventure-status")).toHaveAttribute("data-scene", "adv-room");
+      await expect(page.getByTestId("adventure-status")).toHaveAttribute("data-scene", scenario.sceneId);
       await expect(page.getByTestId("adventure-status")).toHaveAttribute("data-speech", "off", { timeout: 60000 });
+      if (scenario.flags) await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("adventure:pointclick-save"))?.flags?.["leak.fixed"])).toBe(scenario.flags["leak.fixed"]);
     }
   }
   if (route === "/lab/lighting") {
@@ -66,6 +76,8 @@ async function prepare(page, route) {
     await page.getByLabel("Carácter de la linterna", { exact: true }).selectOption("flame");
     // Centra el escenario: los controles quedan fuera de la ventana móvil durante la medida.
   }
+  // El loader del personaje puede terminar antes que las texturas de fondo y planos.
+  await page.waitForLoadState("networkidle", { timeout: 60000 });
   await page.locator("canvas").scrollIntoViewIfNeeded();
 }
 async function measure(page) {
@@ -105,24 +117,38 @@ await mkdir("output/perf", { recursive: true });
 for (const mode of modes) {
   const browser = await chromium.launch({ headless: true, args: [...mode.args, "--autoplay-policy=no-user-gesture-required"] });
   try {
-    for (const profile of profiles) for (const route of routes) {
-      const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.mobile, hasTouch: profile.mobile, deviceScaleFactor: 1, locale: "es-ES" });
+    for (const profile of profiles) for (const scenario of routes) {
+      const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.mobile, hasTouch: profile.mobile, deviceScaleFactor: 1, locale: "es-ES", reducedMotion: "no-preference" });
       try {
+        if (scenario.sceneId) await context.addInitScript(({ sceneId, flags }) => {
+          localStorage.setItem("adventure:pointclick-save", JSON.stringify({
+            version: 1, sceneId, flags: { "intro.done": true, ...flags },
+            inventory: Array(9).fill(null), placedItems: [],
+            // La habitación conserva la siembra inicial del pico, como tras su intro normal.
+            seededSceneIds: sceneId === "adv-room" ? [] : ["adv-room", "adv-town", "adv-backlog", "adv-engine", "adv-heap"],
+            visitedSceneIds: [sceneId],
+          }));
+        }, { sceneId: scenario.sceneId, flags: scenario.flags ?? {} });
         const page = await context.newPage();
         const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+        page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
+        page.on("requestfailed", (r) => { if (!r.failure()?.errorText?.includes("ERR_ABORTED")) errors.push(`${r.failure()?.errorText}: ${r.url()}`); });
         const cdp = await context.newCDPSession(page);
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
-        await prepare(page, route);
+        if (!scenario.sceneId) await prepare(page, scenario);
         const quality = page.getByLabel("Calidad", { exact: true });
-        const qualities = await quality.count() ? ["low", "medium", "high"] : ["default"];
+        const qualities = scenario.sceneId || await quality.count() ? ["low", "medium", "high"] : ["default"];
         for (const level of qualities) {
-          if (level !== "default") { await quality.selectOption(level); await page.locator("canvas").scrollIntoViewIfNeeded(); }
+          if (scenario.sceneId) await prepare(page, scenario, level);
+          else if (level !== "default") { await quality.selectOption(level); await page.locator("canvas").scrollIntoViewIfNeeded(); }
           const actualRenderer = await renderer(page);
           const metrics = await measure(page);
-          if (errors.length) throw new Error(`${route}: ${errors.join("; ")}`);
-          const row = { mode: mode.name, profile: profile.name, route, quality: level, cpuRate: profile.cpu, viewport: profile.viewport, renderer: actualRenderer, ...metrics };
+          if (errors.length) throw new Error(`${scenario.label}: ${errors.join("; ")}`);
+          const row = { mode: mode.name, profile: profile.name, route: scenario.label, quality: level, cpuRate: profile.cpu, viewport: profile.viewport,
+            url: page.url(), sceneId: scenario.sceneId ?? null, flags: scenario.flags ?? {},
+            canvas: await page.locator("canvas").boundingBox(), reducedMotion: "no-preference", renderer: actualRenderer, ...metrics };
           report.rows.push(row);
-          console.log(`${mode.name} ${profile.name} ${route} ${level}: ${metrics.meanFps} fps, p5 ${metrics.p5Fps}, >50 ms ${metrics.slowFrames}`);
+          console.log(`${mode.name} ${profile.name} ${scenario.label} ${level}: ${metrics.meanFps} fps, p5 ${metrics.p5Fps}, >50 ms ${metrics.slowFrames}`);
         }
       } finally { await context.close(); }
     }

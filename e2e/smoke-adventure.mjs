@@ -2,6 +2,9 @@
 // créditos, y comprueba la partida guardada (flags e inventario) tras cada puzzle.
 // Uso: node e2e/smoke-adventure.mjs [baseUrl] [captura.png]   (requiere el servidor de la demo en marcha)
 // ADVENTURE_SHOTS=<carpeta> guarda además una captura por hito.
+// ADVENTURE_QS=?lighting=medium fuerza calidad media; sin la variable usa la calidad automática.
+// PowerShell: $env:ADVENTURE_QS="?lighting=medium"; node e2e/smoke-adventure.mjs
+// Bash: ADVENTURE_QS='?lighting=medium' node e2e/smoke-adventure.mjs
 // Sale con código 1 si alguna comprobación falla.
 import { chromium } from "playwright";
 

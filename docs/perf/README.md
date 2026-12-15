@@ -98,6 +98,43 @@ cae respecto a la primera tabla. JSON: `output/perf/2026-12-15T06-48-43-113Z.jso
 | mobile | /lab/lighting | medium | 38.74 | 9.74 | 40.86 | 3.9 |
 | mobile | /lab/planes | default | 39.74 | 7 | 40.07 | 4.98 |
 | mobile | /lab/depth | medium | 36.36 | 5.46 | 43.46 | 4.59 |
+| desktop | /adventure (adv-room) | low | — | — | 23.32 | 9.4 |
+| desktop | /adventure (adv-room) | medium | — | — | 20.93 | 14.29 |
+| desktop | /adventure (adv-room) | high | — | — | 20.59 | 17.31 |
+| desktop | /adventure (adv-heap sin cubo) | low | — | — | 9.05 | 95.65 |
+| desktop | /adventure (adv-heap sin cubo) | medium | — | — | 7.35 | 94.59 |
+| desktop | /adventure (adv-heap sin cubo) | high | — | — | 6.45 | 90.91 |
+| desktop | /adventure (adv-heap con cubo) | low | — | — | 7.58 | 94.74 |
+| desktop | /adventure (adv-heap con cubo) | medium | — | — | 6.12 | 93.55 |
+| desktop | /adventure (adv-heap con cubo) | high | — | — | 5.28 | 92.59 |
+| desktop | /adventure (adv-engine) | low | — | — | 23.64 | 10.08 |
+| desktop | /adventure (adv-engine) | medium | — | — | 19.74 | 25.25 |
+| desktop | /adventure (adv-engine) | high | — | — | 20 | 22.77 |
+| mobile | /adventure (adv-room) | low | — | — | 60 | 0 |
+| mobile | /adventure (adv-room) | medium | — | — | 60 | 0 |
+| mobile | /adventure (adv-room) | high | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap sin cubo) | low | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap sin cubo) | medium | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap sin cubo) | high | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap con cubo) | low | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap con cubo) | medium | — | — | 60 | 0 |
+| mobile | /adventure (adv-heap con cubo) | high | — | — | 55.62 | 0 |
+| mobile | /adventure (adv-engine) | low | — | — | 60 | 0 |
+| mobile | /adventure (adv-engine) | medium | — | — | 60 | 0 |
+| mobile | /adventure (adv-engine) | high | — | — | 60 | 0 |
+
+Ampliación C-010 (2026-12-15T09:37:40.046Z, commit `3353d726ca41f04b2325e186070a264f6c457f1f`, árbol con cambios: sí):
+24 filas nuevas con calidad forzada por `?lighting=`; «Antes» queda en — porque no hay una
+línea base equivalente para esas combinaciones. JSON completo (42 medidas, p5 e intervalos):
+`output/perf/2026-12-15T09-37-40-046Z.json`; consola: `output/codex/C-010-bench.txt`.
+Misma máquina, Chromium 148.0.7778.96, SwiftShader, viewports, DPR 1, CPU ×1/×4 y ventanas
+de 2 s + 5 s; ejecución secuencial. Se comprueba escena y flag de cubo y se espera a la red
+antes del calentamiento. Las partidas inyectadas omiten la intro; la habitación conserva el pico.
+Movimiento reducido desactivado: flujo, glifos y luces vivas están activos. No se detectó GPU física.
+Desde C-007 el canvas táctil de aventura es 390×219,375 dentro de la pantalla 390×844, frente
+a los 1280×720 de escritorio; los 60 fps móviles no representan una GPU móvil ni aíslan CPU ×4.
+Los metadatos guardan el rectángulo real del canvas, URL, escena y flags de cada medida.
+
 
 `smoke-adventure` (58/58, solo, sin nada más ejecutándose): 366 s antes de la luz, 577 s con luz
 en las cinco escenas, **435 s** después.
