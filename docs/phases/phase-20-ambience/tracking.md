@@ -12,7 +12,7 @@
 ## Huecos y planos
 
 - [x] [05-scene-planes](tasks/05-scene-planes.md) — sonnet — _core 800, renderer 224; /lab/planes y smoke:planes. Pendiente al integrar (07): cursor de /adventure, dianas de drop y approach por plano, luz sobre plano desplazado vista a ojo_ — `planes` con huecos, orden por los pies, cámara con seguimiento y parallax, interacción, luz y foco por plano; `/lab/planes` (absorbe la antigua 06)
-- [ ] [07-doorway-cutouts](tasks/07-doorway-cutouts.md) — sonnet (puerta de la habitación; la mina, pendiente del owner) — puerta de la habitación y mina recortadas, con lo de detrás pintado; David pasa y queda enmarcado; una zona solo visible por un hueco
+- [x] [07-doorway-cutouts](tasks/07-doorway-cutouts.md) — sonnet — _puerta de la habitación hecha (smoke-adventure 59/59); la mina, pendiente del owner; la nota TODO sigue visible con la puerta reparada_ — puerta de la habitación y mina recortadas, con lo de detrás pintado; David pasa y queda enmarcado; una zona solo visible por un hueco
 
 ## Fondos vivos
 
