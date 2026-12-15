@@ -793,7 +793,7 @@ Light sources for this background: all magma and its digits, the stream from mal
 
 Las dos ventanas de la habitación enseñarán el exterior en capas, con parallax. Detalles en [prompts/windows.md](prompts/windows.md).
 
-### Q-032 · room-window-plate · [ ]
+### Q-032 · room-window-plate · [✓]
 
 - **Prompt**: [prompts/windows.md](prompts/windows.md), sección room-window-plate · edición, sin bloque de estilo
 - **Referencias**: `raw/bg-room/v2.png` (imagen a editar)
@@ -801,10 +801,16 @@ Las dos ventanas de la habitación enseñarán el exterior en capas, con paralla
 - **Salida**: `raw/room-window-plate/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/room-window-plate/v1.png`, `raw/room-window-plate/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: sección room-window-plate de `prompts/windows.md` literal, sin bloque de estilo. Única referencia y objetivo de edición: `raw/bg-room/v2.png`.
+- Desviaciones: las cuatro superficies de cristal muestran magenta; marco, travesaños, alféizar, cortinas y planta conservados visualmente, sin personas ni cambios de texto. Registro exacto al píxel y pureza #FF00FF pendientes de comprobación; no se han corregido las imágenes.
+
+- Comprobación PNG: v1 1671×941 (un píxel menos de ancho que el original 1672×941), v2 1672×941. Muestra de cristal (90,150): v1 RGB(241,0,229), v2 RGB(249,1,220); no es #FF00FF exacto.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/room-window-plate/v1.png`. Magenta limpio en los cristales; marco, parteluces, cortinas y planta intactos. Solo se usa la caja de la ventana (alineación con `bg-room` en la 20.16).
 
-### Q-033 · hallway-window-plate · [ ]
+### Q-033 · hallway-window-plate · [✓]
 
 - **Prompt**: [prompts/windows.md](prompts/windows.md), sección hallway-window-plate · edición, sin bloque de estilo
 - **Referencias**: `raw/room-hallway/v1.png` (imagen a editar)
@@ -812,10 +818,16 @@ Las dos ventanas de la habitación enseñarán el exterior en capas, con paralla
 - **Salida**: `raw/hallway-window-plate/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/hallway-window-plate/v1.png`, `raw/hallway-window-plate/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: sección hallway-window-plate de `prompts/windows.md` literal, sin bloque de estilo. Única referencia y objetivo de edición: `raw/room-hallway/v1.png`.
+- Desviaciones: las cuatro superficies de cristal muestran magenta; marco, travesaños, alféizar y cortinas conservados visualmente. Foto familiar original conservada, sin personajes nuevos; PLACEHOLDER y TODO legibles. Registro exacto al píxel y pureza #FF00FF pendientes de comprobación; sin correcciones.
+
+- Comprobación PNG: ambas 1672×941, igual al original. Muestra (780,310): v1 RGB(248,1,247), v2 RGB(246,3,249); no es #FF00FF exacto.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/hallway-window-plate/v1.png`. Cristal en magenta, marco y cortinas intactos.
 
-### Q-034 · window-sky · [ ]
+### Q-034 · window-sky · [✓]
 
 - **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-sky · bloque de estilo sin el párrafo de cámara
 - **Referencias**: `raw/bg-room/v2.png` + `raw/room-hallway/v1.png`
@@ -823,15 +835,104 @@ Las dos ventanas de la habitación enseñarán el exterior en capas, con paralla
 - **Salida**: `raw/window-sky/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/window-sky/v1.png`, `raw/window-sky/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin transparencia ni postproceso.
+- Prompt final: bloque de estilo de `style.md` literal sin párrafo de cámara, seguido de sección window-sky de `prompts/windows.md` sin el marcador. Referencias `raw/bg-room/v2.png` y `raw/room-hallway/v1.png` solo para estilo y paleta, no como objetivos de edición.
+- Desviaciones: ambas muestran solo cielo violeta/naranja, sol bajo y nubes por bandas, sin suelo, árboles, edificios, marcos, textos ni personas. Hay más de unas pocas nubes. Sin detalles de demo rota pese al bloque común (en tensión con Sky ONLY); el bloque menciona un sprite, pero el pedido solo enumera dos fondos, que fueron las únicas referencias. Coincidencia exacta del píxel pendiente de revisión.
+
+- Comprobación PNG: ambas 1914×822, aproximadamente 21:9.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/window-sky/v1.png`. Sol y nubes más marcados; mismo atardecer que las ventanas pintadas.
 
-### Q-035 · window-skyline · [ ]
+### Q-035 · window-skyline · [✓]
 
 - **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-skyline · bloque de estilo sin el párrafo de cámara
 - **Referencias**: `raw/bg-room/v2.png` + `raw/bg-town/v3.png`
 - **Variantes**: 2
 - **Salida**: `raw/window-skyline/vN.png`
+
+**Informe de Codex**
+- Archivos: `raw/window-skyline/v1.png`, `raw/window-skyline/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin transparencia ni postproceso.
+- Prompt final: bloque de estilo de `style.md` literal sin párrafo de cámara, seguido de sección window-skyline de `prompts/windows.md` sin el marcador. Referencias `raw/bg-room/v2.png` y `raw/bg-town/v3.png` solo para estilo y paleta, no como objetivos de edición.
+- Desviaciones: pinos, tejados, ventanas cálidas, chimeneas y colinas sobre magenta, sin marcos ni personajes. v1 añade castillo a la derecha (como el póster de la habitación) y los relieves ocupan aproximadamente el 43 % inferior; v2 añade torre de iglesia y los pinos extremos llegan aproximadamente al 46 % inferior, ligeramente por encima del límite del 45 %. Ambas incluyen humo de chimeneas claro sobre el magenta, con bordes cálidos visibles; pureza del magenta pendiente de comprobación. Sin detalles de demo rota pese al bloque común; este menciona un sprite, pero solo se adjuntaron los dos fondos enumerados. Sin correcciones.
+
+- Comprobación PNG: ambas 1914×822, aproximadamente 21:9. Muestra (100,100): v1 RGB(252,3,250), v2 RGB(252,2,250); no es #FF00FF exacto. El archivo de prompts cambió durante esta ejecución: se usó la versión leída antes del cambio, que incluía low hills; no se usó la nueva exclusión de montañas/colinas.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/window-skyline/v2.png`. Trae una cresta de montaña tenue al fondo (generada antes de quitar las colinas del pedido): sirve como una cresta más delante de Q-036.
+
+### Q-036 · window-mountains · [✓]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-mountains · bloque de estilo sin el párrafo de cámara
+- **Referencias**: `raw/bg-town/v3.png` (+ `raw/window-skyline/v1.png` si ya existe)
+- **Variantes**: 2
+- **Salida**: `raw/window-mountains/vN.png`
+
+**Informe de Codex**
+- Archivos: `raw/window-mountains/v1.png`, `raw/window-mountains/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: bloque de estilo de `style.md` literal sin párrafo de cámara, seguido de sección window-mountains de `prompts/windows.md` sin marcador. Referencias `raw/bg-town/v3.png` y `raw/window-skyline/v1.png` solo de estilo y paleta, no como objetivos de edición.
+- Desviaciones: v1 NO aísla montañas: reproduce pueblo, casas, suelo, mina, vegetación y señales; añade nota TODO ASSETS DIALOG POLISH, caja cian y wireframe. Tampoco respeta formato ancho ni límite inferior del 55 %. v2 sí muestra solo cordilleras violetas con bordes cálidos sobre magenta, sin árboles, edificios, sol, nubes ni personajes; ocupan aproximadamente el 32 % inferior (menos que el máximo pedido). Sin detalles de demo rota en v2. El bloque común menciona sprite, pero solo se adjuntaron las referencias enumeradas. Sin reformulaciones ni correcciones.
+
+- Comprobación PNG: v1 1672×941, v2 1914×822. Muestra (800,30): v1 RGB(246,1,238), v2 RGB(252,3,250); no es #FF00FF exacto.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/window-mountains/v2.png`. v1 rechazada: es el pueblo entero, no la capa suelta sobre magenta.
+
+### Q-037 · engine-door-plate · [✓]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección engine-door-plate · edición, sin bloque de estilo
+- **Referencias**: `raw/bg-engine/v1.png` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/engine-door-plate/vN.png`
+
+**Informe de Codex**
+- Archivos: `raw/engine-door-plate/v1.png`, `raw/engine-door-plate/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: sección engine-door-plate de `prompts/windows.md` literal, sin bloque de estilo. Única referencia y objetivo de edición: `raw/bg-engine/v1.png`.
+- Desviaciones: exterior de la puerta sustituido por magenta; marco, bandas amarillas/negras e interior conservados visualmente, incluyendo el umbral iluminado. Textos 60 FPS, GEAR, 2 ERRORS, BUILD, PROGRAMADOR y HEAP legibles; sin personas. Registro exacto al píxel y pureza #FF00FF pendientes de comprobación.
+
+- Comprobación PNG: v1 1672×941, v2 1671×941 (un píxel menos de ancho que el original). Muestra (80,300): v1 RGB(251,3,252), v2 RGB(252,2,251); no es #FF00FF exacto.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/engine-door-plate/v1.png`.
+
+### Q-038 · town-sky-plate · [✓]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección town-sky-plate · edición, sin bloque de estilo
+- **Referencias**: `raw/bg-town/v3.png` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/town-sky-plate/vN.png`
+
+**Informe de Codex**
+- Archivos: `raw/town-sky-plate/v1.png`, `raw/town-sky-plate/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: sección town-sky-plate de `prompts/windows.md` literal, sin bloque de estilo. Única referencia y objetivo de edición: `raw/bg-town/v3.png`.
+- Desviaciones: cielo, sol, nubes, montañas y bosque lejano retirados; casas, chimeneas y humo, árbol a cuadros, mina, vallas, portón y suelo conservados visualmente. Sin personas; textos 403 FORBIDDEN, WIP, PLACEHOLDER y SPAWN legibles. v2 suaviza el contorno oscuro del humo respecto al original. Registro exacto al píxel y pureza #FF00FF pendientes de comprobación.
+
+- Comprobación PNG: v1 1671×941 (un píxel menos de ancho que el original), v2 1672×941. Muestra (800,30): v1 RGB(248,0,247), v2 RGB(243,0,248); no es #FF00FF exacto.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/town-sky-plate/v1.png`. Cielo, sol y montañas en magenta; casas, humo, árbol y vallas intactos.
+
+### Q-039 · window-sky-night · [ ]
+
+Edita `raw/window-sky/v1.png` (aprobada).
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-sky-night · edición
+- **Referencias**: la variante aprobada de `raw/window-sky/`
+- **Variantes**: 2
+- **Salida**: `raw/window-sky-night/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-040 · exterior-emissive · [-]
+
+Bloqueado hasta que Claude apruebe Q-039. Usará `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y la noche aprobada.
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección exterior-emissive · edición
+- **Referencias**: las variantes aprobadas de `raw/window-skyline/`, `raw/window-sky/` y `raw/window-sky-night/`
+- **Variantes**: 1 por imagen
+- **Salida**: `raw/window-skyline-emissive/vN.png`, `raw/window-sky-emissive/vN.png`, `raw/window-sky-night-emissive/vN.png`
 
 **Informe de Codex**
 
