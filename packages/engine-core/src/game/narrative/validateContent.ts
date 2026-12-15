@@ -138,6 +138,8 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   });
   scanBranches(ctx, scene.onEnter, `${base} > onEnter`, scope);
   validateOverlays(ctx, scene, base);
+  // Muros que se abren con el estado (`when`): su condición se valida como las demás.
+  (scene.walls ?? []).forEach((wall, i) => scanCondition(ctx, wall.when, `${base} > walls[${i}].when`, scope));
   validateSceneLighting(ctx, scene, base);
   validateSceneCamera(ctx, scene, base);
   validateSceneDepthScale(ctx, scene, base);

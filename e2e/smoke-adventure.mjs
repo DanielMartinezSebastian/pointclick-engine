@@ -7,15 +7,44 @@
 // Bash: ADVENTURE_QS='?lighting=medium' node e2e/smoke-adventure.mjs
 // Sale con código 1 si alguna comprobación falla.
 import { chromium } from "playwright";
+import sharp from "sharp";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
+// La habitación sigue a David con la cámara (20.07, `camera.follow` x 0.8, y 0.3): la vista se
+// acerca a 18.38 unidades de alto y se desplaza hasta esos topes, así que sus clics se recalculan
+// con la posición de David (`room`). Réplica de `followTarget` y `followViewHeight` del core.
+const UNIT = 19.28 / 1080;
+const FOLLOW_PPU = 720 / Math.min(19.28 - 0.6, (19.28 * 16 / 9 - 1.6) / (16 / 9));
+const ROOM_SPAWN_Z = 15.31; // standAt(960, 830)
+const clampTo = (n, limit) => Math.max(-limit, Math.min(limit, n));
+const roomOffset = (p) => [clampTo(p[0], 0.8), clampTo((ROOM_SPAWN_Z - p[2]) * Math.sin(0.24), 0.3)];
+const roomScreen = (bx, by, [ox, oy]) => [640 + ((bx - 960) * UNIT - ox) * FOLLOW_PPU, 360 + ((by - 540) * UNIT + oy) * FOLLOW_PPU];
+const screenRect = (x0, y0, x1, y1) => {
+  // David a la izquierda y al fondo: la cámara en su tope (x −0.8, y +0.3).
+  const [a, b] = roomScreen(x0, y0, [-0.8, 0.3]);
+  const [c, d] = roomScreen(x1, y1, [-0.8, 0.3]);
+  return { left: Math.round(a), top: Math.round(b), width: Math.round(c - a), height: Math.round(d - b) };
+};
+// Franja de la jamba izquierda pegada al hueco: ahí asomaría David si se pintara encima.
+const DOOR_JAMB = screenRect(848, 380, 863, 470);
+const DOOR_HOLE = screenRect(880, 380, 940, 470); // dentro del hueco, donde está David
+const ROOM_WALL_Z = 2.92; // floorZ(665): la línea de suelo del muro
+/** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
+async function regionDiff(a, b, region) {
+  const [ra, rb] = await Promise.all([a, b].map((png) => sharp(png).extract(region).removeAlpha().raw().toBuffer()));
+  let sum = 0;
+  for (let i = 0; i < ra.length; i++) sum += Math.abs(ra[i] - rb[i]);
+  return sum / ra.length;
+}
 const SHOTS = process.env.ADVENTURE_SHOTS ?? "";
 // Coordenadas para viewport 1280x720: píxel del fondo (1920x1080) × 2/3, ver `screenOf` en
 // adventure-content/layout.ts. Las zonas de salida y los objetos están en scenes.ts en píxeles.
+// Los de la habitación, con cámara que sigue a David, se clican a través de `room`.
 const POS = {
   backpack: [82, 640],
   // adv-room
   duckBeak: [480, 587], computer: [187, 303], bed: [1100, 420], roomDoorstep: [657, 480], roomBottom: [860, 690],
+  roomDoor: [657, 280],
   // adv-town
   mug: [693, 533], glitch: [833, 410], mineDoor: [288, 262], mineDoorstep: [207, 390],
   stairs: [1183, 413], townSouth: [197, 627],
@@ -82,6 +111,12 @@ const waitForSpeechOff = async (timeoutMs = 60000) => {
 const quiet = waitForSpeechOff;
 const playerAt = () => page.getByTestId("adventure-player").getAttribute("data-player")
   .then((v) => v ? v.split(",").map(Number) : null, () => null);
+/** Punto de pantalla de un `POS` de la habitación con la cámara donde la deja David (ya quieto). */
+const room = async ([sx, sy]) => {
+  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.4 s).
+  const p = (await playerAt()) ?? [0, 0, ROOM_SPAWN_Z];
+  return roomScreen(sx * 1.5, sy * 1.5, roomOffset(p)).map(Math.round);
+};
 const sceneAt = () => page.getByTestId("adventure-status").getAttribute("data-scene").catch(() => null);
 const waitForScene = (id, timeoutMs = 20000) => waitFor((s) => s.scene === id, timeoutMs);
 const waitForArrival = async (timeoutMs = 20000) => {
@@ -191,7 +226,7 @@ try {
   // 0b. Un clic en el suelo pegado al borde inferior mueve a David (18.14: ese suelo queda por
   // delante del plano de la cámara y el rayo de three no lo tocaba).
   const before = await playerAt();
-  await page.mouse.click(...POS.roomBottom);
+  await page.mouse.click(...await room(POS.roomBottom));
   await waitForArrival();
   const after = await playerAt();
   await check("un clic en el suelo junto al borde inferior mueve a David hasta allí",
@@ -200,30 +235,49 @@ try {
 
   // 1. Habitación: pico, puerta bloqueada, ordenador, cama, punto y coma.
   await waitForSpeechOff();
-  await page.mouse.click(...POS.duckBeak);
+  await page.mouse.click(...await room(POS.duckBeak));
   s = await waitFor((x) => has(x, "duck-beak"), 15000);
   await check("recoger el pico del suelo lo mete en el inventario", has(s, "duck-beak"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w");
+  // Sin reparar, el hueco está cerrado (un muro con `when`): la puerta pintada es un hotspot que
+  // responde con su frase (20.07).
+  const verbsDoor = await verb(await room(POS.roomDoor), /Mirar/);
+  const doorSpeech = await page.getByTestId("adventure-status").getAttribute("data-speech");
   s = await state();
-  await check("la puerta no lleva a ninguna parte sin reparar el ordenador", s.scene === "adv-room" && !s.flags["door.fixed"], `scene=${s.scene}`);
+  await check("la puerta no lleva a ninguna parte sin reparar el ordenador",
+    s.scene === "adv-room" && !s.flags["door.fixed"] && verbsDoor.length > 0 && doorSpeech === "on", `scene=${s.scene} verbos=${verbsDoor.join()}`);
   await shot("02-door-blocked");
   await quiet();
-  const verbsComputer = await verb(POS.computer, /Mirar/);
+  const verbsComputer = await verb(await room(POS.computer), /Mirar/);
   await check("clic en el ordenador abre el menú de verbos (traducido)", verbsComputer.join() === "Usar,Mirar", verbsComputer.join());
   s = await waitFor((x) => flagsSet(x, "log.read"), 8000);
   await check("mirar el ordenador lee el log (flag log.read)", flagsSet(s, "log.read"), JSON.stringify(s.flags));
   await quiet();
-  await page.mouse.click(...POS.bed);
+  await page.mouse.click(...await room(POS.bed));
   s = await waitFor((x) => has(x, "semicolon"), 10000);
   await check("mirar la cama da el punto y coma", has(s, "semicolon") && flagsSet(s, "semicolon.found"), s.inventory.join());
   await quiet();
-  await dragFromInventory(/Punto y coma/i, POS.computer);
+  await dragFromInventory(/Punto y coma/i, await room(POS.computer));
   s = await waitFor((x) => flagsSet(x, "door.fixed"), 10000);
   await check("el punto y coma sobre el ordenador repara la puerta", flagsSet(s, "door.fixed") && lacks(s, "semicolon"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await check("la partida conserva solo el pico", s.inventory.join() === "duck-beak", s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w");
+  // La puerta reparada se abre al pasillo (20.07): al cruzar el umbral, la jamba tapa a David.
+  // Referencia y prueba con la cámara en el mismo tope del seguimiento (x −0.8, y +0.3).
+  await page.mouse.click(...await room([400, 507]));
+  await waitForArrival();
+  const jambRef = await page.screenshot();
+  await page.mouse.click(...await room([600, 427]));
+  await waitForArrival();
+  const behind = await playerAt();
+  const jambShot = await page.screenshot();
+  await shot("02b-door-jamb");
+  const jamb = await regionDiff(jambShot, jambRef, DOOR_JAMB);
+  const hole = await regionDiff(jambShot, jambRef, DOOR_HOLE);
+  await check("al cruzar el umbral, la jamba tapa a David (píxeles)",
+    behind && behind[2] < ROOM_WALL_Z && jamb < 4 && hole > 12,
+    `z=${behind?.[2]} jamba=${jamb.toFixed(1)} hueco=${hole.toFixed(1)}`);
+  await walkThrough(await room(POS.roomDoorstep), "w");
   s = await waitForScene("adv-town");
   await check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await shot("03-town");
@@ -245,11 +299,11 @@ try {
   s = await waitForScene("adv-room");
   await check("el sur del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
   await waitForArrival();
-  await verb(POS.computer, /Mirar/);
+  await verb(await room(POS.computer), /Mirar/);
   s = await waitFor((x) => has(x, "sticky-note"), 10000);
   await check("mirar el ordenador tras la pista da el pósit", has(s, "sticky-note") && flagsSet(s, "note.given"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w");
+  await walkThrough(await room(POS.roomDoorstep), "w");
   await waitForScene("adv-town");
   await waitForArrival();
   await walkThrough(POS.mineDoorstep, "w");

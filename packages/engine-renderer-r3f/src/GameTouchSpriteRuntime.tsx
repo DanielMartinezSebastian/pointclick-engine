@@ -29,7 +29,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { findPath, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, getConditionContext, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -404,7 +404,8 @@ export function GameTouchSpriteRuntime({
       start: { x: startPosition.x, z: startPosition.z },
       goal: effectiveGoal,
       bounds: playableBounds,
-      walls: scene.walls,
+      // Solo los muros que existen ahora (`when`): la puerta reparada abre su hueco.
+      walls: [...activeWalls(scene.walls, getConditionContext())],
       interactions: scene.interactions,
     });
 

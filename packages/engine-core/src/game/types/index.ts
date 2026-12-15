@@ -37,6 +37,12 @@ export interface GameSceneWall {
   rotationY: number;
 
   /**
+   * El muro solo existe (física y caminos) mientras se cumple; sin `when`, siempre. Para huecos
+   * que se abren con el estado: la puerta de la habitación, cerrada hasta repararla (`activeWalls`).
+   */
+  when?: Condition;
+
+  /**
    * Array of openings (doors/windows) in this wall.
    * Empty array or undefined = solid wall (backward compatible).
    */

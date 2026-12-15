@@ -1,8 +1,16 @@
 "use client";
 
+import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 
-import { type GameSceneWall, useSceneStore } from "@pointclick-engine/engine-core";
+import {
+  evaluateCondition,
+  type GameSceneWall,
+  useInventoryStateStore,
+  usePlacedItemsStateStore,
+  useSceneStore,
+  useWorldStateStore,
+} from "@pointclick-engine/engine-core";
 import { SceneWallPlane } from "./SceneWallPlane";
 import { computeWallSegments } from "./wallSegments";
 
@@ -35,6 +43,20 @@ export function SceneWalls({
 }) {
   const isOpaque = opacityMode === "opaque";
   const walls = useSceneStore((s) => s.scene.walls);
+  // Un muro con `when` solo tiene colisión mientras se cumple. Se conserva el índice (el editor
+  // de muros lo usa), así que los inactivos se saltan en vez de filtrarse.
+  const sceneId = useSceneStore((s) => s.sceneId);
+  const flags = useWorldStateStore((s) => s.flags);
+  const visitedSceneIds = useWorldStateStore((s) => s.visitedSceneIds);
+  const inventory = useInventoryStateStore((s) => s.slots);
+  const placedItems = usePlacedItemsStateStore((s) => s.items);
+  const active = useMemo(
+    () => {
+      const ctx = { flags, inventory, placedItems, sceneId, visitedSceneIds };
+      return walls.map((wall) => evaluateCondition(wall.when, ctx));
+    },
+    [walls, flags, inventory, placedItems, sceneId, visitedSceneIds],
+  );
   // Returning null from raycast removes the mesh from the picking pass, so
   // OrbitControls drag never produces an onPointerDown on a wall element.
   const blockRaycast = interactionsEnabled ? undefined : () => null;
@@ -42,6 +64,7 @@ export function SceneWalls({
   return (
     <>
       {walls.map((wall: GameSceneWall, i: number) => {
+        if (!active[i]) return null;
         // Decompose wall into solid segments around its openings.
         // Each segment gets its own CuboidCollider (real physics holes)
         // and its own debug mesh (real visual hole — no overlay).

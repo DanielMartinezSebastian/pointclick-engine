@@ -164,6 +164,9 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
     - Los perfiles de luz y las luces emitidas usan el tiempo de las capas vivas (el reloj del runtime, parado con `prefers-reduced-motion` o la pestaña oculta); antes los perfiles seguían moviéndose con movimiento reducido.
     - El flujo se desplaza como mucho 0.012 de la imagen (el prototipo, 0.045, rompía cauces estrechos).
 
+- Huecos que se abren (20.07), aditivo:
+  - `GameSceneWall.when?: Condition`: el muro solo existe (colisión y caminos) mientras se cumple. Función pura `activeWalls(walls, ctx)`. El runtime (`player:walkTo`) y el renderer (`SceneWalls`, la caminata por clic) la usan. `validateContent` revisa la condición. Sin `when`, nada cambia.
+
 - Escala de personajes por escena (18.13), opcional:
   - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
   - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].

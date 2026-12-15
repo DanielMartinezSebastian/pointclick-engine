@@ -69,6 +69,7 @@ function cloneWall(wall: GameSceneWall): GameSceneWall {
     texturePosition: wall.texturePosition
       ? ([...wall.texturePosition] as [number, number, number])
       : undefined,
+    ...(wall.when !== undefined ? { when: wall.when } : {}),
   };
 }
 

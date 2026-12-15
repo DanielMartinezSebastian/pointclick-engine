@@ -68,6 +68,7 @@ const TEXTS: Record<string, Pair> = {
   // --- Nombres de hotspots y personajes ---------------------------------------------------
   "hotspot.computer": ["Ordenador", "Computer"],
   "hotspot.bed": ["Cama", "Bed"],
+  "hotspot.room-door": ["Puerta", "Door"],
   "hotspot.mine-door": ["Puerta de la mina", "Mine door"],
   "hotspot.console": ["Consola de build", "Build console"],
   "hotspot.intercom": ["Interfono", "Intercom"],

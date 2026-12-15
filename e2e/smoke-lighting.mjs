@@ -153,7 +153,8 @@ try {
   await expect(stage).toHaveAttribute("data-focus-background", "0.00");
   const backgroundRegion = [0.02, 0.05, 0.36, 0.55];
   const spriteRegion = [0.46, 0.48, 0.54, 0.79];
-  const overlayRegion = [0.43, 0.15, 0.63, 0.55];
+  // El overlay de la habitación es la cama vacía (bed-empty); la puerta pasó a plano en la 20.07.
+  const overlayRegion = [0.75, 0.42, 0.94, 0.58];
   const sharpBackground = await pixelStats(page, stage, "sharp-background", backgroundRegion);
   const sharpSprites = await pixelStats(page, stage, "sharp-sprites", spriteRegion);
   const sharpOverlay = await pixelStats(page, stage, "sharp-overlay", overlayRegion);

@@ -28,6 +28,7 @@ import {
   areaSize,
   depthScaleRows,
   floorBlock,
+  floorZ,
   floorZone,
   groundBehind,
   itemAt,
@@ -126,6 +127,12 @@ const ROOM_LIGHTING: SceneLighting = {
     { id: "monitor", kind: "area", position: lightAt(315, 440, 700), size: areaSize(110, 100), color: "#ff4d4d", intensity: 0.55, radius: 3.5, profile: "led" },
     // La ventana del atardecer (tenue).
     { id: "window", kind: "area", position: lightAt(145, 290, 680), size: areaSize(210, 340), color: "#ffa96b", intensity: 0.4, radius: 5 },
+    // La lámpara de techo del pasillo, que se ve por la puerta reparada (20.07). La ventana del
+    // pasillo brilla por su máscara emisiva; con esta, la habitación sigue en 4 luces.
+    {
+      id: "hallway-lamp", kind: "point", position: lightAt(985, 205, 600), color: "#ffc98a", intensity: 0.8, radius: 6,
+      profile: "bulb", when: cond.flag("door.fixed"),
+    },
   ],
 };
 
@@ -198,14 +205,59 @@ const ARRIVE = {
 
 // ---------------------------------------------------------------------------------------------
 // adv-room: tutorial. La puerta pintada no tiene transicion hasta que se repara (puzzle 1); al
-// repararla, la capa `room-door` pone una puerta de verdad encima.
+// repararla (20.07) se abre a un pasillo: el marco y el muro son planos con hueco y linea de suelo,
+// el pasillo se ve por el hueco con parallax y David lo cruza tapado por las jambas.
 // ---------------------------------------------------------------------------------------------
+
+/** La puerta de la habitación, en px del fondo: el interior del marco de bg-room-door.png y el marco. */
+const ROOM_DOOR = {
+  opening: { x0: 866, y0: 181, x1: 1104, y1: 646 },
+  frame: { x0: 830, y0: 150, x1: 1142, y1: 648 },
+};
+/** Fila donde el suelo toca la pared: la línea de suelo del muro y del marco. */
+const ROOM_WALL_ROW = 665;
+const DOOR_OPEN = cond.flag("door.fixed");
+const bgPoint = (x: number, y: number): [number, number] => [x / 1920, y / 1080];
+/** El muro sobre la línea de suelo, con una muesca en el rectángulo `r` (la puerta). */
+const wallWithNotch = (r: { x0: number; y0: number; x1: number }): [number, number][] => [
+  bgPoint(0, 0), bgPoint(1920, 0), bgPoint(1920, 648), bgPoint(r.x1, 648),
+  bgPoint(r.x1, r.y0), bgPoint(r.x0, r.y0), bgPoint(r.x0, 648), bgPoint(0, 648),
+];
+const ROOM_PLANES: ScenePlane[] = [
+  // El pasillo (bg-room-hallway.jpg), detrás: centrado en el hueco y mucho más ancho que él, con
+  // margen para el parallax. Su máscara es el hueco, fijo al muro.
+  {
+    id: "room-hallway",
+    image: `${BG}/bg-room-hallway.jpg`,
+    emissive: `${BG}/bg-room-hallway-emissive.jpg`,
+    rect: [0.238, 0.107, 0.55, 0.55],
+    mask: [
+      bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0), bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y0),
+      bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1), bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y1),
+    ],
+    depth: -0.5,
+    when: DOOR_OPEN,
+  },
+  // El muro (el propio fondo, sin el marco): tapa a David cuando sus pies quedan detrás de la línea.
+  { id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN },
+  // El marco de la puerta reparada (de la capa de antes) sin la hoja: la puerta queda abierta.
+  {
+    id: "room-door-frame",
+    image: `${BG}/bg-room-door.png`,
+    mask: wallWithNotch(ROOM_DOOR.opening),
+    depth: 0,
+    baseZ: floorZ(ROOM_WALL_ROW),
+    when: DOOR_OPEN,
+  },
+];
+
 const room: GameSceneConfig = {
   id: "adv-room",
   label: "scene.adv-room",
   background: `${BG}/bg-room.jpg`,
+  planes: ROOM_PLANES,
+  camera: { follow: { x: 0.8, y: 0.3, smoothing: 0.4 } },
   overlays: [
-    { id: "room-door", image: `${BG}/bg-room-door.png`, when: cond.flag("door.fixed") },
     {
       id: "bed-empty", image: `${BG}/states/bed-empty.png`,
       rect: [1420 / 1920, 440 / 1080, 400 / 1920, 200 / 1080],
@@ -213,7 +265,9 @@ const room: GameSceneConfig = {
     },
   ],
   playerSpawn: standAt(960, 830),
-  ground: groundBehind(665),
+  // El suelo sigue unos pasos detrás del muro, por el hueco de la puerta (los muros lo cierran
+  // a los lados, y el del hueco solo existe con la puerta sin reparar).
+  ground: groundBehind(598),
   // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
   depthScale: ROOM_DEPTH,
   lighting: ROOM_LIGHTING,
@@ -226,6 +280,10 @@ const room: GameSceneConfig = {
   walls: [
     floorBlock(0, 640, 560, 870), // escritorio
     floorBlock(1440, 640, 1920, 930), // cama
+    floorBlock(0, 560, ROOM_DOOR.opening.x0 - 8, ROOM_WALL_ROW - 2), // muro a la izquierda de la puerta
+    floorBlock(ROOM_DOOR.opening.x1 + 8, 560, 1920, ROOM_WALL_ROW - 2), // muro a la derecha
+    // El hueco, cerrado hasta reparar la puerta.
+    { ...floorBlock(ROOM_DOOR.opening.x0 - 8, 560, ROOM_DOOR.opening.x1 + 8, ROOM_WALL_ROW - 2), when: cond.not(DOOR_OPEN) },
   ],
   interactions: [],
   // Solo la primera vez: el flag, no `visited`.
@@ -287,12 +345,26 @@ const room: GameSceneConfig = {
       },
       useItemDefault: [otherwise(act.say("bed.nothing"))],
     },
+    // La puerta pintada, mientras no está reparada: el aviso que antes daba la salida bloqueada
+    // (ahora el muro del hueco no deja llegar a ella).
+    {
+      id: "room-door",
+      label: "hotspot.room-door",
+      ...boxOver(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0, ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1, ROOM_WALL_ROW),
+      visibleWhen: cond.not(DOOR_OPEN),
+      verbs: {
+        look: [otherwise(act.say("door.blocked"))],
+        use: [otherwise(act.say("door.blocked"))],
+      },
+      useItemDefault: [otherwise(act.say("door.blocked"))],
+    },
   ],
   npcs: [programmer([0, 4, 15])],
   transitions: [
-    // La puerta: sin `door.fixed` no lleva a ninguna parte.
-    exit("room-to-town", "adv-town", floorZone(860, 640, 1110, 705), ARRIVE.townHouse, {
-      when: cond.flag("door.fixed"),
+    // Al fondo del pasillo (20.07): solo se llega con la puerta reparada (antes, el muro del hueco
+    // lo cierra); el `blocked` se conserva para quien dispare la transición por su id.
+    exit("room-to-town", "adv-town", floorZone(880, 600, 1090, 620), ARRIVE.townHouse, {
+      when: DOOR_OPEN,
       blocked: [act.say("door.blocked")],
     }),
   ],

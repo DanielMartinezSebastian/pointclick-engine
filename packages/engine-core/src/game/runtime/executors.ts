@@ -1,6 +1,7 @@
 import type { EventBus } from "../../events";
 import type { CommandHandler } from "../commands/CommandHandler";
-import { findPath } from "../logic";
+import { activeWalls, findPath } from "../logic";
+import { getConditionContext } from "../narrative/conditions";
 import {
   useSceneStore,
   useDialogStore,
@@ -57,7 +58,8 @@ export function registerRuntimeExecutors(
         minZ: state.scene.ground.minZ,
         maxZ: state.scene.ground.maxZ,
       },
-      walls: state.scene.walls,
+      // Solo los muros que existen ahora (`when`).
+      walls: [...activeWalls(state.scene.walls, getConditionContext())],
       interactions: state.scene.interactions,
     });
 

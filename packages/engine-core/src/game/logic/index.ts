@@ -7,3 +7,4 @@ export * from "./depthScale";
 export * from "./lightProfiles";
 export * from "./planes";
 export * from "./livingLayers";
+export * from "./walls";

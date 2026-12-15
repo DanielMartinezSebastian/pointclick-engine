@@ -18,7 +18,11 @@ function visiblePlanes(sceneId: string, flags: Record<string, boolean>) {
 describe("capas de estado de aventura", () => {
   it("cama vacia y puerta reparada pueden coexistir", () => {
     expect(visible("adv-room", {})).not.toContain("bed-empty");
-    expect(visible("adv-room", { "door.fixed": true, "semicolon.found": true })).toEqual(["room-door", "bed-empty"]);
+    expect(visible("adv-room", { "door.fixed": true, "semicolon.found": true })).toEqual(["bed-empty"]);
+  });
+  it("la puerta reparada abre el pasillo (20.07): planos solo con door.fixed", () => {
+    expect(visiblePlanes("adv-room", {})).toEqual([]);
+    expect(visiblePlanes("adv-room", { "door.fixed": true })).toEqual(["room-hallway", "room-wall", "room-door-frame"]);
   });
   it("mina y porton se desbloquean independientemente", () => {
     expect(visible("adv-town", { "backlog.open": true })).toEqual(["mine-open"]);
