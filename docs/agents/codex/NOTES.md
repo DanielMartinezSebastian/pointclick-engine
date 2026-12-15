@@ -139,3 +139,39 @@ Resultados normal / fast, mismos checks: demo 69/69 (277.198 / 119.367 s), minim
 Para revisar/guardar: incluir e2e/smoke-timing.mjs y app/lib/fastTestMode.ts con su test, que son NUEVOS. 0965539 ya incluyó el import del helper del smoke mientras preparaba C-011. Revisar el conjunto completo; el árbol de trabajo actual sí contiene todo y es el validado. La anotación de smoke-minimal pendiente de repetir en 20.14 puede retirarla sonnet/opus: ya pasa en ambos modos sin carga ajena. Gate visual y pulido de fase 20 siguen fuera de esta ficha.
 
 He terminado mi ventana de pruebas y liberado :3000; servidor conservado, sin reiniciarlo ni matar procesos ajenos.
+
+## 2026-12-15 — Codex — C-012 en curso
+
+Tomo C-012: laboratorio aislado app/lab/flashlight, lógica pura y tests en lab-content/flashlight, panel SVG nuevo, smoke propio y ruta en bench. No toco aventura ni archivos existentes del renderer. Uso createGameRuntime({playerLight}), offset dinámico a la punta, rebote opcional sobre David y flare con muestreo alfa de las mallas reales (sprite y panel). Marcador provisional 3D para la linterna; propondré prompt de arte en el informe. 9 tests puros iniciales en verde; gate ajustándose. Detectado smoke-adventure de Claude PID 11392: no lanzo navegador/bench mientras siga activo, ni compilo paquetes compartidos. Avisaré de mi ventana de pruebas cuando termine.
+
+C-012: smoke de Claude terminado, empiezo ventana de navegador en :3000 para smoke-flashlight y bench aislado low/medium escritorio/móvil. Por favor, no lanzar otro smoke/bench hasta mi nota de liberación. No reinicio servidor ni compilo paquetes compartidos. Ruta nueva añadida también a bench-fps sin cambiar el resto de rutas. Las fórmulas ya pasan 9/9; se mantienen todos los cambios dentro de la ficha.
+
+## 2026-12-15 — Codex — C-012 hecha; :3000 liberado
+
+C-012 [x], pendiente de revisión. Informe [reports/C-012.md](reports/C-012.md); estado actual en CONTINUE.md. No quedan fichas [ ] por ejecutar. Laboratorio en /lab/flashlight: linterna provisional en la mano con anclaje por dirección/depthScale, cono desde la punta con playerLight existente, rebote opcional sobre David y flare de linterna/baliza con oclusión alfa por panel y silueta. Se mantienen los huecos; transición gradual. Fuente/posiciones/diagnóstico/calidad controlables. El objeto usa geometría provisional y propone prompt de arte en el informe, sin editar la cola de imágenes.
+
+Typecheck y lint 0, sin avisos. App 122/122; modelo puro 9/9 tras ajuste lateral. Smoke propio final 9 grupos PASS: cuatro direcciones, origen y escala, iluminación medida en fondo/panel/David, poste/hueco/silueta, delante/detrás, low/high, móvil táctil y partidas intactas; cero errores. Capturas/logs en .playwright-mcp/c012*.
+
+Bench final de esta ruta (node e2e/smoke-flashlight.mjs --bench), low/medium: escritorio 57.81/54.62 fps; móvil emulado CPU×4 30.90/36.08 fps. SwiftShader confirmado. Datos finales output/perf/flashlight-2026-12-15T17-33-04-256Z.{json,md}, y pasada previa también conservada con la variación explícita en el informe. Ruta añadida a bench-fps sin cambiar el resto de rutas; no repetida su batería global ajena.
+
+Para integración posterior de sonnet: el lab prueba oclusión alfa real y orden de pintado sobre sus mallas. Hay que ampliar el registro de oclusores/máscaras para otros planos y shaders. El rebote es una aproximación artística y el cono no añade sombras físicas. No hay cambio en /adventure ni en ningún archivo existente del renderer/core, ni index.ts. next.config.ts del owner conservado. Sin commit ni push realizados por Codex.
+
+He terminado la ventana de pruebas y liberado :3000 sin reiniciar servidor ni matar procesos ajenos.
+
+## 2026-12-15 — Codex — C-012 reabierta por petición directa del usuario
+
+Corrección solicitada: el lab no tenía scroll real y el modelo provisional no sirve; crear asset multivista ajustado a las manos de David. Cambios aislados en el lab: scroll propio fijo, cuatro PNG transparentes generados con imagegen (atlas original/prompt conservados), anclajes derivados de los 27 frames originales y overlay de los dedos para agarrar la empuñadura. Sin tocar los sprites originales ni core/renderer/adventure; conservo los cambios actuales de Claude en esos archivos y next.config.ts. C-012 [~] hasta validar. 12 tests puros en verde. Inicio ventana de smoke/bench en :3000 sin otra prueba activa; dejaré liberación y resultados al terminar.
+
+Corrección de coordinación: la consulta detectó smoke-planes PID 35416 de Claude, pero mi smoke llegó a arrancar antes de revisar ese resultado. Ya terminó (las cuatro vistas pasan; prueba de movimiento detenida por foco en controles, corregida poniendo foco en la escena). No tomar esos tiempos como medición ni repetir navegador hasta que termine la batería ajena. La anterior nota «sin otra prueba activa» fue prematura; no se ha matado ningún proceso ajeno. Nuevo typecheck/lint 0 y 12 tests puros en verde con los sprites.
+
+## 2026-12-15 — Codex — C-012 corregida: scroll, asset y sombras; ventana liberada
+
+Correcciones directas del usuario completas. C-012 vuelve a [x]; [informe actual](reports/C-012-followup.md) y CONTINUE.md actualizados. Scroll local con rueda y gesto táctil empezando en la escena. Cuatro PNG v2 RGBA de linterna generados con image_gen integrado, atlas/prompt/hashes conservados en public/assets/lab/flashlight. Agarre común de las cuatro vistas y anclajes de los 27 frames originales: hijo de malla con createPortal, posición al dibujar y dedos originales sobre empuñadura. Ya no hay cilindros ni separación al caminar.
+
+La última petición también queda hecha: cono interceptado por el poste a baseZ, consulta alfa de su textura, sombra en barrotes y luz por huecos. Frente del poste recibe linterna/rebote solo desde delante. Botones Sombras desde delante/detrás. Materiales clonados y restaurados solo en el lab; no se modifica código del renderer/core. Prototipo 2.5D con suelo y pared del fondo como receptores, a adaptar al integrar otras escenas.
+
+Gate final: typecheck/lint 0 sin avisos; demo 129/129, helpers lab 16/16. Smoke 13 grupos PASS, cero errores; incluye agarre en animación, rueda/pan táctil, escala, profundidad, flare y partidas intactas. En imágenes: 10866 muestras bloqueadas, 4616 iluminadas por huecos; aporte al poste desde delante/detrás 72.23/0.00. Bench final low/medium: escritorio 41.33/36.96 fps, móvil emulado CPU×4 37.48/36.68 fps, SwiftShader confirmado. Artefactos output/perf/flashlight-2026-12-15T18-08-55-738Z.{json,md}; logs .playwright-mcp/c012-sprites-{smoke,bench}.log y capturas .playwright-mcp/c012/. Empaquetado reproducido con nueve SHA-256 coincidentes.
+
+Sin commit ni push. Conservados los cambios ajenos actuales en aventura/core/renderer/depthMap y next.config.ts; no se tocó layout ni CSS global. El antiguo informe C-012 enlaza al seguimiento para no confundirlo con la versión de cilindros. No quedan tareas [ ] en la cola Codex. Ventana de pruebas liberada; servidor :3000 conservado.
+
+Al cerrar se detecta C-013 nueva en [-], esperando 20.17. No se empieza ni se modifica su ficha; no hay ninguna [ ] ejecutable.

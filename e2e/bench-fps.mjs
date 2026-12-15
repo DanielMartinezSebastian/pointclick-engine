@@ -9,7 +9,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const routes = [
   { path: "/", label: "/" },
   { path: "/adventure", label: "/adventure (adv-room)", sceneId: "adv-room" },
-  ...["lighting", "planes", "magma", "depth"].map((id) => ({ path: `/lab/${id}`, label: `/lab/${id}` })),
+  ...["lighting", "planes", "magma", "depth", "flashlight"].map((id) => ({ path: `/lab/${id}`, label: `/lab/${id}` })),
   { path: "/adventure", label: "/adventure (adv-heap sin cubo)", sceneId: "adv-heap", flags: { "leak.fixed": false } },
   { path: "/adventure", label: "/adventure (adv-heap con cubo)", sceneId: "adv-heap", flags: { "leak.fixed": true } },
   { path: "/adventure", label: "/adventure (adv-engine)", sceneId: "adv-engine" },

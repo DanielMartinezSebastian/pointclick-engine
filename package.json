@@ -26,7 +26,8 @@
     "smoke:states": "node e2e/smoke-state-overlays.mjs",
     "bench:fps": "node e2e/bench-fps.mjs",
     "smoke:adventure-mobile": "node e2e/smoke-adventure-mobile.mjs",
-    "smoke:offline-font": "node e2e/smoke-offline-font.mjs"
+    "smoke:offline-font": "node e2e/smoke-offline-font.mjs",
+    "smoke:flashlight": "node e2e/smoke-flashlight.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

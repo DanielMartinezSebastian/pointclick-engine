@@ -1,0 +1,614 @@
+{
+  "david-walk-north_0001.png": {
+    "width": 278,
+    "height": 764,
+    "left": null,
+    "right": {
+      "box": [
+        217,
+        433,
+        262,
+        484
+      ],
+      "count": 1548,
+      "visible": true
+    }
+  },
+  "david-walk-north_0002.png": {
+    "width": 278,
+    "height": 764,
+    "left": null,
+    "right": {
+      "box": [
+        211,
+        445,
+        250,
+        490
+      ],
+      "count": 1377,
+      "visible": true
+    }
+  },
+  "david-walk-north_0003.png": {
+    "width": 278,
+    "height": 764,
+    "left": null,
+    "right": {
+      "box": [
+        211,
+        445,
+        232,
+        484
+      ],
+      "count": 549,
+      "visible": true
+    }
+  },
+  "david-walk-north_0004.png": {
+    "width": 278,
+    "height": 764,
+    "left": null,
+    "right": {
+      "box": [
+        214,
+        439,
+        234,
+        473
+      ],
+      "count": 0,
+      "visible": false
+    }
+  },
+  "david-walk-north_0005.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        37,
+        439,
+        67,
+        475
+      ],
+      "count": 774,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        433,
+        237,
+        462
+      ],
+      "count": 0,
+      "visible": false
+    }
+  },
+  "david-walk-north_0006.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        22,
+        445,
+        67,
+        496
+      ],
+      "count": 1575,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        220,
+        427,
+        239,
+        450
+      ],
+      "count": 0,
+      "visible": false
+    }
+  },
+  "david-walk-north_0007.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        4,
+        451,
+        55,
+        502
+      ],
+      "count": 1710,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        223,
+        421,
+        241,
+        439
+      ],
+      "count": 225,
+      "visible": true
+    }
+  },
+  "david-walk-north_0008.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        4,
+        445,
+        55,
+        493
+      ],
+      "count": 1935,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        223,
+        427,
+        268,
+        466
+      ],
+      "count": 1530,
+      "visible": true
+    }
+  },
+  "david-walk-north_0009.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        16,
+        439,
+        61,
+        484
+      ],
+      "count": 1692,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        433,
+        268,
+        484
+      ],
+      "count": 1908,
+      "visible": true
+    }
+  },
+  "david-walk-south_0003.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        7,
+        445,
+        43,
+        496
+      ],
+      "count": 1449,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        232,
+        439,
+        274,
+        487
+      ],
+      "count": 1602,
+      "visible": true
+    }
+  },
+  "david-walk-south_0004.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        4,
+        460,
+        49,
+        514
+      ],
+      "count": 1584,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        229,
+        445,
+        268,
+        493
+      ],
+      "count": 1287,
+      "visible": true
+    }
+  },
+  "david-walk-south_0005.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        22,
+        451,
+        61,
+        508
+      ],
+      "count": 1530,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        214,
+        445,
+        256,
+        493
+      ],
+      "count": 1719,
+      "visible": true
+    }
+  },
+  "david-walk-south_0006.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        22,
+        439,
+        67,
+        490
+      ],
+      "count": 1593,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        208,
+        433,
+        250,
+        481
+      ],
+      "count": 1431,
+      "visible": true
+    }
+  },
+  "david-walk-south_0007.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        34,
+        421,
+        79,
+        472
+      ],
+      "count": 1773,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        442,
+        256,
+        493
+      ],
+      "count": 1539,
+      "visible": true
+    }
+  },
+  "david-walk-south_0008.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        37,
+        421,
+        82,
+        472
+      ],
+      "count": 1485,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        439,
+        256,
+        490
+      ],
+      "count": 1314,
+      "visible": true
+    }
+  },
+  "david-walk-south_0009.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        16,
+        439,
+        61,
+        487
+      ],
+      "count": 1611,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        223,
+        439,
+        262,
+        493
+      ],
+      "count": 1485,
+      "visible": true
+    }
+  },
+  "david-walk-south_0010.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        4,
+        454,
+        37,
+        502
+      ],
+      "count": 1062,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        226,
+        466,
+        262,
+        508
+      ],
+      "count": 1143,
+      "visible": true
+    }
+  },
+  "david-walk-west_0001.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        34,
+        454,
+        88,
+        508
+      ],
+      "count": 2160,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        439,
+        256,
+        484
+      ],
+      "count": 1089,
+      "visible": true
+    }
+  },
+  "david-walk-west_0002.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        19,
+        457,
+        70,
+        511
+      ],
+      "count": 2178,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        223,
+        439,
+        265,
+        490
+      ],
+      "count": 1521,
+      "visible": true
+    }
+  },
+  "david-walk-west_0003.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        13,
+        454,
+        67,
+        508
+      ],
+      "count": 2088,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        226,
+        433,
+        262,
+        484
+      ],
+      "count": 1287,
+      "visible": true
+    }
+  },
+  "david-walk-west_0004.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        28,
+        454,
+        82,
+        502
+      ],
+      "count": 2025,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        226,
+        433,
+        268,
+        484
+      ],
+      "count": 1728,
+      "visible": true
+    }
+  },
+  "david-walk-west_0005.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        40,
+        454,
+        91,
+        502
+      ],
+      "count": 1998,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        220,
+        433,
+        253,
+        484
+      ],
+      "count": 954,
+      "visible": true
+    }
+  },
+  "david-walk-west_0006.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        49,
+        454,
+        103,
+        502
+      ],
+      "count": 2106,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        439,
+        247,
+        487
+      ],
+      "count": 945,
+      "visible": true
+    }
+  },
+  "david-walk-west_0007.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        61,
+        454,
+        112,
+        502
+      ],
+      "count": 1800,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        226,
+        454,
+        232,
+        472
+      ],
+      "count": 72,
+      "visible": true
+    }
+  },
+  "david-walk-west_0008.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        61,
+        448,
+        112,
+        499
+      ],
+      "count": 2070,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        451,
+        229,
+        484
+      ],
+      "count": 189,
+      "visible": true
+    }
+  },
+  "david-walk-west_0009.png": {
+    "width": 278,
+    "height": 764,
+    "left": {
+      "box": [
+        46,
+        448,
+        94,
+        502
+      ],
+      "count": 2079,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        217,
+        433,
+        244,
+        484
+      ],
+      "count": 990,
+      "visible": true
+    }
+  },
+  "david_idle.png": {
+    "width": 93,
+    "height": 255,
+    "left": {
+      "box": [
+        3,
+        147,
+        17,
+        164
+      ],
+      "count": 185,
+      "visible": true
+    },
+    "right": {
+      "box": [
+        76,
+        146,
+        89,
+        163
+      ],
+      "count": 178,
+      "visible": true
+    }
+  }
+}

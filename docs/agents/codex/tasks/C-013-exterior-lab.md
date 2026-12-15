@@ -4,7 +4,7 @@
 
 [ADR-0016](../../../decisions/0016-layered-views-and-atmosphere.md): las vistas al exterior van por capas (cielo de día y de noche, montañas, horizonte, placas de cada vista) con efectos entre ellas. Sonnet pone en el motor los grupos de planos, la atmósfera (`SceneAtmosphere`: niebla, tinte, exposición, saturación, noche) y las luces por grupo (tarea 20.17). El owner necesita un sitio donde probar y afinar esos efectos sobre las escenas reales, como `/lab/scene-tuner` con las luces.
 
-**Bloqueada hasta que opus commitee la 20.17** (estado `[-]` en la cola).
+**Desbloqueada**: la 20.17 está commiteada (701b856). API en `docs/authoring/06-ambience.md` («Exterior por capas») y `packages/engine-core/src/game/logic/atmosphere.ts`.
 
 ## Archivos permitidos
 
@@ -15,7 +15,7 @@
 
 ## Pasos
 
-1. Elegir escena de la aventura (las que tengan grupo `"exterior"`) y ver su atmósfera tal como está en `scenes.ts`.
+1. Elegir escena de la aventura (las que tengan grupo `"exterior"`) y ver su atmósfera tal como está en `scenes.ts`. Hoy ninguna lo tiene todavía (llega con las 20.16 y 20.18): el lab debe listar automáticamente las que lo tengan y, mientras no haya ninguna, ofrecer una escena de prueba con las capas del exterior que ya existan en `assets-src/generated/raw/` (cielo, horizonte, montañas, aunque estén pendientes de aprobar) o, si faltan, las del pasillo de `/lab/planes`.
 2. Controles por grupo: niebla (color, densidad, cerca y lejos), tinte, exposición, saturación, noche (0..1), y las luces del grupo (añadir, mover, perfil), sin tocar las del interior.
 3. Mover la cámara de un extremo a otro del seguimiento (deslizador) para ver el parallax con los efectos.
 4. Exportar e importar la atmósfera como JSON y como TypeScript para pegarlo en `scenes.ts`, y un borrador local recuperable. No escribe en la partida del juego.

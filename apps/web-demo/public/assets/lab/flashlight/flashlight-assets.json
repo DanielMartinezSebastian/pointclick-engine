@@ -1,0 +1,39 @@
+{
+  "generator": "image_gen (herramienta integrada)",
+  "source": "flashlight-atlas-v1.png",
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "prompt": "flashlight-atlas-v1.prompt.txt",
+  "packing": "Cuatro celdas iguales, recorte alfa >16. PNG v2 conserva los p?xeles y el alfa, sin reescalar; 768x768 con centro de agarre com?n [384,384].",
+  "files": {
+    "flashlight-atlas-v1.png": {
+      "sha256": "dea3e4bb01b36ac0adcbf25f835acb5c198744a9ed3a5ea44f2b03be832f2b04"
+    },
+    "flashlight-east-v1.png": {
+      "sha256": "137f2ed67861010fb22f3e6dc3efb913eb4591da67d4531d3fc8256ca589ba20"
+    },
+    "flashlight-east-v2.png": {
+      "sha256": "76ccea5783897469b6e21bb5b30b771b0d02b40b937557cf0e4d3ee05590d1f0"
+    },
+    "flashlight-north-v1.png": {
+      "sha256": "d5cfd9f3b004d1327613e24edc4ffd9e53b5950db3f4b1e5f4ae8a9942006a34"
+    },
+    "flashlight-north-v2.png": {
+      "sha256": "06f941310247739f34bad23c4a4b64c189795a4def73edb00ee74bade40665b7"
+    },
+    "flashlight-south-v1.png": {
+      "sha256": "16138a64bfec921d142d0aa1a6cd27acfc27ad4e61eae36385eba49429c74e83"
+    },
+    "flashlight-south-v2.png": {
+      "sha256": "500f8778575c25836f37ca0a9167feeca3862a08c9b67083771bb6ed186fe0ba"
+    },
+    "flashlight-west-v1.png": {
+      "sha256": "10b2fbc02d7c657d4bc442bd8fdc2d9d5c0c6ed27f36f00aaddd5648b0080388"
+    },
+    "flashlight-west-v2.png": {
+      "sha256": "2502441cf8ad557ab204f2577978e07788458282ec6356e9913477236e70faa4"
+    }
+  }
+}
