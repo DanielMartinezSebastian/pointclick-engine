@@ -786,3 +786,53 @@ Light sources for this background: all magma and its digits, the stream from mal
 **Revisión de Claude**
 - **Aprobada v2 por el owner** → `raw/mine-tunnel/v2.png`. Selección corregida explícitamente por el usuario el 2026-12-15; sustituye la aprobación anterior de v1.
 
+
+---
+
+## Ventanas con parallax (owner, 2026-12-15)
+
+Las dos ventanas de la habitación enseñarán el exterior en capas, con parallax. Detalles en [prompts/windows.md](prompts/windows.md).
+
+### Q-032 · room-window-plate · [ ]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección room-window-plate · edición, sin bloque de estilo
+- **Referencias**: `raw/bg-room/v2.png` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/room-window-plate/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-033 · hallway-window-plate · [ ]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección hallway-window-plate · edición, sin bloque de estilo
+- **Referencias**: `raw/room-hallway/v1.png` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/hallway-window-plate/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-034 · window-sky · [ ]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-sky · bloque de estilo sin el párrafo de cámara
+- **Referencias**: `raw/bg-room/v2.png` + `raw/room-hallway/v1.png`
+- **Variantes**: 2
+- **Salida**: `raw/window-sky/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-035 · window-skyline · [ ]
+
+- **Prompt**: [prompts/windows.md](prompts/windows.md), sección window-skyline · bloque de estilo sin el párrafo de cámara
+- **Referencias**: `raw/bg-room/v2.png` + `raw/bg-town/v3.png`
+- **Variantes**: 2
+- **Salida**: `raw/window-skyline/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**

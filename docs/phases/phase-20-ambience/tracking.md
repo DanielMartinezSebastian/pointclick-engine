@@ -25,6 +25,7 @@
 - [x] [13-mine-scene](tasks/13-mine-scene.md) — sonnet — _smoke-adventure 62/62_ — `adv-mine`, escena nueva entre pueblo y backlog, con las rocas de Codex
 - [x] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — _smoke-minimal repetido: 8/8 (el fallo era la carga de la máquina)_ — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
 - [x] [15-plane-depth-map](tasks/15-plane-depth-map.md) — sonnet — _el suelo del umbral se despega 5 px en vez de 32; smoke-planes, smoke-lighting y smoke-adventure 62/62. Candidatos: túnel de la mina y río del heap_ — mapa de profundidad en los planos: el pasillo de la habitación con parallax por píxel, sin despegarse del umbral (opción elegida por el owner)
+- [ ] [16-window-parallax](tasks/16-window-parallax.md) — sonnet — _espera a Q-032..Q-035 (cola de imágenes)_ — las dos ventanas de la habitación con cielo y horizonte en capas, cada una a su distancia
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate
