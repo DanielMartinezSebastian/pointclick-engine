@@ -45,6 +45,8 @@ const MAX_BUBBLE_HEIGHT = 3.8;
 const MS_PER_WORD_READ = 286;
 const MIN_READ_MS = 2080;
 const MAX_READ_MS = 10400;
+// El host sirve la fuente con cobertura ES/EN; así Troika no consulta su CDN de fallback.
+const SPEECH_FONT = "/fonts/NotoSans-Regular.ttf";
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -289,6 +291,7 @@ export default function SpeechBubble({
           <meshBasicMaterial color="#ffffff" toneMapped={false} depthTest={false} />
         </RoundedBox>
         <Text
+          font={SPEECH_FONT}
           position={[-(bubbleWidth / 2) + TEXT_PADDING_X, 0, 0.012]}
           color="#121212"
           anchorX="left"
