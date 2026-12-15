@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { expect } from "@playwright/test";
 
@@ -24,7 +24,8 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage(); observe(page);
   await page.goto(`${base}/lab/mask-editor`); await ready(page);
-  await expect(page.getByLabel("Fondo", { exact: true }).locator("option")).toHaveCount(6);
+  const backgrounds = (await readdir("apps/web-demo/public/assets/adventure/background")).filter((name) => /\.jpg$/i.test(name));
+  await expect(page.getByLabel("Fondo", { exact: true }).locator("option")).toHaveCount(backgrounds.length);
   await page.getByRole("button", { name: "Nuevo polígono", exact: true }).click();
   for (const [x, y] of [[.15, .2], [.65, .2], [.65, .65], [.15, .65]]) await clickPoint(page, x, y);
   await clickPoint(page, .15, .2);
@@ -99,6 +100,30 @@ try {
   await page.locator("main").evaluate((m) => { m.scrollTop = 0; });
   await page.screenshot({ path: `${output}/heap-example.png` });
   console.log("PASS validación sin pérdida de formas y ejemplo exportado del heap");
+
+  await page.getByRole("button", { name: /heap-vista/ }).click();
+  await page.getByLabel("Exportar como plano", { exact: true }).check();
+  await page.getByLabel("Profundidad", { exact: true }).fill("0.6");
+  await page.getByLabel("Fila base", { exact: false }).fill("825");
+  const planeExport = await page.getByLabel("TypeScript de planos", { exact: true }).inputValue();
+  assert(planeExport.includes('"baseZ"'));
+  await page.getByLabel("Planos para importar", { exact: true }).fill(planeExport);
+  await page.getByRole("button", { name: "Importar planos", exact: true }).click();
+  assert.equal(await page.getByLabel("TypeScript de planos", { exact: true }).inputValue(), planeExport);
+  await page.reload(); await ready(page);
+  assert.equal(await page.getByLabel("TypeScript de planos", { exact: true }).inputValue(), planeExport);
+  await page.getByLabel("Cámara horizontal", { exact: true }).evaluate((input) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "1");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect.poll(async () => Number(await page.locator("g[data-plane-shift]").first().getAttribute("data-plane-shift"))).toBeLessThan(-30);
+  await expect(page.getByTestId("base-line-0")).toBeVisible();
+  assert.equal(await page.getByLabel("TypeScript de planos", { exact: true }).inputValue(), planeExport);
+  await page.getByLabel("Vista previa del recorte").check();
+  await page.getByTestId("mask-stage").screenshot({ path: `${output}/planes.png` });
+  await page.getByLabel("Profundidad", { exact: true }).fill("-0.4");
+  await expect(page.locator("g[data-plane-shift]").first()).toHaveAttribute("data-plane-shift", "0.000");
+  console.log("PASS plano exportado/importado y recuperado sin cambios; baseZ y parallax delantero/trasero");
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); observe(mobile);
   await mobile.goto(`${base}/lab/mask-editor`); await ready(mobile);

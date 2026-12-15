@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { clamp, exportDocument, parseDocument, snapPoint, type MaskDocument, type Point, type Shape } from "../../../lab-content/mask-editor/geometry";
 import heap from "../../../lab-content/mask-editor/examples/heap.json";
+import { exportPlanes, importPlanes, mergePlanes, rowToWorldZ } from "../../../lab-content/mask-editor/planes";
 import MaskCanvas, { type DraftShape } from "./MaskCanvas";
 import styles from "./mask-editor.module.css";
 
@@ -37,6 +38,7 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
   const [dimensions, setDimensions] = useState<Point>([1920, 1080]);
   const [status, setStatus] = useState("Abriendo borrador…"), [error, setError] = useState("");
   const [importText, setImportText] = useState("");
+  const [planeText, setPlaneText] = useState(""), [camera, setCamera] = useState(0);
   const shape = shapes[active];
   const text = exportDocument({ background, shapes });
   useEffect(() => {
@@ -90,12 +92,20 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
         <label><input type="checkbox" checked={panMode} onChange={(e) => setPanMode(e.target.checked)} />Desplazar vista</label>
         <output>{dimensions[0]} × {dimensions[1]} px</output>
       </div>
-      <MaskCanvas background={background} shapes={shapes} active={active} vertex={vertex} ready={ready} preview={preview} snap={snap} panMode={panMode}
+      <label className={styles.field}>Cámara horizontal (mundo): {camera.toFixed(2)}<input aria-label="Cámara horizontal" type="range" min="-2" max="2" step="0.05" value={camera} onChange={(e) => setCamera(Number(e.target.value))} /></label>
+      <MaskCanvas camera={camera} background={background} shapes={shapes} active={active} vertex={vertex} ready={ready} preview={preview} snap={snap} panMode={panMode}
         onChange={change} onSelect={select} onSize={setDimensions} onError={setError} />
       <p className={styles.instructions}>Clic para añadir · Arrastra un vértice · Clic en una arista para insertar · Intro para terminar · Supr para borrar · Espacio + arrastre para desplazar</p>
       <p role="status" data-testid="editor-status" className={styles.status}>{status}</p>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.exchange}>
+        <div><h2>Planos de escena</h2><p>Pega el bloque en una escena. Solo incluye polígonos marcados como plano.</p>
+          <label className={styles.field}>TypeScript de planos<textarea aria-label="TypeScript de planos" readOnly value={exportPlanes(shapes)} spellCheck={false} /></label>
+        </div>
+        <div><h2>Recuperar planos</h2><p>Sustituye los planos y conserva las demás formas. Acepta el bloque generado o un array JSON.</p>
+          <label className={styles.field}>Planos para importar<textarea value={planeText} onChange={(e) => setPlaneText(e.target.value)} spellCheck={false} /></label>
+          <button onClick={() => { try { const next = mergePlanes(shapes, importPlanes(planeText)).map((s) => ({ ...s, finished: shapes.find((original) => original === s)?.finished ?? true })); commit(next); select(next.findIndex((s) => s.plane), -1); } catch (e) { setError((e as Error).message); } }}>Importar planos</button>
+        </div>
         <div><h2>Datos del fondo</h2><p>Coordenadas 0–1 desde la esquina superior izquierda, con cuatro decimales.</p>
           <label className={styles.field}>JSON exportado<textarea aria-label="JSON exportado" readOnly value={text} spellCheck={false} /></label>
           <div className={styles.buttons}><button onClick={async () => { try { await navigator.clipboard.writeText(validText()); setStatus("JSON copiado"); } catch { setError("No se pudo copiar. Selecciona el JSON o descárgalo."); } }}>Copiar JSON</button>
@@ -122,6 +132,17 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
           change({ ...shape, id });
         }} /></label>
         <p className={styles.note}>{shape.finished ? "Terminada. Puedes mover vértices o insertar en las aristas." : "En dibujo. Añade puntos sobre el fondo y termina con Intro."}</p>
+        {shape.kind === "polygon" && <>
+          <label className={styles.toggle}><input type="checkbox" checked={!!shape.plane} disabled={!shape.finished || shape.points.length < 3} onChange={(e) => change({ ...shape, plane: e.target.checked ? { depth: .2, baseRow: 800 } : undefined })} />Exportar como plano</label>
+          {shape.plane && <>
+            <label className={styles.field}>Profundidad<input type="number" min="-0.99" step="0.05" value={shape.plane.depth} onChange={(e) => { const depth = e.target.valueAsNumber; if (Number.isFinite(depth) && depth > -1) change({ ...shape, plane: { ...shape.plane!, depth } }); }} /></label>
+            <label className={styles.field}>Fila base (fondo de 1080 px)<input type="number" step="1" value={shape.plane.baseRow ?? ""} onChange={(e) => { const baseRow = e.target.value === "" ? undefined : e.target.valueAsNumber; if (baseRow === undefined || Number.isFinite(baseRow)) change({ ...shape, plane: { ...shape.plane!, baseRow } }); }} /></label>
+            <output>baseZ: {shape.plane.baseRow === undefined ? "sin límite" : rowToWorldZ(shape.plane.baseRow)}</output>
+            <label className={styles.field}>Imagen del plano (opcional)<input key={`${shape.id}:${shape.plane.image}`} defaultValue={shape.plane.image ?? ""} placeholder="Fondo actual" onBlur={(e) => change({ ...shape, plane: { ...shape.plane!, image: e.target.value.trim() || undefined } })} /></label>
+            <label className={styles.toggle}><input type="checkbox" checked={!shape.plane.maskless} onChange={(e) => change({ ...shape, plane: { ...shape.plane!, maskless: !e.target.checked } })} />Usar polígono como máscara</label>
+            <p className={styles.note}>Profundidad positiva: silueta móvil. Negativa: hueco fijo con imagen trasera móvil. Activa la vista previa para ver las imágenes.</p>
+          </>}
+        </>}
         <div className={styles.buttons}><button disabled={shape.points.length < (shape.kind === "polygon" ? 3 : 2) || shape.finished} onClick={() => change({ ...shape, finished: true })}>Terminar forma</button>
           <button onClick={() => { commit(shapes.filter((_, i) => i !== active)); select(-1, -1); }}>Eliminar forma</button></div>
         <label className={styles.field}>Vértice<select aria-label="Vértice" value={vertex} onChange={(e) => setVertex(Number(e.target.value))}><option value={-1}>Sin seleccionar</option>{shape.points.map((_, i) => <option key={i} value={i}>Punto {i + 1}</option>)}</select></label>

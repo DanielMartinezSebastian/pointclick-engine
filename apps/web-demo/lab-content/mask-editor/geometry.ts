@@ -1,5 +1,7 @@
+import { parsePlaneMetadata, type PlaneMetadata } from "./planes";
+
 export type Point = [number, number];
-export type Shape = { id: string; kind: "polygon" | "polyline"; points: Point[]; widths?: number[] };
+export type Shape = { id: string; kind: "polygon" | "polyline"; points: Point[]; widths?: number[]; plane?: PlaneMetadata };
 export type MaskDocument = { background: string; shapes: Shape[] };
 export const clamp = (n: number, min = 0, max = 1) => Math.min(max, Math.max(min, n));
 export const normalize = ([x, y]: Point, width: number, height: number): Point => {
@@ -47,6 +49,7 @@ export function exportDocument(document: MaskDocument): string {
   return JSON.stringify({ background: document.background, shapes: document.shapes.map((s) => ({
     id: s.id, kind: s.kind, points: s.points.map((p) => p.map(round)),
     ...(s.kind === "polyline" ? { widths: s.points.map((_, i) => round(s.widths?.[i] ?? .04)) } : {}),
+    ...(s.plane ? { plane: s.plane } : {}),
   })) }, null, 2);
 }
 export function parseDocument(text: string): MaskDocument {
@@ -65,8 +68,10 @@ export function parseDocument(text: string): MaskDocument {
     if (s.kind !== "polygon" && s.kind !== "polyline") throw new Error(`Tipo de forma desconocido: ${s.id}`);
     if (!Array.isArray(s.points) || !s.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(unit))) throw new Error(`Coordenadas fuera de 0–1 en ${s.id}`);
     if (s.kind === "polyline" && s.widths !== undefined && (!Array.isArray(s.widths) || s.widths.length !== s.points.length || !s.widths.every(unit))) throw new Error(`Anchos inválidos en ${s.id}`);
+    if (s.plane !== undefined && s.kind !== "polygon") throw new Error("Solo los polígonos pueden ser planos");
     return { id: s.id, kind: s.kind, points: s.points.map((p) => [...p] as Point),
-      ...(s.kind === "polyline" ? { widths: s.widths as number[] | undefined ?? s.points.map(() => .04) } : {}) };
+      ...(s.kind === "polyline" ? { widths: s.widths as number[] | undefined ?? s.points.map(() => .04) } : {}),
+      ...(s.plane !== undefined ? { plane: parsePlaneMetadata(s.plane) } : {}) };
   });
   return { background: doc.background, shapes };
 }

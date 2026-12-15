@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { clamp, insertVertex, nearestEdge, normalize, snapPoint, type Point, type Shape } from "../../../lab-content/mask-editor/geometry";
 import styles from "./mask-editor.module.css";
+import { outlineShift, planeShift, rowToWorldZ } from "../../../lab-content/mask-editor/planes";
 
 export type DraftShape = Shape & { finished: boolean };
 type Props = {
   background: string; shapes: DraftShape[]; active: number; vertex: number; ready: boolean;
-  preview: boolean; snap: boolean; panMode: boolean;
+  preview: boolean; snap: boolean; panMode: boolean; camera: number;
   onSelect: (shape: number, vertex: number) => void; onChange: (shape: DraftShape) => void;
   onSize: (size: Point) => void; onError: (message: string) => void;
 };
 export default function MaskCanvas(props: Props) {
-  const { background, shapes, active, vertex, ready, preview, snap, panMode, onSelect, onChange, onSize, onError } = props;
+  const { background, shapes, active, vertex, ready, preview, snap, panMode, camera, onSelect, onChange, onSize, onError } = props;
   const shape = shapes[active];
   const stage = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState<Point>([1920, 1080]);
@@ -46,7 +47,8 @@ export default function MaskCanvas(props: Props) {
   }, []);
   const pointAt = (event: PointerEvent): Point => {
     const box = svg.current!.getBoundingClientRect();
-    const point = normalize([event.clientX - box.left, event.clientY - box.top], box.width, box.height);
+    const shift = shape ? outlineShift(shape, camera, dimensions[0]) / dimensions[0] * box.width : 0;
+    const point = normalize([event.clientX - box.left - shift, event.clientY - box.top], box.width, box.height);
     return snap ? snapPoint(point, ...dimensions) : point;
   };
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -88,6 +90,14 @@ export default function MaskCanvas(props: Props) {
     }
   };
   const paths = shapes.filter((s) => s.kind === "polygon" && s.finished && s.points.length >= 3);
+  const pointsText = (s: Shape) => s.points.map((p) => `${p[0] * dimensions[0]},${p[1] * dimensions[1]}`).join(" ");
+  const planes = paths.filter((s) => s.plane).sort((a, b) => a.plane!.depth - b.plane!.depth);
+  const planeImage = (s: DraftShape) => <g key={s.id} pointerEvents="none" clipPath={s.plane!.depth < 0 && !s.plane!.maskless ? `url(#plane-clip-${shapes.indexOf(s)})` : undefined}>
+    <g transform={`translate(${planeShift(s.plane!.depth, camera, dimensions[0])},0)`}>
+      <image href={s.plane!.image ?? `/assets/adventure/background/${background}`} width={dimensions[0]} height={dimensions[1]}
+        clipPath={s.plane!.depth >= 0 && !s.plane!.maskless ? `url(#plane-clip-${shapes.indexOf(s)})` : undefined} onError={() => onError(`No se pudo abrir la imagen de ${s.id}`)} />
+    </g>
+  </g>;
   return <>
     <div ref={stage} className={styles.stage} tabIndex={0} role="region" aria-label="Lienzo de máscaras"
       data-testid="mask-stage" data-ready={ready} data-zoom={view.zoom.toFixed(2)}
@@ -107,15 +117,19 @@ export default function MaskCanvas(props: Props) {
         style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.zoom})` }} aria-label="Fondo y formas editables">
         <defs>
           <pattern id="cut-checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#dfe9e5" /><path d="M0 0h16v16H0zM16 16h16v16H16z" fill="#8fa6ad" /></pattern>
-          <mask id="cut-preview"><rect width="100%" height="100%" fill="white" />{paths.map((s) => <polygon key={s.id} points={s.points.map((p) => `${p[0] * dimensions[0]},${p[1] * dimensions[1]}`).join(" ")} fill="black" />)}</mask>
+          <mask id="cut-preview"><rect width="100%" height="100%" fill="white" />{paths.filter((s) => !s.plane || (s.plane.depth < 0 && !s.plane.maskless)).map((s) => <polygon key={s.id} points={pointsText(s)} fill="black" />)}</mask>
+          {planes.map((s) => <clipPath id={`plane-clip-${shapes.indexOf(s)}`} key={s.id}><polygon points={pointsText(s)} /></clipPath>)}
         </defs>
         <rect width="100%" height="100%" fill="url(#cut-checks)" />
+        {preview && planes.filter((s) => s.plane!.depth < 0).map(planeImage)}
         <image href={`/assets/adventure/background/${background}`} width={dimensions[0]} height={dimensions[1]} mask={preview ? "url(#cut-preview)" : undefined}
           onLoad={(e) => {
             // SVG no expone naturalWidth; se consulta la misma imagen ya cacheada.
             const image = new Image(); image.onload = () => { const size: Point = [image.naturalWidth, image.naturalHeight]; setDimensions(size); onSize(size); }; image.onerror = () => onError("No se ha podido abrir el fondo"); image.src = e.currentTarget.href.baseVal;
           }} onError={() => onError("No se ha podido abrir el fondo")} />
-        {shapes.map((s, index) => <g key={index} data-shape={index}>
+        {preview && planes.filter((s) => s.plane!.depth >= 0).map(planeImage)}
+        {shapes.map((s, index) => <g key={index} data-shape={index} data-plane-shift={outlineShift(s, camera, dimensions[0]).toFixed(3)} transform={`translate(${outlineShift(s, camera, dimensions[0])},0)`}>
+          {s.plane?.baseRow !== undefined && <g pointerEvents="none" data-testid={`base-line-${index}`}><line x1="0" x2={dimensions[0]} y1={s.plane.baseRow / 1080 * dimensions[1]} y2={s.plane.baseRow / 1080 * dimensions[1]} stroke="#f2cb8c" strokeDasharray="12 8" strokeWidth="2" /><text x="20" y={s.plane.baseRow / 1080 * dimensions[1] - 12} fill="#f2cb8c" fontSize="24">{s.id} · baseZ {rowToWorldZ(s.plane.baseRow)}</text></g>}
           {s.kind === "polyline" && s.points.slice(1).map((p, i) => <line key={`width-${i}`} x1={s.points[i][0] * dimensions[0]} y1={s.points[i][1] * dimensions[1]} x2={p[0] * dimensions[0]} y2={p[1] * dimensions[1]}
             stroke="#f2cb8c" opacity=".17" strokeWidth={((s.widths?.[i] ?? .04) + (s.widths?.[i + 1] ?? .04)) / 2 * dimensions[1]} strokeLinecap="round" pointerEvents="none" />)}
           <path data-shape={index} d={s.points.map((p, i) => `${i ? "L" : "M"}${p[0] * dimensions[0]},${p[1] * dimensions[1]}`).join(" ") + (s.kind === "polygon" && s.finished ? " Z" : "")}

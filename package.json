@@ -23,7 +23,8 @@
     "smoke:planes": "node e2e/smoke-planes.mjs",
     "smoke:scene-tuner": "node e2e/smoke-scene-tuner.mjs",
     "smoke:depth": "node e2e/smoke-depth.mjs",
-    "smoke:states": "node e2e/smoke-state-overlays.mjs"
+    "smoke:states": "node e2e/smoke-state-overlays.mjs",
+    "bench:fps": "node e2e/bench-fps.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
