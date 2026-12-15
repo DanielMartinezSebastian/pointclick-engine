@@ -912,7 +912,7 @@ Las dos ventanas de la habitación enseñarán el exterior en capas, con paralla
 **Revisión de Claude**
 - **Aprobada v1** → `raw/town-sky-plate/v1.png`. Cielo, sol y montañas en magenta; casas, humo, árbol y vallas intactos.
 
-### Q-039 · window-sky-night · [ ]
+### Q-039 · window-sky-night · [✓]
 
 Edita `raw/window-sky/v1.png` (aprobada).
 
@@ -922,17 +922,50 @@ Edita `raw/window-sky/v1.png` (aprobada).
 - **Salida**: `raw/window-sky-night/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/window-sky-night/v1.png` y `v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso. Cielo azul marino/violeta, estrellas pequeñas, luna creciente y las mismas bandas de nubes oscurecidas; sin sol, suelo, personas ni texto.
+- Prompt final literal de la sección window-sky-night de `prompts/windows.md`, sin bloque de estilo por ser edición: «Edit the attached sky to the same place at night: deep navy to dark violet gradient, a crescent moon, small crisp pixel stars, the same clouds now dark and lit faintly by the moon. Same framing, same canvas size, same horizon line; no sun.» Único objetivo de edición y referencia: `raw/window-sky/v1.png` aprobada.
+- Desviaciones: v1 coloca la luna en el tercio superior; v2 la sitúa baja, cerca de la posición del sol original. Ambas mantienen visualmente la distribución de nubes y el horizonte. Registro exacto al píxel pendiente de revisión. Q-040 conserva su bloqueo hasta que Claude apruebe una variante nocturna.
+- Comprobación PNG: ambas 1914×822, igual que el original aprobado. El laboratorio C-013 las ofrece como previsualizaciones sin aprobar, sin copiarlas a public ni modificar la aventura.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/window-sky-night/v1.png`. Luna alta: queda por encima de las montañas en las ventanas (en v2 está donde el sol y las montañas la taparían).
 
-### Q-040 · exterior-emissive · [-]
+### Q-040 · exterior-emissive · [ ]
 
-Bloqueado hasta que Claude apruebe Q-039. Usará `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y la noche aprobada.
+Usa `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y `raw/window-sky-night/v1.png`.
 
 - **Prompt**: [prompts/windows.md](prompts/windows.md), sección exterior-emissive · edición
 - **Referencias**: las variantes aprobadas de `raw/window-skyline/`, `raw/window-sky/` y `raw/window-sky-night/`
 - **Variantes**: 1 por imagen
 - **Salida**: `raw/window-skyline-emissive/vN.png`, `raw/window-sky-emissive/vN.png`, `raw/window-sky-night-emissive/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+---
+
+## El túnel de la mina por capas (owner, 2026-12-15)
+
+Columnas de madera como piezas tras las que David se esconde un poco y que proyectan sombra. Detalles en [prompts/mine-layers.md](prompts/mine-layers.md).
+
+### Q-041 · mine-posts · [ ]
+
+- **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-posts · edición, sin bloque de estilo
+- **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/mine-posts/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-042 · mine-no-posts · [ ]
+
+- **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-no-posts · edición, sin bloque de estilo
+- **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/mine-no-posts/vN.png`
 
 **Informe de Codex**
 
