@@ -737,3 +737,33 @@ Light sources for this background: all magma and its digits, the stream from mal
 
 **Revisión de Claude**
 - **Aprobada v2** → `bg-heap-vista.jpg` y su emisiva `bg-heap-vista-emissive.jpg` (`postprocess.mjs glow --threshold 0.5`). El río ocupa más y las columnas quedan cerca de su sitio original. Sin dígitos: los pone la capa viva.
+
+### Q-030 · room-hallway · [ ]
+
+- **Prompt**: [prompts/doorways.md](prompts/doorways.md), sección room-hallway · bloque de estilo
+- **Referencias**: `david_idle.png` + `raw/bg-room/v2.png`
+- **Variantes**: 2
+- **Salida**: `raw/room-hallway/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
+
+### Q-031 · mine-tunnel · [ ]
+
+- **Prompt**: [prompts/doorways.md](prompts/doorways.md), sección mine-tunnel · bloque de estilo
+- **Referencias**: `david_idle.png` + `raw/bg-town/v3.png`
+- **Variantes**: 2
+- **Salida**: `raw/mine-tunnel/vN.png`
+
+**Informe de Codex**
+- Archivos:
+- Prompt final:
+- Desviaciones:
+
+**Revisión de Claude**
+- 
