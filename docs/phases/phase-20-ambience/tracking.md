@@ -7,7 +7,7 @@
 
 - [x] [01-light-profiles](tasks/01-light-profiles.md) — sonnet — _core 783, renderer 217; smokes verdes_ — perfiles `bulb`, `flame`, `led` y luz de área, core + renderer + laboratorio (absorbe la antigua 02)
 - [x] 03-dark-emissive-art — Codex vía QUEUE (Q-018..Q-027), revisado en edc66ed — versión oscura pintada y máscara emisiva de los cinco fondos
-- [ ] 04-adventure-light-design — opus — luces en las fuentes pintadas de cada escena (inventario del README), ambiente bajo, calibrado en `/lab/lighting`; capturas por escena
+- [x] 04-adventure-light-design — sonnet (reasignada) — _calibrado a ojo, importable en /lab/scene-tuner; smoke-adventure 366 → 577 s con render por software_ — luces en las fuentes pintadas de cada escena (inventario del README), ambiente bajo, calibrado en `/lab/lighting`; capturas por escena
 
 ## Huecos y planos
 
