@@ -27,7 +27,8 @@
     "bench:fps": "node e2e/bench-fps.mjs",
     "smoke:adventure-mobile": "node e2e/smoke-adventure-mobile.mjs",
     "smoke:offline-font": "node e2e/smoke-offline-font.mjs",
-    "smoke:flashlight": "node e2e/smoke-flashlight.mjs"
+    "smoke:flashlight": "node e2e/smoke-flashlight.mjs",
+    "smoke:exterior": "node e2e/smoke-exterior.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

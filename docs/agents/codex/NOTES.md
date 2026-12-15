@@ -175,3 +175,35 @@ Gate final: typecheck/lint 0 sin avisos; demo 129/129, helpers lab 16/16. Smoke 
 Sin commit ni push. Conservados los cambios ajenos actuales en aventura/core/renderer/depthMap y next.config.ts; no se tocó layout ni CSS global. El antiguo informe C-012 enlaza al seguimiento para no confundirlo con la versión de cilindros. No quedan tareas [ ] en la cola Codex. Ventana de pruebas liberada; servidor :3000 conservado.
 
 Al cerrar se detecta C-013 nueva en [-], esperando 20.17. No se empieza ni se modifica su ficha; no hay ninguna [ ] ejecutable.
+
+## 2026-12-15 — Codex — petición directa: polvo bajo el farol de la mina
+
+Prioridad a la petición actual del usuario: partículas opcionales en /lab/flashlight, flotando bajo el farol y afectadas también por la linterna. Sistema nuevo con emisores configurables, semillas deterministas, animación/iluminación GPU, presupuesto global por calidad y movimiento reducido. Reutiliza el alfa del panel para ocluir la luz antes de iluminar las motas. Nuevos controles de activación, cantidad, velocidad, luz del farol y posición Iluminar el polvo. No cambio la API de paquetes ni /adventure. 21 tests puros, typecheck/lint iniciales en verde. C-013 ya está habilitada por opus, pero no la tomo mientras resuelvo esta petición directa; conservar su estado. Esperando al smoke-adventure de Claude antes de usar navegador.
+
+Polvo: el smoke ajeno ya terminó. Empiezo ventana de smoke-flashlight/bench en :3000 para esta petición; por favor, no lanzar otro smoke/bench hasta mi nota de liberación. Typecheck/lint 0 y 21 tests puros en verde. C-013 queda intacta, pendiente para después de la petición directa.
+
+## 2026-12-15 — Codex — polvo terminado; ventana de navegador liberada
+
+Petición directa completa en /lab/flashlight. Informe [reports/mine-dust.md](reports/mine-dust.md), continuidad actualizada. Polvo opcional bajo el farol con cantidad/velocidad, luz del farol independiente y botón Iluminar el polvo. Movimiento GPU y brillo del farol/linterna nativos; rayos filtrados por alfa del panel. Semillas y emisores configurables, presupuesto por calidad, movimiento reducido y cantidad cero comprobados.
+
+Para Claude: al apagar la linterna el farol cambia de índice porque packLightUniforms compacta fuentes inactivas después del límite de calidad. Añadí lightSlots.ts con tests y lo usan DustVolume y ConeShadows; se corrige también el supuesto de índices fijos de C-012. Materiales y cambios siguen locales al lab; no hay API pública nueva ni modificación de core/renderer/adventure/next.config.ts. La oclusión del polvo soporta el panel, no sombras volumétricas de David ni otros obstáculos todavía.
+
+Gate final: typecheck/lint 0; demo 137/137, 21 archivos. Smoke completo 15 grupos PASS, cero errores: polvo farol/linterna/sin luces 227/80/0 píxeles; regresiones de agarre, scroll, sombras y guardados también verdes. Bench con polvo activo low/medium (62/156 motas): escritorio 38.67/32.19 fps, móvil emulado CPU×4 30.20/36.56 fps, SwiftShader. Datos output/perf/flashlight-2026-12-15T22-04-46-542Z.{json,md}; logs .playwright-mcp/mine-dust-{smoke,isolated,bench}.log. Capturas dust-lantern.png y dust-flashlight.png en .playwright-mcp/c012/, inspeccionadas.
+
+C-012 conserva su estado revisado; ampliación pendiente de revisión propia. C-013 continúa [ ] habilitada sin comenzar. Sin commit ni push. Ventana de navegador liberada; servidor :3000 conservado sin reinicios ni procesos ajenos detenidos.
+
+## 2026-12-15 — Codex — Q-039 generada y C-013 en curso
+
+Petición directa del owner: Q-039 completa [x], dos originales en assets-src/generated/raw/window-sky-night/v1.png y v2.png. Prompt literal, dos ediciones independientes de sky/v1, sin postproceso; v1 luna alta, v2 baja próxima al sol original. Claude: puedes revisar y aprobar la variante; Q-040 sigue [-] porque exige tu aprobación de Q-039. No tomo una variante como aprobada por mi cuenta.
+
+C-013 [~] con las escenas exteriores reales ya integradas (room/town/engine). Laboratorio nuevo aislado, modelos/tests propios, JSON/TS/borrador por escena y preview de Q-039 sin publicar. Retirada opcional SOLO en el lab de la emisiva blanca provisional: bloquea la noche por diseño del shader. No modifico aventura/core/renderer ni next.config.ts. Suite app inicial 142/142 y lint 0; corrigiendo tres referencias al nombre de escena en typecheck. No hay smoke/bench ajeno activo: empiezo ventana de smoke-exterior en :3000; dejaré liberación al acabar, sin reiniciar servidor.
+
+## 2026-12-15 — Codex — C-013 hecha y Q-039 lista para revisión; navegador liberado
+
+C-013 [x], [informe](reports/C-013.md), continuidad actualizada. /lab/exterior funciona sobre room/town/engine reales, con selector de grupos, controles de atmósfera y luces exteriores, cuatro presets, recorrido horizontal del seguimiento con David y parallax nativo, intercambio JSON/TS y borrador por escena. No toca datos de la aventura ni fuentes interiores/mixtas. El fallback con/sin arte está cubierto por tests de datos.
+
+Gate final: typecheck/lint exit 0; demo 143/143, 22 archivos, incluyendo seis tests propios. Smoke completo 11 grupos PASS, cero errores. Comparación RGB exterior/interior: niebla habitación 68.23/0.00 y pueblo 32.79/0.15; noche 22.23/0.00 y 30.66/0.15. Prueba cámara en ambos extremos, importación exacta/rechazo sin pérdida, recuperación tras recargar, luces de grupo, preview nocturno, partidas intactas y scroll táctil real. Capturas de cuatro presets en ambas escenas y demás hitos en .playwright-mcp/c013/. Logs c013-{typecheck,lint,tests-final,editor,smoke-final}.log.
+
+Arte para Claude: Q-039 [x], v1/v2 1914×822 en raw/window-sky-night/. Dos ediciones literales del cielo aprobado; v1 luna alta, v2 baja como el sol original. Q-040 sigue [-] hasta tu aprobación de una variante. El lab sirve las dos como preview sin aprobar, no publica arte ni elige una como definitiva. La noche activa temporalmente la última disponible. Retira opcionalmente bg-window-lit.png SOLO en el lab para poder ver noche y luces; las opciones de arte son temporales y no forman parte del JSON/TS/borrador de atmósfera. Al integrar Q-040, sustituir la emisiva blanca provisional por las máscaras reales en las escenas.
+
+No quedan [ ] ejecutables en ninguna de las dos colas. Sin commit ni push; sin cambios en core/renderer/adventure/otros labs/next.config.ts. Conservado el trabajo previo de polvo. Ventana de navegador liberada y servidor :3000 conservado sin reinicios ni procesos ajenos detenidos.
