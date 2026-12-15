@@ -970,3 +970,29 @@ Columnas de madera como piezas tras las que David se esconde un poco y que proye
 **Informe de Codex**
 
 **Revisión de Claude**
+
+### Q-043 · mine-posts-dark · [-]
+
+Bloqueado hasta que Claude apruebe Q-041.
+
+- **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-posts-dark · edición
+- **Referencias**: la variante aprobada de `raw/mine-posts/`
+- **Variantes**: 2
+- **Salida**: `raw/mine-posts-dark/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-044 · mine-no-posts-dark · [-]
+
+Bloqueado hasta que Claude apruebe Q-042.
+
+- **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-no-posts-dark · edición
+- **Referencias**: la variante aprobada de `raw/mine-no-posts/`
+- **Variantes**: 2
+- **Salida**: `raw/mine-no-posts-dark/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**

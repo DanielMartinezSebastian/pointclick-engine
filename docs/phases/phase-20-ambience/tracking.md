@@ -29,7 +29,8 @@
 - [x] [16-window-parallax](tasks/16-window-parallax.md) — sonnet — _cielo, montañas (grupo exterior-far, más calima) y horizonte por ventana; emisiva provisional hasta Q-040; smoke-adventure 62/62_ — las dos ventanas de la habitación con cielo y horizonte en capas, cada una a su distancia
 - [x] [18-exterior-views](tasks/18-exterior-views.md) — sonnet — _sala de máquinas y pueblo con seguimiento; noche y niebla preparadas (flags exterior.night y exterior.fog); niebla en espacio lineal; smoke-adventure 62/62, móvil, planes y lighting PASS_ — puerta de la sala de máquinas, cielo del pueblo, calima del heap; nota del túnel de la mina
 - [ ] [19-plane-shadows](tasks/19-plane-shadows.md) — sonnet — sombras de los planos con `baseZ` sobre el suelo, los planos de detrás y los sprites (ADR-0017)
-- [ ] [20-mine-layers](tasks/20-mine-layers.md) — sonnet — _espera a la 19 y a Q-041/Q-042_ — columnas de la mina que esconden y hacen sombra; fondo del túnel con profundidad y niebla violeta
+- [ ] [21-flashlight-in-adventure](tasks/21-flashlight-in-adventure.md) — sonnet — _espera a la 19_ — la linterna de C-012 como ítem, en la mano de David, con su cono y sus sombras
+- [ ] [20-mine-layers](tasks/20-mine-layers.md) — sonnet — _espera a la 19, la 21 y Q-041..Q-044_ — postes como assets (iluminados y oscuros) que esconden y hacen sombra con la linterna; columnas de la mina que esconden y hacen sombra; fondo del túnel con profundidad y niebla violeta
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate

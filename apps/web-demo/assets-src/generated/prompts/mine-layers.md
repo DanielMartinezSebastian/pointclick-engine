@@ -15,3 +15,17 @@ Edit the attached mine tunnel. Remove the wooden timber frames nearest to the ca
 - `mine-posts` se recorta con `chroma` y se trocea en código: cada poste, una pieza con su línea de suelo (`baseZ`), para que David pase por delante o por detrás.
 - `mine-no-posts` es lo que se ve detrás de los postes cuando David los tapa o la cámara se mueve. Si el farol sin viga queda raro, puede quedarse en la pieza de los postes.
 - El tramo lejano del túnel irá con un mapa de profundidad (como el pasillo) y niebla oscura violeta; eso no necesita arte nuevo.
+
+---
+
+# Ampliación (owner, 2026-12-15): los postes son assets que la linterna ilumina y que hacen sombra
+
+Los postes no son un recorte más: son piezas propias que reciben la luz (sobre todo la **linterna** de David) y proyectan sombra. Por eso, además de la versión iluminada, cada capa necesita su **versión oscura** (lo que se ve sin luz), como las capas de luz de Q-018..Q-027: el motor mezcla entre la oscura y la iluminada según la luz que llega a cada píxel.
+
+## mine-posts-dark (salida `raw/mine-posts-dark/vN.png`) · **edición** de la variante aprobada de `raw/mine-posts/`
+
+Same process as the dark light layers of Q-018..Q-027: the same timbers as they would look in near darkness, lit only by a faint cold ambient (deep brown and blue-grey, low contrast, no warm lantern highlights, no rim light). Keep the magenta background exactly flat #FF00FF and the timbers exactly in place, same silhouette and canvas size.
+
+## mine-no-posts-dark (salida `raw/mine-no-posts-dark/vN.png`) · **edición** de la variante aprobada de `raw/mine-no-posts/`
+
+Same process as the dark light layers of Q-018..Q-027: the same tunnel as it would look in near darkness, without the lantern's warm light: rock, floor, rails and crates in deep cold browns and blue-greys, low contrast. Keep the lantern itself, the far violet glow and the broken-demo details (cyan box, checkerboard, wireframe) exactly as they are, because they glow by themselves. Same framing and canvas size.
