@@ -7,6 +7,40 @@ import { checkDuplicates, report, type ValidationCtx } from "./validateTypes";
 const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const inUnit = (n: unknown) => isNum(n) && n >= 0 && n <= 1;
 const PROFILES = ["steady", "bulb", "flame", "led"];
+const isColor = (c: unknown) => typeof c === "string" && parseHexColor(c) !== null;
+
+/**
+ * `atmosphere` (ADR-0016): grupo de un plano de la escena, colores validos, `density`, `strength` y
+ * `night` en [0, 1], `near` < `far`, `exposure` > 0 y `saturation` >= 0. Un grupo sin planos es
+ * un aviso (`unknown-atmosphere-group`): no se aplicaria a nada.
+ */
+function validateAtmosphere(ctx: ValidationCtx, scene: GameSceneConfig, base: string, groups: Set<string>): void {
+  (scene.atmosphere ?? []).forEach((entry, i) => {
+    const at = `${base} > atmosphere[${i}]`;
+    const bad = (key: string, msg: string) => report(ctx, "error", "invalid-atmosphere", `${at} > ${key}`, msg);
+    if (typeof entry.group !== "string" || entry.group.trim() === "") bad("group", "group no puede estar vacio");
+    else if (!groups.has(entry.group)) {
+      report(ctx, "warning", "unknown-atmosphere-group", `${at} > group`, `ningun plano de la escena tiene group "${entry.group}"`);
+    }
+    const fog = entry.fog;
+    if (fog !== undefined) {
+      if (!isColor(fog.color)) bad("fog.color", "color no valido (usa #rgb o #rrggbb)");
+      if (!inUnit(fog.density)) bad("fog.density", "density debe estar en [0, 1]");
+      for (const key of ["near", "far"] as const) {
+        if (fog[key] !== undefined && (!isNum(fog[key]) || fog[key] < 0)) bad(`fog.${key}`, `${key} debe ser un numero >= 0`);
+      }
+      if (isNum(fog.near ?? 0) && isNum(fog.far ?? 1) && (fog.near ?? 0) >= (fog.far ?? 1)) bad("fog", "near debe ser menor que far");
+    }
+    if (entry.tint !== undefined) {
+      if (!isColor(entry.tint.color)) bad("tint.color", "color no valido (usa #rgb o #rrggbb)");
+      if (!inUnit(entry.tint.strength)) bad("tint.strength", "strength debe estar en [0, 1]");
+    }
+    if (entry.exposure !== undefined && (!isNum(entry.exposure) || entry.exposure <= 0)) bad("exposure", "exposure debe ser un numero > 0");
+    if (entry.saturation !== undefined && (!isNum(entry.saturation) || entry.saturation < 0)) bad("saturation", "saturation debe ser un numero >= 0");
+    if (entry.night !== undefined && !inUnit(entry.night)) bad("night", "night debe estar en [0, 1]");
+    scanCondition(ctx, entry.when, `${at} > when`, { sceneId: scene.id });
+  });
+}
 
 /** Ruta: >= 2 puntos en [0, 1]; `widths`, tantos como puntos y >= 0. */
 function validPolyline(line: Polyline | undefined): boolean {
@@ -74,7 +108,7 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
         report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} debe ser un numero`);
       }
     }
-    for (const key of ["image", "dark", "emissive", "depthMap"] as const) {
+    for (const key of ["image", "dark", "emissive", "depthMap", "nightImage", "group"] as const) {
       const v = plane[key];
       if (v !== undefined && (typeof v !== "string" || v.trim() === "")) {
         report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} no puede estar vacia`);
@@ -82,6 +116,9 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
     }
     if ((plane.dark !== undefined || plane.emissive !== undefined) && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "dark y emissive son de la imagen del plano: necesitan image");
+    }
+    if (plane.nightImage !== undefined && plane.image === undefined) {
+      report(ctx, "error", "invalid-plane", pat, "nightImage es la variante de noche de la imagen del plano: necesita image");
     }
     if (plane.depthMap !== undefined && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "depthMap es el mapa de profundidad de la imagen del plano: necesita image");
@@ -115,6 +152,8 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
   for (const h of scene.hotspots ?? []) ref(h.plane, `${base} > hotspot:${h.id} > plane`);
   for (const t of scene.transitions ?? []) ref(t.plane, `${base} > transition:${t.id} > plane`);
   (scene.initialItems ?? []).forEach((entry, i) => ref(entry?.item?.plane, `${base} > initialItems[${i}].item > plane`));
+
+  validateAtmosphere(ctx, scene, base, new Set(planes.flatMap((p) => (p.group ? [p.group] : []))));
 
   const follow = scene.camera?.follow;
   if (follow) {

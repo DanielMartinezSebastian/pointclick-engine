@@ -198,6 +198,61 @@ try {
   assert(tintNear > tintFar + 0.08, `La luz del río aclara a David al acercarse: lejos ${tintFar}, cerca ${tintNear}`);
   console.log(`PASS capa viva (cambio ${moving.toFixed(2)}, reducido ${still.toFixed(2)}; tinte de David lejos ${tintFar}, cerca ${tintNear})`);
 
+  // 5. Atmósfera del grupo "exterior" (20.17, ADR-0016), con la cámara fija y el mapa de
+  // profundidad: la niebla crece con la distancia; la noche y la farola solo tocan el exterior.
+  await page.getByLabel("Capa viva (río de glifos y su luz)").uncheck();
+  await page.getByLabel("Mapa de profundidad del pasillo").check();
+  await goTo("A la izquierda");
+  const slider = (name) => page.getByRole("slider", { name });
+  const FAR = { x0: 920, y0: 230, x1: 1040, y1: 320 }; // techo y cartel: el fondo del pasillo (blanco en el mapa)
+  const NEAR = { x0: 900, y0: 610, x1: 1060, y1: 640 }; // suelo junto al umbral (casi negro en el mapa)
+  const INSIDE = { x0: 1180, y0: 300, x1: 1400, y1: 520 }; // la pared de la habitación, a la derecha de la puerta (David está a la izquierda)
+  const meanColor = (img, r) => {
+    const sx = img.width / 1920, sy = img.height / 1080;
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let y = Math.round(r.y0 * sy); y < Math.round(r.y1 * sy); y++) {
+      for (let x = Math.round(r.x0 * sx); x < Math.round(r.x1 * sx); x++) {
+        const i = (y * img.width + x) * 4;
+        sum[0] += img.data[i]; sum[1] += img.data[i + 1]; sum[2] += img.data[i + 2]; n++;
+      }
+    }
+    return sum.map((v) => v / n);
+  };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  // Base: atmósfera puesta pero neutra (niebla a densidad 0, sin noche ni farola).
+  await page.getByLabel("Niebla en el exterior").check();
+  await slider(/Densidad de la niebla/).fill("0");
+  await settle(1800);
+  const neutral = await capture("atmosfera-base");
+  await slider(/Densidad de la niebla/).fill("0.7");
+  await settle(1800); // el fundido de la atmósfera dura ~1 s
+  const foggy = await capture("atmosfera-niebla");
+  const fogColor = [0xc8, 0xd2, 0xe0];
+  const closer = (r) => dist(meanColor(foggy, r), fogColor) / dist(meanColor(neutral, r), fogColor);
+  const [farFog, nearFog] = [closer(FAR), closer(NEAR)];
+  assert(farFog < nearFog - 0.15, `Con niebla, lo lejano se acerca más a su color que lo cercano: lejos ${farFog.toFixed(2)}, cerca ${nearFog.toFixed(2)}`);
+  assert(regionDiff(neutral, foggy, INSIDE) < 2, "La niebla del exterior no toca la habitación");
+  await slider(/Densidad de la niebla/).fill("0");
+  await slider(/Noche en el exterior/).fill("1");
+  await settle(1800);
+  const night = await capture("atmosfera-noche");
+  const [dayHall, nightHall] = [luma(meanColor(neutral, FAR)), luma(meanColor(night, FAR))];
+  const insideNight = regionDiff(neutral, night, INSIDE);
+  assert(nightHall < dayHall * 0.6, `De noche el exterior baja: ${dayHall.toFixed(0)} -> ${nightHall.toFixed(0)}`);
+  assert(insideNight < 2, `De noche la habitación no cambia: ${insideNight.toFixed(2)}`);
+  await slider(/Noche en el exterior/).fill("0");
+  await page.getByLabel("Farola solo en el exterior").check();
+  await settle(1800);
+  const lamp = await capture("atmosfera-farola");
+  const [hallLit, insideLit] = [luma(meanColor(lamp, FAR)) - luma(meanColor(neutral, FAR)), regionDiff(neutral, lamp, INSIDE)];
+  assert(hallLit > 8, `La farola de fuera aclara el pasillo: +${hallLit.toFixed(1)}`);
+  assert(insideLit < 2, `La farola de fuera no llega a la habitación: ${insideLit.toFixed(2)}`);
+  console.log(`PASS atmósfera (niebla: lejos ${farFog.toFixed(2)}, cerca ${nearFog.toFixed(2)}; noche ${dayHall.toFixed(0)} -> ${nightHall.toFixed(0)}, habitación ${insideNight.toFixed(2)}; farola +${hallLit.toFixed(1)}, habitación ${insideLit.toFixed(2)})`);
+  await page.getByLabel("Farola solo en el exterior").uncheck();
+  await page.getByLabel("Niebla en el exterior").uncheck();
+
   assert.deepEqual(errors, [], "Sin errores del navegador ni recursos que falten");
   console.log("PASS sin errores de consola, de página ni HTTP");
 } finally {

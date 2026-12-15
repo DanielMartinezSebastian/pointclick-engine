@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { TextureLoader, Vector3, type Texture } from "three";
-import { getConditionContext, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { getConditionContext, planeGroups, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import {
   createLightUniformData,
@@ -99,7 +99,7 @@ export function useBackgroundLighting(
     const t = getLivingTime();
     const scene = useSceneStore.getState().scene;
     const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLight(), t, getCameraFollowOffset());
-    packLightUniforms(active.map((light) => projectLight(light, view)), data);
+    packLightUniforms(active.map((light) => projectLight(light, view)), data, planeGroups(scene.planes));
     shared.uLightCount.value = data.count;
   });
 

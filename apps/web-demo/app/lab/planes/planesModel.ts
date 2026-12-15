@@ -2,7 +2,7 @@ import {
   act, otherwise, type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane,
 } from "@pointclick-engine/engine-core";
 import { adventureScenes } from "../../../adventure-content";
-import { boxOver, floorBlock, floorZ, groundBehind, standAt } from "../../../adventure-content/layout";
+import { boxOver, floorBlock, floorZ, groundBehind, lightAt, standAt } from "../../../adventure-content/layout";
 
 /** Puerta de la habitación en píxeles del fondo (1920×1080). */
 export const DOOR = {
@@ -69,7 +69,11 @@ function frameSvg(): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export const PLANES_SETTINGS = { follow: true, planes: true, living: true, depthMap: false, followX: 1.6, followY: 0.8 };
+export const PLANES_SETTINGS = {
+  follow: true, planes: true, living: true, depthMap: false, followX: 1.6, followY: 0.8,
+  // Atmósfera del pasillo como grupo "exterior" (20.17, ADR-0016).
+  fog: false, fogDensity: 0.7, fogColor: "#c8d2e0", night: 0, exteriorLight: false,
+};
 export type PlanesSettings = typeof PLANES_SETTINGS;
 
 /** Fila del fondo del pasillo (más allá de donde puede pisar David): la profundidad del plano vivo. */
@@ -90,7 +94,13 @@ export const HALL_LIVING: LivingLayer = (() => {
 })();
 
 /** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
-export function labPlanes(living = false, depthMap = false): ScenePlane[] {
+/** Si el laboratorio usa la atmósfera del grupo "exterior" (niebla, noche o la farola de fuera). */
+export const usesAtmosphere = (s: PlanesSettings) => s.fog || s.night > 0 || s.exteriorLight;
+
+/** La farola de fuera: una luz solo del grupo "exterior", junto al fondo del pasillo. */
+export const EXTERIOR_LAMP = { bx: 1000, by: 420, baseBy: 560 };
+
+export function labPlanes(living = false, depthMap = false, exterior = false): ScenePlane[] {
   const { frame: f, opening: o } = DOOR;
   return [
     // Detrás: se ve por el hueco de la puerta (la máscara es el hueco y no se mueve). Vivo, a la
@@ -98,6 +108,7 @@ export function labPlanes(living = false, depthMap = false): ScenePlane[] {
     {
       id: "hall", image: corridorSvg(), mask: rect(o), depth: -0.6,
       ...(depthMap ? { depthMap: corridorDepthSvg() } : {}),
+      ...(exterior ? { group: "exterior" } : {}),
       ...(living ? { living: HALL_LIVING, baseZ: floorZ(HALL_ROW) } : {}),
     },
     // El muro (el propio fondo) con una muesca en la puerta: tapa a David cuando cruza el umbral.
@@ -138,9 +149,20 @@ export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
       floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
     ],
     interactions: [],
-    planes: settings.planes ? labPlanes(settings.living, settings.depthMap) : [],
-    // La luz del río solo se ve con `lighting`: un ambiente que deja la habitación legible.
-    lighting: settings.planes && settings.living ? { ambient: { color: "#c9d3e8", intensity: 0.55 }, lights: [] } : undefined,
+    planes: settings.planes ? labPlanes(settings.living, settings.depthMap, usesAtmosphere(settings)) : [],
+    // La luz del río y la farola solo se ven con `lighting`: un ambiente que deja la habitación legible.
+    lighting: settings.planes && (settings.living || usesAtmosphere(settings)) ? {
+      ambient: { color: "#c9d3e8", intensity: 0.55 },
+      lights: settings.exteriorLight ? [{
+        id: "exterior-lamp", kind: "point", position: lightAt(EXTERIOR_LAMP.bx, EXTERIOR_LAMP.by, EXTERIOR_LAMP.baseBy),
+        color: "#ffd38a", intensity: 1.4, radius: 6, groups: ["exterior"],
+      }] : [],
+    } : undefined,
+    atmosphere: settings.planes && usesAtmosphere(settings) ? [{
+      group: "exterior",
+      ...(settings.fog ? { fog: { color: settings.fogColor, density: settings.fogDensity } } : {}),
+      night: settings.night,
+    }] : undefined,
     hotspots: settings.planes ? [{
       id: "hall-sign",
       label: "lab.planes.sign",

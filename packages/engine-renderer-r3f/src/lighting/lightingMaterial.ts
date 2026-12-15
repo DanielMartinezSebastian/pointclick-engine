@@ -1,4 +1,4 @@
-import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, Vector4, type IUniform, type Texture } from "three";
+import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform, type Texture } from "three";
 import { parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import { MAX_SHADER_LIGHTS, type LightUniformData } from "./backgroundLights";
@@ -37,7 +37,7 @@ const fragmentShader = /* glsl */ `
   #define FLOW_AMPLITUDE 0.012
   // Variantes (defines, 20.11): cada material compila solo lo que usa. Sin ellas, una capa con luz
   // muestrea solo su imagen: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
-  // HAS_FLOW, HAS_DEPTH_MAP y USE_BLUR.
+  // HAS_FLOW, HAS_DEPTH_MAP, HAS_ATMOSPHERE, HAS_NIGHT_IMAGE y USE_BLUR.
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
@@ -49,6 +49,9 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uLightColors[MAX_LIGHTS];
   uniform vec4 uLightParams[MAX_LIGHTS];
   uniform vec3 uLightDirections[MAX_LIGHTS];
+  // Grupos (ADR-0016): mascara de bits de cada luz y bit del grupo de esta capa (1 = interior).
+  uniform float uLightGroups[MAX_LIGHTS];
+  uniform float uGroupBit;
   uniform vec2 uBlur;
   uniform int uBlurTaps;
   uniform float uBlurBias;
@@ -58,6 +61,14 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
   uniform sampler2D uDepthMap;
+  // Atmosfera del grupo (ADR-0016): niebla (color; densidad, near, far), tinte (rgb, fuerza),
+  // exposicion, saturacion y noche, la profundidad del plano y su variante de noche.
+  uniform vec3 uFogColor;
+  uniform vec3 uFogParams;
+  uniform vec4 uTint;
+  uniform vec3 uGrade;
+  uniform float uPlaneDepth;
+  uniform sampler2D uNightMap;
   uniform sampler2D uFlowMap;
   uniform float uFlowPhase;
   uniform float uFlowPulse;
@@ -80,6 +91,15 @@ const fragmentShader = /* glsl */ `
     }
     return acc / n;
   #endif
+  }
+
+  // Sin nightImage, la noche multiplica por esto (NIGHT_FALLBACK del core).
+  #define NIGHT_FALLBACK vec3(0.22, 0.26, 0.38)
+  vec3 gradeColor(vec3 c) {
+    vec3 tinted = mix(c, c * uTint.rgb, uTint.a);
+    vec3 exposed = tinted * uGrade.x;
+    float luma = dot(exposed, vec3(0.2126, 0.7152, 0.0722));
+    return mix(vec3(luma), exposed, uGrade.y);
   }
 
   float hermite(float edge0, float edge1, float x) {
@@ -109,6 +129,8 @@ const fragmentShader = /* glsl */ `
     // Planos (ADR-0015): el contenido se desplaza uContentShift (UV) y el recorte uClipShift.
     // Fuera de la imagen desplazada no hay nada. Las luces se calculan sobre el contenido, asi que
     // siguen al plano. Sin desplazamiento ni mascara, es el plano de siempre.
+    // Profundidad de este pixel respecto a la del plano (1 sin mapa): la usa la niebla.
+    float depthFactor = 1.0;
   #ifdef HAS_DEPTH_MAP
     // Parallax por pixel (20.15): cada fragmento se desplaza segun su gris (0 = con el fondo,
     // 1 = el depth del plano). Dos pasos: se lee la profundidad donde caeria el pixel y se
@@ -116,6 +138,7 @@ const fragmentShader = /* glsl */ `
     float d0 = texture2D(uDepthMap, clamp(vUv - uContentShift, 0.0, 1.0)).r;
     float d1 = texture2D(uDepthMap, clamp(vUv - uContentShift * d0, 0.0, 1.0)).r;
     vec2 uv = vUv - uContentShift * d1;
+    depthFactor = d1;
   #else
     vec2 uv = vUv - uContentShift;
   #endif
@@ -157,6 +180,8 @@ const fragmentShader = /* glsl */ `
         }
         a = prm.x * falloff * cone;
       }
+      // Solo si la luz llega al grupo de esta capa (el bit uGroupBit de su mascara).
+      a *= mod(floor(uLightGroups[i] / uGroupBit + 0.001), 2.0);
       sum += uLightColors[i] * a;
       total += a;
     }
@@ -179,7 +204,24 @@ const fragmentShader = /* glsl */ `
     vec3 dark = vec3(0.0);
   #endif
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
-    gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity * inside * maskAlpha);
+    vec3 outColor = mix(dark, shaded, clamp(light + emissive, 0.0, 1.0));
+  #ifdef HAS_ATMOSPHERE
+    // Atmosfera del grupo (ADR-0016, applyAtmosphere del core): tinte, exposicion y saturacion;
+    // la noche (su variante o, sin ella, oscurecer y enfriar), que no toca lo emisivo; la niebla
+    // por la profundidad del pixel.
+    outColor = gradeColor(outColor);
+  #ifdef HAS_NIGHT_IMAGE
+    vec3 nightLit = sampleLayer(uNightMap, uv).rgb;
+    vec3 nightColor = gradeColor(mix(dark, nightLit * mix(color, vec3(1.0), emissive), clamp(light + emissive, 0.0, 1.0)));
+  #else
+    vec3 nightColor = outColor * NIGHT_FALLBACK;
+  #endif
+    outColor = mix(outColor, nightColor, uGrade.z * (1.0 - clamp(emissive, 0.0, 1.0)));
+    float fogDistance = max(0.0, -uPlaneDepth * depthFactor);
+    float fogT = clamp((fogDistance - uFogParams.y) / max(1e-6, uFogParams.z - uFogParams.y), 0.0, 1.0);
+    outColor = mix(outColor, uFogColor, clamp(uFogParams.x, 0.0, 1.0) * fogT);
+  #endif
+    gl_FragColor = vec4(outColor, lit.a * uLayerOpacity * inside * maskAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -205,6 +247,7 @@ export type SharedLightingUniforms = {
   uLightColors: IUniform<Float32Array>;
   uLightParams: IUniform<Float32Array>;
   uLightDirections: IUniform<Float32Array>;
+  uLightGroups: IUniform<Float32Array>;
 };
 
 export function createSharedLightingUniforms(data: LightUniformData): SharedLightingUniforms {
@@ -217,6 +260,7 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uLightColors: { value: data.colors },
     uLightParams: { value: data.params },
     uLightDirections: { value: data.directions },
+    uLightGroups: { value: data.groups },
   };
 }
 
@@ -269,6 +313,8 @@ export function lightingDefines(layers: {
   mask?: Texture | null;
   flow?: Texture | null;
   depthMap?: Texture | null;
+  atmosphere?: boolean;
+  night?: Texture | null;
   darkFromFrame?: boolean;
   emissiveFromFrame?: boolean;
   blur?: boolean;
@@ -281,6 +327,8 @@ export function lightingDefines(layers: {
   if (layers.mask) defines.HAS_MASK = "";
   if (layers.flow) defines.HAS_FLOW = "";
   if (layers.depthMap) defines.HAS_DEPTH_MAP = "";
+  if (layers.atmosphere) defines.HAS_ATMOSPHERE = "";
+  if (layers.atmosphere && layers.night) defines.HAS_NIGHT_IMAGE = "";
   if (layers.blur) defines.USE_BLUR = "";
   return defines;
 }
@@ -299,6 +347,12 @@ export function createLightingMaterial(
     flow?: Texture | null;
     /** Mapa de profundidad de un plano (20.15): gris por pixel, 0 = con el fondo, 1 = `depth`. */
     depthMap?: Texture | null;
+    /** Compila el paso de atmosfera (ADR-0016): el plano es de un grupo con `atmosphere`. */
+    atmosphere?: boolean;
+    /** Variante de noche de la imagen (`nightImage`); solo con `atmosphere`. */
+    night?: Texture | null;
+    /** Bit del grupo de la capa (`groupBit`); por defecto 1, el interior. */
+    groupBit?: number;
     /**
      * `dark` es la version oscura del fondo entero: se lee en la posicion del encuadre, no en la
      * de la capa (capas y planos recortados del fondo sin version oscura propia).
@@ -333,6 +387,14 @@ export function createLightingMaterial(
       uClipShift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
       uDepthMap: { value: layers.depthMap ?? black() },
+      // Grupo y atmosfera (ADR-0016); neutros por defecto. Los pone el plano cada frame.
+      uGroupBit: { value: layers.groupBit ?? 1 },
+      uFogColor: { value: new Vector3(1, 1, 1) },
+      uFogParams: { value: new Vector3(0, 0, 1) },
+      uTint: { value: new Vector4(1, 1, 1, 0) },
+      uGrade: { value: new Vector3(1, 1, 0) },
+      uPlaneDepth: { value: 0 },
+      uNightMap: { value: layers.night ? asColorTexture(layers.night) : black() },
       // Capa viva: fase del flujo (ciclos) y latido del brillo, los pone el plano cada frame.
       uFlowMap: { value: layers.flow ?? black() },
       uFlowPhase: { value: 0 },

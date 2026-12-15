@@ -3,6 +3,7 @@ import {
   DEFAULT_AREA_SOFTNESS,
   DEFAULT_SPOT_ANGLE,
   DEFAULT_SPOT_SOFTNESS,
+  lightGroupMask,
   parseHexColor,
   type GameVec3,
   type SceneDepthScale,
@@ -110,6 +111,11 @@ export interface LightUniformData {
    * semi-ancho y semi-alto en el plano; en una puntual, 0.
    */
   directions: Float32Array;
+  /**
+   * float por luz: mascara de bits de los grupos de planos a los que llega (ADR-0016,
+   * `lightGroupMask`). El 1 es el interior: el fondo, los planos sin grupo y los sprites.
+   */
+  groups: Float32Array;
 }
 
 /** Tipo de luz en el shader (componente z de `directions`). */
@@ -124,6 +130,7 @@ export function createLightUniformData(): LightUniformData {
     colors: new Float32Array(MAX_SHADER_LIGHTS * 3),
     params: new Float32Array(MAX_SHADER_LIGHTS * 4),
     directions: new Float32Array(MAX_SHADER_LIGHTS * 3),
+    groups: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
   };
 }
 
@@ -132,7 +139,12 @@ export function createLightUniformData(): LightUniformData {
  * Escribe las luces proyectadas en `data` (sin reservar memoria). Ignora las luces sin radio o
  * sin intensidad; un color no valido cuenta como blanco, como en `evaluateLight`.
  */
-export function packLightUniforms(projected: readonly ProjectedLight[], data: LightUniformData): LightUniformData {
+export function packLightUniforms(
+  projected: readonly ProjectedLight[],
+  data: LightUniformData,
+  /** Grupos de planos de la escena (`planeGroups`), para la mascara de cada luz. */
+  groups: readonly string[] = [],
+): LightUniformData {
   let n = 0;
   for (const p of projected) {
     if (n >= MAX_SHADER_LIGHTS) break;
@@ -154,6 +166,7 @@ export function packLightUniforms(projected: readonly ProjectedLight[], data: Li
           : [0, 0, LIGHT_KIND_POINT],
       n * 3,
     );
+    data.groups[n] = lightGroupMask(light, groups);
     n++;
   }
   data.count = n;

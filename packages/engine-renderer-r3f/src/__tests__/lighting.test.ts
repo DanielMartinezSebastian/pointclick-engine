@@ -95,6 +95,17 @@ describe("packLightUniforms", () => {
     expect(data.params[3]).toBe(1);
     expect(projectLight(light("a"), front).halfSize).toBeNull();
   });
+  it("cada luz lleva la máscara de los grupos a los que llega (ADR-0016); por defecto, el interior", () => {
+    expect(Array.from(createLightUniformData().groups).every((v) => v === 1)).toBe(true);
+    const groups = ["exterior", "lejos"];
+    const data = packLightUniforms(
+      [projectLight(light("dentro"), front), projectLight(light("farola", { groups: ["exterior"] }), front),
+        projectLight(light("ambas", { groups: ["background", "lejos"] }), front)],
+      createLightUniformData(),
+      groups,
+    );
+    expect(Array.from(data.groups.slice(0, 3))).toEqual([1, 2, 5]);
+  });
   it("no pasa de MAX_SHADER_LIGHTS y reutiliza los arrays", () => {
     const data = createLightUniformData();
     const before = data.positions;

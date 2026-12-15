@@ -47,7 +47,9 @@ export default function PlanesLab() {
             del umbral. El pasillo es un plano de detrás que se ve por el hueco y se desplaza menos que la
             pared al moverse la cámara. El cartel magenta es un hotspot de ese plano: haz clic en él.
             Con el mapa de profundidad, el suelo del pasillo (la marca amarilla) se queda pegado al
-            umbral y solo se mueve el fondo.</p>
+            umbral y solo se mueve el fondo. La atmósfera trata el pasillo como exterior: la niebla
+            crece con la distancia, la noche lo oscurece sin tocar la habitación y la farola solo
+            ilumina lo de fuera.</p>
         </div>
         <p className={styles.note}>Arte provisional: el pasillo y el marco son colores planos (el arte llega
           en la tarea 20.07). Sin guiones, salidas ni partidas guardadas.</p>
@@ -69,6 +71,20 @@ export default function PlanesLab() {
             onChange={(e) => change("living", e.target.checked)} />Capa viva (río de glifos y su luz)</label>
           <label className={styles.toggle}><input type="checkbox" checked={settings.depthMap}
             onChange={(e) => change("depthMap", e.target.checked)} />Mapa de profundidad del pasillo</label>
+        </fieldset>
+        <fieldset><legend>Atmósfera del exterior</legend>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.fog}
+            onChange={(e) => change("fog", e.target.checked)} />Niebla en el exterior</label>
+          <label>Densidad de la niebla <output>{settings.fogDensity.toFixed(2)}</output>
+            <input type="range" min={0} max={1} step={0.05} value={settings.fogDensity} aria-label="Densidad de la niebla"
+              onChange={(e) => change("fogDensity", Number(e.target.value))} /></label>
+          <label>Color de la niebla
+            <input type="color" value={settings.fogColor} onChange={(e) => change("fogColor", e.target.value)} /></label>
+          <label>Noche en el exterior <output>{settings.night.toFixed(2)}</output>
+            <input type="range" min={0} max={1} step={0.05} value={settings.night} aria-label="Noche en el exterior"
+              onChange={(e) => change("night", Number(e.target.value))} /></label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.exteriorLight}
+            onChange={(e) => change("exteriorLight", e.target.checked)} />Farola solo en el exterior</label>
         </fieldset>
       </aside>
     </div>

@@ -9,3 +9,4 @@ export * from "./planes";
 export * from "./livingLayers";
 export * from "./walls";
 export * from "./walkable";
+export * from "./atmosphere";

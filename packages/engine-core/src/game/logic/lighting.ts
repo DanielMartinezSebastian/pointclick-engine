@@ -103,7 +103,8 @@ export function lightContribution(light: SceneLight, point: GameVec3): number {
  *
  * Composicion de referencia: `pixel = mix(dark, lit * color, clamp(intensity + emisivo, 0, 1))`.
  * `lights` ya viene filtrada por su `when` (ver `selectActiveLights`). Un color no valido cuenta
- * como blanco.
+ * como blanco. Un punto del mundo es interior (ADR-0016): no cuentan las luces con `groups` que no
+ * incluyen `"background"`.
  */
 export function evaluateLight(
   lights: readonly SceneLight[],
@@ -119,6 +120,7 @@ export function evaluateLight(
     ambientColor[2] * ambientIntensity,
   ];
   for (const light of lights) {
+    if (light.groups && !light.groups.includes("background")) continue;
     const a = lightContribution(light, point);
     if (a <= 0) continue;
     const c = parseHexColor(light.color) ?? [1, 1, 1];

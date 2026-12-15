@@ -333,6 +333,38 @@ export interface GameScene {
   depthScale?: SceneDepthScale;
   /** Planos con profundidad, huecos y orden por los pies (ADR-0015). */
   planes?: ScenePlane[];
+  /**
+   * Atmosfera por grupo de planos (ADR-0016): niebla, tinte, exposicion, saturacion y noche.
+   * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
+   */
+  atmosphere?: SceneAtmosphere[];
+}
+
+/** Niebla por distancia de un grupo (ADR-0016). Ver `fogAmount`. */
+export interface SceneFog {
+  color: HexColor;
+  /** En [0, 1]: cuanto se mezcla con `color` lo que esta en `far` o mas lejos. */
+  density: number;
+  /** Distancia (`-depth`) donde empieza la niebla. Por defecto 0, el plano del fondo. */
+  near?: number;
+  /** Distancia (`-depth`) donde la niebla llega a `density`. Por defecto 1. */
+  far?: number;
+}
+
+/** Atmosfera de un grupo de planos (`ScenePlane.group`), ADR-0016. */
+export interface SceneAtmosphere {
+  group: string;
+  /** Sin `when`, siempre. Al cambiar de entrada, el renderer funde en torno a 1 s. */
+  when?: Condition;
+  fog?: SceneFog;
+  /** Tinte: `strength` en [0, 1] mezcla el color multiplicado por `color`. */
+  tint?: { color: HexColor; strength: number };
+  /** Multiplica el color (> 0). Por defecto 1. */
+  exposure?: number;
+  /** 0 es gris, 1 el color tal cual (>= 0). Por defecto 1. */
+  saturation?: number;
+  /** En [0, 1]: mezcla con `nightImage` (o, sin ella, oscurece y enfria). Lo emisivo sigue brillando. */
+  night?: number;
 }
 
 /** Color en hexadecimal: `#rgb` o `#rrggbb`. */
@@ -387,6 +419,12 @@ export interface SceneLight {
   profileParams?: LightProfileParams;
   /** Sin `when`, siempre encendida. */
   when?: Condition;
+  /**
+   * Grupos de planos a los que llega (ADR-0016). Sin ella, el fondo, los planos sin grupo y los
+   * sprites (lo de siempre). Con ella, solo los planos de esos grupos, y el fondo, los planos sin
+   * grupo y los sprites si incluye `"background"` (`lightReachesGroup`).
+   */
+  groups?: string[];
 }
 
 /** Luz general de la escena (la "oscuridad"). */
@@ -531,6 +569,13 @@ export interface ScenePlane {
    * desplaza `depth`.
    */
   depthMap?: string;
+  /**
+   * Grupo del plano (ADR-0016, p. ej. `"exterior"`): la atmosfera (`SceneAtmosphere`) y las luces
+   * con `groups` se aplican por grupo. Sin el, el plano es interior, como el fondo.
+   */
+  group?: string;
+  /** Variante de noche de `image`, del mismo encuadre: la atmosfera la mezcla segun `night`. */
+  nightImage?: string;
   /**
    * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
    * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.

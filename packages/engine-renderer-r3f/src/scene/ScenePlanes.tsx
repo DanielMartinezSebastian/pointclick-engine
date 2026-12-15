@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
 import {
+  activeAtmospheres,
+  atmosphereState,
+  blendAtmosphere,
+  getConditionContext,
+  groupBit,
   planeFocusRadius,
+  planeGroups,
   planeParallaxShift,
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useSceneStore,
   useWorldStateStore,
   visiblePlanes,
+  type AtmosphereState,
   type PlaneMask,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
@@ -26,6 +33,8 @@ import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
 
 const NO_PLANES: ScenePlane[] = [];
+/** Constante de tiempo del fundido de la atmosfera (s): a ~1 s el cambio esta hecho al 95 %. */
+const ATMOSPHERE_FADE_S = 0.33;
 const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
 /** Resolucion de la textura de un recorte (proporcion del fondo). */
 const MASK_SIZE: [number, number] = [1024, 576];
@@ -139,7 +148,7 @@ export function ScenePlaneMeshes({
 
   // Imagen, version oscura, mascara emisiva y mapa de profundidad de cada plano (la emisiva y el
   // mapa son datos: sin sRGB).
-  const imageKey = allPlanes.flatMap((p) => [p.image, p.dark].filter((u): u is string => !!u)).join("\n");
+  const imageKey = allPlanes.flatMap((p) => [p.image, p.dark, p.nightImage].filter((u): u is string => !!u)).join("\n");
   const emissiveKey = allPlanes.flatMap((p) => [p.emissive, p.depthMap].filter((u): u is string => !!u)).join("\n");
   useEffect(() => {
     const colorImages = new Set(imageKey ? imageKey.split("\n") : []);
@@ -213,6 +222,14 @@ export function ScenePlaneMeshes({
     for (const g of Object.values(geometries)) g.geometry.dispose();
   }, [geometries]);
 
+  // Grupos (ADR-0016): el bit de cada plano para las luces con `groups`, y que grupos tienen
+  // atmosfera (sus planos compilan ese paso del shader).
+  const atmosphere = useSceneStore((s) => s.scene.atmosphere);
+  const groups = useMemo(() => planeGroups(allPlanes), [allPlanes]);
+  const atmosphereGroups = useMemo(() => new Set((atmosphere ?? []).map((a) => a.group)), [atmosphere]);
+  // Estado de la atmosfera de cada grupo, fundido hacia el de la entrada activa.
+  const atmosphereNow = useRef<Record<string, AtmosphereState>>({});
+
   // Con el foco por capas activo, los materiales compilan el desenfoque (`blur`).
   const focusActive = useFocusActive();
   const materials = useMemo(() => {
@@ -223,6 +240,9 @@ export function ScenePlaneMeshes({
       // Con mapa de profundidad, se espera a tenerlo: sin el, el plano se desplazaria entero.
       const depthMap = own && plane.depthMap ? textures[plane.depthMap] ?? null : null;
       if (own && plane.depthMap && !depthMap) continue;
+      const hasAtmosphere = !!plane.group && atmosphereGroups.has(plane.group);
+      const night = hasAtmosphere && own && plane.nightImage ? textures[plane.nightImage] ?? null : null;
+      if (hasAtmosphere && own && plane.nightImage && !night) continue;
       // Con luz en la escena, la imagen del plano usa sus propias capas oscura y emisiva (si
       // las tiene); un plano recortado del fondo, las del fondo.
       const lit = hasLighting;
@@ -240,17 +260,31 @@ export function ScenePlaneMeshes({
         mask: masks[plane.id] ?? null,
         flow: flowMaps[plane.id] ?? null,
         depthMap,
+        atmosphere: hasAtmosphere,
+        night,
+        groupBit: groupBit(plane.group, groups),
         blur: focusActive,
       });
     }
     return out;
-  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, focusActive, background.lit, background.dark, background.emissive]);
+  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, focusActive, background.lit, background.dark, background.emissive, groups, atmosphereGroups]);
   useEffect(() => () => {
     for (const m of Object.values(materials)) m.dispose();
   }, [materials]);
 
   const reducedMotion = usePrefersReducedMotion();
-  useFrame(() => {
+  useFrame((_, delta) => {
+    // Atmosfera por grupo: la entrada activa (`when`), con fundido desde el estado de antes.
+    const states = atmosphereNow.current;
+    if (atmosphereGroups.size) {
+      const active = activeAtmospheres(atmosphere, getConditionContext());
+      const k = 1 - Math.exp(-Math.max(0, delta) / ATMOSPHERE_FADE_S);
+      for (const group of atmosphereGroups) {
+        const target = atmosphereState(active[group]);
+        const now = states[group];
+        states[group] = now ? blendAtmosphere(now, target, k) : target;
+      }
+    }
     // Tiempo de las capas vivas: quieto con movimiento reducido o con la pestaña oculta.
     const t = advanceLivingTime(lightingClock().now(), !reducedMotion && !document.hidden) / 1000;
     const offset = getCameraFollowOffset();
@@ -271,6 +305,15 @@ export function ScenePlaneMeshes({
       material.uniforms.uBlur.value.set(u, v);
       material.uniforms.uBlurTaps.value = blur.taps;
       material.uniforms.uBlurBias.value = blur.bias;
+      const state = plane.group ? states[plane.group] : undefined;
+      if (state && material.defines.HAS_ATMOSPHERE !== undefined) {
+        const u = material.uniforms;
+        u.uFogColor.value.set(...state.fogColor);
+        u.uFogParams.value.set(state.fogDensity, state.fogNear, state.fogFar);
+        u.uTint.value.set(...state.tintColor, state.tintStrength);
+        u.uGrade.value.set(state.exposure, state.saturation, state.night);
+        u.uPlaneDepth.value = plane.depth;
+      }
       const flow = plane.living?.flow;
       if (flow) {
         material.uniforms.uFlowPhase.value = t * flow.speed * 0.12;

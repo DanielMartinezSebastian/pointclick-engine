@@ -47,6 +47,10 @@ describe("lightingDefines: variantes del shader", () => {
     // Mapa de profundidad de un plano (20.15): solo con su textura.
     expect(lightingDefines({ depthMap: tex() })).toEqual({ LIGHT_COUNT: "0", HAS_DEPTH_MAP: "" });
     expect(lightingDefines({ depthMap: null })).toEqual({ LIGHT_COUNT: "0" });
+    // Atmósfera de un grupo (ADR-0016); la noche solo con atmósfera y su textura.
+    expect(lightingDefines({ atmosphere: true, night: tex() })).toEqual({ LIGHT_COUNT: "0", HAS_ATMOSPHERE: "", HAS_NIGHT_IMAGE: "" });
+    expect(lightingDefines({ atmosphere: true })).toEqual({ LIGHT_COUNT: "0", HAS_ATMOSPHERE: "" });
+    expect(lightingDefines({ night: tex() })).toEqual({ LIGHT_COUNT: "0" });
   });
   it("syncLightCount: la variante sigue al número de luces y solo recompila al cambiar", () => {
     const shared = createSharedLightingUniforms(createLightUniformData());

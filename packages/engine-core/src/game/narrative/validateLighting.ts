@@ -64,6 +64,10 @@ function checkLight(
   if (light.softness !== undefined && (!isNum(light.softness) || light.softness < 0 || light.softness > 1)) {
     report(ctx, "error", "invalid-light", `${at} > softness`, "softness debe estar en [0, 1]");
   }
+  const groups = (light as Partial<SceneLight>).groups;
+  if (groups !== undefined && (!Array.isArray(groups) || groups.length === 0 || groups.some((g) => typeof g !== "string" || g.trim() === ""))) {
+    report(ctx, "error", "invalid-light", `${at} > groups`, "groups debe ser una lista no vacia de nombres de grupo");
+  }
   scanCondition(ctx, light.when, `${at} > when`, scope);
 }
 

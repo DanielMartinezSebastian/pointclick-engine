@@ -28,3 +28,10 @@ Hoy las vistas lejanas están pintadas en el fondo (ventanas de la habitación, 
 - El shader de los planos gana un paso de atmósfera (variante por `define`, sin coste donde no se use).
 - El pueblo, que es exterior, puede pasar su cielo y sus montañas a capas para tener niebla y noche reales.
 - Se mantiene el límite de 4 luces en calidad media por escena; las luces de grupo cuentan igual.
+
+## Notas de implementación (20.17)
+
+- Niebla lineal con la distancia (`fogAmount`): 0 hasta `near`, `density` desde `far`. Con `depthMap`, por píxel.
+- Sin `nightImage`, la noche multiplica por `NIGHT_FALLBACK` (oscurece y enfría). Lo emisivo no cambia de noche.
+- Luces por grupo con una máscara de bits por luz (`lightGroupMask`) y un bit por capa (`groupBit`): el bit 1 es el interior (fondo, planos sin grupo y sprites). Los sprites cuentan como interior; `evaluateLight` ignora las luces que no llegan al fondo.
+- El fundido entre entradas es exponencial (constante 0.33 s; al 95 % en ~1 s), en el renderer.

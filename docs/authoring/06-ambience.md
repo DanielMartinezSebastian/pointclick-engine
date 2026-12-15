@@ -169,6 +169,30 @@ calidad, después de la luz del jugador. Prueba la idea en [magma](/lab/magma)
 y la integración real en el heap. Movimiento reducido o pestaña oculta detienen
 también las luces vivas. [Referencia completa](01-scenes-and-hotspots.md#capas-vivas-living).
 
+### Exterior por capas: grupos, atmósfera y luces de fuera
+
+Lo que se ve por una ventana o una puerta al exterior va en planos de un grupo
+([ADR-0016](../decisions/0016-layered-views-and-atmosphere.md)): `group: "exterior"`.
+La escena le da una atmósfera y luces propias:
+
+```ts
+planes: [
+  { id: "cielo", image: "/art/sky.jpg", nightImage: "/art/sky-night.jpg", group: "exterior", depth: -0.9, mask },
+  { id: "montes", image: "/art/hills.png", group: "exterior", depth: -0.6, mask },
+],
+atmosphere: [
+  { group: "exterior", when: cond.flag("night"), night: 1, fog: { color: "#2b3550", density: 0.5 } },
+  { group: "exterior", fog: { color: "#c8d2e0", density: 0.4 }, tint: { color: "#ffcf9a", strength: 0.2 } },
+],
+lighting: { ambient, lights: [{ id: "farola", kind: "point", position, color: "#ffd38a", intensity: 1.2, radius: 5, groups: ["exterior"] }] },
+```
+
+- **Atmósfera**: por grupo vale la primera entrada cuyo `when` se cumple. Al cambiar de entrada, el renderer funde en torno a 1 s. En orden: tinte, exposición y saturación; la noche (mezcla con `nightImage`, o sin ella oscurece y enfría), que no toca lo emisivo; y la niebla.
+- **Niebla**: lineal con la distancia `-depth`, de `near` (0) a `far` (1), donde llega a `density` (`fogAmount`). El fondo y lo de delante no tienen niebla. Con `depthMap`, cada píxel usa su propia profundidad.
+- **Luces por grupo**: sin `groups`, una luz ilumina el interior (el fondo, los planos sin grupo y los sprites), como siempre. Con `groups`, solo esos grupos, y el interior si incluye `"background"`. Los sprites cuentan como interior: una farola de fuera no ilumina a David.
+- `validateContent` revisa colores, rangos y `when` (`invalid-atmosphere`), avisa si un grupo no tiene planos (`unknown-atmosphere-group`) y exige `image` para `nightImage`.
+- Pruébalo en [planos jugables](/lab/planes), en «Atmósfera del exterior»: niebla, noche y una farola solo de fuera.
+
 ## 6. Termina con efectos suaves y foco por capas
 
 Fusiona `effects` con el `follow` anterior, sin sustituir el objeto `camera`:
