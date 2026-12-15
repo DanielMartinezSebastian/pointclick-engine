@@ -25,7 +25,9 @@
 - [x] [13-mine-scene](tasks/13-mine-scene.md) — sonnet — _smoke-adventure 62/62_ — `adv-mine`, escena nueva entre pueblo y backlog, con las rocas de Codex
 - [x] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — _smoke-minimal repetido: 8/8 (el fallo era la carga de la máquina)_ — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
 - [x] [15-plane-depth-map](tasks/15-plane-depth-map.md) — sonnet — _el suelo del umbral se despega 5 px en vez de 32; smoke-planes, smoke-lighting y smoke-adventure 62/62. Candidatos: túnel de la mina y río del heap_ — mapa de profundidad en los planos: el pasillo de la habitación con parallax por píxel, sin despegarse del umbral (opción elegida por el owner)
-- [ ] [16-window-parallax](tasks/16-window-parallax.md) — sonnet — _espera a Q-032..Q-035 (cola de imágenes)_ — las dos ventanas de la habitación con cielo y horizonte en capas, cada una a su distancia
+- [ ] [17-atmosphere](tasks/17-atmosphere.md) — sonnet — grupos de planos, atmósfera (niebla, hora del día, noche) y luces por grupo (ADR-0016)
+- [ ] [16-window-parallax](tasks/16-window-parallax.md) — sonnet — _espera a la 17 y a Q-032..Q-035 (cola de imágenes)_ — las dos ventanas de la habitación con cielo y horizonte en capas, cada una a su distancia
+- [ ] [18-exterior-views](tasks/18-exterior-views.md) — sonnet — _espera a la 17 y a Q-036..Q-040_ — puerta de la sala de máquinas, cielo del pueblo, calima del heap; nota del túnel de la mina
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate
@@ -35,4 +37,4 @@
 
 ## Más adelante (no planificado)
 
-- Niebla entre capas y por distancia · lens flare (linterna, soles con oclusión) · neones como formas y materiales
+- Lens flare (linterna, soles con oclusión) · neones como formas y materiales

@@ -49,6 +49,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0013 — Estados recortados y animación ambiental de overlays](0013-ambient-overlay-animation.md)
 - [0014 — Laboratorio de planos con profundidad (prototipo)](0014-layer-depth-laboratory.md)
 - [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos](0015-ambient-lights-and-scene-planes.md)
+- [0016 — Vistas al exterior por capas y atmósfera entre ellas](0016-layered-views-and-atmosphere.md)
 
 ## Cómo añadir un ADR
 
