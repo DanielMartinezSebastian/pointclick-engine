@@ -10,7 +10,7 @@ Protocolo en [README.md](README.md). Toma la primera en `[ ]`.
 | C-004 | [✓] | Afinador de escenas: luces, ambiente y escala sobre el fondo real (`/lab/scene-tuner`) | 20.04 | [ficha](tasks/C-004-scene-tuner.md) | [informe](reports/C-004.md) |
 | C-005 | [✓] | El editor de máscaras exporta planos de escena | 20.07, 20.09 | [ficha](tasks/C-005-mask-editor-planes.md) | [informe](reports/C-005.md) |
 | C-006 | [✓] | Medidor de fps por ruta y nivel de calidad | 19.06, 20.10 | [ficha](tasks/C-006-fps-bench.md) | [informe](reports/C-006.md) |
-| C-007 | [x] | `/adventure` en móvil y táctil | 18.11 | [ficha](tasks/C-007-adventure-mobile.md) | [informe](reports/C-007.md) |
-| C-008 | [x] | Guía de autoría de la ambientación y limpieza de docs | — | [ficha](tasks/C-008-ambience-authoring-guide.md) | [informe](reports/C-008.md) |
-| C-009 | [x] | Bocadillos sin depender de un CDN de fuentes | — | [ficha](tasks/C-009-local-speech-font.md) | [informe](reports/C-009.md) |
-| C-010 | [x] | El bench mide las escenas cargadas, y los smokes no pierden la calidad media | 20.11 | [ficha](tasks/C-010-bench-heavy-scenes.md) | [informe](reports/C-010.md) |
+| C-007 | [✓] | `/adventure` en móvil y táctil | 18.11 | [ficha](tasks/C-007-adventure-mobile.md) | [informe](reports/C-007.md) |
+| C-008 | [✓] | Guía de autoría de la ambientación y limpieza de docs | — | [ficha](tasks/C-008-ambience-authoring-guide.md) | [informe](reports/C-008.md) |
+| C-009 | [✓] | Bocadillos sin depender de un CDN de fuentes | — | [ficha](tasks/C-009-local-speech-font.md) | [informe](reports/C-009.md) |
+| C-010 | [✓] | El bench mide las escenas cargadas, y los smokes no pierden la calidad media | 20.11 | [ficha](tasks/C-010-bench-heavy-scenes.md) | [informe](reports/C-010.md) |
