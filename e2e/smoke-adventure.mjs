@@ -25,7 +25,8 @@ const POS = {
 };
 
 const checks = [];
-const check = (name, ok, detail = "") => {
+const check = async (name, ok, detail = "") => {
+  if (!ok) detail = `${detail}${detail ? " | " : ""}${await where()}`;
   checks.push({ name, ok: Boolean(ok), detail });
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  — ${detail}` : ""}`);
 };
@@ -56,32 +57,53 @@ const state = () => page.evaluate((saveKey) => {
   };
 }, SAVE_KEY);
 const waitFor = async (predicate, timeoutMs) => {
+  timeoutMs = Math.max(20000, timeoutMs ?? 20000);
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const s = await state();
     if (predicate(s)) return s;
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(200); // Intervalo de sondeo, no espera de una animación.
   }
   return state();
 };
 // Espera a que el bocadillo lleve un rato cerrado (los guiones encadenan varios `say`).
-const quiet = async (timeoutMs = 60000) => {
+const waitForSpeechOff = async (timeoutMs = 60000) => {
   const start = Date.now();
   let calm = 0;
   while (Date.now() - start < timeoutMs && calm < 6) {
     const speech = await page.locator('[data-testid="adventure-status"]').getAttribute("data-speech").catch(() => "on");
     calm = speech === "off" ? calm + 1 : 0;
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(200); // Sondeo de cierre sostenido entre frases encadenadas.
   }
 };
+const quiet = waitForSpeechOff;
+const playerAt = () => page.getByTestId("adventure-player").getAttribute("data-player")
+  .then((v) => v ? v.split(",").map(Number) : null, () => null);
+const sceneAt = () => page.getByTestId("adventure-status").getAttribute("data-scene").catch(() => null);
+const waitForScene = (id, timeoutMs = 20000) => waitFor((s) => s.scene === id, timeoutMs);
+const waitForArrival = async (timeoutMs = 20000) => {
+  const start = Date.now(), scene = await sceneAt();
+  let previous = await playerAt(), stableSince = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
+    if (await sceneAt() !== scene) return;
+    const position = await playerAt();
+    const stable = position && previous && position.every((v, i) => Math.abs(v - previous[i]) < .005);
+    if (!stable) stableSince = Date.now();
+    if (stable && Date.now() - stableSince >= 600) return;
+    previous = position;
+  }
+  throw new Error(`David no se ha detenido en ${timeoutMs} ms: ${await where()}`);
+};
+const waitForMenu = (timeoutMs = 20000) => page.getByRole("menuitem").first().waitFor({ state: "visible", timeout: timeoutMs });
 const shot = (name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => {}) : Promise.resolve());
 const has = (s, ...ids) => ids.every((id) => s.inventory.includes(id));
 const lacks = (s, ...ids) => ids.every((id) => !s.inventory.includes(id));
 const flagsSet = (s, ...names) => names.every((n) => s.flags[n] === true);
 
-// ADVENTURE_QS=?debug expone la posición del jugador en los mensajes de fallo (solo con debug en el servidor).
+// ADVENTURE_QS=?debug habilita el panel del servidor; los fallos siempre leen la posición del DOM.
 const QS = process.env.ADVENTURE_QS ?? "";
-const where = () => page.evaluate(() => { const st = window.__sceneStore?.getState(); return st ? `${st.sceneId}@${st.playerPosition.map((n) => n.toFixed(1))}` : ""; }).catch(() => "");
+const where = async () => `scene=${await sceneAt()} player=${(await playerAt())?.join(",") ?? "no disponible"} speech=${await page.getByTestId("adventure-status").getAttribute("data-speech").catch(() => "no disponible")}`;
 const enterGame = async (clickLabel = /EMPEZAR|CONTINUAR/) => {
   await page.goto(`${BASE}/adventure${QS}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: clickLabel }).first().click();
@@ -92,7 +114,7 @@ const enterGame = async (clickLabel = /EMPEZAR|CONTINUAR/) => {
 // Clic en un hotspot con varios verbos: abre el menú y elige uno.
 const verb = async (target, name) => {
   await page.mouse.click(...target);
-  await page.waitForTimeout(700);
+  await waitForMenu();
   const items = await page.getByRole("menuitem").allTextContents();
   await page.getByRole("menuitem", { name }).click();
   return items;
@@ -100,42 +122,50 @@ const verb = async (target, name) => {
 // Abre la mochila y arrastra el ítem cuyo slot contiene `label` hasta `target`.
 const dragFromInventory = async (label, target) => {
   await page.mouse.click(...POS.backpack);
-  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: label }).first().waitFor({ state: "visible", timeout: 20000 });
   const box = await page.getByRole("button", { name: label }).first().boundingBox();
   if (!box) return false;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(target[0], target[1], { steps: 25 });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(300); // Pausa deliberada con el puntero sobre la diana antes de soltar.
   await page.mouse.up();
   return true;
 };
 // Arrastra el ítem del slot `from` y lo suelta sobre el slot `to` (combinar).
 const dragSlotOntoSlot = async (from, to, shotName = "") => {
   await page.mouse.click(...POS.backpack);
-  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: from }).first().waitFor({ state: "visible", timeout: 20000 });
+  await page.getByRole("button", { name: to }).first().waitFor({ state: "visible", timeout: 20000 });
   const a = await page.getByRole("button", { name: from }).first().boundingBox();
   const b = await page.getByRole("button", { name: to }).first().boundingBox();
   if (!a || !b) return false;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 20 });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(300); // Pausa deliberada sobre el slot destino durante el arrastre.
   if (shotName) await shot(shotName);
   await page.mouse.up();
   return true;
 };
 // Camina hasta `spot` con un clic en el suelo y empuja con la tecla `key` (las transiciones son zonas).
-const walkThrough = async (spot, key, holdMs = 2500, settleMs = 4500) => {
-  const before = (await state()).scene;
+const walkThrough = async (spot, key, timeoutMs = 20000) => {
+  const before = await sceneAt();
   await page.mouse.click(...spot);
-  await page.waitForTimeout(settleMs);
+  await waitForArrival(timeoutMs);
   if (QS) console.log("  walk: en el umbral", await where());
   // Si el propio paseo ya ha cruzado la zona (venía de dentro de ella), no hay nada que empujar.
-  if ((await state()).scene !== before) return;
+  if (await sceneAt() !== before) return;
   await page.keyboard.down(key);
-  await page.waitForTimeout(holdMs);
-  await page.keyboard.up(key);
+  try {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (await sceneAt() !== before) break;
+      // Una salida bloqueada responde con una frase: seguir empujando no la abre.
+      if (await page.getByTestId("adventure-status").getAttribute("data-speech") === "on") break;
+      await page.waitForTimeout(200); // Sondeo mientras la tecla permanece pulsada.
+    }
+  } finally { await page.keyboard.up(key); }
   if (QS) console.log("  walk: tras empujar", await where());
 };
 const waitForOptions = (timeoutMs) => page.waitForSelector('[role="listbox"]', { timeout: timeoutMs }).then(() => true, () => false);
@@ -144,246 +174,229 @@ try {
   // 0. Intro y arranque.
   await page.goto(`${BASE}/adventure`, { waitUntil: "networkidle" });
   await page.evaluate((key) => localStorage.setItem(key, "sentinel-demo-save"), DEMO_SAVE_KEY);
-  check("la intro muestra el título en español", await page.getByRole("heading", { name: /No es un bug, es una feature/ }).count() === 1);
-  check("la partida nueva pasa la pantalla de carga", await enterGame());
+  await check("la intro muestra el título en español", await page.getByRole("heading", { name: /No es un bug, es una feature/ }).count() === 1);
+  await check("la partida nueva pasa la pantalla de carga", await enterGame());
   let s = await waitFor((x) => x.scene === "adv-room", 20000);
-  check("arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0, `scene=${s.scene}`);
-  check("el suelo de la habitación está sembrado con el pico", s.placed.includes("duck-beak@adv-room"), s.placed.join());
+  await check("arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0, `scene=${s.scene}`);
+  await check("el suelo de la habitación está sembrado con el pico", s.placed.includes("duck-beak@adv-room"), s.placed.join());
   s = await waitFor((x) => x.flags["intro.done"] === true, 15000);
-  check("la intro del Programador marca intro.done", flagsSet(s, "intro.done"), JSON.stringify(s.flags));
+  await check("la intro del Programador marca intro.done", flagsSet(s, "intro.done"), JSON.stringify(s.flags));
   await shot("01-room-intro");
   await quiet();
   await shot("01b-room-clean");
 
   // 0b. Un clic en el suelo pegado al borde inferior mueve a David (18.14: ese suelo queda por
   // delante del plano de la cámara y el rayo de three no lo tocaba).
-  const playerAt = () => page.locator('[data-testid="adventure-player"]').getAttribute("data-player")
-    .then((v) => (v ? v.split(",").map(Number) : null), () => null);
   const before = await playerAt();
   await page.mouse.click(...POS.roomBottom);
-  await page.waitForTimeout(3500);
+  await waitForArrival();
   const after = await playerAt();
-  check("un clic en el suelo junto al borde inferior mueve a David hasta allí",
+  await check("un clic en el suelo junto al borde inferior mueve a David hasta allí",
     before && after && after[2] > 26.9 && after[2] - before[2] > 3,
     `z ${before?.[2]} -> ${after?.[2]}`);
 
   // 1. Habitación: pico, puerta bloqueada, ordenador, cama, punto y coma.
+  await waitForSpeechOff();
   await page.mouse.click(...POS.duckBeak);
   s = await waitFor((x) => has(x, "duck-beak"), 15000);
-  check("recoger el pico del suelo lo mete en el inventario", has(s, "duck-beak"), s.inventory.join());
+  await check("recoger el pico del suelo lo mete en el inventario", has(s, "duck-beak"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w", 2500, 5000);
+  await walkThrough(POS.roomDoorstep, "w");
   s = await state();
-  check("la puerta no lleva a ninguna parte sin reparar el ordenador", s.scene === "adv-room" && !s.flags["door.fixed"], `scene=${s.scene}`);
+  await check("la puerta no lleva a ninguna parte sin reparar el ordenador", s.scene === "adv-room" && !s.flags["door.fixed"], `scene=${s.scene}`);
   await shot("02-door-blocked");
   await quiet();
   const verbsComputer = await verb(POS.computer, /Mirar/);
-  check("clic en el ordenador abre el menú de verbos (traducido)", verbsComputer.join() === "Usar,Mirar", verbsComputer.join());
+  await check("clic en el ordenador abre el menú de verbos (traducido)", verbsComputer.join() === "Usar,Mirar", verbsComputer.join());
   s = await waitFor((x) => flagsSet(x, "log.read"), 8000);
-  check("mirar el ordenador lee el log (flag log.read)", flagsSet(s, "log.read"), JSON.stringify(s.flags));
+  await check("mirar el ordenador lee el log (flag log.read)", flagsSet(s, "log.read"), JSON.stringify(s.flags));
   await quiet();
   await page.mouse.click(...POS.bed);
   s = await waitFor((x) => has(x, "semicolon"), 10000);
-  check("mirar la cama da el punto y coma", has(s, "semicolon") && flagsSet(s, "semicolon.found"), s.inventory.join());
+  await check("mirar la cama da el punto y coma", has(s, "semicolon") && flagsSet(s, "semicolon.found"), s.inventory.join());
   await quiet();
   await dragFromInventory(/Punto y coma/i, POS.computer);
   s = await waitFor((x) => flagsSet(x, "door.fixed"), 10000);
-  check("el punto y coma sobre el ordenador repara la puerta", flagsSet(s, "door.fixed") && lacks(s, "semicolon"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
-  check("la partida conserva solo el pico", s.inventory.join() === "duck-beak", s.inventory.join());
+  await check("el punto y coma sobre el ordenador repara la puerta", flagsSet(s, "door.fixed") && lacks(s, "semicolon"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("la partida conserva solo el pico", s.inventory.join() === "duck-beak", s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w", 2500, 5000);
-  s = await waitFor((x) => x.scene === "adv-town", 15000);
-  check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
+  await walkThrough(POS.roomDoorstep, "w");
+  s = await waitForScene("adv-town");
+  await check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await shot("03-town");
-  await page.waitForTimeout(2500);
+  await waitForArrival();
 
   // 2. Pueblo: el glitch en bucle y el pico de pato.
   await page.mouse.click(...POS.mug);
   s = await waitFor((x) => has(x, "empty-mug"), 15000);
-  check("recoger la taza del pueblo", has(s, "empty-mug"), s.inventory.join());
+  await check("recoger la taza del pueblo", has(s, "empty-mug"), s.inventory.join());
   await quiet();
   await dragFromInventory(/Pico/i, POS.glitch);
   s = await waitFor((x) => flagsSet(x, "hint.postit"), 10000);
-  check("el pico sobre el glitch suelta la pista del pósit", flagsSet(s, "hint.postit") && has(s, "duck-beak"), JSON.stringify(s.flags));
+  await check("el pico sobre el glitch suelta la pista del pósit", flagsSet(s, "hint.postit") && has(s, "duck-beak"), JSON.stringify(s.flags));
   await shot("04-glitch-duck");
   await quiet();
 
   // 3. Pergamino del ordenador y puerta de la mina.
-  await page.mouse.click(...POS.townSouth);
-  await page.waitForTimeout(5000);
-  await page.keyboard.down("s");
-  await page.waitForTimeout(2500);
-  await page.keyboard.up("s");
-  s = await waitFor((x) => x.scene === "adv-room", 15000);
-  check("el sur del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
-  await page.waitForTimeout(2500);
+  await walkThrough(POS.townSouth, "s");
+  s = await waitForScene("adv-room");
+  await check("el sur del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
+  await waitForArrival();
   await verb(POS.computer, /Mirar/);
   s = await waitFor((x) => has(x, "sticky-note"), 10000);
-  check("mirar el ordenador tras la pista da el pósit", has(s, "sticky-note") && flagsSet(s, "note.given"), s.inventory.join());
+  await check("mirar el ordenador tras la pista da el pósit", has(s, "sticky-note") && flagsSet(s, "note.given"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.roomDoorstep, "w", 2500, 5000);
-  await waitFor((x) => x.scene === "adv-town", 15000);
-  await page.waitForTimeout(2500);
-  await walkThrough(POS.mineDoorstep, "w", 2500, 4500);
+  await walkThrough(POS.roomDoorstep, "w");
+  await waitForScene("adv-town");
+  await waitForArrival();
+  await walkThrough(POS.mineDoorstep, "w");
   s = await state();
-  check("la mina cerrada no deja pasar (muestra su frase)", s.scene === "adv-town" && !s.flags["backlog.open"], `scene=${s.scene}`);
+  await check("la mina cerrada no deja pasar (muestra su frase)", s.scene === "adv-town" && !s.flags["backlog.open"], `scene=${s.scene}`);
   await quiet();
   await dragFromInventory(/Pósit/i, POS.mineDoor);
   s = await waitFor((x) => flagsSet(x, "backlog.open"), 10000);
-  check("el pósit sobre la puerta abre la mina sin gastarse", flagsSet(s, "backlog.open") && has(s, "sticky-note"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("el pósit sobre la puerta abre la mina sin gastarse", flagsSet(s, "backlog.open") && has(s, "sticky-note"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await shot("05-mine-open");
   await quiet();
-  await walkThrough(POS.mineDoorstep, "w", 2500, 4500);
-  s = await waitFor((x) => x.scene === "adv-backlog", 15000);
-  check("la mina abierta lleva al backlog", s.scene === "adv-backlog", `scene=${s.scene} ${await where()}`);
+  await walkThrough(POS.mineDoorstep, "w");
+  s = await waitForScene("adv-backlog");
+  await check("la mina abierta lleva al backlog", s.scene === "adv-backlog", `scene=${s.scene} ${await where()}`);
   await shot("06-backlog");
-  await page.waitForTimeout(2500);
+  await waitForArrival();
 
   // 4. Backlog: café, cubo, Helix y los punteros.
   await page.mouse.click(...POS.beans);
   s = await waitFor((x) => has(x, "coffee-beans"), 15000);
-  check("recoger el saco de café", has(s, "coffee-beans"), s.inventory.join());
+  await check("recoger el saco de café", has(s, "coffee-beans"), s.inventory.join());
   await quiet();
   await page.mouse.click(...POS.bucket);
   s = await waitFor((x) => has(x, "bucket"), 15000);
-  check("recoger el cubo", has(s, "bucket"), s.inventory.join());
+  await check("recoger el cubo", has(s, "bucket"), s.inventory.join());
   await quiet();
   const verbsHelix = await verb(POS.helix, /Hablar/);
-  check("clic en HERO_01 ofrece hablar y mirar", verbsHelix.join() === "Hablar,Mirar", verbsHelix.join());
-  check("la conversación con HERO_01 muestra opciones", await waitForOptions(30000));
+  await check("clic en HERO_01 ofrece hablar y mirar", verbsHelix.join() === "Hablar,Mirar", verbsHelix.join());
+  await check("la conversación con HERO_01 muestra opciones", await waitForOptions(30000));
   await shot("07-helix-dialogue");
   await page.getByRole("option", { name: /por qué no vuelves/ }).click();
   s = await waitFor((x) => has(x, "null-pointer"), 10000);
-  check("HERO_01 entrega el puntero nulo", has(s, "null-pointer"), s.inventory.join());
-  check("tras entregarlo vuelven las opciones", await waitForOptions(30000));
+  await check("HERO_01 entrega el puntero nulo", has(s, "null-pointer"), s.inventory.join());
+  await check("tras entregarlo vuelven las opciones", await waitForOptions(30000));
   const optionsLeft = await page.locator('[role="option"]').allTextContents();
-  check("la opción del puntero ya no se ofrece (once)", optionsLeft.length === 2 && !optionsLeft.some((o) => /por qué no vuelves/.test(o)), optionsLeft.join(" | "));
+  await check("la opción del puntero ya no se ofrece (once)", optionsLeft.length === 2 && !optionsLeft.some((o) => /por qué no vuelves/.test(o)), optionsLeft.join(" | "));
   await page.getByRole("option", { name: /Suerte/ }).click();
   await quiet();
   await shot("08-backpack-before-combine");
-  check("se puede arrastrar un ítem sobre otro slot", await dragSlotOntoSlot(/Puntero nulo/i, /Pósit/i, "09-backpack-combining"));
+  await check("se puede arrastrar un ítem sobre otro slot", await dragSlotOntoSlot(/Puntero nulo/i, /Pósit/i, "09-backpack-combining"));
   s = await waitFor((x) => has(x, "valid-pointer"), 10000);
-  check("puntero nulo + pósit da el puntero válido", has(s, "valid-pointer") && lacks(s, "null-pointer", "sticky-note"), s.inventory.join());
+  await check("puntero nulo + pósit da el puntero válido", has(s, "valid-pointer") && lacks(s, "null-pointer", "sticky-note"), s.inventory.join());
   await quiet();
   await dragFromInventory(/Puntero válido/i, POS.helix);
   s = await waitFor((x) => flagsSet(x, "helix.home"), 10000);
-  check("devolver el puntero válido a HERO_01 da el break", flagsSet(s, "helix.home") && has(s, "break") && lacks(s, "valid-pointer"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("devolver el puntero válido a HERO_01 da el break", flagsSet(s, "helix.home") && has(s, "break") && lacks(s, "valid-pointer"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await quiet();
   await shot("10-helix-gone");
-  await page.mouse.click(...POS.archDoorstep);
-  await page.waitForTimeout(4500);
-  await page.keyboard.down("a");
-  await page.waitForTimeout(2500);
-  await page.keyboard.up("a");
-  s = await waitFor((x) => x.scene === "adv-town", 15000);
-  check("la escalera del backlog vuelve al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
-  await page.waitForTimeout(2500);
+  await walkThrough(POS.archDoorstep, "a");
+  s = await waitForScene("adv-town");
+  await check("la escalera del backlog vuelve al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
+  await waitForArrival();
 
   // 5. Pueblo: el break libera al glitch; café.
-  await walkThrough(POS.stairs, "w", 2500, 4500);
+  await walkThrough(POS.stairs, "w");
   s = await state();
-  check("el portón WIP no deja pasar mientras el glitch está en bucle", s.scene === "adv-town" && !s.flags["glitch.fixed"], `scene=${s.scene}`);
+  await check("el portón WIP no deja pasar mientras el glitch está en bucle", s.scene === "adv-town" && !s.flags["glitch.fixed"], `scene=${s.scene}`);
   await shot("11-stairs-blocked");
   await quiet();
   await dragFromInventory(/break/i, POS.glitch);
   s = await waitFor((x) => flagsSet(x, "glitch.fixed"), 10000);
-  check("el break libera al glitch", flagsSet(s, "glitch.fixed") && lacks(s, "break"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("el break libera al glitch", flagsSet(s, "glitch.fixed") && lacks(s, "break"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await quiet();
-  check("combinar la taza con el saco", await dragSlotOntoSlot(/Taza/i, /Saco/i));
+  await check("combinar la taza con el saco", await dragSlotOntoSlot(/Taza/i, /Saco/i));
   s = await waitFor((x) => has(x, "coffee"), 10000);
-  check("taza + saco da el café frío", has(s, "coffee") && lacks(s, "empty-mug", "coffee-beans"), s.inventory.join());
+  await check("taza + saco da el café frío", has(s, "coffee") && lacks(s, "empty-mug", "coffee-beans"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.stairs, "w", 2500, 4500);
-  s = await waitFor((x) => x.scene === "adv-engine", 15000);
-  check("el portón, ya libre, lleva a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
+  await walkThrough(POS.stairs, "w");
+  s = await waitForScene("adv-engine");
+  await check("el portón, ya libre, lleva a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
   await shot("12-engine");
-  await page.waitForTimeout(2500);
+  await waitForArrival();
 
   // 6. Sala de máquinas: consola, interfono, heap.
   await verb(POS.console, /Usar/);
   await quiet();
   s = await state();
-  check("la consola con dos errores no cambia el estado", !flagsSet(s, "game.finished", "programmer.awake"), JSON.stringify(s.flags));
+  await check("la consola con dos errores no cambia el estado", !flagsSet(s, "game.finished", "programmer.awake"), JSON.stringify(s.flags));
   await dragFromInventory(/Café/i, POS.intercom);
   s = await waitFor((x) => flagsSet(x, "programmer.awake"), 10000);
-  check("el café por el interfono despierta al Programador", flagsSet(s, "programmer.awake") && lacks(s, "coffee"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("el café por el interfono despierta al Programador", flagsSet(s, "programmer.awake") && lacks(s, "coffee"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await shot("13-programmer-awake");
   await quiet();
-  await page.mouse.click(...POS.engineEast);
-  await page.waitForTimeout(4500);
-  await page.keyboard.down("d");
-  await page.waitForTimeout(2500);
-  await page.keyboard.up("d");
-  s = await waitFor((x) => x.scene === "adv-heap", 15000);
-  check("la trampilla HEAP lleva al heap", s.scene === "adv-heap", `scene=${s.scene}`);
+  await walkThrough(POS.engineEast, "d");
+  s = await waitForScene("adv-heap");
+  await check("la trampilla HEAP lleva al heap", s.scene === "adv-heap", `scene=${s.scene}`);
   await shot("14-heap");
-  await page.waitForTimeout(2500);
+  await waitForArrival();
   await dragFromInventory(/Cubo/i, POS.leak);
   s = await waitFor((x) => flagsSet(x, "leak.fixed"), 10000);
-  check("el cubo bajo la fuga la resuelve", flagsSet(s, "leak.fixed") && lacks(s, "bucket"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
+  await check("el cubo bajo la fuga la resuelve", flagsSet(s, "leak.fixed") && lacks(s, "bucket"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await quiet();
   await shot("14b-heap-bucket");
-  await page.mouse.click(...POS.heapWest);
-  await page.waitForTimeout(4500);
-  await page.keyboard.down("a");
-  await page.waitForTimeout(2500);
-  await page.keyboard.up("a");
-  s = await waitFor((x) => x.scene === "adv-engine", 15000);
-  check("la escalera del heap vuelve a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
-  await page.waitForTimeout(2500);
+  await walkThrough(POS.heapWest, "a");
+  s = await waitForScene("adv-engine");
+  await check("la escalera del heap vuelve a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
+  await waitForArrival();
   await shot("14c-engine-ok");
 
   // 7. Final: compila y créditos.
   await verb(POS.console, /Usar/);
   s = await waitFor((x) => flagsSet(x, "game.finished"), 15000);
-  check("la consola con los dos errores resueltos compila (game.finished)", flagsSet(s, "game.finished"), JSON.stringify(s.flags));
+  await check("la consola con los dos errores resueltos compila (game.finished)", flagsSet(s, "game.finished"), JSON.stringify(s.flags));
   const credits = page.getByTestId("adventure-credits");
-  check("tras el último bocadillo salen los créditos", await credits.waitFor({ timeout: 60000 }).then(() => true, () => false));
+  await check("tras el último bocadillo salen los créditos", await credits.waitFor({ timeout: 60000 }).then(() => true, () => false));
   const creditsText = (await credits.textContent().catch(() => "")) ?? "";
-  check("los créditos explican el origen del arte", /image_gen/.test(creditsText) && /assets-src\/generated/.test(creditsText) && !/Jeremy Gooch|DeMoNiCaTeD|CC0/.test(creditsText), creditsText.slice(0, 160));
+  await check("los créditos explican el origen del arte", /image_gen/.test(creditsText) && /assets-src\/generated/.test(creditsText) && !/Jeremy Gooch|DeMoNiCaTeD|CC0/.test(creditsText), creditsText.slice(0, 160));
   await shot("15-credits");
 
   // 8. Claves de localStorage: la aventura solo escribe las suyas, con prefijo.
   s = await state();
   const ownKeys = s.keys.filter((k) => k !== DEMO_SAVE_KEY);
-  check("la aventura solo escribe claves con prefijo adventure:", ownKeys.length > 0 && ownKeys.every((k) => k.startsWith("adventure:")), ownKeys.join());
+  await check("la aventura solo escribe claves con prefijo adventure:", ownKeys.length > 0 && ownKeys.every((k) => k.startsWith("adventure:")), ownKeys.join());
   const demoSave = await page.evaluate((k) => localStorage.getItem(k), DEMO_SAVE_KEY);
-  check("la partida de `/` (pointclick-save) queda intacta", demoSave === "sentinel-demo-save", String(demoSave));
-  check("las claves antiguas y de ajustes de `/` no aparecen", !s.keys.some((k) => ["i18n-locale", "audio-settings", "inventory-slots", "current-scene-id", "door-states", "placed-items-state"].includes(k)), s.keys.join());
+  await check("la partida de `/` (pointclick-save) queda intacta", demoSave === "sentinel-demo-save", String(demoSave));
+  await check("las claves antiguas y de ajustes de `/` no aparecen", !s.keys.some((k) => ["i18n-locale", "audio-settings", "inventory-slots", "current-scene-id", "door-states", "placed-items-state"].includes(k)), s.keys.join());
 
   // 9. Seguir explorando, recargar con la partida guardada y nueva partida.
   await page.getByRole("button", { name: /Seguir explorando/ }).click();
-  check("«seguir explorando» cierra los créditos", (await credits.count()) === 0);
-  check("tras recargar, la intro ofrece continuar y se vuelve a entrar", await enterGame(/CONTINUAR/));
+  await check("«seguir explorando» cierra los créditos", (await credits.count()) === 0);
+  await check("tras recargar, la intro ofrece continuar y se vuelve a entrar", await enterGame(/CONTINUAR/));
   s = await waitFor((x) => x.scene === "adv-engine", 20000);
-  check("la partida guardada se restaura (escena, flags e inventario)", s.scene === "adv-engine" && flagsSet(s, "game.finished", "leak.fixed", "programmer.awake") && s.inventory.join() === "duck-beak", `scene=${s.scene} inv=${s.inventory.join()}`);
-  await page.waitForTimeout(3000);
+  await check("la partida guardada se restaura (escena, flags e inventario)", s.scene === "adv-engine" && flagsSet(s, "game.finished", "leak.fixed", "programmer.awake") && s.inventory.join() === "duck-beak", `scene=${s.scene} inv=${s.inventory.join()}`);
+  await waitForArrival();
   await page.mouse.click(...POS.backpack);
-  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: /Nueva partida/ }).first().waitFor({ state: "visible", timeout: 20000 });
   await page.getByRole("button", { name: /Nueva partida/ }).first().click();
-  await page.waitForTimeout(800);
+  await page.getByRole("heading", { name: /Nueva partida/ }).waitFor({ state: "visible", timeout: 20000 });
   await Promise.all([
     page.waitForEvent("load", { timeout: 15000 }).catch(() => {}),
     page.getByRole("button", { name: /Nueva partida/ }).first().click(),
   ]);
-  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: /EMPEZAR/ }).first().waitFor({ state: "visible", timeout: 20000 });
   const afterReset = await page.evaluate(([own, demo]) => ({ own: localStorage.getItem(own), demo: localStorage.getItem(demo) }), [SAVE_KEY, DEMO_SAVE_KEY]);
-  check("nueva partida borra la partida de la aventura", afterReset.own === null, String(afterReset.own).slice(0, 60));
-  check("nueva partida no toca la partida de `/`", afterReset.demo === "sentinel-demo-save", String(afterReset.demo));
-  check("tras la nueva partida se vuelve a empezar de cero", await enterGame(/EMPEZAR/));
+  await check("nueva partida borra la partida de la aventura", afterReset.own === null, String(afterReset.own).slice(0, 60));
+  await check("nueva partida no toca la partida de `/`", afterReset.demo === "sentinel-demo-save", String(afterReset.demo));
+  await check("tras la nueva partida se vuelve a empezar de cero", await enterGame(/EMPEZAR/));
   s = await waitFor((x) => x.scene === "adv-room" && x.placed.includes("duck-beak@adv-room"), 20000);
-  check("la partida nueva arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0 && !s.flags["door.fixed"], `scene=${s.scene} inv=${s.inventory.join()}`);
+  await check("la partida nueva arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0 && !s.flags["door.fixed"], `scene=${s.scene} inv=${s.inventory.join()}`);
 
   // 10. Inglés: mismo mecanismo de idioma, con su propia clave.
   await page.goto(`${BASE}/adventure`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "English" }).click();
-  check("el selector de la intro cambia a inglés", await page.getByRole("heading", { name: /It's not a bug, it's a feature/ }).count() === 1);
+  await check("el selector de la intro cambia a inglés", await page.getByRole("heading", { name: /It's not a bug, it's a feature/ }).count() === 1);
   const locale = await page.evaluate(() => ({ own: localStorage.getItem("adventure:i18n-locale"), demo: localStorage.getItem("i18n-locale") }));
-  check("el idioma se guarda con la clave de la aventura", locale.own === "en" && locale.demo === null, JSON.stringify(locale));
+  await check("el idioma se guarda con la clave de la aventura", locale.own === "en" && locale.demo === null, JSON.stringify(locale));
 
-  check("sin errores de página ni de consola", errors.length === 0, errors.slice(0, 3).join(" | "));
+  await check("sin errores de página ni de consola", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (error) {
-  check("el smoke terminó sin excepción", false, String(error).slice(0, 300));
+  await check("el smoke terminó sin excepción", false, String(error).slice(0, 300));
 } finally {
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] }).catch(() => {});
   await browser.close();
