@@ -7,7 +7,7 @@ Protocolo en [README.md](README.md). Toma la primera en `[ ]`.
 | C-001 | [✓] | Prototipo de capas vivas: magma que fluye, letras que corren y luz emitida (`/lab/magma`) | 20.08 | [ficha](tasks/C-001-living-layers-lab.md) | [informe](reports/C-001.md) |
 | C-002 | [✓] | Editor de máscaras y polilíneas sobre los fondos (`/lab/mask-editor`) | 20.07, 20.09 | [ficha](tasks/C-002-mask-editor.md) | [informe](reports/C-002.md) |
 | C-003 | [✓] | Smoke de la aventura que espera a los hechos, no al reloj | 18 | [ficha](tasks/C-003-robust-adventure-smoke.md) | [informe](reports/C-003.md) |
-| C-004 | [x] | Afinador de escenas: luces, ambiente y escala sobre el fondo real (`/lab/scene-tuner`) | 20.04 | [ficha](tasks/C-004-scene-tuner.md) | [informe](reports/C-004.md) |
+| C-004 | [✓] | Afinador de escenas: luces, ambiente y escala sobre el fondo real (`/lab/scene-tuner`) | 20.04 | [ficha](tasks/C-004-scene-tuner.md) | [informe](reports/C-004.md) |
 | C-005 | [~] | El editor de máscaras exporta planos de escena | 20.07, 20.09 | [ficha](tasks/C-005-mask-editor-planes.md) | — |
 | C-006 | [ ] | Medidor de fps por ruta y nivel de calidad | 19.06, 20.10 | [ficha](tasks/C-006-fps-bench.md) | — |
 | C-007 | [ ] | `/adventure` en móvil y táctil | 18.11 | [ficha](tasks/C-007-adventure-mobile.md) | — |

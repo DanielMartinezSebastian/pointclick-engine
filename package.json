@@ -21,6 +21,7 @@
     "smoke:magma": "node e2e/smoke-magma.mjs",
     "smoke:mask-editor": "node e2e/smoke-mask-editor.mjs",
     "smoke:planes": "node e2e/smoke-planes.mjs",
+    "smoke:scene-tuner": "node e2e/smoke-scene-tuner.mjs",
     "smoke:depth": "node e2e/smoke-depth.mjs",
     "smoke:states": "node e2e/smoke-state-overlays.mjs"
   },
