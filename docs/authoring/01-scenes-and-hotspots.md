@@ -239,3 +239,21 @@ camera: { follow: { x: 1.6, y: 0.8 } },
 - Un hotspot, una zona de transición o un ítem colocado pueden llevar `plane: "hall"`: se desplazan con el plano, así que el clic cae donde se ve.
 - `camera.follow`: la cámara se desplaza hacia el jugador, como mucho `x` unidades en horizontal e `y` en vertical, con un suavizado de `smoothing` segundos (0.35 por defecto). La vista se acerca lo justo para no enseñar los bordes del fondo; pinta márgenes donde se pueda descubrir algo. El fondo y el suelo jugable no se descolocan.
 - El arte de un hueco necesita el recorte y un fondo limpio detrás (ADR-0014). Para verlo, `/lab/planes`.
+
+### Capas vivas (`living`)
+
+Un plano puede moverse por sí mismo y alumbrar la escena: el río de magma, una corriente de datos, una pantalla. Las rutas (`Polyline`) van en coordenadas normalizadas del plano (origen arriba a la izquierda), con un ancho opcional en cada punto.
+
+```ts
+living: {
+  flow: { speed: 1.2, path: river, pulse: 0.25 },                   // la imagen fluye por el cauce
+  glyphs: { path: river, speed: 0.05, spacing: 0.012, size: 0.03 }, // letras que lo recorren
+  emit: { count: 3, color: "#ff9a3c", intensity: 1.4, radius: 15 }, // luces que viajan con ellas
+},
+// const river = { points: [[0.51, 0.43], [0.5, 0.5], [0.52, 0.56], [0.51, 0.61]], widths: [0.017, 0.03, 0.05, 0.065] };
+```
+
+- `flow`: la imagen se desplaza a lo largo de `path` (solo dentro de su ancho) o, sin ruta, en `direction`. `pulse` hace latir el brillo del cauce.
+- `glyphs`: caracteres de `charset` (hexadecimal por defecto) que avanzan por `path` a `speed` (unidades normalizadas por segundo), separados `spacing`, cada uno en su carril dentro del ancho. Sin `size`, crecen hacia abajo (perspectiva).
+- `emit`: `count` luces puntuales (hasta 8) que recorren la ruta de `glyphs` (o la de `flow`) y laten un poco. Están a la profundidad del plano (`baseZ`, o el fondo del suelo), así que iluminan la pared y tiñen a los personajes que se acercan. Admiten `profile`, como cualquier luz. Solo se ven si la escena tiene `lighting`, y cuentan para el tope de luces de la calidad, justo después de la del jugador.
+- Con movimiento reducido (`prefers-reduced-motion`) o con la pestaña oculta, todo queda quieto, luces incluidas.
