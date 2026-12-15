@@ -63,9 +63,9 @@ try {
   // Centro (px del escenario) de los píxeles de un color saturado, en la ventana de la puerta
   // (fracción del escenario), para no confundirlos con la colcha o los pósters.
   const DOOR_WINDOW = [0.36, 0.05, 0.72, 0.45];
-  const centroid = (img, test) => {
+  const centroid = (img, test, window = DOOR_WINDOW) => {
     let sx = 0, sy = 0, n = 0;
-    const [x0, y0, x1, y1] = DOOR_WINDOW;
+    const [x0, y0, x1, y1] = window;
     for (let y = Math.round(y0 * img.height); y < Math.round(y1 * img.height); y++) {
       for (let x = Math.round(x0 * img.width); x < Math.round(x1 * img.width); x++) {
         const i = (y * img.width + x) * 4;
@@ -78,6 +78,9 @@ try {
   // ni el póster morado ni la pared verdeazulada.
   const magenta = (r, g, b) => r > 178 && b > 178 && g < 110;
   const cyan = (r, g, b) => g > 200 && b > 200 && g - r > 45;
+  const yellow = (r, g, b) => r > 190 && g > 190 && b < 110;
+  // El suelo del pasillo junto al umbral (marca amarilla), más abajo que el cartel.
+  const FLOOR_WINDOW = [0.4, 0.45, 0.62, 0.7]; // sin David, que queda a los lados
 
   // 1. Oclusión por los pies, con la cámara fija (el fondo ocupa el escenario). Sin la capa viva
   // (su luz se mueve) hasta la sección 4.
@@ -122,6 +125,29 @@ try {
   assert(Math.abs(hallRel) > Math.abs(frameRel) * 3, `Desplazamiento respecto al fondo: pasillo ${hallRel.toFixed(1)}, marco ${frameRel.toFixed(1)} px`);
   assert(Math.abs(hallRel / (dCam * ppu) - 0.6) < 0.15, `El pasillo se desplaza 0.6 de la cámara: ${(hallRel / (dCam * ppu)).toFixed(2)}`);
   console.log(`PASS parallax (px en pantalla: pasillo ${hall.toFixed(1)}, fondo ${wall.toFixed(1)}, marco ${frame.toFixed(1)}; respecto al fondo: pasillo ${hallRel.toFixed(1)}, marco ${frameRel.toFixed(1)})`);
+
+  // 2b. Mapa de profundidad (20.15): sin él, la marca del suelo junto al umbral se desplaza con
+  // todo el pasillo (0.6 de la cámara respecto al fondo); con él se queda casi con el fondo, y el
+  // cartel del techo, blanco en el mapa, sigue moviéndose 0.6.
+  const floorRel = (l, r) => {
+    const [a, b] = [centroid(l, yellow, FLOOR_WINDOW), centroid(r, yellow, FLOOR_WINDOW)];
+    assert(a && b, "Debe verse la marca amarilla del suelo del pasillo");
+    return (b[0] - a[0] - wall) / (dCam * ppu);
+  };
+  const floorPlain = floorRel(left, right);
+  await page.getByLabel("Mapa de profundidad del pasillo").check();
+  await goTo("A la izquierda");
+  const leftMap = await capture("mapa-izquierda");
+  await goTo("A la derecha");
+  const rightMap = await capture("mapa-derecha");
+  const floorMapped = floorRel(leftMap, rightMap);
+  const signMapped = (centroid(rightMap, magenta)[0] - centroid(leftMap, magenta)[0] - wall) / (dCam * ppu);
+  assert(Math.abs(floorPlain - 0.6) < 0.15, `Sin mapa, el suelo se desplaza como el pasillo: ${floorPlain.toFixed(2)}`);
+  assert(Math.abs(floorMapped) < 0.2, `Con mapa, el suelo del umbral se queda con el fondo: ${floorMapped.toFixed(2)}`);
+  assert(Math.abs(signMapped - 0.6) < 0.15, `Con mapa, el fondo del pasillo conserva su parallax: ${signMapped.toFixed(2)}`);
+  console.log(`PASS mapa de profundidad (suelo junto al umbral: sin mapa ${floorPlain.toFixed(2)}, con mapa ${floorMapped.toFixed(2)}; cartel ${signMapped.toFixed(2)} de la cámara)`);
+  await page.getByLabel("Mapa de profundidad del pasillo").uncheck();
+  await goTo("A la derecha"); // el paso 3 empieza con la cámara a la derecha, como en el 2
 
   // 3. El hotspot del cartel (plano del pasillo) sigue a su imagen.
   const click = async ([x, y]) => page.mouse.click(box.x + x, box.y + y);

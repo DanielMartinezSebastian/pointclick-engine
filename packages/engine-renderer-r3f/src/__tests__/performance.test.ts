@@ -44,6 +44,9 @@ describe("lightingDefines: variantes del shader", () => {
     });
     expect(lightingDefines({ darkFromFrame: true, emissiveFromFrame: true })).toEqual({ LIGHT_COUNT: "0" });
     expect(lightingDefines({ mask: tex(), flow: tex(), blur: true })).toEqual({ LIGHT_COUNT: "0", HAS_MASK: "", HAS_FLOW: "", USE_BLUR: "" });
+    // Mapa de profundidad de un plano (20.15): solo con su textura.
+    expect(lightingDefines({ depthMap: tex() })).toEqual({ LIGHT_COUNT: "0", HAS_DEPTH_MAP: "" });
+    expect(lightingDefines({ depthMap: null })).toEqual({ LIGHT_COUNT: "0" });
   });
   it("syncLightCount: la variante sigue al número de luces y solo recompila al cambiar", () => {
     const shared = createSharedLightingUniforms(createLightUniformData());

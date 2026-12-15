@@ -122,6 +122,18 @@ los actores cuyos pies están detrás de esa línea. No crea una pared física.
 Si una interacción pertenece al plano, declara `plane: "hall"` en su hotspot,
 transición o ítem para que la diana siga la imagen.
 
+Un plano entero se desplaza a la vez, así que el suelo de un pasillo visto por
+una puerta se despega del umbral al moverse la cámara. `depthMap` (20.15) lo
+arregla: una imagen en grises del mismo encuadre que `image`, con negro = se
+queda con el fondo y blanco = el `depth` del plano. Cada píxel se desplaza según
+su gris; `dark`, `emissive` y las luces siguen el mismo desplazamiento, y la
+máscara de un plano de detrás sigue fija. Pinta el suelo en degradado, negro en
+el umbral y blanco al fondo, y la pared del fondo en blanco. Suaviza los bordes
+entre zonas para que no se rasguen. El pasillo de la habitación lo genera
+`assets-src/generated/hallway-depth.mjs` con la perspectiva de su caja, y
+[planos jugables](/lab/planes) tiene el caso con la casilla «Mapa de profundidad
+del pasillo».
+
 El [editor de máscaras](/lab/mask-editor) dibuja polígonos y exporta profundidad
 y fila base convertida con `floorZ`. Su intercambio actual no conserva `rect`,
 `dark` ni `emissive` del plano: añádelos después de exportar, sin reimportarlos

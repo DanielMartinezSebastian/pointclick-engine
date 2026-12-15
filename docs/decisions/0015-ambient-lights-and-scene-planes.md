@@ -40,4 +40,5 @@ Más adelante: niebla entre capas o por distancia, lens flare (linterna y soles,
 - Campos opcionales nuevos (`profile`, `kind: "area"`, `planes`): cambio aditivo, versión menor. Las escenas sin ellos no cambian.
 - El pipeline de arte crece: versión oscura y máscara emisiva por fondo (ADR-0012), y para cada hueco un recorte y un fondo limpio detrás (ADR-0014).
 - Portabilidad: perfiles y polígonos viajan como dato y fórmula; las capas vivas son shaders y cada renderer las reimplementa. En Canvas 2D se degradan a una textura que se desplaza.
+- Nota (20.15): un plano puede llevar `depthMap`, un mapa de profundidad en grises (negro = con el fondo, blanco = `depth`), y entonces se desplaza por píxel en el shader (parallax de dos pasos) en vez de entero. Así el suelo de una vista trasera queda pegado al umbral del hueco y solo se mueve el fondo. Aditivo: sin `depthMap`, todo igual.
 - Queda fuera, anotado para después: niebla por capas y por distancia, lens flare con oclusión, neones como formas y materiales.

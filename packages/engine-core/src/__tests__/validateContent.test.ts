@@ -415,6 +415,14 @@ describe("validateContent", () => {
         "scene:a > planes > plane:c > emissive",
       ]);
     });
+    it("depthMap (20.15): válido con image; sin image o vacío, invalid-plane", () => {
+      expect(withPlanes([{ id: "pasillo", image: "/p.jpg", depthMap: "/p-depth.png", depth: -0.5 }])).toEqual([]);
+      const wheres = find(withPlanes([
+        { id: "d", depthMap: "/d.png", depth: -0.5 },
+        { id: "e", image: "/e.png", depthMap: "", depth: -0.5 },
+      ]), "invalid-plane").map((i) => i.where);
+      expect(wheres).toEqual(["scene:a > planes > plane:d", "scene:a > planes > plane:e > depthMap"]);
+    });
   });
 
   describe("planes vivos (living)", () => {

@@ -37,7 +37,7 @@ const fragmentShader = /* glsl */ `
   #define FLOW_AMPLITUDE 0.012
   // Variantes (defines, 20.11): cada material compila solo lo que usa. Sin ellas, una capa con luz
   // muestrea solo su imagen: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
-  // HAS_FLOW y USE_BLUR.
+  // HAS_FLOW, HAS_DEPTH_MAP y USE_BLUR.
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
@@ -57,6 +57,7 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uContentShift;
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
+  uniform sampler2D uDepthMap;
   uniform sampler2D uFlowMap;
   uniform float uFlowPhase;
   uniform float uFlowPulse;
@@ -108,7 +109,16 @@ const fragmentShader = /* glsl */ `
     // Planos (ADR-0015): el contenido se desplaza uContentShift (UV) y el recorte uClipShift.
     // Fuera de la imagen desplazada no hay nada. Las luces se calculan sobre el contenido, asi que
     // siguen al plano. Sin desplazamiento ni mascara, es el plano de siempre.
+  #ifdef HAS_DEPTH_MAP
+    // Parallax por pixel (20.15): cada fragmento se desplaza segun su gris (0 = con el fondo,
+    // 1 = el depth del plano). Dos pasos: se lee la profundidad donde caeria el pixel y se
+    // corrige, para que los bordes entre profundidades no se rasguen.
+    float d0 = texture2D(uDepthMap, clamp(vUv - uContentShift, 0.0, 1.0)).r;
+    float d1 = texture2D(uDepthMap, clamp(vUv - uContentShift * d0, 0.0, 1.0)).r;
+    vec2 uv = vUv - uContentShift * d1;
+  #else
     vec2 uv = vUv - uContentShift;
+  #endif
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
     // El recorte va en coordenadas del encuadre (uRegion lleva el plano a su sitio en el).
     vec2 frameUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
@@ -258,6 +268,7 @@ export function lightingDefines(layers: {
   emissive?: Texture | null;
   mask?: Texture | null;
   flow?: Texture | null;
+  depthMap?: Texture | null;
   darkFromFrame?: boolean;
   emissiveFromFrame?: boolean;
   blur?: boolean;
@@ -269,6 +280,7 @@ export function lightingDefines(layers: {
   if (layers.emissive && layers.emissiveFromFrame) defines.EMISSIVE_FROM_FRAME = "";
   if (layers.mask) defines.HAS_MASK = "";
   if (layers.flow) defines.HAS_FLOW = "";
+  if (layers.depthMap) defines.HAS_DEPTH_MAP = "";
   if (layers.blur) defines.USE_BLUR = "";
   return defines;
 }
@@ -285,6 +297,8 @@ export function createLightingMaterial(
     mask?: Texture | null;
     /** Mapa de flujo de una capa viva (rg = direccion en UV, b = fuerza). */
     flow?: Texture | null;
+    /** Mapa de profundidad de un plano (20.15): gris por pixel, 0 = con el fondo, 1 = `depth`. */
+    depthMap?: Texture | null;
     /**
      * `dark` es la version oscura del fondo entero: se lee en la posicion del encuadre, no en la
      * de la capa (capas y planos recortados del fondo sin version oscura propia).
@@ -318,6 +332,7 @@ export function createLightingMaterial(
       uContentShift: { value: new Vector2(0, 0) },
       uClipShift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
+      uDepthMap: { value: layers.depthMap ?? black() },
       // Capa viva: fase del flujo (ciclos) y latido del brillo, los pone el plano cada frame.
       uFlowMap: { value: layers.flow ?? black() },
       uFlowPhase: { value: 0 },

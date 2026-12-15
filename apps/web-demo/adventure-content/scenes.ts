@@ -228,11 +228,14 @@ const wallWithNotch = (r: { x0: number; y0: number; x1: number }): [number, numb
 ];
 const ROOM_PLANES: ScenePlane[] = [
   // El pasillo (bg-room-hallway.jpg), detrás: centrado en el hueco y mucho más ancho que él, con
-  // margen para el parallax. Su máscara es el hueco, fijo al muro.
+  // margen para el parallax. Su máscara es el hueco, fijo al muro. Con su mapa de profundidad
+  // (20.15) cada píxel se desplaza según lo lejos que está: el suelo del umbral se queda pegado a la
+  // puerta y la pared del fondo se mueve todo el `depth` (assets-src/generated/hallway-depth.mjs).
   {
     id: "room-hallway",
     image: `${BG}/bg-room-hallway.jpg`,
     emissive: `${BG}/bg-room-hallway-emissive.jpg`,
+    depthMap: `${BG}/bg-room-hallway-depth.png`,
     rect: [0.238, 0.107, 0.55, 0.55],
     mask: [
       bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0), bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y0),

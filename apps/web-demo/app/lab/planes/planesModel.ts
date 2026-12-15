@@ -20,6 +20,9 @@ export const SIGN_COLOR = "#ff00ff";
 /** Marca cian en el dintel del marco (píxeles del fondo): el smoke sigue con ella el plano delantero. */
 export const FRAME_MARK = { x0: 962, y0: 154, x1: 1002, y1: 176 };
 export const FRAME_MARK_COLOR = "#00ffff";
+/** Marca amarilla en el suelo del pasillo, junto al umbral (píxeles del fondo): con mapa de profundidad, no se despega. */
+export const FLOOR_MARK = { x0: 965, y0: 615, x1: 995, y1: 635 };
+export const FLOOR_MARK_COLOR = "#ffff00";
 
 const n = (x: number, y: number): GameVec2 => [x / 1920, y / 1080];
 const rect = (r: { x0: number; y0: number; x1: number; y1: number }): GameVec2[] => [
@@ -36,6 +39,21 @@ function corridorSvg(): string {
 <polygon points="1260,100 1060,330 1060,470 1260,720" fill="#32455a"/>
 <rect x="900" y="330" width="160" height="140" fill="#d8c287"/>
 <rect x="${SIGN.x0}" y="${SIGN.y0}" width="${SIGN.x1 - SIGN.x0}" height="${SIGN.y1 - SIGN.y0}" fill="${SIGN_COLOR}"/>
+<rect x="${FLOOR_MARK.x0}" y="${FLOOR_MARK.y0}" width="${FLOOR_MARK.x1 - FLOOR_MARK.x0}" height="${FLOOR_MARK.y1 - FLOOR_MARK.y0}" fill="${FLOOR_MARK_COLOR}"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Mapa de profundidad del pasillo (20.15): el suelo en degradado, negro en el umbral (fila 660,
+ * se queda con el fondo) y blanco al fondo (fila 470); paredes, techo y fondo en blanco.
+ */
+function corridorDepthSvg(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><linearGradient id="floor" gradientUnits="userSpaceOnUse" x1="0" y1="660" x2="0" y2="470">
+<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<rect width="1920" height="1080" fill="#fff"/>
+<polygon points="600,1080 1360,1080 1060,470 900,470" fill="url(#floor)"/>
 </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -51,7 +69,7 @@ function frameSvg(): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export const PLANES_SETTINGS = { follow: true, planes: true, living: true, followX: 1.6, followY: 0.8 };
+export const PLANES_SETTINGS = { follow: true, planes: true, living: true, depthMap: false, followX: 1.6, followY: 0.8 };
 export type PlanesSettings = typeof PLANES_SETTINGS;
 
 /** Fila del fondo del pasillo (más allá de donde puede pisar David): la profundidad del plano vivo. */
@@ -72,13 +90,14 @@ export const HALL_LIVING: LivingLayer = (() => {
 })();
 
 /** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
-export function labPlanes(living = false): ScenePlane[] {
+export function labPlanes(living = false, depthMap = false): ScenePlane[] {
   const { frame: f, opening: o } = DOOR;
   return [
     // Detrás: se ve por el hueco de la puerta (la máscara es el hueco y no se mueve). Vivo, a la
     // profundidad del fondo del pasillo, para que su luz llegue a David desde ahí.
     {
       id: "hall", image: corridorSvg(), mask: rect(o), depth: -0.6,
+      ...(depthMap ? { depthMap: corridorDepthSvg() } : {}),
       ...(living ? { living: HALL_LIVING, baseZ: floorZ(HALL_ROW) } : {}),
     },
     // El muro (el propio fondo) con una muesca en la puerta: tapa a David cuando cruza el umbral.
@@ -119,7 +138,7 @@ export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
       floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
     ],
     interactions: [],
-    planes: settings.planes ? labPlanes(settings.living) : [],
+    planes: settings.planes ? labPlanes(settings.living, settings.depthMap) : [],
     // La luz del río solo se ve con `lighting`: un ambiente que deja la habitación legible.
     lighting: settings.planes && settings.living ? { ambient: { color: "#c9d3e8", intensity: 0.55 }, lights: [] } : undefined,
     hotspots: settings.planes ? [{

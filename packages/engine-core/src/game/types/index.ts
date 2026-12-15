@@ -524,6 +524,14 @@ export interface ScenePlane {
   /** Mascara de lo que brilla por si solo en `image` (como `SceneLighting.emissive`). */
   emissive?: string;
   /**
+   * Mapa de profundidad de `image` (20.15), en grises y del mismo encuadre: negro = profundidad 0
+   * (se queda con el fondo) y blanco = el `depth` del plano. Cada pixel se desplaza con el
+   * seguimiento de camara segun su gris (parallax por pixel): el suelo del umbral queda pegado y el
+   * fondo se mueve. `dark` y `emissive` siguen el mismo desplazamiento. Sin el, el plano entero se
+   * desplaza `depth`.
+   */
+  depthMap?: string;
+  /**
    * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
    * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.
    */

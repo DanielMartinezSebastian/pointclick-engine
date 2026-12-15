@@ -45,7 +45,9 @@ export default function PlanesLab() {
           <span aria-hidden="true">✦</span>
           <p>El muro y el marco son planos con línea de suelo: tapan a David cuando sus pies quedan detrás
             del umbral. El pasillo es un plano de detrás que se ve por el hueco y se desplaza menos que la
-            pared al moverse la cámara. El cartel magenta es un hotspot de ese plano: haz clic en él.</p>
+            pared al moverse la cámara. El cartel magenta es un hotspot de ese plano: haz clic en él.
+            Con el mapa de profundidad, el suelo del pasillo (la marca amarilla) se queda pegado al
+            umbral y solo se mueve el fondo.</p>
         </div>
         <p className={styles.note}>Arte provisional: el pasillo y el marco son colores planos (el arte llega
           en la tarea 20.07). Sin guiones, salidas ni partidas guardadas.</p>
@@ -65,6 +67,8 @@ export default function PlanesLab() {
             onChange={(e) => change("planes", e.target.checked)} />Planos de la puerta</label>
           <label className={styles.toggle}><input type="checkbox" checked={settings.living}
             onChange={(e) => change("living", e.target.checked)} />Capa viva (río de glifos y su luz)</label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.depthMap}
+            onChange={(e) => change("depthMap", e.target.checked)} />Mapa de profundidad del pasillo</label>
         </fieldset>
       </aside>
     </div>

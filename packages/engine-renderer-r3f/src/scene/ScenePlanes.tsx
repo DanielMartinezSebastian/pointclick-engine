@@ -137,9 +137,10 @@ export function ScenePlaneMeshes({
   const visible = useVisiblePlanes();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
 
-  // Imagen, version oscura y mascara emisiva de cada plano (la emisiva es una mascara: sin sRGB).
+  // Imagen, version oscura, mascara emisiva y mapa de profundidad de cada plano (la emisiva y el
+  // mapa son datos: sin sRGB).
   const imageKey = allPlanes.flatMap((p) => [p.image, p.dark].filter((u): u is string => !!u)).join("\n");
-  const emissiveKey = allPlanes.flatMap((p) => (p.emissive ? [p.emissive] : [])).join("\n");
+  const emissiveKey = allPlanes.flatMap((p) => [p.emissive, p.depthMap].filter((u): u is string => !!u)).join("\n");
   useEffect(() => {
     const colorImages = new Set(imageKey ? imageKey.split("\n") : []);
     const images = [...new Set([...colorImages, ...(emissiveKey ? emissiveKey.split("\n") : [])])];
@@ -219,6 +220,9 @@ export function ScenePlaneMeshes({
     for (const plane of allPlanes) {
       const own = plane.image ? textures[plane.image] : null;
       if (plane.image && !own) continue;
+      // Con mapa de profundidad, se espera a tenerlo: sin el, el plano se desplazaria entero.
+      const depthMap = own && plane.depthMap ? textures[plane.depthMap] ?? null : null;
+      if (own && plane.depthMap && !depthMap) continue;
       // Con luz en la escena, la imagen del plano usa sus propias capas oscura y emisiva (si
       // las tiene); un plano recortado del fondo, las del fondo.
       const lit = hasLighting;
@@ -235,6 +239,7 @@ export function ScenePlaneMeshes({
         rect: plane.rect,
         mask: masks[plane.id] ?? null,
         flow: flowMaps[plane.id] ?? null,
+        depthMap,
         blur: focusActive,
       });
     }

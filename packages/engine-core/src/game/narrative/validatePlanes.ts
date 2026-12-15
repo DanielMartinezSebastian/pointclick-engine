@@ -74,7 +74,7 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
         report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} debe ser un numero`);
       }
     }
-    for (const key of ["image", "dark", "emissive"] as const) {
+    for (const key of ["image", "dark", "emissive", "depthMap"] as const) {
       const v = plane[key];
       if (v !== undefined && (typeof v !== "string" || v.trim() === "")) {
         report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} no puede estar vacia`);
@@ -82,6 +82,9 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
     }
     if ((plane.dark !== undefined || plane.emissive !== undefined) && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "dark y emissive son de la imagen del plano: necesitan image");
+    }
+    if (plane.depthMap !== undefined && plane.image === undefined) {
+      report(ctx, "error", "invalid-plane", pat, "depthMap es el mapa de profundidad de la imagen del plano: necesita image");
     }
     if (plane.rect !== undefined) {
       const r = plane.rect;
