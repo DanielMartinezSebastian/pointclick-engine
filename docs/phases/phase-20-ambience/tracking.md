@@ -17,7 +17,7 @@
 ## Fondos vivos
 
 - [x] [08-living-layers](tasks/08-living-layers.md) — sonnet — _core 811, renderer 233. Pendiente: la luz emitida se desplaza dos veces sobre su propio plano con seguimiento; perfiles de luces emitidas no se paran con movimiento reducido_ — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
-- [ ] [09-heap-magma](tasks/09-heap-magma.md) — sonnet (arte de Codex aprobado en edc66ed) — río de magma vivo con letras hexadecimales que iluminan a David
+- [x] [09-heap-magma](tasks/09-heap-magma.md) — sonnet — _core 813, renderer 234, demo 108; smokes verdes. Límites: lámpara flotante y su dibujo se separan unos px con la cámara; doble desplazamiento de la luz emitida_ — río de magma vivo con letras hexadecimales que iluminan a David
 
 ## Gate
 
