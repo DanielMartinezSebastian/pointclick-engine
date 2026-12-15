@@ -14,7 +14,8 @@ const labels: Record<string, string> = {
 };
 export const REVIEW_SCENES: ReviewScene[] = [
   { id: "mine", label: "Mina", image: ORIGINAL, version: "Original v2", prepared: "mine" },
-  ...adventureScenes.map((source) => ({
+  // La mina de la aventura (adv-mine) ya está arriba como «Mina», con sus capas de laboratorio.
+  ...adventureScenes.filter((source) => source.id !== "adv-mine").map((source) => ({
     id: source.id, label: labels[source.id] ?? source.id, image: source.background!,
     version: "Fondo de la aventura", source,
     ...(source.id === "adv-backlog" ? { prepared: "backlog" as const } : {}),
