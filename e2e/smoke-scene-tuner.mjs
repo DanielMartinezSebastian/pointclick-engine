@@ -38,16 +38,18 @@ try {
   await page.goto(`${base}/lab/scene-tuner`);
   const stage = page.getByTestId("tuner-stage");
   await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 60000 });
-  await expect(page.getByLabel("Escena", { exact: true }).locator("option")).toHaveCount(5);
+  await expect(page.getByLabel("Escena", { exact: true }).locator("option")).toHaveCount(6);
   const gameKeys = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => !k.startsWith("pointclick.scene-tuner.")));
+  // La escena trae sus propias luces (20.04): las cuentas son relativas a ellas.
+  const sceneLights = (await data(page)).lights?.length ?? 0;
   await page.getByRole("button", { name: "Añadir luz", exact: true }).click();
   await page.getByLabel("Perfil de luz", { exact: true }).selectOption("flame");
-  const before = (await data(page)).lights[0].position;
+  const before = (await data(page)).lights.at(-1).position;
   const marker = page.getByTestId("light-light-1"), bounds = await marker.boundingBox(), box = await stage.boundingBox();
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2); await page.mouse.down();
   await page.mouse.move(box.x + box.width * .35, box.y + box.height * .45, { steps: 6 }); await page.mouse.up();
-  await expect.poll(async () => (await data(page)).lights[0].position[0]).not.toBe(before[0]);
-  assert.equal((await data(page)).lights[0].profile, "flame");
+  await expect.poll(async () => (await data(page)).lights.at(-1).position[0]).not.toBe(before[0]);
+  assert.equal((await data(page)).lights.at(-1).profile, "flame");
   const exported = await json(page);
   await expect(page.getByLabel("TypeScript de iluminación", { exact: true })).toHaveValue(/\/\/ Fondo:/);
   await page.getByLabel("JSON para importar", { exact: true }).fill(exported);
@@ -67,13 +69,13 @@ try {
   console.log(`PASS la luz aumenta la luminancia real del fondo (${delta.toFixed(2)})`);
   await page.getByLabel("Mostrar marcadores y líneas de escala").check();
   await page.getByRole("button", { name: "Duplicar luz", exact: true }).click();
-  assert.equal((await data(page)).lights.length, 2);
+  assert.equal((await data(page)).lights.length, sceneLights + 2);
   await page.getByLabel("Tipo de luz", { exact: true }).selectOption("area");
   await expect(page.getByLabel("Ancho del área", { exact: true })).toBeVisible();
   await page.getByLabel("Tipo de luz", { exact: true }).selectOption("spot");
   await expect(page.getByRole("slider", { name: "Apertura en grados", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Eliminar luz", exact: true }).click();
-  assert.equal((await data(page)).lights.length, 1);
+  assert.equal((await data(page)).lights.length, sceneLights + 1);
   for (const id of ["adv-town", "adv-backlog", "adv-engine", "adv-heap", "adv-room"]) {
     await page.getByLabel("Escena", { exact: true }).selectOption(id);
     await expect(page.getByLabel("Escena", { exact: true })).toHaveValue(id);
