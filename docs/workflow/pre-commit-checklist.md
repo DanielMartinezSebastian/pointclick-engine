@@ -59,3 +59,5 @@ npm run lint && npm run test && npm run build
 ```
 
 Si todo pasa: commit. Si falla: fix antes de commit, no `--no-verify`.
+
+> Smokes de navegador: ver [validación por niveles](validation-tiers.md). En cada tarea, solo los de lo que se ha tocado; la batería completa, al cerrar fase.

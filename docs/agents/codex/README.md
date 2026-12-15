@@ -36,6 +36,7 @@ Canal por archivos entre **opus** (orquesta, revisa y commitea) y **Codex GPT-6.
 - **No toques** `apps/web-demo/next.config.ts` (cambio local del owner) ni archivos fuera de los permitidos por la ficha. Otra sesión (sonnet) trabaja a la vez en `packages/engine-core/**` y en `packages/engine-renderer-r3f/src/**`: no los toques salvo que la ficha lo permita expresamente.
 - Si para terminar necesitas tocar algo no permitido, **para**, escríbelo en `NOTES.md` y marca `[!]`.
 - Antes de escribir código con una librería, consulta su documentación actual.
+- **Validación por niveles** ([docs/workflow/validation-tiers.md](../../workflow/validation-tiers.md)): en cada tarea, typecheck, lint, tests de lo tocado y **solo** los smokes de lo que has tocado. La batería completa la pasa opus al cerrar fase, salvo que la ficha diga otra cosa.
 - Las capturas y salidas de prueba van a `.playwright-mcp/` o a `output/` (ignorados), no a `public/`.
 - Respeta el estilo del código de alrededor: comentarios en español, nombres en inglés, sin dependencias nuevas salvo que la ficha las permita.
 
