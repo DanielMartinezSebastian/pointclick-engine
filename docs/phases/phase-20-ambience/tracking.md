@@ -21,9 +21,9 @@
 
 ## Fidelidad al dibujo y mina (decisiones del owner del 2026-12-15)
 
-- [x] [12-faithful-collisions](tasks/12-faithful-collisions.md) — sonnet — _zona transitable poligonal; vallas del pueblo como planos; pendiente: findPath gira los muros al revés que three_ — zona transitable fiel al dibujo; vallas y barandillas del pueblo como piezas por delante/detrás
+- [x] [12-faithful-collisions](tasks/12-faithful-collisions.md) — sonnet — _zona transitable poligonal; vallas del pueblo como planos; giro de muros en findPath corregido aparte (213801e)_ — zona transitable fiel al dibujo; vallas y barandillas del pueblo como piezas por delante/detrás
 - [x] [13-mine-scene](tasks/13-mine-scene.md) — sonnet — _smoke-adventure 62/62_ — `adv-mine`, escena nueva entre pueblo y backlog, con las rocas de Codex
-- [x] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — _smoke-minimal pendiente de repetir (falló con la máquina cargada)_ — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
+- [x] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — _smoke-minimal repetido: 8/8 (el fallo era la carga de la máquina)_ — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate
