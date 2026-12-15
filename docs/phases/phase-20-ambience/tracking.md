@@ -21,7 +21,7 @@
 
 ## Fidelidad al dibujo y mina (decisiones del owner del 2026-12-15)
 
-- [ ] [12-faithful-collisions](tasks/12-faithful-collisions.md) — sonnet — zona transitable fiel al dibujo; vallas y barandillas del pueblo como piezas por delante/detrás
+- [x] [12-faithful-collisions](tasks/12-faithful-collisions.md) — sonnet — _zona transitable poligonal; vallas del pueblo como planos; pendiente: findPath gira los muros al revés que three_ — zona transitable fiel al dibujo; vallas y barandillas del pueblo como piezas por delante/detrás
 - [ ] [13-mine-scene](tasks/13-mine-scene.md) — sonnet — `adv-mine`, escena nueva entre pueblo y backlog, con las rocas de Codex
 - [ ] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
