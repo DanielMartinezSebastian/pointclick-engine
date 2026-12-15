@@ -21,8 +21,13 @@ describe("capas de estado de aventura", () => {
     expect(visible("adv-room", { "door.fixed": true, "semicolon.found": true })).toEqual(["bed-empty"]);
   });
   it("la puerta reparada abre el pasillo (20.07): planos solo con door.fixed", () => {
-    expect(visiblePlanes("adv-room", {})).toEqual([]);
-    expect(visiblePlanes("adv-room", { "door.fixed": true })).toEqual(["room-hallway", "room-wall", "room-door-frame"]);
+    // La ventana del escritorio (20.16) siempre; el pasillo y su ventana, con la puerta reparada.
+    const deskWindow = ["room-window-sky", "room-window-mountains", "room-window-skyline", "room-window-frame"];
+    expect(visiblePlanes("adv-room", {})).toEqual(deskWindow);
+    expect(visiblePlanes("adv-room", { "door.fixed": true })).toEqual([
+      ...deskWindow, "hallway-window-sky", "hallway-window-mountains", "hallway-window-skyline",
+      "room-hallway", "room-wall", "room-door-frame",
+    ]);
   });
   it("mina y porton se desbloquean independientemente", () => {
     expect(visible("adv-town", { "backlog.open": true })).toEqual(["mine-open"]);

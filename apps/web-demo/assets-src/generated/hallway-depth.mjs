@@ -2,7 +2,7 @@
 // Uso: node hallway-depth.mjs [salida.png]   (por defecto, en public/assets/adventure/background)
 //
 // El pasillo es una caja en perspectiva de un punto: su sección es la pared del fondo, el
-// rectángulo (730, 240)-(1165, 630) de bg-room-hallway.jpg (1920x1080). Un píxel a escala k de esa
+// rectángulo (730, 240)-(1165, 630) de bg-room-hallway.png (1920x1080). Un píxel a escala k de esa
 // sección (k = 1 en la pared del fondo, mayor hacia la cámara) está a una distancia proporcional a
 // 1/k, y su parallax respecto al umbral de la puerta (escala K0, la fila 963 del suelo, donde la
 // puerta de la habitación corta el pasillo) es (K0 - k) / (K0 - 1): 0 en el umbral, que se queda

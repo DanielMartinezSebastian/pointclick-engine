@@ -17,6 +17,7 @@ import {
   type GameSceneNpc,
   type GameSceneTransition,
   type PlacedSceneItem,
+  type SceneAtmosphere,
   type SceneLighting,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
@@ -222,18 +223,81 @@ const ROOM_WALL_ROW = 665;
 const DOOR_OPEN = cond.flag("door.fixed");
 const bgPoint = (x: number, y: number): [number, number] => [x / 1920, y / 1080];
 /** El muro sobre la línea de suelo, con una muesca en el rectángulo `r` (la puerta). */
-const wallWithNotch = (r: { x0: number; y0: number; x1: number }): [number, number][] => [
-  bgPoint(0, 0), bgPoint(1920, 0), bgPoint(1920, 648), bgPoint(r.x1, 648),
-  bgPoint(r.x1, r.y0), bgPoint(r.x0, r.y0), bgPoint(r.x0, 648), bgPoint(0, 648),
+const wallWithNotch = (r: { x0: number; y0: number; x1: number }, left = 0): [number, number][] => [
+  bgPoint(left, 0), bgPoint(1920, 0), bgPoint(1920, 648), bgPoint(r.x1, 648),
+  bgPoint(r.x1, r.y0), bgPoint(r.x0, r.y0), bgPoint(r.x0, 648), bgPoint(left, 648),
 ];
+// Las ventanas (20.16, ADR-0016): el exterior por capas (cielo, montañas y horizonte), cada una a
+// su distancia, en el grupo "exterior". No recibe las luces de la habitación, y su emisiva blanca
+// (provisional, hasta la del exterior, Q-040) le deja el brillo pintado sin el ambiente de dentro.
+// Recortes: assets-src/generated/window-layers.mjs.
+/**
+ * Las tres capas, colocadas respecto al cristal visible de cada ventana (`top`: su borde de arriba
+ * en alturas de cristal desde el borde de arriba del cristal; todas miden `OUTSIDE_HEIGHT` alturas
+ * de cristal y conservan su proporción). Así la línea de pinos y tejados cae hacia el 60–65 % del
+ * cristal, la cresta de las montañas justo encima y el sol y la franja naranja sobre la cresta.
+ * Las montañas van en su propio grupo, con más calima: lo lejano se ve más claro.
+ */
+const OUTSIDE = [
+  { id: "sky", image: `${BG}/bg-window-sky.jpg`, top: -0.66, group: "exterior" },
+  { id: "mountains", image: `${BG}/bg-window-mountains.png`, top: -0.42, group: "exterior-far" },
+  { id: "skyline", image: `${BG}/bg-window-skyline.png`, top: -0.22, group: "exterior" },
+];
+const OUTSIDE_HEIGHT = 1.16;
+/** Proporción de las capas (bg-window-*.png, 1200x515). */
+const OUTSIDE_ASPECT = 1200 / 515;
+type Box = { x0: number; y0: number; x1: number; y1: number };
+/** Rectángulo en px del fondo -> `rect` normalizado. */
+const bgRect = (x0: number, y0: number, x1: number, y1: number): [number, number, number, number] => [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080];
+/**
+ * El exterior visto por un hueco (`mask`): las tres capas colocadas sobre el cristal `glass` (px
+ * del fondo), a las profundidades `depths` (cielo, montañas, horizonte).
+ */
+const outsideView = (
+  id: string, glass: Box, mask: [number, number][], depths: [number, number, number], extra: Partial<ScenePlane> = {},
+): ScenePlane[] => OUTSIDE.map((layer, i) => {
+  const h = (glass.y1 - glass.y0) * OUTSIDE_HEIGHT;
+  const w = h * OUTSIDE_ASPECT;
+  const cx = (glass.x0 + glass.x1) / 2;
+  const y0 = glass.y0 + layer.top * (glass.y1 - glass.y0);
+  return {
+    id: `${id}-${layer.id}`, image: layer.image, emissive: `${BG}/bg-window-lit.png`, group: layer.group,
+    rect: bgRect(cx - w / 2, y0, cx + w / 2, y0 + h), mask, depth: depths[i]!, ...extra,
+  };
+});
+/** Hueco de la ventana del escritorio (px de bg-room); el marco de encima tapa lo que sobra. */
+const ROOM_WINDOW_GLASS = { x0: 40, y0: 100, x1: 240, y1: 440 };
+/** Lo que se ve de su cristal, entre el travesaño de arriba y el alféizar. */
+const ROOM_WINDOW_VIEW: Box = { x0: 49, y0: 114, x1: 229, y1: 410 };
+/** El cristal de la ventana del pasillo, en px del fondo (con el pasillo en reposo). */
+const HALLWAY_WINDOW_VIEW: Box = { x0: 930, y0: 295, x1: 1036, y1: 405 };
+/** El atardecer de fuera: casi sin calima; las montañas, más lejos, algo más desvaídas. */
+const SUNSET: SceneAtmosphere[] = [
+  { group: "exterior", fog: { color: "#e9a27e", density: 0.05 } },
+  { group: "exterior-far", fog: { color: "#d7b8d6", density: 0.3 } },
+];
+
 const ROOM_PLANES: ScenePlane[] = [
-  // El pasillo (bg-room-hallway.jpg), detrás: centrado en el hueco y mucho más ancho que él, con
-  // margen para el parallax. Su máscara es el hueco, fijo al muro. Con su mapa de profundidad
+  // Ventana del escritorio: el exterior detrás del cristal (el cielo casi quieto respecto a la
+  // cámara, el horizonte algo más cerca) y, encima, el marco con parteluces, cortinas y planta.
+  ...outsideView("room-window", ROOM_WINDOW_VIEW, [
+    bgPoint(ROOM_WINDOW_GLASS.x0, ROOM_WINDOW_GLASS.y0), bgPoint(ROOM_WINDOW_GLASS.x1, ROOM_WINDOW_GLASS.y0),
+    bgPoint(ROOM_WINDOW_GLASS.x1, ROOM_WINDOW_GLASS.y1), bgPoint(ROOM_WINDOW_GLASS.x0, ROOM_WINDOW_GLASS.y1),
+  ], [-0.9, -0.7, -0.5]),
+  { id: "room-window-frame", image: `${BG}/bg-room-window-frame.png`, rect: bgRect(0, 40, 330, 500), depth: 0 },
+  // Ventana del fondo del pasillo: el mismo exterior, más lejos que la pared del fondo del pasillo
+  // (-0.5) y visto por la puerta; el pasillo, con el cristal transparente, lo enmarca.
+  ...outsideView("hallway-window", HALLWAY_WINDOW_VIEW, [
+    bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0), bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y0),
+    bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1), bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y1),
+  ], [-0.95, -0.85, -0.75], { when: DOOR_OPEN }),
+  // El pasillo (bg-room-hallway.png, con el cristal de su ventana transparente), detrás: centrado
+  // en el hueco y mucho más ancho que él, con margen para el parallax. Su máscara es el hueco, fijo al muro. Con su mapa de profundidad
   // (20.15) cada píxel se desplaza según lo lejos que está: el suelo del umbral se queda pegado a la
   // puerta y la pared del fondo se mueve todo el `depth` (assets-src/generated/hallway-depth.mjs).
   {
     id: "room-hallway",
-    image: `${BG}/bg-room-hallway.jpg`,
+    image: `${BG}/bg-room-hallway.png`,
     emissive: `${BG}/bg-room-hallway-emissive.jpg`,
     depthMap: `${BG}/bg-room-hallway-depth.png`,
     rect: [0.238, 0.107, 0.55, 0.55],
@@ -245,7 +309,8 @@ const ROOM_PLANES: ScenePlane[] = [
     when: DOOR_OPEN,
   },
   // El muro (el propio fondo, sin el marco): tapa a David cuando sus pies quedan detrás de la línea.
-  { id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN },
+  // Empieza a la derecha de la ventana del escritorio (20.16): si no, la taparía con la pintada.
+  { id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame, 330), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN },
   // El marco de la puerta reparada (de la capa de antes) sin la hoja: la puerta queda abierta.
   {
     id: "room-door-frame",
@@ -262,6 +327,7 @@ const room: GameSceneConfig = {
   label: "scene.adv-room",
   background: `${BG}/bg-room.jpg`,
   planes: ROOM_PLANES,
+  atmosphere: SUNSET,
   camera: { follow: { x: 0.8, y: 0.3, smoothing: 0.4 } },
   overlays: [
     {

@@ -192,6 +192,7 @@ lighting: { ambient, lights: [{ id: "farola", kind: "point", position, color: "#
 - **Luces por grupo**: sin `groups`, una luz ilumina el interior (el fondo, los planos sin grupo y los sprites), como siempre. Con `groups`, solo esos grupos, y el interior si incluye `"background"`. Los sprites cuentan como interior: una farola de fuera no ilumina a David.
 - `validateContent` revisa colores, rangos y `when` (`invalid-atmosphere`), avisa si un grupo no tiene planos (`unknown-atmosphere-group`) y exige `image` para `nightImage`.
 - Pruébalo en [planos jugables](/lab/planes), en «Atmósfera del exterior»: niebla, noche y una farola solo de fuera.
+- Ejemplo en la aventura: las ventanas de la habitación (20.16). Cada una es un hueco (`mask`) con el cielo, las montañas y el horizonte a tres profundidades; la del escritorio lleva encima el marco recortado con los cristales transparentes (`assets-src/generated/window-layers.mjs`). Hasta que el exterior tenga su emisiva, una emisiva blanca le deja el brillo pintado: no lo tiñe el ambiente de dentro. Ojo con los planos recortados del fondo que van por encima (el muro de la puerta): no deben tapar el hueco.
 
 ## 6. Termina con efectos suaves y foco por capas
 
