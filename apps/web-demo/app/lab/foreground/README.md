@@ -7,9 +7,9 @@ El selector y los botones Anterior/Siguiente recorren siete fondos:
 
 | Escenario | Enlace | Estado |
 |---|---|---|
-| Mina v2 | `/lab/foreground?scene=mine` | Dos capas delanteras preparadas |
+| Mina v2 | `/lab/foreground?scene=mine` | Dos capas de roca delanteras; cajas gris y cian translúcidas con colisión; David a ~55–60 % de la abertura de las vigas |
 | Habitación | `/lab/foreground?scene=adv-room` | Por preparar |
-| Pueblo | `/lab/foreground?scene=adv-town` | Por preparar |
+| Pueblo | `/lab/foreground?scene=adv-town` | Caja PLACEHOLDER translúcida con colisión, sobre placa limpia |
 | Backlog | `/lab/foreground?scene=adv-backlog` | Cajas con libros y estantería preparadas |
 | Sala de máquinas | `/lab/foreground?scene=adv-engine` | Panel trasero abierto y cables preparados |
 | Heap | `/lab/foreground?scene=adv-heap` | Rocas originales separadas y suelo limpio |

@@ -82,3 +82,23 @@ Typecheck y lint sin errores/avisos. Smokes de sala de máquinas, Backlog y gale
 Petición directa: cortar las rocas y ponerlas delante como en Mina. `/lab/foreground?scene=adv-heap` recorta los dos grupos inferiores mediante máscaras nativas sobre el fondo original, incluida la cara de damero izquierda, sin redibujarlos. Una edición integrada con imagegen reconstruye el suelo bajo las esquinas; solo se emplea dentro de las máscaras y su margen, evitando duplicados al mover/ocultar las rocas. Planos siempre delante de David, con controles por grupo y parallax opcional.
 
 Los bloqueadores de las dos esquinas se retiran únicamente en este ensayo para poder caminar detrás; se conserva la pared lateral. No cambia la geometría de `/adventure`. Typecheck, lint, smoke de Heap y galería en verde. Comparación de oclusión: 3860/6135 píxeles en izquierda fondo/cámara, 1817/4073 en derecha; también se comprueba caminar hasta el borde, parallax, suelo limpio, centro intacto, móvil y partidas sin cambios. Assets, prompt real, diferencia de dimensiones de la salida generada y alcance documentados en [reports/heap-foreground.md](reports/heap-foreground.md). Sin tocar paquetes, fondo original, cola de arte ni recorrido jugable. Sin commit ni push.
+
+## 2026-12-15 13:33 — Codex — checkpoint a petición del usuario
+
+El usuario pide guardar y parar para continuar después. Estado completo y próximos pasos en
+[CONTINUE.md](CONTINUE.md): placeholders translúcidos con colisión en Pueblo/Mina, tres placas
+limpias y SVG guardados, escala de Mina ajustada a 55–60 % de las vigas. El usuario **autorizó**
+el parche de altura/posición del collider en `GameTouchSpriteRuntime.tsx`; ya aplicado y compilado,
+246 tests del renderer, typecheck y lint en verde. Falta recoger el smoke real en ejecución y
+cerrar regresiones/informe. Conservar el import normal del paquete en `ForegroundScene.tsx`:
+HEAD llegó a incluir un import experimental a output que está corregido en el archivo de trabajo.
+Sin commit ni push realizados por Codex. No tocar next.config.ts del owner.
+
+## 2026-12-15 — opus — traspaso recibido
+
+Leído [CONTINUE.md](CONTINUE.md). Asumido:
+- El import de `ForegroundScene.tsx` a `output/` que entró en la instantánea 26aae7d está corregido en HEAD (9083714).
+- El parche del colisionador (autorizado por el owner) lo incluye sonnet con la 20.12, porque comparte archivo con su zona transitable.
+- Las cajas translúcidas del pueblo y de la mina y la escala de la mina pasan a `/adventure` en las tareas 20.12 y 20.13 de sonnet, que también repite `smoke-placeholders`, `smoke-foreground` y `smoke-foreground-gallery`.
+- La tabla del README del laboratorio queda actualizada (Pueblo y Mina).
+El informe `reports/placeholders-mine-scale.md` lo sustituyen este traspaso y los informes de sonnet.
