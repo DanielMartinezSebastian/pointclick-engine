@@ -12,6 +12,7 @@ const TEXTS: Record<string, Pair> = {
   // --- Escenas ---------------------------------------------------------------------------
   "scene.adv-room": ["Habitación", "Room"],
   "scene.adv-town": ["Pueblo", "Town"],
+  "scene.adv-mine": ["La mina", "The mine"],
   "scene.adv-backlog": ["El backlog", "The backlog"],
   "scene.adv-engine": ["Sala de máquinas", "Engine room"],
   "scene.adv-heap": ["El heap", "The heap"],
@@ -70,6 +71,7 @@ const TEXTS: Record<string, Pair> = {
   "hotspot.bed": ["Cama", "Bed"],
   "hotspot.room-door": ["Puerta", "Door"],
   "hotspot.mine-door": ["Puerta de la mina", "Mine door"],
+  "hotspot.mine-crates": ["Cajas TODO", "TODO crates"],
   "hotspot.console": ["Consola de build", "Build console"],
   "hotspot.intercom": ["Interfono", "Intercom"],
   "hotspot.leak": ["Fuga de memoria", "Memory leak"],
@@ -173,6 +175,11 @@ const TEXTS: Record<string, Pair> = {
     "Estoy bien. Estoy… ¿bien? Pasa, pasa, que no cuente como bucle.",
     "I'm fine. I'm… fine? Go ahead, don't let it count as a loop.",
   ],
+  "mine.crates": [
+    "Cajas de TODO apiladas. Alguien las bajó a la mina para no verlas.",
+    "Stacked TODO crates. Someone carried them down here so nobody would see them.",
+  ],
+  "mine.crates.use": ["Si abro una, me toca hacerla.", "If I open one, I have to do it."],
   "mine.locked": ["403. Prohibido. Pide contraseña.", "403. Forbidden. Password required."],
   "mine.open": [
     "La puerta de la mina está abierta. Dentro hay un backlog enorme.",

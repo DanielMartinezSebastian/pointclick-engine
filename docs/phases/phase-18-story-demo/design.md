@@ -25,11 +25,12 @@ Duración objetivo: 10–15 minutos. Tono: el de los textos actuales ("El progra
 |---|---|---|
 | `adv-room` | `bg-room.jpg` (+ capa `bg-room-door.png`) | Tutorial. La puerta es una textura plana sin transición |
 | `adv-town` | `bg-town.jpg` | `test_town`, casas copiadas y pegadas. El NPC en bucle bloquea el portón WIP |
+| `adv-mine` | `bg-mine.jpg` | El túnel de la mina (20.13): vigas, cajas TODO y el brillo violeta del backlog al fondo. Sin puzzles; las rocas de las esquinas tapan a David |
 | `adv-backlog` | `bg-backlog.jpg` | "El backlog": cajas TODO, FIXME y WONTFIX; lo que nadie mira |
 | `adv-engine` | `bg-engine.jpg` | La sala de máquinas del motor. Consola de build e interfono |
 | `adv-heap` | `bg-heap.jpg` | "El heap": lava de bytes; la tubería `malloc()` gotea |
 
-Conexiones: `adv-room ↔ adv-town`, `adv-town ↔ adv-backlog`, `adv-town ↔ adv-engine`, `adv-engine ↔ adv-heap`.
+Conexiones: `adv-room ↔ adv-town`, `adv-town ↔ adv-mine ↔ adv-backlog` (la puerta de la mina sigue cerrada hasta `backlog.open`), `adv-town ↔ adv-engine`, `adv-engine ↔ adv-heap`.
 
 ## Ítems
 
@@ -54,7 +55,7 @@ Iconos ya generados en `apps/web-demo/public/assets/adventure/items/<id>.png` (p
 |---|---|---|---|---|
 | 1 | Mirar el ordenador: "Falta un `;` en la línea 42". Mirar la cama da el punto y coma. Usarlo en el ordenador repara la puerta | `adv-room` | — | flag `door.fixed`; se abre `adv-room → adv-town` |
 | 2 | Hablar con el glitch: está en bucle. Usar el pico de pato sobre él (depuración con pato de goma): al explicarle su problema, suelta dónde está la contraseña | `adv-town` | `duck-beak` | flag `hint.postit` |
-| 3 | Volver a la habitación y mirar el ordenador: aparece el pósit. Usarlo en la puerta de la mina (403 Forbidden) | `adv-room`, `adv-town` | 2 | `sticky-note`; flag `backlog.open`; se abre `adv-town → adv-backlog`. El pósit no se consume |
+| 3 | Volver a la habitación y mirar el ordenador: aparece el pósit. Usarlo en la puerta de la mina (403 Forbidden) | `adv-room`, `adv-town` | 2 | `sticky-note`; flag `backlog.open`; se abre `adv-town → adv-mine → adv-backlog`. El pósit no se consume |
 | 4 | HERO_01 no puede volver a su juego: su puntero de vuelta es nulo, y te lo da. Combinar puntero nulo + pósit. Darle el puntero válido | `adv-backlog` | 3 | `null-pointer` → `valid-pointer`; flag `helix.home`; HERO_01 da el `break` y desaparece |
 | 5 | Usar el `break` sobre el glitch: sale del bucle y se aparta | `adv-town` | 4 | flag `glitch.fixed`; se abre `adv-town → adv-engine` |
 | 6 | Usar la consola: el build falla con dos errores. (a) El Programador se ha dormido: combinar taza + saco y usar el café en el interfono | `adv-engine` | 5, `empty-mug`, `coffee-beans` | flag `programmer.awake` |

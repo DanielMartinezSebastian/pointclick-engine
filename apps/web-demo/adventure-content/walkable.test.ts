@@ -16,6 +16,11 @@ const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
     { from: [760, 915], target: [380, 900] }, // valla de la casa
     { from: [1300, 800], target: [1750, 1040] }, // valla y roca de la derecha
   ],
+  "adv-mine": [
+    { from: [960, 930], target: [250, 650] }, // cajas TODO
+    { from: [960, 930], target: [1820, 650] }, // pared de roca
+    { from: [960, 930], target: [600, 450] }, // pared del túnel
+  ],
   "adv-backlog": [
     { from: [960, 860], target: [500, 700] }, // pedestal
     { from: [960, 860], target: [1750, 650] }, // cajas
@@ -27,7 +32,7 @@ const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
   ],
   "adv-heap": [
     { from: [900, 770], target: [900, 500] }, // río
-    { from: [900, 770], target: [150, 950] }, // rocas de abajo
+    { from: [900, 770], target: [100, 650] }, // roca de la izquierda, junto a la escalera
     { from: [900, 770], target: [1800, 650] }, // pared de roca
   ],
 };

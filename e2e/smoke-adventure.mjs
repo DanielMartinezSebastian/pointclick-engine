@@ -7,6 +7,7 @@
 // Bash: ADVENTURE_QS='?lighting=medium' node e2e/smoke-adventure.mjs
 // Sale con código 1 si alguna comprobación falla.
 import { chromium } from "playwright";
+import { smokeUrl, reportDuration } from "./smoke-timing.mjs";
 import sharp from "sharp";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
@@ -60,6 +61,8 @@ const POS = {
   // adv-heap
   leak: [1083, 293], heapWest: [213, 453],
 };
+// adv-mine, en px del fondo (se clican con `mine`, la cámara sigue a David).
+const MINE_POS = { back: [960, 600], south: [960, 1050] };
 
 const checks = [];
 const check = async (name, ok, detail = "") => {
@@ -122,6 +125,14 @@ const room = async ([sx, sy]) => {
   const p = (await playerAt()) ?? [0, 0, ROOM_SPAWN_Z];
   return roomScreen(sx * 1.5, sy * 1.5, roomOffset(p)).map(Math.round);
 };
+// La mina (20.13) también sigue a David (x 0.8, y 0.15) y se ve con el mismo acercamiento. Sus
+// puntos van en px del fondo.
+const MINE_SPAWN_Z = 22.82; // ARRIVE.mineEntry: standAt(960, 930)
+const mine = async ([bx, by]) => {
+  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.35 s).
+  const p = (await playerAt()) ?? [0, 0, MINE_SPAWN_Z];
+  return roomScreen(bx, by, [clampTo(p[0], 0.8), clampTo((MINE_SPAWN_Z - p[2]) * Math.sin(0.24), 0.15)]).map(Math.round);
+};
 const sceneAt = () => page.getByTestId("adventure-status").getAttribute("data-scene").catch(() => null);
 const waitForScene = (id, timeoutMs = 20000) => waitFor((s) => s.scene === id, timeoutMs);
 const waitForArrival = async (timeoutMs = 20000) => {
@@ -148,7 +159,7 @@ const flagsSet = (s, ...names) => names.every((n) => s.flags[n] === true);
 const QS = process.env.ADVENTURE_QS ?? "";
 const where = async () => `scene=${await sceneAt()} player=${(await playerAt())?.join(",") ?? "no disponible"} speech=${await page.getByTestId("adventure-status").getAttribute("data-speech").catch(() => "no disponible")}`;
 const enterGame = async (clickLabel = /EMPEZAR|CONTINUAR/) => {
-  await page.goto(`${BASE}/adventure${QS}`, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(`${BASE}/adventure${QS}`), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: clickLabel }).first().click();
   return page
     .waitForFunction(() => document.querySelector("canvas") && !document.querySelector('[aria-label="Cargando…"]'), null, { timeout: 40000 })
@@ -215,7 +226,7 @@ const waitForOptions = (timeoutMs) => page.waitForSelector('[role="listbox"]', {
 
 try {
   // 0. Intro y arranque.
-  await page.goto(`${BASE}/adventure`, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(`${BASE}/adventure`), { waitUntil: "networkidle" });
   await page.evaluate((key) => localStorage.setItem(key, "sentinel-demo-save"), DEMO_SAVE_KEY);
   await check("la intro muestra el título en español", await page.getByRole("heading", { name: /No es un bug, es una feature/ }).count() === 1);
   await check("la partida nueva pasa la pantalla de carga", await enterGame());
@@ -332,8 +343,14 @@ try {
   await shot("05-mine-open");
   await quiet();
   await walkThrough(POS.mineDoorstep, "w");
+  s = await waitForScene("adv-mine");
+  await check("la mina abierta lleva al túnel de la mina", s.scene === "adv-mine", `scene=${s.scene} ${await where()}`);
+  await waitForArrival();
+  await shot("05b-mine");
+  // Al fondo del túnel, el brillo violeta lleva al backlog.
+  await walkThrough(await mine(MINE_POS.back), "w");
   s = await waitForScene("adv-backlog");
-  await check("la mina abierta lleva al backlog", s.scene === "adv-backlog", `scene=${s.scene} ${await where()}`);
+  await check("el fondo de la mina lleva al backlog", s.scene === "adv-backlog", `scene=${s.scene} ${await where()}`);
   await shot("06-backlog");
   await waitForArrival();
 
@@ -369,8 +386,12 @@ try {
   await quiet();
   await shot("10-helix-gone");
   await walkThrough(POS.archDoorstep, "a");
+  s = await waitForScene("adv-mine");
+  await check("la escalera del backlog vuelve a la mina", s.scene === "adv-mine", `scene=${s.scene}`);
+  await waitForArrival();
+  await walkThrough(await mine(MINE_POS.south), "s");
   s = await waitForScene("adv-town");
-  await check("la escalera del backlog vuelve al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
+  await check("la boca de la mina vuelve al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await waitForArrival();
 
   // 5. Pueblo: el break libera al glitch; café.
@@ -461,7 +482,7 @@ try {
   await check("la partida nueva arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0 && !s.flags["door.fixed"], `scene=${s.scene} inv=${s.inventory.join()}`);
 
   // 10. Inglés: mismo mecanismo de idioma, con su propia clave.
-  await page.goto(`${BASE}/adventure`, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(`${BASE}/adventure`), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "English" }).click();
   await check("el selector de la intro cambia a inglés", await page.getByRole("heading", { name: /It's not a bug, it's a feature/ }).count() === 1);
   const locale = await page.evaluate(() => ({ own: localStorage.getItem("adventure:i18n-locale"), demo: localStorage.getItem("i18n-locale") }));
@@ -473,6 +494,7 @@ try {
 } finally {
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] }).catch(() => {});
   await browser.close();
+  reportDuration();
 }
 
 const failed = checks.filter((c) => !c.ok);

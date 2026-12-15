@@ -197,6 +197,8 @@ const ARRIVE = {
   roomDoor: standAt(985, 770),
   townHouse: standAt(520, 900),
   townMine: standAt(380, 600),
+  mineEntry: standAt(960, 930),
+  mineBack: standAt(960, 640),
   townGate: standAt(1680, 660),
   backlogStairs: standAt(430, 870),
   engineDoor: standAt(340, 860),
@@ -514,7 +516,7 @@ const town: GameSceneConfig = {
   ],
   transitions: [
     exit("town-to-room", "adv-room", floorZone(160, 960, 430, 1070), ARRIVE.roomDoor),
-    exit("town-to-backlog", "adv-backlog", floorZone(210, 490, 410, 540), ARRIVE.backlogStairs, {
+    exit("town-to-mine", "adv-mine", floorZone(210, 490, 410, 540), ARRIVE.mineEntry, {
       when: cond.flag("backlog.open"),
       blocked: [act.say("mine.locked")],
     }),
@@ -526,12 +528,124 @@ const town: GameSceneConfig = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// adv-mine (20.13): el túnel entre el pueblo y el backlog. Sin puzzles: se cruza. Las rocas de
+// las esquinas de abajo son planos de primer plano que SIEMPRE tapan a David (depth positivo, sin
+// baseZ; Codex, /lab/foreground?scene=mine): debajo, una placa limpia repone el suelo. Las dos
+// cajas (PLACEHOLDER y la cian) son piezas de cristal con su huella, como la del pueblo.
+// ---------------------------------------------------------------------------------------------
+
+/** Las rocas pintadas en las esquinas de abajo, trazadas sobre el original (1672x941). */
+const MINE_ROCKS: { id: string; side: "left" | "right"; mask: [number, number][] }[] = [
+  {
+    id: "mine-rocks-left", side: "left", mask: [
+      [0, 795], [49, 773], [59, 774], [108, 791], [113, 798], [132, 838], [140, 838], [150, 841],
+      [155, 832], [199, 823], [212, 823], [253, 838], [259, 845], [277, 865], [295, 862], [306, 863],
+      [331, 877], [343, 892], [356, 889], [400, 904], [407, 911], [422, 941], [0, 941],
+    ],
+  },
+  {
+    id: "mine-rocks-right", side: "right", mask: [
+      [1265, 941], [1273, 919], [1283, 912], [1298, 906], [1310, 909], [1318, 913], [1319, 899],
+      [1328, 891], [1340, 889], [1357, 895], [1363, 897], [1377, 858], [1427, 830], [1450, 822],
+      [1469, 821], [1510, 834], [1536, 767], [1595, 746], [1648, 727], [1659, 726], [1672, 732], [1672, 941],
+    ],
+  },
+];
+const MINE_SOURCE = [1672, 941] as const;
+/** Máscara normalizada con margen hacia dentro de la roca (antialias del recorte), como en el laboratorio. */
+const rockMask = ({ side, mask }: (typeof MINE_ROCKS)[number], pixels: number): [number, number][] => mask.map(([x, y]) => [
+  x === 0 || x === MINE_SOURCE[0] ? x / MINE_SOURCE[0]
+    : Math.max(0, Math.min(1, (x + (side === "left" ? pixels : -pixels)) / MINE_SOURCE[0])),
+  y === MINE_SOURCE[1] ? 1 : Math.max(0, (y - pixels) / MINE_SOURCE[1]),
+]);
+const minePx = (points: [number, number][]): [number, number][] => points.map(([x, y]) => [x / MINE_SOURCE[0], y / MINE_SOURCE[1]]);
+
+const MINE_BOXES = [
+  {
+    id: "mine-placeholder", image: `${BG}/placeholder-glass.svg`, clean: `${BG}/mine-placeholder-clean.jpg`,
+    rect: [480 / 1920, 500 / 1080, 210 / 1920, 228 / 1080] as [number, number, number, number], baseRow: 685,
+    wall: floorBlock(485, 635, 680, 710),
+    mask: minePx([[410, 453], [468, 438], [598, 449], [598, 575], [539, 604], [406, 587]]),
+  },
+  {
+    id: "mine-collision-box", image: `${BG}/collision-box.svg`, clean: `${BG}/mine-cyan-clean.jpg`,
+    rect: [1390 / 1920, 552 / 1080, 300 / 1920, 260 / 1080] as [number, number, number, number], baseRow: 765,
+    wall: floorBlock(1400, 735, 1670, 795),
+    mask: minePx([[1200, 489], [1260, 475], [1478, 510], [1480, 669], [1414, 694], [1199, 657]]),
+  },
+];
+
+const MINE_PLANES: ScenePlane[] = [
+  // Bajo las rocas, el suelo limpio; encima, la roca recortada del propio fondo (siempre delante).
+  ...MINE_ROCKS.map((rock): ScenePlane => ({ id: `${rock.id}-floor`, image: `${BG}/bg-mine-clean.jpg`, mask: rockMask(rock, 8), depth: -0.00001 })),
+  ...MINE_ROCKS.map((rock): ScenePlane => ({ id: rock.id, mask: rockMask(rock, 2), depth: 0.15 })),
+  ...MINE_BOXES.flatMap((box): ScenePlane[] => [
+    { id: `${box.id}-floor`, image: box.clean, mask: box.mask, depth: -0.00001 },
+    { id: box.id, image: box.image, rect: box.rect, depth: 0.00001, baseZ: floorZ(box.baseRow) },
+  ]),
+];
+
+/** David a un 55–60 % del hueco de las vigas (owner, 2026-12-15): 90 px al fondo, 540 px cerca. */
+const MINE_DEPTH = depthScaleRows({ by: 580, px: 90 }, { by: 1040, px: 540 }, 560);
+
+const MINE_LIGHTING: SceneLighting = {
+  ambient: { color: "#a88a78", intensity: 0.45 },
+  emissive: `${BG}/bg-mine-emissive.jpg`,
+  lights: [
+    // El farol colgado de la viga.
+    { id: "mine-lantern", kind: "point", position: lightAt(965, 265, 600), color: "#ffb35c", intensity: 1, radius: 7, profile: "flame" },
+    // El brillo violeta del fondo del túnel, hacia el backlog.
+    { id: "tunnel-glow", kind: "area", position: lightAt(965, 500, 556), size: areaSize(220, 120), color: "#a46bff", intensity: 0.6, radius: 5 },
+  ],
+};
+
+const mine: GameSceneConfig = {
+  id: "adv-mine",
+  label: "scene.adv-mine",
+  background: `${BG}/bg-mine.jpg`,
+  planes: MINE_PLANES,
+  camera: { follow: { x: 0.8, y: 0.15, smoothing: 0.35 } },
+  playerSpawn: ARRIVE.mineEntry,
+  // Zona transitable fiel al dibujo: el suelo del túnel, delante de las cajas TODO, alrededor de
+  // las otras dos cajas (sus muros) y bajo las rocas de abajo, que tapan a David.
+  ground: groundWalk([
+    [880, 552], [1040, 552], [1120, 575], [1290, 600], [1400, 598], [1690, 640], [1700, 770],
+    [1915, 850], [1915, 1075], [0, 1075], [0, 840], [110, 828], [445, 812], [450, 640], [560, 595],
+    [700, 588], [830, 565],
+  ]),
+  depthScale: MINE_DEPTH,
+  lighting: MINE_LIGHTING,
+  music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.45, fadeMs: 1200 },
+  walls: MINE_BOXES.map((box) => box.wall),
+  interactions: [],
+  hotspots: [
+    {
+      id: "mine-crates",
+      label: "hotspot.mine-crates",
+      ...boxOver(110, 470, 440, 810, 790),
+      verbs: { look: [otherwise(act.say("mine.crates"))], use: [otherwise(act.say("mine.crates.use"))] },
+    },
+  ],
+  transitions: [
+    exit("mine-to-town", "adv-town", floorZone(560, 1015, 1360, 1080), ARRIVE.townMine),
+    exit("mine-to-backlog", "adv-backlog", floorZone(860, 545, 1060, 585), ARRIVE.backlogStairs),
+  ],
+};
+
+// ---------------------------------------------------------------------------------------------
 // adv-backlog: el heroe importado y el material que nadie mira (puzzle 4).
 // ---------------------------------------------------------------------------------------------
 const backlog: GameSceneConfig = {
   id: "adv-backlog",
   label: "scene.adv-backlog",
   background: `${BG}/bg-backlog.jpg`,
+  // Primer plano (20.14, Codex en /lab/foreground): cajas con libros abajo a la izquierda y una
+  // estantería vista por detrás en el borde derecho. Siempre delante de David; por sus huecos
+  // (alfa del PNG) se le ve.
+  planes: [
+    { id: "backlog-boxes-books", image: `${BG}/bg-backlog-boxes.png`, rect: [0, 0.65, 0.3, 0.35], depth: 0.00001 },
+    { id: "backlog-library-shelf", image: `${BG}/bg-backlog-shelf.png`, rect: [0.81, 0.42, 0.22, 0.58], depth: 0.00001 },
+  ],
   playerSpawn: standAt(960, 860),
   // Zona transitable fiel al dibujo (20.12): delante de la escalera, del pedestal y de las cajas.
   ground: groundWalk([
@@ -580,7 +694,7 @@ const backlog: GameSceneConfig = {
   ],
   transitions: [
     // La escalera de vuelta al pueblo: la zona esta al pie de los escalones.
-    exit("backlog-to-town", "adv-town", floorZone(40, 765, 260, 880), ARRIVE.townMine),
+    exit("backlog-to-mine", "adv-mine", floorZone(40, 765, 260, 880), ARRIVE.mineBack),
   ],
 };
 
@@ -591,6 +705,13 @@ const engine: GameSceneConfig = {
   id: "adv-engine",
   label: "scene.adv-engine",
   background: `${BG}/bg-engine.jpg`,
+  // Primer plano (20.14, Codex en /lab/foreground): el panel de control visto por detrás a la
+  // izquierda y bobinas de cable abajo a la derecha. Siempre delante de David, que se ve por sus
+  // huecos; el centro y la trampilla quedan libres.
+  planes: [
+    { id: "engine-control-panel-back", image: `${BG}/bg-engine-panel.png`, rect: [0, 0.5, 0.2, 0.5], depth: 0.00001 },
+    { id: "engine-cable-coils", image: `${BG}/bg-engine-cables.png`, rect: [0.82, 0.89, 0.18, 0.11], depth: 0.00001 },
+  ],
   // Con los dos errores resueltos, la pantalla de la consola pasa a verde.
   overlays: [
     {
@@ -711,6 +832,29 @@ const HEAP_ROCK_MASK: [number, number][] = (
   ] as [number, number][]
 ).map(([x, y]) => [x / 1920, y / 1080]);
 
+/** Las rocas de las esquinas de abajo, en px del fondo (contornos de Codex, /lab/foreground?scene=adv-heap). */
+const HEAP_FRONT_ROCKS: { id: string; side: "left" | "right"; mask: [number, number][] }[] = [
+  {
+    id: "heap-rocks-left", side: "left", mask: [
+      [0, 814], [59, 796], [78, 796], [143, 818], [156, 837], [179, 863], [194, 880], [212, 914],
+      [224, 927], [240, 923], [264, 916], [278, 920], [313, 934], [324, 947], [350, 1001], [369, 1010],
+      [382, 1028], [403, 1080], [0, 1080],
+    ],
+  },
+  {
+    id: "heap-rocks-right", side: "right", mask: [
+      [1490, 1080], [1505, 1045], [1514, 1041], [1514, 1034], [1539, 982], [1546, 976], [1578, 969],
+      [1589, 971], [1621, 987], [1646, 927], [1653, 922], [1701, 905], [1727, 903], [1787, 918],
+      [1827, 806], [1835, 795], [1898, 773], [1910, 772], [1920, 774], [1920, 1080],
+    ],
+  },
+];
+/** Máscara normalizada con margen hacia dentro de la roca (antialias del recorte). */
+const heapRockMask = ({ side, mask }: (typeof HEAP_FRONT_ROCKS)[number], pixels: number): [number, number][] => mask.map(([x, y]) => [
+  x === 0 || x === 1920 ? x / 1920 : Math.max(0, Math.min(1, (x + (side === "left" ? pixels : -pixels)) / 1920)),
+  y === 1080 ? 1 : Math.max(0, (y - pixels) / 1080),
+]);
+
 const HEAP_PLANES: ScenePlane[] = [
   {
     id: "heap-vista",
@@ -744,6 +888,10 @@ const HEAP_PLANES: ScenePlane[] = [
     when: cond.not(cond.flag("leak.fixed")),
   },
   { id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, mask: HEAP_ROCK_MASK, depth: 0, when: cond.flag("leak.fixed") },
+  // Rocas de abajo (20.14, Codex en /lab/foreground): recortadas del propio fondo, SIEMPRE delante
+  // de David y con parallax; debajo (después de la cueva, que las tiene pintadas), el suelo limpio.
+  ...HEAP_FRONT_ROCKS.map((rock): ScenePlane => ({ id: `${rock.id}-floor`, image: `${BG}/bg-heap-clean.jpg`, mask: heapRockMask(rock, 8), depth: 0 })),
+  ...HEAP_FRONT_ROCKS.map((rock): ScenePlane => ({ id: rock.id, mask: heapRockMask(rock, 2), depth: 0.15 })),
 ];
 
 const HEAP_LIGHTING: SceneLighting = {
@@ -777,12 +925,11 @@ const heap: GameSceneConfig = {
   camera: { follow: { x: 1, y: 0.4, smoothing: 0.4 } },
   playerSpawn: standAt(900, 770),
   // Zona transitable fiel al dibujo (20.12): el suelo agrietado entre el río, la escalera de mano
-  // y las rocas.
+  // y la pared de roca. Llega bajo las rocas de abajo (20.14), que tapan a David.
   ground: groundWalk([
-    [390, 1075], [1530, 1075], [1545, 950], [1640, 905], [1790, 880], [1800, 790], [1830, 720],
+    [0, 1075], [1915, 1075], [1915, 840], [1790, 835], [1800, 790], [1830, 720],
     [1700, 700], [1650, 640], [1580, 615], [1300, 592], [1000, 585], [700, 590], [500, 612],
-    [300, 642], [200, 645], [195, 700], [130, 745], [20, 760], [20, 800], [150, 830], [250, 880],
-    [330, 930],
+    [300, 642], [200, 645], [195, 700], [130, 745], [20, 760], [0, 790],
   ]),
   // Sin puerta: la referencia es la escalera de mano de la izquierda.
   depthScale: HEAP_DEPTH,
@@ -822,4 +969,4 @@ const heap: GameSceneConfig = {
   ],
 };
 
-export const adventureScenes: GameSceneConfig[] = [room, town, backlog, engine, heap];
+export const adventureScenes: GameSceneConfig[] = [room, town, mine, backlog, engine, heap];

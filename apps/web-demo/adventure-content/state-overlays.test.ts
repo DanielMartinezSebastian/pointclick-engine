@@ -32,8 +32,8 @@ describe("capas de estado de aventura", () => {
   it("el cubo sustituye al goteo animado al resolver la fuga", () => {
     expect(visible("adv-heap", {})).toEqual(["leak-flow"]);
     expect(visible("adv-heap", { "leak.fixed": true })).toEqual([]);
-    expect(visiblePlanes("adv-heap", {})).toEqual(["heap-vista", "heap-cave", "leak-dry"]);
-    expect(visiblePlanes("adv-heap", { "leak.fixed": true })).toEqual(["heap-vista", "heap-cave", "heap-bucket"]);
+    expect(visiblePlanes("adv-heap", {})).toEqual(["heap-vista", "heap-cave", "leak-dry", "heap-rocks-left-floor", "heap-rocks-right-floor", "heap-rocks-left", "heap-rocks-right"]);
+    expect(visiblePlanes("adv-heap", { "leak.fixed": true })).toEqual(["heap-vista", "heap-cave", "heap-bucket", "heap-rocks-left-floor", "heap-rocks-right-floor", "heap-rocks-left", "heap-rocks-right"]);
   });
   it("todos los assets incluidos los frames existen y el contenido valida", () => {
     for (const scene of ADVENTURE_CONTENT.scenes) {

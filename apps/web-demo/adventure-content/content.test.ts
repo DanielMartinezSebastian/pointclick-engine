@@ -47,10 +47,11 @@ describe("contenido de la aventura", () => {
     expect(ADVENTURE_CONTENT.scenes[0]?.id).toBe(ADVENTURE_INITIAL_SCENE_ID);
   });
 
-  it("los 5 escenarios y los 10 items del diseno estan", () => {
+  it("los 6 escenarios (la mina, 20.13) y los 10 items del diseno estan", () => {
     expect(ADVENTURE_CONTENT.scenes.map((s) => s.id)).toEqual([
       "adv-room",
       "adv-town",
+      "adv-mine",
       "adv-backlog",
       "adv-engine",
       "adv-heap",

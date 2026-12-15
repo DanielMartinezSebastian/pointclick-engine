@@ -55,7 +55,8 @@ async function puzzles2and3(p: Playthrough) {
   await p.look("computer");
   await p.goThrough("room-to-town");
   await p.useItemOn("sticky-note", "mine-door");
-  await p.goThrough("town-to-backlog");
+  await p.goThrough("town-to-mine");
+  await p.goThrough("mine-to-backlog");
 }
 
 /** Puzzle 4: recoger, hablar con Helix, combinar y devolverle el puntero; vuelve al pueblo. */
@@ -67,7 +68,8 @@ async function puzzle4(p: Playthrough) {
   await p.choose(2);
   await p.combine("null-pointer", "sticky-note");
   await p.useItemOn("valid-pointer", "helix");
-  await p.goThrough("backlog-to-town");
+  await p.goThrough("backlog-to-mine");
+  await p.goThrough("mine-to-town");
 }
 
 /** Puzzle 5 y la taza con el saco: libera al glitch; deja el cafe hecho. Acaba en el pueblo. */
@@ -155,7 +157,9 @@ describe("aventura: recorrido completo", () => {
     await p.useItemOn("sticky-note", "mine-door");
     expect(p.state().flags["backlog.open"]).toBe(true);
     expect(p.state().inventory).toContain("sticky-note");
-    await p.goThrough("town-to-backlog");
+    await p.goThrough("town-to-mine");
+    expect(p.state().sceneId).toBe("adv-mine");
+    await p.goThrough("mine-to-backlog");
     expect(p.state().sceneId).toBe("adv-backlog");
 
     // 4. Helix: puntero nulo -> valido -> break.
@@ -177,7 +181,9 @@ describe("aventura: recorrido completo", () => {
     expect(p.state().dialogueActive).toBe(false);
 
     // 5. El break libera al glitch; se abre el paso al motor.
-    await p.goThrough("backlog-to-town");
+    await p.goThrough("backlog-to-mine");
+    expect(p.state().sceneId).toBe("adv-mine");
+    await p.goThrough("mine-to-town");
     expect(p.state().sceneId).toBe("adv-town");
     await p.useItemOn("break", "glitch");
     expect(p.state().flags["glitch.fixed"]).toBe(true);
@@ -266,7 +272,7 @@ describe("aventura: intentos fuera de orden", () => {
     await puzzle1(p);
     const before = observable(p);
 
-    await p.goThrough("town-to-backlog");
+    await p.goThrough("town-to-mine");
     expect(said.at(-1)).toBe("mine.locked");
     await p.goThrough("town-to-engine");
     expect(said.slice(-2)).toEqual(["glitch.welcome", "glitch.blocked.david"]);
