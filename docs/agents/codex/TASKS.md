@@ -12,3 +12,4 @@ Protocolo en [README.md](README.md). Toma la primera en `[ ]`.
 | C-006 | [ ] | Medidor de fps por ruta y nivel de calidad | 19.06, 20.10 | [ficha](tasks/C-006-fps-bench.md) | — |
 | C-007 | [ ] | `/adventure` en móvil y táctil | 18.11 | [ficha](tasks/C-007-adventure-mobile.md) | — |
 | C-008 | [ ] | Guía de autoría de la ambientación y limpieza de docs | — | [ficha](tasks/C-008-ambience-authoring-guide.md) | — |
+| C-009 | [ ] | Bocadillos sin depender de un CDN de fuentes | — | [ficha](tasks/C-009-local-speech-font.md) | — |
