@@ -29,7 +29,7 @@
 ## Gate
 
 - [x] [11-performance](tasks/11-performance.md) — sonnet — _/adventure 16 → 25 fps, /lab/planes 11 → 38 (software); calidad automática; /lab/depth sigue lento (su compositor)_
-- [ ] [10-ambience-gate](tasks/10-ambience-gate.md) — opus — capturas de las cinco escenas, fps en `low`/`medium` (escritorio y móvil emulado), revisión con el owner
+- [ ] [10-ambience-gate](tasks/10-ambience-gate.md) — opus — _batería 18/18 y bench hechos (8d535b1); adv-engine en medium empeora (piezas nuevas); falta el visto bueno del owner_ — capturas de las cinco escenas, fps en `low`/`medium` (escritorio y móvil emulado), revisión con el owner
 
 ## Más adelante (no planificado)
 

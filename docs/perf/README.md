@@ -176,3 +176,28 @@ experimental y no se ha tocado más allá de pedir esa variante.
 Documentación consultada: [rAF](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame),
 [CDPSession](https://playwright.dev/docs/api/class-cdpsession) y
 [CPU throttling](https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setCPUThrottlingRate).
+
+## Puerta de la fase 20 (20.10)
+
+Mismo script y condiciones, sobre `8d535b1` (mina nueva y piezas de primer plano en backlog,
+máquinas y heap). JSON: `output/perf/2026-12-15T17-12-57-456Z.json`. Frente a la tabla «después»
+de la 20.11:
+
+| Perfil | Ruta | Calidad | 20.11 fps | 20.11 % >50 ms | Puerta fps | Puerta % >50 ms |
+|---|---|---|---:|---:|---:|---:|
+| desktop | / | default | 47.84 | 0 | 45.5 | 0 |
+| desktop | /adventure (adv-room) | low | 23.32 | 9.4 | 22.85 | 13.04 |
+| desktop | /adventure (adv-room) | medium | 20.93 | 14.29 | 21.39 | 12.96 |
+| desktop | /lab/lighting | medium | 39.07 | 0.51 | 49.04 | 0.81 |
+| desktop | /lab/planes | default | 38.15 | 0.52 | 34.69 | 0.57 |
+| desktop | /adventure (adv-heap sin cubo) | low | 9.05 | 95.65 | 8.74 | 97.73 |
+| desktop | /adventure (adv-heap con cubo) | low | 7.58 | 94.74 | 6.71 | 97.06 |
+| desktop | /adventure (adv-engine) | low | 23.64 | 10.08 | 21.46 | 12.96 |
+| desktop | /adventure (adv-engine) | medium | 19.74 | 25.25 | 17.48 | 51.14 |
+| mobile | /adventure (todas) | low/medium | 60 | 0 | 60 | 0 |
+| mobile | /adventure (adv-heap con cubo) | high | 55.62 | 0 | 50.86 | 0 |
+
+Lectura: sin regresiones salvo `adv-engine` en `medium` (los frames de más de 50 ms pasan del
+25 % al 51 %), que coincide con sus piezas de primer plano nuevas (20.14). El heap sigue siendo
+la escena más cara con render por software (7–9 fps en escritorio), igual que tras la 20.11.
+En móvil emulado todas las escenas de la aventura van a 50–60 fps.
