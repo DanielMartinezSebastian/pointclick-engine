@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime, type GameVec3 } from "@pointclick-engine/engine-core";
-import { GameViewportView, useGameViewportController } from "../../../../../output/codex/renderer-candidate-2/index";
+import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "../../../demo-content/characters/david";
 import { INITIAL_SETTINGS, type ForegroundSettings } from "../../../lab-content/foreground/mine";
 import { buildReviewScene, type ReviewScene } from "../../../lab-content/foreground/gallery";
