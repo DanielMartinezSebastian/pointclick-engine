@@ -1,0 +1,33 @@
+.shell { position: fixed; inset: 0; display: grid; place-items: center; background: #070d1f; }
+.stage { position: absolute; inset: 0; }
+.speech { display: none; }
+
+@media (pointer: coarse) {
+  .stage { position: relative; inset: auto; width: min(100dvw, 177.7778dvh); height: min(100dvh, 56.25dvw); }
+  .shell :is(button, [role="option"]), .introContent button, .credits button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+  .shell [role="menu"] { max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .shell [role="option"] { display: flex; align-items: center; font-size: 16px; }
+  .shell [role="listbox"] { max-height: calc(100dvh - 100px); overflow-y: auto; }
+  .backpack { width: 76px !important; height: 76px !important; left: 64px !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+  .backpack img { width: 64px !important; height: 64px !important; }
+  .inventoryPanel { bottom: 94px !important; left: 12px !important; }
+  .inventoryBody { max-height: calc(100dvh - 106px); overflow-y: auto; overscroll-behavior: contain; }
+  .inventoryClose { top: 2px !important; right: 2px !important; }
+  .inventoryBody button { font-size: 14px; }
+  .joystick > div { width: 100px !important; height: 100px !important; right: 28px !important; bottom: 28px !important; }
+  .joystick :global(.front) { min-width: 44px; min-height: 44px; margin-left: -22px !important; margin-top: -22px !important; background: linear-gradient(#e8f7ff, #2a84af) !important; }
+  .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
+  .speech { display: block; position: fixed; z-index: 110; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); margin: 0 auto; max-width: 620px; padding: 10px 14px; background: #070d1fee; border: 1px solid #8ce3ff88; color: #e8f7ff; font: 16px/1.45 var(--font-geist-sans), sans-serif; pointer-events: none; }
+  .introContent { display: flex; flex-direction: column; align-items: center; }
+  .introLanguages { order: -1; margin: 0 0 16px !important; align-self: flex-end; background: #070d1fcc; border-radius: 6px; }
+  .credits { place-items: start center !important; }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) {
+  .speech { top: calc(50% + 28.125dvw + 12px); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .intro { padding: 12px 24px !important; }
+  .introContent h1 { font-size: 30px !important; margin-bottom: 12px !important; }
+  .introContent p { font-size: 16px !important; margin-bottom: 12px !important; }
+  .introLanguages { margin-bottom: 8px !important; }
+}

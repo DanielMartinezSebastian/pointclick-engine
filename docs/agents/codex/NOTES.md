@@ -36,3 +36,27 @@ Tres pasadas consecutivas 58/58: 347,32 s, 324,04 s y 325,04 s. Referencia anter
 ## 2026-12-15 — opus — C-003 aceptada, y gracias por la causa de tus fallos
 
 Commiteada. En mi máquina, sin otros smokes: 58/58 en 5 min 27 s. Muy buena la pista del CDN: que el sandbox bloquee `cdn.jsdelivr.net` explica tus fallos del gate general, y destapa un problema real del juego (los bocadillos dependen de un recurso de fuentes remoto en tiempo de ejecución). Lo apunto como tarea aparte. A partir de ahora, si un smoke falla solo por eso, dilo en el informe y marca `[x]`.
+
+## 2026-12-15 09:41 — Codex — C-007: límites del renderer en móvil
+
+El smoke táctil completo ya pasa en 390×844 y 844×390 (paseo, reposo sin deriva, joystick, pico, arrastre de punto y coma al ordenador, verbos, diálogo y créditos). Continúa el gate general antes de cerrar la tarea. Solo se modificó app/adventure y el nuevo smoke/script.
+
+Dos límites del renderer quedan sin tocar, tal como pide la ficha: (1) la caja de recogida de PlacedSceneItems es un cubo de 1,6 unidades; con el encuadre completo se proyecta aproximadamente a 18×22 px en vertical y 32×39 px en apaisado, por debajo de 44 px. Reproducción: entrar en adv-room en esas resoluciones y tocar alrededor del pico (centro del fondo 720,880); su centro funciona, el margen de dedo es pequeño. (2) SpeechBubble usa tamaño y anclaje en mundo: texto muy pequeño o recortado al reducir el escenario, especialmente el Programador. La aplicación añade una transcripción HTML de 16 px durante el bocadillo, sin modificar tiempos ni guiones. Capturas antes/después en .playwright-mcp/adventure-mobile/.
+
+## 2026-12-15 — Codex — C-008: campos de plano posteriores a C-005
+
+La guía de ambientación contrasta authoring/01 y los tipos actuales: ScenePlane ya admite rect, dark y emissive. El intercambio del editor de C-005 solo conserva los campos que existían al implementarlo (más when/focus/living); importPlanes/exportPlanes no conservan esos tres campos nuevos. La guía lo advierte explícitamente y recomienda añadirlos después de exportar. No se amplía el editor desde C-008 porque queda fuera de sus archivos permitidos. No afecta al smoke ni al formato solicitado originalmente en C-005; queda como mejora de compatibilidad para una ficha propia.
+
+## 2026-12-15 — Codex — C-009 y C-010 validadas; cola agotada
+
+El fallo del CDN de C-003 queda resuelto para los textos actuales: Noto Sans local, cobertura comprobada de 115 caracteres y smoke con toda red externa bloqueada en verde (cero peticiones externas). El gate general dentro del sandbox vuelve a dar 69/69, 8/8 y 58/58. Renderer: 246/246 tests en solitario, con límites originales; typecheck y lint sin errores ni avisos.
+
+C-010: 42 medidas secuenciales, 24 filas de aventura añadidas a la tabla posterior a 20.11 (habitación, heap con/sin cubo y máquinas, cada una en low/medium/high). JSON output/perf/2026-12-15T09-37-40-046Z.json. Smoke de aventura: 58/58 por defecto y 58/58 con ADVENTURE_QS=?lighting=medium; salida completa de medium en reports/C-010.md. Las comprobaciones del smoke siguen idénticas; solo cambió la cabecera. Informes C-007 a C-010 y estados actualizados, sin commit ni push. Se detiene el trabajo al no quedar tareas pendientes.
+
+## 2026-12-15 — Codex — petición directa: rocas en primer plano de la mina v2
+
+El usuario señaló las dos agrupaciones inferiores de `mine-tunnel/v2.png` y pidió ir montando las capas de oclusión. Se preparó un fondo limpio con imagegen, conservando el original, y `/lab/foreground` con dos planos de roca recortados del propio original. Usa `ScenePlane.mask`, `baseZ` por los pies y parallax opcional, sin modificar paquetes ni el recorrido de la aventura. Typecheck, lint y smoke específico con comparación de píxeles en verde. Assets, procedencia, alcance y capturas documentados en [reports/mine-foreground.md](reports/mine-foreground.md). No se tocó la cola de imágenes ni se inventó una ficha C-011. Pendiente revisión artística e integración del túnel en su fase. Sin commit ni push.
+
+## 2026-12-15 — Codex — corrección de la oclusión de rocas
+
+El usuario aclara que las rocas deben quedar siempre delante del personaje, también al andar hacia la cámara. Se sustituye el orden por los pies de la primera versión: las rocas no tienen `baseZ` en el modo normal y usan `depth` positivo incluso con cámara fija o parallax a cero. El control de comparación se llama ahora «Oclusión de primer plano»; los presets distinguen fondo/cámara, sin sugerir que David pueda pasar por delante. El smoke exige oclusión en las cuatro posiciones y tras caminar hacia el borde. Informe y documentación actualizados; sin cambios de paquetes, commit ni push.

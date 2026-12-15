@@ -11,6 +11,7 @@ import { LocaleSwitcher, useI18n } from "@pointclick-engine/engine-renderer-r3f"
 import { ConfirmationDialog } from "../components/ConfirmationDialog";
 import { MuteToggle } from "../components/MuteToggle";
 import { adventureAudioSettings, clearAdventureProgress } from "./adventureRuntime";
+import styles from "./adventure.module.css";
 
 export type InventoryStack = {
   id: string;
@@ -68,6 +69,9 @@ export function AdventureInventory({
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, slotIndex: number) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    // El toque captura implícitamente el puntero en el slot. La suelta debe
+    // llegar a la diana bajo el dedo, igual que con el ratón.
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     onStartDrag(slotIndex, event.clientX, event.clientY);
   };
 
@@ -87,6 +91,7 @@ export function AdventureInventory({
         onCancel={() => setIsResetConfirmOpen(false)}
       />
       <button
+        className={styles.backpack}
         type="button"
         onClick={onToggle}
         aria-label={isOpen ? t("adv.inventory.close") : t("adv.inventory.open")}
@@ -118,6 +123,7 @@ export function AdventureInventory({
         // (soltar sobre un hotspot que quede detras, p. ej. el ordenador); solo los slots lo reciben,
         // para poder combinar.
         <div
+          className={styles.inventoryPanel}
           style={{
             position: "absolute",
             left: "18px",
@@ -127,6 +133,7 @@ export function AdventureInventory({
           }}
         >
           <div
+            className={styles.inventoryBody}
             style={{
               position: "relative",
               border: "4px solid rgb(140 227 255 / 88%)",
@@ -138,6 +145,7 @@ export function AdventureInventory({
             }}
           >
             <button
+              className={styles.inventoryClose}
               type="button"
               onClick={onToggle}
               aria-label={t("adv.inventory.close")}

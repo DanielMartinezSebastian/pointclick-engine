@@ -24,7 +24,9 @@
     "smoke:scene-tuner": "node e2e/smoke-scene-tuner.mjs",
     "smoke:depth": "node e2e/smoke-depth.mjs",
     "smoke:states": "node e2e/smoke-state-overlays.mjs",
-    "bench:fps": "node e2e/bench-fps.mjs"
+    "bench:fps": "node e2e/bench-fps.mjs",
+    "smoke:adventure-mobile": "node e2e/smoke-adventure-mobile.mjs",
+    "smoke:offline-font": "node e2e/smoke-offline-font.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

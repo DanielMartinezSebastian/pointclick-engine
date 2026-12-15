@@ -7,6 +7,7 @@ import { LocaleSwitcher, useI18n, useLocaleDetection } from "@pointclick-engine/
 import { createWebI18nAdapter } from "../lib/platform-web-i18n";
 import { AdventureCredits } from "./AdventureCredits";
 import { AdventureGame } from "./AdventureGame";
+import styles from "./adventure.module.css";
 import {
   ADVENTURE_LOCALE_KEY,
   ADVENTURE_LOCALES,
@@ -35,6 +36,7 @@ function Intro({ onStart }: { onStart: () => void }) {
 
   return (
     <main
+      className={styles.intro}
       aria-label={t("adv.intro.aria")}
       style={{
         position: "fixed",
@@ -53,7 +55,7 @@ function Intro({ onStart }: { onStart: () => void }) {
         textShadow: "0 2px 6px rgb(0 0 0 / 80%)",
       }}
     >
-      <div style={{ maxWidth: "720px", textAlign: "center" }}>
+      <div className={styles.introContent} style={{ maxWidth: "720px", textAlign: "center" }}>
         <h1 style={{ fontSize: "clamp(34px, 6vw, 60px)", letterSpacing: "2px", margin: "0 0 24px", color: "#bff4ff" }}>
           {t("adv.title")}
         </h1>
@@ -78,7 +80,7 @@ function Intro({ onStart }: { onStart: () => void }) {
         >
           {saved ? t("adv.intro.continue") : t("adv.intro.start")}
         </button>
-        <div style={{ marginTop: "24px", display: "flex", justifyContent: "center" }}>
+        <div className={styles.introLanguages} style={{ marginTop: "24px", display: "flex", justifyContent: "center" }}>
           <LocaleSwitcher
             ariaLabel={t("adv.language")}
             renderOption={({ locale, isActive, onClick }) => (

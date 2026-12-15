@@ -23,6 +23,7 @@ import { useInventoryStore } from "../store/inventoryStore";
 import { useMobileInputStore } from "../store/mobileInputStore";
 import { AdventureCursor } from "./AdventureCursor";
 import { AdventureDragGhost, AdventureInventory } from "./AdventureInventory";
+import styles from "./adventure.module.css";
 import {
   ADVENTURE_RUNTIME_CONFIG,
   ADVENTURE_VIEWPORT_OPTIONS,
@@ -136,7 +137,28 @@ function AdventureViewport({
       />
       <PlayerStatus />
       <PixelLoader ready={sceneReady} />
-      <Joystick />
+    </>
+  );
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.stage} data-testid="adventure-stage">
+        <GameViewportView
+          layout="container"
+          controller={controller}
+          character={DAVID}
+          characters={ADVENTURE_CHARACTERS}
+          debug={debug}
+          onSceneReady={handleSceneReady}
+          spriteRuntimeProps={{
+            onSpeechLetterSound: playSpeechLetter,
+            getMobileInput: useMobileInputStore.getState,
+          }}
+          overlay={overlay}
+          canvasChildren={<AdventureCursor />}
+        />
+      </div>
+      <div className={styles.joystick}><Joystick /></div>
       <AdventureInventory
         isOpen={isInventoryOpen}
         slots={controller.inventorySlots}
@@ -152,23 +174,8 @@ function AdventureViewport({
           pointerY={controller.draggedStack.pointerY}
         />
       )}
-    </>
-  );
-
-  return (
-    <GameViewportView
-      controller={controller}
-      character={DAVID}
-      characters={ADVENTURE_CHARACTERS}
-      debug={debug}
-      onSceneReady={handleSceneReady}
-      spriteRuntimeProps={{
-        onSpeechLetterSound: playSpeechLetter,
-        getMobileInput: useMobileInputStore.getState,
-      }}
-      overlay={overlay}
-      canvasChildren={<AdventureCursor />}
-    />
+      {controller.speechVisible && <p className={styles.speech} role="status" aria-live="polite">{controller.speechText}</p>}
+    </main>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@pointclick-engine/engine-renderer-r3f";
+import styles from "./adventure.module.css";
 
 const buttonStyle = {
   fontFamily: "inherit",
@@ -16,6 +17,7 @@ export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; 
   const { t } = useI18n();
   return (
     <section
+      className={styles.credits}
       role="dialog"
       aria-modal="true"
       aria-label={t("adv.credits.title")}
