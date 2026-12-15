@@ -19,6 +19,13 @@
 - [x] [08-living-layers](tasks/08-living-layers.md) — sonnet — _core 811, renderer 233. Pendiente: la luz emitida se desplaza dos veces sobre su propio plano con seguimiento; perfiles de luces emitidas no se paran con movimiento reducido_ — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
 - [x] [09-heap-magma](tasks/09-heap-magma.md) — sonnet — _core 813, renderer 234, demo 108; smokes verdes. Límites: lámpara flotante y su dibujo se separan unos px con la cámara; doble desplazamiento de la luz emitida_ — río de magma vivo con letras hexadecimales que iluminan a David
 
+## Fidelidad al dibujo y mina (decisiones del owner del 2026-12-15)
+
+- [ ] [12-faithful-collisions](tasks/12-faithful-collisions.md) — sonnet — zona transitable fiel al dibujo; vallas y barandillas del pueblo como piezas por delante/detrás
+- [ ] [13-mine-scene](tasks/13-mine-scene.md) — sonnet — `adv-mine`, escena nueva entre pueblo y backlog, con las rocas de Codex
+- [ ] [14-foreground-into-adventure](tasks/14-foreground-into-adventure.md) — sonnet — piezas de `/lab/foreground` (backlog, máquinas, heap) en la aventura, con su luz
+- Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
+
 ## Gate
 
 - [x] [11-performance](tasks/11-performance.md) — sonnet — _/adventure 16 → 25 fps, /lab/planes 11 → 38 (software); calidad automática; /lab/depth sigue lento (su compositor)_
