@@ -33,6 +33,9 @@ import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
 
 const NO_PLANES: ScenePlane[] = [];
+/** Color sRGB [0, 1] a lineal (la curva de sRGB). */
+const srgbToLinear = (c: readonly [number, number, number]): [number, number, number] =>
+  c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
 /** Constante de tiempo del fundido de la atmosfera (s): a ~1 s el cambio esta hecho al 95 %. */
 const ATMOSPHERE_FADE_S = 0.33;
 const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
@@ -308,9 +311,11 @@ export function ScenePlaneMeshes({
       const state = plane.group ? states[plane.group] : undefined;
       if (state && material.defines.HAS_ATMOSPHERE !== undefined) {
         const u = material.uniforms;
-        u.uFogColor.value.set(...state.fogColor);
+        // El shader mezcla en espacio lineal (las texturas sRGB llegan ya convertidas): los colores
+        // de la escena, que son sRGB, se pasan a lineal; si no, la niebla pesa de mas en lo oscuro.
+        u.uFogColor.value.set(...srgbToLinear(state.fogColor));
         u.uFogParams.value.set(state.fogDensity, state.fogNear, state.fogFar);
-        u.uTint.value.set(...state.tintColor, state.tintStrength);
+        u.uTint.value.set(...srgbToLinear(state.tintColor), state.tintStrength);
         u.uGrade.value.set(state.exposure, state.saturation, state.night);
         u.uPlaneDepth.value = plane.depth;
       }

@@ -151,7 +151,8 @@ const TOWN_LIGHTING: SceneLighting = {
     // Los tres faroles de las casas del fondo, como una sola luz de área a lo largo de la fila.
     { id: "house-lanterns", kind: "area", position: lightAt(975, 296, 440), size: areaSize(620, 40), color: "#ffb35c", intensity: 0.6, radius: 3.5, profile: "flame" },
     // El sol poniente, bajo a la derecha.
-    { id: "sunset", kind: "area", position: lightAt(1700, 200, 470), size: areaSize(500, 220), color: "#ff9a5c", intensity: 0.35, radius: 12 },
+    // Ilumina el pueblo y su cielo por capas (20.18, ADR-0016).
+    { id: "sunset", kind: "area", position: lightAt(1700, 200, 470), size: areaSize(500, 220), color: "#ff9a5c", intensity: 0.35, radius: 12, groups: ["background", "exterior"] },
   ],
 };
 
@@ -276,6 +277,20 @@ const SUNSET: SceneAtmosphere[] = [
   { group: "exterior", fog: { color: "#e9a27e", density: 0.05 } },
   { group: "exterior-far", fog: { color: "#d7b8d6", density: 0.3 } },
 ];
+// Noche y niebla del exterior, preparadas para que el owner las pruebe (/lab/exterior, C-013):
+// la historia no pone estos flags. La noche no se verá hasta que el exterior tenga su emisiva
+// (Q-040): con la blanca provisional, lo emisivo no se oscurece.
+const EXTERIOR_NIGHT = cond.flag("exterior.night");
+const EXTERIOR_FOG = cond.flag("exterior.fog");
+/** La atmósfera de una escena: noche y niebla preparadas (por cada grupo de `day`) y, si no, `day`. */
+const exteriorAtmosphere = (day: SceneAtmosphere[]): SceneAtmosphere[] => [
+  ...day.map(({ group }): SceneAtmosphere => ({ group, when: EXTERIOR_NIGHT, night: 1, fog: { color: "#1d2440", density: 0.25 } })),
+  ...day.map(({ group }): SceneAtmosphere => ({ group, when: EXTERIOR_FOG, fog: { color: "#b9c2cc", density: 0.6 } })),
+  ...day,
+];
+/** Una capa del exterior con su emisiva provisional (ver `OUTSIDE`). */
+const outsideLayer = (plane: Omit<ScenePlane, "emissive">): ScenePlane => ({ ...plane, emissive: `${BG}/bg-window-lit.png` });
+const bgBox = (r: Box): [number, number][] => [bgPoint(r.x0, r.y0), bgPoint(r.x1, r.y0), bgPoint(r.x1, r.y1), bgPoint(r.x0, r.y1)];
 
 const ROOM_PLANES: ScenePlane[] = [
   // Ventana del escritorio: el exterior detrás del cristal (el cielo casi quieto respecto a la
@@ -327,7 +342,7 @@ const room: GameSceneConfig = {
   label: "scene.adv-room",
   background: `${BG}/bg-room.jpg`,
   planes: ROOM_PLANES,
-  atmosphere: SUNSET,
+  atmosphere: exteriorAtmosphere(SUNSET),
   camera: { follow: { x: 0.8, y: 0.3, smoothing: 0.4 } },
   overlays: [
     {
@@ -461,7 +476,17 @@ const TOWN_RIGHT_FENCE = {
   baseRow: 1000,
 };
 
+/** El cielo del pueblo (lo que town-sky-plate trae en magenta), en px del fondo. */
+const TOWN_SKY: Box = { x0: 0, y0: 0, x1: 1920, y1: 470 };
 const TOWN_PLANES: ScenePlane[] = [
+  // El cielo por capas (20.18, ADR-0016): cielo, montañas y horizonte a todo lo ancho, con margen
+  // para el parallax (el sol, a la derecha como en la pintada; la cresta hacia la fila 105 y las
+  // puntas de los pinos hacia la 145, asomando sobre las casas); encima, el propio fondo con el cielo transparente (bg-town-near.png, el alfa
+  // de town-sky-plate: assets-src/generated/exterior-views.mjs).
+  outsideLayer({ id: "town-sky", image: `${BG}/bg-window-sky.jpg`, group: "exterior", rect: bgRect(-60, -1051, 3140, 322), mask: bgBox(TOWN_SKY), depth: -0.9 }),
+  outsideLayer({ id: "town-mountains", image: `${BG}/bg-window-mountains.png`, group: "exterior-far", rect: bgRect(-60, -506, 1980, 370), mask: bgBox(TOWN_SKY), depth: -0.7 }),
+  outsideLayer({ id: "town-skyline", image: `${BG}/bg-window-skyline.png`, group: "exterior", rect: bgRect(-60, -449, 1980, 427), mask: bgBox(TOWN_SKY), depth: -0.5 }),
+  { id: "town-near", image: `${BG}/bg-town-near.png`, rect: bgRect(0, 0, 1920, 600), depth: 0 },
   { id: "town-house-fence", mask: bgPolygon(TOWN_HOUSE_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_HOUSE_FENCE.baseRow) },
   { id: "town-right-fence", mask: bgPolygon(TOWN_RIGHT_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_RIGHT_FENCE.baseRow) },
   // La caja PLACEHOLDER: una placa limpia borra la pintada (y su sombra) y encima va la caja de
@@ -495,6 +520,9 @@ const town: GameSceneConfig = {
     },
   ],
   planes: TOWN_PLANES,
+  atmosphere: exteriorAtmosphere(SUNSET),
+  // Seguimiento suave (20.18): el cielo por capas se mueve con parallax.
+  camera: { follow: { x: 0.6, y: 0.15, smoothing: 0.4 } },
   playerSpawn: standAt(760, 915),
   ground: groundWalk([
     [200, 488], [420, 488], [560, 482], [1000, 486], [1450, 492], [1650, 505], [1890, 518],
@@ -770,6 +798,8 @@ const backlog: GameSceneConfig = {
 // ---------------------------------------------------------------------------------------------
 // adv-engine: la sala de maquinas. Consola de build e interfono (puzzles 6 y 8).
 // ---------------------------------------------------------------------------------------------
+/** El hueco de la puerta de la sala de máquinas, en px del fondo (la caja de encima tapa el resto). */
+const ENGINE_DOOR_VIEW: Box = { x0: 40, y0: 280, x1: 176, y1: 792 };
 const engine: GameSceneConfig = {
   id: "adv-engine",
   label: "scene.adv-engine",
@@ -778,6 +808,13 @@ const engine: GameSceneConfig = {
   // izquierda y bobinas de cable abajo a la derecha. Siempre delante de David, que se ve por sus
   // huecos; el centro y la trampilla quedan libres.
   planes: [
+    // La puerta del pueblo por capas (20.18, ADR-0016): el cielo, las montañas y el pueblo (un
+    // recorte de bg-town-near) detrás del hueco; encima, la caja de la puerta del propio fondo con
+    // el hueco transparente (el alfa de engine-door-plate: assets-src/generated/exterior-views.mjs).
+    outsideLayer({ id: "engine-door-sky", image: `${BG}/bg-window-sky.jpg`, group: "exterior", rect: bgRect(-193, 107, 407, 365), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.85 }),
+    outsideLayer({ id: "engine-door-mountains", image: `${BG}/bg-window-mountains.png`, group: "exterior-far", rect: bgRect(-143, 170, 357, 385), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.6 }),
+    outsideLayer({ id: "engine-door-town", image: `${BG}/bg-town-view.png`, group: "exterior", rect: bgRect(-145, 252, 359, 852), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.3 }),
+    { id: "engine-door-near", image: `${BG}/bg-engine-door-near.png`, rect: bgRect(0, 230, 260, 860), depth: 0 },
     { id: "engine-control-panel-back", image: `${BG}/bg-engine-panel.png`, rect: [0, 0.5, 0.2, 0.5], depth: 0.00001 },
     { id: "engine-cable-coils", image: `${BG}/bg-engine-cables.png`, rect: [0.82, 0.89, 0.18, 0.11], depth: 0.00001 },
   ],
@@ -804,6 +841,9 @@ const engine: GameSceneConfig = {
   // Referencia: la puerta de la izquierda (~510 px).
   depthScale: ENGINE_DEPTH,
   lighting: ENGINE_LIGHTING,
+  atmosphere: exteriorAtmosphere(SUNSET),
+  // Seguimiento suave (20.18): la vista del pueblo por la puerta se mueve con parallax.
+  camera: { follow: { x: 0.6, y: 0.15, smoothing: 0.4 } },
   walls: [],
   interactions: [],
   hotspots: [
@@ -931,6 +971,8 @@ const HEAP_PLANES: ScenePlane[] = [
     emissive: `${BG}/bg-heap-vista-emissive.jpg`,
     rect: HEAP_VISTA_RECT,
     depth: -0.35,
+    // Su propio grupo (20.18): la calima entre la vista y la cueva.
+    group: "heap-far",
     living: {
       flow: { speed: 0.9, path: HEAP_RIVER_PATH, pulse: 0.2 },
       glyphs: { path: HEAP_RIVER_PATH, speed: 0.03, spacing: 0.024, size: 0.05, color: "#ffd36a", seed: 7 },
@@ -969,9 +1011,9 @@ const HEAP_LIGHTING: SceneLighting = {
   emissive: `${BG}/bg-heap-emissive.jpg`,
   lights: [
     // El chorro de malloc() que cae en el charco de la derecha.
-    { id: "malloc-spill", kind: "point", position: boxOver(1495, 560, 1535, 640, 700).position, color: "#ffa64d", intensity: 0.85, radius: 7, profile: "flame" },
+    { id: "malloc-spill", kind: "point", position: boxOver(1495, 560, 1535, 640, 700).position, color: "#ffa64d", intensity: 0.85, radius: 7, profile: "flame", groups: ["background", "heap-far"] },
     // La lámpara que flota al fondo, sobre la vista.
-    { id: "floating-lamp", kind: "point", position: boxOver(985, 30, 1015, 60, 610).position, color: "#ffd38a", intensity: 0.6, radius: 7, profile: "bulb" },
+    { id: "floating-lamp", kind: "point", position: boxOver(985, 30, 1015, 60, 610).position, color: "#ffd38a", intensity: 0.6, radius: 7, profile: "bulb", groups: ["background", "heap-far"] },
   ],
 };
 const heap: GameSceneConfig = {
@@ -991,6 +1033,7 @@ const heap: GameSceneConfig = {
   // la abertura transparente y, detrás, la vista del río es un plano vivo con parallax.
   planes: HEAP_PLANES,
   lighting: HEAP_LIGHTING,
+  atmosphere: exteriorAtmosphere([{ group: "heap-far", fog: { color: "#ff9a5c", density: 0.12 } }]),
   camera: { follow: { x: 1, y: 0.4, smoothing: 0.4 } },
   playerSpawn: standAt(900, 770),
   // Zona transitable fiel al dibujo (20.12): el suelo agrietado entre el río, la escalera de mano

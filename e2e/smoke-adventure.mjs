@@ -30,11 +30,33 @@ const screenRect = (x0, y0, x1, y1) => {
 const DOOR_JAMB = screenRect(848, 380, 863, 470);
 const DOOR_HOLE = screenRect(880, 380, 940, 470); // dentro del hueco, donde está David
 const ROOM_WALL_Z = 2.92; // floorZ(665): la línea de suelo del muro
-// El pueblo no sigue a David: un píxel del fondo cae en su ×2/3.
-const townScreen = (bx, by) => [Math.round((bx * 2) / 3), Math.round((by * 2) / 3)];
-const townRect = (x0, y0, x1, y1) => ({ left: Math.round(x0 * 2 / 3), top: Math.round(y0 * 2 / 3), width: Math.round((x1 - x0) * 2 / 3), height: Math.round((y1 - y0) * 2 / 3) });
-const TOWN_FENCE_LEGS = townRect(1610, 875, 1670, 915); // bajo el borde de la valla
-const TOWN_FENCE_TORSO = townRect(1620, 720, 1680, 800); // por encima de la valla
+// Escenas con seguimiento de cámara (20.16-20.18): topes y z del punto de aparición (el reposo
+// de la cámara). Réplica de followTarget y followViewHeight del core.
+const FOLLOW = {
+  "adv-town": { x: 0.6, y: 0.15, spawnZ: 21.7 }, // standAt(760, 915)
+  "adv-engine": { x: 0.6, y: 0.15, spawnZ: 20.57 }, // standAt(960, 900)
+};
+const followPpu = (f) => 720 / Math.min(19.28 - 2 * f.y, (19.28 * 16 / 9 - 2 * f.x) / (16 / 9));
+const followOffset = (f, p) => [clampTo(p[0], f.x), clampTo((f.spawnZ - p[2]) * Math.sin(0.24), f.y)];
+/** Punto de pantalla del píxel (bx, by) del fondo con la cámara desplazada `offset`. */
+const followScreen = (f, bx, by, [ox, oy]) => [640 + ((bx - 960) * UNIT - ox) * followPpu(f), 360 + ((by - 540) * UNIT + oy) * followPpu(f)];
+/**
+ * Un `POS` (pantalla sin seguimiento: fondo × 2/3) en la escena actual: si sigue a David, con la
+ * cámara donde él la deja (ya quieto).
+ */
+const followed = async ([sx, sy]) => {
+  const f = FOLLOW[await sceneAt()];
+  if (!f) return [sx, sy];
+  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.4 s).
+  const p = (await playerAt()) ?? [0, 0, f.spawnZ];
+  return followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, p)).map(Math.round);
+};
+/** Región de pantalla de un rectángulo del fondo con la cámara desplazada `offset`. */
+const followRect = (f, offset, x0, y0, x1, y1) => {
+  const [a, b] = followScreen(f, x0, y0, offset);
+  const [c, d] = followScreen(f, x1, y1, offset);
+  return { left: Math.round(a), top: Math.round(b), width: Math.round(c - a), height: Math.round(d - b) };
+};
 /** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
 async function regionDiff(a, b, region) {
   const [ra, rb] = await Promise.all([a, b].map((png) => sharp(png).extract(region).removeAlpha().raw().toBuffer()));
@@ -300,29 +322,40 @@ try {
   await waitForArrival();
   // Las vallas del pueblo son planos con su línea de suelo (20.12): detrás de la de la derecha,
   // la valla tapa las piernas de David y el torso, por encima, se ve.
-  const fenceRef = await page.screenshot();
-  await page.mouse.click(...townScreen(1650, 930));
+  // El pueblo sigue a David (20.18): la referencia se toma con la cámara en el mismo sitio, con
+  // David en la misma fila pero a la izquierda de la valla (el tope x de la cámara es el mismo).
+  await page.mouse.click(...await followed([1100, 620])); // bg (1650, 930)
   await waitForArrival();
+  await page.waitForTimeout(1500); // La cámara termina de asentarse.
   const fenceShot = await page.screenshot();
+  const fenceOffset = followOffset(FOLLOW["adv-town"], await playerAt());
   await shot("03b-town-fence");
-  const legs = await regionDiff(fenceShot, fenceRef, TOWN_FENCE_LEGS);
-  const torso = await regionDiff(fenceShot, fenceRef, TOWN_FENCE_TORSO);
-  await check("detrás de la valla del pueblo, la valla tapa a David (píxeles)", legs < 4 && torso > 12,
-    `piernas=${legs.toFixed(1)} torso=${torso.toFixed(1)} ${await where()}`);
+  await page.mouse.click(...await followed([933, 620])); // bg (1400, 930)
+  await waitForArrival();
+  await page.waitForTimeout(1500);
+  const fenceRef = await page.screenshot();
+  const refOffset = followOffset(FOLLOW["adv-town"], await playerAt());
+  const sameCamera = Math.hypot(fenceOffset[0] - refOffset[0], fenceOffset[1] - refOffset[1]) < 0.02;
+  const legs = await regionDiff(fenceShot, fenceRef, followRect(FOLLOW["adv-town"], fenceOffset, 1610, 875, 1670, 915));
+  const torso = await regionDiff(fenceShot, fenceRef, followRect(FOLLOW["adv-town"], fenceOffset, 1620, 720, 1680, 800));
+  // Margen de 6 (antes 4, con cámara fija): entre la captura y la referencia la cámara puede
+  // diferir unas centésimas (David para en filas casi iguales) y los bordes de la valla lo notan.
+  await check("detrás de la valla del pueblo, la valla tapa a David (píxeles)", sameCamera && legs < 6 && torso > 12,
+    `piernas=${legs.toFixed(1)} torso=${torso.toFixed(1)} cámara ${fenceOffset} / ${refOffset} ${await where()}`);
 
   // 2. Pueblo: el glitch en bucle y el pico de pato.
-  await page.mouse.click(...POS.mug);
+  await page.mouse.click(...await followed(POS.mug));
   s = await waitFor((x) => has(x, "empty-mug"), 15000);
   await check("recoger la taza del pueblo", has(s, "empty-mug"), s.inventory.join());
   await quiet();
-  await dragFromInventory(/Pico/i, POS.glitch);
+  await dragFromInventory(/Pico/i, await followed(POS.glitch));
   s = await waitFor((x) => flagsSet(x, "hint.postit"), 10000);
   await check("el pico sobre el glitch suelta la pista del pósit", flagsSet(s, "hint.postit") && has(s, "duck-beak"), JSON.stringify(s.flags));
   await shot("04-glitch-duck");
   await quiet();
 
   // 3. Pergamino del ordenador y puerta de la mina.
-  await walkThrough(POS.townSouth, "s");
+  await walkThrough(await followed(POS.townSouth), "s");
   s = await waitForScene("adv-room");
   await check("el sur del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
   await waitForArrival();
@@ -333,16 +366,16 @@ try {
   await walkThrough(await room(POS.roomDoorstep), "w");
   await waitForScene("adv-town");
   await waitForArrival();
-  await walkThrough(POS.mineDoorstep, "w");
+  await walkThrough(await followed(POS.mineDoorstep), "w");
   s = await state();
   await check("la mina cerrada no deja pasar (muestra su frase)", s.scene === "adv-town" && !s.flags["backlog.open"], `scene=${s.scene}`);
   await quiet();
-  await dragFromInventory(/Pósit/i, POS.mineDoor);
+  await dragFromInventory(/Pósit/i, await followed(POS.mineDoor));
   s = await waitFor((x) => flagsSet(x, "backlog.open"), 10000);
   await check("el pósit sobre la puerta abre la mina sin gastarse", flagsSet(s, "backlog.open") && has(s, "sticky-note"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await shot("05-mine-open");
   await quiet();
-  await walkThrough(POS.mineDoorstep, "w");
+  await walkThrough(await followed(POS.mineDoorstep), "w");
   s = await waitForScene("adv-mine");
   await check("la mina abierta lleva al túnel de la mina", s.scene === "adv-mine", `scene=${s.scene} ${await where()}`);
   await waitForArrival();
@@ -395,12 +428,12 @@ try {
   await waitForArrival();
 
   // 5. Pueblo: el break libera al glitch; café.
-  await walkThrough(POS.stairs, "w");
+  await walkThrough(await followed(POS.stairs), "w");
   s = await state();
   await check("el portón WIP no deja pasar mientras el glitch está en bucle", s.scene === "adv-town" && !s.flags["glitch.fixed"], `scene=${s.scene}`);
   await shot("11-stairs-blocked");
   await quiet();
-  await dragFromInventory(/break/i, POS.glitch);
+  await dragFromInventory(/break/i, await followed(POS.glitch));
   s = await waitFor((x) => flagsSet(x, "glitch.fixed"), 10000);
   await check("el break libera al glitch", flagsSet(s, "glitch.fixed") && lacks(s, "break"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await quiet();
@@ -408,23 +441,23 @@ try {
   s = await waitFor((x) => has(x, "coffee"), 10000);
   await check("taza + saco da el café frío", has(s, "coffee") && lacks(s, "empty-mug", "coffee-beans"), s.inventory.join());
   await quiet();
-  await walkThrough(POS.stairs, "w");
+  await walkThrough(await followed(POS.stairs), "w");
   s = await waitForScene("adv-engine");
   await check("el portón, ya libre, lleva a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
   await shot("12-engine");
   await waitForArrival();
 
   // 6. Sala de máquinas: consola, interfono, heap.
-  await verb(POS.console, /Usar/);
+  await verb(await followed(POS.console), /Usar/);
   await quiet();
   s = await state();
   await check("la consola con dos errores no cambia el estado", !flagsSet(s, "game.finished", "programmer.awake"), JSON.stringify(s.flags));
-  await dragFromInventory(/Café/i, POS.intercom);
+  await dragFromInventory(/Café/i, await followed(POS.intercom));
   s = await waitFor((x) => flagsSet(x, "programmer.awake"), 10000);
   await check("el café por el interfono despierta al Programador", flagsSet(s, "programmer.awake") && lacks(s, "coffee"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await shot("13-programmer-awake");
   await quiet();
-  await walkThrough(POS.engineEast, "d");
+  await walkThrough(await followed(POS.engineEast), "d");
   s = await waitForScene("adv-heap");
   await check("la trampilla HEAP lleva al heap", s.scene === "adv-heap", `scene=${s.scene}`);
   await shot("14-heap");
@@ -441,7 +474,7 @@ try {
   await shot("14c-engine-ok");
 
   // 7. Final: compila y créditos.
-  await verb(POS.console, /Usar/);
+  await verb(await followed(POS.console), /Usar/);
   s = await waitFor((x) => flagsSet(x, "game.finished"), 15000);
   await check("la consola con los dos errores resueltos compila (game.finished)", flagsSet(s, "game.finished"), JSON.stringify(s.flags));
   const credits = page.getByTestId("adventure-credits");

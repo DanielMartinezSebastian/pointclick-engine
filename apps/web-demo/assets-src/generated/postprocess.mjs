@@ -168,7 +168,9 @@ async function chroma(input, output, hex, tolerance, rect) {
 /** Copia el canal alfa de `alphaSource` (1920x1080) a `input` reescalado al mismo tamaño. */
 async function applyAlpha(alphaSource, input, output) {
   const alpha = await sharp(alphaSource).extractChannel("alpha").toBuffer();
-  await sharp(input).resize(1920, 1080, { fit: "cover" }).removeAlpha().joinChannel(alpha).png().toFile(output);
+  // En dos pasos: en una sola cadena, sharp aplica `removeAlpha` al final y se come el canal unido.
+  const base = await sharp(input).resize(1920, 1080, { fit: "cover" }).removeAlpha().png().toBuffer();
+  await sharp(base).joinChannel(alpha).png().toFile(output);
 }
 
 /** Máscara emisiva a partir del brillo: conserva lo que supera `threshold` (0-1) y oscurece el resto. */

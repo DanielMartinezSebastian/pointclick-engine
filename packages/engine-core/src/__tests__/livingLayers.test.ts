@@ -53,6 +53,9 @@ describe("cauce portable (prototipo de /lab/magma)", () => {
     expect(planeEmittedLights(plane, 1000, toWorld)[0]!.position).not.toEqual(planeEmittedLights(plane, 0, toWorld)[0]!.position);
     const off = { ...plane, living: { ...plane.living, emit: { ...plane.living!.emit!, intensity: 0 } } };
     expect(planeEmittedLights(off, 1000, toWorld).every((light) => light.intensity === 0)).toBe(true);
+    // Sin grupo, luces de siempre; con grupo (ADR-0016), llegan a su plano y al interior.
+    expect(planeEmittedLights(plane, 0, toWorld)[0]!.groups).toBeUndefined();
+    expect(planeEmittedLights({ ...plane, group: "lejos" }, 0, toWorld)[0]!.groups).toEqual(["background", "lejos"]);
   });
 });
 

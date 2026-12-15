@@ -163,6 +163,8 @@ export function planeEmittedLights(
       intensity: Math.max(0, emit.intensity * (1 + 0.15 * Math.sin(timeMs / 800 + i))),
       radius: emit.radius,
       ...(emit.profile ? { profile: emit.profile } : {}),
+      // Un plano con grupo (ADR-0016) se ilumina a si mismo y al interior, como sin grupo.
+      ...(plane.group ? { groups: ["background", plane.group] } : {}),
     };
   });
 }

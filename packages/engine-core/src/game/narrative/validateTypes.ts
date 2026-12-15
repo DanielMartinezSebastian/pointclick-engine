@@ -23,6 +23,11 @@ export interface GameContent {
   handlers?: ReadonlySet<string>;
   /** Luz del jugador (`GameRuntimeConfig.playerLight`). */
   playerLight?: PlayerLight;
+  /**
+   * Flags que pone el host o una herramienta, no un guion (p. ej. la noche de prueba de un
+   * laboratorio): leerlos no da `flag-never-set`.
+   */
+  externalFlags?: ReadonlySet<string>;
 }
 
 /** Estado compartido de un recorrido de validacion (privado del validador). */

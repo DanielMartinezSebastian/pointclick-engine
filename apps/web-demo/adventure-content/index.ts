@@ -28,5 +28,7 @@ export const ADVENTURE_CONTENT: GameContent = {
   dialogues: adventureDialogues,
   dialogKeys: ADVENTURE_DIALOG_KEYS,
   handlers: ADVENTURE_HANDLERS,
+  // La noche y la niebla del exterior que el owner prueba desde /lab/exterior (20.18).
+  externalFlags: new Set(["exterior.night", "exterior.fog"]),
 };
 

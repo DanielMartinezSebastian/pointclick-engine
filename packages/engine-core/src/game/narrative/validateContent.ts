@@ -212,7 +212,7 @@ function globalWarnings(ctx: ValidationCtx): void {
     }
   }
   for (const [flag, where] of ctx.flagsRead) {
-    if (!ctx.flagsWritten.has(flag)) {
+    if (!ctx.flagsWritten.has(flag) && !ctx.content.externalFlags?.has(flag)) {
       report(ctx, "warning", "flag-never-set", where, `el flag "${flag}" se lee pero ningun guion lo escribe`);
     }
   }

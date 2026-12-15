@@ -527,6 +527,8 @@ describe("validateContent", () => {
     it("flag-never-set", () => {
       const s = scene("a", { hotspots: [hotspot("h", { visibleWhen: { flag: "x" } })] });
       expect(find(validateContent({ scenes: [s], items: [] }), "flag-never-set")).toEqual([expect.objectContaining({ severity: "warning" })]);
+      // Un flag que pone el host o una herramienta (20.18) no avisa.
+      expect(find(validateContent({ scenes: [s], items: [], externalFlags: new Set(["x"]) }), "flag-never-set")).toEqual([]);
     });
     it("flag-never-read", () => {
       const s = scene("a", { onEnter: run([{ setFlag: "x" }]) });
