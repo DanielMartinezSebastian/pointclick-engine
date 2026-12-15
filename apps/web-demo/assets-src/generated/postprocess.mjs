@@ -12,6 +12,12 @@
 //   node postprocess.mjs overlay <editada> <out.png> --rect x,y,w,h [--feather 16]
 //       Capa de estado: la zona rect (fracciones 0-1) de la edición, difuminada, sobre
 //       transparente a 1920x1080.
+//   node postprocess.mjs chroma <in> <out.png> [--color FF00FF] [--tolerance 90] [--rect x,y,w,h]
+//       Pasa a transparente el color dado, solo dentro de rect (fracciones 0-1).
+//   node postprocess.mjs apply-alpha <con-alfa.png> <in> <out.png>
+//       Copia la transparencia de un recorte a otra versión del mismo encuadre.
+//   node postprocess.mjs glow <in> <out.jpg> [--threshold 0.55]
+//       Máscara emisiva a partir de lo que brilla.
 //   node postprocess.mjs contact <out.png> [--bg f]... [--items dir] [--npc f]... [--label t]...
 //       Hoja de contacto: cada fondo a 1280x720 con David superpuesto a escala de juego, y una
 //       tira con los ítems a 64 px y los NPCs al lado de David.
@@ -139,6 +145,43 @@ async function overlay(edited, output, rect, feather) {
   await sharp(image).composite([{ input: mask, blend: "dest-in" }]).png().toFile(output);
 }
 
+/**
+ * Recorte por color: los píxeles cercanos a `hex` dentro de `rect` (fracciones 0-1) pasan a
+ * transparentes, con un borde suave de un píxel. Fuera de `rect` no se toca nada (así se
+ * conserva, p. ej., la roca a cuadros magenta del heap).
+ */
+async function chroma(input, output, hex, tolerance, rect) {
+  const { data, info } = await sharp(input).resize(1920, 1080, { fit: "cover" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [r0, g0, b0] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [fx, fy, fw, fh] = rect;
+  const x0 = Math.round(fx * info.width), y0 = Math.round(fy * info.height);
+  const x1 = Math.round((fx + fw) * info.width), y1 = Math.round((fy + fh) * info.height);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * info.width + x) * 4;
+    const d = Math.hypot(data[i] - r0, data[i + 1] - g0, data[i + 2] - b0);
+    if (d < tolerance) data[i + 3] = 0;
+    else if (d < tolerance * 1.4) data[i + 3] = Math.round((255 * (d - tolerance)) / (tolerance * 0.4));
+  }
+  await sharp(data, { raw: info }).png().toFile(output);
+}
+
+/** Copia el canal alfa de `alphaSource` (1920x1080) a `input` reescalado al mismo tamaño. */
+async function applyAlpha(alphaSource, input, output) {
+  const alpha = await sharp(alphaSource).extractChannel("alpha").toBuffer();
+  await sharp(input).resize(1920, 1080, { fit: "cover" }).removeAlpha().joinChannel(alpha).png().toFile(output);
+}
+
+/** Máscara emisiva a partir del brillo: conserva lo que supera `threshold` (0-1) y oscurece el resto. */
+async function glow(input, output, threshold) {
+  const { data, info } = await sharp(input).resize(1920, 1080, { fit: "cover" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 3) {
+    const l = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+    const k = Math.max(0, Math.min(1, (l - threshold) / (1 - threshold) * 2.2));
+    data[i] = Math.round(data[i] * k); data[i + 1] = Math.round(data[i + 1] * k); data[i + 2] = Math.round(data[i + 2] * k);
+  }
+  await sharp(data, { raw: info }).jpeg({ quality: 88 }).toFile(output);
+}
+
 async function davidAt(heightPx) {
   return sharp(DAVID).resize(null, Math.round(heightPx), { kernel: "nearest" }).png().toBuffer();
 }
@@ -238,6 +281,15 @@ switch (command) {
     break;
   case "overlay":
     await overlay(positional[0], positional[1], one("rect").split(",").map(Number), Number(one("feather", 16)));
+    break;
+  case "chroma":
+    await chroma(positional[0], positional[1], one("color", "FF00FF"), Number(one("tolerance", 90)), one("rect", "0,0,1,1").split(",").map(Number));
+    break;
+  case "apply-alpha":
+    await applyAlpha(positional[0], positional[1], positional[2]);
+    break;
+  case "glow":
+    await glow(positional[0], positional[1], Number(one("threshold", 0.55)));
     break;
   case "contact":
     await contact(positional[0], many("bg"), one("items"), many("npc"), many("label"));

@@ -528,7 +528,7 @@ Calidad de "primera versión jugable": el pulido final se hará tras probar la d
 
 Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conservar el encuadre: el motor superpone las tres capas (iluminado, oscuro y emisivo) píxel a píxel.
 
-### Q-018 · room-dark (edición) · [ ]
+### Q-018 · room-dark (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila room
 - **Tipo**: edición de `raw/bg-room/v2.png`
@@ -536,14 +536,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/room-dark/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/room-dark/v1.png`, `raw/room-dark/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección dark de `prompts/light-layers.md`, literal, editando `raw/bg-room/v2.png` como único objetivo. Sin bloque de estilo adicional: el pedido es una edición y remite directamente a esa sección.
+> Edit the attached background. Same image, same framing, same pixel art, every object in exactly the same place: it is now night and every light source is OFF. Paint it as a dark, moody version, not a simple darkening: cool blue-violet shadows, low contrast, silhouettes and main shapes still readable, a faint cool ambient bounce on the floor. Light sources (lamps, screens, windows, lanterns, lava) are switched off or dim and do not cast light. No new objects, no text changes.
+- Desviaciones: composición conservada a simple vista; pendiente comprobar registro píxel a píxel. Monitor apagado: desaparecen el log rojo y 42 por el apagado solicitado. Persisten tonos azules débiles en ventana y wireframe. Sin personas ni objetos nuevos.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-room-dark.jpg`. Alineada (mejor desplazamiento de bordes (0, 0)); noche pintada con siluetas legibles.
 
-### Q-019 · room-emissive (edición) · [ ]
+### Q-019 · room-emissive (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila room
 - **Tipo**: edición de `raw/bg-room/v2.png`
@@ -551,14 +552,17 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/room-emissive/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/room-emissive/v1.png`. image_gen integrado, sin transparencia ni postproceso; inspeccionada.
+- Prompt final: sección emissive literal más traducción de fuentes de la fila room. Única imagen editada: `raw/bg-room/v2.png`.
+> Edit the attached background into an emissive mask: pure black everywhere EXCEPT the light sources listed for this background, which keep their own colours at full brightness, with a soft glow halo around them. Nothing else visible: no walls, no floor, no outlines. Same framing and canvas size, each source exactly where it is in the original.
+
+Light sources for this background: desk lamp, monitor with the red log, sunset window.
+- Desviaciones: negro fuera de las tres zonas con halo; ventana conserva siluetas del exterior y lámpara parte de la pantalla roja. Log y 42 legibles; registro exacto pendiente de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada** → `bg-room-emissive.jpg`. Alineada; ventana, monitor y lámpara.
 
-### Q-020 · town-dark (edición) · [ ]
+### Q-020 · town-dark (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila town
 - **Tipo**: edición de `raw/bg-town/v3.png`
@@ -566,14 +570,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/town-dark/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/town-dark/v1.png`, `raw/town-dark/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección dark literal, edición de `raw/bg-town/v3.png` como único objetivo; sin bloque adicional por ser edición.
+> Edit the attached background. Same image, same framing, same pixel art, every object in exactly the same place: it is now night and every light source is OFF. Paint it as a dark, moody version, not a simple darkening: cool blue-violet shadows, low contrast, silhouettes and main shapes still readable, a faint cool ambient bounce on the floor. Light sources (lamps, screens, windows, lanterns, lava) are switched off or dim and do not cast light. No new objects, no text changes.
+- Desviaciones: v2 convierte el sol en una luna azul visible, contra la prohibición de nuevos objetos; v1 retira el disco solar. Faroles y ventanas apagados, rótulos conservados, sin personas. Cielo y nubes repintados; alineación exacta pendiente de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-town-dark.jpg`. La v2 añade una luna que no se pidió.
 
-### Q-021 · town-emissive (edición) · [ ]
+### Q-021 · town-emissive (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila town
 - **Tipo**: edición de `raw/bg-town/v3.png`
@@ -581,14 +586,17 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/town-emissive/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/town-emissive/v1.png`. image_gen integrado; inspeccionada, sin postproceso.
+- Prompt final: sección emissive literal más traducción de fuentes de la fila town; única imagen editada `raw/bg-town/v3.png`.
+> Edit the attached background into an emissive mask: pure black everywhere EXCEPT the light sources listed for this background, which keep their own colours at full brightness, with a soft glow halo around them. Nothing else visible: no walls, no floor, no outlines. Same framing and canvas size, each source exactly where it is in the original.
+
+Light sources for this background: house lanterns, lantern beside the mine, lantern beside the house on the left, setting sun and sky.
+- Desviaciones: cinco faroles, sol y cielo visibles sobre negro con halo. El cielo no mantiene exactamente las oclusiones originales de vegetación/chimeneas; comprobar alineación y máscara superior. Ventanas omitidas conforme a la lista de fuentes. Sin personas.
 
 **Revisión de Claude**
-- 
+- **Aprobada** → `bg-town-emissive.jpg`. Cielo del atardecer y faroles; el cielo emisivo es intencionado.
 
-### Q-022 · backlog-dark (edición) · [ ]
+### Q-022 · backlog-dark (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila backlog
 - **Tipo**: edición de `raw/bg-backlog/v1.png`
@@ -596,14 +604,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/backlog-dark/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/backlog-dark/v1.png`, `raw/backlog-dark/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección dark literal, edición de `raw/bg-backlog/v1.png` como único objetivo; sin bloque adicional por ser edición.
+> Edit the attached background. Same image, same framing, same pixel art, every object in exactly the same place: it is now night and every light source is OFF. Paint it as a dark, moody version, not a simple darkening: cool blue-violet shadows, low contrast, silhouettes and main shapes still readable, a faint cool ambient bounce on the floor. Light sources (lamps, screens, windows, lanterns, lava) are switched off or dim and do not cast light. No new objects, no text changes.
+- Desviaciones: bombilla apagada y rebote frío en suelo; caja de colisión cian todavía visible pero atenuada. Rótulos principales conservados, sin personas ni objetos nuevos. Registro píxel a píxel pendiente de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-backlog-dark.jpg`.
 
-### Q-023 · backlog-emissive (edición) · [ ]
+### Q-023 · backlog-emissive (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila backlog
 - **Tipo**: edición de `raw/bg-backlog/v1.png`
@@ -611,14 +620,17 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/backlog-emissive/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/backlog-emissive/v1.png`. image_gen integrado; inspeccionada, sin postproceso.
+- Prompt final: sección emissive literal más traducción de fuentes de la fila backlog; única imagen editada `raw/bg-backlog/v1.png`.
+> Edit the attached background into an emissive mask: pure black everywhere EXCEPT the light sources listed for this background, which keep their own colours at full brightness, with a soft glow halo around them. Nothing else visible: no walls, no floor, no outlines. Same framing and canvas size, each source exactly where it is in the original.
+
+Light sources for this background: central hanging light bulb.
+- Desviaciones: negro fuera de lámpara y halo; conserva también pantalla metálica y cadena, que no emiten luz por sí mismas. Sin resto de paredes o suelo visible; alineación exacta pendiente de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada** → `bg-backlog-emissive.jpg`. La cadena y la tulipa que conserva no molestan.
 
-### Q-024 · engine-dark (edición) · [ ]
+### Q-024 · engine-dark (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila engine
 - **Tipo**: edición de `raw/bg-engine/v1.png`
@@ -626,14 +638,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/engine-dark/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/engine-dark/v1.png`, `raw/engine-dark/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección dark literal, edición de `raw/bg-engine/v1.png` como único objetivo; sin bloque adicional por ser edición.
+> Edit the attached background. Same image, same framing, same pixel art, every object in exactly the same place: it is now night and every light source is OFF. Paint it as a dark, moody version, not a simple darkening: cool blue-violet shadows, low contrast, silhouettes and main shapes still readable, a faint cool ambient bounce on the floor. Light sources (lamps, screens, windows, lanterns, lava) are switched off or dim and do not cast light. No new objects, no text changes.
+- Desviaciones: en ambas permanece 2 ERRORS en rojo tenue, sin halo, y tuberías e indicadores cian muy atenuados. v2 añade luna creciente visible en el exterior, contra no añadir objetos. Rótulos principales conservados y sin personas. Verificación PNG: v1 1672×941, igual al original; v2 1671×941, incumple mismo tamaño de lienzo por un píxel de ancho. Alineación exacta pendiente de revisión; no se ha reescalado.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-engine-dark.jpg`. La v2 añade una luna y pierde un píxel de ancho.
 
-### Q-025 · engine-emissive (edición) · [ ]
+### Q-025 · engine-emissive (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila engine
 - **Tipo**: edición de `raw/bg-engine/v1.png`
@@ -641,14 +654,17 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/engine-emissive/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/engine-emissive/v1.png`. image_gen integrado; inspeccionada, sin postproceso.
+- Prompt final: sección emissive literal más traducción de fuentes de la fila engine; única imagen editada `raw/bg-engine/v1.png`.
+> Edit the attached background into an emissive mask: pure black everywhere EXCEPT the light sources listed for this background, which keep their own colours at full brightness, with a soft glow halo around them. Nothing else visible: no walls, no floor, no outlines. Same framing and canvas size, each source exactly where it is in the original.
+
+Light sources for this background: two wall lamps, console screen, data packets in the cyan pipes, red intercom button.
+- Desviaciones: ERROR de fuente: ilumina el pomo rojo de la palanca BUILD, y omite el botón del interfono (a la derecha). Conserva también tramos de tubería y soportes metálicos de apliques; no son emisores. Apliques, paquetes y pantalla 2 ERRORS presentes sobre negro. Revisar/repetir por el botón incorrecto; no se ha corregido por cuenta propia.
 
 **Revisión de Claude**
-- 
+- **Aprobada con un defecto** → `bg-engine-emissive.jpg`. Ilumina el pomo de la palanca BUILD en lugar del botón del interfono: para el pulido.
 
-### Q-026 · heap-dark (edición) · [ ]
+### Q-026 · heap-dark (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección dark y fila heap
 - **Tipo**: edición de `raw/bg-heap/v1.png`
@@ -656,14 +672,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/heap-dark/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/heap-dark/v1.png`, `raw/heap-dark/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección dark literal, edición de `raw/bg-heap/v1.png` como único objetivo; sin bloque adicional por ser edición.
+> Edit the attached background. Same image, same framing, same pixel art, every object in exactly the same place: it is now night and every light source is OFF. Paint it as a dark, moody version, not a simple darkening: cool blue-violet shadows, low contrast, silhouettes and main shapes still readable, a faint cool ambient bounce on the floor. Light sources (lamps, screens, windows, lanterns, lava) are switched off or dim and do not cast light. No new objects, no text changes.
+- Desviaciones: magma, ventanas y lámpara apagados. v1 elimina el chorro de malloc(); v2 conserva un chorro oscuro y salpicaduras. Dígitos del río conservados pero algunos glifos cambian al repintar. No personas ni objetos nuevos. Registro exacto pendiente de revisión.
 
 **Revisión de Claude**
-- 
+- **Aprobada v2** → `bg-heap-dark.jpg` y, con el alfa del plano cercano, `bg-heap-plate-dark.png`. Conserva el chorro de malloc() apagado, coherente con la emisiva.
 
-### Q-027 · heap-emissive (edición) · [ ]
+### Q-027 · heap-emissive (edición) · [✓]
 
 - **Prompt**: [prompts/light-layers.md](prompts/light-layers.md), sección emissive y fila heap
 - **Tipo**: edición de `raw/bg-heap/v1.png`
@@ -671,14 +688,17 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Salida**: `raw/heap-emissive/vN.png`
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/heap-emissive/v1.png`. image_gen integrado; inspeccionada, sin postproceso.
+- Prompt final: sección emissive literal más traducción de fuentes de la fila heap; única imagen editada `raw/bg-heap/v1.png`.
+> Edit the attached background into an emissive mask: pure black everywhere EXCEPT the light sources listed for this background, which keep their own colours at full brightness, with a soft glow halo around them. Nothing else visible: no walls, no floor, no outlines. Same framing and canvas size, each source exactly where it is in the original.
+
+Light sources for this background: all magma and its digits, the stream from malloc(), the floating lamp, windows of the memory columns.
+- Desviaciones: magma/dígitos, ventanas, chorro y lámpara sobre negro; retiene cuerpo y brazo de lámpara y una fisura caliente junto a la boca del tubo. Algunos glifos y contornos del río reinterpretados; alineación exacta pendiente de revisión. Sin personas.
 
 **Revisión de Claude**
-- 
+- **Aprobada** → `bg-heap-emissive.jpg` y `bg-heap-plate-emissive.png` (con el alfa del plano).
 
-### Q-028 · heap-plate (edición) · [ ]
+### Q-028 · heap-plate (edición) · [✓]
 
 - **Prompt**: [prompts/heap-vista.md](prompts/heap-vista.md), sección heap-plate
 - **Tipo**: edición de `raw/bg-heap/v1.png`
@@ -687,14 +707,15 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Notas**: la vista central sale en magenta puro #FF00FF para recortarla
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/heap-plate/v1.png`, `raw/heap-plate/v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas, sin postproceso.
+- Prompt final: sección heap-plate literal, edición de `raw/bg-heap/v1.png` como único objetivo; sin bloque adicional por ser edición.
+> Edit the attached background. Keep ONLY the near cave: the cave walls and rocky frame, the ladder on the left, the malloc() pipe on the right, the floor of dark basalt and the foreground rocks. Remove the far view in the middle (the lava river, the memory-block columns, the floating objects, the far cave): replace it with flat pure magenta #FF00FF so it can be cut out. The magenta region is the opening of the cave towards the far vista. Same framing and canvas size; the near cave must stay exactly where it is.
+- Desviaciones: retiradas columnas, río, objetos flotantes y cueva lejana; abertura magenta visualmente uniforme. v1 conserva algunas piedras en el borde de la plataforma, v2 elimina más de ellas. Ambas conservan chorro y charco de malloc() y el checker magenta/negro inferior izquierdo del original: no recortar ese detalle por chroma indiscriminadamente. Verificación PNG: ambas 1672×941, igual al original. El magenta NO es #FF00FF exacto: muestra en (800,300), v1 RGB(250,2,249), v2 RGB(247,1,249); requiere tolerancia o polígono en revisión. Registro exacto pendiente; no se ha recortado ni corregido.
 
 **Revisión de Claude**
-- 
+- **Aprobada v1** → `bg-heap-plate.png` (`postprocess.mjs chroma --rect 0,0,1,0.66 --tolerance 110`: solo la abertura; la roca a cuadros de la esquina se conserva). Alineada con el original.
 
-### Q-029 · heap-vista · [ ]
+### Q-029 · heap-vista · [✓]
 
 - **Prompt**: [prompts/heap-vista.md](prompts/heap-vista.md), sección heap-vista · bloque de estilo sin cámara
 - **Referencias**: `raw/bg-heap/v1.png`
@@ -703,9 +724,16 @@ Pedidos de la Fase 20 (docs/phases/phase-20-ambience). Las ediciones deben conse
 - **Notas**: más ancha que el fondo y sin dígitos en el magma
 
 **Informe de Codex**
-- Archivos:
-- Prompt final:
-- Desviaciones:
+- Archivos: `raw/heap-vista/v1.png`, `raw/heap-vista/v2.png`. Dos llamadas independientes con image_gen integrado; referencia `raw/bg-heap/v1.png` usada solo para estilo y composición, no como objetivo de edición. Inspeccionadas, sin postproceso.
+- Prompt final: bloque de estilo de `style.md` sin párrafo de cámara, seguido literalmente de sección heap-vista.
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Match the attached reference character sprite exactly in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no photographic gradients, no painterly brush strokes, no blur, no anti-aliased smudges. Warm, cozy lighting with readable silhouettes.
+> 
+> World: the inside of an unfinished game-engine demo. Include 2–3 subtle "broken demo" details, never more: a magenta-and-black checkerboard "missing texture", a grey box labeled PLACEHOLDER, a corner rendered as wireframe, a translucent cyan collision box, a sticky TODO note. Interactive objects must read before the jokes.
+> 
+> No characters or people in backgrounds. No watermark, no signature, no UI. Text only where explicitly requested: short, uppercase, spelled exactly as given.
+> 
+> The far view of the attached volcanic cavern, painted ALONE and WIDER: the river of glowing magma winding through the distance and the columns of stacked memory blocks with small address labels, the floating lost objects (chair, lamp, shoe), the far cave ceiling. No near cave walls, no ladder, no pipe, no floor in the foreground. Extend the scene about 15 % beyond each side and the top, so the layer can slide sideways for parallax. The magma is plain glowing lava WITHOUT digits or text (the moving digits are added later by code). 16:9 or wider. Same pixel size and palette as the reference.
+- Desviaciones: ambas contienen río sin dígitos, columnas con etiquetas de direcciones y silla/lámpara/zapato; sin escalera, tubería ni plataforma transitable cercana. v1 deja una franja rocosa en el borde inferior, v2 pequeñas islas cercanas. Reorganizan el río y añaden columnas para ampliar la vista; no es una extensión registrada al píxel ni se acredita el 15 % exacto. Ambas 1672×941: amplían el campo visual, no las dimensiones del lienzo. No añaden los detalles de demo rota del bloque común; este menciona un sprite de referencia pero el pedido solo lista bg-heap, que fue la única referencia adjunta. Sin personas.
 
 **Revisión de Claude**
-- 
+- **Aprobada v2** → `bg-heap-vista.jpg` y su emisiva `bg-heap-vista-emissive.jpg` (`postprocess.mjs glow --threshold 0.5`). El río ocupa más y las columnas quedan cerca de su sitio original. Sin dígitos: los pone la capa viva.
