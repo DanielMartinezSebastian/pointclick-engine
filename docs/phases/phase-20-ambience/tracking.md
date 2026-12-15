@@ -6,7 +6,7 @@
 ## Luces con carácter
 
 - [x] [01-light-profiles](tasks/01-light-profiles.md) — sonnet — _core 783, renderer 217; smokes verdes_ — perfiles `bulb`, `flame`, `led` y luz de área, core + renderer + laboratorio (absorbe la antigua 02)
-- [ ] 03-dark-emissive-art — Codex vía QUEUE (Q-018..Q-027) — versión oscura pintada y máscara emisiva de los cinco fondos
+- [x] 03-dark-emissive-art — Codex vía QUEUE (Q-018..Q-027), revisado en edc66ed — versión oscura pintada y máscara emisiva de los cinco fondos
 - [ ] 04-adventure-light-design — opus — luces en las fuentes pintadas de cada escena (inventario del README), ambiente bajo, calibrado en `/lab/lighting`; capturas por escena
 
 ## Huecos y planos
@@ -17,7 +17,7 @@
 ## Fondos vivos
 
 - [x] [08-living-layers](tasks/08-living-layers.md) — sonnet — _core 811, renderer 233. Pendiente: la luz emitida se desplaza dos veces sobre su propio plano con seguimiento; perfiles de luces emitidas no se paran con movimiento reducido_ — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
-- [ ] 09-heap-magma — Codex (Q-028 plano cercano, Q-029 vista del río) + opus (polígono de la máscara, polilínea, luces) — río de magma vivo con letras hexadecimales que iluminan a David
+- [ ] [09-heap-magma](tasks/09-heap-magma.md) — sonnet (arte de Codex aprobado en edc66ed) — río de magma vivo con letras hexadecimales que iluminan a David
 
 ## Gate
 
