@@ -16,7 +16,7 @@
 
 ## Fondos vivos
 
-- [ ] 08-living-layers — sonnet — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
+- [ ] [08-living-layers](tasks/08-living-layers.md) — sonnet — _sube el prototipo C-001 de Codex al motor_ — planos shader `flow` y `glyphs` (atlas de caracteres por una polilínea), luces emitidas que acompañan a la capa
 - [ ] 09-heap-magma — Codex (Q-028 plano cercano, Q-029 vista del río) + opus (polígono de la máscara, polilínea, luces) — río de magma vivo con letras hexadecimales que iluminan a David
 
 ## Gate
