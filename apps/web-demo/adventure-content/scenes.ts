@@ -25,11 +25,13 @@ import { adventureItems } from "./items";
 import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "./dialogues";
 import {
   boxOver,
+  areaSize,
   depthScaleRows,
   floorBlock,
   floorZone,
   groundBehind,
   itemAt,
+  lightAt,
   npcClickBox,
   standAt,
   standOn,
@@ -109,6 +111,79 @@ const BACKLOG_DEPTH = depthScaleRows({ by: 660, px: 400 }, { by: 1040, px: 600 }
 const ENGINE_DEPTH = depthScaleRows({ by: 730, px: 430 }, { by: 1060, px: 620 });
 const HEAP_DEPTH = depthScaleRows({ by: 610, px: 260 }, { by: 1060, px: 440 });
 
+// Luz de cada escena (20.04, ADR-0015): ambiente bajo para que destaquen las fuentes pintadas, con
+// las capas oscura y emisiva de cada fondo. Las luces van donde el fondo pinta su fuente
+// (`lightAt`: píxel del fondo y fila del suelo de su profundidad). Con calidad media se pintan 4
+// por escena: ninguna escena pasa de 4.
+const ROOM_LIGHTING: SceneLighting = {
+  ambient: { color: "#7088b4", intensity: 0.42 },
+  dark: `${BG}/bg-room-dark.jpg`,
+  emissive: `${BG}/bg-room-emissive.jpg`,
+  lights: [
+    // La lámpara del escritorio (bombilla cálida).
+    { id: "desk-lamp", kind: "point", position: lightAt(470, 410, 700), color: "#ffc77a", intensity: 0.95, radius: 6.5, profile: "bulb" },
+    // El monitor con el log rojo.
+    { id: "monitor", kind: "area", position: lightAt(315, 440, 700), size: areaSize(110, 100), color: "#ff4d4d", intensity: 0.55, radius: 3.5, profile: "led" },
+    // La ventana del atardecer (tenue).
+    { id: "window", kind: "area", position: lightAt(145, 290, 680), size: areaSize(210, 340), color: "#ffa96b", intensity: 0.4, radius: 5 },
+  ],
+};
+
+// Exterior al atardecer: el ambiente no tan bajo.
+const TOWN_LIGHTING: SceneLighting = {
+  ambient: { color: "#d7a7a6", intensity: 0.6 },
+  dark: `${BG}/bg-town-dark.jpg`,
+  emissive: `${BG}/bg-town-emissive.jpg`,
+  lights: [
+    // El farol de la casa de David, junto a la puerta.
+    { id: "david-lantern", kind: "point", position: lightAt(304, 730, 915), color: "#ffb35c", intensity: 0.9, radius: 6, profile: "flame" },
+    // El farol junto a la mina.
+    { id: "mine-lantern", kind: "point", position: lightAt(160, 340, 490), color: "#ffb35c", intensity: 0.85, radius: 5, profile: "flame" },
+    // Los tres faroles de las casas del fondo, como una sola luz de área a lo largo de la fila.
+    { id: "house-lanterns", kind: "area", position: lightAt(975, 296, 440), size: areaSize(620, 40), color: "#ffb35c", intensity: 0.6, radius: 3.5, profile: "flame" },
+    // El sol poniente, bajo a la derecha.
+    { id: "sunset", kind: "area", position: lightAt(1700, 200, 470), size: areaSize(500, 220), color: "#ff9a5c", intensity: 0.35, radius: 12 },
+  ],
+};
+
+const BACKLOG_LIGHTING: SceneLighting = {
+  // Algo más alto que en las otras salas: el café y el cubo del suelo tienen que verse.
+  ambient: { color: "#8d7db3", intensity: 0.48 },
+  dark: `${BG}/bg-backlog-dark.jpg`,
+  emissive: `${BG}/bg-backlog-emissive.jpg`,
+  lights: [
+    // La bombilla colgante, con un parpadeo marcado.
+    {
+      id: "hanging-bulb", kind: "point", position: lightAt(956, 135, 700), color: "#ffd28a", intensity: 1.05, radius: 10,
+      profile: "bulb", profileParams: { strength: 0.85, speed: 1.4 },
+    },
+  ],
+};
+
+/** Con los dos errores resueltos, la pantalla de la consola pasa de rojo a verde (como la capa `engine-ok`). */
+const ENGINE_OK = cond.all(cond.flag("programmer.awake"), cond.flag("leak.fixed"));
+const ENGINE_LIGHTING: SceneLighting = {
+  ambient: { color: "#7fa1b4", intensity: 0.42 },
+  dark: `${BG}/bg-engine-dark.jpg`,
+  emissive: `${BG}/bg-engine-emissive.jpg`,
+  lights: [
+    // Los dos apliques de la pared.
+    { id: "sconce-left", kind: "point", position: lightAt(250, 185, 730), color: "#ffcf7a", intensity: 0.8, radius: 6, profile: "bulb" },
+    { id: "sconce-right", kind: "point", position: lightAt(1790, 185, 730), color: "#ffcf7a", intensity: 0.8, radius: 6, profile: "bulb" },
+    // La pantalla de la consola: roja con los errores, verde cuando compila. Solo una a la vez.
+    {
+      id: "console-errors", kind: "area", position: lightAt(955, 420, 730), size: areaSize(370, 180), color: "#ff3d3d",
+      intensity: 0.65, radius: 5, profile: "led", when: cond.not(ENGINE_OK),
+    },
+    {
+      id: "console-ok", kind: "area", position: lightAt(955, 420, 730), size: areaSize(370, 180), color: "#4dff8a",
+      intensity: 0.65, radius: 5, profile: "led", when: ENGINE_OK,
+    },
+    // Las tuberías de datos cian del techo.
+    { id: "data-pipes", kind: "area", position: lightAt(1090, 50, 730), size: areaSize(1500, 60), color: "#4ee8ff", intensity: 0.45, radius: 4, profile: "led" },
+  ],
+};
+
 // Donde aparece el jugador al entrar por cada puerta.
 const ARRIVE = {
   roomDoor: standAt(985, 770),
@@ -141,6 +216,7 @@ const room: GameSceneConfig = {
   ground: groundBehind(665),
   // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
   depthScale: ROOM_DEPTH,
+  lighting: ROOM_LIGHTING,
   music: {
     trackUrl: "/assets/audio/music/personal-room-loop.mp3",
     persistAcrossScenes: false,
@@ -245,6 +321,7 @@ const town: GameSceneConfig = {
   ground: groundBehind(490),
   // Referencias: la puerta de la mina (210 px, fila ~480) y la de la casa de David (255 px, fila ~915).
   depthScale: TOWN_DEPTH,
+  lighting: TOWN_LIGHTING,
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
   walls: [
     floorBlock(0, 540, 250, 935), // casa de David
@@ -349,6 +426,7 @@ const backlog: GameSceneConfig = {
   ground: groundBehind(660),
   // Referencia: las estanterias del fondo (~525 px).
   depthScale: BACKLOG_DEPTH,
+  lighting: BACKLOG_LIGHTING,
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.5, fadeMs: 1200 },
   walls: [
     floorBlock(0, 640, 250, 765), // escalera
@@ -418,6 +496,7 @@ const engine: GameSceneConfig = {
   ground: groundBehind(730),
   // Referencia: la puerta de la izquierda (~510 px).
   depthScale: ENGINE_DEPTH,
+  lighting: ENGINE_LIGHTING,
   walls: [],
   interactions: [],
   hotspots: [

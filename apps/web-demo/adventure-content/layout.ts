@@ -121,5 +121,17 @@ export function npcClickBox(depthScale: SceneDepthScale, position: Vec3) {
   };
 }
 
+/**
+ * Punto de mundo que se ve en el pixel (bx, by) del fondo a la profundidad del suelo en la fila
+ * `baseBy`: la posición de una luz pintada (la misma proyección que /lab/scene-tuner).
+ */
+export const lightAt = (bx: number, by: number, baseBy: number): Vec3 => {
+  const z = floorZ(baseBy);
+  return [round(viewX(bx)), round(heightAt(by, z)), z];
+};
+
+/** Tamaño en mundo de una luz de área que tapa `w` x `h` píxeles del fondo (rectángulo vertical). */
+export const areaSize = (w: number, h: number): [number, number] => [round(w * UNIT), round((h * UNIT) / COS)];
+
 /** Pixel del fondo -> punto de la pantalla de 1280x720 del smoke. */
 export const screenOf = (bx: number, by: number): [number, number] => [Math.round((bx * 2) / 3), Math.round((by * 2) / 3)];
