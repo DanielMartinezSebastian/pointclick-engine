@@ -669,8 +669,10 @@ function isPointInsideObstacle(
 ) {
   const localX = point.x - obstacle.x;
   const localZ = point.z - obstacle.z;
-  const cos = Math.cos(-obstacle.rotationY);
-  const sin = Math.sin(-obstacle.rotationY);
+  // Coordenadas locales con el giro de three (rotation.y): el eje x local apunta a
+  // (cos r, -sin r) y el z local a (sin r, cos r), como en SceneWalls y en el editor de muros.
+  const cos = Math.cos(obstacle.rotationY);
+  const sin = Math.sin(obstacle.rotationY);
   const rotatedX = localX * cos - localZ * sin;
   const rotatedZ = localX * sin + localZ * cos;
 
