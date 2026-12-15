@@ -11,7 +11,7 @@
 
 ## Huecos y planos
 
-- [ ] [05-scene-planes](tasks/05-scene-planes.md) — sonnet — `planes` con huecos, orden por los pies, cámara con seguimiento y parallax, interacción, luz y foco por plano; `/lab/planes` (absorbe la antigua 06)
+- [x] [05-scene-planes](tasks/05-scene-planes.md) — sonnet — _core 800, renderer 224; /lab/planes y smoke:planes. Pendiente al integrar (07): cursor de /adventure, dianas de drop y approach por plano, luz sobre plano desplazado vista a ojo_ — `planes` con huecos, orden por los pies, cámara con seguimiento y parallax, interacción, luz y foco por plano; `/lab/planes` (absorbe la antigua 06)
 - [ ] 07-doorway-cutouts — Codex (arte) + opus (datos) — puerta de la habitación y mina recortadas, con lo de detrás pintado; David pasa y queda enmarcado; una zona solo visible por un hueco
 
 ## Fondos vivos
