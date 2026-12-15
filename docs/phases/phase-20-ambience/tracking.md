@@ -28,6 +28,8 @@
 - [x] [17-atmosphere](tasks/17-atmosphere.md) — sonnet — _core 836, renderer 250; smoke-planes, smoke-lighting y smoke-adventure 62/62; los sprites cuentan como interior_ — grupos de planos, atmósfera (niebla, hora del día, noche) y luces por grupo (ADR-0016)
 - [x] [16-window-parallax](tasks/16-window-parallax.md) — sonnet — _cielo, montañas (grupo exterior-far, más calima) y horizonte por ventana; emisiva provisional hasta Q-040; smoke-adventure 62/62_ — las dos ventanas de la habitación con cielo y horizonte en capas, cada una a su distancia
 - [x] [18-exterior-views](tasks/18-exterior-views.md) — sonnet — _sala de máquinas y pueblo con seguimiento; noche y niebla preparadas (flags exterior.night y exterior.fog); niebla en espacio lineal; smoke-adventure 62/62, móvil, planes y lighting PASS_ — puerta de la sala de máquinas, cielo del pueblo, calima del heap; nota del túnel de la mina
+- [ ] [19-plane-shadows](tasks/19-plane-shadows.md) — sonnet — sombras de los planos con `baseZ` sobre el suelo, los planos de detrás y los sprites (ADR-0017)
+- [ ] [20-mine-layers](tasks/20-mine-layers.md) — sonnet — _espera a la 19 y a Q-041/Q-042_ — columnas de la mina que esconden y hacen sombra; fondo del túnel con profundidad y niebla violeta
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate

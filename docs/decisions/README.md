@@ -50,6 +50,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0014 — Laboratorio de planos con profundidad (prototipo)](0014-layer-depth-laboratory.md)
 - [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos](0015-ambient-lights-and-scene-planes.md)
 - [0016 — Vistas al exterior por capas y atmósfera entre ellas](0016-layered-views-and-atmosphere.md)
+- [0017 — Sombras proyectadas por los planos](0017-plane-shadows.md)
 
 ## Cómo añadir un ADR
 
