@@ -19,6 +19,7 @@ import { ADVENTURE_CHARACTERS } from "../../adventure-content";
 import { DAVID } from "../../demo-content/characters/david";
 import { PixelLoader } from "../components/PixelLoader";
 import { webAudioAdapter } from "../lib/platform-web-audio";
+import { isFastTestMode } from "../lib/fastTestMode";
 import { useInventoryStore } from "../store/inventoryStore";
 import { useMobileInputStore } from "../store/mobileInputStore";
 import { AdventureCursor } from "./AdventureCursor";
@@ -151,6 +152,7 @@ function AdventureViewport({
           debug={debug}
           onSceneReady={handleSceneReady}
           spriteRuntimeProps={{
+            ...(isFastTestMode() ? { speechCharsPerSecond: Number.POSITIVE_INFINITY } : {}),
             onSpeechLetterSound: playSpeechLetter,
             getMobileInput: useMobileInputStore.getState,
           }}

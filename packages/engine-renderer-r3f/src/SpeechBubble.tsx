@@ -12,6 +12,7 @@ type SpeechBubbleProps = {
   text: string;
   visible: boolean;
   trigger: number;
+  /** Infinity presenta la línea completa y la cierra tras dibujarla, para pruebas del host. */
   charsPerSecond?: number;
   onDismiss?: () => void;
   onLetterRevealed?: () => void;
@@ -92,6 +93,8 @@ export default function SpeechBubble({
   const [displayedText, setDisplayedText] = useState("");
   const dismissTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const skipTypingRef = useRef<(() => void) | null>(null);
+  const fastSyncedRef = useRef<(() => void) | null>(null);
+  const instant = charsPerSecond === Number.POSITIVE_INFINITY;
   const persistentRef = useRef(persistent);
   persistentRef.current = persistent;
   const onTypingDoneRef = useRef(onTypingDone);
@@ -130,6 +133,28 @@ export default function SpeechBubble({
   // ── Efecto de tipeo ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!visible || wrappedText.length === 0) return;
+
+    if (instant) {
+      let frame: number | null = null;
+      let finished = false;
+      // Troika termina de preparar los glifos antes de cerrar. Dos frames dejan
+      // dibujar la línea completa incluso con render por software, sin pausa de lectura.
+      fastSyncedRef.current = () => {
+        if (finished) return;
+        finished = true;
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => {
+            onLetterRevealed?.();
+            onTypingDoneRef.current?.(trigger);
+            if (onDismiss && !persistentRef.current) onDismiss();
+          });
+        });
+      };
+      return () => {
+        fastSyncedRef.current = null;
+        if (frame !== null) cancelAnimationFrame(frame);
+      };
+    }
 
     let index = 0;
     let charsSinceLastSound = 0;
@@ -188,7 +213,9 @@ export default function SpeechBubble({
         dismissTimerRef.current = null;
       }
     };
-  }, [charsPerSecond, wrappedText, normalizedText, onDismiss, onLetterRevealed, trigger, visible]);
+  }, [charsPerSecond, instant, wrappedText, normalizedText, onDismiss, onLetterRevealed, trigger, visible]);
+
+  const renderedText = instant ? wrappedText : displayedText;
 
   const shouldShowLeft = useMemo(() => {
     const worldEdgePadding = 0.9;
@@ -204,10 +231,10 @@ export default function SpeechBubble({
 
   // ── Alto dinámico: displayedText ya tiene \n → solo contar líneas ─────────
   const bubbleHeight = useMemo(() => {
-    const lineCount = Math.max(1, displayedText.split("\n").length);
+    const lineCount = Math.max(1, renderedText.split("\n").length);
     const textHeight = lineCount * FONT_SIZE * LINE_HEIGHT;
     return clamp(textHeight + TEXT_PADDING_Y * 2, MIN_BUBBLE_HEIGHT, MAX_BUBBLE_HEIGHT);
-  }, [displayedText]);
+  }, [renderedText]);
 
   // Belt-and-braces guarantee for "dialog must always be readable, even when
   // a wall texture would otherwise cover it":
@@ -291,6 +318,8 @@ export default function SpeechBubble({
           <meshBasicMaterial color="#ffffff" toneMapped={false} depthTest={false} />
         </RoundedBox>
         <Text
+          key={instant ? trigger : "typewriter"}
+          onSync={instant ? () => fastSyncedRef.current?.() : undefined}
           font={SPEECH_FONT}
           position={[-(bubbleWidth / 2) + TEXT_PADDING_X, 0, 0.012]}
           color="#121212"
@@ -305,7 +334,7 @@ export default function SpeechBubble({
           renderOrder={BUBBLE_RENDER_ORDER + 2}
           material-depthTest={false}
         >
-          {displayedText}
+          {renderedText}
         </Text>
       </group>
 

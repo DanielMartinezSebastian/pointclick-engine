@@ -21,6 +21,7 @@ import { DEMO_NPC_CHARACTERS } from "../../demo-content/characters/guide";
 import type { GameRuntime } from "../lib/engine/publicApi";
 import { DEMO_VIEWPORT_OPTIONS } from "../lib/engine/runtime/demoViewportOptions";
 import { useDemoUiSounds } from "../lib/engine/runtime/useDemoAudio";
+import { isFastTestMode } from "../lib/fastTestMode";
 import { useDemoSceneDebug } from "../lib/engine/runtime/useDemoSceneDebug";
 import { useDoorClickGoal, useDoorEventBridge } from "../lib/engine/runtime/useDoorSystem";
 import { useInteractionEditorController } from "../lib/engine/runtime/useInteractionEditorController";
@@ -151,6 +152,7 @@ export default function GameTouchCanvas({
 
   const overlay = (
     <>
+      <span hidden data-testid="demo-speech-status" data-speech={controller.speechVisible ? "on" : "off"} />
       <PixelLoader ready={sceneReady} />
       <Joystick />
       <InventoryUI
@@ -218,7 +220,7 @@ export default function GameTouchCanvas({
         disableClickToMove,
         getEffectiveClickGoal,
         wallPointResetSignal: debugPanel.wallPointResetSignal,
-        speechCharsPerSecond: debugPanel.speechCharsPerSecond,
+        speechCharsPerSecond: isFastTestMode() ? Number.POSITIVE_INFINITY : debugPanel.speechCharsPerSecond,
         onSpeechLetterSound: handleSpeechLetterSound,
         getMobileInput: useMobileInputStore.getState,
         addWallWithData,

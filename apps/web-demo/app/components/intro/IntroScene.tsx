@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import NextImage from "next/image";
 import { useI18n } from "@pointclick-engine/engine-renderer-r3f";
 import { webAudioAdapter } from "../../lib/platform-web-audio";
+import { isFastTestMode } from "../../lib/fastTestMode";
 
 const SPEAKING_FRAMES = Array.from(
   { length: 8 },
@@ -83,6 +84,11 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
     if (started) return;
     introTextRef.current = t("intro.text");
     indexRef.current = 0;
+    if (isFastTestMode()) {
+      indexRef.current = introTextRef.current.length;
+      setDisplayedText(introTextRef.current);
+      setTypingDone(true);
+    }
     playClickSound();
     setStarted(true);
   }, [started, t]);
@@ -161,7 +167,7 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
   // Reveal continue button after a short beat so the user can finish reading.
   useEffect(() => {
     if (!typingDone) return;
-    const t = setTimeout(() => setContinueVisible(true), 400);
+    const t = setTimeout(() => setContinueVisible(true), isFastTestMode() ? 0 : 400);
     return () => clearTimeout(t);
   }, [typingDone]);
 

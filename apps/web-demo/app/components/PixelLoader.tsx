@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isFastTestMode } from "../lib/fastTestMode";
 
 type PixelLoaderProps = {
   /** Cuando ready=true la barra completa al 100% y el overlay hace fade-out. */
@@ -26,7 +27,7 @@ export function PixelLoader({ ready }: PixelLoaderProps) {
 
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => setVisible(false), 750);
+    const t = setTimeout(() => setVisible(false), isFastTestMode() ? 0 : 750);
     return () => clearTimeout(t);
   }, [ready]);
 
@@ -53,7 +54,7 @@ export function PixelLoader({ ready }: PixelLoaderProps) {
           justifyContent: "center",
           gap: "2rem",
           opacity: ready ? 0 : 1,
-          transition: "opacity 0.65s ease",
+          transition: isFastTestMode() ? "none" : "opacity 0.65s ease",
           pointerEvents: ready ? "none" : "all",
           fontFamily: "var(--font-pixel), 'Courier New', monospace",
           imageRendering: "pixelated",

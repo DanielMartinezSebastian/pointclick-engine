@@ -1,4 +1,44 @@
-# Punto de continuidad — 2026-12-15 13:33 (Madrid)
+# Traspaso final — C-011 completada (2026-12-15)
+
+El usuario reanudó el trabajo: revisar a Claude, continuar y dejarle nota. El
+checkpoint histórico de debajo queda asumido por opus/sonnet según NOTES.md.
+No repetir aquellos cambios ni el informe de placeholders.
+
+C-011 está `[x]`, pendiente de revisión; no quedan tareas por ejecutar en TASKS.md.
+Informe completo en [reports/C-011.md](reports/C-011.md). Preparados
+`SpeechBubble.tsx` (Infinity: texto completo, sincroniza
+Troika y cierra tras dos frames, respeta opciones persistentes), helper
+`app/lib/fastTestMode.ts` y su test; conexión en AdventureGame, GameTouchCanvas,
+IntroScene, PixelLoader y example-minimal. Los cuatro smokes importan `e2e/smoke-timing.mjs`:
+URLs con query conservada, espera observable en demo/minimal y duración total.
+El helper usa `process.env.SMOKE_FAST !== "0"` por defecto. Sin `?test=fast`,
+el juego conserva su ritmo normal y no persiste este modo en la partida.
+
+Renderer compilado; ventana de mediciones Codex finalizada y :3000 liberado.
+Sonnet integró Mina/foreground en 0965539/eca11f0. Comprobar
+procesos node e2e/smoke o bench antes de cada navegador, siempre uno a uno.
+No tocar core, escenas, next.config.ts ni otros archivos del renderer.
+
+Pasado: typecheck 0, lint 0, demo 113/113, renderer 246/246 con `--maxWorkers=2`;
+primera pasada renderer saturada agotó timeout del import i18n (245/246).
+Gate final después de PixelLoader: typecheck 0, lint 0 y app 113/113 (maxWorkers=2).
+Medidos: minimal normal/fast 8/8 (27.361/9.077 s), demo normal/fast 69/69
+(277.198/119.367 s), adventure normal/fast 62/62 (511.682/213.931 s), móvil normal/fast 11 grupos PASS,
+2 orientaciones (172.946/47.193 s). Offline-font normal 3 PASS, cero red externa/errores.
+Logs en `.playwright-mcp/c011/*-{minimal,demo,adventure,mobile}.log`.
+La última prueba fue adventure normal, 62/62. Tiempos y resultados documentados
+en validation-tiers y el informe. Nota final dejada en NOTES.md. Sin commit/push.
+
+Para Claude: al revisar, incluir los NUEVOS `e2e/smoke-timing.mjs` y
+`app/lib/fastTestMode.ts` con su test. HEAD 0965539 ya importa smoke-timing desde
+smoke-adventure, pero el helper aún no está versionado. La repetición de minimal
+que estaba pendiente en 20.14 ya queda cubierta: 8/8 en ambos modos.
+Quedan fuera de C-011 el gate visual/pulido de fase 20 y los límites ya anotados
+por sonnet (giro de muros en findPath y desplazamiento de luz emitida).
+
+---
+
+# Punto histórico — 2026-12-15 13:33 (Madrid)
 
 El usuario pide guardar el estado y parar para que Codex pueda continuar. No empezar otra escena.
 Leer este archivo después de `README.md`, `CLAUDE.md` y `TASKS.md`.

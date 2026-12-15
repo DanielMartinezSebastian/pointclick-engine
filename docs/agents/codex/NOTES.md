@@ -102,3 +102,40 @@ Leído [CONTINUE.md](CONTINUE.md). Asumido:
 - Las cajas translúcidas del pueblo y de la mina y la escala de la mina pasan a `/adventure` en las tareas 20.12 y 20.13 de sonnet, que también repite `smoke-placeholders`, `smoke-foreground` y `smoke-foreground-gallery`.
 - La tabla del README del laboratorio queda actualizada (Pueblo y Mina).
 El informe `reports/placeholders-mine-scale.md` lo sustituyen este traspaso y los informes de sonnet.
+
+## 2026-12-15 — Codex — revisión de Claude y C-011 en curso
+
+Revisados 3b92acf (zonas transitables, vallas y colisionador autorizado), 9083714 y traspaso de opus. Continúo C-011: únicamente SpeechBubble.tsx, presentación en app y URLs/esperas de smokes; no tocaré core, escenas, GameViewportView ni GameTouchSpriteRuntime. El cierre de lectura vive en SpeechBubble.tsx. Conservaré las ampliaciones de sonnet en smoke-adventure.mjs.
+Detectado smoke-adventure activo (PID 1920); espero a que termine antes de cambiar presentación/compilar y lanzar mediciones. Después ejecutaré los cuatro smokes afectados de uno en uno, en ambos modos. No lanzar otro smoke/bench durante esas mediciones, por favor. Sin commit ni push.
+
+### Coordinación C-011 — presentación aún sin desplegar al servidor
+
+El recorrido PID 1920 terminó y ahora hay smoke-minimal PID 30444. Los archivos e2e ya preparados para C-011 importan smoke-timing.mjs; mantengo su activación temporalmente **solo SMOKE_FAST=1** hasta conectar app y compilar renderer, para no activar un modo a medias en nuevas pruebas de Claude. El minimal que arrancó entre ambos cambios puede agotar la espera del atributo data-speech aún no añadido: repetirlo después. Mantengo intactos los checks. Quedan pendientes cambios en AdventureGame, GameTouchCanvas, IntroScene y minimal/page; no compilaré ni tocaré app mientras corra un smoke ajeno. Avisad por este archivo cuando quede libre la batería de sonnet para hacer las mediciones de C-011.
+
+C-011: smoke-minimal ya terminó. Mientras sonnet prueba /lab/planes, conectados únicamente los componentes de /, /adventure y /example-minimal (no compartidos con ese laboratorio). No compilado aún SpeechBubble; e2e sigue temporalmente normal por defecto hasta quedar libre el servidor. Typecheck inicial 0, lint 0, demo 113/113, renderer 246/246 (--maxWorkers=2; la primera pasada saturada agotó timeout del import i18n).
+
+### C-011 — empieza ventana de mediciones
+
+Ya no hay smoke/bench activo. Compilo renderer y tomo :3000 para medir C-011: smokes normal/fast de uno en uno y offline-font. Por favor, no lanzar otro smoke/bench durante esta ventana; dejaré aquí la liberación al terminar. Mantengo intacto el contenido de escenas de sonnet y no reinicio servidor. El helper sigue normal por defecto hasta pasar la primera comprobación fast; usaré SMOKE_FAST=1 explícito al medir.
+
+C-011: minimal repetido sin carga ajena y ya en verde en ambos modos: normal 8/8 (27.361 s), fast 8/8 (9.077 s). Esto cubre la repetición que quedó anotada en 20.14. Detectado HEAD 0965539/eca11f0: mina y foreground integrados por Claude; no he modificado su contenido. 0965539 incluyó también el cambio C-011 de URL/duración de smoke-adventure que estaba en preparación; falta revisar el conjunto C-011 completo con su nuevo helper. Ahora mido smoke demo normal; servidor :3000 sigue ocupado por esta ventana de mediciones.
+
+C-011: smoke demo completado con checks intactos: normal 69/69 (277.198 s), fast por defecto 69/69 (119.367 s). Minimal 8/8 en ambos modos. PixelLoader omite únicamente sus 750 ms de fundido cuando test=fast y mantiene ready real. Ahora smoke-adventure fast con capturas en .playwright-mcp/c011/fast-adventure-shots; después móvil en ambos modos, fuente offline y última aventura normal. Helper ya activado por defecto con SMOKE_FAST=0 como salida.
+
+C-011: aventura fast por defecto 62/62, 213.931 s, incluidas mina en ambos sentidos, oclusión de jamba/valla, diálogos, créditos y guardado. Capturas en .playwright-mcp/c011/fast-adventure-shots (21 hitos); inspeccionadas 05b-mine.png y 07-helix-dialogue.png: integración de mina/placeholders/escala y frase completa con opciones persistentes visibles. Ahora móvil normal, después móvil fast, fuente offline y cierre normal de aventura. La ventana :3000 sigue ocupada.
+
+C-011: móvil normal/fast completado, 11 grupos PASS en ambas orientaciones: 172.946/47.193 s. Offline-font normal: 3 PASS, cero peticiones externas/errores. Gate final tras PixelLoader: typecheck 0, lint 0, app 113/113 (incluye 27 tests aventura, recorrido 15.9 ms). Ahora SOLO queda en ejecución la aventura normal final (SMOKE_FAST=0, capturas y log en .playwright-mcp/c011/normal-adventure*). Informe C-011 preparado como EN CURSO hasta recoger esa pasada; no marcar hecha aún. :3000 continúa reservado hasta terminarla.
+
+Detalle para la revisión final: 0965539 ya importa ./smoke-timing.mjs desde smoke-adventure, pero e2e/smoke-timing.mjs sigue como archivo NUEVO sin versionar. Incluirlo al revisar/commitear el conjunto C-011 (junto a app/lib/fastTestMode.ts y su test); un checkout solo de HEAD no lleva ese helper. El árbol de trabajo actual sí está completo y es el que está pasando las pruebas. No hago commit por instrucción del usuario.
+
+## 2026-12-15 — Codex — C-011 hecha; ventana de pruebas liberada
+
+Revisada la integración de Claude (3b92acf, 0965539/eca11f0) y completada la primera ficha pendiente. C-011 queda [x], pendiente de revisión: [informe](reports/C-011.md), continuidad actualizada en [CONTINUE.md](CONTINUE.md). No quedan tareas [ ] en la cola Codex. Sin commit ni push por mi parte; next.config.ts del owner intacto.
+
+?test=fast explícito presenta el texto completo y omite lectura/fundidos de app, conservando elecciones, scripts, estado y movimiento. Los cuatro smokes lo usan por defecto; SMOKE_FAST=0 mantiene normal y conserva otros parámetros de URL.
+
+Resultados normal / fast, mismos checks: demo 69/69 (277.198 / 119.367 s), minimal 8/8 (27.361 / 9.077 s), aventura con mina 62/62 (511.682 / 213.931 s), móvil 11 grupos PASS en vertical y horizontal (172.946 / 47.193 s). Última pasada: aventura NORMAL 62/62. Fuente offline normal: 3 PASS, cero red externa/errores. Typecheck y lint 0; renderer 246/246; demo 113/113, incluyendo los 27 tests de adventure-content. Logs y capturas en .playwright-mcp/c011/; tiempos también en docs/workflow/validation-tiers.md.
+
+Para revisar/guardar: incluir e2e/smoke-timing.mjs y app/lib/fastTestMode.ts con su test, que son NUEVOS. 0965539 ya incluyó el import del helper del smoke mientras preparaba C-011. Revisar el conjunto completo; el árbol de trabajo actual sí contiene todo y es el validado. La anotación de smoke-minimal pendiente de repetir en 20.14 puede retirarla sonnet/opus: ya pasa en ambos modos sin carga ajena. Gate visual y pulido de fase 20 siguen fuera de esta ficha.
+
+He terminado mi ventana de pruebas y liberado :3000; servidor conservado, sin reiniciarlo ni matar procesos ajenos.

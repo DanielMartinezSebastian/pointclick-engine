@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import { smokeUrl, reportDuration } from "./smoke-timing.mjs";
 import { expect } from "@playwright/test";
 
 const base = process.argv[2] ?? "http://localhost:3000";
@@ -45,7 +46,7 @@ async function ready(page) {
   await expect(page.locator('[aria-label="Cargando…"]')).toHaveCount(0, { timeout: 60000 });
 }
 async function enter(page) {
-  await page.goto(`${base}/adventure`, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(`${base}/adventure`), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /EMPEZAR|CONTINUAR/ }).tap();
   await ready(page);
 }
@@ -75,7 +76,7 @@ try {
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
       page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
-      await page.goto(`${base}/adventure`, { waitUntil: "networkidle" });
+      await page.goto(smokeUrl(`${base}/adventure`), { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "English", exact: true }).tap();
       await expect(page.getByRole("button", { name: "START", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Español", exact: true }).tap();
@@ -148,4 +149,7 @@ try {
     } finally { await context.close(); }
   }
   assert.deepEqual(errors, []); console.log("PASS sin errores de página, consola ni recursos");
-} finally { await browser.close(); }
+} finally {
+  await browser.close();
+  reportDuration();
+}

@@ -27,3 +27,35 @@ La batería completa: `npm run smoke` y todos los `smoke:*`, más `bench:fps` si
 ## En el informe
 
 Di qué nivel has pasado y qué smokes, con su resultado literal. Si un smoke de la tabla no aplica, explica por qué.
+
+## Presentación rápida de pruebas (C-011)
+
+`smoke`, `smoke-minimal`, `smoke-adventure` y `smoke:adventure-mobile` añaden
+`?test=fast` por defecto. Conservan otros parámetros (incluido `lighting=medium`).
+`SMOKE_FAST=0` desactiva este modo para comprobar el ritmo normal. En PowerShell:
+`$env:SMOKE_FAST="0"; node e2e/smoke-adventure.mjs`.
+
+Solo se acelera la presentación: texto completo, cierre tras dibujarlo y sin pausa
+de lectura; las opciones de diálogo siguen esperando la elección del jugador.
+No se cambia el estado, el recorrido, las colisiones ni el movimiento.
+Las esperas de la demo y del ejemplo mínimo observan el cierre real del bocadillo
+en modo rápido; en modo normal conservan sus esperas originales.
+
+`smoke:offline-font` mantiene el ritmo normal: comprueba la escritura y la fuente
+local en el bocadillo real. Los demás smokes de laboratorios no recorren diálogos.
+Cada smoke afectado imprime `SMOKE_DURATION_MS` y `MODE` al terminar.
+
+Mediciones C-011 (2026-12-15), :3000, Chromium headless con SwiftShader, sin otro
+smoke/bench simultáneo. Una ejecución por modo, mismo código y comprobaciones;
+aventura incluye la mina nueva y 21 capturas por ejecución. Tiempos totales de
+estas ejecuciones; valores exactos y logs en [C-011](../agents/codex/reports/C-011.md).
+
+| Archivo en `e2e/` | Normal (`SMOKE_FAST=0`) | Rápido (por defecto) | Reducción | Resultado en ambos |
+|---|---:|---:|---:|---|
+| `smoke.mjs` | 277.2 s | 119.4 s | 57 % | 69/69 |
+| `smoke-minimal.mjs` | 27.4 s | 9.1 s | 67 % | 8/8 |
+| `smoke-adventure.mjs` | 511.7 s | 213.9 s | 58 % | 62/62 |
+| `smoke-adventure-mobile.mjs` | 172.9 s | 47.2 s | 73 % | 11 grupos PASS, vertical y horizontal |
+
+La última pasada de C-011 fue `smoke-adventure.mjs` en modo normal (62/62).
+`smoke-offline-font.mjs` también pasó con escritura normal y red externa bloqueada.

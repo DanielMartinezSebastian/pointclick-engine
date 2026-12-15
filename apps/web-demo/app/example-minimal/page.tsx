@@ -7,6 +7,7 @@ import {
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useWorldStateStore,
+  useDialogStore,
   act,
   otherwise,
   type GameRuntime,
@@ -15,6 +16,7 @@ import {
   sceneTransitionOnCollision,
 } from "@pointclick-engine/engine-core";
 import { GameViewport } from "@pointclick-engine/engine-renderer-r3f";
+import { isFastTestMode } from "../lib/fastTestMode";
 
 /** Escena A: Town-like background con dos spawn points */
 const SCENE_A: GameSceneConfig = {
@@ -110,6 +112,7 @@ const TROPHY_ITEM: GameItemConfig = {
 
 /** Status display showing current scene and inventory count */
 function StatusOverlay() {
+  const speechVisible = useDialogStore((s) => s.visible);
   const sceneId = useSceneStore((s) => s.sceneId);
   const inventorySlots = useInventoryStateStore((s) => s.slots);
   const inventoryCount = inventorySlots.filter((slot) => slot !== null).length;
@@ -119,6 +122,7 @@ function StatusOverlay() {
   return (
     <div
       data-testid="minimal-status"
+      data-speech={speechVisible ? "on" : "off"}
       style={{
         position: "fixed",
         top: "1rem",
@@ -165,6 +169,7 @@ function MinimalGame() {
     <GameViewport
       runtime={runtime}
       initialSceneId="minimal-a"
+      spriteRuntimeProps={isFastTestMode() ? { speechCharsPerSecond: Number.POSITIVE_INFINITY } : undefined}
       overlay={<StatusOverlay />}
     />
   );

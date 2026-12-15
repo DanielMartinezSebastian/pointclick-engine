@@ -2,6 +2,7 @@
 // Uso: node e2e/smoke.mjs [baseUrl]   (requiere el servidor de la demo en marcha)
 // Sale con código 1 si alguna comprobación falla.
 import { chromium } from "playwright";
+import { fastMode, smokeUrl, waitForSpeechOff, reportDuration } from "./smoke-timing.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 // Coordenadas para viewport 1280x720 en la escena personalRoom.
@@ -9,6 +10,7 @@ const POS = { trophy: [846, 575], doorstep: [570, 455], introTap: [640, 600], ba
 // El bocadillo se cierra solo tras escribir el texto y un tiempo de lectura;
 // mientras está visible no se puede recoger ni interactuar.
 const DIALOG_MS = 10000;
+const finishDialog = () => fastMode ? waitForSpeechOff(page, "demo-speech-status") : page.waitForTimeout(DIALOG_MS);
 
 const checks = [];
 const check = (name, ok, detail = "") => {
@@ -64,7 +66,7 @@ const waitFor = async (predicate, timeoutMs) => {
   return state();
 };
 const enterGame = async () => {
-  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(BASE), { waitUntil: "networkidle" });
   await page.waitForTimeout(1200);
   await page.mouse.click(...POS.introTap);
   await page.waitForTimeout(800);
@@ -143,7 +145,7 @@ try {
   s = await state();
   check("la puerta no deja salir sin el trofeo", s.scene === "personalRoom", `scene=${s.scene}`);
   check("no suena la transición al quedar bloqueado", count(s.plays, "transition-default") === 0);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   // 3. Recoger el trofeo.
   await page.mouse.click(...POS.trophy);
@@ -152,7 +154,7 @@ try {
   check("el trofeo deja de estar colocado", !s.placed.some((p) => p.startsWith("trophy@")), s.placed.join());
   check("suena el sonido de recoger", count(s.plays, "pickup-default") === 1, `audio=${music(s.plays)}`);
   check("no suena el sonido de soltar al recoger", count(s.plays, "drop-default") === 0);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   // 4. Colocar, recoger y devolver ítems arrastrando desde la mochila.
   check("el gameboy se puede arrastrar desde la mochila", await dragFromInventory(/Gameboy/i, POS.gameboyPad));
@@ -160,13 +162,13 @@ try {
   check("soltar el gameboy en su sitio lo coloca", s.placed.includes("gameboy@personalRoom"), s.placed.join());
   check("el gameboy sale del inventario", !s.inventory.includes("gameboy"), s.inventory.join());
   check("colocar suena una vez", count(s.plays, "drop-default") === 1, `audio=${music(s.plays)}`);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   await page.mouse.click(...POS.gameboyPad);
   s = await waitFor((x) => x.inventory.includes("gameboy"), 15000);
   check("recoger el gameboy colocado lo devuelve al inventario", s.inventory.includes("gameboy"), s.inventory.join());
   check("el gameboy tiene su propio sonido de recogida", count(s.plays, "pickup-gameboy") === 1, `audio=${music(s.plays)}`);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   const dropsBefore = count(s.plays, "drop-default");
   await dragFromInventory(/Llave/i, POS.emptyFloor);
@@ -175,7 +177,7 @@ try {
   check("soltar la llave fuera de su diana la devuelve", s.inventory.includes("gold-key"), s.inventory.join());
   check("la llave no queda colocada en la escena", !s.placed.some((p) => p.startsWith("gold-key@")), s.placed.join());
   check("devolver un ítem no suena", count(s.plays, "drop-default") === dropsBefore, `audio=${music(s.plays)}`);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   // 5. Transición a la mazmorra.
   await walkThroughCenterDoor();
@@ -194,7 +196,7 @@ try {
   check("la llave abre la verja", s.doors["dungeon-gate-door"] === true, JSON.stringify(s.doors));
   check("la llave se consume", !s.inventory.includes("gold-key"), s.inventory.join());
   check("consumir la llave no suena como soltar", count(s.plays, "drop-default") === dropsBeforeKey);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   // 7. Persistencia tras recargar.
   check("tras recargar pasa la pantalla de carga", await enterGame());
@@ -269,7 +271,7 @@ try {
   await page.waitForTimeout(3000);
   s = await state();
   check("la partida inyectada arranca en personalRoom sin flags", s.scene === "personalRoom" && Object.keys(s.flags).length === 0, `scene=${s.scene} flags=${JSON.stringify(s.flags)}`);
-  await page.waitForTimeout(DIALOG_MS); // bienvenida
+  await finishDialog(); // bienvenida
   await page.mouse.click(...POS.computer);
   await page.waitForTimeout(800);
   const verbs = await page.getByRole("menuitem").allTextContents();
@@ -277,12 +279,12 @@ try {
   await page.getByRole("menuitem", { name: /Mirar/ }).click();
   s = await waitFor((x) => x.flags["computer.seen"] === true, 8000);
   check("mirar el hotspot ejecuta su guion (flag en la partida guardada)", s.flags["computer.seen"] === true, JSON.stringify(s.flags));
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
   await dragFromInventory(/Gameboy/i, POS.computer);
   s = await waitFor((x) => x.flags["computer.gameboyTried"] === true, 8000);
   check("soltar el gameboy sobre el hotspot ejecuta su regla useItem", s.flags["computer.gameboyTried"] === true, JSON.stringify(s.flags));
   check("la regla useItem no quita el gameboy ni lo deja colocado", s.inventory.join() === "gameboy" && s.placed.length === 0, `inv=${s.inventory.join()} placed=${s.placed.join()}`);
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   // 11. NPC de town: conversación con opciones (when / once), efecto con flag e ítem, y combinar ítems.
   await injectSave({ sceneId: "town", items: [GAMEBOY] });
@@ -295,7 +297,7 @@ try {
   let options = await optionTexts();
   check("sin trofeo la opción condicionada al trofeo no aparece", options.length === 3 && !options.some((o) => /trofeo/i.test(o)), options.join(" | "));
   await page.getByRole("option", { name: /Hasta luego/ }).click();
-  await page.waitForTimeout(DIALOG_MS); // la despedida se cierra sola
+  await finishDialog(); // la despedida se cierra sola
   check("elegir la despedida cierra las opciones", (await page.locator('[role="listbox"]').count()) === 0);
 
   await injectSave({ sceneId: "town", items: [GAMEBOY, TROPHY] });
@@ -314,22 +316,22 @@ try {
   options = await optionTexts();
   check("la opción once ya no se vuelve a ofrecer", options.length === 3 && !options.some((o) => /ayudarme/.test(o)), options.join(" | "));
   await page.getByRole("option", { name: /Hasta luego/ }).click();
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
   await page.mouse.click(...POS.keyBit);
   s = await waitFor((x) => x.inventory.includes("key-bit"), 15000);
   check("recoger el paletón del suelo lo mete en el inventario", s.inventory.includes("key-bit"), s.inventory.join());
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   check("se puede arrastrar un ítem sobre otro slot", await dragSlotOntoSlot(/Gameboy/i, /Trophy/i));
   await page.waitForTimeout(2500);
   s = await state();
   check("combinar ítems sin receta no pierde ninguno", s.inventory.slice().sort().join() === "gameboy,key-bit,key-handle,trophy", s.inventory.join());
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
   await dragSlotOntoSlot(/Mango/i, /Palet/i);
   s = await waitFor((x) => x.inventory.includes("bronze-key"), 8000);
   check("soltar el mango sobre el paletón produce la llave de bronce", s.inventory.includes("bronze-key"), s.inventory.join());
   check("la combinación consume los dos ingredientes y no toca los demás", s.inventory.slice().sort().join() === "bronze-key,gameboy,trophy", s.inventory.join());
-  await page.waitForTimeout(DIALOG_MS);
+  await finishDialog();
 
   check("sin errores de página ni de consola", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (error) {
@@ -337,6 +339,7 @@ try {
 } finally {
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] }).catch(() => {});
   await browser.close();
+  reportDuration();
 }
 
 const failed = checks.filter((c) => !c.ok);

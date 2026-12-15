@@ -14,4 +14,4 @@ Protocolo en [README.md](README.md). Toma la primera en `[ ]`.
 | C-008 | [✓] | Guía de autoría de la ambientación y limpieza de docs | — | [ficha](tasks/C-008-ambience-authoring-guide.md) | [informe](reports/C-008.md) |
 | C-009 | [✓] | Bocadillos sin depender de un CDN de fuentes | — | [ficha](tasks/C-009-local-speech-font.md) | [informe](reports/C-009.md) |
 | C-010 | [✓] | El bench mide las escenas cargadas, y los smokes no pierden la calidad media | 20.11 | [ficha](tasks/C-010-bench-heavy-scenes.md) | [informe](reports/C-010.md) |
-| C-011 | [ ] | Modo rápido para pruebas (`?test=fast`) | — | [ficha](tasks/C-011-fast-test-mode.md) | — |
+| C-011 | [✓] | Modo rápido para pruebas (`?test=fast`) | — | [ficha](tasks/C-011-fast-test-mode.md) | [informe](reports/C-011.md) |

@@ -3,6 +3,7 @@
 // SMOKE_PATH cambia la ruta de la página (por defecto /example-minimal); sirve para
 // probar el mismo ejemplo servido desde un proyecto externo al monorepo.
 import { chromium } from "playwright";
+import { fastMode, smokeUrl, waitForSpeechOff, reportDuration } from "./smoke-timing.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const PAGE_PATH = process.env.SMOKE_PATH ?? "/example-minimal";
@@ -35,7 +36,7 @@ const waitForStatus = async (pattern, timeoutMs) => {
 };
 
 try {
-  await page.goto(`${BASE}${PAGE_PATH}`, { waitUntil: "networkidle" });
+  await page.goto(smokeUrl(`${BASE}${PAGE_PATH}`), { waitUntil: "networkidle" });
   await page.waitForSelector("canvas", { timeout: 30000 });
   check("arranca en la escena inicial con el ítem sembrado", await waitForStatus(/escena: minimal-a \| inventario: 0 \| en escena: 1/, 20000), await status());
   await page.waitForTimeout(4000);
@@ -44,11 +45,11 @@ try {
   await page.mouse.click(...NOTICE);
   check("mirar el hotspot (un solo verbo, sin menú) ejecuta su guion", await waitForStatus(/cartel: visto/, 8000), await status());
   check("el hotspot con un solo verbo no abre menú", (await page.getByRole("menu").count()) === 0);
-  await page.waitForTimeout(9000); // el bocadillo del hotspot se cierra solo
+  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // el bocadillo del hotspot se cierra solo
 
   await page.mouse.click(...TROPHY);
   check("recoger el ítem con un click lo mete en el inventario", await waitForStatus(/inventario: 1 \| en escena: 0/, 15000), await status());
-  await page.waitForTimeout(9000); // el bocadillo de recogida se cierra solo
+  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // el bocadillo de recogida se cierra solo
 
   await page.keyboard.down("w");
   const changed = await waitForStatus(/escena: minimal-b/, 20000);
@@ -62,6 +63,7 @@ try {
 } finally {
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] }).catch(() => {});
   await browser.close();
+  reportDuration();
 }
 
 const failed = checks.filter((ok) => !ok).length;
