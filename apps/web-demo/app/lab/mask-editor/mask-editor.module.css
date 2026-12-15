@@ -1,0 +1,48 @@
+.lab { height: 100dvh; overflow: auto; padding: clamp(14px, 2.5vw, 36px); background: #203442; color: #e4ede8; color-scheme: dark; font: 13px/1.5 var(--font-geist-sans), sans-serif; }
+.header { display: flex; justify-content: space-between; align-items: end; gap: 20px; max-width: 1800px; margin: 0 auto 24px; }
+.header p { color: #b0c4c6; font: 10px var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .12em; }
+.header h1 { font: clamp(36px, 4vw, 52px)/1 var(--font-pixel), monospace; margin: 8px 0 0; }
+.header nav { display: flex; flex-wrap: wrap; gap: 20px; }
+.lab a { color: #f2cb8c; text-decoration: none; }
+.workspace { max-width: 1800px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; }
+.preview { min-width: 0; }
+.toolbar { padding: 10px; background: #314b5b; border: 1px solid #57717d; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.toolbar label { display: flex; gap: 8px; align-items: center; margin-left: 8px; }
+.toolbar output { margin-left: auto; color: #b0c4c6; font: 10px var(--font-geist-mono), monospace; }
+.stage { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #112633; touch-action: none; user-select: none; }
+.drawing { display: block; width: 100%; height: 100%; transform-origin: center; }
+.zoom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; color: #b0c4c6; font-size: 10px; }
+.instructions { color: #b0c4c6; font-size: 11px; max-width: 900px; margin: 16px 0 8px; }
+.status { color: #a7dfca; min-height: 20px; font-size: 11px; }
+.error { border-left: 3px solid #f2cb8c; padding: 10px 14px; background: #314b5b; color: #f2cb8c; }
+.controls { padding: 20px; background: #314b5b; border: 1px solid #57717d; }
+.lab h2 { font: 26px/1.1 var(--font-pixel), monospace; margin: 26px 0 14px; }
+.lab h2 span { color: #f2cb8c; }
+.field { display: grid; gap: 7px; margin: 14px 0; }
+.field :is(input, select) { width: 100%; min-width: 0; padding: 8px; border: 1px solid #718a91; border-radius: 4px; background: #203442; color: #e4ede8; font: inherit; }
+.field input[type="range"] { accent-color: #f2cb8c; padding: 0; }
+.field output { color: #f2cb8c; font: 11px var(--font-geist-mono), monospace; }
+.toggle { display: flex; align-items: center; gap: 9px; min-height: 36px; }
+.lab input[type="checkbox"] { accent-color: #f2cb8c; width: 16px; height: 16px; }
+.lab button, .file { font: inherit; padding: 9px 11px; border: 1px solid #718a91; border-radius: 4px; background: #203442; color: #e4ede8; }
+.lab button:disabled { opacity: .4; }
+.lab button:hover:not(:disabled), .file:hover { border-color: #f2cb8c; }
+.lab :is(button, input, select, textarea, a, [tabindex]):focus-visible { outline: 2px solid #f2cb8c; outline-offset: 3px; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.shapeList { display: grid; gap: 6px; }
+.shapeList button { display: grid; gap: 5px; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.shapeList button[aria-pressed="true"] { border-color: #f2cb8c; box-shadow: inset 3px 0 #f2cb8c; }
+.shapeList small { font-size: 10px; color: #b0c4c6; }
+.controls fieldset { border: 0; border-top: 1px solid #718a91; margin: 25px 0 0; padding: 14px 0 0; min-width: 0; }
+.controls legend { color: #f2cb8c; padding-right: 10px; }
+.coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.note { font-size: 11px; color: #b0c4c6; }
+.exchange { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; border-top: 1px solid #57717d; }
+.exchange > div { min-width: 0; }
+.exchange p { color: #b0c4c6; font-size: 11px; }
+.exchange textarea { background: #152b39; color: #e4ede8; border: 1px solid #57717d; width: 100%; height: 210px; padding: 12px; resize: vertical; font: 10px/1.6 var(--font-geist-mono), monospace; }
+.file { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.example { margin-top: 14px; }
+@media(max-width: 1050px) { .workspace { grid-template-columns: 1fr; } .controls { max-width: 700px; } }
+@media(max-width: 600px) { .header { align-items: start; flex-direction: column; } .toolbar { font-size: 11px; } .toolbar label { margin-left: 0; } .toolbar output { width: 100%; margin-left: 0; } .exchange { grid-template-columns: 1fr; gap: 0; } .zoom { align-items: start; } .zoom button { flex-shrink: 0; } }
