@@ -1033,7 +1033,7 @@ const heap: GameSceneConfig = {
   // la abertura transparente y, detrás, la vista del río es un plano vivo con parallax.
   planes: HEAP_PLANES,
   lighting: HEAP_LIGHTING,
-  atmosphere: exteriorAtmosphere([{ group: "heap-far", fog: { color: "#ff9a5c", density: 0.12 } }]),
+  atmosphere: exteriorAtmosphere([{ group: "heap-far", fog: { color: "#9c3a18", density: 0.05 } }]),
   camera: { follow: { x: 1, y: 0.4, smoothing: 0.4 } },
   playerSpawn: standAt(900, 770),
   // Zona transitable fiel al dibujo (20.12): el suelo agrietado entre el río, la escalera de mano
