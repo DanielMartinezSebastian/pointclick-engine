@@ -139,6 +139,8 @@ export function SceneBackgroundPlane({
         width={width}
         height={height}
         lighting={shaded ? shared : null}
+        backgroundDark={lighting ? dark : null}
+        backgroundEmissive={lighting ? emissive : null}
         lightingQuality={lightingQuality}
       />
       <ScenePlaneMeshes
@@ -146,6 +148,7 @@ export function SceneBackgroundPlane({
         height={height}
         lighting={shared}
         background={{ lit: texture, dark: lighting ? dark : null, emissive: lighting ? emissive : null }}
+        hasLighting={lighting !== null}
         lightingQuality={lightingQuality}
       />
     </mesh>

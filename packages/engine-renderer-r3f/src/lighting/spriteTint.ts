@@ -16,7 +16,7 @@ import {
 import type { LightingQuality } from "./backgroundLights";
 import { getCameraFollowOffset, sceneEmittedLights } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
-import { collectLights, getActivePlayerLight, lightingClock } from "./playerLight";
+import { collectLights, getActivePlayerLight } from "./playerLight";
 
 /**
  * Tinte de un sprite con los pies en `feet`: el color de `evaluateLight` por su intensidad, con
@@ -65,15 +65,17 @@ export function useSpriteLightTint(
     if (!color) return;
     const { scene } = useSceneStore.getState();
     const ctx = getConditionContext();
+    // Mismo tiempo que el fondo (el vivo): los perfiles se paran con movimiento reducido.
+    const t = getLivingTime();
     const tint = spriteTintAt(
       scene.lighting,
       getFeet(),
       ctx,
       quality,
       getActivePlayerLight(),
-      lightingClock().now(),
+      t,
       // Las luces de los planos vivos tiñen como cualquier otra.
-      sceneEmittedLights(scene, ctx, getLivingTime(), getCameraFollowOffset()),
+      sceneEmittedLights(scene, ctx, t, getCameraFollowOffset()),
     );
     if (tint) color.setRGB(tint[0], tint[1], tint[2]);
   });

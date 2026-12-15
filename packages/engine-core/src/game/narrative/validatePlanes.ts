@@ -74,8 +74,20 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
         report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} debe ser un numero`);
       }
     }
-    if (plane.image !== undefined && (typeof plane.image !== "string" || plane.image.trim() === "")) {
-      report(ctx, "error", "invalid-plane", `${pat} > image`, "image no puede estar vacia");
+    for (const key of ["image", "dark", "emissive"] as const) {
+      const v = plane[key];
+      if (v !== undefined && (typeof v !== "string" || v.trim() === "")) {
+        report(ctx, "error", "invalid-plane", `${pat} > ${key}`, `${key} no puede estar vacia`);
+      }
+    }
+    if ((plane.dark !== undefined || plane.emissive !== undefined) && plane.image === undefined) {
+      report(ctx, "error", "invalid-plane", pat, "dark y emissive son de la imagen del plano: necesitan image");
+    }
+    if (plane.rect !== undefined) {
+      const r = plane.rect;
+      if (!Array.isArray(r) || r.length !== 4 || !r.every(isNum) || !(r[2] > 0) || !(r[3] > 0)) {
+        report(ctx, "error", "invalid-plane", `${pat} > rect`, "rect debe ser [x, y, ancho, alto] con ancho y alto > 0");
+      }
     }
     const mask = plane.mask;
     if (mask !== undefined) {

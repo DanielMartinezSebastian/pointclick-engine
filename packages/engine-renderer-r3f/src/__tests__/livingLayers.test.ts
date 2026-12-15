@@ -41,6 +41,14 @@ describe("planePointToWorld", () => {
     expect(light.x).toBeCloseTo((0.25 - 0.5) * width);
     expect(light.y).toBeCloseTo((0.5 - 0.3) * WORLD_VIEW_HEIGHT);
   });
+  it("con rect, el punto va en coordenadas de la imagen colocada en el encuadre", () => {
+    const placed: ScenePlane = { ...river, rect: [0, -0.15, 1, 1] };
+    const a = planePointToWorld(placed, [0.25, 0.45], ground, [0, 0]);
+    const b = planePointToWorld(river, [0.25, 0.3], ground, [0, 0]);
+    expect(a[0]).toBeCloseTo(b[0]);
+    expect(a[1]).toBeCloseTo(b[1]);
+    expect(a[2]).toBeCloseTo(b[2]);
+  });
   it("cae a la profundidad del plano (baseZ, o el fondo del suelo) y sigue su parallax", () => {
     expect(planePointToWorld(river, [0.5, 0.5], ground, [0, 0])[2]).toBeCloseTo(1);
     expect(planePointToWorld({ id: "p", depth: 0 }, [0.5, 0.5], ground, [0, 0])[2]).toBeCloseTo(-2);

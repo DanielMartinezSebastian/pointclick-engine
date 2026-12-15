@@ -236,6 +236,9 @@ camera: { follow: { x: 1.6, y: 0.8 } },
 - `baseZ`: la línea de suelo (z de mundo) del plano. El plano se pinta delante del jugador, de los NPCs y de los ítems cuyos pies están detrás de ella, y detrás de los demás. Sin `baseZ`, un plano de detrás queda bajo todo y uno de delante, sobre todo.
 - `focus`: corrección del foco automático (px a 1080p). Con el foco por capas activo, cada plano se desenfoca con el radio de su grupo (`foreground` si está delante, `background` si no) más 6 px por unidad de `depth`.
 - `when`: como en las capas.
+- `rect`: dónde va `image` en el encuadre ([x, y, ancho, alto] normalizados). Sirve para una vista más abierta que el fondo, colocada con margen para el parallax.
+- `dark` y `emissive`: las capas oscura y emisiva de `image`, para escenas con `lighting`. Sin `dark`, un plano con imagen a la profundidad del fondo usa la versión oscura del fondo (es un estado recortado del fondo).
+- Una abertura por la que se ve otra cosa (la cueva del heap) se monta con dos planos: detrás, lo que se ve (`depth` < 0); delante, el primer plano con la abertura transparente (`depth: 0`). El borde es el alfa de la imagen, sin trazar ningún polígono.
 - Un hotspot, una zona de transición o un ítem colocado pueden llevar `plane: "hall"`: se desplazan con el plano, así que el clic cae donde se ve.
 - `camera.follow`: la cámara se desplaza hacia el jugador, como mucho `x` unidades en horizontal e `y` en vertical, con un suavizado de `smoothing` segundos (0.35 por defecto). La vista se acerca lo justo para no enseñar los bordes del fondo; pinta márgenes donde se pueda descubrir algo. El fondo y el suelo jugable no se descolocan.
 - El arte de un hueco necesita el recorte y un fondo limpio detrás (ADR-0014). Para verlo, `/lab/planes`.

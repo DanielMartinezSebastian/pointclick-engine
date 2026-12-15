@@ -29,11 +29,15 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   #define MAX_LIGHTS ${MAX_SHADER_LIGHTS}
   #define MAX_BLUR_TAPS ${MAX_BLUR_TAPS}
+  // Desplazamiento maximo del flujo (UV de la imagen): el del prototipo (0.045) rompia cauces estrechos.
+  #define FLOW_AMPLITUDE 0.012
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
   uniform float uHasDark;
+  uniform float uDarkFromFrame;
   uniform float uHasEmissive;
+  uniform float uEmissiveFromFrame;
   uniform vec3 uAmbientColor;
   uniform float uAmbientIntensity;
   uniform vec2 uSize;
@@ -85,8 +89,8 @@ const fragmentShader = /* glsl */ `
     vec2 dir = f.rg * 2.0 - 1.0;
     float phase = fract(uFlowPhase);
     float other = fract(phase + 0.5);
-    vec4 a = sampleLayer(uLit, clamp(uv - dir * phase * 0.045 * f.b, 0.001, 0.999));
-    vec4 b = sampleLayer(uLit, clamp(uv - dir * other * 0.045 * f.b, 0.001, 0.999));
+    vec4 a = sampleLayer(uLit, clamp(uv - dir * phase * FLOW_AMPLITUDE * f.b, 0.001, 0.999));
+    vec4 b = sampleLayer(uLit, clamp(uv - dir * other * FLOW_AMPLITUDE * f.b, 0.001, 0.999));
     vec4 c = mix(a, b, abs(phase - 0.5) * 2.0);
     c.rgb *= 1.0 + f.b * uFlowPulse;
     return c;
@@ -98,7 +102,9 @@ const fragmentShader = /* glsl */ `
     // siguen al plano. Sin desplazamiento ni mascara, es el plano de siempre.
     vec2 uv = vUv - uContentShift;
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    float maskAlpha = uHasMask > 0.5 ? texture2D(uMask, vUv - uClipShift).r : 1.0;
+    // El recorte va en coordenadas del encuadre (uRegion lleva el plano a su sitio en el).
+    vec2 frameUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
+    float maskAlpha = uHasMask > 0.5 ? texture2D(uMask, frameUv - uClipShift).r : 1.0;
     vec4 lit = sampleFlow(uv);
     vec2 sceneUv = vec2(uRegion.x + uv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + uv.y * uRegion.w);
     vec2 p = (sceneUv - 0.5) * uSize;
@@ -133,9 +139,10 @@ const fragmentShader = /* glsl */ `
     }
     float light = min(1.0, total);
     vec3 color = total > 0.0 ? sum / total : uAmbientColor;
-    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, uv).rgb : vec3(0.0);
+    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, uEmissiveFromFrame > 0.5 ? sceneUv : uv).rgb : vec3(0.0);
     float emissive = max(e3.r, max(e3.g, e3.b));
-    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, uv).rgb : vec3(0.0);
+    // Una capa recortada del fondo usa la version oscura del fondo en su sitio del encuadre.
+    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, uDarkFromFrame > 0.5 ? sceneUv : uv).rgb : vec3(0.0);
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
     gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity * inside * maskAlpha);
     #include <tonemapping_fragment>
@@ -220,6 +227,13 @@ export function createLightingMaterial(
     mask?: Texture | null;
     /** Mapa de flujo de una capa viva (rg = direccion en UV, b = fuerza). */
     flow?: Texture | null;
+    /**
+     * `dark` es la version oscura del fondo entero: se lee en la posicion del encuadre, no en la
+     * de la capa (capas y planos recortados del fondo sin version oscura propia).
+     */
+    darkFromFrame?: boolean;
+    /** Igual que `darkFromFrame`, para `emissive` (la mascara emisiva del fondo entero). */
+    emissiveFromFrame?: boolean;
   },
 ): ShaderMaterial {
   return new ShaderMaterial({
@@ -231,6 +245,8 @@ export function createLightingMaterial(
       uDark: { value: layers.dark ? asColorTexture(layers.dark) : black() },
       uEmissive: { value: layers.emissive ?? black() },
       uHasDark: { value: layers.dark ? 1 : 0 },
+      uDarkFromFrame: { value: layers.darkFromFrame ? 1 : 0 },
+      uEmissiveFromFrame: { value: layers.emissiveFromFrame ? 1 : 0 },
       uHasEmissive: { value: layers.emissive ? 1 : 0 },
       // Propios de cada material: el radio depende de la capa (fondo o primer plano).
       uBlur: { value: new Vector2(0, 0) },

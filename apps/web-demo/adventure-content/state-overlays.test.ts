@@ -9,6 +9,12 @@ function visible(sceneId: string, flags: Record<string, boolean>) {
   const ctx: ConditionContext = { sceneId, flags, inventory: [], placedItems: [], visitedSceneIds: [] };
   return (scene.overlays ?? []).filter((o) => evaluateCondition(o.when, ctx)).map((o) => o.id);
 }
+/** Planos visibles (20.09: los estados de la fuga del heap son planos recortados por la abertura). */
+function visiblePlanes(sceneId: string, flags: Record<string, boolean>) {
+  const scene = ADVENTURE_CONTENT.scenes.find((s) => s.id === sceneId)!;
+  const ctx: ConditionContext = { sceneId, flags, inventory: [], placedItems: [], visitedSceneIds: [] };
+  return (scene.planes ?? []).filter((p) => evaluateCondition(p.when, ctx)).map((p) => p.id);
+}
 describe("capas de estado de aventura", () => {
   it("cama vacia y puerta reparada pueden coexistir", () => {
     expect(visible("adv-room", {})).not.toContain("bed-empty");
@@ -20,13 +26,22 @@ describe("capas de estado de aventura", () => {
     expect(visible("adv-town", { "glitch.fixed": true, "backlog.open": true })).toEqual(["mine-open", "gate-open"]);
   });
   it("el cubo sustituye al goteo animado al resolver la fuga", () => {
-    expect(visible("adv-heap", {})).toEqual(["leak-dry", "leak-flow"]);
-    expect(visible("adv-heap", { "leak.fixed": true })).toEqual(["heap-bucket"]);
+    expect(visible("adv-heap", {})).toEqual(["leak-flow"]);
+    expect(visible("adv-heap", { "leak.fixed": true })).toEqual([]);
+    expect(visiblePlanes("adv-heap", {})).toEqual(["heap-vista", "heap-cave", "leak-dry"]);
+    expect(visiblePlanes("adv-heap", { "leak.fixed": true })).toEqual(["heap-vista", "heap-cave", "heap-bucket"]);
   });
   it("todos los assets incluidos los frames existen y el contenido valida", () => {
-    for (const scene of ADVENTURE_CONTENT.scenes) for (const o of scene.overlays ?? []) {
-      for (const image of [o.image, ...(o.animation?.frames ?? [])]) {
-        expect(existsSync(path.join(process.cwd(), "public", image)), image).toBe(true);
+    for (const scene of ADVENTURE_CONTENT.scenes) {
+      for (const o of scene.overlays ?? []) {
+        for (const image of [o.image, ...(o.animation?.frames ?? [])]) {
+          expect(existsSync(path.join(process.cwd(), "public", image)), image).toBe(true);
+        }
+      }
+      const lighting = scene.lighting;
+      const planeImages = (scene.planes ?? []).flatMap((p) => [p.image, p.dark, p.emissive]);
+      for (const image of [...planeImages, lighting?.dark, lighting?.emissive]) {
+        if (image) expect(existsSync(path.join(process.cwd(), "public", image)), image).toBe(true);
       }
     }
     expect(validateContent(ADVENTURE_CONTENT).filter((i) => i.severity === "error")).toEqual([]);

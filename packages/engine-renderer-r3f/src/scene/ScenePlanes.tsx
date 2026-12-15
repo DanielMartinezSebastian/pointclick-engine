@@ -22,9 +22,11 @@ import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { lightingClock } from "../lighting/playerLight";
 import { getCameraFollowOffset, planeRenderOrder } from "./cameraFollow";
 import { advanceLivingTime, usePrefersReducedMotion } from "./livingClock";
+import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
 
 const NO_PLANES: ScenePlane[] = [];
+const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
 /** Resolucion de la textura de un recorte (proporcion del fondo). */
 const MASK_SIZE: [number, number] = [1024, 576];
 
@@ -79,6 +81,7 @@ export function ScenePlaneMeshes({
   height,
   lighting,
   background,
+  hasLighting = false,
   lightingQuality = "medium",
 }: {
   width: number;
@@ -87,15 +90,20 @@ export function ScenePlaneMeshes({
   lighting: SharedLightingUniforms;
   /** Texturas del fondo, para los planos sin imagen. */
   background: { lit: Texture; dark: Texture | null; emissive: Texture | null };
+  /** Si la escena tiene `lighting` (entonces cuentan `dark` y `emissive` de los planos). */
+  hasLighting?: boolean;
   lightingQuality?: LightingQuality;
 }) {
   const allPlanes = useSceneStore((s) => s.scene.planes) ?? NO_PLANES;
   const visible = useVisiblePlanes();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
 
-  const imageKey = allPlanes.flatMap((p) => (p.image ? [p.image] : [])).join("\n");
+  // Imagen, version oscura y mascara emisiva de cada plano (la emisiva es una mascara: sin sRGB).
+  const imageKey = allPlanes.flatMap((p) => [p.image, p.dark].filter((u): u is string => !!u)).join("\n");
+  const emissiveKey = allPlanes.flatMap((p) => (p.emissive ? [p.emissive] : [])).join("\n");
   useEffect(() => {
-    const images = imageKey ? [...new Set(imageKey.split("\n"))] : [];
+    const colorImages = new Set(imageKey ? imageKey.split("\n") : []);
+    const images = [...new Set([...colorImages, ...(emissiveKey ? emissiveKey.split("\n") : [])])];
     const loader = new TextureLoader();
     const loaded: Texture[] = [];
     let mounted = true;
@@ -104,7 +112,7 @@ export function ScenePlaneMeshes({
         image,
         (tex) => {
           if (!mounted) return tex.dispose();
-          tex.colorSpace = SRGBColorSpace;
+          if (colorImages.has(image)) tex.colorSpace = SRGBColorSpace;
           loaded.push(tex);
           setTextures((prev) => ({ ...prev, [image]: tex }));
         },
@@ -117,7 +125,7 @@ export function ScenePlaneMeshes({
       for (const tex of loaded) tex.dispose();
       setTextures({});
     };
-  }, [imageKey]);
+  }, [imageKey, emissiveKey]);
 
   const masks = useMemo(() => {
     const out: Record<string, Texture> = {};
@@ -148,17 +156,26 @@ export function ScenePlaneMeshes({
     for (const plane of allPlanes) {
       const own = plane.image ? textures[plane.image] : null;
       if (plane.image && !own) continue;
+      // Con luz en la escena, la imagen del plano usa sus propias capas oscura y emisiva (si
+      // las tiene); un plano recortado del fondo, las del fondo.
+      const lit = hasLighting;
+      // Un plano con imagen a la profundidad del fondo y sin version oscura propia es arte del
+      // fondo (un estado recortado): usa la version oscura del fondo en su sitio del encuadre.
+      const ownDark = lit && plane.dark ? textures[plane.dark] ?? null : null;
+      const borrowDark = !!own && !plane.dark && plane.depth === 0 && !!background.dark;
       out[plane.id] = createLightingMaterial(lighting, {
         lit: own ?? background.lit,
-        dark: own ? null : background.dark,
-        emissive: own ? null : background.emissive,
+        darkFromFrame: borrowDark,
+        dark: own ? (borrowDark ? background.dark : ownDark) : background.dark,
+        emissive: own ? (lit && plane.emissive ? textures[plane.emissive] ?? null : null) : background.emissive,
         transparent: true,
+        rect: plane.rect,
         mask: masks[plane.id] ?? null,
         flow: flowMaps[plane.id] ?? null,
       });
     }
     return out;
-  }, [allPlanes, textures, masks, flowMaps, lighting, background.lit, background.dark, background.emissive]);
+  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, background.lit, background.dark, background.emissive]);
   useEffect(() => () => {
     for (const m of Object.values(materials)) m.dispose();
   }, [materials]);
@@ -175,7 +192,9 @@ export function ScenePlaneMeshes({
       const material = materials[plane.id];
       if (!material) continue;
       const [sx, sy] = planeParallaxShift(plane.depth, offset);
-      material.uniforms.uContentShift.value.set(sx / width, sy / height);
+      // El contenido se desplaza en UV de su malla (que mide `rect`); el recorte, en UV del encuadre.
+      const [, , rw, rh] = plane.rect ?? FULL_FRAME;
+      material.uniforms.uContentShift.value.set(sx / (width * rw), sy / (height * rh));
       // Un plano de detras se ve por un hueco del fondo: el recorte no se mueve con el.
       if (plane.depth < 0) material.uniforms.uClipShift.value.set(0, 0);
       else material.uniforms.uClipShift.value.set(sx / width, sy / height);
@@ -197,15 +216,16 @@ export function ScenePlaneMeshes({
         const material = materials[plane.id];
         if (!material) return null;
         const index = allPlanes.indexOf(plane);
+        const placement = overlayPlacement(plane.rect, width, height);
         return (
           <mesh
             key={plane.id}
-            position={[0, 0, 0.02 + index * 0.001]}
+            position={[placement.x, placement.y, 0.02 + index * 0.001]}
             renderOrder={planeRenderOrder(plane, index)}
             frustumCulled={false}
             raycast={() => null}
           >
-            <planeGeometry args={[width, height]} />
+            <planeGeometry args={[placement.width, placement.height]} />
             <primitive object={material} attach="material" />
             {plane.living?.glyphs && (
               <PlaneGlyphs plane={plane} width={width} height={height} renderOrder={planeRenderOrder(plane, index) + 0.0001} />

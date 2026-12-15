@@ -156,6 +156,14 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
   - `validateContent`: `invalid-living` (rutas con < 2 puntos o fuera de [0, 1], `widths` mal formados, velocidades no numéricas, `spacing`/`size`/`radius` <= 0, colores no hexadecimales, `charset` vacío, `count` fuera de [1, 8], `profile` desconocido o `emit` sin ruta).
   - `engine-renderer-r3f`: sin API nueva. Un plano con `flow` desplaza su imagen por la ruta o la dirección; uno con `glyphs` pinta los caracteres desde un atlas generado en el cliente. Las dos animaciones se detienen con `prefers-reduced-motion` y con la pestaña oculta. `collectLights` añade las luces emitidas por los planos vivos visibles, en mundo y con el desplazamiento de su plano, después de la del jugador y antes de las de la escena; cuentan para el tope de calidad y tiñen sprites e ítems. Corrección: las luces se proyectan respecto a la cámara en reposo, así que con `camera.follow` ya no se descolocan del fondo.
 
+- El heap vivo (20.09), aditivo:
+  - `ScenePlane.rect?: [x, y, ancho, alto]` (dónde va `image` en el encuadre, como `SceneOverlay.rect`; puede salirse para dejar margen al parallax; las rutas de `living` van en coordenadas de la imagen) y `ScenePlane.dark?` / `ScenePlane.emissive?` (las capas oscura y emisiva de su imagen). `validateContent` da `invalid-plane` con un `rect` mal formado, o con `dark`/`emissive` sin `image`.
+  - `engine-renderer-r3f`, sin API nueva:
+    - En una escena con `lighting`, las capas (`overlays`) y los planos con imagen a la profundidad del fondo sin `dark` propio usan la versión oscura del fondo en su sitio del encuadre, en vez de negro. Las capas usan también su máscara emisiva.
+    - El recorte (`mask`) se lee en coordenadas del encuadre, también con `rect`.
+    - Los perfiles de luz y las luces emitidas usan el tiempo de las capas vivas (el reloj del runtime, parado con `prefers-reduced-motion` o la pestaña oculta); antes los perfiles seguían moviéndose con movimiento reducido.
+    - El flujo se desplaza como mucho 0.012 de la imagen (el prototipo, 0.045, rompía cauces estrechos).
+
 - Escala de personajes por escena (18.13), opcional:
   - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
   - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].

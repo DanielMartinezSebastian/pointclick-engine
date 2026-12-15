@@ -17,6 +17,8 @@ import {
   type GameSceneNpc,
   type GameSceneTransition,
   type PlacedSceneItem,
+  type SceneLighting,
+  type ScenePlane,
 } from "@pointclick-engine/engine-core";
 
 import { adventureItems } from "./items";
@@ -481,25 +483,102 @@ const engine: GameSceneConfig = {
 // ---------------------------------------------------------------------------------------------
 // adv-heap: la fuga de memoria (puzzle 7).
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * La vista del río (bg-heap-vista.jpg) es más abierta que el fondo: subida un 15 % del alto, sus
+ * torres y su cauce quedan donde estaban en bg-heap.jpg, y le sobra margen para el parallax.
+ */
+const HEAP_VISTA_RECT: [number, number, number, number] = [0, -0.15, 1, 1];
+/**
+ * Cauce visible por la abertura, trazado sobre bg-heap-vista-emissive.jpg: [x, y, ancho] en
+ * píxeles de la vista. La «S» que baja entre las torres y el tramo ancho que cruza hacia delante.
+ */
+const HEAP_RIVER: [number, number, number][] = [
+  [890, 560, 16], [830, 575, 18], [775, 592, 20], [780, 605, 20], [840, 615, 22], [910, 628, 22],
+  [970, 645, 22], [1000, 660, 24], [960, 682, 26], [880, 692, 28], [800, 700, 30], [720, 712, 32],
+  [640, 730, 34], [600, 745, 36], [660, 758, 38], [740, 772, 40],
+];
+const HEAP_RIVER_PATH = {
+  points: HEAP_RIVER.map(([x, y]): [number, number] => [x / 1920, y / 1080]),
+  widths: HEAP_RIVER.map(([, , w]) => w / 1080),
+};
+
+/**
+ * La roca de la derecha y el suelo, sin la abertura: el borde derecho de la abertura medido en el
+ * alfa de bg-heap-plate.png (píxeles del fondo), con 4 px de margen hacia la roca.
+ */
+const HEAP_ROCK_MASK: [number, number][] = (
+  [
+    [1433, 0], [1920, 0], [1920, 1080], [0, 1080], [0, 585], [1250, 584], [1269, 574], [1277, 564],
+    [1291, 544], [1349, 534], [1352, 524], [1360, 504], [1368, 484], [1378, 474], [1411, 464],
+    [1414, 454], [1423, 434], [1432, 424],
+  ] as [number, number][]
+).map(([x, y]) => [x / 1920, y / 1080]);
+
+const HEAP_PLANES: ScenePlane[] = [
+  {
+    id: "heap-vista",
+    image: `${BG}/bg-heap-vista.jpg`,
+    emissive: `${BG}/bg-heap-vista-emissive.jpg`,
+    rect: HEAP_VISTA_RECT,
+    depth: -0.35,
+    living: {
+      flow: { speed: 0.9, path: HEAP_RIVER_PATH, pulse: 0.2 },
+      glyphs: { path: HEAP_RIVER_PATH, speed: 0.03, spacing: 0.024, size: 0.05, color: "#ffd36a", seed: 7 },
+      emit: { count: 4, color: "#ff8a3a", intensity: 0.75, radius: 9, profile: "flame" },
+    },
+  },
+  // La cueva cercana con la abertura transparente: tapa la vista salvo por la abertura. Sus capas
+  // oscura y emisiva tienen la misma alfa; va a la profundidad del fondo (sin parallax propio).
+  {
+    id: "heap-cave",
+    image: `${BG}/bg-heap-plate.png`,
+    dark: `${BG}/bg-heap-plate-dark.png`,
+    emissive: `${BG}/bg-heap-plate-emissive.png`,
+    depth: 0,
+  },
+  // Estados de la fuga (ADR-0013), sobre la cueva. Son recortes del fondo antiguo, que por la
+  // abertura enseñaría el río de antes: la máscara los limita a la roca.
+  {
+    id: "leak-dry",
+    image: `${BG}/states/leak-dry.png`,
+    rect: [1250 / 1920, 390 / 1080, 430 / 1920, 370 / 1080],
+    mask: HEAP_ROCK_MASK,
+    depth: 0,
+    when: cond.not(cond.flag("leak.fixed")),
+  },
+  { id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, mask: HEAP_ROCK_MASK, depth: 0, when: cond.flag("leak.fixed") },
+];
+
+const HEAP_LIGHTING: SceneLighting = {
+  ambient: { color: "#8f7fbf", intensity: 0.32 },
+  dark: `${BG}/bg-heap-dark.jpg`,
+  emissive: `${BG}/bg-heap-emissive.jpg`,
+  lights: [
+    // El chorro de malloc() que cae en el charco de la derecha.
+    { id: "malloc-spill", kind: "point", position: boxOver(1495, 560, 1535, 640, 700).position, color: "#ffa64d", intensity: 0.85, radius: 7, profile: "flame" },
+    // La lámpara que flota al fondo, sobre la vista.
+    { id: "floating-lamp", kind: "point", position: boxOver(985, 30, 1015, 60, 610).position, color: "#ffd38a", intensity: 0.6, radius: 7, profile: "bulb" },
+  ],
+};
 const heap: GameSceneConfig = {
   id: "adv-heap",
   label: "scene.adv-heap",
   background: `${BG}/bg-heap.jpg`,
-  // El cubo bajo la fuga, una vez puesto.
+  // El goteo animado; la fuga seca y el cubo puesto van en `HEAP_PLANES` (recortados por la abertura).
   overlays: [
-    {
-      id: "leak-dry", image: `${BG}/states/leak-dry.png`,
-      rect: [1250 / 1920, 390 / 1080, 430 / 1920, 370 / 1080],
-      when: cond.not(cond.flag("leak.fixed")),
-    },
     {
       id: "leak-flow", image: `${BG}/states/leak-flow-0.png`,
       rect: [1480 / 1920, 415 / 1080, 105 / 1920, 240 / 1080],
       animation: { frames: [0, 1, 2, 3].map((n) => `${BG}/states/leak-flow-${n}.png`), fps: 8 },
       when: cond.not(cond.flag("leak.fixed")),
     },
-    { id: "heap-bucket", image: `${BG}/bg-heap-bucket.png`, when: cond.flag("leak.fixed") },
   ],
+  // El río de magma se ve por la abertura de la cueva (ADR-0015, 20.09): la cueva es un plano con
+  // la abertura transparente y, detrás, la vista del río es un plano vivo con parallax.
+  planes: HEAP_PLANES,
+  lighting: HEAP_LIGHTING,
+  camera: { follow: { x: 1, y: 0.4, smoothing: 0.4 } },
   playerSpawn: standAt(900, 770),
   ground: groundBehind(610),
   // Sin puerta: la referencia es la escalera de mano de la izquierda.

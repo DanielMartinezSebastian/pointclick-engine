@@ -164,13 +164,18 @@ export function PlaneGlyphs({
     if (!mesh) return;
     const t = getLivingTime();
     const [sx, sy] = planeParallaxShift(plane.depth, getCameraFollowOffset());
+    // La ruta va en coordenadas de la imagen; la malla del plano mide `rect` del encuadre.
+    const [rx, ry, rw, rh] = plane.rect ?? [0, 0, 1, 1];
+    const meshW = width * rw;
+    const meshH = height * rh;
     for (let i = 0; i < count; i++) {
       const g = glyphAt(glyphs, i, t);
+      const frame: [number, number] = [rx + g.point[0] * rw, ry + g.point[1] * rh];
       // Donde se ve: el contenido desplazado; el recorte de un plano de detrás no se mueve.
-      const seen: [number, number] = plane.depth < 0 ? [g.point[0] + sx / width, g.point[1] - sy / height] : g.point;
+      const seen: [number, number] = plane.depth < 0 ? [frame[0] + sx / width, frame[1] - sy / height] : frame;
       const visible = !plane.mask || pointInPolygon(seen, plane.mask);
-      const h = visible ? g.size * height : 0;
-      dummy.position.set((g.point[0] - 0.5) * width + sx, (0.5 - g.point[1]) * height + sy, 0.001);
+      const h = visible ? g.size * meshH : 0;
+      dummy.position.set((g.point[0] - 0.5) * meshW + sx, (0.5 - g.point[1]) * meshH + sy, 0.001);
       dummy.scale.set(h * 0.58, h, 1);
       dummy.rotation.z = Math.atan2(-g.tangent[1], g.tangent[0]) * 0.15;
       dummy.updateMatrix();

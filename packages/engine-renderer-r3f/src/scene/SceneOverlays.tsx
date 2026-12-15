@@ -50,12 +50,18 @@ export function SceneOverlayPlanes({
   width,
   height,
   lighting = null,
+  backgroundDark = null,
+  backgroundEmissive = null,
   lightingQuality = "medium",
 }: {
   width: number;
   height: number;
   /** Uniformes de luz del fondo; con ellos las capas usan su composicion y el foco por capas. */
   lighting?: SharedLightingUniforms | null;
+  /** Version oscura del fondo (con `lighting` en la escena): la de las capas en la oscuridad. */
+  backgroundDark?: Texture | null;
+  /** Mascara emisiva del fondo (con `lighting`): lo que brilla de las capas. */
+  backgroundEmissive?: Texture | null;
   lightingQuality?: LightingQuality;
 }) {
   const allOverlays = useSceneStore((s) => s.scene.overlays);
@@ -109,11 +115,21 @@ export function SceneOverlayPlanes({
       const tex = textures[overlay.image];
       if (!tex) continue;
       out[overlay.id] = lighting
-        ? createLightingMaterial(lighting, { lit: tex, transparent: true, rect: overlay.rect })
+        ? createLightingMaterial(lighting, {
+            lit: tex,
+            transparent: true,
+            rect: overlay.rect,
+            // Una capa es un estado del fondo: en la oscuridad usa la version oscura del fondo, y
+            // brilla donde brilla el fondo (el goteo de lava del heap).
+            dark: backgroundDark,
+            darkFromFrame: true,
+            emissive: backgroundEmissive,
+            emissiveFromFrame: true,
+          })
         : new MeshBasicMaterial({ map: tex, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false });
     }
     return out;
-  }, [lighting, textures, allOverlays]);
+  }, [lighting, backgroundDark, backgroundEmissive, textures, allOverlays]);
   useEffect(
     () => () => {
       for (const m of Object.values(materials)) m.dispose();

@@ -84,8 +84,10 @@ export function planePointToWorld(
   offset: GameVec2,
 ): GameVec3 {
   const centerX = (ground.minX + ground.maxX) / 2;
-  const right = (point[0] - 0.5) * BACKGROUND_SIZE[0];
-  const up = (0.5 - point[1]) * BACKGROUND_SIZE[1];
+  // `point` va en coordenadas de la imagen del plano: `rect` la sitúa en el encuadre.
+  const [rx, ry, rw, rh] = plane.rect ?? [0, 0, 1, 1];
+  const right = (rx + point[0] * rw - 0.5) * BACKGROUND_SIZE[0];
+  const up = (0.5 - (ry + point[1] * rh)) * BACKGROUND_SIZE[1];
   const p0: GameVec3 = [
     centerX + right,
     CAMERA_POSITION[1] + CAMERA_DIR[1] * BACKGROUND_DISTANCE + CAMERA_UP[1] * up,

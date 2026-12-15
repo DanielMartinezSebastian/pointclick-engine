@@ -496,6 +496,16 @@ export interface ScenePlane {
   /** Imagen del encuadre del fondo (PNG con transparencia). Sin ella, el plano es el propio fondo. */
   image?: string;
   /**
+   * Donde va `image` en el encuadre: [x, y, ancho, alto] normalizados, origen arriba a la
+   * izquierda (como `SceneOverlay.rect`; puede salirse del encuadre para dejar margen al parallax).
+   * Las rutas de `living` van en coordenadas de la imagen. Sin el, la imagen ocupa el encuadre.
+   */
+  rect?: [number, number, number, number];
+  /** Version oscura de `image` (con luz en la escena, como `SceneLighting.dark`). */
+  dark?: string;
+  /** Mascara de lo que brilla por si solo en `image` (como `SceneLighting.emissive`). */
+  emissive?: string;
+  /**
    * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
    * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.
    */

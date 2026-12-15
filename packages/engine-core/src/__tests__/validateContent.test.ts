@@ -397,6 +397,26 @@ describe("validateContent", () => {
     });
   });
 
+  describe("planes con rect, dark y emissive (20.09)", () => {
+    const withPlanes = (planes: unknown[]) =>
+      validateContent({ scenes: [scene("a", { planes } as Partial<GameSceneConfig>)], items: [] });
+    it("válidos sin incidencias", () => {
+      expect(withPlanes([{ id: "vista", image: "/v.jpg", emissive: "/ve.jpg", dark: "/vd.jpg", rect: [0, -0.15, 1, 1], depth: -0.35 }])).toEqual([]);
+    });
+    it("invalid-plane: rect mal formado, dark/emissive sin image o vacíos", () => {
+      const wheres = find(withPlanes([
+        { id: "a", image: "/a.png", rect: [0, 0, 0, 1], depth: 0 },
+        { id: "b", dark: "/b.png", depth: 0 },
+        { id: "c", image: "/c.png", emissive: " ", depth: 0 },
+      ]), "invalid-plane").map((i) => i.where);
+      expect(wheres).toEqual([
+        "scene:a > planes > plane:a > rect",
+        "scene:a > planes > plane:b",
+        "scene:a > planes > plane:c > emissive",
+      ]);
+    });
+  });
+
   describe("planes vivos (living)", () => {
     const path = { points: [[0.1, 0.5], [0.9, 0.5]] as [number, number][], widths: [0.02, 0.05] };
     const withLiving = (living: unknown) =>
