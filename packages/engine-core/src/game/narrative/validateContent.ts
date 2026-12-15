@@ -1,6 +1,7 @@
 import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
+import { validateScenePlanes } from "./validatePlanes";
 import {
   validatePlayerLight,
   validateSceneCamera,
@@ -140,6 +141,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   validateSceneLighting(ctx, scene, base);
   validateSceneCamera(ctx, scene, base);
   validateSceneDepthScale(ctx, scene, base);
+  validateScenePlanes(ctx, scene, base);
   validateTransitions(ctx, scene, base);
 }
 

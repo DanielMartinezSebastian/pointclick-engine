@@ -5,6 +5,7 @@ import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
 
 import type { DraggedInventoryPayload } from "../inventory/SceneDropTargets";
 import { DROP_HIT_SCALE, pointInVolume, resolveDropOwner, type VolumeLike } from "./hotspotLogic";
+import { PlaneAnchor } from "./PlaneAnchor";
 
 export type SceneHotspotsProps = {
   hotspots: readonly GameSceneHotspot[];
@@ -41,7 +42,12 @@ export function SceneHotspots({
       {hotspots.map((hotspot) => {
         const [hx, hy, hz] = hotspot.halfSize;
         return (
-          <group key={hotspot.id} position={hotspot.position} rotation={[0, hotspot.rotationY ?? 0, 0]}>
+          <PlaneAnchor
+            key={hotspot.id}
+            plane={hotspot.plane}
+            position={hotspot.position}
+            rotation={[0, hotspot.rotationY ?? 0, 0]}
+          >
             <mesh
               onPointerDown={(e) => {
                 if (draggedStack) return;
@@ -66,7 +72,7 @@ export function SceneHotspots({
                 <meshBasicMaterial color="#ffb347" wireframe transparent opacity={0.8} depthWrite={false} />
               </mesh>
             )}
-          </group>
+          </PlaneAnchor>
         );
       })}
     </>

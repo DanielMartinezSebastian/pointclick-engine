@@ -8,6 +8,8 @@ import type {
   GameSceneTransitionOnCollision,
 } from "@pointclick-engine/engine-core";
 
+import { getCameraFollowOffset, planeWorldOffset } from "./cameraFollow";
+
 const EMPTY_TRANSITIONS: GameSceneTransition[] = [];
 
 function CollisionZone({
@@ -22,9 +24,12 @@ function CollisionZone({
   const insideRef = useRef(false);
 
   useFrame(() => {
-    const { playerPosition } = useSceneStore.getState();
+    const { playerPosition, scene } = useSceneStore.getState();
     const [px, , pz] = playerPosition;
-    const [tx, , tz] = transition.position;
+    // Una zona de un plano se desplaza con el (`planeWorldOffset`).
+    const [ox, , oz] = planeWorldOffset(scene.planes, transition.plane, getCameraFollowOffset());
+    const tx = transition.position[0] + ox;
+    const tz = transition.position[2] + oz;
     const [hx, , hz] = transition.halfSize;
 
     const inside = Math.abs(px - tx) <= hx && Math.abs(pz - tz) <= hz;

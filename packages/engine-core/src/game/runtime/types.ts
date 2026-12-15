@@ -12,6 +12,7 @@ import type {
   SceneLighting,
   SceneCameraConfig,
   SceneDepthScale,
+  ScenePlane,
   PlayerLight,
 } from "../types";
 import type {
@@ -53,6 +54,8 @@ export type GameSceneConfig = {
   camera?: SceneCameraConfig;
   /** Escala de los personajes por profundidad (se conserva al registrar la escena). */
   depthScale?: SceneDepthScale;
+  /** Planos de escena (se conservan al registrar la escena). */
+  planes?: ScenePlane[];
 };
 
 export type GameItemDropOutcome =

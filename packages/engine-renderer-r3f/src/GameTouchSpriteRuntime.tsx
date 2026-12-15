@@ -42,6 +42,7 @@ import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { usePlayerLight } from "./lighting/usePlayerLight";
+import { actorRenderOrder } from "./scene/cameraFollow";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
 
 // ── Main runtime component ───────────────────────────────────────────────────
@@ -848,6 +849,8 @@ export function GameTouchSpriteRuntime({
       const flipX = characterClips[action]?.flipX ? -1 : 1;
       meshRef.current.scale.set(spriteScale * flipX, spriteScale, 1);
       meshRef.current.position.y = spriteScale - 0.95;
+      // Con planos ordenados por los pies (`baseZ`), el jugador se pinta en el orden de su z.
+      meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, safePosition.z);
     }
 
     // The player sprite plane is `planeHeight=2` units tall, scaled by

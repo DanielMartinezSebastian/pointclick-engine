@@ -1,12 +1,14 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Mesh } from "three";
 import { useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
+import { actorRenderOrder } from "../scene/cameraFollow";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import SpeechBubble from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
@@ -70,6 +72,10 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const getFeet = useCallback((): GameVec3 => [px, py - 0.95, pz], [px, py, pz]);
   useSpriteLightTint(meshRef, getFeet, lightingQuality);
   useSpriteFocusBlur(meshRef);
+  // Con planos ordenados por los pies (`baseZ`), el NPC se pinta en el orden de su z.
+  useFrame(() => {
+    if (meshRef.current) meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, pz);
+  });
 
   const centerY = scale - 0.95;
   return (

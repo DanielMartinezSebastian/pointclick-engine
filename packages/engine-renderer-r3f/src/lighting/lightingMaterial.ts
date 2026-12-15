@@ -47,6 +47,10 @@ const fragmentShader = /* glsl */ `
   uniform float uBlurBias;
   uniform float uLayerOpacity;
   uniform vec4 uRegion;
+  uniform vec2 uContentShift;
+  uniform vec2 uClipShift;
+  uniform sampler2D uMask;
+  uniform float uHasMask;
   varying vec2 vUv;
 
   vec4 sampleLayer(sampler2D tex, vec2 uv) {
@@ -70,8 +74,14 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec4 lit = sampleLayer(uLit, vUv);
-    vec2 sceneUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
+    // Planos (ADR-0015): el contenido se desplaza uContentShift (UV) y el recorte uClipShift.
+    // Fuera de la imagen desplazada no hay nada. Las luces se calculan sobre el contenido, asi que
+    // siguen al plano. Sin desplazamiento ni mascara, es el plano de siempre.
+    vec2 uv = vUv - uContentShift;
+    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+    float maskAlpha = uHasMask > 0.5 ? texture2D(uMask, vUv - uClipShift).r : 1.0;
+    vec4 lit = sampleLayer(uLit, uv);
+    vec2 sceneUv = vec2(uRegion.x + uv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + uv.y * uRegion.w);
     vec2 p = (sceneUv - 0.5) * uSize;
     float total = uAmbientIntensity;
     vec3 sum = uAmbientColor * uAmbientIntensity;
@@ -104,11 +114,11 @@ const fragmentShader = /* glsl */ `
     }
     float light = min(1.0, total);
     vec3 color = total > 0.0 ? sum / total : uAmbientColor;
-    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, vUv).rgb : vec3(0.0);
+    vec3 e3 = uHasEmissive > 0.5 ? sampleLayer(uEmissive, uv).rgb : vec3(0.0);
     float emissive = max(e3.r, max(e3.g, e3.b));
-    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, vUv).rgb : vec3(0.0);
+    vec3 dark = uHasDark > 0.5 ? sampleLayer(uDark, uv).rgb : vec3(0.0);
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
-    gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity);
+    gl_FragColor = vec4(mix(dark, shaded, clamp(light + emissive, 0.0, 1.0)), lit.a * uLayerOpacity * inside * maskAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -181,7 +191,15 @@ function asColorTexture(texture: Texture): Texture {
 
 export function createLightingMaterial(
   shared: SharedLightingUniforms,
-  layers: { lit: Texture; dark?: Texture | null; emissive?: Texture | null; transparent?: boolean; rect?: [number, number, number, number] },
+  layers: {
+    lit: Texture;
+    dark?: Texture | null;
+    emissive?: Texture | null;
+    transparent?: boolean;
+    rect?: [number, number, number, number];
+    /** Recorte de un plano de escena (blanco = visible). */
+    mask?: Texture | null;
+  },
 ): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader,
@@ -199,6 +217,11 @@ export function createLightingMaterial(
       uBlurBias: { value: 0 },
       uLayerOpacity: { value: 1 },
       uRegion: { value: new Vector4(...(layers.rect ?? [0, 0, 1, 1])) },
+      // Propios de un plano de escena (ADR-0015): desplazamiento del contenido y del recorte, en UV.
+      uContentShift: { value: new Vector2(0, 0) },
+      uClipShift: { value: new Vector2(0, 0) },
+      uMask: { value: layers.mask ?? black() },
+      uHasMask: { value: layers.mask ? 1 : 0 },
     },
     side: DoubleSide,
     depthTest: false,

@@ -78,6 +78,8 @@ export type PlacedSceneItem = {
   pickupSuccessDialogKey?: string;
   pickupBlockedDialogKey?: string;
   sceneId?: string; // Tracks which scene this item belongs to for multi-scene management
+  /** Plano de la escena (`ScenePlane.id`) al que pertenece: se desplaza con su parallax. */
+  plane?: string;
 };
 
 export type ItemInteractionRule = {
@@ -166,6 +168,8 @@ export interface BaseSceneTransition {
   when?: Condition;
   /** Guion que corre al intentar la transicion sin cumplir `when`. */
   blocked?: Script;
+  /** Plano de la escena (`ScenePlane.id`) al que pertenece la zona: se desplaza con su parallax. */
+  plane?: string;
 }
 
 export interface GameSceneTransitionOnCollision extends BaseSceneTransition {
@@ -237,6 +241,8 @@ export interface GameSceneHotspot {
   useItem?: Record<string, Branch[]>;
   /** Ramas para un item sin regla propia en `useItem`. */
   useItemDefault?: Branch[];
+  /** Plano de la escena (`ScenePlane.id`) al que pertenece: su caja sigue a la imagen del plano. */
+  plane?: string;
 }
 
 /** Hacia donde mira un NPC en reposo. */
@@ -307,6 +313,8 @@ export interface GameScene {
   camera?: SceneCameraConfig;
   /** Escala de los personajes por profundidad. Sin ella, la escala global del renderer. */
   depthScale?: SceneDepthScale;
+  /** Planos con profundidad, huecos y orden por los pies (ADR-0015). */
+  planes?: ScenePlane[];
 }
 
 /** Color en hexadecimal: `#rgb` o `#rrggbb`. */
@@ -402,8 +410,55 @@ export interface SceneCameraEffects {
   focus?: SceneCameraFocusLayers;
 }
 
+/**
+ * Seguimiento de camara (ADR-0015): la camara se desplaza suavemente hacia el jugador, como mucho
+ * `x` unidades en horizontal y `y` en vertical (en el plano de la vista). Sin el, camara fija.
+ */
+export interface SceneCameraFollow {
+  /** >= 0. Desplazamiento horizontal maximo, en unidades de mundo. Por defecto 0. */
+  x?: number;
+  /** >= 0. Desplazamiento vertical maximo, en unidades de mundo. Por defecto 0. */
+  y?: number;
+  /** >= 0. Constante de tiempo del suavizado, en segundos (0 = sin suavizado). Por defecto 0.35. */
+  smoothing?: number;
+}
+
 export interface SceneCameraConfig {
   effects?: SceneCameraEffects;
+  follow?: SceneCameraFollow;
+}
+
+/** Polígono normalizado al encuadre del fondo (origen arriba a la izquierda), en orden. */
+export type PlaneMask = GameVec2[];
+
+/**
+ * Plano de escena (ADR-0015, punto 3): una imagen del encuadre del fondo, o un recorte del propio
+ * fondo, a una profundidad que fija su parallax y su foco. Ver `planeParallaxShift` y
+ * `planeOccludes`.
+ */
+export interface ScenePlane {
+  id: string;
+  /** Imagen del encuadre del fondo (PNG con transparencia). Sin ella, el plano es el propio fondo. */
+  image?: string;
+  /**
+   * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
+   * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.
+   */
+  mask?: PlaneMask;
+  /**
+   * 0 es el plano del fondo; > 0 delante (se desplaza mas que el fondo); < 0 detras (menos), > -1.
+   * Respecto al fondo, el plano se desplaza `-depth` veces lo que se mueve la camara.
+   */
+  depth: number;
+  /**
+   * Linea de suelo (z de mundo). Con ella el plano se pinta delante del jugador, de los NPCs y de
+   * los items cuyos pies esten detras (z < `baseZ`), y detras de los demas.
+   */
+  baseZ?: number;
+  /** Correccion artistica del foco automatico, en px a 1080p (se suma). */
+  focus?: number;
+  /** Sin `when`, siempre visible. */
+  when?: Condition;
 }
 
 /** Altura en mundo del sprite de un personaje de tamano por defecto con los pies en `z`. */

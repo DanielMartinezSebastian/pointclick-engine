@@ -10,8 +10,9 @@ import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { createLightingMaterial } from "../lighting/lightingMaterial";
 import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
-import { WORLD_VIEW_HEIGHT } from "./cameraConstants";
+import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { SceneOverlayPlanes } from "./SceneOverlays";
+import { ScenePlaneMeshes } from "./ScenePlanes";
 
 /** Precarga el fondo de una escena en el caché del navegador. */
 export function preloadSceneBackground(url: string): void {
@@ -116,7 +117,9 @@ export function SceneBackgroundPlane({
     const dir = new Vector3();
     camera.getWorldDirection(dir);
     const distance = 10;
-    meshRef.current.position.copy(camera.position).addScaledVector(dir, distance);
+    // Fijo en el mundo frente a la camara en reposo: si la camara se desplaza (seguimiento), el
+    // fondo se mueve en pantalla igual que el suelo jugable y no se descoloca.
+    meshRef.current.position.set(...CAMERA_POSITION).addScaledVector(dir, distance);
     meshRef.current.position.x = groundCenterX;
     meshRef.current.quaternion.copy(camera.quaternion);
   });
@@ -136,6 +139,13 @@ export function SceneBackgroundPlane({
         width={width}
         height={height}
         lighting={shaded ? shared : null}
+        lightingQuality={lightingQuality}
+      />
+      <ScenePlaneMeshes
+        width={width}
+        height={height}
+        lighting={shared}
+        background={{ lit: texture, dark: lighting ? dark : null, emissive: lighting ? emissive : null }}
         lightingQuality={lightingQuality}
       />
     </mesh>

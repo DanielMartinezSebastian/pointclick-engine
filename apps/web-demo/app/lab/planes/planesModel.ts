@@ -1,0 +1,110 @@
+import { act, otherwise, type GameSceneConfig, type GameVec2, type GameVec3, type ScenePlane } from "@pointclick-engine/engine-core";
+import { adventureScenes } from "../../../adventure-content";
+import { boxOver, floorBlock, floorZ, groundBehind, standAt } from "../../../adventure-content/layout";
+
+/** Puerta de la habitación en píxeles del fondo (1920×1080). */
+export const DOOR = {
+  /** Hueco interior: lo que se ve del pasillo. */
+  opening: { x0: 870, y0: 180, x1: 1095, y1: 645 },
+  /** Marco exterior pintado en el fondo. */
+  frame: { x0: 845, y0: 150, x1: 1120, y1: 648 },
+};
+/** Fila del fondo donde el suelo toca la pared: la línea de suelo de los planos del muro. */
+export const WALL_ROW = 665;
+export const WALL_Z = floorZ(WALL_ROW);
+/** Cartel magenta del pasillo (píxeles del fondo): el smoke lo sigue por color. */
+export const SIGN = { x0: 950, y0: 285, x1: 1015, y1: 315 };
+export const SIGN_COLOR = "#ff00ff";
+/** Marca cian en el dintel del marco (píxeles del fondo): el smoke sigue con ella el plano delantero. */
+export const FRAME_MARK = { x0: 962, y0: 154, x1: 1002, y1: 176 };
+export const FRAME_MARK_COLOR = "#00ffff";
+
+const n = (x: number, y: number): GameVec2 => [x / 1920, y / 1080];
+const rect = (r: { x0: number; y0: number; x1: number; y1: number }): GameVec2[] => [
+  n(r.x0, r.y0), n(r.x1, r.y0), n(r.x1, r.y1), n(r.x0, r.y1),
+];
+
+/** Pasillo provisional (el arte llega en la 20.07): colores planos con margen para el parallax. */
+function corridorSvg(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect x="700" y="100" width="560" height="620" fill="#2b3a4c"/>
+<polygon points="700,100 1260,100 1060,330 900,330" fill="#3c4e63"/>
+<polygon points="700,720 1260,720 1060,470 900,470" fill="#6b5640"/>
+<polygon points="700,100 900,330 900,470 700,720" fill="#32455a"/>
+<polygon points="1260,100 1060,330 1060,470 1260,720" fill="#32455a"/>
+<rect x="900" y="330" width="160" height="140" fill="#d8c287"/>
+<rect x="${SIGN.x0}" y="${SIGN.y0}" width="${SIGN.x1 - SIGN.x0}" height="${SIGN.y1 - SIGN.y0}" fill="${SIGN_COLOR}"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Marco provisional de la puerta: un anillo de madera algo mayor que el pintado. */
+function frameSvg(): string {
+  const { frame: f, opening: o } = DOOR;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<path fill-rule="evenodd" fill="#6e3f2a" d="M${f.x0 - 6} ${f.y0 - 6}H${f.x1 + 6}V${f.y1}H${f.x0 - 6}Z M${o.x0} ${o.y0}H${o.x1}V${f.y1}H${o.x0}Z"/>
+<path fill-rule="evenodd" fill="#8a5538" d="M${f.x0 + 4} ${f.y0 + 4}H${f.x1 - 4}V${f.y1}H${f.x0 + 4}Z M${o.x0 - 6} ${o.y0 - 6}H${o.x1 + 6}V${f.y1}H${o.x0 - 6}Z"/>
+<rect x="${FRAME_MARK.x0}" y="${FRAME_MARK.y0}" width="${FRAME_MARK.x1 - FRAME_MARK.x0}" height="${FRAME_MARK.y1 - FRAME_MARK.y0}" fill="${FRAME_MARK_COLOR}"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export const PLANES_SETTINGS = { follow: true, planes: true, followX: 1.6, followY: 0.8 };
+export type PlanesSettings = typeof PLANES_SETTINGS;
+
+/** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
+export function labPlanes(): ScenePlane[] {
+  const { frame: f, opening: o } = DOOR;
+  return [
+    // Detrás: se ve por el hueco de la puerta (la máscara es el hueco y no se mueve).
+    { id: "hall", image: corridorSvg(), mask: rect(o), depth: -0.6 },
+    // El muro (el propio fondo) con una muesca en la puerta: tapa a David cuando cruza el umbral.
+    {
+      id: "wall", depth: 0, baseZ: WALL_Z,
+      mask: [n(0, 0), n(1920, 0), n(1920, WALL_ROW - 20), n(f.x1, WALL_ROW - 20), n(f.x1, f.y0),
+        n(f.x0, f.y0), n(f.x0, WALL_ROW - 20), n(0, WALL_ROW - 20)],
+    },
+    // El marco, un poco por delante del muro.
+    { id: "frame", image: frameSvg(), mask: rect({ x0: f.x0 - 8, y0: f.y0 - 8, x1: f.x1 + 8, y1: f.y1 }), depth: 0.1, baseZ: WALL_Z },
+  ];
+}
+
+/** Puntos a los que el laboratorio lleva a David. */
+export const SPOTS: Record<string, { label: string; position: GameVec3 }> = {
+  // Junto a la jamba izquierda: medio cuerpo queda sobre el marco y el muro.
+  front: { label: "Delante del marco", position: standAt(DOOR.opening.x0 + 40, 700) },
+  behind: { label: "Detrás del marco", position: standAt(DOOR.opening.x0 + 40, 625) },
+  left: { label: "A la izquierda", position: standAt(560, 960) },
+  right: { label: "A la derecha", position: standAt(1400, 990) },
+};
+
+/** La habitación de la aventura con la puerta abierta en planos. Sin guiones ni salidas. */
+export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
+  const room = adventureScenes.find((scene) => scene.id === "adv-room")!;
+  const { opening: o } = DOOR;
+  return {
+    id: "lab-planes",
+    label: room.label,
+    background: room.background,
+    depthScale: room.depthScale,
+    playerSpawn: standAt(960, 830),
+    // El suelo sigue un poco por detrás del muro, por el hueco de la puerta.
+    ground: groundBehind(600),
+    walls: [
+      ...structuredClone(room.walls),
+      floorBlock(0, 560, o.x0 - 8, WALL_ROW - 2), // muro a la izquierda de la puerta
+      floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
+    ],
+    interactions: [],
+    planes: settings.planes ? labPlanes() : [],
+    hotspots: settings.planes ? [{
+      id: "hall-sign",
+      label: "lab.planes.sign",
+      plane: "hall",
+      ...boxOver(SIGN.x0, SIGN.y0, SIGN.x1, SIGN.y1, 640),
+      // Dos verbos: el clic abre el menú (el smoke lo usa para saber que el clic acertó).
+      verbs: { look: [otherwise(act.say("lab.planes.sign.look"))], use: [otherwise(act.say("lab.planes.sign.use"))] },
+    }] : [],
+    camera: settings.follow ? { follow: { x: settings.followX, y: settings.followY, smoothing: 0.25 } } : undefined,
+  };
+}

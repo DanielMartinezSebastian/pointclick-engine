@@ -127,6 +127,7 @@ El renderer aplica `when`/`blocked` con `evaluateTransitionGate` antes de cambia
 | `onEnter` | ramas que corren en cada entrada | [02](02-conditions-and-actions.md) |
 | `overlays` | capas de imagen sobre el fondo, con `when` opcional | esta (abajo) |
 | `depthScale` | tamaño de los personajes según la profundidad | esta (abajo) |
+| `planes` | planos con profundidad, huecos y orden por los pies | esta (abajo) |
 
 Los hotspots y NPC se conservan al registrar la escena (`registerScene` / `scenes` de `createGameRuntime`).
 
@@ -215,3 +216,26 @@ depthScale: { far: { z: 8, height: 7.5 }, near: { z: 30, height: 11 } },
 - `characterHeightAt(depthScale, z)` da la altura en un punto. `validateContent` avisa con `invalid-depth-scale` si una altura no es mayor que 0 o `far.z` no es menor que `near.z`.
 - La caja de click por defecto de un NPC cubre un sprite de 5.8 de alto: si con la escala mide otra cosa, dale `clickBox`.
 - En la aventura, `depthScaleRows({ by, px }, { by, px })` de `layout.ts` la escribe en píxeles del fondo (la fila de los pies y la altura de David en esa fila), y `npcClickBox` ajusta la caja de click de un NPC.
+
+## Planos con huecos (`planes`) y cámara con seguimiento (`camera.follow`)
+
+Un plano es una imagen del encuadre del fondo, o un recorte del propio fondo si no lleva `image`, a una profundidad ([ADR-0015](../decisions/0015-ambient-lights-and-scene-planes.md)). Sirve para que el jugador pase por una puerta y quede enmarcado, y para que lo de detrás se vea por un hueco con parallax.
+
+```ts
+planes: [
+  // Lo que se ve por la puerta: la máscara es el hueco del muro y no se mueve.
+  { id: "hall", image: "/assets/room-hall.png", mask: [[0.45, 0.17], [0.57, 0.17], [0.57, 0.6], [0.45, 0.6]], depth: -0.6 },
+  // El muro, recortado del fondo con una muesca en la puerta: tapa al jugador cuando cruza.
+  { id: "wall", mask: muroConMuesca, depth: 0, baseZ: 2.9 },
+],
+camera: { follow: { x: 1.6, y: 0.8 } },
+```
+
+- `depth`: 0 es el fondo; > 0, delante; < 0, detrás (mayor que -1). Respecto al fondo, el plano se desplaza `-depth` veces lo que se mueve la cámara: uno de detrás se mueve menos en pantalla y uno de delante, más.
+- `mask`: polígono normalizado (≥ 3 puntos en [0, 1], origen arriba a la izquierda). En un plano de delante es su silueta y se mueve con él; en uno de detrás es el hueco por el que se ve, y queda fijo al muro.
+- `baseZ`: la línea de suelo (z de mundo) del plano. El plano se pinta delante del jugador, de los NPCs y de los ítems cuyos pies están detrás de ella, y detrás de los demás. Sin `baseZ`, un plano de detrás queda bajo todo y uno de delante, sobre todo.
+- `focus`: corrección del foco automático (px a 1080p). Con el foco por capas activo, cada plano se desenfoca con el radio de su grupo (`foreground` si está delante, `background` si no) más 6 px por unidad de `depth`.
+- `when`: como en las capas.
+- Un hotspot, una zona de transición o un ítem colocado pueden llevar `plane: "hall"`: se desplazan con el plano, así que el clic cae donde se ve.
+- `camera.follow`: la cámara se desplaza hacia el jugador, como mucho `x` unidades en horizontal e `y` en vertical, con un suavizado de `smoothing` segundos (0.35 por defecto). La vista se acerca lo justo para no enseñar los bordes del fondo; pinta márgenes donde se pueda descubrir algo. El fondo y el suelo jugable no se descolocan.
+- El arte de un hueco necesita el recorte y un fondo limpio detrás (ADR-0014). Para verlo, `/lab/planes`.

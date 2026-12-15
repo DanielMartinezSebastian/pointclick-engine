@@ -1,0 +1,148 @@
+// Smoke de /lab/planes (tarea 20.05): oclusión por los pies, parallax y hotspots de un plano.
+// Requiere la demo arrancada. Uso: node e2e/smoke-planes.mjs [baseUrl]
+// Capturas en .playwright-mcp/planes/ (ignoradas por git).
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const base = process.argv[2] ?? "http://localhost:3000";
+const artifacts = ".playwright-mcp/planes";
+await mkdir(artifacts, { recursive: true });
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+});
+const errors = [];
+
+// Píxeles del fondo (1920×1080), como en planesModel.ts.
+const JAMB = { x0: 820, y0: 380, x1: 866, y1: 470 }; // marco y muro a la izquierda del hueco, a la altura del torso
+const OPENING = { x0: 905, y0: 380, x1: 960, y1: 470 }; // dentro del hueco, donde está David
+// Altura visible con el seguimiento del laboratorio (x 1.6, y 0.8): followViewHeight del core.
+const VIEW_HEIGHT = Math.min(19.28 - 1.6, (19.28 * 16 / 9 - 3.2) / (16 / 9));
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
+  await page.goto(`${base}/lab/planes`);
+  const stage = page.getByTestId("planes-stage");
+  await page.waitForFunction(() => document.querySelector('[data-testid="planes-stage"]')?.dataset.ready === "true", null, { timeout: 60000 });
+  const box = await stage.boundingBox();
+  const settle = (ms = 2200) => page.waitForTimeout(ms);
+  const goTo = async (label) => { await page.getByRole("button", { name: label }).click(); await settle(); };
+  const camera = async () => stage.evaluate((el) => [Number(el.dataset.camX), Number(el.dataset.camY)]);
+
+  // Decodifica una captura del escenario en el navegador y devuelve sus píxeles.
+  const capture = async (name) => {
+    const png = await stage.screenshot({ path: `${artifacts}/${name}.png` });
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width; canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      return { width: image.width, height: image.height, data: Array.from(context.getImageData(0, 0, image.width, image.height).data) };
+    }, png.toString("base64"));
+  };
+  // Diferencia media (0-255) entre dos capturas en una región en píxeles del fondo (cámara fija: el fondo llena el escenario).
+  const regionDiff = (a, b, r) => {
+    const sx = a.width / 1920, sy = a.height / 1080;
+    let sum = 0, n = 0;
+    for (let y = Math.round(r.y0 * sy); y < Math.round(r.y1 * sy); y++) {
+      for (let x = Math.round(r.x0 * sx); x < Math.round(r.x1 * sx); x++) {
+        const i = (y * a.width + x) * 4;
+        sum += Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+        n += 3;
+      }
+    }
+    return sum / n;
+  };
+  // Centro (px del escenario) de los píxeles de un color saturado, en la ventana de la puerta
+  // (fracción del escenario), para no confundirlos con la colcha o los pósters.
+  const DOOR_WINDOW = [0.36, 0.05, 0.72, 0.45];
+  const centroid = (img, test) => {
+    let sx = 0, sy = 0, n = 0;
+    const [x0, y0, x1, y1] = DOOR_WINDOW;
+    for (let y = Math.round(y0 * img.height); y < Math.round(y1 * img.height); y++) {
+      for (let x = Math.round(x0 * img.width); x < Math.round(x1 * img.width); x++) {
+        const i = (y * img.width + x) * 4;
+        if (test(img.data[i], img.data[i + 1], img.data[i + 2])) { sx += x; sy += y; n++; }
+      }
+    }
+    return n > 20 ? [sx / n, sy / n] : null;
+  };
+  // El tone mapping (ACES) desatura los colores puros: umbrales holgados, pero que no cogen
+  // ni el póster morado ni la pared verdeazulada.
+  const magenta = (r, g, b) => r > 178 && b > 178 && g < 110;
+  const cyan = (r, g, b) => g > 200 && b > 200 && g - r > 45;
+
+  // 1. Oclusión por los pies, con la cámara fija (el fondo ocupa el escenario).
+  await page.getByLabel("Seguimiento de cámara").uncheck();
+  await goTo("A la derecha");
+  const empty = await capture("ref-sin-david");
+  await goTo("Detrás del marco");
+  const behind = await capture("david-detras");
+  assert(Number(await stage.getAttribute("data-z")) < 1, "David debe estar detrás del umbral");
+  await goTo("Delante del marco");
+  const front = await capture("david-delante");
+  const jambBehind = regionDiff(behind, empty, JAMB);
+  const jambFront = regionDiff(front, empty, JAMB);
+  const holeBehind = regionDiff(behind, empty, OPENING);
+  assert(holeBehind > 12, `David debe verse por el hueco: ${holeBehind.toFixed(1)}`);
+  assert(jambBehind < 3, `Detrás del umbral el marco y el muro tapan a David: ${jambBehind.toFixed(1)}`);
+  assert(jambFront > 12, `Delante del umbral David tapa el marco: ${jambFront.toFixed(1)}`);
+  console.log(`PASS oclusión por los pies (marco: detrás ${jambBehind.toFixed(1)}, delante ${jambFront.toFixed(1)}; hueco ${holeBehind.toFixed(1)})`);
+
+  // 2. Parallax con seguimiento: dos posiciones de cámara.
+  await page.getByLabel("Seguimiento de cámara").check();
+  await goTo("A la izquierda");
+  const camLeft = await camera();
+  const left = await capture("camara-izquierda");
+  await goTo("A la derecha");
+  const camRight = await camera();
+  const right = await capture("camara-derecha");
+  const dCam = camRight[0] - camLeft[0];
+  assert(dCam > 2, `La cámara debe seguir a David: ${camLeft} -> ${camRight}`);
+  const [signL, signR, markL, markR] = [centroid(left, magenta), centroid(right, magenta), centroid(left, cyan), centroid(right, cyan)];
+  assert(signL && signR && markL && markR, "Deben verse el cartel del pasillo y la marca del marco");
+  const ppu = box.height / VIEW_HEIGHT;
+  const wall = -dCam * ppu; // el fondo (depth 0) se mueve como el mundo
+  const hall = signR[0] - signL[0]; // depth -0.6
+  const frame = markR[0] - markL[0]; // depth 0.1
+  // En pantalla: el de detrás se mueve menos que el fondo, el de delante más.
+  assert(Math.abs(hall) < Math.abs(wall) && Math.abs(frame) > Math.abs(wall),
+    `Orden del parallax en pantalla: pasillo ${hall.toFixed(1)}, fondo ${wall.toFixed(1)}, marco ${frame.toFixed(1)} px`);
+  // Respecto al fondo, el plano trasero se desplaza más que el delantero (con la cámara: +0.6; en contra: -0.1).
+  const hallRel = hall - wall, frameRel = frame - wall;
+  assert(Math.abs(hallRel) > Math.abs(frameRel) * 3, `Desplazamiento respecto al fondo: pasillo ${hallRel.toFixed(1)}, marco ${frameRel.toFixed(1)} px`);
+  assert(Math.abs(hallRel / (dCam * ppu) - 0.6) < 0.15, `El pasillo se desplaza 0.6 de la cámara: ${(hallRel / (dCam * ppu)).toFixed(2)}`);
+  console.log(`PASS parallax (px en pantalla: pasillo ${hall.toFixed(1)}, fondo ${wall.toFixed(1)}, marco ${frame.toFixed(1)}; respecto al fondo: pasillo ${hallRel.toFixed(1)}, marco ${frameRel.toFixed(1)})`);
+
+  // 3. El hotspot del cartel (plano del pasillo) sigue a su imagen.
+  const click = async ([x, y]) => page.mouse.click(box.x + x, box.y + y);
+  const menuOpen = () => page.getByRole("menuitem").count();
+  await click(signR);
+  await page.waitForTimeout(700);
+  assert(await menuOpen() > 0, "Un clic en el cartel (cámara a la derecha) abre el menú de verbos");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  if (await menuOpen() > 0) await page.mouse.click(box.x + 20, box.y + 20);
+  await page.waitForTimeout(300);
+  await click(signL); // donde estaba con la cámara a la izquierda: ya no está ahí
+  await page.waitForTimeout(700);
+  assert.equal(await menuOpen(), 0, "Donde estaba el cartel antes ya no hay hotspot");
+  await goTo("A la izquierda");
+  const again = await capture("cartel-izquierda");
+  await click(centroid(again, magenta));
+  await page.waitForTimeout(700);
+  assert(await menuOpen() > 0, "Un clic en el cartel (cámara a la izquierda) abre el menú de verbos");
+  console.log(`PASS el hotspot del plano sigue a su imagen (cartel ${signL[0].toFixed(0)} -> ${signR[0].toFixed(0)} px)`);
+
+  assert.deepEqual(errors, [], "Sin errores del navegador ni recursos que falten");
+  console.log("PASS sin errores de consola, de página ni HTTP");
+} finally {
+  await browser.close();
+}

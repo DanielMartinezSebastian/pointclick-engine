@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { useFrame } from "@react-three/fiber";
 import { Texture, TextureLoader, type Sprite } from "three";
-import type { GameVec3, PlacedSceneItem } from "@pointclick-engine/engine-core";
+import { useSceneStore, type GameVec3, type PlacedSceneItem } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
+import { actorRenderOrder } from "../scene/cameraFollow";
+import { PlaneAnchor } from "../scene/PlaneAnchor";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 
@@ -28,6 +31,10 @@ function PlacedSceneItemMesh({
   const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
   useSpriteLightTint(spriteRef, getPoint, lightingQuality);
   useSpriteFocusBlur(spriteRef);
+  // Con planos ordenados por los pies, el item se pinta en el orden de su z.
+  useFrame(() => {
+    if (spriteRef.current) spriteRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, iz);
+  });
 
   const [texture, setTexture] = useState<Texture | null>(null);
   const [spriteAspectRatio, setSpriteAspectRatio] = useState(1);
@@ -70,6 +77,8 @@ function PlacedSceneItemMesh({
   return (
     <RigidBody type="fixed" colliders={false} position={item.worldPosition}>
       {item.hasCollision && <CuboidCollider args={collisionHalfSize} />}
+      {/* Un item de un plano sigue a su imagen: sprite y caja de clic se desplazan con el. */}
+      <PlaneAnchor plane={item.plane}>
       <mesh
         onPointerDown={(event) => {
           event.stopPropagation();
@@ -88,6 +97,7 @@ function PlacedSceneItemMesh({
           <spriteMaterial map={texture} transparent />
         </sprite>
       )}
+      </PlaneAnchor>
     </RigidBody>
   );
 }

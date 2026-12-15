@@ -4,8 +4,15 @@ import { useFrame } from "@react-three/fiber";
 import { MathUtils, OrthographicCamera as ThreeOrthoCamera } from "three";
 import { useRef, useEffect } from "react";
 
-import { useSceneStore } from "@pointclick-engine/engine-core";
-import { WORLD_VIEW_HEIGHT } from "./cameraConstants";
+import {
+  followStep,
+  followTarget,
+  followViewHeight,
+  useSceneStore,
+  type GameVec2,
+} from "@pointclick-engine/engine-core";
+import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
+import { setCameraFollowOffset, viewToWorld, worldToView } from "./cameraFollow";
 
 export function CameraController() {
   const groundCenterXRef = useRef<number>(0);
@@ -17,11 +24,47 @@ export function CameraController() {
     groundCenterXRef.current = (ground.minX + ground.maxX) / 2;
   }, [sceneId]);
 
-  useFrame(({ camera, size }) => {
+  const followRef = useRef<GameVec2>([0, 0]);
+  useEffect(() => () => setCameraFollowOffset([0, 0]), []);
+
+  useFrame(({ camera, size }, delta) => {
     const {
       playerPosition,
-      scene: { ground },
+      scene: { ground, camera: sceneCamera, playerSpawn },
     } = useSceneStore.getState();
+
+    // Seguimiento (ADR-0015): la camara se traslada en su plano hacia el jugador, dentro de los
+    // limites de `camera.follow`. El fondo queda fijo en el mundo, asi que el suelo pintado no se
+    // descoloca; los planos se desplazan segun su `depth` (`planeParallaxShift`).
+    const follow = sceneCamera?.follow;
+    if (follow) {
+      const centerX = groundCenterXRef.current;
+      const player = worldToView(playerPosition, centerX);
+      const rest = worldToView(playerSpawn, centerX);
+      const target = followTarget(follow, [player[0], player[1] - rest[1]]);
+      const isSceneTransition = prevSceneIdRef.current !== sceneId;
+      prevSceneIdRef.current = sceneId;
+      followRef.current = isSceneTransition
+        ? target
+        : followStep(followRef.current, target, delta * 1000, follow.smoothing);
+      const [ox, oy] = followRef.current;
+      const world = viewToWorld([ox, oy]);
+      camera.position.set(
+        CAMERA_POSITION[0] + centerX + world[0],
+        CAMERA_POSITION[1] + world[1],
+        CAMERA_POSITION[2] + world[2],
+      );
+      setCameraFollowOffset(followRef.current);
+      return;
+    }
+    if (followRef.current[0] !== 0 || followRef.current[1] !== 0) {
+      // Viene de una escena con seguimiento: vuelve a la altura de reposo.
+      camera.position.setY(CAMERA_POSITION[1]);
+      camera.position.setZ(CAMERA_POSITION[2]);
+      followRef.current = [0, 0];
+    }
+    setCameraFollowOffset(followRef.current);
+
     const zoom = (camera as ThreeOrthoCamera).zoom;
     const halfViewW = size.width / (2 * zoom);
     const groundCenterX = groundCenterXRef.current;
@@ -44,6 +87,9 @@ export function CameraController() {
   return null;
 }
 
+/** Proporcion de los fondos (1920x1080). */
+const BACKGROUND_ASPECT = 16 / 9;
+
 export function CameraFitHeight({ desiredWorldHeight = WORLD_VIEW_HEIGHT }: { desiredWorldHeight?: number }) {
   useFrame(({ camera, size }) => {
     const cam = camera as ThreeOrthoCamera;
@@ -53,7 +99,15 @@ export function CameraFitHeight({ desiredWorldHeight = WORLD_VIEW_HEIGHT }: { de
       1,
       size.height || (typeof window === "undefined" ? 800 : window.innerHeight),
     );
-    const targetZoom = pixelHeight / desiredWorldHeight;
+    // Con seguimiento, la vista se acerca lo justo para que la camara no enseñe los bordes del fondo.
+    const follow = useSceneStore.getState().scene.camera?.follow;
+    const worldHeight = followViewHeight(
+      desiredWorldHeight,
+      BACKGROUND_ASPECT,
+      Math.max(1, size.width) / pixelHeight,
+      follow,
+    );
+    const targetZoom = pixelHeight / worldHeight;
 
     if (Math.abs(cam.zoom - targetZoom) <= 0.0001) return;
     cam.zoom = targetZoom;

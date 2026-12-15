@@ -359,6 +359,44 @@ describe("validateContent", () => {
     });
   });
 
+  describe("planes y camera.follow", () => {
+    const tri: [number, number][] = [[0, 0], [1, 0], [0.5, 1]];
+    it("planos validos y referencias existentes no producen incidencias", () => {
+      const s = scene("a", {
+        planes: [{ id: "frame", depth: 0.1, baseZ: 3, mask: tri }, { id: "hall", depth: -0.5, image: "/hall.png", when: { flag: "f" } }],
+        hotspots: [hotspot("sign", { plane: "hall" })],
+        camera: { follow: { x: 1, y: 0.5, smoothing: 0.3 } },
+      });
+      expect(validateContent({ scenes: [s], items: [] }).filter((i) => i.severity === "error")).toEqual([]);
+    });
+    it("ids repetidos, depth, mask, image y follow erroneos; planos que no existen", () => {
+      const s = scene("a", {
+        planes: [
+          { id: "p", depth: -1, mask: [[0, 0], [1, 0]] },
+          { id: "p", depth: 0, image: " ", mask: [[0, 0], [2, 0], [0, 1]], baseZ: "x" as unknown as number },
+        ],
+        hotspots: [hotspot("h", { plane: "ghost" })],
+        camera: { follow: { x: -1, smoothing: Number.NaN } },
+      });
+      const issues = validateContent({ scenes: [s], items: [] });
+      expect(find(issues, "duplicate-id").map((i) => i.where)).toEqual(["scene:a > planes"]);
+      expect(find(issues, "invalid-plane").map((i) => i.where)).toEqual([
+        "scene:a > planes > plane:p > depth",
+        "scene:a > planes > plane:p > baseZ",
+        "scene:a > planes > plane:p > image",
+      ]);
+      expect(find(issues, "invalid-plane-mask").map((i) => i.where)).toEqual([
+        "scene:a > planes > plane:p > mask",
+        "scene:a > planes > plane:p > mask",
+      ]);
+      expect(find(issues, "unknown-plane").map((i) => i.where)).toEqual(["scene:a > hotspot:h > plane"]);
+      expect(find(issues, "invalid-camera-follow").map((i) => i.where)).toEqual([
+        "scene:a > camera.follow > x",
+        "scene:a > camera.follow > smoothing",
+      ]);
+    });
+  });
+
   describe("depthScale", () => {
     const withDepth = (depthScale: unknown) =>
       validateContent({ scenes: [scene("a", { depthScale } as Partial<GameSceneConfig>)], items: [] });

@@ -142,6 +142,14 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
   - `validateContent`: `invalid-light` si `profile` no es uno de los cuatro, `strength` o `jitter` < 0, `speed` <= 0, `seed` no es un número, o una `area` no trae `size` con dos números > 0.
   - `engine-renderer-r3f`: sin API nueva. El fondo, sus capas y el tinte de sprites aplican el perfil cada frame con `GameRuntime.getClock()` y pintan la luz de área. Sin perfiles ni áreas, nada cambia.
 
+- Planos de escena y cámara con seguimiento (20.05, [ADR-0015](decisions/0015-ambient-lights-and-scene-planes.md) punto 3), opcionales:
+  - `planes?: ScenePlane[]` en `GameSceneConfig` y `GameScene` (`toRuntimeScene` lo conserva). `ScenePlane = { id; image?; mask?: PlaneMask; depth; baseZ?; focus?; when? }`; `PlaneMask` es un polígono normalizado (`GameVec2[]`).
+  - `plane?: string` en `GameSceneHotspot`, en las transiciones (`BaseSceneTransition`) y en `PlacedSceneItem`.
+  - `camera.follow?: SceneCameraFollow` (`{ x?; y?; smoothing? }`) en `SceneCameraConfig`.
+  - Funciones puras: `planeParallaxShift(depth, cameraOffset)`, `planeOccludes(plane, feetZ)`, `planePaintKey(plane)`, `planeFocusRadius(plane, focus)`, `visiblePlanes(planes, ctx)`, `followTarget`, `followStep`, `followViewHeight` y `pointInPolygon`. Constantes `PLANE_MIN_DEPTH`, `PLANE_FOCUS_PER_DEPTH` y `DEFAULT_FOLLOW_SMOOTHING`.
+  - `validateContent`: `duplicate-id` entre planos, `invalid-plane` (`depth` <= -1 o no numérico, `baseZ`/`focus` no numéricos, `image` vacía), `invalid-plane-mask` (< 3 puntos o fuera de [0, 1]), `unknown-plane` (un hotspot, una transición o un ítem inicial con un `plane` que no existe) e `invalid-camera-follow` (valores negativos).
+  - `engine-renderer-r3f`: sin API nueva. Pinta los planos sobre el fondo con su máscara y su parallax. Con planos con `baseZ`, ordena jugador, NPCs e ítems por la z de sus pies. Desplaza hotspots, zonas e ítems de un plano con él, y proyecta luz y foco sobre cada plano. Con `camera.follow`, la cámara sigue al jugador y la vista se acerca lo justo para no enseñar los bordes del fondo; el fondo queda fijo en el mundo. Sin `planes` ni `camera.follow`, nada cambia.
+
 - Escala de personajes por escena (18.13), opcional:
   - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
   - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].

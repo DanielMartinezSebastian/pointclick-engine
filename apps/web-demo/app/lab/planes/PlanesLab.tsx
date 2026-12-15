@@ -1,0 +1,70 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import type { GameVec3 } from "@pointclick-engine/engine-core";
+import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
+import { PLANES_SETTINGS, SPOTS, type PlanesSettings } from "./planesModel";
+import styles from "../lighting/lighting.module.css";
+
+export default function PlanesLab() {
+  const [settings, setSettings] = useState<PlanesSettings>({ ...PLANES_SETTINGS });
+  const [teleport, setTeleport] = useState<{ position: GameVec3; revision: number } | null>(null);
+  const [telemetry, setTelemetry] = useState<PlanesTelemetry>({ camX: 0, camY: 0, x: 0, z: 0 });
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const goTo = (position: GameVec3) => setTeleport((t) => ({ position, revision: (t?.revision ?? 0) + 1 }));
+  const change = <K extends keyof PlanesSettings>(key: K, value: PlanesSettings[K]) =>
+    setSettings((current) => ({ ...current, [key]: value }));
+
+  return <main className={styles.lab}>
+    <header className={styles.header}>
+      <div><p className={styles.eyebrow}>Point & Click / Laboratorio</p><h1>Planos con huecos.</h1></div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+        <a href="/lab/depth">Capas y cámara <span aria-hidden="true">↗</span></a>
+        <a href="/lab/lighting">Iluminación <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <div className={styles.workspace}>
+      <section className={styles.preview} aria-label="Vista previa de planos">
+        <div className={styles.sceneBar}>
+          <span>Habitación · puerta abierta</span>
+          <span className={styles.mode}>{settings.follow ? "Cámara con seguimiento" : "Cámara fija"}</span>
+        </div>
+        <div className={styles.stage} tabIndex={0} role="region" aria-label="Escena interactiva. Haz clic en el suelo para mover a David."
+          data-testid="planes-stage" data-ready={ready}
+          data-cam-x={telemetry.camX.toFixed(3)} data-cam-y={telemetry.camY.toFixed(3)}
+          data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)}>
+          <PlanesScene settings={settings} teleport={teleport} onTelemetry={setTelemetry} onReady={onReady} />
+          {!ready && <span className={styles.loading} role="status">Cargando escena…</span>}
+        </div>
+        <div className={styles.sceneFooter}>
+          <p>Haz clic en el suelo para caminar, o usa <kbd>WASD</kbd> / <kbd>↑↓←→</kbd>. Cruza la puerta.</p>
+          <output aria-label="Cámara">cámara {telemetry.camX.toFixed(2)}, {telemetry.camY.toFixed(2)}</output>
+        </div>
+        <div className={styles.explanation}>
+          <span aria-hidden="true">✦</span>
+          <p>El muro y el marco son planos con línea de suelo: tapan a David cuando sus pies quedan detrás
+            del umbral. El pasillo es un plano de detrás que se ve por el hueco y se desplaza menos que la
+            pared al moverse la cámara. El cartel magenta es un hotspot de ese plano: haz clic en él.</p>
+        </div>
+        <p className={styles.note}>Arte provisional: el pasillo y el marco son colores planos (el arte llega
+          en la tarea 20.07). Sin guiones, salidas ni partidas guardadas.</p>
+      </section>
+      <aside className={styles.controls} aria-label="Controles de planos" onKeyDown={(event) => event.stopPropagation()}>
+        <fieldset><legend>David</legend>
+          <div className={styles.presets}>
+            {Object.entries(SPOTS).map(([id, spot]) => (
+              <button key={id} onClick={() => goTo(spot.position)}>{spot.label}</button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset><legend>Cámara y planos</legend>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.follow}
+            onChange={(e) => change("follow", e.target.checked)} />Seguimiento de cámara</label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.planes}
+            onChange={(e) => change("planes", e.target.checked)} />Planos de la puerta</label>
+        </fieldset>
+      </aside>
+    </div>
+  </main>;
+}
