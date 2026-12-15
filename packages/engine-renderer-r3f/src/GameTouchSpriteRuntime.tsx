@@ -407,6 +407,7 @@ export function GameTouchSpriteRuntime({
       // Solo los muros que existen ahora (`when`): la puerta reparada abre su hueco.
       walls: [...activeWalls(scene.walls, getConditionContext())],
       interactions: scene.interactions,
+      walkable: scene.ground.walkable,
     });
 
     if (route && route.length > 0) {
@@ -929,7 +930,8 @@ export function GameTouchSpriteRuntime({
       >
         <CuboidCollider
           ref={characterColliderRef}
-          args={[0.55, 0.95, 0.18]}
+          args={[0.55, sceneSpriteScale(depthScale, renderPosition[2], characterSize), 0.18]}
+          position={[0, sceneSpriteScale(depthScale, renderPosition[2], characterSize) - 0.95, 0]}
           friction={0.05}
           restitution={0}
         />

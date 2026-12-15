@@ -3,7 +3,7 @@
 // ortografica en (0, 5.4, 25), girada -0.24 rad en x, con 19.28 unidades de alto visibles; el
 // fondo ocupa la vista entera. Con un suelo de 34 unidades de ancho centrado en x = 0, la camara
 // no se desplaza en horizontal y un pixel del fondo cae siempre en el mismo punto de la pantalla.
-import { characterHeightAt, type GameSceneWall, type SceneDepthScale } from "@pointclick-engine/engine-core";
+import { characterHeightAt, type GameSceneWalkable, type GameSceneWall, type GameVec2, type SceneDepthScale } from "@pointclick-engine/engine-core";
 
 type Vec3 = [number, number, number];
 
@@ -49,6 +49,31 @@ export const groundBehind = (backBy: number) => ({
   maxZ: 40,
   y: GROUND_Y,
 });
+
+/** Un punto del suelo, en pixeles del fondo. */
+export type BgPoint = [bx: number, by: number];
+
+/**
+ * Zona transitable fiel al dibujo (20.12): el contorno del suelo por donde pueden ir los pies,
+ * trazado en pixeles del fondo, y los agujeros (muebles, rocas sueltas). Como el suelo es un plano,
+ * la proyeccion conserva los poligonos.
+ */
+export function walkArea(outline: BgPoint[], holes: BgPoint[][] = []): GameSceneWalkable {
+  const toFloor = ([bx, by]: BgPoint): GameVec2 => [round(viewX(bx)), floorZ(by)];
+  return { outline: outline.map(toFloor), ...(holes.length ? { holes: holes.map((hole) => hole.map(toFloor)) } : {}) };
+}
+
+/**
+ * Suelo con zona transitable: el rectangulo de siempre (`groundBehind` en la fila mas alta del
+ * contorno) y el poligono. Ver `walkArea`.
+ */
+export const groundWalk = (outline: BgPoint[], holes: BgPoint[][] = []) => ({
+  ...groundBehind(Math.min(...outline.map(([, by]) => by))),
+  walkable: walkArea(outline, holes),
+});
+
+/** Poligono en pixeles del fondo -> coordenadas normalizadas del encuadre (mascaras de planos). */
+export const bgPolygon = (points: BgPoint[]): GameVec2[] => points.map(([bx, by]) => [bx / BG_WIDTH, by / BG_HEIGHT]);
 
 /** Punto con los pies en el pixel (bx, by) del fondo: posicion de jugador, NPC o spawn. */
 export const standAt = (bx: number, by: number): Vec3 => [round(viewX(bx)), BODY_Y, floorZ(by)];

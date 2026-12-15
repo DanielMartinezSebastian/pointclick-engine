@@ -167,6 +167,12 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
 - Huecos que se abren (20.07), aditivo:
   - `GameSceneWall.when?: Condition`: el muro solo existe (colisión y caminos) mientras se cumple. Función pura `activeWalls(walls, ctx)`. El runtime (`player:walkTo`) y el renderer (`SceneWalls`, la caminata por clic) la usan. `validateContent` revisa la condición. Sin `when`, nada cambia.
 
+- Zona transitable fiel al dibujo (20.12), aditivo:
+  - `GameSceneGround.walkable?: GameSceneWalkable` (`{ outline: GameVec2[]; holes?: GameVec2[][] }`, en (x, z) de mundo). Funciones puras `isInsideWalkable`, `distanceToWalkableEdge`, `clampToWalkable(point, walkable, inset)` y `walkableEdges`.
+  - `findPath` acepta `walkable` y `walkablePadding` (0.7 por defecto): fuera de la zona, o más cerca del borde, bloquea, y el destino se lleva al punto válido más cercano. El runtime (`player:walkTo`) y la caminata por clic se la pasan.
+  - Renderer: `SceneWalls` pone un colisionador fino por borde, y `SceneGround` recoge los clics detrás del suelo cuando hay zona.
+  - `validateContent`: `invalid-walkable` (error) y `spawn-outside-walkable` (aviso, también para las llegadas desde otras escenas). Sin `walkable`, nada cambia.
+
 - Escala de personajes por escena (18.13), opcional:
   - Campo `depthScale?: SceneDepthScale` en `GameSceneConfig` y `GameScene` (`{ far: { z; height }; near: { z; height }; maxHeight? }`). `toRuntimeScene` lo conserva. Tipos `SceneDepthScale` y `DepthScalePoint`.
   - Función pura `characterHeightAt(depthScale, z)`: altura en mundo del sprite de un personaje de tamaño por defecto, lineal en `z`, extrapolada fuera de [`far.z`, `near.z`] y limitada a [`MIN_CHARACTER_HEIGHT` (0.5), `maxHeight` ?? `DEFAULT_MAX_CHARACTER_HEIGHT` (0.62 × 19.28)].

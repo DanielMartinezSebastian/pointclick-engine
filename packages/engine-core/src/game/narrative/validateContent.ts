@@ -2,6 +2,7 @@ import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
 import { validateScenePlanes } from "./validatePlanes";
+import { isInsideWalkable } from "../logic/walkable";
 import {
   validatePlayerLight,
   validateSceneCamera,
@@ -145,6 +146,33 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   validateSceneDepthScale(ctx, scene, base);
   validateScenePlanes(ctx, scene, base);
   validateTransitions(ctx, scene, base);
+  validateWalkable(ctx, scene, base);
+}
+
+/**
+ * La zona transitable (20.12): un polígono de verdad, y la aparición y las llegadas desde otras
+ * escenas dentro de ella (si no, el jugador aparecería encerrado fuera de los bordes).
+ */
+function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
+  const walkable = scene.ground.walkable;
+  if (!walkable) return;
+  const at = `${base} > ground.walkable`;
+  const rings = [walkable.outline, ...(walkable.holes ?? [])];
+  if (rings.some((ring) => !Array.isArray(ring) || ring.length < 3 || ring.some((p) => !Number.isFinite(p?.[0]) || !Number.isFinite(p?.[1])))) {
+    report(ctx, "error", "invalid-walkable", at, "cada contorno necesita al menos 3 puntos (x, z) finitos");
+    return;
+  }
+  const inside = (p: readonly number[]) => isInsideWalkable([p[0]!, p[2]!], walkable);
+  if (!inside(scene.playerSpawn)) {
+    report(ctx, "warning", "spawn-outside-walkable", `${base} > playerSpawn`, "el punto de aparicion queda fuera de la zona transitable");
+  }
+  for (const other of ctx.content.scenes) {
+    for (const t of other.transitions ?? []) {
+      if (t.targetSceneId === scene.id && t.spawnPosition && !inside(t.spawnPosition)) {
+        report(ctx, "warning", "spawn-outside-walkable", `scene:${other.id} > transition:${t.id} > spawnPosition`, `la llegada a ${scene.id} queda fuera de su zona transitable`);
+      }
+    }
+  }
 }
 
 function validateItem(ctx: ValidationCtx, item: GameItemConfig): void {

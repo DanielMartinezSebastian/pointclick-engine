@@ -217,6 +217,22 @@ depthScale: { far: { z: 8, height: 7.5 }, near: { z: 30, height: 11 } },
 - La caja de click por defecto de un NPC cubre un sprite de 5.8 de alto: si con la escala mide otra cosa, dale `clickBox`.
 - En la aventura, `depthScaleRows({ by, px }, { by, px })` de `layout.ts` la escribe en píxeles del fondo (la fila de los pies y la altura de David en esa fila), y `npcClickBox` ajusta la caja de click de un NPC.
 
+## Zona transitable (`ground.walkable`)
+
+El rectángulo de `ground` deja pisar todo lo que cae dentro, también lo que el fondo pinta como pared, mueble o roca. `ground.walkable` traza el suelo de verdad: un polígono en (x, z) de mundo, con agujeros opcionales.
+
+```ts
+ground: { minX: -17, maxX: 17, minZ: 2, maxZ: 40, y: -2.5, walkable: { outline: [[-8, 10], [8, 10], [8, 30], [-8, 30]] } },
+```
+
+- Los pies del jugador no salen de él. `findPath` no se acerca a sus bordes a menos de `walkablePadding` (0.7 por defecto), y el renderer pone un colisionador fino en cada borde, así que el joystick y el teclado tampoco lo cruzan.
+- Un clic fuera, sobre lo pintado, lleva al punto de la zona más cercano: al pie de la pared o del mueble (`clampToWalkable`). Con zona, el renderer también recoge los clics detrás del suelo (paredes, casas del fondo).
+- Los muros (`walls`) siguen sirviendo para lo que cambia con el estado (`when`) o para objetos sueltos, como la huella de una caja.
+- La aparición y las llegadas desde otras escenas deben caer dentro, lejos del borde. `validateContent` avisa con `spawn-outside-walkable` y rechaza contornos de menos de 3 puntos (`invalid-walkable`).
+- Funciones puras: `isInsideWalkable`, `distanceToWalkableEdge`, `clampToWalkable` y `walkableEdges`.
+- En la aventura, `groundWalk([[bx, by], ...])` de `layout.ts` la traza en píxeles del fondo: el contorno del suelo por donde pueden ir los pies. `bgPolygon` pasa un polígono de píxeles a la máscara normalizada de un plano.
+- Lo que debe tapar al jugador cuando pasa por detrás (una valla, una barandilla) es un plano recortado del propio fondo con `baseZ` en su línea de suelo: `{ id: "fence", mask: bgPolygon([...]), depth: 0, baseZ: floorZ(1000) }`.
+
 ## Planos con huecos (`planes`) y cámara con seguimiento (`camera.follow`)
 
 Un plano es una imagen del encuadre del fondo, o un recorte del propio fondo si no lleva `image`, a una profundidad ([ADR-0015](../decisions/0015-ambient-lights-and-scene-planes.md)). Sirve para que el jugador pase por una puerta y quede enmarcado, y para que lo de detrás se vea por un hueco con parallax.

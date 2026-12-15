@@ -25,6 +25,9 @@ const checkerFragmentShader = /* glsl */`
   }
 `;
 
+/** Fondo del plano que recoge clics detras del suelo: llega a la fila de arriba del encuadre. */
+const CLICK_CATCHER_DEPTH = 80;
+
 export function SceneGround({
   onClickWorld,
   onHoverWorld,
@@ -76,6 +79,22 @@ export function SceneGround({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       </RigidBody>
+
+      {/* Con zona transitable (20.12), un clic sobre lo pintado detras del suelo (paredes, casas)
+          tambien cuenta: la ruta lo lleva al pie de eso. Solo recoge el clic, sin colision. */}
+      {ground.walkable && (
+        <mesh
+          position={[centerX, ground.y, ground.minZ - CLICK_CATCHER_DEPTH / 2]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onClickWorld(e.point.x, e.point.z);
+          }}
+        >
+          <planeGeometry args={[width, CLICK_CATCHER_DEPTH]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
 
       <RigidBody type="fixed" position={[centerX, borderWallCenterY, ground.minZ - borderWallHalfThickness]}>
         <CuboidCollider args={[width / 2 + borderWallHalfThickness, borderWallHalfHeight, borderWallHalfThickness]} />

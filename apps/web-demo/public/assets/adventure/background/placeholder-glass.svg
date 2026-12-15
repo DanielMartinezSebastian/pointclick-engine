@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="260" viewBox="0 0 240 260" shape-rendering="crispEdges">
+  <ellipse cx="121" cy="239" rx="88" ry="12" fill="#13283b" fill-opacity=".16"/>
+  <g stroke="#a5ffff" stroke-opacity=".94" stroke-width="3" stroke-linejoin="round">
+    <path d="M8 40 80 8 230 17 154 53Z" fill="#87eaff" fill-opacity=".12"/>
+    <path d="M8 40 154 53 154 193 8 180Z" fill="#7bc8ed" fill-opacity=".18"/>
+    <path d="M154 53 230 17 230 158 154 193Z" fill="#67bddb" fill-opacity=".12"/>
+  </g>
+  <path d="M80 8V151L8 180M80 151 230 158" fill="none" stroke="#72e9f2" stroke-width="2" stroke-opacity=".4" stroke-dasharray="6 5"/>
+  <text x="80" y="119" text-anchor="middle" transform="rotate(5 80 119)" font-family="monospace" font-weight="bold" font-size="14" fill="#e6ffff" fill-opacity=".9">PLACEHOLDER</text>
+</svg>

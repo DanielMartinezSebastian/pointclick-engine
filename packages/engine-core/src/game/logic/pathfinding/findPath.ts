@@ -2,8 +2,10 @@ import type {
   GameSceneGround,
   GameSceneInteraction,
   GameSceneWall,
+  GameSceneWalkable,
   GameSceneWallOpening,
 } from "../../types";
+import { clampToWalkable, distanceToWalkableEdge, isInsideWalkable } from "../walkable";
 
 export type MovementPoint = {
   x: number;
@@ -13,7 +15,11 @@ export type MovementPoint = {
 type MovementBounds = Pick<
   GameSceneGround,
   "minX" | "maxX" | "minZ" | "maxZ"
->;
+> & {
+  /** Zona transitable (20.12): fuera de ella, o a menos de `walkablePadding` del borde, bloquea. */
+  walkable?: GameSceneWalkable;
+  walkablePadding?: number;
+};
 
 /** A 2D opening hole within an obstacle (wall-local space). */
 type ObstacleOpening = {
@@ -64,6 +70,13 @@ type FindPathOptions = {
    * character moving toward the destination instead of freezing in place.
    */
   allowPartialPath?: boolean;
+  /**
+   * Zona transitable poligonal de la escena (`ground.walkable`, 20.12). El destino se lleva a
+   * su punto más cercano y la ruta no se acerca a sus bordes menos de `walkablePadding`.
+   */
+  walkable?: GameSceneWalkable;
+  /** Holgura respecto a los bordes de `walkable`. Por defecto 0.7: la media anchura del colisionador del jugador (0.55) más la del borde (0.1), con margen. */
+  walkablePadding?: number;
 };
 
 // Finer than the historical 0.9 so narrow passages between walls are
@@ -77,6 +90,7 @@ const DEFAULT_OBSTACLE_PADDING = 0.6;
 // while leaving narrow corridors navigable.
 const DEFAULT_INTERACTION_PADDING = 0.3;
 const DEFAULT_SEGMENT_SAMPLE_STEP = 0.25;
+const DEFAULT_WALKABLE_PADDING = 0.7;
 // Half-width of the player collider used when vetting line-of-sight shortcuts
 // during path smoothing. Checking offset paths prevents the smoother from
 // creating segments that clip obstacle corners even though the centre line is
@@ -96,8 +110,8 @@ const NEIGHBOR_OFFSETS = [
 
 export function findPath({
   start,
-  goal,
-  bounds,
+  goal: requestedGoal,
+  bounds: rectBounds,
   walls,
   interactions,
   cellSize = DEFAULT_CELL_SIZE,
@@ -106,7 +120,13 @@ export function findPath({
   segmentSampleStep = DEFAULT_SEGMENT_SAMPLE_STEP,
   maxIterations,
   allowPartialPath = true,
+  walkable,
+  walkablePadding = DEFAULT_WALKABLE_PADDING,
 }: FindPathOptions): MovementPoint[] | null {
+  const bounds: MovementBounds = walkable ? { ...rectBounds, walkable, walkablePadding } : rectBounds;
+  // Un clic fuera de la zona (sobre una pared pintada) lleva al pie de esa pared.
+  const goal = walkable ? toPoint(clampToWalkable([requestedGoal.x, requestedGoal.z], walkable, walkablePadding)) : requestedGoal;
+
   const obstacles: MovementObstacle[] = [
     ...walls.map((wall) =>
       toObstacle(
@@ -632,8 +652,16 @@ function isPointBlocked(
     return true;
   }
 
+  if (bounds.walkable) {
+    const at: [number, number] = [point.x, point.z];
+    if (!isInsideWalkable(at, bounds.walkable)) return true;
+    if (distanceToWalkableEdge(at, bounds.walkable) < (bounds.walkablePadding ?? 0) * 0.99) return true;
+  }
+
   return obstacles.some((obstacle) => isPointInsideObstacle(point, obstacle));
 }
+
+const toPoint = ([x, z]: [number, number]): MovementPoint => ({ x, z });
 
 function isPointInsideObstacle(
   point: MovementPoint,

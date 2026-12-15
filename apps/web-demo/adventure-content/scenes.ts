@@ -26,11 +26,12 @@ import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "
 import {
   boxOver,
   areaSize,
+  bgPolygon,
   depthScaleRows,
   floorBlock,
   floorZ,
   floorZone,
-  groundBehind,
+  groundWalk,
   itemAt,
   lightAt,
   npcClickBox,
@@ -195,7 +196,7 @@ const ENGINE_LIGHTING: SceneLighting = {
 const ARRIVE = {
   roomDoor: standAt(985, 770),
   townHouse: standAt(520, 900),
-  townMine: standAt(310, 610),
+  townMine: standAt(380, 600),
   townGate: standAt(1680, 660),
   backlogStairs: standAt(430, 870),
   engineDoor: standAt(340, 860),
@@ -265,9 +266,14 @@ const room: GameSceneConfig = {
     },
   ],
   playerSpawn: standAt(960, 830),
-  // El suelo sigue unos pasos detrás del muro, por el hueco de la puerta (los muros lo cierran
-  // a los lados, y el del hueco solo existe con la puerta sin reparar).
-  ground: groundBehind(598),
+  // Zona transitable fiel al dibujo (20.12): rodea el escritorio por sus patas y la cama por su
+  // lateral, y sigue unos pasos por el hueco de la puerta (el muro del hueco solo existe con la
+  // puerta sin reparar).
+  ground: groundWalk([
+    [0, 1075], [0, 915], [255, 912], [500, 772], [565, 695], [565, 662],
+    [ROOM_DOOR.opening.x0 + 8, 662], [ROOM_DOOR.opening.x0 + 8, 598], [ROOM_DOOR.opening.x1 - 8, 598], [ROOM_DOOR.opening.x1 - 8, 662],
+    [1440, 662], [1450, 697], [1690, 945], [1915, 945], [1915, 1075],
+  ]),
   // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
   depthScale: ROOM_DEPTH,
   lighting: ROOM_LIGHTING,
@@ -278,10 +284,6 @@ const room: GameSceneConfig = {
     fadeMs: 1000,
   },
   walls: [
-    floorBlock(0, 640, 560, 870), // escritorio
-    floorBlock(1440, 640, 1920, 930), // cama
-    floorBlock(0, 560, ROOM_DOOR.opening.x0 - 8, ROOM_WALL_ROW - 2), // muro a la izquierda de la puerta
-    floorBlock(ROOM_DOOR.opening.x1 + 8, 560, 1920, ROOM_WALL_ROW - 2), // muro a la derecha
     // El hueco, cerrado hasta reparar la puerta.
     { ...floorBlock(ROOM_DOOR.opening.x0 - 8, 560, ROOM_DOOR.opening.x1 + 8, ROOM_WALL_ROW - 2), when: cond.not(DOOR_OPEN) },
   ],
@@ -372,7 +374,39 @@ const room: GameSceneConfig = {
 
 // ---------------------------------------------------------------------------------------------
 // adv-town: nudo. El glitch en bucle bloquea el paso al motor (puzzles 2, 3 y 5).
+// Zona transitable fiel al dibujo (20.12): el suelo empedrado, sin subirse a la casa, las rocas
+// de la mina, los arbustos ni la valla. Las vallas son planos recortados del propio fondo con su
+// linea de suelo, y la caja PLACEHOLDER es una pieza de cristal (Codex, /lab/foreground).
 // ---------------------------------------------------------------------------------------------
+
+/** El poste y la baranda junto a la casa, con el arbusto que tapan (px del fondo). */
+const TOWN_HOUSE_FENCE = { mask: [[300, 835], [470, 835], [470, 990], [300, 1000]] as [number, number][], baseRow: 985 };
+/** La valla de abajo a la derecha, con los arbustos y la roca de delante. */
+const TOWN_RIGHT_FENCE = {
+  mask: [
+    [1520, 860], [1585, 860], [1585, 880], [1680, 830], [1735, 830], [1735, 845], [1860, 815],
+    [1920, 815], [1920, 1080], [1600, 1080], [1520, 1020],
+  ] as [number, number][],
+  baseRow: 1000,
+};
+
+const TOWN_PLANES: ScenePlane[] = [
+  { id: "town-house-fence", mask: bgPolygon(TOWN_HOUSE_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_HOUSE_FENCE.baseRow) },
+  { id: "town-right-fence", mask: bgPolygon(TOWN_RIGHT_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_RIGHT_FENCE.baseRow) },
+  // La caja PLACEHOLDER: una placa limpia borra la pintada (y su sombra) y encima va la caja de
+  // cristal, ordenada por sus pies; su huella es el muro de `walls`.
+  ...[
+    [[495, 505], [576, 480], [705, 494], [705, 624], [630, 666], [495, 652]],
+    [[485, 700], [556, 665], [703, 675], [628, 730]],
+  ].map((mask, i): ScenePlane => ({
+    id: `town-placeholder-floor-${i}`, image: `${BG}/town-placeholder-clean.jpg`, mask: bgPolygon(mask as [number, number][]), depth: -0.00001,
+  })),
+  {
+    id: "town-placeholder", image: `${BG}/placeholder-glass.svg`,
+    rect: [500 / 1920, 484 / 1080, 200 / 1920, 217 / 1080], depth: 0.00001, baseZ: floorZ(695),
+  },
+];
+
 const town: GameSceneConfig = {
   id: "adv-town",
   label: "scene.adv-town",
@@ -389,16 +423,20 @@ const town: GameSceneConfig = {
       when: cond.flag("glitch.fixed"),
     },
   ],
+  planes: TOWN_PLANES,
   playerSpawn: standAt(760, 915),
-  ground: groundBehind(490),
+  ground: groundWalk([
+    [200, 488], [420, 488], [560, 482], [1000, 486], [1450, 492], [1650, 505], [1890, 518],
+    [1890, 548], [1785, 568], [1830, 650], [1915, 662], [1915, 800], [1770, 820], [1720, 950],
+    [1580, 995], [1500, 1000], [1480, 1075], [160, 1075], [160, 955], [300, 945], [350, 990],
+    [470, 990], [470, 845], [330, 840], [330, 640], [300, 600], [200, 545],
+  ]),
   // Referencias: la puerta de la mina (210 px, fila ~480) y la de la casa de David (255 px, fila ~915).
   depthScale: TOWN_DEPTH,
   lighting: TOWN_LIGHTING,
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
   walls: [
-    floorBlock(0, 540, 250, 935), // casa de David
-    floorBlock(505, 625, 690, 715), // la caja PLACEHOLDER (su sombra)
-    floorBlock(1580, 890, 1920, 1080), // valla de abajo a la derecha
+    floorBlock(505, 625, 690, 715), // la caja PLACEHOLDER (su huella)
   ],
   interactions: [],
   initialItems: [{ item: floorItem("empty-mug-floor", "empty-mug", "adv-town", itemAt(1040, 800)) }],
@@ -495,15 +533,17 @@ const backlog: GameSceneConfig = {
   label: "scene.adv-backlog",
   background: `${BG}/bg-backlog.jpg`,
   playerSpawn: standAt(960, 860),
-  ground: groundBehind(660),
+  // Zona transitable fiel al dibujo (20.12): delante de la escalera, del pedestal y de las cajas.
+  ground: groundWalk([
+    [0, 1075], [0, 800], [60, 790], [265, 725], [265, 660], [325, 660], [325, 705], [420, 750],
+    [600, 750], [695, 705], [695, 655], [1560, 655], [1565, 695], [1640, 710], [1760, 735],
+    [1880, 705], [1915, 705], [1915, 1075],
+  ]),
   // Referencia: las estanterias del fondo (~525 px).
   depthScale: BACKLOG_DEPTH,
   lighting: BACKLOG_LIGHTING,
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.5, fadeMs: 1200 },
   walls: [
-    floorBlock(0, 640, 250, 765), // escalera
-    floorBlock(345, 640, 690, 745), // pedestal
-    floorBlock(1560, 640, 1920, 740), // cajas de la derecha
   ],
   interactions: [],
   initialItems: [
@@ -565,7 +605,12 @@ const engine: GameSceneConfig = {
     },
   ],
   playerSpawn: standAt(960, 900),
-  ground: groundBehind(730),
+  // Zona transitable fiel al dibujo (20.12): delante de la consola, hasta la pared a los lados y
+  // por el umbral de la puerta del pueblo.
+  ground: groundWalk([
+    [0, 1075], [0, 870], [40, 840], [60, 740], [175, 720], [250, 700], [460, 700], [460, 722],
+    [1460, 722], [1460, 705], [1880, 705], [1915, 760], [1915, 1075],
+  ]),
   // Referencia: la puerta de la izquierda (~510 px).
   depthScale: ENGINE_DEPTH,
   lighting: ENGINE_LIGHTING,
@@ -731,13 +776,17 @@ const heap: GameSceneConfig = {
   lighting: HEAP_LIGHTING,
   camera: { follow: { x: 1, y: 0.4, smoothing: 0.4 } },
   playerSpawn: standAt(900, 770),
-  ground: groundBehind(610),
+  // Zona transitable fiel al dibujo (20.12): el suelo agrietado entre el río, la escalera de mano
+  // y las rocas.
+  ground: groundWalk([
+    [390, 1075], [1530, 1075], [1545, 950], [1640, 905], [1790, 880], [1800, 790], [1830, 720],
+    [1700, 700], [1650, 640], [1580, 615], [1300, 592], [1000, 585], [700, 590], [500, 612],
+    [300, 642], [200, 645], [195, 700], [130, 745], [20, 760], [20, 800], [150, 830], [250, 880],
+    [330, 930],
+  ]),
   // Sin puerta: la referencia es la escalera de mano de la izquierda.
   depthScale: HEAP_DEPTH,
   walls: [
-    floorBlock(0, 800, 340, 1080), // rocas de abajo a la izquierda
-    floorBlock(1500, 830, 1920, 1080), // rocas de abajo a la derecha
-    floorBlock(1700, 560, 1920, 830), // pared de roca de la derecha
   ],
   interactions: [],
   hotspots: [

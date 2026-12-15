@@ -29,6 +29,11 @@ const screenRect = (x0, y0, x1, y1) => {
 const DOOR_JAMB = screenRect(848, 380, 863, 470);
 const DOOR_HOLE = screenRect(880, 380, 940, 470); // dentro del hueco, donde está David
 const ROOM_WALL_Z = 2.92; // floorZ(665): la línea de suelo del muro
+// El pueblo no sigue a David: un píxel del fondo cae en su ×2/3.
+const townScreen = (bx, by) => [Math.round((bx * 2) / 3), Math.round((by * 2) / 3)];
+const townRect = (x0, y0, x1, y1) => ({ left: Math.round(x0 * 2 / 3), top: Math.round(y0 * 2 / 3), width: Math.round((x1 - x0) * 2 / 3), height: Math.round((y1 - y0) * 2 / 3) });
+const TOWN_FENCE_LEGS = townRect(1610, 875, 1670, 915); // bajo el borde de la valla
+const TOWN_FENCE_TORSO = townRect(1620, 720, 1680, 800); // por encima de la valla
 /** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
 async function regionDiff(a, b, region) {
   const [ra, rb] = await Promise.all([a, b].map((png) => sharp(png).extract(region).removeAlpha().raw().toBuffer()));
@@ -47,7 +52,7 @@ const POS = {
   roomDoor: [657, 280],
   // adv-town
   mug: [693, 533], glitch: [833, 410], mineDoor: [288, 262], mineDoorstep: [207, 390],
-  stairs: [1183, 413], townSouth: [197, 627],
+  stairs: [1183, 413], townSouth: [200, 687], // delante de los escalones de la casa (bg 300, 1030)
   // adv-backlog
   beans: [547, 580], bucket: [840, 580], helix: [343, 310], archDoorstep: [200, 547],
   // adv-engine
@@ -282,6 +287,17 @@ try {
   await check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await shot("03-town");
   await waitForArrival();
+  // Las vallas del pueblo son planos con su línea de suelo (20.12): detrás de la de la derecha,
+  // la valla tapa las piernas de David y el torso, por encima, se ve.
+  const fenceRef = await page.screenshot();
+  await page.mouse.click(...townScreen(1650, 930));
+  await waitForArrival();
+  const fenceShot = await page.screenshot();
+  await shot("03b-town-fence");
+  const legs = await regionDiff(fenceShot, fenceRef, TOWN_FENCE_LEGS);
+  const torso = await regionDiff(fenceShot, fenceRef, TOWN_FENCE_TORSO);
+  await check("detrás de la valla del pueblo, la valla tapa a David (píxeles)", legs < 4 && torso > 12,
+    `piernas=${legs.toFixed(1)} torso=${torso.toFixed(1)} ${await where()}`);
 
   // 2. Pueblo: el glitch en bucle y el pico de pato.
   await page.mouse.click(...POS.mug);

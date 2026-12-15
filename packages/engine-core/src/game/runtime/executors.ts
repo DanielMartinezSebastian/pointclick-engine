@@ -61,6 +61,7 @@ export function registerRuntimeExecutors(
       // Solo los muros que existen ahora (`when`).
       walls: [...activeWalls(state.scene.walls, getConditionContext())],
       interactions: state.scene.interactions,
+      walkable: state.scene.ground.walkable,
     });
 
     if (pathResult && pathResult.length > 0) {

@@ -15,6 +15,18 @@ export interface GameSceneGround {
   minZ: number;
   maxZ: number;
   y: number;
+  /**
+   * Zona transitable fiel al dibujo (20.12), opcional: polígono en (x, z) de mundo, dentro del
+   * rectángulo, con agujeros opcionales. Los pies del jugador no salen de ella: `findPath` la
+   * respeta y el renderer pone colisión en sus bordes. Sin ella, todo el rectángulo.
+   */
+  walkable?: GameSceneWalkable;
+}
+
+/** Polígono transitable en (x, z) de mundo: contorno y agujeros (muebles, rocas sueltas). */
+export interface GameSceneWalkable {
+  outline: GameVec2[];
+  holes?: GameVec2[][];
 }
 
 /**
