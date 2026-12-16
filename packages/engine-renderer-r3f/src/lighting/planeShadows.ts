@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TextureLoader, type Texture } from "three";
+import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, TextureLoader, type Texture } from "three";
 import {
   castShadowOptions,
+  compileShadowWalls,
   pointInPolygon,
+  wallBaseRow,
   shadowCasters,
   useSceneStore,
   visiblePlanes,
@@ -14,8 +16,10 @@ import {
   type GameVec3,
   type SceneLight,
   type ScenePlane,
+  type CompiledShadowWall,
   type ShadowOccluder,
   type ShadowView,
+  type ShadowWall,
 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "./backgroundLights";
@@ -75,6 +79,116 @@ export function useOccluderTextures(planes: readonly ScenePlane[] | undefined): 
     };
   }, [casters]);
   return loaded;
+}
+
+/** Regla par-impar sin reservar memoria (el horneado la llama por cada píxel). */
+function insidePolygon(polygon: readonly GameVec2[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i]!;
+    const b = polygon[j]!;
+    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+/** Resolución del mapa de receptores: un cuarto del fondo (1920x1080) basta para sombras duras de postes. */
+export const RECEIVER_MAP_SIZE = [480, 270] as const;
+
+/**
+ * Hornea en la CPU el mapa de receptores (20.22): para cada píxel del fondo (centro del texel), el
+ * punto del mundo que se ve en él (`receiverAt`: suelo, pared del fondo o pared lateral), en
+ * RGBA de medio flotante (la fila 0 es la de abajo, como en una textura). Pura.
+ */
+export function bakeReceiverMap(
+  walls: readonly CompiledShadowWall[],
+  view: ShadowView,
+  width: number = RECEIVER_MAP_SIZE[0],
+  height: number = RECEIVER_MAP_SIZE[1],
+): Uint16Array {
+  // Las mismas fórmulas que `receiverAt` (probado contra él), sin reservas por píxel: el suelo depende
+  // solo de la fila y la pared, de la fila y de la columna de su pie.
+  const cos = Math.cos(view.tilt);
+  const sin = Math.sin(view.tilt);
+  const data = new Uint16Array(width * height * 4);
+  const one = DataUtils.toHalfFloat(1);
+  const columnX = Array.from({ length: width }, (_, i) => DataUtils.toHalfFloat(((i + 0.5) / width - 0.5) * view.width + view.centerX));
+  const groundAt = (row: number) => {
+    const viewY = (0.5 - row) * view.height;
+    const z = Math.min(view.nearZ, Math.max(view.farZ, view.cameraZ + (viewY - (view.floorY - view.cameraY) * cos) / sin));
+    return { z, y: view.cameraY + (viewY - (z - view.cameraZ) * sin) / cos };
+  };
+  const bounds = walls.map((wall) => {
+    const xs = wall.mask.map((q) => q[0]);
+    const ys = wall.mask.map((q) => q[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] as const;
+  });
+  // Para cada pared, la z (en medio flotante) del pie de cada columna y la fila de su pie.
+  const feet = walls.map((wall) => Array.from({ length: width }, (_, i) => {
+    const row = wallBaseRow(wall.base, (i + 0.5) / width);
+    return { row, z: groundAt(row).z };
+  }));
+  for (let j = 0; j < height; j++) {
+    const frameY = (j + 0.5) / height;
+    const out = (height - 1 - j) * width * 4;
+    const ground = groundAt(frameY);
+    const groundY = DataUtils.toHalfFloat(ground.y);
+    const groundZ = DataUtils.toHalfFloat(ground.z);
+    const viewY = (0.5 - frameY) * view.height;
+    for (let i = 0; i < width; i++) {
+      const o = out + i * 4;
+      data[o] = columnX[i]!;
+      data[o + 3] = one;
+      let wallIndex = -1;
+      const frameX = (i + 0.5) / width;
+      for (let w = 0; w < walls.length; w++) {
+        const bound = bounds[w]!;
+        if (frameX < bound[0] || frameX > bound[1] || frameY < bound[2] || frameY > bound[3]) continue;
+        if (insidePolygon(walls[w]!.mask, frameX, frameY)) { wallIndex = w; break; }
+      }
+      const foot = wallIndex >= 0 ? feet[wallIndex]![i]! : null;
+      if (foot && frameY < foot.row) {
+        data[o + 1] = DataUtils.toHalfFloat(view.cameraY + (viewY - (foot.z - view.cameraZ) * sin) / cos);
+        data[o + 2] = DataUtils.toHalfFloat(foot.z);
+      } else {
+        data[o + 1] = groundY;
+        data[o + 2] = groundZ;
+      }
+    }
+  }
+  return data;
+}
+
+// El mapa horneado de la escena activa: se rehace solo si cambian sus paredes o la vista del fondo.
+let receiverKey = "";
+let receiverTexture: DataTexture | null = null;
+
+/**
+ * Deja en los uniformes el mapa de receptores de la escena si declara `shadowWalls` (se hornea al
+ * cargarla o al cambiar el encuadre) y, si no, lo apaga: la fórmula del suelo, sin coste. Devuelve
+ * cuánto tardó el horneado (ms) cuando lo ha hecho, para medirlo.
+ */
+export function ensureReceiverMap(shared: SharedLightingUniforms, walls: readonly ShadowWall[] | undefined, view: ShadowView): number | null {
+  if (!walls?.length) {
+    shared.uReceiverOn.value = 0;
+    return null;
+  }
+  const key = JSON.stringify([walls, view.width, view.height, view.centerX, view.floorY, view.farZ, view.nearZ]);
+  let baked: number | null = null;
+  if (key !== receiverKey || !receiverTexture) {
+    const start = performance.now();
+    const data = bakeReceiverMap(compileShadowWalls(walls), view);
+    receiverTexture?.dispose();
+    receiverTexture = new DataTexture(data, RECEIVER_MAP_SIZE[0], RECEIVER_MAP_SIZE[1], RGBAFormat, HalfFloatType);
+    receiverTexture.minFilter = receiverTexture.magFilter = LinearFilter;
+    receiverTexture.generateMipmaps = false;
+    receiverTexture.needsUpdate = true;
+    receiverKey = key;
+    baked = performance.now() - start;
+  }
+  shared.uReceiverMap.value = receiverTexture;
+  shared.uReceiverOn.value = 1;
+  return baked;
 }
 
 /** Cómo ve la cámara en reposo el fondo de `size` (centrado en `centerX`) y el suelo de la escena. */

@@ -28,3 +28,9 @@ El owner quiere que las columnas de madera de la mina sean piezas tras las que D
 - El receptor de un píxel es el suelo; por encima de la línea de la pared del fondo (`ground.minZ` + el margen del jugador), la pared. Los planos traseros usan la misma correspondencia (sin su parallax).
 - La linterna (`playerLight`) es una luz más: hace sombra igual.
 - Una pieza con imagen y recorte usa el alfa de su imagen.
+
+## Notas de implementación (20.22): paredes receptoras
+
+- `SceneLighting.shadowWalls` (`mask` + `base`, normalizados) dice dónde están las paredes laterales. Core: `compileShadowWalls`, `wallBaseRow`, `frameToWallReceiver` (el pie de un píxel es el punto de `base` en su columna; da x y z como el suelo y la altura sale de la distancia en la imagen a su pie) y `receiverAt`. La pared del fondo de 20.19 es el caso de una línea de pie horizontal en la fila de `farZ`.
+- Renderer: `bakeReceiverMap` hornea en la CPU, al cargar la escena, una textura RGBA de medio flotante (480×270, ~1 MB; ~10 ms medidos en el navegador con render por software, 15 ms en node) con el punto del mundo de cada píxel; `uReceiverMap` / `uReceiverOn`. Sin `shadowWalls`, `uReceiverOn = 0` y el shader usa la fórmula de siempre (coste nulo).
+- Los sprites no cambian: se calculan en la CPU con puntos del mundo.

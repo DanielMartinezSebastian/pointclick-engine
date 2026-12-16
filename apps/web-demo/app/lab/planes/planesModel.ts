@@ -1,5 +1,6 @@
 import {
-  act, otherwise, worldToFrame, type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane, type ShadowView,
+  act, compileShadowWalls, frameToWallReceiver, lightTransmission, otherwise, pointInPolygon, worldToFrame,
+  type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane, type ShadowView, type ShadowWall,
 } from "@pointclick-engine/engine-core";
 import { adventureScenes } from "../../../adventure-content";
 import { boxOver, floorBlock, floorZ, groundBehind, lightAt, standAt } from "../../../adventure-content/layout";
@@ -75,6 +76,8 @@ export const PLANES_SETTINGS = {
   fog: false, fogDensity: 0.7, fogColor: "#c8d2e0", night: 0, exteriorLight: false,
   // Sombra proyectada por un poste con hueco (20.19, ADR-0017) y la x de su luz (px del fondo).
   shadowPost: false, castShadow: true, lightX: 1290,
+  // Un túnel con dos paredes laterales (20.22): el poste proyecta su sombra también sobre ellas.
+  sideWalls: false, wallReceivers: true,
 };
 export type PlanesSettings = typeof PLANES_SETTINGS;
 
@@ -138,6 +141,61 @@ export function postShadowMarks(lightX: number, view: ShadowView): { hole: GameV
   return { hole: onFloor(holeRow), solid: onFloor(solidRow) };
 }
 
+/** El túnel del laboratorio (px del fondo): la pared del fondo entre x0 y x1, de la fila `topRow` a `backRow` (el pie). */
+export const TUNNEL = { backRow: 470, backX0: 700, backX1: 1220, topRow: 170 };
+const WALL_PROBE_ROW = 400;
+
+/** Túnel provisional en colores planos: suelo, techo, fondo y dos paredes laterales (que reciben sombra). */
+export function tunnelSvg(): string {
+  const { backRow: b, backX0: x0, backX1: x1, topRow: t } = TUNNEL;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#22272f"/>
+<polygon points="0,1080 1920,1080 ${x1},${b} ${x0},${b}" fill="#7a6a56"/>
+<polygon points="0,0 1920,0 ${x1},${t} ${x0},${t}" fill="#2e3642"/>
+<polygon points="0,0 ${x0},${t} ${x0},${b} 0,1080" fill="#d9c9a6"/>
+<polygon points="1920,0 ${x1},${t} ${x1},${b} 1920,1080" fill="#d9c9a6"/>
+<rect x="${x0}" y="${t}" width="${x1 - x0}" height="${b - t}" fill="#3d4757"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Las dos paredes laterales del túnel como receptoras de sombra: su zona en la imagen y su línea de pie. */
+export function tunnelWalls(): ShadowWall[] {
+  const { backRow: b, backX0: x0, backX1: x1, topRow: t } = TUNNEL;
+  return [
+    { id: "left", mask: [n(0, 0), n(x0, t), n(x0, b), n(0, 1080)], base: [n(0, 1080), n(x0, b)] },
+    { id: "right", mask: [n(1920, 0), n(x1, t), n(x1, b), n(1920, 1080)], base: [n(x1, b), n(1920, 1080)] },
+  ];
+}
+
+/**
+ * Dos puntos de la pared derecha del túnel (encuadre normalizado, en la fila de la sonda): uno dentro
+ * de la sombra del poste con la luz en `lightX` y otro bien iluminado. `null` si la sombra no cae en la pared.
+ */
+export function wallShadowMarks(lightX: number, view: ShadowView): { shadow: GameVec2; lit: GameVec2 } | null {
+  const [wall] = compileShadowWalls(tunnelWalls().filter((w) => w.id === "right"));
+  const lamp = { id: "post-lamp", position: lightAt(lightX, POST_LIGHT.by, POST_LIGHT.baseBy) };
+  const occluder = {
+    id: "post", z: floorZ(POST.baseRow), rect: [POST.x0 / 1920, POST.y0 / 1080, (POST.x1 - POST.x0) / 1920, (POST.y1 - POST.y0) / 1080] as const,
+    alphaAt: ([u, v]: GameVec2) => (u > 0.2 && u < 0.8 && v > 0.35 && v < 0.55 ? 0 : 1), strength: 0.9, softness: 0,
+  };
+  const row = WALL_PROBE_ROW / 1080;
+  const shaded: number[] = [];
+  const lit: number[] = [];
+  for (let x = TUNNEL.backX1 + 120; x < 1900; x += 5) {
+    const frame: GameVec2 = [x / 1920, row];
+    if (!pointInPolygon(frame, wall!.mask)) continue;
+    const t = lightTransmission(lamp, frameToWallReceiver(frame, wall!, view), [occluder], view);
+    (t < 0.4 ? shaded : t > 0.99 ? lit : []).push(x);
+  }
+  if (!shaded.length || !lit.length) return null;
+  const middle = shaded[Math.floor(shaded.length / 2)]!;
+  // El iluminado, junto a la sombra (no lejos: la luz decae con la distancia): a 30 px de su borde.
+  const edges = [Math.min(...shaded) - 30, Math.max(...shaded) + 30];
+  const away = lit.reduce((best, x) => (Math.min(...edges.map((e) => Math.abs(x - e))) < Math.min(...edges.map((e) => Math.abs(best - e))) ? x : best), lit[0]!);
+  return { shadow: n(middle, WALL_PROBE_ROW), lit: n(away, WALL_PROBE_ROW) };
+}
+
 /** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
 /** Si el laboratorio usa la atmósfera del grupo "exterior" (niebla, noche o la farola de fuera). */
 export const usesAtmosphere = (s: PlanesSettings) => s.fog || s.night > 0 || s.exteriorLight;
@@ -182,33 +240,35 @@ export const SPOTS: Record<string, { label: string; position: GameVec3 }> = {
 export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
   const room = adventureScenes.find((scene) => scene.id === "adv-room")!;
   const { opening: o } = DOOR;
+  const tunnel = settings.sideWalls;
   return {
     id: "lab-planes",
     label: room.label,
-    background: room.background,
+    background: tunnel ? tunnelSvg() : room.background,
     depthScale: room.depthScale,
     playerSpawn: standAt(960, 830),
-    // El suelo sigue un poco por detrás del muro, por el hueco de la puerta.
-    ground: groundBehind(600),
-    walls: [
+    // El suelo sigue un poco por detrás del muro, por el hueco de la puerta (o hasta el fondo del túnel).
+    ground: groundBehind(tunnel ? TUNNEL.backRow : 600),
+    walls: tunnel ? [] : [
       ...structuredClone(room.walls),
       floorBlock(0, 560, o.x0 - 8, WALL_ROW - 2), // muro a la izquierda de la puerta
       floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
     ],
     interactions: [],
     planes: [
-      ...(settings.planes ? labPlanes(settings.living, settings.depthMap, usesAtmosphere(settings)) : []),
-      ...(settings.shadowPost ? [postPlane(settings.castShadow)] : []),
+      ...(settings.planes && !tunnel ? labPlanes(settings.living, settings.depthMap, usesAtmosphere(settings)) : []),
+      ...(settings.shadowPost || tunnel ? [postPlane(settings.castShadow)] : []),
     ],
     // La luz del río y la farola solo se ven con `lighting`: un ambiente que deja la habitación legible.
-    lighting: settings.shadowPost || (settings.planes && (settings.living || usesAtmosphere(settings))) ? {
-      ambient: { color: "#c9d3e8", intensity: settings.shadowPost ? 0.3 : 0.55 },
+    lighting: settings.shadowPost || tunnel || (settings.planes && (settings.living || usesAtmosphere(settings))) ? {
+      ambient: { color: "#c9d3e8", intensity: settings.shadowPost || tunnel ? 0.3 : 0.55 },
+      ...(tunnel && settings.wallReceivers ? { shadowWalls: tunnelWalls() } : {}),
       lights: [
         ...(settings.planes && settings.exteriorLight ? [{
           id: "exterior-lamp", kind: "point" as const, position: lightAt(EXTERIOR_LAMP.bx, EXTERIOR_LAMP.by, EXTERIOR_LAMP.baseBy),
           color: "#ffd38a", intensity: 1.4, radius: 6, groups: ["exterior"],
         }] : []),
-        ...(settings.shadowPost ? [{
+        ...(settings.shadowPost || tunnel ? [{
           id: "post-lamp", kind: "point" as const, position: lightAt(settings.lightX, POST_LIGHT.by, POST_LIGHT.baseBy),
           color: "#ffe2b0", intensity: 1.3, radius: 22,
         }] : []),
@@ -219,7 +279,7 @@ export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
       ...(settings.fog ? { fog: { color: settings.fogColor, density: settings.fogDensity } } : {}),
       night: settings.night,
     }] : undefined,
-    hotspots: settings.planes ? [{
+    hotspots: settings.planes && !tunnel ? [{
       id: "hall-sign",
       label: "lab.planes.sign",
       plane: "hall",

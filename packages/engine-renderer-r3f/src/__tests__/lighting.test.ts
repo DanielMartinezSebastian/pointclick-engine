@@ -1,6 +1,9 @@
 import { afterEach, describe, it, expect } from "vitest";
 import { getActivePlayerLights, getHeldItemPose, ownLightFactor, playerLightToSceneLight, setActivePlayerLight, setHeldItemPose } from "../lighting/playerLight";
 import { frameFacing, heldItemGrip, heldItemLocal } from "../sprite/HeldItem";
+import { DataUtils } from "three";
+import { compileShadowWalls, frameToReceiver, frameToWallReceiver, type ShadowView } from "@pointclick-engine/engine-core";
+import { bakeReceiverMap, RECEIVER_MAP_SIZE } from "../lighting/planeShadows";
 import { lensFlareStrength } from "../lighting/LensFlare";
 import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
 import { shadowCount } from "../lighting/planeShadows";
@@ -222,5 +225,37 @@ describe("la linterna no alumbra la espalda del jugador (20.21)", () => {
     const mid = ownLightFactor((3 * Math.PI) / 4);
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
+  });
+});
+
+describe("mapa de receptores horneado (20.22)", () => {
+  const view: ShadowView = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: 34.28, height: 19.28, centerX: 0, floorY: -2.3, farZ: 2, nearZ: 40 };
+  const texel = (data: Uint16Array, w: number, h: number, i: number, j: number) => {
+    const o = ((h - 1 - j) * w + i) * 4;
+    return [0, 1, 2].map((k) => DataUtils.fromHalfFloat(data[o + k]!));
+  };
+  it("sin paredes es el suelo de siempre (frameToReceiver) y con una pared, sus puntos", () => {
+    const w = 8, h = 6;
+    const plain = bakeReceiverMap([], view, w, h);
+    const walls = compileShadowWalls([{ id: "r", mask: [[0.5, 0], [1, 0], [1, 1], [0.5, 0.7]], base: [[0.5, 0.7], [1, 1]] }]);
+    const baked = bakeReceiverMap(walls, view, w, h);
+    for (const [i, j] of [[1, 1], [2, 4], [6, 4]]) {
+      const frame: [number, number] = [(i! + 0.5) / w, (j! + 0.5) / h];
+      const expected = i! < 4 ? frameToReceiver(frame, view) : frameToWallReceiver(frame, walls[0]!, view);
+      texel(baked, w, h, i!, j!).forEach((v, k) => expect(v).toBeCloseTo(expected[k]!, 1));
+      texel(plain, w, h, i!, j!).forEach((v, k) => expect(v).toBeCloseTo(frameToReceiver(frame, view)[k]!, 1));
+    }
+  });
+  it("hornear el mapa entero con paredes tarda poco", () => {
+    const walls = compileShadowWalls([
+      { id: "l", mask: [[0, 0], [0.36, 0.16], [0.36, 0.44], [0, 1]], base: [[0, 1], [0.36, 0.44]] },
+      { id: "r", mask: [[1, 0], [0.64, 0.16], [0.64, 0.44], [1, 1]], base: [[0.64, 0.44], [1, 1]] },
+    ]);
+    const start = performance.now();
+    const data = bakeReceiverMap(walls, view);
+    const ms = performance.now() - start;
+    console.info("horneado del mapa de receptores:", ms.toFixed(1), "ms,", (data.byteLength / 1024).toFixed(0), "KB");
+    expect(data.length).toBe(RECEIVER_MAP_SIZE[0] * RECEIVER_MAP_SIZE[1] * 4);
+    expect(ms).toBeLessThan(250);
   });
 });

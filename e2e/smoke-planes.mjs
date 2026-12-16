@@ -293,6 +293,30 @@ try {
   assert(tintOn < tintOff - 0.03, `David queda en sombra tras el poste: tinte ${tintOff} -> ${tintOn}`);
   console.log(`PASS sombra del poste (suelo ${solidOff.toFixed(1)} -> ${solidOn.toFixed(1)}; hueco ${holeOff.toFixed(1)} -> ${holeOn.toFixed(1)}; David ${tintOff} -> ${tintOn})`);
 
+  // 7. Sombras sobre las paredes laterales (20.22): un túnel con dos paredes que declaran su máscara
+  // y su línea de pie (`shadowWalls`). La sombra del poste cae en vertical sobre la pared derecha; sin
+  // paredes receptoras se proyecta como si fuera suelo y no aparece donde toca.
+  await page.getByLabel("Poste con hueco").uncheck();
+  await page.getByLabel("Túnel con paredes laterales").check();
+  await page.getByLabel("El poste hace sombra").check();
+  const wallResults = [];
+  for (const lightX of [1000, 1100]) {
+    await page.getByRole("slider", { name: "Luz del poste" }).fill(String(lightX));
+    await page.getByLabel("Las paredes reciben sombra").check();
+    await settle(1800);
+    const [wallShadow, wallLit] = [await mark("data-wall-shadow"), await mark("data-wall-lit")];
+    assert(wallShadow.length === 2 && wallLit.length === 2, "El túnel calcula dónde cae la sombra en la pared derecha");
+    const withWalls = await capture(`pared-sombra-${lightX}`);
+    await page.getByLabel("Las paredes reciben sombra").uncheck();
+    await settle(1800);
+    const withoutWalls = await capture(`pared-sin-receptor-${lightX}`);
+    const [inShadow, outside, plain] = [lumaAt(withWalls, wallShadow), lumaAt(withWalls, wallLit), lumaAt(withoutWalls, wallShadow)];
+    assert(inShadow < outside * 0.8, `Luz ${lightX}: la pared queda más oscura dentro de la sombra: ${inShadow.toFixed(1)} frente a ${outside.toFixed(1)}`);
+    assert(plain > inShadow + 15, `Luz ${lightX}: sin paredes receptoras la sombra no cae donde toca: ${plain.toFixed(1)} frente a ${inShadow.toFixed(1)}`);
+    wallResults.push(`luz ${lightX}: pared ${outside.toFixed(0)} -> ${inShadow.toFixed(0)} (sin receptor ${plain.toFixed(0)})`);
+  }
+  console.log(`PASS sombra en paredes laterales (${wallResults.join("; ")})`);
+
   assert.deepEqual(errors, [], "Sin errores del navegador ni recursos que falten");
   console.log("PASS sin errores de consola, de página ni HTTP");
 } finally {

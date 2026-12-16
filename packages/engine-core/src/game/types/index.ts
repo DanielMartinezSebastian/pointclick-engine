@@ -444,8 +444,28 @@ export interface SceneAmbientLight {
 }
 
 /** Modelo de luz por capas de una escena (ADR-0012). */
+/**
+ * Una pared de la escena que recibe sombras (20.22, ADR-0017): sin ella cada píxel del fondo es suelo o
+ * la pared del fondo. Coordenadas normalizadas del encuadre (origen arriba a la izquierda).
+ */
+export interface ShadowWall {
+  id: string;
+  /** La zona de la pared en la imagen. */
+  mask: GameVec2[];
+  /**
+   * Su línea de pie, donde toca el suelo: una polilínea de izquierda a derecha. Las verticales de una
+   * pared pintada son verticales en la imagen: el pie de un píxel es el punto de la línea justo debajo.
+   */
+  base: GameVec2[];
+}
+
 export interface SceneLighting {
   ambient: SceneAmbientLight;
+  /**
+   * Las paredes que reciben sombras, además del suelo y la pared del fondo (20.22). El renderer
+   * hornea con ellas un mapa del punto del mundo que se ve en cada píxel. Sin ellas, no cambia nada.
+   */
+  shadowWalls?: ShadowWall[];
   /** Version oscura pintada del fondo. Sin ella, el renderer oscurece el fondo con `ambient`. */
   dark?: string;
   /** Mascara de lo que brilla por si solo y no se apaga con la oscuridad. */

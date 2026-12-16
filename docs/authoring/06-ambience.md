@@ -210,6 +210,30 @@ linterna ([ADR-0017](../decisions/0017-plane-shadows.md)):
 - La sombra no tiene en cuenta el parallax de la pieza: ponlas a `depth` 0, como las columnas.
 - Pruébalo en [planos jugables](/lab/planes), en «Sombra de un poste»: un poste con hueco y una luz que se mueve.
 
+#### Sombras sobre las paredes laterales (`shadowWalls`)
+
+Por defecto cada píxel del fondo es suelo o la pared del fondo. En un túnel las sombras de los postes
+caen sobre las **paredes laterales**; para que salgan, la escena las declara en `lighting`:
+
+```ts
+lighting: {
+  ambient, lights,
+  shadowWalls: [
+    { id: "izquierda", mask: [[0, 0], [0.36, 0.16], [0.36, 0.44], [0, 1]], base: [[0, 1], [0.36, 0.44]] },
+  ],
+}
+```
+
+- `mask` (polígono) es la zona de la pared en la imagen y `base` (polilínea) su línea de pie, donde toca el
+  suelo, todo normalizado (origen arriba a la izquierda). Las verticales de una pared pintada son verticales
+  en la imagen: el pie de un píxel es el punto de `base` justo debajo; da `x` y `z` como el suelo, y la
+  altura sale de cuánto sube el píxel sobre su pie (`frameToWallReceiver`). Por debajo del pie, suelo.
+- El renderer hornea al cargar la escena un mapa con el punto del mundo de cada píxel (480×270, ~1 MB,
+  ~10 ms) y el shader lo lee en vez de la fórmula del suelo. Sin `shadowWalls` no se hornea nada.
+- `validateContent` avisa de una máscara sin área (`degenerate-shadow-wall`), de una línea de pie que no cae
+  bajo la máscara (`shadow-wall-base-outside`) y rechaza una mal formada (`invalid-shadow-wall`).
+- Pruébalo en [planos jugables](/lab/planes), en «Paredes laterales»: un túnel con dos paredes y un poste.
+
 ### Una linterna en la mano (`PlayerLight` con objeto)
 
 La luz que lleva el jugador (`GameRuntimeConfig.playerLight`) puede salir de un objeto que lleve en la

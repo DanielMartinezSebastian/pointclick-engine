@@ -3,10 +3,13 @@
 import { useCallback, useState } from "react";
 import type { GameVec3 } from "@pointclick-engine/engine-core";
 import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
-import { PLANES_SETTINGS, postShadowMarks, SPOTS, type PlanesSettings } from "./planesModel";
+import { PLANES_SETTINGS, postShadowMarks, SPOTS, TUNNEL, wallShadowMarks, type PlanesSettings } from "./planesModel";
 
 /** La cámara en reposo del laboratorio (cámara fija): donde caen las marcas de la sombra del poste. */
 const LAB_VIEW = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: (19.28 * 16) / 9, height: 19.28, centerX: 0, floorY: -2.3, farZ: 0, nearZ: 40 };
+/** La misma vista con el suelo del túnel: la pared del fondo en la fila `TUNNEL.backRow`. */
+const TUNNEL_VIEW = { ...LAB_VIEW, farZ: floorZ(TUNNEL.backRow) };
+import { floorZ } from "../../../adventure-content/layout";
 import styles from "../lighting/lighting.module.css";
 
 export default function PlanesLab() {
@@ -19,6 +22,7 @@ export default function PlanesLab() {
   const change = <K extends keyof PlanesSettings>(key: K, value: PlanesSettings[K]) =>
     setSettings((current) => ({ ...current, [key]: value }));
   const marks = postShadowMarks(settings.lightX, LAB_VIEW);
+  const wallMarks = settings.sideWalls ? wallShadowMarks(settings.lightX, TUNNEL_VIEW) : null;
 
   return <main className={styles.lab}>
     <header className={styles.header}>
@@ -38,7 +42,8 @@ export default function PlanesLab() {
           data-testid="planes-stage" data-ready={ready}
           data-cam-x={telemetry.camX.toFixed(3)} data-cam-y={telemetry.camY.toFixed(3)}
           data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)} data-tint={telemetry.tint.toFixed(3)}
-          data-shadow-hole={marks.hole.map((v) => v.toFixed(4)).join(",")} data-shadow-solid={marks.solid.map((v) => v.toFixed(4)).join(",")}>
+          data-shadow-hole={marks.hole.map((v) => v.toFixed(4)).join(",")} data-shadow-solid={marks.solid.map((v) => v.toFixed(4)).join(",")}
+          data-wall-shadow={wallMarks?.shadow.map((v) => v.toFixed(4)).join(",") ?? ""} data-wall-lit={wallMarks?.lit.map((v) => v.toFixed(4)).join(",") ?? ""}>
           <PlanesScene settings={settings} teleport={teleport} onTelemetry={setTelemetry} onReady={onReady} />
           {!ready && <span className={styles.loading} role="status">Cargando escena…</span>}
         </div>
@@ -86,6 +91,12 @@ export default function PlanesLab() {
           <label>Luz del poste <output>{settings.lightX}</output>
             <input type="range" min={900} max={1700} step={10} value={settings.lightX} aria-label="Luz del poste"
               onChange={(e) => change("lightX", Number(e.target.value))} /></label>
+        </fieldset>
+        <fieldset><legend>Paredes laterales</legend>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.sideWalls}
+            onChange={(e) => change("sideWalls", e.target.checked)} />Túnel con paredes laterales</label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.wallReceivers}
+            onChange={(e) => change("wallReceivers", e.target.checked)} />Las paredes reciben sombra</label>
         </fieldset>
         <fieldset><legend>Atmósfera del exterior</legend>
           <label className={styles.toggle}><input type="checkbox" checked={settings.fog}

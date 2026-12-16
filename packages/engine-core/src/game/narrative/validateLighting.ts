@@ -1,6 +1,6 @@
 import type { GameSceneConfig } from "../runtime/types";
 import { parseHexColor } from "../logic/lighting";
-import type { PlayerLight, SceneLight } from "../types";
+import type { GameVec2, PlayerLight, SceneLight, ShadowWall } from "../types";
 import { scanCondition } from "./validateScan";
 import { checkDuplicates, report, type ValidationCtx } from "./validateTypes";
 
@@ -71,6 +71,37 @@ function checkLight(
   scanCondition(ctx, light.when, `${at} > when`, scope);
 }
 
+/** Paredes receptoras de sombra: polígono con 3+ puntos en [0, 1], línea de pie con 2+ y dentro de la máscara. */
+function validateShadowWalls(ctx: ValidationCtx, walls: ShadowWall[] | undefined, at: string): void {
+  if (!walls) return;
+  const ids = new Set<string>();
+  walls.forEach((wall, i) => {
+    const here = `${at} > shadowWalls[${i}]`;
+    if (ids.has(wall.id)) report(ctx, "error", "invalid-shadow-wall", here, `id duplicado: ${wall.id}`);
+    ids.add(wall.id);
+    const inUnit = (p: GameVec2) => Array.isArray(p) && p.length === 2 && p.every((v) => isNum(v) && v >= 0 && v <= 1);
+    if (!Array.isArray(wall.mask) || wall.mask.length < 3 || !wall.mask.every(inUnit)) {
+      report(ctx, "error", "invalid-shadow-wall", `${here} > mask`, "mask necesita 3 o mas puntos [x, y] en [0, 1]");
+      return;
+    }
+    if (!Array.isArray(wall.base) || wall.base.length < 2 || !wall.base.every(inUnit)) {
+      report(ctx, "error", "invalid-shadow-wall", `${here} > base`, "base necesita 2 o mas puntos [x, y] en [0, 1]");
+      return;
+    }
+    // Un polígono sin área no recibe nada; una línea de pie fuera de la máscara suele ser un error de trazado.
+    const area = Math.abs(wall.mask.reduce((sum, p, k) => {
+      const q = wall.mask[(k + 1) % wall.mask.length]!;
+      return sum + (p[0] * q[1] - q[0] * p[1]);
+    }, 0)) / 2;
+    if (area < 1e-6) report(ctx, "warning", "degenerate-shadow-wall", `${here} > mask`, "la mascara no tiene area");
+    const [x0, x1] = [Math.min(...wall.base.map((p) => p[0])), Math.max(...wall.base.map((p) => p[0]))];
+    const xs = wall.mask.map((p) => p[0]);
+    if (x1 < Math.min(...xs) || x0 > Math.max(...xs)) {
+      report(ctx, "warning", "shadow-wall-base-outside", `${here} > base`, "la linea de pie no cae bajo la mascara (sus x no la tocan)");
+    }
+  });
+}
+
 /** `lighting` de una escena: ambiente, ids unicos y cada luz. */
 export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
   const lighting = scene.lighting;
@@ -82,6 +113,7 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
   if (!isNum(ambient) || ambient < 0 || ambient > 1) {
     report(ctx, "error", "invalid-light", `${at} > ambient.intensity`, "ambient.intensity debe estar en [0, 1]");
   }
+  validateShadowWalls(ctx, lighting.shadowWalls, at);
   const lights = lighting.lights ?? [];
   checkDuplicates(ctx, "luz", at, lights.map((l) => l.id));
   for (const light of lights) {

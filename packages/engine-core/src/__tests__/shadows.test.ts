@@ -4,7 +4,11 @@ import {
   averageTransmission,
   castShadowOptions,
   frameToPlaneUv,
+  compileShadowWalls,
   frameToReceiver,
+  frameToWallReceiver,
+  receiverAt,
+  wallBaseRow,
   lightTransmission,
   MAX_SHADOW_OCCLUDERS,
   occluderCrossing,
@@ -99,5 +103,60 @@ describe("castShadow en los datos", () => {
     expect(codes([{ id: "b", image: "/p.png", baseZ: 3, depth: 0, castShadow: { strength: 3 } }])).toContain("invalid-plane:castShadow.strength");
     const many = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, image: "/p.png", baseZ: 3, depth: 0, castShadow: true }));
     expect(codes(many)).toContain("too-many-shadow-casters:planes");
+  });
+});
+
+describe("paredes receptoras (20.22)", () => {
+  const near = (a: readonly number[], b: readonly number[], digits = 6) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, digits));
+  // Una pared a la derecha: su pie sube en diagonal hacia el fondo; la máscara es el trapecio sobre él.
+  const [wall] = compileShadowWalls([{
+    id: "right",
+    mask: [[0.6, 0.1], [1, 0.05], [1, 0.9], [0.6, 0.5]],
+    base: [[1, 0.9], [0.6, 0.5]], // desordenada a propósito
+  }]);
+
+  it("la línea de pie se ordena por x y se interpola; fuera de sus extremos es plana", () => {
+    expect(wall!.base[0]).toEqual([0.6, 0.5]);
+    expect(wallBaseRow(wall!.base, 0.8)).toBeCloseTo(0.7);
+    expect(wallBaseRow(wall!.base, 0.2)).toBeCloseTo(0.5);
+    expect(wallBaseRow(wall!.base, 1.2)).toBeCloseTo(0.9);
+    expect(wallBaseRow([], 0.5)).toBe(1);
+  });
+
+  it("un píxel de la pared es un punto vertical sobre su pie: misma x y z que el pie, y vuelve al mismo píxel", () => {
+    const frame: [number, number] = [0.8, 0.3]; // sobre el pie (fila 0.7)
+    const foot = frameToReceiver([0.8, 0.7], view);
+    const point = frameToWallReceiver(frame, wall!, view);
+    near([point[0], point[2]], [foot[0], foot[2]]);
+    expect(point[1]).toBeGreaterThan(foot[1]);
+    near(worldToFrame(point, view), frame);
+  });
+
+  it("por debajo del pie es suelo; sin pared, el suelo de siempre", () => {
+    const below: [number, number] = [0.8, 0.85];
+    near(frameToWallReceiver(below, wall!, view), frameToReceiver(below, view));
+    near(receiverAt([0.3, 0.3], [wall!], view), frameToReceiver([0.3, 0.3], view)); // fuera de la máscara
+    near(receiverAt([0.8, 0.3], [wall!], view), frameToWallReceiver([0.8, 0.3], wall!, view));
+    near(receiverAt([0.8, 0.3], [], view), frameToReceiver([0.8, 0.3], view));
+  });
+
+  it("la pared del fondo es una pared con la línea de pie horizontal en la fila de farZ", () => {
+    const farRow = worldToFrame([0, view.floorY, view.farZ], view)[1];
+    const [back] = compileShadowWalls([{ id: "back", mask: [[0, 0], [1, 0], [1, farRow], [0, farRow]], base: [[0, farRow], [1, farRow]] }]);
+    for (const frame of [[0.2, 0.1], [0.7, farRow - 0.05]] as [number, number][]) {
+      near(frameToWallReceiver(frame, back!, view), frameToReceiver(frame, view));
+    }
+  });
+
+  it("validateContent avisa de un polígono degenerado y de un pie fuera de la máscara, y rechaza uno mal formado", () => {
+    const scene = (shadowWalls: unknown): GameSceneConfig => ({
+      ...({ id: "s", label: "s", background: "/b.png", playerSpawn: [0, 0, 0], ground: { minX: -1, maxX: 1, minZ: 0, maxZ: 10, y: 0 }, walls: [], interactions: [] } as unknown as GameSceneConfig),
+      lighting: { ambient: { color: "#fff", intensity: 0.3 }, shadowWalls: shadowWalls as never },
+    });
+    const run = (walls: unknown) => validateContent({ scenes: [scene(walls)] }).filter((i) => /shadow-wall/.test(i.code));
+    expect(run([{ id: "ok", mask: [[0, 0], [1, 0], [1, 1]], base: [[0, 1], [1, 1]] }])).toEqual([]);
+    expect(run([{ id: "flat", mask: [[0, 0], [0.5, 0], [1, 0]], base: [[0, 0], [1, 0]] }]).map((i) => i.code)).toContain("degenerate-shadow-wall");
+    expect(run([{ id: "off", mask: [[0, 0], [0.2, 0], [0.2, 1]], base: [[0.5, 1], [0.9, 1]] }]).map((i) => i.code)).toContain("shadow-wall-base-outside");
+    expect(run([{ id: "bad", mask: [[0, 0]], base: [[0, 0]] }]).map((i) => i.code)).toContain("invalid-shadow-wall");
   });
 });

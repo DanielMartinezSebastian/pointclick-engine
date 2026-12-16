@@ -31,7 +31,7 @@
 - [x] [19-plane-shadows](tasks/19-plane-shadows.md) — sonnet — _core 845, renderer 252; smoke-planes y smoke-lighting PASS; smoke-adventure se corta en el pueblo v6 (ajeno, en curso); con oclusor y suavidad, −38 % en software: softness 0 = una muestra_ — sombras de los planos con `baseZ` sobre el suelo, los planos de detrás y los sprites (ADR-0017)
 - [x] [21-flashlight-in-adventure](tasks/21-flashlight-in-adventure.md) — sonnet — la linterna de C-012 como ítem, en la mano de David, con su cono y sus sombras
 - [x] [20-mine-layers](tasks/20-mine-layers.md) — sonnet — postes como assets (iluminados y oscuros) que esconden y hacen sombra con la linterna; columnas de la mina que esconden y hacen sombra; fondo del túnel con profundidad y niebla violeta
-- [ ] [22-wall-shadow-receivers](tasks/22-wall-shadow-receivers.md) — sonnet — paredes laterales como receptores de sombra (`shadowWalls`, mapa de receptores horneado)
+- [x] [22-wall-shadow-receivers](tasks/22-wall-shadow-receivers.md) — sonnet — paredes laterales como receptores de sombra (`shadowWalls`, mapa de receptores horneado)
 - [ ] [23-mine-modular](tasks/23-mine-modular.md) — sonnet — _espera a la 22 y a Q-045/Q-046 (Codex)_ — la mina sobre un fondo vacío con cada elemento como asset (vigas quietas, con sombra, sin recortar el fondo)
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 

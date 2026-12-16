@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { TextureLoader, Vector3, type Texture } from "three";
 import { getConditionContext, planeGroups, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
-import { cpuOccluders, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
+import { cpuOccluders, ensureReceiverMap, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
 
 import {
   createLightUniformData,
@@ -108,6 +108,7 @@ export function useBackgroundLighting(
     shared.uLightCount.value = data.count;
     if (shadows > 0) {
       const shadowView = sceneShadowView(scene, planeRef.current);
+      ensureReceiverMap(shared, lighting.shadowWalls, shadowView);
       const casting = writeShadowUniforms(shared, scene, ctx, occluderTextures, data.ids, shadowView);
       setFrameShadows({ occluders: cpuOccluders(casting, occluderTextures), view: shadowView });
     } else {

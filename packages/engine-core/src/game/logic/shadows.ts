@@ -1,4 +1,5 @@
-import type { GameVec2, GameVec3, ScenePlane, SceneLight } from "../types";
+import type { GameVec2, GameVec3, ScenePlane, SceneLight, ShadowWall } from "../types";
+import { pointInPolygon } from "./planes";
 
 // Sombras proyectadas por los planos (ADR-0017). Un plano con `castShadow` es un oclusor vertical
 // en su línea de suelo (`baseZ`): un punto receptor no recibe la luz de una fuente si el segmento
@@ -75,6 +76,57 @@ export function frameToReceiver(frame: GameVec2, view: ShadowView): GameVec3 {
   const groundZ = view.cameraZ + (viewY - (view.floorY - view.cameraY) * cos) / sin;
   const z = clamp(groundZ, view.farZ, view.nearZ);
   return [(frame[0] - 0.5) * view.width + view.centerX, view.cameraY + (viewY - (z - view.cameraZ) * sin) / cos, z];
+}
+
+/** Pared lista para calcular: su máscara y su línea de pie, ordenada por x. */
+export interface CompiledShadowWall {
+  id: string;
+  mask: readonly GameVec2[];
+  base: readonly GameVec2[];
+}
+
+/** Ordena por x la línea de pie de cada pared (`receiverAt` la recorre por x). Pura. */
+export function compileShadowWalls(walls: readonly ShadowWall[] | undefined): CompiledShadowWall[] {
+  return (walls ?? []).map((wall) => ({ id: wall.id, mask: wall.mask, base: [...wall.base].sort((a, b) => a[0] - b[0]) }));
+}
+
+/** La fila del encuadre (y) de la línea de pie en la columna `x`: interpolada, y plana fuera de sus extremos. */
+export function wallBaseRow(base: readonly GameVec2[], x: number): number {
+  const first = base[0];
+  const last = base[base.length - 1];
+  if (!first || !last) return 1;
+  if (x <= first[0]) return first[1];
+  if (x >= last[0]) return last[1];
+  for (let i = 1; i < base.length; i++) {
+    const a = base[i - 1]!;
+    const b = base[i]!;
+    if (x <= b[0]) return b[0] === a[0] ? b[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+  }
+  return last[1];
+}
+
+/**
+ * El punto del mundo que se ve en un píxel de una pared: el pie es el punto de la línea de pie en la
+ * misma columna (da `x` y `z` con la correspondencia del suelo) y la altura sale de cuánto sube el
+ * píxel sobre el pie en la imagen (la pared es vertical en `z` del pie). Un píxel por debajo del pie
+ * es suelo. La pared del fondo es el caso de una línea de pie horizontal en la fila de `farZ`.
+ */
+export function frameToWallReceiver(frame: GameVec2, wall: CompiledShadowWall, view: ShadowView): GameVec3 {
+  const footRow = wallBaseRow(wall.base, frame[0]);
+  if (frame[1] >= footRow) return frameToReceiver(frame, view);
+  const foot = frameToReceiver([frame[0], footRow], view);
+  const cos = Math.cos(view.tilt);
+  const sin = Math.sin(view.tilt);
+  const viewY = (0.5 - frame[1]) * view.height;
+  return [foot[0], view.cameraY + (viewY - (foot[2] - view.cameraZ) * sin) / cos, foot[2]];
+}
+
+/** `frameToReceiver`, pero un píxel dentro de la máscara de una pared es de esa pared. */
+export function receiverAt(frame: GameVec2, walls: readonly CompiledShadowWall[], view: ShadowView): GameVec3 {
+  for (const wall of walls) {
+    if (pointInPolygon(frame, wall.mask)) return frameToWallReceiver(frame, wall, view);
+  }
+  return frameToReceiver(frame, view);
 }
 
 /** Donde cruza el segmento luz→receptor el plano vertical `z`, o `null` si no lo cruza entre los dos. */

@@ -65,6 +65,10 @@ const fragmentShader = /* glsl */ `
   uniform float uOccLights[4];
   uniform vec4 uShadowView;
   uniform vec3 uShadowCamera;
+  // Mapa de receptores (20.22): el punto del mundo de cada pixel del fondo, horneado a partir de las
+  // paredes de la escena (shadowWalls); con uReceiverOn en 0 se usa la formula del suelo.
+  uniform sampler2D uReceiverMap;
+  uniform float uReceiverOn;
   uniform float uShadowSkip;
   uniform vec2 uBlur;
   uniform int uBlurTaps;
@@ -120,6 +124,7 @@ const fragmentShader = /* glsl */ `
   // Un pixel del encuadre (origen arriba a la izquierda) -> el punto del suelo que se ve en el (o
   // la pared del fondo, o el borde de delante): frameToReceiver del core.
   vec3 shadowReceiver(vec2 frame) {
+    if (uReceiverOn > 0.5) return texture2D(uReceiverMap, vec2(frame.x, 1.0 - frame.y)).xyz;
     float c = cos(uShadowCamera.z);
     float s = sin(uShadowCamera.z);
     float viewY = (0.5 - frame.y) * uSize.y;
@@ -340,6 +345,8 @@ export type SharedLightingUniforms = {
   uOccLights: IUniform<Float32Array>;
   uShadowView: IUniform<Vector4>;
   uShadowCamera: IUniform<Vector3>;
+  uReceiverMap: IUniform<Texture>;
+  uReceiverOn: IUniform<number>;
 };
 
 export function createSharedLightingUniforms(data: LightUniformData): SharedLightingUniforms {
@@ -363,6 +370,8 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uOccLights: { value: new Float32Array(4) },
     uShadowView: { value: new Vector4(0, 0, 0, 0) },
     uShadowCamera: { value: new Vector3(5.4, 25, -0.24) },
+    uReceiverMap: { value: black() },
+    uReceiverOn: { value: 0 },
   };
 }
 
