@@ -32,7 +32,7 @@
 - [x] [21-flashlight-in-adventure](tasks/21-flashlight-in-adventure.md) — sonnet — la linterna de C-012 como ítem, en la mano de David, con su cono y sus sombras
 - [x] [20-mine-layers](tasks/20-mine-layers.md) — sonnet — postes como assets (iluminados y oscuros) que esconden y hacen sombra con la linterna; columnas de la mina que esconden y hacen sombra; fondo del túnel con profundidad y niebla violeta
 - [x] [22-wall-shadow-receivers](tasks/22-wall-shadow-receivers.md) — sonnet — paredes laterales como receptores de sombra (`shadowWalls`, mapa de receptores horneado)
-- [ ] [23-mine-modular](tasks/23-mine-modular.md) — sonnet — _lista: 22 hecha, Q-045 v2 y Q-046 v1 aprobadas_ — la mina sobre un fondo vacío con cada elemento como asset (vigas quietas, con sombra, sin recortar el fondo)
+- [x] [23-mine-modular](tasks/23-mine-modular.md) — sonnet — _4 piezas con sombra (límite del motor): postes cercanos, segundo marco y cajas TODO_ — la mina sobre un fondo vacío con cada elemento como asset (vigas quietas, con sombra, sin recortar el fondo)
 - Pulido acumulado (al final, decisión del owner): nota TODO de la puerta, pato con pico, botón del interfono en la emisiva, David oscuro con su linterna, glitch más marcado
 
 ## Gate

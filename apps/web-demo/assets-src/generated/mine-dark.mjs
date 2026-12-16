@@ -6,6 +6,8 @@
 // - mine-no-posts-dark: de raw/mine-no-posts/v2.png; lo que brilla por si mismo (el farol, el
 //   brillo violeta del fondo, la caja cian, la malla de alambre y el tablero a cuadros) se conserva.
 //
+// - mine-base-dark / mine-props-dark (20.23): del fondo vacio y de los objetos sobre magenta.
+//
 // Uso (desde apps/web-demo): node assets-src/generated/mine-dark.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -31,6 +33,8 @@ const isMagenta = (r, g, b) => r > 0.78 && g < 0.28 && b > 0.78;
 
 /** Cuanto brilla por si mismo un pixel del tunel (0..1): violeta, cian, tablero rosa, bombilla. */
 function emissive(r, g, b) {
+  // El fondo magenta de las piezas no brilla (el tablero rosa se parece, pero el magenta puro no).
+  if (isMagenta(r, g, b)) return 0;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const sat = max > 0 ? (max - min) / max : 0;
@@ -105,3 +109,7 @@ async function darken(input, output, { keepMagenta, keepEmissive }) {
 
 await darken(path.join(RAW, "mine-posts/v1.png"), path.join(RAW, "mine-posts-dark/v1.png"), { keepMagenta: true, keepEmissive: false });
 await darken(path.join(RAW, "mine-no-posts/v2.png"), path.join(RAW, "mine-no-posts-dark/v1.png"), { keepMagenta: false, keepEmissive: true });
+// 20.23: la mina por piezas. El fondo vacio (sin farol: violeta, damero y malla brillan) y los objetos
+// sobre magenta (el farol y la caja cian conservan su brillo).
+await darken(path.join(RAW, "mine-base/v2.png"), path.join(RAW, "mine-base-dark/v1.png"), { keepMagenta: false, keepEmissive: true });
+await darken(path.join(RAW, "mine-props/v1.png"), path.join(RAW, "mine-props-dark/v1.png"), { keepMagenta: true, keepEmissive: true });

@@ -1,16 +1,16 @@
-// La mina por capas (20.20): del arte aprobado (Q-041..Q-044, 1672x941) a lo que carga el juego.
+// La mina montada por piezas (20.23): del arte aprobado (Q-041, Q-045, Q-046) a lo que carga el juego.
 //
-// - Fondo sin postes, iluminado y oscuro, a 1920x1080 (+ mascara de lo que brilla por si solo).
-// - Los postes (raw/mine-posts, fondo magenta #FF00FF) recortados a transparente y troceados por
-//   marco de madera: el mas cercano a cada lado, el segundo y el lejano. Una pieza por marco, con
-//   su version oscura. La nota TODO clavada en el poste izquierdo no esta en la pieza: se repone
-//   encima (recortada del fondo sin postes).
-// - Las placas de suelo limpio bajo las cajas y las rocas (hechas sobre el fondo anterior) con su
-//   version oscura, con el mismo gradiente de mine-dark.mjs.
-//
-// Salida: public/assets/adventure/background/ y mine-layers.json (cajas de las piezas, en px del
-// original 1672x941, que lee adventure-content/mine.ts a mano: aqui solo se imprime).
-// Uso (desde apps/web-demo): node assets-src/generated/mine-layers.mjs
+// - Fondo vacio (raw/mine-base, sin postes, cajas, farol ni nota), iluminado y oscuro, a 1920x1080,
+//   con su mascara de brillo (violeta, damero y malla) y el tramo lejano del tunel como plano trasero
+//   con su mapa de profundidad.
+// - Los postes (raw/mine-posts, magenta #FF00FF) recortados a transparente y troceados por marco:
+//   el mas cercano a cada lado, el segundo y el lejano.
+// - Los objetos (raw/mine-props, sobre magenta): cajas TODO con el pico, PLACEHOLDER, caja de cristal
+//   cian, nota TODO y farol con su cadena. Cada uno con su version oscura; el farol y el cristal con
+//   su emisiva.
+// Las versiones oscuras salen de mine-dark.mjs (ejecutalo antes). Salida: public/assets/adventure/
+// background/ y mine-layers.json (cajas de las piezas, en px del original; lo importa mine.ts).
+// Uso (desde apps/web-demo): node assets-src/generated/mine-dark.mjs && node assets-src/generated/mine-layers.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,17 +19,13 @@ import sharp from "sharp";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RAW = path.join(HERE, "raw");
 const OUT = path.resolve(HERE, "../../public/assets/adventure/background");
-const W = 1672, H = 941, OW = 1920, OH = 1080;
+const OW = 1920, OH = 1080;
 
-// El mismo gradiente que mine-dark.mjs (ambiente frio tenue).
-const DARK = { desaturate: 0.55, gain: 0.3, tint: [0.84, 0.9, 1.12], lift: 0.018, contrast: 0.9 };
-const grade = (r, g, b) => {
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return [r, g, b].map((c, i) => Math.max(0, Math.min(1, DARK.lift + (c + (lum - c) * DARK.desaturate) * DARK.gain * DARK.tint[i] * DARK.contrast)));
-};
 const ramp = (x, a, z) => Math.max(0, Math.min(1, (x - a) / (z - a)));
+const isMagenta = (r, g, b) => r > 0.78 && g < 0.28 && b > 0.78;
 // Lo que brilla por si mismo (copia de mine-dark.mjs): violeta, cian, tablero rosa y bombilla.
 function emissive(r, g, b) {
+  if (isMagenta(r, g, b)) return 0;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
   const sat = max > 0 ? (max - min) / max : 0;
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -46,162 +42,181 @@ const read = async (file) => {
 };
 const save = (name) => path.join(OUT, name);
 
+/** Difumina una mascara de un canal (caja 2r+1, dos pasadas). */
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0, n = 0;
+    for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += src[y * w + xx]; n++; } }
+    tmp[y * w + x] = s / n;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0, n = 0;
+    for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += tmp[yy * w + x]; n++; } }
+    out[y * w + x] = s / n;
+  }
+  return out;
+}
+/** Mascara de brillo de una imagen: la de mine-dark.mjs (borde ensanchado). */
+function emissiveMask(img) {
+  const px = img.width * img.height;
+  const mask = new Float32Array(px);
+  for (let i = 0; i < px; i++) mask[i] = emissive(img.data[i * 3] / 255, img.data[i * 3 + 1] / 255, img.data[i * 3 + 2] / 255);
+  return boxBlur(mask, img.width, img.height, 3).map((m) => Math.min(1, m * 1.6));
+}
+
 // ---------------------------------------------------------------------------------------------
-// Fondo
+// Fondo vacio
 // ---------------------------------------------------------------------------------------------
-const lit = await read(path.join(RAW, "mine-no-posts/v2.png"));
-const dark = await read(path.join(RAW, "mine-no-posts-dark/v1.png"));
+const base = await read(path.join(RAW, "mine-base/v2.png"));
+const baseDark = await read(path.join(RAW, "mine-base-dark/v1.png"));
+const W = base.width, H = base.height; // 1671x941: un pixel menos que el resto, se escala igual
 const toFull = (img) => sharp(img.data, { raw: { width: img.width, height: img.height, channels: 3 } }).resize(OW, OH);
-await toFull(lit).jpeg({ quality: 92 }).toFile(save("mine-tunnel.jpg"));
-await toFull(dark).jpeg({ quality: 92 }).toFile(save("mine-tunnel-dark.jpg"));
-{
-  // La mascara de brillo, en el original y ya con su borde ensanchado como en la version oscura.
-  const px = W * H;
-  let mask = new Float32Array(px);
-  for (let i = 0; i < px; i++) mask[i] = emissive(lit.data[i * 3] / 255, lit.data[i * 3 + 1] / 255, lit.data[i * 3 + 2] / 255);
-  const box = (src, r) => {
-    const tmp = new Float32Array(px), out = new Float32Array(px);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let s = 0, n = 0;
-      for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < W) { s += src[y * W + xx]; n++; } }
-      tmp[y * W + x] = s / n;
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let s = 0, n = 0;
-      for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < H) { s += tmp[yy * W + x]; n++; } }
-      out[y * W + x] = s / n;
-    }
-    return out;
-  };
-  mask = box(mask, 3).map((m) => Math.min(1, m * 1.6));
-  const out = Buffer.alloc(px * 3);
-  for (let i = 0; i < px; i++) for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(lit.data[i * 3 + c] * mask[i]);
-  await sharp(out, { raw: { width: W, height: H, channels: 3 } }).resize(OW, OH).jpeg({ quality: 88 }).toFile(save("mine-tunnel-emissive.jpg"));
-}
-
-// ---------------------------------------------------------------------------------------------
-// Postes
-// ---------------------------------------------------------------------------------------------
-const posts = await read(path.join(RAW, "mine-posts/v1.png"));
-const postsDark = await read(path.join(RAW, "mine-posts-dark/v1.png"));
-const isKey = (d, i) => d[i * 3] > 170 && d[i * 3 + 1] < 130 && d[i * 3 + 2] > 170;
-let opaque = new Uint8Array(W * H);
-for (let i = 0; i < W * H; i++) opaque[i] = isKey(posts.data, i) ? 0 : 1;
-// Se come un pixel de borde (halo magenta del antialias) dos veces.
-for (let pass = 0; pass < 2; pass++) {
-  const next = new Uint8Array(opaque);
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x;
-    if (opaque[i] && (!opaque[i - 1] || !opaque[i + 1] || !opaque[i - W] || !opaque[i + W])) next[i] = 0;
-  }
-  opaque = next;
-}
-
-// Cortes entre marcos: por encima de y = 300 el brazo del poste exterior llega hasta la viga del
-// segundo marco; por debajo, entre el poste exterior y el interior no hay madera.
-const cutLeft = (y) => (y < 300 ? 440 : 415);
-const cutRight = (y) => (y < 300 ? 1207 : 1300);
-const label = new Int32Array(W * H).fill(-1);
-const group = new Uint8Array(W * H); // 1 exterior izquierdo, 2 exterior derecho, 0 el resto
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  const i = y * W + x;
-  if (!opaque[i]) continue;
-  group[i] = x < cutLeft(y) ? 1 : x >= cutRight(y) ? 2 : 0;
-}
-const components = [];
-for (let start = 0; start < W * H; start++) {
-  if (!opaque[start] || label[start] >= 0) continue;
-  const id = components.length;
-  const stack = [start];
-  label[start] = id;
-  let count = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
-  while (stack.length) {
-    const p = stack.pop();
-    count++;
-    const x = p % W, y = (p - x) / W;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const n = ny * W + nx;
-      if (opaque[n] && label[n] < 0 && group[n] === group[p]) { label[n] = id; stack.push(n); }
-    }
-  }
-  components.push({ id, count, x0, y0, x1: x1 + 1, y1: y1 + 1, group: group[start] });
-}
-const big = components.filter((c) => c.count > 4000).sort((a, b) => a.x0 - b.x0);
-console.log("componentes", components.length, "piezas", big.map((c) => `${c.id}:${c.count}@${c.x0},${c.y0}-${c.x1},${c.y1} g${c.group}`).join(" | "));
-
-// Nombre por posicion: los dos exteriores, el segundo marco (el mas ancho de los centrales) y el lejano.
-const exteriorLeft = big.find((c) => c.group === 1);
-const exteriorRight = big.find((c) => c.group === 2);
-const centrals = big.filter((c) => c.group === 0).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0));
-const names = new Map([[exteriorLeft, "left"], [exteriorRight, "right"], [centrals[0], "second"], [centrals[1], "far"]]);
-
-// La nota TODO, recortada del fondo sin postes y puesta sobre el poste izquierdo.
-const NOTE = [[178, 270], [205, 268], [206, 258], [235, 258], [236, 268], [260, 270], [262, 330], [278, 345], [250, 358], [193, 362]];
-const inPolygon = (x, y, poly) => {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
+await toFull(base).jpeg({ quality: 92 }).toFile(save("mine-base.jpg"));
+await toFull(baseDark).jpeg({ quality: 92 }).toFile(save("mine-base-dark.jpg"));
+const baseMask = emissiveMask(base);
+/** Cuánto del brillo propio de la caja de cristal se conserva. */
+const GLASS_GLOW = 0.4;
+const emissiveImage = (img, mask) => {
+  const out = Buffer.alloc(img.width * img.height * 3);
+  for (let i = 0; i < img.width * img.height; i++) for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(img.data[i * 3 + c] * mask[i]);
+  return { data: out, width: img.width, height: img.height };
 };
+const baseEmissive = emissiveImage(base, baseMask);
+await toFull(baseEmissive).jpeg({ quality: 88 }).toFile(save("mine-base-emissive.jpg"));
 
-// Las cajas TODO tapan el pie del poste izquierdo (en el dibujo original estan delante): se recortan
-// de la pieza.
-const CRATES = [[188, 418], [365, 416], [366, 532], [386, 532], [386, 660], [300, 716], [165, 706], [165, 545], [190, 545]];
-const report = {};
-for (const [component, name] of names) {
-  const margin = 2;
-  const x0 = Math.max(0, component.x0 - margin), y0 = Math.max(0, component.y0 - margin);
-  const x1 = Math.min(W, component.x1 + margin), y1 = Math.min(H, component.y1 + margin);
-  const w = x1 - x0, h = y1 - y0;
-  for (const [suffix, src, plain] of [["", posts, lit], ["-dark", postsDark, dark]]) {
-    const rgba = Buffer.alloc(w * h * 4);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const sx = x0 + x, sy = y0 + y, i = sy * W + sx, o = (y * w + x) * 4;
-      if (name === "left" && inPolygon(sx, sy, NOTE)) {
-        // La nota, encima del poste.
-        rgba[o] = plain.data[i * 3]; rgba[o + 1] = plain.data[i * 3 + 1]; rgba[o + 2] = plain.data[i * 3 + 2]; rgba[o + 3] = 255;
-      } else if (label[i] === component.id && !(name === "left" && inPolygon(sx, sy, CRATES))) {
-        rgba[o] = src.data[i * 3]; rgba[o + 1] = src.data[i * 3 + 1]; rgba[o + 2] = src.data[i * 3 + 2]; rgba[o + 3] = 255;
+// ---------------------------------------------------------------------------------------------
+// Piezas sobre magenta: postes y objetos
+// ---------------------------------------------------------------------------------------------
+const isKey = (d, i) => d[i * 3] > 170 && d[i * 3 + 1] < 130 && d[i * 3 + 2] > 170;
+/** Opacos (no magenta), comiendo dos pixeles de borde (halo del antialias). */
+function opaqueMask(img) {
+  const { width: w, height: h } = img;
+  let opaque = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) opaque[i] = isKey(img.data, i) ? 0 : 1;
+  for (let pass = 0; pass < 2; pass++) {
+    const next = new Uint8Array(opaque);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (opaque[i] && (!opaque[i - 1] || !opaque[i + 1] || !opaque[i - w] || !opaque[i + w])) next[i] = 0;
+    }
+    opaque = next;
+  }
+  return opaque;
+}
+/** Componentes conexas de los opacos (con `groupOf` opcional por pixel, que las separa). */
+function components(opaque, w, h, groupOf = null) {
+  const label = new Int32Array(w * h).fill(-1);
+  const list = [];
+  for (let start = 0; start < w * h; start++) {
+    if (!opaque[start] || label[start] >= 0) continue;
+    const id = list.length;
+    const stack = [start];
+    label[start] = id;
+    let count = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    const g = groupOf ? groupOf[start] : 0;
+    while (stack.length) {
+      const p = stack.pop();
+      count++;
+      const x = p % w, y = (p - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const n = ny * w + nx;
+        if (opaque[n] && label[n] < 0 && (!groupOf || groupOf[n] === g)) { label[n] = id; stack.push(n); }
       }
     }
-    await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
-      .resize(Math.round((w * OW) / W), Math.round((h * OH) / H))
-      .png({ compressionLevel: 9 })
-      .toFile(save(`mine-post-${name}${suffix}.png`));
+    list.push({ id, count, x0, y0, x1: x1 + 1, y1: y1 + 1, group: g });
   }
+  return { label, list };
+}
+
+const report = {};
+const MARGIN = 2;
+/** Guarda una pieza (clara y oscura, y su emisiva) recortada a la caja de su componente. */
+async function savePiece(name, component, label, lit, dark, emissiveMaskFor = null) {
+  const w0 = lit.width, h0 = lit.height;
+  const x0 = Math.max(0, component.x0 - MARGIN), y0 = Math.max(0, component.y0 - MARGIN);
+  const x1 = Math.min(w0, component.x1 + MARGIN), y1 = Math.min(h0, component.y1 + MARGIN);
+  const w = x1 - x0, h = y1 - y0;
+  const size = [Math.round((w * OW) / w0), Math.round((h * OH) / h0)];
+  const pieceFrom = (src, mask = null) => {
+    const rgba = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y0 + y) * w0 + x0 + x, o = (y * w + x) * 4;
+      if (label[i] !== component.id) continue;
+      const k = mask ? mask[i] : 1;
+      rgba[o] = Math.round(src.data[i * 3] * k); rgba[o + 1] = Math.round(src.data[i * 3 + 1] * k); rgba[o + 2] = Math.round(src.data[i * 3 + 2] * k); rgba[o + 3] = 255;
+    }
+    return sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).resize(size[0], size[1]).png({ compressionLevel: 9 });
+  };
+  await pieceFrom(lit).toFile(save(`mine-${name}.png`));
+  await pieceFrom(dark).toFile(save(`mine-${name}-dark.png`));
+  if (emissiveMaskFor) await pieceFrom(lit, emissiveMaskFor).toFile(save(`mine-${name}-emissive.png`));
   report[name] = {
-    box1672: [x0, y0, x1, y1],
-    rect: [x0 / W, y0 / H, w / W, h / H].map((n) => Number(n.toFixed(5))),
-    footRow1080: Math.round((component.y1 * OH) / H),
+    box: [x0, y0, x1, y1],
+    rect: [x0 / w0, y0 / h0, w / w0, h / h0].map((n) => Number(n.toFixed(5))),
+    footRow1080: Math.round((component.y1 * OH) / h0),
   };
 }
-// La nota ensancha el cuadro de la pieza izquierda si se sale de el: se avisa.
-console.log(JSON.stringify(report, null, 2));
-fs.writeFileSync(path.join(HERE, "mine-layers.json"), JSON.stringify(report, null, 2) + "\n");
 
-// ---------------------------------------------------------------------------------------------
-// Placas de suelo limpio: su version oscura con el mismo gradiente.
-// ---------------------------------------------------------------------------------------------
-for (const name of ["bg-mine-clean", "mine-placeholder-clean", "mine-cyan-clean"]) {
-  const { data, info } = await sharp(path.join(OUT, `${name}.jpg`)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const out = Buffer.alloc(data.length);
-  for (let i = 0; i < data.length; i += 3) {
-    const d = grade(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255);
-    out[i] = Math.round(d[0] * 255); out[i + 1] = Math.round(d[1] * 255); out[i + 2] = Math.round(d[2] * 255);
+// Postes: dos cortes entre marcos (el brazo del poste exterior llega hasta la viga del segundo marco).
+{
+  const posts = await read(path.join(RAW, "mine-posts/v1.png"));
+  const postsDark = await read(path.join(RAW, "mine-posts-dark/v1.png"));
+  const { width: w, height: h } = posts;
+  const opaque = opaqueMask(posts);
+  const cutLeft = (y) => (y < 300 ? 440 : 415);
+  const cutRight = (y) => (y < 300 ? 1207 : 1300);
+  const group = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (opaque[i]) group[i] = x < cutLeft(y) ? 1 : x >= cutRight(y) ? 2 : 0;
   }
-  await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).jpeg({ quality: 92 }).toFile(path.join(OUT, `${name}-dark.jpg`));
+  const { label, list } = components(opaque, w, h, group);
+  const big = list.filter((c) => c.count > 4000).sort((a, b) => a.x0 - b.x0);
+  const left = big.find((c) => c.group === 1), right = big.find((c) => c.group === 2);
+  const centrals = big.filter((c) => c.group === 0).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0));
+  for (const [component, name] of [[left, "post-left"], [right, "post-right"], [centrals[0], "post-second"], [centrals[1], "post-far"]]) {
+    await savePiece(name, component, label, posts, postsDark);
+  }
 }
-console.log("listo");
+
+// Objetos: cinco grupos sobre magenta.
+{
+  const props = await read(path.join(RAW, "mine-props/v1.png"));
+  const propsDark = await read(path.join(RAW, "mine-props-dark/v1.png"));
+  const { width: w, height: h } = props;
+  const opaque = opaqueMask(props);
+  const { label, list } = components(opaque, w, h);
+  const big = list.filter((c) => c.count > 1500);
+  console.log("objetos", big.map((c) => `${c.id}:${c.count}@${c.x0},${c.y0}-${c.x1},${c.y1}`).join(" | "));
+  const pick = (test, what) => {
+    const found = big.filter(test);
+    if (found.length !== 1) throw new Error(`se esperaba un ${what}, hay ${found.length}`);
+    return found[0];
+  };
+  const lantern = pick((c) => c.y1 < 330, "farol");
+  const glass = pick((c) => c.x0 > 1050, "cristal");
+  const note = pick((c) => c.x0 < 300 && c.y1 < 420 && c.y1 >= 330, "nota");
+  const crates = pick((c) => c.x0 < 300 && c.y1 >= 600, "cajas");
+  const placeholder = pick((c) => c.x0 >= 400 && c.x0 < 700 && c.y1 > 350, "PLACEHOLDER");
+  const mask = emissiveMask(props);
+  await savePiece("lantern", lantern, label, props, propsDark, mask);
+  // El cristal es un elemento roto de la demo: brilla, pero sin hacer de lámpara (owner, 2026-12-16).
+  await savePiece("glass", glass, label, props, propsDark, mask.map((m) => m * GLASS_GLOW));
+  await savePiece("note", note, label, props, propsDark);
+  await savePiece("crates", crates, label, props, propsDark);
+  await savePiece("placeholder", placeholder, label, props, propsDark);
+}
+fs.writeFileSync(path.join(HERE, "mine-layers.json"), JSON.stringify(report, null, 2) + "\n");
+console.log(JSON.stringify(report));
 
 // ---------------------------------------------------------------------------------------------
-// El tramo lejano del túnel (vigas lejanas, raíles y brillo violeta) como plano trasero, con su
-// mapa de profundidad: blanco junto al punto de fuga, negro a 200 px de él (lo cercano no se
-// desplaza, así el corte con el fondo no se nota). Imagen más ancha que el hueco, para el parallax.
+// El tramo lejano del tunel (vigas lejanas, railes y brillo violeta) como plano trasero, con su mapa
+// de profundidad: blanco junto al punto de fuga, negro a 200 px de el (lo cercano no se desplaza, asi
+// el corte con el fondo no se nota). Imagen mas ancha que el hueco, para el parallax.
 // ---------------------------------------------------------------------------------------------
 const FAR = { x0: 485, y0: 216, w: 702, h: 395 }; // en px del original
 const VANISH = [836, 455];
@@ -209,19 +224,16 @@ const FAR_RADIUS = 200;
 const cropFar = async (img, name, quality = 92) => {
   const out = Buffer.alloc(FAR.w * FAR.h * 3);
   for (let y = 0; y < FAR.h; y++) {
-    const src = ((FAR.y0 + y) * W + FAR.x0) * 3;
+    const src = ((FAR.y0 + y) * img.width + FAR.x0) * 3;
     img.data.copy(out, y * FAR.w * 3, src, src + FAR.w * 3);
   }
   const rw = Math.round((FAR.w * OW) / W), rh = Math.round((FAR.h * OH) / H);
   await sharp(out, { raw: { width: FAR.w, height: FAR.h, channels: 3 } }).resize(rw, rh).jpeg({ quality }).toFile(save(name));
   return [rw, rh];
 };
-const emissiveImage = await read(path.join(OUT, "mine-tunnel-emissive.jpg"));
-const fullEmissive = { data: await sharp(path.join(OUT, "mine-tunnel-emissive.jpg")).resize(W, H).removeAlpha().raw().toBuffer(), width: W, height: H };
-void emissiveImage;
-const farSize = await cropFar(lit, "mine-far.jpg");
-await cropFar(dark, "mine-far-dark.jpg");
-await cropFar(fullEmissive, "mine-far-emissive.jpg", 88);
+const farSize = await cropFar(base, "mine-far.jpg");
+await cropFar(baseDark, "mine-far-dark.jpg");
+await cropFar(baseEmissive, "mine-far-emissive.jpg", 88);
 {
   const depth = Buffer.alloc(FAR.w * FAR.h);
   for (let y = 0; y < FAR.h; y++) for (let x = 0; x < FAR.w; x++) {

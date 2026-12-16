@@ -72,14 +72,36 @@ async function centroidX(png, region, test) {
 // Espera a que David se detenga (posición estable) tras un clic.
 async function arrived(timeoutMs = 20000) {
   const start = Date.now();
-  let previous = await playerAt(), since = Date.now();
+  const from = await playerAt();
+  let previous = from, since = Date.now(), moved = false;
   while (Date.now() - start < timeoutMs) {
     await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
     const now = await playerAt();
+    if (!moved && now && from && now.some((v, i) => Math.abs(v - from[i]) > 0.05)) moved = true;
     if (!(now && previous && now.every((v, i) => Math.abs(v - previous[i]) < 0.01))) since = Date.now();
-    if (Date.now() - since >= 700) return now;
+    // Con el software de render el paseo tarda en arrancar: si aún no se ha movido, se espera hasta 3 s.
+    if (Date.now() - since >= 1500 && (moved || Date.now() - start > 3000)) return now;
     previous = now;
   }
+  return playerAt();
+}
+// z del suelo en la fila `by` del fondo (réplica de floorZ de adventure-content/layout.ts).
+const floorZ = (by) => 25 + ((((1080 / 2 - by) * UNIT)) - (-2.3 - 5.4) * Math.cos(-0.24)) / Math.sin(-0.24);
+/** Clic en un punto del fondo (px 1920x1080) y espera a que David llegue a él (o se quede parado: no se llega). */
+async function walkTo(bx, by, tolerance = 0.8) {
+  await page.mouse.click(...await mine([bx, by]));
+  const goal = [(bx - 960) * UNIT, floorZ(by)];
+  const start = Date.now();
+  let previous = await playerAt(), since = Date.now();
+  while (Date.now() - start < 40000) {
+    await page.waitForTimeout(250); // Con el render por software el paseo es lento: se muestrea la posición.
+    const now = await playerAt();
+    if (Math.hypot(now[0] - goal[0], now[2] - goal[1]) < tolerance) break;
+    if (!now.every((v, i) => Math.abs(v - previous[i]) < 0.01)) since = Date.now();
+    if (Date.now() - since > 9000) break;
+    previous = now;
+  }
+  await page.waitForTimeout(1200); // La cámara y el sprite terminan de asentarse.
   return playerAt();
 }
 const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
@@ -124,33 +146,36 @@ try {
   await page.waitForTimeout(2500); // La frase de la oscuridad se cierra sola (modo rápido).
   await shot("01-picked-off");
 
-  // Los postes (20.20): David detrás del segundo poste de la derecha queda tapado; delante, no.
-  // La cámara está en el tope del seguimiento en las tres posiciones, así que las capturas son comparables.
-  await page.mouse.click(...await mine([1390, 640]));
-  const behind = await arrived();
-  const behindScreen = await mine([1390, 640]);
+  // Los postes (20.23): David detrás del segundo poste de la derecha queda tapado; delante, no. Un clic
+  // sobre la imagen de una pieza lleva a su pie, así que a «detrás del poste» se llega andando: un clic en el
+  // suelo junto a él y pasos con la tecla. La cámara está en el tope del seguimiento en las tres
+  // posiciones, así que las capturas son comparables.
+  await walkTo(1280, 640);
+  let behind = await playerAt();
+  for (let step = 0; step < 8 && behind[0] < 7.5; step++) {
+    await hold("d", 300);
+    await page.waitForTimeout(1200);
+    behind = await playerAt();
+  }
+  const behindBx = behind[0] / UNIT + 960;
   const behindShot = await page.screenshot();
   await shot("06-behind-post");
-  await page.mouse.click(...await mine([1300, 740]));
-  await arrived();
+  const side = await walkTo(1200, 650);
   const sideShot = await page.screenshot();
-  await page.mouse.click(...await mine([1390, 735]));
-  const front = await arrived();
-  const frontShot = await page.screenshot();
   await shot("06b-front-of-post");
-  const torso = { left: behindScreen[0] - 14, top: behindScreen[1] - 70, width: 28, height: 50 };
-  const hidden = await regionDiff(behindShot, sideShot, torso);
-  const seen = await regionDiff(frontShot, sideShot, torso);
-  check("detrás del poste cercano David queda tapado (píxeles)", behind && front && behind[2] < front[2] && hidden < 6 && seen > 12, `zdetrás=${behind?.[2]} zdelante=${front?.[2]} tapado=${hidden.toFixed(1)} visible=${seen.toFixed(1)}`);
+  // Tapado: donde estaba David detrás del poste, la captura es la misma que con David a un lado (se ve
+  // el poste). Visible: donde está David a un lado, sin poste delante, sí se le ve.
+  const [torsoX] = await mine([behindBx, 640]);
+  const [sideX] = await mine([side[0] / UNIT + 960, 650]);
+  const hidden = await regionDiff(behindShot, sideShot, { left: torsoX - 14, top: 300, width: 28, height: 110 });
+  const seen = await regionDiff(behindShot, sideShot, { left: sideX - 14, top: 300, width: 28, height: 110 });
+  // La luz del farol parpadea entre capturas: «tapado» se mide contra «visible», no contra cero.
+  check("detrás del poste cercano David queda tapado (píxeles)", behind[2] < floorZ(689) - 3 && hidden < 10 && seen > hidden * 1.5 + 4, `zdetrás=${behind[2]} zpie=${floorZ(689).toFixed(1)} tapado=${hidden.toFixed(1)} visible=${seen.toFixed(1)}`);
   // Parallax (20.20): el tramo lejano (brillo violeta) se mueve menos que el fondo (el damero rosa).
-  await page.mouse.click(...await mine([520, 800]));
-  await arrived();
-  await page.waitForTimeout(1500); // La cámara termina de asentarse.
+  await walkTo(520, 800);
   const leftShot = await page.screenshot();
   await shot("07-camera-left");
-  await page.mouse.click(...await mine([1500, 780]));
-  await arrived();
-  await page.waitForTimeout(1500);
+  await walkTo(1300, 740);
   const rightShot = await page.screenshot();
   await shot("07b-camera-right");
   const violet = (r, g, b) => b > 140 && r > 90 && g < 90 && b > g * 1.8;
