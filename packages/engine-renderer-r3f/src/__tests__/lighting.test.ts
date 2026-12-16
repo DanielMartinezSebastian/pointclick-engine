@@ -1,4 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
+import { getActivePlayerLights, getHeldItemPose, ownLightFactor, playerLightToSceneLight, setActivePlayerLight, setHeldItemPose } from "../lighting/playerLight";
+import { frameFacing, heldItemGrip, heldItemLocal } from "../sprite/HeldItem";
+import { lensFlareStrength } from "../lighting/LensFlare";
 import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
 import { shadowCount } from "../lighting/planeShadows";
 import {
@@ -150,5 +153,74 @@ describe("spriteTintAt", () => {
     // Sin perfil, el instante no importa.
     expect(spriteTintAt(lighting, [1, 0, 8], { ...ctx, flags: { lamp: true } }, "medium", null, 123))
       .toEqual(spriteTintAt(lighting, [1, 0, 8], { ...ctx, flags: { lamp: true } }, "medium", null, 9999));
+  });
+});
+
+describe("luz del jugador con objeto en la mano (20.21)", () => {
+  afterEach(() => {
+    setActivePlayerLight(null);
+    setHeldItemPose(null);
+  });
+  it("el relleno cálido es una segunda luz del jugador, estable entre frames", () => {
+    const main = light("torch", { kind: "spot" });
+    const fill = { id: "torch:fill", kind: "point" as const, position: [0, 0, 8] as [number, number, number], color: "#ffe3bd", intensity: 0.5, radius: 5 };
+    setActivePlayerLight(main, fill);
+    const lights = getActivePlayerLights();
+    expect(lights.map((l) => l.id)).toEqual(["torch", "torch:fill"]);
+    setActivePlayerLight(main, fill);
+    expect(getActivePlayerLights()).toBe(lights);
+    setActivePlayerLight(null);
+    expect(getActivePlayerLights()).toHaveLength(0);
+  });
+  it("la pose de la mano se publica y se borra", () => {
+    setHeldItemPose({ hand: [1, 2, 3], tip: [4, 5, 6] });
+    expect(getHeldItemPose()?.tip).toEqual([4, 5, 6]);
+    setHeldItemPose(null);
+    expect(getHeldItemPose()).toBeNull();
+  });
+  it("heldItemGrip: la mano izquierda salvo al norte; sin anclaje, null", () => {
+    const hand = { box: [10, 20, 30, 60], visible: true };
+    const config = { canvas: 1, pixelScale: 1, views: {} as never, anchors: { "f.png": { width: 100, height: 200, left: hand, right: null } } };
+    expect(heldItemGrip(config, "f.png", "east")?.uv).toEqual([0.2, 0.2]);
+    expect(heldItemGrip(config, "f.png", "north")).toBeNull();
+    expect(heldItemGrip(config, "nada.png", "east")).toBeNull();
+    expect(heldItemLocal([0.5, 0.5], 0.4)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("destello de lente y haz inclinado (20.21)", () => {
+  it("el destello solo sale de frente a la cámara y no en calidad low", () => {
+    expect(lensFlareStrength("low", 1.5, 1)).toBe(0);
+    expect(lensFlareStrength("high", 1, 0.5)).toBe(0);
+    expect(lensFlareStrength("high", 1, 1)).toBeCloseTo(1);
+    expect(lensFlareStrength("medium", 1, 1)).toBeCloseTo(0.7);
+  });
+  it("pitch inclina el haz hacia el suelo sin cambiar su rumbo", () => {
+    const flat = playerLightToSceneLight({ id: "t", kind: "spot", color: "#fff", intensity: 1, radius: 5 }, [0, 0, 0], 0, 0);
+    const down = playerLightToSceneLight({ id: "t", kind: "spot", color: "#fff", intensity: 1, radius: 5, pitch: 0.4 }, [0, 0, 0], 0, 0);
+    expect(flat.direction).toEqual([0, -0, 1]);
+    expect(down.direction![1]).toBeLessThan(0);
+    expect(down.direction![0]).toBeCloseTo(0);
+  });
+});
+
+describe("objeto en la mano al hablar (20.21)", () => {
+  it("la pose quieta, hablar y enfadarse miran de frente; andar, según la dirección en curso", () => {
+    expect(frameFacing("david_idle.png")).toBe("south");
+    expect(frameFacing("david_speaking_0003.png")).toBe("south");
+    expect(frameFacing("david_angry_0001.png")).toBe("south");
+    expect(frameFacing("david-walk-south-speaking_0002.png")).toBe("south");
+    expect(frameFacing("david-walk-west_0004.png")).toBeNull();
+  });
+});
+
+describe("la linterna no alumbra la espalda del jugador (20.21)", () => {
+  it("llega entera de frente y de lado, y nada hacia el fondo", () => {
+    expect(ownLightFactor(0)).toBe(1);
+    expect(ownLightFactor(Math.PI / 2)).toBe(1);
+    expect(ownLightFactor(Math.PI)).toBe(0);
+    const mid = ownLightFactor((3 * Math.PI) / 4);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
   });
 });

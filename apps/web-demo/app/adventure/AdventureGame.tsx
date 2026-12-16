@@ -16,6 +16,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import { ADVENTURE_CHARACTERS } from "../../adventure-content";
+import { FLASHLIGHT_ITEM_ID, flashlightHeld } from "../../adventure-content/flashlight";
 import { DAVID } from "../../demo-content/characters/david";
 import { PixelLoader } from "../components/PixelLoader";
 import { webAudioAdapter } from "../lib/platform-web-audio";
@@ -106,7 +107,13 @@ function AdventureViewport({
     (slotIndex: number): boolean => {
       const target = inventorySlots[slotIndex];
       if (!draggedStack || !target) return false;
-      if (slotIndex === draggedStack.fromSlotIndex || target.id === draggedStack.stack.id) return false;
+      // Soltar un ítem sobre su propio slot lo usa (la linterna se enciende y se apaga).
+      if (slotIndex === draggedStack.fromSlotIndex) {
+        (runtime ?? getGameRuntime())?.executeCommand({ type: "inventory:use", itemId: draggedStack.stack.id });
+        clearDrag();
+        return true;
+      }
+      if (target.id === draggedStack.stack.id) return false;
       (runtime ?? getGameRuntime())?.executeCommand({
         type: "inventory:combine",
         itemId: draggedStack.stack.id,
@@ -124,6 +131,18 @@ function AdventureViewport({
       showSpeechBubble(t("adv.combineFailed"), { dialogKey: "adv.combineFailed" });
     });
   }, [runtime, showSpeechBubble, t]);
+
+  // F enciende y apaga la linterna (como «usar» desde el inventario). Sin ella no hace nada.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "KeyF" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      runtime.executeCommand({ type: "inventory:use", itemId: FLASHLIGHT_ITEM_ID });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [runtime]);
 
   const isInventoryOpen = useInventoryStore((s) => s.isOpen);
   const toggleInventory = useInventoryStore((s) => s.toggle);
@@ -156,6 +175,7 @@ function AdventureViewport({
             ...(isFastTestMode() ? { speechCharsPerSecond: Number.POSITIVE_INFINITY } : {}),
             onSpeechLetterSound: playSpeechLetter,
             getMobileInput: useMobileInputStore.getState,
+            heldItem: flashlightHeld,
           }}
           overlay={overlay}
           canvasChildren={<><AdventureCursor />{isFastTestMode() && <BackgroundProjection />}</>}

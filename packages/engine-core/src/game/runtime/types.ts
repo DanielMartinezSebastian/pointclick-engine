@@ -95,6 +95,8 @@ export type GameItemConfig = {
   defaultRule: GameItemRule;
   /** Ramas condicionales para combinar este ítem con otro por id. */
   combine?: Record<string, Branch[]>;
+  /** Ramas al usar el ítem desde el inventario (`inventory:use`). */
+  use?: Branch[];
 };
 
 /** Regla de texto/diálogo registrable via API pública. */

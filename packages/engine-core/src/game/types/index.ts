@@ -133,6 +133,8 @@ export type ItemDefinition = {
   dropSoundUrl?: string;
   /** Ramas condicionales para combinar este ítem con otro por id. */
   combine?: Record<string, Branch[]>;
+  /** Ramas al usar el ítem desde el inventario (`inventory:use`): encender una linterna, leer una nota. */
+  use?: Branch[];
 };
 
 // Inventory state
@@ -640,6 +642,32 @@ export interface SceneDepthScale {
  */
 export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
   offset?: GameVec3;
+  /**
+   * De dónde sale: `"body"` (por defecto), el cuerpo más `offset`; `"held-tip"`, la punta del
+   * objeto que el jugador lleva en la mano (el renderer la publica cada frame; sin objeto, el cuerpo).
+   */
+  from?: "body" | "held-tip";
+  /**
+   * Rebote cálido cercano (20.21): una luz puntual junto a la mano (o el cuerpo) mientras la del
+   * jugador está encendida, para que el jugador no quede a oscuras detrás de su propio foco. Cuenta
+   * en el límite de luces por calidad.
+   */
+  fill?: { color: HexColor; intensity: number; radius: number };
+  /**
+   * Inclinación del haz hacia el suelo, en radianes (20.21). Con 0 el foco es horizontal y, mirando
+   * de frente o de espaldas a la cámara, se pinta como una luz puntual alrededor del jugador; con
+   * una inclinación el haz cae por delante, sobre el suelo, también en esas direcciones.
+   */
+  pitch?: number;
+  /**
+   * Alarga la componente de profundidad del haz antes de proyectarlo a la pantalla (20.21, por
+   * defecto 1). Con cámara inclinada, una dirección hacia el fondo apenas se ve en pantalla y el
+   * cono "salta" al final del giro; con ~1 / sen(inclinación) el giro describe un arco completo y
+   * hacia arriba el cono apunta arriba. La inclinación solo se aplica de frente a la cámara.
+   */
+  foreshorten?: number;
+  /** Destello de lente (20.21) cuando el foco apunta a la cámara. Solo en calidad media o alta. */
+  flare?: boolean;
   /** Parpadeo en [0, 1]: cuanto puede bajar la intensidad (ruido determinista, `flickerFactor`). */
   flicker?: number;
 };

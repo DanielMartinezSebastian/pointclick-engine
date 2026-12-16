@@ -35,6 +35,7 @@ import {
   adventureDictionaries,
   ADVENTURE_DIALOG_KEYS,
 } from "../../adventure-content";
+import { flashlightPlayerLight } from "../../adventure-content/flashlight";
 import { localStorageAdapter, type StoragePort } from "../lib/platform-web";
 import { webAudioAdapter } from "../lib/platform-web-audio";
 import { adventureUiDictionaries } from "./uiTexts";
@@ -85,6 +86,7 @@ export const ADVENTURE_RUNTIME_CONFIG: GameRuntimeConfig = {
   dialogAdapter: ADVENTURE_DIALOG_ADAPTER,
   dialogKeys: ADVENTURE_DIALOG_KEYS,
   handlerNames: ADVENTURE_HANDLERS,
+  playerLight: flashlightPlayerLight,
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -6,6 +6,8 @@
 // cual en `es`.
 import type { LocaleDictionaries } from "@pointclick-engine/engine-core";
 
+import { flashlightTexts } from "./flashlight";
+
 type Pair = readonly [es: string, en: string];
 
 const TEXTS: Record<string, Pair> = {
@@ -318,7 +320,7 @@ const TEXTS: Record<string, Pair> = {
 };
 
 function dictionaryFor(index: 0 | 1): Record<string, { phrases: string[] }> {
-  return Object.fromEntries(Object.entries(TEXTS).map(([key, pair]) => [key, { phrases: [pair[index]] }]));
+  return Object.fromEntries(Object.entries({ ...TEXTS, ...flashlightTexts }).map(([key, pair]) => [key, { phrases: [pair[index]] }]));
 }
 
 export const adventureDictionaries: LocaleDictionaries = {

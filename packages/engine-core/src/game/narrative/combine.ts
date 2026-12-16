@@ -6,7 +6,7 @@ import { pickBranch } from "./branches";
 import { getConditionContext, type ConditionContext } from "./conditions";
 
 /** Lo minimo que `resolveCombine` necesita de un item (`ItemDefinition` y `GameItemConfig` lo cumplen). */
-export type CombinableItem = { id: string; combine?: Record<string, Branch[]> };
+export type CombinableItem = { id: string; combine?: Record<string, Branch[]>; use?: Branch[] };
 
 function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
@@ -57,6 +57,19 @@ export function registerCombineCommands(commands: CommandHandler, deps: CombineC
     if (script === null) return fail();
 
     deps.emit({ type: "item:combined", ...base });
+    deps.runScript(script);
+  });
+
+  // Usar un ítem desde el inventario: la primera rama aplicable de su `use`. Sin ella, o sin el
+  // ítem en el inventario, `item:useFailed`.
+  commands.register("inventory:use", (cmd) => {
+    const { itemId } = cmd;
+    const fail = () => deps.emit({ type: "item:useFailed", itemId });
+    if (!getInventoryState().slots.some((slot) => slot?.id === itemId)) return fail();
+    const item = deps.getItem(itemId);
+    const script = item?.use ? pickBranch(item.use, getConditionContext()) : null;
+    if (script === null || script === undefined) return fail();
+    deps.emit({ type: "item:used", itemId });
     deps.runScript(script);
   });
 }

@@ -29,7 +29,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeWalls, findPath, getConditionContext, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -42,6 +42,9 @@ import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { usePlayerLight } from "./lighting/usePlayerLight";
+import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
+import { LensFlare } from "./lighting/LensFlare";
+import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./lighting/playerLight";
 import { actorRenderOrder } from "./scene/cameraFollow";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
 
@@ -94,6 +97,17 @@ function resolveAction(horizontal: number, vertical: number): MovementAction {
   return horizontal < 0 ? "west" : "east";
 }
 
+/**
+ * Reposo con un objeto en la mano: de cara (sur) la pose quieta de siempre, que ya cae sobre la
+ * mano; en las demás direcciones, el primer fotograma de su clip (con su espejo). Con la pose de
+ * andar hacia el sur se quedaría un pie en el aire.
+ */
+function heldRestClip<T extends { frames: readonly string[]; loop?: boolean }>(clips: Record<string, T>, facing: string): T {
+  const clip = clips[facing];
+  if (facing === "south" || !clip || clip.frames.length <= 1) return clips.idle ?? clip!;
+  return { ...clip, frames: [clip.frames[0]!] as T["frames"], loop: false };
+}
+
 function getWallAxes(rotationY: number) {
   return {
     axisX: new Vector2(Math.cos(rotationY), -Math.sin(rotationY)),
@@ -137,6 +151,7 @@ export function GameTouchSpriteRuntime({
   disableClickToMove = false,
   getEffectiveClickGoal,
   lightingQuality = "medium",
+  heldItem,
 }: {
   activeCharacter: GameCharacterName;
   /**
@@ -233,6 +248,8 @@ export function GameTouchSpriteRuntime({
   ) => { x: number; z: number } | null | undefined;
   /** Cuantas luces de la escena tiñen el sprite (solo si la escena tiene `lighting`). */
   lightingQuality?: LightingQuality;
+  /** Objeto que el jugador lleva en la mano (20.21): su luz sale de la punta (`PlayerLight.from`). */
+  heldItem?: HeldItemConfig;
 }) {
   const spriteRef = useRef<CharacterSpriteHandle | null>(null);
   const meshRef = useRef<Mesh>(null);
@@ -243,6 +260,18 @@ export function GameTouchSpriteRuntime({
   const colliderHalfExtentsRef = useRef(new Vector3(0.55, 0.95, 0.18));
   const colliderTranslationRef = useRef(new Vector3(0, 0, 0));
   const currentActionRef = useRef<MovementAction>("idle");
+  // Hacia donde miraba por última vez: el objeto en la mano se dibuja con esa vista y, en reposo,
+  // el personaje se queda en el primer fotograma de esa dirección (la mano de la pose quieta no
+  // coincide con la de caminar).
+  const lastFacingRef = useRef<NpcFacing>("south");
+  const [holding, setHolding] = useState(false);
+  const holdingRef = useRef(false);
+  holdingRef.current = holding;
+  useFrame(() => {
+    const now = heldItem ? evaluateCondition(heldItem.when, getConditionContext()) : false;
+    if (now !== holding) setHolding(now);
+  });
+  const getFacing = useCallback(() => lastFacingRef.current, []);
   const currentInputModeRef = useRef<"auto" | "keyboard" | "joystick">("auto");
   const hadManualInputRef = useRef(false);
   const lastPublishedPositionRef = useRef<{ x: number; y: number; z: number } | null>(null);
@@ -303,7 +332,12 @@ export function GameTouchSpriteRuntime({
     const pos = p ? [p.x, p.y, p.z] : useSceneStore.getState().playerPosition;
     return [pos[0], pos[1] - 0.95, pos[2]];
   }, []);
-  useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality);
+  // La linterna de la mano no alumbra la espalda ni el brazo del propio jugador cuando apunta al fondo.
+  const getOwnLights = useCallback(
+    () => (getHeldItemPose() ? { ids: getActivePlayerLights().map((l) => l.id), factor: ownLightFactor(getPlayerLightAngle()) } : null),
+    [],
+  );
+  useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality, getOwnLights);
   useSpriteFocusBlur(meshRef);
   // La luz del jugador (`playerLight`): le sigue y apunta hacia donde mira su clip.
   const getPlayerBody = useCallback((): [number, number, number] => {
@@ -537,8 +571,10 @@ export function GameTouchSpriteRuntime({
     () =>
       speechVisible && action === "idle"
         ? buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, speakingFrames)
-        : characterClips[action],
-    [speechVisible, action, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames],
+        : holding && action === "idle"
+          ? heldRestClip(characterClips, lastFacingRef.current)
+          : characterClips[action],
+    [speechVisible, action, holding, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
@@ -753,6 +789,7 @@ export function GameTouchSpriteRuntime({
         sceneId,
       });
       currentActionRef.current = nextAction;
+      if (nextAction !== "idle") lastFacingRef.current = nextAction;
       setAction(nextAction);
     }
 
@@ -848,7 +885,9 @@ export function GameTouchSpriteRuntime({
 
     const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize);
     if (meshRef.current) {
-      const flipX = characterClips[action]?.flipX ? -1 : 1;
+      // El reposo con objeto en la mano usa el clip de la última dirección (y su espejo).
+      const shownClip = holdingRef.current && action === "idle" ? heldRestClip(characterClips, lastFacingRef.current) : characterClips[action];
+      const flipX = shownClip?.flipX ? -1 : 1;
       meshRef.current.scale.set(spriteScale * flipX, spriteScale, 1);
       meshRef.current.position.y = spriteScale - 0.95;
       // Con planos ordenados por los pies (`baseZ`), el jugador se pinta en el orden de su z.
@@ -952,6 +991,14 @@ export function GameTouchSpriteRuntime({
           scale={[spriteMinScale, spriteMinScale, 1]}
           isPaused={false}
         />
+        {heldItem && (
+          <Suspense fallback={null}>
+            <HeldItem config={heldItem} meshRef={meshRef} getFacing={getFacing} />
+          </Suspense>
+        )}
+        {heldItem && (
+          <LensFlare quality={lightingQuality} />
+        )}
         {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
             que oculte (y vuelva a montar) todo el runtime del jugador. */}
         <Suspense fallback={null}>

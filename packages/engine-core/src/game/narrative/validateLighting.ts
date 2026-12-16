@@ -150,4 +150,18 @@ export function validatePlayerLight(ctx: ValidationCtx, light: PlayerLight | und
   if (light.flicker !== undefined && (!isNum(light.flicker) || light.flicker < 0 || light.flicker > 1)) {
     report(ctx, "error", "invalid-light", "playerLight > flicker", "flicker debe estar en [0, 1]");
   }
+  if (light.from !== undefined && light.from !== "body" && light.from !== "held-tip") {
+    report(ctx, "error", "invalid-light", "playerLight > from", "from debe ser \"body\" o \"held-tip\"");
+  }
+  if (light.pitch !== undefined && (!isNum(light.pitch) || light.pitch < 0 || light.pitch > Math.PI / 2)) {
+    report(ctx, "error", "invalid-light", "playerLight > pitch", "pitch debe ser un numero entre 0 y pi/2");
+  }
+  if (light.foreshorten !== undefined && (!isNum(light.foreshorten) || light.foreshorten <= 0)) {
+    report(ctx, "error", "invalid-light", "playerLight > foreshorten", "foreshorten debe ser un numero > 0");
+  }
+  if (light.fill !== undefined) {
+    checkColor(ctx, light.fill.color, "playerLight > fill.color");
+    if (!isNum(light.fill.intensity) || light.fill.intensity < 0) report(ctx, "error", "invalid-light", "playerLight > fill.intensity", "intensity debe ser un numero >= 0");
+    if (!isNum(light.fill.radius) || light.fill.radius <= 0) report(ctx, "error", "invalid-light", "playerLight > fill.radius", "radius debe ser un numero > 0");
+  }
 }

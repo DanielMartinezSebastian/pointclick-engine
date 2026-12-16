@@ -181,6 +181,7 @@ function validateItem(ctx: ValidationCtx, item: GameItemConfig): void {
     refItem(ctx, other, at, "combine");
     scanBranches(ctx, branches, at);
   }
+  if (item.use) scanBranches(ctx, item.use, `item:${item.id} > use`);
 }
 
 function reachableScenes(ctx: ValidationCtx, first: string): Set<string> {

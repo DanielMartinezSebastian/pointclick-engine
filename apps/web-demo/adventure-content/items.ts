@@ -6,6 +6,8 @@
 // `say` espera al cierre del bocadillo, asi que el resultado va antes que la frase.
 import { act, otherwise, type GameItemConfig } from "@pointclick-engine/engine-core";
 
+import { flashlightItem } from "./flashlight";
+
 const item = (id: string, extra: Partial<GameItemConfig> = {}): GameItemConfig => ({
   id,
   name: `item.${id}`,
@@ -49,4 +51,5 @@ export const adventureItems: GameItemConfig[] = [
   item("valid-pointer"),
   item("break"),
   item("bucket"),
+  flashlightItem,
 ];

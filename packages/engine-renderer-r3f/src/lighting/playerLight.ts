@@ -37,6 +37,10 @@ export function turnToward(current: number, target: number, dtMs: number, durati
   let delta = (target - current) % (2 * Math.PI);
   if (delta > Math.PI) delta -= 2 * Math.PI;
   if (delta < -Math.PI) delta += 2 * Math.PI;
+  // De un lado al otro (este <-> oeste) el giro pasa por delante, de cara a la cámara, y no por
+  // detrás: el camino no cruza el norte (±pi). Hacia arriba el giro es el corto, por el arco.
+  const half = Math.PI / 2 + 1e-3;
+  if (Math.abs(current) <= half && Math.abs(target) <= half) delta = target - current;
   const k = durationMs > 0 ? 1 - Math.exp((-3 * Math.max(0, dtMs)) / durationMs) : 1;
   return current + delta * k;
 }
@@ -51,11 +55,13 @@ export function playerLightToSceneLight(
   angle: number,
   timeMs: number,
 ): SceneLight {
-  const { offset = [0, 0, 0], flicker, ...rest } = light;
+  const { offset = [0, 0, 0], flicker, from: _from, fill: _fill, pitch = 0, foreshorten = 1, flare: _flare, ...rest } = light;
+  // La inclinación hacia el suelo solo de frente a la cámara: de espaldas, o de lado, taparía el rumbo.
+  const down = pitch * Math.max(0, Math.cos(angle));
   return {
     ...rest,
     position: [body[0] + offset[0], body[1] + offset[1], body[2] + offset[2]],
-    direction: [Math.sin(angle), 0, Math.cos(angle)],
+    direction: [Math.cos(down) * Math.sin(angle), -Math.sin(down), foreshorten * Math.cos(down) * Math.cos(angle)],
     intensity: light.intensity * flickerFactor(flicker, timeMs),
   };
 }
@@ -66,13 +72,57 @@ export const INITIAL_PLAYER_LIGHT_ANGLE = directionAngle(facingToDirection("sout
 // La luz del jugador de este frame (la calcula el runtime del jugador y la leen el fondo y los
 // tintes). Una sola por viewport; `null` si esta apagada o no hay.
 let activePlayerLight: SceneLight | null = null;
+// Su rebote cálido (`PlayerLight.fill`, 20.21), si lo tiene y está encendida.
+let activePlayerFill: SceneLight | null = null;
+// Las dos juntas, en un array estable mientras no cambien (la caché de `lightsForFrame` compara por identidad).
+let activePlayerLights: readonly SceneLight[] = [];
 
-export function setActivePlayerLight(light: SceneLight | null): void {
+export function setActivePlayerLight(light: SceneLight | null, fill: SceneLight | null = null): void {
+  if (light === activePlayerLight && fill === activePlayerFill) return;
   activePlayerLight = light;
+  activePlayerFill = fill;
+  activePlayerLights = [...(light ? [light] : []), ...(fill ? [fill] : [])];
 }
 
 export function getActivePlayerLight(): SceneLight | null {
   return activePlayerLight;
+}
+
+/** La luz del jugador y su rebote, en ese orden (lista vacía si está apagada). */
+export function getActivePlayerLights(): readonly SceneLight[] {
+  return activePlayerLights;
+}
+
+// Donde el jugador lleva el objeto en la mano este frame (`HeldItem`, 20.21): la mano y la punta,
+// en el mundo. `null` sin objeto en la mano.
+export interface HeldItemPose {
+  hand: GameVec3;
+  tip: GameVec3;
+  /** Hacia dónde mira el jugador con el objeto. */
+  facing?: NpcFacing;
+}
+// El ángulo con que apunta la luz del jugador este frame (rad; 0 = hacia la cámara): lo usa el destello.
+let playerLightAngle = INITIAL_PLAYER_LIGHT_ANGLE;
+export function setPlayerLightAngle(angle: number): void {
+  playerLightAngle = angle;
+}
+export function getPlayerLightAngle(): number {
+  return playerLightAngle;
+}
+/**
+ * Cuánto de la luz que lleva el jugador llega a su propio sprite: entera de frente y de lado, y
+ * ninguna cuando apunta hacia el fondo, donde el foco queda tras su espalda y su brazo.
+ */
+export function ownLightFactor(angle: number): number {
+  const t = Math.min(1, Math.max(0, (Math.cos(angle) + 0.9) / 0.7));
+  return t * t * (3 - 2 * t);
+}
+let heldItemPose: HeldItemPose | null = null;
+export function setHeldItemPose(pose: HeldItemPose | null): void {
+  heldItemPose = pose;
+}
+export function getHeldItemPose(): HeldItemPose | null {
+  return heldItemPose;
 }
 
 /**
@@ -85,12 +135,14 @@ export function collectLights(
   lighting: SceneLighting,
   ctx: ConditionContext,
   quality: LightingQuality,
-  playerLight: SceneLight | null,
+  /** La del jugador, o la del jugador y su rebote (`getActivePlayerLights`). */
+  playerLight: SceneLight | null | readonly SceneLight[],
   timeMs = 0,
   emitted: readonly SceneLight[] = [],
 ): SceneLight[] {
   const scene = selectActiveLights(lighting.lights, ctx);
-  const all = [...(playerLight ? [playerLight] : []), ...emitted, ...scene];
+  const player = playerLight === null ? [] : Array.isArray(playerLight) ? playerLight : [playerLight as SceneLight];
+  const all = [...player, ...emitted, ...scene];
   return selectLightsForQuality(all, quality).map((light) => applyLightProfile(light, timeMs));
 }
 

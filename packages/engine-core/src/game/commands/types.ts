@@ -29,6 +29,7 @@ export type GameCommand =
       hotspotId?: string;
     }
   | { type: "inventory:combine"; itemId: string; withItemId: string }
+  | { type: "inventory:use"; itemId: string }
   // Dialog
   | { type: "dialog:trigger"; dialogKey: string; speaker?: string }
   | { type: "dialog:dismiss" }

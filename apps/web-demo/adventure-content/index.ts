@@ -3,6 +3,7 @@
 // `/adventure`. Contenido de la aventura, NO del motor.
 import type { GameContent } from "@pointclick-engine/engine-core";
 
+import { flashlightPlayerLight } from "./flashlight";
 import { adventureDialogues } from "./dialogues";
 import { adventureItems } from "./items";
 import { adventureScenes } from "./scenes";
@@ -28,6 +29,7 @@ export const ADVENTURE_CONTENT: GameContent = {
   dialogues: adventureDialogues,
   dialogKeys: ADVENTURE_DIALOG_KEYS,
   handlers: ADVENTURE_HANDLERS,
+  playerLight: flashlightPlayerLight,
   // La noche y la niebla del exterior que el owner prueba desde /lab/exterior (20.18).
   externalFlags: new Set(["exterior.night", "exterior.fog"]),
 };

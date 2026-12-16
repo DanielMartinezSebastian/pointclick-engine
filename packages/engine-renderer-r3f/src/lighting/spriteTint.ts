@@ -18,7 +18,7 @@ import type { LightingQuality } from "./backgroundLights";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import { lightsForFrame } from "./frameLights";
-import { collectLights, getActivePlayerLight } from "./playerLight";
+import { collectLights, getActivePlayerLights } from "./playerLight";
 import { getFrameShadows, spriteShadowPoints } from "./planeShadows";
 
 /**
@@ -54,6 +54,12 @@ export function useSpriteLightTint(
   meshRef: RefObject<Tintable | null>,
   getFeet: () => GameVec3,
   quality: LightingQuality = "medium",
+  /**
+   * Luces del propio sprite que lo alumbran solo en parte (20.21): la linterna que lleva el jugador
+   * no debe iluminar su espalda ni su brazo cuando apunta hacia el fondo, porque el foco queda por
+   * detrás de la figura. Devuelve los ids y el factor [0, 1] con que llegan; `null`, todas enteras.
+   */
+  getSelfLights?: () => { ids: readonly string[]; factor: number } | null,
 ): void {
   const hasLighting = useSceneStore((s) => s.scene.lighting !== undefined);
 
@@ -75,7 +81,7 @@ export function useSpriteLightTint(
       scene,
       getConditionContext(),
       quality,
-      getActivePlayerLight(),
+      getActivePlayerLights(),
       getLivingTime(),
       getCameraFollowOffset(),
     );
@@ -84,8 +90,10 @@ export function useSpriteLightTint(
     const feet = getFeet();
     const shadows = quality === "low" ? null : getFrameShadows();
     const points = shadows?.occluders.length ? spriteShadowPoints(feet) : null;
-    const { color: c, intensity } = evaluateLight(lights, feet, scene.lighting.ambient, shadows && points
-      ? (light) => averageTransmission(light, points, shadows.occluders, shadows.view)
+    const own = getSelfLights?.() ?? null;
+    const shadowed = shadows && points ? (light: SceneLight) => averageTransmission(light, points, shadows.occluders, shadows.view) : null;
+    const { color: c, intensity } = evaluateLight(lights, feet, scene.lighting.ambient, own || shadowed
+      ? (light) => (own?.ids.includes(light.id) ? own.factor : 1) * (shadowed ? shadowed(light) : 1)
       : undefined);
     color.setRGB(c[0] * intensity, c[1] * intensity, c[2] * intensity);
   });

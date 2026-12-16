@@ -23,6 +23,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import { adventureItems } from "./items";
+import { FLASHLIGHT_ITEM_ID, flashlightOnCrates } from "./flashlight";
 import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "./dialogues";
 import {
   boxOver,
@@ -715,6 +716,8 @@ const mine: GameSceneConfig = {
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.45, fadeMs: 1200 },
   walls: MINE_BOXES.map((box) => box.wall),
   interactions: [],
+  // La linterna, sobre las cajas TODO (20.21): al cogerla, David comenta que está oscuro.
+  initialItems: [{ item: floorItem("flashlight-floor", FLASHLIGHT_ITEM_ID, "adv-mine", flashlightOnCrates()) }],
   hotspots: [
     {
       id: "mine-crates",

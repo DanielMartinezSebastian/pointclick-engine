@@ -118,7 +118,9 @@ export type GameEvent =
     }
   // Item combination
   | { type: "item:combined"; itemId: string; withItemId: string }
-  | { type: "item:combineFailed"; itemId: string; withItemId: string };
+  | { type: "item:combineFailed"; itemId: string; withItemId: string }
+  | { type: "item:used"; itemId: string }
+  | { type: "item:useFailed"; itemId: string };
 
 export type GameEventType = GameEvent["type"];
 

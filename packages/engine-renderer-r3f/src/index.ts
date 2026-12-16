@@ -99,6 +99,8 @@ export {
 
 // Runtime
 export { GameTouchSpriteRuntime } from "./GameTouchSpriteRuntime";
+export { HeldItem, heldItemGrip, heldItemLocal } from "./sprite/HeldItem";
+export type { HeldItemConfig, HeldItemView, HeldItemHand, HeldItemFrameAnchors } from "./sprite/HeldItem";
 export { default as SpeechBubble } from "./SpeechBubble";
 
 // Hotspots y verbos

@@ -18,7 +18,7 @@ export function lightsForFrame(
   scene: Pick<GameScene, "planes" | "ground">,
   ctx: ConditionContext,
   quality: LightingQuality,
-  playerLight: SceneLight | null,
+  playerLight: SceneLight | null | readonly SceneLight[],
   timeMs: number,
   offset: GameVec2,
 ): SceneLight[] {

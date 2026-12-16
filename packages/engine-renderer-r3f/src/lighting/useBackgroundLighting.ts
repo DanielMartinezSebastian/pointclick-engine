@@ -16,7 +16,7 @@ import { CAMERA_POSITION } from "../scene/cameraConstants";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import { lightsForFrame } from "./frameLights";
-import { getActivePlayerLight } from "./playerLight";
+import { getActivePlayerLights } from "./playerLight";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
@@ -103,7 +103,7 @@ export function useBackgroundLighting(
     // reducido o con la pestaña oculta.
     const t = getLivingTime();
     const scene = useSceneStore.getState().scene;
-    const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLight(), t, getCameraFollowOffset());
+    const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLights(), t, getCameraFollowOffset());
     packLightUniforms(active.map((light) => projectLight(light, view)), data, planeGroups(scene.planes));
     shared.uLightCount.value = data.count;
     if (shadows > 0) {

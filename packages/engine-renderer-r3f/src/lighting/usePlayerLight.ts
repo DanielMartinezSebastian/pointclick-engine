@@ -19,7 +19,9 @@ import {
   INITIAL_PLAYER_LIGHT_ANGLE,
   lightingClock,
   playerLightToSceneLight,
+  getHeldItemPose,
   setActivePlayerLight,
+  setPlayerLightAngle,
   turnToward,
 } from "./playerLight";
 
@@ -46,9 +48,25 @@ export function usePlayerLight(
       return;
     }
     facingRef.current = facingFromAction(getAction(), facingRef.current);
-    const target = directionAngle(facingToDirection(facingRef.current));
+    // Con un objeto en la mano apunta hacia donde mira el fotograma que se ve: al hablar el personaje
+    // mira de frente y el haz con él.
+    const pose = light.from === "held-tip" ? getHeldItemPose() : null;
+    const target = directionAngle(facingToDirection(pose?.facing ?? facingRef.current));
     angleRef.current = turnToward(angleRef.current, target, delta * 1000);
+    // El ángulo se mantiene en (-pi, pi]: el giro de lado a lado se decide con él.
+    if (angleRef.current > Math.PI) angleRef.current -= 2 * Math.PI;
+    else if (angleRef.current <= -Math.PI) angleRef.current += 2 * Math.PI;
+    setPlayerLightAngle(angleRef.current);
     const now = (clock ?? lightingClock()).now();
-    setActivePlayerLight(playerLightToSceneLight(light, getBody(), angleRef.current, now));
+    const body = getBody();
+    // Desde la punta del objeto en la mano (20.21), si lo hay; si no, el cuerpo más `offset`.
+    const main = pose
+      ? { ...playerLightToSceneLight({ ...light, offset: [0, 0, 0] }, pose.tip, angleRef.current, now) }
+      : playerLightToSceneLight(light, body, angleRef.current, now);
+    // El rebote cálido, junto a la mano (o el cuerpo): una puntual sin perfil ni parpadeo.
+    const fill = light.fill
+      ? { id: `${light.id}:fill`, kind: "point" as const, position: pose ? pose.hand : body, color: light.fill.color, intensity: light.fill.intensity, radius: light.fill.radius }
+      : null;
+    setActivePlayerLight(main, fill);
   });
 }
