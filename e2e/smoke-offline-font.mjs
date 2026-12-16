@@ -13,12 +13,12 @@ const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftsh
 const external = [], errors = [], fonts = [];
 const isExternal = (url) => /^https?:/.test(url) && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 // Primer bocadillo del Programador, sobre la franja superior de la habitación.
-// Busca su mayor región blanca conectada y cuenta tinta oscura dentro de ella.
+// Busca su mayor región clara (el papel crema del bocadillo) y cuenta tinta oscura dentro de ella.
 async function bubbleInk(page) {
   const png = await page.screenshot({ clip: { x: 650, y: 0, width: 600, height: 240 } });
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height, channels } = info, seen = new Uint8Array(width * height), queue = new Int32Array(width * height);
-  const white = (n) => { const i = n * channels; return Math.min(data[i], data[i + 1], data[i + 2]) > 190 && Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) < 18; };
+  const white = (n) => { const i = n * channels; return Math.min(data[i], data[i + 1], data[i + 2]) > 190 && Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) < 40; };
   let best;
   for (let n = 0; n < seen.length; n++) {
     if (seen[n] || !white(n)) continue;
