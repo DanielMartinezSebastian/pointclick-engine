@@ -1,6 +1,6 @@
 # Task 20.23 — La mina montada por piezas
 
-**Modelo**: sonnet, revisado por opus | **Blocks**: 10 | **Blocked by**: 22, Q-045 y Q-046 aprobados
+**Modelo**: sonnet, revisado por opus | **Blocks**: 10 | **Blocked by**: — (22 hecha; aprobadas `raw/mine-base/v2.png` y `raw/mine-props/v1.png`)
 
 **Archivos permitidos**: `apps/web-demo/adventure-content/mine.ts` (y el bloque de la mina en `scenes.ts`), `apps/web-demo/public/assets/adventure/background/`, `apps/web-demo/assets-src/generated/` (`mine-layers.mjs`, `mine-dark.mjs`), `e2e/smoke-flashlight-adventure.mjs`.
 

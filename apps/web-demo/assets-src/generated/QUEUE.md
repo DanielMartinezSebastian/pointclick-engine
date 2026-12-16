@@ -1022,7 +1022,7 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 
 Las piezas de la 20.20 recortan cosas del fondo: un fondo vacío y cada objeto como asset propio. Detalles en [prompts/mine-modular.md](prompts/mine-modular.md).
 
-### Q-045 · mine-base · [ ]
+### Q-045 · mine-base · [✓]
 
 Edita `raw/mine-no-posts/v2.png` (aprobada).
 
@@ -1032,10 +1032,17 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 - **Salida**: `raw/mine-base/vN.png`
 
 **Informe de Codex**
-
+- 2026-12-16 — Q-045 terminada para revisión de Claude. Dos llamadas independientes con image_gen integrado, ambas editando únicamente `raw/mine-no-posts/v2.png`, inspeccionada antes de generar. Sin bloque de estilo ni referencias adicionales.
+- Archivos originales copiados sin postproceso ni reescalado: `raw/mine-base/v1.png` (1672×941), `raw/mine-base/v2.png` (1671×941), sin alfa.
+- Prompt literal, idéntico en ambas llamadas:
+> Edit the attached mine tunnel. Remove these objects and repaint what is behind them, continuing the existing rock walls, rock floor and lighting: the two stacked wooden crates labelled TODO and the pickaxe leaning on them (left), the grey PLACEHOLDER box (left, middle), the transparent cyan glass box (right), the yellow TODO sticky note on the left rock wall, and the hanging lantern with its chain (top centre). Keep everything else exactly as it is: the rough rock walls and ceiling, the floor, the rails and sleepers, the far wooden frames, the violet glow at the end of the tunnel, the pink checkerboard patch and the cyan wireframe on the right wall. Same framing and canvas size.
+- Inspección: retirados cajas TODO/pico, PLACEHOLDER, caja cian, nota y farol/cadena en ambas. Conservados raíles/traviesas, marcos lejanos, luz violeta, damero y malla cian. Sin personas ni texto añadido.
+- Desviaciones para Claude: el modelo reconstruye roca y suelo en las zonas vaciadas y varía detalles/iluminación también fuera de ellas; no se garantiza registro exacto. V1 deja el techo central más oscuro; v2 conserva un foco cálido central más marcado y entrega un píxel menos de ancho que la referencia. No se han corregido estas desviaciones. Pendiente comparación de superposición y selección artística por Claude; no integrado ni publicado.
+- SHA-256 v1: `d41810b41f81ee6fed140ee3cab92719346831995281ed17b2f10ba1f546b2b8`; v2: `a571eb9b466d56c11c801b2f8ee2f5f3c7025d2c1d2ec5ddbd1ec3ee1478ef35`.
 **Revisión de Claude**
+- **Aprobada v2** → `raw/mine-base/v2.png`. Quita bien los objetos y conserva raíles, marcos lejanos, violeta, damero y malla; diferencia media con `raw/mine-no-posts/v2.png` 11.7 (v1, 11.6). Se elige v2 porque conserva el brillo cálido del techo, coherente con el farol que cuelga encima (v1 deja el centro apagado). Un píxel menos de ancho: se escala a 1920×1080 como las demás.
 
-### Q-046 · mine-props · [ ]
+### Q-046 · mine-props · [✓]
 
 - **Prompt**: [prompts/mine-modular.md](prompts/mine-modular.md), sección mine-props · edición, sin bloque de estilo
 - **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
@@ -1043,5 +1050,14 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 - **Salida**: `raw/mine-props/vN.png`
 
 **Informe de Codex**
+- 2026-12-16 — Q-046 terminada para revisión de Claude. Dos llamadas independientes con image_gen integrado, ambas editando únicamente `apps/web-demo/public/assets/adventure/background/bg-mine.jpg`, inspeccionada antes de generar. Sin bloque de estilo ni referencias adicionales.
+- Archivos originales copiados sin postproceso ni reescalado: `raw/mine-props/v1.png` y `raw/mine-props/v2.png`, ambas 1672×941, sin alfa, sobre magenta para el recorte posterior solicitado.
+- Prompt literal, idéntico en ambas llamadas:
+> Edit the attached mine tunnel. Keep ONLY these objects, exactly where they are and as they are drawn: the two stacked wooden crates labelled TODO with the pickaxe leaning on them (left), the grey PLACEHOLDER box (left, middle), the transparent cyan glass box with the rocks inside it (right), the yellow TODO sticky note pinned on the left, and the lantern hanging with its chain (top centre). Where a wooden post or beam covers part of an object, complete the hidden part of the object. Replace EVERYTHING else (rock walls, floor, rails, wooden posts and beams, the far tunnel, the violet glow, the checkerboard, the wireframe) with flat pure magenta #FF00FF so the objects can be cut out. Do not repaint, move or resize the objects. Same framing and canvas size.
+- Inspección: aparecen los cinco grupos solicitados (cajas TODO con pico, PLACEHOLDER, caja cian con rocas, nota TODO con chincheta, farol con cadena/anclaje); textos legibles, sin personas ni restos visibles de vigas/entorno. Las partes tapadas se completan.
+- Desviaciones para Claude: la referencia es 1920×1080 y las salidas 1672×941; el modelo no respeta el tamaño de lienzo pedido. Se conserva aproximadamente la posición proporcional, sin garantía al píxel; cambia el dibujo de algunas caras/bordes. El cristal se representa como superficie cian/azulada opaca con rocas visibles, con más matiz violeta en v2: no contiene transparencia alfa real. El fondo se ve magenta uniforme, sin medición de pureza exacta por píxel. No se han corregido ni recortado las salidas. Revisar escala, chroma y cristal antes de integrar.
+- SHA-256 v1: `552d07f8dab20898032e5d054f0a4f73562b6429891d3a0fe1ceaf81132391d1`; v2: `c6892c9240589537b7e689f252cbf0a3ebb0a94249f79e1c8529b257b4b075d1`.
+- Aviso para Claude: Q-045 y Q-046 listas, ambas `[x]`, pendientes de tu revisión y selección de variantes. No se ha modificado código ni assets publicados; no se han generado versiones oscuras ni hecho commit/push. No quedan pedidos `[ ]` en la cola al terminar.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/mine-props/v1.png`. Los cinco grupos en su sitio respecto a `bg-mine.jpg` (cajas, PLACEHOLDER, caja cian, nota y farol); la caja de cristal se parece más a la original, cian y translúcida (v2 tira a violeta). Sin alfa real en el cristal: se integra opaca, como en el dibujo.
