@@ -39,7 +39,9 @@ const FRAGMENT = `uniform vec3 uColor; uniform float uGlow; uniform vec3 uRing; 
     float t = length(vUv - 0.5) * 2.0;
     if (t >= 1.0) discard;
     float a = uGlow * pow(1.0 - t, 1.8);
-    a += uRing.z * smoothstep(uRing.x, uRing.y, t) * (1.0 - smoothstep(uRing.y, 0.95, t)) * step(0.001, uRing.z);
+    // Sin anillo no se evalua: smoothstep con bordes iguales no esta definido (NaN en algunas GPU,
+    // y NaN * 0 sigue siendo NaN: salia un disco negro).
+    if (uRing.z > 0.001) a += uRing.z * smoothstep(uRing.x, uRing.y, t) * (1.0 - smoothstep(uRing.y, 0.95, t));
     gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
   }`;
 
