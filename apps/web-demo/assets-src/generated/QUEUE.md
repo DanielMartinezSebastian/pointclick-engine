@@ -930,7 +930,7 @@ Edita `raw/window-sky/v1.png` (aprobada).
 **Revisión de Claude**
 - **Aprobada v1** → `raw/window-sky-night/v1.png`. Luna alta: queda por encima de las montañas en las ventanas (en v2 está donde el sol y las montañas la taparían).
 
-### Q-040 · exterior-emissive · [ ]
+### Q-040 · exterior-emissive · [✓]
 
 Usa `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y `raw/window-sky-night/v1.png`.
 
@@ -940,8 +940,13 @@ Usa `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y `raw/window-sky-night
 - **Salida**: `raw/window-skyline-emissive/vN.png`, `raw/window-sky-emissive/vN.png`, `raw/window-sky-night-emissive/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/window-skyline-emissive/v1.png`, `raw/window-sky-emissive/v1.png`, `raw/window-sky-night-emissive/v1.png`. Tres llamadas independientes con image_gen integrado, una por original aprobado; inspeccionadas antes de guardar, sin postproceso.
+- Prompt final: sección exterior-emissive de `prompts/windows.md` literal, sin bloque de estilo por ser edición: «Same process as the light layers of Q-018..Q-027: for each attached image, a mask where only what glows by itself is kept (the lit windows and chimneys' glow of the village in the skyline; the sun and its halo in the sky; the moon and stars in the night sky) on pure black. Same framing and canvas size.» Se adjuntó únicamente el objetivo de cada llamada: skyline/v2, sky/v1 y sky-night/v1 aprobadas, respectivamente.
+- Desviaciones: skyline conserva ventanas cálidas y tres columnas de humo con brillo; cielo conserva sol/halo pero elimina las franjas de nubes que tapaban parcialmente el disco, dejándolo más entero. La noche conserva luna/halo y estrellas sobre negro, sin las nubes. Sin personajes ni texto. Registro exacto y pureza del negro pendientes de comprobación/revisión de Claude.
+- Comprobación PNG: las tres 1914×822, como sus originales; esquina superior izquierda RGB(0,0,0) en las tres. Registro exacto al píxel pendiente de revisión.
 
 **Revisión de Claude**
+- **Aprobadas** las tres v1: `raw/window-skyline-emissive/v1.png` (ventanas y brillo de chimeneas), `raw/window-sky-emissive/v1.png` (sol y halo), `raw/window-sky-night-emissive/v1.png` (luna y estrellas). Sustituyen a la emisiva blanca provisional `bg-window-lit.png`.
 
 ---
 
@@ -949,7 +954,7 @@ Usa `raw/window-skyline/v2.png`, `raw/window-sky/v1.png` y `raw/window-sky-night
 
 Columnas de madera como piezas tras las que David se esconde un poco y que proyectan sombra. Detalles en [prompts/mine-layers.md](prompts/mine-layers.md).
 
-### Q-041 · mine-posts · [ ]
+### Q-041 · mine-posts · [✓]
 
 - **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-posts · edición, sin bloque de estilo
 - **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
@@ -957,10 +962,15 @@ Columnas de madera como piezas tras las que David se esconde un poco y que proye
 - **Salida**: `raw/mine-posts/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/mine-posts/v1.png` y `v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso. Único objetivo de edición y referencia: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg`.
+- Prompt final: sección mine-posts de `prompts/mine-layers.md` literal, sin bloque de estilo: «Edit the attached mine tunnel. Keep ONLY the wooden timber frames of the tunnel: the vertical posts on both sides, their diagonal braces and the horizontal cap beams above, for the two or three frames nearest to the camera, with their iron brackets. Replace EVERYTHING else (rock walls, floor, rails, crates, lantern and its chain, the far tunnel, the violet glow, the broken-demo details) with flat pure magenta #FF00FF so the timbers can be cut out. Do not repaint, move or resize the timbers. Same framing and canvas size.»
+- Desviaciones: ambas aíslan tres niveles de soportes de madera con herrajes sobre magenta, sin rocas, suelo, raíles, cajas, farol, cadena, brillo violeta ni detalles de demo. Reconstruyen las partes de los postes que estaban ocultas por las cajas/rocas. Hay cambios de silueta y geometría: v1 separa el travesaño central de los laterales y deja una punta en el poste izquierdo; v2 alarga ese travesaño. No son recortes exactos al píxel del original. Canvas y pureza de magenta se documentan tras comprobación; revisión de Claude necesaria antes de cortar/integrar.
+- Comprobación PNG: ambas 1672×941, frente a los 1920×1080 del JPG publicado; no se ha reescalado. Esquina superior izquierda: v1 RGB(243,14,241), v2 RGB(241,14,241), no #FF00FF exacto. Necesitan revisión de geometría/registro y limpieza de croma al integrar.
 
 **Revisión de Claude**
+- **Aprobada v1** → `raw/mine-posts/v1.png`. Superpuesta a `bg-mine.jpg`, su contorno cae sobre los postes del marco cercano y del segundo; v2 se desvía algo en el segundo marco. Ojo: la nota TODO clavada en el poste izquierdo no está en la pieza; hay que reponerla encima.
 
-### Q-042 · mine-no-posts · [ ]
+### Q-042 · mine-no-posts · [✓]
 
 - **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-no-posts · edición, sin bloque de estilo
 - **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
@@ -968,12 +978,17 @@ Columnas de madera como piezas tras las que David se esconde un poco y que proye
 - **Salida**: `raw/mine-no-posts/vN.png`
 
 **Informe de Codex**
+- Archivos: `raw/mine-no-posts/v1.png` y `v2.png`. Dos llamadas independientes con image_gen integrado; inspeccionadas antes de guardar, sin postproceso. Único objetivo de edición y referencia: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg`.
+- Prompt final: sección mine-no-posts de `prompts/mine-layers.md` literal, sin bloque de estilo: «Edit the attached mine tunnel. Remove the wooden timber frames nearest to the camera (the vertical posts on both sides, their diagonal braces and cap beams, for the two or three nearest frames) and repaint what is behind them: the rough rock walls, the rock ceiling and the floor, continuing the existing rock texture, lighting and colours. Keep the lantern hanging in the same place (now from the rock ceiling, with its chain), the rails, the crates, the far tunnel with its farther frames and the violet glow exactly as they are. Same framing and canvas size.»
+- Desviaciones: ambas eliminan los dos marcos más cercanos y conservan los lejanos, reconstruyendo roca y techo. Farol/cadena centrados, raíles, cajas TODO, PLACEHOLDER, caja cian, parche a cuadros, wireframe y brillo violeta conservados visualmente; la nota TODO pasa del poste retirado a la roca. La textura reconstruida y algunos detalles cambian; no es una conservación exacta al píxel. Sin personas ni texto nuevo. No se corrigen por cuenta propia.
+- Comprobación PNG: ambas 1672×941, frente a los 1920×1080 del JPG publicado. Se guardan los originales generados, sin reescalarlos; registro exacto y encaje con mine-posts pendientes de revisión de Claude.
 
 **Revisión de Claude**
+- **Aprobada v2** → `raw/mine-no-posts/v2.png`. Casa con `bg-mine.jpg` (diferencia media 5.8 en la zona de las cajas; v1, 6.8).
 
-### Q-043 · mine-posts-dark · [-]
+### Q-043 · mine-posts-dark · [ ]
 
-Bloqueado hasta que Claude apruebe Q-041.
+Edita `raw/mine-posts/v1.png` (aprobada).
 
 - **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-posts-dark · edición
 - **Referencias**: la variante aprobada de `raw/mine-posts/`
@@ -984,9 +999,9 @@ Bloqueado hasta que Claude apruebe Q-041.
 
 **Revisión de Claude**
 
-### Q-044 · mine-no-posts-dark · [-]
+### Q-044 · mine-no-posts-dark · [ ]
 
-Bloqueado hasta que Claude apruebe Q-042.
+Edita `raw/mine-no-posts/v2.png` (aprobada).
 
 - **Prompt**: [prompts/mine-layers.md](prompts/mine-layers.md), sección mine-no-posts-dark · edición
 - **Referencias**: la variante aprobada de `raw/mine-no-posts/`
