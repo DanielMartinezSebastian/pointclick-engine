@@ -17,12 +17,12 @@ import type { GameVec3 } from "../types";
 import type { GameRuntimeConfig } from "./types";
 import { ruleRegistry, sceneRegistry, toRuntimeScene } from "./registry";
 
-/** Registra en `commands` todos los executors del runtime. */
+/** Registra en `commands` todos los executors del runtime. Devuelve la función que suelta sus oyentes del bus. */
 export function registerRuntimeExecutors(
   commands: CommandHandler,
   bus: EventBus,
   config: GameRuntimeConfig,
-): void {
+): () => void {
   commands.register("scene:set", (cmd) => {
     const sceneConfig = sceneRegistry.get(cmd.sceneId);
     if (!sceneConfig) {
@@ -120,12 +120,23 @@ export function registerRuntimeExecutors(
     });
   });
 
-  commands.register("dialog:dismiss", () => {
+  const dismissDialog = () => {
     const key = activeDialogKey;
     activeDialogKey = undefined;
     if (config.dialogAdapter) config.dialogAdapter.hide();
     else useDialogStore.getState().dismiss();
     bus.emit("dialog:dismissed", { type: "dialog:dismissed", dialogKey: key });
+  };
+  commands.register("dialog:dismiss", dismissDialog);
+
+  // Un bocadillo no sobrevive al cambio de escena: sin cerrarlo, la frase de un NPC de la
+  // escena anterior salia sobre el jugador (su NPC ya no esta) y volvia a escribirse al
+  // montarse la escena nueva. Se cierra con `dialog:dismissed`, asi que un `say` que lo
+  // esperaba sigue su guion. Es de los primeros oyentes del bus: un guion de entrada que
+  // hable despues no se ve afectado.
+  const offSceneChanged = bus.on("scene:changed", () => {
+    const open = activeDialogKey !== undefined || (!config.dialogAdapter && useDialogStore.getState().visible);
+    if (open) dismissDialog();
   });
 
   commands.register("transition:activate", (cmd) => {
@@ -214,4 +225,5 @@ export function registerRuntimeExecutors(
     bus.emit("game:reset", { type: "game:reset" });
   });
 
+  return offSceneChanged;
 }

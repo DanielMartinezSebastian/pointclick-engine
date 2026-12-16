@@ -18,6 +18,7 @@ import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
+import { skipSpeech } from "../speechSkip";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { SceneHotspots } from "../scene/SceneHotspots";
@@ -196,11 +197,30 @@ export function GameViewportView({
   const speakingNpcId = resolveSpeakingNpcId(visibleNpcs, speechSpeaker, speechVisible);
   const speechCharsPerSecond = spriteRuntimeProps?.speechCharsPerSecond ?? 28;
 
+  // Con un bocadillo abierto, un click o un toque en el juego lo salta (completa la linea o
+  // la cierra) y no llega a la escena: ni anda ni activa nada. Se traga el gesto entero.
+  const swallowGestureRef = useRef(false);
+  const handleCanvasPointerDown = useCallback((e: { stopPropagation: () => void }) => {
+    useInventoryUiStore.getState().close();
+    swallowGestureRef.current = skipSpeech();
+    if (swallowGestureRef.current) e.stopPropagation();
+  }, []);
+  const handleCanvasPointerUp = useCallback((e: { stopPropagation: () => void }) => {
+    if (swallowGestureRef.current) e.stopPropagation();
+  }, []);
+  const handleCanvasClick = useCallback((e: { stopPropagation: () => void }) => {
+    if (!swallowGestureRef.current) return;
+    swallowGestureRef.current = false;
+    e.stopPropagation();
+  }, []);
+
   return (
     <div style={{ position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
-        onPointerDownCapture={() => useInventoryUiStore.getState().close()}
+        onPointerDownCapture={handleCanvasPointerDown}
+        onPointerUpCapture={handleCanvasPointerUp}
+        onClickCapture={handleCanvasClick}
         onCreated={(state) => {
           installSceneRayEvents(state);
           try {

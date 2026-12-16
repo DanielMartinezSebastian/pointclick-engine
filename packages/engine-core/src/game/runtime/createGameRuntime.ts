@@ -108,7 +108,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   const commands = new CommandHandler();
 
   setSceneStoreEmitter((event) => bus.emit(event.type, event));
-  registerRuntimeExecutors(commands, bus, config);
+  const unregisterExecutors = registerRuntimeExecutors(commands, bus, config);
   const unwireWorldState = wireWorldState(bus);
 
   // Secuenciador narrativo: despacha comandos por el handle y espera eventos del bus.
@@ -124,6 +124,10 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     sequencer.run(cmd.script, { interrupt: cmd.interrupt });
   });
   commands.register("script:cancelAll", () => sequencer.cancelAll());
+  // Al cruzar una salida, los guiones de la escena que se deja se cortan: sus frases no deben
+  // seguir en la escena nueva (p. ej. un `say` de David tras el del NPC). Un `changeScene` de
+  // un guion no emite `transition:triggered`, asi que ese guion sigue en la escena nueva.
+  const offTransitionTriggered = bus.on("transition:triggered", () => sequencer.cancelAll());
   const emitEvent = (event: GameEvent) => bus.emit(event.type, event);
   registerHotspotCommands(commands, { emit: emitEvent, runScript: (s) => sequencer.run(s) });
   const dialogueEngine = registerDialogueCommands(commands, {
@@ -155,6 +159,8 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
       dialogueEngine.dispose();
       sequencer.dispose();
       unwireWorldState();
+      unregisterExecutors();
+      offTransitionTriggered();
       bus.clear();
       commands.clear();
       setSceneStoreEmitter(null);

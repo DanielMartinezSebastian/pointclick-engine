@@ -115,6 +115,34 @@ describe("dialog sin adapter (store del core)", () => {
     expect(getDialogState()).toMatchObject({ visible: false, triggerCount: 0, text: "" });
   });
 
+  it("cambiar de escena cierra el bocadillo abierto y emite dialog:dismissed", () => {
+    rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
+    const dismissed = vi.fn();
+    rt.on("dialog:dismissed", dismissed);
+    rt.executeCommand({ type: "dialog:trigger", dialogKey: "npc.line", speaker: "npc" });
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-b" });
+    expect(getDialogState().visible).toBe(false);
+    expect(dismissed).toHaveBeenCalledWith(expect.objectContaining({ dialogKey: "npc.line" }));
+  });
+
+  it("cambiar de escena tambien cierra un bocadillo mostrado directamente en el store", () => {
+    rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
+    useDialogStore.getState().show("mirar");
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-b" });
+    expect(getDialogState().visible).toBe(false);
+  });
+
+  it("sin bocadillo abierto, cambiar de escena no emite dialog:dismissed", () => {
+    rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
+    const dismissed = vi.fn();
+    rt.on("dialog:dismissed", dismissed);
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
+    rt.executeCommand({ type: "scene:set", sceneId: "ui-b" });
+    expect(dismissed).not.toHaveBeenCalled();
+  });
+
   it("show del store conserva forma de la demo (key opcional)", () => {
     useDialogStore.getState().show("t");
     expect(getDialogState()).toMatchObject({ text: "t", key: undefined, visible: true, triggerCount: 1 });

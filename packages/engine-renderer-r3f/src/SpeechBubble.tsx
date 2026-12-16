@@ -6,6 +6,7 @@ import { type Group, type Mesh } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 
+import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
 type SpeechBubbleProps = {
@@ -93,6 +94,8 @@ export default function SpeechBubble({
   const [displayedText, setDisplayedText] = useState("");
   const dismissTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const skipTypingRef = useRef<(() => void) | null>(null);
+  /** Salto de un click: completa la linea si se esta escribiendo; si no, la cierra. */
+  const skipRef = useRef<(() => void) | null>(null);
   const fastSyncedRef = useRef<(() => void) | null>(null);
   const instant = charsPerSecond === Number.POSITIVE_INFINITY;
   const persistentRef = useRef(persistent);
@@ -162,12 +165,24 @@ export default function SpeechBubble({
     const charsPerSound = Math.max(1, Math.round(charsPerSecond / 8));
     const timerHolder: { current: ReturnType<typeof globalThis.setInterval> | null } = { current: null };
 
+    // Cierre unico: por el tiempo de lectura o por un click, nunca los dos.
+    let closed = false;
+    const close = () => {
+      if (closed || !onDismiss || persistentRef.current) return;
+      closed = true;
+      if (dismissTimerRef.current !== null) {
+        globalThis.clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
+      }
+      onDismiss();
+    };
+
     const startDismissTimer = () => {
       onTypingDoneRef.current?.(trigger);
       if (onDismiss && !persistentRef.current) {
         const wordCount = normalizedText.trim().split(/\s+/).filter(Boolean).length;
         const readMs = clamp(wordCount * MS_PER_WORD_READ, MIN_READ_MS, MAX_READ_MS);
-        dismissTimerRef.current = globalThis.setTimeout(onDismiss, readMs);
+        dismissTimerRef.current = globalThis.setTimeout(close, readMs);
       }
     };
 
@@ -180,6 +195,13 @@ export default function SpeechBubble({
       skipTypingRef.current = null;
       startDismissTimer();
     };
+
+    const skip = () => {
+      if (skipTypingRef.current) skipTypingRef.current();
+      else close();
+    };
+    skipRef.current = skip;
+    const offSkip = registerSpeechSkip(skip);
 
     timerHolder.current = globalThis.setInterval(() => {
       index += 1;
@@ -203,6 +225,8 @@ export default function SpeechBubble({
     }, msPerChar);
 
     return () => {
+      offSkip();
+      skipRef.current = null;
       if (timerHolder.current !== null) {
         globalThis.clearInterval(timerHolder.current);
         timerHolder.current = null;
@@ -293,7 +317,7 @@ export default function SpeechBubble({
       position={[0, offsetY, 0]}
       onPointerDown={(e) => {
         e.stopPropagation();
-        skipTypingRef.current?.();
+        skipRef.current?.();
       }}
     >
       <group position={[bubbleCenterX, -bubbleHeight / 2, 0.03]}>

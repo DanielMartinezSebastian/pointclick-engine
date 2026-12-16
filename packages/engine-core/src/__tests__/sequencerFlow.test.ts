@@ -11,6 +11,7 @@ import {
   type Branch,
   type ConditionContext,
   type GameRuntime,
+  useDialogStore,
 } from "../index";
 import { HeadlessClock } from "../ports/headlessClock";
 import {
@@ -120,6 +121,29 @@ describe("secuenciador: cancelacion", () => {
     dismissDialog(rt);
     await flush();
     expect(names()).toEqual([]);
+  });
+
+  it("cruzar una salida corta el guion en curso y el cambio de escena cierra su bocadillo", async () => {
+    start({ record: ["custom"] });
+    const run = rt.runScript([act.say("npc.line", "npc"), act.say("david.line"), act.emit("after")]);
+    await flush();
+    rt.emit({ type: "transition:triggered", transitionId: "go", targetSceneId: "seq-b" });
+    expect(await run.done).toBe("cancelled");
+    rt.executeCommand({ type: "scene:set", sceneId: "seq-b" });
+    await flush();
+    expect(useDialogStore.getState().visible).toBe(false);
+    expect(useDialogStore.getState().key).toBe("npc.line");
+    expect(names()).toEqual([]);
+  });
+
+  it("un changeScene del propio guion no lo corta: sigue en la escena nueva", async () => {
+    start({ record: ["custom"] });
+    const run = rt.runScript([act.changeScene("seq-b"), act.say("arrived"), act.emit("after")]);
+    await flush();
+    expect(useDialogStore.getState()).toMatchObject({ visible: true, key: "arrived" });
+    dismissDialog(rt);
+    expect(await run.done).toBe("finished");
+    expect(names()).toEqual(["after"]);
   });
 
   it("cancel() a mitad de wait cancela el temporizador", async () => {
