@@ -210,6 +210,32 @@ linterna ([ADR-0017](../decisions/0017-plane-shadows.md)):
 - La sombra no tiene en cuenta el parallax de la pieza: ponlas a `depth` 0, como las columnas.
 - Pruébalo en [planos jugables](/lab/planes), en «Sombra de un poste»: un poste con hueco y una luz que se mueve.
 
+### Una linterna en la mano (`PlayerLight` con objeto)
+
+La luz que lleva el jugador (`GameRuntimeConfig.playerLight`) puede salir de un objeto que lleve en la
+mano. Todo es dato, sin código de la escena:
+
+- **Objeto**: `ItemDefinition.use` (ramas, como un verbo) se ejecuta con `inventory:use` (soltar el
+  ítem sobre su propio hueco del inventario, o una tecla). La linterna alterna el flag `flashlight.on`,
+  que se guarda con la partida. Encendida = tener el ítem Y el flag (el `when` de la luz).
+- **En la mano**: `HeldItemConfig` (renderer): una imagen por dirección con su punta, el anclaje de la
+  mano por fotograma del personaje (`flashlight-anchors.json`; `adventure-content/prepare-flashlight-anchors.mjs`
+  genera los de hablar y enfadarse) y los dedos por encima. De frente el objeto usa la vista sur.
+- **Luz**: `from: "held-tip"` la saca de la punta; `fill` añade un rebote cálido junto a la mano (cuenta
+  en el límite de luces); `pitch` inclina el haz al suelo solo de frente a la cámara; `foreshorten`
+  (~1 / sen de la inclinación de la cámara) hace que el giro describa un arco y que hacia arriba el cono
+  apunte arriba; `flare` pinta un destello de lente al apuntar a la cámara. De lado se ve un haz suave y
+  un brillo en la lente. La luz no ilumina la espalda ni el brazo del propio jugador cuando apunta al fondo.
+- **Postes y sombras**: los postes son planos propios con `castShadow` (`softness: 0` en software) y la
+  linterna proyecta su sombra como cualquier luz; pon el `id` de la luz del jugador en `lights`.
+
+### La mina por capas (20.20)
+
+`adventure-content/mine.ts` y `assets-src/generated/mine-layers.mjs`: fondo sin postes (claro y oscuro,
+con su emisiva), una pieza de poste por marco (recortada del magenta, con la nota TODO repuesta y las
+cajas recortadas de su pie), el tramo lejano como plano trasero con mapa de profundidad y niebla
+violeta (grupo `mine-far`, con las luces que le llegan) y las placas de suelo con su versión oscura.
+
 ## 6. Termina con efectos suaves y foco por capas
 
 Fusiona `effects` con el `follow` anterior, sin sustituir el objeto `camera`:

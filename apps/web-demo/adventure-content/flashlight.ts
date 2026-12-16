@@ -48,12 +48,13 @@ export const flashlightPlayerLight: PlayerLight = {
   angle: 0.95,
   softness: 0.45,
   profile: "led",
+  groups: ["background", "mine-far"],
   from: "held-tip",
   fill: { color: "#ffe3bd", intensity: 0.5, radius: 5 },
   // El haz cae hacia el suelo por delante (de frente o de espaldas a la cámara también), y de frente brilla.
   pitch: 0.4,
   foreshorten: 4,
-  flare: true,
+  flare: false,
   when: FLASHLIGHT_LIT,
 };
 
