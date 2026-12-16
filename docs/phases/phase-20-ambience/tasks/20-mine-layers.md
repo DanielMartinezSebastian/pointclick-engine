@@ -1,6 +1,6 @@
 # Task 20.20 — El túnel de la mina por capas, con columnas que esconden y hacen sombra
 
-**Modelo**: sonnet, revisado por opus | **Blocks**: 10 | **Blocked by**: 19, 21 (la linterna), Q-041..Q-044 aprobados
+**Modelo**: sonnet, revisado por opus | **Blocks**: 10 | **Blocked by**: — (19, 21 y Q-041..Q-044 hechos; las oscuras, derivadas con `mine-dark.mjs`)
 
 **Archivos permitidos**: `apps/web-demo/adventure-content/**`, `apps/web-demo/public/assets/adventure/background/`, `apps/web-demo/assets-src/generated/` (scripts de recorte y del mapa de profundidad), `e2e/smoke-adventure.mjs`.
 

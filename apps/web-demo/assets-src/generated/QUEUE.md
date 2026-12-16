@@ -986,7 +986,7 @@ Columnas de madera como piezas tras las que David se esconde un poco y que proye
 **Revisión de Claude**
 - **Aprobada v2** → `raw/mine-no-posts/v2.png`. Casa con `bg-mine.jpg` (diferencia media 5.8 en la zona de las cajas; v1, 6.8).
 
-### Q-043 · mine-posts-dark · [ ]
+### Q-043 · mine-posts-dark · [✓]
 
 Edita `raw/mine-posts/v1.png` (aprobada).
 
@@ -996,10 +996,12 @@ Edita `raw/mine-posts/v1.png` (aprobada).
 - **Salida**: `raw/mine-posts-dark/vN.png`
 
 **Informe de Codex**
+- Sin generar: Codex no estaba disponible y el owner pidió terminar la mina.
 
 **Revisión de Claude**
+- **Derivada en código** → `raw/mine-posts-dark/v1.png` con `mine-dark.mjs` (desde `raw/mine-posts/v1.png`): desaturada, oscurecida y teñida hacia gris azulado, con poco contraste; el magenta queda #FF00FF exacto. Misma silueta, al píxel. Se puede sustituir por una edición de Codex si hace falta más textura en la penumbra.
 
-### Q-044 · mine-no-posts-dark · [ ]
+### Q-044 · mine-no-posts-dark · [✓]
 
 Edita `raw/mine-no-posts/v2.png` (aprobada).
 
@@ -1009,5 +1011,7 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 - **Salida**: `raw/mine-no-posts-dark/vN.png`
 
 **Informe de Codex**
+- Sin generar: Codex no estaba disponible y el owner pidió terminar la mina.
 
 **Revisión de Claude**
+- **Derivada en código** → `raw/mine-no-posts-dark/v1.png` con `mine-dark.mjs` (desde `raw/mine-no-posts/v2.png`): el mismo ambiente frío y, con una máscara suave por color, conserva lo que brilla por sí mismo (la bombilla del farol, el brillo violeta, la caja cian, la malla y el tablero a cuadros). Registro exacto con la versión iluminada.
