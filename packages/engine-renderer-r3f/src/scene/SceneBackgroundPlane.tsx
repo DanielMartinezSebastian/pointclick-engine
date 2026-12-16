@@ -9,6 +9,7 @@ import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { createLightingMaterial, syncLightCount } from "../lighting/lightingMaterial";
+import { useShadowCount } from "../lighting/planeShadows";
 import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { SceneOverlayPlanes } from "./SceneOverlays";
@@ -97,6 +98,7 @@ export function SceneBackgroundPlane({
     centerX: groundCenterX,
   });
   const focusActive = useFocusActive();
+  const shadows = useShadowCount(lightingQuality);
   const shaded = lighting !== null || focusActive;
   const lightingMaterial = useMemo(
     () =>
@@ -106,9 +108,11 @@ export function SceneBackgroundPlane({
             dark: lighting ? dark : null,
             emissive: lighting ? emissive : null,
             blur: focusActive,
+            // El suelo del fondo recibe las sombras de los planos (ADR-0017).
+            shadows: lighting ? shadows : 0,
           })
         : null,
-    [shaded, lighting, texture, shared, dark, emissive, focusActive],
+    [shaded, lighting, texture, shared, dark, emissive, focusActive, shadows],
   );
   useEffect(() => () => lightingMaterial?.dispose(), [lightingMaterial]);
   useFrame(() => {

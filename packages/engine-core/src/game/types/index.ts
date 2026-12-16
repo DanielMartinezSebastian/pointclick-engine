@@ -23,6 +23,13 @@ export interface GameSceneGround {
   walkable?: GameSceneWalkable;
 }
 
+/** Opciones de `ScenePlane.castShadow` (ADR-0017). */
+export interface ScenePlaneShadow {
+  lights?: string[];
+  softness?: number;
+  strength?: number;
+}
+
 /** Polígono transitable en (x, z) de mundo: contorno y agujeros (muebles, rocas sueltas). */
 export interface GameSceneWalkable {
   outline: GameVec2[];
@@ -576,6 +583,14 @@ export interface ScenePlane {
   group?: string;
   /** Variante de noche de `image`, del mismo encuadre: la atmosfera la mezcla segun `night`. */
   nightImage?: string;
+  /**
+   * Sombra proyectada (ADR-0017): el plano, con el alfa de su imagen o de su recorte, es un
+   * oclusor vertical en su linea de suelo (`baseZ`, obligatorio). Tapa la luz de las luces de la
+   * escena y de la del jugador al suelo del fondo, a los planos de detras y a los sprites.
+   * `lights`: solo esas luces (por `id`); `softness`: suavidad del borde en UV de la pieza
+   * (por defecto 0.01); `strength`: cuanto tapa lo opaco, en [0, 1] (por defecto 0.85).
+   */
+  castShadow?: boolean | ScenePlaneShadow;
   /**
    * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
    * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.

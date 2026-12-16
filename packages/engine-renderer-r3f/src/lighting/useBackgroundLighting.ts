@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { TextureLoader, Vector3, type Texture } from "three";
 import { getConditionContext, planeGroups, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { cpuOccluders, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
 
 import {
   createLightUniformData,
@@ -70,6 +71,10 @@ export function useBackgroundLighting(
   const lighting = useSceneStore((s) => s.scene.lighting) ?? null;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const data = useMemo(() => createLightUniformData(), []);
+  // Sombras de los planos (ADR-0017): las texturas de los oclusores de la escena.
+  const planes = useSceneStore((s) => s.scene.planes);
+  const occluderTextures = useOccluderTextures(planes);
+  const shadows = shadowCount(planes, quality);
   const shared = useMemo(() => createSharedLightingUniforms(data), [data]);
   const dark = useOptionalTexture(lighting?.dark);
   const emissive = useOptionalTexture(lighting?.emissive);
@@ -101,6 +106,13 @@ export function useBackgroundLighting(
     const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLight(), t, getCameraFollowOffset());
     packLightUniforms(active.map((light) => projectLight(light, view)), data, planeGroups(scene.planes));
     shared.uLightCount.value = data.count;
+    if (shadows > 0) {
+      const shadowView = sceneShadowView(scene, planeRef.current);
+      const casting = writeShadowUniforms(shared, scene, ctx, occluderTextures, data.ids, shadowView);
+      setFrameShadows({ occluders: cpuOccluders(casting, occluderTextures), view: shadowView });
+    } else {
+      setFrameShadows(null);
+    }
   });
 
   return { lighting, shared, dark, emissive };

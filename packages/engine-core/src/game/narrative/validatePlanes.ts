@@ -1,4 +1,5 @@
 import { parseHexColor } from "../logic/lighting";
+import { MAX_SHADOW_OCCLUDERS } from "../logic/shadows";
 import type { GameSceneConfig } from "../runtime/types";
 import type { LivingLayer, Polyline } from "../types";
 import { scanCondition } from "./validateScan";
@@ -117,6 +118,17 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
     if ((plane.dark !== undefined || plane.emissive !== undefined) && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "dark y emissive son de la imagen del plano: necesitan image");
     }
+    if (plane.castShadow !== undefined && plane.castShadow !== false) {
+      const o = plane.castShadow === true ? {} : plane.castShadow;
+      if (plane.baseZ === undefined) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita baseZ (la linea de suelo del oclusor)");
+      if (plane.image === undefined && plane.mask === undefined) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita image o mask (de donde sale el alfa)");
+      if (typeof o !== "object") report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow debe ser true o { lights?, softness?, strength? }");
+      else {
+        if (o.strength !== undefined && !inUnit(o.strength)) report(ctx, "error", "invalid-plane", `${pat} > castShadow.strength`, "strength debe estar en [0, 1]");
+        if (o.softness !== undefined && (!isNum(o.softness) || o.softness < 0)) report(ctx, "error", "invalid-plane", `${pat} > castShadow.softness`, "softness debe ser un numero >= 0");
+        if (o.lights !== undefined && (!Array.isArray(o.lights) || o.lights.some((l) => typeof l !== "string" || !l))) report(ctx, "error", "invalid-plane", `${pat} > castShadow.lights`, "lights debe ser una lista de ids de luces");
+      }
+    }
     if (plane.nightImage !== undefined && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "nightImage es la variante de noche de la imagen del plano: necesita image");
     }
@@ -153,6 +165,10 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
   for (const t of scene.transitions ?? []) ref(t.plane, `${base} > transition:${t.id} > plane`);
   (scene.initialItems ?? []).forEach((entry, i) => ref(entry?.item?.plane, `${base} > initialItems[${i}].item > plane`));
 
+  const casters = planes.filter((p) => p.castShadow && p.baseZ !== undefined).length;
+  if (casters > MAX_SHADOW_OCCLUDERS) {
+    report(ctx, "warning", "too-many-shadow-casters", at, `${casters} planos con castShadow: solo los ${MAX_SHADOW_OCCLUDERS} primeros hacen sombra`);
+  }
   validateAtmosphere(ctx, scene, base, new Set(planes.flatMap((p) => (p.group ? [p.group] : []))));
 
   const follow = scene.camera?.follow;

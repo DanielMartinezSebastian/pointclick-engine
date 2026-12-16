@@ -116,6 +116,10 @@ export interface LightUniformData {
    * `lightGroupMask`). El 1 es el interior: el fondo, los planos sin grupo y los sprites.
    */
   groups: Float32Array;
+  /** vec3 por luz: su posición en el mundo (las sombras de los planos, ADR-0017). */
+  world: Float32Array;
+  /** Los ids de las luces empaquetadas, en orden (las de `count`). */
+  ids: string[];
 }
 
 /** Tipo de luz en el shader (componente z de `directions`). */
@@ -131,6 +135,8 @@ export function createLightUniformData(): LightUniformData {
     params: new Float32Array(MAX_SHADER_LIGHTS * 4),
     directions: new Float32Array(MAX_SHADER_LIGHTS * 3),
     groups: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
+    world: new Float32Array(MAX_SHADER_LIGHTS * 3),
+    ids: [],
   };
 }
 
@@ -167,8 +173,11 @@ export function packLightUniforms(
       n * 3,
     );
     data.groups[n] = lightGroupMask(light, groups);
+    data.world.set(light.position, n * 3);
+    data.ids[n] = light.id;
     n++;
   }
   data.count = n;
+  data.ids.length = n;
   return data;
 }

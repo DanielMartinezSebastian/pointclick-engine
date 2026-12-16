@@ -3,7 +3,10 @@
 import { useCallback, useState } from "react";
 import type { GameVec3 } from "@pointclick-engine/engine-core";
 import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
-import { PLANES_SETTINGS, SPOTS, type PlanesSettings } from "./planesModel";
+import { PLANES_SETTINGS, postShadowMarks, SPOTS, type PlanesSettings } from "./planesModel";
+
+/** La cámara en reposo del laboratorio (cámara fija): donde caen las marcas de la sombra del poste. */
+const LAB_VIEW = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: (19.28 * 16) / 9, height: 19.28, centerX: 0, floorY: -2.3, farZ: 0, nearZ: 40 };
 import styles from "../lighting/lighting.module.css";
 
 export default function PlanesLab() {
@@ -15,6 +18,7 @@ export default function PlanesLab() {
   const goTo = (position: GameVec3) => setTeleport((t) => ({ position, revision: (t?.revision ?? 0) + 1 }));
   const change = <K extends keyof PlanesSettings>(key: K, value: PlanesSettings[K]) =>
     setSettings((current) => ({ ...current, [key]: value }));
+  const marks = postShadowMarks(settings.lightX, LAB_VIEW);
 
   return <main className={styles.lab}>
     <header className={styles.header}>
@@ -33,7 +37,8 @@ export default function PlanesLab() {
         <div className={styles.stage} tabIndex={0} role="region" aria-label="Escena interactiva. Haz clic en el suelo para mover a David."
           data-testid="planes-stage" data-ready={ready}
           data-cam-x={telemetry.camX.toFixed(3)} data-cam-y={telemetry.camY.toFixed(3)}
-          data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)} data-tint={telemetry.tint.toFixed(3)}>
+          data-x={telemetry.x.toFixed(2)} data-z={telemetry.z.toFixed(2)} data-tint={telemetry.tint.toFixed(3)}
+          data-shadow-hole={marks.hole.map((v) => v.toFixed(4)).join(",")} data-shadow-solid={marks.solid.map((v) => v.toFixed(4)).join(",")}>
           <PlanesScene settings={settings} teleport={teleport} onTelemetry={setTelemetry} onReady={onReady} />
           {!ready && <span className={styles.loading} role="status">Cargando escena…</span>}
         </div>
@@ -49,7 +54,8 @@ export default function PlanesLab() {
             Con el mapa de profundidad, el suelo del pasillo (la marca amarilla) se queda pegado al
             umbral y solo se mueve el fondo. La atmósfera trata el pasillo como exterior: la niebla
             crece con la distancia, la noche lo oscurece sin tocar la habitación y la farola solo
-            ilumina lo de fuera.</p>
+            ilumina lo de fuera. El poste con hueco proyecta la sombra de su luz en el suelo, en lo
+            de detrás y en David; la luz pasa por su ventana.</p>
         </div>
         <p className={styles.note}>Arte provisional: el pasillo y el marco son colores planos (el arte llega
           en la tarea 20.07). Sin guiones, salidas ni partidas guardadas.</p>
@@ -71,6 +77,15 @@ export default function PlanesLab() {
             onChange={(e) => change("living", e.target.checked)} />Capa viva (río de glifos y su luz)</label>
           <label className={styles.toggle}><input type="checkbox" checked={settings.depthMap}
             onChange={(e) => change("depthMap", e.target.checked)} />Mapa de profundidad del pasillo</label>
+        </fieldset>
+        <fieldset><legend>Sombra de un poste</legend>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.shadowPost}
+            onChange={(e) => change("shadowPost", e.target.checked)} />Poste con hueco</label>
+          <label className={styles.toggle}><input type="checkbox" checked={settings.castShadow}
+            onChange={(e) => change("castShadow", e.target.checked)} />El poste hace sombra</label>
+          <label>Luz del poste <output>{settings.lightX}</output>
+            <input type="range" min={900} max={1700} step={10} value={settings.lightX} aria-label="Luz del poste"
+              onChange={(e) => change("lightX", Number(e.target.value))} /></label>
         </fieldset>
         <fieldset><legend>Atmósfera del exterior</legend>
           <label className={styles.toggle}><input type="checkbox" checked={settings.fog}

@@ -253,6 +253,46 @@ try {
   await page.getByLabel("Farola solo en el exterior").uncheck();
   await page.getByLabel("Niebla en el exterior").uncheck();
 
+  // 6. Sombra de un poste con hueco (20.19, ADR-0017). En `low` no hay sombras, y con render por
+  // software la calidad automática es `low`: este paso fuerza la media.
+  await page.goto(`${base}/lab/planes?lighting=medium`);
+  await page.waitForFunction(() => document.querySelector('[data-testid="planes-stage"]')?.dataset.ready === "true", null, { timeout: 60000 });
+  await page.getByLabel("Seguimiento de cámara").uncheck();
+  await page.getByLabel("Capa viva (río de glifos y su luz)").uncheck();
+  await page.getByLabel("Poste con hueco").check();
+  await page.getByRole("slider", { name: "Luz del poste" }).fill("1000");
+  await goTo("A la izquierda");
+  const mark = async (name) => (await stage.getAttribute(name)).split(",").map(Number);
+  const [holeMark, solidMark] = [await mark("data-shadow-hole"), await mark("data-shadow-solid")];
+  // Luma media de una ventanita de 12x8 px alrededor de un punto del encuadre.
+  const lumaAt = (img, [fx, fy]) => {
+    let sum = 0, n = 0;
+    for (let y = Math.round(fy * img.height) - 4; y < Math.round(fy * img.height) + 4; y++) {
+      for (let x = Math.round(fx * img.width) - 6; x < Math.round(fx * img.width) + 6; x++) {
+        const i = (y * img.width + x) * 4;
+        sum += 0.2126 * img.data[i] + 0.7152 * img.data[i + 1] + 0.0722 * img.data[i + 2]; n++;
+      }
+    }
+    return sum / n;
+  };
+  const shadowOn = await capture("sombra-on");
+  await page.getByLabel("El poste hace sombra").uncheck();
+  await settle(1500);
+  const shadowOff = await capture("sombra-off");
+  const [solidOn, solidOff, holeOn, holeOff] = [lumaAt(shadowOn, solidMark), lumaAt(shadowOff, solidMark), lumaAt(shadowOn, holeMark), lumaAt(shadowOff, holeMark)];
+  assert(solidOn < solidOff * 0.75, `Detrás del poste el suelo queda en sombra: ${solidOff.toFixed(1)} -> ${solidOn.toFixed(1)}`);
+  assert(Math.abs(holeOn - holeOff) < 3 && holeOn > solidOn + 5, `La luz pasa por el hueco del poste: ${holeOff.toFixed(1)} -> ${holeOn.toFixed(1)} (sombra ${solidOn.toFixed(1)})`);
+  // David tras el poste, con la luz delante: más oscuro con la sombra que sin ella.
+  await page.getByRole("slider", { name: "Luz del poste" }).fill("1290");
+  await goTo("Tras el poste");
+  const tintOff = Number(await stage.getAttribute("data-tint"));
+  await page.getByLabel("El poste hace sombra").check();
+  await settle(1500);
+  const tintOn = Number(await stage.getAttribute("data-tint"));
+  await capture("sombra-david");
+  assert(tintOn < tintOff - 0.03, `David queda en sombra tras el poste: tinte ${tintOff} -> ${tintOn}`);
+  console.log(`PASS sombra del poste (suelo ${solidOff.toFixed(1)} -> ${solidOn.toFixed(1)}; hueco ${holeOff.toFixed(1)} -> ${holeOn.toFixed(1)}; David ${tintOff} -> ${tintOn})`);
+
   assert.deepEqual(errors, [], "Sin errores del navegador ni recursos que falten");
   console.log("PASS sin errores de consola, de página ni HTTP");
 } finally {

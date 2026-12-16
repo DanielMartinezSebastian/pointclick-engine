@@ -110,6 +110,8 @@ export function evaluateLight(
   lights: readonly SceneLight[],
   point: GameVec3,
   ambient: SceneAmbientLight,
+  /** Cuánta luz de cada fuente llega (0..1): las sombras de los planos (ADR-0017). Sin ella, toda. */
+  transmission?: (light: SceneLight) => number,
 ): LightSample {
   const ambientColor = parseHexColor(ambient.color) ?? [1, 1, 1];
   const ambientIntensity = Math.max(0, ambient.intensity);
@@ -121,7 +123,7 @@ export function evaluateLight(
   ];
   for (const light of lights) {
     if (light.groups && !light.groups.includes("background")) continue;
-    const a = lightContribution(light, point);
+    const a = lightContribution(light, point) * (transmission ? transmission(light) : 1);
     if (a <= 0) continue;
     const c = parseHexColor(light.color) ?? [1, 1, 1];
     sum[0] += c[0] * a;

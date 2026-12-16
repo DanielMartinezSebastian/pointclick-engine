@@ -51,6 +51,10 @@ describe("lightingDefines: variantes del shader", () => {
     expect(lightingDefines({ atmosphere: true, night: tex() })).toEqual({ LIGHT_COUNT: "0", HAS_ATMOSPHERE: "", HAS_NIGHT_IMAGE: "" });
     expect(lightingDefines({ atmosphere: true })).toEqual({ LIGHT_COUNT: "0", HAS_ATMOSPHERE: "" });
     expect(lightingDefines({ night: tex() })).toEqual({ LIGHT_COUNT: "0" });
+    // Sombras de los planos (ADR-0017): tantos oclusores como haya, hasta 4; sin ellos, nada.
+    expect(lightingDefines({ shadows: 2 })).toEqual({ LIGHT_COUNT: "0", HAS_SHADOWS: "", OCCLUDER_COUNT: "2" });
+    expect(lightingDefines({ shadows: 9 })).toEqual({ LIGHT_COUNT: "0", HAS_SHADOWS: "", OCCLUDER_COUNT: "4" });
+    expect(lightingDefines({ shadows: 0 })).toEqual({ LIGHT_COUNT: "0" });
   });
   it("syncLightCount: la variante sigue al número de luces y solo recompila al cambiar", () => {
     const shared = createSharedLightingUniforms(createLightUniformData());

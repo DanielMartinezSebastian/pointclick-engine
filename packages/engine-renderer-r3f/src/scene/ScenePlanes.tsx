@@ -12,6 +12,7 @@ import {
   planeFocusRadius,
   planeGroups,
   planeParallaxShift,
+  shadowCasters,
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useSceneStore,
@@ -26,6 +27,7 @@ import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
+import { useShadowCount } from "../lighting/planeShadows";
 import { lightingClock } from "../lighting/playerLight";
 import { getCameraFollowOffset, planeRenderOrder } from "./cameraFollow";
 import { advanceLivingTime, usePrefersReducedMotion } from "./livingClock";
@@ -233,6 +235,10 @@ export function ScenePlaneMeshes({
   // Estado de la atmosfera de cada grupo, fundido hacia el de la entrada activa.
   const atmosphereNow = useRef<Record<string, AtmosphereState>>({});
 
+  // Sombras (ADR-0017): los planos que no van delante las reciben; un oclusor no se la hace a sí mismo.
+  const shadows = useShadowCount(lightingQuality);
+  const casters = useMemo(() => shadowCasters(allPlanes).map((p) => p.id), [allPlanes]);
+
   // Con el foco por capas activo, los materiales compilan el desenfoque (`blur`).
   const focusActive = useFocusActive();
   const materials = useMemo(() => {
@@ -266,11 +272,13 @@ export function ScenePlaneMeshes({
         atmosphere: hasAtmosphere,
         night,
         groupBit: groupBit(plane.group, groups),
+        shadows: plane.depth <= 0 ? shadows : 0,
+        shadowSkip: casters.indexOf(plane.id),
         blur: focusActive,
       });
     }
     return out;
-  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, focusActive, background.lit, background.dark, background.emissive, groups, atmosphereGroups]);
+  }, [allPlanes, textures, masks, flowMaps, lighting, hasLighting, focusActive, background.lit, background.dark, background.emissive, groups, atmosphereGroups, shadows, casters]);
   useEffect(() => () => {
     for (const m of Object.values(materials)) m.dispose();
   }, [materials]);

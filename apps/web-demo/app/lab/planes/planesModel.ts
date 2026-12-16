@@ -1,5 +1,5 @@
 import {
-  act, otherwise, type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane,
+  act, otherwise, worldToFrame, type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane, type ShadowView,
 } from "@pointclick-engine/engine-core";
 import { adventureScenes } from "../../../adventure-content";
 import { boxOver, floorBlock, floorZ, groundBehind, lightAt, standAt } from "../../../adventure-content/layout";
@@ -73,6 +73,8 @@ export const PLANES_SETTINGS = {
   follow: true, planes: true, living: true, depthMap: false, followX: 1.6, followY: 0.8,
   // Atmósfera del pasillo como grupo "exterior" (20.17, ADR-0016).
   fog: false, fogDensity: 0.7, fogColor: "#c8d2e0", night: 0, exteriorLight: false,
+  // Sombra proyectada por un poste con hueco (20.19, ADR-0017) y la x de su luz (px del fondo).
+  shadowPost: false, castShadow: true, lightX: 1290,
 };
 export type PlanesSettings = typeof PLANES_SETTINGS;
 
@@ -92,6 +94,49 @@ export const HALL_LIVING: LivingLayer = (() => {
     emit: { count: 3, color: "#ff9a3c", intensity: 1.4, radius: 15 },
   };
 })();
+
+/** El poste con hueco (px del fondo): su caja, su ventana y su línea de suelo. */
+export const POST = { x0: 1250, y0: 380, x1: 1330, y1: 800, hole: { y0: 0.35, y1: 0.55 }, baseRow: 800 };
+/** La luz del poste: en la fila 470 de pantalla, con los pies en la 880 (delante del poste). */
+export const POST_LIGHT = { by: 470, baseBy: 880 };
+
+/** Poste de madera con una ventana transparente en medio. */
+function postSvg(): string {
+  const w = POST.x1 - POST.x0;
+  const h = POST.y1 - POST.y0;
+  const [h0, h1] = [POST.hole.y0 * h, POST.hole.y1 * h];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+<path fill-rule="evenodd" fill="#7a4a2a" d="M0 0H${w}V${h}H0Z M${w * 0.2} ${h0}H${w * 0.8}V${h1}H${w * 0.2}Z"/>
+<path fill="#9b6236" d="M${w * 0.08} 0H${w * 0.2}V${h}H${w * 0.08}Z"/>
+</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** El poste como plano con línea de suelo; con `castShadow`, hace sombra (ADR-0017). */
+export function postPlane(castShadow: boolean): ScenePlane {
+  return {
+    id: "post", image: postSvg(), rect: [POST.x0 / 1920, POST.y0 / 1080, (POST.x1 - POST.x0) / 1920, (POST.y1 - POST.y0) / 1080],
+    depth: 0, baseZ: floorZ(POST.baseRow), ...(castShadow ? { castShadow: { softness: 0.01, strength: 0.9 } } : {}),
+  };
+}
+
+/**
+ * Dónde caen en el suelo (encuadre normalizado) la luz que pasa por el centro del hueco del poste y
+ * la sombra de un punto macizo del poste, con la luz en `lightX`: lo que mira el smoke.
+ */
+export function postShadowMarks(lightX: number, view: ShadowView): { hole: GameVec2; solid: GameVec2 } {
+  const light = lightAt(lightX, POST_LIGHT.by, POST_LIGHT.baseBy);
+  const z = floorZ(POST.baseRow);
+  const cx = (POST.x0 + POST.x1) / 2;
+  const onFloor = (rowOnPost: number): GameVec2 => {
+    const p = lightAt(cx, rowOnPost, POST.baseRow);
+    const t = (light[1] - view.floorY) / (light[1] - p[1]);
+    return worldToFrame([light[0] + (p[0] - light[0]) * t, view.floorY, light[2] + (z - light[2]) * t], view);
+  };
+  const holeRow = POST.y0 + ((POST.hole.y0 + POST.hole.y1) / 2) * (POST.y1 - POST.y0);
+  const solidRow = POST.y0 + 0.75 * (POST.y1 - POST.y0);
+  return { hole: onFloor(holeRow), solid: onFloor(solidRow) };
+}
 
 /** Planos del laboratorio: el pasillo detrás del hueco, el muro y el marco delante. */
 /** Si el laboratorio usa la atmósfera del grupo "exterior" (niebla, noche o la farola de fuera). */
@@ -129,6 +174,8 @@ export const SPOTS: Record<string, { label: string; position: GameVec3 }> = {
   behind: { label: "Detrás del marco", position: standAt(DOOR.opening.x0 + 40, 625) },
   left: { label: "A la izquierda", position: standAt(560, 960) },
   right: { label: "A la derecha", position: standAt(1400, 990) },
+  postBehind: { label: "Tras el poste", position: standAt(1290, 700) },
+  postFront: { label: "Delante del poste", position: standAt(1290, 900) },
 };
 
 /** La habitación de la aventura con la puerta abierta en planos. Sin guiones ni salidas. */
@@ -149,14 +196,23 @@ export function buildPlanesScene(settings: PlanesSettings): GameSceneConfig {
       floorBlock(o.x1 + 8, 560, 1920, WALL_ROW - 2), // muro a la derecha
     ],
     interactions: [],
-    planes: settings.planes ? labPlanes(settings.living, settings.depthMap, usesAtmosphere(settings)) : [],
+    planes: [
+      ...(settings.planes ? labPlanes(settings.living, settings.depthMap, usesAtmosphere(settings)) : []),
+      ...(settings.shadowPost ? [postPlane(settings.castShadow)] : []),
+    ],
     // La luz del río y la farola solo se ven con `lighting`: un ambiente que deja la habitación legible.
-    lighting: settings.planes && (settings.living || usesAtmosphere(settings)) ? {
-      ambient: { color: "#c9d3e8", intensity: 0.55 },
-      lights: settings.exteriorLight ? [{
-        id: "exterior-lamp", kind: "point", position: lightAt(EXTERIOR_LAMP.bx, EXTERIOR_LAMP.by, EXTERIOR_LAMP.baseBy),
-        color: "#ffd38a", intensity: 1.4, radius: 6, groups: ["exterior"],
-      }] : [],
+    lighting: settings.shadowPost || (settings.planes && (settings.living || usesAtmosphere(settings))) ? {
+      ambient: { color: "#c9d3e8", intensity: settings.shadowPost ? 0.3 : 0.55 },
+      lights: [
+        ...(settings.planes && settings.exteriorLight ? [{
+          id: "exterior-lamp", kind: "point" as const, position: lightAt(EXTERIOR_LAMP.bx, EXTERIOR_LAMP.by, EXTERIOR_LAMP.baseBy),
+          color: "#ffd38a", intensity: 1.4, radius: 6, groups: ["exterior"],
+        }] : []),
+        ...(settings.shadowPost ? [{
+          id: "post-lamp", kind: "point" as const, position: lightAt(settings.lightX, POST_LIGHT.by, POST_LIGHT.baseBy),
+          color: "#ffe2b0", intensity: 1.3, radius: 22,
+        }] : []),
+      ],
     } : undefined,
     atmosphere: settings.planes && usesAtmosphere(settings) ? [{
       group: "exterior",

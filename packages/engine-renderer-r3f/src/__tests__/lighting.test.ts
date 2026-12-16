@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
+import { shadowCount } from "../lighting/planeShadows";
 import {
   createLightUniformData,
   LIGHT_KIND_AREA,
@@ -105,6 +106,21 @@ describe("packLightUniforms", () => {
       groups,
     );
     expect(Array.from(data.groups.slice(0, 3))).toEqual([1, 2, 5]);
+  });
+  it("guarda la posición en el mundo y el id de cada luz empaquetada (sombras, ADR-0017)", () => {
+    const data = packLightUniforms([projectLight(light("a"), front), projectLight(light("b"), front)], createLightUniformData());
+    expect(data.ids).toEqual(["a", "b"]);
+    expect(Array.from(data.world.slice(0, 3))).toEqual([...light("a").position]);
+  });
+  it("sin sombras en calidad low; con ellas, los planos con castShadow y baseZ", () => {
+    const planes = [
+      { id: "p", depth: 0, baseZ: 3, castShadow: true as const, image: "/p.png" },
+      { id: "q", depth: 0, castShadow: true as const, image: "/q.png" },
+      { id: "r", depth: 0, baseZ: 3, image: "/r.png" },
+    ];
+    expect(shadowCount(planes, "low")).toBe(0);
+    expect(shadowCount(planes, "medium")).toBe(1);
+    expect(shadowCount(undefined, "high")).toBe(0);
   });
   it("no pasa de MAX_SHADER_LIGHTS y reutiliza los arrays", () => {
     const data = createLightUniformData();

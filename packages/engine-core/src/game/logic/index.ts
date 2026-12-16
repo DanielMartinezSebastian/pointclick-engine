@@ -10,3 +10,4 @@ export * from "./livingLayers";
 export * from "./walls";
 export * from "./walkable";
 export * from "./atmosphere";
+export * from "./shadows";

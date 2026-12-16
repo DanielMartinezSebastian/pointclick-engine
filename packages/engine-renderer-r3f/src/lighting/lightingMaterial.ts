@@ -37,7 +37,7 @@ const fragmentShader = /* glsl */ `
   #define FLOW_AMPLITUDE 0.012
   // Variantes (defines, 20.11): cada material compila solo lo que usa. Sin ellas, una capa con luz
   // muestrea solo su imagen: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
-  // HAS_FLOW, HAS_DEPTH_MAP, HAS_ATMOSPHERE, HAS_NIGHT_IMAGE y USE_BLUR.
+  // HAS_FLOW, HAS_DEPTH_MAP, HAS_ATMOSPHERE, HAS_NIGHT_IMAGE, HAS_SHADOWS y USE_BLUR.
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
@@ -52,6 +52,20 @@ const fragmentShader = /* glsl */ `
   // Grupos (ADR-0016): mascara de bits de cada luz y bit del grupo de esta capa (1 = interior).
   uniform float uLightGroups[MAX_LIGHTS];
   uniform float uGroupBit;
+  // Sombras de los planos (ADR-0017): posición de cada luz en el mundo; por oclusor, su alfa, su
+  // encuadre, (z, fuerza, suavidad, alfa en el rojo) y a qué luces tapa; la cámara en reposo y el
+  // suelo (centro x, y de los pies, z de la pared del fondo y del borde); qué oclusor es esta capa.
+  uniform vec3 uLightWorld[MAX_LIGHTS];
+  uniform sampler2D uOccMap0;
+  uniform sampler2D uOccMap1;
+  uniform sampler2D uOccMap2;
+  uniform sampler2D uOccMap3;
+  uniform vec4 uOccRect[4];
+  uniform vec4 uOccParams[4];
+  uniform float uOccLights[4];
+  uniform vec4 uShadowView;
+  uniform vec3 uShadowCamera;
+  uniform float uShadowSkip;
   uniform vec2 uBlur;
   uniform int uBlurTaps;
   uniform float uBlurBias;
@@ -101,6 +115,68 @@ const fragmentShader = /* glsl */ `
     float luma = dot(exposed, vec3(0.2126, 0.7152, 0.0722));
     return mix(vec3(luma), exposed, uGrade.y);
   }
+
+  #ifdef HAS_SHADOWS
+  // Un pixel del encuadre (origen arriba a la izquierda) -> el punto del suelo que se ve en el (o
+  // la pared del fondo, o el borde de delante): frameToReceiver del core.
+  vec3 shadowReceiver(vec2 frame) {
+    float c = cos(uShadowCamera.z);
+    float s = sin(uShadowCamera.z);
+    float viewY = (0.5 - frame.y) * uSize.y;
+    float groundZ = uShadowCamera.y + (viewY - (uShadowView.y - uShadowCamera.x) * c) / s;
+    float z = clamp(groundZ, uShadowView.z, uShadowView.w);
+    return vec3((frame.x - 0.5) * uSize.x + uShadowView.x, uShadowCamera.x + (viewY - (z - uShadowCamera.y) * s) / c, z);
+  }
+  // Cuanta luz de la fuente light llega a receiver tras el oclusor k: lightTransmission del core.
+  float occluderTransmission(int k, sampler2D map, vec3 light, vec3 receiver, float lightBit) {
+    if (float(k) == uShadowSkip) return 1.0;
+    vec4 prm = uOccParams[k];
+    if (prm.y <= 0.0) return 1.0;
+    if (mod(floor(uOccLights[k] / lightBit + 0.001), 2.0) < 0.5) return 1.0;
+    float dz = receiver.z - light.z;
+    if (abs(dz) < 0.00001) return 1.0;
+    float t = (prm.x - light.z) / dz;
+    if (t <= 0.0 || t >= 1.0) return 1.0;
+    vec3 q = mix(light, receiver, t);
+    float c = cos(uShadowCamera.z);
+    float s = sin(uShadowCamera.z);
+    vec2 frame = vec2((q.x - uShadowView.x) / uSize.x + 0.5, 0.5 - ((q.y - uShadowCamera.x) * c + (q.z - uShadowCamera.y) * s) / uSize.y);
+    vec4 rect = uOccRect[k];
+    vec2 uv = (frame - rect.xy) / rect.zw;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 1.0;
+    // Sin suavidad, una muestra; con ella, cinco (UV de la pieza; la textura tiene el origen abajo).
+    if (prm.z <= 0.0) {
+      vec4 one = texture2D(map, vec2(uv.x, 1.0 - uv.y));
+      return 1.0 - prm.y * (prm.w > 0.5 ? one.r : one.a);
+    }
+    float alpha = 0.0;
+    for (int j = 0; j < 5; j++) {
+      vec2 o = j == 0 ? vec2(0.0) : (j == 1 ? vec2(prm.z, 0.0) : (j == 2 ? vec2(-prm.z, 0.0) : (j == 3 ? vec2(0.0, prm.z) : vec2(0.0, -prm.z))));
+      vec2 p = clamp(uv + o, 0.0, 1.0);
+      vec4 texel = texture2D(map, vec2(p.x, 1.0 - p.y));
+      alpha += prm.w > 0.5 ? texel.r : texel.a;
+    }
+    return 1.0 - prm.y * clamp(alpha / 5.0, 0.0, 1.0);
+  }
+  float lightShadow(int i, vec3 receiver) {
+    float lightBit = pow(2.0, float(i));
+    vec3 light = uLightWorld[i];
+    float t = 1.0;
+  #if OCCLUDER_COUNT > 0
+    t *= occluderTransmission(0, uOccMap0, light, receiver, lightBit);
+  #endif
+  #if OCCLUDER_COUNT > 1
+    t *= occluderTransmission(1, uOccMap1, light, receiver, lightBit);
+  #endif
+  #if OCCLUDER_COUNT > 2
+    t *= occluderTransmission(2, uOccMap2, light, receiver, lightBit);
+  #endif
+  #if OCCLUDER_COUNT > 3
+    t *= occluderTransmission(3, uOccMap3, light, receiver, lightBit);
+  #endif
+    return t;
+  }
+  #endif
 
   float hermite(float edge0, float edge1, float x) {
     float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
@@ -154,6 +230,9 @@ const fragmentShader = /* glsl */ `
     vec2 sceneUv = vec2(uRegion.x + uv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + uv.y * uRegion.w);
     vec2 p = (sceneUv - 0.5) * uSize;
     float total = uAmbientIntensity;
+  #ifdef HAS_SHADOWS
+    vec3 receiver = shadowReceiver(vec2(sceneUv.x, 1.0 - sceneUv.y));
+  #endif
     vec3 sum = uAmbientColor * uAmbientIntensity;
     // Bucle de longitud fija (LIGHT_COUNT, define): el compilador lo desenrolla; con un break segun
     // un uniforme, los renderers de software lo ejecutan mucho mas lento (20.11).
@@ -182,6 +261,9 @@ const fragmentShader = /* glsl */ `
       }
       // Solo si la luz llega al grupo de esta capa (el bit uGroupBit de su mascara).
       a *= mod(floor(uLightGroups[i] / uGroupBit + 0.001), 2.0);
+  #ifdef HAS_SHADOWS
+      if (a > 0.0) a *= lightShadow(i, receiver);
+  #endif
       sum += uLightColors[i] * a;
       total += a;
     }
@@ -248,6 +330,16 @@ export type SharedLightingUniforms = {
   uLightParams: IUniform<Float32Array>;
   uLightDirections: IUniform<Float32Array>;
   uLightGroups: IUniform<Float32Array>;
+  uLightWorld: IUniform<Float32Array>;
+  uOccMap0: IUniform<Texture>;
+  uOccMap1: IUniform<Texture>;
+  uOccMap2: IUniform<Texture>;
+  uOccMap3: IUniform<Texture>;
+  uOccRect: IUniform<Float32Array>;
+  uOccParams: IUniform<Float32Array>;
+  uOccLights: IUniform<Float32Array>;
+  uShadowView: IUniform<Vector4>;
+  uShadowCamera: IUniform<Vector3>;
 };
 
 export function createSharedLightingUniforms(data: LightUniformData): SharedLightingUniforms {
@@ -261,6 +353,16 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uLightParams: { value: data.params },
     uLightDirections: { value: data.directions },
     uLightGroups: { value: data.groups },
+    uLightWorld: { value: data.world },
+    uOccMap0: { value: black() },
+    uOccMap1: { value: black() },
+    uOccMap2: { value: black() },
+    uOccMap3: { value: black() },
+    uOccRect: { value: new Float32Array(16) },
+    uOccParams: { value: new Float32Array(16) },
+    uOccLights: { value: new Float32Array(4) },
+    uShadowView: { value: new Vector4(0, 0, 0, 0) },
+    uShadowCamera: { value: new Vector3(5.4, 25, -0.24) },
   };
 }
 
@@ -315,6 +417,7 @@ export function lightingDefines(layers: {
   depthMap?: Texture | null;
   atmosphere?: boolean;
   night?: Texture | null;
+  shadows?: number;
   darkFromFrame?: boolean;
   emissiveFromFrame?: boolean;
   blur?: boolean;
@@ -328,6 +431,10 @@ export function lightingDefines(layers: {
   if (layers.flow) defines.HAS_FLOW = "";
   if (layers.depthMap) defines.HAS_DEPTH_MAP = "";
   if (layers.atmosphere) defines.HAS_ATMOSPHERE = "";
+  if (layers.shadows && layers.shadows > 0) {
+    defines.HAS_SHADOWS = "";
+    defines.OCCLUDER_COUNT = String(Math.min(4, layers.shadows));
+  }
   if (layers.atmosphere && layers.night) defines.HAS_NIGHT_IMAGE = "";
   if (layers.blur) defines.USE_BLUR = "";
   return defines;
@@ -353,6 +460,10 @@ export function createLightingMaterial(
     night?: Texture | null;
     /** Bit del grupo de la capa (`groupBit`); por defecto 1, el interior. */
     groupBit?: number;
+    /** Oclusores de la escena (`shadowCount`): compila las sombras (ADR-0017). 0 o nada, sin sombras. */
+    shadows?: number;
+    /** Índice del oclusor que es esta misma capa (no se hace sombra a sí misma); -1 si ninguno. */
+    shadowSkip?: number;
     /**
      * `dark` es la version oscura del fondo entero: se lee en la posicion del encuadre, no en la
      * de la capa (capas y planos recortados del fondo sin version oscura propia).
@@ -389,6 +500,7 @@ export function createLightingMaterial(
       uDepthMap: { value: layers.depthMap ?? black() },
       // Grupo y atmosfera (ADR-0016); neutros por defecto. Los pone el plano cada frame.
       uGroupBit: { value: layers.groupBit ?? 1 },
+      uShadowSkip: { value: layers.shadowSkip ?? -1 },
       uFogColor: { value: new Vector3(1, 1, 1) },
       uFogParams: { value: new Vector3(0, 0, 1) },
       uTint: { value: new Vector4(1, 1, 1, 0) },

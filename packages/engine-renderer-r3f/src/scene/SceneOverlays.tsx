@@ -14,6 +14,7 @@ import {
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
+import { useShadowCount } from "../lighting/planeShadows";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
 import { overlayFrame, overlayOpacity, overlayPlacement } from "./overlayAnimation";
@@ -110,6 +111,8 @@ export function SceneOverlayPlanes({
 
   // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
   const focusActive = useFocusActive();
+  // Una capa es parte del fondo: recibe las sombras de los planos como él (ADR-0017).
+  const shadows = useShadowCount(lightingQuality);
   // Un material con luz por textura de capa (comparten los uniformes de luz del fondo).
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial | MeshBasicMaterial> = {};
@@ -128,11 +131,12 @@ export function SceneOverlayPlanes({
             emissive: backgroundEmissive,
             emissiveFromFrame: true,
             blur: focusActive,
+            shadows,
           })
         : new MeshBasicMaterial({ map: tex, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false });
     }
     return out;
-  }, [lighting, backgroundDark, backgroundEmissive, textures, allOverlays, focusActive]);
+  }, [lighting, backgroundDark, backgroundEmissive, textures, allOverlays, focusActive, shadows]);
   useEffect(
     () => () => {
       for (const m of Object.values(materials)) m.dispose();

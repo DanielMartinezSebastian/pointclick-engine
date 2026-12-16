@@ -4,6 +4,7 @@ import { useEffect, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Color } from "three";
 import {
+  averageTransmission,
   evaluateLight,
   getConditionContext,
   useSceneStore,
@@ -18,6 +19,7 @@ import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import { lightsForFrame } from "./frameLights";
 import { collectLights, getActivePlayerLight } from "./playerLight";
+import { getFrameShadows, spriteShadowPoints } from "./planeShadows";
 
 /**
  * Tinte de un sprite con los pies en `feet`: el color de `evaluateLight` por su intensidad, con
@@ -77,7 +79,14 @@ export function useSpriteLightTint(
       getLivingTime(),
       getCameraFollowOffset(),
     );
-    const { color: c, intensity } = evaluateLight(lights, getFeet(), scene.lighting.ambient);
+    // Sombras de los planos (ADR-0017): cada luz llega en la media de varias muestras del cuerpo,
+    // así que David queda en sombra parcial cuando asoma tras un poste. Sin sombras en `low`.
+    const feet = getFeet();
+    const shadows = quality === "low" ? null : getFrameShadows();
+    const points = shadows?.occluders.length ? spriteShadowPoints(feet) : null;
+    const { color: c, intensity } = evaluateLight(lights, feet, scene.lighting.ambient, shadows && points
+      ? (light) => averageTransmission(light, points, shadows.occluders, shadows.view)
+      : undefined);
     color.setRGB(c[0] * intensity, c[1] * intensity, c[2] * intensity);
   });
 }

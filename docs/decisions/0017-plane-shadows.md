@@ -20,3 +20,11 @@ El owner quiere que las columnas de madera de la mina sean piezas tras las que D
 - Las piezas con `baseZ` existentes (vallas del pueblo, cajas de la mina, primer plano del backlog) podrán proyectar sombra solo con marcarlas.
 - Coste: un bucle oclusores × luces en el shader del fondo y de los planos. Se mide con el bench en la tarea y se limita N si hace falta.
 - No hay sombras de David sobre el suelo (proyección del sprite): queda para más adelante si el owner lo pide.
+
+## Notas de implementación (20.19)
+
+- Core (`logic/shadows.ts`): `frameToReceiver` / `worldToFrame` (la correspondencia de `floorZ`), `occluderCrossing`, `frameToPlaneUv`, `lightTransmission` (producto de `1 - strength · alfa`, con cinco muestras si hay `softness`), `averageTransmission` (sprites) y `shadowCasters` (hasta `MAX_SHADOW_OCCLUDERS` = 4). `evaluateLight` acepta una transmisión por luz.
+- Renderer: los oclusores van en uniformes compartidos (`uOccMap0..3`, encuadre, z, fuerza, suavidad, a qué luces tapan) y cada luz lleva su posición en el mundo. La variante `HAS_SHADOWS` con `OCCLUDER_COUNT` solo se compila si la escena tiene oclusores y la calidad no es `low`. Un oclusor no se hace sombra a sí mismo; los planos de delante no la reciben.
+- El receptor de un píxel es el suelo; por encima de la línea de la pared del fondo (`ground.minZ` + el margen del jugador), la pared. Los planos traseros usan la misma correspondencia (sin su parallax).
+- La linterna (`playerLight`) es una luz más: hace sombra igual.
+- Una pieza con imagen y recorte usa el alfa de su imagen.

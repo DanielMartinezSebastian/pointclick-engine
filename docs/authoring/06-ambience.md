@@ -194,6 +194,22 @@ lighting: { ambient, lights: [{ id: "farola", kind: "point", position, color: "#
 - Pruébalo en [planos jugables](/lab/planes), en «Atmósfera del exterior»: niebla, noche y una farola solo de fuera.
 - Ejemplo en la aventura: las ventanas de la habitación (20.16). Cada una es un hueco (`mask`) con el cielo, las montañas y el horizonte a tres profundidades; la del escritorio lleva encima el marco recortado con los cristales transparentes (`assets-src/generated/window-layers.mjs`). Hasta que el exterior tenga su emisiva, una emisiva blanca le deja el brillo pintado: no lo tiñe el ambiente de dentro. Ojo con los planos recortados del fondo que van por encima (el muro de la puerta): no deben tapar el hueco.
 
+### Sombras de los planos (`castShadow`)
+
+Una pieza con línea de suelo (`baseZ`) puede proyectar la sombra de las luces de la escena y de la
+linterna ([ADR-0017](../decisions/0017-plane-shadows.md)):
+
+```ts
+{ id: "poste", image: "/art/post.png", rect, depth: 0, baseZ: floorZ(800), castShadow: { strength: 0.85, softness: 0.01 } },
+```
+
+- El rayo de cada punto hacia la luz cruza el plano vertical de la pieza en su `baseZ`; donde la pieza es opaca (el alfa de su imagen, o su recorte si es del propio fondo), la luz no pasa. Los huecos la dejan pasar.
+- Reciben la sombra el suelo del fondo (y la pared del fondo, por encima de él), las capas de estado, los planos que no van delante y los sprites (David y los NPCs, con varias muestras del cuerpo: sombra parcial si asoma).
+- `castShadow: true` usa los valores por defecto. `lights` la limita a esas luces (por `id`), `strength` (0..1) dice cuánto tapa y `softness` suaviza el borde (en UV de la pieza).
+- Hasta 4 piezas por escena (`too-many-shadow-casters` avisa de las demás). En calidad `low` no hay sombras. Con render por software la calidad automática es `low`: para verlas, `?lighting=medium`.
+- La sombra no tiene en cuenta el parallax de la pieza: ponlas a `depth` 0, como las columnas.
+- Pruébalo en [planos jugables](/lab/planes), en «Sombra de un poste»: un poste con hueco y una luz que se mueve.
+
 ## 6. Termina con efectos suaves y foco por capas
 
 Fusiona `effects` con el `follow` anterior, sin sustituir el objeto `camera`:
