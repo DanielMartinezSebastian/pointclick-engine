@@ -1015,3 +1015,33 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 
 **Revisión de Claude**
 - **Derivada en código** → `raw/mine-no-posts-dark/v1.png` con `mine-dark.mjs` (desde `raw/mine-no-posts/v2.png`): el mismo ambiente frío y, con una máscara suave por color, conserva lo que brilla por sí mismo (la bombilla del farol, el brillo violeta, la caja cian, la malla y el tablero a cuadros). Registro exacto con la versión iluminada.
+
+---
+
+## La mina montada por piezas (owner, 2026-12-16)
+
+Las piezas de la 20.20 recortan cosas del fondo: un fondo vacío y cada objeto como asset propio. Detalles en [prompts/mine-modular.md](prompts/mine-modular.md).
+
+### Q-045 · mine-base · [ ]
+
+Edita `raw/mine-no-posts/v2.png` (aprobada).
+
+- **Prompt**: [prompts/mine-modular.md](prompts/mine-modular.md), sección mine-base · edición, sin bloque de estilo
+- **Referencias**: `raw/mine-no-posts/v2.png` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/mine-base/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
+
+### Q-046 · mine-props · [ ]
+
+- **Prompt**: [prompts/mine-modular.md](prompts/mine-modular.md), sección mine-props · edición, sin bloque de estilo
+- **Referencias**: `apps/web-demo/public/assets/adventure/background/bg-mine.jpg` (imagen a editar)
+- **Variantes**: 2
+- **Salida**: `raw/mine-props/vN.png`
+
+**Informe de Codex**
+
+**Revisión de Claude**
