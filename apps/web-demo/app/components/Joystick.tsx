@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { browserEnvironmentAdapter } from "../lib/platform-web";
+import FloatingJoystick from "./FloatingJoystick";
 import { useMobileInputStore } from "../store/mobileInputStore";
 
 type JoystickMoveEvent = {
@@ -111,6 +112,9 @@ export default function Joystick() {
   if (!isTouchDevice) return null;
 
   return (
+    <>
+    {/* Ademas del fijo: una pulsacion larga sobre el juego lo saca bajo el dedo. */}
+    <FloatingJoystick />
     <div
       ref={containerRef}
       style={{
@@ -124,5 +128,6 @@ export default function Joystick() {
         touchAction: "none",
       }}
     />
+    </>
   );
 }

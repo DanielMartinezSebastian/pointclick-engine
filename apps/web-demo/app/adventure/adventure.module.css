@@ -1,9 +1,10 @@
 .shell { position: fixed; inset: 0; display: grid; place-items: center; background: #070d1f; }
 .stage { position: absolute; inset: 0; }
+/* El juego recibe los gestos (joystick flotante, arrastres): el navegador no desplaza ni amplia la página. */
+.stage canvas { touch-action: none; }
 .speech { display: none; }
 
 @media (pointer: coarse) {
-  .stage { position: relative; inset: auto; width: min(100dvw, 177.7778dvh); height: min(100dvh, 56.25dvw); }
   .shell :is(button, [role="option"]), .introContent button, .credits button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
   .shell [role="menu"] { max-height: calc(100dvh - 16px); overflow-y: auto; }
   .shell [role="option"] { display: flex; align-items: center; font-size: 16px; }
@@ -21,9 +22,6 @@
   .introContent { display: flex; flex-direction: column; align-items: center; }
   .introLanguages { order: -1; margin: 0 0 16px !important; align-self: flex-end; background: #070d1fcc; border-radius: 6px; }
   .credits { place-items: start center !important; }
-}
-@media (pointer: coarse) and (max-aspect-ratio: 1/1) {
-  .speech { top: calc(50% + 28.125dvw + 12px); }
 }
 @media (pointer: coarse) and (max-height: 500px) {
   .intro { padding: 12px 24px !important; }

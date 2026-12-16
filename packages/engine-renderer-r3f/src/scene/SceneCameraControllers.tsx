@@ -5,6 +5,8 @@ import { MathUtils, OrthographicCamera as ThreeOrthoCamera } from "three";
 import { useRef, useEffect } from "react";
 
 import {
+  followLimits,
+  followParallaxOffset,
   followStep,
   followTarget,
   followViewHeight,
@@ -41,7 +43,10 @@ export function CameraController() {
       const centerX = groundCenterXRef.current;
       const player = worldToView(playerPosition, centerX);
       const rest = worldToView(playerSpawn, centerX);
-      const target = followTarget(follow, [player[0], player[1] - rest[1]]);
+      // Los topes dependen de la pantalla: en vertical (o muy ancha) la vista no cubre el fondo y
+      // la camara tiene que poder recorrerlo entero para no perder al jugador.
+      const limits = followLimits(WORLD_VIEW_HEIGHT, BACKGROUND_ASPECT, Math.max(1, size.width) / Math.max(1, size.height), follow);
+      const target = followTarget(follow, [player[0], player[1] - rest[1]], limits);
       const isSceneTransition = prevSceneIdRef.current !== sceneId;
       prevSceneIdRef.current = sceneId;
       followRef.current = isSceneTransition
@@ -54,7 +59,9 @@ export function CameraController() {
         CAMERA_POSITION[1] + world[1],
         CAMERA_POSITION[2] + world[2],
       );
-      setCameraFollowOffset(followRef.current);
+      // Los planos solo se desplazan por profundidad dentro del margen de `follow`; el resto del
+      // recorrido es un barrido plano.
+      setCameraFollowOffset(followParallaxOffset(follow, followRef.current));
       return;
     }
     if (followRef.current[0] !== 0 || followRef.current[1] !== 0) {

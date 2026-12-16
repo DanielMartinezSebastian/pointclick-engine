@@ -24,6 +24,7 @@ import { useInventoryStore } from "../store/inventoryStore";
 import { useMobileInputStore } from "../store/mobileInputStore";
 import { AdventureCursor } from "./AdventureCursor";
 import { AdventureDragGhost, AdventureInventory } from "./AdventureInventory";
+import { BackgroundProjection } from "./BackgroundProjection";
 import styles from "./adventure.module.css";
 import {
   ADVENTURE_RUNTIME_CONFIG,
@@ -157,7 +158,7 @@ function AdventureViewport({
             getMobileInput: useMobileInputStore.getState,
           }}
           overlay={overlay}
-          canvasChildren={<AdventureCursor />}
+          canvasChildren={<><AdventureCursor />{isFastTestMode() && <BackgroundProjection />}</>}
         />
       </div>
       <div className={styles.joystick}><Joystick /></div>

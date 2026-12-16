@@ -69,8 +69,9 @@ const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n))
  * Hacia donde quiere ir la camara: el jugador, en unidades de la vista respecto al centro
  * (`playerView`), limitado a ±`follow.x` y ±`follow.y`.
  */
-export function followTarget(follow: SceneCameraFollow, playerView: GameVec2): GameVec2 {
-  return [clamp(playerView[0], Math.max(0, follow.x ?? 0)), clamp(playerView[1], Math.max(0, follow.y ?? 0))];
+export function followTarget(follow: SceneCameraFollow, playerView: GameVec2, limits?: GameVec2): GameVec2 {
+  const [lx, ly] = limits ?? [Math.max(0, follow.x ?? 0), Math.max(0, follow.y ?? 0)];
+  return [clamp(playerView[0], lx), clamp(playerView[1], ly)];
 }
 
 /**
@@ -97,6 +98,42 @@ export function followViewHeight(
   const x = Math.max(0, follow.x ?? 0);
   const y = Math.max(0, follow.y ?? 0);
   return Math.min(viewHeight, viewHeight - 2 * y, (viewHeight * backgroundAspect - 2 * x) / Math.max(0.01, viewAspect));
+}
+
+/** Lo que la camara puede recorrer sin enseñar los bordes del fondo, a cada lado (x, y). */
+function followRoom(viewHeight: number, backgroundAspect: number, viewAspect: number, follow: SceneCameraFollow): GameVec2 {
+  const h = followViewHeight(viewHeight, backgroundAspect, viewAspect, follow);
+  const w = h * Math.max(0.01, viewAspect);
+  return [Math.max(0, (viewHeight * backgroundAspect - w) / 2), Math.max(0, (viewHeight - h) / 2)];
+}
+
+/**
+ * Topes del seguimiento para la pantalla actual. Con la proporcion del fondo son los de
+ * `follow` (el margen del parallax). En una pantalla mas estrecha (movil en vertical) o mas
+ * ancha, la vista no cubre todo el fondo: se suma lo que la pantalla deja recorrer de mas,
+ * para que la camara siga al jugador por toda la escena.
+ */
+export function followLimits(
+  viewHeight: number,
+  backgroundAspect: number,
+  viewAspect: number,
+  follow: SceneCameraFollow,
+): GameVec2 {
+  const room = followRoom(viewHeight, backgroundAspect, viewAspect, follow);
+  const reference = followRoom(viewHeight, backgroundAspect, backgroundAspect, follow);
+  return [
+    Math.max(0, follow.x ?? 0) + Math.max(0, room[0] - reference[0]),
+    Math.max(0, follow.y ?? 0) + Math.max(0, room[1] - reference[1]),
+  ];
+}
+
+/**
+ * Parte del desplazamiento de la camara que mueve los planos segun su `depth` (el parallax):
+ * la que cabe en ±`follow`. Lo que pase de ahi (pantallas que no ven todo el fondo) es un
+ * barrido plano: todo se mueve junto y las capas no se descuadran.
+ */
+export function followParallaxOffset(follow: SceneCameraFollow, offset: GameVec2): GameVec2 {
+  return followTarget(follow, offset);
 }
 
 /** Si `point` cae dentro del polígono (regla par-impar). Coordenadas normalizadas del encuadre. */

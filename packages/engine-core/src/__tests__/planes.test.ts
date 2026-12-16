@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  followLimits,
+  followParallaxOffset,
   followStep,
   followTarget,
   followViewHeight,
@@ -90,6 +92,24 @@ describe("seguimiento de camara", () => {
     let c: [number, number] = [0, 0];
     for (let i = 0; i < 200; i++) c = followStep(c, [1, 1], 16, 0.35);
     expect(c[0]).toBeCloseTo(1, 3);
+  });
+  it("followLimits: en 16:9 son los de follow; en vertical dejan recorrer todo el fondo", () => {
+    const H = 19.28, A = 16 / 9, follow = { x: 0.8, y: 0.3 };
+    expect(followLimits(H, A, A, follow)).toEqual([0.8, 0.3]);
+    // Movil en vertical: la vista (alto H - 2y) es estrecha; la camara llega a los bordes del fondo.
+    const aspect = 390 / 844;
+    const [lx, ly] = followLimits(H, A, aspect, follow);
+    const h = followViewHeight(H, A, aspect, follow);
+    expect(lx + (h * aspect) / 2).toBeCloseTo((H * A) / 2);
+    expect(ly).toBeCloseTo(0.3);
+    // Pantalla muy ancha: sobra recorrido vertical.
+    const [wx, wy] = followLimits(H, A, 21 / 9, follow);
+    expect(wx).toBeCloseTo(0.8);
+    expect(wy).toBeGreaterThan(0.3);
+  });
+  it("followTarget con topes propios y el parallax limitado a follow", () => {
+    expect(followTarget({ x: 0.8 }, [9, 0], [12, 0])).toEqual([9, 0]);
+    expect(followParallaxOffset({ x: 0.8, y: 0.3 }, [9, -2])).toEqual([0.8, -0.3]);
   });
   it("followViewHeight acerca la vista lo justo para no enseñar los bordes del fondo", () => {
     expect(followViewHeight(19.28, 16 / 9, 16 / 9, undefined)).toBe(19.28);
