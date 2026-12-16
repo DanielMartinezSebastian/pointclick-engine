@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
-import { AdditiveBlending, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
+import { AddEquation, CustomBlending, Mesh, OneFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, ZeroFactor } from "three";
 import { getGameRuntime } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "./backgroundLights";
@@ -26,11 +26,13 @@ export function lensFlareStrength(quality: LightingQuality, intensity: number, a
 /** Posiciones de los reflejos sobre la línea fuente → centro de pantalla, en NDC. */
 export const FLARE_GHOSTS = [0, 0.55, 1.05, 1.5] as const;
 const GHOST_SIZES = [140, 54, 30, 88]; // px a 720 de alto
+// Todos con algo de relleno: un anillo ancho sin relleno, sobre el fondo oscuro de la mina, se leia
+// como un agujero negro con halo.
 const GHOST_STYLES: { color: [number, number, number]; glow: number; ring: [number, number, number] }[] = [
   { color: [1, 0.86, 0.56], glow: 0.95, ring: [0, 0, 0] },
-  { color: [1, 0.72, 0.46], glow: 0, ring: [0.3, 0.5, 0.2] },
+  { color: [1, 0.72, 0.46], glow: 0.28, ring: [0.62, 0.8, 0.22] },
   { color: [0.52, 0.95, 0.89], glow: 0.4, ring: [0, 0, 0] },
-  { color: [0.62, 0.71, 1], glow: 0, ring: [0.35, 0.5, 0.14] },
+  { color: [0.62, 0.71, 1], glow: 0.2, ring: [0.66, 0.82, 0.12] },
 ];
 
 const VERTEX = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
@@ -56,6 +58,17 @@ const BEAM_FRAGMENT = `uniform float uOpacity; varying vec2 vUv;
     float a = pow(1.0 - u, 1.6) * across * 0.22 * smoothstep(0.0, 0.04, u);
     gl_FragColor = vec4(vec3(1.0, 0.9, 0.62) * a * uOpacity, 1.0);
   }`;
+// Suma solo el color: con AdditiveBlending tambien se sumaba el alfa, que en el bufer de los efectos
+// de camara (coma flotante, sin tope) pasaba de 1 a 2 dentro del reflejo y al componer la imagen
+// oscurecia ese circulo (salia un disco negro con su halo encima).
+const ADD_COLOR_ONLY = {
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: OneFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
 const BEAM_LENGTH = 300; // px a 720 de alto
 const TIP_GLOW_SIZE = 46;
 
@@ -71,16 +84,16 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
   const resources = useMemo(() => ({
     geometry: new PlaneGeometry(1, 1),
     tipMaterial: new ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: AdditiveBlending,
+      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...ADD_COLOR_ONLY,
       uniforms: { uColor: { value: new Vector3(1, 0.86, 0.56) }, uGlow: { value: 0.95 }, uRing: { value: new Vector3(0, 0, 0) }, uOpacity: { value: 0 } },
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
     }),
     beamMaterial: new ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: AdditiveBlending,
+      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...ADD_COLOR_ONLY,
       uniforms: { uOpacity: { value: 0 } }, vertexShader: VERTEX, fragmentShader: BEAM_FRAGMENT,
     }),
     materials: GHOST_STYLES.map((style) => new ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: AdditiveBlending,
+      transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...ADD_COLOR_ONLY,
       uniforms: { uColor: { value: new Vector3(...style.color) }, uGlow: { value: style.glow }, uRing: { value: new Vector3(...style.ring) }, uOpacity: { value: 0 } },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,

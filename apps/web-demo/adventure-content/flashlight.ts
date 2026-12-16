@@ -54,7 +54,7 @@ export const flashlightPlayerLight: PlayerLight = {
   // El haz cae hacia el suelo por delante (de frente o de espaldas a la cámara también), y de frente brilla.
   pitch: 0.4,
   foreshorten: 4,
-  flare: false,
+  flare: true,
   when: FLASHLIGHT_LIT,
 };
 
