@@ -20,14 +20,14 @@
 ## Semana 2 — Interfaz
 
 - [x] [05-editor-shell](tasks/05-editor-shell.md) — opus — _`/editor`: barra (escena, Editar/Jugar, deshacer/rehacer con su etiqueta, calidad, paneles, guardado ●/✓/⚠), jerarquía, vistas (fondo de marcador hasta 21.08), inspector (posición editable en mundo y su píxel del fondo; el resto, datos de solo lectura) y consola; divisores con ratón y flechas, tamaños y escena en `localStorage`; atajos en `editor-model/keymap.ts`; estado en `editorState.ts` (reductor puro). Guardar no recarga la escena (Fast Refresh). `smoke:editor` 10/10 (1440×900 y 1920×1080 sin desbordes, guardado con restauración del JSON); demo 282_ — armazón: barra, paneles, consola
-- [ ] [06-outliner](tasks/06-outliner.md) — sonnet — jerarquía con visibilidad, bloqueo y búsqueda
-- [ ] [07-inspector](tasks/07-inspector.md) — sonnet — inspector generado por esquema
+- [x] [06-outliner](tasks/06-outliner.md) — opus — _búsqueda, ojo (oculta en las vistas sin tocar el documento) y candado (no se selecciona ni arrastra en las vistas) por elemento y por grupo, guardados por escena en este navegador_ — jerarquía con visibilidad, bloqueo y búsqueda
+- [x] [07-inspector](tasks/07-inspector.md) — opus — _un control por propiedad generado a partir del valor (número con deslizador si tiene rango, color, lista cerrada, casilla, vector, objetos y listas anidados) y de `editor-model/properties.ts`; propiedades opcionales por tipo para añadir y quitar; el id no se edita (une el JSON con su lógica). Sin JSON Schema todavía (BACKLOG L4); los polígonos se ven como resumen hasta la 11_ — inspector generado
 
 ## Semana 3 — Vistas
 
-- [ ] [08-game-viewport](tasks/08-game-viewport.md) — sonnet — vista de juego con marcadores de todo lo colocable
-- [ ] [09-3d-viewports](tasks/09-3d-viewports.md) — sonnet — perspectiva, planta y alzado; 1, 2 o 4 vistas
-- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — sonnet — mover con flechas y con teclado; ejes e imán
+- [x] [08-game-viewport](tasks/08-game-viewport.md) — opus — _la escena del documento pintada por el motor (luz, planos, sombras) con la cámara quieta en el encuadre de autor; marcadores arrastrables de todo lo que tiene posición (cuerpos e ítems por el suelo, salidas y muros por su base, luces a su profundidad); lo seleccionado enseña su caja, alcance, máscara, zona transitable o rectángulo; flags de la historia para ver cada estado. Su propio `Suspense`: sin él la suspensión del canvas remontaba el editor y perdía el contexto WebGL_ — vista de juego con marcadores
+- [ ] [09-3d-viewports](tasks/09-3d-viewports.md) — opus — _en curso: vista 3D en perspectiva (fondo sobre suelo y pared, planos como cartones, zona transitable, cámara del juego, todo lo colocable; clic selecciona) junto a la de juego o sola. Faltan planta y alzado y las 4 vistas_ — perspectiva, planta y alzado; 1, 2 o 4 vistas
+- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — opus — _en curso: flechas X/Y/Z en la 3D y arrastre en la vista de juego, un paso de deshacer por gesto. Faltan teclado (G, ejes X/Y/Z, flechas), imán y mover varios a la vez_ — mover con flechas y con teclado; ejes e imán
 - [ ] [11-polygon-tool](tasks/11-polygon-tool.md) — sonnet — zona transitable, máscaras, siluetas, paredes, salidas
 
 ## Semana 4 — Herramientas

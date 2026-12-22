@@ -2,76 +2,80 @@
 
 import { sceneSpace, type GameVec3 } from "@pointclick-engine/engine-core";
 import { entityPath, getIn, type EntityRef } from "../../editor-model/commands";
+import { placements } from "../../editor-model/placement";
+import { OPTIONAL } from "../../editor-model/properties";
 import type { EntityKind, SceneDoc } from "../../editor-model/sceneDoc";
 import { KIND_LABELS } from "./Outliner";
+import { Fields, ValueField, type Change } from "./PropertyEditor";
 import styles from "./editor.module.css";
 
 const space = sceneSpace();
-/** Cómo se mide cada tipo en píxeles del fondo (ADR-0019): los cuerpos por los pies. */
 const pointKind = (kind: EntityKind) => (kind === "npc" || kind === "spawn" ? "body" : kind === "item" ? "item" : "point");
-const positionOf = (ref: EntityRef, entity: unknown): GameVec3 | undefined => {
-  if (ref.kind === "spawn") return entity as GameVec3;
-  const e = entity as { position?: GameVec3; worldPosition?: GameVec3 } | undefined;
-  return ref.kind === "item" ? e?.worldPosition : e?.position;
-};
 
 /**
- * El inspector (21.05; el generado por esquema es la 21.07): qué es lo seleccionado, su posición en mundo y en
- * píxeles del fondo, y sus datos. La posición ya se edita (con deshacer); lo demás, de momento, se lee.
+ * El inspector (21.07): todas las propiedades de lo seleccionado, cada una con su control, y las opcionales de su
+ * tipo para añadir o quitar. Cada cambio es un comando con deshacer. La lógica (condiciones, verbos) no está aquí:
+ * vive en `scenes.ts`.
  */
-export function Inspector({ doc, active, readonly, onMove, onEndEdit }: {
+export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
   doc: SceneDoc;
   active: EntityRef | null;
   readonly: boolean;
-  onMove: (ref: EntityRef, position: GameVec3) => void;
+  onChange: Change;
   onEndEdit: () => void;
 }) {
-  if (!active) return <p className={styles.empty}>Selecciona algo en la jerarquía.</p>;
+  if (!active) return <p className={styles.empty}>Selecciona algo en la jerarquía o en una vista.</p>;
   const path = entityPath(doc, active);
   const entity = path ? getIn(doc, path) : undefined;
   if (entity === undefined) return <p className={styles.empty}>{active.id} ya no está en la escena.</p>;
-  const position = positionOf(active, entity);
-  const pixel = position && space.toPixels(position, pointKind(active.kind));
+  const placement = placements(doc).find((p) => p.ref.kind === active.kind && p.ref.id === active.id);
+  const pixel = placement && space.toPixels(placement.position as GameVec3, pointKind(active.kind));
+  const optional = OPTIONAL[active.kind] ?? {};
+  const present = active.kind === "background" ? new Set<string>() : new Set(Object.keys(entity as object));
+  const missing = Object.keys(optional).filter((k) => !present.has(k));
+  const common = { kind: active.kind, readonly, onChange, onEnd: onEndEdit };
 
   return (
-    <div className={styles.inspector}>
+    <div className={styles.inspector} data-testid="inspector">
       <p className={styles.kind}>{KIND_LABELS[active.kind]}</p>
       <h2 className={styles.title}>{active.id}</h2>
-      {position && (
-        <fieldset className={styles.fields}>
-          <legend>Posición</legend>
-          <div className={styles.vector}>
-            {(["x", "y", "z"] as const).map((axis, i) => (
-              <label key={axis}>
-                <span>{axis}</span>
-                <input
-                  type="number"
-                  step={0.05}
-                  value={position[i]}
-                  disabled={readonly}
-                  data-testid={`inspector-${axis}`}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (!Number.isFinite(v)) return;
-                    const next = [...position] as GameVec3;
-                    next[i] = v;
-                    onMove(active, next);
-                  }}
-                  onBlur={onEndEdit}
-                />
-              </label>
-            ))}
-          </div>
-          {pixel && (
-            <p className={styles.hint}>
-              Píxel del fondo {pixel.px[0]}, {pixel.px[1]}{pixel.floor !== undefined ? ` · fila del suelo ${pixel.floor}` : ""}
-            </p>
-          )}
-        </fieldset>
+      {pixel && (
+        <p className={styles.hint} data-testid="inspector-pixel">
+          Píxel del fondo {pixel.px[0]}, {pixel.px[1]}{pixel.floor !== undefined ? ` · fila del suelo ${pixel.floor}` : ""}
+        </p>
       )}
-      <details className={styles.raw} open={!position}>
-        <summary>Datos</summary>
-        <pre>{JSON.stringify(entity, null, 2)}</pre>
+      <div className={styles.props}>
+        {active.kind === "background" ? (
+          <>
+            <Fields value={doc} path={[]} keys={["background"]} {...common} />
+            {doc.lighting && <Fields value={doc.lighting} path={["lighting"]} keys={["ambient", "dark", "emissive"]} {...common} />}
+          </>
+        ) : active.kind === "spawn" ? (
+          <div className={styles.prop}>
+            <span className={styles.propName}>position</span>
+            <div className={styles.propValue}><ValueField name="position" value={entity} path={["playerSpawn"]} {...common} /></div>
+          </div>
+        ) : (
+          <Fields value={entity} path={path!} removable={new Set(Object.keys(optional))} {...common} />
+        )}
+      </div>
+      {missing.length > 0 && !readonly && (
+        <label className={styles.add}>
+          <span>Añadir propiedad</span>
+          <select value="" aria-label="Añadir propiedad" onChange={(e) => {
+            const key = e.target.value;
+            if (!key) return;
+            onChange([...path!, key], structuredClone(optional[key]));
+            onEndEdit();
+          }}>
+            <option value="">—</option>
+            {missing.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+      )}
+      <details className={styles.raw}>
+        <summary>Datos (JSON)</summary>
+        <pre>{JSON.stringify(active.kind === "background" ? { background: doc.background, dark: doc.lighting?.dark, emissive: doc.lighting?.emissive } : entity, null, 2)}</pre>
       </details>
     </div>
   );

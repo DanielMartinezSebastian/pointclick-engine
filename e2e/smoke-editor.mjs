@@ -11,7 +11,7 @@ import { expect } from "@playwright/test";
 const base = process.argv[2] ?? "http://localhost:3000";
 const ROOM = new URL("../apps/web-demo/adventure-content/layout/adv-room.json", import.meta.url);
 const original = readFileSync(ROOM, "utf8");
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 let passed = 0, failed = 0;
 const check = async (name, fn) => {
@@ -63,11 +63,71 @@ try {
   await check("seleccionar en la jerarquía lo muestra en el inspector con su píxel del fondo", async () => {
     await page.getByTestId("outliner-light:desk-lamp").click();
     await expect(page.getByRole("heading", { name: "desk-lamp" })).toBeVisible();
-    await expect(page.getByText(/Píxel del fondo 4(69.9|70), 410/)).toBeVisible();
+    await expect(page.getByTestId("inspector-pixel")).toContainText(/Píxel del fondo 4(69.9|70), 410/);
+  });
+
+  await check("la vista de juego pinta la escena con el motor (WebGL vivo)", async () => {
+    await expect(page.getByTestId("editor-game").locator("canvas")).toHaveCount(1, { timeout: 60000 });
+    await page.waitForTimeout(2000);
+    assert.equal(await page.getByTestId("editor-game").locator("canvas").evaluate((c) => c.getContext("webgl2")?.isContextLost()), false);
+  });
+
+  await check("arrastrar un marcador mueve la luz: un arrastre, un paso de deshacer", async () => {
+    const handle = page.getByTestId("marker-light:desk-lamp");
+    const box = await handle.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 20, { steps: 6 });
+    await page.mouse.up();
+    await expect(status).toHaveText("●");
+    await expect(page.getByTestId("editor-undo")).toHaveText(/Mover desk-lamp/);
+    const x = Number(await page.getByTestId("prop-lighting.lights.0.position.0").inputValue());
+    assert.ok(x > -8.75, `x = ${x}`);
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+    await expect(page.getByTestId("editor-undo")).toBeDisabled();
+  });
+
+  await check("el ojo oculta en las vistas sin tocar el documento; el candado impide arrastrar", async () => {
+    await page.getByTestId("eye-light:desk-lamp").click();
+    await expect(page.getByTestId("marker-light:desk-lamp")).toHaveCount(0);
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("eye-light:desk-lamp").click();
+    await expect(page.getByTestId("marker-light:desk-lamp")).toHaveCount(1);
+    await page.getByTestId("lock-light:desk-lamp").click();
+    const box = await page.getByTestId("marker-light:desk-lamp").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 40, { steps: 4 });
+    await page.mouse.up();
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("lock-light:desk-lamp").click();
+  });
+
+  await check("el inspector tiene un control por propiedad (intensidad, color, perfil, halo)", async () => {
+    const inspector = page.getByTestId("inspector");
+    await expect(inspector.getByLabel("intensity", { exact: true })).toBeVisible();
+    await expect(inspector.getByLabel("color", { exact: true })).toBeVisible();
+    await expect(inspector.getByLabel("profile", { exact: true })).toBeVisible();
+    await inspector.getByLabel("intensity", { exact: true }).fill("1.5");
+    await inspector.getByLabel("intensity", { exact: true }).blur();
+    await expect(status).toHaveText("●");
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
+    await page.getByTestId("views-split").click();
+    await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });
+    await page.waitForTimeout(2000);
+    const lost = await page.locator("canvas").evaluateAll((all) => all.map((c) => c.getContext("webgl2")?.isContextLost()));
+    assert.deepEqual(lost, [false, false]);
+    console.log(`  captura: ${await shot(page, "split")}`);
+    await page.getByTestId("views-game").click();
   });
 
   await check("editar la posición ensucia; deshacer y rehacer con botones y atajos", async () => {
-    const x = page.getByTestId("inspector-x");
+    const x = page.getByTestId("prop-lighting.lights.0.position.0");
     await x.fill("-8");
     await x.blur();
     await expect(status).toHaveText("●");
@@ -81,7 +141,7 @@ try {
   });
 
   await check("Ctrl+S guarda en el repo; deshacer y guardar deja el archivo como estaba", async () => {
-    const x = page.getByTestId("inspector-x");
+    const x = page.getByTestId("prop-lighting.lights.0.position.0");
     await x.fill("-8.5");
     await x.blur();
     await expect(page.getByTestId("editor-save")).toBeEnabled();

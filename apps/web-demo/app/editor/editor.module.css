@@ -181,3 +181,53 @@
   .viewports { min-height: 40dvh; }
   .save { margin-left: 0; }
 }
+
+/* Vistas: juego (16:9, con marcadores encima) y 3D, una o las dos. */
+.viewGrid { display: grid; gap: 8px; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.viewGrid[data-views="split"] { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+@media (min-aspect-ratio: 16 / 7) { .viewGrid[data-views="split"] { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.viewport { container-type: size; }
+.frame { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.markers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; touch-action: none; }
+.markers text { paint-order: stroke; stroke: #0e1014; stroke-width: 3px; font-family: var(--font-geist-mono), monospace; }
+.handle { cursor: grab; }
+.handle:active { cursor: grabbing; }
+.shape { fill: rgb(110 168 255 / 0.08); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.shapeAlt { fill: rgb(255 154 60 / 0.08); stroke: #ff9a3c; stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; }
+.view3d { position: absolute; inset: 0; }
+.label3d { padding: 1px 5px; background: rgb(21 23 28 / 0.85); color: var(--text); font: 11px var(--font-geist-mono), monospace; white-space: nowrap; pointer-events: none; border-radius: 3px; }
+.label3dOn { color: #15171c; background: var(--accent); }
+
+/* Jerarquía: búsqueda, ojo y candado */
+.search { margin: 8px 10px 0; width: calc(100% - 20px); }
+.groupRow, .entityRow { display: flex; align-items: center; min-width: 0; }
+.groupRow .group { flex: 1; margin: 10px 10px 2px 4px; }
+.entityRow[data-hidden] .row, .entityRow[data-hidden] .rowSelected, .entityRow[data-hidden] .rowActive { opacity: 0.4; }
+.editor .toggle { flex: none; width: 22px; min-height: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; }
+.editor .toggle[aria-pressed="true"] { box-shadow: none; color: var(--text); }
+.toggleSpacer { flex: none; width: 22px; }
+.entityRow .row, .entityRow .rowSelected, .entityRow .rowActive { flex: 1; min-width: 0; }
+.editor .entityRow .row, .editor .entityRow .rowSelected, .editor .entityRow .rowActive { padding-left: 4px; }
+
+/* Historia (flags) */
+.flags { position: relative; }
+.flags summary { cursor: pointer; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); list-style: none; }
+.flagsMenu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; gap: 4px; width: 280px; max-height: 60dvh; overflow: auto; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); }
+.flagsMenu label { display: flex; gap: 6px; align-items: center; }
+
+/* Inspector: una propiedad por fila */
+.props { display: grid; gap: 2px; }
+.prop { display: grid; grid-template-columns: minmax(70px, 0.8fr) minmax(0, 2fr) auto; gap: 6px; align-items: start; padding: 3px 0; border-bottom: 1px solid rgb(47 52 64 / 0.5); }
+.propName { padding-top: 5px; color: var(--muted); font: 11px var(--font-geist-mono), monospace; overflow: hidden; text-overflow: ellipsis; }
+.propValue { min-width: 0; }
+.editor .propValue :is(input[type="text"], input[type="number"], select) { width: 100%; min-width: 0; }
+.numberField { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 6px; align-items: center; }
+.numberField:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.editor .numberField input[type="range"] { padding: 0; min-height: 20px; border: 0; background: transparent; accent-color: var(--accent); }
+.colorField { display: flex; gap: 6px; align-items: center; }
+.editor .colorField input[type="color"] { width: 40px; padding: 2px; }
+.colorField code { color: var(--muted); font-size: 11px; }
+.nested { padding-left: 8px; border-left: 2px solid var(--line); }
+.nested details summary { color: var(--muted); cursor: pointer; }
+.editor .remove { min-height: 22px; padding: 0 6px; color: var(--muted); }
+.add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 11px; }
