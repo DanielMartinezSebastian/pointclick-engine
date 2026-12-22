@@ -75,7 +75,11 @@ describe("luces emitidas en collectLights", () => {
     expect(collectLights(lighting, ctx, "high", player, 0, emitted).map((l) => l.id)).toEqual([
       "torch", "river:emit-0", "river:emit-1", "river:emit-2", "l1", "l2", "l3",
     ]);
-    expect(collectLights(lighting, ctx, "low", player, 0, emitted).map((l) => l.id)).toEqual(["torch", "river:emit-0"]);
+    // Con más luces de escena que plazas, las emitidas conservan su sitio y las de escena se recortan.
+    const crowded: SceneLighting = { ...lighting, lights: Array.from({ length: 8 }, (_, i) => ({ ...lighting.lights![0]!, id: `c${i}` })) };
+    expect(collectLights(crowded, ctx, "low", player, 0, emitted).map((l) => l.id)).toEqual([
+      "torch", "river:emit-0", "river:emit-1", "river:emit-2", "c0", "c1", "c2", "c3",
+    ]);
   });
   it("un plano vivo oculto por su when no emite", () => {
     const hidden = { ...river, when: { flag: "lava" } };

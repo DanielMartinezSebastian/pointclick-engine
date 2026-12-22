@@ -14,6 +14,7 @@ import {
   listCharacterAnimations,
   resolveCharacterSprites,
   speakingBaseFrames,
+  toSpriteAnimation,
   type CharacterDefinition,
 } from "./sprite/character";
 import {
@@ -44,6 +45,8 @@ import { useSpriteLightTint } from "./lighting/spriteTint";
 import { usePlayerLight } from "./lighting/usePlayerLight";
 import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
 import { LensFlare } from "./lighting/LensFlare";
+import { RuntimeLightHalos } from "./lighting/RuntimeLightHalos";
+import { FRAME_PHASE } from "./lighting/framePhases";
 import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./lighting/playerLight";
 import { actorRenderOrder } from "./scene/cameraFollow";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
@@ -102,10 +105,10 @@ function resolveAction(horizontal: number, vertical: number): MovementAction {
  * mano; en las demás direcciones, el primer fotograma de su clip (con su espejo). Con la pose de
  * andar hacia el sur se quedaría un pie en el aire.
  */
-function heldRestClip<T extends { frames: readonly string[]; loop?: boolean }>(clips: Record<string, T>, facing: string): T {
+function heldRestClip<T extends { frames: readonly string[]; normalFrames?: readonly string[]; loop?: boolean }>(clips: Record<string, T>, facing: string): T {
   const clip = clips[facing];
   if (facing === "south" || !clip || clip.frames.length <= 1) return clips.idle ?? clip!;
-  return { ...clip, frames: [clip.frames[0]!] as T["frames"], loop: false };
+  return { ...clip, frames: [clip.frames[0]!] as T["frames"], normalFrames: clip.normalFrames?.slice(0, 1), loop: false };
 }
 
 function getWallAxes(rotationY: number) {
@@ -334,7 +337,10 @@ export function GameTouchSpriteRuntime({
   }, []);
   // La linterna de la mano no alumbra la espalda ni el brazo del propio jugador cuando apunta al fondo.
   const getOwnLights = useCallback(
-    () => (getHeldItemPose() ? { ids: getActivePlayerLights().map((l) => l.id), factor: ownLightFactor(getPlayerLightAngle()) } : null),
+    () => {
+      if (!getHeldItemPose()) return null;
+      return { ids: getActivePlayerLights().map((l) => l.id), factor: ownLightFactor(getPlayerLightAngle()) };
+    },
     [],
   );
   useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality, getOwnLights);
@@ -565,16 +571,17 @@ export function GameTouchSpriteRuntime({
     () => (character ? speakingBaseFrames(character) : undefined),
     [character],
   );
+  const speakingSurface = useMemo(() => character ? toSpriteAnimation(character.speaking ?? character.clips.idle) : undefined, [character]);
   const characterSize = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const spriteMinScale = characterSize[0];
   const activeAnimation = useMemo(
     () =>
       speechVisible && action === "idle"
-        ? buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, speakingFrames)
+        ? buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface)
         : holding && action === "idle"
           ? heldRestClip(characterClips, lastFacingRef.current)
           : characterClips[action],
-    [speechVisible, action, holding, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames],
+    [speechVisible, action, holding, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
@@ -920,7 +927,7 @@ export function GameTouchSpriteRuntime({
     const finalLinvel = body.linvel();
     prevBodyVelSetRef.current = { vx: finalLinvel.x, vz: finalLinvel.z };
     prevBodyPositionRef.current = { x: safePosition.x, z: safePosition.z };
-  });
+  }, FRAME_PHASE.movement);
 
   const wallPointPreview =
     debug && wallToolMode === "points" && wallPointPreviewState?.resetSignal === wallPointResetSignal
@@ -993,12 +1000,13 @@ export function GameTouchSpriteRuntime({
         />
         {heldItem && (
           <Suspense fallback={null}>
-            <HeldItem config={heldItem} meshRef={meshRef} getFacing={getFacing} />
+            <HeldItem config={heldItem} meshRef={meshRef} getFacing={getFacing} quality={lightingQuality} />
           </Suspense>
         )}
         {heldItem && (
-          <LensFlare quality={lightingQuality} />
+            <LensFlare quality={lightingQuality} occluder={meshRef} />
         )}
+        <RuntimeLightHalos meshRef={meshRef} quality={lightingQuality} />
         {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
             que oculte (y vuelva a montar) todo el runtime del jugador. */}
         <Suspense fallback={null}>

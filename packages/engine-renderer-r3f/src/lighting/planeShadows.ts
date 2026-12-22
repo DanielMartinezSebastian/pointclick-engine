@@ -47,8 +47,11 @@ export function useShadowCount(quality: LightingQuality): number {
   return useMemo(() => shadowCount(planes, quality), [planes, quality]);
 }
 
-/** Textura del alfa de cada oclusor: su imagen, o su recorte si es un recorte del fondo. */
-type OccluderTexture = { texture: Texture; fromMask: boolean };
+/**
+ * Textura del alfa de cada oclusor: su silueta de sombra, su imagen, o su recorte si es un recorte del
+ * fondo. `rect` es el encuadre de esa textura: el del plano, o el encuadre entero para la silueta.
+ */
+type OccluderTexture = { texture: Texture; fromMask: boolean; rect: [number, number, number, number]; shape?: GameVec2[] };
 
 export function useOccluderTextures(planes: readonly ScenePlane[] | undefined): Record<string, OccluderTexture> {
   const casters = useMemo(() => shadowCasters(planes), [planes]);
@@ -58,17 +61,24 @@ export function useOccluderTextures(planes: readonly ScenePlane[] | undefined): 
     const owned: Texture[] = [];
     const loader = new TextureLoader();
     for (const plane of casters) {
-      if (plane.image) {
+      const silhouette = castShadowOptions(plane)?.silhouette;
+      if (silhouette) {
+        const texture = createPlaneMaskTexture(silhouette);
+        if (texture) {
+          owned.push(texture);
+          setLoaded((prev) => ({ ...prev, [plane.id]: { texture, fromMask: true, rect: FULL_FRAME, shape: silhouette } }));
+        }
+      } else if (plane.image) {
         loader.load(plane.image, (texture) => {
           if (!mounted) return texture.dispose();
           owned.push(texture);
-          setLoaded((prev) => ({ ...prev, [plane.id]: { texture, fromMask: false } }));
+          setLoaded((prev) => ({ ...prev, [plane.id]: { texture, fromMask: false, rect: plane.rect ?? FULL_FRAME } }));
         });
       } else if (plane.mask) {
         const texture = createPlaneMaskTexture(plane.mask);
         if (texture) {
           owned.push(texture);
-          setLoaded((prev) => ({ ...prev, [plane.id]: { texture, fromMask: true } }));
+          setLoaded((prev) => ({ ...prev, [plane.id]: { texture, fromMask: true, rect: plane.rect ?? FULL_FRAME, shape: plane.mask } }));
         }
       }
     }
@@ -243,8 +253,8 @@ export function cpuOccluders(planes: readonly ScenePlane[], textures: Record<str
     const options = castShadowOptions(plane);
     const entry = textures[plane.id];
     if (!options || !entry || plane.baseZ === undefined) continue;
-    const rect = plane.rect ?? FULL_FRAME;
-    const mask = plane.mask;
+    const rect = entry.rect;
+    const mask = entry.shape;
     const alphaAt = entry.fromMask && mask
       ? ([u, v]: GameVec2) => (pointInPolygon([rect[0] + u * rect[2], rect[1] + v * rect[3]], mask) ? 1 : 0)
       : imageAlpha(plane.image!, entry.texture);
@@ -255,9 +265,15 @@ export function cpuOccluders(planes: readonly ScenePlane[], textures: Record<str
 }
 
 /** Último estado de las sombras, para el tinte de los sprites (lo escribe el fondo cada frame). */
-let frameShadows: { occluders: ShadowOccluder[]; view: ShadowView } | null = null;
+/**
+ * `uniforms` y `casterLights` (opcionales): los uniformes de los oclusores que acaba de escribir el fondo
+ * y, por índice de oclusor, a qué luces tapa cada uno (sin lista, a todas). Los halos los usan para
+ * recortarse píxel a píxel con las piezas que tienen delante.
+ */
+export type FrameShadows = { occluders: ShadowOccluder[]; view: ShadowView; uniforms?: SharedLightingUniforms; casterLights?: (readonly string[] | undefined)[] };
+let frameShadows: FrameShadows | null = null;
 export const getFrameShadows = () => frameShadows;
-export function setFrameShadows(value: { occluders: ShadowOccluder[]; view: ShadowView } | null): void {
+export function setFrameShadows(value: FrameShadows | null): void {
   frameShadows = value;
 }
 
@@ -290,7 +306,7 @@ export function writeShadowUniforms(
     }
     out.push(plane);
     shared[OCC_MAPS[k]!].value = entry.texture;
-    shared.uOccRect.value.set(plane.rect ?? FULL_FRAME, k * 4);
+    shared.uOccRect.value.set(entry.rect, k * 4);
     params.set([plane.baseZ!, options.strength, options.softness, entry.fromMask ? 1 : 0], k * 4);
     let mask = 0;
     packed.forEach((id, i) => {

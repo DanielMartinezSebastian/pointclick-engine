@@ -44,13 +44,14 @@ export const MAX_SHADOW_OCCLUDERS = 4;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
 /** Opciones de sombra de un plano (con sus valores por defecto), o `null` si no proyecta. */
-export function castShadowOptions(plane: Pick<ScenePlane, "castShadow" | "baseZ">): { strength: number; softness: number; lights?: string[] } | null {
+export function castShadowOptions(plane: Pick<ScenePlane, "castShadow" | "baseZ">): { strength: number; softness: number; lights?: string[]; silhouette?: GameVec2[] } | null {
   if (!plane.castShadow || plane.baseZ === undefined) return null;
   const o = plane.castShadow === true ? {} : plane.castShadow;
   return {
     strength: clamp(o.strength ?? DEFAULT_SHADOW_STRENGTH, 0, 1),
     softness: Math.max(0, o.softness ?? DEFAULT_SHADOW_SOFTNESS),
     ...(o.lights ? { lights: o.lights } : {}),
+    ...(o.silhouette ? { silhouette: o.silhouette } : {}),
   };
 }
 

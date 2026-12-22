@@ -22,7 +22,7 @@ export interface QualityEnvironment {
  * - Renderer de software (sin GPU): `low`.
  * - Dispositivo táctil con 4 GiB de memoria o menos: `low`.
  * - En los demás casos: `medium`.
- * `low` pinta 2 luces y el desenfoque a media resolución (ver `QUALITY_LIGHT_COUNT`, `BLUR_QUALITY`). Puro.
+ * `low` pinta 8 luces (6 de escena con la linterna encendida) y el desenfoque a media resolución (ver `QUALITY_LIGHT_COUNT`, `BLUR_QUALITY`). Puro.
  */
 export function autoLightingQuality(env: QualityEnvironment): LightingQuality {
   const forced = env.override?.toLowerCase();

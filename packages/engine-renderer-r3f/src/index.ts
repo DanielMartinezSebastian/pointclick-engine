@@ -17,6 +17,10 @@ export { default as DavidSprite } from "./sprite/DavidSprite";
 export type { DavidSpriteHandle } from "./sprite/DavidSprite";
 export { default as CharacterSprite } from "./sprite/CharacterSprite";
 export type { CharacterSpriteHandle } from "./sprite/CharacterSprite";
+export type { SpriteVolumeLighting } from "./lighting/spriteVolume";
+export { SpriteLightHalo, type SpriteLightHaloProps } from "./lighting/SpriteLightHalo";
+export type { SpriteRimLight } from "./sprite/character";
+export { readLightingFrame } from "./lighting/RuntimeLightHalos";
 export type {
   CharacterClip,
   CharacterDefinition,

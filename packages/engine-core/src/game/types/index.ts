@@ -28,6 +28,12 @@ export interface ScenePlaneShadow {
   lights?: string[];
   softness?: number;
   strength?: number;
+  /**
+   * Silueta de la sombra (>= 3 puntos en [0, 1], coordenadas del encuadre): sustituye al alfa de
+   * la imagen o de la máscara del plano. Para piezas cuya imagen trae más de lo que tapa (un marco
+   * pintado con la hoja de la puerta y un trozo de pared).
+   */
+  silhouette?: PlaneMask;
 }
 
 /** Polígono transitable en (x, z) de mundo: contorno y agujeros (muebles, rocas sueltas). */
@@ -426,6 +432,8 @@ export interface SceneLight {
   /** Caracter de la luz; sin el, `steady`. */
   profile?: LightProfile;
   profileParams?: LightProfileParams;
+  /** Resplandor visible de la fuente; el renderer decide cómo dibujarlo y ocluirlo. */
+  halo?: { strength: number; radius: number; omnidirectional?: boolean };
   /** Sin `when`, siempre encendida. */
   when?: Condition;
   /**
@@ -459,7 +467,27 @@ export interface ShadowWall {
   base: GameVec2[];
 }
 
+/** Partículas en un volumen de mundo. Las luces comparten el presupuesto de la escena. */
+export interface SceneParticleEmitter {
+  id: string;
+  kind: "dust" | "embers" | "fireflies";
+  position: GameVec3;
+  /** Anchura, altura y profundidad del volumen. */
+  spread: GameVec3;
+  /** Entero de 0 a 128. */
+  count: number;
+  color: HexColor;
+  /** Diámetro visible en unidades de mundo. */
+  size: number;
+  speed: number;
+  opacity: number;
+  seed?: number;
+  /** Hasta dos partículas por emisor iluminan realmente fondos y sprites. */
+  light?: { count: number; intensity: number; radius: number; halo?: boolean };
+}
+
 export interface SceneLighting {
+  particles?: SceneParticleEmitter[];
   ambient: SceneAmbientLight;
   /**
    * Las paredes que reciben sombras, además del suelo y la pared del fondo (20.22). El renderer
@@ -672,7 +700,11 @@ export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
    * jugador está encendida, para que el jugador no quede a oscuras detrás de su propio foco. Cuenta
    * en el límite de luces por calidad.
    */
-  fill?: { color: HexColor; intensity: number; radius: number };
+  fill?: {
+    color: HexColor; intensity: number; radius: number;
+    /** Desplazamiento desde la mano/cuerpo: derecha, arriba, delante según el rumbo. */
+    offset?: GameVec3;
+  };
   /**
    * Inclinación del haz hacia el suelo, en radianes (20.21). Con 0 el foco es horizontal y, mirando
    * de frente o de espaldas a la cámara, se pinta como una luz puntual alrededor del jugador; con

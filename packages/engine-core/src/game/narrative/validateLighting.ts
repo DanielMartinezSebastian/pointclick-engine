@@ -51,6 +51,12 @@ function checkLight(
     }
   }
   checkProfile(ctx, light, at);
+  if (light.halo !== undefined) {
+    if (!isNum(light.halo.strength) || light.halo.strength < 0 || !isNum(light.halo.radius) || light.halo.radius <= 0
+      || (light.halo.omnidirectional !== undefined && typeof light.halo.omnidirectional !== "boolean")) {
+      report(ctx, "error", "invalid-light", `${at} > halo`, "halo necesita strength >= 0, radius > 0 y omnidirectional booleano opcional");
+    }
+  }
   checkColor(ctx, light.color, `${at} > color`);
   if (!isNum(light.intensity) || light.intensity < 0) {
     report(ctx, "error", "invalid-light", `${at} > intensity`, "intensity debe ser un numero >= 0");
@@ -114,6 +120,25 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
     report(ctx, "error", "invalid-light", `${at} > ambient.intensity`, "ambient.intensity debe estar en [0, 1]");
   }
   validateShadowWalls(ctx, lighting.shadowWalls, at);
+  const particles = lighting.particles ?? [];
+  checkDuplicates(ctx, "emisor", at, particles.map((p) => p.id));
+  if (particles.length > 4) report(ctx, "error", "invalid-light", at, "máximo cuatro emisores de partículas");
+  particles.forEach((p, index) => {
+    const here = `${at} > particles[${index}]`;
+    const vec = (value: unknown, positive = false) => Array.isArray(value) && value.length === 3 && value.every((v) => isNum(v) && (!positive || v > 0));
+    checkColor(ctx, p.color, `${here} > color`);
+    if (!["dust", "embers", "fireflies"].includes(p.kind) || !vec(p.position) || !vec(p.spread, true)
+      || !Number.isInteger(p.count) || p.count < 0 || p.count > 128
+      || !isNum(p.size) || p.size <= 0 || !isNum(p.speed) || p.speed < 0
+      || !isNum(p.opacity) || p.opacity < 0 || p.opacity > 1 || (p.seed !== undefined && !isNum(p.seed))) {
+      report(ctx, "error", "invalid-light", here, "emisor no válido: volumen positivo, count 0..128, size > 0, speed >= 0 y opacity 0..1");
+    }
+    if (p.light && (!Number.isInteger(p.light.count) || p.light.count < 0 || p.light.count > 2
+      || !isNum(p.light.intensity) || p.light.intensity < 0 || !isNum(p.light.radius) || p.light.radius <= 0
+      || (p.light.halo !== undefined && typeof p.light.halo !== "boolean"))) {
+      report(ctx, "error", "invalid-light", `${here} > light`, "light necesita count 0..2, intensity >= 0 y radius > 0");
+    }
+  });
   const lights = lighting.lights ?? [];
   checkDuplicates(ctx, "luz", at, lights.map((l) => l.id));
   for (const light of lights) {
@@ -192,6 +217,9 @@ export function validatePlayerLight(ctx: ValidationCtx, light: PlayerLight | und
     report(ctx, "error", "invalid-light", "playerLight > foreshorten", "foreshorten debe ser un numero > 0");
   }
   if (light.fill !== undefined) {
+    if (light.fill.offset !== undefined && (!Array.isArray(light.fill.offset) || light.fill.offset.length !== 3 || !light.fill.offset.every(isNum))) {
+      report(ctx, "error", "invalid-light", "playerLight > fill.offset", "offset necesita tres numeros finitos");
+    }
     checkColor(ctx, light.fill.color, "playerLight > fill.color");
     if (!isNum(light.fill.intensity) || light.fill.intensity < 0) report(ctx, "error", "invalid-light", "playerLight > fill.intensity", "intensity debe ser un numero >= 0");
     if (!isNum(light.fill.radius) || light.fill.radius <= 0) report(ctx, "error", "invalid-light", "playerLight > fill.radius", "radius debe ser un numero > 0");

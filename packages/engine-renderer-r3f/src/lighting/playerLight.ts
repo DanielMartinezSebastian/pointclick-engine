@@ -69,6 +69,20 @@ export function playerLightToSceneLight(
 /** Angulo inicial de la linterna: mirando al sur (hacia la camara), como el sprite en reposo. */
 export const INITIAL_PLAYER_LIGHT_ANGLE = directionAngle(facingToDirection("south"));
 
+/** Rebote ligado a la mano, con un offset opcional que gira junto con la linterna. */
+export function playerFillToSceneLight(light: PlayerLight, body: GameVec3, pose: HeldItemPose | null, angle: number): SceneLight | null {
+  if (!light.fill) return null;
+  const origin = pose?.hand ?? body;
+  const [right, up, forward] = light.fill.offset ?? [0, 0, 0];
+  return {
+    id: `${light.id}:fill`, kind: "point", color: light.fill.color,
+    intensity: light.intensity > 0 ? light.fill.intensity * Math.min(1, light.intensity) : 0,
+    radius: light.fill.radius,
+    position: [origin[0] + right * Math.cos(angle) + forward * Math.sin(angle), origin[1] + up,
+      origin[2] - right * Math.sin(angle) + forward * Math.cos(angle)],
+  };
+}
+
 // La luz del jugador de este frame (la calcula el runtime del jugador y la leen el fondo y los
 // tintes). Una sola por viewport; `null` si esta apagada o no hay.
 let activePlayerLight: SceneLight | null = null;

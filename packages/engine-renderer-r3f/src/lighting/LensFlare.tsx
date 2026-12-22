@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { AddEquation, CustomBlending, Mesh, OneFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, ZeroFactor } from "three";
-import { getGameRuntime } from "@pointclick-engine/engine-core";
+import { getGameRuntime, lightTransmission } from "@pointclick-engine/engine-core";
+import { getFrameShadows } from "./planeShadows";
+import { spriteSourceVisibility } from "./spriteSourceVisibility";
 
 import type { LightingQuality } from "./backgroundLights";
 import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./playerLight";
@@ -72,7 +74,7 @@ const ADD_COLOR_ONLY = {
 const BEAM_LENGTH = 300; // px a 720 de alto
 const TIP_GLOW_SIZE = 46;
 
-export function LensFlare({ quality }: { quality: LightingQuality }) {
+export function LensFlare({ quality, occluder }: { quality: LightingQuality; occluder?: RefObject<Mesh | null> }) {
   const size = useThree((state) => state.size);
   const scene = useThree((state) => state.scene);
   const meshes = useRef<(Mesh | null)[]>([]);
@@ -111,6 +113,12 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
     const pose = getHeldItemPose();
     const on = Boolean(light?.flare) && getActivePlayerLights().length > 0 && Boolean(pose) && quality !== "low";
     const angle = getPlayerLightAngle();
+    camera.getWorldDirection(tools.toward).negate();
+    const source = getActivePlayerLights()[0];
+    const shadows = getFrameShadows();
+    const visibility = source && pose ? spriteSourceVisibility(occluder?.current, source.position, tools.toward)
+      * (shadows ? lightTransmission(source, [source.position[0] + tools.toward.x * 200, source.position[1] + tools.toward.y * 200,
+        source.position[2] + tools.toward.z * 200], shadows.occluders, shadows.view) : 1) : 0;
     let target = 0;
     if (on && light) {
       camera.getWorldDirection(tools.toward).negate();
@@ -121,7 +129,8 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
     memory.current += (target - memory.current) * Math.min(1, delta * 8);
     // Hacia el fondo el haz queda detrás del jugador: el brillo y el cono aditivos taparían su brazo.
     lit.current += ((on ? ownLightFactor(angle) : 0) - lit.current) * Math.min(1, delta * 10);
-    const strength = memory.current;
+    // Occlusion and switch-off apply immediately; smoothing must not leave a ghost over David.
+    const strength = on ? memory.current * visibility : 0;
     const ndc = tools.point.set(...(pose?.tip ?? [0, 0, 0])).project(camera);
     const inFrame = Boolean(pose) && ndc.z > -1 && ndc.z < 1;
     const pxScale = size.height / 720;
@@ -143,13 +152,13 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
     // Brillo en la lente y haz suave, también de lado.
     const glow = tipGlow.current;
     if (glow) {
-      glow.visible = inFrame && lit.current > 0.01;
+      glow.visible = !light?.halo && on && inFrame && lit.current * visibility > 0.01;
       if (glow.visible) {
         glow.position.set(ndc.x, ndc.y, 0).unproject(camera);
         glow.quaternion.copy(camera.quaternion);
         const s = TIP_GLOW_SIZE * pxScale * unitsPerPx;
         glow.scale.set(s, s, 1);
-        resources.tipMaterial.uniforms.uOpacity!.value = lit.current * 0.55;
+        resources.tipMaterial.uniforms.uOpacity!.value = lit.current * 0.55 * visibility;
       }
     }
     const cone = beam.current;
@@ -158,7 +167,7 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
       const dx = Math.sin(angle), dy = Math.cos(angle);
       // De frente el haz apunta a la cámara y casi no se ve en el plano: se apaga con el destello.
       const side = lit.current * (1 - 0.8 * Math.max(0, Math.cos(angle)));
-      cone.visible = inFrame && side > 0.01;
+      cone.visible = !light?.halo && on && inFrame && side * visibility > 0.01;
       if (cone.visible) {
         const length = BEAM_LENGTH * pxScale;
         tools.center.set(ndc.x + (dx * length * 0.5) / (size.width / 2), ndc.y - (dy * length * 0.5) / (size.height / 2), 0).unproject(camera);
@@ -166,7 +175,7 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
         tools.roll.setFromAxisAngle(tools.axis, Math.atan2(-dy, dx));
         cone.quaternion.copy(camera.quaternion).multiply(tools.roll);
         cone.scale.set(length * unitsPerPx, length * 0.9 * unitsPerPx, 1);
-        resources.beamMaterial.uniforms.uOpacity!.value = side;
+        resources.beamMaterial.uniforms.uOpacity!.value = side * visibility;
       }
     }
   });
@@ -177,6 +186,7 @@ export function LensFlare({ quality }: { quality: LightingQuality }) {
       {FLARE_GHOSTS.map((_, i) => (
         <mesh
           key={i}
+          name={`pointclick-flare-${i}`}
           ref={(mesh) => { meshes.current[i] = mesh; }}
           geometry={resources.geometry}
           material={resources.materials[i]}

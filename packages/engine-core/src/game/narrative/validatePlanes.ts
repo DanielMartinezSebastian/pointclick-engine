@@ -121,12 +121,16 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
     if (plane.castShadow !== undefined && plane.castShadow !== false) {
       const o = plane.castShadow === true ? {} : plane.castShadow;
       if (plane.baseZ === undefined) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita baseZ (la linea de suelo del oclusor)");
-      if (plane.image === undefined && plane.mask === undefined) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita image o mask (de donde sale el alfa)");
-      if (typeof o !== "object") report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow debe ser true o { lights?, softness?, strength? }");
+      if (plane.image === undefined && plane.mask === undefined && !(typeof o === "object" && o.silhouette)) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita image, mask o silhouette (de donde sale el alfa)");
+      if (typeof o !== "object") report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow debe ser true o { lights?, softness?, strength?, silhouette? }");
       else {
         if (o.strength !== undefined && !inUnit(o.strength)) report(ctx, "error", "invalid-plane", `${pat} > castShadow.strength`, "strength debe estar en [0, 1]");
         if (o.softness !== undefined && (!isNum(o.softness) || o.softness < 0)) report(ctx, "error", "invalid-plane", `${pat} > castShadow.softness`, "softness debe ser un numero >= 0");
         if (o.lights !== undefined && (!Array.isArray(o.lights) || o.lights.some((l) => typeof l !== "string" || !l))) report(ctx, "error", "invalid-plane", `${pat} > castShadow.lights`, "lights debe ser una lista de ids de luces");
+        const s = o.silhouette;
+        if (s !== undefined && !(Array.isArray(s) && s.length >= 3 && s.every((p) => Array.isArray(p) && p.length === 2 && inUnit(p[0]) && inUnit(p[1])))) {
+          report(ctx, "error", "invalid-plane", `${pat} > castShadow.silhouette`, "silhouette necesita >= 3 puntos [x, y] en [0, 1]");
+        }
       }
     }
     if (plane.nightImage !== undefined && plane.image === undefined) {

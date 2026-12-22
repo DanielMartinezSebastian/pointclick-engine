@@ -34,12 +34,12 @@ const front: BackgroundView = { cameraPosition: [0, 5, 25], cameraUp: [0, 1, 0],
 const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSceneIds: [] };
 
 describe("selectLightsForQuality", () => {
-  const eight = Array.from({ length: 10 }, (_, i) => light(`l${i}`));
-  it("low 2, medium 4, high 8 (las primeras, en orden)", () => {
-    expect(selectLightsForQuality(eight, "low").map((l) => l.id)).toEqual(["l0", "l1"]);
-    expect(selectLightsForQuality(eight, "medium")).toHaveLength(4);
+  const eight = Array.from({ length: 14 }, (_, i) => light(`l${i}`));
+  it("low 8, medium 10, high 12 (las primeras, en orden): 6 de escena caben con la linterna", () => {
+    expect(selectLightsForQuality(eight, "low").map((l) => l.id)).toEqual(["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7"]);
+    expect(selectLightsForQuality(eight, "medium")).toHaveLength(10);
     expect(selectLightsForQuality(eight, "high")).toHaveLength(MAX_SHADER_LIGHTS);
-    expect(QUALITY_LIGHT_COUNT).toEqual({ low: 2, medium: 4, high: 8 });
+    expect(QUALITY_LIGHT_COUNT).toEqual({ low: 8, medium: 10, high: 12 });
   });
 });
 

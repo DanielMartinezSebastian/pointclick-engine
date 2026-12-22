@@ -7,16 +7,20 @@ import {
   Mesh,
   MeshBasicMaterial,
   NearestFilter,
+  NoColorSpace,
   PlaneGeometry,
-  ShaderMaterial,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
-  Vector4,
 } from "three";
 import { evaluateCondition, getConditionContext, type Condition, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 
 import { setHeldItemPose } from "../lighting/playerLight";
+import { FRAME_PHASE } from "../lighting/framePhases";
+import { setSpriteNormalFrame } from "../lighting/spriteVolume";
+import { useSpriteLightTint } from "../lighting/spriteTint";
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { createHeldFingerMaterial, updateHeldItemTint } from "./heldItemMaterial";
 
 // Un objeto en la mano del jugador (20.21; generaliza el prototipo de Codex en /lab/flashlight):
 // una imagen por dirección, pegada a la mano de cada fotograma del personaje, con los dedos por
@@ -26,6 +30,7 @@ import { setHeldItemPose } from "../lighting/playerLight";
 /** Una vista del objeto: su imagen (lienzo cuadrado con el agarre en el centro) y su punta. */
 export interface HeldItemView {
   image: string;
+  normal?: string;
   /** Punta respecto al agarre, en px de la imagen (x a la derecha, y hacia abajo). */
   tip: [number, number];
 }
@@ -47,13 +52,14 @@ export interface HeldItemFrameAnchors {
 export interface HeldItemConfig {
   /** Se lleva en la mano mientras se cumple (p. ej. tener el ítem). Sin él, siempre. */
   when?: Condition;
-  /** Con esto, el objeto se ve a plena luz; si no, algo apagado (p. ej. la linterna encendida). */
+  /** Conserva la iluminación de la escena; si no se cumple, atenúa un poco el objeto. */
   litWhen?: Condition;
   views: Record<NpcFacing, HeldItemView>;
   /** Lado del lienzo de cada vista, en px. */
   canvas: number;
   /** Tamaño de un px de la vista en el espacio local del sprite del personaje (que mide 2 de alto). */
   pixelScale: number;
+  normalStrength?: number;
   /** Anclajes de la mano por fotograma del personaje (nombre de archivo, p. ej. `david-walk-north_0001.png`). */
   anchors: Record<string, HeldItemFrameAnchors>;
   /** Mano por dirección; por defecto la derecha al norte y la izquierda en las demás. */
@@ -61,7 +67,6 @@ export interface HeldItemConfig {
 }
 
 const DIRECTIONS: NpcFacing[] = ["east", "west", "south", "north"];
-const DIM = 0.72;
 
 /**
  * Hacia dónde mira el personaje en un fotograma, si el nombre lo dice: la pose quieta, al hablar y
@@ -96,16 +101,20 @@ export function HeldItem({
   config,
   meshRef,
   getFacing,
+  quality = "medium",
 }: {
   config: HeldItemConfig;
   /** La malla del sprite del jugador (el objeto va como hijo suyo y comparte su matriz). */
   meshRef: RefObject<Mesh | null>;
   getFacing: () => NpcFacing;
+  quality?: LightingQuality;
 }) {
   const [actor, setActor] = useState<Mesh | null>(null);
   const object = useRef<Mesh>(null);
   const fingers = useRef<Mesh>(null);
   const sources = useLoader(TextureLoader, DIRECTIONS.map((d) => config.views[d].image));
+  const normalUrls = useMemo(() => DIRECTIONS.flatMap((d) => config.views[d].normal ? [config.views[d].normal!] : []), [config.views]);
+  const normalSources = useLoader(TextureLoader, normalUrls);
   const resources = useMemo(() => {
     const views = Object.fromEntries(DIRECTIONS.map((d, i) => {
       const texture = sources[i]!.clone();
@@ -115,31 +124,29 @@ export function HeldItem({
       texture.needsUpdate = true;
       return [d, texture];
     })) as Record<NpcFacing, (typeof sources)[number]>;
+    const normals = Object.fromEntries(normalUrls.map((url, i) => {
+      const texture = normalSources[i]!.clone();
+      texture.colorSpace = NoColorSpace; texture.magFilter = texture.minFilter = NearestFilter;
+      texture.generateMipmaps = false; texture.needsUpdate = true;
+      return [url, texture];
+    }));
     // Los dedos del personaje, recortados de su propio fotograma, por encima del objeto.
-    const fingerMaterial = new ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { uMap: { value: null }, uTint: { value: new Color() }, uBox: { value: new Vector4() }, uOpacity: { value: 1 } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform sampler2D uMap; uniform vec3 uTint; uniform vec4 uBox; uniform float uOpacity; varying vec2 vUv;
-        void main(){
-          if (vUv.x < uBox.x || vUv.y < uBox.y || vUv.x > uBox.z || vUv.y > uBox.w) discard;
-          vec4 c = texture2D(uMap, vUv);
-          if (c.a * uOpacity < 0.05) discard;
-          gl_FragColor = vec4(c.rgb * uTint, c.a * uOpacity);
-          #include <colorspace_fragment>
-        }`,
-    });
+    const fingerSurface = createHeldFingerMaterial();
     return {
       views,
+      normals,
       material: new MeshBasicMaterial({ map: views.south, transparent: true, alphaTest: 0.05, depthTest: false, depthWrite: false, toneMapped: false }),
-      fingerMaterial,
+      fingerMaterial: fingerSurface.material,
+      fingerSurface,
+      objectTint: new Color(),
       objectGeometry: new PlaneGeometry(config.canvas * config.pixelScale, config.canvas * config.pixelScale),
       fingerGeometry: new PlaneGeometry(1, 1),
       point: new Vector3(),
     };
-  }, [sources, config.canvas, config.pixelScale]);
+  }, [sources, normalSources, normalUrls, config.canvas, config.pixelScale]);
   useEffect(() => () => {
     for (const view of Object.values(resources.views)) view.dispose();
+    for (const normal of Object.values(resources.normals)) normal.dispose();
     resources.material.dispose();
     resources.fingerMaterial.dispose();
     resources.objectGeometry.dispose();
@@ -150,7 +157,7 @@ export function HeldItem({
   // La malla del jugador aparece cuando el sprite se monta.
   useFrame(() => {
     if (meshRef.current !== actor) setActor(meshRef.current);
-  });
+  }, FRAME_PHASE.heldItem - 0.1);
 
   // El orden de pintado sigue al del personaje (lo lee three al construir su lista): delante de
   // él salvo al norte, y los dedos siempre encima.
@@ -182,7 +189,7 @@ export function HeldItem({
       setHeldItemPose(null);
       return;
     }
-    const { actor: parent, material, grip, facing } = state;
+    const { actor: parent, grip, facing } = state;
     const view = config.views[facing];
     // El personaje se refleja con su escala; el objeto ya tiene su propia vista al oeste.
     const flip = parent.scale.x < 0 ? -1 : 1;
@@ -190,7 +197,8 @@ export function HeldItem({
     const paint = mesh.material as MeshBasicMaterial;
     paint.map = resources.views[facing];
     paint.opacity = grip.visible || facing !== "north" ? 1 : 0;
-    paint.color.copy(material.color).multiplyScalar(config.litWhen === undefined || evaluateCondition(config.litWhen, getConditionContext()) ? 1 : DIM);
+    const normal = view.normal ? resources.normals[view.normal] : null;
+    setSpriteNormalFrame(paint, normal ?? null, config.normalStrength ?? 1);
     mesh.position.set(local[0], local[1], facing === "north" ? -0.02 : 0.02);
     mesh.scale.set(flip, 1, 1);
     mesh.updateWorldMatrix(true, false);
@@ -211,22 +219,33 @@ export function HeldItem({
       return;
     }
     const { actor: parent, grip, material, facing } = state;
-    const [x0, y0, x1, y1] = grip.box;
-    const paint = mesh.material as ShaderMaterial;
-    paint.uniforms.uBox!.value.set(x0, 1 - y1, x1, 1 - y0);
-    paint.uniforms.uMap!.value = material.map;
-    paint.uniforms.uTint!.value.copy(material.color);
-    paint.uniforms.uOpacity!.value = grip.visible && facing !== "north" ? 1 : 0;
+    resources.fingerSurface.sync(material, grip.box);
+    resources.fingerMaterial.opacity = grip.visible && facing !== "north" ? 1 : 0;
     const geometry = parent.geometry as PlaneGeometry;
     mesh.scale.set(geometry.parameters.width, geometry.parameters.height, 1);
     mesh.updateWorldMatrix(true, false);
   };
 
+  // Publish this frame's anchors before lighting/halos, not first in onBeforeRender.
+  // Drawing must not replace the independently computed light with the actor's base color.
+  useFrame(() => positionObject(), FRAME_PHASE.heldItem);
+  useSpriteLightTint(object, () => {
+    object.current?.updateWorldMatrix(true, false);
+    return object.current ? resources.point.setFromMatrixPosition(object.current.matrixWorld).toArray() as GameVec3 : [0, 0, 0];
+  }, quality);
+  useFrame(() => { resources.objectTint.copy(resources.material.color); }, FRAME_PHASE.spriteLight + 0.01);
+  const drawObject = () => {
+    positionObject();
+    const lit = config.litWhen === undefined || evaluateCondition(config.litWhen, getConditionContext());
+    // Reset from this frame's lighting on every pass; never accumulate the dim factor.
+    updateHeldItemTint(resources.material, resources.objectTint, lit);
+  };
+
   return actor
     ? createPortal(
         <>
-          <mesh ref={object} geometry={resources.objectGeometry} material={resources.material} frustumCulled={false} dispose={null}
-            raycast={() => null} onBeforeRender={positionObject} />
+          <mesh ref={object} name="pointclick-held-item" geometry={resources.objectGeometry} material={resources.material} frustumCulled={false} dispose={null}
+            raycast={() => null} onBeforeRender={drawObject} />
           <mesh ref={fingers} geometry={resources.fingerGeometry} material={resources.fingerMaterial} frustumCulled={false} dispose={null}
             raycast={() => null} onBeforeRender={positionFingers} />
         </>,

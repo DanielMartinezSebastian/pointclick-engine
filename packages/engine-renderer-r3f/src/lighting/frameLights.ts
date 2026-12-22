@@ -3,6 +3,9 @@ import type { ConditionContext, GameScene, GameVec2, SceneLight, SceneLighting }
 import type { LightingQuality } from "./backgroundLights";
 import { collectLights } from "./playerLight";
 import { sceneEmittedLights } from "../scene/cameraFollow";
+import { particleLights, sampleSceneParticles } from "./particleSimulation";
+import { applyLightProfile } from "@pointclick-engine/engine-core";
+import { selectLightsForQuality } from "./backgroundLights";
 
 // Última lista de luces calculada. El fondo y el tinte de cada sprite piden la misma en el mismo
 // frame: se calcula una vez (20.11). La clave son referencias de los stores y valores escalares,
@@ -28,7 +31,10 @@ export function lightsForFrame(
   ];
   if (cache && cache.key.every((v, i) => v === key[i])) return cache.lights;
   const emitted = sceneEmittedLights(scene, ctx, timeMs, offset);
-  const lights = collectLights(lighting, ctx, quality, playerLight, timeMs, emitted);
+  const authored = collectLights(lighting, ctx, quality, playerLight, timeMs, emitted);
+  // Author-controlled lights keep priority; motes use only the remaining slots.
+  const particles = particleLights(sampleSceneParticles(lighting.particles, timeMs));
+  const lights = selectLightsForQuality([...authored, ...particles.map((light) => applyLightProfile(light, timeMs))], quality);
   cache = { key, lights };
   return lights;
 }

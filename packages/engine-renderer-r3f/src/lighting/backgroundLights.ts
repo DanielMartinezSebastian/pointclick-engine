@@ -16,11 +16,15 @@ import { spriteScaleAtDepth } from "../sprite/depthScale";
 /** Nivel de calidad de la luz: cuantas luces de la escena se pintan. */
 export type LightingQuality = "low" | "medium" | "high";
 
-/** Luces que pinta cada nivel. */
-export const QUALITY_LIGHT_COUNT: Record<LightingQuality, number> = { low: 2, medium: 4, high: 8 };
+/**
+ * Luces que pinta cada nivel, linterna incluida (su haz y su rebote ocupan 2). Incluso en `low`
+ * caben 6 luces de escena con la linterna encendida. El shader solo recorre las luces del frame,
+ * así que el coste crece con las que de verdad hay, no con el tope.
+ */
+export const QUALITY_LIGHT_COUNT: Record<LightingQuality, number> = { low: 8, medium: 10, high: 12 };
 
 /** Tope del shader (tamano de los arrays de uniformes). */
-export const MAX_SHADER_LIGHTS = 8;
+export const MAX_SHADER_LIGHTS = 12;
 
 /** Las luces que se pintan con `quality`: las primeras encendidas, en el orden declarado. */
 export function selectLightsForQuality(lights: readonly SceneLight[], quality: LightingQuality): SceneLight[] {

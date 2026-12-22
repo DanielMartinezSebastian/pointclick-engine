@@ -21,9 +21,9 @@ export function selectNpcAnimation(
   charsPerSecond: number,
 ): ResolvedSpriteAnimation {
   if (speaking) {
-    return buildSpeakingAnimation(speechTrigger, charsPerSecond, speakingBaseFrames(character));
+    return buildSpeakingAnimation(speechTrigger, charsPerSecond, speakingBaseFrames(character), toSpriteAnimation(character.speaking ?? character.clips.idle));
   }
   const clip = character.clips[facing ?? "idle"] ?? character.clips.idle;
-  const still = toSpriteAnimation({ ...clip, frames: clip.frames.slice(0, 1), fps: 1, loop: true });
+  const still = toSpriteAnimation({ ...clip, frames: clip.frames.slice(0, 1), normalFrames: clip.normalFrames?.slice(0, 1), fps: 1, loop: true });
   return still;
 }

@@ -134,10 +134,13 @@ const fragmentShader = /* glsl */ `
   }
   // Cuanta luz de la fuente light llega a receiver tras el oclusor k: lightTransmission del core.
   float occluderTransmission(int k, sampler2D map, vec3 light, vec3 receiver, float lightBit) {
-    if (float(k) == uShadowSkip) return 1.0;
     vec4 prm = uOccParams[k];
     if (prm.y <= 0.0) return 1.0;
     if (mod(floor(uOccLights[k] / lightBit + 0.001), 2.0) < 0.5) return 1.0;
+    // La propia pieza no se tapa a sí misma (su píxel está en su plano), salvo de las luces que tiene
+    // detrás: su cara visible mira a la cámara y no la alumbra una luz de detrás (el marco de una puerta
+    // con la lámpara del pasillo).
+    if (float(k) == uShadowSkip) return light.z < prm.x ? 1.0 - prm.y : 1.0;
     float dz = receiver.z - light.z;
     if (abs(dz) < 0.00001) return 1.0;
     float t = (prm.x - light.z) / dz;

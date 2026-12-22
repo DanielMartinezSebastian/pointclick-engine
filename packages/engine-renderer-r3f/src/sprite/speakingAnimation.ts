@@ -1,4 +1,5 @@
 import { DAVE_IDLE_SPEAKING, type SpriteAnimation } from "./clips";
+import { validateSpriteSurface } from "./character";
 
 const DEFAULT_BASE_FRAMES = DAVE_IDLE_SPEAKING.frames;
 
@@ -20,10 +21,14 @@ export function buildSpeakingAnimation(
   seed: number,
   charsPerSecond: number,
   baseFrames: readonly string[] = DEFAULT_BASE_FRAMES,
+  surface?: Pick<SpriteAnimation, "normalFrames" | "normalStrength" | "rimLight" | "flipX">,
 ): SpriteAnimation {
+  if (!baseFrames.length) throw new Error("Speaking animation requires at least one frame");
+  validateSpriteSurface({ frames: baseFrames, ...surface });
   const BASE_FRAMES = baseFrames;
   const FRAME_COUNT = BASE_FRAMES.length;
   const result: string[] = [];
+  const normals: string[] = [];
   let pos = seed % FRAME_COUNT;
 
   // 6 chunks → roughly 15–20 frames before the loop point
@@ -34,6 +39,7 @@ export function buildSpeakingAnimation(
     for (let r = 0; r < repeats; r++) {
       for (let i = 0; i < chunkSize; i++) {
         result.push(BASE_FRAMES[(pos + i) % FRAME_COUNT]);
+        if (surface?.normalFrames) normals.push(surface.normalFrames[(pos + i) % FRAME_COUNT]);
       }
     }
 
@@ -46,5 +52,10 @@ export function buildSpeakingAnimation(
   // clamped so it always looks natural regardless of text speed.
   const fps = Math.max(4, Math.min(10, Math.round(charsPerSecond * 0.25)));
 
-  return { frames: result, fps, loop: true };
+  const animation: SpriteAnimation = { frames: result, fps, loop: true };
+  if (surface?.normalFrames) animation.normalFrames = normals;
+  if (surface?.normalStrength !== undefined) animation.normalStrength = surface.normalStrength;
+  if (surface?.rimLight) animation.rimLight = surface.rimLight;
+  if (surface?.flipX !== undefined) animation.flipX = surface.flipX;
+  return animation;
 }

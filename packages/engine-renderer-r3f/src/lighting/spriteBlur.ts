@@ -35,13 +35,16 @@ export function ensureSpriteBlur(material: Material): IUniform<Vector2> {
   const existing = patched.get(material);
   if (existing) return existing;
   const uniform: IUniform<Vector2> = { value: new Vector2(0, 0) };
-  material.onBeforeCompile = (shader) => {
+  const previousCompile = material.onBeforeCompile;
+  const previousKey = material.customProgramCacheKey();
+  material.onBeforeCompile = function (shader, renderer) {
+    previousCompile.call(this, shader, renderer);
     shader.uniforms.uSpriteBlur = uniform;
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "uniform vec2 uSpriteBlur;\nvoid main() {")
       .replace("#include <map_fragment>", BLURRED_MAP_FRAGMENT);
   };
-  material.customProgramCacheKey = () => "pointclick-sprite-blur";
+  material.customProgramCacheKey = () => `${previousKey}|pointclick-sprite-blur`;
   material.needsUpdate = true;
   patched.set(material, uniform);
   return uniform;

@@ -111,6 +111,23 @@ import { GameCanvasCore, CharacterSprite, SceneGround } from "@pointclick-engine
 
 ### Sprite
 
+Character clips optionally accept `normalFrames` (one tangent-space normal map per
+color frame) and `normalStrength` (0–2, default 1) for per-pixel directional lighting.
+Maps must match each frame's canvas and pivot. The game uses its existing active
+lights and approximate body-shadow transmission; clips without maps keep their
+previous tint. Normal maps use +X right, +Y up, +Z out of the image and are loaded
+as non-color data. A standalone `CharacterSprite` can instead receive explicit
+`lighting: SpriteVolumeLighting`. See the demo's `/lab/volume` and
+[authoring notes](../../apps/web-demo/app/lab/volume/README.md).
+
+Normal-mapped clips can also opt into `rimLight: { strength: 1, width: 1.75 }`
+for stylized backlighting on their alpha silhouette (width at a 256px reference
+sprite height). `SpriteLightHalo` renders a visible light source with per-pixel
+alpha occlusion from a referenced sprite, including its current animation frame
+and mirror. It accepts a world-space `SceneLight`, `occluder` mesh ref, `strength`,
+`radius`, and optional `onlyBehind` (default true). The caller supplies active
+lights; this component does not collect every occluder in a game scene.
+
 | Export | Description |
 |--------|-------------|
 | `CharacterSprite` | Billboarded sprite driven by a `CharacterDefinition` (clips per direction, optional speaking clip) |

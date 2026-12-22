@@ -103,6 +103,15 @@ describe("castShadow en los datos", () => {
     expect(codes([{ id: "b", image: "/p.png", baseZ: 3, depth: 0, castShadow: { strength: 3 } }])).toContain("invalid-plane:castShadow.strength");
     const many = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, image: "/p.png", baseZ: 3, depth: 0, castShadow: true }));
     expect(codes(many)).toContain("too-many-shadow-casters:planes");
+    // Silueta: sustituye al alfa de la imagen; basta sin image ni mask y debe ser un polígono en [0, 1].
+    const u = [[0.2, 0.9], [0.2, 0.1], [0.8, 0.1], [0.8, 0.9], [0.7, 0.9], [0.7, 0.2], [0.3, 0.2], [0.3, 0.9]];
+    expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: { silhouette: u } }])).toEqual([]);
+    expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: { silhouette: [[0, 0], [2, 0]] } }])).toContain("invalid-plane:castShadow.silhouette");
+    expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: {} }])).toContain("invalid-plane:castShadow");
+  });
+  it("castShadowOptions conserva la silueta", () => {
+    const silhouette: [number, number][] = [[0, 0], [1, 0], [1, 1]];
+    expect(castShadowOptions({ castShadow: { silhouette }, baseZ: 3 })).toEqual({ strength: 0.85, softness: 0.01, silhouette });
   });
 });
 

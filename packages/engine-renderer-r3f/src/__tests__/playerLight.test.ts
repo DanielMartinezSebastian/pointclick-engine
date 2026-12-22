@@ -13,6 +13,7 @@ import {
   getActivePlayerLight,
   INITIAL_PLAYER_LIGHT_ANGLE,
   playerLightToSceneLight,
+  playerFillToSceneLight,
   setActivePlayerLight,
   TURN_DURATION_MS,
   turnToward,
@@ -23,6 +24,26 @@ const torch: PlayerLight = { id: "torch", kind: "spot", color: "#ffffff", intens
 const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSceneIds: [] };
 
 afterEach(() => setActivePlayerLight(null));
+
+describe("held fill light", () => {
+  const pose = { hand: [2, 3, 4] as [number, number, number], tip: [2, 3, 4.02] as [number, number, number] };
+  it("keeps legacy fill on the hand without offset", () => {
+    expect(playerFillToSceneLight(torch, [0, 0, 0], pose, 0)).toBeNull();
+    expect(playerFillToSceneLight({ ...torch, fill: { color: "#ffffff", intensity: 0.3, radius: 4 } }, [0, 0, 0], pose, 0)?.position).toEqual(pose.hand);
+  });
+  it("rotates right/up/forward offsets with the beam; north stays behind the sprite", () => {
+    const config: PlayerLight = { ...torch, fill: { color: "#ffffff", intensity: 0.3, radius: 4, offset: [0.25, 0.5, 0.75] } };
+    expect(playerFillToSceneLight(config, [0, 0, 0], pose, 0)?.position).toEqual([2.25, 3.5, 4.75]);
+    const north = playerFillToSceneLight(config, [0, 0, 0], pose, Math.PI)!;
+    expect(north.position[0]).toBeCloseTo(1.75); expect(north.position[2]).toBeCloseTo(3.25);
+    const east = playerFillToSceneLight(config, [0, 0, 0], pose, Math.PI / 2)!;
+    expect(east.position[0]).toBeCloseTo(2.75); expect(east.position[2]).toBeCloseTo(3.75);
+  });
+  it("uses body fallback and switches off with a zero-intensity source", () => {
+    const config: PlayerLight = { ...torch, intensity: 0, fill: { color: "#ffffff", intensity: 0.3, radius: 4, offset: [0, 1, 0.5] } };
+    expect(playerFillToSceneLight(config, [1, 2, 3], null, 0)).toMatchObject({ position: [1, 3, 3.5], intensity: 0 });
+  });
+});
 
 describe("direccion por clip", () => {
   it("el clip de caminar fija la direccion; en reposo se conserva la ultima", () => {
@@ -84,13 +105,14 @@ describe("playerLightToSceneLight", () => {
 describe("collectLights y tinte con la luz del jugador", () => {
   const lighting: SceneLighting = {
     ambient: { color: "#000000", intensity: 0 },
-    lights: [1, 2, 3, 4, 5].map((i) => ({ id: `l${i}`, kind: "point" as const, position: [100, 0, 0] as [number, number, number], color: "#fff", intensity: 1, radius: 1 })),
+    lights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ({ id: `l${i}`, kind: "point" as const, position: [100, 0, 0] as [number, number, number], color: "#fff", intensity: 1, radius: 1 })),
   };
   it("la del jugador va primero y cuenta para el nivel de calidad", () => {
     const player = playerLightToSceneLight(torch, [0, 0, 0], 0, 0);
     const lights = collectLights(lighting, ctx, "low", player);
-    expect(lights.map((l) => l.id)).toEqual(["torch", "l1"]);
-    expect(collectLights(lighting, ctx, "low", null).map((l) => l.id)).toEqual(["l1", "l2"]);
+    // Calidad baja: 8 plazas. La linterna ocupa una y deja 7 a la escena.
+    expect(lights.map((l) => l.id)).toEqual(["torch", "l1", "l2", "l3", "l4", "l5", "l6", "l7"]);
+    expect(collectLights(lighting, ctx, "low", null).map((l) => l.id)).toEqual(["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"]);
   });
   it("aplica el perfil de cada luz en timeMs; sin perfil devuelve la misma luz", () => {
     const withFlame: SceneLighting = {

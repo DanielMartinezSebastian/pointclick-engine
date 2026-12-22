@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { TextureLoader, Vector3, type Texture } from "three";
-import { getConditionContext, planeGroups, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { castShadowOptions, getConditionContext, planeGroups, shadowCasters, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
 import { cpuOccluders, ensureReceiverMap, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
 
 import {
@@ -17,6 +17,7 @@ import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import { lightsForFrame } from "./frameLights";
 import { getActivePlayerLights } from "./playerLight";
+import { FRAME_PHASE } from "./framePhases";
 import {
   createSharedLightingUniforms,
   setAmbientUniforms,
@@ -110,11 +111,12 @@ export function useBackgroundLighting(
       const shadowView = sceneShadowView(scene, planeRef.current);
       ensureReceiverMap(shared, lighting.shadowWalls, shadowView);
       const casting = writeShadowUniforms(shared, scene, ctx, occluderTextures, data.ids, shadowView);
-      setFrameShadows({ occluders: cpuOccluders(casting, occluderTextures), view: shadowView });
+      setFrameShadows({ occluders: cpuOccluders(casting, occluderTextures), view: shadowView, uniforms: shared,
+        casterLights: shadowCasters(scene.planes).map((plane) => castShadowOptions(plane)?.lights) });
     } else {
       setFrameShadows(null);
     }
-  });
+  }, FRAME_PHASE.backgroundLight);
 
   return { lighting, shared, dark, emissive };
 }

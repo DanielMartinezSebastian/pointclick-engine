@@ -7,13 +7,18 @@ import {
   FrontSide,
   Mesh,
   MeshBasicMaterial,
+  Matrix3,
   NearestFilter,
+  NoColorSpace,
   SRGBColorSpace,
   Texture,
   TextureLoader,
 } from "three";
 
 import type { ResolvedSpriteAnimation as SpriteAnimation } from "./character";
+import { validateSpriteSurface } from "./character";
+import { setSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume, type SpriteVolumeLighting } from "../lighting/spriteVolume";
+import { FRAME_PHASE } from "../lighting/framePhases";
 
 const SHOULD_LOG_SPRITE_STATE = process.env.NODE_ENV !== "production";
 let spriteInstanceCounter = 0;
@@ -34,15 +39,17 @@ type CharacterSpriteProps = {
   meshRef?: React.RefObject<Mesh | null>;
   scale?: [number, number, number];
   isPaused?: boolean;
+  /** Optional explicit lighting for a standalone sprite; the game runtime supplies its own. */
+  lighting?: SpriteVolumeLighting;
 };
 
 export type CharacterSpriteHandle = {
   nextFrame: () => void;
 };
 
-function cloneTexture(sourceTexture: Texture) {
+function cloneTexture(sourceTexture: Texture, data = false) {
   const clonedTexture = sourceTexture.clone();
-  clonedTexture.colorSpace = SRGBColorSpace;
+  clonedTexture.colorSpace = data ? NoColorSpace : SRGBColorSpace;
   clonedTexture.magFilter = NearestFilter;
   clonedTexture.minFilter = NearestFilter;
   clonedTexture.wrapS = ClampToEdgeWrapping;
@@ -53,7 +60,7 @@ function cloneTexture(sourceTexture: Texture) {
 }
 
 const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
-  ({ animation, preloadAnimations, meshRef, scale = [2.2, 2.2, 1], isPaused = false }, ref) => {
+  ({ animation, preloadAnimations, meshRef, scale = [2.2, 2.2, 1], isPaused = false, lighting }, ref) => {
     const spriteInstanceIdRef = useRef<number | null>(null);
     if (spriteInstanceIdRef.current == null) {
       spriteInstanceIdRef.current = ++spriteInstanceCounter;
@@ -63,34 +70,68 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     const targetRef = meshRef ?? internalRef;
     const materialRef = useRef<MeshBasicMaterial>(null);
     const renderer = useThree((state) => state.gl);
+    validateSpriteSurface(animation);
+    // Cambiar de pose no debe recrear/subir todas las texturas ya precargadas.
+    const clipsToLoad = useMemo(() => {
+      if (!preloadAnimations?.length) return [animation];
+      const urls = new Set(preloadAnimations.flatMap((clip) => [...clip.frames, ...(clip.normalFrames ?? [])]));
+      return [...animation.frames, ...(animation.normalFrames ?? [])].every((url) => urls.has(url))
+        ? preloadAnimations : [...preloadAnimations, animation];
+    }, [preloadAnimations, animation]);
     const preloadedFrames = useMemo(() => {
-      if (!preloadAnimations?.length) {
-        return null;
-      }
-
       const uniqueFrames = new Set<string>();
-      preloadAnimations.forEach((clip) => {
+      clipsToLoad.forEach((clip) => {
+        validateSpriteSurface(clip);
         clip.frames.forEach((frame) => {
           uniqueFrames.add(frame);
         });
+        clip.normalFrames?.forEach((frame) => uniqueFrames.add(frame));
       });
 
       return Array.from(uniqueFrames);
-    }, [preloadAnimations]);
+    }, [clipsToLoad]);
 
-    const framesToLoad = preloadedFrames ?? animation.frames;
+    const framesToLoad = preloadedFrames;
 
     const sourceTextures = useLoader(TextureLoader, framesToLoad) as unknown as Texture[];
 
     const texturesByFrame = useMemo(() => {
       const byFrame = new Map<string, Texture>();
+      const colorFrames = new Set(clipsToLoad.flatMap((clip) => [...clip.frames]));
       framesToLoad.forEach((frame, index) => {
+        if (!colorFrames.has(frame)) return;
         const sourceTexture = sourceTextures[index];
         if (!sourceTexture) return;
         byFrame.set(frame, cloneTexture(sourceTexture));
       });
       return byFrame;
-    }, [framesToLoad, sourceTextures]);
+    }, [framesToLoad, sourceTextures, clipsToLoad]);
+
+    const normalsByFrame = useMemo(() => {
+      const byFrame = new Map<string, Texture>();
+      for (const clip of clipsToLoad) {
+        clip.normalFrames?.forEach((url, index) => {
+          const color = sourceTextures[framesToLoad.indexOf(clip.frames[index])];
+          const normal = sourceTextures[framesToLoad.indexOf(url)];
+          const c = color.image as { width: number; height: number };
+          const n = normal.image as { width: number; height: number };
+          if (c.width !== n.width || c.height !== n.height) {
+            throw new Error(`Normal map must match color frame dimensions: ${url}`);
+          }
+          if (!byFrame.has(url)) byFrame.set(url, cloneTexture(normal, true));
+        });
+      }
+      return byFrame;
+    }, [clipsToLoad, sourceTextures, framesToLoad]);
+
+    useEffect(() => () => {
+      texturesByFrame.forEach((texture) => texture.dispose());
+      normalsByFrame.forEach((texture) => texture.dispose());
+    }, [texturesByFrame, normalsByFrame]);
+
+    const normalTextures = useMemo(() => animation.normalFrames?.map((url) => normalsByFrame.get(url)!), [animation, normalsByFrame]);
+    const volumeBasis = useMemo(() => new Matrix3(), []);
+    const hadExplicitLighting = useRef(false);
 
     const textures = useMemo(
       () =>
@@ -151,9 +192,10 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
 
       if (material && firstTexture) {
         material.map = firstTexture;
+        setSpriteNormalFrame(material, normalTextures?.[0] ?? null, animation.normalStrength, animation.rimLight);
         material.needsUpdate = true;
       }
-    }, [animation, textures]);
+    }, [animation, textures, normalTextures]);
 
     useImperativeHandle(
       ref,
@@ -173,14 +215,25 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
 
           if (material && nextTexture) {
             material.map = nextTexture;
+            setSpriteNormalFrame(material, normalTextures?.[frameCursorRef.current] ?? null, animation.normalStrength, animation.rimLight);
             material.needsUpdate = true;
           }
         },
       }),
-      [animation.loop, textures],
+      [animation.loop, animation.normalStrength, animation.rimLight, textures, normalTextures],
     );
 
     useFrame((_, delta) => {
+      const mesh = targetRef.current;
+      if (lighting && mesh && materialRef.current) {
+        mesh.updateWorldMatrix(true, false);
+        materialRef.current.color.setRGB(1, 1, 1);
+        updateSpriteVolume(materialRef.current, spriteVolumeBasis(mesh.matrixWorld, volumeBasis), lighting);
+        hadExplicitLighting.current = true;
+      } else if (hadExplicitLighting.current && materialRef.current) {
+        updateSpriteVolume(materialRef.current, volumeBasis, null);
+        hadExplicitLighting.current = false;
+      }
       if (isPaused || textures.length <= 1) {
         return;
       }
@@ -204,9 +257,10 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
 
       if (material && nextTexture) {
         material.map = nextTexture;
+        setSpriteNormalFrame(material, normalTextures?.[frameCursorRef.current] ?? null, animation.normalStrength, animation.rimLight);
         material.needsUpdate = true;
       }
-    });
+    }, FRAME_PHASE.animation);
 
     const [sx, sy, sz] = scale;
     const meshScale = useMemo<[number, number, number]>(
@@ -217,7 +271,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     const planeHeight = 2;
 
     return (
-      <mesh ref={targetRef} scale={meshScale}>
+      <mesh ref={targetRef} name="pointclick-character" scale={meshScale}>
         <planeGeometry args={[planeWidth, planeHeight]} />
         <meshBasicMaterial ref={materialRef} map={textures[0]} transparent toneMapped={false} side={FrontSide} />
       </mesh>

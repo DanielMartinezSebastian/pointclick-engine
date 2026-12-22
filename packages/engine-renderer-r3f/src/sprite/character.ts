@@ -7,9 +7,21 @@
 
 export type CharacterDirection = "idle" | "north" | "south" | "west" | "east";
 
+/** Stylized back-scattering on the alpha silhouette, independent of painted color. */
+export interface SpriteRimLight {
+  strength: number;
+  /** Width in pixels at a reference sprite height of 256px. Default 1.5. */
+  width?: number;
+}
+
 export interface CharacterClip {
   /** Frame image URLs, in playback order. */
   frames: string[];
+  /** Tangent-space normal maps, one per color frame (same canvas and pivot). */
+  normalFrames?: string[];
+  /** Normal-map XY strength, in [0, 2]. Defaults to 1. */
+  normalStrength?: number;
+  rimLight?: SpriteRimLight;
   fps: number;
   /** Defaults to true. */
   loop?: boolean;
@@ -32,6 +44,9 @@ export interface CharacterDefinition {
 /** Shape consumed by the sprite component (kept for the legacy exports). */
 export interface ResolvedSpriteAnimation {
   frames: readonly string[];
+  normalFrames?: readonly string[];
+  normalStrength?: number;
+  rimLight?: SpriteRimLight;
   fps: number;
   loop?: boolean;
   flipX?: boolean;
@@ -53,10 +68,28 @@ export function buildFrameUrls(
 }
 
 export function toSpriteAnimation(clip: CharacterClip): ResolvedSpriteAnimation {
+  validateSpriteSurface(clip);
   const animation: ResolvedSpriteAnimation = { frames: clip.frames, fps: clip.fps };
+  if (clip.normalFrames) animation.normalFrames = clip.normalFrames;
+  if (clip.normalStrength !== undefined) animation.normalStrength = clip.normalStrength;
+  if (clip.rimLight) animation.rimLight = clip.rimLight;
   if (clip.loop !== undefined) animation.loop = clip.loop;
   if (clip.mirror) animation.flipX = true;
   return animation;
+}
+
+/** Fail before loading a sequence whose surface maps cannot follow its color frames. */
+export function validateSpriteSurface(animation: Pick<ResolvedSpriteAnimation, "frames" | "normalFrames" | "normalStrength" | "rimLight">): void {
+  if (animation.normalFrames && (animation.normalFrames.length !== animation.frames.length || animation.normalFrames.some((url) => !url))) {
+    throw new Error("normalFrames must contain one non-empty URL per color frame");
+  }
+  if (animation.normalStrength !== undefined && (!Number.isFinite(animation.normalStrength) || animation.normalStrength < 0 || animation.normalStrength > 2)) {
+    throw new Error("normalStrength must be a finite number in [0, 2]");
+  }
+  if (animation.rimLight && (!Number.isFinite(animation.rimLight.strength) || animation.rimLight.strength < 0 || animation.rimLight.strength > 2
+    || !Number.isFinite(animation.rimLight.width ?? 1.5) || (animation.rimLight.width ?? 1.5) <= 0 || (animation.rimLight.width ?? 1.5) > 8)) {
+    throw new Error("rimLight requires strength in [0, 2] and width in (0, 8]");
+  }
 }
 
 /** Clip for a direction/action. */

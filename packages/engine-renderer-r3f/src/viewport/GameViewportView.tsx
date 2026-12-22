@@ -18,6 +18,8 @@ import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
+import { FRAME_PHASE } from "../lighting/framePhases";
+import { SceneParticleField } from "../lighting/SceneParticleField";
 import { skipSpeech } from "../speechSkip";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
@@ -248,8 +250,9 @@ export function GameViewportView({
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
+        <SceneParticleField quality={lightingQuality} />
         {canvasChildren}
-        <Physics gravity={[0, -20, 0]}>
+        <Physics gravity={[0, -20, 0]} updatePriority={FRAME_PHASE.physics}>
           <Suspense fallback={null}>
             <GameTouchSpriteRuntime
               showDebugGround={false}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useMemo, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Color } from "three";
+import { Matrix3, type Color, type Material, type Matrix4 } from "three";
+import { hasSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume } from "./spriteVolume";
 import {
   averageTransmission,
   evaluateLight,
@@ -20,6 +21,7 @@ import { getLivingTime } from "../scene/livingClock";
 import { lightsForFrame } from "./frameLights";
 import { collectLights, getActivePlayerLights } from "./playerLight";
 import { getFrameShadows, spriteShadowPoints } from "./planeShadows";
+import { FRAME_PHASE } from "./framePhases";
 
 /**
  * Tinte de un sprite con los pies en `feet`: el color de `evaluateLight` por su intensidad, con
@@ -42,7 +44,7 @@ export function spriteTintAt(
 }
 
 /** Cualquier objeto con un material de color (malla o `Sprite`). */
-type Tintable = { material: unknown };
+type Tintable = { material: unknown; matrixWorld?: Matrix4; updateWorldMatrix?: (parents: boolean, children: boolean) => void };
 const colorOf = (obj: Tintable | null): Color | undefined =>
   (obj?.material as { color?: Color } | undefined)?.color;
 
@@ -62,6 +64,7 @@ export function useSpriteLightTint(
   getSelfLights?: () => { ids: readonly string[]; factor: number } | null,
 ): void {
   const hasLighting = useSceneStore((s) => s.scene.lighting !== undefined);
+  const basis = useMemo(() => new Matrix3(), []);
 
   useEffect(() => {
     if (hasLighting) return;
@@ -69,11 +72,16 @@ export function useSpriteLightTint(
   }, [hasLighting, meshRef]);
 
   useFrame(() => {
-    if (!hasLighting) return;
+    const mesh = meshRef.current;
+    const material = mesh?.material as Material | undefined;
     const color = colorOf(meshRef.current);
-    if (!color) return;
+    if (!color || !material) return;
     const { scene } = useSceneStore.getState();
-    if (!scene.lighting) return;
+    if (!scene.lighting) {
+      updateSpriteVolume(material, basis, null);
+      color.setRGB(1, 1, 1);
+      return;
+    }
     // Las mismas luces que el fondo en este frame (las de los planos vivos incluidas), calculadas una
     // vez para el fondo y todos los sprites; mismo tiempo (el vivo): se paran con movimiento reducido.
     const lights = lightsForFrame(
@@ -92,9 +100,17 @@ export function useSpriteLightTint(
     const points = shadows?.occluders.length ? spriteShadowPoints(feet) : null;
     const own = getSelfLights?.() ?? null;
     const shadowed = shadows && points ? (light: SceneLight) => averageTransmission(light, points, shadows.occluders, shadows.view) : null;
-    const { color: c, intensity } = evaluateLight(lights, feet, scene.lighting.ambient, own || shadowed
-      ? (light) => (own?.ids.includes(light.id) ? own.factor : 1) * (shadowed ? shadowed(light) : 1)
-      : undefined);
+    const transmission = own || shadowed
+      ? (light: SceneLight) => (own?.ids.includes(light.id) ? own.factor : 1) * (shadowed ? shadowed(light) : 1)
+      : undefined;
+    if (mesh?.matrixWorld && hasSpriteNormalFrame(material)) {
+      mesh.updateWorldMatrix?.(true, false);
+      if (updateSpriteVolume(material, spriteVolumeBasis(mesh.matrixWorld, basis), { ambient: scene.lighting.ambient, lights }, transmission)) {
+        color.setRGB(1, 1, 1);
+        return;
+      }
+    }
+    const { color: c, intensity } = evaluateLight(lights, feet, scene.lighting.ambient, transmission);
     color.setRGB(c[0] * intensity, c[1] * intensity, c[2] * intensity);
-  });
+  }, FRAME_PHASE.spriteLight);
 }
