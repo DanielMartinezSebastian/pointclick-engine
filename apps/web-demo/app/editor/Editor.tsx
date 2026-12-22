@@ -6,7 +6,7 @@ import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 
 import { LAYOUT_SCENE_IDS, loadLayout } from "../../adventure-content/scene-layouts";
 import { ADVENTURE_LAYOUT_LOGIC } from "../../adventure-content/scenes";
-import { add, batch, collectionPath, duplicate, entityKey, freeId, move, remove, setAt, type DocPath, type EntityRef } from "../../editor-model/commands";
+import { add, batch, collectionPath, duplicate, entityKey, freeId, getIn, move, remove, reorder, setAt, type DocPath, type EntityRef } from "../../editor-model/commands";
 import { newEntity } from "../../editor-model/templates";
 import { ADVENTURE_CHARACTERS, adventureItems } from "../../adventure-content";
 import { Icon } from "./icons";
@@ -117,6 +117,14 @@ export default function Editor() {
   const [tool, setTool] = useState<Tool>("select");
   // Zoom y desplazamiento de la vista de juego, por escena (al cambiar de escena, la escena entera).
   const [zoomView, setZoomView] = useState<{ sceneId: string; view: View }>({ sceneId, view: FIT_VIEW });
+  // Las imágenes de public/assets (solo en desarrollo): el autocompletado de las propiedades de imagen.
+  const [assets, setAssets] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/editor/assets").then(async (res) => (res.ok ? ((await res.json()) as { assets: string[] }).assets : [])).catch(() => [])
+      .then((list) => { if (!cancelled) setAssets(list); });
+    return () => { cancelled = true; };
+  }, []);
   const [focusBox, setFocusBox] = useState<{ box: [number, number, number, number]; nonce: number } | null>(null);
   const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<EntityKind>>(() => {
     try { return new Set(JSON.parse(readStored(GIZMO_KEY) ?? "[]") as EntityKind[]); } catch { return new Set(); }
@@ -282,8 +290,8 @@ export default function Editor() {
     dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce });
     setLastEdited("scene");
   }, [doc]);
-  const onPolygon = useCallback((path: DocPath, points: [number, number][], label: string, coalesce?: string) => {
-    dispatch({ type: "command", command: setAt(doc, path, points, label), coalesce });
+  const onPolygon = useCallback((path: DocPath, value: unknown, label: string, coalesce?: string) => {
+    dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce });
     setLastEdited("scene");
   }, [doc]);
   // Lo que se puede duplicar o borrar: lo que está en una lista del documento (no el fondo, el suelo, la linterna…).
@@ -320,6 +328,14 @@ export default function Editor() {
     if (deleteBlocked) { log({ level: "warn", text: deleteBlocked }); return; }
     const label = listRefs.length === 1 ? `Borrar ${listRefs[0]!.id}` : `Borrar ${listRefs.length} elementos`;
     dispatch({ type: "command", command: batch(doc, label, "delete", listRefs.map((r) => (d) => remove(d, r))) });
+    setLastEdited("scene");
+  };
+  const reorderEntity = (ref: EntityRef, target: EntityRef) => {
+    if (readonly) return;
+    const list = (getIn(doc, collectionPath(ref.kind)!) as { id: string }[] | undefined) ?? [];
+    const index = list.findIndex((e) => e.id === target.id);
+    if (index < 0) return;
+    dispatch({ type: "command", command: reorder(doc, ref, index) });
     setLastEdited("scene");
   };
   const selectAll = () => {
@@ -423,6 +439,7 @@ export default function Editor() {
   return (
     <div className={styles.editor} data-testid="editor" data-scene={doc.id} data-mode={state.mode}>
       {/* En desarrollo, hueco para el indicador de Next, que se pinta en esa esquina. */}
+      <datalist id="editor-assets">{assets.map((a) => <option key={a} value={a} />)}</datalist>
       <header className={styles.toolbar} data-dev={process.env.NODE_ENV === "development" || undefined}>
         <strong className={styles.brand}>Editor</strong>
         <label className={styles.tool}>
@@ -492,7 +509,7 @@ export default function Editor() {
               <h2 className={styles.panelTitle}>Jerarquía</h2>
               <Outliner doc={doc} globals={globals} selection={state.selection} hidden={hidden} locked={locked} onSelect={onSelect}
                 onToggleHidden={(keys) => updateLayers("hidden", keys)} onToggleLocked={(keys) => updateLayers("locked", keys)}
-                actions={{ onAdd: addEntity, onDuplicate: duplicateSelection, onDelete: deleteSelection, deleteBlocked, canDuplicate: !readonly && listRefs.length > 0 }} />
+                actions={{ onAdd: addEntity, onDuplicate: duplicateSelection, onDelete: deleteSelection, onReorder: reorderEntity, deleteBlocked, canDuplicate: !readonly && listRefs.length > 0 }} />
             </section>
             <Splitter label="Ancho de la jerarquía" area="so" orientation="vertical" value={panels.outliner} direction={1} onResize={resize("outliner")} onCommit={commitPanels} />
           </>

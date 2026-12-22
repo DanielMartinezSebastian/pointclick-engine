@@ -16,6 +16,8 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   "depth-scale": "Escala", atmosphere: "Atmósfera", lighting: "Iluminación", "player-light": "Linterna",
   "character-surface": "Superficie de David",
 };
+/** Lo que se reordena arrastrando (las listas cuyo orden importa o se ve). */
+const REORDERABLE = new Set<EntityKind>(["plane", "overlay", "light", "particles", "hotspot", "transition", "npc", "item", "shadow-wall"]);
 /** Lo que no se puede ocultar ni borrar: sin ello no hay escena que pintar. */
 export const ALWAYS_VISIBLE = new Set<EntityKind>(["background", "spawn", "ground", "camera", "depth-scale", "lighting", "player-light", "character-surface"]);
 
@@ -23,6 +25,8 @@ export interface OutlinerActions {
   onAdd: (templateId: string) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Llevar `ref` al sitio de `target` (mismo tipo): el orden de planos y capas es el de pintado. */
+  onReorder: (ref: EntityRef, target: EntityRef) => void;
   /** Por qué no se puede borrar lo seleccionado (tiene lógica, es fijo…), o `null` si se puede. */
   deleteBlocked: string | null;
   canDuplicate: boolean;
@@ -49,6 +53,8 @@ export function Outliner({ doc, globals = [], selection, hidden, locked, onSelec
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
+  const [dragging, setDragging] = useState<DocEntity | null>(null);
+  const [dropKey, setDropKey] = useState<string | null>(null);
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...globals, ...entities(doc)].filter((e) => e.kind !== "scene" && (!q || e.id.toLowerCase().includes(q) || KIND_LABELS[e.kind].toLowerCase().includes(q)));
@@ -136,7 +142,17 @@ export function Outliner({ doc, globals = [], selection, hidden, locked, onSelec
                 const selected = selection.keys.includes(key);
                 const isHidden = hidden.has(key), isLocked = locked.has(key);
                 return (
-                  <div key={key} className={styles.entityRow} data-hidden={isHidden || undefined}
+                  <div key={key} className={styles.entityRow} data-hidden={isHidden || undefined} data-drop={dropKey === key || undefined}
+                    draggable={REORDERABLE.has(e.kind)}
+                    onDragStart={(event) => { setDragging(e); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", key); }}
+                    onDragEnd={() => { setDragging(null); setDropKey(null); }}
+                    onDragOver={(event) => { if (dragging && dragging.kind === e.kind && dragging.id !== e.id) { event.preventDefault(); setDropKey(key); } }}
+                    onDragLeave={() => setDropKey((k) => (k === key ? null : k))}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (dragging && dragging.kind === e.kind && dragging.id !== e.id) actions.onReorder(dragging, e);
+                      setDragging(null); setDropKey(null);
+                    }}
                     onContextMenu={(event) => {
                       event.preventDefault();
                       if (!selected) onSelect(e, false);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { GameVec2, GameVec3, ScenePlane } from "@pointclick-engine/engine-core";
 import type { DocPath, EntityRef } from "../../editor-model/commands";
 import {
-  BOX_EDGES, boxPixels, editablePolygons, editHandles, floorPixel, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint,
+  BOX_EDGES, boxPixels, editablePolygons, editHandles, encodePolygon, floorPixel, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint,
   type EditablePolygon, type EditHandle, type Placement,
 } from "../../editor-model/placement";
 import type { EntityKind, SceneDoc } from "../../editor-model/sceneDoc";
@@ -55,8 +55,8 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
   onSelect: (ref: EntityRef | null, additive: boolean) => void;
   onSelectMany: (refs: EntityRef[], additive: boolean) => void;
   onMoveMany: (moves: Move[]) => void;
-  /** Una lista de puntos nueva para el polígono de `path` (vértice movido, insertado o quitado). */
-  onPolygon: (path: DocPath, points: GameVec2[], label: string, coalesce?: string) => void;
+  /** Un valor nuevo para un polígono (vértice movido, insertado o quitado): sus puntos o su ruta entera. */
+  onPolygon: (path: DocPath, value: unknown, label: string, coalesce?: string) => void;
   onEndMove: () => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
@@ -103,7 +103,8 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
       const points = d.polygon.points.slice();
       points[d.index] = polygonPoint(d.polygon, at);
       d.polygon = { ...d.polygon, points };
-      onPolygon(d.polygon.path, points, `Mover vértice de ${d.polygon.label}`, `vertex:${d.polygon.path.join(".")}:${d.index}`);
+      const { path: target, value } = encodePolygon(d.polygon, points);
+      onPolygon(target, value, `Mover vértice de ${d.polygon.label}`, `vertex:${d.polygon.path.join(".")}:${d.index}`);
     }
   };
   const onPointerUp = () => {
@@ -166,7 +167,7 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
         const pixels = polygon.points.map((p) => polygonPixel(polygon, p));
         return (
           <g key={polygon.key} data-testid={`polygon-${polygon.key}`}>
-            <path d={path(pixels, polygon.closed)} className={polygon.key === "silhouette" || polygon.key === "base" ? styles.shapeAlt : styles.shape} />
+            <path d={path(pixels, polygon.closed)} className={polygon.key === "silhouette" || polygon.key === "base" || !polygon.closed ? styles.shapeAlt : styles.shape} />
             {pixels.map(([x, y], i) => (
               <rect key={i} x={x - px(5)} y={y - px(5)} width={px(10)} height={px(10)} className={styles.vertex}
                 data-testid={`vertex-${polygon.key}-${i}`} aria-label={`Vértice ${i + 1} de ${polygon.label}`}
@@ -180,14 +181,16 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
                   const next = polygon.points.slice();
                   const a = polygon.points[i]!, b = polygon.points[(i + 1) % polygon.points.length]!;
                   next.splice(i + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-                  onPolygon(polygon.path, next, `Añadir vértice a ${polygon.label}`);
+                  const added = encodePolygon(polygon, next, { insert: i + 1 });
+                  onPolygon(added.path, added.value, `Añadir vértice a ${polygon.label}`);
                   onEndMove();
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   if (polygon.points.length <= (polygon.closed ? 3 : 2)) return;
-                  onPolygon(polygon.path, polygon.points.filter((_, k) => k !== i), `Quitar vértice de ${polygon.label}`);
+                  const removed = encodePolygon(polygon, polygon.points.filter((_, k) => k !== i), { remove: i });
+                  onPolygon(removed.path, removed.value, `Quitar vértice de ${polygon.label}`);
                   onEndMove();
                 }}
               />

@@ -6,7 +6,7 @@ import path from "node:path";
 import { LAYOUT_SCENE_IDS } from "../../../adventure-content/scene-layouts";
 import { formatLayout } from "../../../editor-model/formatLayout";
 import type { SceneDoc } from "../../../editor-model/sceneDoc";
-import { hashOf, readGame, readLayout, writeGame, writeLayout, type GameSettings } from "./layoutStore";
+import { hashOf, listAssets, readGame, readLayout, writeGame, writeLayout, type GameSettings } from "./layoutStore";
 
 const source = path.join(__dirname, "../../../adventure-content/layout");
 let dir: string;
@@ -89,5 +89,15 @@ describe("guardar los ajustes de la aventura (linterna y superficie)", () => {
     const bad = await writeGame({ doc: { ...doc, characterSurface: { ...doc.characterSurface, normalStrength: 9 } } }, dev());
     expect(bad.status).toBe(422);
     expect((await readGame({ dir, env: "production" })).status).toBe(404);
+  });
+});
+
+describe("recursos para el editor", () => {
+  it("lista las imágenes de public/assets en desarrollo y nada fuera", async () => {
+    const result = await listAssets({ env: "development" });
+    const assets = (result.body as { assets: string[] }).assets;
+    expect(assets).toContain("/assets/adventure/background/bg-room.jpg");
+    expect(assets.every((a) => a.startsWith("/assets/") && /\.(png|jpe?g|webp|gif)$/i.test(a))).toBe(true);
+    expect((await listAssets({ env: "production" })).status).toBe(404);
   });
 });

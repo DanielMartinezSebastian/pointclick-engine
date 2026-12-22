@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { validateContent, type ContentIssue, type PlayerLight } from "@pointclick-engine/engine-core";
@@ -129,4 +129,23 @@ export async function writeGame(payload: unknown, opts: LayoutStoreOptions = {})
   await writeFile(`${file}.tmp`, text, "utf8");
   await rename(`${file}.tmp`, file);
   return { status: 200, body: { id: "game", hash: hashOf(text), doc } };
+}
+
+const IMAGE = /\.(png|jpe?g|webp|gif)$/i;
+
+/** Las imágenes de `public/assets` como URLs (21.15), para elegirlas en el inspector. Solo en desarrollo. */
+export async function listAssets(opts: { publicDir?: string; env?: string } = {}): Promise<{ status: number; body: unknown }> {
+  const blocked = notAvailable(opts.env ?? process.env.NODE_ENV);
+  if (blocked) return blocked;
+  const publicDir = opts.publicDir ?? path.join(process.cwd(), "public");
+  const out: string[] = [];
+  const walk = async (dir: string) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (IMAGE.test(entry.name)) out.push("/" + path.relative(publicDir, full).split(path.sep).join("/"));
+    }
+  };
+  await walk(path.join(publicDir, "assets"));
+  return { status: 200, body: { assets: out.sort() } };
 }

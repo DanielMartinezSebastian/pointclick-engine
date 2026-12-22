@@ -161,17 +161,35 @@ export interface EditablePolygon {
   /** `floor`: x, z del suelo (zona transitable); `frame`: normalizado al encuadre (máscaras). */
   space: "floor" | "frame";
   closed: boolean;
+  /** Rutas de capas vivas: van en coordenadas de la imagen del plano (`rect`) y no en las del encuadre. */
+  rect?: [number, number, number, number];
+  /**
+   * Cómo se escribe una lista de puntos nueva. Por defecto, los puntos en `path`. Una ruta viva escribe además sus
+   * anchos (`change` dice qué vértice se añadió o se quitó, para mantener un ancho por punto).
+   */
+  encode?: (points: GameVec2[], change?: { insert?: number; remove?: number }) => { path: DocPath; value: unknown };
 }
+
+/** Escribir los puntos de un polígono (por su `encode` si lo tiene). */
+export const encodePolygon = (polygon: EditablePolygon, points: GameVec2[], change?: { insert?: number; remove?: number }) =>
+  polygon.encode ? polygon.encode(points, change) : { path: polygon.path, value: points };
 
 const W = 1920, H = 1080;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
 /** Un punto del polígono en píxeles del fondo. */
-export const polygonPixel = (polygon: Pick<EditablePolygon, "space">, p: GameVec2): GameVec2 =>
-  polygon.space === "floor" ? floorPixel(p) : [p[0] * W, p[1] * H];
+export const polygonPixel = (polygon: Pick<EditablePolygon, "space" | "rect">, p: GameVec2): GameVec2 => {
+  if (polygon.space === "floor") return floorPixel(p);
+  const [rx, ry, rw, rh] = polygon.rect ?? [0, 0, 1, 1];
+  return [(rx + p[0] * rw) * W, (ry + p[1] * rh) * H];
+};
 
 /** Un píxel del fondo como punto del polígono (en el suelo, o normalizado y dentro del encuadre). */
-export function polygonPoint(polygon: Pick<EditablePolygon, "space">, [px, py]: GameVec2): GameVec2 {
+export function polygonPoint(polygon: Pick<EditablePolygon, "space" | "rect">, [px, py]: GameVec2): GameVec2 {
+  if (polygon.space === "frame" && polygon.rect) {
+    const [rx, ry, rw, rh] = polygon.rect;
+    return [r4((px / W - rx) / rw), r4((py / H - ry) / rh)];
+  }
   if (polygon.space === "frame") return [r4(Math.min(1, Math.max(0, px / W))), r4(Math.min(1, Math.max(0, py / H)))];
   const z = projection.floorZ(py, space.kit.FEET_Y);
   return [Math.round(projection.pixelToWorld([px, py], z)[0] * 100) / 100, Math.round(z * 100) / 100];
@@ -191,6 +209,21 @@ export function editablePolygons(doc: SceneDoc, key: string | null): EditablePol
     const index = doc.planes?.findIndex((p) => p.id === id) ?? -1;
     const plane = index >= 0 ? doc.planes![index]! : undefined;
     if (plane?.mask) out.push({ key: "mask", label: "máscara", path: ["planes", index, "mask"], points: plane.mask, space: "frame", closed: true });
+    // Rutas de la capa viva (flujo y glifos): en coordenadas de la imagen; el ancho de cada punto acompaña.
+    for (const which of ["flow", "glyphs"] as const) {
+      const route = plane?.living?.[which]?.path;
+      if (!plane || !route) continue;
+      const routePath: DocPath = ["planes", index, "living", which, "path"];
+      out.push({ key: `living-${which}`, label: which === "flow" ? "cauce" : "ruta de glifos", path: [...routePath, "points"], points: route.points,
+        space: "frame", closed: false, rect: plane.rect ?? [0, 0, 1, 1],
+        encode: (points, change) => {
+          let widths = route.widths?.slice();
+          if (widths && change?.insert !== undefined) widths.splice(change.insert, 0, widths[change.insert - 1] ?? widths[0] ?? 0);
+          if (widths && change?.remove !== undefined) widths.splice(change.remove, 1);
+          if (widths && widths.length !== points.length) widths = undefined;
+          return { path: routePath, value: widths ? { ...route, points, widths } : { ...route, points } };
+        } });
+    }
     if (plane && typeof plane.castShadow === "object" && plane.castShadow.silhouette) {
       out.push({ key: "silhouette", label: "silueta de la sombra", path: ["planes", index, "castShadow", "silhouette"], points: plane.castShadow.silhouette, space: "frame", closed: true });
     }
@@ -309,6 +342,17 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
           const [wx, wy] = projection.pixelToWorld(px, lz);
           return { path: [...base, "size"], value: [min5(2 * (wx - lx)), min5(2 * (wy - ly))] };
         } });
+    }
+  }
+
+  // Escala de profundidad: la línea lejana y la cercana, arrastrables por el suelo (la altura, en el inspector).
+  if (kind === "depth-scale") {
+    for (const end of ["far", "near"] as const) {
+      const point = entity[end] as { z: number; height: number } | undefined;
+      if (!point) continue;
+      const row = projection.floorRow(point.z, space.kit.FEET_Y);
+      out.push({ id: `depth-${end}`, label: end === "far" ? "fila lejana" : "fila cercana", shape: "diamond", pixel: [80, row], from: [1840, row],
+        apply: ([, py]) => ({ path: [...base, end, "z"], value: Math.round(projection.floorZ(py, space.kit.FEET_Y) * 100) / 100 }) });
     }
   }
 

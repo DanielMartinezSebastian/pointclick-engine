@@ -5,7 +5,7 @@ import { loadLayout } from "../adventure-content/scene-layouts";
 import { ADVENTURE_LAYOUT_LOGIC } from "../adventure-content/scenes";
 import { add, batch, duplicate, move, remove } from "./commands";
 import { createHistory, push, seal, undo } from "./history";
-import { editablePolygons, editHandles, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint } from "./placement";
+import { editablePolygons, editHandles, encodePolygon, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint } from "./placement";
 import { logicFor, sceneFromLayout } from "./sceneDoc";
 import { newEntity, TEMPLATES } from "./templates";
 
@@ -104,5 +104,33 @@ describe("tiradores de edición (21.10)", () => {
     const radius = at(room, "light:desk-lamp", "radius");
     expect(radius.apply([radius.pixel[0] + 100, radius.pixel[1]]).value).toBeGreaterThan(room.lighting!.lights![0]!.radius);
     expect(at(room, "hotspot:computer", "approach").apply([700, 900]).path).toEqual(["hotspots", 0, "approach"]);
+  });
+});
+
+describe("rutas vivas y escala de profundidad (21.11)", () => {
+  const heap = loadLayout("adv-heap");
+
+  it("el cauce y la ruta de glifos del río se editan en coordenadas de su imagen y conservan un ancho por punto", () => {
+    const routes = editablePolygons(heap, "plane:heap-vista").filter((p) => p.key.startsWith("living-"));
+    expect(routes.map((r) => r.key)).toEqual(["living-flow", "living-glyphs"]);
+    const flow = routes[0]!;
+    const p = flow.points[2]!;
+    const back = polygonPoint(flow, polygonPixel(flow, p));
+    expect(back[0]).toBeCloseTo(p[0], 3);
+    expect(back[1]).toBeCloseTo(p[1], 3);
+    const inserted = flow.points.slice();
+    inserted.splice(3, 0, [0.5, 0.5]);
+    const { path, value } = encodePolygon(flow, inserted, { insert: 3 });
+    expect(path).toEqual(["planes", 0, "living", "flow", "path"]);
+    const route = value as { points: number[][]; widths: number[] };
+    expect(route.widths).toHaveLength(route.points.length);
+  });
+
+  it("las filas lejana y cercana de la escala se arrastran por el suelo", () => {
+    const handles = editHandles(room, "depth-scale:depth-scale");
+    expect(handles.map((h) => h.id)).toEqual(["depth-far", "depth-near"]);
+    const far = handles[0]!;
+    expect(far.apply(far.pixel).value).toBeCloseTo(room.depthScale!.far.z, 1);
+    expect(far.apply([far.pixel[0], far.pixel[1] + 50]).value).toBeGreaterThan(room.depthScale!.far.z);
   });
 });

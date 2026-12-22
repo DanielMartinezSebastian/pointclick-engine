@@ -252,6 +252,24 @@ try {
     await expect(game).toHaveAttribute("data-zoom", "1.00");
   });
 
+  await check("reordenar planos arrastrando; imagen con miniatura y recursos; filas de la escala", async () => {
+    const order = () => page.locator('[data-testid^="outliner-plane:"]').evaluateAll((all) => all.map((e) => e.dataset.testid));
+    const before = await order();
+    await page.getByTestId("outliner-plane:room-window-frame").dragTo(page.getByTestId("outliner-plane:room-window-sky"));
+    await expect.poll(order).not.toEqual(before);
+    await expect(page.getByTestId("editor-undo")).toHaveText(/Reordenar room-window-frame/);
+    await page.keyboard.press("Control+z");
+    await expect.poll(order).toEqual(before);
+    await page.getByTestId("outliner-plane:room-window-frame").click();
+    await expect(page.getByTestId("inspector").locator("img")).toBeVisible();
+    expect(await page.locator("#editor-assets option").count()).toBeGreaterThan(20);
+    await page.getByTestId("outliner-depth-scale:depth-scale").click();
+    await expect(page.getByTestId("handle-depth-far")).toBeVisible();
+    await expect(page.getByTestId("handle-depth-near")).toBeVisible();
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("outliner-light:desk-lamp").click();
+  });
+
   await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
     await page.getByTestId("views-split").click();
     await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });

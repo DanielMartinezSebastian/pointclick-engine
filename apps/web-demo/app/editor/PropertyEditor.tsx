@@ -7,6 +7,9 @@ import styles from "./editor.module.css";
 
 export type Change = (path: DocPath, value: unknown) => void;
 
+/** Propiedades que son una imagen: se eligen de las de public/assets (autocompletado) y se ven en miniatura. */
+const IMAGE_KEYS = new Set(["image", "background", "dark", "emissive", "depthMap", "nightImage", "spriteUrl", "textureUrl"]);
+
 const toNumber = (text: string): number | undefined => {
   const n = Number(text);
   return text.trim() !== "" && Number.isFinite(n) ? n : undefined;
@@ -49,6 +52,14 @@ export function ValueField({ name, value, path, kind, readonly, onChange, onEnd 
         <input type="color" value={value.length === 4 ? `#${value.slice(1).split("").map((c) => c + c).join("")}` : value} disabled={locked}
           aria-label={name} onChange={(e) => onChange(path, e.target.value)} onBlur={onEnd} />
         <code>{value}</code>
+      </div>;
+    }
+    if (IMAGE_KEYS.has(name)) {
+      return <div className={styles.imageField}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- miniatura de un recurso local */}
+        {value && <img src={value} alt="" className={styles.thumb} />}
+        <input type="text" value={value} disabled={locked} aria-label={name} list="editor-assets" placeholder="/assets/…"
+          onChange={(e) => onChange(path, e.target.value)} onBlur={onEnd} />
       </div>;
     }
     return <input type="text" value={value} disabled={locked || name === "kind"} aria-label={name} onChange={(e) => onChange(path, e.target.value)} onBlur={onEnd} />;
