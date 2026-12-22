@@ -20,6 +20,7 @@ import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { SceneParticleField } from "../lighting/SceneParticleField";
+import { WeatherOverlay } from "../lighting/WeatherOverlay";
 import { skipSpeech } from "../speechSkip";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
@@ -257,6 +258,7 @@ export function GameViewportView({
         {cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
         <SceneParticleField quality={lightingQuality} />
+        <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
         <Physics gravity={[0, -20, 0]} updatePriority={FRAME_PHASE.physics}>
           <Suspense fallback={null}>

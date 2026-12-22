@@ -361,6 +361,69 @@ export interface GameScene {
    * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
    */
   atmosphere?: SceneAtmosphere[];
+  /**
+   * Clima de pantalla (ADR-0023): niebla en movimiento, lluvia, nieve, ceniza, haces de luz y
+   * relámpagos. Vale la primera entrada cuyo `when` se cumple; sin ninguna, cielo despejado.
+   */
+  weather?: SceneWeather[];
+}
+
+/** Niebla animada de pantalla: bancos de bruma que derivan con el viento (no es `SceneFog`, que es por distancia). */
+export interface WeatherMist {
+  color: HexColor;
+  /** En [0, 1]: opacidad máxima de la bruma. */
+  density: number;
+  /** > 0. Tamaño de los bancos: mayor, bancos más grandes. Por defecto 1. */
+  scale?: number;
+  /** En [0, 1]: hasta qué altura de la pantalla sube (0.3 es un manto a ras de suelo). Por defecto 1. */
+  height?: number;
+}
+
+/**
+ * Precipitación: `rain` (trazos rápidos), `snow` (copos que se mecen) o `ash` (motas grises que
+ * caen lentas). El viento (`SceneWeatherEntry.wind`) la inclina.
+ */
+export interface WeatherPrecipitation {
+  kind: "rain" | "snow" | "ash";
+  /** En [0, 1]: cuánta cae. */
+  intensity: number;
+  /** > 0. Multiplica la velocidad de caída. Por defecto 1. */
+  speed?: number;
+  /** Color de la precipitación. Por defecto, el de cada tipo. */
+  color?: HexColor;
+}
+
+/** Haces de luz que atraviesan la pantalla en diagonal (sol entre nubes, farolas con bruma). */
+export interface WeatherShafts {
+  color: HexColor;
+  /** En [0, 1]: lo visibles que son. */
+  strength: number;
+  /** Inclinación en grados desde la vertical (-60 a 60). Por defecto 25. */
+  angle?: number;
+}
+
+/** Relámpagos: destellos de pantalla completa, deterministas con el reloj vivo. */
+export interface WeatherLightning {
+  color?: HexColor;
+  /** En [0, 1]: cuánto aclara la pantalla en el pico. */
+  strength: number;
+  /** > 0. Segundos medios entre tormentas de destellos. Por defecto 9. */
+  intervalSec?: number;
+  seed?: number;
+}
+
+/** Una configuración de clima de una escena (ADR-0023). */
+export interface SceneWeather {
+  /** Sin `when`, siempre. Al cambiar de entrada, el renderer funde en torno a 1.5 s. */
+  when?: Condition;
+  mist?: WeatherMist;
+  precipitation?: WeatherPrecipitation;
+  shafts?: WeatherShafts;
+  lightning?: WeatherLightning;
+  /** En [-1, 1]: empuja bruma y precipitación (positivo, a la derecha). Por defecto 0. */
+  wind?: number;
+  /** Velo global del clima (cielo plomizo): `color` sobre toda la pantalla con opacidad `strength` en [0, 1]. */
+  gloom?: { color: HexColor; strength: number };
 }
 
 /** Niebla por distancia de un grupo (ADR-0016). Ver `fogAmount`. */

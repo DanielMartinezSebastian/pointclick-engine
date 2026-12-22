@@ -323,10 +323,44 @@ no lo coloca delante del jugador. En un guion, `act.focus({ background: 6,
 sprites: 0, ms: 400 })` interpola y espera; al cambiar de escena se recupera su
 configuración. [Acciones](02-conditions-and-actions.md), [ADR-0012](../decisions/0012-layered-lighting-and-camera-effects.md).
 
+## 7. Clima: bruma, lluvia, nieve, haces y relámpagos
+
+`weather` es una lista; vale la primera entrada cuyo `when` se cumple, y al cambiar se funde en ~1,5 s.
+Todo es opcional y se combina:
+
+```ts
+weather: [
+  { when: { flag: "storm" },
+    mist: { color: "#9aa6b4", density: 0.35, height: 0.5 },     // manto a ras de suelo
+    precipitation: { kind: "rain", intensity: 0.8 },
+    lightning: { strength: 0.7, intervalSec: 8 },
+    wind: 0.4, gloom: { color: "#1b2230", strength: 0.25 } },
+  { mist: { color: "#d8dde3", density: 0.18 },                   // el resto del tiempo, bruma suave
+    shafts: { color: "#ffe9b0", strength: 0.3, angle: 22 } },
+],
+```
+
+| Campo | Qué hace |
+|-------|----------|
+| `mist` | Bancos de bruma que derivan. `scale` > 1 los agranda; `height` (0–1) limita hasta dónde suben (0.3 = a ras de suelo). |
+| `precipitation` | `rain` (trazos), `snow` (copos que se mecen) o `ash` (motas grises lentas). `intensity` 0–1, `speed` multiplica la caída, `color` sustituye el del tipo. |
+| `shafts` | Haces diagonales que nacen arriba; `angle` de -60 a 60 grados. |
+| `lightning` | Destellos de pantalla completa deterministas: uno por tramo de `intervalSec` (9 por defecto), con dos réplicas. |
+| `wind` | -1 a 1: inclina la lluvia y empuja bruma y copos. |
+| `gloom` | Velo plomizo bajo todo lo demás; con `strength` pequeño (0.1–0.3) basta. |
+
+Es un efecto de pantalla: complementa la niebla por grupo (`atmosphere`, distancia) y las luces, no las
+sustituye. En `low` baja el detalle (menos octavas y capas). `validateContent` revisa rangos y colores
+(`invalid-weather`). Sin `weather` no se monta nada. [ADR-0023](../decisions/0023-screen-weather.md).
+
+La bruma y la lluvia no reciben la luz de la escena: se pintan con su color. De noche usa colores oscuros y
+densidades bajas (la bruma del bosque: `#8fa0bd` a 0.28 con `height` 0.35); una bruma clara y densa lava la
+imagen como si fuera de día.
+
 ## Límites y comprobación final
 
 - El foco es artístico por capas; no es profundidad de campo por píxel. Mapas
-  de profundidad/normales, sombras dinámicas, niebla, lens flare y neones del
+  de profundidad/normales, sombras dinámicas, lens flare y neones del
   ADR son posibilidades futuras, no campos que añadir al ejemplo actual.
 - Empieza con tres a cinco planos y seguimiento pequeño. Un fondo pintado no
   ofrece vistas laterales 3D; oclusión por baseZ no sustituye colisiones.

@@ -1,0 +1,170 @@
+import type { ConditionContext } from "../narrative/conditions";
+import { evaluateCondition } from "../narrative/conditions";
+import type { SceneWeather, WeatherPrecipitation } from "../types";
+import { parseHexColor, type LightColor } from "./lighting";
+
+// Clima de pantalla (ADR-0023). Formulas puras: el shader del renderer (`WeatherOverlay`) pinta
+// bruma, precipitacion y haces por pixel con estos mismos numeros.
+
+/** Estado numerico del clima, listo para el shader: todo se puede fundir con otro. */
+export interface WeatherState {
+  mistColor: LightColor;
+  mist: number;
+  mistScale: number;
+  mistHeight: number;
+  rain: number;
+  snow: number;
+  ash: number;
+  precipSpeed: number;
+  precipColor: LightColor;
+  shaftColor: LightColor;
+  shafts: number;
+  shaftAngle: number;
+  lightning: number;
+  lightningColor: LightColor;
+  lightningInterval: number;
+  lightningSeed: number;
+  wind: number;
+  gloomColor: LightColor;
+  gloom: number;
+}
+
+/** Color por defecto de cada tipo de precipitacion. */
+export const PRECIPITATION_COLORS: Record<WeatherPrecipitation["kind"], LightColor> = {
+  rain: [0.72, 0.8, 0.92],
+  snow: [0.96, 0.98, 1],
+  ash: [0.6, 0.56, 0.52],
+};
+
+/** Cielo despejado: no pinta nada. */
+export const CLEAR_WEATHER: WeatherState = {
+  mistColor: [0.8, 0.84, 0.88],
+  mist: 0,
+  mistScale: 1,
+  mistHeight: 1,
+  rain: 0,
+  snow: 0,
+  ash: 0,
+  precipSpeed: 1,
+  precipColor: PRECIPITATION_COLORS.rain,
+  shaftColor: [1, 0.95, 0.8],
+  shafts: 0,
+  shaftAngle: 25,
+  lightning: 0,
+  lightningColor: [0.85, 0.9, 1],
+  lightningInterval: 9,
+  lightningSeed: 1,
+  wind: 0,
+  gloomColor: [0.2, 0.22, 0.28],
+  gloom: 0,
+};
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const clamp01 = (n: number) => clamp(n, 0, 1);
+const finite = (n: number | undefined, fallback: number) => (typeof n === "number" && Number.isFinite(n) ? n : fallback);
+
+/** El clima de la primera entrada cuyo `when` se cumple (sin ninguna, `undefined`: despejado). */
+export function activeWeather(entries: readonly SceneWeather[] | undefined, ctx: ConditionContext): SceneWeather | undefined {
+  return (entries ?? []).find((entry) => evaluateCondition(entry.when, ctx));
+}
+
+/** Una entrada como estado numerico (sin entrada, `CLEAR_WEATHER`). Los valores se acotan a su rango. */
+export function weatherState(entry: SceneWeather | undefined): WeatherState {
+  if (!entry) return CLEAR_WEATHER;
+  const rain = entry.precipitation?.kind === "rain";
+  const snow = entry.precipitation?.kind === "snow";
+  const ash = entry.precipitation?.kind === "ash";
+  const intensity = clamp01(finite(entry.precipitation?.intensity, 0));
+  const kind = entry.precipitation?.kind;
+  return {
+    mistColor: (entry.mist && parseHexColor(entry.mist.color)) || CLEAR_WEATHER.mistColor,
+    mist: entry.mist ? clamp01(finite(entry.mist.density, 0)) : 0,
+    mistScale: Math.max(0.1, finite(entry.mist?.scale, 1)),
+    mistHeight: clamp01(finite(entry.mist?.height, 1)),
+    rain: rain ? intensity : 0,
+    snow: snow ? intensity : 0,
+    ash: ash ? intensity : 0,
+    precipSpeed: Math.max(0.05, finite(entry.precipitation?.speed, 1)),
+    precipColor: (entry.precipitation?.color && parseHexColor(entry.precipitation.color)) || (kind ? PRECIPITATION_COLORS[kind] : CLEAR_WEATHER.precipColor),
+    shaftColor: (entry.shafts && parseHexColor(entry.shafts.color)) || CLEAR_WEATHER.shaftColor,
+    shafts: entry.shafts ? clamp01(finite(entry.shafts.strength, 0)) : 0,
+    shaftAngle: clamp(finite(entry.shafts?.angle, 25), -60, 60),
+    lightning: entry.lightning ? clamp01(finite(entry.lightning.strength, 0)) : 0,
+    lightningColor: (entry.lightning?.color && parseHexColor(entry.lightning.color)) || CLEAR_WEATHER.lightningColor,
+    lightningInterval: Math.max(0.5, finite(entry.lightning?.intervalSec, 9)),
+    lightningSeed: finite(entry.lightning?.seed, 1),
+    wind: clamp(finite(entry.wind, 0), -1, 1),
+    gloomColor: (entry.gloom && parseHexColor(entry.gloom.color)) || CLEAR_WEATHER.gloomColor,
+    gloom: entry.gloom ? clamp01(finite(entry.gloom.strength, 0)) : 0,
+  };
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const mixColor = (a: LightColor, b: LightColor, t: number): LightColor => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+/**
+ * Fundido entre dos estados (t en [0, 1]). Un color solo se mezcla mientras ambos lados lo usan;
+ * si uno no lo usa (cantidad 0), manda el del otro, para que una lluvia que llega no pase por un
+ * color intermedio de la que no habia. El relampago (ritmo y semilla) cambia al instante.
+ */
+export function blendWeather(a: WeatherState, b: WeatherState, t: number): WeatherState {
+  const k = clamp01(t);
+  const colorOf = (ca: LightColor, amountA: number, cb: LightColor, amountB: number): LightColor =>
+    amountA <= 0 && amountB > 0 ? cb : amountB <= 0 && amountA > 0 ? ca : mixColor(ca, cb, k);
+  const precipA = a.rain + a.snow + a.ash;
+  const precipB = b.rain + b.snow + b.ash;
+  return {
+    mistColor: colorOf(a.mistColor, a.mist, b.mistColor, b.mist),
+    mist: mix(a.mist, b.mist, k),
+    mistScale: mix(a.mistScale, b.mistScale, k),
+    mistHeight: mix(a.mistHeight, b.mistHeight, k),
+    rain: mix(a.rain, b.rain, k),
+    snow: mix(a.snow, b.snow, k),
+    ash: mix(a.ash, b.ash, k),
+    precipSpeed: mix(a.precipSpeed, b.precipSpeed, k),
+    precipColor: colorOf(a.precipColor, precipA, b.precipColor, precipB),
+    shaftColor: colorOf(a.shaftColor, a.shafts, b.shaftColor, b.shafts),
+    shafts: mix(a.shafts, b.shafts, k),
+    shaftAngle: mix(a.shaftAngle, b.shaftAngle, k),
+    lightning: mix(a.lightning, b.lightning, k),
+    lightningColor: b.lightning > 0 ? b.lightningColor : a.lightningColor,
+    lightningInterval: b.lightning > 0 ? b.lightningInterval : a.lightningInterval,
+    lightningSeed: b.lightning > 0 ? b.lightningSeed : a.lightningSeed,
+    wind: mix(a.wind, b.wind, k),
+    gloomColor: colorOf(a.gloomColor, a.gloom, b.gloomColor, b.gloom),
+    gloom: mix(a.gloom, b.gloom, k),
+  };
+}
+
+/** Si el estado pinta algo: si no, el renderer no monta el overlay. */
+export function hasWeather(state: WeatherState): boolean {
+  return state.mist > 0.002 || state.rain > 0.002 || state.snow > 0.002 || state.ash > 0.002
+    || state.shafts > 0.002 || state.lightning > 0.002 || state.gloom > 0.002;
+}
+
+const fract = (value: number) => value - Math.floor(value);
+const hash = (slot: number, seed: number, salt: number) => fract(Math.sin(slot * 127.1 + seed * 311.7 + salt * 74.7) * 43758.5453);
+
+/** Un destello: sube en 30 ms y cae exponencialmente. `dt` en segundos desde su inicio. */
+const flashPulse = (dt: number) => (dt < 0 ? 0 : dt < 0.03 ? dt / 0.03 : Math.exp(-(dt - 0.03) * 7));
+
+/** Segundos que dura la cola de una tormenta de destellos (el ultimo ya no se ve). */
+const FLASH_TAIL_S = 0.8;
+
+/**
+ * Brillo del relampago en `timeMs` (reloj vivo), en [0, 1]: cada `intervalSec` hay un tramo con un
+ * destello principal en un punto al azar del tramo y dos replicas mas flojas, mas tarde. Determinista:
+ * mismo tiempo y semilla, mismo resultado, y las luces que lo acompanen ven lo mismo que el shader.
+ */
+export function lightningFlash(timeMs: number, intervalSec: number, seed = 1): number {
+  const interval = Math.max(0.5, intervalSec);
+  const t = Math.max(0, timeMs) / 1000;
+  const slot = Math.floor(t / interval);
+  // El inicio se limita para que la cola termine dentro del tramo: no hace falta mirar el anterior.
+  const start = slot * interval + hash(slot, seed, 1) * Math.max(0, interval - FLASH_TAIL_S);
+  const dt = t - start;
+  if (dt < 0 || dt > FLASH_TAIL_S) return 0;
+  const echo1 = 0.1 + hash(slot, seed, 2) * 0.1;
+  const echo2 = echo1 + 0.12 + hash(slot, seed, 3) * 0.15;
+  return clamp01(Math.max(flashPulse(dt), 0.65 * flashPulse(dt - echo1), 0.4 * flashPulse(dt - echo2)));
+}
