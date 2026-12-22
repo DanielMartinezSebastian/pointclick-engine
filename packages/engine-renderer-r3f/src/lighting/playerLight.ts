@@ -69,11 +69,15 @@ export function playerLightToSceneLight(
 /** Angulo inicial de la linterna: mirando al sur (hacia la camara), como el sprite en reposo. */
 export const INITIAL_PLAYER_LIGHT_ANGLE = directionAngle(facingToDirection("south"));
 
-/** Rebote ligado a la mano, con un offset opcional que gira junto con la linterna. */
-export function playerFillToSceneLight(light: PlayerLight, body: GameVec3, pose: HeldItemPose | null, angle: number): SceneLight | null {
+/**
+ * Rebote ligado a la mano, con un offset opcional que gira junto con la linterna. `scale` es la del personaje en su
+ * profundidad (`radiusDepthFactor`): el offset se escribe para la fila cercana y encoge con David al alejarse. El
+ * radio no se escala aquí: lo hace la proyección del fondo, como el de cualquier luz.
+ */
+export function playerFillToSceneLight(light: PlayerLight, body: GameVec3, pose: HeldItemPose | null, angle: number, scale = 1): SceneLight | null {
   if (!light.fill) return null;
   const origin = pose?.hand ?? body;
-  const [right, up, forward] = light.fill.offset ?? [0, 0, 0];
+  const [right, up, forward] = (light.fill.offset ?? [0, 0, 0]).map((v) => v * scale);
   return {
     id: `${light.id}:fill`, kind: "point", color: light.fill.color,
     intensity: light.intensity > 0 ? light.fill.intensity * Math.min(1, light.intensity) : 0,
@@ -114,6 +118,13 @@ export interface HeldItemPose {
   tip: GameVec3;
   /** Hacia dónde mira el jugador con el objeto. */
   facing?: NpcFacing;
+}
+/**
+ * Si el cuerpo del jugador tapa su propia luz en la mano: solo cuando el objeto va detrás de él (mirando al
+ * fondo). De lado o de frente se pinta delante del cuerpo, y taparla recortaba su halo con la silueta.
+ */
+export function bodyHidesHeldLight(pose: HeldItemPose | null): boolean {
+  return pose?.facing === "north";
 }
 // El ángulo con que apunta la luz del jugador este frame (rad; 0 = hacia la cámara): lo usa el destello.
 let playerLightAngle = INITIAL_PLAYER_LIGHT_ANGLE;

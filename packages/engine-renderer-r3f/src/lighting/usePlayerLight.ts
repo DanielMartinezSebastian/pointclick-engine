@@ -26,6 +26,7 @@ import {
   turnToward,
 } from "./playerLight";
 import { FRAME_PHASE } from "./framePhases";
+import { radiusDepthFactor } from "./backgroundLights";
 
 /**
  * Coloca cada frame la luz del jugador (`GameRuntime.getPlayerLight()`): en su cuerpo mas
@@ -66,7 +67,7 @@ export function usePlayerLight(
       ? { ...playerLightToSceneLight({ ...light, offset: [0, 0, 0] }, pose.tip, angleRef.current, now) }
       : playerLightToSceneLight(light, body, angleRef.current, now);
     // El rebote cálido, junto a la mano (o el cuerpo): una puntual sin perfil ni parpadeo.
-    const fill = playerFillToSceneLight(light, body, pose, angleRef.current);
+    const fill = playerFillToSceneLight(light, body, pose, angleRef.current, radiusDepthFactor(body[2], useSceneStore.getState().scene.depthScale));
     setActivePlayerLight(main, fill);
   }, FRAME_PHASE.playerLight);
 }

@@ -19,6 +19,10 @@ export interface SpriteLightHaloProps {
   radius?: number;
   /** Restrict to sources behind the sprite. Defaults to true. */
   onlyBehind?: boolean;
+  /** Multiplica el radio del halo (la linterna del jugador encoge con él al alejarse). Por defecto 1. */
+  radiusScale?: (light: SceneLight) => number;
+  /** Si la silueta del sprite tapa esta luz (por defecto sí). La linterna en la mano, solo de espaldas. */
+  occludedByActor?: (light: SceneLight) => boolean;
   /** Transmission through scene occluders along the source-to-camera ray. */
   getTransmission?: (light: SceneLight, towardCamera: Vector3) => number;
   /**
@@ -72,6 +76,7 @@ uniform vec4 uShadowView;
 uniform vec3 uShadowCamera;
 uniform vec2 uSize;
 uniform vec4 uHaloOcc;
+uniform float uActorOcclusion;
 varying vec2 vHaloUv;
 varying vec3 vHaloWorld;
 // Cuánto deja ver la pieza k del punto p del halo: el rayo hacia la cámara cruza su plano (z = línea de
@@ -95,7 +100,7 @@ void main() {
   vec3 ray = uPerspective > 0.5 ? normalize(uCameraPosition - vHaloWorld) : uTowardCamera;
   float denominator = dot(uPlane.xyz, ray);
   float visibility = 1.0;
-  if (abs(denominator) > 0.00001) {
+  if (uActorOcclusion > 0.5 && abs(denominator) > 0.00001) {
     float t = (uPlane.w - dot(uPlane.xyz, vHaloWorld)) / denominator;
     float beforeCamera = uPerspective > 0.5 ? length(uCameraPosition - vHaloWorld) : 1e10;
     if (t > 0.0 && t < beforeCamera) {
@@ -117,7 +122,7 @@ void main() {
 }`;
 
 /** Visible light behind a sprite; the alpha silhouette blocks each glow pixel. */
-export function SpriteLightHalo({ light: source, occluder, strength, radius, onlyBehind = true, getTransmission, getSceneOcclusion }: SpriteLightHaloProps) {
+export function SpriteLightHalo({ light: source, occluder, strength, radius, onlyBehind = true, getTransmission, getSceneOcclusion, occludedByActor, radiusScale }: SpriteLightHaloProps) {
   const mesh = useRef<Mesh>(null);
   const scratch = useMemo(() => ({ center: new Vector3(), normal: new Vector3(), camera: new Vector3(), toward: new Vector3(), source: new Vector3(), delta: new Vector3(), scale: new Vector3(), rotation: new Quaternion(), inverseParent: new Matrix4() }), []);
   const material = useMemo(() => new ShaderMaterial({
@@ -132,7 +137,7 @@ export function SpriteLightHalo({ light: source, occluder, strength, radius, onl
       uOccMap0: { value: null }, uOccMap1: { value: null }, uOccMap2: { value: null }, uOccMap3: { value: null },
       uOccRect: { value: new Float32Array(16) }, uOccParams: { value: new Float32Array(16) },
       uShadowView: { value: new Vector4() }, uShadowCamera: { value: new Vector3() }, uSize: { value: new Vector2(1, 1) },
-      uHaloOcc: { value: new Vector4() },
+      uHaloOcc: { value: new Vector4() }, uActorOcclusion: { value: 1 },
     }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
   }), []);
   useEffect(() => () => material.dispose(), [material]);
@@ -140,7 +145,7 @@ export function SpriteLightHalo({ light: source, occluder, strength, radius, onl
   useFrame(({ camera }) => {
     const light = typeof source === "function" ? source() : source;
     const glowStrength = strength ?? light?.halo?.strength ?? 0.55;
-    const glowRadius = radius ?? light?.halo?.radius ?? 1.3;
+    const glowRadius = (radius ?? light?.halo?.radius ?? 1.3) * (light && radiusScale ? radiusScale(light) : 1);
     const halo = mesh.current, actor = occluder.current;
     if (!halo) return;
     const colorMap = (actor?.material as MeshBasicMaterial | undefined)?.map;
@@ -175,6 +180,7 @@ export function SpriteLightHalo({ light: source, occluder, strength, radius, onl
     u.uTowardCamera.value.copy(scratch.toward);
     u.uPerspective.value = perspective ? 1 : 0;
     u.uColor.value.set(light.color);
+    u.uActorOcclusion.value = occludedByActor && !occludedByActor(light) ? 0 : 1;
     const scene = getSceneOcclusion?.(light) ?? null;
     u.uHaloOcc.value.set(...(scene?.mask ?? [0, 0, 0, 0]));
     if (scene) {

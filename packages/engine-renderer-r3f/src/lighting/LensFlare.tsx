@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { AddEquation, CustomBlending, Mesh, OneFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, ZeroFactor } from "three";
-import { getGameRuntime, lightTransmission } from "@pointclick-engine/engine-core";
+import { getGameRuntime, lightTransmission, useSceneStore } from "@pointclick-engine/engine-core";
+import { radiusDepthFactor } from "./backgroundLights";
 import { getFrameShadows } from "./planeShadows";
 import { spriteSourceVisibility } from "./spriteSourceVisibility";
 
 import type { LightingQuality } from "./backgroundLights";
-import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./playerLight";
+import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor, bodyHidesHeldLight } from "./playerLight";
 
 // Destello de lente de la luz del jugador (20.21; el prototipo de Codex en /lab/flashlight lo hacía
 // con DOM): cuando el foco apunta a la cámara, un halo y tres reflejos alineados con el centro de
@@ -116,7 +117,8 @@ export function LensFlare({ quality, occluder }: { quality: LightingQuality; occ
     camera.getWorldDirection(tools.toward).negate();
     const source = getActivePlayerLights()[0];
     const shadows = getFrameShadows();
-    const visibility = source && pose ? spriteSourceVisibility(occluder?.current, source.position, tools.toward)
+    // El cuerpo solo tapa la punta cuando la linterna va detrás de él (de espaldas).
+    const visibility = source && pose ? (bodyHidesHeldLight(pose) ? spriteSourceVisibility(occluder?.current, source.position, tools.toward) : 1)
       * (shadows ? lightTransmission(source, [source.position[0] + tools.toward.x * 200, source.position[1] + tools.toward.y * 200,
         source.position[2] + tools.toward.z * 200], shadows.occluders, shadows.view) : 1) : 0;
     let target = 0;
@@ -133,7 +135,8 @@ export function LensFlare({ quality, occluder }: { quality: LightingQuality; occ
     const strength = on ? memory.current * visibility : 0;
     const ndc = tools.point.set(...(pose?.tip ?? [0, 0, 0])).project(camera);
     const inFrame = Boolean(pose) && ndc.z > -1 && ndc.z < 1;
-    const pxScale = size.height / 720;
+    // Los tamaños son para un personaje en la fila cercana: encogen con David al alejarse.
+    const pxScale = (size.height / 720) * (source ? radiusDepthFactor(source.position[2], useSceneStore.getState().scene.depthScale) : 1);
     // px de pantalla -> unidades del mundo (cámara ortográfica): alto visible / alto en px.
     const ortho = camera as typeof camera & { top?: number; bottom?: number; zoom?: number };
     const unitsPerPx = ortho.top !== undefined && ortho.bottom !== undefined ? (ortho.top - ortho.bottom) / (ortho.zoom ?? 1) / size.height : 0.02;

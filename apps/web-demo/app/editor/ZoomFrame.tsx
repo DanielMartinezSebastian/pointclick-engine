@@ -41,7 +41,10 @@ export function ZoomFrame({ view, onView, focus, children }: {
       const rect = node.getBoundingClientRect();
       const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
       const zoom = clamp(v.zoom * Math.exp(-e.deltaY * 0.0015), 1, MAX_ZOOM);
-      set(bounded({ zoom, x: cx - (cx - v.x) * (zoom / v.zoom), y: cy - (cy - v.y) * (zoom / v.zoom) }, rect.width, rect.height));
+      const next = bounded({ zoom, x: cx - (cx - v.x) * (zoom / v.zoom), y: cy - (cy - v.y) * (zoom / v.zoom) }, rect.width, rect.height);
+      // Varios pasos de rueda antes de volver a pintar: cada uno parte del anterior, no de la vista ya pintada.
+      latest.current = { ...latest.current, view: next };
+      set(next);
     };
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);

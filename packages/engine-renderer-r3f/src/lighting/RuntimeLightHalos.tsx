@@ -4,9 +4,9 @@ import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh, Vector3 } from "three";
 import { getConditionContext, getGameRuntime, lightTransmission, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
-import { MAX_SHADER_LIGHTS, type LightingQuality } from "./backgroundLights";
+import { MAX_SHADER_LIGHTS, radiusDepthFactor, type LightingQuality } from "./backgroundLights";
 import { lightsForFrame } from "./frameLights";
-import { getActivePlayerLights, getHeldItemPose } from "./playerLight";
+import { getActivePlayerLights, getHeldItemPose, bodyHidesHeldLight } from "./playerLight";
 import { getFrameShadows } from "./planeShadows";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
@@ -42,8 +42,16 @@ export function RuntimeLightHalos({ meshRef, quality }: { meshRef: RefObject<Mes
     const on = (k: number) => (k < shadows.casterLights!.length && (!shadows.casterLights![k] || shadows.casterLights![k]!.includes(light.id)) ? 1 : 0);
     return { uniforms: shadows.uniforms, mask: [on(0), on(1), on(2), on(3)] };
   };
+  // La luz del jugador (y su rebote) solo la tapa su cuerpo cuando lleva el objeto detrás (de espaldas).
+  const byActor = (light: SceneLight) => {
+    const own = getActivePlayerLights().some((l) => l.id === light.id);
+    return !own || bodyHidesHeldLight(getHeldItemPose());
+  };
+  // Las luces del jugador viajan con él: su halo va a su escala (las de la escena se ajustan donde están).
+  const byDepth = (light: SceneLight) => getActivePlayerLights().some((l) => l.id === light.id)
+    ? radiusDepthFactor(light.position[2], useSceneStore.getState().scene.depthScale) : 1;
   const configured = lighting && (lighting.lights?.some((light) => light.halo) || getGameRuntime()?.getPlayerLight()?.halo
     || lighting.particles?.some((p) => p.light && p.light.count > 0 && p.light.intensity > 0 && p.light.halo !== false));
   return quality === "low" || !configured ? null : <>{slots.map((source, i) => <SpriteLightHalo key={i} light={source}
-    occluder={meshRef} onlyBehind={false} getTransmission={transmission} getSceneOcclusion={sceneOcclusion} />)}</>;
+    occluder={meshRef} onlyBehind={false} getTransmission={transmission} getSceneOcclusion={sceneOcclusion} occludedByActor={byActor} radiusScale={byDepth} />)}</>;
 }
