@@ -8,7 +8,7 @@
 - [x] [00a-scene-projection](tasks/00a-scene-projection.md) — opus — _escenas idénticas byte a byte; core 868, renderer 288, demo 193; smokes tuner 11, planes 9, lighting 7, flashlight 15, mask-editor 7_ — proyección de cámara única en el core
 - [x] [00b-authoring-kit](tasks/00b-authoring-kit.md) — opus — _`sceneAuthoring` en el core; `layout.ts` solo reexporta; escenas idénticas byte a byte; core 872, renderer 288, demo 193_ — conversores de autor en el core
 - [x] [00c-pixel-author-space](tasks/00c-pixel-author-space.md) — opus — _`sceneSpace` y ADR-0019: el formato de autor (píxeles) lo usan el JSON y las herramientas; `GameSceneConfig` sigue en mundo. 42 idas y vueltas de la aventura; la escena de ejemplo pasa a la 03. Core 876, renderer 288, demo 235_ — posiciones en píxeles del fondo + fila del suelo
-- [ ] [00d-deterministic-clock](tasks/00d-deterministic-clock.md) — sonnet — reloj fijo y semillas para pruebas y capturas
+- [ ] [00d-deterministic-clock](tasks/00d-deterministic-clock.md) — opus — _en curso en la rama `wip/21-00d-deterministic-clock` (1557704): paso fijo, física manual, reloj del runtime y congelación funcionan (dos capturas congeladas difieren en 1 px); sin fusionar porque `smoke-flashlight-adventure` baja de 12 a 10 y no se aísla con un solo archivo; las esperas de `smoke-adventure` son en tiempo real y hay que pasarlas a tiempo de juego_ — reloj fijo y semillas para pruebas y capturas
 
 ## Semana 1 — Modelo y datos
 
