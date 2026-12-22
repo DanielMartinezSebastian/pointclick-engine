@@ -97,8 +97,10 @@ export function useBackgroundLighting(
       cameraPosition: CAMERA_POSITION,
       cameraUp: [UP.x, UP.y, UP.z] as [number, number, number],
       planeCenterX: centerX,
-      depthScale,
+      // Con luz en el mundo (ADR-0022) el radio es el de la luz: la escala de profundidad es cosa de la imagen.
+      depthScale: lighting.space === "world" ? undefined : depthScale,
     };
+    shared.uWorldLighting.value = lighting.space === "world" ? 1 : 0;
     const ctx = getConditionContext();
     // Perfiles y luces emitidas van con el tiempo vivo: el reloj del runtime, quieto con movimiento
     // reducido o con la pestaña oculta.

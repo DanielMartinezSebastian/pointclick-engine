@@ -98,6 +98,8 @@ export type GameViewportViewProps = {
   lightingQuality?: LightingQuality;
   /** Llena la pantalla o el contenedor del host (que debe tener una altura definida). */
   layout?: "fullscreen" | "container";
+  /** `false`: sin jugador (una cinemática que mueve sus propios sprites, ADR-0022). Por defecto sí. */
+  showPlayer?: boolean;
 };
 
 /**
@@ -131,6 +133,7 @@ export function GameViewportView({
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
   lightingQuality: hostQuality,
   layout = "fullscreen",
+  showPlayer = true,
 }: GameViewportViewProps) {
   // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
@@ -257,7 +260,7 @@ export function GameViewportView({
         {canvasChildren}
         <Physics gravity={[0, -20, 0]} updatePriority={FRAME_PHASE.physics}>
           <Suspense fallback={null}>
-            <GameTouchSpriteRuntime
+            {showPlayer && <GameTouchSpriteRuntime
               showDebugGround={false}
               showDebugWalls={false}
               wallToolMode="manual"
@@ -276,7 +279,7 @@ export function GameViewportView({
               onSpeechTypingDone={onSpeechTypingDone}
               onRuntimeEvent={handleRuntimeEvent}
               lightingQuality={lightingQuality}
-            />
+            />}
             <SceneReadyReporter onReady={onSceneReady} />
           </Suspense>
           <SceneNpcs

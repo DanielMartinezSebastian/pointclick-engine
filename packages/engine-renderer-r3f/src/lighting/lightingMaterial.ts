@@ -57,6 +57,11 @@ const fragmentShader = /* glsl */ `
   // encuadre, (z, fuerza, suavidad, alfa en el rojo) y a qué luces tapa; la cámara en reposo y el
   // suelo (centro x, y de los pies, z de la pared del fondo y del borde); qué oclusor es esta capa.
   uniform vec3 uLightWorld[MAX_LIGHTS];
+  // Luz en el mundo (lighting.space = "world", ADR-0022): caída y cono en 3D sobre el punto que se ve en el
+  // píxel (el mapa de receptores; en un plano con línea de suelo, su propia superficie vertical en uPlaneBaseZ).
+  uniform vec3 uLightAim[MAX_LIGHTS];
+  uniform float uWorldLighting;
+  uniform float uPlaneBaseZ;
   uniform sampler2D uOccMap0;
   uniform sampler2D uOccMap1;
   uniform sampler2D uOccMap2;
@@ -131,6 +136,13 @@ const fragmentShader = /* glsl */ `
     float viewY = (0.5 - frame.y) * uSize.y;
     float groundZ = uShadowCamera.y + (viewY - (uShadowView.y - uShadowCamera.x) * c) / s;
     float z = clamp(groundZ, uShadowView.z, uShadowView.w);
+    return vec3((frame.x - 0.5) * uSize.x + uShadowView.x, uShadowCamera.x + (viewY - (z - uShadowCamera.y) * s) / c, z);
+  }
+  // El punto de una superficie vertical en z que se ve en el pixel: frameToWallReceiver con el pie en z.
+  vec3 verticalAt(vec2 frame, float z) {
+    float c = cos(uShadowCamera.z);
+    float s = sin(uShadowCamera.z);
+    float viewY = (0.5 - frame.y) * uSize.y;
     return vec3((frame.x - 0.5) * uSize.x + uShadowView.x, uShadowCamera.x + (viewY - (z - uShadowCamera.y) * s) / c, z);
   }
   // Cuanta luz de la fuente light llega a receiver tras el oclusor k: lightTransmission del core.
@@ -241,6 +253,8 @@ const fragmentShader = /* glsl */ `
     float total = uAmbientIntensity;
   #ifdef HAS_SHADOWS
     vec3 receiver = shadowReceiver(vec2(sceneUv.x, 1.0 - sceneUv.y));
+    // Un plano con línea de suelo es una superficie vertical en ella: ahí le llega la luz y ahí se mira su sombra.
+    if (uPlaneBaseZ > -1e8) receiver = verticalAt(vec2(sceneUv.x, 1.0 - sceneUv.y), uPlaneBaseZ);
   #endif
     vec3 sum = uAmbientColor * uAmbientIntensity;
     // Bucle de longitud fija (LIGHT_COUNT, define): el compilador lo desenrolla; con un break segun
@@ -258,10 +272,18 @@ const fragmentShader = /* glsl */ `
         a = prm.x * pow(areaFalloff, uLightHardness[i]);
       } else {
         float d = length(toPoint);
+        float cosTheta = d > 0.0 ? dot(toPoint / d, dir.xy) : 1.0;
+  #ifdef HAS_SHADOWS
+        if (uWorldLighting > 0.5) {
+          vec3 toWorld = receiver - uLightWorld[i];
+          d = length(toWorld);
+          cosTheta = d > 0.0 ? dot(toWorld / d, uLightAim[i]) : 1.0;
+        }
+  #endif
         float falloff = pow(hermite(prm.y, 0.0, d), uLightHardness[i]);
         float cone = 1.0;
         if (dir.z > 0.5 && d > 0.0) {
-          float theta = acos(clamp(dot(toPoint / d, dir.xy), -1.0, 1.0));
+          float theta = acos(clamp(cosTheta, -1.0, 1.0));
           float halfAngle = prm.z;
           float inner = halfAngle * (1.0 - prm.w);
           cone = inner >= halfAngle ? step(theta, halfAngle) : hermite(halfAngle, inner, theta);
@@ -341,6 +363,8 @@ export type SharedLightingUniforms = {
   uLightGroups: IUniform<Float32Array>;
   uLightHardness: IUniform<Float32Array>;
   uLightWorld: IUniform<Float32Array>;
+  uLightAim: IUniform<Float32Array>;
+  uWorldLighting: IUniform<number>;
   uOccMap0: IUniform<Texture>;
   uOccMap1: IUniform<Texture>;
   uOccMap2: IUniform<Texture>;
@@ -367,6 +391,8 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uLightGroups: { value: data.groups },
     uLightHardness: { value: data.hardness },
     uLightWorld: { value: data.world },
+    uLightAim: { value: data.aim },
+    uWorldLighting: { value: 0 },
     uOccMap0: { value: black() },
     uOccMap1: { value: black() },
     uOccMap2: { value: black() },
@@ -491,6 +517,8 @@ export function createLightingMaterial(
      * Solo hace falta mientras el foco por capas esta activo.
      */
     blur?: boolean;
+    /** Línea de suelo del plano (`ScenePlane.baseZ`): con luz en el mundo, se ilumina como superficie vertical en ella. */
+    baseZ?: number;
   },
 ): ShaderMaterial {
   return new ShaderMaterial({
@@ -516,6 +544,7 @@ export function createLightingMaterial(
       // Grupo y atmosfera (ADR-0016); neutros por defecto. Los pone el plano cada frame.
       uGroupBit: { value: layers.groupBit ?? 1 },
       uShadowSkip: { value: layers.shadowSkip ?? -1 },
+      uPlaneBaseZ: { value: layers.baseZ ?? -1e9 },
       uFogColor: { value: new Vector3(1, 1, 1) },
       uFogParams: { value: new Vector3(0, 0, 1) },
       uTint: { value: new Vector4(1, 1, 1, 0) },

@@ -536,6 +536,13 @@ export interface SpriteShadowSettings {
 }
 
 export interface SceneLighting {
+  /**
+   * Dónde se calculan la caída y el cono de las luces sobre el fondo y los planos (ADR-0022). `frame` (por
+   * defecto): en el plano de la imagen, como un foco pintado. `world`: en 3D, sobre el punto del mundo que se ve en
+   * cada píxel (suelo, `shadowWalls` y la superficie vertical de los planos con `baseZ`); un faro alumbra el suelo
+   * de verdad. Necesita las sombras activas (calidad media o alta y algún plano con `castShadow`); si no, `frame`.
+   */
+  space?: "frame" | "world";
   /** Sombras de personajes, NPCs e ítems (`castShadow`) según las luces. Sin ella, no hay. */
   spriteShadows?: SpriteShadowSettings;
   particles?: SceneParticleEmitter[];

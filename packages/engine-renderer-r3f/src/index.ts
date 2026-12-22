@@ -21,6 +21,10 @@ export type { SpriteVolumeLighting } from "./lighting/spriteVolume";
 export { SpriteLightHalo, type SpriteLightHaloProps } from "./lighting/SpriteLightHalo";
 export type { SpriteRimLight } from "./sprite/character";
 export { readLightingFrame } from "./lighting/RuntimeLightHalos";
+export { setRuntimeLights, getRuntimeLights } from "./lighting/runtimeLights";
+// Para sprites del host (el coche de una cinemática, ADR-0022): su tinte con las luces y su orden de pintado.
+export { useSpriteLightTint } from "./lighting/spriteTint";
+export { actorRenderOrder } from "./scene/cameraFollow";
 export type {
   CharacterClip,
   CharacterDefinition,

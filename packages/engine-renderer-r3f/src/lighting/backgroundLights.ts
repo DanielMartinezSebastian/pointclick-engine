@@ -125,6 +125,8 @@ export interface LightUniformData {
   hardness: Float32Array;
   /** vec3 por luz: su posición en el mundo (las sombras de los planos, ADR-0017). */
   world: Float32Array;
+  /** vec3 por luz: la dirección de un cono en el mundo, unitaria (luz en el mundo, ADR-0022); 0 si no es cono. */
+  aim: Float32Array;
   /** Los ids de las luces empaquetadas, en orden (las de `count`). */
   ids: string[];
 }
@@ -144,6 +146,7 @@ export function createLightUniformData(): LightUniformData {
     groups: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
     hardness: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
     world: new Float32Array(MAX_SHADER_LIGHTS * 3),
+    aim: new Float32Array(MAX_SHADER_LIGHTS * 3),
     ids: [],
   };
 }
@@ -184,6 +187,9 @@ export function packLightUniforms(
     data.groups[n] = lightAffects(light, "scenery") ? lightGroupMask(light, groups) : 0;
     data.hardness[n] = light.hardness ?? 1;
     data.world.set(light.position, n * 3);
+    const aim = light.kind === "spot" && light.direction ? light.direction : null;
+    const aimLength = aim ? Math.hypot(aim[0], aim[1], aim[2]) : 0;
+    data.aim.set(aim && aimLength > 0 ? [aim[0] / aimLength, aim[1] / aimLength, aim[2] / aimLength] : [0, 0, 0], n * 3);
     data.ids[n] = light.id;
     n++;
   }

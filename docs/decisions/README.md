@@ -55,6 +55,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0019 — Espacio de autor en píxeles](0019-pixel-author-space.md) — píxel del fondo + fila del suelo; el mundo es formato de ejecución
 - [0020 — Sombras de sprites y máscara de luces](0020-sprite-shadows-and-light-masks.md) — dureza, `castShadows` y `affects` por luz; personajes e ítems proyectan sombra
 - [0021 — Movimiento y salidas independientes de los fps](0021-frame-rate-independent-movement.md) — salida por el paso entero, física sin pasarse, atasco por tiempo, reintento con orden nueva
+- [0022 — Cinemáticas y luz en el mundo](0022-cinematics-and-world-lighting.md) — ruta y planos con evaluación absoluta, luces del host, `lighting.space: "world"`, viewport sin jugador
 - [0019 — Sombras de sprites, máscara y dureza de las luces
 ## Cómo añadir un ADR
 

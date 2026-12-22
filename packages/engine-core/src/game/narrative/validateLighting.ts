@@ -130,6 +130,9 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
   if (!isNum(ambient) || ambient < 0 || ambient > 1) {
     report(ctx, "error", "invalid-light", `${at} > ambient.intensity`, "ambient.intensity debe estar en [0, 1]");
   }
+  if (lighting.space !== undefined && lighting.space !== "frame" && lighting.space !== "world") {
+    report(ctx, "error", "invalid-light", `${at} > space`, 'space debe ser "frame" o "world"');
+  }
   validateShadowWalls(ctx, lighting.shadowWalls, at);
   const shadows = lighting.spriteShadows;
   if (shadows) {

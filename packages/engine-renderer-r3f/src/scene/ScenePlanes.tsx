@@ -277,6 +277,7 @@ export function ScenePlaneMeshes({
         shadows: plane.depth <= 0 ? shadows : 0,
         shadowSkip: casters.indexOf(plane.id),
         blur: focusActive,
+        baseZ: plane.baseZ,
       });
     }
     return out;

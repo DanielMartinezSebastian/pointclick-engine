@@ -6,6 +6,7 @@ import { sceneEmittedLights } from "../scene/cameraFollow";
 import { particleLights, sampleSceneParticles } from "./particleSimulation";
 import { applyLightProfile } from "@pointclick-engine/engine-core";
 import { selectLightsForQuality } from "./backgroundLights";
+import { getRuntimeLights } from "./runtimeLights";
 
 // Última lista de luces calculada. El fondo y el tinte de cada sprite piden la misma en el mismo
 // frame: se calcula una vez (20.11). La clave son referencias de los stores y valores escalares,
@@ -25,13 +26,15 @@ export function lightsForFrame(
   timeMs: number,
   offset: GameVec2,
 ): SceneLight[] {
+  const runtime = getRuntimeLights();
   const key: unknown[] = [
     lighting, scene.planes, scene.ground, ctx.flags, ctx.inventory, ctx.placedItems, ctx.sceneId,
-    ctx.visitedSceneIds, quality, playerLight, timeMs, offset[0], offset[1],
+    ctx.visitedSceneIds, quality, playerLight, runtime, timeMs, offset[0], offset[1],
   ];
   if (cache && cache.key.every((v, i) => v === key[i])) return cache.lights;
   const emitted = sceneEmittedLights(scene, ctx, timeMs, offset);
-  const authored = collectLights(lighting, ctx, quality, playerLight, timeMs, emitted);
+  // Las del host (`setRuntimeLights`, ADR-0022) van con las emitidas: después de la del jugador.
+  const authored = collectLights(lighting, ctx, quality, playerLight, timeMs, runtime.length ? [...runtime, ...emitted] : emitted);
   // Author-controlled lights keep priority; motes use only the remaining slots.
   const particles = particleLights(sampleSceneParticles(lighting.particles, timeMs));
   const lights = selectLightsForQuality([...authored, ...particles.map((light) => applyLightProfile(light, timeMs))], quality);

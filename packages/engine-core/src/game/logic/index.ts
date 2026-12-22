@@ -15,3 +15,4 @@ export * from "./shadows";
 export * from "./sceneProjection";
 export * from "./sceneAuthoring";
 export * from "./sceneSpace";
+export * from "./cinematic";
