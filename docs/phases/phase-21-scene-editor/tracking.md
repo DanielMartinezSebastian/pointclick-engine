@@ -19,7 +19,7 @@
 
 ## Semana 2 — Interfaz
 
-- [ ] [05-editor-shell](tasks/05-editor-shell.md) — sonnet — armazón: barra, paneles, consola
+- [x] [05-editor-shell](tasks/05-editor-shell.md) — opus — _`/editor`: barra (escena, Editar/Jugar, deshacer/rehacer con su etiqueta, calidad, paneles, guardado ●/✓/⚠), jerarquía, vistas (fondo de marcador hasta 21.08), inspector (posición editable en mundo y su píxel del fondo; el resto, datos de solo lectura) y consola; divisores con ratón y flechas, tamaños y escena en `localStorage`; atajos en `editor-model/keymap.ts`; estado en `editorState.ts` (reductor puro). Guardar no recarga la escena (Fast Refresh). `smoke:editor` 10/10 (1440×900 y 1920×1080 sin desbordes, guardado con restauración del JSON); demo 282_ — armazón: barra, paneles, consola
 - [ ] [06-outliner](tasks/06-outliner.md) — sonnet — jerarquía con visibilidad, bloqueo y búsqueda
 - [ ] [07-inspector](tasks/07-inspector.md) — sonnet — inspector generado por esquema
 

@@ -19,8 +19,8 @@ Contexto: [README de la fase](../README.md) y [ADR-0018](../../../decisions/0018
 
 ## ✅ Success Criteria
 
-- [ ] Capturas a 1440×900 y 1920×1080; sin desbordes; navegación por teclado entre paneles.
-- [ ] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
+- [x] Capturas a 1440×900 y 1920×1080; sin desbordes; navegación por teclado entre paneles.
+- [x] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
 
 ## On Complete
 

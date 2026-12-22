@@ -1,0 +1,146 @@
+// Armazón del editor de escenas (21.05): carga, jerarquía, inspector con deshacer, guardado al repo, atajos,
+// paneles redimensionables y sin desbordes a 1440×900 y 1920×1080. Restaura el JSON que guarda.
+// Uso: node e2e/smoke-editor.mjs [base]   (con `next dev`: la ruta de guardado solo existe en desarrollo)
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { chromium } from "playwright";
+import { expect } from "@playwright/test";
+
+const base = process.argv[2] ?? "http://localhost:3000";
+const ROOM = new URL("../apps/web-demo/adventure-content/layout/adv-room.json", import.meta.url);
+const original = readFileSync(ROOM, "utf8");
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+let passed = 0, failed = 0;
+const check = async (name, fn) => {
+  try { await fn(); passed++; console.log(`PASS ${name}`); }
+  catch (error) { failed++; console.log(`FAIL ${name} — ${error.message.split("\n")[0]}`); }
+};
+const overflow = (page) => page.evaluate(() => {
+  const root = document.scrollingElement;
+  const wide = [...document.querySelectorAll("[data-testid=editor] *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1);
+  return { page: root.scrollWidth > innerWidth || root.scrollHeight > innerHeight, wide: wide.slice(0, 3).map((el) => el.className || el.tagName) };
+});
+const shot = async (page, name) => {
+  const file = path.join(tmpdir(), `editor-${name}.png`);
+  await page.screenshot({ path: file });
+  return file;
+};
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Empieza con los paneles y la escena por defecto (solo en la primera carga: la recarga comprueba lo recordado).
+  await context.addInitScript(() => {
+    try {
+      if (sessionStorage.getItem("smoke-editor")) return;
+      sessionStorage.setItem("smoke-editor", "1");
+      localStorage.removeItem("pointclick.editor.v1.panels");
+      localStorage.removeItem("pointclick.editor.v1.scene");
+    } catch {}
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(`${base}/editor`);
+  const editor = page.getByTestId("editor");
+  const status = page.getByTestId("editor-save-status");
+
+  await check("abre la habitación leída del disco (modo desarrollo)", async () => {
+    await expect(editor).toHaveAttribute("data-mode", "dev", { timeout: 60000 });
+    await expect(editor).toHaveAttribute("data-scene", "adv-room");
+    await expect(page.getByTestId("outliner-light:desk-lamp")).toBeVisible();
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("1440×900 sin desbordes", async () => {
+    const result = await overflow(page);
+    assert.deepEqual(result, { page: false, wide: [] });
+    console.log(`  captura: ${await shot(page, "1440")}`);
+  });
+
+  await check("seleccionar en la jerarquía lo muestra en el inspector con su píxel del fondo", async () => {
+    await page.getByTestId("outliner-light:desk-lamp").click();
+    await expect(page.getByRole("heading", { name: "desk-lamp" })).toBeVisible();
+    await expect(page.getByText(/Píxel del fondo 4(69.9|70), 410/)).toBeVisible();
+  });
+
+  await check("editar la posición ensucia; deshacer y rehacer con botones y atajos", async () => {
+    const x = page.getByTestId("inspector-x");
+    await x.fill("-8");
+    await x.blur();
+    await expect(status).toHaveText("●");
+    await page.getByTestId("editor-undo").click();
+    await expect(status).toHaveText("✓");
+    await page.keyboard.press("Control+y");
+    await expect(status).toHaveText("●");
+    await expect(x).toHaveValue("-8");
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("Ctrl+S guarda en el repo; deshacer y guardar deja el archivo como estaba", async () => {
+    const x = page.getByTestId("inspector-x");
+    await x.fill("-8.5");
+    await x.blur();
+    await expect(page.getByTestId("editor-save")).toBeEnabled();
+    await page.keyboard.press("Control+s");
+    // El primer guardado valida todo el contenido en `next dev` y recompila el JSON: puede tardar.
+    await expect(status).toHaveText("✓", { timeout: 30000 });
+    assert.match(readFileSync(ROOM, "utf8"), /"position": ?\[-8\.5,/);
+    await expect(page.getByTestId("editor-save")).toBeDisabled();
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("●");
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveText("✓", { timeout: 30000 });
+    assert.equal(readFileSync(ROOM, "utf8"), original);
+  });
+
+  await check("atajos de foco entre paneles y ↑/↓ en la jerarquía", async () => {
+    await page.keyboard.press("Alt+1");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "editor-outliner");
+    await page.getByTestId("outliner-light:desk-lamp").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("heading", { name: "monitor" })).toBeVisible();
+    await page.keyboard.press("Alt+3");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "editor-inspector");
+  });
+
+  await check("los paneles se pliegan y su tamaño se recuerda", async () => {
+    await page.keyboard.press("Control+Alt+3");
+    await expect(page.getByRole("region", { name: "Inspector" })).toHaveCount(0);
+    await page.keyboard.press("Control+Alt+3");
+    const splitter = page.getByRole("separator", { name: "Ancho de la jerarquía" });
+    const box = await splitter.boundingBox();
+    await page.mouse.move(box.x + 2, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 82, box.y + 200, { steps: 4 });
+    await page.mouse.up();
+    const width = Number(await splitter.getAttribute("aria-valuenow"));
+    assert.ok(width > 300, `ancho ${width}`);
+    await page.reload();
+    await expect(editor).toHaveAttribute("data-mode", "dev", { timeout: 60000 });
+    assert.equal(Number(await page.getByRole("separator", { name: "Ancho de la jerarquía" }).getAttribute("aria-valuenow")), width);
+  });
+
+  await check("cambiar de escena", async () => {
+    await page.getByTestId("editor-scene").selectOption("adv-town");
+    await expect(editor).toHaveAttribute("data-scene", "adv-town");
+    await expect(page.getByTestId("outliner-npc:glitch")).toBeVisible();
+  });
+
+  await check("1920×1080 sin desbordes", async () => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const result = await overflow(page);
+    assert.deepEqual(result, { page: false, wide: [] });
+    console.log(`  captura: ${await shot(page, "1920")}`);
+  });
+
+  await check("sin errores de consola ni de página", async () => assert.deepEqual(errors, [], errors.join(" | ")));
+} finally {
+  if (readFileSync(ROOM, "utf8") !== original) writeFileSync(ROOM, original);
+  await browser.close();
+}
+console.log(`${passed}/${passed + failed} comprobaciones`);
+process.exit(failed ? 1 : 0);
