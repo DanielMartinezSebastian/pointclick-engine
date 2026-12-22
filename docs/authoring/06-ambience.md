@@ -206,9 +206,27 @@ linterna ([ADR-0017](../decisions/0017-plane-shadows.md)):
 - El rayo de cada punto hacia la luz cruza el plano vertical de la pieza en su `baseZ`; donde la pieza es opaca (el alfa de su imagen, o su recorte si es del propio fondo), la luz no pasa. Los huecos la dejan pasar.
 - Reciben la sombra el suelo del fondo (y la pared del fondo, por encima de él), las capas de estado, los planos que no van delante y los sprites (David y los NPCs, con varias muestras del cuerpo: sombra parcial si asoma).
 - `castShadow: true` usa los valores por defecto. `lights` la limita a esas luces (por `id`), `strength` (0..1) dice cuánto tapa y `softness` suaviza el borde (en UV de la pieza).
+- `silhouette` (polígono en coordenadas del encuadre, como `mask`) sustituye al alfa de la imagen: para piezas cuya imagen trae más de lo que tapa. El marco de la puerta de la habitación es una U (jambas y dintel), aunque su imagen incluye la hoja y un trozo de pared.
 - Hasta 4 piezas por escena (`too-many-shadow-casters` avisa de las demás). En calidad `low` no hay sombras. Con render por software la calidad automática es `low`: para verlas, `?lighting=medium`.
 - La sombra no tiene en cuenta el parallax de la pieza: ponlas a `depth` 0, como las columnas.
+- La pieza no recibe en su cara visible la luz de las fuentes de su `lights` que están detrás de su `baseZ`: mira a la cámara, así que esa luz la deja a contraluz (el marco de la puerta con la luz del pasillo). Las de delante la iluminan como siempre.
+- Las piezas con sombra también tapan los halos de las luces de su `lights` que tienen detrás, píxel a píxel: el brillo de la lámpara del pasillo se corta en el dintel en vez de pintarse encima.
 - Pruébalo en [planos jugables](/lab/planes), en «Sombra de un poste»: un poste con hueco y una luz que se mueve.
+
+#### Una puerta: luz que entra por el hueco
+
+La habitación (con la puerta arreglada) es el ejemplo. El muro es un plano recortado del fondo con una muesca
+en la puerta, y el marco, otro plano. Los dos proyectan sombra **solo de las luces del pasillo**, que están
+detrás. `hallway-spill` es una luz de apoyo al fondo del pasillo y sin halo: la puerta la recorta en un
+trapecio de luz sobre el suelo.
+
+- **La luz tiene que estar al fondo.** Pegada al hueco, la luz sale casi en todas direcciones y el marco no
+  recorta nada. Separada unas unidades, el hueco actúa de diafragma.
+- **Declara la pared en `shadowWalls`.** Sin ella, el motor pone la pared del fondo donde acaban los pies.
+  Si los pies entran por la puerta, la pared queda detrás de las luces del pasillo y la alumbran a través
+  del muro. Pon el pie de la pared unas filas por delante del muro para que quede delante del plano que la tapa.
+- **No tapes con el muro las luces de delante.** La pared del fondo coincide con el muro, así que el muro
+  la oscurecería a sí misma. Limítalo con `lights`.
 
 #### Sombras sobre las paredes laterales (`shadowWalls`)
 

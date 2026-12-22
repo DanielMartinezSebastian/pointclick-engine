@@ -51,6 +51,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos](0015-ambient-lights-and-scene-planes.md)
 - [0016 — Vistas al exterior por capas y atmósfera entre ellas](0016-layered-views-and-atmosphere.md)
 - [0017 — Sombras proyectadas por los planos](0017-plane-shadows.md)
+- [0018 — Editor de escenas](0018-scene-editor.md) — datos colocables en JSON, lógica en TS, guardado solo en desarrollo (propuesto)
 
 ## Cómo añadir un ADR
 

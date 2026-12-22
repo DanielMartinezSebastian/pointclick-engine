@@ -28,6 +28,7 @@ Hoy las vistas lejanas están pintadas en el fondo (ventanas de la habitación, 
 - El shader de los planos gana un paso de atmósfera (variante por `define`, sin coste donde no se use).
 - El pueblo, que es exterior, puede pasar su cielo y sus montañas a capas para tener niebla y noche reales.
 - Se mantiene el límite de 4 luces en calidad media por escena; las luces de grupo cuentan igual.
+  _Revisado (fase 20): los límites pasan a 8/10/12 (baja/media/alta), con al menos 6 luces de escena más la linterna en cualquier calidad._
 
 ## Notas de implementación (20.17)
 

@@ -13,6 +13,8 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 5. [`05-saving-and-testing.md`](05-saving-and-testing.md) — guardado, validación y test de recorrido.
 6. [`06-ambience.md`](06-ambience.md) — escala, luces, estados, planos y foco para ambientar una escena.
 
+7. [`07-sprite-normal-maps.md`](07-sprite-normal-maps.md) — herramienta externa y flujo para generar mapas de normales desde sprites existentes.
+
 ## Ejemplos que se ejecutan
 
 Los fragmentos de la guía están copiados de código que corre:

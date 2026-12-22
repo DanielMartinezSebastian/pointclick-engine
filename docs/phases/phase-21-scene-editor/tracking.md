@@ -1,0 +1,39 @@
+# Phase 21 — Tracking
+
+> Marca `[x]` solo con Success Criteria validados. Diseño: [ADR-0018](../../decisions/0018-scene-editor.md).
+> Antes de empezar: decisiones del owner del [README](README.md) (guardar al repo, mínimo viable, atajos, migración).
+
+## Semana 1 — Modelo y datos
+
+- [ ] [01-scene-document](tasks/01-scene-document.md) — sonnet — documento de escena puro, ida y vuelta de las seis escenas
+- [ ] [02-commands-undo](tasks/02-commands-undo.md) — sonnet — comandos reversibles, selección, deshacer/rehacer
+- [ ] [03-layout-json](tasks/03-layout-json.md) — opus — JSON de colocación por escena; migración empezando por la habitación
+- [ ] [04-dev-save-route](tasks/04-dev-save-route.md) — sonnet — guardar en disco solo en desarrollo
+
+## Semana 2 — Interfaz
+
+- [ ] [05-editor-shell](tasks/05-editor-shell.md) — sonnet — armazón: barra, paneles, consola
+- [ ] [06-outliner](tasks/06-outliner.md) — sonnet — jerarquía con visibilidad, bloqueo y búsqueda
+- [ ] [07-inspector](tasks/07-inspector.md) — sonnet — inspector generado por esquema
+
+## Semana 3 — Vistas
+
+- [ ] [08-game-viewport](tasks/08-game-viewport.md) — sonnet — vista de juego con marcadores de todo lo colocable
+- [ ] [09-3d-viewports](tasks/09-3d-viewports.md) — sonnet — perspectiva, planta y alzado; 1, 2 o 4 vistas
+- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — sonnet — mover con flechas y con teclado; ejes e imán
+- [ ] [11-polygon-tool](tasks/11-polygon-tool.md) — sonnet — zona transitable, máscaras, siluetas, paredes, salidas
+
+## Semana 4 — Herramientas
+
+- [ ] [12-play-mode](tasks/12-play-mode.md) — sonnet — Jugar/Parar sin perder la edición
+- [ ] [13-story-state](tasks/13-story-state.md) — sonnet — flags e inventario de prueba, preajustes
+- [ ] [14-validation-console](tasks/14-validation-console.md) — sonnet — validación en vivo con clic al elemento
+- [ ] [15-assets-panel](tasks/15-assets-panel.md) — sonnet — recursos con arrastrar y soltar
+- [ ] [16-save-export](tasks/16-save-export.md) — sonnet — guardar, borrador, vista previa en `/adventure`, exportar
+
+## Semana 5 — Cierre
+
+- [ ] [17-keymap-help](tasks/17-keymap-help.md) — haiku — atajos Blender + Unity y panel de ayuda
+- [ ] [18-retire-labs](tasks/18-retire-labs.md) — sonnet — el afinador y el editor de máscaras llevan al editor
+- [ ] [19-performance](tasks/19-performance.md) — sonnet — cuatro vistas fluidas; informe de fps
+- [ ] [20-smoke-docs](tasks/20-smoke-docs.md) — sonnet — smoke de extremo a extremo y guía de uso

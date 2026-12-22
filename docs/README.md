@@ -31,6 +31,7 @@ Escenas, puzzles y diálogos como datos. Empieza por el índice y sigue el orden
 - [`authoring/03-dialogues-and-npcs.md`](authoring/03-dialogues-and-npcs.md) — Diálogos con opciones y NPCs
 - [`authoring/04-items-and-combining.md`](authoring/04-items-and-combining.md) — Ítems, reglas de drop y combinaciones
 - [`authoring/05-saving-and-testing.md`](authoring/05-saving-and-testing.md) — Guardado, validación y `createPlaythrough`
+- [`authoring/07-sprite-normal-maps.md`](authoring/07-sprite-normal-maps.md) — Sprite Fusion Sprite Normals: generación externa de normales e integración con sprites
 
 ---
 
@@ -68,6 +69,7 @@ Trabajo actual y futuro. Una fase = un directorio con tareas modulares.
 - [`phases/phase-16-runtime-in-library/`](phases/phase-16-runtime-in-library/) — ✅ Completed: Runtime en los paquetes (core + renderer); la demo es consumidora (0.5.0)
 - [`phases/phase-17-narrative-primitives/`](phases/phase-17-narrative-primitives/) — ✅ Completed: Flags, condiciones, acciones, hotspots con verbos, NPCs, diálogos con opciones, guardado único (0.6.0)
 - [`phases/phase-18-story-demo/`](phases/phase-18-story-demo/) — 📋 Next: Aventura corta con historia, de principio a fin
+- [`phases/phase-21-scene-editor/`](phases/phase-21-scene-editor/) — 📋 Planning: Editor de escenas (vista de juego + 3D, jerarquía, inspector, Jugar) — [ADR-0018](decisions/0018-scene-editor.md)
 
 ---
 
