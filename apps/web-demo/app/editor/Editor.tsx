@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
-import type { GameVec3 } from "@pointclick-engine/engine-core";
+import type { GameVec3, PlayerLight } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 
 import { LAYOUT_SCENE_IDS, loadLayout } from "../../adventure-content/scene-layouts";
@@ -12,7 +12,9 @@ import { canRedo, canUndo } from "../../editor-model/history";
 import { keyLabel, matchShortcut, SHORTCUTS, shortcutAllowed, type ShortcutId } from "../../editor-model/keymap";
 import { clampPanel, parsePanels, type PanelId, type PanelLayout } from "../../editor-model/panels";
 import { flagsOf, previewScene, withoutHidden } from "../../editor-model/placement";
-import { validateLayout, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
+import { GLOBAL_KINDS, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
+import GAME_SETTINGS from "../../adventure-content/layout/game.json";
+import type { CharacterSurface } from "../../adventure-content/lighting";
 import { applyAdventureLighting } from "../../adventure-content/lighting";
 import { GameView } from "./GameView";
 import { Markers } from "./Markers";
@@ -62,6 +64,20 @@ const refOfKey = (key: string | null): EntityRef | null => {
 };
 
 type Line = { level: "info" | "warn" | "error"; text: string };
+/** Los ajustes de toda la aventura (layout/game.json): la linterna y la superficie de David. */
+type GameSettings = { id: "game"; playerLight: Omit<PlayerLight, "when">; characterSurface: CharacterSurface };
+const GLOBALS = (sceneId: string): DocEntity[] => [
+  { kind: "player-light", id: "torch", name: "Linterna", parent: sceneId },
+  { kind: "character-surface", id: "david", name: "Superficie de David", parent: sceneId },
+];
+/** Un indicador para los dos documentos: lo peor de los dos. */
+function combineBadges(a: { symbol: string; text: string }, b: { symbol: string; text: string }) {
+  for (const symbol of ["⚠", "…", "●", "—"]) {
+    const found = [a, b].find((x) => x.symbol === symbol);
+    if (found) return found;
+  }
+  return a;
+}
 
 /**
  * El editor de escenas (fase 21, ADR-0018). 21.05: el armazón — barra, jerarquía, vistas, inspector y consola,
@@ -82,6 +98,25 @@ export default function Editor() {
   const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
   const toggleMarkers = useCallback(() => setShowMarkers((on) => { writeStored(MARKERS_KEY, on ? "off" : "on"); return !on; }), []);
   const log = useCallback((line: Line) => setLines((prev) => [...prev.slice(-49), line]), []);
+  // Los ajustes de la aventura tienen su propio historial y su propio archivo.
+  const [game, dispatchGame] = useReducer(editorReducer, null, () => initialEditor(GAME_SETTINGS as unknown as SceneDoc));
+  const gameDoc = game.history.doc as unknown as GameSettings;
+  const [lastEdited, setLastEdited] = useState<"scene" | "game">("scene");
+  const [torch, setTorch] = useState(false);
+  const loadedGame = useRef(false);
+  useEffect(() => {
+    if (loadedGame.current) return;
+    let cancelled = false;
+    fetch("/api/editor/game")
+      .then(async (res) => (res.ok ? ((await res.json()) as { doc: SceneDoc; hash: string }) : null))
+      .catch(() => null)
+      .then((found) => {
+        if (cancelled) return;
+        loadedGame.current = true;
+        if (found) dispatchGame({ type: "load", doc: found.doc, mode: "dev", hash: found.hash });
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const doc = state.history.doc;
   const readonly = state.mode === "readonly";
@@ -107,7 +142,7 @@ export default function Editor() {
     return () => { cancelled = true; };
   }, [sceneId, log]);
 
-  const save = useCallback(async () => {
+  const saveScene = useCallback(async () => {
     if (readonly) return;
     dispatch({ type: "saving" });
     try {
@@ -128,6 +163,37 @@ export default function Editor() {
       dispatch({ type: "save-failed", message: (error as Error).message });
     }
   }, [doc, readonly, state.hash, log]);
+  const saveGame = useCallback(async () => {
+    if (game.mode === "readonly") return;
+    dispatchGame({ type: "saving" });
+    try {
+      const res = await fetch("/api/editor/game", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: game.history.doc, baseHash: game.hash }),
+      });
+      const body = (await res.json()) as { hash?: string; error?: string; issues?: { message: string }[] };
+      if (res.ok && body.hash) {
+        dispatchGame({ type: "saved", doc: game.history.doc, hash: body.hash });
+        log({ level: "info", text: "Guardado layout/game.json (linterna y superficie de David)" });
+        return;
+      }
+      const message = res.status === 409 ? "game.json cambió fuera del editor: recarga" : body.error ?? `Error ${res.status}`;
+      dispatchGame({ type: "save-failed", message });
+      log({ level: "error", text: message });
+      for (const issue of body.issues ?? []) log({ level: "error", text: issue.message });
+    } catch (error) {
+      dispatchGame({ type: "save-failed", message: (error as Error).message });
+    }
+  }, [game, log]);
+  /** Guarda lo que tenga cambios: la escena, los ajustes de la aventura o los dos. */
+  const save = useCallback(async () => {
+    if (saveBadge(state).symbol === "●") await saveScene();
+    if (saveBadge(game).symbol === "●") await saveGame();
+  }, [state, game, saveScene, saveGame]);
+  // Deshacer y rehacer van al documento que se editó el último (la escena o los ajustes de la aventura).
+  const undoTarget = lastEdited === "game" && (canUndo(game.history) || canRedo(game.history)) ? "game" : "scene";
+  const history = undoTarget === "game" ? game.history : state.history;
+  const undo = useCallback(() => (undoTarget === "game" ? dispatchGame : dispatch)({ type: "undo" }), [undoTarget]);
+  const redo = useCallback(() => (undoTarget === "game" ? dispatchGame : dispatch)({ type: "redo" }), [undoTarget]);
 
   const togglePanel = useCallback((panel: PanelId) => setPanels((p) => {
     const next = { ...p, hidden: { ...p.hidden, [panel]: !p.hidden[panel] } };
@@ -145,8 +211,8 @@ export default function Editor() {
       event.preventDefault();
       const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
       switch (shortcut.id) {
-        case "undo": dispatch({ type: "undo" }); break;
-        case "redo": dispatch({ type: "redo" }); break;
+        case "undo": undo(); break;
+        case "redo": redo(); break;
         case "save": void save(); break;
         case "focus-outliner": focus("outliner"); break;
         case "focus-viewports": focus("viewports"); break;
@@ -163,7 +229,7 @@ export default function Editor() {
   });
 
   // Avisar antes de cerrar con cambios sin guardar.
-  const badge = saveBadge(state);
+  const badge = combineBadges(saveBadge(state), saveBadge(game));
   useEffect(() => {
     if (badge.symbol !== "●") return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -175,10 +241,12 @@ export default function Editor() {
   const commitPanels = () => setPanels((p) => { writeStored(PANELS_KEY, JSON.stringify(p)); return p; });
 
   const active = refOfKey(state.selection.active);
-  const seal = useCallback(() => dispatch({ type: "seal" }), []);
+  const seal = useCallback(() => { dispatch({ type: "seal" }); dispatchGame({ type: "seal" }); }, []);
+  const activeIsGlobal = active !== null && GLOBAL_KINDS.has(active.kind);
   // Arrastrar en una vista: un arrastre es un paso de deshacer (se cierra al soltar, `seal`).
   const onMove = useCallback((ref: EntityRef, position: GameVec3) => {
     dispatch({ type: "command", command: move(doc, ref, position), coalesce: `move:${ref.kind}:${ref.id}` });
+    setLastEdited("scene");
   }, [doc]);
   // Un campo del inspector: los cambios seguidos del mismo campo, un paso.
   const onChange = useCallback((path: DocPath, value: unknown) => {
@@ -186,8 +254,16 @@ export default function Editor() {
     const name = [...path].reverse().find((k) => typeof k === "string") ?? "valor";
     const owner = state.selection.active?.slice(state.selection.active.indexOf(":") + 1);
     const label = `${value === undefined ? "Quitar" : "Cambiar"} ${name}${owner ? ` de ${owner}` : ""}`;
+    // Lo de la aventura (linterna, superficie) va a su documento.
+    const activeKey = state.selection.active;
+    if (activeKey !== null && GLOBAL_KINDS.has(activeKey.slice(0, activeKey.indexOf(":")) as EntityKind)) {
+      dispatchGame({ type: "command", command: setAt(game.history.doc, path, value, label), coalesce: `prop:${path.join(".")}` });
+      setLastEdited("game");
+      return;
+    }
     dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce: `prop:${path.join(".")}` });
-  }, [doc, state.selection.active]);
+    setLastEdited("scene");
+  }, [doc, game.history.doc, state.selection.active]);
   const onSelect = useCallback((ref: EntityRef | null, additive: boolean) => dispatch({ type: "select", ref, additive }), []);
 
   const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
@@ -209,8 +285,9 @@ export default function Editor() {
   const visibleDoc = useMemo(() => withoutHidden(doc, hidden), [doc, hidden]);
   const chooseViews = (next: Views) => { setViews(next); writeStored(VIEW_KEY, next); };
 
-  const undoLabel = state.history.past.at(-1)?.label;
-  const redoLabel = state.history.future[0]?.label;
+  const undoLabel = history.past.at(-1)?.label;
+  const redoLabel = history.future[0]?.label;
+  const globals = useMemo(() => GLOBALS(doc.id), [doc.id]);
   const grid = {
     "--outliner": panels.hidden.outliner ? "0px" : `${panels.outliner}px`,
     "--inspector": panels.hidden.inspector ? "0px" : `${panels.inspector}px`,
@@ -236,11 +313,11 @@ export default function Editor() {
           <button type="button" aria-pressed="false" disabled title="Jugar llega en la tarea 21.12">▶ Jugar</button>
         </div>
         <div className={styles.toolGroup}>
-          <button type="button" disabled={!canUndo(state.history)} onClick={() => dispatch({ type: "undo" })}
+          <button type="button" disabled={!canUndo(history)} onClick={undo}
             title={`Deshacer (${shortcutKeys("undo")})`} data-testid="editor-undo">
             ↶ {undoLabel ?? "Deshacer"}
           </button>
-          <button type="button" disabled={!canRedo(state.history)} onClick={() => dispatch({ type: "redo" })}
+          <button type="button" disabled={!canRedo(history)} onClick={redo}
             title={`Rehacer (${shortcutKeys("redo")})`} data-testid="editor-redo">
             ↷ {redoLabel ?? "Rehacer"}
           </button>
@@ -252,6 +329,8 @@ export default function Editor() {
             </button>
           ))}
         </div>
+        <button type="button" aria-pressed={torch} onClick={() => setTorch((on) => !on)} data-testid="toggle-torch"
+          title="Encender la linterna de David en la vista (sus ajustes, en la jerarquía: Linterna)">Linterna</button>
         <button type="button" aria-pressed={showMarkers} onClick={toggleMarkers} data-testid="toggle-markers"
           title={`Marcadores de la vista de juego (${shortcutKeys("toggle-markers")})`}>Marcadores</button>
         <details className={styles.flags}>
@@ -292,7 +371,7 @@ export default function Editor() {
           <>
             <section id="editor-outliner" tabIndex={-1} className={styles.panelOutliner} aria-label="Jerarquía">
               <h2 className={styles.panelTitle}>Jerarquía</h2>
-              <Outliner doc={doc} selection={state.selection} hidden={hidden} locked={locked} onSelect={onSelect}
+              <Outliner doc={doc} globals={globals} selection={state.selection} hidden={hidden} locked={locked} onSelect={onSelect}
                 onToggleHidden={(keys) => updateLayers("hidden", keys)} onToggleLocked={(keys) => updateLayers("locked", keys)} />
             </section>
             <Splitter label="Ancho de la jerarquía" area="so" orientation="vertical" value={panels.outliner} direction={1} onResize={resize("outliner")} onCommit={commitPanels} />
@@ -304,7 +383,7 @@ export default function Editor() {
               <div className={styles.viewport}>
                 <span className={styles.viewLabel}>Juego · {{ low: "baja", medium: "media", high: "alta" }[quality]}</span>
                 <div className={styles.frame} data-testid="editor-game">
-                  <GameView scene={preview} flags={flags} quality={quality} />
+                  <GameView scene={preview} flags={flags} quality={quality} playerLight={gameDoc.playerLight} surface={gameDoc.characterSurface} torch={torch} />
                   <Markers doc={visibleDoc} visible={showMarkers} selected={selected} locked={locked} onSelect={onSelect} onMove={onMove} onEndMove={seal} />
                 </div>
               </div>
@@ -323,7 +402,7 @@ export default function Editor() {
             <Splitter label="Ancho del inspector" area="si" orientation="vertical" value={panels.inspector} direction={-1} onResize={resize("inspector")} onCommit={commitPanels} />
             <section id="editor-inspector" tabIndex={-1} className={styles.panelInspector} aria-label="Inspector">
               <h2 className={styles.panelTitle}>Inspector</h2>
-              <Inspector doc={doc} active={active} readonly={readonly} onChange={onChange} onEndEdit={seal} />
+              <Inspector doc={activeIsGlobal ? (gameDoc as unknown as SceneDoc) : doc} active={active} readonly={activeIsGlobal ? game.mode === "readonly" : readonly} onChange={onChange} onEndEdit={seal} />
             </section>
           </>
         )}

@@ -22,6 +22,8 @@ export const RANGES: Record<string, [number, number, number]> = {
   saturation: [0, 2, 0.01], exposure: [0, 3, 0.01], intensity: [0, 3, 0.01], radius: [0, 30, 0.1], depth: [-0.99, 1, 0.01],
   angle: [0.05, 3.1, 0.01], speed: [0, 5, 0.01], count: [0, 128, 1], vignette: [0, 1, 0.01], grain: [0, 1, 0.01],
   chromaticAberration: [0, 1, 0.01], smoothing: [0, 2, 0.01], jitter: [0, 1, 0.01], min: [0, 1, 0.01], max: [0, 1, 0.01],
+  hardness: [0.1, 8, 0.05], contact: [0, 1, 0.01], length: [0.1, 3, 0.05], maxLights: [1, 3, 1], normalStrength: [0, 2, 0.05],
+  width: [0.1, 8, 0.05], pitch: [0, 1.57, 0.01], foreshorten: [0.1, 8, 0.1], flicker: [0, 1, 0.01],
 };
 
 /** Las que no se tocan desde el inspector: el id une el JSON con su lógica (renombrar es otra herramienta). */
@@ -34,17 +36,20 @@ export const READONLY_KEYS = new Set(["id", "sceneId"]);
 export const OPTIONAL: Partial<Record<EntityKind, Record<string, unknown>>> = {
   light: {
     profile: "bulb", profileParams: { strength: 0.5, speed: 1 }, halo: { strength: 0.08, radius: 0.6 }, groups: ["background"],
-    softness: 0.25, direction: [0, -1, 0], angle: 1.05, size: [2, 2],
+    softness: 0.25, direction: [0, -1, 0], angle: 1.05, size: [2, 2], hardness: 1.5,
+    castShadows: false, affects: { scenery: true, characters: true, items: true },
   },
+  lighting: { spriteShadows: { strength: 0.75, length: 1, softness: 0.5, contact: 0.6, maxLights: 2 }, dark: "", emissive: "" },
+  "player-light": { castShadows: false, affects: { scenery: true, characters: true, items: true }, hardness: 1.5, flicker: 0.1, halo: { strength: 0.16, radius: 0.6, omnidirectional: true }, flare: true },
   particles: { seed: 1, light: { count: 1, intensity: 0.5, radius: 3, halo: false } },
   plane: {
     image: "", rect: [0, 0, 1, 1], dark: "", emissive: "", depthMap: "", group: "exterior", nightImage: "", baseZ: 0, focus: 0,
     castShadow: { softness: 0.01, strength: 0.85 },
   },
   hotspot: { approach: [0, -1.35, 10], rotationY: 0, hasCollision: false, plane: "" },
-  npc: { facing: "south", approach: [0, -1.35, 10], hasCollision: false, clickBox: { halfSize: [1, 2, 0.5] } },
+  npc: { castShadow: false, facing: "south", approach: [0, -1.35, 10], hasCollision: false, clickBox: { halfSize: [1, 2, 0.5] } },
   transition: { spawnPosition: [0, -1.35, 10], targetPosition: [0, -1.35, 10], rotationY: 0, triggerSoundUrl: "", plane: "", preTransitionDialogKey: "" },
-  item: { plane: "", hasCollision: false, collisionHalfSize: [0.5, 0.5, 0.5], pickupBlockedDialogKey: "" },
+  item: { castShadow: true, plane: "", hasCollision: false, collisionHalfSize: [0.5, 0.5, 0.5], pickupBlockedDialogKey: "" },
   overlay: { rect: [0, 0, 1, 1], pulse: { min: 0.02, max: 0.1, periodMs: 2000 }, layer: "foreground", animation: { frames: [], fps: 8 } },
   wall: { textureUrl: "", texturePosition: [0, 0, 0], openings: [] },
   camera: { effects: { vignette: 0.2 }, follow: { x: 0.8, y: 0.3, smoothing: 0.4 } },

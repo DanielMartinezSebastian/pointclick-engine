@@ -232,7 +232,11 @@ function dropUndefined<T extends object>(value: T): T {
 /** Tipo de cada elemento de la jerarquía. */
 export type EntityKind =
   | "scene" | "background" | "spawn" | "ground" | "wall" | "interaction" | "transition" | "hotspot" | "npc"
-  | "item" | "overlay" | "light" | "particles" | "shadow-wall" | "camera" | "depth-scale" | "plane" | "atmosphere";
+  | "item" | "overlay" | "light" | "particles" | "shadow-wall" | "camera" | "depth-scale" | "plane" | "atmosphere"
+  | "lighting" | "player-light" | "character-surface";
+
+/** De toda la aventura, no de la escena (layout/game.json): la linterna y la superficie de David. */
+export const GLOBAL_KINDS: ReadonlySet<EntityKind> = new Set(["player-light", "character-surface"]);
 
 /** Un elemento de la jerarquía del editor. */
 export interface DocEntity {
@@ -254,6 +258,7 @@ export function entities(doc: SceneDoc): DocEntity[] {
     out.push({ kind, id, name: extra.name ?? id, parent: extra.plane ?? root, ...(extra.position ? { position: extra.position } : {}) });
 
   add("background", "background");
+  if (doc.lighting) add("lighting", "lighting");
   add("spawn", "spawn", { position: doc.playerSpawn });
   add("ground", "ground");
   for (const w of doc.walls) add("wall", w.id, { position: w.position });

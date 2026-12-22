@@ -1,0 +1,21 @@
+{
+  "id": "game",
+  "playerLight": {
+    "id": "torch",
+    "kind": "spot",
+    "color": "#deddce",
+    "intensity": 3,
+    "radius": 18,
+    "angle": 0.9599310885968813,
+    "softness": 1,
+    "profile": "steady",
+    "groups": ["background","mine-far"],
+    "from": "held-tip",
+    "fill": {"color":"#deddce","intensity":0.7,"radius":4,"offset":[0,1.35,2]},
+    "halo": {"strength":0.16,"radius":0.6,"omnidirectional":true},
+    "pitch": 0.4,
+    "foreshorten": 4,
+    "flare": true
+  },
+  "characterSurface": {"normals":true,"normalStrength":1.4,"rimLight":{"strength":0.7,"width":1.75}}
+}

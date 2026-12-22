@@ -75,6 +75,7 @@ const COLLECTIONS: Partial<Record<EntityKind, DocPath>> = {
 };
 const SINGLES: Partial<Record<EntityKind, DocPath>> = {
   scene: [], background: [], spawn: ["playerSpawn"], ground: ["ground"], camera: ["camera"], "depth-scale": ["depthScale"],
+  lighting: ["lighting"], "player-light": ["playerLight"], "character-surface": ["characterSurface"],
 };
 
 export interface EntityRef {

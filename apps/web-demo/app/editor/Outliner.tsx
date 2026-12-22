@@ -11,18 +11,21 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   scene: "Escena", background: "Fondo", spawn: "Inicio", ground: "Suelo", wall: "Muros", plane: "Planos",
   interaction: "Dianas", transition: "Salidas", hotspot: "Hotspots", npc: "NPCs", item: "Ítems", overlay: "Capas",
   light: "Luces", particles: "Partículas", "shadow-wall": "Paredes de sombra", camera: "Cámara",
-  "depth-scale": "Escala", atmosphere: "Atmósfera",
+  "depth-scale": "Escala", atmosphere: "Atmósfera", lighting: "Iluminación", "player-light": "Linterna",
+  "character-surface": "Superficie de David",
 };
 /** Lo que no se puede ocultar: sin ello no hay escena que pintar. */
-const ALWAYS_VISIBLE = new Set<EntityKind>(["background", "spawn", "ground", "camera", "depth-scale"]);
+const ALWAYS_VISIBLE = new Set<EntityKind>(["background", "spawn", "ground", "camera", "depth-scale", "lighting", "player-light", "character-surface"]);
 
 /**
  * La jerarquía (21.06): las entidades del documento agrupadas por tipo, con búsqueda, ojo (ocultar en las vistas,
  * sin tocar el documento) y candado (no se selecciona ni se arrastra en las vistas). Clic selecciona, Mayús+clic
  * añade; con el foco en la lista, ↑/↓ cambian la selección.
  */
-export function Outliner({ doc, selection, hidden, locked, onSelect, onToggleHidden, onToggleLocked }: {
+export function Outliner({ doc, globals = [], selection, hidden, locked, onSelect, onToggleHidden, onToggleLocked }: {
   doc: SceneDoc;
+  /** Lo de toda la aventura (la linterna, la superficie de David): arriba, en su grupo. */
+  globals?: DocEntity[];
   selection: Selection;
   hidden: ReadonlySet<string>;
   locked: ReadonlySet<string>;
@@ -33,8 +36,8 @@ export function Outliner({ doc, selection, hidden, locked, onSelect, onToggleHid
   const [query, setQuery] = useState("");
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entities(doc).filter((e) => e.kind !== "scene" && (!q || e.id.toLowerCase().includes(q) || KIND_LABELS[e.kind].toLowerCase().includes(q)));
-  }, [doc, query]);
+    return [...globals, ...entities(doc)].filter((e) => e.kind !== "scene" && (!q || e.id.toLowerCase().includes(q) || KIND_LABELS[e.kind].toLowerCase().includes(q)));
+  }, [doc, globals, query]);
   const groups = useMemo(() => {
     const out = new Map<EntityKind, DocEntity[]>();
     for (const e of list) out.set(e.kind, [...(out.get(e.kind) ?? []), e]);

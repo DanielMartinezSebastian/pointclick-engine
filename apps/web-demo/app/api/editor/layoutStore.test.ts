@@ -6,7 +6,7 @@ import path from "node:path";
 import { LAYOUT_SCENE_IDS } from "../../../adventure-content/scene-layouts";
 import { formatLayout } from "../../../editor-model/formatLayout";
 import type { SceneDoc } from "../../../editor-model/sceneDoc";
-import { hashOf, readLayout, writeLayout } from "./layoutStore";
+import { hashOf, readGame, readLayout, writeGame, writeLayout, type GameSettings } from "./layoutStore";
 
 const source = path.join(__dirname, "../../../adventure-content/layout");
 let dir: string;
@@ -75,5 +75,19 @@ describe("guardar el JSON de colocación (21.04)", () => {
       expect((await readLayout(id, dev())).status).toBe(404);
       expect((await writeLayout(id, { doc: { id } }, dev())).status).toBe(404);
     }
+  });
+});
+
+describe("guardar los ajustes de la aventura (linterna y superficie)", () => {
+  beforeEach(() => copyFileSync(path.join(source, "game.json"), path.join(dir, "game.json")));
+  it("lee, guarda uno válido y rechaza uno fuera de rango", async () => {
+    const read = await readGame(dev());
+    expect(read.status).toBe(200);
+    const { doc, hash } = read.body as { doc: GameSettings; hash: string };
+    const ok = await writeGame({ doc: { ...doc, playerLight: { ...doc.playerLight, intensity: 2 } }, baseHash: hash }, dev());
+    expect(ok.status).toBe(200);
+    const bad = await writeGame({ doc: { ...doc, characterSurface: { ...doc.characterSurface, normalStrength: 9 } } }, dev());
+    expect(bad.status).toBe(422);
+    expect((await readGame({ dir, env: "production" })).status).toBe(404);
   });
 });

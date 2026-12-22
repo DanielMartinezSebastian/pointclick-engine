@@ -1,10 +1,11 @@
 import type { GameSceneConfig } from "@pointclick-engine/engine-core";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID_WITH_NORMALS } from "../demo-content/characters/david-volume";
-import mine from "./lighting/mine.json";
+import game from "./layout/game.json";
 
 export type CharacterSurface = { normals: boolean; normalStrength: number; rimLight: { strength: number; width: number } };
-export const ADVENTURE_SURFACE: CharacterSurface = mine.characterSurface;
+/** La superficie de David (normales y luz de contorno), en layout/game.json: la edita el editor de escenas. */
+export const ADVENTURE_SURFACE: CharacterSurface = game.characterSurface;
 export function adventureCharacter(surface: CharacterSurface = ADVENTURE_SURFACE): CharacterDefinition {
   const clip = (value: CharacterClip): CharacterClip => ({ ...value, normalFrames: surface.normals ? value.normalFrames : undefined,
     normalStrength: surface.normalStrength, rimLight: { ...surface.rimLight, strength: surface.normals ? surface.rimLight.strength : 0 } });

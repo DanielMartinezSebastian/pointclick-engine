@@ -4,7 +4,7 @@ import { sceneSpace, type GameVec3 } from "@pointclick-engine/engine-core";
 import { entityPath, getIn, type EntityRef } from "../../editor-model/commands";
 import { placements } from "../../editor-model/placement";
 import { OPTIONAL } from "../../editor-model/properties";
-import type { EntityKind, SceneDoc } from "../../editor-model/sceneDoc";
+import { GLOBAL_KINDS, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
 import { KIND_LABELS } from "./Outliner";
 import { Fields, ValueField, type Change } from "./PropertyEditor";
 import styles from "./editor.module.css";
@@ -28,10 +28,13 @@ export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
   const path = entityPath(doc, active);
   const entity = path ? getIn(doc, path) : undefined;
   if (entity === undefined) return <p className={styles.empty}>{active.id} ya no está en la escena.</p>;
-  const placement = placements(doc).find((p) => p.ref.kind === active.kind && p.ref.id === active.id);
+  // Lo de la aventura (linterna, superficie) no está en una escena: no tiene posición.
+  const placement = GLOBAL_KINDS.has(active.kind) ? undefined : placements(doc).find((p) => p.ref.kind === active.kind && p.ref.id === active.id);
   const pixel = placement && space.toPixels(placement.position as GameVec3, pointKind(active.kind));
   const optional = OPTIONAL[active.kind] ?? {};
   const present = active.kind === "background" ? new Set<string>() : new Set(Object.keys(entity as object));
+  // La iluminación de la escena enseña lo suyo; las luces, partículas y paredes de sombra tienen su entrada.
+  const lightingKeys = active.kind === "lighting" ? Object.keys(entity as object).filter((k) => !["lights", "particles", "shadowWalls"].includes(k)) : undefined;
   const missing = Object.keys(optional).filter((k) => !present.has(k));
   const common = { kind: active.kind, readonly, onChange, onEnd: onEndEdit };
 
@@ -46,17 +49,14 @@ export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
       )}
       <div className={styles.props}>
         {active.kind === "background" ? (
-          <>
-            <Fields value={doc} path={[]} keys={["background"]} {...common} />
-            {doc.lighting && <Fields value={doc.lighting} path={["lighting"]} keys={["ambient", "dark", "emissive"]} {...common} />}
-          </>
+          <Fields value={doc} path={[]} keys={["background"]} {...common} />
         ) : active.kind === "spawn" ? (
           <div className={styles.prop}>
             <span className={styles.propName}>position</span>
             <div className={styles.propValue}><ValueField name="position" value={entity} path={["playerSpawn"]} {...common} /></div>
           </div>
         ) : (
-          <Fields value={entity} path={path!} removable={new Set(Object.keys(optional))} {...common} />
+          <Fields value={entity} path={path!} keys={lightingKeys} removable={new Set(Object.keys(optional))} {...common} />
         )}
       </div>
       {missing.length > 0 && !readonly && (
@@ -75,7 +75,7 @@ export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
       )}
       <details className={styles.raw}>
         <summary>Datos (JSON)</summary>
-        <pre>{JSON.stringify(active.kind === "background" ? { background: doc.background, dark: doc.lighting?.dark, emissive: doc.lighting?.emissive } : entity, null, 2)}</pre>
+        <pre>{JSON.stringify(active.kind === "background" ? { background: doc.background } : lightingKeys ? Object.fromEntries(lightingKeys.map((k) => [k, (entity as Record<string, unknown>)[k]])) : entity, null, 2)}</pre>
       </details>
     </div>
   );

@@ -125,6 +125,40 @@ try {
     await expect(status).toHaveText("✓");
   });
 
+  await check("iluminación de la escena: sombras de sprites; luz: dureza, sombras y a qué afecta", async () => {
+    await page.getByTestId("outliner-lighting:lighting").click();
+    const inspector = page.getByTestId("inspector");
+    await expect(inspector.getByLabel("intensity", { exact: true })).toBeVisible();
+    await inspector.getByLabel("Añadir propiedad").selectOption("spriteShadows");
+    await expect(inspector.getByLabel("contact", { exact: true })).toBeVisible();
+    await page.getByTestId("outliner-light:desk-lamp").click();
+    await inspector.getByLabel("Añadir propiedad").selectOption("affects");
+    await expect(inspector.getByLabel("characters", { exact: true })).toBeChecked();
+    await inspector.getByLabel("Añadir propiedad").selectOption("castShadows");
+    await inspector.getByLabel("Añadir propiedad").selectOption("hardness");
+    await expect(inspector.getByLabel("hardness", { exact: true })).toHaveValue("1.5");
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("la linterna y la superficie de David se editan desde la jerarquía", async () => {
+    await page.getByTestId("toggle-torch").click();
+    await expect(page.getByTestId("toggle-torch")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("outliner-player-light:torch").click();
+    const inspector = page.getByTestId("inspector");
+    await expect(inspector.getByLabel("angle", { exact: true })).toBeVisible();
+    await inspector.getByLabel("intensity", { exact: true }).first().fill("2.5");
+    await inspector.getByLabel("intensity", { exact: true }).first().blur();
+    await expect(status).toHaveText("●");
+    await expect(page.getByTestId("editor-undo")).toHaveText(/intensity de torch/);
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("outliner-character-surface:david").click();
+    await expect(inspector.getByLabel("normalStrength", { exact: true })).toBeVisible();
+    await page.getByTestId("toggle-torch").click();
+    await page.getByTestId("outliner-light:desk-lamp").click();
+  });
+
   await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
     await page.getByTestId("views-split").click();
     await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });

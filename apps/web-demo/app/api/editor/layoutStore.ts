@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { validateContent, type ContentIssue } from "@pointclick-engine/engine-core";
+import { validateContent, type ContentIssue, type PlayerLight } from "@pointclick-engine/engine-core";
 
 import { ADVENTURE_CONTENT } from "../../../adventure-content";
 import { applyAdventureLighting } from "../../../adventure-content/lighting";
@@ -87,4 +87,46 @@ export async function writeLayout(id: string, payload: unknown, opts: LayoutStor
   await writeFile(temp, text, "utf8");
   await rename(temp, file);
   return { status: 200, body: { id, hash: hashOf(text), doc } };
+}
+
+/** Ajustes de toda la aventura que edita el editor (21.07): la linterna y la superficie de David. */
+export interface GameSettings {
+  id: "game";
+  playerLight: Omit<PlayerLight, "when">;
+  characterSurface: { normals: boolean; normalStrength: number; rimLight: { strength: number; width: number } };
+}
+
+export async function readGame(opts: LayoutStoreOptions = {}): Promise<{ status: number; body: unknown }> {
+  const blocked = notAvailable(opts.env ?? process.env.NODE_ENV);
+  if (blocked) return blocked;
+  const text = await readFile(path.join(opts.dir ?? defaultDir(), "game.json"), "utf8");
+  return { status: 200, body: { id: "game", hash: hashOf(text), doc: JSON.parse(text) as GameSettings } };
+}
+
+/** Lo que impide guardar los ajustes: la linterna como la valida el motor y la superficie en sus rangos. */
+export function gameIssues(doc: GameSettings): string[] {
+  const issues = validateContent({ ...ADVENTURE_CONTENT, playerLight: { ...doc.playerLight, when: ADVENTURE_CONTENT.playerLight?.when } as PlayerLight })
+    .filter((i) => i.severity === "error" && i.where.startsWith("playerLight")).map((i) => `${i.where}: ${i.message}`);
+  const s = doc.characterSurface;
+  const inRange = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!s || typeof s.normals !== "boolean" || !inRange(s.normalStrength, 0, 2) || !inRange(s.rimLight?.strength, 0, 2) || !inRange(s.rimLight?.width, 0.01, 8)) {
+    issues.push("characterSurface: normals booleano, normalStrength 0..2, rimLight.strength 0..2 y rimLight.width (0, 8]");
+  }
+  return issues;
+}
+
+export async function writeGame(payload: unknown, opts: LayoutStoreOptions = {}): Promise<{ status: number; body: unknown }> {
+  const blocked = notAvailable(opts.env ?? process.env.NODE_ENV);
+  if (blocked) return blocked;
+  const file = path.join(opts.dir ?? defaultDir(), "game.json");
+  const { doc, baseHash } = (payload ?? {}) as { doc?: GameSettings; baseHash?: string };
+  if (!doc || doc.id !== "game") return { status: 400, body: { error: "Faltan los ajustes de la aventura" } };
+  const current = hashOf(await readFile(file, "utf8"));
+  if (baseHash !== undefined && baseHash !== current) return { status: 409, body: { error: "El archivo cambió fuera del editor", hash: current } };
+  const issues = gameIssues(doc);
+  if (issues.length) return { status: 422, body: { error: "Los ajustes no pasan la validación", issues: issues.map((message) => ({ message })) } };
+  const text = formatLayout(doc);
+  await writeFile(`${file}.tmp`, text, "utf8");
+  await rename(`${file}.tmp`, file);
+  return { status: 200, body: { id: "game", hash: hashOf(text), doc } };
 }

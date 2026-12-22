@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadLayout } from "../adventure-content/scene-layouts";
-import { move, remove } from "./commands";
+import { move, remove, setAt } from "./commands";
 import { editorReducer, initialEditor, isDirty, saveBadge } from "./editorState";
 
 const room = loadLayout("adv-room");
@@ -34,5 +34,16 @@ describe("estado del editor (21.05)", () => {
     expect(s.selection.active).toBe(`hotspot:${hotspot.id}`);
     s = editorReducer(s, { type: "command", command: remove(s.history.doc, hotspot) });
     expect(s.selection).toEqual({ keys: [], active: null });
+  });
+});
+
+describe("ajustes de la aventura en el mismo reductor", () => {
+  it("editar la linterna no poda la selección con entidades de escena", () => {
+    const game = { id: "game", playerLight: { id: "torch", intensity: 3 } } as unknown as typeof room;
+    let s = initialEditor(game, "dev");
+    s = editorReducer(s, { type: "select", ref: { kind: "player-light", id: "torch" } });
+    s = editorReducer(s, { type: "command", command: setAt(s.history.doc, ["playerLight", "intensity"], 2) });
+    expect(s.selection.active).toBe("player-light:torch");
+    expect((s.history.doc as unknown as { playerLight: { intensity: number } }).playerLight.intensity).toBe(2);
   });
 });

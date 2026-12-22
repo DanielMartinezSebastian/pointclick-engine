@@ -14,7 +14,7 @@ import {
 import type { HeldItemConfig } from "@pointclick-engine/engine-renderer-r3f";
 
 import anchors from "./flashlight-anchors.json";
-import mine from "./lighting/mine.json";
+import game from "./layout/game.json";
 
 export const FLASHLIGHT_ITEM_ID = "flashlight";
 export const FLASHLIGHT_FLAG = "flashlight.on";
@@ -38,27 +38,11 @@ export const flashlightItem: GameItemConfig = {
   ],
 };
 
-/** Foco desde la punta (cae sobre los planos con sombra) y un rebote cálido junto a David. */
-export const flashlightPlayerLight: PlayerLight = {
-  id: "torch",
-  kind: "spot",
-  color: mine.playerLight.color,
-  intensity: mine.playerLight.intensity,
-  radius: mine.playerLight.radius,
-  angle: mine.playerLight.angle,
-  softness: mine.playerLight.softness,
-  profile: "steady",
-  groups: ["background", "mine-far"],
-  from: "held-tip",
-  fill: { color: mine.playerLight.fill.color, intensity: mine.playerLight.fill.intensity, radius: mine.playerLight.fill.radius,
-    offset: mine.playerLight.fill.offset as [number, number, number] },
-  halo: { strength: 0.16, radius: 0.6, omnidirectional: true },
-  // El haz cae hacia el suelo por delante (de frente o de espaldas a la cámara también), y de frente brilla.
-  pitch: 0.4,
-  foreshorten: 4,
-  flare: true,
-  when: FLASHLIGHT_LIT,
-};
+/**
+ * Foco desde la punta (cae sobre los planos con sombra) y un rebote cálido junto a David. Sus ajustes están en
+ * layout/game.json (los edita el editor de escenas, 21.07); aquí solo cuándo se enciende.
+ */
+export const flashlightPlayerLight: PlayerLight = { ...(game.playerLight as Omit<PlayerLight, "when">), when: FLASHLIGHT_LIT };
 
 const ASSETS = "/assets/adventure/flashlight";
 const view = (dir: string, tip: [number, number]) => ({ image: `${ASSETS}/flashlight-${dir}-v2.png`, normal: `${ASSETS}/normals/flashlight-${dir}-v2_n.png`, tip });
