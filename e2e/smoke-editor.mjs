@@ -104,6 +104,15 @@ try {
     await page.getByTestId("lock-light:desk-lamp").click();
   });
 
+  await check("M o el botón Marcadores ocultan los marcadores para ver la escena limpia", async () => {
+    await page.locator("body").click({ position: { x: 5, y: 890 } });
+    await page.keyboard.press("m");
+    await expect(page.getByTestId("marker-light:desk-lamp")).toHaveCount(0);
+    await expect(page.getByTestId("toggle-markers")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("toggle-markers").click();
+    await expect(page.getByTestId("marker-light:desk-lamp")).toHaveCount(1);
+  });
+
   await check("el inspector tiene un control por propiedad (intensidad, color, perfil, halo)", async () => {
     const inspector = page.getByTestId("inspector");
     await expect(inspector.getByLabel("intensity", { exact: true })).toBeVisible();

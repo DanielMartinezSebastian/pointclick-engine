@@ -28,6 +28,7 @@ const SCENE_LABELS: Record<string, string> = {
 const PANELS_KEY = "pointclick.editor.v1.panels";
 const SCENE_KEY = "pointclick.editor.v1.scene";
 const VIEW_KEY = "pointclick.editor.v1.views";
+const MARKERS_KEY = "pointclick.editor.v1.markers";
 /** Ojos y candados de cada escena: preferencias de este navegador, no del documento. */
 const layersKey = (sceneId: string) => `pointclick.editor.v1.layers.${sceneId}`;
 type Layers = { hidden: string[]; locked: string[] };
@@ -78,6 +79,8 @@ export default function Editor() {
   const [layers, setLayers] = useState(() => ({ sceneId, ...readLayers(sceneId) }));
   const [views, setViews] = useState<Views>(() => (["game", "3d", "split"].includes(readStored(VIEW_KEY) ?? "") ? (readStored(VIEW_KEY) as Views) : "game"));
   const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
+  const toggleMarkers = useCallback(() => setShowMarkers((on) => { writeStored(MARKERS_KEY, on ? "off" : "on"); return !on; }), []);
   const log = useCallback((line: Line) => setLines((prev) => [...prev.slice(-49), line]), []);
 
   const doc = state.history.doc;
@@ -152,6 +155,7 @@ export default function Editor() {
         case "toggle-outliner": togglePanel("outliner"); break;
         case "toggle-inspector": togglePanel("inspector"); break;
         case "toggle-console": togglePanel("console"); break;
+        case "toggle-markers": toggleMarkers(); break;
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -248,6 +252,8 @@ export default function Editor() {
             </button>
           ))}
         </div>
+        <button type="button" aria-pressed={showMarkers} onClick={toggleMarkers} data-testid="toggle-markers"
+          title={`Marcadores de la vista de juego (${shortcutKeys("toggle-markers")})`}>Marcadores</button>
         <details className={styles.flags}>
           <summary>Historia{Object.values(flags).some(Boolean) ? " ●" : ""}</summary>
           <div className={styles.flagsMenu}>
@@ -299,7 +305,7 @@ export default function Editor() {
                 <span className={styles.viewLabel}>Juego · {{ low: "baja", medium: "media", high: "alta" }[quality]}</span>
                 <div className={styles.frame} data-testid="editor-game">
                   <GameView scene={preview} flags={flags} quality={quality} />
-                  <Markers doc={visibleDoc} selected={selected} locked={locked} onSelect={onSelect} onMove={onMove} onEndMove={seal} />
+                  <Markers doc={visibleDoc} visible={showMarkers} selected={selected} locked={locked} onSelect={onSelect} onMove={onMove} onEndMove={seal} />
                 </div>
               </div>
             )}

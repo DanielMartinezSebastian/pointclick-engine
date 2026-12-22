@@ -4,7 +4,7 @@
  */
 export type ShortcutId =
   | "undo" | "redo" | "save" | "focus-outliner" | "focus-viewports" | "focus-inspector" | "focus-console"
-  | "toggle-outliner" | "toggle-inspector" | "toggle-console";
+  | "toggle-outliner" | "toggle-inspector" | "toggle-console" | "toggle-markers";
 
 export interface Shortcut {
   id: ShortcutId;
@@ -24,6 +24,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "toggle-outliner", keys: ["ctrl+alt+1"], label: "Mostrar u ocultar la jerarquía" },
   { id: "toggle-inspector", keys: ["ctrl+alt+3"], label: "Mostrar u ocultar el inspector" },
   { id: "toggle-console", keys: ["ctrl+alt+4"], label: "Mostrar u ocultar la consola" },
+  { id: "toggle-markers", keys: ["m"], label: "Mostrar u ocultar los marcadores de la vista de juego" },
 ];
 
 /** Lo que el mapa necesita de un `KeyboardEvent`. */

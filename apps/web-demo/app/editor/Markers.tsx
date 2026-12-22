@@ -20,8 +20,10 @@ const norm = (points: GameVec2[]) => points.map(([x, y]) => [x * W, y * H] as Ga
  * Todo lo que tiene posición lleva un tirador: arrastrarlo lo mueve (un arrastre es un paso de deshacer). Lo
  * seleccionado enseña además su forma: caja, volumen, máscara del plano, zona transitable o rectángulo de la capa.
  */
-export function Markers({ doc, selected, locked, onSelect, onMove, onEndMove }: {
+export function Markers({ doc, visible = true, selected, locked, onSelect, onMove, onEndMove }: {
   doc: SceneDoc;
+  /** Sin marcadores (tecla M) la vista queda limpia; la capa sigue ahí para que los clics no lleguen al juego. */
+  visible?: boolean;
   selected: ReadonlySet<string>;
   locked: ReadonlySet<string>;
   onSelect: (ref: EntityRef | null, additive: boolean) => void;
@@ -89,8 +91,8 @@ export function Markers({ doc, selected, locked, onSelect, onMove, onEndMove }: 
       onPointerUp={end}
       onPointerCancel={end}
     >
-      {shapes}
-      {list.map((p) => {
+      {visible && shapes}
+      {visible && list.map((p) => {
         const [x, y] = handlePixel(p);
         const active = selected.has(p.key);
         const color = COLORS[p.ref.kind] ?? "#d9dce3";
