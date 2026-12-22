@@ -32,7 +32,7 @@ Lista viva. **Codex: cuando el owner te diga "continúa con la ciudad", empieza 
     ya se probó (QUEUE Q-047, rechazada): el modelo de imagen no sostiene los 14° ni un giro regular.
   - Si el render del rig no basta para el acabado, entrega también el render tal cual: Claude puede usarlo de
     sprite provisional con el mismo esquema.
-- [ ] **2. Máscara de luces del coche**, mismo atlas y lienzo que el pack v2: todo negro salvo faros (blanco) y
+- [ ] **2. Máscara de luces del coche** (menos urgente: Claude ya pinta un halo sobre cada lente detectada por color en el atlas; la máscara haría brillar la lente entera y no solo su centro), mismo atlas y lienzo que el pack v2: todo negro salvo faros (blanco) y
   pilotos (rojo). Claude la usa como emisiva: de noche las lentes brillan aunque el coche esté a oscuras.
 - [ ] **3. Llantas calibradas.** `rimEllipseCandidate` (centro, radios, inclinación) revisado por vista en el pack
   v2; Claude animará el giro de ruedas con fase = distancia / radio (sin acumular deltas).
@@ -60,6 +60,10 @@ Lista viva. **Codex: cuando el owner te diga "continúa con la ciudad", empieza 
   línea ~206) que dan avisos en `npm run lint`.
 
 ## Integrado por Claude
+
+- 2026-12-22 — Luces del coche: faros de cruce más abiertos y con borde nítido, pilotos pequeños, y halos sobre las
+  lentes que enseña cada fotograma (detectadas por color: crema y rojo; mantén esos colores en el pack v2), tapados
+  por columnas y árboles.
 
 - 2026-12-22 — Q-049 y Q-050 en las láminas (`generated/city-cinematic-dressing.mjs`): fachadas con UV a escala de
   mundo, escaparates y neón como emisivos, objetos de calle como recortes con sombra (acera norte y sur) y primer

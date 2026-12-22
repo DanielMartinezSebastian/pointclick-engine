@@ -52,6 +52,42 @@ await sharp({ create: { width: cellW * 8, height: cellH * 2, channels: 4, backgr
   .composite([{ input: dirsFile, left: 0, top: 0 }, ...turnCells]).png().toFile(out);
 
 const metresPerPixel = SIDE_LENGTH / sideDirs;
+
+/**
+ * Las lentes que se ven en cada celda, por color: faros crema y pilotos rojos. Cada una es una mancha conexa de
+ * esos píxeles (las de menos de 8 px se ignoran); se guarda su centro y su radio equivalente, en píxeles de la celda.
+ * El brillo del coche se pinta encima de cada lente: lo que el dibujo no enseña (los faros de espaldas) no brilla.
+ */
+const lensKind = (r, g, b, a) => {
+  if (a < 200) return 0;
+  if (r > 110 && g < 70 && b < 70 && r > 2.2 * g) return 2; // piloto
+  if (r > 180 && g > 160 && b > 125 && r - b > 18 && r - b < 90) return 1; // faro
+  return 0;
+};
+const { data: atlas, info: atlasInfo } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+const lamps = [];
+for (let row = 0; row < 2; row++) for (let column = 0; column < 8; column++) {
+  const kinds = new Uint8Array(cellW * cellH), seen = new Uint8Array(cellW * cellH), found = [];
+  for (let y = 0; y < cellH; y++) for (let x = 0; x < cellW; x++) {
+    const o = ((row * cellH + y) * atlasInfo.width + column * cellW + x) * 4;
+    kinds[y * cellW + x] = lensKind(atlas[o], atlas[o + 1], atlas[o + 2], atlas[o + 3]);
+  }
+  for (let start = 0; start < kinds.length; start++) {
+    if (!kinds[start] || seen[start]) continue;
+    const kind = kinds[start], stack = [start];
+    let n = 0, sx = 0, sy = 0;
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop(), x = i % cellW, y = (i - x) / cellW;
+      n++; sx += x; sy += y;
+      for (const j of [x > 0 ? i - 1 : -1, x < cellW - 1 ? i + 1 : -1, y > 0 ? i - cellW : -1, y < cellH - 1 ? i + cellW : -1]) {
+        if (j >= 0 && !seen[j] && kinds[j] === kind) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    if (n >= 8) found.push({ kind: kind === 1 ? "head" : "tail", at: [Math.round(sx / n), Math.round(sy / n)], size: Math.round(Math.sqrt(n / Math.PI) * 10) / 10 });
+  }
+  lamps.push(found);
+}
 await mkdir(path.dirname(dataFile), { recursive: true });
 await writeFile(dataFile, JSON.stringify({
   image: "/assets/demos/city-cinematic/car.png",
@@ -66,5 +102,7 @@ await writeFile(dataFile, JSON.stringify({
   /** Fila 2: pasos del giro de perfil derecho (0°) a trasera (90°), cada `turnStep` grados. */
   turnFrames: turn.frames.length,
   turnStep: 90 / (turn.frames.length - 1),
-}, null, 2) + "\n");
+  /** Por celda (fila · 8 + columna): lentes visibles, con su centro y radio en píxeles de la celda. */
+  lamps,
+}) + "\n");
 console.log(`atlas ${cellW * 8}×${cellH * 2}; giro escalado ×${k.toFixed(3)}; ${metresPerPixel.toFixed(4)} m/px`);

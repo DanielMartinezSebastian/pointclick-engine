@@ -10,16 +10,20 @@ import {
   useSceneStore,
   type GameRuntime,
   type GameVec3,
+  type SceneLight,
 } from "@pointclick-engine/engine-core";
 import {
   actorRenderOrder,
   GameViewportView,
+  RuntimeLightHalos,
+  sceneHaloOcclusion,
   setRuntimeLights,
+  SpriteLightHalo,
   useGameViewportController,
   useSpriteLightTint,
   type LightingQuality,
 } from "@pointclick-engine/engine-renderer-r3f";
-import { CITY_CAR, CITY_SCENES, CITY_SEQUENCE, carFrame } from "../../../demo-content/city-cinematic";
+import { CITY_CAR, CITY_SCENES, CITY_SEQUENCE, carFrame, carLensGlows } from "../../../demo-content/city-cinematic";
 import styles from "./cityCinematic.module.css";
 
 /**
@@ -31,7 +35,7 @@ const nowSeconds = () => performance.now() / 1000;
 const timeOf = (c: Clock) => Math.min(CITY_SEQUENCE.duration, c.base + (c.playing ? (nowSeconds() - c.since) * c.speed : 0));
 
 /** El coche: un sprite de ocho vistas en la escena del plano, con su tinte de luz y las luces que lleva. */
-function CinematicCar({ clockRef, onFrame }: { clockRef: { current: Clock }; onFrame: (t: number, shot: string, view: number) => void }) {
+function CinematicCar({ clockRef, quality, onFrame }: { clockRef: { current: Clock }; quality: LightingQuality; onFrame: (t: number, shot: string, view: number) => void }) {
   const texture = useLoader(TextureLoader, CITY_CAR.image);
   const car = useMemo(() => {
     const t = texture.clone();
@@ -47,7 +51,9 @@ function CinematicCar({ clockRef, onFrame }: { clockRef: { current: Clock }; onF
   const meshRef = useRef<Mesh>(null);
   const feet = useRef<GameVec3>([0, 0, 0]);
   const getFeet = useCallback(() => feet.current, []);
-  useSpriteLightTint(meshRef, getFeet, "medium", undefined, "characters");
+  useSpriteLightTint(meshRef, getFeet, quality, undefined, "characters");
+  // Brillo de las lentes que enseña el fotograma (lo lee cada halo en su fotograma); como mucho cuatro a la vez.
+  const glows = useRef<SceneLight[]>([]);
 
   useFrame(() => {
     const c = clockRef.current;
@@ -72,16 +78,24 @@ function CinematicCar({ clockRef, onFrame }: { clockRef: { current: Clock }; onF
       const cell = carFrame(frame.actor.heading, frame.actor.view);
       // UV con el origen abajo: la fila 0 del atlas es la de arriba.
       car.offset.set(cell.column / CITY_CAR.columns, 1 - (cell.row + 1) / CITY_CAR.rows);
+      glows.current = carLensGlows(cell, [mesh.position.x, mesh.position.y, mesh.position.z], [w, h]);
     }
     onFrame(frame.time, frame.shot.id, frame.actor.view);
   });
   useEffect(() => () => setRuntimeLights([]), []);
 
   return (
-    <mesh ref={meshRef} raycast={() => null}>
-      <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial map={car} transparent alphaTest={0.4} depthWrite={false} toneMapped={false} />
-    </mesh>
+    <>
+      <mesh ref={meshRef} raycast={() => null}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={car} transparent alphaTest={0.4} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {/* Halos de la escena (farolas, neón, deslumbramiento de los faros): el coche los tapa al pasar delante. */}
+      <RuntimeLightHalos meshRef={meshRef} quality={quality} />
+      {[0, 1, 2, 3].map((i) => (
+        <SpriteLightHalo key={i} light={() => glows.current[i] ?? null} occluder={meshRef} onlyBehind={false} getSceneOcclusion={sceneHaloOcclusion} />
+      ))}
+    </>
   );
 }
 
@@ -93,7 +107,7 @@ function Viewport({ runtime, clockRef, quality, onFrame, onReady }: {
   return (
     <GameViewportView controller={controller} layout="container" showPlayer={false} canPickupItems={false}
       lightingQuality={quality} onBackgroundReady={onReady}
-      canvasChildren={<CinematicCar clockRef={clockRef} onFrame={onFrame} />} />
+      canvasChildren={<CinematicCar clockRef={clockRef} quality={quality ?? "medium"} onFrame={onFrame} />} />
   );
 }
 

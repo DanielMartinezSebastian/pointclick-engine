@@ -58,6 +58,8 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uAlpha;
+// La celda del atlas que muestra el sprite (offset.xy, repeat.zw de su textura): la silueta es la de esa celda.
+uniform vec4 uAlphaRect;
 uniform mat4 uInverse;
 uniform vec4 uPlane;
 uniform vec2 uSpriteSize;
@@ -107,7 +109,7 @@ void main() {
       vec3 local = (uInverse * vec4(vHaloWorld + ray * t, 1.0)).xyz;
       vec2 uv = local.xy / uSpriteSize + 0.5;
       if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-        visibility = 1.0 - texture2D(uAlpha, uv).a;
+        visibility = 1.0 - texture2D(uAlpha, uAlphaRect.xy + uv * uAlphaRect.zw).a;
       }
     }
   }
@@ -130,7 +132,7 @@ export function SpriteLightHalo({ light: source, occluder, strength, radius, onl
     blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
     blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     uniforms: {
-      uAlpha: { value: null }, uInverse: { value: new Matrix4() }, uPlane: { value: new Vector4() },
+      uAlpha: { value: null }, uAlphaRect: { value: new Vector4(0, 0, 1, 1) }, uInverse: { value: new Matrix4() }, uPlane: { value: new Vector4() },
       uSpriteSize: { value: new Vector2(1, 1) }, uCameraPosition: { value: new Vector3() },
       uTowardCamera: { value: new Vector3() }, uPerspective: { value: 0 },
       uColor: { value: new Color() }, uStrength: { value: 0 },
@@ -172,6 +174,7 @@ export function SpriteLightHalo({ light: source, occluder, strength, radius, onl
     halo.renderOrder = actor.renderOrder + 1;
     const u = material.uniforms;
     u.uAlpha.value = colorMap;
+    u.uAlphaRect.value.set(colorMap.offset.x, colorMap.offset.y, colorMap.repeat.x, colorMap.repeat.y);
     u.uInverse.value.copy(actor.matrixWorld).invert();
     u.uPlane.value.set(scratch.normal.x, scratch.normal.y, scratch.normal.z, scratch.normal.dot(scratch.center));
     const size = (actor.geometry as { parameters?: { width?: number; height?: number } }).parameters;

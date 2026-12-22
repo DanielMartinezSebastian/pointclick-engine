@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SCENE_CAMERA, evaluateCinematic, validateContent } from "@pointclick-engine/engine-core";
-import { CITY_SCENES, CITY_SEQUENCE, carFrame } from "./index";
+import { CITY_SCENES, CITY_SEQUENCE, carFrame, carLensGlows } from "./index";
 import { ENGINE_CAMERA, FLOOR_Y } from "../../assets-src/generated/city-cinematic-shots.mjs";
 
 describe("cinemática urbana (fase 23)", () => {
@@ -37,5 +37,17 @@ describe("cinemática urbana (fase 23)", () => {
   it("las escenas no tienen errores para el core", () => {
     const errors = validateContent({ scenes: CITY_SCENES, items: [] }).filter((i) => i.severity === "error");
     expect(errors.map((e) => `${e.where}: ${e.message}`)).toEqual([]);
+  });
+
+  it("el brillo de las lentes va sobre lo que enseña el dibujo", () => {
+    const back = carLensGlows({ column: 0, row: 0 }, [0, 0, 0], [4, 3]); // de espaldas: dos pilotos
+    expect(back.map((g) => g.color)).toEqual(["#ff2a1a", "#ff2a1a"]);
+    const front = carLensGlows({ column: 4, row: 0 }, [0, 0, 0], [4, 3]); // de frente: dos faros
+    expect(front.every((g) => g.color === "#fff4dc")).toBe(true);
+    const side = carLensGlows({ column: 2, row: 0 }, [0, 0, 0], [4, 3]); // perfil derecho: faro delante (x > 0)
+    const head = side.find((g) => g.color === "#fff4dc")!, tail = side.find((g) => g.color === "#ff2a1a")!;
+    expect(head.position[0]).toBeGreaterThan(0);
+    expect(tail.position[0]).toBeLessThan(0);
+    expect(head.position[2]).toBeGreaterThan(0); // por delante del sprite: la carrocería no lo tapa
   });
 });

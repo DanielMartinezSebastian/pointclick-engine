@@ -141,35 +141,70 @@ export const CITY_SCENES: GameSceneConfig[] = CITY_PLATES.map(plateScene);
 
 const space = (id: string) => CITY_PLATES.find((p) => p.id === id)!.space;
 
-/** Faros (adelante, arriba, derecha en metros del coche), cola y su luz. Los faros no se iluminan al propio coche. */
+/**
+ * Luces del coche (adelante, arriba, derecha en metros del coche). Los faros son cortos de cruce: abiertos, con el
+ * borde nítido, algo inclinados al suelo y con su deslumbramiento (halo de cono) solo cuando miran a la cámara. Los
+ * pilotos alumbran poco y cerca. No iluminan al propio coche.
+ */
 const CAR_LIGHTS: CinematicActorLight[] = [
   ...[-0.55, 0.55].map((side, i): CinematicActorLight => ({
     id: `headlight-${i}`,
     kind: "spot",
-    offset: [2.05, 0.72, side],
-    aim: [1, -0.06, side * 0.08],
-    color: "#ffe3b3",
-    intensity: 3.2,
+    offset: [2.05, 0.68, side],
+    aim: [1, -0.09, side * 0.06],
+    color: "#fff0d2",
+    intensity: 3.4,
     radius: 34,
-    angle: 0.95,
-    softness: 0.5,
-    hardness: 0.7,
+    angle: 1.1,
+    softness: 0.32,
+    hardness: 0.9,
     affects: { characters: false },
     // También a la capa lejana (el almacén del fondo de la transversal).
     groups: ["background", "far"],
-    halo: { strength: 0.32, radius: 0.32 },
+    halo: { strength: 0.3, radius: 0.9 },
   })),
   {
     id: "taillights",
     kind: "point",
-    offset: [-2.2, 0.7, 0],
-    color: "#ff3b2e",
-    intensity: 0.45,
-    radius: 3,
+    offset: [-2.3, 0.6, 0],
+    color: "#ff2b1c",
+    intensity: 0.32,
+    radius: 1.5,
     castShadows: false,
     affects: { characters: false },
   },
 ];
+
+/** Halo de cada lente: su radio es el de la lente por `spread`; los faros, crema; los pilotos, rojos y pequeños. */
+const LENS_GLOW = {
+  head: { color: "#fff4dc", strength: 1.25, spread: 3.4 },
+  tail: { color: "#ff2a1a", strength: 1.15, spread: 1.6 },
+} as const;
+/** Hacia la cámara (en la escena) que se adelanta el brillo sobre la lente: delante de la carrocería, que no lo tapa. */
+const LENS_LIFT = 0.06;
+
+/**
+ * El brillo de las lentes que se ven en la celda `cell` del atlas (`car.json`, detectadas por color), con el sprite
+ * centrado en `center` y de tamaño `size` en la escena. Solo halos (luces de intensidad 1 y radio mínimo, que no
+ * entran en las luces de la escena). Lo que el dibujo no enseña no brilla. Pura.
+ */
+export function carLensGlows(cell: CarFrame, center: readonly [number, number, number], size: readonly [number, number]): SceneLight[] {
+  const [cw, ch] = car.cell;
+  const lamps = car.lamps[cell.row * car.columns + cell.column] ?? [];
+  const metresPerPixel = size[0] / cw;
+  return lamps.map((lamp, i) => {
+    const glow = LENS_GLOW[lamp.kind as "head" | "tail"];
+    return {
+      id: `lens-${i}`,
+      kind: "point" as const,
+      position: [center[0] + (lamp.at[0] / cw - 0.5) * size[0], center[1] + (0.5 - lamp.at[1] / ch) * size[1], center[2] + LENS_LIFT * size[1]],
+      color: glow.color,
+      intensity: 1,
+      radius: 1,
+      halo: { strength: glow.strength, radius: lamp.size * metresPerPixel * glow.spread, omnidirectional: true },
+    };
+  });
+}
 
 /**
  * 27 s: plano general (el coche entra por la izquierda), el pórtico de cerca (los faros cruzan las columnas) y la
