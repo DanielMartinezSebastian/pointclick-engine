@@ -285,3 +285,19 @@ Coloca las cosas mirando el fondo de referencia (1920×1080). El core convierte 
 - `sceneAuthoring()` (21.00b): `standAt(x, y)` pies en un píxel, `standOn(x, y, fila)` subido a algo, `itemAt`, `lightAt(x, y, fila)`, `areaSize`, `walkArea`, `floorZone`, `boxOver`, `depthScaleRows`, `bgPolygon`. Los pies están 0.2 sobre el suelo; jugador y NPCs se guardan por el centro del cuerpo (+0.95).
 - `sceneSpace()` (21.00c, [ADR-0019](../decisions/0019-pixel-author-space.md)): `{ px: [x, y], floor? }` ↔ mundo en las dos direcciones. `floor` es la fila del suelo bajo el punto y solo hace falta si no está apoyado en el suelo en ese píxel.
 - La cámara es una sola (`sceneProjection`, 21.00a): no copies sus números.
+
+## Colocación en JSON y lógica en TS
+
+Desde 21.03 ([ADR-0018](../decisions/0018-scene-editor.md)) una escena migrada tiene dos partes, unidas por id:
+
+- **`adventure-content/layout/<id>.json`: lo que se coloca.** Fondo, suelo y zona transitable, muros, planos,
+  luces, partículas, paredes de sombra, hotspots y salidas (sus cajas), NPCs, ítems, capas, cámara, escala y
+  atmósfera. En mundo, como `GameSceneConfig`, con el formato del editor (`formatLayout`). Lo escribe el editor
+  de escenas: no hace falta tocarlo a mano.
+- **`scenes.ts`: la lógica** (`SceneLogic`), por id de entidad: `when`, `visibleWhen`, verbos, `useItem`,
+  `useItemDefault`, `blocked`, `dialogueId`, `onEnter` y música. Muros y entradas de atmósfera no tienen id: van
+  por su posición (`wall-0`, `atmosphere-2`).
+
+`sceneFromLayout(logic, loadLayout(id))` construye la escena. La lógica para un id que no está en el JSON (un id
+cambiado en el editor) es el aviso `layout-orphan-logic` de `validateLayout`; lo comprueba
+`scene-layouts.test.ts`. Una condición escrita en el JSON no llega a la escena. Migradas: `adv-room`.

@@ -1,6 +1,6 @@
 # 0018-scene-editor
 
-**Status**: proposed
+**Status**: accepted (2026-12-22: el owner pidió empezar con las decisiones recomendadas)
 **Date**: 2026-12-22
 
 ## Context
@@ -32,6 +32,15 @@ limitado a lo que admiten el motor y el renderer, con vista 3D y vista final a l
 - ✅ Los laboratorios pasan a ser bancos de pruebas del motor, no herramientas de contenido.
 - ❌ Migrar las seis escenas a JSON es trabajo y toca `scenes.ts` entero (tarea propia, escena a escena).
 - ❌ Dos archivos por escena: hay que validar que todo id del JSON tenga su lógica y viceversa.
+
+## Notas de implementación (21.01–21.03)
+
+- El JSON guarda el documento de escena (`SceneDoc`) **en mundo**, no en píxeles: la migración es exacta (las
+  escenas quedan idénticas) y no hay dos redondeos. El formato de autor en píxeles (ADR-0019) es el de las
+  herramientas: el inspector del editor y las de MCP convierten con `sceneSpace`.
+- La lógica va en `SceneLogic`, por id. La propuesta de la [revisión](../reviews/2026-12-22-engine-review.md)
+  (punto 4: la escena entera como datos, con JSON Schema) queda para después: las condiciones y acciones ya son
+  datos, así que podrán pasar al JSON sin cambiar este formato.
 
 ## Alternatives considered
 

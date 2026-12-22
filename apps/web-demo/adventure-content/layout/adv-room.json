@@ -1,0 +1,320 @@
+{
+  "id": "adv-room",
+  "label": "scene.adv-room",
+  "background": "/assets/adventure/background/bg-room.jpg",
+  "playerSpawn": [0,-1.35,15.31],
+  "ground": {
+    "minX": -17,
+    "maxX": 17,
+    "minZ": -3.66,
+    "maxZ": 40,
+    "y": -2.5,
+    "walkable": {
+      "outline": [
+        [-17.14,33.71],
+        [-17.14,21.7],
+        [-12.59,21.47],
+        [-8.21,10.96],
+        [-7.05,5.18],
+        [-7.05,2.7],
+        [-1.54,2.7],
+        [-1.54,-2.11],
+        [2.43,-2.11],
+        [2.43,2.7],
+        [8.57,2.7],
+        [8.75,5.33],
+        [13.03,23.95],
+        [17.05,23.95],
+        [17.05,33.71]
+      ]
+    }
+  },
+  "walls": [{"id":"wall-0","position":[0.45,-0.5,-1.09],"rotationY":0,"halfSize":[2.27,2,3.87]}],
+  "interactions": [],
+  "transitions": [
+    {
+      "id": "room-to-town",
+      "kind": "collision",
+      "targetSceneId": "adv-town",
+      "position": [0.45,-1.35,-1.21],
+      "halfSize": [1.87,2.5,0.75],
+      "spawnPosition": [8.08,-1.35,-5.22]
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "computer",
+      "label": "hotspot.computer",
+      "position": [-12.14,2.2,5.55],
+      "halfSize": [2.14,1.65,0.5],
+      "approach": [-5.71,-1.35,14.56]
+    },
+    {"id":"bed","label":"hotspot.bed","position":[12.67,0,13.06],"halfSize":[4.28,4.69,0.5]},
+    {"id":"room-door","label":"hotspot.room-door","position":[0.45,2.32,2.92],"halfSize":[2.12,4.27,0.5]}
+  ],
+  "npcs": [
+    {
+      "id": "programmer",
+      "name": "npc.programmer.name",
+      "characterId": "programmer",
+      "position": [0,4,15],
+      "clickBox": {"halfSize":[0.05,0.05,0.05]}
+    }
+  ],
+  "items": [
+    {
+      "id": "duck-beak-floor",
+      "itemId": "duck-beak",
+      "interactionId": "duck-beak-floor-pickup",
+      "name": "item.duck-beak",
+      "spriteUrl": "/assets/adventure/items/duck-beak.png",
+      "worldPosition": [-4.28,-1.65,21.73],
+      "canPickup": true,
+      "pickupSuccessDialogKey": "item.duck-beak.pickup",
+      "sceneId": "adv-room"
+    }
+  ],
+  "overlays": [
+    {
+      "id": "bed-empty",
+      "image": "/assets/adventure/background/states/bed-empty.png",
+      "rect": [0.7395833333333334,0.4074074074074074,0.20833333333333334,0.18518518518518517]
+    }
+  ],
+  "lighting": {
+    "ambient": {"color":"#7088b4","intensity":0.42},
+    "dark": "/assets/adventure/background/bg-room-dark.jpg",
+    "emissive": "/assets/adventure/background/bg-room-emissive.jpg",
+    "lights": [
+      {
+        "id": "desk-lamp",
+        "kind": "point",
+        "position": [-8.75,3.03,5.55],
+        "color": "#ffc77a",
+        "intensity": 0.95,
+        "radius": 6.5,
+        "profile": "bulb",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "monitor",
+        "kind": "area",
+        "position": [-11.51,2.48,5.55],
+        "size": [1.96,1.84],
+        "color": "#ff4d4d",
+        "intensity": 0.55,
+        "radius": 3.5,
+        "profile": "led",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "window",
+        "kind": "area",
+        "position": [-14.55,4.87,4.05],
+        "size": [3.75,6.25],
+        "color": "#ffa96b",
+        "intensity": 0.4,
+        "radius": 5,
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "hallway-lamp",
+        "kind": "point",
+        "position": [0.45,4.96,-1.96],
+        "color": "#ffc98a",
+        "intensity": 0.8,
+        "radius": 6,
+        "profile": "bulb",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "hallway-spill",
+        "kind": "point",
+        "position": [0.45,2.66,-1.96],
+        "color": "#ffc98a",
+        "intensity": 1.6,
+        "radius": 16,
+        "halo": {"strength":0,"radius":0.6}
+      }
+    ],
+    "shadowWalls": [
+      {
+        "id": "room-back-wall",
+        "mask": [
+          [0,0],
+          [1,0],
+          [1,0.6],
+          [0.575,0.6],
+          [0.575,0.1675925925925926],
+          [0.4510416666666667,0.1675925925925926],
+          [0.4510416666666667,0.6],
+          [0,0.6]
+        ],
+        "base": [[0,0.6185185185185185],[1,0.6185185185185185]]
+      }
+    ]
+  },
+  "camera": {"follow":{"x":0.8,"y":0.3,"smoothing":0.4}},
+  "depthScale": {"far":{"z":2.92,"height":7.72},"near":{"z":31.09,"height":11.39}},
+  "planes": [
+    {
+      "id": "room-window-sky",
+      "image": "/assets/adventure/background/bg-window-sky.jpg",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior",
+      "rect": [-0.13595368122977342,-0.07533333333333335,0.4166990291262136,0.3179259259259259],
+      "mask": [
+        [0.020833333333333332,0.09259259259259259],
+        [0.125,0.09259259259259259],
+        [0.125,0.4074074074074074],
+        [0.020833333333333332,0.4074074074074074]
+      ],
+      "depth": -0.9
+    },
+    {
+      "id": "room-window-mountains",
+      "image": "/assets/adventure/background/bg-window-mountains.png",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior-far",
+      "rect": [-0.13595368122977342,-0.00955555555555555,0.4166990291262136,0.3179259259259259],
+      "mask": [
+        [0.020833333333333332,0.09259259259259259],
+        [0.125,0.09259259259259259],
+        [0.125,0.4074074074074074],
+        [0.020833333333333332,0.4074074074074074]
+      ],
+      "depth": -0.7
+    },
+    {
+      "id": "room-window-skyline",
+      "image": "/assets/adventure/background/bg-window-skyline.png",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior",
+      "rect": [-0.13595368122977342,0.045259259259259256,0.4166990291262136,0.3179259259259259],
+      "mask": [
+        [0.020833333333333332,0.09259259259259259],
+        [0.125,0.09259259259259259],
+        [0.125,0.4074074074074074],
+        [0.020833333333333332,0.4074074074074074]
+      ],
+      "depth": -0.5
+    },
+    {
+      "id": "room-window-frame",
+      "image": "/assets/adventure/background/bg-room-window-frame.png",
+      "rect": [0,0.037037037037037035,0.171875,0.42592592592592593],
+      "depth": 0
+    },
+    {
+      "id": "hallway-window-sky",
+      "image": "/assets/adventure/background/bg-window-sky.jpg",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior",
+      "rect": [0.4345519822006472,0.2059259259259259,0.1548543689320388,0.11814814814814817],
+      "mask": [
+        [0.4510416666666667,0.1675925925925926],
+        [0.575,0.1675925925925926],
+        [0.575,0.5981481481481481],
+        [0.4510416666666667,0.5981481481481481]
+      ],
+      "depth": -0.95
+    },
+    {
+      "id": "hallway-window-mountains",
+      "image": "/assets/adventure/background/bg-window-mountains.png",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior-far",
+      "rect": [0.4345519822006472,0.2303703703703704,0.1548543689320388,0.11814814814814811],
+      "mask": [
+        [0.4510416666666667,0.1675925925925926],
+        [0.575,0.1675925925925926],
+        [0.575,0.5981481481481481],
+        [0.4510416666666667,0.5981481481481481]
+      ],
+      "depth": -0.85
+    },
+    {
+      "id": "hallway-window-skyline",
+      "image": "/assets/adventure/background/bg-window-skyline.png",
+      "emissive": "/assets/adventure/background/bg-window-lit.png",
+      "group": "exterior",
+      "rect": [0.4345519822006472,0.25074074074074076,0.1548543689320388,0.11814814814814811],
+      "mask": [
+        [0.4510416666666667,0.1675925925925926],
+        [0.575,0.1675925925925926],
+        [0.575,0.5981481481481481],
+        [0.4510416666666667,0.5981481481481481]
+      ],
+      "depth": -0.75
+    },
+    {
+      "id": "room-hallway",
+      "image": "/assets/adventure/background/bg-room-hallway.png",
+      "emissive": "/assets/adventure/background/bg-room-hallway-emissive.jpg",
+      "depthMap": "/assets/adventure/background/bg-room-hallway-depth.png",
+      "rect": [0.238,0.107,0.55,0.55],
+      "mask": [
+        [0.4510416666666667,0.1675925925925926],
+        [0.575,0.1675925925925926],
+        [0.575,0.5981481481481481],
+        [0.4510416666666667,0.5981481481481481]
+      ],
+      "depth": -0.5
+    },
+    {
+      "id": "room-wall",
+      "mask": [
+        [0.171875,0],
+        [1,0],
+        [1,0.6],
+        [0.5947916666666667,0.6],
+        [0.5947916666666667,0.1388888888888889],
+        [0.4322916666666667,0.1388888888888889],
+        [0.4322916666666667,0.6],
+        [0.171875,0.6]
+      ],
+      "depth": 0,
+      "baseZ": 2.92,
+      "castShadow": {"lights":["hallway-lamp","hallway-spill"],"softness":0.004,"strength":1}
+    },
+    {
+      "id": "room-door-frame",
+      "image": "/assets/adventure/background/bg-room-door.png",
+      "mask": [
+        [0,0],
+        [1,0],
+        [1,0.6],
+        [0.575,0.6],
+        [0.575,0.1675925925925926],
+        [0.4510416666666667,0.1675925925925926],
+        [0.4510416666666667,0.6],
+        [0,0.6]
+      ],
+      "depth": 0,
+      "baseZ": 2.92,
+      "castShadow": {
+        "lights": ["hallway-lamp","hallway-spill","torch"],
+        "silhouette": [
+          [0.4322916666666667,0.6],
+          [0.4322916666666667,0.1388888888888889],
+          [0.5947916666666667,0.1388888888888889],
+          [0.5947916666666667,0.6],
+          [0.575,0.6],
+          [0.575,0.1675925925925926],
+          [0.4510416666666667,0.1675925925925926],
+          [0.4510416666666667,0.6]
+        ],
+        "softness": 0.004,
+        "strength": 1
+      }
+    }
+  ],
+  "atmosphere": [
+    {"id":"atmosphere-0","group":"exterior","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-1","group":"exterior-far","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-2","group":"exterior","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-3","group":"exterior-far","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-4","group":"exterior","fog":{"color":"#e9a27e","density":0.05}},
+    {"id":"atmosphere-5","group":"exterior-far","fog":{"color":"#d7b8d6","density":0.3}}
+  ]
+}

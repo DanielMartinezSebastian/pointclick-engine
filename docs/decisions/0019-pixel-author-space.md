@@ -18,7 +18,8 @@ modelo con visión trabajan en píxeles del fondo; obligarles a conocer la cáma
   subido a algo). Rectángulos en píxeles `[x, y, ancho, alto]`.
 - `sceneSpace()` del core convierte en las dos direcciones con la cámara de la escena (`sceneProjection`) y las
   convenciones del kit (`sceneAuthoring`): pies para cuerpos, punto propio para luces e ítems.
-- El JSON de escena del editor (fase 21, tarea 03) y las herramientas (MCP) usan el formato de autor.
+- Las herramientas (inspector del editor, MCP) usan el formato de autor. El JSON de colocación (21.03) guarda
+  mundo, para que la migración sea exacta (nota de ADR-0018); la conversión es de ida y vuelta.
 
 ## Consequences
 

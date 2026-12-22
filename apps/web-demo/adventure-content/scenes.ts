@@ -21,10 +21,11 @@ import {
   type SceneAtmosphere,
   type SceneLighting,
   type ScenePlane,
-  type ShadowWall,
 } from "@pointclick-engine/engine-core";
 
 import { adventureItems } from "./items";
+import { loadLayout } from "./scene-layouts";
+import { sceneFromLayout, type SceneLogic } from "../editor-model/sceneDoc";
 import { applyAdventureLighting } from "./lighting";
 import { FLASHLIGHT_ITEM_ID, flashlightOnCrates } from "./flashlight";
 import { MINE_ATMOSPHERE, MINE_BACKGROUND, MINE_BOXES, MINE_DEPTH, MINE_LIGHTING, MINE_PLANES, MINE_POST_WALLS } from "./mine";
@@ -35,7 +36,6 @@ import {
   areaSize,
   depthScaleRows,
   floorBlock,
-  floorZ,
   floorZone,
   groundWalk,
   itemAt,
@@ -113,7 +113,6 @@ const exit = (
 });
 
 // Altura de David (px del fondo) con los pies en una fila lejana y en una cercana de cada fondo.
-const ROOM_DEPTH = depthScaleRows({ by: 665, px: 420 }, { by: 1040, px: 620 });
 const BACKLOG_DEPTH = depthScaleRows({ by: 660, px: 400 }, { by: 1040, px: 600 });
 const ENGINE_DEPTH = depthScaleRows({ by: 730, px: 430 }, { by: 1060, px: 620 });
 const HEAP_DEPTH = depthScaleRows({ by: 610, px: 260 }, { by: 1060, px: 440 });
@@ -122,32 +121,6 @@ const HEAP_DEPTH = depthScaleRows({ by: 610, px: 260 }, { by: 1060, px: 440 });
 // las capas oscura y emisiva de cada fondo. Las luces van donde el fondo pinta su fuente
 // (`lightAt`: píxel del fondo y fila del suelo de su profundidad). Cada calidad pinta al menos 6
 // por escena: ninguna escena pasa de 4.
-const ROOM_LIGHTING: SceneLighting = {
-  ambient: { color: "#7088b4", intensity: 0.42 },
-  dark: `${BG}/bg-room-dark.jpg`,
-  emissive: `${BG}/bg-room-emissive.jpg`,
-  lights: [
-    // La lámpara del escritorio (bombilla cálida).
-    { id: "desk-lamp", kind: "point", position: lightAt(470, 410, 700), color: "#ffc77a", intensity: 0.95, radius: 6.5, profile: "bulb" },
-    // El monitor con el log rojo.
-    { id: "monitor", kind: "area", position: lightAt(315, 440, 700), size: areaSize(110, 100), color: "#ff4d4d", intensity: 0.55, radius: 3.5, profile: "led" },
-    // La ventana del atardecer (tenue).
-    { id: "window", kind: "area", position: lightAt(145, 290, 680), size: areaSize(210, 340), color: "#ffa96b", intensity: 0.4, radius: 5 },
-    // La lámpara de techo del pasillo, que se ve por la puerta reparada (20.07). La ventana del
-    // pasillo brilla por su máscara emisiva; con esta, la habitación tiene 4 luces.
-    {
-      id: "hallway-lamp", kind: "point", position: lightAt(985, 205, 600), color: "#ffc98a", intensity: 0.8, radius: 6,
-      profile: "bulb", when: cond.flag("door.fixed"),
-    },
-    // La luz del pasillo que entra por la puerta abierta: una luz al fondo del pasillo, a media altura. El muro y el marco (`castShadow`) la recortan con la forma del hueco.
-    {
-      id: "hallway-spill", kind: "point", position: lightAt(985, 330, 600),
-      color: "#ffc98a", intensity: 1.6, radius: 16, when: cond.flag("door.fixed"),
-      // Luz de apoyo sin bombilla visible: sin halo (el de `applyAdventureLighting` brillaría en el umbral).
-      halo: { strength: 0, radius: 0.6 },
-    },
-  ],
-};
 
 const BACKLOG_LIGHTING: SceneLighting = {
   // Algo más alto que en las otras salas: el café y el cubo del suelo tienen que verse.
@@ -207,72 +180,11 @@ const ARRIVE = {
 // el pasillo se ve por el hueco con parallax y David lo cruza tapado por las jambas.
 // ---------------------------------------------------------------------------------------------
 
-/** La puerta de la habitación, en px del fondo: el interior del marco de bg-room-door.png y el marco. */
-const ROOM_DOOR = {
-  opening: { x0: 866, y0: 181, x1: 1104, y1: 646 },
-  frame: { x0: 830, y0: 150, x1: 1142, y1: 648 },
-};
-/** Fila donde el suelo toca la pared: la línea de suelo del muro y del marco. */
-const ROOM_WALL_ROW = 665;
 const DOOR_OPEN = cond.flag("door.fixed");
 const bgPoint = (x: number, y: number): [number, number] => [x / 1920, y / 1080];
-/**
- * Silueta del marco de la puerta para su sombra: una U (jambas y dintel) entre `frame` y `opening`.
- * La imagen del marco trae también la hoja y un trozo de pared, que no deben tapar la luz.
- */
-const DOOR_FRAME_SILHOUETTE = (({ frame: f, opening: o }) => [
-  bgPoint(f.x0, 648), bgPoint(f.x0, f.y0), bgPoint(f.x1, f.y0), bgPoint(f.x1, 648),
-  bgPoint(o.x1, 648), bgPoint(o.x1, o.y0), bgPoint(o.x0, o.y0), bgPoint(o.x0, 648),
-])(ROOM_DOOR);
-/** El muro sobre la línea de suelo, con una muesca en el rectángulo `r` (la puerta). */
-const wallWithNotch = (r: { x0: number; y0: number; x1: number }, left = 0): [number, number][] => [
-  bgPoint(left, 0), bgPoint(1920, 0), bgPoint(1920, 648), bgPoint(r.x1, 648),
-  bgPoint(r.x1, r.y0), bgPoint(r.x0, r.y0), bgPoint(r.x0, 648), bgPoint(left, 648),
-];
-// Las ventanas (20.16, ADR-0016): el exterior por capas (cielo, montañas y horizonte), cada una a
-// su distancia, en el grupo "exterior". No recibe las luces de la habitación, y su emisiva blanca
-// (provisional, hasta la del exterior, Q-040) le deja el brillo pintado sin el ambiente de dentro.
-// Recortes: assets-src/generated/window-layers.mjs.
-/**
- * Las tres capas, colocadas respecto al cristal visible de cada ventana (`top`: su borde de arriba
- * en alturas de cristal desde el borde de arriba del cristal; todas miden `OUTSIDE_HEIGHT` alturas
- * de cristal y conservan su proporción). Así la línea de pinos y tejados cae hacia el 60–65 % del
- * cristal, la cresta de las montañas justo encima y el sol y la franja naranja sobre la cresta.
- * Las montañas van en su propio grupo, con más calima: lo lejano se ve más claro.
- */
-const OUTSIDE = [
-  { id: "sky", image: `${BG}/bg-window-sky.jpg`, top: -0.66, group: "exterior" },
-  { id: "mountains", image: `${BG}/bg-window-mountains.png`, top: -0.42, group: "exterior-far" },
-  { id: "skyline", image: `${BG}/bg-window-skyline.png`, top: -0.22, group: "exterior" },
-];
-const OUTSIDE_HEIGHT = 1.16;
-/** Proporción de las capas (bg-window-*.png, 1200x515). */
-const OUTSIDE_ASPECT = 1200 / 515;
 type Box = { x0: number; y0: number; x1: number; y1: number };
 /** Rectángulo en px del fondo -> `rect` normalizado. */
 const bgRect = (x0: number, y0: number, x1: number, y1: number): [number, number, number, number] => [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080];
-/**
- * El exterior visto por un hueco (`mask`): las tres capas colocadas sobre el cristal `glass` (px
- * del fondo), a las profundidades `depths` (cielo, montañas, horizonte).
- */
-const outsideView = (
-  id: string, glass: Box, mask: [number, number][], depths: [number, number, number], extra: Partial<ScenePlane> = {},
-): ScenePlane[] => OUTSIDE.map((layer, i) => {
-  const h = (glass.y1 - glass.y0) * OUTSIDE_HEIGHT;
-  const w = h * OUTSIDE_ASPECT;
-  const cx = (glass.x0 + glass.x1) / 2;
-  const y0 = glass.y0 + layer.top * (glass.y1 - glass.y0);
-  return {
-    id: `${id}-${layer.id}`, image: layer.image, emissive: `${BG}/bg-window-lit.png`, group: layer.group,
-    rect: bgRect(cx - w / 2, y0, cx + w / 2, y0 + h), mask, depth: depths[i]!, ...extra,
-  };
-});
-/** Hueco de la ventana del escritorio (px de bg-room); el marco de encima tapa lo que sobra. */
-const ROOM_WINDOW_GLASS = { x0: 40, y0: 100, x1: 240, y1: 440 };
-/** Lo que se ve de su cristal, entre el travesaño de arriba y el alféizar. */
-const ROOM_WINDOW_VIEW: Box = { x0: 49, y0: 114, x1: 229, y1: 410 };
-/** El cristal de la ventana del pasillo, en px del fondo (con el pasillo en reposo). */
-const HALLWAY_WINDOW_VIEW: Box = { x0: 930, y0: 295, x1: 1036, y1: 405 };
 /** El atardecer de fuera: casi sin calima; las montañas, más lejos, algo más desvaídas. */
 const SUNSET: SceneAtmosphere[] = [
   { group: "exterior", fog: { color: "#e9a27e", density: 0.05 } },
@@ -289,107 +201,32 @@ const exteriorAtmosphere = (day: SceneAtmosphere[]): SceneAtmosphere[] => [
   ...day.map(({ group }): SceneAtmosphere => ({ group, when: EXTERIOR_FOG, fog: { color: "#b9c2cc", density: 0.6 } })),
   ...day,
 ];
-/** Una capa del exterior con su emisiva provisional (ver `OUTSIDE`). */
+/** Una capa del exterior con su emisiva provisional (la `bg-window-lit.png` blanca, hasta la del exterior, Q-040). */
 const outsideLayer = (plane: Omit<ScenePlane, "emissive">): ScenePlane => ({ ...plane, emissive: `${BG}/bg-window-lit.png` });
 const bgBox = (r: Box): [number, number][] => [bgPoint(r.x0, r.y0), bgPoint(r.x1, r.y0), bgPoint(r.x1, r.y1), bgPoint(r.x0, r.y1)];
 
-// La pared del fondo recibe sombras a su profundidad real. Sin ella, el motor la pondría donde
-// acaban los pies, que llegan al pasillo por la puerta: detrás de las luces del pasillo, que la
-// alumbrarían a través del muro. Su pie va 3 filas por delante del muro (`room-wall`) para que la
-// pared quede delante del plano que la tapa.
-const ROOM_SHADOW_WALLS: ShadowWall[] = [{ id: "room-back-wall", mask: wallWithNotch(ROOM_DOOR.opening), base: [bgPoint(0, ROOM_WALL_ROW + 3), bgPoint(1920, ROOM_WALL_ROW + 3)] }];
+/** La lógica de `exteriorAtmosphere` para un JSON de colocación: noche y niebla de cada grupo, por posición. */
+const exteriorAtmosphereLogic = (groups: number): NonNullable<SceneLogic["atmosphere"]> => Object.fromEntries([
+  ...Array.from({ length: groups }, (_, i) => [`atmosphere-${i}`, { when: EXTERIOR_NIGHT }]),
+  ...Array.from({ length: groups }, (_, i) => [`atmosphere-${groups + i}`, { when: EXTERIOR_FOG }]),
+]);
 
-const ROOM_PLANES: ScenePlane[] = [
-  // Ventana del escritorio: el exterior detrás del cristal (el cielo casi quieto respecto a la
-  // cámara, el horizonte algo más cerca) y, encima, el marco con parteluces, cortinas y planta.
-  ...outsideView("room-window", ROOM_WINDOW_VIEW, [
-    bgPoint(ROOM_WINDOW_GLASS.x0, ROOM_WINDOW_GLASS.y0), bgPoint(ROOM_WINDOW_GLASS.x1, ROOM_WINDOW_GLASS.y0),
-    bgPoint(ROOM_WINDOW_GLASS.x1, ROOM_WINDOW_GLASS.y1), bgPoint(ROOM_WINDOW_GLASS.x0, ROOM_WINDOW_GLASS.y1),
-  ], [-0.9, -0.7, -0.5]),
-  { id: "room-window-frame", image: `${BG}/bg-room-window-frame.png`, rect: bgRect(0, 40, 330, 500), depth: 0 },
-  // Ventana del fondo del pasillo: el mismo exterior, más lejos que la pared del fondo del pasillo
-  // (-0.5) y visto por la puerta; el pasillo, con el cristal transparente, lo enmarca.
-  ...outsideView("hallway-window", HALLWAY_WINDOW_VIEW, [
-    bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0), bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y0),
-    bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1), bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y1),
-  ], [-0.95, -0.85, -0.75], { when: DOOR_OPEN }),
-  // El pasillo (bg-room-hallway.png, con el cristal de su ventana transparente), detrás: centrado
-  // en el hueco y mucho más ancho que él, con margen para el parallax. Su máscara es el hueco, fijo al muro. Con su mapa de profundidad
-  // (20.15) cada píxel se desplaza según lo lejos que está: el suelo del umbral se queda pegado a la
-  // puerta y la pared del fondo se mueve todo el `depth` (assets-src/generated/hallway-depth.mjs).
-  {
-    id: "room-hallway",
-    image: `${BG}/bg-room-hallway.png`,
-    emissive: `${BG}/bg-room-hallway-emissive.jpg`,
-    depthMap: `${BG}/bg-room-hallway-depth.png`,
-    rect: [0.238, 0.107, 0.55, 0.55],
-    mask: [
-      bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0), bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y0),
-      bgPoint(ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1), bgPoint(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y1),
-    ],
-    depth: -0.5,
-    when: DOOR_OPEN,
-  },
-  // El muro (el propio fondo, sin el marco): tapa a David cuando sus pies quedan detrás de la línea.
-  // Empieza a la derecha de la ventana del escritorio (20.16): si no, la taparía con la pintada.
-  // Opaco del todo (`strength: 1`): con el 0.85 por defecto, el 15 % de la luz del pasillo teñía la pared.
-  // Proyecta sombra solo de las luces del pasillo, que están detrás: su luz entra únicamente por el
-  // hueco (y el muro tapa su halo). Las luces de la habitación están delante y la pared del fondo
-  // coincide con el muro: si también las tapara, el muro se oscurecería a sí mismo.
-  {
-    id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame, 330), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN,
-    castShadow: { lights: ["hallway-lamp", "hallway-spill"], softness: 0.004, strength: 1 },
-  },
-  // El marco de la puerta reparada (de la capa de antes) sin la hoja: la puerta queda abierta.
-  {
-    id: "room-door-frame",
-    image: `${BG}/bg-room-door.png`,
-    mask: wallWithNotch(ROOM_DOOR.opening),
-    depth: 0,
-    baseZ: floorZ(ROOM_WALL_ROW),
-    when: DOOR_OPEN,
-    // Las jambas y el dintel recortan la luz del pasillo en el suelo y la de la linterna hacia el pasillo.
-    castShadow: { lights: ["hallway-lamp", "hallway-spill", "torch"], silhouette: DOOR_FRAME_SILHOUETTE, softness: 0.004, strength: 1 },
-  },
-];
-
-const room: GameSceneConfig = {
+// La colocación de la habitación está en layout/adv-room.json (21.03, ADR-0018); aquí, solo su lógica.
+// Lo que hay en el JSON (ver docs/authoring/01-scenes-and-hotspots.md, «Colocación en JSON»):
+// - Ventana del escritorio: el exterior por capas (cielo, montañas y horizonte, grupos "exterior" y
+//   "exterior-far", 20.16) detrás del cristal y el marco encima.
+// - Puerta reparada (20.07): el pasillo con mapa de profundidad visto por el hueco, la ventana del pasillo
+//   con el mismo exterior, el muro y el marco con línea de suelo, que proyectan sombra de las luces del
+//   pasillo (el marco, con su silueta en U), y la pared del fondo que recibe sombras (`shadowWalls`).
+// - Zona transitable fiel al dibujo (20.12): rodea el escritorio y la cama y entra por el hueco de la puerta.
+const ROOM_LOGIC: SceneLogic = {
   id: "adv-room",
-  label: "scene.adv-room",
-  background: `${BG}/bg-room.jpg`,
-  planes: ROOM_PLANES,
-  atmosphere: exteriorAtmosphere(SUNSET),
-  camera: { follow: { x: 0.8, y: 0.3, smoothing: 0.4 } },
-  overlays: [
-    {
-      id: "bed-empty", image: `${BG}/states/bed-empty.png`,
-      rect: [1420 / 1920, 440 / 1080, 400 / 1920, 200 / 1080],
-      when: cond.flag("semicolon.found"),
-    },
-  ],
-  playerSpawn: standAt(960, 830),
-  // Zona transitable fiel al dibujo (20.12): rodea el escritorio por sus patas y la cama por su
-  // lateral, y sigue unos pasos por el hueco de la puerta (el muro del hueco solo existe con la
-  // puerta sin reparar).
-  ground: groundWalk([
-    [0, 1075], [0, 915], [255, 912], [500, 772], [565, 695], [565, 662],
-    [ROOM_DOOR.opening.x0 + 8, 662], [ROOM_DOOR.opening.x0 + 8, 598], [ROOM_DOOR.opening.x1 - 8, 598], [ROOM_DOOR.opening.x1 - 8, 662],
-    [1440, 662], [1450, 697], [1690, 945], [1915, 945], [1915, 1075],
-  ]),
-  // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
-  depthScale: ROOM_DEPTH,
-  lighting: { ...ROOM_LIGHTING, shadowWalls: ROOM_SHADOW_WALLS },
   music: {
     trackUrl: "/assets/audio/music/personal-room-loop.mp3",
     persistAcrossScenes: false,
     volume: 0.55,
     fadeMs: 1000,
   },
-  walls: [
-    // El hueco, cerrado hasta reparar la puerta.
-    { ...floorBlock(ROOM_DOOR.opening.x0 - 8, 560, ROOM_DOOR.opening.x1 + 8, ROOM_WALL_ROW - 2), when: cond.not(DOOR_OPEN) },
-  ],
-  interactions: [],
   // Solo la primera vez: el flag, no `visited`.
   onEnter: [
     branch(
@@ -399,14 +236,20 @@ const room: GameSceneConfig = {
       act.say("intro.2", "programmer"),
     ),
   ],
-  initialItems: [{ item: floorItem("duck-beak-floor", "duck-beak", "adv-room", itemAt(720, 880)) }],
-  hotspots: [
-    {
-      id: "computer",
-      label: "hotspot.computer",
-      ...boxOver(160, 365, 400, 545, 700),
-      // El jugador se acerca a la esquina del escritorio antes de actuar.
-      approach: standAt(640, 820),
+  // El hueco de la puerta, cerrado hasta repararla.
+  walls: { "wall-0": { when: cond.not(DOOR_OPEN) } },
+  overlays: { "bed-empty": { when: cond.flag("semicolon.found") } },
+  // La lámpara del pasillo y la luz que entra por la puerta abierta.
+  lights: { "hallway-lamp": { when: DOOR_OPEN }, "hallway-spill": { when: DOOR_OPEN } },
+  // Lo que se ve y tapa por la puerta solo existe con ella reparada.
+  planes: Object.fromEntries(
+    ["hallway-window-sky", "hallway-window-mountains", "hallway-window-skyline", "room-hallway", "room-wall", "room-door-frame"]
+      .map((id) => [id, { when: DOOR_OPEN }]),
+  ),
+  atmosphere: exteriorAtmosphereLogic(2),
+  hotspots: {
+    // El jugador se acerca a la esquina del escritorio antes de actuar (`approach`, en el JSON).
+    computer: {
       verbs: {
         // Tres estados: leer el log; dar el posit (tras la pista del glitch); relleno.
         look: [
@@ -433,10 +276,7 @@ const room: GameSceneConfig = {
       },
       useItemDefault: [otherwise(act.say("computer.nothing"))],
     },
-    {
-      id: "bed",
-      label: "hotspot.bed",
-      ...boxOver(1430, 420, 1910, 930, 800),
+    bed: {
       verbs: {
         look: [
           branch(cond.flag("semicolon.found"), act.say("bed.empty")),
@@ -451,10 +291,7 @@ const room: GameSceneConfig = {
     },
     // La puerta pintada, mientras no está reparada: el aviso que antes daba la salida bloqueada
     // (ahora el muro del hueco no deja llegar a ella).
-    {
-      id: "room-door",
-      label: "hotspot.room-door",
-      ...boxOver(ROOM_DOOR.opening.x0, ROOM_DOOR.opening.y0, ROOM_DOOR.opening.x1, ROOM_DOOR.opening.y1, ROOM_WALL_ROW),
+    "room-door": {
       visibleWhen: cond.not(DOOR_OPEN),
       verbs: {
         look: [otherwise(act.say("door.blocked"))],
@@ -462,17 +299,14 @@ const room: GameSceneConfig = {
       },
       useItemDefault: [otherwise(act.say("door.blocked"))],
     },
-  ],
-  npcs: [programmer([0, 4, 15])],
-  transitions: [
+  },
+  transitions: {
     // Al fondo del pasillo (20.07): solo se llega con la puerta reparada (antes, el muro del hueco
     // lo cierra); el `blocked` se conserva para quien dispare la transición por su id.
-    exit("room-to-town", "adv-town", floorZone(880, 600, 1090, 620), ARRIVE.townHouse, {
-      when: DOOR_OPEN,
-      blocked: [act.say("door.blocked")],
-    }),
-  ],
+    "room-to-town": { when: DOOR_OPEN, blocked: [act.say("door.blocked")] },
+  },
 };
+const room = sceneFromLayout(ROOM_LOGIC, loadLayout("adv-room"));
 
 // ---------------------------------------------------------------------------------------------
 // adv-town: nudo. El glitch en bucle bloquea el paso al motor (puzzles 2, 3 y 5).
@@ -973,5 +807,8 @@ const heap: GameSceneConfig = {
     exit("heap-to-engine", "adv-engine", floorZone(60, 610, 260, 730), ARRIVE.engineHatch),
   ],
 };
+
+/** La lógica de las escenas con JSON de colocación (21.03): `validateLayout` la comprueba contra su JSON. */
+export const ADVENTURE_LAYOUT_LOGIC: readonly SceneLogic[] = [ROOM_LOGIC];
 
 export const adventureScenes: GameSceneConfig[] = [room, town, mine, backlog, engine, heap].map(applyAdventureLighting);

@@ -11,6 +11,7 @@ import type {
   SceneAtmosphere,
   SceneCameraConfig,
   SceneDepthScale,
+  SceneInitialItem,
   SceneLight,
   SceneLighting,
   SceneOverlay,
@@ -79,19 +80,6 @@ function withoutId<T extends { id: string }>(entity: T): Omit<T, "id"> {
   return out as Omit<T, "id">;
 }
 
-/** Une cada entidad del documento con la lógica de la de la escena con el mismo id. Las nuevas no tienen lógica. */
-function joinById<D extends { id: string }, S extends { id: string }>(docs: D[], source: S[] | undefined): S[] {
-  const byId = new Map((source ?? []).map((s) => [s.id, s]));
-  // Lo que traiga el documento de lógica se descarta: solo vale la de la escena.
-  return docs.map((d) => ({ ...placed(d), ...logicOf(byId.get(d.id)) }) as unknown as S);
-}
-
-/** Igual, para lo que se identifica por posición (`wall-0`, `atmosphere-2`). */
-function joinByIndex<D extends { id: string }, S extends object>(prefix: string, docs: D[], source: S[] | undefined): S[] {
-  const byId = new Map((source ?? []).map((s, i) => [indexId(prefix, i), s]));
-  return docs.map((d) => ({ ...placed(withoutId(d)), ...logicOf(byId.get(d.id)) }) as unknown as S);
-}
-
 const maybe = <T, U>(value: T[] | undefined, map: (v: T, i: number) => U): U[] | undefined => value?.map(map);
 
 /** La parte colocable de `config`, sin lógica. Pura: no comparte objetos con `config`. */
@@ -119,37 +107,120 @@ export function docFromScene(config: GameSceneConfig): SceneDoc {
   });
 }
 
+/** Campos de lógica de cada tipo de entidad. */
+type LogicOf<T> = Partial<Pick<T, Extract<keyof T, LogicKey>>>;
+
 /**
- * La escena con lo colocable de `doc` y la lógica de `config` (condiciones, guiones, diálogos, `onEnter`,
- * música). Una condición cambiada en el documento no llega a la escena. `applyDoc(s, docFromScene(s))` es `s`.
+ * La lógica de una escena (21.03, ADR-0018), por id de entidad: lo que se escribe en TS junto a su JSON de
+ * colocación. Paredes y atmósfera, por posición (`wall-0`, `atmosphere-2`), como en el documento.
  */
-export function applyDoc(config: GameSceneConfig, doc: SceneDoc): GameSceneConfig {
-  const itemWhen = new Map((config.initialItems ?? []).map((e) => [e.item.id, e]));
-  const lighting = doc.lighting && { ...clone(doc.lighting), lights: doc.lighting.lights && joinById(doc.lighting.lights, config.lighting?.lights) };
+export interface SceneLogic {
+  id: string;
+  onEnter?: GameSceneConfig["onEnter"];
+  music?: GameSceneConfig["music"];
+  walls?: Record<string, LogicOf<GameSceneWall>>;
+  transitions?: Record<string, LogicOf<GameSceneTransition>>;
+  hotspots?: Record<string, LogicOf<GameSceneHotspot>>;
+  npcs?: Record<string, LogicOf<GameSceneNpc>>;
+  items?: Record<string, LogicOf<SceneInitialItem>>;
+  overlays?: Record<string, LogicOf<SceneOverlay>>;
+  lights?: Record<string, LogicOf<SceneLight>>;
+  planes?: Record<string, LogicOf<ScenePlane>>;
+  atmosphere?: Record<string, LogicOf<SceneAtmosphere>>;
+}
+type LogicCollection = Exclude<keyof SceneLogic, "id" | "onEnter" | "music">;
+
+/** Las entidades con lógica, por id; las que no tienen ninguna no aparecen. */
+function logicById<T extends object>(list: T[] | undefined, idOf: (e: T, i: number) => string): Record<string, Record<string, unknown>> | undefined {
+  const out: Record<string, Record<string, unknown>> = {};
+  list?.forEach((e, i) => {
+    const logic = logicOf(e);
+    if (Object.keys(logic).length) out[idOf(e, i)] = logic;
+  });
+  return Object.keys(out).length ? out : undefined;
+}
+const byOwnId = (e: { id: string }) => e.id;
+
+/** La lógica de `config` (lo que `docFromScene` deja fuera). */
+export function logicFromScene(config: GameSceneConfig): SceneLogic {
+  return dropUndefined({
+    id: config.id,
+    onEnter: config.onEnter,
+    music: config.music,
+    walls: logicById(config.walls, (_, i) => indexId("wall", i)),
+    transitions: logicById(config.transitions, byOwnId),
+    hotspots: logicById(config.hotspots, byOwnId),
+    npcs: logicById(config.npcs, byOwnId),
+    items: logicById(config.initialItems, (e) => e.item.id),
+    overlays: logicById(config.overlays, byOwnId),
+    lights: logicById(config.lighting?.lights, byOwnId),
+    planes: logicById(config.planes, byOwnId),
+    atmosphere: logicById(config.atmosphere, (_, i) => indexId("atmosphere", i)),
+  }) as SceneLogic;
+}
+
+/** Cada entidad del documento con su lógica. Lo que traiga el documento de lógica se descarta: solo vale `logic`. */
+function join<D extends { id: string }, S>(docs: D[], logic: Record<string, object> | undefined, keepId = true): S[] {
+  return docs.map((d) => ({ ...placed(keepId ? d : withoutId(d)), ...logic?.[d.id] }) as unknown as S);
+}
+
+/**
+ * La escena: lo colocable de `doc` y la lógica de `logic` (condiciones, guiones, diálogos, `onEnter`, música).
+ * Una condición cambiada en el documento no llega a la escena.
+ */
+export function sceneFromLayout(logic: SceneLogic, doc: SceneDoc): GameSceneConfig {
+  if (logic.id !== doc.id) throw new Error(`La lógica de ${logic.id} no es la de ${doc.id}`);
+  const lighting = doc.lighting && { ...clone(doc.lighting), lights: doc.lighting.lights && join<Placed<SceneLight>, SceneLight>(doc.lighting.lights, logic.lights) };
   if (lighting && !doc.lighting!.lights) delete lighting.lights;
   return dropUndefined({
-    ...config,
     id: doc.id,
     label: doc.label,
     background: doc.background,
     playerSpawn: clone(doc.playerSpawn),
     ground: clone(doc.ground),
-    walls: joinByIndex("wall", doc.walls, config.walls),
+    walls: join<DocWall, GameSceneWall>(doc.walls, logic.walls, false),
     interactions: clone(doc.interactions),
-    transitions: doc.transitions && joinById(doc.transitions, config.transitions),
-    hotspots: doc.hotspots && joinById(doc.hotspots, config.hotspots),
-    npcs: doc.npcs && joinById(doc.npcs, config.npcs),
-    initialItems: doc.items?.map((item) => {
-      const when = itemWhen.get(item.id)?.when;
-      return when === undefined ? { item: clone(item) } : { item: clone(item), when };
-    }),
-    overlays: doc.overlays && joinById(doc.overlays, config.overlays),
+    transitions: doc.transitions && join<Placed<GameSceneTransition>, GameSceneTransition>(doc.transitions, logic.transitions),
+    hotspots: doc.hotspots && join<Placed<GameSceneHotspot>, GameSceneHotspot>(doc.hotspots, logic.hotspots),
+    npcs: doc.npcs && join<Placed<GameSceneNpc>, GameSceneNpc>(doc.npcs, logic.npcs),
+    initialItems: doc.items?.map((item) => ({ item: clone(item), ...logic.items?.[item.id] })),
+    overlays: doc.overlays && join<Placed<SceneOverlay>, SceneOverlay>(doc.overlays, logic.overlays),
     lighting,
     camera: clone(doc.camera),
     depthScale: clone(doc.depthScale),
-    planes: doc.planes && joinById(doc.planes, config.planes),
-    atmosphere: doc.atmosphere && joinByIndex("atmosphere", doc.atmosphere, config.atmosphere),
+    planes: doc.planes && join<Placed<ScenePlane>, ScenePlane>(doc.planes, logic.planes),
+    atmosphere: doc.atmosphere && join<DocAtmosphere, SceneAtmosphere>(doc.atmosphere, logic.atmosphere, false),
+    onEnter: logic.onEnter,
+    music: logic.music,
   });
+}
+
+/** Lo mismo con la lógica de una escena entera. `applyDoc(s, docFromScene(s))` es `s`. */
+export const applyDoc = (config: GameSceneConfig, doc: SceneDoc): GameSceneConfig => sceneFromLayout(logicFromScene(config), doc);
+
+/** Un aviso de la unión de la lógica con el JSON de colocación. */
+export interface LayoutIssue {
+  code: "layout-orphan-logic";
+  sceneId: string;
+  message: string;
+}
+
+const DOC_LISTS: Record<LogicCollection, (doc: SceneDoc) => { id: string }[] | undefined> = {
+  walls: (d) => d.walls, transitions: (d) => d.transitions, hotspots: (d) => d.hotspots, npcs: (d) => d.npcs,
+  items: (d) => d.items, overlays: (d) => d.overlays, lights: (d) => d.lighting?.lights, planes: (d) => d.planes,
+  atmosphere: (d) => d.atmosphere,
+};
+
+/** Lógica escrita para una entidad que no está en el JSON (se perdería sin avisar: un id cambiado en el editor). */
+export function validateLayout(logic: SceneLogic, doc: SceneDoc): LayoutIssue[] {
+  const issues: LayoutIssue[] = [];
+  for (const collection of Object.keys(DOC_LISTS) as LogicCollection[]) {
+    const ids = new Set((DOC_LISTS[collection](doc) ?? []).map((e) => e.id));
+    for (const id of Object.keys(logic[collection] ?? {})) {
+      if (!ids.has(id)) issues.push({ code: "layout-orphan-logic", sceneId: doc.id, message: `${collection}.${id} tiene lógica en TS y no está en el JSON de ${doc.id}` });
+    }
+  }
+  return issues;
 }
 
 /** Quita las claves de primer nivel sin valor: un campo opcional ausente sigue ausente. */
