@@ -277,3 +277,11 @@ living: {
 - `glyphs`: caracteres de `charset` (hexadecimal por defecto) que avanzan por `path` a `speed` (unidades normalizadas por segundo), separados `spacing`, cada uno en su carril dentro del ancho. Sin `size`, crecen hacia abajo (perspectiva).
 - `emit`: `count` luces puntuales (hasta 8) que recorren la ruta de `glyphs` (o la de `flow`) y laten un poco. Están a la profundidad del plano (`baseZ`, o el fondo del suelo), así que iluminan la pared y tiñen a los personajes que se acercan. Admiten `profile`, como cualquier luz. Solo se ven si la escena tiene `lighting`, y cuentan para el tope de luces de la calidad, justo después de la del jugador.
 - Con movimiento reducido (`prefers-reduced-motion`) o con la pestaña oculta, todo queda quieto, luces incluidas.
+
+## Coordenadas: escribe en píxeles del fondo
+
+Coloca las cosas mirando el fondo de referencia (1920×1080). El core convierte a mundo con la cámara de la escena:
+
+- `sceneAuthoring()` (21.00b): `standAt(x, y)` pies en un píxel, `standOn(x, y, fila)` subido a algo, `itemAt`, `lightAt(x, y, fila)`, `areaSize`, `walkArea`, `floorZone`, `boxOver`, `depthScaleRows`, `bgPolygon`. Los pies están 0.2 sobre el suelo; jugador y NPCs se guardan por el centro del cuerpo (+0.95).
+- `sceneSpace()` (21.00c, [ADR-0019](../decisions/0019-pixel-author-space.md)): `{ px: [x, y], floor? }` ↔ mundo en las dos direcciones. `floor` es la fila del suelo bajo el punto y solo hace falta si no está apoyado en el suelo en ese píxel.
+- La cámara es una sola (`sceneProjection`, 21.00a): no copies sus números.
