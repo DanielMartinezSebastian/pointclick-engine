@@ -1,6 +1,6 @@
 # Documentación del Proyecto
 
-Índice maestro. **Punto de entrada para subagentes y humanos.**
+Índice maestro. **Punto de entrada para subagentes y humanos.** Lo pendiente fuera de la fase activa: [`BACKLOG.md`](BACKLOG.md).
 
 ---
 

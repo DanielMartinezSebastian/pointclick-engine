@@ -157,7 +157,8 @@ Ver: `docs/workflow/pre-commit-checklist.md`
 | Hacer commit | `docs/workflow/commit-convention.md` |
 | Decisiones tomadas | `docs/decisions/` (ADRs) |
 | Escribir contenido (escenas, diálogos, ítems) | `docs/authoring/README.md` |
-| Fase activa | `docs/phases/phase-18-story-demo/` |
+| Fase activa | `docs/phases/phase-21-scene-editor/` |
+| Pendientes fuera de la fase | `docs/BACKLOG.md` |
 
 ---
 
