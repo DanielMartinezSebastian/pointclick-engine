@@ -152,11 +152,13 @@ export function frameToPlaneUv(frame: GameVec2, rect: readonly [number, number, 
  * media de cinco muestras (el centro y cuatro a esa distancia en UV): borde suave.
  */
 export function lightTransmission(
-  light: Pick<SceneLight, "id" | "position">,
+  light: Pick<SceneLight, "id" | "position" | "castShadows">,
   receiver: GameVec3,
   occluders: readonly ShadowOccluder[],
   view: ShadowView,
 ): number {
+  // Una luz sin sombras (`castShadows: false`) no la tapa nada.
+  if (light.castShadows === false) return 1;
   let transmission = 1;
   for (const occluder of occluders) {
     if (occluder.lights && !occluder.lights.includes(light.id)) continue;
@@ -176,7 +178,7 @@ export function lightTransmission(
 
 /** Media de `lightTransmission` sobre varios puntos (el cuerpo de un sprite): sombra parcial. */
 export function averageTransmission(
-  light: Pick<SceneLight, "id" | "position">,
+  light: Pick<SceneLight, "id" | "position" | "castShadows">,
   receivers: readonly GameVec3[],
   occluders: readonly ShadowOccluder[],
   view: ShadowView,

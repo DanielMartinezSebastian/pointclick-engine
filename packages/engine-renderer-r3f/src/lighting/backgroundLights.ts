@@ -3,6 +3,7 @@ import {
   DEFAULT_AREA_SOFTNESS,
   DEFAULT_SPOT_ANGLE,
   DEFAULT_SPOT_SOFTNESS,
+  lightAffects,
   lightGroupMask,
   parseHexColor,
   type GameVec3,
@@ -120,6 +121,8 @@ export interface LightUniformData {
    * `lightGroupMask`). El 1 es el interior: el fondo, los planos sin grupo y los sprites.
    */
   groups: Float32Array;
+  /** float por luz: dureza de la caída (`SceneLight.hardness`, por defecto 1). */
+  hardness: Float32Array;
   /** vec3 por luz: su posición en el mundo (las sombras de los planos, ADR-0017). */
   world: Float32Array;
   /** Los ids de las luces empaquetadas, en orden (las de `count`). */
@@ -139,6 +142,7 @@ export function createLightUniformData(): LightUniformData {
     params: new Float32Array(MAX_SHADER_LIGHTS * 4),
     directions: new Float32Array(MAX_SHADER_LIGHTS * 3),
     groups: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
+    hardness: new Float32Array(MAX_SHADER_LIGHTS).fill(1),
     world: new Float32Array(MAX_SHADER_LIGHTS * 3),
     ids: [],
   };
@@ -176,7 +180,9 @@ export function packLightUniforms(
           : [0, 0, LIGHT_KIND_POINT],
       n * 3,
     );
-    data.groups[n] = lightGroupMask(light, groups);
+    // Una luz que no ilumina el decorado (`affects.scenery: false`) no llega a ninguna capa del fondo ni a los planos.
+    data.groups[n] = lightAffects(light, "scenery") ? lightGroupMask(light, groups) : 0;
+    data.hardness[n] = light.hardness ?? 1;
     data.world.set(light.position, n * 3);
     data.ids[n] = light.id;
     n++;

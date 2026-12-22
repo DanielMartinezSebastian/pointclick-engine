@@ -1,4 +1,4 @@
-import type { GameVec3, HexColor, NpcFacing, SceneAmbientLight, SceneLight } from "../types";
+import type { GameVec3, HexColor, NpcFacing, SceneAmbientLight, SceneLight, LightTarget } from "../types";
 import { evaluateCondition, type ConditionContext } from "../narrative/conditions";
 
 /** Color lineal en [0, 1] por canal. */
@@ -39,6 +39,11 @@ function areaFalloff(light: SceneLight, dx: number, dy: number, dz: number): num
   return reach > 0 ? smoothstep(reach, 0, d) : 0;
 }
 
+/** Si `light` ilumina a `target` (`SceneLight.affects`, ADR-0020): por defecto, a todo. */
+export function lightAffects(light: Pick<SceneLight, "affects">, target: LightTarget): boolean {
+  return light.affects?.[target] !== false;
+}
+
 /** Interpolacion de Hermite como la de GLSL: 0 en `edge0`, 1 en `edge1` (admite `edge0 > edge1`). */
 function smoothstep(edge0: number, edge1: number, x: number): number {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
@@ -56,7 +61,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
  *             half  = angle / 2
  *             cono  = smoothstep(half, half * (1 - softness), theta)
  *                     (con softness = 0, borde duro: 1 si theta <= half, si no 0)
- *   aporte  = intensity * caida * cono
+ *   aporte  = intensity * caida^hardness * cono              (hardness por defecto 1)
  *
  * Luz de area (`area`): un rectangulo vertical de `size = [w, h]` centrado en `position`, sin cono.
  *   ox      = max(|dx| - w/2, 0),  oy = max(|dy| - h/2, 0)   (dx, dy, dz = point - position)
@@ -69,9 +74,10 @@ export function lightContribution(light: SceneLight, point: GameVec3): number {
   const dy = point[1] - light.position[1];
   const dz = point[2] - light.position[2];
   if (!(light.radius > 0) || light.intensity <= 0) return 0;
-  if (light.kind === "area") return light.intensity * areaFalloff(light, dx, dy, dz);
+  const hardness = light.hardness ?? 1;
+  if (light.kind === "area") return light.intensity * Math.pow(areaFalloff(light, dx, dy, dz), hardness);
   const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  const falloff = smoothstep(light.radius, 0, d);
+  const falloff = Math.pow(smoothstep(light.radius, 0, d), hardness);
   if (falloff === 0) return 0;
 
   let cone = 1;

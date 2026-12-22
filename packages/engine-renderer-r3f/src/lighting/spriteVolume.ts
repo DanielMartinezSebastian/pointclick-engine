@@ -26,6 +26,7 @@ uniform vec4 uVolumeParams[${MAX_SHADER_LIGHTS}];
 uniform vec3 uVolumeDirections[${MAX_SHADER_LIGHTS}];
 uniform vec2 uVolumeAreas[${MAX_SHADER_LIGHTS}];
 uniform float uVolumeKinds[${MAX_SHADER_LIGHTS}];
+uniform float uVolumeHardness[${MAX_SHADER_LIGHTS}];
 uniform sampler2D uVolumeAlpha;
 uniform vec3 uVolumeRim;
 
@@ -61,11 +62,11 @@ vec3 volumeLight(out vec3 rim) {
     vec4 prm = uVolumeParams[i];
     vec3 delta = uVolumePositions[i] - vVolumePosition;
     float d = length(delta);
-    float a = prm.x * volumeHermite(prm.y, 0.0, d);
+    float a = prm.x * pow(volumeHermite(prm.y, 0.0, d), uVolumeHardness[i]);
     if (uVolumeKinds[i] > 1.5) {
       vec2 edge = max(abs(delta.xy) - uVolumeAreas[i], 0.0);
       float da = length(vec3(edge, delta.z));
-      a = prm.x * (da <= 0.0 ? 1.0 : volumeHermite(prm.y * prm.w, 0.0, da));
+      a = prm.x * pow(da <= 0.0 ? 1.0 : volumeHermite(prm.y * prm.w, 0.0, da), uVolumeHardness[i]);
     } else if (uVolumeKinds[i] > 0.5 && d > 0.00001) {
       float theta = acos(clamp(dot(-delta / d, uVolumeDirections[i]), -1.0, 1.0));
       a *= volumeHermite(prm.z, prm.z * (1.0 - prm.w), theta);
@@ -102,6 +103,7 @@ function createUniforms() {
     uVolumeDirections: { value: Array.from({ length: MAX_SHADER_LIGHTS }, () => new Vector3()) },
     uVolumeAreas: { value: Array.from({ length: MAX_SHADER_LIGHTS }, () => new Vector2()) },
     uVolumeKinds: { value: new Float32Array(MAX_SHADER_LIGHTS) },
+    uVolumeHardness: { value: new Float32Array(MAX_SHADER_LIGHTS).fill(1) },
   };
 }
 export type SpriteVolumeUniforms = ReturnType<typeof createUniforms>;
@@ -184,6 +186,7 @@ export function updateSpriteVolume(
     direction.normalize();
     u.uVolumeAreas.value[i].set(Math.max(0, light.size?.[0] ?? 0) / 2, Math.max(0, light.size?.[1] ?? 0) / 2);
     u.uVolumeKinds.value[i] = light.kind === "area" ? 2 : light.kind === "spot" && direction.lengthSq() > 0 ? 1 : 0;
+    u.uVolumeHardness.value[i] = light.hardness ?? 1;
   }
   return true;
 }

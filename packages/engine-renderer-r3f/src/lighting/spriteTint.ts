@@ -7,6 +7,7 @@ import { hasSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume } from "./s
 import {
   averageTransmission,
   evaluateLight,
+  lightAffects,
   getConditionContext,
   useSceneStore,
   type ConditionContext,
@@ -62,6 +63,8 @@ export function useSpriteLightTint(
    * detrás de la figura. Devuelve los ids y el factor [0, 1] con que llegan; `null`, todas enteras.
    */
   getSelfLights?: () => { ids: readonly string[]; factor: number } | null,
+  /** Qué es el sprite: solo le llegan las luces que lo iluminan (`SceneLight.affects`, ADR-0020). */
+  target: "characters" | "items" = "characters",
 ): void {
   const hasLighting = useSceneStore((s) => s.scene.lighting !== undefined);
   const basis = useMemo(() => new Matrix3(), []);
@@ -84,7 +87,7 @@ export function useSpriteLightTint(
     }
     // Las mismas luces que el fondo en este frame (las de los planos vivos incluidas), calculadas una
     // vez para el fondo y todos los sprites; mismo tiempo (el vivo): se paran con movimiento reducido.
-    const lights = lightsForFrame(
+    const frame = lightsForFrame(
       scene.lighting,
       scene,
       getConditionContext(),
@@ -93,6 +96,7 @@ export function useSpriteLightTint(
       getLivingTime(),
       getCameraFollowOffset(),
     );
+    const lights = frame.every((l) => lightAffects(l, target)) ? frame : frame.filter((l) => lightAffects(l, target));
     // Sombras de los planos (ADR-0017): cada luz llega en la media de varias muestras del cuerpo,
     // así que David queda en sombra parcial cuando asoma tras un poste. Sin sombras en `low`.
     const feet = getFeet();

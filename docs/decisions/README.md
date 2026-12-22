@@ -51,9 +51,10 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0015 — Fuentes de luz con carácter, planos con huecos y fondos vivos](0015-ambient-lights-and-scene-planes.md)
 - [0016 — Vistas al exterior por capas y atmósfera entre ellas](0016-layered-views-and-atmosphere.md)
 - [0017 — Sombras proyectadas por los planos](0017-plane-shadows.md)
-- [0018 — Editor de escenas](0018-scene-editor.md) — datos colocables en JSON, lógica en TS, guardado solo en desarrollo (propuesto)
+- [0018 — Editor de escenas](0018-scene-editor.md) — datos colocables en JSON, lógica en TS, guardado solo en desarrollo
 - [0019 — Espacio de autor en píxeles](0019-pixel-author-space.md) — píxel del fondo + fila del suelo; el mundo es formato de ejecución
-
+- [0020 — Sombras de sprites y máscara de luces](0020-sprite-shadows-and-light-masks.md) — dureza, `castShadows` y `affects` por luz; personajes e ítems proyectan sombra
+- [0019 — Sombras de sprites, máscara y dureza de las luces
 ## Cómo añadir un ADR
 
 1. Próximo número libre (e.g., `0005`)

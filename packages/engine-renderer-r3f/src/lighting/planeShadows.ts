@@ -289,6 +289,8 @@ export function writeShadowUniforms(
   textures: Record<string, OccluderTexture>,
   packed: readonly string[],
   view: ShadowView,
+  /** Las luces sin sombras (`castShadows: false`): ningún plano las tapa. */
+  unshadowed: ReadonlySet<string> = new Set(),
 ): ScenePlane[] {
   const casters = shadowCasters(scene.planes);
   const visible = new Set(visiblePlanes(casters, ctx).map((p) => p.id));
@@ -310,7 +312,7 @@ export function writeShadowUniforms(
     params.set([plane.baseZ!, options.strength, options.softness, entry.fromMask ? 1 : 0], k * 4);
     let mask = 0;
     packed.forEach((id, i) => {
-      if (!options.lights || options.lights.includes(id)) mask += 2 ** i;
+      if (!unshadowed.has(id) && (!options.lights || options.lights.includes(id))) mask += 2 ** i;
     });
     shared.uOccLights.value[k] = mask;
   }

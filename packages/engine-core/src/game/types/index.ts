@@ -111,6 +111,8 @@ export type PlacedSceneItem = {
   sceneId?: string; // Tracks which scene this item belongs to for multi-scene management
   /** Plano de la escena (`ScenePlane.id`) al que pertenece: se desplaza con su parallax. */
   plane?: string;
+  /** Proyecta sombra con las luces si la escena tiene `lighting.spriteShadows`. Por defecto no. */
+  castShadow?: boolean;
 };
 
 export type ItemInteractionRule = {
@@ -300,6 +302,8 @@ export interface GameSceneNpc {
   clickBox?: { halfSize: GameVec3; offset?: GameVec3 };
   /** Atajo: hablar inicia este diálogo. Equivale a `verbs.talk = [{ do: [{ startDialogue }] }]`. */
   dialogueId?: string;
+  /** Proyecta sombra si la escena tiene `lighting.spriteShadows`. Por defecto sí; `false` para quitarla. */
+  castShadow?: boolean;
   /** Verbos e ítems, igual que un hotspot. `verbs.talk` explícito gana sobre `dialogueId`. */
   verbs?: Partial<Record<Verb, Branch[]>>;
   useItem?: Record<string, Branch[]>;
@@ -429,6 +433,21 @@ export interface SceneLight {
   softness?: number;
   /** Solo `area` (obligatorio): ancho (x) y alto (y) del rectangulo en mundo, centrado en `position`. */
   size?: [number, number];
+  /**
+   * > 0. Dureza de la caída: la caída suave de siempre elevada a `hardness`. 1 (por defecto) es la de siempre;
+   * más de 1, la luz se concentra cerca de la fuente y cae antes (más contraste); menos de 1, llena más.
+   */
+  hardness?: number;
+  /**
+   * Si la tapan los planos con sombra y si proyecta sombras de sprites. Por defecto sí; `false` para una luz de
+   * relleno que no debe hacer sombras (ADR-0020).
+   */
+  castShadows?: boolean;
+  /**
+   * A qué ilumina (ADR-0020), como la máscara de luces de otros motores: `scenery` el fondo y los planos,
+   * `characters` al jugador y los NPCs, `items` los ítems colocados. Lo que falte, sí.
+   */
+  affects?: LightTargets;
   /** Caracter de la luz; sin el, `steady`. */
   profile?: LightProfile;
   profileParams?: LightProfileParams;
@@ -443,6 +462,14 @@ export interface SceneLight {
    */
   groups?: string[];
 }
+
+/** A qué ilumina una luz (`SceneLight.affects`). Lo que falte, sí. */
+export interface LightTargets {
+  scenery?: boolean;
+  characters?: boolean;
+  items?: boolean;
+}
+export type LightTarget = keyof LightTargets;
 
 /** Luz general de la escena (la "oscuridad"). */
 export interface SceneAmbientLight {
@@ -486,7 +513,27 @@ export interface SceneParticleEmitter {
   light?: { count: number; intensity: number; radius: number; halo?: boolean };
 }
 
+/**
+ * Sombras de los sprites (personajes, NPCs e ítems con `castShadow`): cada luz que les llega con fuerza
+ * proyecta su silueta en el suelo, lejos de la luz, y bajo los pies hay una sombra de contacto. La calcula
+ * `spriteShadowCasts`.
+ */
+export interface SpriteShadowSettings {
+  /** En [0, 1]: lo oscura que es la sombra de una luz que domina sobre el ambiente. Por defecto 0.75. */
+  strength?: number;
+  /** > 0. Multiplica la longitud de la sombra. Por defecto 1. */
+  length?: number;
+  /** En [0, 1]: cuánto se desvanece hacia la punta. Por defecto 0.5. */
+  softness?: number;
+  /** En [0, 1]: la sombra de contacto bajo los pies (0, sin ella). Por defecto 0.6. */
+  contact?: number;
+  /** Cuántas luces proyectan sombra por sprite (las que más aportan), 1 a 3. Por defecto 2. */
+  maxLights?: number;
+}
+
 export interface SceneLighting {
+  /** Sombras de personajes, NPCs e ítems (`castShadow`) según las luces. Sin ella, no hay. */
+  spriteShadows?: SpriteShadowSettings;
   particles?: SceneParticleEmitter[];
   ambient: SceneAmbientLight;
   /**

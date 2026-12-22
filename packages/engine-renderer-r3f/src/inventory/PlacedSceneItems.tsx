@@ -11,6 +11,7 @@ import { actorRenderOrder } from "../scene/cameraFollow";
 import { PlaneAnchor } from "../scene/PlaneAnchor";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { useSpriteLightTint } from "../lighting/spriteTint";
+import { SpriteShadows } from "../lighting/SpriteShadows";
 
 function PlacedSceneItemMesh({
   item,
@@ -29,7 +30,7 @@ function PlacedSceneItemMesh({
   const spriteRef = useRef<Sprite | null>(null);
   const [ix, iy, iz] = item.worldPosition;
   const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
-  useSpriteLightTint(spriteRef, getPoint, lightingQuality);
+  useSpriteLightTint(spriteRef, getPoint, lightingQuality, undefined, "items");
   useSpriteFocusBlur(spriteRef);
   // Con planos ordenados por los pies, el item se pinta en el orden de su z.
   useFrame(() => {
@@ -97,6 +98,7 @@ function PlacedSceneItemMesh({
           <spriteMaterial map={texture} transparent />
         </sprite>
       )}
+      {texture && <SpriteShadows meshRef={spriteRef as never} getFeet={getPoint} enabled={item.castShadow === true} quality={lightingQuality} target="items" />}
       </PlaneAnchor>
     </RigidBody>
   );

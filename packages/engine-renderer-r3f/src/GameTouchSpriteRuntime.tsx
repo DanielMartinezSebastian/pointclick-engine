@@ -42,6 +42,7 @@ import {
 import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
+import { SpriteShadows } from "./lighting/SpriteShadows";
 import { usePlayerLight } from "./lighting/usePlayerLight";
 import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
 import { LensFlare } from "./lighting/LensFlare";
@@ -1007,6 +1008,7 @@ export function GameTouchSpriteRuntime({
             <LensFlare quality={lightingQuality} occluder={meshRef} />
         )}
         <RuntimeLightHalos meshRef={meshRef} quality={lightingQuality} />
+        <SpriteShadows meshRef={meshRef} getFeet={getPlayerFeet} quality={lightingQuality} ownLights />
         {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
             que oculte (y vuelva a montar) todo el runtime del jugador. */}
         <Suspense fallback={null}>

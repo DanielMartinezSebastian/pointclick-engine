@@ -252,6 +252,28 @@ lighting: {
   bajo la máscara (`shadow-wall-base-outside`) y rechaza una mal formada (`invalid-shadow-wall`).
 - Pruébalo en [planos jugables](/lab/planes), en «Paredes laterales»: un túnel con dos paredes y un poste.
 
+### Qué hace cada luz, dureza y sombras de personajes ([ADR-0020](../decisions/0020-sprite-shadows-and-light-masks.md))
+
+Cada luz (también la linterna) admite, todo opcional:
+
+- `hardness` (> 0, por defecto 1): dureza de la caída. Más de 1 concentra la luz cerca de la fuente y cae antes
+  (más contraste en el fondo y en los personajes); menos de 1 llena más.
+- `castShadows: false`: ninguna pieza con `castShadow` la tapa y no hace sombras de personajes. Para luces de
+  relleno.
+- `affects: { scenery, characters, items }`: a qué ilumina, como la máscara de luces de otros motores. Por
+  ejemplo, `{ characters: false }` para una luz que solo pinta el decorado, o `{ scenery: false }` para un
+  contraluz que solo recorta a los personajes.
+
+Las sombras de personajes se activan por escena con `lighting.spriteShadows` (`strength`, `length`,
+`softness`, `contact`, `maxLights`): David y los NPCs proyectan su silueta en el suelo lejos de las luces que
+más les aportan, con una sombra de contacto bajo los pies. Un NPC se quita con `castShadow: false`; un ítem se
+añade con `castShadow: true`. La linterna del propio David no le hace sombra.
+
+En el editor (`/editor`): «Iluminación» en la jerarquía (ambiente, capas y `spriteShadows`), cada luz con
+«Añadir propiedad» (`hardness`, `castShadows`, `affects`), y arriba, para toda la aventura, «Linterna» y
+«Superficie de David» (normales y contorno), que se guardan en `adventure-content/layout/game.json`. El botón
+«Linterna» de la barra la enciende en la vista.
+
 ### Una linterna en la mano (`PlayerLight` con objeto)
 
 La luz que lleva el jugador (`GameRuntimeConfig.playerLight`) puede salir de un objeto que lleve en la

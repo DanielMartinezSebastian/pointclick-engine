@@ -125,6 +125,7 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
   - `engine-renderer-r3f`:
     - Prop `lightingQuality` (`"low" | "medium" | "high"`) en `GameViewport` y `GameViewportView`; exporta `QUALITY_LIGHT_COUNT` y `LightingQuality`. Valores actuales: `low` 8, `medium` 10, `high` 12 luces por frame (antes 2/4/8), linterna incluida.
     - `ScenePlaneShadow.silhouette?` (aditivo): polígono de la sombra que sustituye al alfa de la imagen o la máscara del plano. **Desde la tarea 20.11**, si el host no la fija, el renderer la elige al crear el Canvas: `?lighting=low|medium|high` en la URL la fuerza; con renderer de software (SwiftShader, llvmpipe, softpipe, Microsoft Basic Render) o en táctil con `navigator.deviceMemory` ≤ 4, `low`; si no, `medium`. Antes era siempre `medium`.
+    - **ADR-0020** (aditivo): `SceneLight.hardness?`, `castShadows?`, `affects?` (`LightTargets`: `scenery`, `characters`, `items`); `SceneLighting.spriteShadows?` (`SpriteShadowSettings`); `GameSceneNpc.castShadow?` y `PlacedSceneItem.castShadow?`; en el core `lightAffects` y `spriteShadowCasts` (`SPRITE_SHADOW_DEFAULTS`); `lightTransmission` respeta `castShadows`. En el renderer, `SpriteShadows` y la uniforme `uLightHardness`.
     - Pinta `lighting`, la luz del jugador, el tinte de sprites e ítems, el foco por capas y los efectos de pantalla.
     - Peer dependency nueva: `postprocessing` (^6.36). Solo se monta un `EffectComposer` si la escena enciende viñeta, grano o aberración.
 

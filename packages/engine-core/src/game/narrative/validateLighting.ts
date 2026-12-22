@@ -70,6 +70,17 @@ function checkLight(
   if (light.softness !== undefined && (!isNum(light.softness) || light.softness < 0 || light.softness > 1)) {
     report(ctx, "error", "invalid-light", `${at} > softness`, "softness debe estar en [0, 1]");
   }
+  if (light.hardness !== undefined && (!isNum(light.hardness) || light.hardness <= 0 || light.hardness > 8)) {
+    report(ctx, "error", "invalid-light", `${at} > hardness`, "hardness debe estar en (0, 8]");
+  }
+  if (light.castShadows !== undefined && typeof light.castShadows !== "boolean") {
+    report(ctx, "error", "invalid-light", `${at} > castShadows`, "castShadows debe ser booleano");
+  }
+  const affects = light.affects;
+  if (affects !== undefined && (typeof affects !== "object" || affects === null
+    || Object.entries(affects).some(([k, v]) => !["scenery", "characters", "items"].includes(k) || typeof v !== "boolean"))) {
+    report(ctx, "error", "invalid-light", `${at} > affects`, "affects admite scenery, characters e items, booleanos");
+  }
   const groups = (light as Partial<SceneLight>).groups;
   if (groups !== undefined && (!Array.isArray(groups) || groups.length === 0 || groups.some((g) => typeof g !== "string" || g.trim() === ""))) {
     report(ctx, "error", "invalid-light", `${at} > groups`, "groups debe ser una lista no vacia de nombres de grupo");
@@ -120,6 +131,15 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
     report(ctx, "error", "invalid-light", `${at} > ambient.intensity`, "ambient.intensity debe estar en [0, 1]");
   }
   validateShadowWalls(ctx, lighting.shadowWalls, at);
+  const shadows = lighting.spriteShadows;
+  if (shadows) {
+    const unit = (v: unknown) => v === undefined || (isNum(v) && v >= 0 && v <= 1);
+    if (!unit(shadows.strength) || !unit(shadows.softness) || !unit(shadows.contact)
+      || (shadows.length !== undefined && (!isNum(shadows.length) || shadows.length <= 0))
+      || (shadows.maxLights !== undefined && (!Number.isInteger(shadows.maxLights) || shadows.maxLights < 1 || shadows.maxLights > 3))) {
+      report(ctx, "error", "invalid-light", `${at} > spriteShadows`, "spriteShadows: strength, softness y contact en [0, 1], length > 0 y maxLights 1..3");
+    }
+  }
   const particles = lighting.particles ?? [];
   checkDuplicates(ctx, "emisor", at, particles.map((p) => p.id));
   if (particles.length > 4) report(ctx, "error", "invalid-light", at, "máximo cuatro emisores de partículas");

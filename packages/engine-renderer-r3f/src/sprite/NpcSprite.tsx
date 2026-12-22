@@ -10,6 +10,7 @@ import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { actorRenderOrder } from "../scene/cameraFollow";
 import { useSpriteLightTint } from "../lighting/spriteTint";
+import { SpriteShadows } from "../lighting/SpriteShadows";
 import SpeechBubble from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
 import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, type CharacterDefinition } from "./character";
@@ -102,6 +103,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
           </mesh>
         )
       )}
+      <SpriteShadows meshRef={meshRef} getFeet={getFeet} enabled={npc.castShadow !== false && animation !== null} quality={lightingQuality} />
       {speech && (
         // Suspense propio: el <Text> del bocadillo suspende al cargar la fuente y no debe ocultar
         // los NPCs.

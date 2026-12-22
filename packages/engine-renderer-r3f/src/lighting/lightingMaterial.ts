@@ -14,7 +14,7 @@ const vertexShader = /* glsl */ `
 
 /**
  * Composicion de ADR-0012, con la formula de `evaluateLight` del core en el plano del fondo:
- *   a_i       = intensidad * smoothstep(radio, 0, d) * cono
+ *   a_i       = intensidad * smoothstep(radio, 0, d)^dureza * cono
  *               (area: intensidad * caida desde el borde del rectangulo, ver `lightContribution`)
  *   total     = ambiente + sum(a_i);  luz = min(1, total)
  *   color     = (color_ambiente * ambiente + sum(color_i * a_i)) / total
@@ -51,6 +51,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uLightDirections[MAX_LIGHTS];
   // Grupos (ADR-0016): mascara de bits de cada luz y bit del grupo de esta capa (1 = interior).
   uniform float uLightGroups[MAX_LIGHTS];
+  uniform float uLightHardness[MAX_LIGHTS];
   uniform float uGroupBit;
   // Sombras de los planos (ADR-0017): posición de cada luz en el mundo; por oclusor, su alfa, su
   // encuadre, (z, fuerza, suavidad, alfa en el rojo) y a qué luces tapa; la cámara en reposo y el
@@ -254,10 +255,10 @@ const fragmentShader = /* glsl */ `
         float da = length(max(abs(toPoint) - dir.xy, 0.0));
         float reach = prm.y * prm.w;
         float areaFalloff = da <= 0.0 ? 1.0 : (reach > 0.0 ? hermite(reach, 0.0, da) : 0.0);
-        a = prm.x * areaFalloff;
+        a = prm.x * pow(areaFalloff, uLightHardness[i]);
       } else {
         float d = length(toPoint);
-        float falloff = hermite(prm.y, 0.0, d);
+        float falloff = pow(hermite(prm.y, 0.0, d), uLightHardness[i]);
         float cone = 1.0;
         if (dir.z > 0.5 && d > 0.0) {
           float theta = acos(clamp(dot(toPoint / d, dir.xy), -1.0, 1.0));
@@ -338,6 +339,7 @@ export type SharedLightingUniforms = {
   uLightParams: IUniform<Float32Array>;
   uLightDirections: IUniform<Float32Array>;
   uLightGroups: IUniform<Float32Array>;
+  uLightHardness: IUniform<Float32Array>;
   uLightWorld: IUniform<Float32Array>;
   uOccMap0: IUniform<Texture>;
   uOccMap1: IUniform<Texture>;
@@ -363,6 +365,7 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uLightParams: { value: data.params },
     uLightDirections: { value: data.directions },
     uLightGroups: { value: data.groups },
+    uLightHardness: { value: data.hardness },
     uLightWorld: { value: data.world },
     uOccMap0: { value: black() },
     uOccMap1: { value: black() },
