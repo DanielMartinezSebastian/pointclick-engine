@@ -26,7 +26,8 @@ tapaban luz, cada plano decidía qué luces tapaba y la caída de todas las luce
    calcula `spriteShadowCasts` (pura): opacidad `strength * sqrt(a / (ambiente + a))`, longitud por la altura de
    la luz sobre los pies. El renderer la pinta como la silueta del sprite en negro tumbada en el suelo, justo
    antes que el sprite (los planos de delante la tapan). La propia luz del jugador no le hace sombra.
-5. **La linterna y la superficie de David** (normales, contorno) pasan a `adventure-content/layout/game.json`, que
+5. **Piezas que no reciben luz** (`ScenePlane.receivesLight`, `PlacedSceneItem.receivesLight`, `GameSceneNpc.receivesLight`, `false`): solo les llega el ambiente. En un plano, su capa usa un bit de grupo que no tiene ninguna luz (`unlitGroupBit`); en un sprite, el tinte se calcula sin luces. Es el lado del receptor de `affects`: una librería de primer plano no la ilumina la linterna de David, que está detrás.
+6. **La linterna y la superficie de David** (normales, contorno) pasan a `adventure-content/layout/game.json`, que
    el editor edita y guarda como las escenas.
 
 ## Consequences

@@ -9,6 +9,7 @@ import {
   blendAtmosphere,
   getConditionContext,
   groupBit,
+  unlitGroupBit,
   planeFocusRadius,
   planeGroups,
   planeParallaxShift,
@@ -271,7 +272,8 @@ export function ScenePlaneMeshes({
         depthMap,
         atmosphere: hasAtmosphere,
         night,
-        groupBit: groupBit(plane.group, groups),
+        // Sin luz (`receivesLight: false`): un bit que ninguna luz tiene; solo el ambiente.
+        groupBit: plane.receivesLight === false ? unlitGroupBit(groups) : groupBit(plane.group, groups),
         shadows: plane.depth <= 0 ? shadows : 0,
         shadowSkip: casters.indexOf(plane.id),
         blur: focusActive,

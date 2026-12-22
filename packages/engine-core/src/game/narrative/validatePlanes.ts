@@ -118,6 +118,9 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
     if ((plane.dark !== undefined || plane.emissive !== undefined) && plane.image === undefined) {
       report(ctx, "error", "invalid-plane", pat, "dark y emissive son de la imagen del plano: necesitan image");
     }
+    if (plane.receivesLight !== undefined && typeof plane.receivesLight !== "boolean") {
+      report(ctx, "error", "invalid-plane", `${pat} > receivesLight`, "receivesLight debe ser booleano");
+    }
     if (plane.castShadow !== undefined && plane.castShadow !== false) {
       const o = plane.castShadow === true ? {} : plane.castShadow;
       if (plane.baseZ === undefined) report(ctx, "error", "invalid-plane", `${pat} > castShadow`, "castShadow necesita baseZ (la linea de suelo del oclusor)");

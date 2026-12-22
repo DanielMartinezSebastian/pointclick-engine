@@ -113,6 +113,8 @@ export type PlacedSceneItem = {
   plane?: string;
   /** Proyecta sombra con las luces si la escena tiene `lighting.spriteShadows`. Por defecto no. */
   castShadow?: boolean;
+  /** `false`: solo le llega el ambiente, ninguna luz (ADR-0020). Por defecto sí. */
+  receivesLight?: boolean;
 };
 
 export type ItemInteractionRule = {
@@ -304,6 +306,8 @@ export interface GameSceneNpc {
   dialogueId?: string;
   /** Proyecta sombra si la escena tiene `lighting.spriteShadows`. Por defecto sí; `false` para quitarla. */
   castShadow?: boolean;
+  /** `false`: solo le llega el ambiente, ninguna luz (ADR-0020). Por defecto sí. */
+  receivesLight?: boolean;
   /** Verbos e ítems, igual que un hotspot. `verbs.talk` explícito gana sobre `dialogueId`. */
   verbs?: Partial<Record<Verb, Branch[]>>;
   useItem?: Record<string, Branch[]>;
@@ -707,6 +711,11 @@ export interface ScenePlane {
   focus?: number;
   /** Capa viva: flujo, glifos y luz emitida (ADR-0015, punto 4). */
   living?: LivingLayer;
+  /**
+   * `false`: no le llega ninguna luz de la escena ni la del jugador, solo el ambiente (ADR-0020). Para una pieza
+   * de primer plano que una luz de detrás no debe alumbrar (la librería delante de David y su linterna).
+   */
+  receivesLight?: boolean;
   /** Sin `when`, siempre visible. */
   when?: Condition;
 }

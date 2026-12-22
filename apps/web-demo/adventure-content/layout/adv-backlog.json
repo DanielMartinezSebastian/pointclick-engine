@@ -115,7 +115,8 @@
       "id": "backlog-library-shelf",
       "image": "/assets/adventure/background/bg-backlog-shelf.png",
       "rect": [0.81,0.42,0.22,0.58],
-      "depth": 0.00001
+      "depth": 0.00001,
+      "receivesLight": false
     }
   ]
 }

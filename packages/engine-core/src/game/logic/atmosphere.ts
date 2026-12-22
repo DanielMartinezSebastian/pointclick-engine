@@ -144,6 +144,14 @@ export function groupBit(group: string | undefined, groups: readonly string[]): 
 }
 
 /**
+ * Bit de una capa que no recibe luz (`receivesLight: false`, ADR-0020): uno que no tiene ninguna máscara de luz
+ * (`lightGroupMask` usa del 1 al de su último grupo), así en el shader solo queda el ambiente.
+ */
+export function unlitGroupBit(groups: readonly string[]): number {
+  return 2 ** (groups.length + 1);
+}
+
+/**
  * Si una luz llega a un grupo. Sin `groups`, solo al interior (fondo, planos sin grupo y
  * sprites): lo de siempre. Con `groups`, a esos grupos, y al interior si incluye `"background"`.
  */

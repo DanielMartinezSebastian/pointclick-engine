@@ -30,7 +30,7 @@ function PlacedSceneItemMesh({
   const spriteRef = useRef<Sprite | null>(null);
   const [ix, iy, iz] = item.worldPosition;
   const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
-  useSpriteLightTint(spriteRef, getPoint, lightingQuality, undefined, "items");
+  useSpriteLightTint(spriteRef, getPoint, lightingQuality, undefined, "items", item.receivesLight !== false);
   useSpriteFocusBlur(spriteRef);
   // Con planos ordenados por los pies, el item se pinta en el orden de su z.
   useFrame(() => {

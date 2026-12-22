@@ -264,6 +264,10 @@ Cada luz (también la linterna) admite, todo opcional:
   ejemplo, `{ characters: false }` para una luz que solo pinta el decorado, o `{ scenery: false }` para un
   contraluz que solo recorta a los personajes.
 
+Del lado de la pieza, `receivesLight: false` (planos, ítems y NPCs) hace que no le llegue ninguna luz, solo el
+ambiente: para una pieza de primer plano que una luz de detrás no debe alumbrar (la librería del backlog y la
+linterna de David). En el editor, «Añadir propiedad → receivesLight».
+
 Las sombras de personajes se activan por escena con `lighting.spriteShadows` (`strength`, `length`,
 `softness`, `contact`, `maxLights`): David y los NPCs proyectan su silueta en el suelo lejos de las luces que
 más les aportan, con una sombra de contacto bajo los pies. Un NPC se quita con `castShadow: false`; un ítem se

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lightAffects, lightContribution, lightTransmission, spriteShadowCasts, validateContent, type GameSceneConfig, type SceneLight } from "../index";
+import { lightAffects, lightContribution, lightGroupMask, lightTransmission, spriteShadowCasts, unlitGroupBit, validateContent, type GameSceneConfig, type SceneLight } from "../index";
 
 const lamp = (over: Partial<SceneLight> = {}): SceneLight => ({ id: "l", kind: "point", position: [0, 4, 0], color: "#fff", intensity: 1, radius: 10, ...over });
 const ambient = { color: "#ffffff", intensity: 0.3 };
@@ -73,5 +73,21 @@ describe("qué hace cada luz (castShadows, affects)", () => {
     expect(errors(lamp({ castShadows: false, affects: { characters: false } }))).toBe("");
     expect(errors(lamp({ affects: { walls: true } as never }))).toContain("affects");
     expect(errors(lamp({ castShadows: "no" as never }))).toContain("castShadows");
+  });
+});
+
+describe("piezas que no reciben luz (receivesLight: false)", () => {
+  it("el bit de una capa sin luz no está en la máscara de ninguna luz", () => {
+    const groups = ["exterior", "exterior-far", "mine-far"];
+    const bit = unlitGroupBit(groups);
+    const lights = [lamp(), lamp({ groups: ["background", "exterior"] }), lamp({ groups: ["exterior", "exterior-far", "mine-far"] })];
+    for (const light of lights) expect(Math.floor(lightGroupMask(light, groups) / bit) % 2).toBe(0);
+  });
+  it("valida receivesLight en planos", () => {
+    const scene = (planes: unknown[]): GameSceneConfig => ({ id: "s", label: "s", background: "/b.png", playerSpawn: [0, 0, 1],
+      ground: { minX: -5, maxX: 5, minZ: -5, maxZ: 5, y: 0 }, walls: [], interactions: [], planes: planes as GameSceneConfig["planes"] });
+    const errors = (planes: unknown[]) => validateContent({ scenes: [scene(planes)], items: [] }).filter((i) => i.severity === "error").map((i) => i.where).join();
+    expect(errors([{ id: "p", image: "/p.png", depth: 0.1, receivesLight: false }])).toBe("");
+    expect(errors([{ id: "p", image: "/p.png", depth: 0.1, receivesLight: "no" }])).toContain("receivesLight");
   });
 });

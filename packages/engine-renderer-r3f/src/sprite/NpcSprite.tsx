@@ -71,7 +71,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const meshRef = useRef<Mesh | null>(null);
   const [px, py, pz] = npc.position;
   const getFeet = useCallback((): GameVec3 => [px, py - 0.95, pz], [px, py, pz]);
-  useSpriteLightTint(meshRef, getFeet, lightingQuality);
+  useSpriteLightTint(meshRef, getFeet, lightingQuality, undefined, "characters", npc.receivesLight !== false);
   useSpriteFocusBlur(meshRef);
   // Con planos ordenados por los pies (`baseZ`), el NPC se pinta en el orden de su z.
   useFrame(() => {
