@@ -1,0 +1,45 @@
+.page {
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 16px 40px;
+  background: #0d1120;
+  color: #dfe3f0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.header { max-width: 1280px; margin: 0 auto 14px; }
+.header h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .02em; }
+.header p { margin: 0; color: #9aa3c0; font-size: 14px; }
+.stage {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid #2a3150;
+  overflow: hidden;
+}
+.controls {
+  max-width: 1280px;
+  margin: 10px auto 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.controls button, .controls select, .shots button {
+  background: #1b2238;
+  color: inherit;
+  border: 1px solid #343e63;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.controls input[type="range"] { flex: 1 1 240px; accent-color: #e9b86c; }
+.time { font-variant-numeric: tabular-nums; min-width: 110px; }
+.shot { color: #e9b86c; min-width: 90px; }
+.shots { max-width: 1280px; margin: 10px auto 0; padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
+.shots button[aria-current="step"] { border-color: #e9b86c; color: #ffd9a0; }
+.shots small { color: #8790ad; margin-left: 6px; }
+.note { max-width: 1280px; margin: 14px auto 0; color: #7c84a3; font-size: 13px; }

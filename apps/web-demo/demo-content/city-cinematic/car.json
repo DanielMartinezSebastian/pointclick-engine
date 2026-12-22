@@ -1,0 +1,20 @@
+{
+  "image": "/assets/demos/city-cinematic/car.png",
+  "source": "assets-src/generated/raw/city-car-2d-pack/v1 (Codex)",
+  "columns": 8,
+  "rows": 2,
+  "cell": [
+    395,
+    303
+  ],
+  "anchor": [
+    197.5,
+    295
+  ],
+  "size": [
+    4.401,
+    3.376
+  ],
+  "turnFrames": 7,
+  "turnStep": 15
+}
