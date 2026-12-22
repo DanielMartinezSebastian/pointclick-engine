@@ -13,7 +13,7 @@
 ## Semana 1 — Modelo y datos
 
 - [x] [01-scene-document](tasks/01-scene-document.md) — opus — _`editor-model/sceneDoc.ts`: lógica (`when`, `visibleWhen`, verbos, `blocked`, `dialogueId`, `onEnter`, música) siempre de la escena; paredes y atmósfera con id por posición; ida y vuelta de las seis escenas, también por JSON; demo 245_ — documento de escena puro, ida y vuelta de las seis escenas
-- [ ] [02-commands-undo](tasks/02-commands-undo.md) — sonnet — comandos reversibles, selección, deshacer/rehacer
+- [x] [02-commands-undo](tasks/02-commands-undo.md) — opus — _`commands.ts`, `history.ts`, `selection.ts`: todo comando es «valor de una ruta, antes y después», copia solo la ruta y conserva el orden de las claves al deshacer; 30 movimientos de un arrastre = 1 paso; probado con el documento congelado; demo 264_ — comandos reversibles, selección, deshacer/rehacer
 - [ ] [03-layout-json](tasks/03-layout-json.md) — opus — JSON de colocación por escena; migración empezando por la habitación
 - [ ] [04-dev-save-route](tasks/04-dev-save-route.md) — sonnet — guardar en disco solo en desarrollo
 

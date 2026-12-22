@@ -19,8 +19,8 @@ Contexto: [README de la fase](../README.md) y [ADR-0018](../../../decisions/0018
 
 ## ✅ Success Criteria
 
-- [ ] Tests verdes; ningún comando muta el doc de entrada.
-- [ ] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
+- [x] Tests verdes; ningún comando muta el doc de entrada.
+- [x] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
 
 ## On Complete
 
