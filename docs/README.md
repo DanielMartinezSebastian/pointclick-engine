@@ -32,6 +32,7 @@ Escenas, puzzles y diálogos como datos. Empieza por el índice y sigue el orden
 - [`authoring/04-items-and-combining.md`](authoring/04-items-and-combining.md) — Ítems, reglas de drop y combinaciones
 - [`authoring/05-saving-and-testing.md`](authoring/05-saving-and-testing.md) — Guardado, validación y `createPlaythrough`
 - [`authoring/07-sprite-normal-maps.md`](authoring/07-sprite-normal-maps.md) — Sprite Fusion Sprite Normals: generación externa de normales e integración con sprites
+- [`authoring/08-scene-editor.md`](authoring/08-scene-editor.md) — El editor de escenas: paneles, herramientas, atajos, Jugar y guardar
 
 ---
 

@@ -34,7 +34,7 @@ export type Arrival = { label: string; pixel: GameVec2 };
  * encuadre de autor):
  * - Seleccionar (Q): clic en un tirador; Mayús o Ctrl añaden; arrastrar en vacío, selección por recuadro.
  *   Arrastrar un tirador seleccionado mueve toda la selección (un paso de deshacer).
- * - Mover (W): arrastrar en cualquier punto mueve la selección.
+ * - Mover (W): arrastrar en cualquier punto mueve la selección. Mayús restringe al eje dominante; Ctrl, imán de 10 px.
  * - Polígonos de lo seleccionado (zona transitable, máscaras, siluetas, paredes de sombra): arrastrar un vértice lo
  *   mueve, doble clic lo duplica (un vértice nuevo detrás), clic derecho lo quita.
  */
@@ -91,7 +91,10 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
     if (!svg.current?.hasPointerCapture(event.pointerId)) svg.current?.setPointerCapture(event.pointerId);
     const at = toPixel(event);
     if (d.type === "move") {
-      const delta: GameVec2 = [at[0] - d.start[0], at[1] - d.start[1]];
+      let delta: GameVec2 = [at[0] - d.start[0], at[1] - d.start[1]];
+      // Mayús: solo en el eje dominante (horizontal o vertical). Ctrl: imán a una rejilla de 10 px del fondo.
+      if (event.shiftKey) delta = Math.abs(delta[0]) >= Math.abs(delta[1]) ? [delta[0], 0] : [0, delta[1]];
+      if (event.ctrlKey || event.metaKey) delta = [Math.round(delta[0] / 10) * 10, Math.round(delta[1] / 10) * 10];
       onMoveMany(moveByPixels(d.items, delta).map(({ placement, position }) => ({ ref: placement.ref, position })));
     } else if (d.type === "marquee") {
       d.current = at;

@@ -86,7 +86,7 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
   const importJson = (value: string) => { try { onImport(parseDocument(value)); setError(""); } catch (e) { setError((e as Error).message); } };
   const validText = () => { parseDocument(text); return text; };
   return <main className={styles.lab}>
-    <header className={styles.header}><div><p>Point & Click / Herramientas de escena</p><h1>Dibuja el hueco.</h1></div><nav>{returnHref && <a href={returnHref}>← Escenarios</a>}<a href="/lab/magma">Magma vivo ↗</a><a href="/lab/depth">Capas y cámara ↗</a></nav></header>
+    <header className={styles.header}><div><p>Point & Click / Herramientas de escena</p><h1>Dibuja el hueco.</h1></div><nav>{returnHref && <a href={returnHref}>← Escenarios</a>}<a href="/editor" title="Las máscaras de las escenas de la aventura se editan ahora en el editor">Editor de escenas →</a><a href="/lab/magma">Magma vivo ↗</a><a href="/lab/depth">Capas y cámara ↗</a></nav></header>
     <div className={styles.workspace}><section className={styles.preview}>
       <div className={styles.toolbar}>
         <button disabled={!ready} onClick={() => add("polygon")}>Nuevo polígono</button><button disabled={!ready} onClick={() => add("polyline")}>Nueva polilínea</button>

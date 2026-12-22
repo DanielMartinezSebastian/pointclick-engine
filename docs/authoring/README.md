@@ -14,6 +14,7 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 6. [`06-ambience.md`](06-ambience.md) — escala, luces, estados, planos y foco para ambientar una escena.
 
 7. [`07-sprite-normal-maps.md`](07-sprite-normal-maps.md) — herramienta externa y flujo para generar mapas de normales desde sprites existentes.
+8. [`08-scene-editor.md`](08-scene-editor.md) — el editor de escenas (`/editor`): colocar, ajustar, jugar y guardar.
 
 ## Ejemplos que se ejecutan
 

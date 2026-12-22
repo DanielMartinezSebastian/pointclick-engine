@@ -157,7 +157,7 @@ function Editor({ source, layers, onScene }: { source: GameSceneConfig; layers: 
     commit({ ...draft, depthScale: next });
   };
   return <main className={styles.lab}>
-    <header className={styles.header}><div><p>Point & Click / Afinador de escenas</p><h1>Coloca la luz.</h1></div><nav><a href="/lab/lighting">Laboratorio de luz ↗</a><a href="/lab/mask-editor">Máscaras y planos ↗</a></nav></header>
+    <header className={styles.header}><div><p>Point & Click / Afinador de escenas</p><h1>Coloca la luz.</h1></div><nav><a href="/editor" title="Las escenas de la aventura se colocan ahora en el editor; este afinador queda como banco de pruebas">Editor de escenas →</a><a href="/lab/lighting">Laboratorio de luz ↗</a><a href="/lab/mask-editor">Máscaras y planos ↗</a></nav></header>
     <div className={styles.workspace}>
       <section className={styles.preview}>
         <div className={styles.bar}><span>{labels[source.id]}</span><span>Arrastra los marcadores sobre sus fuentes</span></div>

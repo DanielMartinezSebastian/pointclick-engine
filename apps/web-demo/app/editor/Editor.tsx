@@ -120,6 +120,7 @@ export default function Editor() {
   const [tool, setTool] = useState<Tool>("select");
   // Modo Jugar (21.12): la escena se juega tal cual; la edición queda bloqueada hasta parar.
   const [playing, setPlaying] = useState(false);
+  const [help, setHelp] = useState(false);
   // Estados de historia guardados por escena (21.13): flags con nombre para volver a ellos.
   const [presetName, setPresetName] = useState("");
   const [presets, setPresets] = useState<{ sceneId: string; list: { name: string; flags: Record<string, boolean> }[] }>({ sceneId, list: [] });
@@ -374,7 +375,7 @@ export default function Editor() {
       const target = event.target as HTMLElement | null;
       if (!shortcutAllowed(shortcut, { tag: target?.tagName, editable: target?.isContentEditable })) return;
       // Jugando, el teclado es del juego: solo Jugar/Parar y los paneles.
-      if (playing && !["play", "toggle-outliner", "toggle-inspector", "toggle-console"].includes(shortcut.id)) return;
+      if (playing && !["help", "play", "toggle-outliner", "toggle-inspector", "toggle-console"].includes(shortcut.id)) return;
       event.preventDefault();
       const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
       switch (shortcut.id) {
@@ -389,6 +390,7 @@ export default function Editor() {
         case "toggle-inspector": togglePanel("inspector"); break;
         case "toggle-console": togglePanel("console"); break;
         case "toggle-markers": toggleMarkers(); break;
+        case "help": setHelp((on) => !on); break;
         case "play": setPlaying((on) => !on); break;
         case "frame-selection": frameSelection(); break;
         case "reset-view": setZoomView({ sceneId: doc.id, view: FIT_VIEW }); break;
@@ -549,6 +551,7 @@ export default function Editor() {
             </button>
           ))}
         </div>
+        <button type="button" className={styles.iconButton} onClick={() => setHelp(true)} aria-label="Ayuda" title="Atajos y gestos (F1)" data-testid="open-help">?</button>
         <div className={styles.save}>
           <span className={styles.badge} data-status={badge.symbol} title={badge.text} data-testid="editor-save-status">{badge.symbol}</span>
           <span className={styles.saveText}>{badge.text}</span>
@@ -557,6 +560,31 @@ export default function Editor() {
         </div>
       </header>
 
+      {help && (
+        <div className={styles.helpBackdrop} onClick={() => setHelp(false)} role="presentation">
+          <div className={styles.help} role="dialog" aria-label="Atajos y gestos" onClick={(e) => e.stopPropagation()} data-testid="help">
+            <h2>Atajos y gestos</h2>
+            <div className={styles.helpColumns}>
+              <dl>
+                {SHORTCUTS.filter((s) => !s.id.startsWith("nudge-") || s.id === "nudge-left" || s.id === "nudge-left-far").map((s) => (
+                  <div key={s.id}><dt>{s.keys.map(keyLabel).join(" · ")}</dt><dd>{s.id === "nudge-left" ? "Mover 1 px (flechas)" : s.id === "nudge-left-far" ? "Mover 10 px (Mayús + flechas)" : s.label}</dd></div>
+                ))}
+              </dl>
+              <dl>
+                <div><dt>Clic · Mayús/Ctrl+clic</dt><dd>Seleccionar · añadir o quitar de la selección</dd></div>
+                <div><dt>Arrastrar en vacío</dt><dd>Seleccionar con un recuadro</dd></div>
+                <div><dt>Arrastrar un elemento</dt><dd>Mover la selección (Mayús: un eje; Ctrl: imán 10 px)</dd></div>
+                <div><dt>Tiradores amarillos</dt><dd>Tamaño, radio, dirección, esquinas, acercamiento, filas de escala</dd></div>
+                <div><dt>Vértices</dt><dd>Arrastrar · doble clic añade · clic derecho quita</dd></div>
+                <div><dt>Rueda · espacio o botón central</dt><dd>Zoom · desplazar la vista</dd></div>
+                <div><dt>Jerarquía</dt><dd>Arrastrar para reordenar · clic derecho, menú · ojo y candado</dd></div>
+                <div><dt>Vista 3D</dt><dd>Arrastrar gira · rueda acerca · flechas de colores mueven lo activo</dd></div>
+              </dl>
+            </div>
+            <button type="button" onClick={() => setHelp(false)}>Cerrar</button>
+          </div>
+        </div>
+      )}
       <main className={styles.main} style={grid}>
         {!panels.hidden.outliner && (
           <>

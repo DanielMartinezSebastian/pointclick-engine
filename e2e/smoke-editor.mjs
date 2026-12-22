@@ -305,12 +305,36 @@ try {
     await page.getByTestId("outliner-light:desk-lamp").click();
   });
 
+  await check("F1 abre la ayuda; Mayús restringe el arrastre a un eje", async () => {
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("help")).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar" }).click();
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    const handle = page.getByTestId("marker-light:desk-lamp");
+    const box = await handle.boundingBox();
+    const y0 = box.y;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.keyboard.down("Shift");
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 12, { steps: 4 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    const after = await handle.boundingBox();
+    assert.ok(Math.abs(after.y - y0) < 1.5 && after.x - box.x > 30, `movió ${after.x - box.x}, ${after.y - y0}`);
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+  });
+
   await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
     await page.getByTestId("views-split").click();
     await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });
     await page.waitForTimeout(2000);
     const lost = await page.locator("canvas").evaluateAll((all) => all.map((c) => c.getContext("webgl2")?.isContextLost()));
     assert.deepEqual(lost, [false, false]);
+    for (const p of ["top", "front", "perspective"]) {
+      await page.getByTestId(`camera-${p}`).click();
+      await expect(page.getByTestId("editor-3d")).toHaveAttribute("data-preset", p);
+    }
     console.log(`  captura: ${await shot(page, "split")}`);
     await page.getByTestId("views-game").click();
   });

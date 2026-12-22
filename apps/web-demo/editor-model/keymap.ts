@@ -5,7 +5,7 @@
 export type ShortcutId =
   | "undo" | "redo" | "save" | "focus-outliner" | "focus-viewports" | "focus-inspector" | "focus-console"
   | "toggle-outliner" | "toggle-inspector" | "toggle-console" | "toggle-markers"
-  | "play" | "frame-selection" | "reset-view" | "tool-select" | "tool-move" | "duplicate" | "delete" | "select-all" | "deselect"
+  | "help" | "play" | "frame-selection" | "reset-view" | "tool-select" | "tool-move" | "duplicate" | "delete" | "select-all" | "deselect"
   | "nudge-left" | "nudge-right" | "nudge-up" | "nudge-down" | "nudge-left-far" | "nudge-right-far" | "nudge-up-far" | "nudge-down-far";
 
 export interface Shortcut {
@@ -28,6 +28,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "toggle-console", keys: ["ctrl+alt+4"], label: "Mostrar u ocultar la consola" },
   { id: "toggle-markers", keys: ["m"], label: "Mostrar u ocultar los marcadores de la vista de juego" },
   // Herramientas y edición: Blender y Unity a la vez donde no chocan (Q/W de Unity; Supr, Ctrl+D y Ctrl+A de los dos).
+  { id: "help", keys: ["f1", "shift+?"], label: "Ayuda: atajos y gestos" },
   { id: "play", keys: ["ctrl+p"], label: "Jugar / Parar" },
   { id: "frame-selection", keys: ["f"], label: "Encuadrar la selección" },
   { id: "reset-view", keys: ["home"], label: "Ver la escena entera" },

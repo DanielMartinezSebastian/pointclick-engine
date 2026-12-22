@@ -1,7 +1,7 @@
 "use client";
 
-import { Component, Suspense, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, Line, OrbitControls, TransformControls, useTexture } from "@react-three/drei";
 import {
   BufferGeometry, CameraHelper, Color, DoubleSide, Float32BufferAttribute, type Group, LineBasicMaterial, OrthographicCamera,
@@ -82,6 +82,22 @@ function GameCamera() {
   return <primitive object={helper} />;
 }
 
+export type CameraPreset = "perspective" | "top" | "front";
+/** Lleva la cámara 3D a un punto de vista: perspectiva libre, planta (desde arriba) o alzado (la del juego). */
+function PresetCamera({ preset, center }: { preset: CameraPreset; center: GameVec3 }) {
+  const { camera, controls } = useThree() as unknown as { camera: { position: { set: (...v: number[]) => void }; up: { set: (...v: number[]) => void }; lookAt: (...v: number[]) => void }; controls: { target: { set: (...v: number[]) => void }; update: () => void } | null };
+  useEffect(() => {
+    const [cx, cy, cz] = center;
+    if (preset === "top") { camera.position.set(cx, 70, cz + 0.01); camera.up.set(0, 0, -1); }
+    else if (preset === "front") { camera.position.set(CAMERA_POSITION[0], CAMERA_POSITION[1] + 6, CAMERA_POSITION[2] + 30); camera.up.set(0, 1, 0); }
+    else { camera.position.set(cx - 30, 18, cz + 32); camera.up.set(0, 1, 0); }
+    controls?.target.set(cx, preset === "front" ? cy + 2 : cy, cz);
+    camera.lookAt(cx, cy, cz);
+    controls?.update();
+  }, [preset, center, camera, controls]);
+  return null;
+}
+
 class ViewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -108,7 +124,9 @@ export function View3D(props: Props) {
   return <ViewBoundary key={props.doc.id}><Suspense fallback={null}><View {...props} /></Suspense></ViewBoundary>;
 }
 function View({ doc, scene, selected, active, locked, onSelect, onMove, onEndMove }: Props) {
+  const [preset, setPreset] = useState<CameraPreset>("perspective");
   const back = backZ(scene), front = frontZ();
+  const center = useMemo<GameVec3>(() => [0, -1, (back + front) / 2], [back, front]);
   const height = (z: number) => (doc.depthScale ? characterHeightAt(doc.depthScale, z) : 2.3);
   const list = placements(doc);
   const mover = list.find((p) => p.key === active && !locked.has(p.key));
@@ -116,7 +134,14 @@ function View({ doc, scene, selected, active, locked, onSelect, onMove, onEndMov
   const loop = (points: [number, number][]) => [...points, points[0]!].map(([x, z]) => [x, FEET_Y + 0.03, z] as GameVec3);
   const pick = (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onSelect(ref, e.shiftKey); };
   return (
-    <div className={styles.view3d} data-testid="editor-3d">
+    <div className={styles.view3d} data-testid="editor-3d" data-preset={preset}>
+      <div className={styles.cameraPresets} role="group" aria-label="Punto de vista 3D">
+        {(["perspective", "top", "front"] as const).map((p) => (
+          <button key={p} type="button" aria-pressed={preset === p} onClick={() => setPreset(p)} data-testid={`camera-${p}`}>
+            {{ perspective: "Perspectiva", top: "Planta", front: "Alzado" }[p]}
+          </button>
+        ))}
+      </div>
       <Canvas camera={{ position: [-30, 18, front + 22], fov: 40, near: 0.1, far: 400 }} dpr={[1, 1.5]} onPointerMissed={() => onSelect(null, false)}>
         <color attach="background" args={["#101217"]} />
         <Suspense fallback={null}>
@@ -154,6 +179,7 @@ function View({ doc, scene, selected, active, locked, onSelect, onMove, onEndMov
         {mover && <Mover key={mover.key} placement={mover} onMove={onMove} onEnd={onEndMove} />}
         <GameCamera />
         <OrbitControls makeDefault target={[0, 0, (back + front) / 2]} />
+        <PresetCamera preset={preset} center={center} />
       </Canvas>
     </div>
   );

@@ -28,21 +28,21 @@ Evaluación del editor y lo que falta: [editor-review.md](editor-review.md).
 ## Semana 3 — Vistas
 
 - [x] [08-game-viewport](tasks/08-game-viewport.md) — opus — _la escena del documento pintada por el motor (luz, planos, sombras) con la cámara quieta en el encuadre de autor; marcadores arrastrables de todo lo que tiene posición (cuerpos e ítems por el suelo, salidas y muros por su base, luces a su profundidad); lo seleccionado enseña su caja, alcance, máscara, zona transitable o rectángulo; flags de la historia para ver cada estado. Su propio `Suspense`: sin él la suspensión del canvas remontaba el editor y perdía el contexto WebGL_ — vista de juego con marcadores
-- [ ] [09-3d-viewports](tasks/09-3d-viewports.md) — opus — _en curso: vista 3D en perspectiva (fondo sobre suelo y pared, planos como cartones, zona transitable, cámara del juego, todo lo colocable; clic selecciona) junto a la de juego o sola. Faltan planta y alzado y las 4 vistas_ — perspectiva, planta y alzado; 1, 2 o 4 vistas
-- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — opus — _en curso: flechas X/Y/Z en la 3D; en la vista de juego, herramientas Seleccionar (Q, recuadro) y Mover (W/G), mover varios en un paso, flechas 1/10 px. Faltan restringir a un eje (X/Y/Z), imán y zoom/paneo (ver [evaluación](editor-review.md))_ — mover con flechas y con teclado; ejes e imán
+- [x] [09-3d-viewports](tasks/09-3d-viewports.md) — opus — _vista 3D con perspectiva, planta y alzado (la cámara del juego), sola o junto a la de juego; clic selecciona y flechas X/Y/Z mueven. Una sola vista 3D a la vez (cuatro canvas WebGL pesan demasiado con render por software)_ — perspectiva, planta y alzado
+- [x] [10-transform-gizmo](tasks/10-transform-gizmo.md) — opus — _Seleccionar (Q, recuadro) y Mover (W/G); mover varios en un paso; Mayús restringe al eje dominante, Ctrl imán de 10 px; flechas 1/10 px; tiradores de tamaño, esquinas, radio, dirección, área, acercamiento y escala; zoom, paneo, F e Inicio_ — mover con flechas y con teclado; ejes e imán
 - [x] [11-polygon-tool](tasks/11-polygon-tool.md) — opus — _vértices de la zona transitable y sus huecos, máscaras y siluetas de planos, máscara y pie de las paredes de sombra: arrastrar, doble clic añade, clic derecho quita; un arrastre, un paso. Las salidas siguen siendo cajas (tiradores de tamaño en la evaluación)_ — zona transitable, máscaras, siluetas, paredes
 
 ## Semana 4 — Herramientas
 
-- [ ] [12-play-mode](tasks/12-play-mode.md) — sonnet — Jugar/Parar sin perder la edición
-- [ ] [13-story-state](tasks/13-story-state.md) — sonnet — flags e inventario de prueba, preajustes
-- [ ] [14-validation-console](tasks/14-validation-console.md) — sonnet — validación en vivo con clic al elemento
-- [ ] [15-assets-panel](tasks/15-assets-panel.md) — opus — _en curso: «Añadir» con 13 plantillas (luces, partículas, planos, capas, muros, paredes de sombra, atmósfera, hotspots, salidas, ítems, NPCs), duplicar y borrar (bloqueado con lógica en scenes.ts). Falta el navegador de recursos con miniaturas_ — recursos con arrastrar y soltar
-- [ ] [16-save-export](tasks/16-save-export.md) — sonnet — guardar, borrador, vista previa en `/adventure`, exportar
+- [x] [12-play-mode](tasks/12-play-mode.md) — opus — _▶ Jugar (Ctrl+P): la aventura entera con la escena como está en el editor, con textos, verbos, diálogos e ítems, sin almacenamiento; edición bloqueada hasta Parar, que recrea la vista_ — Jugar/Parar
+- [x] [13-story-state](tasks/13-story-state.md) — opus — _flags de la escena en «Historia» y estados con nombre por escena (este navegador); el inventario de prueba queda en el modo Jugar_ — flags, preajustes
+- [x] [14-validation-console](tasks/14-validation-console.md) — opus — _`validateContent` de todo el contenido con la escena como está (valor diferido para no frenar los arrastres) y la lógica huérfana; clic en un aviso selecciona su elemento (`editor-model/validation.ts`)_ — validación en vivo
+- [x] [15-assets-panel](tasks/15-assets-panel.md) — opus — _«Añadir» con 13 plantillas, duplicar, borrar; las imágenes se eligen de public/assets (ruta de desarrollo) con autocompletado y miniatura en el inspector. Sin arrastrar y soltar desde un panel de recursos_ — recursos
+- [x] [16-save-export](tasks/16-save-export.md) — opus — _Ctrl+S guarda la escena y game.json por la ruta de desarrollo, con conflicto si cambiaron fuera; la vista previa es Jugar. Exportar no hace falta: el JSON ya es el archivo del repo_ — guardar
 
 ## Semana 5 — Cierre
 
-- [ ] [17-keymap-help](tasks/17-keymap-help.md) — haiku — atajos Blender + Unity y panel de ayuda
-- [ ] [18-retire-labs](tasks/18-retire-labs.md) — sonnet — el afinador y el editor de máscaras llevan al editor
+- [x] [17-keymap-help](tasks/17-keymap-help.md) — opus — _un único mapa (`keymap.ts`) con Q/W de Unity y G, Mayús+D, Alt+A de Blender; panel de ayuda con F1_ — atajos y ayuda
+- [x] [18-retire-labs](tasks/18-retire-labs.md) — opus — _el afinador y el editor de máscaras enlazan al editor y quedan como bancos de prueba del motor; sus borradores del navegador siguen funcionando (C3 del backlog: unificar `lighting/mine.json`)_ — laboratorios
 - [ ] [19-performance](tasks/19-performance.md) — sonnet — cuatro vistas fluidas; informe de fps
-- [ ] [20-smoke-docs](tasks/20-smoke-docs.md) — sonnet — smoke de extremo a extremo y guía de uso
+- [x] [20-smoke-docs](tasks/20-smoke-docs.md) — opus — _`smoke:editor` cubre todo el editor (más de 25 comprobaciones); guía en [docs/authoring/08-scene-editor.md](../../authoring/08-scene-editor.md)_ — smoke y guía
