@@ -3,6 +3,14 @@
 Lo que queda abierto fuera de la fase activa (fase 21, el editor). Actualizado el 2026-12-22, tras llevar a `main`
 las fases 18–21.04. Cada punto se convierte en tarea o fase propia cuando se empiece.
 
+## Próximas demos (pedido del owner, 2026-12-22)
+
+1. **Cerrar Adventure**, la demo inicial, antes de activar la siguiente demo. El cierre incluye revisión funcional y visual, iluminación y editor; no basta con que una fase histórica figure como completada.
+2. **[Demo pixel perfect](phases/phase-22-pixel-perfect-demo/README.md)**: resolución lógica y escalado entero configurables, como ejemplo independiente. No convertir Adventure a ese modo.
+3. **[Demo de cinemática urbana](phases/phase-23-city-cinematic-demo/README.md)**: coche nocturno, focos, columnas/esquinas y sombras móviles; planos laterales, isométricos y aéreos sobre una mini ciudad 3D modular. Preproducción y assets iniciales autorizados ahora; integración del reproductor después del cierre de Adventure y coordinada con el editor.
+
+La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic/`: referencias, texturas de ladrillo/hormigón y modelos glTF reproducibles. Todavía no es una demo ejecutable ni una ampliación de la API pública del motor.
+
 ## Librería limpia para su uso
 
 | # | Pendiente | Notas |
@@ -17,7 +25,7 @@ las fases 18–21.04. Cada punto se convierte en tarea o fase propia cuando se e
 
 | # | Pendiente | Notas |
 |---|-----------|-------|
-| M1 | **Salidas que dependen del fps** | Una salida se cruza antes de llegar a la diana o el jugador no se detiene a tiempo con render lento: `smoke-adventure` falla entre 19/20 y 21/26 con y sin los últimos cambios. Revisar cómo se disparan las transiciones (por tiempo de juego, no por fotograma). |
+| M1 | ~~Salidas que dependen del fps~~ | **Hecho** ([ADR-0021](decisions/0021-frame-rate-independent-movement.md)): salidas por el paso entero, sin pasarse del destino en ningún paso de la física, atasco por tiempo y reintento de una salida con una orden nueva. `smoke-adventure` pasa entero (61/61). |
 | M2 | **Reloj determinista (21.00d)** | En la rama local `wip/21-00d-deterministic-clock` (1557704): funciona, pero `smoke-flashlight-adventure` baja de 12 a 10 y no se aísla con un solo archivo. Falta pasar las esperas de `smoke-adventure` a tiempo de juego. Resolvería también M1 en las pruebas. |
 | M3 | **Fallos de movimiento antiguos (por verificar)** | Anotados en octubre: `approach` de un hotspot devolvía al jugador al inicio; `spawnPosition` de una transición se ignoraba en el renderer; el jugador no pasaba de z ≈ 23.8. Comprobar si siguen. |
 | M4 | **Rendimiento de sombras y luz** | Hornear máscaras de sombra de luces estáticas y acumular la luz una vez por pantalla (revisión, punto 8). Medir antes en GPU real de móvil. |
