@@ -19,8 +19,8 @@ Contexto: [README de la fase](../README.md) y [ADR-0018](../../../decisions/0018
 
 ## ✅ Success Criteria
 
-- [ ] Tests de la ruta: válido, inválido, producción y ruta fuera de la carpeta.
-- [ ] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
+- [x] Tests de la ruta: válido, inválido, producción y ruta fuera de la carpeta.
+- [x] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
 
 ## On Complete
 
