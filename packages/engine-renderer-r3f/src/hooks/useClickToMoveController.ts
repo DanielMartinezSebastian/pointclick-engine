@@ -51,6 +51,20 @@ export function clampVelocityToRemaining(
   };
 }
 
+/**
+ * Si el jugador ha pasado de largo el punto al que iba entre dos fotogramas: lo que le falta ha cambiado de sentido.
+ * Con fotogramas largos (pocos fps) la velocidad de este fotograma se integra durante el siguiente, que puede durar
+ * más, y el jugador se pasa; sin esto volvería, se pasaría otra vez y oscilaría sin detenerse. Pura.
+ */
+export function passedTarget(previous: { x: number; z: number } | null, remaining: { x: number; z: number }): boolean {
+  return previous !== null && previous.x * remaining.x + previous.z * remaining.z < 0;
+}
+
+/** El movimiento mínimo de un fotograma de `delta` segundos para no contar como atascado (escala 60 fps). Pura. */
+export function stuckEpsilonFor(epsilonPerFrame60: number, delta: number): number {
+  return epsilonPerFrame60 * Math.max(1, delta * 60);
+}
+
 const DEFAULT_CONFIG: UseClickToMoveControllerConfig = {
   arrivalThreshold: 0.15,
   stuckMovementEpsilon: 0.015,
@@ -65,17 +79,21 @@ export function useClickToMoveController(
   const targetRef = useRef<MovementPoint | null>(null);
   const routeRef = useRef<MovementPoint[]>([]);
   const progressRef = useRef<ClickProgressState | null>(null);
+  // Lo que faltaba hasta el punto actual en el fotograma anterior (`passedTarget`).
+  const lastRemainingRef = useRef<{ target: MovementPoint; x: number; z: number } | null>(null);
 
   const cancelTarget = useCallback(() => {
     targetRef.current = null;
     routeRef.current = [];
     progressRef.current = null;
+    lastRemainingRef.current = null;
   }, []);
 
   const setTarget = useCallback((x: number, z: number) => {
     targetRef.current = { x, z };
     routeRef.current = [];
     progressRef.current = null;
+    lastRemainingRef.current = null;
   }, []);
 
   const setRoute = useCallback((route: MovementPoint[]) => {
@@ -83,6 +101,7 @@ export function useClickToMoveController(
     routeRef.current = route;
     targetRef.current = route[route.length - 1] ?? null;
     progressRef.current = null;
+    lastRemainingRef.current = null;
   }, []);
 
   const resolveDirection = useCallback(
@@ -111,8 +130,13 @@ export function useClickToMoveController(
       const dx = target.x - currentX;
       const dz = target.z - currentZ;
       const dist = Math.sqrt(dx * dx + dz * dz);
+      const last = lastRemainingRef.current;
+      const passed = last !== null && last.target === target && passedTarget(last, { x: dx, z: dz });
+      lastRemainingRef.current = { target, x: dx, z: dz };
 
-      if (dist < mergedConfig.arrivalThreshold) {
+      // Llegado, o pasado de largo en un fotograma largo: cuenta como llegado (sin volver atrás).
+      if (dist < mergedConfig.arrivalThreshold || passed) {
+        lastRemainingRef.current = null;
         if (routeRef.current.length > 0) routeRef.current.shift();
         if (routeRef.current.length === 0) {
           targetRef.current = null;
@@ -164,7 +188,9 @@ export function useClickToMoveController(
       }
 
       const moved = Math.sqrt((currentX - prev.x) ** 2 + (currentZ - prev.z) ** 2);
-      if (moved < mergedConfig.stuckMovementEpsilon) {
+      // El umbral es por fotograma de 60 fps: con fotogramas largos se escala con su duración. Si no, un temblor contra
+      // un obstáculo a pocos fps avanzaba más que el umbral en cada fotograma y nunca se daba por atascado (M1).
+      if (moved < stuckEpsilonFor(mergedConfig.stuckMovementEpsilon, delta)) {
         prev.stuckMs += delta * 1000;
         // Flip the perpendicular slide direction halfway through the timeout so
         // the character tries the other side of the obstacle if the first side

@@ -54,8 +54,11 @@ const followed = async ([sx, sy]) => {
       await page.waitForTimeout(1200);
       const screen = followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, await playerAt()));
       if (screen[0] > 100 && screen[0] < 1180 && screen[1] > 90 && screen[1] < 690) return screen.map(Math.round);
-      // El seguimiento deja los pies hacia y≈630: para bajar hay que clicar debajo de ellos.
-      await page.mouse.click(Math.max(160, Math.min(1120, screen[0])), Math.max(180, Math.min(680, screen[1])));
+      // Un paso en línea recta hacia la diana desde los pies (el seguimiento los deja hacia (640, 630)), como mucho
+      // 380 px: recortar el clic al borde de la pantalla lo mandaba a la puerta de la casa (la salida al fondo de la
+      // plaza) y David volvía a la habitación. Desde M1 las salidas se detectan con el paso entero y no se escapan.
+      const feet = [640, 630], d = [screen[0] - feet[0], screen[1] - feet[1]], len = Math.hypot(d[0], d[1]) || 1, k = Math.min(1, 380 / len);
+      await page.mouse.click(Math.max(160, Math.min(1120, Math.round(feet[0] + d[0] * k))), Math.max(180, Math.min(680, Math.round(feet[1] + d[1] * k))));
       await waitForArrival();
       if (await sceneAt() !== id) throw new Error("Se cruzó una salida antes de alcanzar la diana de la plaza");
     }
@@ -315,7 +318,9 @@ try {
   await page.mouse.click(...await room([400, 507]));
   await waitForArrival();
   const jambRef = await page.screenshot();
-  await page.mouse.click(...await room([600, 427]));
+  // Fila 651 del fondo: detrás de la línea del muro (665) pero a 30 filas de la salida (600-620). A 20 filas, un
+  // descuadre mínimo de la cámara (el seguimiento) dejaba el clic en el borde de la salida y David pasaba al pueblo.
+  await page.mouse.click(...await room([600, 434]));
   await waitForArrival();
   const behind = await playerAt();
   const jambShot = await page.screenshot();

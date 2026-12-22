@@ -214,3 +214,24 @@ describe("useClickToMoveController — slide assist", () => {
     }
   });
 });
+
+describe("pasarse del punto en un fotograma largo (passedTarget)", () => {
+  it("cuenta como llegado si lo que falta cambia de sentido; no si solo se acerca o va de lado", async () => {
+    const { passedTarget } = await import("../hooks/useClickToMoveController");
+    expect(passedTarget({ x: 0, z: -1 }, { x: 0, z: 0.4 })).toBe(true);
+    expect(passedTarget({ x: 1, z: 1 }, { x: -0.2, z: -0.1 })).toBe(true);
+    expect(passedTarget({ x: 0, z: -1 }, { x: 0, z: -0.3 })).toBe(false);
+    expect(passedTarget({ x: 1, z: 0 }, { x: 0, z: 1 })).toBe(false);
+    expect(passedTarget(null, { x: 0, z: 1 })).toBe(false);
+  });
+});
+
+describe("atasco independiente de los fps (stuckEpsilonFor)", () => {
+  it("a 60 fps o más, el umbral de siempre; a 5 fps, doce veces mayor (el mismo por segundo)", async () => {
+    const { stuckEpsilonFor } = await import("../hooks/useClickToMoveController");
+    expect(stuckEpsilonFor(0.015, 1 / 60)).toBeCloseTo(0.015, 9);
+    expect(stuckEpsilonFor(0.015, 1 / 144)).toBeCloseTo(0.015, 9);
+    expect(stuckEpsilonFor(0.015, 0.2)).toBeCloseTo(0.18, 9);
+    expect(0.04).toBeLessThan(stuckEpsilonFor(0.015, 0.2));
+  });
+});

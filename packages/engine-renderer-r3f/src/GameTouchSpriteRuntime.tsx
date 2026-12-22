@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
+import { CuboidCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import type { Collider as RapierCollider } from "@dimforge/rapier3d-compat";
 import { MathUtils, Mesh, Vector2, Vector3 } from "three";
 
@@ -43,6 +43,7 @@ import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { SpriteShadows } from "./lighting/SpriteShadows";
+import { bumpMoveCommand } from "./scene/moveCommands";
 import { usePlayerLight } from "./lighting/usePlayerLight";
 import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
 import { LensFlare } from "./lighting/LensFlare";
@@ -258,6 +259,17 @@ export function GameTouchSpriteRuntime({
   const spriteRef = useRef<CharacterSpriteHandle | null>(null);
   const meshRef = useRef<Mesh>(null);
   const characterBodyRef = useRef<RapierRigidBody>(null);
+  // El punto al que va el avance automático (el siguiente de la ruta). Antes de cada paso de la física (1/60 s,
+  // fijo) la velocidad se limita para no pasarlo: con fotogramas largos (pocos fps) la velocidad de un fotograma se
+  // integra en varios pasos y David se pasaba del destino, volvía y cruzaba salidas que no pisaba (M1).
+  const autoGoalRef = useRef<{ x: number; z: number } | null>(null);
+  useBeforePhysicsStep((world) => {
+    const goal = autoGoalRef.current, body = characterBodyRef.current;
+    if (!goal || !body) return;
+    const p = body.translation(), v = body.linvel();
+    const limited = clampVelocityToRemaining({ x: v.x, z: v.z }, { x: goal.x - p.x, z: goal.z - p.z }, world.timestep);
+    if (limited.x !== v.x || limited.z !== v.z) body.setLinvel({ x: limited.x, y: v.y, z: limited.z }, true);
+  });
   const characterColliderRef = useRef<RapierCollider | null>(null);
   const colliderWireframeRef = useRef<Mesh>(null);
   // Reusable vectors for per-frame collider mutation (avoids allocation in useFrame).
@@ -453,6 +465,7 @@ export function GameTouchSpriteRuntime({
 
     if (route && route.length > 0) {
       setRoute(route);
+      bumpMoveCommand();
       return;
     }
 
@@ -718,6 +731,7 @@ export function GameTouchSpriteRuntime({
 
     if (manualInputActive && !hadManualInputRef.current) {
       cancelTarget();
+      bumpMoveCommand();
       logRuntimeState("click-move-cancelled", {
         reason: "manual-input",
         inputMode: nextInputMode,
@@ -729,6 +743,8 @@ export function GameTouchSpriteRuntime({
     let horizontal = 0;
     let vertical = 0;
     let autoMoveRemaining: { x: number; z: number } | null = null;
+    // Sin avance automático en este fotograma (teclado, joystick, bloqueado), la física no limita nada.
+    autoGoalRef.current = null;
 
     // During walk animation, ignore all input (joystick, keyboard, auto-move)
     if (!inputBlocked) {
@@ -749,6 +765,9 @@ export function GameTouchSpriteRuntime({
         horizontal = autoMove.horizontal;
         vertical = autoMove.vertical;
         autoMoveRemaining = autoMove.remaining ?? null;
+        autoGoalRef.current = autoMove.remaining
+          ? { x: currentPosition.x + autoMove.remaining.x, z: currentPosition.z + autoMove.remaining.z }
+          : null;
 
         if (autoMove.snapToTarget) {
           body.setTranslation(
