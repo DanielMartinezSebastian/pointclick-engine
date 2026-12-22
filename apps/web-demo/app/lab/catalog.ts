@@ -13,6 +13,7 @@ export const LABS: { slug: string; title: string; group: Exclude<LabGroup, "Todo
   { slug: "scene-tuner", title: "Ajuste de escenas", group: "Herramientas", description: "Afina las capas oscuras y emisivas de los escenarios antes de llevarlas a la aventura." },
   { slug: "mask-editor", title: "Editor de máscaras", group: "Herramientas", description: "Dibuja y exporta recortes para separar elementos de los fondos." },
   { slug: "foreground/masks", title: "Máscaras de primer plano", group: "Herramientas", description: "Edita los recortes de la galería de primeros planos y vuelve a comprobarlos en escena." },
+  { slug: "effects", title: "Efectos nuevos", group: "Efectos", description: "Lluvia, nieve, bruma, relámpagos y haces; luz en la imagen o en el mundo, y faros con halos tapados por la calle." },
   { slug: "magma", title: "Magma animado", group: "Efectos", description: "Compara variantes del río de magma, su movimiento y su emisión de luz." },
 ];
 

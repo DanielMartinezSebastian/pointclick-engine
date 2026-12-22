@@ -1,6 +1,6 @@
 # Laboratorios
 
-El índice `/lab` reúne las doce rutas existentes, incluida `/lab/foreground/masks`.
+El índice `/lab` reúne las trece rutas existentes, incluida `/lab/foreground/masks`.
 `catalog.ts` mantiene título, tema, descripción y ruta; las miniaturas son capturas
 reales en `public/assets/lab/index`, sin ejecutar escenas WebGL en el índice.
 `thumbnails.ts` importa las imágenes estáticamente: Next genera URLs con huella de

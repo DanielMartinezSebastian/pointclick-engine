@@ -96,7 +96,8 @@ float flakeLayer(vec2 uv, float layer, float amount, float cells, float fall, fl
   vec2 id = floor(p);
   vec2 f = fract(p);
   float r = hash21(id);
-  float present = step(hash21(id + 11.0), amount * 0.55);
+  // Celdas pequeñas (copos de unos 9 px a 1080p en la capa cercana): pocas ocupadas para la misma densidad.
+  float present = step(hash21(id + 11.0), amount * 0.32);
   float phase = r * 6.2831 + uTime * (0.6 + r);
   vec2 centre = vec2(0.5) + (vec2(hash21(id + 3.0), hash21(id + 7.0)) - 0.5) * 0.45
               + vec2(sin(phase) * sway, cos(phase * 0.7) * sway * 0.4);
@@ -138,8 +139,8 @@ void main() {
     if (i >= uLayers) break;
     float layer = float(uLayers - 1 - i);
     if (uPrecip.x > 0.002) precipA += rainLayer(uv, layer, uPrecip.x);
-    if (uPrecip.y > 0.002) precipA += flakeLayer(uv, layer, uPrecip.y, 9.0, 1.0, 0.28, 0.2);
-    if (uPrecip.z > 0.002) precipA += flakeLayer(uv, layer, uPrecip.z, 5.0, 0.55, 0.4, 0.22);
+    if (uPrecip.y > 0.002) precipA += flakeLayer(uv, layer, uPrecip.y, 26.0, 1.0, 0.28, 0.13);
+    if (uPrecip.z > 0.002) precipA += flakeLayer(uv, layer, uPrecip.z, 20.0, 0.55, 0.4, 0.11);
   }
   precipA = clamp(precipA, 0.0, 0.85);
   rgb = rgb * (1.0 - precipA) + uPrecipColor * precipA;

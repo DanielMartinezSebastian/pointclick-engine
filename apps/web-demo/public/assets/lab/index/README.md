@@ -14,3 +14,4 @@ Capturas reales del proyecto, reducidas a WebP de 960 × 540. No se cargan escen
 - `mask-editor.webp`: captura `.playwright-mcp/mask-editor/cutout.png`.
 - `foreground-masks.webp`: captura `.playwright-mcp/foreground-gallery/hallway-masks.png`.
 - `magma.webp`: captura `.playwright-mcp/magma/river-a.png`.
+- `effects.webp`: captura `02-storm.png` de `e2e/smoke-lab-effects.mjs` (`EFFECTS_SHOTS`).
