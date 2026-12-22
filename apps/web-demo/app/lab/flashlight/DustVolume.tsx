@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, TextureLoader, Vector2, Vector3, Vector4 } from "three";
-import { getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
 import { advanceDust, DUST_CAPACITY, DUST_MOTION_GLSL, dustAt, dustCount, dustIllumination, dustSeeds, dustTorchAxis, type DustEmitter } from "../../../lab-content/flashlight/dust";
 import { PANEL_RAY_GLSL } from "../../../lab-content/flashlight/shadows";
 import { PANEL, type Settings } from "../../../lab-content/flashlight/scene";
@@ -64,7 +64,7 @@ export default function DustVolume({ emitter, emitterCount, settings, quality, g
     geometry.setAttribute("aPhase", new BufferAttribute(new Float32Array(seeds.map((p) => p.phase)), 1));
     geometry.setAttribute("aSize", new BufferAttribute(new Float32Array(seeds.map((p) => p.size)), 1));
     const material = new ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
-      uniforms: { uTime: { value: 0 }, uOrigin: { value: new Vector3(...emitter.center) }, uHalf: { value: new Vector3(...emitter.halfSize) }, uPixelScale: { value: 1 }, uSize: { value: new Vector2(19.28 * 16 / 9, 19.28) },
+      uniforms: { uTime: { value: 0 }, uOrigin: { value: new Vector3(...emitter.center) }, uHalf: { value: new Vector3(...emitter.halfSize) }, uPixelScale: { value: 1 }, uSize: { value: new Vector2(DEFAULT_SCENE_CAMERA.viewHeight * 16 / 9, DEFAULT_SCENE_CAMERA.viewHeight) },
         uLabPanelMap: { value: panel }, uLabPanelEnabled: { value: 1 },
         uLampPos: { value: new Vector3() }, uLampColor: { value: new Vector3() }, uLampParams: { value: new Vector2() },
         uTorchPos: { value: new Vector3() }, uTorchColor: { value: new Vector3() }, uTorchAxis: { value: new Vector3(0, 0, 1) }, uTorchParams: { value: new Vector4() },
@@ -84,7 +84,7 @@ export default function DustVolume({ emitter, emitterCount, settings, quality, g
       if (node instanceof Mesh && node.material instanceof ShaderMaterial && node.material.uniforms.uLightDirections && node.material.uniforms.uRegion?.value.z === 1) native = node.material;
     });
     const source = native as ShaderMaterial | null, paint = object.material as ShaderMaterial, u = paint.uniforms;
-    Object.assign(u.uTime, { value: clock.current.time }); Object.assign(u.uPixelScale, { value: size.height * gl.getPixelRatio() / 19.28 });
+    Object.assign(u.uTime, { value: clock.current.time }); Object.assign(u.uPixelScale, { value: size.height * gl.getPixelRatio() / DEFAULT_SCENE_CAMERA.viewHeight });
     Object.assign(u.uLabPanelEnabled, { value: settings.shadows && settings.panel ? 1 : 0 });
     const state = useSceneStore.getState(), lamp = state.scene.lighting?.lights?.find((l) => l.id === emitter.lightId), torch = getGameRuntime()?.getPlayerLight(), pose = getPose();
     const params = source?.uniforms.uLightParams.value as Float32Array | undefined;

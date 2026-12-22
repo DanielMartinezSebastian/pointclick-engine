@@ -1,21 +1,16 @@
 // Maquetacion de la aventura: posiciones escritas en pixeles del fondo (1920x1080) y pasadas a
-// coordenadas de mundo. Reproduce la camara fija del renderer R3F (`cameraConstants.ts`):
-// ortografica en (0, 5.4, 25), girada -0.24 rad en x, con 19.28 unidades de alto visibles; el
-// fondo ocupa la vista entera. Con un suelo de 34 unidades de ancho centrado en x = 0, la camara
-// no se desplaza en horizontal y un pixel del fondo cae siempre en el mismo punto de la pantalla.
-import { characterHeightAt, type GameSceneWalkable, type GameSceneWall, type GameVec2, type SceneDepthScale } from "@pointclick-engine/engine-core";
+// coordenadas de mundo con la camara fija del motor (`sceneProjection` del core, 21.00a): el fondo
+// ocupa la vista entera. Con un suelo de 34 unidades de ancho centrado en x = 0, la camara no se
+// desplaza en horizontal y un pixel del fondo cae siempre en el mismo punto de la pantalla.
+import { characterHeightAt, sceneProjection, type GameSceneWalkable, type GameSceneWall, type GameVec2, type SceneDepthScale } from "@pointclick-engine/engine-core";
 
 type Vec3 = [number, number, number];
 
-const CAMERA_Y = 5.4;
-const CAMERA_Z = 25;
-const COS = Math.cos(-0.24);
-const SIN = Math.sin(-0.24);
-const VIEW_HEIGHT = 19.28;
-const BG_WIDTH = 1920;
-const BG_HEIGHT = 1080;
+const PROJECTION = sceneProjection();
+const COS = PROJECTION.cos;
+const [BG_WIDTH, BG_HEIGHT] = PROJECTION.camera.frame;
 /** Unidades de mundo por pixel del fondo (igual en x y en y). */
-export const UNIT = VIEW_HEIGHT / BG_HEIGHT;
+export const UNIT = PROJECTION.unit;
 
 /** Altura del suelo de todas las escenas. */
 export const GROUND_Y = -2.5;
@@ -30,13 +25,12 @@ const ITEM_Y = GROUND_Y + 0.85;
 const PLAYER_MARGIN = 1.55;
 
 const round = (n: number) => Math.round(n * 100) / 100;
-const viewX = (bx: number) => (bx - BG_WIDTH / 2) * UNIT;
-const viewY = (by: number) => (BG_HEIGHT / 2 - by) * UNIT;
+const viewX = PROJECTION.viewX;
 /** Altura del punto que se ve en la fila `by` del fondo, a la profundidad `z`. */
-const heightAt = (by: number, z: number) => CAMERA_Y + (viewY(by) - (z - CAMERA_Z) * SIN) / COS;
+const heightAt = PROJECTION.heightAt;
 
 /** z del punto del suelo (a la altura `y`) que se ve en la fila `by` del fondo. */
-export const floorZ = (by: number, y = FEET_Y) => round(CAMERA_Z + (viewY(by) - (y - CAMERA_Y) * COS) / SIN);
+export const floorZ = (by: number, y = FEET_Y) => round(PROJECTION.floorZ(by, y));
 
 /**
  * Suelo de 34 unidades centrado en x = 0 (la camara no se desplaza). Los pies del jugador
@@ -117,7 +111,7 @@ export function floorBlock(bx0: number, by0: number, bx1: number, by1: number): 
 
 /**
  * Altura de mundo de un sprite que mide `px` pixeles del fondo. El sprite esta de pie y la camara
- * lo ve inclinada 0.24 rad, asi que en pantalla se acorta por el coseno.
+ * lo ve inclinada (`sceneProjection`), asi que en pantalla se acorta por el coseno.
  */
 const spriteHeight = (px: number) => round((px * UNIT) / COS);
 

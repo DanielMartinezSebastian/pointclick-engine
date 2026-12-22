@@ -1,5 +1,5 @@
 import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform, type Texture } from "three";
-import { parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
 
 import { MAX_SHADER_LIGHTS, type LightUniformData } from "./backgroundLights";
 import { MAX_BLUR_TAPS } from "./cameraEffects";
@@ -372,7 +372,7 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
     uOccParams: { value: new Float32Array(16) },
     uOccLights: { value: new Float32Array(4) },
     uShadowView: { value: new Vector4(0, 0, 0, 0) },
-    uShadowCamera: { value: new Vector3(5.4, 25, -0.24) },
+    uShadowCamera: { value: new Vector3(DEFAULT_SCENE_CAMERA.position[1], DEFAULT_SCENE_CAMERA.position[2], DEFAULT_SCENE_CAMERA.tilt) },
     uReceiverMap: { value: black() },
     uReceiverOn: { value: 0 },
   };

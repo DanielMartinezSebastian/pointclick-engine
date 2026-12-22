@@ -2,7 +2,7 @@
 
 **Objetivo**: un editor único y sencillo para colocar todo lo que admiten el motor y el renderer, con la vista final del juego y vistas 3D a la vez.
 **Duración estimada**: 4–6 semanas
-**Estado**: planning (2026-12-22). Arquitectura en [ADR-0018](../../decisions/0018-scene-editor.md), pendiente de las decisiones del owner (abajo)
+**Estado**: active (2026-12-22). Arquitectura en [ADR-0018](../../decisions/0018-scene-editor.md). El owner pidió empezar sin responder a las decisiones: se siguen las recomendadas (abajo)
 **Owner**: Daniel Martínez Sebastián
 
 ---

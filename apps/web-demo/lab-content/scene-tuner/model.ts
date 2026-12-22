@@ -1,22 +1,20 @@
-import type { GameSceneConfig, GameVec3, SceneLight, SceneLighting } from "@pointclick-engine/engine-core";
-import { floorZ, UNIT } from "../../adventure-content/layout";
+import { sceneProjection, type GameSceneConfig, type GameVec3, type SceneLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import { floorZ } from "../../adventure-content/layout";
 import { initialRig, type LightingRig } from "../../adventure-content/lighting-rig";
 
 export type Pixel = [number, number];
 export type Draft = LightingRig;
-export const COS = Math.cos(-.24), SIN = Math.sin(-.24);
+/** La cámara del motor (`sceneProjection`, 21.00a); los pies están en y = -2.3. */
+const PROJECTION = sceneProjection(), FEET_Y = -2.3;
+export const COS = PROJECTION.cos, SIN = PROJECTION.sin;
 export const round = (n: number) => Math.round(n * 100) / 100;
-/** Proyección de la cámara fija de layout.ts; offset en los ejes derecha/arriba de la vista. */
-export function worldToPixel([x, y, z]: GameVec3, offset: Pixel = [0, 0]): Pixel {
-  return [960 + (x - offset[0]) / UNIT, 540 - ((y - 5.4) * COS + (z - 25) * SIN - offset[1]) / UNIT];
-}
-export function pixelToWorld([x, y]: Pixel, z: number, offset: Pixel = [0, 0]): GameVec3 {
-  return [(x - 960) * UNIT + offset[0], 5.4 + ((540 - y) * UNIT + offset[1] - (z - 25) * SIN) / COS, z];
-}
-export const floorRow = (z: number) => 540 - ((-2.3 - 5.4) * COS + (z - 25) * SIN) / UNIT;
+/** Proyección de la cámara del motor; offset en los ejes derecha/arriba de la vista. */
+export const worldToPixel = (point: GameVec3, offset: Pixel = [0, 0]): Pixel => PROJECTION.worldToPixel(point, offset) as Pixel;
+export const pixelToWorld = (pixel: Pixel, z: number, offset: Pixel = [0, 0]): GameVec3 => PROJECTION.pixelToWorld(pixel, z, offset);
+export const floorRow = (z: number) => PROJECTION.floorRow(z, FEET_Y);
 export const rowToZ = floorZ;
-export const heightToPixels = (height: number) => height * COS / UNIT;
-export const pixelsToHeight = (pixels: number) => pixels * UNIT / COS;
+export const heightToPixels = PROJECTION.heightToPixels;
+export const pixelsToHeight = PROJECTION.pixelsToHeight;
 export function initialDraft(source: GameSceneConfig): Draft {
   return initialRig(source);
 }

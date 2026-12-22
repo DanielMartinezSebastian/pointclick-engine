@@ -3,6 +3,13 @@
 > Marca `[x]` solo con Success Criteria validados. Diseño: [ADR-0018](../../decisions/0018-scene-editor.md).
 > Antes de empezar: decisiones del owner del [README](README.md) (guardar al repo, mínimo viable, atajos, migración).
 
+## Semana 0 — Base del motor (revisión 2026-12-22)
+
+- [x] [00a-scene-projection](tasks/00a-scene-projection.md) — opus — _escenas idénticas byte a byte; core 872, renderer 288, demo 193; smokes tuner 11, planes 9, lighting 7, flashlight 15, mask-editor 7_ — proyección de cámara única en el core
+- [ ] [00b-authoring-kit](tasks/00b-authoring-kit.md) — sonnet — conversores de autor en el core
+- [ ] [00c-pixel-author-space](tasks/00c-pixel-author-space.md) — opus — posiciones en píxeles del fondo + fila del suelo
+- [ ] [00d-deterministic-clock](tasks/00d-deterministic-clock.md) — sonnet — reloj fijo y semillas para pruebas y capturas
+
 ## Semana 1 — Modelo y datos
 
 - [ ] [01-scene-document](tasks/01-scene-document.md) — sonnet — documento de escena puro, ida y vuelta de las seis escenas

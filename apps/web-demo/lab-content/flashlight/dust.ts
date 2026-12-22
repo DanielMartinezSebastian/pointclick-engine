@@ -1,4 +1,4 @@
-import { lightContribution, type GameVec3, type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, lightContribution, type GameVec3, type SceneLight } from "@pointclick-engine/engine-core";
 import type { Quality } from "./model";
 import { fixedSource } from "./scene";
 
@@ -31,9 +31,9 @@ export function advanceDust(time: number, dt: number, speed: number, enabled: bo
 export function dustIllumination(point: GameVec3, lamp: SceneLight | null, torch: SceneLight | null) {
   return Math.min(1, (lamp ? lightContribution(lamp, point) : 0) + (torch ? lightContribution(torch, point) : 0));
 }
-/** Invierte la proyección del eje horizontal del spot nativo (cámara inclinada −0.24). */
+/** Invierte la proyección del eje horizontal del spot nativo (cámara inclinada, `DEFAULT_SCENE_CAMERA.tilt`). */
 export function dustTorchAxis(x: number, y: number): GameVec3 {
-  const z = y / Math.sin(-0.24), length = Math.hypot(x, z);
+  const z = y / Math.sin(DEFAULT_SCENE_CAMERA.tilt), length = Math.hypot(x, z);
   return length > 0 ? [x / length, 0, z / length] : [0, 0, 1];
 }
 export const DUST_MOTION_GLSL = `

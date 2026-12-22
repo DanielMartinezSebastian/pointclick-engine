@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { OrthographicCamera as ThreeOrthoCamera } from "three";
+import { CAMERA_POSITION, CAMERA_ROTATION } from "@pointclick-engine/engine-renderer-r3f";
 
 import { useEditorModeStore } from "../../store/editorModeStore";
 
@@ -11,8 +12,8 @@ import { useEditorModeStore } from "../../store/editorModeStore";
  * Default orthographic camera placement mirrored from GameTouchCanvas.
  * Used to restore the camera when leaving free-camera mode.
  */
-const DEFAULT_POSITION: [number, number, number] = [0, 5.4, 25.0];
-const DEFAULT_ROTATION: [number, number, number] = [-0.24, 0, 0];
+const DEFAULT_POSITION: [number, number, number] = CAMERA_POSITION;
+const DEFAULT_ROTATION: [number, number, number] = CAMERA_ROTATION;
 
 /**
  * Free-camera controller.

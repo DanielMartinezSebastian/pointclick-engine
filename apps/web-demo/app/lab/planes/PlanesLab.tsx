@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { GameVec3 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, type GameVec3 } from "@pointclick-engine/engine-core";
 import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
 import { PLANES_SETTINGS, postShadowMarks, SPOTS, TUNNEL, wallShadowMarks, type PlanesSettings } from "./planesModel";
 
 /** La cámara en reposo del laboratorio (cámara fija): donde caen las marcas de la sombra del poste. */
-const LAB_VIEW = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: (19.28 * 16) / 9, height: 19.28, centerX: 0, floorY: -2.3, farZ: 0, nearZ: 40 };
+const { position: [, CAMERA_Y, CAMERA_Z], tilt: CAMERA_TILT, viewHeight: VIEW_HEIGHT } = DEFAULT_SCENE_CAMERA;
+const LAB_VIEW = { cameraY: CAMERA_Y, cameraZ: CAMERA_Z, tilt: CAMERA_TILT, width: (VIEW_HEIGHT * 16) / 9, height: VIEW_HEIGHT, centerX: 0, floorY: -2.3, farZ: 0, nearZ: 40 };
 /** La misma vista con el suelo del túnel: la pared del fondo en la fila `TUNNEL.backRow`. */
 const TUNNEL_VIEW = { ...LAB_VIEW, farZ: floorZ(TUNNEL.backRow) };
 import { floorZ } from "../../../adventure-content/layout";

@@ -1,4 +1,4 @@
-import type { ScenePlane } from "@pointclick-engine/engine-core";
+import { sceneProjection, type ScenePlane } from "@pointclick-engine/engine-core";
 import { floorZ, UNIT } from "../../adventure-content/layout";
 import type { Point, Shape } from "./geometry";
 
@@ -8,7 +8,8 @@ export type PlaneMetadata = {
 };
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 export const rowToWorldZ = floorZ;
-export const worldZToRow = (z: number) => 540 - ((-2.3 - 5.4) * Math.cos(-.24) + (z - 25) * Math.sin(-.24)) / UNIT;
+const PROJECTION = sceneProjection();
+export const worldZToRow = (z: number) => PROJECTION.floorRow(z, -2.3);
 /** Desplazamiento relativo en píxeles de la imagen; cámara en unidades de mundo. */
 export const planeShift = (depth: number, camera: number, width = 1920) => -depth * camera / UNIT * width / 1920;
 /** En planos traseros la máscara es un hueco fijo, aunque su imagen se desplace. */
