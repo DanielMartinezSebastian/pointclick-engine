@@ -270,6 +270,41 @@ try {
     await page.getByTestId("outliner-light:desk-lamp").click();
   });
 
+  await check("Jugar bloquea la edición y quita los marcadores; Parar los devuelve", async () => {
+    await page.getByTestId("mode-play").click();
+    await expect(page.getByTestId("editor-markers")).toHaveCount(0);
+    await expect(page.getByTestId("outliner-add")).toBeVisible();
+    await expect(page.getByTestId("outliner-duplicate")).toBeDisabled();
+    await page.waitForTimeout(1500);
+    await page.keyboard.press("Control+p");
+    await expect(page.getByTestId("editor-markers")).toHaveCount(1);
+    await expect(page.getByTestId("editor-game").locator("canvas")).toHaveCount(1, { timeout: 30000 });
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("estados de historia con nombre; la consola lleva al elemento con aviso", async () => {
+    await page.locator("summary", { hasText: "Historia" }).click();
+    await page.getByTestId("flag-door.fixed").check();
+    await page.getByTestId("preset-name").fill("puerta abierta");
+    await page.getByTestId("preset-save").click();
+    await page.getByRole("button", { name: "Limpiar" }).click();
+    await expect(page.getByTestId("flag-door.fixed")).not.toBeChecked();
+    await page.getByTestId("preset-puerta abierta").click();
+    await expect(page.getByTestId("flag-door.fixed")).toBeChecked();
+    await page.getByRole("button", { name: "Limpiar" }).click();
+    await page.locator("summary", { hasText: "Historia" }).click();
+    await page.getByTestId("outliner-add").click();
+    await page.getByTestId("add-hotspot").click();
+    await page.getByTestId("outliner-light:desk-lamp").click();
+    const link = page.getByTestId("console-issue").filter({ hasText: "hotspot-2" }).first();
+    await expect(link).toBeVisible({ timeout: 15000 });
+    await link.click();
+    await expect(page.getByRole("heading", { name: "hotspot-2" })).toBeVisible();
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("outliner-light:desk-lamp").click();
+  });
+
   await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
     await page.getByTestId("views-split").click();
     await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import type { GameVec3, PlayerLight } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 
@@ -18,7 +18,10 @@ import { clampPanel, parsePanels, type PanelId, type PanelLayout } from "../../e
 import { editablePolygons, flagsOf, handlePixel, moveByPixels, placements, polygonPixel, previewScene, withoutHidden } from "../../editor-model/placement";
 import { sceneSpace } from "@pointclick-engine/engine-core";
 import { FIT_VIEW, ZoomFrame, type View } from "./ZoomFrame";
-import { GLOBAL_KINDS, logicFor, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
+import { issueTarget, sceneIssues } from "../../editor-model/validation";
+import { ADVENTURE_CONTENT } from "../../adventure-content";
+import { validateContent, type ContentIssue } from "@pointclick-engine/engine-core";
+import { GLOBAL_KINDS, logicFor, sceneFromLayout, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
 import GAME_SETTINGS from "../../adventure-content/layout/game.json";
 import type { CharacterSurface } from "../../adventure-content/lighting";
 import { applyAdventureLighting } from "../../adventure-content/lighting";
@@ -115,6 +118,11 @@ export default function Editor() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
   const [tool, setTool] = useState<Tool>("select");
+  // Modo Jugar (21.12): la escena se juega tal cual; la edición queda bloqueada hasta parar.
+  const [playing, setPlaying] = useState(false);
+  // Estados de historia guardados por escena (21.13): flags con nombre para volver a ellos.
+  const [presetName, setPresetName] = useState("");
+  const [presets, setPresets] = useState<{ sceneId: string; list: { name: string; flags: Record<string, boolean> }[] }>({ sceneId, list: [] });
   // Zoom y desplazamiento de la vista de juego, por escena (al cambiar de escena, la escena entera).
   const [zoomView, setZoomView] = useState<{ sceneId: string; view: View }>({ sceneId, view: FIT_VIEW });
   // Las imágenes de public/assets (solo en desarrollo): el autocompletado de las propiedades de imagen.
@@ -158,7 +166,7 @@ export default function Editor() {
   }, []);
 
   const doc = state.history.doc;
-  const readonly = state.mode === "readonly";
+  const readonly = state.mode === "readonly" || playing;
 
   // Al cambiar de escena: el archivo de disco por la ruta de desarrollo; si no existe (producción), el del paquete.
   // Solo al cambiar de escena: guardar cambia el JSON y Fast Refresh vuelve a correr los efectos, y recargar
@@ -280,12 +288,12 @@ export default function Editor() {
   const onSelectMany = useCallback((refs: EntityRef[], additive: boolean) => dispatch({ type: "select-many", refs, additive }), []);
   // Mover varias cosas (arrastre, flechas): un lote; los lotes seguidos con la misma clave se funden (un paso).
   const onMoveMany = useCallback((moves: Move[], key = "drag") => {
-    if (!moves.length) return;
+    if (!moves.length || readonly) return;
     const label = moves.length === 1 ? `Mover ${moves[0]!.ref.id}` : `Mover ${moves.length} elementos`;
     const ids = moves.map((m) => entityKey(m.ref)).join(",");
     dispatch({ type: "command", command: batch(doc, label, `${key}:${ids}`, moves.map((m) => (d) => move(d, m.ref, m.position))), coalesce: `${key}:${ids}` });
     setLastEdited("scene");
-  }, [doc]);
+  }, [doc, readonly]);
   const onSet = useCallback((path: DocPath, value: unknown, label: string, coalesce: string) => {
     dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce });
     setLastEdited("scene");
@@ -365,6 +373,8 @@ export default function Editor() {
       if (!shortcut) return;
       const target = event.target as HTMLElement | null;
       if (!shortcutAllowed(shortcut, { tag: target?.tagName, editable: target?.isContentEditable })) return;
+      // Jugando, el teclado es del juego: solo Jugar/Parar y los paneles.
+      if (playing && !["play", "toggle-outliner", "toggle-inspector", "toggle-console"].includes(shortcut.id)) return;
       event.preventDefault();
       const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
       switch (shortcut.id) {
@@ -379,6 +389,7 @@ export default function Editor() {
         case "toggle-inspector": togglePanel("inspector"); break;
         case "toggle-console": togglePanel("console"); break;
         case "toggle-markers": toggleMarkers(); break;
+        case "play": setPlaying((on) => !on); break;
         case "frame-selection": frameSelection(); break;
         case "reset-view": setZoomView({ sceneId: doc.id, view: FIT_VIEW }); break;
         case "tool-select": setTool("select"); break;
@@ -399,6 +410,26 @@ export default function Editor() {
 
   const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
   const issues = useMemo(() => (logic ? validateLayout(logic, doc) : []), [logic, doc]);
+  // Validación en vivo (21.14): todo el contenido con esta escena como está ahora; sin bloquear al arrastrar.
+  const deferredDoc = useDeferredValue(doc);
+  const contentIssues = useMemo<ContentIssue[]>(() => {
+    const sceneLogic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === deferredDoc.id);
+    if (!sceneLogic) return [];
+    try {
+      const scenes = ADVENTURE_CONTENT.scenes.map((s) => (s.id === deferredDoc.id ? sceneFromLayout(sceneLogic, deferredDoc) : s));
+      return sceneIssues(validateContent({ ...ADVENTURE_CONTENT, scenes }), deferredDoc.id);
+    } catch (error) {
+      return [{ severity: "error", code: "editor", where: `scene:${deferredDoc.id}`, message: (error as Error).message }];
+    }
+  }, [deferredDoc]);
+  const errorCount = contentIssues.filter((i) => i.severity === "error").length;
+  const currentPresets = presets.sceneId === doc.id ? presets.list : (() => {
+    try { return JSON.parse(readStored(`pointclick.editor.v1.story.${doc.id}`) ?? "[]") as { name: string; flags: Record<string, boolean> }[]; } catch { return []; }
+  })();
+  const savePresets = (list: typeof currentPresets) => {
+    setPresets({ sceneId: doc.id, list });
+    writeStored(`pointclick.editor.v1.story.${doc.id}`, JSON.stringify(list));
+  };
   const sceneFlags = useMemo(() => (logic ? flagsOf(logic) : []), [logic]);
 
   // Ojos y candados de la escena abierta (si se acaba de cambiar de escena, los suyos).
@@ -449,8 +480,11 @@ export default function Editor() {
           </select>
         </label>
         <div className={styles.segmented} role="group" aria-label="Modo">
-          <button type="button" aria-pressed="true">Editar</button>
-          <button type="button" aria-pressed="false" disabled title="Jugar llega en la tarea 21.12">▶ Jugar</button>
+          <button type="button" aria-pressed={!playing} onClick={() => setPlaying(false)} data-testid="mode-edit">Editar</button>
+          <button type="button" aria-pressed={playing} onClick={() => setPlaying((on) => !on)} data-testid="mode-play"
+            className={`${styles.toolButton} ${playing ? styles.playing : ""}`} title="Jugar la escena tal como está (Ctrl+P); al parar, vuelve a la edición">
+            <Icon name="play" /> {playing ? "Parar" : "Jugar"}
+          </button>
         </div>
         <div className={styles.toolGroup}>
           <button type="button" disabled={!canUndo(history)} onClick={undo}
@@ -473,6 +507,27 @@ export default function Editor() {
           <summary>Historia{Object.values(flags).some(Boolean) ? " ●" : ""}</summary>
           <div className={styles.flagsMenu}>
             <p className={styles.hint}>Flags de esta escena: lo que se ve con cada estado (la puerta reparada, la noche…).</p>
+            {currentPresets.length > 0 && (
+              <div className={styles.presets} data-testid="story-presets">
+                {currentPresets.map((p) => (
+                  <span key={p.name} className={styles.preset}>
+                    <button type="button" onClick={() => setFlags(p.flags)} data-testid={`preset-${p.name}`}>{p.name}</button>
+                    <button type="button" aria-label={`Borrar el estado ${p.name}`} onClick={() => savePresets(currentPresets.filter((x) => x.name !== p.name))}><Icon name="trash" size={12} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <form className={styles.presetForm} onSubmit={(e) => {
+              e.preventDefault();
+              const name = presetName.trim();
+              if (!name) return;
+              savePresets([...currentPresets.filter((x) => x.name !== name), { name, flags: { ...flags } }]);
+              setPresetName("");
+            }}>
+              <input value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="Nombre del estado" aria-label="Nombre del estado" data-testid="preset-name" />
+              <button type="submit" data-testid="preset-save">Guardar estado</button>
+              <button type="button" onClick={() => setFlags({})}>Limpiar</button>
+            </form>
             {sceneFlags.map((flag) => (
               <label key={flag}><input type="checkbox" checked={Boolean(flags[flag])} onChange={(e) => setFlags((f) => ({ ...f, [flag]: e.target.checked }))} data-testid={`flag-${flag}`} /> {flag}</label>
             ))}
@@ -567,9 +622,9 @@ export default function Editor() {
               <div className={styles.viewport}>
                 <span className={styles.viewLabel}>Juego · {{ low: "baja", medium: "media", high: "alta" }[quality]}</span>
                 <ZoomFrame view={view} onView={(v) => setZoomView({ sceneId: doc.id, view: v })} focus={focusBox}>
-                  <GameView scene={preview} flags={flags} quality={quality} playerLight={gameDoc.playerLight} surface={gameDoc.characterSurface} torch={torch} />
-                  <Markers doc={visibleDoc} visible={showMarkers} tool={tool} zoom={view.zoom} arrivals={arrivals} onSet={onSet} hiddenKinds={hiddenKinds} selected={selected} active={state.selection.active}
-                    locked={locked} onSelect={onSelect} onSelectMany={onSelectMany} onMoveMany={onMoveMany} onPolygon={onPolygon} onEndMove={seal} />
+                  <GameView play={playing} scene={preview} flags={flags} quality={quality} playerLight={gameDoc.playerLight} surface={gameDoc.characterSurface} torch={torch} />
+                  {!playing && <Markers doc={visibleDoc} visible={showMarkers} tool={tool} zoom={view.zoom} arrivals={arrivals} onSet={onSet} hiddenKinds={hiddenKinds} selected={selected} active={state.selection.active}
+                    locked={locked} onSelect={onSelect} onSelectMany={onSelectMany} onMoveMany={onMoveMany} onPolygon={onPolygon} onEndMove={seal} />}
                 </ZoomFrame>
               </div>
             )}
@@ -595,9 +650,22 @@ export default function Editor() {
           <>
             <Splitter label="Alto de la consola" area="sc" orientation="horizontal" value={panels.console} direction={-1} onResize={resize("console")} onCommit={commitPanels} />
             <section id="editor-console" tabIndex={-1} className={styles.panelConsole} aria-label="Consola">
-              <h2 className={styles.panelTitle}>Consola <span>{issues.length ? `${issues.length} avisos` : "sin avisos"}</span></h2>
+              <h2 className={styles.panelTitle}>Consola <span data-testid="console-summary">{errorCount ? `${errorCount} errores · ` : ""}{contentIssues.length + issues.length - errorCount} avisos</span></h2>
               <ul className={styles.lines} data-testid="editor-console">
                 {issues.map((issue) => <li key={issue.message} data-level="warn">{issue.message}</li>)}
+                {contentIssues.map((issue, i) => {
+                  const target = issueTarget(issue, doc.id);
+                  return (
+                    <li key={`${issue.where}:${i}`} data-level={issue.severity === "error" ? "error" : "warn"}>
+                      {target ? (
+                        <button type="button" className={styles.issueLink} data-testid="console-issue"
+                          onClick={() => { dispatch({ type: "select", ref: target }); }}>
+                          {issue.message} <small>{issue.where}</small>
+                        </button>
+                      ) : <>{issue.message} <small>{issue.where}</small></>}
+                    </li>
+                  );
+                })}
                 {lines.map((line, i) => <li key={i} data-level={line.level}>{line.text}</li>)}
               </ul>
             </section>

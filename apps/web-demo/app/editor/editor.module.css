@@ -291,3 +291,14 @@
 .imageField { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .imageField input { flex: 1; min-width: 0; }
 .thumb { width: 36px; height: 24px; object-fit: contain; background: #0e1014; border: 1px solid var(--line); border-radius: 3px; flex: none; }
+
+/* Jugar, estados de historia y consola */
+.editor .playing { background: #3a2323; border-color: var(--error); color: #ffd0c8; }
+.presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.preset { display: inline-flex; }
+.editor .preset button { min-height: 24px; padding: 2px 6px; }
+.presetForm { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 8px; }
+.presetForm input { flex: 1; min-width: 100px; }
+.editor .issueLink { all: unset; cursor: pointer; }
+.editor .issueLink:hover { text-decoration: underline; }
+.lines small { color: var(--muted); margin-left: 6px; }
