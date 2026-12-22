@@ -3,7 +3,7 @@ import { formatLayout } from "./formatLayout";
 import { createHistory, push, redo, seal, undo, type History } from "./history";
 import type { SceneDoc } from "./sceneDoc";
 import { EMPTY_SELECTION, pruneSelection, select, type Selection } from "./selection";
-import type { EntityRef } from "./commands";
+import { entityKey, type EntityRef } from "./commands";
 
 /**
  * Estado del editor (21.05): el historial del documento, la selección y lo guardado. Un reductor puro; el
@@ -26,6 +26,7 @@ export type EditorAction =
   | { type: "undo" }
   | { type: "redo" }
   | { type: "select"; ref: EntityRef | null; additive?: boolean }
+  | { type: "select-many"; refs: EntityRef[]; additive?: boolean }
   | { type: "saving" }
   | { type: "saved"; doc: SceneDoc; hash: string }
   | { type: "save-failed"; message: string };
@@ -53,6 +54,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return withDoc(state, redo(state.history));
     case "select":
       return { ...state, selection: action.ref ? select(state.selection, action.ref, { additive: action.additive }) : EMPTY_SELECTION };
+    case "select-many": {
+      // El recuadro y «seleccionar todo»: con `additive` se suman a lo que ya había; el activo es el último.
+      const keys = [...new Set([...(action.additive ? state.selection.keys : []), ...action.refs.map(entityKey)])];
+      return { ...state, selection: { keys, active: keys.at(-1) ?? null } };
+    }
     case "saving":
       return { ...state, save: { status: "saving" } };
     case "saved":

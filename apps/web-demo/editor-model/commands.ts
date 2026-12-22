@@ -63,8 +63,32 @@ export function setAt(doc: SceneDoc, path: DocPath, after: unknown, label = `Cam
 /** Dos comandos seguidos sobre la misma ruta: uno solo, del primer `before` al último `after`. */
 export function mergeCommands(first: Command, next: Command): Command | undefined {
   if (first.path.length !== next.path.length || first.path.some((k, i) => k !== next.path[i])) return undefined;
+  // Dos lotes con la misma clave (un arrastre de varios): sus valores son absolutos, basta el primero al deshacer.
+  if (first.path[0] === BATCH) return { ...next, label: next.label, before: first.before, revert: first.revert };
   const { path, before } = first, { after } = next;
   return { label: next.label, path, before, after, apply: (d) => setIn(d, path, after), revert: (d) => setIn(d, path, before) };
+}
+
+const BATCH = "__batch";
+
+/**
+ * Varias ediciones como un solo paso (21.10: mover, duplicar o borrar una selección). Cada comando se crea sobre el
+ * documento que dejan los anteriores (`makers`), así dos borrados de la misma lista no se pisan. `key` funde
+ * lotes seguidos (un arrastre de varios).
+ */
+export function batch(doc: SceneDoc, label: string, key: string, makers: ((d: SceneDoc) => Command)[]): Command {
+  const commands: Command[] = [];
+  let at = doc;
+  for (const make of makers) {
+    const command = make(at);
+    commands.push(command);
+    at = command.apply(at);
+  }
+  return {
+    label, path: [BATCH, key], before: commands, after: undefined,
+    apply: (d) => commands.reduce((acc, c) => c.apply(acc), d),
+    revert: (d) => commands.reduceRight((acc, c) => c.revert(acc), d),
+  };
 }
 
 /** Dónde vive cada tipo de entidad en el documento. Las listas tienen ruta de lista; las únicas, la suya. */

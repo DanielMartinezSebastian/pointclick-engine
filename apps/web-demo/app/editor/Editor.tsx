@@ -6,18 +6,22 @@ import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 
 import { LAYOUT_SCENE_IDS, loadLayout } from "../../adventure-content/scene-layouts";
 import { ADVENTURE_LAYOUT_LOGIC } from "../../adventure-content/scenes";
-import { move, setAt, type DocPath, type EntityRef } from "../../editor-model/commands";
+import { add, batch, collectionPath, duplicate, entityKey, freeId, move, remove, setAt, type DocPath, type EntityRef } from "../../editor-model/commands";
+import { newEntity } from "../../editor-model/templates";
+import { ADVENTURE_CHARACTERS, adventureItems } from "../../adventure-content";
+import { Icon } from "./icons";
+import { ALWAYS_VISIBLE, KIND_LABELS } from "./Outliner";
 import { editorReducer, initialEditor, saveBadge } from "../../editor-model/editorState";
 import { canRedo, canUndo } from "../../editor-model/history";
 import { keyLabel, matchShortcut, SHORTCUTS, shortcutAllowed, type ShortcutId } from "../../editor-model/keymap";
 import { clampPanel, parsePanels, type PanelId, type PanelLayout } from "../../editor-model/panels";
-import { flagsOf, previewScene, withoutHidden } from "../../editor-model/placement";
-import { GLOBAL_KINDS, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
+import { flagsOf, moveByPixels, placements, previewScene, withoutHidden } from "../../editor-model/placement";
+import { GLOBAL_KINDS, logicFor, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
 import GAME_SETTINGS from "../../adventure-content/layout/game.json";
 import type { CharacterSurface } from "../../adventure-content/lighting";
 import { applyAdventureLighting } from "../../adventure-content/lighting";
 import { GameView } from "./GameView";
-import { Markers } from "./Markers";
+import { MARKER_COLORS, Markers, type Move, type Tool } from "./Markers";
 import { View3D } from "./View3D";
 import { Inspector } from "./Inspector";
 import { Outliner } from "./Outliner";
@@ -31,6 +35,18 @@ const PANELS_KEY = "pointclick.editor.v1.panels";
 const SCENE_KEY = "pointclick.editor.v1.scene";
 const VIEW_KEY = "pointclick.editor.v1.views";
 const MARKERS_KEY = "pointclick.editor.v1.markers";
+const GIZMO_KEY = "pointclick.editor.v1.gizmos";
+/** Los tipos de marcador que se pueden filtrar en la vista de juego. */
+const GIZMO_KINDS: EntityKind[] = ["light", "particles", "npc", "spawn", "item", "hotspot", "transition", "wall", "interaction"];
+const NUDGE: Record<string, [number, number]> = {
+  "nudge-left": [-1, 0], "nudge-right": [1, 0], "nudge-up": [0, -1], "nudge-down": [0, 1],
+  "nudge-left-far": [-10, 0], "nudge-right-far": [10, 0], "nudge-up-far": [0, -10], "nudge-down-far": [0, 10],
+};
+const CONTEXT = {
+  itemIds: adventureItems.map((i) => i.id),
+  sceneIds: LAYOUT_SCENE_IDS,
+  characterIds: Object.keys(ADVENTURE_CHARACTERS),
+};
 /** Ojos y candados de cada escena: preferencias de este navegador, no del documento. */
 const layersKey = (sceneId: string) => `pointclick.editor.v1.layers.${sceneId}`;
 type Layers = { hidden: string[]; locked: string[] };
@@ -96,6 +112,16 @@ export default function Editor() {
   const [views, setViews] = useState<Views>(() => (["game", "3d", "split"].includes(readStored(VIEW_KEY) ?? "") ? (readStored(VIEW_KEY) as Views) : "game"));
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
+  const [tool, setTool] = useState<Tool>("select");
+  const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<EntityKind>>(() => {
+    try { return new Set(JSON.parse(readStored(GIZMO_KEY) ?? "[]") as EntityKind[]); } catch { return new Set(); }
+  });
+  const toggleGizmo = (kind: EntityKind) => setHiddenKinds((prev) => {
+    const next = new Set(prev);
+    if (next.has(kind)) next.delete(kind); else next.add(kind);
+    writeStored(GIZMO_KEY, JSON.stringify([...next]));
+    return next;
+  });
   const toggleMarkers = useCallback(() => setShowMarkers((on) => { writeStored(MARKERS_KEY, on ? "off" : "on"); return !on; }), []);
   const log = useCallback((line: Line) => setLines((prev) => [...prev.slice(-49), line]), []);
   // Los ajustes de la aventura tienen su propio historial y su propio archivo.
@@ -201,33 +227,6 @@ export default function Editor() {
     return next;
   }), []);
 
-  // Un único mapa de atajos (`editor-model/keymap`); al escribir en un campo solo vale guardar.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const shortcut = matchShortcut(event);
-      if (!shortcut) return;
-      const target = event.target as HTMLElement | null;
-      if (!shortcutAllowed(shortcut, { tag: target?.tagName, editable: target?.isContentEditable })) return;
-      event.preventDefault();
-      const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
-      switch (shortcut.id) {
-        case "undo": undo(); break;
-        case "redo": redo(); break;
-        case "save": void save(); break;
-        case "focus-outliner": focus("outliner"); break;
-        case "focus-viewports": focus("viewports"); break;
-        case "focus-inspector": focus("inspector"); break;
-        case "focus-console": focus("console"); break;
-        case "toggle-outliner": togglePanel("outliner"); break;
-        case "toggle-inspector": togglePanel("inspector"); break;
-        case "toggle-console": togglePanel("console"); break;
-        case "toggle-markers": toggleMarkers(); break;
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  });
-
   // Avisar antes de cerrar con cambios sin guardar.
   const badge = combineBadges(saveBadge(state), saveBadge(game));
   useEffect(() => {
@@ -265,6 +264,100 @@ export default function Editor() {
     setLastEdited("scene");
   }, [doc, game.history.doc, state.selection.active]);
   const onSelect = useCallback((ref: EntityRef | null, additive: boolean) => dispatch({ type: "select", ref, additive }), []);
+  const onSelectMany = useCallback((refs: EntityRef[], additive: boolean) => dispatch({ type: "select-many", refs, additive }), []);
+  // Mover varias cosas (arrastre, flechas): un lote; los lotes seguidos con la misma clave se funden (un paso).
+  const onMoveMany = useCallback((moves: Move[], key = "drag") => {
+    if (!moves.length) return;
+    const label = moves.length === 1 ? `Mover ${moves[0]!.ref.id}` : `Mover ${moves.length} elementos`;
+    const ids = moves.map((m) => entityKey(m.ref)).join(",");
+    dispatch({ type: "command", command: batch(doc, label, `${key}:${ids}`, moves.map((m) => (d) => move(d, m.ref, m.position))), coalesce: `${key}:${ids}` });
+    setLastEdited("scene");
+  }, [doc]);
+  const onPolygon = useCallback((path: DocPath, points: [number, number][], label: string, coalesce?: string) => {
+    dispatch({ type: "command", command: setAt(doc, path, points, label), coalesce });
+    setLastEdited("scene");
+  }, [doc]);
+  // Lo que se puede duplicar o borrar: lo que está en una lista del documento (no el fondo, el suelo, la linterna…).
+  const selectedRefs = state.selection.keys.map(refOfKey).filter((r): r is EntityRef => r !== null);
+  const listRefs = selectedRefs.filter((r) => collectionPath(r.kind) !== undefined && !ALWAYS_VISIBLE.has(r.kind));
+  const logicNow = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
+  const withLogic = listRefs.find((r) => logicFor(logicNow, r.kind, r.id));
+  const deleteBlocked = readonly ? "Solo lectura"
+    : listRefs.length === 0 ? "Selecciona algo que se pueda borrar (luces, planos, hotspots…)"
+    : withLogic ? `${withLogic.id} tiene lógica en scenes.ts (condiciones o verbos): bórrala allí antes`
+    : listRefs.length < selectedRefs.length ? "El fondo, el suelo, la cámara y la linterna no se borran" : null;
+  const addEntity = (templateId: string) => {
+    if (readonly) return;
+    const { ref, entity } = newEntity(doc, templateId, CONTEXT);
+    dispatch({ type: "command", command: { ...add(doc, ref.kind, entity), label: `Añadir ${ref.id}` } });
+    dispatch({ type: "select", ref, additive: false });
+    setLastEdited("scene");
+    log({ level: "info", text: `Añadido: ${ref.id} (${KIND_LABELS[ref.kind].toLowerCase()})` });
+  };
+  const duplicateSelection = () => {
+    if (readonly || listRefs.length === 0) return;
+    const copies: EntityRef[] = [];
+    const command = batch(doc, listRefs.length === 1 ? `Duplicar ${listRefs[0]!.id}` : `Duplicar ${listRefs.length} elementos`, "duplicate",
+      listRefs.map((r) => (d) => {
+        const id = freeId(d, r.kind, r.id);
+        copies.push({ kind: r.kind, id });
+        return duplicate(d, r, id);
+      }));
+    dispatch({ type: "command", command });
+    dispatch({ type: "select-many", refs: copies });
+    setLastEdited("scene");
+  };
+  const deleteSelection = () => {
+    if (deleteBlocked) { log({ level: "warn", text: deleteBlocked }); return; }
+    const label = listRefs.length === 1 ? `Borrar ${listRefs[0]!.id}` : `Borrar ${listRefs.length} elementos`;
+    dispatch({ type: "command", command: batch(doc, label, "delete", listRefs.map((r) => (d) => remove(d, r))) });
+    setLastEdited("scene");
+  };
+  const selectAll = () => {
+    const visible = placements(withoutHidden(doc, new Set(readLayers(doc.id).hidden))).filter((p) => !hiddenKinds.has(p.ref.kind));
+    dispatch({ type: "select-many", refs: visible.map((p) => p.ref) });
+  };
+  const nudge = (delta: [number, number]) => {
+    const locked = new Set(readLayers(doc.id).locked);
+    const list = placements(doc).filter((p) => state.selection.keys.includes(p.key) && !locked.has(p.key));
+    onMoveMany(moveByPixels(list, delta).map(({ placement, position }) => ({ ref: placement.ref, position })), "nudge");
+  };
+  // Un único mapa de atajos (`editor-model/keymap`); al escribir en un campo solo vale guardar.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const shortcut = matchShortcut(event);
+      if (!shortcut) return;
+      const target = event.target as HTMLElement | null;
+      if (!shortcutAllowed(shortcut, { tag: target?.tagName, editable: target?.isContentEditable })) return;
+      event.preventDefault();
+      const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
+      switch (shortcut.id) {
+        case "undo": undo(); break;
+        case "redo": redo(); break;
+        case "save": void save(); break;
+        case "focus-outliner": focus("outliner"); break;
+        case "focus-viewports": focus("viewports"); break;
+        case "focus-inspector": focus("inspector"); break;
+        case "focus-console": focus("console"); break;
+        case "toggle-outliner": togglePanel("outliner"); break;
+        case "toggle-inspector": togglePanel("inspector"); break;
+        case "toggle-console": togglePanel("console"); break;
+        case "toggle-markers": toggleMarkers(); break;
+        case "tool-select": setTool("select"); break;
+        case "tool-move": setTool("move"); break;
+        case "duplicate": duplicateSelection(); break;
+        case "delete": deleteSelection(); break;
+        case "select-all": selectAll(); break;
+        case "deselect": dispatch({ type: "select", ref: null }); break;
+        default:
+          if (NUDGE[shortcut.id]) nudge(NUDGE[shortcut.id]!);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+
 
   const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
   const issues = useMemo(() => (logic ? validateLayout(logic, doc) : []), [logic, doc]);
@@ -315,11 +408,11 @@ export default function Editor() {
         <div className={styles.toolGroup}>
           <button type="button" disabled={!canUndo(history)} onClick={undo}
             title={`Deshacer (${shortcutKeys("undo")})`} data-testid="editor-undo">
-            ↶ {undoLabel ?? "Deshacer"}
+            <Icon name="undo" /> {undoLabel ?? "Deshacer"}
           </button>
           <button type="button" disabled={!canRedo(history)} onClick={redo}
             title={`Rehacer (${shortcutKeys("redo")})`} data-testid="editor-redo">
-            ↷ {redoLabel ?? "Rehacer"}
+            <Icon name="redo" /> {redoLabel ?? "Rehacer"}
           </button>
         </div>
         <div className={styles.segmented} role="group" aria-label="Vistas">
@@ -329,10 +422,6 @@ export default function Editor() {
             </button>
           ))}
         </div>
-        <button type="button" aria-pressed={torch} onClick={() => setTorch((on) => !on)} data-testid="toggle-torch"
-          title="Encender la linterna de David en la vista (sus ajustes, en la jerarquía: Linterna)">Linterna</button>
-        <button type="button" aria-pressed={showMarkers} onClick={toggleMarkers} data-testid="toggle-markers"
-          title={`Marcadores de la vista de juego (${shortcutKeys("toggle-markers")})`}>Marcadores</button>
         <details className={styles.flags}>
           <summary>Historia{Object.values(flags).some(Boolean) ? " ●" : ""}</summary>
           <div className={styles.flagsMenu}>
@@ -362,7 +451,7 @@ export default function Editor() {
           <span className={styles.badge} data-status={badge.symbol} title={badge.text} data-testid="editor-save-status">{badge.symbol}</span>
           <span className={styles.saveText}>{badge.text}</span>
           <button type="button" disabled={readonly || badge.symbol !== "●"} onClick={() => void save()}
-            title={`Guardar en el repo (${shortcutKeys("save")})`} data-testid="editor-save">Guardar</button>
+            title={`Guardar en el repo (${shortcutKeys("save")})`} data-testid="editor-save" className={styles.toolButton}><Icon name="save" /> Guardar</button>
         </div>
       </header>
 
@@ -372,19 +461,67 @@ export default function Editor() {
             <section id="editor-outliner" tabIndex={-1} className={styles.panelOutliner} aria-label="Jerarquía">
               <h2 className={styles.panelTitle}>Jerarquía</h2>
               <Outliner doc={doc} globals={globals} selection={state.selection} hidden={hidden} locked={locked} onSelect={onSelect}
-                onToggleHidden={(keys) => updateLayers("hidden", keys)} onToggleLocked={(keys) => updateLayers("locked", keys)} />
+                onToggleHidden={(keys) => updateLayers("hidden", keys)} onToggleLocked={(keys) => updateLayers("locked", keys)}
+                actions={{ onAdd: addEntity, onDuplicate: duplicateSelection, onDelete: deleteSelection, deleteBlocked, canDuplicate: !readonly && listRefs.length > 0 }} />
             </section>
             <Splitter label="Ancho de la jerarquía" area="so" orientation="vertical" value={panels.outliner} direction={1} onResize={resize("outliner")} onCommit={commitPanels} />
           </>
         )}
         <section id="editor-viewports" tabIndex={-1} className={styles.viewports} aria-label="Vistas">
+          <div className={styles.viewToolbar} role="toolbar" aria-label="Herramientas de la vista">
+            <div className={styles.segmented} role="group" aria-label="Herramienta">
+              <button type="button" className={styles.toolButton} aria-pressed={tool === "select"} onClick={() => setTool("select")}
+                title="Seleccionar (Q): clic, Mayús+clic, o arrastra en vacío para un recuadro" data-testid="tool-select">
+                <Icon name="cursor" /><span>Seleccionar</span>
+              </button>
+              <button type="button" className={styles.toolButton} aria-pressed={tool === "move"} onClick={() => setTool("move")}
+                title="Mover (W o G): arrastra en cualquier punto para mover la selección; flechas, 1 px; Mayús+flechas, 10 px" data-testid="tool-move">
+                <Icon name="move" /><span>Mover</span>
+              </button>
+            </div>
+            <button type="button" className={styles.toolButton} onClick={duplicateSelection} disabled={readonly || listRefs.length === 0} title="Duplicar (Ctrl+D)">
+              <Icon name="duplicate" /><span>Duplicar</span>
+            </button>
+            <button type="button" className={styles.toolButton} onClick={deleteSelection} disabled={deleteBlocked !== null} title={deleteBlocked ?? "Borrar (Supr)"}>
+              <Icon name="trash" /><span>Borrar</span>
+            </button>
+            <span className={styles.toolSeparator} />
+            <button type="button" className={styles.toolButton} aria-pressed={torch} onClick={() => setTorch((on) => !on)} data-testid="toggle-torch"
+              title="Encender la linterna de David en la vista (sus ajustes, en la jerarquía: Linterna)">
+              <Icon name="torch" /><span>Linterna</span>
+            </button>
+            <button type="button" className={styles.toolButton} aria-pressed={showMarkers} onClick={toggleMarkers} data-testid="toggle-markers"
+              title={`Mostrar u ocultar todos los marcadores (${shortcutKeys("toggle-markers")})`} aria-label="Marcadores visibles">
+              <Icon name={showMarkers ? "eye" : "eyeOff"} />
+            </button>
+            <details className={styles.flags}>
+              <summary className={styles.toolButton} title="Qué marcadores se ven (M los oculta todos)" data-testid="gizmos-menu">
+                <Icon name={showMarkers ? "eye" : "eyeOff"} /><span>Marcadores</span><Icon name="chevron" size={12} />
+              </summary>
+              <div className={styles.flagsMenu}>
+                <label><input type="checkbox" checked={showMarkers} onChange={toggleMarkers} data-testid="toggle-markers-check" /> <strong>Todos (M)</strong></label>
+                {GIZMO_KINDS.map((kind) => (
+                  <label key={kind}>
+                    <input type="checkbox" checked={!hiddenKinds.has(kind)} disabled={!showMarkers} onChange={() => toggleGizmo(kind)} data-testid={`gizmo-${kind}`} />
+                    <span className={styles.swatch} style={{ background: MARKER_COLORS[kind] }} /> {KIND_LABELS[kind]}
+                  </label>
+                ))}
+              </div>
+            </details>
+            <span className={styles.viewHint}>
+              {state.selection.keys.length > 1 ? `${state.selection.keys.length} seleccionados · ` : ""}
+              {tool === "select" ? "Arrastra en vacío para seleccionar con un recuadro" : "Arrastra para mover la selección"}
+              {active && ["ground", "plane", "shadow-wall"].includes(active.kind) ? " · vértices: arrastra, doble clic añade, clic derecho quita" : ""}
+            </span>
+          </div>
           <div className={styles.viewGrid} data-views={views}>
             {views !== "3d" && preview && (
               <div className={styles.viewport}>
                 <span className={styles.viewLabel}>Juego · {{ low: "baja", medium: "media", high: "alta" }[quality]}</span>
                 <div className={styles.frame} data-testid="editor-game">
                   <GameView scene={preview} flags={flags} quality={quality} playerLight={gameDoc.playerLight} surface={gameDoc.characterSurface} torch={torch} />
-                  <Markers doc={visibleDoc} visible={showMarkers} selected={selected} locked={locked} onSelect={onSelect} onMove={onMove} onEndMove={seal} />
+                  <Markers doc={visibleDoc} visible={showMarkers} tool={tool} hiddenKinds={hiddenKinds} selected={selected} active={state.selection.active}
+                    locked={locked} onSelect={onSelect} onSelectMany={onSelectMany} onMoveMany={onMoveMany} onPolygon={onPolygon} onEndMove={seal} />
                 </div>
               </div>
             )}
@@ -402,7 +539,7 @@ export default function Editor() {
             <Splitter label="Ancho del inspector" area="si" orientation="vertical" value={panels.inspector} direction={-1} onResize={resize("inspector")} onCommit={commitPanels} />
             <section id="editor-inspector" tabIndex={-1} className={styles.panelInspector} aria-label="Inspector">
               <h2 className={styles.panelTitle}>Inspector</h2>
-              <Inspector doc={activeIsGlobal ? (gameDoc as unknown as SceneDoc) : doc} active={active} readonly={activeIsGlobal ? game.mode === "readonly" : readonly} onChange={onChange} onEndEdit={seal} />
+              <Inspector logic={active ? logicFor(logicNow, active.kind, active.id) : undefined} doc={activeIsGlobal ? (gameDoc as unknown as SceneDoc) : doc} active={active} readonly={activeIsGlobal ? game.mode === "readonly" : readonly} onChange={onChange} onEndEdit={seal} />
             </section>
           </>
         )}

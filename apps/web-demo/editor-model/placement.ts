@@ -151,3 +151,65 @@ export const entityOf = (doc: SceneDoc, ref: EntityRef): unknown => {
   const path = entityPath(doc, ref);
   return path ? getIn(doc, path) : undefined;
 };
+
+/** Un polígono que se edita arrastrando sus vértices (21.11): dónde está en el documento y cómo pasar a píxeles. */
+export interface EditablePolygon {
+  key: string;
+  label: string;
+  path: DocPath;
+  points: GameVec2[];
+  /** `floor`: x, z del suelo (zona transitable); `frame`: normalizado al encuadre (máscaras). */
+  space: "floor" | "frame";
+  closed: boolean;
+}
+
+const W = 1920, H = 1080;
+const r4 = (n: number) => Math.round(n * 10000) / 10000;
+
+/** Un punto del polígono en píxeles del fondo. */
+export const polygonPixel = (polygon: Pick<EditablePolygon, "space">, p: GameVec2): GameVec2 =>
+  polygon.space === "floor" ? floorPixel(p) : [p[0] * W, p[1] * H];
+
+/** Un píxel del fondo como punto del polígono (en el suelo, o normalizado y dentro del encuadre). */
+export function polygonPoint(polygon: Pick<EditablePolygon, "space">, [px, py]: GameVec2): GameVec2 {
+  if (polygon.space === "frame") return [r4(Math.min(1, Math.max(0, px / W))), r4(Math.min(1, Math.max(0, py / H)))];
+  const z = projection.floorZ(py, space.kit.FEET_Y);
+  return [Math.round(projection.pixelToWorld([px, py], z)[0] * 100) / 100, Math.round(z * 100) / 100];
+}
+
+/** Los polígonos de lo seleccionado que se pueden editar en la vista de juego. */
+export function editablePolygons(doc: SceneDoc, key: string | null): EditablePolygon[] {
+  if (!key) return [];
+  const at = key.indexOf(":");
+  const kind = key.slice(0, at), id = key.slice(at + 1);
+  const out: EditablePolygon[] = [];
+  if (kind === "ground" && doc.ground.walkable) {
+    out.push({ key: "outline", label: "zona transitable", path: ["ground", "walkable", "outline"], points: doc.ground.walkable.outline, space: "floor", closed: true });
+    doc.ground.walkable.holes?.forEach((hole, i) => out.push({ key: `hole-${i}`, label: `hueco ${i + 1}`, path: ["ground", "walkable", "holes", i], points: hole, space: "floor", closed: true }));
+  }
+  if (kind === "plane") {
+    const index = doc.planes?.findIndex((p) => p.id === id) ?? -1;
+    const plane = index >= 0 ? doc.planes![index]! : undefined;
+    if (plane?.mask) out.push({ key: "mask", label: "máscara", path: ["planes", index, "mask"], points: plane.mask, space: "frame", closed: true });
+    if (plane && typeof plane.castShadow === "object" && plane.castShadow.silhouette) {
+      out.push({ key: "silhouette", label: "silueta de la sombra", path: ["planes", index, "castShadow", "silhouette"], points: plane.castShadow.silhouette, space: "frame", closed: true });
+    }
+  }
+  if (kind === "shadow-wall") {
+    const index = doc.lighting?.shadowWalls?.findIndex((w) => w.id === id) ?? -1;
+    const wall = index >= 0 ? doc.lighting!.shadowWalls![index]! : undefined;
+    if (wall) {
+      out.push({ key: "mask", label: "máscara", path: ["lighting", "shadowWalls", index, "mask"], points: wall.mask, space: "frame", closed: true });
+      out.push({ key: "base", label: "línea de pie", path: ["lighting", "shadowWalls", index, "base"], points: wall.base, space: "frame", closed: false });
+    }
+  }
+  return out;
+}
+
+/** Mover varias cosas el mismo desplazamiento en píxeles: cada una según su forma de moverse (`dragTo`). */
+export function moveByPixels(list: readonly Placement[], delta: GameVec2): { placement: Placement; position: GameVec3 }[] {
+  return list.map((placement) => {
+    const [x, y] = handlePixel(placement);
+    return { placement, position: dragTo(placement, [x + delta[0], y + delta[1]]) };
+  });
+}

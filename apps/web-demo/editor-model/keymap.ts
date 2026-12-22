@@ -4,7 +4,9 @@
  */
 export type ShortcutId =
   | "undo" | "redo" | "save" | "focus-outliner" | "focus-viewports" | "focus-inspector" | "focus-console"
-  | "toggle-outliner" | "toggle-inspector" | "toggle-console" | "toggle-markers";
+  | "toggle-outliner" | "toggle-inspector" | "toggle-console" | "toggle-markers"
+  | "tool-select" | "tool-move" | "duplicate" | "delete" | "select-all" | "deselect"
+  | "nudge-left" | "nudge-right" | "nudge-up" | "nudge-down" | "nudge-left-far" | "nudge-right-far" | "nudge-up-far" | "nudge-down-far";
 
 export interface Shortcut {
   id: ShortcutId;
@@ -25,6 +27,21 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "toggle-inspector", keys: ["ctrl+alt+3"], label: "Mostrar u ocultar el inspector" },
   { id: "toggle-console", keys: ["ctrl+alt+4"], label: "Mostrar u ocultar la consola" },
   { id: "toggle-markers", keys: ["m"], label: "Mostrar u ocultar los marcadores de la vista de juego" },
+  // Herramientas y edición: Blender y Unity a la vez donde no chocan (Q/W de Unity; Supr, Ctrl+D y Ctrl+A de los dos).
+  { id: "tool-select", keys: ["q"], label: "Herramienta Seleccionar" },
+  { id: "tool-move", keys: ["w", "g"], label: "Herramienta Mover" },
+  { id: "duplicate", keys: ["ctrl+d", "shift+d"], label: "Duplicar la selección" },
+  { id: "delete", keys: ["delete", "backspace"], label: "Borrar la selección" },
+  { id: "select-all", keys: ["ctrl+a"], label: "Seleccionar todo lo visible" },
+  { id: "deselect", keys: ["escape", "alt+a"], label: "Quitar la selección" },
+  { id: "nudge-left", keys: ["arrowleft"], label: "Mover 1 px a la izquierda" },
+  { id: "nudge-right", keys: ["arrowright"], label: "Mover 1 px a la derecha" },
+  { id: "nudge-up", keys: ["arrowup"], label: "Mover 1 px arriba" },
+  { id: "nudge-down", keys: ["arrowdown"], label: "Mover 1 px abajo" },
+  { id: "nudge-left-far", keys: ["shift+arrowleft"], label: "Mover 10 px a la izquierda" },
+  { id: "nudge-right-far", keys: ["shift+arrowright"], label: "Mover 10 px a la derecha" },
+  { id: "nudge-up-far", keys: ["shift+arrowup"], label: "Mover 10 px arriba" },
+  { id: "nudge-down-far", keys: ["shift+arrowdown"], label: "Mover 10 px abajo" },
 ];
 
 /** Lo que el mapa necesita de un `KeyboardEvent`. */

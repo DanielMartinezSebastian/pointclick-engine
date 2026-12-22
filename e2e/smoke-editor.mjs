@@ -16,7 +16,7 @@ const errors = [];
 let passed = 0, failed = 0;
 const check = async (name, fn) => {
   try { await fn(); passed++; console.log(`PASS ${name}`); }
-  catch (error) { failed++; console.log(`FAIL ${name} — ${error.message.split("\n")[0]}`); }
+  catch (error) { failed++; console.log(`FAIL ${name} — ${error.message.split(String.fromCharCode(10)).filter(Boolean).slice(0, 8).join(" | ")}`); }
 };
 const overflow = (page) => page.evaluate(() => {
   const root = document.scrollingElement;
@@ -156,6 +156,72 @@ try {
     await page.getByTestId("outliner-character-surface:david").click();
     await expect(inspector.getByLabel("normalStrength", { exact: true })).toBeVisible();
     await page.getByTestId("toggle-torch").click();
+    await page.getByTestId("outliner-light:desk-lamp").click();
+  });
+
+  await check("crear, duplicar, recuadro, mover varios, flechas y borrar; lo que tiene lógica no se borra", async () => {
+    await page.getByTestId("outliner-add").click();
+    await page.getByTestId("add-light-point").click();
+    await expect(page.getByTestId("outliner-light:light-point-2")).toBeVisible();
+    await page.keyboard.press("Control+d");
+    await expect(page.getByTestId("outliner-light:light-point-3")).toBeVisible();
+    // Recuadro alrededor de las dos luces nuevas (en el centro del encuadre).
+    const frame = await page.getByTestId("editor-game").boundingBox();
+    const a = await page.getByTestId("marker-light:light-point-2").boundingBox();
+    await page.keyboard.press("Escape");
+    // Un recuadro pequeño sobre el punto donde están las dos (el duplicado queda en el sitio del original).
+    await page.mouse.move(a.x + 4, a.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width - 4, a.y + a.height - 4, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByTestId("outliner-light:light-point-2")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("outliner-light:light-point-3")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("outliner-light:desk-lamp")).toHaveAttribute("aria-selected", "false");
+    // Arrastrar una mueve las dos: un paso.
+    const before = await page.getByTestId("marker-light:light-point-3").boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 80, a.y + a.height / 2, { steps: 5 });
+    await page.mouse.up();
+    const after = await page.getByTestId("marker-light:light-point-3").boundingBox();
+    assert.ok(after.x - before.x > 30, `la otra luz se movió ${after.x - before.x}px`);
+    await expect(page.getByTestId("editor-undo")).toHaveText(/Mover [2-9] elementos/);
+    // Con algo con lógica en la selección (el hotspot de la puerta cae en el recuadro), borrar está bloqueado.
+    if (await page.getByTestId("outliner-hotspot:room-door").getAttribute("aria-selected") === "true") {
+      await expect(page.getByTestId("outliner-delete")).toBeDisabled();
+    }
+    await page.getByTestId("outliner-light:light-point-2").click();
+    await page.getByTestId("outliner-light:light-point-3").click({ modifiers: ["Shift"] });
+    await page.mouse.click(frame.x + 4, frame.y + frame.height + 30);
+    await page.keyboard.press("Shift+ArrowRight");
+    await expect(page.getByTestId("editor-undo")).toHaveText(/Mover 2 elementos/);
+    await page.keyboard.press("Delete");
+    await expect(page.getByTestId("outliner-light:light-point-2")).toHaveCount(0);
+    await page.getByTestId("outliner-hotspot:computer").click();
+    await expect(page.getByTestId("outliner-delete")).toBeDisabled();
+    await expect(page.getByTestId("inspector-logic")).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+  });
+
+  await check("vértices de la zona transitable: arrastrar, añadir y quitar", async () => {
+    await page.getByTestId("outliner-ground:ground").click();
+    const vertex = page.getByTestId("vertex-outline-3");
+    await expect(vertex).toBeVisible();
+    const count = await page.locator('[data-testid^="vertex-outline-"]').count();
+    const v = await vertex.boundingBox();
+    await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(v.x + 30, v.y + 10, { steps: 4 });
+    await page.mouse.up();
+    await expect(status).toHaveText("●");
+    await vertex.dblclick();
+    await expect(page.locator('[data-testid^="vertex-outline-"]')).toHaveCount(count + 1);
+    await page.getByTestId("vertex-outline-4").click({ button: "right" });
+    await expect(page.locator('[data-testid^="vertex-outline-"]')).toHaveCount(count);
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+    console.log(`  captura: ${await shot(page, "tools")}`);
     await page.getByTestId("outliner-light:desk-lamp").click();
   });
 

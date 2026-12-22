@@ -278,3 +278,14 @@ export function entities(doc: SceneDoc): DocEntity[] {
   return out;
 }
 
+
+const LOGIC_COLLECTION: Partial<Record<EntityKind, LogicCollection>> = {
+  wall: "walls", transition: "transitions", hotspot: "hotspots", npc: "npcs", item: "items", overlay: "overlays",
+  light: "lights", plane: "planes", atmosphere: "atmosphere",
+};
+
+/** La lógica escrita en `scenes.ts` para una entidad (condiciones, verbos, guiones), si tiene. */
+export function logicFor(logic: SceneLogic | undefined, kind: EntityKind, id: string): Record<string, unknown> | undefined {
+  const collection = LOGIC_COLLECTION[kind];
+  return collection ? (logic?.[collection] as Record<string, Record<string, unknown>> | undefined)?.[id] : undefined;
+}

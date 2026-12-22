@@ -9,7 +9,8 @@ describe("atajos (21.05)", () => {
     expect(matchShortcut({ key: "Z", code: "KeyZ", ctrlKey: true, shiftKey: true })?.id).toBe("redo");
     // Alt+1 en un teclado que escribe «¡» sigue siendo Alt+1.
     expect(matchShortcut({ key: "¡", code: "Digit1", altKey: true })?.id).toBe("focus-outliner");
-    expect(matchShortcut({ key: "q", code: "KeyQ" })).toBeUndefined();
+    expect(matchShortcut({ key: "j", code: "KeyJ" })).toBeUndefined();
+    expect(matchShortcut({ key: "q", code: "KeyQ" })?.id).toBe("tool-select");
   });
 
   it("cada combinación es de un solo atajo", () => {

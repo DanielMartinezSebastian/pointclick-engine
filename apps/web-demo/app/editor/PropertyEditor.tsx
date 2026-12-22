@@ -64,7 +64,7 @@ export function ValueField({ name, value, path, kind, readonly, onChange, onEnd 
     </div>;
   }
   if (isPointList(value)) {
-    return <p className={styles.hint}>{value.length} puntos · se editan con la herramienta de polígonos (21.11); de momento, en «Datos»</p>;
+    return <p className={styles.hint}>{value.length} puntos · selecciona el elemento y arrastra sus vértices en la vista de juego (doble clic añade, clic derecho quita)</p>;
   }
   if (Array.isArray(value) && value.every((v) => typeof v === "string")) {
     return <input type="text" value={value.join(", ")} disabled={locked} aria-label={name}

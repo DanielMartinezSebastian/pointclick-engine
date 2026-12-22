@@ -10,6 +10,8 @@
 - [x] [00c-pixel-author-space](tasks/00c-pixel-author-space.md) — opus — _`sceneSpace` y ADR-0019: el formato de autor (píxeles) lo usan el JSON y las herramientas; `GameSceneConfig` sigue en mundo. 42 idas y vueltas de la aventura; la escena de ejemplo pasa a la 03. Core 876, renderer 288, demo 235_ — posiciones en píxeles del fondo + fila del suelo
 - [ ] [00d-deterministic-clock](tasks/00d-deterministic-clock.md) — opus — _en curso en la rama `wip/21-00d-deterministic-clock` (1557704): paso fijo, física manual, reloj del runtime y congelación funcionan (dos capturas congeladas difieren en 1 px); sin fusionar porque `smoke-flashlight-adventure` baja de 12 a 10 y no se aísla con un solo archivo; las esperas de `smoke-adventure` son en tiempo real y hay que pasarlas a tiempo de juego_ — reloj fijo y semillas para pruebas y capturas
 
+Evaluación del editor y lo que falta: [editor-review.md](editor-review.md).
+
 ## Semana 1 — Modelo y datos
 
 - [x] [01-scene-document](tasks/01-scene-document.md) — opus — _`editor-model/sceneDoc.ts`: lógica (`when`, `visibleWhen`, verbos, `blocked`, `dialogueId`, `onEnter`, música) siempre de la escena; paredes y atmósfera con id por posición; ida y vuelta de las seis escenas, también por JSON; demo 245_ — documento de escena puro, ida y vuelta de las seis escenas
@@ -27,15 +29,15 @@
 
 - [x] [08-game-viewport](tasks/08-game-viewport.md) — opus — _la escena del documento pintada por el motor (luz, planos, sombras) con la cámara quieta en el encuadre de autor; marcadores arrastrables de todo lo que tiene posición (cuerpos e ítems por el suelo, salidas y muros por su base, luces a su profundidad); lo seleccionado enseña su caja, alcance, máscara, zona transitable o rectángulo; flags de la historia para ver cada estado. Su propio `Suspense`: sin él la suspensión del canvas remontaba el editor y perdía el contexto WebGL_ — vista de juego con marcadores
 - [ ] [09-3d-viewports](tasks/09-3d-viewports.md) — opus — _en curso: vista 3D en perspectiva (fondo sobre suelo y pared, planos como cartones, zona transitable, cámara del juego, todo lo colocable; clic selecciona) junto a la de juego o sola. Faltan planta y alzado y las 4 vistas_ — perspectiva, planta y alzado; 1, 2 o 4 vistas
-- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — opus — _en curso: flechas X/Y/Z en la 3D y arrastre en la vista de juego, un paso de deshacer por gesto. Faltan teclado (G, ejes X/Y/Z, flechas), imán y mover varios a la vez_ — mover con flechas y con teclado; ejes e imán
-- [ ] [11-polygon-tool](tasks/11-polygon-tool.md) — sonnet — zona transitable, máscaras, siluetas, paredes, salidas
+- [ ] [10-transform-gizmo](tasks/10-transform-gizmo.md) — opus — _en curso: flechas X/Y/Z en la 3D; en la vista de juego, herramientas Seleccionar (Q, recuadro) y Mover (W/G), mover varios en un paso, flechas 1/10 px. Faltan restringir a un eje (X/Y/Z), imán y zoom/paneo (ver [evaluación](editor-review.md))_ — mover con flechas y con teclado; ejes e imán
+- [x] [11-polygon-tool](tasks/11-polygon-tool.md) — opus — _vértices de la zona transitable y sus huecos, máscaras y siluetas de planos, máscara y pie de las paredes de sombra: arrastrar, doble clic añade, clic derecho quita; un arrastre, un paso. Las salidas siguen siendo cajas (tiradores de tamaño en la evaluación)_ — zona transitable, máscaras, siluetas, paredes
 
 ## Semana 4 — Herramientas
 
 - [ ] [12-play-mode](tasks/12-play-mode.md) — sonnet — Jugar/Parar sin perder la edición
 - [ ] [13-story-state](tasks/13-story-state.md) — sonnet — flags e inventario de prueba, preajustes
 - [ ] [14-validation-console](tasks/14-validation-console.md) — sonnet — validación en vivo con clic al elemento
-- [ ] [15-assets-panel](tasks/15-assets-panel.md) — sonnet — recursos con arrastrar y soltar
+- [ ] [15-assets-panel](tasks/15-assets-panel.md) — opus — _en curso: «Añadir» con 13 plantillas (luces, partículas, planos, capas, muros, paredes de sombra, atmósfera, hotspots, salidas, ítems, NPCs), duplicar y borrar (bloqueado con lógica en scenes.ts). Falta el navegador de recursos con miniaturas_ — recursos con arrastrar y soltar
 - [ ] [16-save-export](tasks/16-save-export.md) — sonnet — guardar, borrador, vista previa en `/adventure`, exportar
 
 ## Semana 5 — Cierre

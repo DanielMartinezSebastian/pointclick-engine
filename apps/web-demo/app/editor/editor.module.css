@@ -231,3 +231,41 @@
 .nested details summary { color: var(--muted); cursor: pointer; }
 .editor .remove { min-height: 22px; padding: 0 6px; color: var(--muted); }
 .add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 11px; }
+
+/* 21.15: barra de herramientas de la vista, iconos, menús */
+.viewports { grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+.viewToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.editor .toolButton { display: inline-flex; align-items: center; gap: 6px; }
+.editor .toolButton[aria-pressed="true"] { background: #23324a; }
+.toolSeparator { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.viewHint { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.editor summary.toolButton { list-style: none; cursor: pointer; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); min-height: 28px; }
+.editor summary.toolButton::-webkit-details-marker { display: none; }
+.markers[data-tool="move"] { cursor: move; }
+.marquee { fill: rgb(110 168 255 / 0.12); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.vertex { fill: #15171c; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
+.vertex:hover { fill: var(--accent); }
+
+/* Jerarquía: barra con añadir, duplicar y borrar; menú contextual */
+.outlinerBar { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; }
+.outlinerBar .search { margin: 0; width: auto; flex: 1; min-width: 0; }
+.editor .iconButton { display: inline-grid; place-items: center; width: 28px; min-height: 28px; padding: 0; }
+.addWrap { position: relative; }
+.dropdown, .contextMenu { position: absolute; z-index: 30; display: grid; min-width: 200px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px rgb(0 0 0 / 0.45); }
+.dropdown { top: calc(100% + 4px); left: 0; }
+.contextMenu { position: fixed; }
+.dropdownTitle { margin: 6px 6px 2px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.editor .dropdown button, .editor .contextMenu button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; text-align: left; padding: 5px 8px; }
+.editor .dropdown button:hover, .editor .contextMenu button:hover:not(:disabled) { background: #23324a; }
+.contextMenu kbd { margin-left: auto; color: var(--muted); font: 10px var(--font-geist-mono), monospace; }
+.editor .toggle svg { display: block; margin: auto; }
+
+/* Inspector: la lógica, de solo lectura */
+.logic { margin-top: 10px; padding: 6px 8px; border: 1px solid #4a3f2a; border-radius: 4px; background: #1f1c16; }
+.logic summary { cursor: pointer; color: #e8d3a6; font-size: 12px; }
+.logic pre { margin: 6px 0 0; max-height: 280px; overflow: auto; font: 11px/1.4 var(--font-geist-mono), monospace; }
+.logicBadge { padding: 0 5px; border-radius: 3px; background: #f0b85a; color: #15171c; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+
+.outlinerBar { position: sticky; top: 29px; z-index: 2; background: var(--panel); padding-bottom: 6px; }
+.editor .toolGroup button { display: inline-flex; align-items: center; gap: 6px; }

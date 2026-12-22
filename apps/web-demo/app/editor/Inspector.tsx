@@ -17,8 +17,10 @@ const pointKind = (kind: EntityKind) => (kind === "npc" || kind === "spawn" ? "b
  * tipo para añadir o quitar. Cada cambio es un comando con deshacer. La lógica (condiciones, verbos) no está aquí:
  * vive en `scenes.ts`.
  */
-export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
+export function Inspector({ doc, logic, active, readonly, onChange, onEndEdit }: {
   doc: SceneDoc;
+  /** La lógica de lo seleccionado en `scenes.ts` (condiciones, verbos, guiones): se ve, no se edita. */
+  logic?: Record<string, unknown>;
   active: EntityRef | null;
   readonly: boolean;
   onChange: Change;
@@ -72,6 +74,13 @@ export function Inspector({ doc, active, readonly, onChange, onEndEdit }: {
             {missing.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
         </label>
+      )}
+      {logic && (
+        <details className={styles.logic} data-testid="inspector-logic">
+          <summary><span className={styles.logicBadge}>Lógica</span> {Object.keys(logic).join(", ")} · en scenes.ts, solo lectura</summary>
+          <p className={styles.hint}>Se edita en <code>adventure-content/scenes.ts</code>. Mientras tenga lógica, no se borra desde el editor.</p>
+          <pre>{JSON.stringify(logic, null, 2)}</pre>
+        </details>
       )}
       <details className={styles.raw}>
         <summary>Datos (JSON)</summary>
