@@ -20,8 +20,8 @@ Contexto: [README de la fase](../README.md) y [ADR-0018](../../../decisions/0018
 
 ## ✅ Success Criteria
 
-- [ ] `npm run smoke` y `smoke-adventure` iguales que antes; capturas por escena sin cambios.
-- [ ] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
+- [x] `npm run smoke` y `smoke-adventure` iguales que antes; capturas por escena sin cambios.
+- [x] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
 
 ## On Complete
 

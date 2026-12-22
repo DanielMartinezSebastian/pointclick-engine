@@ -1,0 +1,204 @@
+{
+  "id": "adv-engine",
+  "label": "scene.adv-engine",
+  "background": "/assets/adventure/background/bg-engine.jpg",
+  "playerSpawn": [0,-1.35,20.57],
+  "ground": {
+    "minX": -17,
+    "maxX": 17,
+    "minZ": 4,
+    "maxZ": 40,
+    "y": -2.5,
+    "walkable": {
+      "outline": [
+        [-17.14,33.71],
+        [-17.14,18.32],
+        [-16.42,16.07],
+        [-16.07,8.56],
+        [-14.01,7.05],
+        [-12.67,5.55],
+        [-8.93,5.55],
+        [-8.93,7.2],
+        [8.93,7.2],
+        [8.93,5.93],
+        [16.42,5.93],
+        [17.05,10.06],
+        [17.05,33.71]
+      ]
+    }
+  },
+  "walls": [],
+  "interactions": [],
+  "transitions": [
+    {
+      "id": "engine-to-town",
+      "kind": "collision",
+      "targetSceneId": "adv-town",
+      "position": [-15.17,-1.35,12.69],
+      "halfSize": [1.61,2.5,4.89],
+      "spawnPosition": [-10.99,-1.35,5.56]
+    },
+    {
+      "id": "engine-to-heap",
+      "kind": "collision",
+      "targetSceneId": "adv-heap",
+      "position": [12.76,-1.35,13.81],
+      "halfSize": [3.12,2.5,6.76],
+      "spawnPosition": [-10,-1.35,9.31]
+    }
+  ],
+  "hotspots": [
+    {"id":"console","label":"hotspot.console","position":[1.61,2.94,7.8],"halfSize":[6.25,2.85,0.5]},
+    {"id":"intercom","label":"hotspot.intercom","position":[13.61,2.89,5.55],"halfSize":[1.74,1.7,0.5]}
+  ],
+  "npcs": [
+    {
+      "id": "programmer",
+      "name": "npc.programmer.name",
+      "characterId": "programmer",
+      "position": [0,3,15],
+      "clickBox": {"halfSize":[0.05,0.05,0.05]}
+    }
+  ],
+  "overlays": [
+    {"id":"engine-ok","image":"/assets/adventure/background/bg-engine-ok.png"},
+    {
+      "id": "monitor-pulse",
+      "image": "/assets/adventure/background/states/monitor-dim.png",
+      "rect": [0.4192708333333333,0.3472222222222222,0.15885416666666666,0.10185185185185185],
+      "pulse": {"min":0.02,"max":0.1,"periodMs":2600}
+    }
+  ],
+  "lighting": {
+    "ambient": {"color":"#7fa1b4","intensity":0.42},
+    "dark": "/assets/adventure/background/bg-engine-dark.jpg",
+    "emissive": "/assets/adventure/background/bg-engine-emissive.jpg",
+    "lights": [
+      {
+        "id": "sconce-left",
+        "kind": "point",
+        "position": [-12.67,7.72,7.8],
+        "color": "#ffcf7a",
+        "intensity": 0.8,
+        "radius": 6,
+        "profile": "bulb",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "sconce-right",
+        "kind": "point",
+        "position": [14.82,7.72,7.8],
+        "color": "#ffcf7a",
+        "intensity": 0.8,
+        "radius": 6,
+        "profile": "bulb",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "console-errors",
+        "kind": "area",
+        "position": [-0.09,3.4,7.8],
+        "size": [6.61,3.31],
+        "color": "#ff3d3d",
+        "intensity": 0.65,
+        "radius": 5,
+        "profile": "led",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "console-ok",
+        "kind": "area",
+        "position": [-0.09,3.4,7.8],
+        "size": [6.61,3.31],
+        "color": "#4dff8a",
+        "intensity": 0.65,
+        "radius": 5,
+        "profile": "led",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "data-pipes",
+        "kind": "area",
+        "position": [2.32,10.2,7.8],
+        "size": [26.78,1.1],
+        "color": "#4ee8ff",
+        "intensity": 0.45,
+        "radius": 4,
+        "profile": "led",
+        "halo": {"strength":0.08,"radius":0.6}
+      }
+    ]
+  },
+  "camera": {"follow":{"x":0.6,"y":0.15,"smoothing":0.4}},
+  "depthScale": {"far":{"z":7.8,"height":7.9},"near":{"z":32.59,"height":11.39}},
+  "planes": [
+    {
+      "id": "engine-door-sky",
+      "image": "/assets/adventure/background/bg-window-sky.jpg",
+      "group": "exterior",
+      "rect": [-0.10052083333333334,0.09907407407407408,0.3125,0.2388888888888889],
+      "mask": [
+        [0.020833333333333332,0.25925925925925924],
+        [0.09166666666666666,0.25925925925925924],
+        [0.09166666666666666,0.7333333333333333],
+        [0.020833333333333332,0.7333333333333333]
+      ],
+      "depth": -0.85,
+      "emissive": "/assets/adventure/background/bg-window-lit.png"
+    },
+    {
+      "id": "engine-door-mountains",
+      "image": "/assets/adventure/background/bg-window-mountains.png",
+      "group": "exterior-far",
+      "rect": [-0.07447916666666667,0.1574074074074074,0.2604166666666667,0.19907407407407407],
+      "mask": [
+        [0.020833333333333332,0.25925925925925924],
+        [0.09166666666666666,0.25925925925925924],
+        [0.09166666666666666,0.7333333333333333],
+        [0.020833333333333332,0.7333333333333333]
+      ],
+      "depth": -0.6,
+      "emissive": "/assets/adventure/background/bg-window-lit.png"
+    },
+    {
+      "id": "engine-door-town",
+      "image": "/assets/adventure/background/town-v6/engine-view.png",
+      "group": "exterior",
+      "rect": [-0.07552083333333333,0.23333333333333334,0.2625,0.5555555555555556],
+      "mask": [
+        [0.020833333333333332,0.25925925925925924],
+        [0.09166666666666666,0.25925925925925924],
+        [0.09166666666666666,0.7333333333333333],
+        [0.020833333333333332,0.7333333333333333]
+      ],
+      "depth": -0.3,
+      "emissive": "/assets/adventure/background/bg-window-lit.png"
+    },
+    {
+      "id": "engine-door-near",
+      "image": "/assets/adventure/background/bg-engine-door-near.png",
+      "rect": [0,0.21296296296296297,0.13541666666666666,0.5833333333333334],
+      "depth": 0
+    },
+    {
+      "id": "engine-control-panel-back",
+      "image": "/assets/adventure/background/bg-engine-panel.png",
+      "rect": [0,0.5,0.2,0.5],
+      "depth": 0.00001
+    },
+    {
+      "id": "engine-cable-coils",
+      "image": "/assets/adventure/background/bg-engine-cables.png",
+      "rect": [0.82,0.89,0.18,0.11],
+      "depth": 0.00001
+    }
+  ],
+  "atmosphere": [
+    {"id":"atmosphere-0","group":"exterior","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-1","group":"exterior-far","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-2","group":"exterior","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-3","group":"exterior-far","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-4","group":"exterior","fog":{"color":"#e9a27e","density":0.05}},
+    {"id":"atmosphere-5","group":"exterior-far","fog":{"color":"#d7b8d6","density":0.3}}
+  ]
+}

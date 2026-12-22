@@ -300,4 +300,6 @@ Desde 21.03 ([ADR-0018](../decisions/0018-scene-editor.md)) una escena migrada t
 
 `sceneFromLayout(logic, loadLayout(id))` construye la escena. La lógica para un id que no está en el JSON (un id
 cambiado en el editor) es el aviso `layout-orphan-logic` de `validateLayout`; lo comprueba
-`scene-layouts.test.ts`. Una condición escrita en el JSON no llega a la escena. Migradas: `adv-room`.
+`scene-layouts.test.ts`. Una condición escrita en el JSON no llega a la escena. Están migradas las seis escenas de la aventura. La luz de
+la mina revisada por el owner (`lighting/mine.json`) ya está en su JSON; ese archivo sigue siendo el preajuste de
+la linterna, la superficie de David y el laboratorio de reiluminación.

@@ -273,7 +273,7 @@ mano. Todo es dato, sin código de la escena:
 
 ### La mina por capas (20.20)
 
-`adventure-content/mine.ts` y `assets-src/generated/mine-layers.mjs`: fondo sin postes (claro y oscuro,
+`assets-src/generated/mine-layers.mjs` (las piezas) y `adventure-content/layout/adv-mine.json` (su colocación, 21.03): fondo sin postes (claro y oscuro,
 con su emisiva), una pieza de poste por marco (recortada del magenta, con la nota TODO repuesta y las
 cajas recortadas de su pie), el tramo lejano como plano trasero con mapa de profundidad y niebla
 violeta (grupo `mine-far`, con las luces que le llegan) y las placas de suelo con su versión oscura.

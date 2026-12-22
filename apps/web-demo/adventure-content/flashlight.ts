@@ -15,7 +15,6 @@ import type { HeldItemConfig } from "@pointclick-engine/engine-renderer-r3f";
 
 import anchors from "./flashlight-anchors.json";
 import mine from "./lighting/mine.json";
-import { standOn } from "./layout";
 
 export const FLASHLIGHT_ITEM_ID = "flashlight";
 export const FLASHLIGHT_FLAG = "flashlight.on";
@@ -78,13 +77,6 @@ export const flashlightHeld: HeldItemConfig = {
     north: view("north", [99, -145]),
   },
   anchors: anchors as HeldItemConfig["anchors"],
-};
-
-/** Encima de las cajas TODO de la mina, sobre la caja de arriba. Más cerca de la cámara que su
- * hotspot (base 790), para que el clic llegue a la linterna y no a las cajas. */
-export const flashlightOnCrates = () => {
-  const [x, y, z] = standOn(305, 492, 880);
-  return [x, y - 0.6, z] as [number, number, number];
 };
 
 export const flashlightTexts: Record<string, readonly [es: string, en: string]> = {

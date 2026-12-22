@@ -1,0 +1,257 @@
+{
+  "id": "adv-town",
+  "label": "scene.adv-town",
+  "background": "/assets/adventure/background/town-v6/base.png",
+  "playerSpawn": [0.29,-1.35,9.01],
+  "ground": {
+    "minX": -17,
+    "maxX": 17,
+    "minZ": -18.66,
+    "maxZ": 40,
+    "y": -2.5,
+    "walkable": {
+      "outline": [
+        [-13.24,-15.56],
+        [3.77,-17.11],
+        [4.69,-13.23],
+        [7.26,-10.39],
+        [12.79,-8.75],
+        [16.17,-8.66],
+        [16.44,9.01],
+        [15.46,17.28],
+        [14.43,22.37],
+        [13.82,29.26],
+        [12.79,33.14],
+        [-13.24,33.14],
+        [-13.49,29.26],
+        [-13.96,26.25],
+        [-14.58,23.66],
+        [-15.09,22.8],
+        [-15.09,7.97],
+        [-15.33,6.85],
+        [-15.33,2.54],
+        [-12.42,1.25],
+        [-11.4,-6.08],
+        [-11.71,-12.54]
+      ]
+    }
+  },
+  "walls": [{"id":"wall-0","position":[-6.61,-0.5,2.33],"rotationY":0,"halfSize":[1.47,2,1.94]}],
+  "interactions": [],
+  "transitions": [
+    {
+      "id": "town-to-room",
+      "kind": "collision",
+      "targetSceneId": "adv-room",
+      "position": [7.46,-1.35,-9.39],
+      "halfSize": [0.61,2.5,1],
+      "spawnPosition": [0.45,-1.35,10.81]
+    },
+    {
+      "id": "town-to-mine",
+      "kind": "collision",
+      "targetSceneId": "adv-mine",
+      "position": [-10.17,-1.35,-14.48],
+      "halfSize": [1.13,2.5,1.08],
+      "spawnPosition": [0,-1.35,22.82]
+    },
+    {
+      "id": "town-to-engine",
+      "kind": "collision",
+      "targetSceneId": "adv-engine",
+      "position": [-14.73,-1.35,4.61],
+      "halfSize": [0.56,2.5,1.98],
+      "spawnPosition": [-11.07,-1.35,17.57]
+    }
+  ],
+  "hotspots": [{"id":"mine-door","label":"hotspot.mine-door","position":[-9.91,5.14,9.01],"halfSize":[1.59,1.21,0.5]}],
+  "npcs": [
+    {
+      "id": "glitch",
+      "name": "npc.glitch.name",
+      "characterId": "glitch",
+      "position": [5.41,-1.35,5.13],
+      "clickBox": {"halfSize":[0.51,1.34,0.5],"offset":[0,0.39,0]},
+      "facing": "south"
+    },
+    {
+      "id": "glitch-free",
+      "name": "npc.glitch.name",
+      "characterId": "glitch",
+      "position": [-2.79,-1.35,-9.52],
+      "clickBox": {"halfSize":[0.43,1.13,0.5],"offset":[0,0.18,0]},
+      "facing": "south"
+    },
+    {
+      "id": "programmer",
+      "name": "npc.programmer.name",
+      "characterId": "programmer",
+      "position": [0,3,15],
+      "clickBox": {"halfSize":[0.05,0.05,0.05]}
+    }
+  ],
+  "items": [
+    {
+      "id": "empty-mug-floor",
+      "itemId": "empty-mug",
+      "interactionId": "empty-mug-floor-pickup",
+      "name": "item.empty-mug",
+      "spriteUrl": "/assets/adventure/items/empty-mug.png",
+      "worldPosition": [1.93,-1.65,21.14],
+      "canPickup": true,
+      "pickupSuccessDialogKey": "item.empty-mug.pickup",
+      "sceneId": "adv-town"
+    }
+  ],
+  "lighting": {
+    "ambient": {"color":"#d7b7b1","intensity":0.7},
+    "dark": "/assets/adventure/background/town-v6/dark.png",
+    "emissive": "/assets/adventure/background/town-v6/emissive.png",
+    "lights": [
+      {
+        "id": "mine-lantern",
+        "kind": "point",
+        "position": [-11.95,-0.51,-15.99],
+        "color": "#ffbd70",
+        "intensity": 0.85,
+        "radius": 5,
+        "profile": "flame",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "house-lanterns",
+        "kind": "area",
+        "position": [-1.6,-0.4,-16.42],
+        "size": [7.38,0.67],
+        "color": "#ffbd70",
+        "intensity": 0.65,
+        "radius": 5,
+        "profile": "flame",
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "sunset",
+        "kind": "area",
+        "position": [12.38,2.87,-11.25],
+        "size": [10.25,4.64],
+        "color": "#ffc28a",
+        "intensity": 0.35,
+        "radius": 15,
+        "groups": ["background","exterior","exterior-far"],
+        "halo": {"strength":0.08,"radius":0.6}
+      },
+      {
+        "id": "engine-door-glow",
+        "kind": "point",
+        "position": [-14.84,0.87,3.84],
+        "color": "#78eeff",
+        "intensity": 0.8,
+        "radius": 4,
+        "halo": {"strength":0.08,"radius":0.6}
+      }
+    ]
+  },
+  "camera": {"follow":{"x":8.4,"y":4.3,"smoothing":0.4}},
+  "depthScale": {"far":{"z":-15.99,"height":2.07},"near":{"z":26.25,"height":3.27},"maxHeight":3.59},
+  "planes": [
+    {
+      "id": "town-sky",
+      "image": "/assets/adventure/background/town-v6/sky-day.png",
+      "nightImage": "/assets/adventure/background/town-v6/sky-night.png",
+      "group": "exterior",
+      "rect": [-0.388755980861244,-0.9776833156216791,1.8839712918660287,1.9945536663124335],
+      "mask": [[0,0],[1,0],[1,0.4569606801275239],[0,0.4569606801275239]],
+      "depth": -0.9
+    },
+    {
+      "id": "town-mountains",
+      "image": "/assets/adventure/background/town-v6/mountains-wide.png",
+      "group": "exterior-far",
+      "rect": [-0.5382775119617225,-0.1275239107332625,2.15311004784689,1.0626992561105206],
+      "mask": [[0,0],[1,0],[1,0.4569606801275239],[0,0.4569606801275239]],
+      "depth": -0.65
+    },
+    {
+      "id": "town-skyline",
+      "image": "/assets/adventure/background/town-v6/skyline-wide.png",
+      "group": "exterior",
+      "rect": [-0.5382775119617225,-0.03719447396386823,2.15311004784689,1.0626992561105206],
+      "mask": [[0,0],[1,0],[1,0.4569606801275239],[0,0.4569606801275239]],
+      "depth": -0.4
+    },
+    {
+      "id": "town-near",
+      "image": "/assets/adventure/background/town-v6/near.png",
+      "dark": "/assets/adventure/background/town-v6/near-dark.png",
+      "emissive": "/assets/adventure/background/town-v6/near-emissive.png",
+      "rect": [0,0,1,0.4569606801275239],
+      "depth": 0
+    },
+    {
+      "id": "mine-open",
+      "image": "/assets/adventure/background/town-v6/mine-open.png",
+      "dark": "/assets/adventure/background/town-v6/mine-open-dark.png",
+      "emissive": "/assets/adventure/background/town-v6/mine-open-emissive.png",
+      "rect": [0.15849282296650719,0.2603613177470776,0.09928229665071771,0.13496280552603612],
+      "depth": 0
+    },
+    {
+      "id": "gate-open",
+      "image": "/assets/adventure/background/town-v6/gate-open.png",
+      "dark": "/assets/adventure/background/town-v6/gate-open-dark.png",
+      "emissive": "/assets/adventure/background/town-v6/gate-open-emissive.png",
+      "rect": [0,0.410201912858661,0.1507177033492823,0.2720510095642933],
+      "depth": 0
+    },
+    {
+      "id": "town-placeholder-floor",
+      "image": "/assets/adventure/background/town-v6/crate-floor.png",
+      "dark": "/assets/adventure/background/town-v6/crate-floor-dark.png",
+      "rect": [0.25299043062200954,0.4452709883103082,0.1076555023923445,0.20935175345377258],
+      "depth": 0
+    },
+    {
+      "id": "town-placeholder",
+      "image": "/assets/adventure/background/town-v6/crate.png",
+      "dark": "/assets/adventure/background/town-v6/crate-dark.png",
+      "rect": [0.26016746411483255,0.45589798087141337,0.09150717703349283,0.14027630180658873],
+      "depth": 0,
+      "baseZ": 3.4
+    },
+    {
+      "id": "town-left-garden",
+      "mask": [
+        [0,0.7492029755579172],
+        [0.044856459330143546,0.7545164718384697],
+        [0.07177033492822966,0.844845908607864],
+        [0.10167464114832536,0.9064824654622742],
+        [0.12260765550239235,0.9564293304994685],
+        [0.11961722488038277,1],
+        [0,1]
+      ],
+      "depth": 0,
+      "baseZ": 29.69
+    },
+    {
+      "id": "town-right-garden",
+      "mask": [
+        [0.9479665071770335,0.7332624867162594],
+        [1,0.722635494155154],
+        [1,1],
+        [0.8702153110047847,1],
+        [0.90311004784689,0.9032943676939426],
+        [0.9300239234449761,0.8501594048884166]
+      ],
+      "depth": 0,
+      "baseZ": 29.69
+    }
+  ],
+  "atmosphere": [
+    {"id":"atmosphere-0","group":"exterior","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-1","group":"exterior-far","night":1,"fog":{"color":"#1d2440","density":0.25}},
+    {"id":"atmosphere-2","group":"exterior","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-3","group":"exterior-far","fog":{"color":"#b9c2cc","density":0.6}},
+    {"id":"atmosphere-4","group":"exterior","fog":{"color":"#e9a27e","density":0.05}},
+    {"id":"atmosphere-5","group":"exterior-far","fog":{"color":"#d7b8d6","density":0.3}}
+  ]
+}

@@ -1,0 +1,389 @@
+{
+  "id": "adv-mine",
+  "label": "scene.adv-mine",
+  "background": "/assets/adventure/background/mine-base.jpg",
+  "playerSpawn": [0,-1.35,22.82],
+  "ground": {
+    "minX": -17,
+    "maxX": 17,
+    "minZ": -7.11,
+    "maxZ": 40,
+    "y": -2.5,
+    "walkable": {
+      "outline": [
+        [-1.43,-5.56],
+        [1.43,-5.56],
+        [2.86,-3.84],
+        [5.89,-1.96],
+        [7.85,-2.11],
+        [13.03,1.05],
+        [13.21,10.81],
+        [17.05,16.82],
+        [17.05,33.71],
+        [-17.14,33.71],
+        [-17.14,16.07],
+        [-15.17,15.16],
+        [-9.19,13.96],
+        [-9.1,1.05],
+        [-7.14,-2.33],
+        [-4.64,-2.86],
+        [-2.32,-4.59]
+      ]
+    }
+  },
+  "walls": [
+    {"id":"wall-0","position":[-6.74,-0.5,3.49],"rotationY":0,"halfSize":[1.74,2,2.82]},
+    {"id":"wall-1","position":[10.26,-0.5,10.43],"rotationY":0,"halfSize":[2.41,2,2.26]},
+    {"id":"wall-2","position":[7.7,-0.5,4.2],"rotationY":0,"halfSize":[0.87,2,1.05]}
+  ],
+  "interactions": [],
+  "transitions": [
+    {
+      "id": "mine-to-town",
+      "kind": "collision",
+      "targetSceneId": "adv-town",
+      "position": [0,-1.35,31.65],
+      "halfSize": [7.14,2.5,2.44],
+      "spawnPosition": [-9.66,-1.35,-9.52]
+    },
+    {
+      "id": "mine-to-backlog",
+      "kind": "collision",
+      "targetSceneId": "adv-backlog",
+      "position": [0,-1.35,-4.59],
+      "halfSize": [1.79,2.5,1.5],
+      "spawnPosition": [-9.46,-1.35,18.32]
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "mine-crates",
+      "label": "hotspot.mine-crates",
+      "position": [-12.23,0.46,12.31],
+      "halfSize": [2.95,3.12,0.5]
+    }
+  ],
+  "items": [
+    {
+      "id": "flashlight-floor",
+      "itemId": "flashlight",
+      "interactionId": "flashlight-floor-pickup",
+      "name": "item.flashlight",
+      "spriteUrl": "/assets/adventure/items/flashlight.png",
+      "worldPosition": [-11.69,5.180000000000001,19.07],
+      "canPickup": true,
+      "pickupSuccessDialogKey": "item.flashlight.pickup",
+      "sceneId": "adv-mine"
+    }
+  ],
+  "lighting": {
+    "ambient": {"color":"#ffffff","intensity":0.05},
+    "dark": "/assets/adventure/background/mine-base-dark.jpg",
+    "emissive": "/assets/adventure/background/mine-base-emissive.jpg",
+    "shadowWalls": [
+      {
+        "id": "wall-left",
+        "mask": [
+          [0,0],
+          [0.3590664272890485,0.24442082890541977],
+          [0.3859964093357271,0.26567481402763016],
+          [0.3859964093357271,0.536663124335813],
+          [0.31119090365050867,0.5685441020191286],
+          [0.17953321364452424,0.6482465462274176],
+          [0.07779772591262717,0.7332624867162593],
+          [0,0.7651434643995749]
+        ],
+        "base": [
+          [0,0.7651434643995749],
+          [0.07779772591262717,0.7332624867162593],
+          [0.17953321364452424,0.6482465462274176],
+          [0.31119090365050867,0.5685441020191286],
+          [0.3859964093357271,0.536663124335813]
+        ]
+      },
+      {
+        "id": "wall-right",
+        "mask": [
+          [1,0],
+          [0.6409335727109515,0.24442082890541977],
+          [0.6343506882106523,0.26567481402763016],
+          [0.6343506882106523,0.536663124335813],
+          [0.718132854578097,0.5738575982996812],
+          [0.7959305804907241,0.6269925611052072],
+          [0.8677438659485338,0.6801275239107333],
+          [1,0.7651434643995749]
+        ],
+        "base": [
+          [0.6343506882106523,0.536663124335813],
+          [0.718132854578097,0.5738575982996812],
+          [0.7959305804907241,0.6269925611052072],
+          [0.8677438659485338,0.6801275239107333],
+          [1,0.7651434643995749]
+        ]
+      }
+    ],
+    "lights": [
+      {
+        "id": "mine-lantern",
+        "kind": "point",
+        "position": [0.09,3.86,-1.96],
+        "color": "#ffb35c",
+        "intensity": 0.7,
+        "radius": 6,
+        "profile": "steady",
+        "groups": ["background","mine-far"],
+        "halo": {"strength":0.12,"radius":0.8}
+      },
+      {
+        "id": "tunnel-glow",
+        "kind": "area",
+        "position": [0.09,-1.27,-5.26],
+        "size": [3.93,2.21],
+        "color": "#a46bff",
+        "intensity": 0.42,
+        "radius": 5,
+        "groups": ["background","mine-far"],
+        "profile": "steady",
+        "halo": {"strength":0.12,"radius":0.8}
+      },
+      {
+        "id": "rig-light-2",
+        "kind": "point",
+        "position": [0.2,6.6,9.529999923706054],
+        "color": "#ffc68c",
+        "intensity": 1.7,
+        "radius": 8,
+        "profile": "flame",
+        "halo": {"strength":0.15,"radius":1}
+      },
+      {
+        "id": "rig-light-3",
+        "kind": "area",
+        "position": [9.8,0.6499999999999999,17.3],
+        "color": "#94cdd3",
+        "intensity": 0.8,
+        "radius": 8,
+        "profile": "led",
+        "halo": {"strength":0.05,"radius":1},
+        "size": [2.4,2.4]
+      }
+    ]
+  },
+  "camera": {"follow":{"x":0.8,"y":0.15,"smoothing":0.35}},
+  "depthScale": {"far":{"z":-3.46,"height":1.65},"near":{"z":31.09,"height":9.92},"maxHeight":10.29},
+  "planes": [
+    {
+      "id": "mine-far",
+      "image": "/assets/adventure/background/mine-far.jpg",
+      "dark": "/assets/adventure/background/mine-far-dark.jpg",
+      "emissive": "/assets/adventure/background/mine-far-emissive.jpg",
+      "depthMap": "/assets/adventure/background/mine-far-depth.png",
+      "rect": [0.29025,0.22954,0.42011,0.41977],
+      "mask": [
+        [0.388755980861244,0.3188097768331562],
+        [0.6100478468899522,0.3188097768331562],
+        [0.6160287081339713,0.5738575982996812],
+        [0.3827751196172249,0.5738575982996812]
+      ],
+      "depth": -0.3,
+      "group": "mine-far"
+    },
+    {
+      "id": "mine-rocks-left-floor",
+      "image": "/assets/adventure/background/bg-mine-clean.jpg",
+      "dark": "/assets/adventure/background/bg-mine-clean-dark.jpg",
+      "mask": [
+        [0,0.8363443145589798],
+        [0.03409090909090909,0.8129649309245484],
+        [0.04007177033492823,0.8140276301806588],
+        [0.06937799043062201,0.8320935175345378],
+        [0.07236842105263158,0.8395324123273114],
+        [0.08373205741626795,0.8820403825717322],
+        [0.08851674641148326,0.8820403825717322],
+        [0.09449760765550239,0.8852284803400637],
+        [0.09748803827751196,0.8756641870350691],
+        [0.12380382775119617,0.8660998937300743],
+        [0.13157894736842105,0.8660998937300743],
+        [0.15610047846889952,0.8820403825717322],
+        [0.159688995215311,0.8894792773645058],
+        [0.17045454545454544,0.9107332624867163],
+        [0.1812200956937799,0.9075451647183846],
+        [0.18779904306220097,0.9086078639744952],
+        [0.2027511961722488,0.9234856535600425],
+        [0.20992822966507177,0.9394261424017003],
+        [0.21770334928229665,0.9362380446333688],
+        [0.24401913875598086,0.9521785334750266],
+        [0.24820574162679426,0.9596174282678002],
+        [0.25717703349282295,1],
+        [0,1]
+      ],
+      "depth": -0.00001
+    },
+    {
+      "id": "mine-rocks-right-floor",
+      "image": "/assets/adventure/background/bg-mine-clean.jpg",
+      "dark": "/assets/adventure/background/bg-mine-clean-dark.jpg",
+      "mask": [
+        [0.7517942583732058,1],
+        [0.756578947368421,0.9681190223166843],
+        [0.7625598086124402,0.9606801275239107],
+        [0.7715311004784688,0.9543039319872476],
+        [0.7787081339712919,0.9574920297555791],
+        [0.7834928229665071,0.9617428267800212],
+        [0.7840909090909091,0.946865037194474],
+        [0.7894736842105263,0.9383634431455898],
+        [0.7966507177033493,0.9362380446333688],
+        [0.8068181818181818,0.9426142401700319],
+        [0.8104066985645934,0.944739638682253],
+        [0.81877990430622,0.9032943676939427],
+        [0.8486842105263158,0.873538788522848],
+        [0.8624401913875598,0.8650371944739639],
+        [0.8738038277511961,0.8639744952178533],
+        [0.8983253588516746,0.8777895855472901],
+        [0.9138755980861244,0.8065887353878852],
+        [0.9491626794258373,0.7842720510095643],
+        [0.9808612440191388,0.7640807651434643],
+        [0.9874401913875598,0.7630180658873539],
+        [1,0.769394261424017],
+        [1,1]
+      ],
+      "depth": -0.00001
+    },
+    {
+      "id": "mine-rocks-left",
+      "mask": [
+        [0,0.842720510095643],
+        [0.030502392344497607,0.8193411264612115],
+        [0.03648325358851675,0.820403825717322],
+        [0.06578947368421052,0.8384697130712009],
+        [0.0687799043062201,0.8459086078639745],
+        [0.08014354066985646,0.8884165781083954],
+        [0.08492822966507177,0.8884165781083954],
+        [0.09090909090909091,0.8916046758767269],
+        [0.09389952153110048,0.8820403825717322],
+        [0.12021531100478469,0.8724760892667375],
+        [0.12799043062200957,0.8724760892667375],
+        [0.15251196172248804,0.8884165781083954],
+        [0.15610047846889952,0.895855472901169],
+        [0.16686602870813397,0.9171094580233794],
+        [0.17763157894736842,0.9139213602550478],
+        [0.18421052631578946,0.9149840595111584],
+        [0.19916267942583732,0.9298618490967057],
+        [0.2063397129186603,0.9458023379383634],
+        [0.21411483253588517,0.9426142401700319],
+        [0.24043062200956938,0.9585547290116897],
+        [0.2446172248803828,0.9659936238044633],
+        [0.2535885167464115,1],
+        [0,1]
+      ],
+      "depth": 0.15
+    },
+    {
+      "id": "mine-rocks-right",
+      "mask": [
+        [0.7553827751196173,1],
+        [0.7601674641148325,0.9744952178533475],
+        [0.7661483253588517,0.9670563230605739],
+        [0.7751196172248804,0.9606801275239107],
+        [0.7822966507177034,0.9638682252922423],
+        [0.7870813397129187,0.9681190223166843],
+        [0.7876794258373205,0.953241232731137],
+        [0.7930622009569378,0.944739638682253],
+        [0.8002392344497608,0.9426142401700319],
+        [0.8104066985645934,0.9489904357066951],
+        [0.8139952153110048,0.9511158342189161],
+        [0.8223684210526315,0.9096705632306057],
+        [0.8522727272727273,0.8799149840595112],
+        [0.8660287081339713,0.871413390010627],
+        [0.8773923444976076,0.8703506907545164],
+        [0.9019138755980861,0.8841657810839533],
+        [0.9174641148325359,0.8129649309245484],
+        [0.9527511961722488,0.7906482465462275],
+        [0.9844497607655502,0.7704569606801275],
+        [0.9910287081339713,0.769394261424017],
+        [1,0.7757704569606801],
+        [1,1]
+      ],
+      "depth": 0.15
+    },
+    {
+      "id": "mine-post-far",
+      "image": "/assets/adventure/background/mine-post-far.png",
+      "dark": "/assets/adventure/background/mine-post-far-dark.png",
+      "rect": [0.35706,0.25611,0.28648,0.31881],
+      "depth": 0,
+      "baseZ": -0.53
+    },
+    {
+      "id": "mine-post-second",
+      "image": "/assets/adventure/background/mine-post-second.png",
+      "dark": "/assets/adventure/background/mine-post-second-dark.png",
+      "rect": [0.2494,0.09777,0.4994,0.54198],
+      "depth": 0,
+      "baseZ": 4.73,
+      "castShadow": {"lights":["torch","mine-lantern"],"softness":0,"strength":0.85}
+    },
+    {
+      "id": "mine-post-left",
+      "image": "/assets/adventure/background/mine-post-left.png",
+      "dark": "/assets/adventure/background/mine-post-left-dark.png",
+      "rect": [0.02811,0,0.23624,0.74283],
+      "depth": 0,
+      "baseZ": 13.06,
+      "castShadow": {"lights":["torch","mine-lantern"],"softness":0,"strength":0.85}
+    },
+    {
+      "id": "mine-post-right",
+      "image": "/assets/adventure/background/mine-post-right.png",
+      "dark": "/assets/adventure/background/mine-post-right-dark.png",
+      "rect": [0.72069,0,0.27931,0.74283],
+      "depth": 0,
+      "baseZ": 13.06,
+      "castShadow": {"lights":["torch","mine-lantern"],"softness":0,"strength":0.85}
+    },
+    {
+      "id": "mine-lantern",
+      "image": "/assets/adventure/background/mine-lantern.png",
+      "dark": "/assets/adventure/background/mine-lantern-dark.png",
+      "rect": [0.48026,0.10733,0.04605,0.19129],
+      "depth": 0,
+      "baseZ": 1.05,
+      "emissive": "/assets/adventure/background/mine-lantern-emissive.png"
+    },
+    {
+      "id": "mine-placeholder",
+      "image": "/assets/adventure/background/mine-placeholder.png",
+      "dark": "/assets/adventure/background/mine-placeholder-dark.png",
+      "rect": [0.2494,0.47184,0.09988,0.15409],
+      "depth": 0,
+      "baseZ": 4.95
+    },
+    {
+      "id": "mine-glass",
+      "image": "/assets/adventure/background/mine-glass.png",
+      "dark": "/assets/adventure/background/mine-glass-dark.png",
+      "rect": [0.72488,0.51435,0.15191,0.20616],
+      "depth": 0,
+      "baseZ": 11.26,
+      "emissive": "/assets/adventure/background/mine-glass-emissive.png"
+    },
+    {
+      "id": "mine-crates",
+      "image": "/assets/adventure/background/mine-crates.png",
+      "dark": "/assets/adventure/background/mine-crates-dark.png",
+      "rect": [0.05502,0.43039,0.17524,0.35069],
+      "depth": 0,
+      "baseZ": 16.14,
+      "castShadow": {"lights":["torch","mine-lantern"],"softness":0,"strength":0.85}
+    },
+    {
+      "id": "mine-note",
+      "image": "/assets/adventure/background/mine-note.png",
+      "dark": "/assets/adventure/background/mine-note-dark.png",
+      "rect": [0.10586,0.27311,0.0616,0.11477],
+      "depth": 0,
+      "baseZ": 13.14
+    }
+  ],
+  "atmosphere": [{"id":"atmosphere-0","group":"mine-far","fog":{"color":"#2a1d4a","density":0.35}}]
+}

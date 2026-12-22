@@ -1,0 +1,121 @@
+{
+  "id": "adv-backlog",
+  "label": "scene.adv-backlog",
+  "background": "/assets/adventure/background/bg-backlog.jpg",
+  "playerSpawn": [0,-1.35,17.57],
+  "ground": {
+    "minX": -17,
+    "maxX": 17,
+    "minZ": 0.62,
+    "maxZ": 40,
+    "y": -2.5,
+    "walkable": {
+      "outline": [
+        [-17.14,33.71],
+        [-17.14,13.06],
+        [-16.07,12.31],
+        [-12.41,7.43],
+        [-12.41,2.55],
+        [-11.34,2.55],
+        [-11.34,5.93],
+        [-9.64,9.31],
+        [-6.43,9.31],
+        [-4.73,5.93],
+        [-4.73,2.17],
+        [10.71,2.17],
+        [10.8,5.18],
+        [12.14,6.3],
+        [14.28,8.18],
+        [16.42,5.93],
+        [17.05,5.93],
+        [17.05,33.71]
+      ]
+    }
+  },
+  "walls": [],
+  "interactions": [],
+  "transitions": [
+    {
+      "id": "backlog-to-mine",
+      "kind": "collision",
+      "targetSceneId": "adv-mine",
+      "position": [-14.46,-1.35,14.75],
+      "halfSize": [1.96,2.5,4.32],
+      "spawnPosition": [0,-1.35,1.05]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "helix",
+      "name": "npc.helix.name",
+      "characterId": "imported",
+      "position": [-7.94,1.5,5.55],
+      "clickBox": {"halfSize":[1.47,3.87,0.5],"offset":[0,2.92,0]},
+      "facing": "south"
+    },
+    {
+      "id": "programmer",
+      "name": "npc.programmer.name",
+      "characterId": "programmer",
+      "position": [0,3,15],
+      "clickBox": {"halfSize":[0.05,0.05,0.05]}
+    }
+  ],
+  "items": [
+    {
+      "id": "coffee-beans-floor",
+      "itemId": "coffee-beans",
+      "interactionId": "coffee-beans-floor-pickup",
+      "name": "item.coffee-beans",
+      "spriteUrl": "/assets/adventure/items/coffee-beans.png",
+      "worldPosition": [-2.5,-1.65,20.97],
+      "canPickup": true,
+      "pickupSuccessDialogKey": "item.coffee-beans.pickup",
+      "sceneId": "adv-backlog"
+    },
+    {
+      "id": "bucket-floor",
+      "itemId": "bucket",
+      "interactionId": "bucket-floor-pickup",
+      "name": "item.bucket",
+      "spriteUrl": "/assets/adventure/items/bucket.png",
+      "worldPosition": [5.36,-1.65,20.97],
+      "canPickup": true,
+      "pickupSuccessDialogKey": "item.bucket.pickup",
+      "sceneId": "adv-backlog"
+    }
+  ],
+  "lighting": {
+    "ambient": {"color":"#8d7db3","intensity":0.48},
+    "dark": "/assets/adventure/background/bg-backlog-dark.jpg",
+    "emissive": "/assets/adventure/background/bg-backlog-emissive.jpg",
+    "lights": [
+      {
+        "id": "hanging-bulb",
+        "kind": "point",
+        "position": [-0.07,8.08,5.55],
+        "color": "#ffd28a",
+        "intensity": 1.05,
+        "radius": 10,
+        "profile": "bulb",
+        "profileParams": {"strength":0.85,"speed":1.4},
+        "halo": {"strength":0.08,"radius":0.6}
+      }
+    ]
+  },
+  "depthScale": {"far":{"z":2.55,"height":7.35},"near":{"z":31.09,"height":11.03}},
+  "planes": [
+    {
+      "id": "backlog-boxes-books",
+      "image": "/assets/adventure/background/bg-backlog-boxes.png",
+      "rect": [0,0.65,0.3,0.35],
+      "depth": 0.00001
+    },
+    {
+      "id": "backlog-library-shelf",
+      "image": "/assets/adventure/background/bg-backlog-shelf.png",
+      "rect": [0.81,0.42,0.22,0.58],
+      "depth": 0.00001
+    }
+  ]
+}
