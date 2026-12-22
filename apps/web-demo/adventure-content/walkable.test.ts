@@ -12,9 +12,9 @@ const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
     { from: [960, 830], target: [500, 600] }, // pared
   ],
   "adv-town": [
-    { from: [760, 915], target: [900, 420] }, // casas
-    { from: [760, 915], target: [380, 900] }, // valla de la casa
-    { from: [1300, 800], target: [1750, 1040] }, // valla y roca de la derecha
+    { from: [976, 712], target: [900, 350] }, // casas del fondo
+    { from: [976, 712], target: [1530, 400] }, // jardín de la casa de David
+    { from: [1300, 800], target: [1870, 1000] }, // rocas y flores de la derecha
   ],
   "adv-mine": [
     { from: [960, 930], target: [250, 650] }, // cajas TODO

@@ -1,0 +1,72 @@
+{
+  "tool": "https://github.com/Hugo-Dz/spritefusion-sprite-normals",
+  "revision": "d14b06726cabab09c68a403ce2e684a52efbfe4c",
+  "format": "OpenGL (+Y up)",
+  "binarySha256": "cb8b870e711d7c1c0c936526d3d6b703d0c02eba6b442a4eaab0aa05f97ff045",
+  "frames": [
+    {
+      "color": "flashlight-east-v2.png",
+      "normal": "normals/flashlight-east-v2_n.png",
+      "width": 768,
+      "height": 768,
+      "sourceSha256": "76ccea5783897469b6e21bb5b30b771b0d02b40b937557cf0e4d3ee05590d1f0",
+      "normalSha256": "b5887497191d79d2b3f985d15018c9c15fa6cdb90fcbcd511f97030dd8538e64",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.1,
+        "shapeRadius": 28,
+        "shapeSoftness": 2,
+        "detailStrength": 0.6,
+        "detailScale": 2
+      }
+    },
+    {
+      "color": "flashlight-west-v2.png",
+      "normal": "normals/flashlight-west-v2_n.png",
+      "width": 768,
+      "height": 768,
+      "sourceSha256": "2502441cf8ad557ab204f2577978e07788458282ec6356e9913477236e70faa4",
+      "normalSha256": "532c0ffb407bfd7ffba8eb62a831f1183d10f5402041d0b1955e8a405f625eec",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.1,
+        "shapeRadius": 28,
+        "shapeSoftness": 2,
+        "detailStrength": 0.6,
+        "detailScale": 2
+      }
+    },
+    {
+      "color": "flashlight-south-v2.png",
+      "normal": "normals/flashlight-south-v2_n.png",
+      "width": 768,
+      "height": 768,
+      "sourceSha256": "500f8778575c25836f37ca0a9167feeca3862a08c9b67083771bb6ed186fe0ba",
+      "normalSha256": "76680fc79199d1e67b2862b44687ad791afbee22a2a98f94cd50974cdeb7b4a7",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.1,
+        "shapeRadius": 28,
+        "shapeSoftness": 2,
+        "detailStrength": 0.6,
+        "detailScale": 2
+      }
+    },
+    {
+      "color": "flashlight-north-v2.png",
+      "normal": "normals/flashlight-north-v2_n.png",
+      "width": 768,
+      "height": 768,
+      "sourceSha256": "06f941310247739f34bad23c4a4b64c189795a4def73edb00ee74bade40665b7",
+      "normalSha256": "b883854327a33d00761c619e6c1d30c7f23ccb300ca6d73a674dd4182b6fc807",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.1,
+        "shapeRadius": 28,
+        "shapeSoftness": 2,
+        "detailStrength": 0.6,
+        "detailScale": 2
+      }
+    }
+  ]
+}

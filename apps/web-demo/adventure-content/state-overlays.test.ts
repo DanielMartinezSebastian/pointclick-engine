@@ -30,9 +30,11 @@ describe("capas de estado de aventura", () => {
     ]);
   });
   it("mina y porton se desbloquean independientemente", () => {
-    expect(visible("adv-town", { "backlog.open": true })).toEqual(["mine-open"]);
-    expect(visible("adv-town", { "glitch.fixed": true })).toEqual(["gate-open"]);
-    expect(visible("adv-town", { "glitch.fixed": true, "backlog.open": true })).toEqual(["mine-open", "gate-open"]);
+    const doors = (flags: Record<string, boolean>) => visiblePlanes("adv-town", flags).filter((id) => ["mine-open", "gate-open"].includes(id));
+    expect(doors({})).toEqual([]);
+    expect(doors({ "backlog.open": true })).toEqual(["mine-open"]);
+    expect(doors({ "glitch.fixed": true })).toEqual(["gate-open"]);
+    expect(doors({ "glitch.fixed": true, "backlog.open": true })).toEqual(["mine-open", "gate-open"]);
   });
   it("el cubo sustituye al goteo animado al resolver la fuga", () => {
     expect(visible("adv-heap", {})).toEqual(["leak-flow"]);

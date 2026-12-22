@@ -1,0 +1,17 @@
+import type { StaticImageData } from "next/image";
+import relighting from "../../public/assets/lab/index/relighting.webp";
+import volume from "../../public/assets/lab/index/volume.webp";
+import flashlight from "../../public/assets/lab/index/flashlight.webp";
+import lighting from "../../public/assets/lab/index/lighting.webp";
+import depth from "../../public/assets/lab/index/depth.webp";
+import planes from "../../public/assets/lab/index/planes.webp";
+import foreground from "../../public/assets/lab/index/foreground.webp";
+import exterior from "../../public/assets/lab/index/exterior.webp";
+import tuner from "../../public/assets/lab/index/scene-tuner.webp";
+import masks from "../../public/assets/lab/index/mask-editor.webp";
+import foregroundMasks from "../../public/assets/lab/index/foreground-masks.webp";
+import magma from "../../public/assets/lab/index/magma.webp";
+
+const images: Record<string, StaticImageData> = { relighting, volume, flashlight, lighting, depth, planes, foreground, exterior,
+  "scene-tuner": tuner, "mask-editor": masks, "foreground/masks": foregroundMasks, magma };
+export const thumbnail = (slug: string) => images[slug];

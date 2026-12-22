@@ -17,7 +17,7 @@ import {
 
 import { ADVENTURE_CHARACTERS } from "../../adventure-content";
 import { FLASHLIGHT_ITEM_ID, flashlightHeld } from "../../adventure-content/flashlight";
-import { DAVID } from "../../demo-content/characters/david";
+import { publishedAdventureScenes, useAdventureLighting } from "./useAdventureLighting";
 import { PixelLoader } from "../components/PixelLoader";
 import { webAudioAdapter } from "../lib/platform-web-audio";
 import { isFastTestMode } from "../lib/fastTestMode";
@@ -54,6 +54,8 @@ function PlayerStatus() {
     () =>
       useSceneStore.subscribe((state) => {
         ref.current?.setAttribute("data-player", state.playerPosition.join(","));
+        // Ambiente aplicado: el smoke comprueba que un ajuste del afinador llega a la partida.
+        ref.current?.setAttribute("data-ambient", String(state.scene?.lighting?.ambient.intensity ?? ""));
       }),
     [],
   );
@@ -68,6 +70,7 @@ function AdventureViewport({
   debug: boolean;
 }) {
   const { t } = useI18n();
+  const character = useAdventureLighting(runtime);
   const [sceneReady, setSceneReady] = useState(false);
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
@@ -167,7 +170,7 @@ function AdventureViewport({
         <GameViewportView
           layout="container"
           controller={controller}
-          character={DAVID}
+            character={character}
           characters={ADVENTURE_CHARACTERS}
           debug={debug}
           onSceneReady={handleSceneReady}
@@ -220,7 +223,8 @@ export function AdventureGame({
   useEffect(() => {
     // La partida guardada (si la hay) vuelca el inventario, los ítems y los flags antes de montar.
     hydrateAdventure();
-    const created = createGameRuntime(ADVENTURE_RUNTIME_CONFIG);
+    const created = createGameRuntime({ ...ADVENTURE_RUNTIME_CONFIG, scenes: publishedAdventureScenes(),
+      playerLight: structuredClone(ADVENTURE_RUNTIME_CONFIG.playerLight) });
     const offCredits = created.registerHandler("credits", () => onCredits());
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publica el runtime para que el viewport se monte cuando ya existe
     setRuntime(created);

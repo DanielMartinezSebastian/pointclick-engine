@@ -32,6 +32,7 @@ export default function FlashlightLab() {
           data-testid="flashlight-stage" data-ready={ready && !!meter?.ready} data-facing={meter?.facing} data-scale={meter?.scale.toFixed(3)} data-order={meter?.order}
           data-hand={meter?.hand.join(",")} data-tip={meter?.tip.join(",")} data-body={meter?.body.join(",")}
           data-frame={meter?.frame} data-grip-error={meter?.gripError.toFixed(7)} data-actor-order={meter?.actorOrder}
+          data-dust-count={meter?.dust.count} data-dust-time={meter?.dust.time.toFixed(4)} data-dust-light={meter?.dust.light.toFixed(5)} data-dust-moving={meter?.dust.moving} data-dust-signature={meter?.dust.signature.toFixed(4)}
           data-torch={meter?.torch.toFixed(3)} data-beacon={meter?.beacon.toFixed(3)} data-raw={meter?.raw.toFixed(3)} data-samples={meter?.samples}
           onPointerDownCapture={() => stage.current?.focus({ preventScroll: true })}>
           <SceneBoundary><FlashlightScene settings={settings} quality={quality} source={source} direction={direction} spot={spot} overlay={overlay} onReady={onReady} onTelemetry={setMeter} /></SceneBoundary>
@@ -42,7 +43,7 @@ export default function FlashlightLab() {
           {!ready && <span className={styles.loading}>Preparando la mina…</span>}
         </div>
         <p className={styles.hint}>Camina con <kbd>WASD</kbd>, flechas o clic en el suelo. Las direcciones dan un paso para orientar a David.</p>
-        <p className={styles.note}>El panel tiene huecos reales: la luz pasa por ellos. Los destellos se atenúan al cubrir la fuente, también con la silueta de David.</p>
+        <p className={styles.note}>El panel tiene huecos reales: la luz pasa por ellos. El polvo bajo el farol flota y se ilumina también al atravesarlo con la linterna.</p>
       </section>
       <aside className={styles.controls} aria-label="Controles de la linterna" onKeyDown={(e) => e.stopPropagation()}>
         <fieldset><legend>Linterna</legend>
@@ -60,6 +61,14 @@ export default function FlashlightLab() {
           <label>Baliza de prueba<select aria-label="Baliza de prueba" value={source} onChange={(e) => setSource(e.target.value as Source)}><option value="lantern">Farol · al aire</option><option value="post">Detrás del poste</option><option value="hole">A través del hueco</option><option value="david">Detrás de David</option></select></label>
           <label><input type="checkbox" checked={settings.panel} onChange={(e) => change("panel", e.target.checked)} />Panel de primer plano</label>
           <p>Verde: fuente visible. Rojo: cubierta. Amarillo: oclusión parcial. En calidad baja los destellos están apagados.</p>
+        </fieldset>
+        <fieldset><legend>Polvo en suspensión</legend>
+          <label><input type="checkbox" checked={settings.dust} onChange={(e) => change("dust", e.target.checked)} />Polvo bajo el farol</label>
+          <label><input type="checkbox" checked={settings.lamp} onChange={(e) => change("lamp", e.target.checked)} />Luz del farol</label>
+          <label>Cantidad de polvo<input aria-label="Cantidad de polvo" type="range" min="0" max="1" step="0.05" value={settings.dustAmount} onChange={(e) => change("dustAmount", +e.target.value)} /></label>
+          <label>Velocidad del polvo<input aria-label="Velocidad del polvo" type="range" min="0" max="1" step="0.05" value={settings.dustSpeed} onChange={(e) => change("dustSpeed", +e.target.value)} /></label>
+          <button onClick={() => { setSettings((s) => ({ ...s, dust: true, on: true, intensity: 2, bounce: false, flares: false })); setSource("lantern"); setSpot((p) => ({ id: "dust", revision: p.revision + 1 })); setDirection((d) => ({ facing: "north", revision: d.revision + 1 })); }}>Iluminar el polvo</button>
+          <p>La luz cálida del farol y el cono de la linterna revelan las motas. La preferencia de movimiento reducido las mantiene quietas.</p>
         </fieldset>
         <fieldset><legend>Posición</legend><div className={styles.buttons}>{PLACES.map(([id, label]) => <button key={id} onClick={() => { if (id === "silhouette") setSource("david"); setSpot((p) => ({ id, revision: p.revision + 1 })); }}>{label}</button>)}
           {(["shadowFront", "shadowBack"] as const).map((id) => <button key={id} onClick={() => { setSettings((s) => ({ ...s, on: true, intensity: 2, bounce: false, flares: false, shadows: true })); setDirection((d) => ({ facing: id === "shadowFront" ? "north" : "south", revision: d.revision + 1 })); setSpot((p) => ({ id, revision: p.revision + 1 })); }}>{id === "shadowFront" ? "Sombras desde delante" : "Sombras desde detrás"}</button>)}

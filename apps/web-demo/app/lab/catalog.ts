@@ -1,0 +1,19 @@
+export const LAB_GROUPS = ["Todos", "Iluminación", "Escena", "Herramientas", "Efectos"] as const;
+export type LabGroup = typeof LAB_GROUPS[number];
+
+export const LABS: { slug: string; title: string; group: Exclude<LabGroup, "Todos">; description: string }[] = [
+  { slug: "relighting", title: "Iluminación integrada", group: "Iluminación", description: "Combina la linterna de David con luces, volumen y sombras en las escenas de la aventura." },
+  { slug: "volume", title: "Volumen por píxel", group: "Iluminación", description: "Compara el sprite plano con sus normales. Prueba contraluces, contornos y oclusión del halo." },
+  { slug: "flashlight", title: "Linterna y destellos", group: "Iluminación", description: "Explora el haz en movimiento, los obstáculos y los destellos detrás de las siluetas." },
+  { slug: "lighting", title: "Luces sobre el fondo", group: "Iluminación", description: "Ajusta fuentes, superficies oscuras y zonas emisivas sobre los fondos del juego." },
+  { slug: "depth", title: "Profundidad y foco", group: "Escena", description: "Separa las capas del dormitorio y prueba parallax, desenfoque y seguimiento de cámara." },
+  { slug: "planes", title: "Planos y oclusión", group: "Escena", description: "Camina entre planos con huecos y comprueba el orden de los personajes y la atmósfera." },
+  { slug: "foreground", title: "Primeros planos", group: "Escena", description: "Revisa las capas cercanas de cada escenario y cómo enmarcan el movimiento de David." },
+  { slug: "exterior", title: "Exteriores y ventanas", group: "Escena", description: "Compara cielos, clima y horas del día a través de las ventanas y en el exterior." },
+  { slug: "scene-tuner", title: "Ajuste de escenas", group: "Herramientas", description: "Afina las capas oscuras y emisivas de los escenarios antes de llevarlas a la aventura." },
+  { slug: "mask-editor", title: "Editor de máscaras", group: "Herramientas", description: "Dibuja y exporta recortes para separar elementos de los fondos." },
+  { slug: "foreground/masks", title: "Máscaras de primer plano", group: "Herramientas", description: "Edita los recortes de la galería de primeros planos y vuelve a comprobarlos en escena." },
+  { slug: "magma", title: "Magma animado", group: "Efectos", description: "Compara variantes del río de magma, su movimiento y su emisión de luz." },
+];
+
+export { thumbnail } from "./thumbnails";

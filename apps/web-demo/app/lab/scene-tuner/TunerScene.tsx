@@ -3,21 +3,25 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { cond, createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, useWorldStateStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { CAMERA_POSITION, GameViewportView, readLightingFrame, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { ADVENTURE_CHARACTERS, adventureItems } from "../../../adventure-content";
-import { DAVID } from "../../../demo-content/characters/david";
+import { adventureCharacter } from "../../../adventure-content/lighting";
+import { flashlightHeld } from "../../../adventure-content/flashlight";
 import { buildScene, initialDraft, type Draft, type Pixel } from "../../../lab-content/scene-tuner/model";
 
 export type Pose = { x: number; z: number; offset: Pixel };
 export const INITIAL_POSE: Pose = { x: 0, z: 0, offset: [0, 0] };
-type Props = { source: GameSceneConfig; draft: Draft; quality: LightingQuality; poseRef: RefObject<Pose>; onReady: () => void; onError: (message: string) => void };
+type Props = { source: GameSceneConfig; draft: Draft; quality: LightingQuality; poseRef: RefObject<Pose>; onReady: () => void; onError: (message: string) => void;
+  torch: boolean; flags: Record<string, boolean> };
 
-function Meter({ poseRef }: { poseRef: RefObject<Pose> }) {
+function Meter({ poseRef, quality }: { poseRef: RefObject<Pose>; quality: LightingQuality }) {
   const up = useRef(new Vector3());
   useFrame(({ camera }) => {
     up.current.set(0, 1, 0).applyQuaternion(camera.quaternion);
     const position = useSceneStore.getState().playerPosition;
+    const stage = document.querySelector('[data-testid="tuner-stage"]');
+    stage?.setAttribute("data-lights", readLightingFrame(quality).lights.map((l) => l.id).join(","));
     // Telemetría mutable: el bucle no provoca renderizados de React.
     poseRef.current = { x: position[0], z: position[2], offset: [camera.position.x - CAMERA_POSITION[0],
       (camera.position.y - CAMERA_POSITION[1]) * up.current.y + (camera.position.z - CAMERA_POSITION[2]) * up.current.z] };
@@ -31,11 +35,16 @@ function Viewport({ runtime, ...props }: Props & { runtime: GameRuntime }) {
   const onReady = props.onReady;
   useEffect(() => {
     const scene = buildScene(props.source, props.draft);
-    useSceneStore.setState((current) => ({ scene: { ...current.scene, lighting: scene.lighting, depthScale: scene.depthScale } }));
-  }, [props.source, props.draft]);
+    useSceneStore.setState((current) => ({ scene: { ...current.scene, lighting: scene.lighting, depthScale: scene.depthScale, planes: scene.planes } }));
+    const light = runtime.getPlayerLight();
+    if (light) { for (const key of Object.keys(light)) delete (light as unknown as Record<string, unknown>)[key];
+      Object.assign(light, structuredClone(props.draft.playerLight), { when: cond.flag("tuner.flashlight") }); }
+  }, [props.source, props.draft, runtime]);
+  useEffect(() => { useWorldStateStore.getState().setAll({ flags: { ...props.flags, "tuner.flashlight": props.torch }, visitedSceneIds: [] }); }, [props.flags, props.torch]);
   useEffect(() => { if (characters && background) onReady(); }, [characters, background, onReady]);
-  return <GameViewportView controller={controller} layout="container" character={DAVID} characters={ADVENTURE_CHARACTERS}
-    canPickupItems={false} lightingQuality={props.quality} canvasChildren={<Meter poseRef={props.poseRef} />}
+  return <GameViewportView controller={controller} layout="container" character={adventureCharacter(props.draft.characterSurface)} characters={ADVENTURE_CHARACTERS}
+    spriteRuntimeProps={{ heldItem: { ...flashlightHeld, when: undefined, litWhen: cond.flag("tuner.flashlight") } }}
+    canPickupItems={false} lightingQuality={props.quality} canvasChildren={<Meter poseRef={props.poseRef} quality={props.quality} />}
     onSceneReady={ready} onBackgroundReady={bgReady} />;
 }
 export default function TunerScene(props: Props) {
@@ -57,10 +66,13 @@ export default function TunerScene(props: Props) {
     let active = true;
     resetGameState(); useDialogStore.getState().dismiss();
     const scene = buildScene(props.source, initialDraft(props.source));
-    const created = createGameRuntime({ scenes: [scene], items: adventureItems });
+    const created = createGameRuntime({ scenes: [scene], items: adventureItems,
+      playerLight: { ...structuredClone(props.draft.playerLight), when: cond.flag("tuner.flashlight") } });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
     queueMicrotask(() => { if (active) setRuntime(created); });
     return () => { active = false; created.dispose(); resetGameState(); };
+    // La linterna del borrador se sincroniza en Viewport; el runtime solo se recrea al cambiar de escena.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.source]);
   return runtime ? <Viewport {...props} runtime={runtime} /> : null;
 }

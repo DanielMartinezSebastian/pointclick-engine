@@ -1,0 +1,570 @@
+{
+  "tool": "https://github.com/Hugo-Dz/spritefusion-sprite-normals",
+  "revision": "d14b06726cabab09c68a403ce2e684a52efbfe4c",
+  "version": "0.1.0",
+  "normalFormat": "OpenGL (+Y up)",
+  "binarySha256": "cb8b870e711d7c1c0c936526d3d6b703d0c02eba6b442a4eaab0aa05f97ff045",
+  "buildNote": "Windows local build disables clap terminal-color features only; generator src is unchanged. See README.md.",
+  "frames": [
+    {
+      "color": "/assets/sprites/david/david_idle.png",
+      "normal": "/assets/sprites/david-normals/david_idle_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "bae9c2398131f04c1694a4a9c2f9f573f56833fce0bc2dfce260f299dfeab857",
+      "normalSha256": "829f28b7e28f9be10aba698b0dff5d8444b2f9fc128f2e1770db9883a567a48f",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0001.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0001_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "efe689967339a458239cafcf37c2b76f642f7878f252313b6b2bf0dd61a662aa",
+      "normalSha256": "cc4fb7cbaf3105c6c5936984e02102e1791ad7b34a23e96442d535e6bf9460f2",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0002.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0002_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "47fc472de6337bf497210f8f7f2da90d1266b9d6786babae16a37725cf9089bc",
+      "normalSha256": "55c3a4b9425cadd3aeb2bc8435931e97121f00346d48d5f627408790b97e1c54",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0003.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0003_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "753bb151da6c283c065003370b0cf54b61decc4d33c1eee9ec7f568fcb8f6521",
+      "normalSha256": "5f8dfb49be43cb95cee1e366fd986e3b024d42c3dc271ba92bcf4d0ba6e40b48",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0004.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0004_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "28a89a1991df83653a8a404db84013dad656b54fa22fb211e7ba318a01ef043f",
+      "normalSha256": "46a349a3fe7581c152b69ff2d6003b4f48e0ec91cd6665ef8211056f19f09343",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0005.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0005_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "c830ba13c961eb7b1c8e49525486ff1bf9c16114ec8f793adc22d7ba67e808f1",
+      "normalSha256": "b7e56e3d600b70a92a3549a3bc0fbeb2376faad8e7c37667eae1766e81708e3b",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0006.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0006_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "b64595c07c9899ea33c8b2c25cfe7dbca76dc019e31eadb0ae736437291b14b3",
+      "normalSha256": "2d391069e63fcac9f47ce8c112612318b0189845ac9eef1c8529599840f0a9da",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0007.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0007_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "3819e8cb098af0545e3dc450d80d00227bc24f61f5f36a9a400406ca77cbc721",
+      "normalSha256": "981d78daf54c2137bde7fd2858c5b9cb22d2e7e01fd3a3ae70ccba416f8a0deb",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0008.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0008_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "5c3f0695f8ce1675d70281346638084c902e95703a4a490263d9eae921057643",
+      "normalSha256": "58936507705cc20d3973ea4367ebb18d400d6a6828c3bc5f434d8a93bcc35028",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-north_0009.png",
+      "normal": "/assets/sprites/david-normals/david-walk-north_0009_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "c44d2880bb58b530a72c47e2bf0b0035559af19f06738e6f64b75a7304789211",
+      "normalSha256": "8ab7bbe0286e8332fc010a63d73b7a7ca483eb43fb59e1f29d6ed57c1db91257",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0003.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0003_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "740bc948b1519dee1ca46ad8f2a0955bb581032171a157dae233f7c26281ef6a",
+      "normalSha256": "aaf3ca00dc6f09811cdb15fead9809677327a69741282e3be2fd442e5ad75d1a",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0004.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0004_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "64b5e25b77a0df7b93ea20262a3c56c4137563ebff04b326d2796aea295b7f6b",
+      "normalSha256": "405a1335503b467de7b20a900ea6fc426b26d9f754b17acc6f9843f757bb8991",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0005.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0005_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "c425b87de17236d809db3f4d76156e09f5de3ef6ead93d88ca88a1b05e1f466a",
+      "normalSha256": "cd03149ad658eb79ab847ead846f78fb2697393c9e3f99525290d6be8369c743",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0006.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0006_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "12d240d2e265556b626f0d70f3bfda4a2c2293a4b3aa9162b369c34efbd0b216",
+      "normalSha256": "e67a35aec044d29b5575c434fc77f9e1232f2bea830571b0f67ef1b55b4fbda5",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0007.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0007_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "5e87e87eddd964cc5869f92074b4ad81b251d1c7f77138ed73e885bbd1c7897f",
+      "normalSha256": "8d9263462f560e0f32ceb767fd0a8b45546f8f62a65621023c4ae85ec0855cb1",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0008.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0008_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "87a594789b3133464c212fb4556bfea04c369d31358dda80d6c7007f55123f0b",
+      "normalSha256": "a729d340bedabc4e21074eb40c08db7603eae819bfeca3c088938eb2f64a0094",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0009.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0009_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "f3c49d8dadb03cc01dfccc7128586ca2e559ab88d91482b9d65c3d89377de667",
+      "normalSha256": "ad51b84a754f6d0cdfe9e5570745967152127fc00037b2af6bf7887a8be0af54",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-south_0010.png",
+      "normal": "/assets/sprites/david-normals/david-walk-south_0010_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "7cbbf44d5b4307a5ca5e9748c4e51742587c358bf4e26c75cdafef89f1041a5d",
+      "normalSha256": "5b64f5bfae8d1b18770b83d532d065b2d823e5ada27063e070b062ea3a77a28b",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0001.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0001_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "2ea33112640fef60ad82f441c1402c710cbffeec88ce8869dd20660f2f4f3221",
+      "normalSha256": "a0726353010cb1e715203e8e92f1f11336bc68c19e965a02a71174f3fbc63bfb",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0002.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0002_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "03acf5147d4afb2a4fb9eaf8ef56813c372a2e36af7d8158c901fb667b47ff40",
+      "normalSha256": "3860864449b4a8b40a0a6129f58692c146e4b2cf0e5e8238b0c834e46b9a48a5",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0003.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0003_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "1cb9733f1e79860fe400c07a749e261b2ddd667511f29ddf8ee405e8b77af2d1",
+      "normalSha256": "4d6831c6933d74aed07db97816c486d477e46d59cad2701545296b63f0da761d",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0004.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0004_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "401166acff963da1f0b5d8f76fb1a9575e22c2ef61a583754ab32756ac4b720f",
+      "normalSha256": "a26fde5636c64103a0bb8bc60bbac8dfb536ce5f8665203a36eaaa13111b0bb8",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0005.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0005_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "fe7f440176b8abe1af6b73ab22cb0daad0e3798b081bea8e0f2c87450f87fb4a",
+      "normalSha256": "d8f9d29d8e2fed4aeec34808230049cd6a624935f67bd38e49a74b6c287ca2e8",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0006.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0006_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "8eef03d7ad4236b7f2b390a97464df790faf06e4b6cfa0dac53173b88fb53fee",
+      "normalSha256": "c1fa81ddb2358b0fafa48a8e230368beb2edb13177a39f54f84e94e9ce3bc87c",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0007.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0007_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "4b7874009c183727502c9c750f7c2a680030988fd5af9375d3654f5cf12ef965",
+      "normalSha256": "ddf62d57086350040738e6dd513a93496a2aba98d9c5175a8c7a92458dec22b6",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0008.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0008_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "cf1c22c1f30096d01299fcd78aa0889d4c8a93b835047784d71c3dc8a8317e07",
+      "normalSha256": "e62ffdd54e4f052fccb990b8f53ee06266f5d54398a7ac222de1f6904f463aef",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david-walk-west_0009.png",
+      "normal": "/assets/sprites/david-normals/david-walk-west_0009_n.png",
+      "width": 278,
+      "height": 764,
+      "sourceSha256": "8c851850b61d0c2c18c52458151d1a35e6bbd90d0df2d63f9cda9113ec057be7",
+      "normalSha256": "c14b901f3beece8a94f37ba1e1e3d6c144d7f31550652c12513513d558b4a0c3",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 41.94509803921569,
+        "shapeSoftness": 3.5952941176470588,
+        "detailStrength": 1.7976470588235294,
+        "detailScale": 3.5952941176470588
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0001.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0001_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "cbfc6d3b80bfe372c711e3c1e7e690b7568f10b19c3e8daa36933c868748fa72",
+      "normalSha256": "815aa3cce2303c6d1430d1835572928225504c92a11e9f6866ca184f03beaf87",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0002.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0002_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "d14b8106819ad2b4fb36a09e721cb249b0af739b3bc76947bc0190e776321804",
+      "normalSha256": "63ff6a53c2897b3af0d6dd2d1595ed456a6ad2801995e1f3126ec37745a01ec0",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0003.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0003_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "662eadd9bb70105f6f0a402b58bb5a16d7b74c3755c8039502aabfe7ebadd685",
+      "normalSha256": "81b353f165b8a23a0e64b016c29d893f4c262b4539860ea5d4509ebe502cc6cd",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0004.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0004_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "f4ee09de6492c5cc9108c7f6ecbd6e5071c8c138b2ca14d5de86668d86b866bc",
+      "normalSha256": "328ab377cdb6e78b79902b15d7631a2790ec9920c665862b5266c5e2ae812648",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0005.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0005_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "eceb095f3d672ce19f151d36d441be7adacb9f9ef747f6255e0a2a8ef32bdbd2",
+      "normalSha256": "ad79d1f39a75e4984914fce5da7aeef04a0423b5481fa3e0776c729e04aa1af0",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0006.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0006_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "719c4e5f02bc550a5fb8fc03603e78151d42a8106bc4a6532dc16f6f723b87f1",
+      "normalSha256": "4ab52947e6b2c0976738bf3819343af2a06a48a953d8999816121d0e3a73b0ba",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0007.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0007_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "bae9c2398131f04c1694a4a9c2f9f573f56833fce0bc2dfce260f299dfeab857",
+      "normalSha256": "829f28b7e28f9be10aba698b0dff5d8444b2f9fc128f2e1770db9883a567a48f",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    },
+    {
+      "color": "/assets/sprites/david/david_speaking_0008.png",
+      "normal": "/assets/sprites/david-normals/david_speaking_0008_n.png",
+      "width": 93,
+      "height": 255,
+      "sourceSha256": "317c1b36da49bb39060cebd8ba9925ca86a756691829181d7efef47d6aaedca4",
+      "normalSha256": "09c527f2fbc7eb45eb7b03f746a72f76a17ed975c7719788ca98582d9c5ca877",
+      "settings": {
+        "normalStrength": 1,
+        "shapeStrength": 1.15,
+        "shapeRadius": 14,
+        "shapeSoftness": 1.2,
+        "detailStrength": 0.6,
+        "detailScale": 1.2
+      }
+    }
+  ]
+}

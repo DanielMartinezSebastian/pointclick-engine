@@ -9,6 +9,7 @@
 import { chromium } from "playwright";
 import { smokeUrl, reportDuration } from "./smoke-timing.mjs";
 import sharp from "sharp";
+import { TOWN_FOLLOW, townPoints } from "./town-v6-layout.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 // La habitación sigue a David con la cámara (20.07, `camera.follow` x 0.8, y 0.3): la vista se
@@ -33,7 +34,7 @@ const ROOM_WALL_Z = 2.92; // floorZ(665): la línea de suelo del muro
 // Escenas con seguimiento de cámara (20.16-20.18): topes y z del punto de aparición (el reposo
 // de la cámara). Réplica de followTarget y followViewHeight del core.
 const FOLLOW = {
-  "adv-town": { x: 0.6, y: 0.15, spawnZ: 21.7 }, // standAt(760, 915)
+  "adv-town": TOWN_FOLLOW,
   "adv-engine": { x: 0.6, y: 0.15, spawnZ: 20.57 }, // standAt(960, 900)
 };
 const followPpu = (f) => 720 / Math.min(19.28 - 2 * f.y, (19.28 * 16 / 9 - 2 * f.x) / (16 / 9));
@@ -45,17 +46,24 @@ const followScreen = (f, bx, by, [ox, oy]) => [640 + ((bx - 960) * UNIT - ox) * 
  * cámara donde él la deja (ya quieto).
  */
 const followed = async ([sx, sy]) => {
-  const f = FOLLOW[await sceneAt()];
+  const id = await sceneAt(), f = FOLLOW[id];
   if (!f) return [sx, sy];
+  // La plaza se recorre: acerca la cámara con clics de suelo hasta ver la diana.
+  if (id === "adv-town") {
+    for (let step = 0; step < 14; step++) {
+      await page.waitForTimeout(1200);
+      const screen = followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, await playerAt()));
+      if (screen[0] > 100 && screen[0] < 1180 && screen[1] > 90 && screen[1] < 690) return screen.map(Math.round);
+      // El seguimiento deja los pies hacia y≈630: para bajar hay que clicar debajo de ellos.
+      await page.mouse.click(Math.max(160, Math.min(1120, screen[0])), Math.max(180, Math.min(680, screen[1])));
+      await waitForArrival();
+      if (await sceneAt() !== id) throw new Error("Se cruzó una salida antes de alcanzar la diana de la plaza");
+    }
+    throw new Error(`Diana fuera de cámara: ${sx},${sy} ${await where()}`);
+  }
   await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.4 s).
   const p = (await playerAt()) ?? [0, 0, f.spawnZ];
   return followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, p)).map(Math.round);
-};
-/** Región de pantalla de un rectángulo del fondo con la cámara desplazada `offset`. */
-const followRect = (f, offset, x0, y0, x1, y1) => {
-  const [a, b] = followScreen(f, x0, y0, offset);
-  const [c, d] = followScreen(f, x1, y1, offset);
-  return { left: Math.round(a), top: Math.round(b), width: Math.round(c - a), height: Math.round(d - b) };
 };
 /** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
 async function regionDiff(a, b, region) {
@@ -74,8 +82,7 @@ const POS = {
   duckBeak: [480, 587], computer: [187, 303], bed: [1100, 420], roomDoorstep: [657, 480], roomBottom: [860, 690],
   roomDoor: [657, 280],
   // adv-town
-  mug: [693, 533], glitch: [833, 410], mineDoor: [288, 262], mineDoorstep: [207, 390],
-  stairs: [1183, 413], townSouth: [200, 687], // delante de los escalones de la casa (bg 300, 1030)
+  ...townPoints,
   // adv-backlog
   beans: [547, 580], bucket: [840, 580], helix: [343, 310], archDoorstep: [200, 547],
   // adv-engine
@@ -159,12 +166,15 @@ const sceneAt = () => page.getByTestId("adventure-status").getAttribute("data-sc
 const waitForScene = (id, timeoutMs = 20000) => waitFor((s) => s.scene === id, timeoutMs);
 const waitForArrival = async (timeoutMs = 20000) => {
   const start = Date.now(), scene = await sceneAt();
+  // El colisionador de la plaza puede oscilar centésimas al detenerse. Se exige reposo
+  // sostenido (600 ms), admitiendo hasta ~2 px con su cámara cercana.
+  const tolerance = scene === "adv-town" ? .03 : .005;
   let previous = await playerAt(), stableSince = Date.now();
   while (Date.now() - start < timeoutMs) {
     await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
     if (await sceneAt() !== scene) return;
     const position = await playerAt();
-    const stable = position && previous && position.every((v, i) => Math.abs(v - previous[i]) < .005);
+    const stable = position && previous && position.every((v, i) => Math.abs(v - previous[i]) < tolerance);
     if (!stable) stableSince = Date.now();
     if (stable && Date.now() - stableSince >= 600) return;
     previous = position;
@@ -320,28 +330,7 @@ try {
   await check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await shot("03-town");
   await waitForArrival();
-  // Las vallas del pueblo son planos con su línea de suelo (20.12): detrás de la de la derecha,
-  // la valla tapa las piernas de David y el torso, por encima, se ve.
-  // El pueblo sigue a David (20.18): la referencia se toma con la cámara en el mismo sitio, con
-  // David en la misma fila pero a la izquierda de la valla (el tope x de la cámara es el mismo).
-  await page.mouse.click(...await followed([1100, 620])); // bg (1650, 930)
-  await waitForArrival();
-  await page.waitForTimeout(1500); // La cámara termina de asentarse.
-  const fenceShot = await page.screenshot();
-  const fenceOffset = followOffset(FOLLOW["adv-town"], await playerAt());
-  await shot("03b-town-fence");
-  await page.mouse.click(...await followed([933, 620])); // bg (1400, 930)
-  await waitForArrival();
-  await page.waitForTimeout(1500);
-  const fenceRef = await page.screenshot();
-  const refOffset = followOffset(FOLLOW["adv-town"], await playerAt());
-  const sameCamera = Math.hypot(fenceOffset[0] - refOffset[0], fenceOffset[1] - refOffset[1]) < 0.02;
-  const legs = await regionDiff(fenceShot, fenceRef, followRect(FOLLOW["adv-town"], fenceOffset, 1610, 875, 1670, 915));
-  const torso = await regionDiff(fenceShot, fenceRef, followRect(FOLLOW["adv-town"], fenceOffset, 1620, 720, 1680, 800));
-  // Margen de 6 (antes 4, con cámara fija): entre la captura y la referencia la cámara puede
-  // diferir unas centésimas (David para en filas casi iguales) y los bordes de la valla lo notan.
-  await check("detrás de la valla del pueblo, la valla tapa a David (píxeles)", sameCamera && legs < 6 && torso > 12,
-    `piernas=${legs.toFixed(1)} torso=${torso.toFixed(1)} cámara ${fenceOffset} / ${refOffset} ${await where()}`);
+  // La plaza v6 tiene otras siluetas; su oclusión y parallax se prueban en smoke-town-v6.mjs.
 
   // 2. Pueblo: el glitch en bucle y el pico de pato.
   await page.mouse.click(...await followed(POS.mug));
@@ -355,9 +344,9 @@ try {
   await quiet();
 
   // 3. Pergamino del ordenador y puerta de la mina.
-  await walkThrough(await followed(POS.townSouth), "s");
+  await walkThrough(await followed(POS.townSouth), "w");
   s = await waitForScene("adv-room");
-  await check("el sur del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
+  await check("la casa al noreste del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
   await waitForArrival();
   await verb(await room(POS.computer), /Mirar/);
   s = await waitFor((x) => has(x, "sticky-note"), 10000);
@@ -428,7 +417,7 @@ try {
   await waitForArrival();
 
   // 5. Pueblo: el break libera al glitch; café.
-  await walkThrough(await followed(POS.stairs), "w");
+  await walkThrough(await followed(POS.stairs), "a");
   s = await state();
   await check("el portón WIP no deja pasar mientras el glitch está en bucle", s.scene === "adv-town" && !s.flags["glitch.fixed"], `scene=${s.scene}`);
   await shot("11-stairs-blocked");
@@ -441,7 +430,7 @@ try {
   s = await waitFor((x) => has(x, "coffee"), 10000);
   await check("taza + saco da el café frío", has(s, "coffee") && lacks(s, "empty-mug", "coffee-beans"), s.inventory.join());
   await quiet();
-  await walkThrough(await followed(POS.stairs), "w");
+  await walkThrough(await followed(POS.stairs), "a");
   s = await waitForScene("adv-engine");
   await check("el portón, ya libre, lleva a la sala de máquinas", s.scene === "adv-engine", `scene=${s.scene}`);
   await shot("12-engine");
@@ -523,6 +512,7 @@ try {
 
   await check("sin errores de página ni de consola", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (error) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/failed.png` }).catch(() => {});
   await check("el smoke terminó sin excepción", false, String(error).slice(0, 300));
 } finally {
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] }).catch(() => {});

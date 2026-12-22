@@ -42,9 +42,73 @@ try {
   const gameKeys = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => !k.startsWith("pointclick.scene-tuner.")));
   // La escena trae sus propias luces (20.04): las cuentas son relativas a ellas.
   const sceneLights = (await data(page)).lights?.length ?? 0;
+  // Vista 3D: el fondo proyectado, los planos y un marcador por luz, que sigue al borrador.
+  const view3d = page.getByTestId("tuner-3d");
+  await expect(view3d).toHaveAttribute("data-lights", String(sceneLights));
+  await page.waitForTimeout(1500); // Texturas del fondo cargadas en el segundo canvas.
+  const lit3d = await mean(page, await view3d.screenshot({ path: `${output}/view-3d.png` }));
+  assert(lit3d > 25, `la vista 3D pinta el escenario (${lit3d.toFixed(1)})`);
+  await page.getByLabel("Vista 3D del escenario").uncheck(); await expect(view3d).toHaveCount(0);
+  await page.getByLabel("Vista 3D del escenario").check(); await expect(view3d).toHaveCount(1);
+  console.log(`PASS vista 3D del escenario (${lit3d.toFixed(1)}) y su interruptor`);
+  if (sceneLights > 0) {
+    // Flechas de la luz seleccionada: el centro del gizmo la mueve en el plano de la vista.
+    await view3d.scrollIntoViewIfNeeded();
+    await expect.poll(() => view3d.getAttribute("data-selected-screen"), { timeout: 10000 }).toMatch(/^-?\d+,-?\d+$/);
+    const [sx, sy] = (await view3d.getAttribute("data-selected-screen")).split(",").map(Number), frame = await view3d.boundingBox();
+    const start = (await data(page)).lights[0].position;
+    await page.mouse.move(frame.x + sx, frame.y + sy); await page.mouse.down();
+    await page.mouse.move(frame.x + sx + 90, frame.y + sy + 40, { steps: 10 }); await page.mouse.up();
+    await expect.poll(async () => (await data(page)).lights[0].position.some((v, i) => Math.abs(v - start[i]) > .3), { timeout: 5000 }).toBe(true);
+    const moved = (await data(page)).lights[0].position;
+    assert(moved.every((v) => Number.isInteger(Math.round(v * 100)) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6), "al soltar, la posición queda redondeada");
+    console.log(`PASS flechas 3D: ${start.join(",")} -> ${moved.join(",")}`);
+    await page.getByRole("button", { name: "Cargar iluminación de la escena", exact: true }).click();
+  }
+  // Partículas: se colocan como las luces, arrastrando su marcador (mantiene z) o con las flechas 3D.
+  await page.getByRole("button", { name: "Añadir partículas", exact: true }).click();
+  const emitter = async () => (await data(page)).particles.at(-1);
+  const e0 = await emitter(), emitterMark = page.getByTestId(`emitter-${e0.id}`);
+  await expect(page.getByTestId(`emitter-panel-${e0.id}`)).toHaveAttribute("open", "");
+  await stage.scrollIntoViewIfNeeded();
+  const eb = await emitterMark.boundingBox(), sb = await stage.boundingBox();
+  await page.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2); await page.mouse.down();
+  await page.mouse.move(sb.x + sb.width * .3, sb.y + sb.height * .4, { steps: 6 }); await page.mouse.up();
+  await expect.poll(async () => (await emitter()).position[0]).not.toBe(e0.position[0]);
+  const e1 = await emitter();
+  assert.equal(e1.position[2], e0.position[2], "arrastrar en la vista del juego conserva la profundidad");
+  await view3d.scrollIntoViewIfNeeded();
+  await expect.poll(() => view3d.getAttribute("data-selected-screen"), { timeout: 10000 }).toMatch(/^-?\d+,-?\d+$/);
+  const [ex, ey] = (await view3d.getAttribute("data-selected-screen")).split(",").map(Number), vb = await view3d.boundingBox();
+  await page.mouse.move(vb.x + ex, vb.y + ey); await page.mouse.down();
+  await page.mouse.move(vb.x + ex - 80, vb.y + ey + 30, { steps: 10 }); await page.mouse.up();
+  await expect.poll(async () => (await emitter()).position.some((v, i) => Math.abs(v - e1.position[i]) > .3), { timeout: 5000 }).toBe(true);
+  console.log(`PASS partículas: marcador ${e0.position.join(",")} -> ${e1.position.join(",")}; flechas 3D -> ${(await emitter()).position.join(",")}`);
+  await page.getByRole("button", { name: "Eliminar emisor", exact: true }).last().click();
   await page.getByRole("button", { name: "Añadir luz", exact: true }).click();
+  await expect(view3d).toHaveAttribute("data-lights", String(sceneLights + 1));
+  // Límite de luces: en calidad baja (8 plazas) la linterna ocupa 2; con 3 luces de la habitación y
+  // 4 nuevas, la última queda fuera, y subiéndola de prioridad vuelve a pintarse.
+  const list = page.locator('[aria-label="Luces de la escena"] button'), pick = (id) => list.filter({ hasText: id }).click();
+  await expect(page.getByLabel("Encendida en la vista previa")).not.toBeChecked();
+  await page.getByLabel("Calidad", { exact: true }).selectOption("low");
+  await page.getByLabel("Encendida en la vista previa").check();
+  await expect(list.last()).toHaveAttribute("data-state", "drawn", { timeout: 10000 });
+  await expect(page.getByTestId("tuner-budget")).toContainText("la linterna y su rebote ocupan 2 plazas");
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Añadir luz", exact: true }).click();
+  await expect(list.last()).toHaveAttribute("data-state", "budget", { timeout: 10000 });
+  for (let i = 0; i < sceneLights + 3; i++) await page.getByRole("button", { name: "Subir prioridad", exact: true }).click();
+  await expect(list.first()).toHaveAttribute("data-state", "drawn", { timeout: 10000 });
+  assert.equal((await data(page)).lights[0].id, "light-4");
+  for (const id of ["light-4", "light-3", "light-2"]) { await pick(id); await page.getByRole("button", { name: "Eliminar luz", exact: true }).click(); }
+  await pick("light-1");
+  await page.getByLabel("Encendida en la vista previa").uncheck();
+  await page.getByLabel("Calidad", { exact: true }).selectOption("medium");
+  assert.equal((await data(page)).lights.at(-1).id, "light-1");
+  console.log("PASS límite de luces: estado de cada luz, linterna y prioridad");
   await page.getByLabel("Perfil de luz", { exact: true }).selectOption("flame");
   const before = (await data(page)).lights.at(-1).position;
+  await stage.scrollIntoViewIfNeeded();
   const marker = page.getByTestId("light-light-1"), bounds = await marker.boundingBox(), box = await stage.boundingBox();
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2); await page.mouse.down();
   await page.mouse.move(box.x + box.width * .35, box.y + box.height * .45, { steps: 6 }); await page.mouse.up();
@@ -53,7 +117,7 @@ try {
   const exported = await json(page);
   await expect(page.getByLabel("TypeScript de iluminación", { exact: true })).toHaveValue(/\/\/ Fondo:/);
   await page.getByLabel("JSON para importar", { exact: true }).fill(exported);
-  await page.getByRole("button", { name: "Importar iluminación JSON", exact: true }).click();
+  await page.getByRole("button", { name: "Importar ajuste JSON", exact: true }).click();
   assert.equal(await json(page), exported);
   await page.reload(); await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   assert.equal(await json(page), exported);
@@ -83,7 +147,7 @@ try {
   }
   assert.deepEqual(await page.evaluate(() => Object.entries(localStorage).filter(([k]) => !k.startsWith("pointclick.scene-tuner."))), gameKeys);
   await page.locator("main").evaluate((m) => { m.scrollTop = 0; }); await page.screenshot({ path: `${output}/desktop.png` });
-  console.log("PASS duplicar, borrar, foco/área, cinco escenas reales y guardados del juego intactos");
+  console.log("PASS duplicar, borrar, foco/área, seis escenas reales y guardados del juego intactos");
   await stage.scrollIntoViewIfNeeded();
   const floor = await stage.boundingBox(), previousZ = Number(await stage.getAttribute("data-z"));
   await page.mouse.click(floor.x + floor.width * .6, floor.y + floor.height * .88);

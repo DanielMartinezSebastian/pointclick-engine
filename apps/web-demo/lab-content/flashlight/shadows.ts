@@ -23,20 +23,11 @@ export function frameReceiver(uv: readonly number[], width: number, height = 19.
   return [(uv[0] - 0.5) * width, 5.4 + (viewY - (z - 25) * CAMERA_SIN) / CAMERA_COS, z];
 }
 /** Se inyecta solo en clones de los materiales de ESTE lab, nunca en el renderer global. */
-export const SHADOW_GLSL = `
+export const PANEL_RAY_GLSL = `
 uniform sampler2D uLabPanelMap;
-uniform vec3 uLabTorchWorld;
-uniform vec3 uLabBounceWorld;
-uniform float uLabBodyZ;
 uniform float uLabPanelEnabled;
-uniform float uLabIsPanel;
-float labShadow(vec2 frame, vec3 source) {
+float labRayTransmission(vec3 source, vec3 receiver) {
   if(uLabPanelEnabled<0.5) return 1.0;
-  if(uLabIsPanel>0.5) return step(${PANEL_Z.toFixed(8)}, uLabBodyZ);
-  float viewY=(frame.y-0.5)*uSize.y;
-  float groundZ=25.0+(viewY-(-2.3-5.4)*${CAMERA_COS.toFixed(10)})/${CAMERA_SIN.toFixed(10)};
-  float receiverZ=clamp(groundZ,${FAR_Z.toFixed(8)},40.0);
-  vec3 receiver=vec3((frame.x-0.5)*uSize.x,5.4+(viewY-(receiverZ-25.0)*${CAMERA_SIN.toFixed(10)})/${CAMERA_COS.toFixed(10)},receiverZ);
   float dz=receiver.z-source.z;
   if(abs(dz)<0.00001) return 1.0;
   float t=(${PANEL_Z.toFixed(8)}-source.z)/dz;
@@ -46,5 +37,20 @@ float labShadow(vec2 frame, vec3 source) {
   vec2 panelUV=(screen-vec2(${PANEL_RECT[0]},${1-PANEL_RECT[1]-PANEL_RECT[3]}))/vec2(${PANEL_RECT[2]},${PANEL_RECT[3]});
   if(panelUV.x<0.0||panelUV.x>1.0||panelUV.y<0.0||panelUV.y>1.0) return 1.0;
   return 1.0-texture2D(uLabPanelMap,panelUV).a;
+}
+`;
+export const SHADOW_GLSL = PANEL_RAY_GLSL + `
+uniform vec3 uLabTorchWorld;
+uniform vec3 uLabBounceWorld;
+uniform float uLabBodyZ;
+uniform float uLabIsPanel;
+float labShadow(vec2 frame, vec3 source) {
+  if(uLabPanelEnabled<0.5) return 1.0;
+  if(uLabIsPanel>0.5) return step(${PANEL_Z.toFixed(8)}, uLabBodyZ);
+  float viewY=(frame.y-0.5)*uSize.y;
+  float groundZ=25.0+(viewY-(-2.3-5.4)*${CAMERA_COS.toFixed(10)})/${CAMERA_SIN.toFixed(10)};
+  float receiverZ=clamp(groundZ,${FAR_Z.toFixed(8)},40.0);
+  vec3 receiver=vec3((frame.x-0.5)*uSize.x,5.4+(viewY-(receiverZ-25.0)*${CAMERA_SIN.toFixed(10)})/${CAMERA_COS.toFixed(10)},receiverZ);
+  return labRayTransmission(source,receiver);
 }
 `;

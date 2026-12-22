@@ -1,6 +1,7 @@
 // Escenas de la aventura "No es un bug, es una feature".
 //
-// Geometria hecha para cada fondo de /assets/adventure/background/ (1920x1080): las posiciones se
+// Geometría en un encuadre lógico 1920×1080. La plaza v6 convierte sus píxeles nativos en town-v6.ts.
+// Las posiciones de los fondos de /assets/adventure/background/ se
 // escriben en pixeles del fondo y `layout.ts` las pasa a mundo con la camara fija. Suelo, muros
 // (muebles y obstaculos), hotspots, NPCs, items y zonas de salida estan comprobados con capturas.
 // Cada transicion deja al jugador junto a la puerta por la que entra (`spawnPosition`).
@@ -20,16 +21,18 @@ import {
   type SceneAtmosphere,
   type SceneLighting,
   type ScenePlane,
+  type ShadowWall,
 } from "@pointclick-engine/engine-core";
 
 import { adventureItems } from "./items";
+import { applyAdventureLighting } from "./lighting";
 import { FLASHLIGHT_ITEM_ID, flashlightOnCrates } from "./flashlight";
 import { MINE_ATMOSPHERE, MINE_BACKGROUND, MINE_BOXES, MINE_DEPTH, MINE_LIGHTING, MINE_PLANES, MINE_POST_WALLS } from "./mine";
+import { TOWN_ART, TOWN_ARRIVE, TOWN_DEPTH, TOWN_FOLLOW, TOWN_GROUND, TOWN_LIGHTING, TOWN_PLANES, townAt, townPx } from "./town-v6";
 import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "./dialogues";
 import {
   boxOver,
   areaSize,
-  bgPolygon,
   depthScaleRows,
   floorBlock,
   floorZ,
@@ -111,14 +114,13 @@ const exit = (
 
 // Altura de David (px del fondo) con los pies en una fila lejana y en una cercana de cada fondo.
 const ROOM_DEPTH = depthScaleRows({ by: 665, px: 420 }, { by: 1040, px: 620 });
-const TOWN_DEPTH = depthScaleRows({ by: 490, px: 180 }, { by: 915, px: 215 });
 const BACKLOG_DEPTH = depthScaleRows({ by: 660, px: 400 }, { by: 1040, px: 600 });
 const ENGINE_DEPTH = depthScaleRows({ by: 730, px: 430 }, { by: 1060, px: 620 });
 const HEAP_DEPTH = depthScaleRows({ by: 610, px: 260 }, { by: 1060, px: 440 });
 
 // Luz de cada escena (20.04, ADR-0015): ambiente bajo para que destaquen las fuentes pintadas, con
 // las capas oscura y emisiva de cada fondo. Las luces van donde el fondo pinta su fuente
-// (`lightAt`: píxel del fondo y fila del suelo de su profundidad). Con calidad media se pintan 4
+// (`lightAt`: píxel del fondo y fila del suelo de su profundidad). Cada calidad pinta al menos 6
 // por escena: ninguna escena pasa de 4.
 const ROOM_LIGHTING: SceneLighting = {
   ambient: { color: "#7088b4", intensity: 0.42 },
@@ -132,29 +134,18 @@ const ROOM_LIGHTING: SceneLighting = {
     // La ventana del atardecer (tenue).
     { id: "window", kind: "area", position: lightAt(145, 290, 680), size: areaSize(210, 340), color: "#ffa96b", intensity: 0.4, radius: 5 },
     // La lámpara de techo del pasillo, que se ve por la puerta reparada (20.07). La ventana del
-    // pasillo brilla por su máscara emisiva; con esta, la habitación sigue en 4 luces.
+    // pasillo brilla por su máscara emisiva; con esta, la habitación tiene 4 luces.
     {
       id: "hallway-lamp", kind: "point", position: lightAt(985, 205, 600), color: "#ffc98a", intensity: 0.8, radius: 6,
       profile: "bulb", when: cond.flag("door.fixed"),
     },
-  ],
-};
-
-// Exterior al atardecer: el ambiente no tan bajo.
-const TOWN_LIGHTING: SceneLighting = {
-  ambient: { color: "#d7a7a6", intensity: 0.6 },
-  dark: `${BG}/bg-town-dark.jpg`,
-  emissive: `${BG}/bg-town-emissive.jpg`,
-  lights: [
-    // El farol de la casa de David, junto a la puerta.
-    { id: "david-lantern", kind: "point", position: lightAt(304, 730, 915), color: "#ffb35c", intensity: 0.9, radius: 6, profile: "flame" },
-    // El farol junto a la mina.
-    { id: "mine-lantern", kind: "point", position: lightAt(160, 340, 490), color: "#ffb35c", intensity: 0.85, radius: 5, profile: "flame" },
-    // Los tres faroles de las casas del fondo, como una sola luz de área a lo largo de la fila.
-    { id: "house-lanterns", kind: "area", position: lightAt(975, 296, 440), size: areaSize(620, 40), color: "#ffb35c", intensity: 0.6, radius: 3.5, profile: "flame" },
-    // El sol poniente, bajo a la derecha.
-    // Ilumina el pueblo y su cielo por capas (20.18, ADR-0016).
-    { id: "sunset", kind: "area", position: lightAt(1700, 200, 470), size: areaSize(500, 220), color: "#ff9a5c", intensity: 0.35, radius: 12, groups: ["background", "exterior"] },
+    // La luz del pasillo que entra por la puerta abierta: una luz al fondo del pasillo, a media altura. El muro y el marco (`castShadow`) la recortan con la forma del hueco.
+    {
+      id: "hallway-spill", kind: "point", position: lightAt(985, 330, 600),
+      color: "#ffc98a", intensity: 1.6, radius: 16, when: cond.flag("door.fixed"),
+      // Luz de apoyo sin bombilla visible: sin halo (el de `applyAdventureLighting` brillaría en el umbral).
+      halo: { strength: 0, radius: 0.6 },
+    },
   ],
 };
 
@@ -199,11 +190,11 @@ const ENGINE_LIGHTING: SceneLighting = {
 // Donde aparece el jugador al entrar por cada puerta.
 const ARRIVE = {
   roomDoor: standAt(985, 770),
-  townHouse: standAt(520, 900),
-  townMine: standAt(380, 600),
+  townHouse: TOWN_ARRIVE.house,
+  townMine: TOWN_ARRIVE.mine,
   mineEntry: standAt(960, 930),
   mineBack: standAt(960, 640),
-  townGate: standAt(1680, 660),
+  townGate: TOWN_ARRIVE.gate,
   backlogStairs: standAt(430, 870),
   engineDoor: standAt(340, 860),
   engineHatch: standAt(1330, 900),
@@ -225,6 +216,14 @@ const ROOM_DOOR = {
 const ROOM_WALL_ROW = 665;
 const DOOR_OPEN = cond.flag("door.fixed");
 const bgPoint = (x: number, y: number): [number, number] => [x / 1920, y / 1080];
+/**
+ * Silueta del marco de la puerta para su sombra: una U (jambas y dintel) entre `frame` y `opening`.
+ * La imagen del marco trae también la hoja y un trozo de pared, que no deben tapar la luz.
+ */
+const DOOR_FRAME_SILHOUETTE = (({ frame: f, opening: o }) => [
+  bgPoint(f.x0, 648), bgPoint(f.x0, f.y0), bgPoint(f.x1, f.y0), bgPoint(f.x1, 648),
+  bgPoint(o.x1, 648), bgPoint(o.x1, o.y0), bgPoint(o.x0, o.y0), bgPoint(o.x0, 648),
+])(ROOM_DOOR);
 /** El muro sobre la línea de suelo, con una muesca en el rectángulo `r` (la puerta). */
 const wallWithNotch = (r: { x0: number; y0: number; x1: number }, left = 0): [number, number][] => [
   bgPoint(left, 0), bgPoint(1920, 0), bgPoint(1920, 648), bgPoint(r.x1, 648),
@@ -294,6 +293,12 @@ const exteriorAtmosphere = (day: SceneAtmosphere[]): SceneAtmosphere[] => [
 const outsideLayer = (plane: Omit<ScenePlane, "emissive">): ScenePlane => ({ ...plane, emissive: `${BG}/bg-window-lit.png` });
 const bgBox = (r: Box): [number, number][] => [bgPoint(r.x0, r.y0), bgPoint(r.x1, r.y0), bgPoint(r.x1, r.y1), bgPoint(r.x0, r.y1)];
 
+// La pared del fondo recibe sombras a su profundidad real. Sin ella, el motor la pondría donde
+// acaban los pies, que llegan al pasillo por la puerta: detrás de las luces del pasillo, que la
+// alumbrarían a través del muro. Su pie va 3 filas por delante del muro (`room-wall`) para que la
+// pared quede delante del plano que la tapa.
+const ROOM_SHADOW_WALLS: ShadowWall[] = [{ id: "room-back-wall", mask: wallWithNotch(ROOM_DOOR.opening), base: [bgPoint(0, ROOM_WALL_ROW + 3), bgPoint(1920, ROOM_WALL_ROW + 3)] }];
+
 const ROOM_PLANES: ScenePlane[] = [
   // Ventana del escritorio: el exterior detrás del cristal (el cielo casi quieto respecto a la
   // cámara, el horizonte algo más cerca) y, encima, el marco con parteluces, cortinas y planta.
@@ -327,7 +332,14 @@ const ROOM_PLANES: ScenePlane[] = [
   },
   // El muro (el propio fondo, sin el marco): tapa a David cuando sus pies quedan detrás de la línea.
   // Empieza a la derecha de la ventana del escritorio (20.16): si no, la taparía con la pintada.
-  { id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame, 330), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN },
+  // Opaco del todo (`strength: 1`): con el 0.85 por defecto, el 15 % de la luz del pasillo teñía la pared.
+  // Proyecta sombra solo de las luces del pasillo, que están detrás: su luz entra únicamente por el
+  // hueco (y el muro tapa su halo). Las luces de la habitación están delante y la pared del fondo
+  // coincide con el muro: si también las tapara, el muro se oscurecería a sí mismo.
+  {
+    id: "room-wall", mask: wallWithNotch(ROOM_DOOR.frame, 330), depth: 0, baseZ: floorZ(ROOM_WALL_ROW), when: DOOR_OPEN,
+    castShadow: { lights: ["hallway-lamp", "hallway-spill"], softness: 0.004, strength: 1 },
+  },
   // El marco de la puerta reparada (de la capa de antes) sin la hoja: la puerta queda abierta.
   {
     id: "room-door-frame",
@@ -336,6 +348,8 @@ const ROOM_PLANES: ScenePlane[] = [
     depth: 0,
     baseZ: floorZ(ROOM_WALL_ROW),
     when: DOOR_OPEN,
+    // Las jambas y el dintel recortan la luz del pasillo en el suelo y la de la linterna hacia el pasillo.
+    castShadow: { lights: ["hallway-lamp", "hallway-spill", "torch"], silhouette: DOOR_FRAME_SILHOUETTE, softness: 0.004, strength: 1 },
   },
 ];
 
@@ -364,7 +378,7 @@ const room: GameSceneConfig = {
   ]),
   // Junto a la puerta del fondo (495 px) David mide algo menos que ella.
   depthScale: ROOM_DEPTH,
-  lighting: ROOM_LIGHTING,
+  lighting: { ...ROOM_LIGHTING, shadowWalls: ROOM_SHADOW_WALLS },
   music: {
     trackUrl: "/assets/audio/music/personal-room-loop.mp3",
     persistAcrossScenes: false,
@@ -462,90 +476,32 @@ const room: GameSceneConfig = {
 
 // ---------------------------------------------------------------------------------------------
 // adv-town: nudo. El glitch en bucle bloquea el paso al motor (puzzles 2, 3 y 5).
-// Zona transitable fiel al dibujo (20.12): el suelo empedrado, sin subirse a la casa, las rocas
-// de la mina, los arbustos ni la valla. Las vallas son planos recortados del propio fondo con su
-// linea de suelo, y la caja PLACEHOLDER es una pieza de cristal (Codex, /lab/foreground).
+// Plaza v6: casa arriba a la derecha y portón WIP a la izquierda; geometría y capas en town-v6.ts.
 // ---------------------------------------------------------------------------------------------
-
-/** El poste y la baranda junto a la casa, con el arbusto que tapan (px del fondo). */
-const TOWN_HOUSE_FENCE = { mask: [[300, 835], [470, 835], [470, 990], [300, 1000]] as [number, number][], baseRow: 985 };
-/** La valla de abajo a la derecha, con los arbustos y la roca de delante. */
-const TOWN_RIGHT_FENCE = {
-  mask: [
-    [1520, 860], [1585, 860], [1585, 880], [1680, 830], [1735, 830], [1735, 845], [1860, 815],
-    [1920, 815], [1920, 1080], [1600, 1080], [1520, 1020],
-  ] as [number, number][],
-  baseRow: 1000,
-};
-
-/** El cielo del pueblo (lo que town-sky-plate trae en magenta), en px del fondo. */
-const TOWN_SKY: Box = { x0: 0, y0: 0, x1: 1920, y1: 470 };
-const TOWN_PLANES: ScenePlane[] = [
-  // El cielo por capas (20.18, ADR-0016): cielo, montañas y horizonte a todo lo ancho, con margen
-  // para el parallax (el sol, a la derecha como en la pintada; la cresta hacia la fila 105 y las
-  // puntas de los pinos hacia la 145, asomando sobre las casas); encima, el propio fondo con el cielo transparente (bg-town-near.png, el alfa
-  // de town-sky-plate: assets-src/generated/exterior-views.mjs).
-  outsideLayer({ id: "town-sky", image: `${BG}/bg-window-sky.jpg`, group: "exterior", rect: bgRect(-60, -1051, 3140, 322), mask: bgBox(TOWN_SKY), depth: -0.9 }),
-  outsideLayer({ id: "town-mountains", image: `${BG}/bg-window-mountains.png`, group: "exterior-far", rect: bgRect(-60, -506, 1980, 370), mask: bgBox(TOWN_SKY), depth: -0.7 }),
-  outsideLayer({ id: "town-skyline", image: `${BG}/bg-window-skyline.png`, group: "exterior", rect: bgRect(-60, -449, 1980, 427), mask: bgBox(TOWN_SKY), depth: -0.5 }),
-  { id: "town-near", image: `${BG}/bg-town-near.png`, rect: bgRect(0, 0, 1920, 600), depth: 0 },
-  { id: "town-house-fence", mask: bgPolygon(TOWN_HOUSE_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_HOUSE_FENCE.baseRow) },
-  { id: "town-right-fence", mask: bgPolygon(TOWN_RIGHT_FENCE.mask), depth: 0, baseZ: floorZ(TOWN_RIGHT_FENCE.baseRow) },
-  // La caja PLACEHOLDER: una placa limpia borra la pintada (y su sombra) y encima va la caja de
-  // cristal, ordenada por sus pies; su huella es el muro de `walls`.
-  ...[
-    [[495, 505], [576, 480], [705, 494], [705, 624], [630, 666], [495, 652]],
-    [[485, 700], [556, 665], [703, 675], [628, 730]],
-  ].map((mask, i): ScenePlane => ({
-    id: `town-placeholder-floor-${i}`, image: `${BG}/town-placeholder-clean.jpg`, mask: bgPolygon(mask as [number, number][]), depth: -0.00001,
-  })),
-  {
-    id: "town-placeholder", image: `${BG}/placeholder-glass.svg`,
-    rect: [500 / 1920, 484 / 1080, 200 / 1920, 217 / 1080], depth: 0.00001, baseZ: floorZ(695),
-  },
-];
 
 const town: GameSceneConfig = {
   id: "adv-town",
   label: "scene.adv-town",
-  background: `${BG}/bg-town.jpg`,
-  overlays: [
-    {
-      id: "mine-open", image: `${BG}/states/mine-open.png`,
-      rect: [135 / 1920, 250 / 1080, 300 / 1920, 240 / 1080],
-      when: cond.flag("backlog.open"),
-    },
-    {
-      id: "gate-open", image: `${BG}/states/gate-open.png`,
-      rect: [1630 / 1920, 260 / 1080, 290 / 1920, 300 / 1080],
-      when: cond.flag("glitch.fixed"),
-    },
-  ],
+  background: `${TOWN_ART}/base.png`,
   planes: TOWN_PLANES,
   atmosphere: exteriorAtmosphere(SUNSET),
-  // Seguimiento suave (20.18): el cielo por capas se mueve con parallax.
-  camera: { follow: { x: 0.6, y: 0.15, smoothing: 0.4 } },
-  playerSpawn: standAt(760, 915),
-  ground: groundWalk([
-    [200, 488], [420, 488], [560, 482], [1000, 486], [1450, 492], [1650, 505], [1890, 518],
-    [1890, 548], [1785, 568], [1830, 650], [1915, 662], [1915, 800], [1770, 820], [1720, 950],
-    [1580, 995], [1500, 1000], [1480, 1075], [160, 1075], [160, 955], [300, 945], [350, 990],
-    [470, 990], [470, 845], [330, 840], [330, 640], [300, 600], [200, 545],
-  ]),
-  // Referencias: la puerta de la mina (210 px, fila ~480) y la de la casa de David (255 px, fila ~915).
+  camera: { follow: TOWN_FOLLOW },
+  playerSpawn: townAt(850, 650),
+  ground: TOWN_GROUND,
   depthScale: TOWN_DEPTH,
   lighting: TOWN_LIGHTING,
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
   walls: [
-    floorBlock(505, 625, 690, 715), // la caja PLACEHOLDER (su huella)
+    floorBlock(...townPx(442, 550), ...townPx(585, 595)), // huella de la caja flotante
   ],
   interactions: [],
-  initialItems: [{ item: floorItem("empty-mug-floor", "empty-mug", "adv-town", itemAt(1040, 800)) }],
+  initialItems: [{ item: floorItem("empty-mug-floor", "empty-mug", "adv-town", itemAt(...townPx(930, 760))) }],
   hotspots: [
     {
       id: "mine-door",
       label: "hotspot.mine-door",
-      ...boxOver(195, 250, 480, 475, 490),
+      // Diana frontal con la misma proyección: la suelta no queda detrás de otras mallas.
+      ...boxOver(...townPx(275, 240), ...townPx(430, 355), townPx(0, 650)[1]),
       verbs: {
         look: [
           branch(cond.flag("backlog.open"), act.say("mine.open")),
@@ -573,8 +529,8 @@ const town: GameSceneConfig = {
       id: "glitch",
       name: "npc.glitch.name",
       characterId: "glitch",
-      position: standAt(1250, 700),
-      clickBox: npcClickBox(TOWN_DEPTH, standAt(1250, 700)),
+      position: townAt(1100, 605),
+      clickBox: npcClickBox(TOWN_DEPTH, townAt(1100, 605)),
       facing: "south",
       visibleWhen: cond.not(cond.flag("glitch.fixed")),
       dialogueId: GLITCH_DIALOGUE_ID,
@@ -605,8 +561,8 @@ const town: GameSceneConfig = {
       id: "glitch-free",
       name: "npc.glitch.name",
       characterId: "glitch",
-      position: standAt(1110, 560),
-      clickBox: npcClickBox(TOWN_DEPTH, standAt(1110, 560)),
+      position: townAt(700, 435),
+      clickBox: npcClickBox(TOWN_DEPTH, townAt(700, 435)),
       facing: "south",
       visibleWhen: cond.flag("glitch.fixed"),
       dialogueId: GLITCH_FREE_DIALOGUE_ID,
@@ -614,12 +570,12 @@ const town: GameSceneConfig = {
     programmer([0, 3, 15]),
   ],
   transitions: [
-    exit("town-to-room", "adv-room", floorZone(160, 960, 430, 1070), ARRIVE.roomDoor),
-    exit("town-to-mine", "adv-mine", floorZone(210, 490, 410, 540), ARRIVE.mineEntry, {
+    exit("town-to-room", "adv-room", floorZone(...townPx(1170, 425), ...townPx(1230, 448)), ARRIVE.roomDoor),
+    exit("town-to-mine", "adv-mine", floorZone(...townPx(285, 365), ...townPx(395, 390)), ARRIVE.mineEntry, {
       when: cond.flag("backlog.open"),
       blocked: [act.say("mine.locked")],
     }),
-    exit("town-to-engine", "adv-engine", floorZone(1660, 500, 1890, 580), ARRIVE.engineDoor, {
+    exit("town-to-engine", "adv-engine", floorZone(...townPx(90, 576), ...townPx(145, 622)), ARRIVE.engineDoor, {
       when: cond.flag("glitch.fixed"),
       blocked: [act.say("glitch.welcome", "glitch"), act.say("glitch.blocked.david")],
     }),
@@ -750,7 +706,7 @@ const engine: GameSceneConfig = {
     // el hueco transparente (el alfa de engine-door-plate: assets-src/generated/exterior-views.mjs).
     outsideLayer({ id: "engine-door-sky", image: `${BG}/bg-window-sky.jpg`, group: "exterior", rect: bgRect(-193, 107, 407, 365), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.85 }),
     outsideLayer({ id: "engine-door-mountains", image: `${BG}/bg-window-mountains.png`, group: "exterior-far", rect: bgRect(-143, 170, 357, 385), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.6 }),
-    outsideLayer({ id: "engine-door-town", image: `${BG}/bg-town-view.png`, group: "exterior", rect: bgRect(-145, 252, 359, 852), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.3 }),
+    outsideLayer({ id: "engine-door-town", image: `${TOWN_ART}/engine-view.png`, group: "exterior", rect: bgRect(-145, 252, 359, 852), mask: bgBox(ENGINE_DOOR_VIEW), depth: -0.3 }),
     { id: "engine-door-near", image: `${BG}/bg-engine-door-near.png`, rect: bgRect(0, 230, 260, 860), depth: 0 },
     { id: "engine-control-panel-back", image: `${BG}/bg-engine-panel.png`, rect: [0, 0.5, 0.2, 0.5], depth: 0.00001 },
     { id: "engine-cable-coils", image: `${BG}/bg-engine-cables.png`, rect: [0.82, 0.89, 0.18, 0.11], depth: 0.00001 },
@@ -1018,4 +974,4 @@ const heap: GameSceneConfig = {
   ],
 };
 
-export const adventureScenes: GameSceneConfig[] = [room, town, mine, backlog, engine, heap];
+export const adventureScenes: GameSceneConfig[] = [room, town, mine, backlog, engine, heap].map(applyAdventureLighting);

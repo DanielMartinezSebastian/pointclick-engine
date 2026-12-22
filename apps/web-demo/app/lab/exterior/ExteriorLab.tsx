@@ -1,7 +1,7 @@
 "use client";
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { GameSceneConfig, SceneAtmosphere, SceneLight } from "@pointclick-engine/engine-core";
-import type { LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { QUALITY_LIGHT_COUNT, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { draftKey, exportJSON, exportTypeScript, groupsOf, initialDraft, LABELS, newLight, parseDraft, PRESETS, withPreset, type Draft, type Preview } from "../../../lab-content/exterior/model";
 import ExteriorScene from "./ExteriorScene";
 import styles from "./exterior.module.css";
@@ -93,7 +93,7 @@ function Editor({ source, scenes, nights, onScene }: { source: GameSceneConfig; 
       <aside className={styles.controls} aria-label="Ajustes del exterior" onKeyDown={(e) => e.stopPropagation()}>
         <label>Escena<select aria-label="Escena" value={source.id} onChange={(e) => onScene(e.target.value)}>{scenes.map((s) => <option key={s.id} value={s.id}>{LABELS[s.id] ?? s.id}</option>)}</select></label>
         <label>Grupo exterior<select aria-label="Grupo exterior" value={group} onChange={(e) => pickGroup(e.target.value)}>{groups.map((g) => <option key={g}>{g}</option>)}</select></label>
-        <label>Calidad<select aria-label="Calidad" value={quality} onChange={(e) => setQuality(e.target.value as LightingQuality)}><option value="low">Baja · 2 luces</option><option value="medium">Media · 4 luces</option><option value="high">Alta · 8 luces</option></select></label>
+        <label>Calidad<select aria-label="Calidad" value={quality} onChange={(e) => setQuality(e.target.value as LightingQuality)}><option value="low">Baja · {QUALITY_LIGHT_COUNT.low} luces</option><option value="medium">Media · {QUALITY_LIGHT_COUNT.medium} luces</option><option value="high">Alta · {QUALITY_LIGHT_COUNT.high} luces</option></select></label>
         <fieldset><legend>Niebla entre capas</legend>
           <label>Color de niebla<input aria-label="Color de niebla" type="color" value={hex(fog.color)} onChange={(e) => change({ fog: { ...fog, color: e.target.value } })} /></label>
           <Slider label="Densidad de niebla" value={fog.density} onChange={(density) => change({ fog: { ...fog, density } })} />

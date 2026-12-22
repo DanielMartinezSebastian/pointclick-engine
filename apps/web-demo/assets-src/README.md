@@ -17,6 +17,20 @@ Los dos packs de ítems están en dominio público (CC0): se pueden usar, modifi
 
 **El personaje Helix es CC-BY-SA 4.0**: exige acreditar al autor (DeMoNiCaTeD), enlazar la licencia e indicar los cambios, y cualquier versión modificada (frames recortados, tintes, reescalados) debe publicarse con la misma licencia.
 
+## Herramientas de preparación
+
+**Sprite Fusion Sprite Normals**, de Hugo Duprez, queda referenciada como primera
+opción para generar mapas de normales desde nuestros sprites y animaciones:
+[repositorio](https://github.com/Hugo-Dz/spritefusion-sprite-normals), licencia MIT.
+Conserva resolución y transparencia; permite automatización mediante CLI o WASM.
+
+Ver [flujo de preparación e integración](../../../docs/authoring/07-sprite-normal-maps.md)
+para compilar localmente, probar con David y conectar los resultados a `normalFrames`.
+Estado: compilada y utilizada para generar los 35 mapas de `sprites/david-normals/`;
+el laboratorio `/lab/volume` permite revisar todas las animaciones.
+Se utiliza para añadir relieve a sprites existentes; la creación de nuevas poses
+y animaciones requiere un flujo de autoría adicional.
+
 ## Convenciones
 
 - Los archivos se guardan sin modificar, con su nombre original.

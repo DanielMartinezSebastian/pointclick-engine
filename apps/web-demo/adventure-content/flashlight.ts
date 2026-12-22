@@ -14,6 +14,7 @@ import {
 import type { HeldItemConfig } from "@pointclick-engine/engine-renderer-r3f";
 
 import anchors from "./flashlight-anchors.json";
+import mine from "./lighting/mine.json";
 import { standOn } from "./layout";
 
 export const FLASHLIGHT_ITEM_ID = "flashlight";
@@ -42,15 +43,17 @@ export const flashlightItem: GameItemConfig = {
 export const flashlightPlayerLight: PlayerLight = {
   id: "torch",
   kind: "spot",
-  color: "#fff0c9",
-  intensity: 1.5,
-  radius: 25,
-  angle: 0.95,
-  softness: 0.45,
-  profile: "led",
+  color: mine.playerLight.color,
+  intensity: mine.playerLight.intensity,
+  radius: mine.playerLight.radius,
+  angle: mine.playerLight.angle,
+  softness: mine.playerLight.softness,
+  profile: "steady",
   groups: ["background", "mine-far"],
   from: "held-tip",
-  fill: { color: "#ffe3bd", intensity: 0.5, radius: 5 },
+  fill: { color: mine.playerLight.fill.color, intensity: mine.playerLight.fill.intensity, radius: mine.playerLight.fill.radius,
+    offset: mine.playerLight.fill.offset as [number, number, number] },
+  halo: { strength: 0.16, radius: 0.6, omnidirectional: true },
   // El haz cae hacia el suelo por delante (de frente o de espaldas a la cámara también), y de frente brilla.
   pitch: 0.4,
   foreshorten: 4,
@@ -59,7 +62,7 @@ export const flashlightPlayerLight: PlayerLight = {
 };
 
 const ASSETS = "/assets/adventure/flashlight";
-const view = (dir: string, tip: [number, number]) => ({ image: `${ASSETS}/flashlight-${dir}-v2.png`, tip });
+const view = (dir: string, tip: [number, number]) => ({ image: `${ASSETS}/flashlight-${dir}-v2.png`, normal: `${ASSETS}/normals/flashlight-${dir}-v2_n.png`, tip });
 
 /** En la mano mientras se tiene: una imagen por dirección (agarre en el centro del lienzo de 768 px). */
 export const flashlightHeld: HeldItemConfig = {
@@ -67,6 +70,7 @@ export const flashlightHeld: HeldItemConfig = {
   litWhen: FLASHLIGHT_LIT,
   canvas: 768,
   pixelScale: 0.00044,
+  normalStrength: 1.2,
   views: {
     east: view("east", [301, 0]),
     west: view("west", [-301, 0]),
@@ -96,3 +100,9 @@ export const flashlightTexts: Record<string, readonly [es: string, en: string]> 
   "flashlight.on": ["Luz. Mucho mejor.", "Light. Much better."],
   "flashlight.off": ["Apagada. Ahorro pilas.", "Off. Saving batteries."],
 };
+
+/**
+ * Escenas en las que el afinador enseña la linterna encendida al abrir: la mina, donde se recoge, y
+ * el backlog, al que solo se llega por ella. En las demás también se puede llevar, pero no es lo normal.
+ */
+export const FLASHLIGHT_PREVIEW_SCENES: readonly string[] = ["adv-mine", "adv-backlog"];

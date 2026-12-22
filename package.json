@@ -22,13 +22,15 @@
     "smoke:mask-editor": "node e2e/smoke-mask-editor.mjs",
     "smoke:planes": "node e2e/smoke-planes.mjs",
     "smoke:scene-tuner": "node e2e/smoke-scene-tuner.mjs",
+    "smoke:lighting-publish": "node e2e/smoke-lighting-publish.mjs",
     "smoke:depth": "node e2e/smoke-depth.mjs",
     "smoke:states": "node e2e/smoke-state-overlays.mjs",
     "bench:fps": "node e2e/bench-fps.mjs",
     "smoke:adventure-mobile": "node e2e/smoke-adventure-mobile.mjs",
     "smoke:offline-font": "node e2e/smoke-offline-font.mjs",
     "smoke:flashlight": "node e2e/smoke-flashlight.mjs",
-    "smoke:exterior": "node e2e/smoke-exterior.mjs"
+    "smoke:exterior": "node e2e/smoke-exterior.mjs",
+    "smoke:town": "node e2e/smoke-town-v6.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

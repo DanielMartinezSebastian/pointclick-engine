@@ -41,6 +41,63 @@ async function pattern(shadow, clear, off) {
   }
   return { blocked, passing };
 }
+async function dustPixels(on, off) {
+  const metadata = await sharp(on).metadata();
+  const region = { left: Math.floor(metadata.width * .42), top: Math.floor(metadata.height * .20), width: Math.floor(metadata.width * .16), height: Math.floor(metadata.height * .45) };
+  const a = await sharp(on).extract(region).removeAlpha().raw().toBuffer(), b = await sharp(off).extract(region).removeAlpha().raw().toBuffer();
+  let changed = 0, energy = 0;
+  for (let i = 0; i < a.length; i += 3) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > 2) changed++; energy += d; }
+  return { changed, energy };
+}
+async function dustTest(page) {
+  await page.getByLabel("Calidad", { exact: true }).selectOption("medium");
+  await page.getByRole("button", { name: "Iluminar el polvo", exact: true }).click(); await settled(page);
+  await page.getByLabel("Velocidad del polvo", { exact: true }).focus(); await page.keyboard.press("Home");
+  await expect(stage(page)).toHaveAttribute("data-dust-moving", "false");
+  await expect.poll(() => number(page, "dust-count")).toBe(156);
+  await page.getByLabel("Linterna encendida", { exact: true }).uncheck();
+  await page.getByLabel("Luz del farol", { exact: true }).check(); await page.waitForTimeout(300);
+  const lampDust = await stage(page).screenshot(); await shot(page, "dust-lantern");
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).uncheck();
+  await expect.poll(() => number(page, "dust-count")).toBe(0);
+  const lampClear = await stage(page).screenshot(), lamp = await dustPixels(lampDust, lampClear);
+  assert(lamp.changed > 20, `polvo con farol ${JSON.stringify(lamp)}`);
+  await page.getByLabel("Luz del farol", { exact: true }).uncheck();
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).check(); await page.waitForTimeout(300);
+  await expect.poll(() => number(page, "dust-light")).toBe(0);
+  const darkDust = await stage(page).screenshot();
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).uncheck(); await page.waitForTimeout(150);
+  const darkClear = await stage(page).screenshot(), dark = await dustPixels(darkDust, darkClear);
+  assert(dark.changed < 5, `polvo sin luz ${JSON.stringify(dark)}`);
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).check();
+  await page.getByLabel("Linterna encendida", { exact: true }).check(); await page.waitForTimeout(300);
+  await expect.poll(() => number(page, "dust-light")).toBeGreaterThan(.005);
+  const torchDust = await stage(page).screenshot(); await shot(page, "dust-flashlight");
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).uncheck(); await page.waitForTimeout(150);
+  const torchClear = await stage(page).screenshot(), torch = await dustPixels(torchDust, torchClear);
+  assert(torch.changed > 20, `polvo con linterna ${JSON.stringify(torch)}`);
+  console.log(`PASS polvo iluminado por farol/linterna y oscuro sin luces: ${lamp.changed}/${torch.changed}/${dark.changed} píxeles`);
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).check();
+  await page.getByLabel("Velocidad del polvo", { exact: true }).focus(); await page.keyboard.press("End");
+  await expect(stage(page)).toHaveAttribute("data-dust-moving", "true");
+  const moving = await stage(page).screenshot(); await page.waitForTimeout(900);
+  assert((await dustPixels(moving, await stage(page).screenshot())).changed > 10);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(stage(page)).toHaveAttribute("data-dust-moving", "false");
+  const time = await number(page, "dust-time"); await page.waitForTimeout(400);
+  assert.equal(await number(page, "dust-time"), time);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => number(page, "dust-time")).toBeGreaterThan(time);
+  await page.getByLabel("Cantidad de polvo", { exact: true }).focus(); await page.keyboard.press("End");
+  await page.getByLabel("Calidad", { exact: true }).selectOption("low"); await expect.poll(() => number(page, "dust-count")).toBe(96);
+  await page.getByLabel("Calidad", { exact: true }).selectOption("high"); await expect.poll(() => number(page, "dust-count")).toBe(420);
+  await page.getByLabel("Cantidad de polvo", { exact: true }).focus(); await page.keyboard.press("Home");
+  await expect.poll(() => number(page, "dust-count")).toBe(0);
+  const zeroAmount = await stage(page).screenshot();
+  await page.getByLabel("Polvo bajo el farol", { exact: true }).uncheck();
+  assert((await dustPixels(zeroAmount, await stage(page).screenshot())).changed < 5);
+  console.log("PASS polvo flota, respeta movimiento reducido y presupuesto por calidad; desactivado sin partículas");
+}
 async function ready(page) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -75,10 +132,11 @@ try {
         for (const quality of ["low", "medium"]) {
           await page.getByLabel("Calidad", { exact: true }).selectOption(quality);
           await expect.poll(() => number(page, "samples")).toBe(quality === "low" ? 0 : 9);
+          await expect.poll(() => number(page, "dust-count")).toBe(quality === "low" ? 62 : 156);
           await stage(page).scrollIntoViewIfNeeded();
           const metrics = await measure(page);
           assert(/swiftshader/i.test(metrics.renderer), metrics.renderer);
-          rows.push({ profile, quality, cpuRate: mobile ? 4 : 1, route: "/lab/flashlight", viewport: page.viewportSize(), ...metrics });
+          rows.push({ profile, quality, cpuRate: mobile ? 4 : 1, route: "/lab/flashlight", viewport: page.viewportSize(), dustCount: await number(page, "dust-count"), ...metrics });
           console.log(`PASS bench ${profile} ${quality}: ${metrics.meanFps.toFixed(2)} fps, p5 ${metrics.p5Fps.toFixed(2)}, >50ms ${metrics.slowFrames}`);
           await shot(page, `bench-${profile}-${quality}`);
         }
@@ -94,6 +152,8 @@ try {
     try {
       await context.addInitScript(() => { localStorage.setItem("pointclick-save", "demo-sentinel"); localStorage.setItem("adventure:pointclick-save", "adventure-sentinel"); });
       const page = await context.newPage(); await ready(page);
+      await page.getByLabel("Polvo bajo el farol", { exact: true }).uncheck();
+      if (!process.argv.includes("--dust")) {
       for (const [direction, facing] of [["norte", "north"], ["oeste", "west"], ["sur", "south"], ["este", "east"]]) {
         await page.getByRole("button", { name: `Mirar al ${direction}`, exact: true }).click();
         await expect(stage(page)).toHaveAttribute("data-facing", facing); await settled(page);
@@ -194,6 +254,9 @@ try {
       await expect.poll(() => number(page, "samples")).toBe(17);
       assert.deepEqual(await page.evaluate(() => [localStorage.getItem("pointclick-save"), localStorage.getItem("adventure:pointclick-save")]), ["demo-sentinel", "adventure-sentinel"]);
       console.log("PASS calidad baja sin flare y alta con más muestras; partidas intactas");
+      }
+      await dustTest(page);
+      assert.deepEqual(await page.evaluate(() => [localStorage.getItem("pointclick-save"), localStorage.getItem("adventure:pointclick-save")]), ["demo-sentinel", "adventure-sentinel"]);
     } finally { await context.close(); }
     const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
