@@ -15,13 +15,15 @@ import { editorReducer, initialEditor, saveBadge } from "../../editor-model/edit
 import { canRedo, canUndo } from "../../editor-model/history";
 import { keyLabel, matchShortcut, SHORTCUTS, shortcutAllowed, type ShortcutId } from "../../editor-model/keymap";
 import { clampPanel, parsePanels, type PanelId, type PanelLayout } from "../../editor-model/panels";
-import { flagsOf, moveByPixels, placements, previewScene, withoutHidden } from "../../editor-model/placement";
+import { editablePolygons, flagsOf, handlePixel, moveByPixels, placements, polygonPixel, previewScene, withoutHidden } from "../../editor-model/placement";
+import { sceneSpace } from "@pointclick-engine/engine-core";
+import { FIT_VIEW, ZoomFrame, type View } from "./ZoomFrame";
 import { GLOBAL_KINDS, logicFor, validateLayout, type DocEntity, type EntityKind, type SceneDoc } from "../../editor-model/sceneDoc";
 import GAME_SETTINGS from "../../adventure-content/layout/game.json";
 import type { CharacterSurface } from "../../adventure-content/lighting";
 import { applyAdventureLighting } from "../../adventure-content/lighting";
 import { GameView } from "./GameView";
-import { MARKER_COLORS, Markers, type Move, type Tool } from "./Markers";
+import { MARKER_COLORS, Markers, type Arrival, type Move, type Tool } from "./Markers";
 import { View3D } from "./View3D";
 import { Inspector } from "./Inspector";
 import { Outliner } from "./Outliner";
@@ -113,6 +115,9 @@ export default function Editor() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
   const [tool, setTool] = useState<Tool>("select");
+  // Zoom y desplazamiento de la vista de juego, por escena (al cambiar de escena, la escena entera).
+  const [zoomView, setZoomView] = useState<{ sceneId: string; view: View }>({ sceneId, view: FIT_VIEW });
+  const [focusBox, setFocusBox] = useState<{ box: [number, number, number, number]; nonce: number } | null>(null);
   const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<EntityKind>>(() => {
     try { return new Set(JSON.parse(readStored(GIZMO_KEY) ?? "[]") as EntityKind[]); } catch { return new Set(); }
   });
@@ -273,6 +278,10 @@ export default function Editor() {
     dispatch({ type: "command", command: batch(doc, label, `${key}:${ids}`, moves.map((m) => (d) => move(d, m.ref, m.position))), coalesce: `${key}:${ids}` });
     setLastEdited("scene");
   }, [doc]);
+  const onSet = useCallback((path: DocPath, value: unknown, label: string, coalesce: string) => {
+    dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce });
+    setLastEdited("scene");
+  }, [doc]);
   const onPolygon = useCallback((path: DocPath, points: [number, number][], label: string, coalesce?: string) => {
     dispatch({ type: "command", command: setAt(doc, path, points, label), coalesce });
     setLastEdited("scene");
@@ -317,6 +326,17 @@ export default function Editor() {
     const visible = placements(withoutHidden(doc, new Set(readLayers(doc.id).hidden))).filter((p) => !hiddenKinds.has(p.ref.kind));
     dispatch({ type: "select-many", refs: visible.map((p) => p.ref) });
   };
+  // F: encuadrar lo seleccionado (sus tiradores y los vértices de sus polígonos); sin selección, la escena entera.
+  const frameSelection = () => {
+    const keys = new Set(state.selection.keys);
+    const points = [
+      ...placements(doc).filter((p) => keys.has(p.key)).map(handlePixel),
+      ...editablePolygons(doc, state.selection.active).flatMap((poly) => poly.points.map((p) => polygonPixel(poly, p))),
+    ];
+    if (!points.length) { setZoomView({ sceneId: doc.id, view: FIT_VIEW }); return; }
+    const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+    setFocusBox((prev) => ({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], nonce: (prev?.nonce ?? 0) + 1 }));
+  };
   const nudge = (delta: [number, number]) => {
     const locked = new Set(readLayers(doc.id).locked);
     const list = placements(doc).filter((p) => state.selection.keys.includes(p.key) && !locked.has(p.key));
@@ -343,6 +363,8 @@ export default function Editor() {
         case "toggle-inspector": togglePanel("inspector"); break;
         case "toggle-console": togglePanel("console"); break;
         case "toggle-markers": toggleMarkers(); break;
+        case "frame-selection": frameSelection(); break;
+        case "reset-view": setZoomView({ sceneId: doc.id, view: FIT_VIEW }); break;
         case "tool-select": setTool("select"); break;
         case "tool-move": setTool("move"); break;
         case "duplicate": duplicateSelection(); break;
@@ -381,6 +403,14 @@ export default function Editor() {
   const undoLabel = history.past.at(-1)?.label;
   const redoLabel = history.future[0]?.label;
   const globals = useMemo(() => GLOBALS(doc.id), [doc.id]);
+  const view = zoomView.sceneId === doc.id ? zoomView.view : FIT_VIEW;
+  // Dónde aparece David al entrar por las salidas de las otras escenas que llevan a esta.
+  const arrivals = useMemo<Arrival[]>(() => {
+    const space = sceneSpace();
+    return LAYOUT_SCENE_IDS.filter((id) => id !== doc.id).flatMap((id) => (loadLayout(id).transitions ?? [])
+      .filter((t) => t.targetSceneId === doc.id && t.spawnPosition)
+      .map((t) => ({ label: `${SCENE_LABELS[id] ?? id} (${t.id})`, pixel: space.toPixels(t.spawnPosition!, "body").px })));
+  }, [doc.id]);
   const grid = {
     "--outliner": panels.hidden.outliner ? "0px" : `${panels.outliner}px`,
     "--inspector": panels.hidden.inspector ? "0px" : `${panels.inspector}px`,
@@ -511,6 +541,7 @@ export default function Editor() {
             <span className={styles.viewHint}>
               {state.selection.keys.length > 1 ? `${state.selection.keys.length} seleccionados · ` : ""}
               {tool === "select" ? "Arrastra en vacío para seleccionar con un recuadro" : "Arrastra para mover la selección"}
+              {" · rueda: zoom · espacio o botón central: desplazar · F: encuadrar · Inicio: todo"}
               {active && ["ground", "plane", "shadow-wall"].includes(active.kind) ? " · vértices: arrastra, doble clic añade, clic derecho quita" : ""}
             </span>
           </div>
@@ -518,11 +549,11 @@ export default function Editor() {
             {views !== "3d" && preview && (
               <div className={styles.viewport}>
                 <span className={styles.viewLabel}>Juego · {{ low: "baja", medium: "media", high: "alta" }[quality]}</span>
-                <div className={styles.frame} data-testid="editor-game">
+                <ZoomFrame view={view} onView={(v) => setZoomView({ sceneId: doc.id, view: v })} focus={focusBox}>
                   <GameView scene={preview} flags={flags} quality={quality} playerLight={gameDoc.playerLight} surface={gameDoc.characterSurface} torch={torch} />
-                  <Markers doc={visibleDoc} visible={showMarkers} tool={tool} hiddenKinds={hiddenKinds} selected={selected} active={state.selection.active}
+                  <Markers doc={visibleDoc} visible={showMarkers} tool={tool} zoom={view.zoom} arrivals={arrivals} onSet={onSet} hiddenKinds={hiddenKinds} selected={selected} active={state.selection.active}
                     locked={locked} onSelect={onSelect} onSelectMany={onSelectMany} onMoveMany={onMoveMany} onPolygon={onPolygon} onEndMove={seal} />
-                </div>
+                </ZoomFrame>
               </div>
             )}
             {views !== "game" && preview && (

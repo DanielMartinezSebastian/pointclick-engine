@@ -213,3 +213,111 @@ export function moveByPixels(list: readonly Placement[], delta: GameVec2): { pla
     return { placement, position: dragTo(placement, [x + delta[0], y + delta[1]]) };
   });
 }
+
+/** Un tirador de edición de lo seleccionado (21.10): dónde se dibuja y qué valor deja al soltarlo en un píxel. */
+export interface EditHandle {
+  id: string;
+  label: string;
+  pixel: GameVec2;
+  /** Desde dónde se traza la línea guía (el dueño), si la tiene. */
+  from?: GameVec2;
+  shape: "square" | "diamond" | "circle";
+  apply(pixel: GameVec2): { path: DocPath; value: unknown };
+}
+
+const min5 = (n: number) => Math.max(0.05, Math.round(Math.abs(n) * 100) / 100);
+
+/** Los tiradores de tamaño, radio, dirección, esquinas y acercamiento de la entidad `key`. */
+export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
+  if (!key) return [];
+  const at = key.indexOf(":");
+  const kind = key.slice(0, at) as EntityKind, id = key.slice(at + 1);
+  const base = entityPath(doc, { kind, id });
+  if (!base) return [];
+  const entity = getIn(doc, base) as Record<string, unknown> | undefined;
+  // Lo que no está en este documento (la linterna está en los ajustes de la aventura) no tiene tiradores.
+  if (!entity || typeof entity !== "object" || Array.isArray(entity)) return [];
+  const out: EditHandle[] = [];
+  const P = (p: GameVec3) => projection.worldToPixel(p);
+
+  // Cajas: ancho (x), y alto (y) o profundidad (z) según vayan por el suelo; las del suelo crecen sin despegarse.
+  const box = ["hotspot", "transition", "wall", "interaction"].includes(kind) ? entity as { position: GameVec3; halfSize: GameVec3 } : undefined;
+  if (box?.position && box.halfSize) {
+    const [cx, cy, cz] = box.position, [hx, hy, hz] = box.halfSize;
+    const floor = ANCHORS[kind] === "floor-box";
+    const bottom = cy - hy;
+    for (const sign of [1, -1]) {
+      out.push({ id: `size-x${sign > 0 ? "+" : "-"}`, label: "ancho", shape: "square", pixel: P([cx + sign * hx, floor ? bottom : cy, cz]),
+        apply: (px) => ({ path: [...base, "halfSize"], value: [min5(projection.pixelToWorld(px, cz)[0] - cx), hy, hz] }) });
+    }
+    if (floor) {
+      out.push({ id: "size-z", label: "profundidad", shape: "square", pixel: P([cx, bottom, cz + hz]),
+        apply: (px) => ({ path: [...base, "halfSize"], value: [hx, hy, min5(projection.floorZ(px[1], bottom) - cz)] }) });
+      out.push({ id: "size-y", label: "alto", shape: "square", pixel: P([cx, cy + hy, cz]),
+        apply: (px) => {
+          const top = projection.pixelToWorld(px, cz)[1];
+          const half = min5((top - bottom) / 2);
+          return { path: base, value: { ...entity, position: [cx, Math.round((bottom + half) * 100) / 100, cz], halfSize: [hx, half, hz] } };
+        } });
+    } else {
+      for (const sign of [1, -1]) {
+        out.push({ id: `size-y${sign > 0 ? "+" : "-"}`, label: "alto", shape: "square", pixel: P([cx, cy + sign * hy, cz]),
+          apply: (px) => ({ path: [...base, "halfSize"], value: [hx, min5(projection.pixelToWorld(px, cz)[1] - cy), hz] }) });
+      }
+    }
+  }
+
+  // Rectángulos del encuadre (planos con imagen sin máscara, capas): por las esquinas, la opuesta queda fija.
+  const rect = (kind === "overlay" || (kind === "plane" && !entity.mask)) ? (entity.rect as [number, number, number, number] | undefined) ?? [0, 0, 1, 1] : undefined;
+  if (rect) {
+    const [x, y, w, h] = rect;
+    const corners: GameVec2[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    corners.forEach((corner, i) => {
+      const opposite = corners[(i + 2) % 4]!;
+      out.push({ id: `corner-${i}`, label: "esquina", shape: "square", pixel: [corner[0] * W, corner[1] * H],
+        apply: ([px, py]) => {
+          const [ax, ay] = [r4(px / W), r4(py / H)];
+          const x0 = Math.min(ax, opposite[0]), y0 = Math.min(ay, opposite[1]);
+          return { path: [...base, "rect"], value: [x0, y0, r4(Math.max(0.005, Math.abs(ax - opposite[0]))), r4(Math.max(0.005, Math.abs(ay - opposite[1])))] };
+        } });
+    });
+  }
+
+  // Luces: radio (a la derecha), dirección del foco y tamaño del área.
+  if (kind === "light") {
+    const light = entity as { position: GameVec3; radius: number; kind: string; direction?: GameVec3; size?: [number, number] };
+    const [lx, ly, lz] = light.position;
+    out.push({ id: "radius", label: "radio", shape: "circle", pixel: P([lx + light.radius, ly, lz]), from: P(light.position),
+      apply: (px) => ({ path: [...base, "radius"], value: Math.max(0.1, Math.round(Math.abs(projection.pixelToWorld(px, lz)[0] - lx) * 100) / 100) }) });
+    if (light.kind === "spot") {
+      const d = light.direction ?? [0, -1, 0];
+      const len = Math.hypot(d[0], d[1], d[2]) || 1;
+      const reach = Math.min(light.radius, 3);
+      out.push({ id: "direction", label: "dirección", shape: "diamond", from: P(light.position),
+        pixel: P([lx + (d[0] / len) * reach, ly + (d[1] / len) * reach, lz + (d[2] / len) * reach]),
+        apply: (px) => {
+          const [wx, wy] = projection.pixelToWorld(px, lz);
+          const v: GameVec3 = [wx - lx, wy - ly, d[2] / len];
+          const n = Math.hypot(...v) || 1;
+          return { path: [...base, "direction"], value: v.map((c) => Math.round((c / n) * 1000) / 1000) };
+        } });
+    }
+    if (light.kind === "area") {
+      const [sw, sh] = light.size ?? [2, 2];
+      out.push({ id: "area", label: "tamaño", shape: "square", pixel: P([lx + sw / 2, ly + sh / 2, lz]),
+        apply: (px) => {
+          const [wx, wy] = projection.pixelToWorld(px, lz);
+          return { path: [...base, "size"], value: [min5(2 * (wx - lx)), min5(2 * (wy - ly))] };
+        } });
+    }
+  }
+
+  // Dónde se acerca David antes de actuar (hotspots y NPCs).
+  const approach = entity.approach as GameVec3 | undefined;
+  if (approach && (kind === "hotspot" || kind === "npc")) {
+    const owner = placements(doc).find((p) => p.key === key);
+    out.push({ id: "approach", label: "acercamiento", shape: "diamond", pixel: space.toPixels(approach, "body").px, from: owner ? handlePixel(owner) : undefined,
+      apply: (px) => ({ path: [...base, "approach"], value: round(space.toWorld({ px }, "body")) }) });
+  }
+  return out;
+}

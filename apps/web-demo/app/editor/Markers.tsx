@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { GameVec2, GameVec3, ScenePlane } from "@pointclick-engine/engine-core";
 import type { DocPath, EntityRef } from "../../editor-model/commands";
 import {
-  BOX_EDGES, boxPixels, editablePolygons, floorPixel, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint,
-  type EditablePolygon, type Placement,
+  BOX_EDGES, boxPixels, editablePolygons, editHandles, floorPixel, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint,
+  type EditablePolygon, type EditHandle, type Placement,
 } from "../../editor-model/placement";
 import type { EntityKind, SceneDoc } from "../../editor-model/sceneDoc";
 import styles from "./editor.module.css";
@@ -23,7 +23,11 @@ export type Move = { ref: EntityRef; position: GameVec3 };
 type Drag =
   | { type: "move"; start: GameVec2; items: Placement[] }
   | { type: "marquee"; start: GameVec2; current: GameVec2; additive: boolean }
-  | { type: "vertex"; polygon: EditablePolygon; index: number };
+  | { type: "vertex"; polygon: EditablePolygon; index: number }
+  | { type: "handle"; handle: EditHandle };
+
+/** Dónde aparece David al entrar desde otra escena (las salidas de las otras que llevan aquí): solo se ven. */
+export type Arrival = { label: string; pixel: GameVec2 };
 
 /**
  * Marcadores y herramientas de la vista de juego (21.08–21.11), en píxeles del fondo (la cámara está quieta en el
@@ -34,8 +38,13 @@ type Drag =
  * - Polígonos de lo seleccionado (zona transitable, máscaras, siluetas, paredes de sombra): arrastrar un vértice lo
  *   mueve, doble clic lo duplica (un vértice nuevo detrás), clic derecho lo quita.
  */
-export function Markers({ doc, visible = true, tool, hiddenKinds, selected, active, locked, onSelect, onSelectMany, onMoveMany, onPolygon, onEndMove }: {
+export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hiddenKinds, selected, active, locked, onSelect, onSelectMany, onMoveMany, onPolygon, onSet, onEndMove }: {
   doc: SceneDoc;
+  /** El zoom de la vista: los tiradores mantienen su tamaño en pantalla. */
+  zoom?: number;
+  arrivals?: Arrival[];
+  /** Un valor nuevo en `path` (tiradores de tamaño, radio, dirección, esquinas, acercamiento). */
+  onSet: (path: DocPath, value: unknown, label: string, coalesce: string) => void;
   visible?: boolean;
   tool: Tool;
   /** Tipos de marcador ocultos (el filtro «Marcadores»). */
@@ -60,7 +69,7 @@ export function Markers({ doc, visible = true, tool, hiddenKinds, selected, acti
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const px = (n: number) => n / scale;
+  const px = (n: number) => n / (scale * zoom);
   const toPixel = (event: PointerEvent<SVGSVGElement | SVGElement>): GameVec2 => {
     const box = (svg.current ?? (event.currentTarget as SVGElement)).getBoundingClientRect();
     return [Math.max(0, Math.min(W, ((event.clientX - box.left) / box.width) * W)), Math.max(0, Math.min(H, ((event.clientY - box.top) / box.height) * H))];
@@ -69,6 +78,7 @@ export function Markers({ doc, visible = true, tool, hiddenKinds, selected, acti
   const list = placements(doc).filter((p) => !hiddenKinds.has(p.ref.kind));
   const movable = (keys: ReadonlySet<string>) => placements(doc).filter((p) => keys.has(p.key) && !locked.has(p.key));
   const polygons = active && !locked.has(active) ? editablePolygons(doc, active) : [];
+  const handles = active && !locked.has(active) && visible ? editHandles(doc, active) : [];
 
   const startMove = (event: PointerEvent<SVGElement>, items: Placement[]) => {
     if (!items.length) return;
@@ -86,6 +96,9 @@ export function Markers({ doc, visible = true, tool, hiddenKinds, selected, acti
     } else if (d.type === "marquee") {
       d.current = at;
       setMarquee({ start: d.start, current: at });
+    } else if (d.type === "handle") {
+      const { path: target, value } = d.handle.apply(at);
+      onSet(target, value, `Cambiar ${d.handle.label} de ${active?.slice(active.indexOf(":") + 1) ?? ""}`, `handle:${d.handle.id}:${active}`);
     } else {
       const points = d.polygon.points.slice();
       points[d.index] = polygonPoint(d.polygon, at);
@@ -211,6 +224,26 @@ export function Markers({ doc, visible = true, tool, hiddenKinds, selected, acti
                 if (!locked.has(p.key)) startMove(e, movable(group));
               }}
             />
+          </g>
+        );
+      })}
+      {visible && arrivals.map((a) => (
+        <g key={a.label} className={styles.arrival} data-testid={`arrival-${a.label}`}>
+          <path d={`M${a.pixel[0] - px(7)} ${a.pixel[1]}L${a.pixel[0]} ${a.pixel[1] - px(7)}L${a.pixel[0] + px(7)} ${a.pixel[1]}L${a.pixel[0]} ${a.pixel[1] + px(7)}Z`} />
+          <text x={a.pixel[0] + px(10)} y={a.pixel[1] + px(4)} fontSize={px(10)}>← {a.label}</text>
+        </g>
+      ))}
+      {handles.map((h) => {
+        const [x, y] = h.pixel, r = px(6);
+        return (
+          <g key={h.id} className={styles.editHandle}>
+            {h.from && <path d={`M${h.from[0]} ${h.from[1]}L${x} ${y}`} className={styles.guide} />}
+            {h.shape === "circle" ? <circle cx={x} cy={y} r={r} /> : h.shape === "diamond"
+              ? <path d={`M${x - r} ${y}L${x} ${y - r}L${x + r} ${y}L${x} ${y + r}Z`} />
+              : <rect x={x - r} y={y - r} width={2 * r} height={2 * r} />}
+            <rect x={x - px(12)} y={y - px(12)} width={px(24)} height={px(24)} fill="transparent" stroke="none" className={styles.handle}
+              data-testid={`handle-${h.id}`} aria-label={`Cambiar ${h.label}`}
+              onPointerDown={(e) => { if (e.button !== 0) return; e.stopPropagation(); drag.current = { type: "handle", handle: h }; }} />
           </g>
         );
       })}

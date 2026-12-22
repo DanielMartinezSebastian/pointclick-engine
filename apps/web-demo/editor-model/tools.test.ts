@@ -5,7 +5,7 @@ import { loadLayout } from "../adventure-content/scene-layouts";
 import { ADVENTURE_LAYOUT_LOGIC } from "../adventure-content/scenes";
 import { add, batch, duplicate, move, remove } from "./commands";
 import { createHistory, push, seal, undo } from "./history";
-import { editablePolygons, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint } from "./placement";
+import { editablePolygons, editHandles, handlePixel, moveByPixels, placements, polygonPixel, polygonPoint } from "./placement";
 import { logicFor, sceneFromLayout } from "./sceneDoc";
 import { newEntity, TEMPLATES } from "./templates";
 
@@ -74,5 +74,35 @@ describe("polígonos (21.11) y lógica", () => {
     expect(logicFor(logic, "hotspot", "computer")).toHaveProperty("verbs");
     expect(logicFor(logic, "light", "desk-lamp")).toBeUndefined();
     expect(logicFor(logic, "wall", "wall-0")).toHaveProperty("when");
+  });
+});
+
+describe("tiradores de edición (21.10)", () => {
+  const near = (a: number, b: number, d = 0.06) => expect(Math.abs(a - b)).toBeLessThan(d);
+  const at = (doc: typeof room, key: string, id: string) => editHandles(doc, key).find((h) => h.id === id)!;
+
+  it("soltar un tirador donde está deja el valor igual", () => {
+    for (const key of ["hotspot:computer", "transition:room-to-town", "wall:wall-0", "light:desk-lamp", "overlay:bed-empty"]) {
+      for (const handle of editHandles(room, key)) {
+        const { path, value } = handle.apply(handle.pixel);
+        const current = path.reduce<unknown>((o, k) => (o as Record<string | number, unknown>)[k], room);
+        if (typeof value === "number") near(value, current as number);
+        else if (Array.isArray(value)) (value as number[]).forEach((v, i) => near(v, (current as number[])[i]!, 0.02));
+      }
+    }
+  });
+
+  it("el alto de una caja del suelo crece sin despegarla", () => {
+    const handle = at(room, "transition:room-to-town", "size-y");
+    const { value } = handle.apply([handle.pixel[0], handle.pixel[1] - 100]) as { value: { position: number[]; halfSize: number[] } };
+    const t = room.transitions![0]!;
+    near(value.position[1] - value.halfSize[1], t.position[1] - t.halfSize[1], 0.02);
+    expect(value.halfSize[1]).toBeGreaterThan(t.halfSize[1]);
+  });
+
+  it("el radio de una luz y el acercamiento de un hotspot", () => {
+    const radius = at(room, "light:desk-lamp", "radius");
+    expect(radius.apply([radius.pixel[0] + 100, radius.pixel[1]]).value).toBeGreaterThan(room.lighting!.lights![0]!.radius);
+    expect(at(room, "hotspot:computer", "approach").apply([700, 900]).path).toEqual(["hotspots", 0, "approach"]);
   });
 });

@@ -269,3 +269,18 @@
 
 .outlinerBar { position: sticky; top: 29px; z-index: 2; background: var(--panel); padding-bottom: 6px; }
 .editor .toolGroup button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Tiradores de edición y llegadas */
+.editHandle { color: #ffe27a; }
+.editHandle :is(rect, circle, path):not([fill="transparent"]) { fill: #15171c; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.guide { fill: none !important; stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.arrival { color: #7fd49b; opacity: 0.8; pointer-events: none; }
+.arrival path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.arrival text { fill: currentColor; paint-order: stroke; stroke: #0e1014; stroke-width: 3px; font-family: var(--font-geist-mono), monospace; }
+
+/* Zoom de la vista de juego */
+.stage { position: absolute; inset: 0; transform-origin: 0 0; }
+.frame[data-panning] { cursor: grab; }
+.zoomBadge { position: absolute; right: 8px; bottom: 8px; z-index: 6; padding: 1px 6px; border-radius: 3px; background: rgb(21 23 28 / 0.85); color: var(--muted); font: 11px var(--font-geist-mono), monospace; pointer-events: none; }
+/* Solo la zona de agarre de un tirador recibe el puntero: la guía y el dibujo no tapan los marcadores. */
+.guide, .editHandle :is(rect, circle, path):not([fill="transparent"]) { pointer-events: none; }

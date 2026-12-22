@@ -225,6 +225,33 @@ try {
     await page.getByTestId("outliner-light:desk-lamp").click();
   });
 
+  await check("tiradores de tamaño y radio; zoom con rueda, F encuadra e Inicio vuelve; llegadas visibles", async () => {
+    await page.getByTestId("outliner-hotspot:computer").click();
+    const grip = page.getByTestId("handle-size-x+");
+    const g = await grip.boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(g.x + g.width / 2 + 40, g.y + g.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.getByTestId("editor-undo")).toHaveText(/ancho de computer/);
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("✓");
+    await page.getByTestId("outliner-light:desk-lamp").click();
+    await expect(page.getByTestId("handle-radius")).toBeVisible();
+    expect(await page.locator('[data-testid^="arrival-"]').count()).toBeGreaterThan(0);
+    const game = page.getByTestId("editor-game");
+    const box = await game.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -400);
+    await expect.poll(async () => Number(await game.getAttribute("data-zoom"))).toBeGreaterThan(1.2);
+    await page.keyboard.press("Home");
+    await expect(game).toHaveAttribute("data-zoom", "1.00");
+    await page.keyboard.press("f");
+    await expect.poll(async () => Number(await game.getAttribute("data-zoom"))).toBeGreaterThan(1.2);
+    await page.keyboard.press("Home");
+    await expect(game).toHaveAttribute("data-zoom", "1.00");
+  });
+
   await check("vista 3D junto a la de juego, con el WebGL vivo", async () => {
     await page.getByTestId("views-split").click();
     await expect(page.getByTestId("editor-3d").locator("canvas")).toHaveCount(1, { timeout: 30000 });
