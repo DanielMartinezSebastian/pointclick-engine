@@ -19,8 +19,8 @@ Contexto: [README de la fase](../README.md) y [ADR-0018](../../../decisions/0018
 
 ## ✅ Success Criteria
 
-- [ ] Tests verdes; `applyDoc(s, docFromScene(s))` es igual a `s` en las seis escenas.
-- [ ] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
+- [x] Tests verdes; `applyDoc(s, docFromScene(s))` es igual a `s` en las seis escenas.
+- [x] Tipos, lint y tests verdes (`npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`).
 
 ## On Complete
 
