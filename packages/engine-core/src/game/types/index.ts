@@ -296,6 +296,14 @@ export interface GameSceneNpc {
   characterId: string;
   position: GameVec3;
   facing?: NpcFacing;
+  /** Altura fija del lienzo del personaje en mundo; independiente de la escala del jugador. */
+  height?: number;
+  /** Suelo propio para caminar por guion (p. ej. otra planta del mismo fondo). */
+  navigationGround?: GameSceneGround;
+  /** Separación del borde al planificar la ruta; por defecto la del jugador (0.7). */
+  navigationPadding?: number;
+  /** Velocidad de un NPC que camina por guion sin ser acompañante. */
+  moveSpeed?: number;
   visibleWhen?: Condition;
   hasCollision?: boolean;
   approach?: GameVec3;

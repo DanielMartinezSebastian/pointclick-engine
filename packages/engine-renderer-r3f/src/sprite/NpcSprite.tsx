@@ -61,7 +61,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
 
   const size = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
-  const scale = sceneSpriteScale(depthScale, npc.position[2], size);
+  const scale = npc.height !== undefined ? npc.height / 2 : sceneSpriteScale(depthScale, npc.position[2], size);
   const speaking = speech !== undefined;
   // Acompañante (`follow`): el grupo se mueve solo; anda con su clip de dirección y se para mirando hacia allí.
   const groupRef = useRef<Group | null>(null);
@@ -73,13 +73,13 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
     if (actionClip) return actionClip;
     if (!character) return null;
     if (idleVariant) return idleVariant;
-    if (npc.follow && !speaking) {
+    if (!speaking && (motion.moving || !character.idleLoop)) {
       if (motion.moving) return toSpriteAnimation(character.clips[motion.facing]);
       const stand = character.stand?.[motion.facing];
       if (stand) return toSpriteAnimation(stand);
       return selectNpcAnimation(character, motion.facing, false, 0, 28);
     }
-    return selectNpcAnimation(character, npc.follow ? motion.facing : npc.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28);
+    return selectNpcAnimation(character, character.idleLoop && !motion.moving && !speaking ? undefined : motion.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28);
   }, [actionClip, idleVariant, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 

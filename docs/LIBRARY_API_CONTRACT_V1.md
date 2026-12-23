@@ -47,6 +47,8 @@ Animación clásica (detalle y ejemplos en [`authoring/09-classic-animation.md`]
 - Core: `SceneSprite`, `SceneSpriteFrame`, `SceneSpriteAnimation`, `ScenePixelArt`; campos
   `GameSceneConfig.sprites`, `pixelArt` y `GameSceneNpc.follow`; acciones `act.animate` y `act.npcWalkTo`.
 - Core: `createIdleScheduler`, `IdleTiming`; azar inyectable y pausas en milisegundos.
+- Core/renderer: `GameSceneNpc.height`, `navigationGround`, `navigationPadding` y `moveSpeed`.
+  `act.npcWalkTo` mueve también NPCs sin `follow`; al llegar conservan su posición.
 - Renderer: `CharacterDefinition.stand`, `actions`, `speakingByDirection`, `idleLoop`, `idleVariants`, `idlePause`.
 - Renderer: `SceneSpriteMeshes`, `PixelArtCharacters`, `selectNpcAnimation` y la prop `speechBubble`
   (`SpeechBubbleProps`) de los viewports y NPCs.

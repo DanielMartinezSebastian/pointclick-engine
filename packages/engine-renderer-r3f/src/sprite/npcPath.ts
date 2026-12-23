@@ -1,11 +1,11 @@
-import { activeWalls, findPath, type ConditionContext, type GameScene, type GameVec3 } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, type ConditionContext, type GameScene, type GameSceneGround, type GameVec3 } from "@pointclick-engine/engine-core";
 
 /** Mismos obstáculos y margen de paso que el jugador, sin atajos en línea recta. */
-export function planNpcPath(scene: GameScene, context: ConditionContext, from: GameVec3, target: GameVec3, stopAt: number): GameVec3[] {
+export function planNpcPath(scene: GameScene, context: ConditionContext, from: GameVec3, target: GameVec3, stopAt: number, ground: GameSceneGround = scene.ground, padding = 0.7): GameVec3[] {
   const path = findPath({
     start: { x: from[0], z: from[2] }, goal: { x: target[0], z: target[2] },
-    bounds: scene.ground, walls: [...activeWalls(scene.walls, context)],
-    interactions: scene.interactions, walkable: scene.ground.walkable,
+    bounds: ground, walls: [...activeWalls(scene.walls, context)],
+    interactions: scene.interactions, walkable: ground.walkable, walkablePadding: padding,
   });
   if (!path) return [];
   const points: GameVec3[] = path.map((p) => [p.x, from[1], p.z]);

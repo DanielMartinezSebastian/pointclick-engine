@@ -39,6 +39,14 @@ afterEach(() => {
 });
 
 describe("npcToHotspot", () => {
+  it("ajusta la caja a una altura fija y conserva el anclaje de los pies", () => {
+    const h = npcToHotspot(npc({ height: 2.9 }));
+    expect(h.halfSize).toEqual([0.55, 1.45, 0.5]);
+    expect(h.position[1] - h.halfSize[1]).toBeCloseTo(-0.95);
+    const custom = npcToHotspot(npc({ height: 2.9, clickBox: { halfSize: [1, 2, 3], offset: [0, 4, 0] } }));
+    expect(custom.halfSize).toEqual([1, 2, 3]);
+    expect(custom.position).toEqual([2, 4, 3]);
+  });
   it("proyecta id, nombre, posicion y campos opcionales", () => {
     const h = npcToHotspot(
       npc({ hasCollision: true, approach: [1, 0, 1], visibleWhen: cond.flag("x") }),

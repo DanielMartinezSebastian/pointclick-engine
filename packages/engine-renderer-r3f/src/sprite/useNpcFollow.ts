@@ -21,7 +21,7 @@ export interface NpcMotion {
  * Acompañante (`npc.follow`): mueve el grupo del NPC cada fotograma. Si un guion le dio destino
  * (`act.npcWalkTo`), va hasta él, marca la llegada y se queda allí; si no, sigue al jugador hasta quedar a
  * `distance`. Al entrar en una escena aparece junto al jugador. Devuelve si anda y hacia dónde, para su clip.
- * Sin `follow`, no hace nada y el NPC se queda en su `position`.
+ * Sin `follow`, solo se mueve cuando recibe `npcWalkTo`; después conserva su posición.
  */
 export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null>): NpcMotion {
   const follow = npc.follow;
@@ -35,7 +35,13 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
 
   // Al entrar en la escena, cerca del jugador por una ruta transitable.
   useEffect(() => {
-    if (!follow) return;
+    if (!follow) {
+      position.current = [...npc.position];
+      route.current = []; routeKey.current = ""; lastTarget.current = null;
+      motionRef.current = { moving: false, facing: npc.facing ?? "south" };
+      setMotion(motionRef.current);
+      return;
+    }
     const state = useSceneStore.getState();
     const player = state.playerPosition;
     const beside: GameVec3 = [player[0] - (follow.distance ?? DEFAULT_DISTANCE) * 0.6, player[1], player[2]];
@@ -47,29 +53,42 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
   }, [follow, sceneId]);
 
   useFrame((_, delta) => {
-    if (!follow || !groupRef.current) return;
+    if (!groupRef.current) return;
     const store = getSceneAnimationState();
     const walk = store.walks[npc.id];
+    if (!follow && (!walk?.position || walk.done)) {
+      groupRef.current.position.set(...position.current);
+      useSceneStore.getState().setNpcPosition(npc.id, position.current);
+      if (motionRef.current.moving) {
+        motionRef.current = { ...motionRef.current, moving: false };
+        setMotion(motionRef.current);
+      }
+      return;
+    }
     let target: GameVec3;
     let stopAt: number;
     if (walk && walk.position) {
       target = walk.position;
       stopAt = ARRIVE;
-    } else {
+    } else if (follow) {
       target = useSceneStore.getState().playerPosition;
       stopAt = follow.distance ?? DEFAULT_DISTANCE;
+    } else {
+      target = position.current;
+      stopAt = 0;
     }
     const scene = useSceneStore.getState().scene;
     const context = getConditionContext();
-    const key = JSON.stringify([sceneId, walk?.seq, scene.ground, scene.walls, scene.interactions, context]);
+    const navigationGround = npc.navigationGround ?? scene.ground;
+    const key = JSON.stringify([sceneId, walk?.seq, navigationGround, npc.navigationPadding, scene.walls, scene.interactions, context]);
     const changed = !lastTarget.current || Math.hypot(target[0] - lastTarget.current[0], target[2] - lastTarget.current[2]) > 0.4;
     if (key !== routeKey.current || changed) {
-      route.current = planNpcPath(scene, context, position.current, target, stopAt);
+      route.current = planNpcPath(scene, context, position.current, target, stopAt, navigationGround, npc.navigationPadding);
       routeKey.current = key;
       lastTarget.current = [...target];
     }
     const waypoint = getDialogState().visible ? undefined : route.current[0];
-    const next = stepNpcMotion(position.current, waypoint ?? position.current, delta, follow.speed ?? DEFAULT_SPEED, 0, motionRef.current.facing);
+    const next = stepNpcMotion(position.current, waypoint ?? position.current, delta, follow?.speed ?? npc.moveSpeed ?? DEFAULT_SPEED, 0, motionRef.current.facing);
     position.current = next.position;
     if (waypoint && next.arrived) route.current.shift();
     if (!route.current.length && walk?.position && !walk.done && Math.hypot(target[0] - position.current[0], target[2] - position.current[2]) <= ARRIVE + 1e-6) {

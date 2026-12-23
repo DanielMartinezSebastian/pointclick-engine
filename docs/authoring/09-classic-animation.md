@@ -80,7 +80,7 @@ act.npcWalkTo("robot", null),
 ```
 
 Un destino explícito suspende el seguimiento hasta recibir `null`. El movimiento de NPC requiere
-el renderer y un NPC con `follow`. Usa `findPath` con el suelo, walkmesh, agujeros, muros activos y
+el renderer y un NPC visible. Usa `findPath` con el suelo, walkmesh, agujeros, muros activos y
 objetos con colisión de la escena. La ruta se recalcula al cambiar el destino o los obstáculos;
 una ruta parcial no declara alcanzado un destino todavía inaccesible. Evita esperar destinos
 fuera de la región accesible. La altura del personaje permanece constante.
@@ -124,6 +124,23 @@ El componente sustituye el bocadillo del jugador y de los NPCs; recibe texto, tr
 velocidad y callbacks. Debe llamar a `onTypingDone(trigger)` cuando termina de escribir y a
 `onDismiss` cuando procede cerrar. Respeta `persistent` para elecciones de diálogo.
 `anchorPosition` identifica el anclaje del NPC; el componente se monta dentro de su grupo móvil.
+
+## NPCs que caminan por guion
+
+`act.npcWalkTo(id, destino, { wait: true })` también funciona sin `follow`: el NPC
+camina, notifica la llegada y se queda allí. No se convierte en acompañante. Sin una
+orden conserva su posición inicial, aunque esta sea un punto de entrada fuera del suelo.
+
+`GameSceneNpc.moveSpeed` fija su velocidad en unidades de mundo por segundo (por defecto 4).
+`navigationGround` permite usar otro `GameSceneGround`, por ejemplo el suelo de la planta baja
+mientras el jugador está en una pasarela del mismo fondo. `navigationPadding` ajusta la
+separación al borde de ese walkmesh (por defecto 0.7); un importador cuya rejilla ya incluye
+el ancho del actor puede poner 0 para no sumar el margen dos veces.
+
+`GameSceneNpc.height` fija la altura de su lienzo en mundo, independiente de `scene.depthScale`
+y de la escala del jugador. Sin ella se conserva el comportamiento anterior. La caja de
+interacción por defecto se adapta a esa altura; `clickBox` sigue teniendo prioridad.
+Ejemplo real: vigilante pequeño de 28 píxeles bajo Foster grande de 56 en `/demos/bass-opening`.
 
 ## Sonido de un guion
 

@@ -9,6 +9,14 @@ const scene: GameScene = {
   ground: { minX: -10, maxX: 10, minZ: -10, maxZ: 10, y: 0 },
   walls: [{ position: [0, 0, 0], halfSize: [1, 2, 3], rotationY: 0 }], interactions: [],
 };
+test("un personaje de otra planta usa su suelo sin quedar limitado por el del jugador", () => {
+  const ground = { minX: -10, maxX: 10, minZ: 30, maxZ: 50, y: 0,
+    walkable: { outline: [[-9, 31], [9, 31], [9, 49], [-9, 49]] as [number, number][] } };
+  const route = planNpcPath(scene, context, [-6, 1, 40], [6, 1, 40], 0, ground);
+  expect(route.length).toBeGreaterThan(0);
+  expect(route.at(-1)).toEqual([6, 1, 40]);
+  expect(route.every(([, , z]) => z >= 31 && z <= 49)).toBe(true);
+});
 test("seguir y caminar por guion rodean el muro en cada paso", () => {
   for (const radius of [0.08, 2.5]) {
     const path = planNpcPath(scene, context, [-6, 1, 0], [6, 1, 0], radius);
