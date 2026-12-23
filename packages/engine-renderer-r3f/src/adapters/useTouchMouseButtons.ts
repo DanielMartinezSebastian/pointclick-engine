@@ -26,6 +26,8 @@ interface Gesture {
   moved: number;
   fingers: number;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Gesto en modo lupa: al soltar sin arrastrar, apunta en vez de hacer clic. */
+  hover: boolean;
   /** Último punto del dedo (para los deltas del arrastre). */
   last: [number, number];
   /** Ya se emitió el clic (derecho por pulsación larga o segundo dedo). */
@@ -51,8 +53,8 @@ export function useTouchMouseButtons(
      */
     onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end") => void;
     /**
-     * Modo lupa: el dedo solo apunta, como el ratón sin pulsar. Un toque, o el dedo al moverse, envía `pointermove`
-     * donde está (el juego enseña el nombre de lo que hay debajo) y nunca un clic ni un arrastre de la vista.
+     * Modo lupa: un toque solo apunta, como el ratón sin pulsar: envía `pointermove` donde se tocó (el juego enseña
+     * el nombre de lo que hay debajo) y nunca un clic. Arrastrar sigue moviendo la vista (`onDrag`), para explorar.
      */
     hover?: boolean;
   } = {},
@@ -111,17 +113,16 @@ export function useTouchMouseButtons(
       if (isOwn(e) || e.pointerType !== "touch" || !inside(e)) return;
       swallow(e);
       if (gesture) {
-        // Segundo dedo: botón derecho donde se apoyó el primero.
+        // Segundo dedo: botón derecho donde se apoyó el primero (con la lupa, nada).
         gesture.fingers += 1;
+        if (gesture.hover) return;
         if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, 2);
         return;
       }
-      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, last: [e.clientX, e.clientY] };
-      if (hoverRef.current) {
-        // Lupa: apunta ya, sin pulsación larga ni clic.
-        g.fired = true;
+      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY] };
+      if (g.hover) {
+        // Lupa: sin pulsación larga; al soltar, apunta (o, si se arrastró, solo movió la vista).
         gesture = g;
-        point(g, g.x, g.y);
         return;
       }
       const longPressMs = config.current.longPressMs;
@@ -137,7 +138,6 @@ export function useTouchMouseButtons(
       const g = gesture;
       if (!g || e.pointerId !== g.id) return;
       swallow(e);
-      if (hoverRef.current) { point(g, e.clientX, e.clientY); return; }
       const wasDragging = g.moved > config.current.slopPx;
       g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x, e.clientY - g.y));
       if (g.moved > config.current.slopPx && g.timer) {
@@ -164,6 +164,10 @@ export function useTouchMouseButtons(
       setPress(null);
       if (g.moved > config.current.slopPx && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
       if (g.fired || e.type === "pointercancel") return;
+      if (g.hover) {
+        if (g.moved <= config.current.slopPx) point(g, g.x, g.y);
+        return;
+      }
       const button = touchGestureButton(gestureOf(g), config.current);
       if (button !== null) fire(g, button);
     };
