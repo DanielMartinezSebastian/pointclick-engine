@@ -212,6 +212,30 @@ function animateExecutor(action: Action, ctx: ActionContext): void | Promise<voi
   });
 }
 
+/**
+ * npcWalkTo: anota el destino en `sceneAnimationStore`; con `wait`, espera a que el renderer lo marque llegado.
+ * Sin renderer (`instantWalk`) o con null (volver a seguir) no hay espera.
+ */
+function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
+  const id = field<string>(action, "npcWalkTo");
+  const position = field<GameVec3 | null>(action, "position");
+  const seq = getSceneAnimationState().walkNpc(id, position);
+  if (!field<boolean | undefined>(action, "wait") || position === null || ctx.env.instantWalk) return;
+  return ctx.wait((resolve) => {
+    const isDone = () => {
+      const walk = getSceneAnimationState().walks[id];
+      return !walk || walk.seq !== seq || walk.done;
+    };
+    if (isDone()) {
+      resolve();
+      return noop;
+    }
+    return useSceneAnimationStore.subscribe(() => {
+      if (isDone()) resolve();
+    });
+  });
+}
+
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
@@ -223,6 +247,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["startDialogue", startDialogueFallback],
     ["focus", focusExecutor],
     ["animate", animateExecutor],
+    ["npcWalkTo", npcWalkToExecutor],
     [
       "setFlag",
       (a, ctx) =>

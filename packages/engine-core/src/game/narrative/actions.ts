@@ -23,7 +23,9 @@ export type Action =
   | { call: string; args?: unknown } // manejador registrado por el host
   | { focus: FocusRadii; ms?: number } // interpola los radios del foco por capas; espera `ms`
   // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
-  | { animate: string; animation: string; wait?: boolean };
+  | { animate: string; animation: string; wait?: boolean }
+  // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
+  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean };
 
 export type Script = Action[];
 
@@ -68,6 +70,12 @@ export const act = {
    */
   animate: (target: string, animation: string, options: { wait?: boolean } = {}): Action =>
     options.wait ? { animate: target, animation, wait: true } : { animate: target, animation },
+  /**
+   * Manda el NPC `id` a `position` (centro del cuerpo, como `playerSpawn`); con `wait`, el guion sigue cuando
+   * llega. Un acompañante (`follow`) se queda allí hasta `npcWalkTo(id, null)`, que lo devuelve al jugador.
+   */
+  npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean } = {}): Action =>
+    options.wait ? { npcWalkTo: id, position, wait: true } : { npcWalkTo: id, position },
 };
 
 /** Rama con condicion: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */

@@ -67,3 +67,20 @@ describe("act.animate", () => {
     expect(validateContent({ scenes: [scene], items: [] }).filter((i) => i.severity === "error")).toEqual([]);
   });
 });
+
+describe("act.npcWalkTo", () => {
+  it("con wait, el guion sigue cuando el renderer marca la llegada; null vuelve a seguir sin esperar", async () => {
+    h = setup({ instantWalk: false });
+    rt = h.rt;
+    const run = rt.runScript([act.npcWalkTo("joey", [1, 0, 2], { wait: true }), act.setFlag("there"), act.npcWalkTo("joey", null), act.setFlag("back")]);
+    await flush();
+    expect(getWorldState().flags.there).toBeUndefined();
+    const walk = getSceneAnimationState().walks.joey!;
+    expect(walk.position).toEqual([1, 0, 2]);
+    getSceneAnimationState().arrive("joey", walk.seq);
+    await flush();
+    expect(getWorldState().flags.back).toBe(true);
+    expect(getSceneAnimationState().walks.joey).toMatchObject({ position: null, done: true });
+    expect(await run.done).toBe("finished");
+  });
+});

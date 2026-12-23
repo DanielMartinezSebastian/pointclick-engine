@@ -313,6 +313,12 @@ export interface GameSceneNpc {
   useItem?: Record<string, Branch[]>;
   /** Ramas para un item sin regla propia en `useItem`, igual que en un hotspot. */
   useItemDefault?: Branch[];
+  /**
+   * Acompañante: sigue al jugador (empieza a su lado al entrar en la escena) y anda con sus clips por dirección
+   * cuando se aleja más de `distance` (unidades de mundo; por defecto 2,5). `act.npcWalkTo` lo manda a otro sitio.
+   * Su `position` solo cuenta si el jugador no está.
+   */
+  follow?: { distance?: number; speed?: number };
 }
 
 // Scene (full scene with all interactions)
