@@ -18,6 +18,7 @@ import { sceneSpriteScale } from "./depthScale";
 import { selectNpcAnimation } from "./npcAnimation";
 import { useActionClip } from "./useActionClip";
 import { useNpcFollow } from "./useNpcFollow";
+import { useIdleVariant } from "./useIdleVariant";
 
 export type NpcSpeech = {
   text: string;
@@ -67,9 +68,11 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const motion = useNpcFollow(npc, groupRef);
   // `act.animate(npc.id, ...)`: el clip de acción manda mientras suena.
   const actionClip = useActionClip(npc.id, character);
+  const idleVariant = useIdleVariant(character, !speaking && !actionClip && !motion.moving);
   const animation = useMemo(() => {
     if (actionClip) return actionClip;
     if (!character) return null;
+    if (idleVariant) return idleVariant;
     if (npc.follow && !speaking) {
       if (motion.moving) return toSpriteAnimation(character.clips[motion.facing]);
       const stand = character.stand?.[motion.facing];
@@ -77,7 +80,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
       return selectNpcAnimation(character, motion.facing, false, 0, 28);
     }
     return selectNpcAnimation(character, npc.follow ? motion.facing : npc.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28);
-  }, [actionClip, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
+  }, [actionClip, idleVariant, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
   // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.

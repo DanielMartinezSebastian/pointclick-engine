@@ -48,6 +48,10 @@ export interface CharacterDefinition {
   speakingByDirection?: Partial<Record<Exclude<CharacterDirection, "idle">, CharacterClip>>;
   /** NPC en reposo: reproduce su clip `idle` entero en bucle (reposo animado) en vez de su primer fotograma. */
   idleLoop?: boolean;
+  /** Gestos de reposo de un pase; el peso cero excluye una variante. Se interrumpen al hablar o actuar. */
+  idleVariants?: { clip: CharacterClip; weight: number }[];
+  /** Pausa aleatoria en milisegundos entre gestos; por defecto [2000, 6000]. */
+  idlePause?: [number, number];
   /**
    * `[minScale, maxScale]`: sprite scale at the nearest/farthest depth
    * (the plane is 2 world units tall before scaling). Default `[1.4, 2.94]`.
@@ -137,6 +141,7 @@ export function listCharacterAnimations(
   all.push(...Object.values(resolveStandSprites(character)));
   for (const clip of Object.values(character.actions ?? {})) all.push(toSpriteAnimation(clip));
   for (const clip of Object.values(character.speakingByDirection ?? {})) if (clip) all.push(toSpriteAnimation(clip));
+  for (const variant of character.idleVariants ?? []) all.push(toSpriteAnimation(variant.clip));
   return all;
 }
 

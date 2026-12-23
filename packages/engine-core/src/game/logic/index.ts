@@ -17,3 +17,4 @@ export * from "./sceneAuthoring";
 export * from "./sceneSpace";
 export * from "./cinematic";
 export * from "./weather";
+export * from "./idleScheduler";

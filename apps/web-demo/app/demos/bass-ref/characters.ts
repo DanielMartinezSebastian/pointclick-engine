@@ -36,12 +36,13 @@ const tv = actors.actors.trevor.clips as Clips;
 const still = tv.idle![0]!;
 export const TREVOR: CharacterDefinition = {
   id: "trevor",
-  idleLoop: true,
+  idlePause: [2000, 6000],
+  idleVariants: [
+    { weight: 3, clip: clip([...tv.relax!, ...hold(tv.relax!.at(-1)!, 25), ...tv.scratch!, ...hold(tv.relax!.at(-1)!, 15), ...tv.unrelax!], false) },
+    { weight: 1, clip: clip([...tv.mag_out!, ...tv.read!, ...tv.page!, ...tv.read!, ...tv.mag_away!], false) },
+  ],
   clips: {
-    idle: clip([
-      ...hold(still, 40), ...tv.relax!, ...hold(tv.relax!.at(-1)!, 25), ...tv.scratch!, ...hold(tv.relax!.at(-1)!, 15), ...tv.unrelax!,
-      ...hold(still, 30), ...tv.mag_out!, ...tv.read!, ...tv.page!, ...tv.read!, ...tv.mag_away!,
-    ]),
+    idle: clip([still]),
     north: clip([still]), south: clip([still]), west: clip([still]), east: clip([still]),
   },
   speaking: clip(tv.talk!),
@@ -51,9 +52,10 @@ export const TREVOR: CharacterDefinition = {
 const b = actors.actors.billy.clips as Clips;
 export const BILLY: CharacterDefinition = {
   id: "billy",
-  idleLoop: true,
+  idlePause: [800, 4000],
+  idleVariants: [{ weight: 1, clip: clip(b.idle!, false) }],
   clips: {
-    idle: clip([...b.idle!, ...hold(b.idle![0]!, 20)]),
+    idle: clip([b.idle![0]!]),
     north: clip([b.idle![0]!]), south: clip([b.idle![0]!]), west: clip([b.idle![0]!]), east: clip([b.idle![0]!]),
   },
   speaking: clip(b.talk!),
