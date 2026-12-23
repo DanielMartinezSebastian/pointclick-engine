@@ -20,6 +20,8 @@ export const FOSTER: CharacterDefinition = {
   clips: { idle: pose(40), north: clip(walk.slice(0, 10)), south: clip(walk.slice(10, 20)), west: clip(walk.slice(20, 30)), east: clip(walk.slice(30, 40)) },
   stand: { south: pose(40), west: pose(42), north: pose(44), east: pose(46) },
   speaking: clip(f.talk_down!),
+  // stdSpeak con fnSpeakMeDir: el clip de hablar según hacia dónde mira (big_f_up/down/left/right).
+  speakingByDirection: { south: clip(f.talk_down!), north: clip(f.talk_up!), west: clip(f.talk_left!), east: clip(f.talk_right!) },
   actions: {
     shrug: clip(f.shrug!, false),
     get_ticket: clip(f.get_ticket!, false),
@@ -58,6 +60,17 @@ export const BILLY: CharacterDefinition = {
   actions: { leave: clip(b.leave!, false), back: clip(b.back!, false) },
 };
 
-export const BASS_CHARACTERS: Record<string, CharacterDefinition> = { trevor: TREVOR, billy: BILLY };
+// Joey, el robot soldador: anda (ljoey_*), se para mirando a su dirección (ljoey_st_*) y habla (joey_talk_*).
+const j = actors.actors.joey.clips as Clips;
+const joeyPose = (frames: string[]): CharacterClip => ({ frames: urls(frames), fps: 1, loop: true });
+export const JOEY: CharacterDefinition = {
+  id: "joey",
+  clips: { idle: joeyPose(j.st_down!), north: clip(j.up!), south: clip(j.down!), west: clip(j.left!), east: clip(j.right!) },
+  stand: { north: joeyPose(j.st_up!), south: joeyPose(j.st_down!), west: joeyPose(j.st_left!), east: joeyPose(j.st_right!) },
+  speaking: clip(j.talk_down!),
+  speakingByDirection: { south: clip(j.talk_down!), north: clip(j.talk_up!), west: clip(j.talk_left!), east: clip(j.talk_right!) },
+};
+
+export const BASS_CHARACTERS: Record<string, CharacterDefinition> = { trevor: TREVOR, billy: BILLY, joey: JOEY };
 /** Color del texto de cada uno (su spColor en la paleta de su sala). */
-export const SPEECH_COLORS: Record<string, string> = { player: "#c7b6b6", trevor: "#a29ecb", billy: "#ba92c3" };
+export const SPEECH_COLORS: Record<string, string> = { player: "#c7b6b6", trevor: "#a29ecb", billy: "#ba92c3", joey: "#a29ecb" };

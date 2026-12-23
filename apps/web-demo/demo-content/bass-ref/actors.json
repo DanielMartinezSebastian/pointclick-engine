@@ -756,6 +756,162 @@
      "actors/billy/back_019.png"
     ]
    }
+  },
+  "joey": {
+   "size": [
+    32,
+    28
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "up": [
+     "actors/joey/up_001.png",
+     "actors/joey/up_002.png"
+    ],
+    "down": [
+     "actors/joey/down_001.png",
+     "actors/joey/down_002.png"
+    ],
+    "left": [
+     "actors/joey/left_001.png",
+     "actors/joey/left_002.png",
+     "actors/joey/left_003.png",
+     "actors/joey/left_004.png",
+     "actors/joey/left_005.png",
+     "actors/joey/left_006.png",
+     "actors/joey/left_007.png",
+     "actors/joey/left_008.png"
+    ],
+    "right": [
+     "actors/joey/right_001.png",
+     "actors/joey/right_002.png",
+     "actors/joey/right_003.png",
+     "actors/joey/right_004.png",
+     "actors/joey/right_005.png",
+     "actors/joey/right_006.png",
+     "actors/joey/right_007.png",
+     "actors/joey/right_008.png"
+    ],
+    "st_up": [
+     "actors/joey/st_up_001.png"
+    ],
+    "st_down": [
+     "actors/joey/st_down_001.png"
+    ],
+    "st_left": [
+     "actors/joey/st_left_001.png"
+    ],
+    "st_right": [
+     "actors/joey/st_right_001.png"
+    ],
+    "talk_down": [
+     "actors/joey/talk_down_001.png",
+     "actors/joey/talk_down_002.png",
+     "actors/joey/talk_down_003.png",
+     "actors/joey/talk_down_004.png",
+     "actors/joey/talk_down_005.png",
+     "actors/joey/talk_down_006.png",
+     "actors/joey/talk_down_007.png",
+     "actors/joey/talk_down_008.png",
+     "actors/joey/talk_down_009.png",
+     "actors/joey/talk_down_010.png",
+     "actors/joey/talk_down_011.png",
+     "actors/joey/talk_down_012.png",
+     "actors/joey/talk_down_013.png",
+     "actors/joey/talk_down_014.png",
+     "actors/joey/talk_down_015.png",
+     "actors/joey/talk_down_016.png",
+     "actors/joey/talk_down_017.png",
+     "actors/joey/talk_down_018.png",
+     "actors/joey/talk_down_019.png",
+     "actors/joey/talk_down_020.png",
+     "actors/joey/talk_down_021.png",
+     "actors/joey/talk_down_022.png",
+     "actors/joey/talk_down_023.png",
+     "actors/joey/talk_down_024.png"
+    ],
+    "talk_up": [
+     "actors/joey/talk_up_001.png",
+     "actors/joey/talk_up_002.png",
+     "actors/joey/talk_up_003.png",
+     "actors/joey/talk_up_004.png",
+     "actors/joey/talk_up_005.png",
+     "actors/joey/talk_up_006.png",
+     "actors/joey/talk_up_007.png",
+     "actors/joey/talk_up_008.png",
+     "actors/joey/talk_up_009.png",
+     "actors/joey/talk_up_010.png",
+     "actors/joey/talk_up_011.png",
+     "actors/joey/talk_up_012.png",
+     "actors/joey/talk_up_013.png",
+     "actors/joey/talk_up_014.png",
+     "actors/joey/talk_up_015.png",
+     "actors/joey/talk_up_016.png",
+     "actors/joey/talk_up_017.png",
+     "actors/joey/talk_up_018.png",
+     "actors/joey/talk_up_019.png",
+     "actors/joey/talk_up_020.png",
+     "actors/joey/talk_up_021.png",
+     "actors/joey/talk_up_022.png",
+     "actors/joey/talk_up_023.png",
+     "actors/joey/talk_up_024.png"
+    ],
+    "talk_left": [
+     "actors/joey/talk_left_001.png",
+     "actors/joey/talk_left_002.png",
+     "actors/joey/talk_left_003.png",
+     "actors/joey/talk_left_004.png",
+     "actors/joey/talk_left_005.png",
+     "actors/joey/talk_left_006.png",
+     "actors/joey/talk_left_007.png",
+     "actors/joey/talk_left_008.png",
+     "actors/joey/talk_left_009.png",
+     "actors/joey/talk_left_010.png",
+     "actors/joey/talk_left_011.png",
+     "actors/joey/talk_left_012.png",
+     "actors/joey/talk_left_013.png",
+     "actors/joey/talk_left_014.png",
+     "actors/joey/talk_left_015.png",
+     "actors/joey/talk_left_016.png",
+     "actors/joey/talk_left_017.png",
+     "actors/joey/talk_left_018.png",
+     "actors/joey/talk_left_019.png",
+     "actors/joey/talk_left_020.png",
+     "actors/joey/talk_left_021.png",
+     "actors/joey/talk_left_022.png",
+     "actors/joey/talk_left_023.png",
+     "actors/joey/talk_left_024.png"
+    ],
+    "talk_right": [
+     "actors/joey/talk_right_001.png",
+     "actors/joey/talk_right_002.png",
+     "actors/joey/talk_right_003.png",
+     "actors/joey/talk_right_004.png",
+     "actors/joey/talk_right_005.png",
+     "actors/joey/talk_right_006.png",
+     "actors/joey/talk_right_007.png",
+     "actors/joey/talk_right_008.png",
+     "actors/joey/talk_right_009.png",
+     "actors/joey/talk_right_010.png",
+     "actors/joey/talk_right_011.png",
+     "actors/joey/talk_right_012.png",
+     "actors/joey/talk_right_013.png",
+     "actors/joey/talk_right_014.png",
+     "actors/joey/talk_right_015.png",
+     "actors/joey/talk_right_016.png",
+     "actors/joey/talk_right_017.png",
+     "actors/joey/talk_right_018.png",
+     "actors/joey/talk_right_019.png",
+     "actors/joey/talk_right_020.png",
+     "actors/joey/talk_right_021.png",
+     "actors/joey/talk_right_022.png",
+     "actors/joey/talk_right_023.png",
+     "actors/joey/talk_right_024.png"
+    ]
+   }
   }
  },
  "sprites": {

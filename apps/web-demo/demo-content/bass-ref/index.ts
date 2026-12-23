@@ -164,6 +164,18 @@ export const MAGAZINE = "magazine";
 export const TICKET = "ticket";
 export const ANCHOR = "anchor";
 
+// ── Joey ──────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Donde se pone Joey para soldar el ancla: el láser del juego (lazer_25) sale de ahí hacia la estatua. */
+const JOEY_WELD: P = [206, 172];
+/** Joey, el robot soldador: acompaña a Foster en todas las salas (más lento que él, como en el juego). */
+const joey = (): GameSceneNpc => ({
+  id: "joey",
+  name: "bass.joey",
+  characterId: "joey",
+  position: at(150, 180),
+  follow: { distance: 2.6, speed: 4.5 },
+});
+
 // ── Anchor (pantalla 25) ──────────────────────────────────────────────────────────────────────────────────────
 const BILLY_AWAY = "billy.away";
 const ANCHOR_CUT = "anchor.cut";
@@ -200,23 +212,32 @@ const anchor: GameSceneConfig = {
     // El ancla, ya cortada: se recoge del suelo (get_anchor_seq).
     // Delante de la estatua (más cerca de la cámara) para que el clic le llegue a ella y no a la estatua.
     hot(BASS_START, "hook", 191, [224, 96, 252, 130], 186, [228, 176], {
-      when: { flag: ANCHOR_CUT },
+      when: { flag: ANCHOR_CUT, notFlag: "anchor.taken" },
       verbs: {
         look: [otherwise(foster(12776))],
-        use: [otherwise(act.animate("player", "get_anchor", { wait: true }), act.giveItem(ANCHOR), act.setFlag("anchor.taken"))],
+        use: [otherwise(
+          act.animate("player", "get_anchor", { wait: true }), act.giveItem(ANCHOR), act.setFlag("anchor.taken"),
+          // Billy vuelve de su llamada (anchor_return_seq).
+          act.setFlag(BILLY_AWAY, false), act.animate("billy", "back", { wait: true }),
+        )],
       },
     }),
-    hot(BASS_START, "statue", 12775, [235, 102, 296, 177], 177, [228, 176], {
+    hot(BASS_START, "statue", 12775, [235, 102, 296, 177], 177, [250, 186], {
       verbs: {
         look: [branch(cond.hasItem(ANCHOR), foster(12552)), otherwise(foster(12776))],
         use: [
           branch(cond.hasItem(ANCHOR), act.animate("player", "shrug", { wait: true })),
           branch(cond.flag(ANCHOR_CUT), foster(12552)),
-          // Con Billy fuera, Joey suelda el ancla y cae (scripts de statue_25 y lazer_25).
+          // Con Billy fuera, Joey va a la estatua, suelda el ancla y cae (scripts de statue_25 y lazer_25); luego
+          // vuelve con Foster.
           branch(cond.flag(BILLY_AWAY),
+            act.npcWalkTo("joey", at(...JOEY_WELD), { wait: true }),
             act.animate("lazer", "on"), act.animate("spark", "on"), act.wait(2400),
             act.animate("lazer", "off"), act.animate("spark", "off"),
-            act.animate("hook", "cut", { wait: true }), act.setFlag(ANCHOR_CUT)),
+            act.animate("hook", "cut", { wait: true }), act.setFlag(ANCHOR_CUT),
+            act.npcWalkTo("joey", null)),
+          // Con Billy delante, Joey ni lo intenta (el juego: "¡Eh! Aleja tu ROBOT de mi ESTATUA!").
+          branch(cond.not(cond.flag(BILLY_AWAY)), foster(12777), billySays(12977)),
           otherwise(foster(12777)),
         ],
       },
@@ -234,6 +255,7 @@ const anchor: GameSceneConfig = {
       },
       useItemDefault: [otherwise(foster(12364), billySays(12554))],
     }, { notFlag: BILLY_AWAY }),
+    joey(),
   ],
 };
 
@@ -297,6 +319,7 @@ const travelco: GameSceneConfig = {
       },
       useItemDefault: [otherwise(foster(12364), trevorSays(12829))],
     }),
+    joey(),
   ],
 };
 
@@ -387,6 +410,7 @@ export const BASS_RULES: GameRuleConfig[] = [
   ...Object.entries(texts as Record<string, string>).map(([id, text]) => r(t(Number(id)), text)),
   r("bass.scene.anchor", "Seguros Anchor"),
   r("bass.scene.travelco", "Travelco"),
+  r("bass.joey", "Joey"),
   r(t(75), "Revista"),
   r("bass.ticket.look", "«Tours Travelco - un adulto.»"),
   r("bass.intro", "Llevas la revista de T.E. Lawrence en el bolsillo. Trevor, en Travelco, daría cualquier cosa por ella."),
