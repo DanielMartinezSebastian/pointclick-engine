@@ -32,6 +32,31 @@ describe("referencia Beneath a Steel Sky", () => {
     await pt.use("ticket");
     expect(pt.state().inventory).toEqual(["ticket"]);
   });
+  it("Joey conversa en ambas salas y analiza la revista sin consumirla", async () => {
+    pt = createPlaythrough(BASS_CONTENT);
+    await pt.settle();
+    await pt.useItemOn("magazine", "joey");
+    expect(pt.state().inventory).toContain("magazine");
+    await pt.talk("joey");
+    await pt.choose(1); // La estatua, con Billy delante.
+    expect(pt.state().flags["anchor.cut"]).toBeUndefined();
+    await pt.use("anchor-exit");
+    await pt.talk("joey");
+    await pt.choose(0); // El ordenador de Travelco.
+    expect(pt.state().dialogueActive).toBe(false);
+  });
+  it("Joey permite cortar el ancla desde su diálogo cuando Billy sale", async () => {
+    pt = createPlaythrough(BASS_CONTENT);
+    await pt.settle();
+    await pt.talk("billy");
+    await pt.choose(2);
+    await pt.choose(1);
+    await pt.talk("joey");
+    await pt.choose(2);
+    expect(pt.state().flags["anchor.cut"]).toBe(true);
+    await pt.use("hook");
+    expect(pt.state().inventory).toContain("anchor");
+  });
 
   it("Anchor: Billy sale a telefonear, Joey corta el ancla y Foster la recoge", async () => {
     pt = createPlaythrough(BASS_CONTENT);

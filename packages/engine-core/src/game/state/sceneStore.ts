@@ -114,6 +114,9 @@ type SceneStore = {
   sceneId: string;
   scene: GameScene;
   playerPosition: GameVec3;
+  /** Posiciones de NPC móviles de esta sala; no modifica las definiciones de contenido. */
+  npcPositions: Record<string, GameVec3>;
+  setNpcPosition: (id: string, position: GameVec3) => void;
   respawnSignal: number;
   transitionStates: Record<string, TransitionState>;
   playerWalkingState: PlayerWalkingState | null;
@@ -157,6 +160,21 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
     interactions: [],
   },
   playerPosition: [0, 0, 0],
+  npcPositions: {},
+  setNpcPosition: (id, position) => set((state) => {
+    const npc = state.scene.npcs?.find((n) => n.id === id);
+    if (!npc) return state;
+    const before = state.npcPositions[id] ?? npc.position;
+    const shift = position.map((n, i) => n - before[i]!) as GameVec3;
+    if (shift.every((n) => n === 0)) return state;
+    return {
+      npcPositions: { ...state.npcPositions, [id]: [...position] as GameVec3 },
+      scene: { ...state.scene, hotspots: state.scene.hotspots?.map((h) => h.id !== id ? h : {
+        ...h, position: h.position.map((n, i) => n + shift[i]!) as GameVec3,
+        ...(h.approach ? { approach: h.approach.map((n, i) => n + shift[i]!) as GameVec3 } : {}),
+      }) },
+    };
+  }),
   respawnSignal: 0,
   transitionStates: {},
   playerWalkingState: null,
@@ -175,6 +193,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       sceneId: id,
       scene: clonedScene,
       playerPosition: [...finalSpawnPosition] as GameVec3,
+      npcPositions: {},
       playerWalkingState: null,
     });
     emit({ type: "scene:changed", sceneId: id, scene: clonedScene });

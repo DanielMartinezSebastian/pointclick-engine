@@ -174,11 +174,22 @@ const joey = (): GameSceneNpc => ({
   characterId: "joey",
   position: at(150, 180),
   follow: { distance: 2.6, speed: 4.5 },
+  clickBox: { halfSize: [0.85, 1.3, 0.1], offset: [0, 0.35, 0] },
+  verbs: { talk: [otherwise(act.startDialogue("joey-talk"))] },
+  useItem: Object.fromEntries([[MAGAZINE, 481], [ANCHOR, 539], [TICKET, 482]].map(([itemId, id]) => [itemId, [otherwise(foster(219), act.say(t(Number(id)), "joey"))]])),
 });
 
 // ── Anchor (pantalla 25) ──────────────────────────────────────────────────────────────────────────────────────
 const BILLY_AWAY = "billy.away";
 const ANCHOR_CUT = "anchor.cut";
+/** Misión de Joey compartida por la estatua y su conversación. */
+const weldAnchor = (): Action[] => [
+  act.npcWalkTo("joey", at(...JOEY_WELD), { wait: true }),
+  act.animate("lazer", "on"), act.animate("spark", "on"), act.wait(2400),
+  act.animate("lazer", "off"), act.animate("spark", "off"),
+  act.animate("hook", "cut", { wait: true }), act.setFlag(ANCHOR_CUT),
+  act.npcWalkTo("joey", null),
+];
 
 const anchorSprites: SceneSprite[] = [
   // El ancla de la estatua: quieta y, al cortarla Joey, cae (hook_seq).
@@ -231,11 +242,7 @@ const anchor: GameSceneConfig = {
           // Con Billy fuera, Joey va a la estatua, suelda el ancla y cae (scripts de statue_25 y lazer_25); luego
           // vuelve con Foster.
           branch(cond.flag(BILLY_AWAY),
-            act.npcWalkTo("joey", at(...JOEY_WELD), { wait: true }),
-            act.animate("lazer", "on"), act.animate("spark", "on"), act.wait(2400),
-            act.animate("lazer", "off"), act.animate("spark", "off"),
-            act.animate("hook", "cut", { wait: true }), act.setFlag(ANCHOR_CUT),
-            act.npcWalkTo("joey", null)),
+            ...weldAnchor()),
           // Con Billy delante, Joey ni lo intenta (el juego: "¡Eh! Aleja tu ROBOT de mi ESTATUA!").
           branch(cond.not(cond.flag(BILLY_AWAY)), foster(12777), billySays(12977)),
           otherwise(foster(12777)),
@@ -324,13 +331,22 @@ const travelco: GameSceneConfig = {
 };
 
 // ── Conversaciones (TREVOR_SPEECH 0x313d y ANCHOR_SPEECH 0x313c) ──────────────────────────────────────────────
-const say = (speaker: "player" | "trevor" | "billy", id: number) => (speaker === "player" ? foster(id) : act.say(t(id), speaker));
-const lines = (...list: [("player" | "trevor" | "billy"), number][]) => list.map(([s, id]) => say(s, id));
+const say = (speaker: "player" | "trevor" | "billy" | "joey", id: number) => (speaker === "player" ? foster(id) : act.say(t(id), speaker));
+const lines = (...list: [("player" | "trevor" | "billy" | "joey"), number][]) => list.map(([s, id]) => say(s, id));
 /** Opción del selector: como en el juego (fnSpeakMeDir con THE_CHOSEN_ONE), Foster la dice antes de la respuesta. */
 const ask = (id: number, options: Parameters<typeof dialogue.choice>[1] = {}) =>
   dialogue.choice(t(id), { ...options, do: [foster(id), ...(options.do ?? [])] });
 
 const dialogues = [
+  // JOEY_BELLEVUE 0x313b: preguntas de estas dos salas y análisis de los tres objetos disponibles.
+  dialogue.define("joey-talk", "root", dialogue.node("root", { choices: [
+    ask(12978, { when: cond.inScene(TRAVELCO), do: lines(["joey", 12944], ["player", 13161], ["joey", 13162], ["player", 13163], ["joey", 13164]) }),
+    ask(12973, { when: cond.all(cond.inScene(BASS_START), cond.not(cond.flag(ANCHOR_CUT)), cond.not(cond.flag(BILLY_AWAY))),
+      do: [...lines(["joey", 12974], ["player", 12979], ["joey", 12980], ["billy", 12977], ["joey", 13050])] }),
+    ask(12995, { when: cond.all(cond.inScene(BASS_START), cond.flag(BILLY_AWAY), cond.not(cond.flag(ANCHOR_CUT))),
+      do: [foster(12997), ...weldAnchor()] }),
+    ask(13072),
+  ] })),
   // Primera vez con Trevor: los tours, y el menú de tours.
   dialogue.define(
     "trevor-first",

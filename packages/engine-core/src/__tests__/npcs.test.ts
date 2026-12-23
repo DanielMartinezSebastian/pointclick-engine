@@ -96,6 +96,18 @@ describe("npcToHotspot", () => {
 });
 
 describe("toRuntimeScene con npcs", () => {
+  it("mover un NPC desplaza su caja y approach sin mutar el contenido", () => {
+    const n = npc({ follow: {}, approach: [1, 0, 1] });
+    const store = getSceneState();
+    store.setScene("moving", toRuntimeScene({ ...makeScene("moving"), npcs: [n] }));
+    getSceneState().setNpcPosition(n.id, [4, 0, 5]);
+    expect(getSceneState().scene.hotspots?.find((h) => h.id === n.id)).toMatchObject({ position: [4, 2, 5], approach: [3, 0, 3] });
+    expect(n.position).toEqual([2, 0, 3]);
+    getSceneState().setNpcPosition(n.id, [5, 0, 6]);
+    expect(getSceneState().scene.hotspots?.find((h) => h.id === n.id)?.position).toEqual([5, 2, 6]);
+    store.setScene("other", toRuntimeScene(makeScene("other")));
+    expect(getSceneState().npcPositions).toEqual({});
+  });
   it("anade los NPCs a hotspots tras los propios y conserva npcs", () => {
     const hotspots = [
       { id: "door", label: "d", position: [0, 0, 0], halfSize: [1, 1, 1] },

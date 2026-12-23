@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { getGameRuntime, useDialogStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, sceneProjection, getGameRuntime, useDialogStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -129,6 +129,14 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
 
 /** Zona de la escena bajo el puntero (la primera que lo contiene y está activa según sus flags). */
 const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
+  const scene = useSceneStore.getState();
+  const joey = scene.npcPositions.joey ?? scene.scene.npcs?.find((n) => n.id === "joey")?.position;
+  if (joey) {
+    const [px, py] = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] }).worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
+    if (Math.abs(x - px / 5) <= 10 && y >= py / 6 - SPEAKER_HEIGHT.joey! && y <= py / 6) {
+      return { box: [0, 0, 0, 0], label: "bass.joey", hotspotId: "joey" } satisfies BassHover;
+    }
+  }
   const flags = useWorldStateStore.getState().flags;
   return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag }) =>
     x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag]));
