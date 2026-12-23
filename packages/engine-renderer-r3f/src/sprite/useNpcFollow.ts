@@ -1,10 +1,11 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Group } from "three";
-import { getSceneAnimationState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { getConditionContext, getSceneAnimationState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { stepNpcMotion } from "./npcMotion";
+import { planNpcPath } from "./npcPath";
 
 const DEFAULT_DISTANCE = 2.5;
 const DEFAULT_SPEED = 4;
@@ -28,12 +29,18 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
   const position = useRef<GameVec3>([...npc.position]);
   const [motion, setMotion] = useState<NpcMotion>({ moving: false, facing: npc.facing ?? "south" });
   const motionRef = useRef(motion);
+  const route = useRef<GameVec3[]>([]);
+  const routeKey = useRef("");
+  const lastTarget = useRef<GameVec3 | null>(null);
 
   // Al entrar en la escena, junto al jugador (a su izquierda, a la distancia de seguir).
   useEffect(() => {
     if (!follow) return;
-    const [x, y, z] = useSceneStore.getState().playerPosition;
-    position.current = [x - (follow.distance ?? DEFAULT_DISTANCE) * 0.6, y, z + 0.01];
+    // El jugador ya está sobre el suelo transitable; un desplazamiento arbitrario puede crear al NPC en un muro.
+    position.current = [...useSceneStore.getState().playerPosition];
+    route.current = [];
+    routeKey.current = "";
+    lastTarget.current = null;
   }, [follow, sceneId]);
 
   useFrame((_, delta) => {
@@ -49,9 +56,20 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
       target = useSceneStore.getState().playerPosition;
       stopAt = follow.distance ?? DEFAULT_DISTANCE;
     }
-    const next = stepNpcMotion(position.current, target, delta, follow.speed ?? DEFAULT_SPEED, stopAt, motionRef.current.facing);
+    const scene = useSceneStore.getState().scene;
+    const context = getConditionContext();
+    const key = JSON.stringify([sceneId, walk?.seq, scene.ground, scene.walls, scene.interactions, context]);
+    const changed = !lastTarget.current || Math.hypot(target[0] - lastTarget.current[0], target[2] - lastTarget.current[2]) > 0.4;
+    if (key !== routeKey.current || changed) {
+      route.current = planNpcPath(scene, context, position.current, target, stopAt);
+      routeKey.current = key;
+      lastTarget.current = [...target];
+    }
+    const waypoint = route.current[0];
+    const next = stepNpcMotion(position.current, waypoint ?? position.current, delta, follow.speed ?? DEFAULT_SPEED, 0, motionRef.current.facing);
     position.current = next.position;
-    if (next.arrived && walk?.position && !walk.done) {
+    if (waypoint && next.arrived) route.current.shift();
+    if (!route.current.length && walk?.position && !walk.done && Math.hypot(target[0] - position.current[0], target[2] - position.current[2]) <= ARRIVE + 1e-6) {
       store.arrive(npc.id, walk.seq);
     }
     groupRef.current.position.set(...position.current);
