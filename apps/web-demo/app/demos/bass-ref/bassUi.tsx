@@ -48,6 +48,8 @@ const ICONS: Record<string, { icon: string; lit: string; held: string; heldOver:
   ticket: icon("ticket"),
   anchor: icon("anchor"),
 };
+/** Iconos de un objeto: los de la tabla o, si no está, los de `menu/<id>` (el importador los exporta con ese nombre). */
+const iconFor = (id: string) => ICONS[id] ?? icon(id);
 const menuItems = (slots: InventorySlotsState) => slots.flatMap((s) => (s ? [s.id] : []));
 
 /**
@@ -126,7 +128,7 @@ export function useBassButtons() {
   const { magnifier, menuOpen, held } = useUi();
   const first = useInventoryStateStore((s) => menuItems(s.slots)[0]);
   const item = held ?? first;
-  return { magnifier, menuOpen, itemIcon: item ? ICONS[item]?.icon : undefined };
+  return { magnifier, menuOpen, itemIcon: item ? iconFor(item).icon : undefined };
 }
 
 /** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
@@ -340,7 +342,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
     return { src: block.canvas.toDataURL(), height: block.height, textWidth: block.textWidth };
   }, [font, label, pointerWidth]);
   // En la mano, el objeto (con la mira sobre algo que se puede usar); si no, la flecha o la de salida.
-  const heldIcon = held ? ICONS[held] : undefined;
+  const heldIcon = held ? iconFor(held) : undefined;
   const cursor = heldIcon
     ? { src: hover?.hotspotId ? heldIcon.heldOver : heldIcon.held, hot: [5, 5] as [number, number] }
     : CURSORS[hover?.exit ?? "normal"];
@@ -369,7 +371,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
           <NativeImage src={`${MENU}/arrow-left.png`} x={bar.x} y={bar.y} w={ARROW_W} h={MENU_HEIGHT} />
           {Array.from({ length: bar.slots }, (_, i) => {
             const item = items[menuScroll + i];
-            const icon = item ? ICONS[item] : undefined;
+            const icon = item ? iconFor(item) : undefined;
             const src = icon ? (i === litSlot ? icon.lit : icon.icon) : `${MENU}/blank.png`;
             return <NativeImage key={i} src={src} x={bar.x + ARROW_W + i * SLOT_W} y={bar.y} w={SLOT_W} h={MENU_HEIGHT} />;
           })}

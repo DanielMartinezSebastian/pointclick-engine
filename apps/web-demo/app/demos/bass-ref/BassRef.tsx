@@ -3,7 +3,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
@@ -50,13 +51,15 @@ function FlatColors() {
   return null;
 }
 
-function Viewport({ runtime, port, dpr }: { runtime: GameRuntime; port: WebAudioAdapter; dpr: number }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: BASS_START, audio: { ...BASS_AUDIO, port } });
+interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition> }
+
+function Viewport({ runtime, port, dpr, start, rules, characters }: ViewportProps) {
+  const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
-    <GameViewportView controller={controller} layout="container" dpr={dpr} character={FOSTER} characters={BASS_CHARACTERS} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" dpr={dpr} character={FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
-      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={BASS_RULES} />} />
+      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={rules} />} />
   );
 }
 
@@ -106,7 +109,32 @@ function FullscreenIcon({ on }: { on: boolean }) {
   );
 }
 
+/** Contenido de un juego montado sobre la interfaz de BASS (escenas, objetos y reglas, como `createGameRuntime`). */
+export interface BassGameProps {
+  content: Omit<Parameters<typeof createGameRuntime>[0], "rules">;
+  rules: GameRuleConfig[];
+  start: string;
+  characters?: Record<string, CharacterDefinition>;
+  title: string;
+  blurb: string;
+  /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
+  onRuntime?: (runtime: GameRuntime) => void | (() => void);
+}
+
+/** Referencia de Anchor y Travelco. */
 export default function BassRef() {
+  return (
+    <BassGame content={BASS_CONTENT} rules={BASS_RULES} start={BASS_START} characters={BASS_CHARACTERS}
+      title="Referencia · Beneath a Steel Sky"
+      blurb="Salas, Foster e interfaz del freeware original (© Revolution Software, redistribuible según su licencia). Clic izquierdo mira, derecho usa; el inventario, arriba." />
+  );
+}
+
+/**
+ * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
+ * del ratón, barra de objetos, lupa, silencio y pantalla completa.
+ */
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, title, blurb, onRuntime }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -228,12 +256,15 @@ export default function BassRef() {
   useEffect(() => {
     resetGameState();
     useDialogStore.getState().dismiss();
-    const created = createGameRuntime({ ...BASS_CONTENT, rules: BASS_RULES });
+    const created = createGameRuntime({ ...content, rules });
+    const cleanup = onRuntime?.(created);
     // Audio propio de esta sesión: al salir de la demo se detienen música, efectos y peticiones pendientes.
     const port = new WebAudioAdapter();
     let active = true;
     queueMicrotask(() => { if (active) setSession({ runtime: created, port }); });
-    return () => { active = false; created.dispose(); port.dispose(); resetGameState(); };
+    return () => { active = false; if (typeof cleanup === "function") cleanup(); created.dispose(); port.dispose(); resetGameState(); };
+    // El contenido se fija al montar: cambiarlo es montar otro juego.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -241,8 +272,8 @@ export default function BassRef() {
       {!mobile && (
         <header className={own.bar}>
           <a href="/demos">← Demos</a>
-          <h1>Referencia · Beneath a Steel Sky</h1>
-          <p>Salas, Foster e interfaz del freeware original (© Revolution Software, redistribuible según su licencia). Clic izquierdo mira, derecho usa; el inventario, arriba.</p>
+          <h1>{title}</h1>
+          <p>{blurb}</p>
           <button type="button" aria-pressed={muted} onClick={toggleMuted}>{muted ? "Activar sonido" : "Silenciar"}</button>
           <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}</button>
         </header>
@@ -252,7 +283,7 @@ export default function BassRef() {
           <div className={own.frame} style={{ width: layout.viewWidth * scale, height: layout.viewHeight * scale }}>
             <div ref={screenRef} className={own.screen} style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
-                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} />}
+                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} />}
               </section>
             </div>
           </div>
