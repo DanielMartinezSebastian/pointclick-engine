@@ -43,6 +43,16 @@ describe("selectNpcAnimation", () => {
     const a = selectNpcAnimation(noSpeak, undefined, true, 0, 28);
     expect(a.frames.every((f) => c.clips.idle.frames.includes(f))).toBe(true);
   });
+  test.each(["north", "south", "west", "east"] as const)("hablando hacia %s usa su clip y espejo", (direction) => {
+    const clip = { frames: ["direction-1", "direction-2"], fps: 12, mirror: true };
+    const a = selectNpcAnimation({ ...c, speakingByDirection: { [direction]: clip } }, direction, true, 3, 28);
+    expect(a.frames.every((f) => clip.frames.includes(f))).toBe(true);
+    expect(a.flipX).toBe(true);
+  });
+  test("dirección sin clip usa speaking", () => {
+    const a = selectNpcAnimation({ ...c, speakingByDirection: { north: c.clips.north } }, "south", true, 3, 28);
+    expect(a.frames.every((f) => c.speaking!.frames.includes(f))).toBe(true);
+  });
 });
 
 describe("visibilidad", () => {
