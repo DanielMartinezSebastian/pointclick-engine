@@ -54,3 +54,6 @@ apps/web-demo/assets-src/generated/raw/
 
 # Salidas de validación de los agentes (capturas, informes temporales)
 /output/
+
+# Assets extraídos de Beneath a Steel Sky para la comparación local (/demos/bass-ref): no se publican
+apps/web-demo/public/assets/demos/bass-ref/

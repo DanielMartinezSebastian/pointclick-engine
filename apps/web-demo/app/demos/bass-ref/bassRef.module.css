@@ -1,0 +1,57 @@
+/* La página ocupa la ventana (el body no hace scroll) y el juego se ajusta al hueco que queda. */
+.page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 10px 16px 12px;
+  box-sizing: border-box;
+  background: #070b14;
+  color: #cfd6ea;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; line-height: 18px; }
+.bar a { color: #8e99ba; text-decoration: none; }
+.bar h1 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.bar p { margin: 0; color: #8e99ba; flex: 1 1 280px; }
+.bar button {
+  font: inherit; color: #e6ebf7; background: #1d2742; border: 1px solid #34426b; border-radius: 6px;
+  padding: 6px 12px; cursor: pointer;
+}
+.bar button:hover { background: #263357; }
+
+/* Hueco del juego: el conjunto (1600x1200 píxeles de dispositivo) se escala para caber, sin suavizar. */
+.fit { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; background: #000; overflow: hidden; }
+.fit:fullscreen { width: 100vw; height: 100vh; }
+.frame { position: relative; overflow: hidden; }
+/* El juego se pinta siempre a 1600x1152 reales (así sale exacto) y luego se escala entero. */
+.screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(1600px / var(--dpr, 1));
+  /* Las 8 filas negras de abajo del 320x200: el conjunto es 4:3 (1600x1200). */
+  height: calc(1200px / var(--dpr, 1));
+  transform-origin: 0 0;
+  background: #000;
+  /* El cursor es el del juego, pintado en la capa de interfaz. */
+  cursor: none;
+}
+.screen * { cursor: none; }
+.screen canvas { image-rendering: pixelated; touch-action: none; }
+.stage {
+  position: relative;
+  width: 100%;
+  height: calc(1152px / var(--dpr, 1));
+  background: #000;
+  overflow: hidden;
+}
+
+/* Táctil: joystick flotante abajo a la derecha (como las demás demos). */
+.joystick { display: none; }
+@media (pointer: coarse) {
+  .joystick { display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .joystick > div { pointer-events: auto; width: 100px !important; height: 100px !important; right: 28px !important; bottom: max(28px, env(safe-area-inset-bottom)) !important; }
+  .joystick :global(.front) { min-width: 44px; min-height: 44px; margin-left: -22px !important; margin-top: -22px !important; }
+  .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
+}

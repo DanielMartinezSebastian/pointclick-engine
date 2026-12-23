@@ -1,0 +1,1154 @@
+{
+ "fps": 12.5,
+ "actors": {
+  "foster": {
+   "size": [
+    64,
+    56
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "walk": [
+     "actors/foster/walk_001.png",
+     "actors/foster/walk_002.png",
+     "actors/foster/walk_003.png",
+     "actors/foster/walk_004.png",
+     "actors/foster/walk_005.png",
+     "actors/foster/walk_006.png",
+     "actors/foster/walk_007.png",
+     "actors/foster/walk_008.png",
+     "actors/foster/walk_009.png",
+     "actors/foster/walk_010.png",
+     "actors/foster/walk_011.png",
+     "actors/foster/walk_012.png",
+     "actors/foster/walk_013.png",
+     "actors/foster/walk_014.png",
+     "actors/foster/walk_015.png",
+     "actors/foster/walk_016.png",
+     "actors/foster/walk_017.png",
+     "actors/foster/walk_018.png",
+     "actors/foster/walk_019.png",
+     "actors/foster/walk_020.png",
+     "actors/foster/walk_021.png",
+     "actors/foster/walk_022.png",
+     "actors/foster/walk_023.png",
+     "actors/foster/walk_024.png",
+     "actors/foster/walk_025.png",
+     "actors/foster/walk_026.png",
+     "actors/foster/walk_027.png",
+     "actors/foster/walk_028.png",
+     "actors/foster/walk_029.png",
+     "actors/foster/walk_030.png",
+     "actors/foster/walk_031.png",
+     "actors/foster/walk_032.png",
+     "actors/foster/walk_033.png",
+     "actors/foster/walk_034.png",
+     "actors/foster/walk_035.png",
+     "actors/foster/walk_036.png",
+     "actors/foster/walk_037.png",
+     "actors/foster/walk_038.png",
+     "actors/foster/walk_039.png",
+     "actors/foster/walk_040.png",
+     "actors/foster/walk_041.png",
+     "actors/foster/walk_042.png",
+     "actors/foster/walk_043.png",
+     "actors/foster/walk_044.png",
+     "actors/foster/walk_045.png",
+     "actors/foster/walk_046.png",
+     "actors/foster/walk_047.png",
+     "actors/foster/walk_048.png",
+     "actors/foster/walk_049.png",
+     "actors/foster/walk_050.png"
+    ],
+    "talk_down": [
+     "actors/foster/talk_down_001.png",
+     "actors/foster/talk_down_002.png",
+     "actors/foster/talk_down_003.png",
+     "actors/foster/talk_down_004.png",
+     "actors/foster/talk_down_005.png",
+     "actors/foster/talk_down_006.png",
+     "actors/foster/talk_down_007.png",
+     "actors/foster/talk_down_008.png",
+     "actors/foster/talk_down_009.png",
+     "actors/foster/talk_down_010.png",
+     "actors/foster/talk_down_011.png",
+     "actors/foster/talk_down_012.png",
+     "actors/foster/talk_down_013.png",
+     "actors/foster/talk_down_014.png",
+     "actors/foster/talk_down_015.png",
+     "actors/foster/talk_down_016.png",
+     "actors/foster/talk_down_017.png",
+     "actors/foster/talk_down_018.png",
+     "actors/foster/talk_down_019.png",
+     "actors/foster/talk_down_020.png",
+     "actors/foster/talk_down_021.png",
+     "actors/foster/talk_down_022.png",
+     "actors/foster/talk_down_023.png",
+     "actors/foster/talk_down_024.png",
+     "actors/foster/talk_down_025.png",
+     "actors/foster/talk_down_026.png",
+     "actors/foster/talk_down_027.png",
+     "actors/foster/talk_down_028.png",
+     "actors/foster/talk_down_029.png",
+     "actors/foster/talk_down_030.png",
+     "actors/foster/talk_down_031.png",
+     "actors/foster/talk_down_032.png",
+     "actors/foster/talk_down_033.png",
+     "actors/foster/talk_down_034.png",
+     "actors/foster/talk_down_035.png",
+     "actors/foster/talk_down_036.png",
+     "actors/foster/talk_down_037.png",
+     "actors/foster/talk_down_038.png",
+     "actors/foster/talk_down_039.png",
+     "actors/foster/talk_down_040.png",
+     "actors/foster/talk_down_041.png",
+     "actors/foster/talk_down_042.png",
+     "actors/foster/talk_down_043.png",
+     "actors/foster/talk_down_044.png",
+     "actors/foster/talk_down_045.png",
+     "actors/foster/talk_down_046.png",
+     "actors/foster/talk_down_047.png",
+     "actors/foster/talk_down_048.png",
+     "actors/foster/talk_down_049.png",
+     "actors/foster/talk_down_050.png",
+     "actors/foster/talk_down_051.png",
+     "actors/foster/talk_down_052.png",
+     "actors/foster/talk_down_053.png",
+     "actors/foster/talk_down_054.png",
+     "actors/foster/talk_down_055.png",
+     "actors/foster/talk_down_056.png",
+     "actors/foster/talk_down_057.png",
+     "actors/foster/talk_down_058.png",
+     "actors/foster/talk_down_059.png",
+     "actors/foster/talk_down_060.png",
+     "actors/foster/talk_down_061.png",
+     "actors/foster/talk_down_062.png",
+     "actors/foster/talk_down_063.png",
+     "actors/foster/talk_down_064.png",
+     "actors/foster/talk_down_065.png",
+     "actors/foster/talk_down_066.png",
+     "actors/foster/talk_down_067.png",
+     "actors/foster/talk_down_068.png",
+     "actors/foster/talk_down_069.png",
+     "actors/foster/talk_down_070.png",
+     "actors/foster/talk_down_071.png",
+     "actors/foster/talk_down_072.png"
+    ],
+    "talk_up": [
+     "actors/foster/talk_up_001.png",
+     "actors/foster/talk_up_002.png",
+     "actors/foster/talk_up_003.png",
+     "actors/foster/talk_up_004.png",
+     "actors/foster/talk_up_005.png",
+     "actors/foster/talk_up_006.png",
+     "actors/foster/talk_up_007.png",
+     "actors/foster/talk_up_008.png",
+     "actors/foster/talk_up_009.png",
+     "actors/foster/talk_up_010.png",
+     "actors/foster/talk_up_011.png",
+     "actors/foster/talk_up_012.png",
+     "actors/foster/talk_up_013.png",
+     "actors/foster/talk_up_014.png",
+     "actors/foster/talk_up_015.png",
+     "actors/foster/talk_up_016.png",
+     "actors/foster/talk_up_017.png",
+     "actors/foster/talk_up_018.png",
+     "actors/foster/talk_up_019.png",
+     "actors/foster/talk_up_020.png",
+     "actors/foster/talk_up_021.png",
+     "actors/foster/talk_up_022.png",
+     "actors/foster/talk_up_023.png",
+     "actors/foster/talk_up_024.png",
+     "actors/foster/talk_up_025.png",
+     "actors/foster/talk_up_026.png",
+     "actors/foster/talk_up_027.png",
+     "actors/foster/talk_up_028.png",
+     "actors/foster/talk_up_029.png",
+     "actors/foster/talk_up_030.png",
+     "actors/foster/talk_up_031.png",
+     "actors/foster/talk_up_032.png",
+     "actors/foster/talk_up_033.png",
+     "actors/foster/talk_up_034.png",
+     "actors/foster/talk_up_035.png",
+     "actors/foster/talk_up_036.png",
+     "actors/foster/talk_up_037.png",
+     "actors/foster/talk_up_038.png",
+     "actors/foster/talk_up_039.png",
+     "actors/foster/talk_up_040.png",
+     "actors/foster/talk_up_041.png",
+     "actors/foster/talk_up_042.png",
+     "actors/foster/talk_up_043.png",
+     "actors/foster/talk_up_044.png",
+     "actors/foster/talk_up_045.png",
+     "actors/foster/talk_up_046.png",
+     "actors/foster/talk_up_047.png",
+     "actors/foster/talk_up_048.png"
+    ],
+    "talk_left": [
+     "actors/foster/talk_left_001.png",
+     "actors/foster/talk_left_002.png",
+     "actors/foster/talk_left_003.png",
+     "actors/foster/talk_left_004.png",
+     "actors/foster/talk_left_005.png",
+     "actors/foster/talk_left_006.png",
+     "actors/foster/talk_left_007.png",
+     "actors/foster/talk_left_008.png",
+     "actors/foster/talk_left_009.png",
+     "actors/foster/talk_left_010.png",
+     "actors/foster/talk_left_011.png",
+     "actors/foster/talk_left_012.png",
+     "actors/foster/talk_left_013.png",
+     "actors/foster/talk_left_014.png",
+     "actors/foster/talk_left_015.png",
+     "actors/foster/talk_left_016.png",
+     "actors/foster/talk_left_017.png",
+     "actors/foster/talk_left_018.png",
+     "actors/foster/talk_left_019.png",
+     "actors/foster/talk_left_020.png",
+     "actors/foster/talk_left_021.png",
+     "actors/foster/talk_left_022.png",
+     "actors/foster/talk_left_023.png",
+     "actors/foster/talk_left_024.png",
+     "actors/foster/talk_left_025.png",
+     "actors/foster/talk_left_026.png",
+     "actors/foster/talk_left_027.png",
+     "actors/foster/talk_left_028.png",
+     "actors/foster/talk_left_029.png",
+     "actors/foster/talk_left_030.png",
+     "actors/foster/talk_left_031.png",
+     "actors/foster/talk_left_032.png",
+     "actors/foster/talk_left_033.png",
+     "actors/foster/talk_left_034.png",
+     "actors/foster/talk_left_035.png",
+     "actors/foster/talk_left_036.png",
+     "actors/foster/talk_left_037.png",
+     "actors/foster/talk_left_038.png",
+     "actors/foster/talk_left_039.png",
+     "actors/foster/talk_left_040.png",
+     "actors/foster/talk_left_041.png",
+     "actors/foster/talk_left_042.png",
+     "actors/foster/talk_left_043.png",
+     "actors/foster/talk_left_044.png",
+     "actors/foster/talk_left_045.png",
+     "actors/foster/talk_left_046.png",
+     "actors/foster/talk_left_047.png",
+     "actors/foster/talk_left_048.png",
+     "actors/foster/talk_left_049.png",
+     "actors/foster/talk_left_050.png",
+     "actors/foster/talk_left_051.png",
+     "actors/foster/talk_left_052.png",
+     "actors/foster/talk_left_053.png",
+     "actors/foster/talk_left_054.png",
+     "actors/foster/talk_left_055.png",
+     "actors/foster/talk_left_056.png",
+     "actors/foster/talk_left_057.png",
+     "actors/foster/talk_left_058.png",
+     "actors/foster/talk_left_059.png",
+     "actors/foster/talk_left_060.png",
+     "actors/foster/talk_left_061.png",
+     "actors/foster/talk_left_062.png",
+     "actors/foster/talk_left_063.png",
+     "actors/foster/talk_left_064.png",
+     "actors/foster/talk_left_065.png",
+     "actors/foster/talk_left_066.png",
+     "actors/foster/talk_left_067.png",
+     "actors/foster/talk_left_068.png",
+     "actors/foster/talk_left_069.png",
+     "actors/foster/talk_left_070.png",
+     "actors/foster/talk_left_071.png",
+     "actors/foster/talk_left_072.png"
+    ],
+    "talk_right": [
+     "actors/foster/talk_right_001.png",
+     "actors/foster/talk_right_002.png",
+     "actors/foster/talk_right_003.png",
+     "actors/foster/talk_right_004.png",
+     "actors/foster/talk_right_005.png",
+     "actors/foster/talk_right_006.png",
+     "actors/foster/talk_right_007.png",
+     "actors/foster/talk_right_008.png",
+     "actors/foster/talk_right_009.png",
+     "actors/foster/talk_right_010.png",
+     "actors/foster/talk_right_011.png",
+     "actors/foster/talk_right_012.png",
+     "actors/foster/talk_right_013.png",
+     "actors/foster/talk_right_014.png",
+     "actors/foster/talk_right_015.png",
+     "actors/foster/talk_right_016.png",
+     "actors/foster/talk_right_017.png",
+     "actors/foster/talk_right_018.png",
+     "actors/foster/talk_right_019.png",
+     "actors/foster/talk_right_020.png",
+     "actors/foster/talk_right_021.png",
+     "actors/foster/talk_right_022.png",
+     "actors/foster/talk_right_023.png",
+     "actors/foster/talk_right_024.png",
+     "actors/foster/talk_right_025.png",
+     "actors/foster/talk_right_026.png",
+     "actors/foster/talk_right_027.png",
+     "actors/foster/talk_right_028.png",
+     "actors/foster/talk_right_029.png",
+     "actors/foster/talk_right_030.png",
+     "actors/foster/talk_right_031.png",
+     "actors/foster/talk_right_032.png",
+     "actors/foster/talk_right_033.png",
+     "actors/foster/talk_right_034.png",
+     "actors/foster/talk_right_035.png",
+     "actors/foster/talk_right_036.png",
+     "actors/foster/talk_right_037.png",
+     "actors/foster/talk_right_038.png",
+     "actors/foster/talk_right_039.png",
+     "actors/foster/talk_right_040.png",
+     "actors/foster/talk_right_041.png",
+     "actors/foster/talk_right_042.png",
+     "actors/foster/talk_right_043.png",
+     "actors/foster/talk_right_044.png",
+     "actors/foster/talk_right_045.png",
+     "actors/foster/talk_right_046.png",
+     "actors/foster/talk_right_047.png",
+     "actors/foster/talk_right_048.png",
+     "actors/foster/talk_right_049.png",
+     "actors/foster/talk_right_050.png",
+     "actors/foster/talk_right_051.png",
+     "actors/foster/talk_right_052.png",
+     "actors/foster/talk_right_053.png",
+     "actors/foster/talk_right_054.png",
+     "actors/foster/talk_right_055.png",
+     "actors/foster/talk_right_056.png",
+     "actors/foster/talk_right_057.png",
+     "actors/foster/talk_right_058.png",
+     "actors/foster/talk_right_059.png",
+     "actors/foster/talk_right_060.png",
+     "actors/foster/talk_right_061.png",
+     "actors/foster/talk_right_062.png",
+     "actors/foster/talk_right_063.png",
+     "actors/foster/talk_right_064.png",
+     "actors/foster/talk_right_065.png",
+     "actors/foster/talk_right_066.png",
+     "actors/foster/talk_right_067.png",
+     "actors/foster/talk_right_068.png",
+     "actors/foster/talk_right_069.png",
+     "actors/foster/talk_right_070.png",
+     "actors/foster/talk_right_071.png",
+     "actors/foster/talk_right_072.png"
+    ],
+    "shrug": [
+     "actors/foster/shrug_001.png",
+     "actors/foster/shrug_002.png",
+     "actors/foster/shrug_003.png",
+     "actors/foster/shrug_004.png",
+     "actors/foster/shrug_005.png",
+     "actors/foster/shrug_006.png"
+    ],
+    "get_ticket": [
+     "actors/foster/get_ticket_001.png",
+     "actors/foster/get_ticket_002.png",
+     "actors/foster/get_ticket_003.png",
+     "actors/foster/get_ticket_004.png",
+     "actors/foster/get_ticket_005.png",
+     "actors/foster/get_ticket_006.png",
+     "actors/foster/get_ticket_007.png",
+     "actors/foster/get_ticket_008.png",
+     "actors/foster/get_ticket_009.png",
+     "actors/foster/get_ticket_010.png",
+     "actors/foster/get_ticket_011.png"
+    ],
+    "push_globe": [
+     "actors/foster/push_globe_001.png",
+     "actors/foster/push_globe_002.png",
+     "actors/foster/push_globe_003.png",
+     "actors/foster/push_globe_004.png",
+     "actors/foster/push_globe_005.png",
+     "actors/foster/push_globe_006.png"
+    ],
+    "get_anchor": [
+     "actors/foster/get_anchor_001.png",
+     "actors/foster/get_anchor_002.png",
+     "actors/foster/get_anchor_003.png",
+     "actors/foster/get_anchor_004.png",
+     "actors/foster/get_anchor_005.png",
+     "actors/foster/get_anchor_006.png",
+     "actors/foster/get_anchor_007.png",
+     "actors/foster/get_anchor_008.png",
+     "actors/foster/get_anchor_009.png"
+    ],
+    "give_mag": [
+     "actors/foster/give_mag_001.png",
+     "actors/foster/give_mag_002.png",
+     "actors/foster/give_mag_003.png",
+     "actors/foster/give_mag_004.png",
+     "actors/foster/give_mag_005.png",
+     "actors/foster/give_mag_006.png",
+     "actors/foster/give_mag_007.png",
+     "actors/foster/give_mag_008.png",
+     "actors/foster/give_mag_009.png"
+    ]
+   }
+  },
+  "trevor": {
+   "size": [
+    46,
+    27
+   ],
+   "feet": [
+    246,
+    130
+   ],
+   "clips": {
+    "relax": [
+     "actors/trevor/relax_001.png",
+     "actors/trevor/relax_002.png",
+     "actors/trevor/relax_003.png",
+     "actors/trevor/relax_004.png",
+     "actors/trevor/relax_005.png"
+    ],
+    "unrelax": [
+     "actors/trevor/unrelax_001.png",
+     "actors/trevor/unrelax_002.png",
+     "actors/trevor/unrelax_003.png",
+     "actors/trevor/unrelax_004.png",
+     "actors/trevor/unrelax_005.png"
+    ],
+    "scratch": [
+     "actors/trevor/scratch_001.png",
+     "actors/trevor/scratch_002.png",
+     "actors/trevor/scratch_003.png",
+     "actors/trevor/scratch_004.png",
+     "actors/trevor/scratch_005.png",
+     "actors/trevor/scratch_006.png",
+     "actors/trevor/scratch_007.png",
+     "actors/trevor/scratch_008.png",
+     "actors/trevor/scratch_009.png",
+     "actors/trevor/scratch_010.png",
+     "actors/trevor/scratch_011.png",
+     "actors/trevor/scratch_012.png",
+     "actors/trevor/scratch_013.png",
+     "actors/trevor/scratch_014.png"
+    ],
+    "mag_out": [
+     "actors/trevor/mag_out_001.png",
+     "actors/trevor/mag_out_002.png",
+     "actors/trevor/mag_out_003.png",
+     "actors/trevor/mag_out_004.png",
+     "actors/trevor/mag_out_005.png"
+    ],
+    "read": [
+     "actors/trevor/read_001.png",
+     "actors/trevor/read_002.png",
+     "actors/trevor/read_003.png",
+     "actors/trevor/read_004.png",
+     "actors/trevor/read_005.png",
+     "actors/trevor/read_006.png",
+     "actors/trevor/read_007.png",
+     "actors/trevor/read_008.png",
+     "actors/trevor/read_009.png"
+    ],
+    "page": [
+     "actors/trevor/page_001.png",
+     "actors/trevor/page_002.png",
+     "actors/trevor/page_003.png",
+     "actors/trevor/page_004.png",
+     "actors/trevor/page_005.png",
+     "actors/trevor/page_006.png",
+     "actors/trevor/page_007.png"
+    ],
+    "mag_away": [
+     "actors/trevor/mag_away_001.png",
+     "actors/trevor/mag_away_002.png",
+     "actors/trevor/mag_away_003.png",
+     "actors/trevor/mag_away_004.png",
+     "actors/trevor/mag_away_005.png"
+    ],
+    "talk": [
+     "actors/trevor/talk_001.png",
+     "actors/trevor/talk_002.png",
+     "actors/trevor/talk_003.png",
+     "actors/trevor/talk_004.png",
+     "actors/trevor/talk_005.png",
+     "actors/trevor/talk_006.png",
+     "actors/trevor/talk_007.png",
+     "actors/trevor/talk_008.png",
+     "actors/trevor/talk_009.png",
+     "actors/trevor/talk_010.png",
+     "actors/trevor/talk_011.png",
+     "actors/trevor/talk_012.png",
+     "actors/trevor/talk_013.png",
+     "actors/trevor/talk_014.png",
+     "actors/trevor/talk_015.png",
+     "actors/trevor/talk_016.png",
+     "actors/trevor/talk_017.png",
+     "actors/trevor/talk_018.png",
+     "actors/trevor/talk_019.png",
+     "actors/trevor/talk_020.png",
+     "actors/trevor/talk_021.png",
+     "actors/trevor/talk_022.png",
+     "actors/trevor/talk_023.png",
+     "actors/trevor/talk_024.png",
+     "actors/trevor/talk_025.png",
+     "actors/trevor/talk_026.png",
+     "actors/trevor/talk_027.png",
+     "actors/trevor/talk_028.png",
+     "actors/trevor/talk_029.png",
+     "actors/trevor/talk_030.png",
+     "actors/trevor/talk_031.png",
+     "actors/trevor/talk_032.png",
+     "actors/trevor/talk_033.png",
+     "actors/trevor/talk_034.png",
+     "actors/trevor/talk_035.png",
+     "actors/trevor/talk_036.png",
+     "actors/trevor/talk_037.png",
+     "actors/trevor/talk_038.png",
+     "actors/trevor/talk_039.png",
+     "actors/trevor/talk_040.png",
+     "actors/trevor/talk_041.png",
+     "actors/trevor/talk_042.png",
+     "actors/trevor/talk_043.png",
+     "actors/trevor/talk_044.png",
+     "actors/trevor/talk_045.png",
+     "actors/trevor/talk_046.png",
+     "actors/trevor/talk_047.png",
+     "actors/trevor/talk_048.png",
+     "actors/trevor/talk_049.png",
+     "actors/trevor/talk_050.png",
+     "actors/trevor/talk_051.png",
+     "actors/trevor/talk_052.png",
+     "actors/trevor/talk_053.png",
+     "actors/trevor/talk_054.png",
+     "actors/trevor/talk_055.png",
+     "actors/trevor/talk_056.png",
+     "actors/trevor/talk_057.png",
+     "actors/trevor/talk_058.png",
+     "actors/trevor/talk_059.png",
+     "actors/trevor/talk_060.png",
+     "actors/trevor/talk_061.png",
+     "actors/trevor/talk_062.png",
+     "actors/trevor/talk_063.png",
+     "actors/trevor/talk_064.png"
+    ],
+    "idle": [
+     "actors/trevor/idle_001.png"
+    ]
+   }
+  },
+  "billy": {
+   "size": [
+    58,
+    43
+   ],
+   "feet": [
+    153,
+    130
+   ],
+   "clips": {
+    "idle": [
+     "actors/billy/idle_001.png",
+     "actors/billy/idle_002.png",
+     "actors/billy/idle_003.png",
+     "actors/billy/idle_004.png",
+     "actors/billy/idle_005.png",
+     "actors/billy/idle_006.png",
+     "actors/billy/idle_007.png",
+     "actors/billy/idle_008.png",
+     "actors/billy/idle_009.png",
+     "actors/billy/idle_010.png",
+     "actors/billy/idle_011.png",
+     "actors/billy/idle_012.png",
+     "actors/billy/idle_013.png",
+     "actors/billy/idle_014.png",
+     "actors/billy/idle_015.png",
+     "actors/billy/idle_016.png",
+     "actors/billy/idle_017.png",
+     "actors/billy/idle_018.png",
+     "actors/billy/idle_019.png",
+     "actors/billy/idle_020.png",
+     "actors/billy/idle_021.png",
+     "actors/billy/idle_022.png",
+     "actors/billy/idle_023.png",
+     "actors/billy/idle_024.png",
+     "actors/billy/idle_025.png"
+    ],
+    "talk": [
+     "actors/billy/talk_001.png",
+     "actors/billy/talk_002.png",
+     "actors/billy/talk_003.png",
+     "actors/billy/talk_004.png",
+     "actors/billy/talk_005.png",
+     "actors/billy/talk_006.png",
+     "actors/billy/talk_007.png",
+     "actors/billy/talk_008.png",
+     "actors/billy/talk_009.png",
+     "actors/billy/talk_010.png",
+     "actors/billy/talk_011.png",
+     "actors/billy/talk_012.png",
+     "actors/billy/talk_013.png",
+     "actors/billy/talk_014.png",
+     "actors/billy/talk_015.png",
+     "actors/billy/talk_016.png",
+     "actors/billy/talk_017.png",
+     "actors/billy/talk_018.png",
+     "actors/billy/talk_019.png",
+     "actors/billy/talk_020.png",
+     "actors/billy/talk_021.png",
+     "actors/billy/talk_022.png",
+     "actors/billy/talk_023.png",
+     "actors/billy/talk_024.png",
+     "actors/billy/talk_025.png",
+     "actors/billy/talk_026.png",
+     "actors/billy/talk_027.png",
+     "actors/billy/talk_028.png",
+     "actors/billy/talk_029.png",
+     "actors/billy/talk_030.png",
+     "actors/billy/talk_031.png",
+     "actors/billy/talk_032.png",
+     "actors/billy/talk_033.png",
+     "actors/billy/talk_034.png",
+     "actors/billy/talk_035.png",
+     "actors/billy/talk_036.png",
+     "actors/billy/talk_037.png",
+     "actors/billy/talk_038.png",
+     "actors/billy/talk_039.png",
+     "actors/billy/talk_040.png",
+     "actors/billy/talk_041.png",
+     "actors/billy/talk_042.png",
+     "actors/billy/talk_043.png",
+     "actors/billy/talk_044.png",
+     "actors/billy/talk_045.png",
+     "actors/billy/talk_046.png",
+     "actors/billy/talk_047.png",
+     "actors/billy/talk_048.png",
+     "actors/billy/talk_049.png",
+     "actors/billy/talk_050.png",
+     "actors/billy/talk_051.png",
+     "actors/billy/talk_052.png",
+     "actors/billy/talk_053.png",
+     "actors/billy/talk_054.png",
+     "actors/billy/talk_055.png",
+     "actors/billy/talk_056.png",
+     "actors/billy/talk_057.png",
+     "actors/billy/talk_058.png",
+     "actors/billy/talk_059.png",
+     "actors/billy/talk_060.png",
+     "actors/billy/talk_061.png",
+     "actors/billy/talk_062.png",
+     "actors/billy/talk_063.png",
+     "actors/billy/talk_064.png"
+    ],
+    "talk2": [
+     "actors/billy/talk2_001.png",
+     "actors/billy/talk2_002.png",
+     "actors/billy/talk2_003.png",
+     "actors/billy/talk2_004.png",
+     "actors/billy/talk2_005.png",
+     "actors/billy/talk2_006.png",
+     "actors/billy/talk2_007.png",
+     "actors/billy/talk2_008.png",
+     "actors/billy/talk2_009.png",
+     "actors/billy/talk2_010.png",
+     "actors/billy/talk2_011.png",
+     "actors/billy/talk2_012.png",
+     "actors/billy/talk2_013.png",
+     "actors/billy/talk2_014.png",
+     "actors/billy/talk2_015.png",
+     "actors/billy/talk2_016.png",
+     "actors/billy/talk2_017.png",
+     "actors/billy/talk2_018.png",
+     "actors/billy/talk2_019.png",
+     "actors/billy/talk2_020.png",
+     "actors/billy/talk2_021.png",
+     "actors/billy/talk2_022.png",
+     "actors/billy/talk2_023.png",
+     "actors/billy/talk2_024.png",
+     "actors/billy/talk2_025.png",
+     "actors/billy/talk2_026.png",
+     "actors/billy/talk2_027.png",
+     "actors/billy/talk2_028.png",
+     "actors/billy/talk2_029.png"
+    ],
+    "talk3": [
+     "actors/billy/talk3_001.png",
+     "actors/billy/talk3_002.png",
+     "actors/billy/talk3_003.png",
+     "actors/billy/talk3_004.png",
+     "actors/billy/talk3_005.png",
+     "actors/billy/talk3_006.png",
+     "actors/billy/talk3_007.png",
+     "actors/billy/talk3_008.png",
+     "actors/billy/talk3_009.png",
+     "actors/billy/talk3_010.png",
+     "actors/billy/talk3_011.png",
+     "actors/billy/talk3_012.png",
+     "actors/billy/talk3_013.png",
+     "actors/billy/talk3_014.png",
+     "actors/billy/talk3_015.png",
+     "actors/billy/talk3_016.png",
+     "actors/billy/talk3_017.png",
+     "actors/billy/talk3_018.png",
+     "actors/billy/talk3_019.png",
+     "actors/billy/talk3_020.png",
+     "actors/billy/talk3_021.png",
+     "actors/billy/talk3_022.png",
+     "actors/billy/talk3_023.png",
+     "actors/billy/talk3_024.png",
+     "actors/billy/talk3_025.png",
+     "actors/billy/talk3_026.png",
+     "actors/billy/talk3_027.png",
+     "actors/billy/talk3_028.png",
+     "actors/billy/talk3_029.png",
+     "actors/billy/talk3_030.png",
+     "actors/billy/talk3_031.png",
+     "actors/billy/talk3_032.png",
+     "actors/billy/talk3_033.png",
+     "actors/billy/talk3_034.png",
+     "actors/billy/talk3_035.png",
+     "actors/billy/talk3_036.png",
+     "actors/billy/talk3_037.png",
+     "actors/billy/talk3_038.png",
+     "actors/billy/talk3_039.png",
+     "actors/billy/talk3_040.png",
+     "actors/billy/talk3_041.png"
+    ],
+    "leave": [
+     "actors/billy/leave_001.png",
+     "actors/billy/leave_002.png",
+     "actors/billy/leave_003.png",
+     "actors/billy/leave_004.png",
+     "actors/billy/leave_005.png",
+     "actors/billy/leave_006.png",
+     "actors/billy/leave_007.png",
+     "actors/billy/leave_008.png",
+     "actors/billy/leave_009.png",
+     "actors/billy/leave_010.png",
+     "actors/billy/leave_011.png",
+     "actors/billy/leave_012.png",
+     "actors/billy/leave_013.png",
+     "actors/billy/leave_014.png",
+     "actors/billy/leave_015.png",
+     "actors/billy/leave_016.png",
+     "actors/billy/leave_017.png",
+     "actors/billy/leave_018.png",
+     "actors/billy/leave_019.png",
+     "actors/billy/leave_020.png",
+     "actors/billy/leave_021.png",
+     "actors/billy/leave_022.png"
+    ],
+    "back": [
+     "actors/billy/back_001.png",
+     "actors/billy/back_002.png",
+     "actors/billy/back_003.png",
+     "actors/billy/back_004.png",
+     "actors/billy/back_005.png",
+     "actors/billy/back_006.png",
+     "actors/billy/back_007.png",
+     "actors/billy/back_008.png",
+     "actors/billy/back_009.png",
+     "actors/billy/back_010.png",
+     "actors/billy/back_011.png",
+     "actors/billy/back_012.png",
+     "actors/billy/back_013.png",
+     "actors/billy/back_014.png",
+     "actors/billy/back_015.png",
+     "actors/billy/back_016.png",
+     "actors/billy/back_017.png",
+     "actors/billy/back_018.png",
+     "actors/billy/back_019.png"
+    ]
+   }
+  }
+ },
+ "sprites": {
+  "globe": {
+   "spin": [
+    {
+     "image": "sprites/globe/spin_001.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_002.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_003.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_004.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_005.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_006.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_007.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_008.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_009.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_010.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_011.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_012.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_013.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_014.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_015.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_016.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_017.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_018.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_019.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    },
+    {
+     "image": "sprites/globe/spin_020.png",
+     "rect": [
+      146,
+      139,
+      40,
+      40
+     ]
+    }
+   ]
+  },
+  "ticket": {
+   "still": [
+    {
+     "image": "sprites/ticket/still_001.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_002.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_003.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_004.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_005.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_006.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    },
+    {
+     "image": "sprites/ticket/still_007.png",
+     "rect": [
+      196,
+      108,
+      8,
+      9
+     ]
+    }
+   ]
+  },
+  "hook": {
+   "still": [
+    {
+     "image": "sprites/hook/still_001.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    }
+   ],
+   "cut": [
+    {
+     "image": "sprites/hook/cut_001.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_002.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_003.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_004.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_005.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_006.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    },
+    {
+     "image": "sprites/hook/cut_007.png",
+     "rect": [
+      231,
+      101,
+      14,
+      19
+     ]
+    }
+   ]
+  },
+  "lazer": {
+   "on": [
+    {
+     "image": "sprites/lazer/on_001.png",
+     "rect": [
+      216,
+      108,
+      22,
+      40
+     ]
+    },
+    {
+     "image": "sprites/lazer/on_002.png",
+     "rect": [
+      216,
+      108,
+      22,
+      40
+     ]
+    }
+   ]
+  },
+  "spark": {
+   "on": [
+    {
+     "image": "sprites/spark/on_001.png",
+     "rect": [
+      220,
+      103,
+      32,
+      16
+     ]
+    },
+    {
+     "image": "sprites/spark/on_002.png",
+     "rect": [
+      220,
+      103,
+      32,
+      16
+     ]
+    },
+    {
+     "image": "sprites/spark/on_003.png",
+     "rect": [
+      220,
+      103,
+      32,
+      16
+     ]
+    },
+    {
+     "image": "sprites/spark/on_004.png",
+     "rect": [
+      220,
+      103,
+      32,
+      16
+     ]
+    }
+   ]
+  }
+ }
+}
