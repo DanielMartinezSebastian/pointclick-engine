@@ -177,7 +177,9 @@ const waitForArrival = async (timeoutMs = 20000) => {
     await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
     if (await sceneAt() !== scene) return;
     const position = await playerAt();
-    const stable = position && previous && position.every((v, i) => Math.abs(v - previous[i]) < tolerance);
+    // Con el paseo aún activo (p. ej. sin arrancar por un fotograma lento) no cuenta como reposo.
+    const walking = await page.getByTestId("adventure-player").getAttribute("data-walking").catch(() => null) === "true";
+    const stable = !walking && position && previous && position.every((v, i) => Math.abs(v - previous[i]) < tolerance);
     if (!stable) stableSince = Date.now();
     if (stable && Date.now() - stableSince >= 600) return;
     previous = position;

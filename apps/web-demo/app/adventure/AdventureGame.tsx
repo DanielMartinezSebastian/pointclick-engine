@@ -54,6 +54,8 @@ function PlayerStatus() {
     () =>
       useSceneStore.subscribe((state) => {
         ref.current?.setAttribute("data-player", state.playerPosition.join(","));
+        // Paseo en curso: el smoke no da a David por llegado mientras dure (aunque tarde en arrancar).
+        ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
         // Ambiente aplicado: el smoke comprueba que un ajuste del afinador llega a la partida.
         ref.current?.setAttribute("data-ambient", String(state.scene?.lighting?.ambient.intensity ?? ""));
       }),
