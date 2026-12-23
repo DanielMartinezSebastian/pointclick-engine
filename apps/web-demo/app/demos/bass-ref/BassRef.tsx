@@ -242,7 +242,7 @@ export default function BassRef() {
         <header className={own.bar}>
           <a href="/demos">← Demos</a>
           <h1>Referencia · Beneath a Steel Sky</h1>
-          <p>Salas, Foster e interfaz del freeware original (© Revolution Software), solo en local. Clic izquierdo mira, derecho usa; el inventario, arriba.</p>
+          <p>Salas, Foster e interfaz del freeware original (© Revolution Software, redistribuible según su licencia). Clic izquierdo mira, derecho usa; el inventario, arriba.</p>
           <button type="button" aria-pressed={muted} onClick={toggleMuted}>{muted ? "Activar sonido" : "Silenciar"}</button>
           <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}</button>
         </header>
