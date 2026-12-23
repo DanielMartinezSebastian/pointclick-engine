@@ -27,11 +27,15 @@ import {
   type SceneEnterApi,
 } from "../hooks/useInventoryRuntime";
 import {
+  resolveSceneFromRuntime,
   useSceneRuntime,
   type SceneProgressStorage,
 } from "../hooks/useSceneRuntime";
 import { useTransitionSystem, type CanLeaveScene } from "../hooks/useTransitionSystem";
 import type { GetInitialPlacedItems } from "../inventory/seedScene";
+
+/** Tope de la cortina de cambio de escena: sube aunque algo no haya cargado. */
+const CURTAIN_MAX_MS = 6000;
 
 const EMPTY_TRANSITIONS: GameSceneTransition[] = [];
 
@@ -141,16 +145,16 @@ export function useGameViewportController(options: GameViewportControllerOptions
   // para que la cortina caiga de forma sincrona antes de cualquier re-render con
   // los datos de la escena nueva (sin fondo).
   const fadeOverlayRef = useRef<HTMLDivElement>(null);
+  // La cortina se levanta cuando la escena está entera: su fondo pintado y todas sus imágenes descargadas y
+  // decodificadas (`handleSceneAssetsReady`, de `useScenePreloader`). Empieza bajada (carga inicial) y baja en cada
+  // cambio de escena, venga de una transición o de un guion. Si algo se atasca, sube igualmente a los
+  // CURTAIN_MAX_MS.
+  const readyRef = useRef({ background: false, assets: false });
+  const curtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleBeforeSceneChange = useCallback(() => {
-    const el = fadeOverlayRef.current;
-    if (!el) return;
-    el.style.transition = "none";
-    el.style.opacity = "1";
-    el.style.pointerEvents = "all";
-  }, []);
-
-  const handleBackgroundReady = useCallback(() => {
+  const liftCurtain = useCallback(() => {
+    if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
+    curtainTimerRef.current = null;
     const el = fadeOverlayRef.current;
     if (!el || el.style.opacity !== "1") return;
     // Force layout flush so the transition triggers on the next style change.
@@ -159,6 +163,47 @@ export function useGameViewportController(options: GameViewportControllerOptions
     el.style.opacity = "0";
     el.style.pointerEvents = "none";
   }, []);
+
+  const tryLiftCurtain = useCallback(() => {
+    const ready = readyRef.current;
+    const background = ready.background || !useSceneStore.getState().scene.background;
+    // Dos fotogramas más: las texturas ya cargadas se asignan a sus mallas en el siguiente.
+    if (background && ready.assets) requestAnimationFrame(() => requestAnimationFrame(liftCurtain));
+  }, [liftCurtain]);
+
+  const handleBeforeSceneChange = useCallback(() => {
+    readyRef.current = { background: false, assets: false };
+    const el = fadeOverlayRef.current;
+    if (!el) return;
+    el.style.transition = "none";
+    el.style.opacity = "1";
+    el.style.pointerEvents = "all";
+    if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
+    curtainTimerRef.current = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+  }, [liftCurtain]);
+
+  // Cambios de escena que no pasan por el sistema de transiciones (`act.changeScene` de un guion): también bajan la
+  // cortina, de forma síncrona, antes del render con la escena nueva.
+  useEffect(() => useSceneStore.subscribe((state, prev) => {
+    if (prev.sceneId && state.sceneId !== prev.sceneId) handleBeforeSceneChange();
+  }), [handleBeforeSceneChange]);
+  // Carga inicial: la cortina empieza bajada (ver el estilo del div en GameViewportView).
+  useEffect(() => {
+    curtainTimerRef.current = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+    return () => { if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current); };
+  }, [liftCurtain]);
+
+  const handleBackgroundReady = useCallback(() => {
+    readyRef.current.background = true;
+    tryLiftCurtain();
+  }, [tryLiftCurtain]);
+
+  /** Todas las imágenes de `readySceneId` listas (`useScenePreloader`). */
+  const handleSceneAssetsReady = useCallback((readySceneId: string) => {
+    if (readySceneId !== useSceneStore.getState().sceneId) return;
+    readyRef.current.assets = true;
+    tryLiftCurtain();
+  }, [tryLiftCurtain]);
 
   const { handleTransitionTriggered, wrapRuntimeEventForTransitions } = useTransitionSystem({
     onBeforeChange: handleBeforeSceneChange,
@@ -258,6 +303,8 @@ export function useGameViewportController(options: GameViewportControllerOptions
     // Cortina de fundido
     fadeOverlayRef,
     handleBackgroundReady,
+    handleSceneAssetsReady,
+    resolveScene: resolveScene ?? resolveSceneFromRuntime,
   };
 }
 

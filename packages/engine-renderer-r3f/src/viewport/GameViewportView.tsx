@@ -32,6 +32,7 @@ import { resolveSpeakingNpcId } from "../scene/visibleNpcs";
 import { SceneTransitions } from "../scene/SceneTransitions";
 import type { CharacterDefinition } from "../sprite/character";
 import type { GameViewportController } from "./useGameViewportController";
+import { useScenePreloader } from "./useScenePreloader";
 
 /**
  * Props de editor / depuracion / entrada que el host pasa a `GameTouchSpriteRuntime`.
@@ -172,6 +173,8 @@ export function GameViewportView({
     dialogueChoicesVisible,
     fadeOverlayRef,
     handleBackgroundReady,
+    handleSceneAssetsReady,
+    resolveScene,
     handleRuntimeEvent,
     handleTransitionTriggered,
     handleBoundaryHit,
@@ -185,6 +188,9 @@ export function GameViewportView({
     showSpeechBubble,
     clearDrag,
   } = controller;
+
+  // Precarga: la escena actual entera antes de levantar la cortina y, en segundo plano, las vecinas.
+  useScenePreloader({ characters, player: character, resolveScene, onReady: handleSceneAssetsReady });
 
   const backgroundReady = useCallback(() => {
     handleBackgroundReady();
@@ -377,8 +383,10 @@ export function GameViewportView({
           inset: 0,
           zIndex: 500,
           background: "#070d1f",
-          opacity: 0,
-          pointerEvents: "none",
+          // Bajada al montar: sube cuando la escena inicial está entera (ver useGameViewportController). React no
+          // vuelve a tocar estos valores; la cortina se maneja después directamente sobre el DOM.
+          opacity: 1,
+          pointerEvents: "all",
         }}
       />
     </div>
