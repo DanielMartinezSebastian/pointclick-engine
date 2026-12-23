@@ -9,9 +9,9 @@ import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass
 import own from "./bassRef.module.css";
 import { BassChoices, BassOverlay, BassSpeech, BassVerbs, useBassPointer } from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
-import { webAudioAdapter } from "../../lib/platform-web-audio";
+import { WebAudioAdapter } from "../../lib/platform-web-audio";
 
-const BASS_AUDIO = { port: webAudioAdapter, defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: createAudioSettingsStore() };
+const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: createAudioSettingsStore() };
 
 // Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
@@ -34,8 +34,8 @@ function FlatColors() {
   return null;
 }
 
-function Viewport({ runtime }: { runtime: GameRuntime }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: BASS_START, audio: BASS_AUDIO });
+function Viewport({ runtime, port }: { runtime: GameRuntime; port: WebAudioAdapter }) {
+  const controller = useGameViewportController({ runtime, initialSceneId: BASS_START, audio: { ...BASS_AUDIO, port } });
   return (
     <GameViewportView controller={controller} layout="container" character={FOSTER} characters={BASS_CHARACTERS} canvasChildren={<FlatColors />}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={BASS_RULES} />} />
@@ -43,7 +43,7 @@ function Viewport({ runtime }: { runtime: GameRuntime }) {
 }
 
 export default function BassRef() {
-  const [runtime, setRuntime] = useState<GameRuntime | null>(null);
+  const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
   // El conjunto mide 1600x1200 píxeles de dispositivo; se escala para caber en el hueco (y en pantalla completa).
@@ -79,9 +79,11 @@ export default function BassRef() {
     resetGameState();
     useDialogStore.getState().dismiss();
     const created = createGameRuntime({ ...BASS_CONTENT, rules: BASS_RULES });
+    // Audio propio de esta sesión: al salir de la demo se detienen música, efectos y peticiones pendientes.
+    const port = new WebAudioAdapter();
     let active = true;
-    queueMicrotask(() => { if (active) setRuntime(created); });
-    return () => { active = false; created.dispose(); resetGameState(); };
+    queueMicrotask(() => { if (active) setSession({ runtime: created, port }); });
+    return () => { active = false; created.dispose(); port.dispose(); resetGameState(); };
   }, []);
 
   return (
@@ -96,7 +98,7 @@ export default function BassRef() {
         <div className={own.frame} style={{ width: box.w * scale, height: box.h * scale }}>
           <div className={own.screen} style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
             <section className={own.stage} data-testid="bass-ref">
-              {runtime && <Viewport runtime={runtime} />}
+              {session && <Viewport runtime={session.runtime} port={session.port} />}
             </section>
           </div>
         </div>

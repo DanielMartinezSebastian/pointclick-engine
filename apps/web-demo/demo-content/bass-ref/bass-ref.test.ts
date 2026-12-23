@@ -11,6 +11,12 @@ afterEach(() => {
 });
 
 describe("referencia Beneath a Steel Sky", () => {
+  it("ambas salas mantienen la misma pista original en bucle al cambiar de escena", () => {
+    const music = BASS_CONTENT.scenes.map((scene) => scene.music);
+    expect(music).toHaveLength(2);
+    expect(music[0]).toEqual({ trackUrl: "/assets/demos/bass-ref/sfx/section-3-music-2.ogg", persistAcrossScenes: true, fadeMs: 0 });
+    expect(music[1]).toEqual(music[0]);
+  });
   it("el ancla cae hasta su caja de recogida, sin congelar las coordenadas del primer frame", () => {
     const cut = actors.sprites.hook.cut;
     expect(cut.at(-1)!.rect[1]).toBeGreaterThan(cut[0]!.rect[1]);

@@ -34,6 +34,8 @@ import texts from "./texts.json";
 const ASSETS = "/assets/demos/bass-ref";
 // Banco 3: fx_open_door (263 → 6), fx_25_weld (278 → 15), fx_anchor_fall (289 → 22).
 const sfx = (sample: number) => act.playSfx(`${ASSETS}/sfx/section-3-${sample}.wav`);
+// Los scripts de entrada de las salas 24 y 25 eligen la canción 2 del banco musical 3.
+const MUSIC = { trackUrl: `${ASSETS}/sfx/section-3-music-2.ogg`, persistAcrossScenes: true, fadeMs: 0 };
 const FRAME = layers.frame as [number, number];
 const [SX, SY] = layers.scale as [number, number];
 /** Arte de píxel en el motor: personajes y objetos a su tamaño de imagen, sobre la rejilla del juego. */
@@ -208,6 +210,7 @@ const anchor: GameSceneConfig = {
   id: BASS_START,
   label: "bass.scene.anchor",
   background: `${ASSETS}/anchor.png`,
+  music: MUSIC,
   playerSpawn: at(150, 175),
   ground: gameWalk("anchor"),
   depthScale: flat(140, 191),
@@ -284,6 +287,7 @@ const travelco: GameSceneConfig = {
   id: TRAVELCO,
   label: "bass.scene.travelco",
   background: `${ASSETS}/travelco.png`,
+  music: MUSIC,
   playerSpawn: at(96, 172),
   ground: gameWalk("travelco"),
   depthScale: flat(140, 191),
