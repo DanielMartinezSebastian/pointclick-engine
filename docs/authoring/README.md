@@ -17,6 +17,7 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 8. [`08-scene-editor.md`](08-scene-editor.md) — el editor de escenas (`/editor`): colocar, ajustar, jugar y guardar.
 9. [`09-classic-animation.md`](09-classic-animation.md) — sprites animados, acompañantes, reposo aleatorio, arte de píxel y bocadillos.
 10. [`10-touch-and-portrait.md`](10-touch-and-portrait.md) — clic derecho en táctil, juego a toda pantalla en el móvil con cámara que sigue al personaje, y joystick.
+11. [`11-cutscenes.md`](11-cutscenes.md) — introducciones por fotogramas, voces, subtítulos y zonas del mismo fondo.
 
 ## Ejemplos que se ejecutan
 

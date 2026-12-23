@@ -1,0 +1,53 @@
+# Comienzo de Beneath a Steel Sky
+
+Demo local modificada del freeware de Revolution Software: introducción del CD y pantallas
+0–2 hasta devolver a Joey a un armazón. Ruta: `/demos/bass-opening`, también en `/demos`.
+No reproduce el juego entero. La comparación visual con el original está aplazada por el usuario.
+
+- `intro.json`: `CutsceneSequence` normalizada, con voces inglesas y subtítulos traducidos.
+- `rooms.json`: fondos, máscaras, walkmesh y cajas/getTo de los objetos.
+- `texts.json`: textos españoles usados en las salas.
+- `index.ts`: lógica de inventario, puerta, escalera, visitas y final.
+- `BassOpening.tsx` en `app/demos/bass-opening/`: título, intro, partida y reinicio.
+- `BassGame` en `app/demos/bass-ref/`: interfaz y personajes compartidos.
+
+Las coordenadas de las salas son nativas (320×192). El fondo exportado mide 1600×1152
+(escala 5×6): `sceneAuthoring` recibe el encuadre ampliado, y las coordenadas se amplían
+una sola vez. No confundir `rooms.*.frame` nativo con el tamaño final del fondo.
+
+## Regeneración local
+
+Las herramientas y los datos originales están conservados fuera de git:
+
+```
+C:/COMPARTIDO/bass-ref-local/tools/
+C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2/
+C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp
+```
+
+Herramientas nuevas: `intro.mjs`, `room.mjs`, `icons.mjs`, `opening-texts.mjs`;
+la configuración de salas es `rooms-opening.json`. No borrar estos archivos locales.
+La configuración incluye el corredor de la escalera inferior `[40,160,80,192]`:
+el punto getTo `(64,184)` debe pertenecer al suelo al regenerarlo.
+
+Desde la raíz del repo, para regenerar salas y sus imágenes:
+
+```powershell
+node C:/COMPARTIDO/bass-ref-local/tools/room.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp C:/COMPARTIDO/bass-ref-local/tools/rooms-opening.json apps/web-demo/public/assets/demos/bass-opening/rooms /assets/demos/bass-opening/rooms apps/web-demo/demo-content/bass-opening/rooms.json C:/COMPARTIDO/pointclick-engine/node_modules/sharp
+```
+
+El arte está versionado por decisión del propietario, igual que en `bass-ref`; la licencia
+original acompaña los assets. Las herramientas de extracción y los datos originales permanecen locales.
+
+## Comprobaciones
+
+```powershell
+npm.cmd run build:packages
+npx.cmd vitest run --root apps/web-demo demo-content/bass-opening/bass-opening.test.ts
+node e2e/smoke-bass-opening.mjs
+```
+
+El smoke requiere `npm.cmd run dev`. Comprueba todos los pasos de la introducción con audio
+real acelerado, la barra y la puerta, el regreso desde la cornisa, la escalera, el uso de la
+placa en Joey, el final y el reinicio. Es headless y no toma capturas ni compara imágenes.
+Los tests de contenido comprueban también usos incorrectos de la placa y archivos ausentes.

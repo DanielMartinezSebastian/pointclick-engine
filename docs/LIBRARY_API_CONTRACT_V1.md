@@ -55,6 +55,12 @@ Animación clásica (detalle y ejemplos en [`authoring/09-classic-animation.md`]
 
 Notas de la superficie:
 
+- Cinemáticas: `CutsceneSequence`, `CutsceneAnimation`, `CutsceneStep`, `CutsceneStepKind`,
+  `cutsceneStepKind`, `validateCutscene`, `cutsceneAssets` y `cutsceneFrameRect` en el core;
+  `CutscenePlayer` y `CutscenePlayerProps` en el renderer. Detalle en
+  [`authoring/11-cutscenes.md`](authoring/11-cutscenes.md).
+- `GameSceneConfig.curtainGroup?`: dos escenas con el mismo grupo no vacío cambian sin cortina.
+
 - `GameSceneInteraction` en el barrel de la demo es un alias de `GameSceneInteractionFull` del core. En `engine-core` el nombre `GameSceneInteraction` designa la interfaz base.
 - `GameActions.setScene` es `(sceneId: string) => void` (`packages/engine-core/src/game/runtime/types.ts`).
 - `GameViewportProps` = opciones de `useGameViewportController` + props de `GameViewportView` + `debug` + `onRuntimeEvent`. Todas opcionales; ver [`LIBRARY_CONSUMPTION_GUIDE.md`](LIBRARY_CONSUMPTION_GUIDE.md).
