@@ -33,6 +33,7 @@ export class WebAudioAdapter implements AudioPort {
   private pendingPlay: Array<() => void> = [];
   private unlocked = false;
   private fadeInterval: ReturnType<typeof setInterval> | null = null;
+  private removeUnlockListeners = () => {};
 
   constructor() {
     if (this.isBrowser) {
@@ -40,11 +41,15 @@ export class WebAudioAdapter implements AudioPort {
         this.unlocked = true;
         this.pendingPlay.forEach((fn) => fn());
         this.pendingPlay = [];
-        window.removeEventListener("pointerdown", unlock);
-        window.removeEventListener("keydown", unlock);
+        this.removeUnlockListeners();
       };
-      window.addEventListener("pointerdown", unlock, { once: true });
-      window.addEventListener("keydown", unlock, { once: true });
+      this.removeUnlockListeners = () => {
+        window.removeEventListener("pointerdown", unlock, true);
+        window.removeEventListener("keydown", unlock, true);
+      };
+      // El canvas puede consumir el gesto al cerrar un bocadillo: desbloquear antes, en captura.
+      window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+      window.addEventListener("keydown", unlock, { once: true, capture: true });
     }
   }
 
@@ -266,6 +271,7 @@ export class WebAudioAdapter implements AudioPort {
 
   dispose(): void {
     if (!this.isBrowser) return;
+    this.removeUnlockListeners();
 
     if (this.fadeInterval) clearInterval(this.fadeInterval);
 

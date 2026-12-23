@@ -79,6 +79,46 @@ afterEach(() => {
 });
 
 describe("WebAudioAdapter — mute semantics", () => {
+  it("desbloquea en captura aunque el juego consuma el gesto", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const adapter = new WebAudioAdapter();
+    adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
+    expect(add).toHaveBeenCalledWith("pointerdown", expect.any(Function), { once: true, capture: true });
+    expect(add).toHaveBeenCalledWith("keydown", expect.any(Function), { once: true, capture: true });
+    unlockAdapter();
+    expect(audioInstances[0].play).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith("pointerdown", expect.any(Function), true);
+    expect(remove).toHaveBeenCalledWith("keydown", expect.any(Function), true);
+    adapter.dispose();
+  });
+  it("conserva el bucle y la posición al recibir de nuevo la misma pista", () => {
+    const adapter = new WebAudioAdapter();
+    unlockAdapter();
+    const track = { id: "bass", url: "/bass.ogg", category: "music" as const, loop: true };
+    adapter.playMusic(track);
+    audioInstances[0].currentTime = 12;
+    adapter.playMusic(track);
+    expect(audioInstances).toHaveLength(1);
+    expect(audioInstances[0].loop).toBe(true);
+    expect(audioInstances[0].currentTime).toBe(12);
+    expect(audioInstances[0].play).toHaveBeenCalledTimes(1);
+    adapter.dispose();
+    expect(audioInstances[0].paused).toBe(true);
+  });
+
+  it("dispose elimina los gestos de desbloqueo y descarta la música pendiente", () => {
+    const adapter = new WebAudioAdapter();
+    adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
+    expect(audioInstances[0].play).not.toHaveBeenCalled();
+    adapter.dispose();
+    const handlers = (globalThis as unknown as { __windowHandlers: Map<string, unknown[]> }).__windowHandlers;
+    expect(handlers.get("pointerdown")).toHaveLength(0);
+    expect(handlers.get("keydown")).toHaveLength(0);
+    unlockAdapter();
+    expect(audioInstances[0].play).not.toHaveBeenCalled();
+    expect(audioInstances[0].paused).toBe(true);
+  });
   it("playSound does NOT play when master is muted, even with explicit volume", () => {
     const adapter = new WebAudioAdapter();
     unlockAdapter();
