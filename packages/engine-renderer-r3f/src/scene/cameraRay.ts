@@ -16,18 +16,21 @@ export function setRayFromCamera(raycaster: Raycaster, pointer: Vector2, camera:
 }
 
 /**
- * Punto del evento en coordenadas normalizadas del canvas (-1..1), por su posición en pantalla
- * (`clientX/Y`) dentro de la caja visible del canvas. No usa `offsetX/Y`: dependen del elemento
- * que recibe el evento y, con el canvas escalado o desplazado por CSS (una ventana que sigue al
- * personaje, el zoom del editor), algunos navegadores móviles los dan sin la transformación y el
- * rayo sale de otro sitio. Sin `clientX` (o sin caja), cae a `offsetX/Y` como R3F.
+ * Punto del evento en coordenadas normalizadas del canvas (-1..1).
+ *  - Eventos del navegador (`isTrusted`): `offsetX/Y`, como R3F (lo que validan los smokes).
+ *  - Eventos sintéticos (los clics que reenvía `useTouchMouseButtons`): su posición en pantalla
+ *    (`clientX/Y`) dentro de la caja visible del canvas. Con el canvas escalado y desplazado por CSS
+ *    (la ventana que sigue al personaje), Chrome en Android da a estos `offsetX/Y` que no casan con
+ *    lo que se ve, y cada toque apuntaba al mismo sitio.
+ * Sin `clientX` o sin caja, `offsetX/Y`.
  */
 export function eventToNdc(
-  event: { clientX?: number; clientY?: number; offsetX?: number; offsetY?: number },
+  event: { clientX?: number; clientY?: number; offsetX?: number; offsetY?: number; isTrusted?: boolean },
   rect: { left: number; top: number; width: number; height: number } | null,
   size: { width: number; height: number },
 ): [number, number] {
-  if (rect && rect.width > 0 && rect.height > 0 && typeof event.clientX === "number" && typeof event.clientY === "number") {
+  const synthetic = event.isTrusted === false;
+  if (synthetic && rect && rect.width > 0 && rect.height > 0 && typeof event.clientX === "number" && typeof event.clientY === "number") {
     return [((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1];
   }
   return [((event.offsetX ?? 0) / size.width) * 2 - 1, -((event.offsetY ?? 0) / size.height) * 2 + 1];
@@ -40,7 +43,8 @@ export function eventToNdc(
 export function installSceneRayEvents(state: RootState): void {
   state.setEvents({
     compute: (event, s) => {
-      const rect = s.gl.domElement.getBoundingClientRect();
+      // La caja solo hace falta para los eventos sintéticos: a los del navegador no se les fuerza un layout.
+      const rect = (event as Event).isTrusted === false ? s.gl.domElement.getBoundingClientRect() : null;
       s.pointer.set(...eventToNdc(event as unknown as Parameters<typeof eventToNdc>[0], rect, s.size));
       setRayFromCamera(s.raycaster, s.pointer, s.camera);
     },
