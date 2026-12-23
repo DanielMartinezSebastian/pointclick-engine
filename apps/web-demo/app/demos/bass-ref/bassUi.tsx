@@ -77,7 +77,7 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
   const ref = useRef<Group>(null);
   const { camera } = useThree();
   const callbacks = useRef({ onDismiss, onTypingDone, persistent });
-  callbacks.current = { onDismiss, onTypingDone, persistent };
+  useEffect(() => { callbacks.current = { onDismiss, onTypingDone, persistent }; }, [onDismiss, onTypingDone, persistent]);
   const line = text.trim();
 
   useEffect(() => {

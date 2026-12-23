@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BASS_CONTENT, BASS_RULES } from "./index";
+import actors from "./actors.json";
 
 let pt: Playthrough | null = null;
 afterEach(() => {
@@ -10,6 +11,11 @@ afterEach(() => {
 });
 
 describe("referencia Beneath a Steel Sky", () => {
+  it("el ancla cae hasta su caja de recogida, sin congelar las coordenadas del primer frame", () => {
+    const cut = actors.sprites.hook.cut;
+    expect(cut.at(-1)!.rect[1]).toBeGreaterThan(cut[0]!.rect[1]);
+    expect(cut.at(-1)!.rect[1]! + cut.at(-1)!.rect[3]!).toBeLessThanOrEqual(180);
+  });
   it("el contenido valida sin errores", () => {
     expect(validateContent(BASS_CONTENT).filter((i) => i.severity === "error")).toEqual([]);
   });

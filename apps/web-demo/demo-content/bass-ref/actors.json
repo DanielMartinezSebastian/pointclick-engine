@@ -1192,7 +1192,7 @@
      "image": "sprites/hook/cut_002.png",
      "rect": [
       231,
-      101,
+      108,
       14,
       19
      ]
@@ -1201,7 +1201,7 @@
      "image": "sprites/hook/cut_003.png",
      "rect": [
       231,
-      101,
+      117,
       14,
       19
      ]
@@ -1210,7 +1210,7 @@
      "image": "sprites/hook/cut_004.png",
      "rect": [
       231,
-      101,
+      127,
       14,
       19
      ]
@@ -1219,7 +1219,7 @@
      "image": "sprites/hook/cut_005.png",
      "rect": [
       231,
-      101,
+      138,
       14,
       19
      ]
@@ -1228,7 +1228,7 @@
      "image": "sprites/hook/cut_006.png",
      "rect": [
       231,
-      101,
+      146,
       14,
       19
      ]
@@ -1237,7 +1237,7 @@
      "image": "sprites/hook/cut_007.png",
      "rect": [
       231,
-      101,
+      158,
       14,
       19
      ]

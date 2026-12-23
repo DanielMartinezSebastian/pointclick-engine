@@ -33,11 +33,14 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
   const routeKey = useRef("");
   const lastTarget = useRef<GameVec3 | null>(null);
 
-  // Al entrar en la escena, junto al jugador (a su izquierda, a la distancia de seguir).
+  // Al entrar en la escena, cerca del jugador por una ruta transitable.
   useEffect(() => {
     if (!follow) return;
-    // El jugador ya está sobre el suelo transitable; un desplazamiento arbitrario puede crear al NPC en un muro.
-    position.current = [...useSceneStore.getState().playerPosition];
+    const state = useSceneStore.getState();
+    const player = state.playerPosition;
+    const beside: GameVec3 = [player[0] - (follow.distance ?? DEFAULT_DISTANCE) * 0.6, player[1], player[2]];
+    const spawnPath = planNpcPath(state.scene, getConditionContext(), player, beside, 0);
+    position.current = spawnPath.at(-1) ?? [...player];
     route.current = [];
     routeKey.current = "";
     lastTarget.current = null;

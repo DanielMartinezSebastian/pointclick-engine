@@ -113,7 +113,7 @@ const edge = (id: string, [x0, y0, x1, y1]: Box, to: string, spawn: P) => {
 };
 const exit = (sceneId: string, id: string, area: Box, approach: P, to: string, spawn: P): GameSceneHotspot => {
   hover(sceneId, { box: area, label: t(28673), hotspotId: id, exit: "left" });
-  const go = [otherwise(sfx(6), act.changeScene(to, at(...spawn)))];
+  const go = [otherwise(act.changeScene(to, at(...spawn)))];
   return { id, label: t(28673), ...box(area, area[3]), approach: at(...approach), verbs: { look: go, use: go } };
 };
 
@@ -226,7 +226,7 @@ const anchor: GameSceneConfig = {
     exit(BASS_START, "anchor-exit", [57, 108, 75, 173], [40, 178], TRAVELCO, [96, 172]),
     // El ancla, ya cortada: se recoge del suelo (get_anchor_seq).
     // Delante de la estatua (más cerca de la cámara) para que el clic le llegue a ella y no a la estatua.
-    hot(BASS_START, "hook", 191, [224, 96, 252, 130], 186, [228, 176], {
+    hot(BASS_START, "hook", 191, [224, 150, 252, 180], 186, [228, 176], {
       when: { flag: ANCHOR_CUT, notFlag: "anchor.taken" },
       verbs: {
         look: [otherwise(foster(12776))],

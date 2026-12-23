@@ -11,7 +11,7 @@ import { BassChoices, BassOverlay, BassSpeech, BassVerbs, useBassPointer } from 
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { webAudioAdapter } from "../../lib/platform-web-audio";
 
-const BASS_AUDIO = { port: webAudioAdapter, defaults: {}, items: {}, transitions: {}, settingsStore: createAudioSettingsStore() };
+const BASS_AUDIO = { port: webAudioAdapter, defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: createAudioSettingsStore() };
 
 // Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
@@ -23,6 +23,8 @@ const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false
 function FlatColors() {
   const { gl, scene } = useThree();
   useEffect(() => {
+    // Three.js configura su renderer de forma imperativa, fuera del estado de React.
+    // eslint-disable-next-line react-hooks/immutability
     gl.toneMapping = NoToneMapping;
     scene.traverse((object) => {
       const material = (object as { material?: Material | Material[] }).material;
