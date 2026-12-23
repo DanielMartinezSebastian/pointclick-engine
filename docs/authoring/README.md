@@ -15,6 +15,7 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 
 7. [`07-sprite-normal-maps.md`](07-sprite-normal-maps.md) — herramienta externa y flujo para generar mapas de normales desde sprites existentes.
 8. [`08-scene-editor.md`](08-scene-editor.md) — el editor de escenas (`/editor`): colocar, ajustar, jugar y guardar.
+9. [`09-classic-animation.md`](09-classic-animation.md) — sprites animados, acompañantes, reposo aleatorio, arte de píxel y bocadillos.
 
 ## Ejemplos que se ejecutan
 

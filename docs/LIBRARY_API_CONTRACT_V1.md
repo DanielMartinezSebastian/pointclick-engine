@@ -42,6 +42,17 @@ Exports soportados de `@pointclick-engine/engine-renderer-r3f`:
 - Hooks: `useGameState`, `useGameActions`, `useGameViewportController`, `useSceneRuntime`, `useTransitionSystem`, `useInventoryRuntime`, `useAudioSystem`.
 - Funciones: `attachAudioSystem`.
 
+Animación clásica (detalle y ejemplos en [`authoring/09-classic-animation.md`](authoring/09-classic-animation.md)):
+
+- Core: `SceneSprite`, `SceneSpriteFrame`, `SceneSpriteAnimation`, `ScenePixelArt`; campos
+  `GameSceneConfig.sprites`, `pixelArt` y `GameSceneNpc.follow`; acciones `act.animate` y `act.npcWalkTo`.
+- Core: `createIdleScheduler`, `IdleTiming`; azar inyectable y pausas en milisegundos.
+- Renderer: `CharacterDefinition.stand`, `actions`, `speakingByDirection`, `idleLoop`, `idleVariants`, `idlePause`.
+- Renderer: `SceneSpriteMeshes`, `PixelArtCharacters`, `selectNpcAnimation` y la prop `speechBubble`
+  (`SpeechBubbleProps`) de los viewports y NPCs.
+- Runtime: `useSceneStore.npcPositions` / `setNpcPosition` sincronizan las cajas de NPC móviles;
+  `act.playSfx` llega al `AudioPort` conectado mediante `audio:sfxRequested`.
+
 Notas de la superficie:
 
 - `GameSceneInteraction` en el barrel de la demo es un alias de `GameSceneInteractionFull` del core. En `engine-core` el nombre `GameSceneInteraction` designa la interfaz base.

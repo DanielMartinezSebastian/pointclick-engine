@@ -1,0 +1,116 @@
+# Animación clásica y acompañantes
+
+Estas capacidades son del motor y sirven para cualquier juego. El contenido sigue siendo dato;
+el core no depende de React, Three ni del navegador.
+
+## Objetos animados de la escena
+
+`GameSceneConfig.sprites` acepta `SceneSprite[]`. Cada sprite tiene un `id` único entre los
+destinos animables, un mapa `animations` y el nombre de su `animation` inicial.
+
+```ts
+sprites: [{
+  id: "globe",
+  animation: "still",
+  baseZ: 5,
+  animations: {
+    still: { frames: [{ image: "/globe-0.png", rect: [0.4, 0.6, 0.1, 0.2] }] },
+    spin: {
+      frames: globeFrames,
+      fps: 12.5,
+      next: "still",
+    },
+    hidden: { frames: [] },
+  },
+}]
+```
+
+Cada frame contiene una URL `image` y un `rect` normalizado `[x, y, ancho, alto]` con origen
+arriba a la izquierda del fondo. `fps` vale 12 por defecto. `loop` vale false; al terminar se
+mantiene el último frame, o se pasa a `next`. Una lista vacía oculta el sprite. `when` controla
+su visibilidad con una condición; `baseZ` ordena el objeto con los pies de los personajes.
+
+`act.animate("globe", "spin")` cambia el clip y deja continuar el guion. Con `{ wait: true }`
+espera su final. No esperes el final de un bucle continuo. El mismo constructor sirve para
+`"player"` y para el id de un NPC: en esos casos el nombre se busca en `CharacterDefinition.actions`.
+Los clips de acción se reproducen una vez y tienen prioridad sobre caminar, hablar y reposar.
+
+## Personajes
+
+`CharacterDefinition.clips` sigue conteniendo `idle`, `north`, `south`, `west` y `east`.
+Sus frames son URLs; `fps` indica la velocidad y `mirror` permite reutilizar un clip reflejado.
+
+- `stand`: clips de reposo por dirección. El jugador y los acompañantes conservan la última
+  dirección de marcha al detenerse.
+- `speaking`: clip de habla común.
+- `speakingByDirection`: mapa parcial por dirección; una dirección ausente usa `speaking`,
+  y sin él se usan los frames de `clips.idle`.
+- `actions`: clips por nombre para `act.animate`.
+- `idleLoop`: un NPC sin `facing` reproduce todo `clips.idle` en bucle; sin esta opción muestra
+  únicamente su primer frame.
+- `idleVariants`: gestos de reposo de un pase, `{ clip, weight }[]`. Se precargan junto con
+  los demás clips. Peso cero excluye un gesto; los pesos positivos determinan su probabilidad.
+- `idlePause`: `[mínimo, máximo]` en milisegundos entre gestos, por defecto `[2000, 6000]`.
+  Hablar, caminar o actuar interrumpe el gesto y reinicia la pausa.
+
+```ts
+idleVariants: [
+  { clip: scratchClip, weight: 3 },
+  { clip: readClip, weight: 1 },
+],
+idlePause: [2000, 6000],
+```
+
+Los gestos aleatorios los aplica `NpcSprite`. Su reloj puro del core, `createIdleScheduler`,
+recibe `{ weight, durationMs }[]`, el intervalo y un generador `random` opcional en `[0, 1)`.
+`advance(deltaMs, active)` devuelve el índice del gesto o `null` durante la pausa.
+Esto permite verificar los tiempos y probabilidades sin navegador.
+
+## Acompañantes
+
+En `GameSceneNpc`, `follow: { distance: 2.5, speed: 4 }` habilita seguir al jugador.
+Ambos campos son opcionales: esos son sus valores por defecto, en unidades de mundo y unidades
+por segundo. El acompañante entra en la posición del jugador y mantiene después la separación.
+Se detiene durante los bocadillos.
+
+```ts
+act.npcWalkTo("robot", [4, 1, 8], { wait: true }),
+act.animate("robot", "weld", { wait: true }),
+act.npcWalkTo("robot", null),
+```
+
+Un destino explícito suspende el seguimiento hasta recibir `null`. El movimiento de NPC requiere
+el renderer y un NPC con `follow`. Usa `findPath` con el suelo, walkmesh, agujeros, muros activos y
+objetos con colisión de la escena. La ruta se recalcula al cambiar el destino o los obstáculos;
+una ruta parcial no declara alcanzado un destino todavía inaccesible. Evita esperar destinos
+fuera de la región accesible. La altura del personaje permanece constante.
+
+El store mantiene `npcPositions` y `setNpcPosition(id, position)` para que el hotspot y su
+`approach` sigan al NPC sin modificar el contenido. Estas posiciones se vacían al cambiar de sala.
+
+## Arte de píxel y bocadillos propios
+
+`GameSceneConfig.pixelArt` describe la resolución del fondo y su rejilla original:
+
+```ts
+pixelArt: { frame: [1600, 1152], scale: [5, 6] }
+```
+
+`PixelArtCharacters` ajusta el tamaño visible a las texturas y alinea los sprites con esa rejilla,
+sin alterar física ni rutas. El viewport lo monta automáticamente; se exporta para escenas R3F
+compuestas por el host. Las texturas de personajes deben usar la resolución del fondo ampliado.
+
+`GameViewportView` y `GameViewport` aceptan `speechBubble: ComponentType<SpeechBubbleProps>`.
+El componente sustituye el bocadillo del jugador y de los NPCs; recibe texto, trigger, visibilidad,
+velocidad y callbacks. Debe llamar a `onTypingDone(trigger)` cuando termina de escribir y a
+`onDismiss` cuando procede cerrar. Respeta `persistent` para elecciones de diálogo.
+`anchorPosition` identifica el anclaje del NPC; el componente se monta dentro de su grupo móvil.
+
+## Sonido de un guion
+
+`act.playSfx(url)` despacha `audio:playSfx` y emite `audio:sfxRequested` con categoría `sfx`.
+No espera a que el sonido termine. El host debe conectar un `AudioPort` mediante la opción
+`audio` del controlador o `attachAudioSystem`; sin puerto el guion continúa silenciosamente.
+
+Después de modificar paquetes, ejecuta `npm run build:packages` antes de abrir la demo,
+que consume los directorios `dist`.
