@@ -74,18 +74,23 @@
  */
 .joystick { display: none; }
 @media (pointer: coarse) {
-  .joystick { --joystick-gap: 44px; display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  /*
+   * --joystick-gap: separación de la base dibujada con los bordes. La zona que responde es la base (72 px) más un
+   * margen de --joystick-slop para el pulgar, y nada más: no tapa lo que haya alrededor en la escena.
+   */
+  .joystick { --joystick-gap: 38px; --joystick-slop: 12px; display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
   .joystick > div {
-    pointer-events: auto; width: 150px !important; height: 150px !important;
+    pointer-events: auto; width: calc(72px + 2 * var(--joystick-slop)) !important; height: calc(72px + 2 * var(--joystick-slop)) !important;
+    border-radius: 50%;
     /* La misma separación con el borde derecho y con el inferior (más la zona segura de cada uno). */
-    right: calc(env(safe-area-inset-right, 0px) + var(--joystick-gap)) !important;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joystick-gap)) !important;
+    right: calc(env(safe-area-inset-right, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
   }
   .joystick :global(.front) { min-width: 48px; min-height: 48px; margin-left: -24px !important; margin-top: -24px !important; }
   .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
 }
 @media (pointer: coarse) and (orientation: landscape) {
-  .joystick { --joystick-gap: 32px; }
+  .joystick { --joystick-gap: 26px; }
 }
 
 /* Móvil: objetos y lupa arriba a la derecha, sobre el juego, con las casillas de la barra original. */

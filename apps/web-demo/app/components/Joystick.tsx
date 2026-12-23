@@ -28,7 +28,14 @@ type JoystickManager = {
  *   nipplejs vector.y  > 0  → arriba   → gameZ = -1 (north, lejos de cámara)
  *   nipplejs vector.y  < 0  → abajo    → gameZ = +1 (south, hacia cámara)
  */
-export default function Joystick({ floating = true }: { floating?: boolean } = {}) {
+export default function Joystick({ floating = true, centered = false }: {
+  floating?: boolean;
+  /**
+   * Base en el centro de su zona: el host ajusta la zona (su contenedor) al tamaño de la base, y el joystick solo
+   * responde sobre ella, no en un área mayor que tape lo que haya debajo.
+   */
+  centered?: boolean;
+} = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const managerRef = useRef<JoystickManager | null>(null);
 
@@ -55,7 +62,7 @@ export default function Joystick({ floating = true }: { floating?: boolean } = {
       const manager = create({
         zone: containerRef.current,
         mode: "static",
-        position: { right: "20%", bottom: "20%" },
+        position: centered ? { left: "50%", top: "50%" } : { right: "20%", bottom: "20%" },
         color: "#84e6ff",
         size: 72,
         restJoystick: true,
@@ -106,7 +113,7 @@ export default function Joystick({ floating = true }: { floating?: boolean } = {
       }
       useMobileInputStore.getState().deactivate();
     };
-  }, [isTouchDevice]);
+  }, [isTouchDevice, centered]);
 
   // Nada que renderizar si no es un dispositivo táctil
   if (!isTouchDevice) return null;

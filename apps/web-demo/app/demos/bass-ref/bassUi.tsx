@@ -399,8 +399,10 @@ const choiceText = (text: string) => (/^t\.\d+$/.test(text) ? (texts as Record<s
 export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { pointer, view, textScale: ts } = useUi();
-  const [viewX, viewY, viewW] = view;
+  const { pointer, view, textScale: ts, menuTop } = useUi();
+  // Arriba de lo que se ve; en el móvil, debajo de los botones (como la barra de objetos).
+  const [viewX, viewTop, viewW] = view;
+  const viewY = viewTop + menuTop;
   // Ancho de las líneas en píxeles de la fuente (en pantalla, `* ts`).
   const lineWidth = Math.floor(viewW / ts);
   const rows = useMemo(() => {
@@ -410,7 +412,8 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
       const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a", undefined, lineWidth);
       const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff", undefined, lineWidth);
       const row = { index: choice.index, y, height: normal.height * ts, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
-      y += normal.height;
+      // Una bajo otra, sin hueco (con el texto reducido, la fila mide su alto escalado).
+      y += row.height;
       return row;
     });
   }, [font, choices, lineWidth, ts]);

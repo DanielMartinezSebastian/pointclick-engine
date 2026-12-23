@@ -257,7 +257,7 @@ export default function BassRef() {
         // Pulsación larga: el anillo se completa al convertirse en «usar».
         <div className={own.press} style={{ left: buttons.press.x, top: buttons.press.y, animationDuration: `${buttons.press.longPressMs}ms` }} />
       )}
-      <div className={own.joystick}><Joystick floating={false} /></div>
+      <div className={own.joystick}><Joystick floating={false} centered /></div>
     </main>
   );
 }
