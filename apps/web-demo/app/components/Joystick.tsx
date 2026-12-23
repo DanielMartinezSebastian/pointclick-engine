@@ -28,7 +28,7 @@ type JoystickManager = {
  *   nipplejs vector.y  > 0  → arriba   → gameZ = -1 (north, lejos de cámara)
  *   nipplejs vector.y  < 0  → abajo    → gameZ = +1 (south, hacia cámara)
  */
-export default function Joystick() {
+export default function Joystick({ floating = true }: { floating?: boolean } = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const managerRef = useRef<JoystickManager | null>(null);
 
@@ -113,8 +113,8 @@ export default function Joystick() {
 
   return (
     <>
-    {/* Ademas del fijo: una pulsacion larga sobre el juego lo saca bajo el dedo. */}
-    <FloatingJoystick />
+    {/* Ademas del fijo: una pulsacion larga sobre el juego lo saca bajo el dedo (salvo si el juego la usa, `floating`). */}
+    {floating && <FloatingJoystick />}
     <div
       ref={containerRef}
       style={{

@@ -59,12 +59,57 @@ interface UiState {
   menuOpen: boolean;
   /** Objeto en la mano (cursor), o null. */
   held: string | null;
+  /** Trozo visible de la pantalla (x inicial y ancho, píxeles nativos): la ventana que sigue a Foster en vertical. */
+  view: [number, number];
+  /** La última entrada fue táctil: sin cursor (no hay puntero que flote). */
+  touch: boolean;
+  /** Selector de diálogo abierto: sus líneas ocupan todo el ancho, así que la ventana enseña la sala entera. */
+  choosing: boolean;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, menuOpen: false, held: null };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, menuOpen: false, held: null, view: [0, W], touch: false, choosing: false };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 const useUi = () => useSyncExternalStore(subscribe, () => state, () => state);
+
+/** Ventana visible (píxeles nativos), para que textos y etiquetas no se salgan de ella. */
+export const setBassView = (x: number, width: number) => {
+  if (Math.round(state.view[0]) !== Math.round(x) || Math.round(state.view[1]) !== Math.round(width)) set({ view: [x, width] });
+};
+/** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
+export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
+export const clearBassPointer = () => set({ pointer: null, menuOpen: false });
+export const useBassChoosing = () => useUi().choosing;
+
+/** Columna de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152, cinco por píxel). */
+const FRAME_PROJECTION = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
+export const playerNativeX = () => FRAME_PROJECTION.worldToPixel(useSceneStore.getState().playerPosition)[0] / 5;
+
+/**
+ * Objetos para táctil, fuera de la pantalla del juego (en vertical, bajo ella): no hay puntero que suba a la fila de
+ * arriba para abrir la barra. Un toque coge el objeto (como un clic en la barra) y otro lo suelta.
+ */
+export function BassInventoryStrip({ className }: { className?: string }) {
+  const { held } = useUi();
+  const slots = useInventoryStateStore((s) => s.slots);
+  const items = menuItems(slots);
+  const names = new Map(slots.flatMap((s) => (s ? [[s.id, s.name] as const] : [])));
+  return (
+    <div className={className} role="toolbar" aria-label="Objetos">
+      {items.length === 0 && <span>Sin objetos</span>}
+      {items.map((id) => {
+        const icon = ICONS[id];
+        return (
+          <button key={id} type="button" aria-pressed={held === id} aria-label={names.get(id) ?? id}
+            onClick={() => set({ held: held === id ? null : id, menuOpen: false })}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {icon && <img alt="" src={held === id ? icon.lit : icon.icon} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // ── Texto hablado ─────────────────────────────────────────────────────────────────────────────────────────────
 const feetWorld = new Vector3();
@@ -201,7 +246,8 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { speech, pointer, menuOpen, held } = useUi();
+  const { speech, pointer, menuOpen, held, view, touch } = useUi();
+  const [viewX, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
   // Quien habla (id del NPC; sin él, el jugador): su color de texto y su alto, para ponerlo sobre su cabeza.
   const speaker = useDialogStore((s) => s.speaker) ?? "player";
@@ -236,8 +282,10 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
 
   let speechPos: [number, number] | null = null;
   if (speech?.feet && speechImage) {
-    // stdSpeak: centrado sobre el sprite y dentro de la pantalla; 6 píxeles por encima de su cabeza.
-    const x = Math.min(Math.max(0, speech.feet[0] - SPEECH_WIDTH / 2), W - SPEECH_WIDTH);
+    // stdSpeak: centrado sobre el sprite y dentro de la pantalla; 6 píxeles por encima de su cabeza. Con la ventana
+    // de vertical, dentro de lo que se ve.
+    const left = Math.max(0, viewX), right = Math.min(W, viewX + Math.max(viewW, SPEECH_WIDTH));
+    const x = Math.min(Math.max(left, speech.feet[0] - SPEECH_WIDTH / 2), right - SPEECH_WIDTH);
     const y = Math.max(0, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height);
     speechPos = [x, y];
   }
@@ -258,16 +306,17 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
       )}
       {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={SPEECH_WIDTH} h={speechImage.height} />}
       {pointer && labelImage && (
-        // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda.
+        // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda (con la
+        // ventana de vertical, pasada su mitad).
         <NativeImage
           src={labelImage.src}
-          x={pointer[0] < 150 ? pointer[0] + 13 : pointer[0] - 8 - labelImage.textWidth}
+          x={pointer[0] < (viewW < W ? viewX + viewW / 2 : 150) ? pointer[0] + 13 : pointer[0] - 8 - labelImage.textWidth}
           y={Math.max(0, pointer[1] - 10)}
           w={POINTER_WIDTH}
           h={labelImage.height}
         />
       )}
-      {pointer && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {pointer && !touch && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
     </div>
   );
 }
@@ -284,6 +333,10 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { pointer } = useUi();
+  useEffect(() => {
+    set({ choosing: true });
+    return () => set({ choosing: false });
+  }, []);
   const rows = useMemo(() => {
     if (!font) return [];
     let y = 0;
