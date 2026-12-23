@@ -64,6 +64,11 @@ export type GameSceneConfig = {
   sprites?: SceneSprite[];
   /** Arte de píxel (se conserva al registrar la escena). */
   pixelArt?: ScenePixelArt;
+  /**
+   * Escenas del mismo dibujo (una sala con dos niveles separados, por ejemplo): pasar de una a otra con el mismo grupo
+   * no baja la cortina de fundido. Sin él, cada cambio de escena la baja.
+   */
+  curtainGroup?: string;
   /** Atmosfera por grupo de planos (se conserva al registrar la escena). */
   atmosphere?: SceneAtmosphere[];
   /** Clima de pantalla (se conserva al registrar la escena). */

@@ -378,6 +378,11 @@ export interface GameScene {
    */
   pixelArt?: ScenePixelArt;
   /**
+   * Escenas del mismo dibujo (una sala con dos niveles separados, por ejemplo): pasar de una a otra con el mismo grupo
+   * no baja la cortina de fundido. Sin él, cada cambio de escena la baja.
+   */
+  curtainGroup?: string;
+  /**
    * Atmosfera por grupo de planos (ADR-0016): niebla, tinte, exposicion, saturacion y noche.
    * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
    */

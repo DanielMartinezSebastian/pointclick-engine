@@ -65,6 +65,7 @@ export function toRuntimeScene(config: GameSceneConfig): GameScene {
     planes: config.planes,
     sprites: config.sprites,
     pixelArt: config.pixelArt,
+    curtainGroup: config.curtainGroup,
     atmosphere: config.atmosphere,
     weather: config.weather,
   };

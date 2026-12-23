@@ -184,8 +184,12 @@ export function useGameViewportController(options: GameViewportControllerOptions
 
   // Cambios de escena que no pasan por el sistema de transiciones (`act.changeScene` de un guion): también bajan la
   // cortina, de forma síncrona, antes del render con la escena nueva.
+  // Entre escenas del mismo dibujo (`curtainGroup`), sin cortina: es la misma sala.
   useEffect(() => useSceneStore.subscribe((state, prev) => {
-    if (prev.sceneId && state.sceneId !== prev.sceneId) handleBeforeSceneChange();
+    if (!prev.sceneId || state.sceneId === prev.sceneId) return;
+    const group = state.scene.curtainGroup;
+    if (group && group === prev.scene.curtainGroup) return;
+    handleBeforeSceneChange();
   }), [handleBeforeSceneChange]);
   // Carga inicial: la cortina empieza bajada (ver el estilo del div en GameViewportView).
   useEffect(() => {
