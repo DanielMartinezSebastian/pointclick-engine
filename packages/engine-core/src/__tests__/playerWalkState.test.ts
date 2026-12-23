@@ -103,7 +103,7 @@ describe("playerWalkingState in sceneStore", () => {
     expect(useSceneStore.getState().playerWalkingState).toBeNull();
   });
 
-  test("setScene clears playerWalkingState (implicitly, since it's separate)", () => {
+  test("setScene descarta el paseo en curso (era de la sala anterior)", () => {
     // Set a walking state
     const walkState: PlayerWalkingState = {
       targetPosition: [5, 0, 10] as GameVec3,
@@ -117,12 +117,10 @@ describe("playerWalkingState in sceneStore", () => {
     const { setScene } = useSceneStore.getState();
     setScene("new-scene", makeTestScene());
 
-    // Walking state should be cleared (manual step or by caller responsibility)
-    // Currently, setScene doesn't auto-clear it, so we test the state persists
-    // (This is a design choice - should walk clear on scene change?)
+    // El paseo de la sala anterior se descarta: seguirlo en la nueva dejaba al jugador trabado.
     const state = useSceneStore.getState();
     expect(state.sceneId).toBe("new-scene");
-    expect(state.playerWalkingState).toEqual(walkState); // Still there
+    expect(state.playerWalkingState).toBeNull();
   });
 
   test("multiple progress updates work correctly", () => {

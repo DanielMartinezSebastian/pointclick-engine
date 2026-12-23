@@ -168,13 +168,14 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       toSceneId: id,
       spawn: finalSpawnPosition,
     });
-    // Preserve playerWalkingState during scene changes so walk animation continues
-    const prevWalkingState = get().playerWalkingState;
+    // Un paseo en curso se descarta: su destino y su ruta son de la sala anterior, y seguirlo en la nueva deja al
+    // jugador andando hacia un punto sin sentido (y trabado contra un borde). Quien quiera que siga andando al
+    // entrar lanza un `walkTo` nuevo tras el cambio.
     set({
       sceneId: id,
       scene: clonedScene,
       playerPosition: [...finalSpawnPosition] as GameVec3,
-      playerWalkingState: prevWalkingState,
+      playerWalkingState: null,
     });
     emit({ type: "scene:changed", sceneId: id, scene: clonedScene });
   },
