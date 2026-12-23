@@ -32,6 +32,19 @@ juego no distingue un dedo de un ratón. Con ratón no hace nada.
 Las reglas son puras y están en `touchGestureButton` / `isSecondaryNow`, con tiempos y distancia configurables
 (`longPressMs`, `slopPx`, `twoFingerSecondary`).
 
+### Lupa: explorar sin actuar (`hover`)
+
+Con `hover: true`, el dedo solo apunta: un toque, o el dedo al moverse, envía `pointermove` donde está, como un
+ratón sin pulsar. Nunca llega un clic ni un arrastre de la vista. Sirve para ver los nombres de lo que hay en
+pantalla sin usarlo. El juego decide qué enseña al pasar el puntero; BASS pinta el nombre y su mira.
+
+En la demo, dos botones arriba a la derecha, sobre el juego, hechos con las casillas de la barra original:
+- **objetos**: abre la barra del juego y enseña el objeto que llevas;
+- **lupa**: activa y desactiva este modo, con la mira del juego.
+
+Sin lupa, un toque actúa y no deja el nombre en pantalla, para que no se solape con lo que se dice. En el móvil los
+textos se pintan a la mitad del tamaño de los píxeles del juego (`textScale` 0,5).
+
 Si el juego usa la pulsación larga para otra cosa, por ejemplo el joystick flotante de las otras demos, hay que
 desactivarla allí. En la demo: `<Joystick floating={false} />`.
 
