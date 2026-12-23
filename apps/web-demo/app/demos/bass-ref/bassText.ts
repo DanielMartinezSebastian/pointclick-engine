@@ -74,10 +74,11 @@ function wrap(font: BassFont, text: string, pixelWidth: number): { line: number[
 
 /**
  * Una opción del selector de diálogo (Logic::fnChooser): el texto a todo el ancho sobre un tramado en damero (los
- * píxeles vacíos alternos pasan al color 1 de la paleta, casi negro).
+ * píxeles vacíos alternos pasan al color 1 de la paleta, casi negro). `width` es el de la pantalla (320) o, en una
+ * ventana estrecha, el de lo que se ve: el texto se parte en más líneas.
  */
-export function renderChooserLine(font: BassFont, text: string, color: string, stipple = "#1c1c18"): BassTextBlock {
-  const block = renderBassText(font, text, 320, color, "left");
+export function renderChooserLine(font: BassFont, text: string, color: string, stipple = "#1c1c18", width = 320): BassTextBlock {
+  const block = renderBassText(font, text, width, color, "left");
   const ctx = block.canvas.getContext("2d")!;
   const data = ctx.getImageData(0, 0, block.width, block.height);
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(stipple.slice(i, i + 2), 16));

@@ -1,13 +1,13 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
+import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
-import { BassChoices, BassInventoryStrip, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNativeX, setBassTouch, setBassView, useBassChoosing, useBassPointer } from "./bassUi";
+import { BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, setBassTouch, setBassView, speakerFocus, useBassPointer } from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
 import { useMobileInputStore } from "../../store/mobileInputStore";
@@ -17,12 +17,12 @@ const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx
 // Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
-/** Pantalla nativa del juego (320x200: 192 de sala y 8 negras) y el mínimo que enseña la ventana al acercar. */
-const NATIVE_W = 320;
-const MIN_VIEW_NATIVE = 200;
-/** Suavizado del seguimiento (s) y zona muerta (fracción del ancho visible) alrededor de Foster. */
+/** Pantalla nativa: 320 columnas y 192 filas de sala (más 8 negras debajo, que en el móvil no se enseñan). */
+const NATIVE_W = 320, ROOM_ROWS = 192, SCREEN_ROWS = 200;
+/** Seguimiento: suavizado (s), zona muerta (fracción de lo visible) y espera tras arrastrar la vista (ms). */
 const FOLLOW_SMOOTHING = 0.25;
 const DEAD_ZONE = 0.12;
+const PAN_HOLD_MS = 3000;
 
 /**
  * Colores de paleta tal cual: R3F pone tone mapping ACES por defecto, que sube contraste y saturación. Sin él, cada
@@ -42,10 +42,11 @@ function FlatColors() {
   return null;
 }
 
-function Viewport({ runtime, port }: { runtime: GameRuntime; port: WebAudioAdapter }) {
+function Viewport({ runtime, port, dpr }: { runtime: GameRuntime; port: WebAudioAdapter; dpr: number }) {
   const controller = useGameViewportController({ runtime, initialSceneId: BASS_START, audio: { ...BASS_AUDIO, port } });
   return (
-    <GameViewportView controller={controller} layout="container" character={FOSTER} characters={BASS_CHARACTERS} canvasChildren={<FlatColors />}
+    // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
+    <GameViewportView controller={controller} layout="container" dpr={dpr} character={FOSTER} characters={BASS_CHARACTERS} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={BASS_RULES} />} />
   );
@@ -64,30 +65,47 @@ function useMedia(query: string) {
   return matches;
 }
 
+function FullscreenIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square">
+      {on
+        ? <path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" />
+        : <path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" />}
+    </svg>
+  );
+}
+
 export default function BassRef() {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
-  const touchDevice = useMedia("(pointer: coarse)");
-  const portrait = useMedia("(orientation: portrait)");
-  // Panel táctil (objetos y botones) en móvil o con la ventana en vertical.
-  const hud = touchDevice || portrait;
-  // Acercar: en vertical, la ventana llena el alto y sigue a Foster; «sala entera» la encaja toda.
-  const [zoomed, setZoomed] = useState(true);
-  // El conjunto mide 1600x1200 píxeles de dispositivo; se escala de forma uniforme para el hueco (y pantalla completa).
-  const box = { w: 1600 / dpr, h: 1200 / dpr };
+  // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera.
+  const mobile = useMedia("(pointer: coarse)");
+  const rows = mobile ? ROOM_ROWS : SCREEN_ROWS;
+  // El conjunto mide 1600x1200 píxeles de dispositivo (1600x1152 de sala); se escala de forma uniforme.
+  const box = { w: 1600 / dpr, h: (rows * 6) / dpr };
   const pageRef = useRef<HTMLElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<[number, number]>([0, 0]);
   const [fullscreen, setFullscreen] = useState(false);
-  // Con el selector de diálogo abierto, la sala entera: sus líneas van de borde a borde.
-  const choosing = useBassChoosing();
-  const layout = pixelWindowLayout([box.w, box.h], available, zoomed && !choosing ? 1 : 0, (box.w * MIN_VIEW_NATIVE) / NATIVE_W);
+  const layout = pixelWindowLayout([box.w, box.h], available, mobile ? 1 : 0);
   const { scale } = layout;
-  const viewNative = (layout.viewWidth / box.w) * NATIVE_W;
-  // Táctil: toque = clic izquierdo (mirar); pulsación larga, dos dedos o «usar» fijado = derecho (usar).
-  const buttons = useTouchMouseButtons(fitRef, { enabled: touchDevice });
+  // Lo visible y el desplazamiento, en píxeles nativos.
+  const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * rows];
+  /** Píxeles de pantalla por píxel nativo (columna, fila). */
+  const pxPerNative: [number, number] = [(5 / dpr) * scale, (6 / dpr) * scale];
+  const camera = useRef({ x: -1, y: -1, pannedUntil: 0 });
+
+  // Arrastrar con el dedo mueve la vista; a los pocos segundos vuelve a Foster.
+  const onDrag = useCallback((dx: number, dy: number) => {
+    const c = camera.current;
+    c.x = clampPixelWindow(c.x - dx / pxPerNative[0], viewNative[0], NATIVE_W);
+    c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], rows);
+    c.pannedUntil = performance.now() + PAN_HOLD_MS;
+  }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1], rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
+  const buttons = useTouchMouseButtons(fitRef, { enabled: mobile, onDrag });
 
   useEffect(() => {
     const el = fitRef.current;
@@ -102,29 +120,46 @@ export default function BassRef() {
   }, []);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    // Con panel táctil, la página entera (panel y joystick incluidos); si no, solo el juego.
-    else void (hud ? pageRef.current : fitRef.current)?.requestFullscreen();
+    // En el móvil, la página entera (joystick incluido); con ratón, solo el juego.
+    else void (mobile ? pageRef.current : fitRef.current)?.requestFullscreen();
   };
 
-  // Seguimiento: la ventana se desplaza a píxeles nativos enteros, así la rejilla de píxeles no se descuadra.
+  // Cámara: sigue a Foster o, mientras habla alguien, a quien habla; tras arrastrar, se queda quieta un rato y
+  // vuelve. Se desplaza a píxeles nativos enteros, así la rejilla de píxeles no se descuadra.
   useEffect(() => {
-    let frame = 0, last = performance.now(), current = -1, scene = "";
+    let frame = 0, last = performance.now(), scene = "";
+    const [vw, vh] = viewNative;
+    // Hueco aún sin medir: nada que seguir (la ventana saltará a su sitio en cuanto lo esté).
+    if (!(scale > 0)) return;
+    camera.current.x = -1;
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      const c = camera.current;
       const sceneId = useSceneStore.getState().sceneId;
-      const target = pixelWindowOffset(playerNativeX(), viewNative, NATIVE_W, Math.max(0, current), viewNative * DEAD_ZONE);
-      // Al cambiar de sala (o al empezar), la ventana salta a su sitio.
-      current = current < 0 || sceneId !== scene ? target : current + (target - current) * (1 - Math.exp(-dt / FOLLOW_SMOOTHING));
+      const speaker = speakerFocus();
+      const [tx, ty] = speaker ?? playerNative();
+      const jump = c.x < 0 || sceneId !== scene;
       scene = sceneId;
-      const x = Math.round(current);
-      if (screenRef.current) screenRef.current.style.transform = `translateX(${(-x * box.w * scale) / NATIVE_W}px) scale(${scale})`;
-      setBassView(x, viewNative);
+      if (jump || speaker || now >= c.pannedUntil) {
+        const targetX = pixelWindowOffset(tx, vw, NATIVE_W, Math.max(0, c.x), vw * DEAD_ZONE);
+        const targetY = pixelWindowOffset(ty, vh, rows, Math.max(0, c.y), vh * DEAD_ZONE);
+        // Al cambiar de sala (o al empezar), la ventana salta a su sitio.
+        const k = jump ? 1 : 1 - Math.exp(-dt / FOLLOW_SMOOTHING);
+        c.x = jump ? targetX : c.x + (targetX - c.x) * k;
+        c.y = jump ? targetY : c.y + (targetY - c.y) * k;
+        if (jump || speaker) c.pannedUntil = 0;
+      }
+      c.x = clampPixelWindow(c.x, vw, NATIVE_W);
+      c.y = clampPixelWindow(c.y, vh, rows);
+      const x = Math.round(c.x), y = Math.round(c.y);
+      if (screenRef.current) screenRef.current.style.transform = `translate(${-x * pxPerNative[0]}px, ${-y * pxPerNative[1]}px) scale(${scale})`;
+      setBassView([x, y, vw, vh]);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [viewNative, box.w, scale]);
+  }, [viewNative[0], viewNative[1], rows, scale, pxPerNative[0], pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
   useEffect(() => {
@@ -162,40 +197,29 @@ export default function BassRef() {
   }, []);
 
   return (
-    <main ref={pageRef} className={own.page} data-hud={hud || undefined} data-portrait={portrait || undefined}>
-      <header className={own.bar}>
-        <a href="/demos">← Demos</a>
-        <h1>Referencia · Beneath a Steel Sky</h1>
-        <p>
-          Salas, Foster e interfaz del freeware original (© Revolution Software), solo en local.{" "}
-          {touchDevice
-            ? "Toca para mirar; mantén pulsado o toca con dos dedos para usar. Joystick para andar."
-            : "Clic izquierdo mira, derecho usa; el inventario, arriba."}
-        </p>
-        {!hud && <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}</button>}
-      </header>
+    <main ref={pageRef} className={own.page} data-mobile={mobile || undefined}>
+      {!mobile && (
+        <header className={own.bar}>
+          <a href="/demos">← Demos</a>
+          <h1>Referencia · Beneath a Steel Sky</h1>
+          <p>Salas, Foster e interfaz del freeware original (© Revolution Software), solo en local. Clic izquierdo mira, derecho usa; el inventario, arriba.</p>
+          <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}</button>
+        </header>
+      )}
       <div className={own.body}>
         <div ref={fitRef} className={own.fit}>
-          <div className={own.frame} style={{ width: layout.viewWidth * scale, height: box.h * scale }}>
+          <div className={own.frame} style={{ width: layout.viewWidth * scale, height: layout.viewHeight * scale }}>
             <div ref={screenRef} className={own.screen} style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
-                {session && <Viewport runtime={session.runtime} port={session.port} />}
+                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} />}
               </section>
             </div>
           </div>
         </div>
-        {hud && (
-          <aside className={own.hud}>
-            <BassInventoryStrip className={own.inventory} />
-            <div className={own.controls}>
-              <button type="button" aria-pressed={buttons.latched} onClick={() => buttons.setLatched(!buttons.latched)}
-                title="El siguiente toque usa (como el clic derecho)">
-                Usar
-              </button>
-              {portrait && <button type="button" aria-pressed={!zoomed} onClick={() => setZoomed(!zoomed)}>{zoomed ? "Sala entera" : "Acercar"}</button>}
-              <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir" : "Pantalla completa"}</button>
-            </div>
-          </aside>
+        {mobile && (
+          <button type="button" className={own.fullscreen} onClick={toggleFullscreen} aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}>
+            <FullscreenIcon on={fullscreen} />
+          </button>
         )}
       </div>
       {buttons.press && (

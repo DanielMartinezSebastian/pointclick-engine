@@ -20,32 +20,23 @@
 }
 .bar button:hover { background: #263357; }
 
-/* Juego y, en táctil, su panel: debajo en vertical y a la derecha en apaisado. */
-.body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.page[data-hud]:not([data-portrait]) .body { flex-direction: row; }
+/* El juego; en el móvil, a toda pantalla con el icono de pantalla completa encima. */
+.body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 
-/* Hueco del juego: el conjunto (1600x1200 píxeles de dispositivo) se escala para caber, sin suavizar. */
+/* Hueco del juego: el conjunto se escala de forma uniforme para caber (o, en el móvil, cubrirlo), sin suavizar. */
 .fit { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; place-items: center; background: #000; overflow: hidden; }
 .fit:fullscreen { width: 100vw; height: 100vh; }
 .page:fullscreen { width: 100vw; height: 100dvh; }
+/* Móvil: sin cabecera ni márgenes; el canvas ocupa todo el ancho y todo el alto. */
+.page[data-mobile] { padding: 0; }
+.page[data-mobile] .fit { touch-action: none; }
 
-/* Panel táctil: objetos y botones; a la derecha queda sitio para el joystick fijo. */
-.hud { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding-right: 0; }
-.page[data-portrait] .hud { min-height: 176px; padding-right: 168px; }
-.page[data-hud]:not([data-portrait]) .hud { width: 188px; padding-bottom: 176px; overflow-y: auto; }
-.inventory { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 56px; font-size: 13px; color: #8e99ba; }
-.inventory button {
-  width: 64px; height: 56px; padding: 4px; border-radius: 6px; border: 1px solid #34426b; background: #000; cursor: pointer;
+/* Pantalla completa (móvil): icono discreto sobre el juego, abajo a la izquierda (el joystick va a la derecha). */
+.fullscreen {
+  position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
+  width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 8px;
+  color: #e6ebf7; background: #0a0f1c99; border: 1px solid #ffffff33; cursor: pointer;
 }
-.inventory button[aria-pressed="true"] { border-color: #e6ebf7; box-shadow: 0 0 0 2px #8ce3ff88; }
-/* Iconos de 24x24 nativos: el doble exacto, sin suavizar. */
-.inventory img { width: 48px; height: 48px; image-rendering: pixelated; display: block; margin: 0 auto; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.controls button {
-  min-height: 44px; min-width: 44px; font: inherit; font-size: 14px; color: #e6ebf7; background: #1d2742;
-  border: 1px solid #34426b; border-radius: 6px; padding: 8px 14px; cursor: pointer;
-}
-.controls button[aria-pressed="true"] { background: #6b4a12; border-color: #f0c15a; }
 
 /* Pulsación larga en curso: el anillo crece hasta que el toque pasa a ser «usar». */
 .press {
@@ -53,16 +44,6 @@
   border: 3px solid #f0c15a; pointer-events: none; animation-name: press; animation-timing-function: linear; animation-fill-mode: forwards;
 }
 @keyframes press { from { transform: scale(0.35); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
-
-@media (orientation: portrait), (max-height: 500px) {
-  .bar { gap: 8px; margin-bottom: 6px; font-size: 12px; line-height: 16px; }
-  .bar h1 { font-size: 14px; line-height: 18px; }
-  .bar p { flex-basis: 100%; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .page { padding: 6px 10px; }
-  .bar p { display: none; }
-}
 .frame { position: relative; overflow: hidden; }
 /* El juego se pinta siempre a 1600x1152 reales (así sale exacto) y luego se escala entero. */
 .screen {
@@ -87,11 +68,22 @@
   overflow: hidden;
 }
 
-/* Táctil: joystick flotante abajo a la derecha (como las demás demos). */
+/*
+ * Táctil: joystick fijo abajo a la derecha, separado de los bordes para que el pulgar tenga recorrido alrededor (y
+ * fuera de la zona de gestos del sistema).
+ */
 .joystick { display: none; }
 @media (pointer: coarse) {
-  .joystick { display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
-  .joystick > div { pointer-events: auto; width: 100px !important; height: 100px !important; right: 28px !important; bottom: max(28px, env(safe-area-inset-bottom)) !important; }
-  .joystick :global(.front) { min-width: 44px; min-height: 44px; margin-left: -22px !important; margin-top: -22px !important; }
+  .joystick { --joystick-gap: 44px; display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .joystick > div {
+    pointer-events: auto; width: 150px !important; height: 150px !important;
+    /* La misma separación con el borde derecho y con el inferior (más la zona segura de cada uno). */
+    right: calc(env(safe-area-inset-right, 0px) + var(--joystick-gap)) !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joystick-gap)) !important;
+  }
+  .joystick :global(.front) { min-width: 48px; min-height: 48px; margin-left: -24px !important; margin-top: -24px !important; }
   .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .joystick { --joystick-gap: 32px; }
 }

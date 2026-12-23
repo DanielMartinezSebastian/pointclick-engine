@@ -36,8 +36,12 @@ const CURSORS: Record<"normal" | NonNullable<BassHover["exit"]>, { src: string; 
 
 // ── Barra de objetos ──────────────────────────────────────────────────────────────────────────────────────────
 const MENU = "/assets/demos/bass-ref/menu";
-/** Alto de la barra y posición de sus 11 casillas de 24 (entre las dos flechas de 28). */
-const MENU_HEIGHT = 24, SLOT_X = 28, SLOT_W = 24, SLOTS = 11;
+/** Alto de la barra, ancho de sus flechas y de sus casillas, y casillas del original (las 11 entre las flechas). */
+const MENU_HEIGHT = 24, ARROW_W = 28, SLOT_W = 24, SLOTS = 11;
+/** Con el dedo no hay puntero que suba a la fila de arriba: un toque en estas filas de arriba abre la barra. */
+const MENU_TOUCH_ROWS = 14;
+/** Margen en el que un clic izquierdo tras el derecho es su eco, no un clic nuevo. */
+const ECHO_MS = 250;
 /** Icono de cada objeto del juego: normal, iluminado y en la mano (mano cerrada y sobre algo utilizable). */
 const icon = (name: string) => ({ icon: `${MENU}/${name}.png`, lit: `${MENU}/${name}-lit.png`, held: `${MENU}/${name}-held.png`, heldOver: `${MENU}/${name}-held-open.png` });
 const ICONS: Record<string, { icon: string; lit: string; held: string; heldOver: string }> = {
@@ -46,70 +50,78 @@ const ICONS: Record<string, { icon: string; lit: string; held: string; heldOver:
   anchor: icon("anchor"),
 };
 const menuItems = (slots: InventorySlotsState) => slots.flatMap((s) => (s ? [s.id] : []));
-/** Casilla bajo el puntero (0-10), o -1 fuera de ellas. */
-const slotAt = ([x, y]: [number, number]) => (y < MENU_HEIGHT && x >= SLOT_X && x < SLOT_X + SLOTS * SLOT_W ? Math.floor((x - SLOT_X) / SLOT_W) : -1);
+
+/**
+ * Barra en la ventana visible: arriba del todo y con tantas casillas como quepan entre las dos flechas (11 con la
+ * pantalla entera, como el original; menos en un móvil), centrada.
+ */
+function menuLayout([vx, vy, vw]: View) {
+  const slots = Math.max(1, Math.min(SLOTS, Math.floor((vw - 2 * ARROW_W) / SLOT_W)));
+  const width = 2 * ARROW_W + slots * SLOT_W;
+  return { x: Math.round(vx + Math.max(0, (vw - width) / 2)), y: Math.round(vy), slots };
+}
+type MenuHit = { kind: "left" } | { kind: "right" } | { kind: "slot"; slot: number };
+/** Qué hay de la barra bajo el puntero: una flecha, una casilla (0..slots-1) o nada. */
+function menuHit([px, py]: [number, number], view: View): MenuHit | null {
+  const { x, y, slots } = menuLayout(view);
+  if (py < y || py >= y + MENU_HEIGHT) return null;
+  if (px >= x && px < x + ARROW_W) return { kind: "left" };
+  const slotsEnd = x + ARROW_W + slots * SLOT_W;
+  if (px >= x + ARROW_W && px < slotsEnd) return { kind: "slot", slot: Math.floor((px - x - ARROW_W) / SLOT_W) };
+  if (px >= slotsEnd && px < slotsEnd + ARROW_W) return { kind: "right" };
+  return null;
+}
 
 // ── Estado compartido entre el canvas (quien habla) y la capa HTML ────────────────────────────────────────────
+/** Trozo visible de la pantalla en píxeles nativos: x, y, ancho y alto. */
+type View = [number, number, number, number];
 interface SpeechState { id: number; text: string; npc: boolean; feet: [number, number] | null }
 interface UiState {
   speech: SpeechState | null;
   pointer: [number, number] | null;
-  /** Instante del último clic derecho. */
+  /** Instantes del último clic derecho y del último izquierdo (sin el eco del derecho). */
   rightAt: number;
+  leftAt: number;
   menuOpen: boolean;
+  /** Primer objeto que enseña la barra (las flechas lo mueven). */
+  menuScroll: number;
   /** Objeto en la mano (cursor), o null. */
   held: string | null;
-  /** Trozo visible de la pantalla (x inicial y ancho, píxeles nativos): la ventana que sigue a Foster en vertical. */
-  view: [number, number];
+  /** Ventana visible: en un móvil, el trozo de sala que sigue a Foster. */
+  view: View;
   /** La última entrada fue táctil: sin cursor (no hay puntero que flote). */
   touch: boolean;
-  /** Selector de diálogo abierto: sus líneas ocupan todo el ancho, así que la ventana enseña la sala entera. */
-  choosing: boolean;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, menuOpen: false, held: null, view: [0, W], touch: false, choosing: false };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 const useUi = () => useSyncExternalStore(subscribe, () => state, () => state);
 
-/** Ventana visible (píxeles nativos), para que textos y etiquetas no se salgan de ella. */
-export const setBassView = (x: number, width: number) => {
-  if (Math.round(state.view[0]) !== Math.round(x) || Math.round(state.view[1]) !== Math.round(width)) set({ view: [x, width] });
+/** Ventana visible (píxeles nativos), para que la barra, los textos y las etiquetas queden dentro de ella. */
+export const setBassView = (view: View) => {
+  if (view.some((v, i) => Math.round(v) !== Math.round(state.view[i]!))) set({ view: view.map(Math.round) as View });
 };
 /** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
 export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
-export const clearBassPointer = () => set({ pointer: null, menuOpen: false });
-export const useBassChoosing = () => useUi().choosing;
+export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : false });
 
-/** Columna de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152, cinco por píxel). */
+/** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
 const FRAME_PROJECTION = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
-export const playerNativeX = () => FRAME_PROJECTION.worldToPixel(useSceneStore.getState().playerPosition)[0] / 5;
-
+export const playerNative = (): [number, number] => {
+  const [x, y] = FRAME_PROJECTION.worldToPixel(useSceneStore.getState().playerPosition);
+  return [x / 5, y / 6];
+};
 /**
- * Objetos para táctil, fuera de la pantalla del juego (en vertical, bajo ella): no hay puntero que suba a la fila de
- * arriba para abrir la barra. Un toque coge el objeto (como un clic en la barra) y otro lo suelta.
+ * A dónde mirar mientras habla alguien que no es Foster: a media altura de quien habla (sus pies, menos medio
+ * cuerpo). La cámara va hasta él si está fuera de la vista y vuelve a Foster al acabar.
  */
-export function BassInventoryStrip({ className }: { className?: string }) {
-  const { held } = useUi();
-  const slots = useInventoryStateStore((s) => s.slots);
-  const items = menuItems(slots);
-  const names = new Map(slots.flatMap((s) => (s ? [[s.id, s.name] as const] : [])));
-  return (
-    <div className={className} role="toolbar" aria-label="Objetos">
-      {items.length === 0 && <span>Sin objetos</span>}
-      {items.map((id) => {
-        const icon = ICONS[id];
-        return (
-          <button key={id} type="button" aria-pressed={held === id} aria-label={names.get(id) ?? id}
-            onClick={() => set({ held: held === id ? null : id, menuOpen: false })}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {icon && <img alt="" src={held === id ? icon.lit : icon.icon} />}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+export const speakerFocus = (): [number, number] | null => {
+  const speech = state.speech;
+  if (!speech?.npc || !speech.feet) return null;
+  const speaker = useDialogStore.getState().speaker ?? "player";
+  return [speech.feet[0], speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) / 2];
+};
 
 // ── Texto hablado ─────────────────────────────────────────────────────────────────────────────────────────────
 const feetWorld = new Vector3();
@@ -167,8 +179,8 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
     // Strict Mode repite el efecto de montaje: un gesto solo debe lanzar un guion.
     if (selected.current) return;
     selected.current = true;
-    // El clic derecho se repite como izquierdo al instante: si fue hace nada, este menú viene de él.
-    const wanted = performance.now() - state.rightAt < 500 ? "use" : "look";
+    // Este menú viene del último clic: si fue el derecho, usar. No cuenta el tiempo (Foster puede tardar en llegar).
+    const wanted = state.rightAt > state.leftAt ? "use" : "look";
     const verb = verbs.includes(wanted) ? wanted : verbs[0];
     if (verb) onSelect(verb);
     else onClose();
@@ -202,22 +214,49 @@ export function useBassPointer() {
     return {
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
         const pointer = toNative(e, e.currentTarget);
-        // La barra baja con el puntero en la fila de arriba y se recoge al salir de su alto.
-        const menuOpen = pointer[1] <= 1 ? true : pointer[1] >= MENU_HEIGHT ? false : state.menuOpen;
+        // Con ratón, la barra baja con el puntero en la fila de arriba (de lo que se ve) y se recoge al salir de su
+        // alto. Con el dedo no hay puntero que flote: la abre y la cierra un toque (onPointerDownCapture).
+        if (state.touch) { set({ pointer }); return; }
+        const top = state.view[1];
+        const menuOpen = pointer[1] <= top + 1 ? true : pointer[1] >= top + MENU_HEIGHT ? false : state.menuOpen;
         set({ pointer, menuOpen });
       },
-      onPointerLeave: () => set({ pointer: null, menuOpen: false }),
+      // El ratón que sale de la pantalla recoge la barra; un dedo «sale» cada vez que se levanta, y no debe.
+      onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => {
+        if (e.pointerType !== "touch" && !state.touch) set({ pointer: null, menuOpen: false });
+      },
       // Los hotspots se activan en `pointerdown` con cualquier botón; la captura llega antes que el canvas: anota el
       // botón (BassVerbs elige "usar" con el derecho) y se queda los clics de la barra y los del objeto en la mano.
       onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => {
         const right = e.button === 2;
-        set({ rightAt: right ? performance.now() : -Infinity });
+        // El clic derecho se repite como izquierdo al instante: ese eco no cuenta como clic izquierdo.
+        const now = performance.now();
+        if (right) set({ rightAt: now });
+        else if (now - state.rightAt > ECHO_MS) set({ leftAt: now });
         const pointer = toNative(e, e.currentTarget);
         const swallow = () => { e.stopPropagation(); e.preventDefault(); };
-        if (state.menuOpen && pointer[1] < MENU_HEIGHT) {
+        if (state.menuOpen) {
+          const hit = menuHit(pointer, state.view);
+          if (hit) {
+            swallow();
+            const items = menuItems(useInventoryStateStore.getState().slots);
+            const { slots } = menuLayout(state.view);
+            const maxScroll = Math.max(0, items.length - slots);
+            // Las flechas desplazan la fila de objetos de uno en uno.
+            if (hit.kind === "left") set({ menuScroll: Math.max(0, state.menuScroll - 1) });
+            else if (hit.kind === "right") set({ menuScroll: Math.min(maxScroll, state.menuScroll + 1) });
+            else {
+              const item = items[state.menuScroll + hit.slot];
+              if (item && !right) set({ held: item, menuOpen: false });
+            }
+            return;
+          }
+          // Con el dedo, un toque fuera de la barra solo la recoge.
+          if (state.touch) { swallow(); set({ menuOpen: false }); return; }
+        } else if (state.touch && !right && pointer[1] < state.view[1] + MENU_TOUCH_ROWS) {
+          // Un toque arriba del todo hace lo que el puntero en la primera fila: baja la barra.
           swallow();
-          const item = menuItems(useInventoryStateStore.getState().slots)[slotAt(pointer)];
-          if (item && !right) set({ held: item, menuOpen: false });
+          set({ menuOpen: true });
           return;
         }
         if (!state.held) return;
@@ -246,8 +285,8 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { speech, pointer, menuOpen, held, view, touch } = useUi();
-  const [viewX, viewW] = view;
+  const { speech, pointer, menuOpen, menuScroll, held, view, touch } = useUi();
+  const [viewX, viewY, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
   // Quien habla (id del NPC; sin él, el jugador): su color de texto y su alto, para ponerlo sobre su cabeza.
   const speaker = useDialogStore((s) => s.speaker) ?? "player";
@@ -255,25 +294,31 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const phrases = useMemo(() => new Map(rules.map((r) => [r.key, r.phrases[0] ?? r.key])), [rules]);
   const items = menuItems(slots);
   const names = new Map(slots.flatMap((s) => (s ? [[s.id, s.name] as const] : [])));
-  const litSlot = menuOpen && pointer ? slotAt(pointer) : -1;
-  const litItem = litSlot >= 0 ? items[litSlot] : undefined;
+  const bar = menuLayout(view);
+  const hit = menuOpen && pointer ? menuHit(pointer, view) : null;
+  const litSlot = hit?.kind === "slot" ? hit.slot : -1;
+  const litItem = litSlot >= 0 ? items[menuScroll + litSlot] : undefined;
+  // En una ventana estrecha (móvil en vertical), los bloques de texto se parten a lo que se ve: misma fuente y
+  // mismo tamaño, más líneas.
+  const speechWidth = Math.min(SPEECH_WIDTH, viewW - 2);
+  const pointerWidth = Math.min(POINTER_WIDTH, viewW - 2);
 
   const speechImage = useMemo(() => {
     if (!font || !speech) return null;
-    const block = renderBassText(font, speech.text, SPEECH_WIDTH, SPEECH_COLORS[speaker] ?? font.colors.pointer, "center");
+    const block = renderBassText(font, speech.text, speechWidth, SPEECH_COLORS[speaker] ?? font.colors.pointer, "center");
     return { src: block.canvas.toDataURL(), height: block.height };
-  }, [font, speech?.id, speech?.text, speaker]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [font, speech?.id, speech?.text, speaker, speechWidth]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Con la barra abierta, el puntero sobre ella solo ve sus objetos.
-  const overMenu = menuOpen && pointer !== null && pointer[1] < MENU_HEIGHT;
+  const overMenu = hit !== null;
   const hover = pointer && !overMenu ? hoverAt(sceneId, pointer) : undefined;
   const labelKey = overMenu ? (litItem ? names.get(litItem) : undefined) : hover?.label;
   const label = labelKey ? phrases.get(labelKey) ?? labelKey : null;
   const labelImage = useMemo(() => {
     if (!font || !label) return null;
-    const block = renderBassText(font, label, POINTER_WIDTH, font.colors.pointer, "left");
+    const block = renderBassText(font, label, pointerWidth, font.colors.pointer, "left");
     return { src: block.canvas.toDataURL(), height: block.height, textWidth: block.textWidth };
-  }, [font, label]);
+  }, [font, label, pointerWidth]);
   // En la mano, el objeto (con la mira sobre algo que se puede usar); si no, la flecha o la de salida.
   const heldIcon = held ? ICONS[held] : undefined;
   const cursor = heldIcon
@@ -282,39 +327,37 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
 
   let speechPos: [number, number] | null = null;
   if (speech?.feet && speechImage) {
-    // stdSpeak: centrado sobre el sprite y dentro de la pantalla; 6 píxeles por encima de su cabeza. Con la ventana
-    // de vertical, dentro de lo que se ve.
-    const left = Math.max(0, viewX), right = Math.min(W, viewX + Math.max(viewW, SPEECH_WIDTH));
-    const x = Math.min(Math.max(left, speech.feet[0] - SPEECH_WIDTH / 2), right - SPEECH_WIDTH);
-    const y = Math.max(0, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height);
-    speechPos = [x, y];
+    // stdSpeak: centrado sobre el sprite y dentro de la pantalla (de lo que se ve); 6 píxeles por encima de su cabeza.
+    const x = Math.min(Math.max(viewX, speech.feet[0] - speechWidth / 2), viewX + viewW - speechWidth);
+    const y = Math.max(viewY, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height);
+    speechPos = [Math.round(x), y];
   }
+  // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda; en una ventana
+  // estrecha, pasada su mitad, y siempre dentro de ella.
+  const flipAt = viewW < W ? viewX + viewW / 2 : 150;
+  const labelX = pointer && labelImage
+    ? Math.min(Math.max(viewX, pointer[0] < flipAt ? pointer[0] + 13 : pointer[0] - 8 - labelImage.textWidth), viewX + viewW - labelImage.textWidth)
+    : 0;
 
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 5 }}>
       {menuOpen && (
-        // fnStartMenu: flecha izquierda, 11 casillas (los objetos y, detrás, casillas vacías) y flecha derecha.
+        // fnStartMenu: flecha izquierda, las casillas que quepan (los objetos desde `menuScroll` y, detrás, casillas
+        // vacías) y flecha derecha, arriba de lo que se ve.
         <>
-          <NativeImage src={`${MENU}/arrow-left.png`} x={0} y={0} w={SLOT_X} h={MENU_HEIGHT} />
-          {Array.from({ length: SLOTS }, (_, i) => {
-            const icon = items[i] ? ICONS[items[i]!] : undefined;
+          <NativeImage src={`${MENU}/arrow-left.png`} x={bar.x} y={bar.y} w={ARROW_W} h={MENU_HEIGHT} />
+          {Array.from({ length: bar.slots }, (_, i) => {
+            const item = items[menuScroll + i];
+            const icon = item ? ICONS[item] : undefined;
             const src = icon ? (i === litSlot ? icon.lit : icon.icon) : `${MENU}/blank.png`;
-            return <NativeImage key={i} src={src} x={SLOT_X + i * SLOT_W} y={0} w={SLOT_W} h={MENU_HEIGHT} />;
+            return <NativeImage key={i} src={src} x={bar.x + ARROW_W + i * SLOT_W} y={bar.y} w={SLOT_W} h={MENU_HEIGHT} />;
           })}
-          <NativeImage src={`${MENU}/arrow-right.png`} x={SLOT_X + SLOTS * SLOT_W} y={0} w={SLOT_X} h={MENU_HEIGHT} />
+          <NativeImage src={`${MENU}/arrow-right.png`} x={bar.x + ARROW_W + bar.slots * SLOT_W} y={bar.y} w={ARROW_W} h={MENU_HEIGHT} />
         </>
       )}
-      {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={SPEECH_WIDTH} h={speechImage.height} />}
+      {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={speechWidth} h={speechImage.height} />}
       {pointer && labelImage && (
-        // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda (con la
-        // ventana de vertical, pasada su mitad).
-        <NativeImage
-          src={labelImage.src}
-          x={pointer[0] < (viewW < W ? viewX + viewW / 2 : 150) ? pointer[0] + 13 : pointer[0] - 8 - labelImage.textWidth}
-          y={Math.max(0, pointer[1] - 10)}
-          w={POINTER_WIDTH}
-          h={labelImage.height}
-        />
+        <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth} h={labelImage.height} />
       )}
       {pointer && !touch && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
     </div>
@@ -327,28 +370,26 @@ const choiceText = (text: string) => (/^t\.\d+$/.test(text) ? (texts as Record<s
 
 /**
  * Selector de diálogo del juego (Logic::fnChooser), en la prop `dialogueChoices`: las opciones arriba, una por línea
- * de 12 píxeles a todo el ancho, en gris (241) sobre un tramado; la que está bajo el puntero, en blanco.
+ * de 12 píxeles a todo el ancho, en gris (241) sobre un tramado; la que está bajo el puntero, en blanco. En una
+ * ventana estrecha, arriba de lo que se ve y partidas a su ancho.
  */
 export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { pointer } = useUi();
-  useEffect(() => {
-    set({ choosing: true });
-    return () => set({ choosing: false });
-  }, []);
+  const { pointer, view } = useUi();
+  const [viewX, viewY, viewW] = view;
   const rows = useMemo(() => {
     if (!font) return [];
     let y = 0;
     return choices.map((choice) => {
-      const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a");
-      const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff");
+      const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a", undefined, viewW);
+      const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff", undefined, viewW);
       const row = { index: choice.index, y, height: normal.height, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
       y += normal.height;
       return row;
     });
-  }, [font, choices]);
-  const hovered = pointer ? rows.find((r) => pointer[1] >= r.y && pointer[1] < r.y + r.height) : undefined;
+  }, [font, choices, viewW]);
+  const hovered = pointer ? rows.find((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : undefined;
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 4, pointerEvents: "none" }}>
       {rows.map((row) => (
@@ -358,7 +399,7 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
           alt=""
           src={row === hovered ? row.lit : row.normal}
           onClick={() => onChoose(row.index)}
-          style={{ ...pixelated, pointerEvents: "auto", left: 0, top: pct(row.y, H), width: "100%", height: pct(row.height, H) }}
+          style={{ ...pixelated, pointerEvents: "auto", left: pct(viewX, W), top: pct(viewY + row.y, H), width: pct(viewW, W), height: pct(row.height, H) }}
         />
       ))}
     </div>
