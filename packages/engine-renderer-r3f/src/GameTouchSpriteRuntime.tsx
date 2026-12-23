@@ -724,6 +724,16 @@ export function GameTouchSpriteRuntime({
       return;
     }
 
+    // Suspense puede retirar el colisionador del suelo mientras carga otra hoja. La
+    // aventura sigue siendo un plano 2.5D: mantener el mínimo del centro del cuerpo
+    // que usa sceneAuthoring, sin alterar posiciones elevadas.
+    const bodyPosition = body.translation();
+    if (bodyPosition.y < ground.y + 1.1) {
+      body.setTranslation({ x: bodyPosition.x, y: ground.y + 1.15, z: bodyPosition.z }, true);
+      const velocity = body.linvel();
+      body.setLinvel({ x: velocity.x, y: Math.max(0, velocity.y), z: velocity.z }, true);
+    }
+
     // Wall-slide detection: compare last frame's intended velocity against the
     // actual position change recorded by physics.  If an axis barely moved
     // relative to what was expected, a rigid-body is blocking it — suppress
