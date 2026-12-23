@@ -8,7 +8,7 @@ su interfaz original. Guía de uso: [`docs/authoring/10-touch-and-portrait.md`](
 | # | Mejora | Dónde vive | ¿Reutilizable tal cual? |
 |---|--------|------------|-------------------------|
 | 1 | Gestos → botones del ratón: toque = izquierdo; pulsación larga o dos dedos = derecho | `useTouchMouseButtons` (renderer) | Sí |
-| 2 | Lupa: modo en que el dedo solo apunta (`pointermove`), como el hover del ratón | opción `hover` de `useTouchMouseButtons` | Sí, si el juego pinta algo al pasar el puntero |
+| 2 | Lupa: un toque solo apunta (`pointermove`), como el hover del ratón; arrastrar sigue moviendo la vista | opción `hover` de `useTouchMouseButtons` | Sí, si el juego pinta algo al pasar el puntero |
 | 3 | Arrastrar para mirar lo que no entra | opción `onDrag` de `useTouchMouseButtons` | Sí (solo da los desplazamientos) |
 | 4 | Juego a toda pantalla sin deformar: escala uniforme, recorte y seguimiento | `pixelWindowLayout`, `pixelWindowOffset`, `clampPixelWindow` (renderer, puros) | Sí |
 | 5 | Cámara: sigue al jugador, vuelve tras arrastrar, va a quien habla fuera de la vista | bucle de `BassRef.tsx` (demo) | **No**: hay que copiarlo |
@@ -18,7 +18,7 @@ su interfaz original. Guía de uso: [`docs/authoring/10-touch-and-portrait.md`](
 | 9 | Textos más pequeños en el móvil (`textScale`) y partidos al ancho visible | `bassUi.tsx` / `bassText.ts` (demo) | No: dependen de la fuente de BASS |
 | 10 | Un toque que actúa no deja el nombre del objeto en pantalla | `bassUi.tsx` (demo) | No |
 | 11 | El verbo sale del último botón pulsado, sin ventana de tiempo | `BassVerbs` (demo) | No: arregla un hueco del contrato del motor (ver abajo) |
-| 12 | Joystick sin el modo flotante (la pulsación larga es «usar») y con el mismo margen a los dos bordes | `Joystick` (`floating`) y CSS de la demo | Solo dentro de `apps/web-demo` |
+| 12 | Joystick sin el modo flotante (la pulsación larga es «usar»), con el mismo margen a los dos bordes y zona táctil del tamaño de su base (+12 px) | `Joystick` (`floating`, `centered`) y CSS de la demo | Solo dentro de `apps/web-demo` |
 | 13 | El smoke espera a que acabe el paseo (`data-walking`) | `e2e/smoke-adventure.mjs` | Infraestructura de pruebas |
 
 ## Evaluación: qué falta para usarlo en otros juegos sin copiar código

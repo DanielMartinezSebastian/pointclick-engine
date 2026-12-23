@@ -34,9 +34,10 @@ Las reglas son puras y están en `touchGestureButton` / `isSecondaryNow`, con ti
 
 ### Lupa: explorar sin actuar (`hover`)
 
-Con `hover: true`, el dedo solo apunta: un toque, o el dedo al moverse, envía `pointermove` donde está, como un
-ratón sin pulsar. Nunca llega un clic ni un arrastre de la vista. Sirve para ver los nombres de lo que hay en
-pantalla sin usarlo. El juego decide qué enseña al pasar el puntero; BASS pinta el nombre y su mira.
+Con `hover: true`, un toque solo apunta: envía `pointermove` donde se tocó, como un ratón sin pulsar, y nunca un clic
+(tampoco la pulsación larga ni el segundo dedo). Arrastrar sigue moviendo la vista (`onDrag`), así que se puede
+recorrer la escena y tocar lo que se quiera identificar. El juego decide qué enseña al pasar el puntero; BASS pinta
+el nombre y su mira.
 
 En la demo, dos botones arriba a la derecha, sobre el juego, hechos con las casillas de la barra original:
 - **objetos**: abre la barra del juego y enseña el objeto que llevas;
