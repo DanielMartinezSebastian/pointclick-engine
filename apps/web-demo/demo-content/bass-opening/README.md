@@ -7,10 +7,12 @@ No reproduce el juego entero. La comparación visual con el original está aplaz
 - `intro.json`: `CutsceneSequence` normalizada, con voces inglesas y subtítulos traducidos.
 - `rooms.json`: fondos, máscaras, walkmesh y cajas/getTo de los objetos.
 - `texts.json`: textos españoles usados en las salas.
-- `actors.json`: las dos versiones de Foster, acciones de estas salas y 28 objetos/efectos
+- `actors.json`: las dos versiones de Foster, vigilante pequeño/grande, Jobsworth y 31 conjuntos de sprites/efectos
   que se dibujan por separado del fondo, con sus fotogramas, coordenadas y orden de pintado.
 - `visuals.ts`: personajes y sprites del motor a partir de esos datos. La planta inferior
   usa la hoja pequeña de 16×28; arriba, cornisa y nave usan la grande de 32×56.
+- `guards.ts`: subida inicial, conversación del vigilante con Jobsworth, vigilancia,
+  persecución por la cornisa y derrota si se baja antes de escapar. Los ids comunes van en `ids.ts`.
 - `index.ts`: lógica de inventario, puerta, escalera, visitas y final.
 - `BassOpening.tsx` en `app/demos/bass-opening/`: título, intro, partida y reinicio.
 - `BassGame` en `app/demos/bass-ref/`: interfaz y personajes compartidos.
@@ -57,6 +59,23 @@ El smoke requiere `npm.cmd run dev`. Comprueba todos los pasos de la introducci�
 real acelerado, la barra y la puerta, el regreso desde la cornisa, la escalera, el uso de la
 placa en Joey, el final y el reinicio. Es headless y no toma capturas ni compara imágenes.
 Los tests de contenido comprueban también usos incorrectos de la placa y archivos ausentes.
+Ahora el arranque comienza abajo y Foster sube automáticamente. El smoke verifica las 14
+líneas iniciales, que Foster escucha agachado, las cinco líneas de la persecución/huida y
+el desenlace alternativo con el botón Reintentar tras bajar por la escalera vigilada.
+
+La puerta ya no lleva directamente a una cornisa vacía: el vigilante oye el golpe, sigue
+a Foster, busca fuera y cree que ha saltado. Solo entonces queda libre la planta baja.
+El inventario y los flags se limpian al reiniciar cualquiera de los desenlaces.
+Durante los guiones el inventario no admite acciones; se puede seguir haciendo clic para
+saltar las frases. Así no se encolan usos de objetos mientras Foster escucha o se esconde.
+
+Los efectos del golpe y del disparo son las muestras 3 y 12 de la sección 1. Para extraerlas:
+
+```powershell
+node C:/COMPARTIDO/bass-ref-local/tools/sounds.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 output/bass-opening-sfx 1
+Copy-Item output/bass-opening-sfx/section-1-3.wav apps/web-demo/public/assets/demos/bass-opening/sfx/
+Copy-Item output/bass-opening-sfx/section-1-12.wav apps/web-demo/public/assets/demos/bass-opening/sfx/
+```
 
 Para revisar solo las salas, `BASS_OPENING_SKIP_INTRO=1` salta la cinemática en el smoke.
 También comprueba las alturas de 56/28 píxeles y la escalera en ambos sentidos.

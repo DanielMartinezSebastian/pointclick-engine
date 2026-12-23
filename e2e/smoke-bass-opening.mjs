@@ -25,8 +25,9 @@ async function pick(slot) {
   await page.waitForTimeout(150);
   await click(40 + slot * 24, 12, "left");
 }
-async function settle() {
-  for (let i = 0; i < 160; i++) {
+async function settle(timeout = 120000) {
+  const started = Date.now();
+  for (let i = 0; Date.now() - started < timeout; i++) {
     if (await status.getAttribute("data-speech") === "on") await click(160, 30, "left");
     if (i > 8 && await quiet()) {
       await page.waitForTimeout(500);
@@ -34,7 +35,7 @@ async function settle() {
     }
     await page.waitForTimeout(150);
   }
-  throw new Error(`No termina el paseo: ${await scene()} ${await position()}`);
+  throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")}`);
 }
 try {
   await page.goto(`${process.argv[2] ?? "http://localhost:3000"}/demos/bass-opening`, { timeout: 60000 });
@@ -64,9 +65,30 @@ try {
   const voicesEnded = await page.evaluate(() => { window.__restoreIntroClock(); return window.__introVoicesEnded; });
   if (!skipIntro) assert.ok(voicesEnded > 70, `Solo terminaron ${voicesEnded} voces`);
   console.log(skipIntro ? "introducción saltada" : `introducción completa: ${voicesEnded} voces decodificadas`);
+  await page.waitForFunction(() => document.querySelector('[data-testid="bass-status"]')?.dataset.locked === "true");
+  await pick(0); // La placa no se puede seleccionar mientras el guion inicial tiene el control.
+  await page.evaluate(() => {
+    window.__guardLines = [];
+    const element = document.querySelector('[data-testid="bass-status"]');
+    const record = () => {
+      const { speech, speechKey: key, speaker } = element.dataset;
+      if (speech === "on" && key && window.__guardLines.at(-1)?.key !== key) window.__guardLines.push({ key, speaker, playerCharacter: element.dataset.character });
+    };
+    new MutationObserver(record).observe(element, { attributes: true });
+    record();
+  });
   await settle();
+  assert.equal(await page.locator('img[src*="joey-board-held"]').count(), 0);
+  assert.equal(await page.locator('img[src$="/mouse/normal.png"]').count(), 1);
+  const introduction = await page.evaluate(() => window.__guardLines);
+  assert.deepEqual(introduction.slice(0, 14).map((l) => l.key), Array.from({ length: 14 }, (_, i) => `t.${4296 + i}`));
+  assert.equal(introduction[0].speaker, "jobsworth");
+  assert.equal(introduction[1].speaker, "guard");
+  assert.equal(introduction[0].playerCharacter, "opening-crouched");
+  console.log("conversación inicial: 14 líneas del vigilante y Jobsworth");
   console.log("inicio", await scene(), await position());
   assert.equal(await scene(), "bass-s0-high");
+  assert.ok(Number((await position()).split(",")[1]) > 60 && Number((await position()).split(",")[1]) < 100, "Foster cayó por debajo del suelo durante la conversación");
   assert.equal(await status.getAttribute("data-character"), "opening-foster");
   assert.ok(Math.abs(Number(await player.getAttribute("data-height")) - 56) < 0.1);
   await click(24, 70);
@@ -77,6 +99,9 @@ try {
   await settle();
   console.log("cornisa", await scene(), await position());
   assert.equal(await scene(), "bass-s1");
+  const escapeLines = await page.evaluate(() => window.__guardLines.map((l) => l.key));
+  for (const id of [4310, 4311, 4278, 4279, 4178]) assert.ok(escapeLines.includes(`t.${id}`), `Falta línea de persecución ${id}`);
+  console.log("persecución: aviso, búsqueda en la cornisa y huida de Foster");
   await click(66, 75);
   await settle();
   console.log("regreso", await scene(), await position());
@@ -114,5 +139,10 @@ try {
   await settle();
   assert.equal(await scene(), "bass-s0-high");
   console.log("reinicio: pasarela y guion inicial");
+  await click(56, 73);
+  await page.getByRole("button", { name: "Reintentar", exact: true }).waitFor({ timeout: 30000 });
+  console.log("desenlace alternativo: el vigilante dispara al bajar antes de escapar");
+  await page.getByRole("button", { name: "Reintentar", exact: true }).click();
+  await page.getByRole("button", { name: "Empezar", exact: true }).waitFor();
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

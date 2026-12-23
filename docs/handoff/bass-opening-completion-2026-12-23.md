@@ -4,6 +4,7 @@
 > objetos gráficos y la escala inferior era incorrecta. Consultar
 > [bass-opening-scene-corrections-2026-12-23.md](bass-opening-scene-corrections-2026-12-23.md).
 > Este documento no demuestra que las escenas reproduzcan todo el comienzo original.
+> La continuación de los guiones está en [guardias y desenlaces](bass-opening-guards-2026-12-23.md).
 
 Fecha: 2026-12-23. Continuación de `eeb840c`, `7a6a954`, `5eea47e`, `4f350f9`,
 `4faf420` y `d511d10`. El último estaba marcado WIP y sin probar en navegador.

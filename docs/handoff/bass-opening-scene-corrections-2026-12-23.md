@@ -1,5 +1,8 @@
 # Corrección de las escenas de BASS tras la revisión del usuario
 
+> Continuación posterior: [guardias y desenlaces implementados](bass-opening-guards-2026-12-23.md).
+> La lista final de guiones pendientes de este documento ha quedado sustituida por ese cierre.
+
 El usuario señaló que faltaban elementos por todas las escenas y que Foster tenía un tamaño
 incorrecto en la parte inferior de la pantalla 0. El cierre anterior había confundido un
 recorrido de puzzle exitoso con la integridad del contenido gráfico.

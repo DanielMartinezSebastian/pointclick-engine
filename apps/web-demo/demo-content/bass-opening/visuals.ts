@@ -21,9 +21,32 @@ const character = (id: "foster" | "mini"): CharacterDefinition => {
 };
 export const OPENING_FOSTER = character("foster");
 export const MINI_FOSTER = character("mini");
+const guardCharacter = (id: "guard" | "jobsworth" | "full_guard"): CharacterDefinition => {
+  const c = assets.actors[id].clips as Record<string, string[]>;
+  return { id: `opening-${id}`,
+    clips: { idle: clip(c.stand_south!), north: clip(c.north!), south: clip(c.south!), west: clip(c.west!), east: clip(c.east!) },
+    stand: { north: clip(c.stand_north!), south: clip(c.stand_south!), west: clip(c.stand_west!), east: clip(c.stand_east!) },
+    speaking: clip(c.talk!),
+    actions: Object.fromEntries(Object.entries(c).filter(([name]) => ["kick", "kick2", "lean_out", "lean_back"].includes(name)).map(([name, list]) => [name, clip(list, false)])),
+  };
+};
+const guard = guardCharacter("guard");
+const smoke = assets.actors.guard.clips;
+export const OPENING_CHARACTERS: Record<string, CharacterDefinition> = {
+  guard, jobsworth: guardCharacter("jobsworth"), full_guard: guardCharacter("full_guard"),
+  watchman: { ...guard, id: "opening-watchman", stand: undefined, idleLoop: true,
+    clips: { ...guard.clips, idle: clip([...smoke.smoke1, ...smoke.smoke2, ...smoke.smoke3, ...smoke.smoke2, ...smoke.smoke4]) } },
+};
+export const GUARD_HEIGHTS = Object.fromEntries(["guard", "jobsworth", "full_guard"].map((id) => [id, (assets.actors as Record<string, { size: number[] }>)[id]!.size[1]!]));
 export const FOSTER_HEIGHT = assets.actors.foster.size[1]!;
 export const MINI_HEIGHT = assets.actors.mini.size[1]!;
 export const OPENING_PLAYER_CHARACTERS = { "bass-s0-high": OPENING_FOSTER, "bass-s0-low": MINI_FOSTER, "bass-s1": OPENING_FOSTER, "bass-s2": OPENING_FOSTER };
+const crouchedPose = clip(assets.actors.foster.clips.crouch.slice(-1));
+export const CROUCHED_PLAYER_CHARACTERS = { ...OPENING_PLAYER_CHARACTERS, "bass-s0-high": {
+  ...OPENING_FOSTER, id: "opening-crouched", stand: undefined,
+  clips: { idle: crouchedPose, north: crouchedPose, south: crouchedPose, east: crouchedPose, west: crouchedPose },
+  speaking: crouchedPose, speakingByDirection: undefined,
+} };
 const blank = clip(["blank.png"]);
 const hidden: CharacterDefinition = { id: "opening-hidden", clips: { idle: blank, north: blank, south: blank, east: blank, west: blank } };
 export const CLIMBING_PLAYER_CHARACTERS = Object.fromEntries(Object.keys(OPENING_PLAYER_CHARACTERS).map((scene) => [scene, hidden]));
@@ -39,18 +62,26 @@ const sprite = (id: string, loop = false, when?: Condition): SceneSprite => ({
   animations: Object.fromEntries(Object.entries(source[id]!).map(([name, list]) => [name, { frames: frames(list), fps: assets.fps, loop: name === "idle" && loop }])),
 });
 const stairs = (): SceneSprite => ({ id: "stairs-animation", animation: "hidden", baseZ: 1000, when: cond.flag("opening.stairs"),
-  animations: { hidden: { frames: [] }, down: { frames: frames(source.stairs!.down!), fps: assets.fps }, up: { frames: frames(source.stairs!.up!), fps: assets.fps } },
+  animations: { hidden: { frames: [] }, down: { frames: frames(source.stairs!.down!), fps: assets.fps }, down_start: { frames: frames(source.stairs!.down!).slice(0, 64), fps: assets.fps }, up: { frames: frames(source.stairs!.up!), fps: assets.fps } },
 });
 const factory = (): SceneSprite[] => [
   ...Array.from({ length: 7 }, (_, i) => sprite(`fan${i + 1}`, true)),
-  sprite("press", true), sprite("small_door"), sprite("load_point"),
+  sprite("press", true), sprite("small_door", false, cond.not(cond.flag("opening.smallDoorClosed"))), sprite("load_point"),
+  { ...sprite("small_door"), id: "small-door-closed", when: cond.flag("opening.smallDoorClosed"), animations: { idle: { frames: frames(source.small_door!.close!).slice(-1) } } },
   sprite("bar", false, cond.not(cond.flag("bar.taken"))),
   sprite("door", false, cond.not(cond.flag("door.open"))),
-  { ...sprite("door"), id: "door-open", when: cond.flag("door.open"), animations: { idle: { frames: frames(source.door!.open!).slice(-1) } } },
+  { ...sprite("door"), id: "door-open", when: cond.flag("door.open"), animations: { ...sprite("door").animations, idle: { frames: frames(source.door!.open!).slice(-1) } } },
   stairs(),
+  { ...sprite("guard_shoot"), animation: "hidden", baseZ: 1000, when: cond.flag("opening.shot"), animations: { hidden: { frames: [] }, ...sprite("guard_shoot").animations } },
+  { ...sprite("guard_shoot"), id: "guard-laser", animation: "hidden", baseZ: 1002, when: cond.flag("opening.shot"), animations: { hidden: { frames: [] }, ...sprite("guard_shoot").animations } },
+  { ...sprite("foster_shot"), animation: "hidden", baseZ: 1001, when: cond.flag("opening.shot"), animations: { hidden: { frames: [] }, ...sprite("foster_shot").animations } },
 ];
 export const OPENING_SPRITES: Record<string, SceneSprite[]> = {
   "s0-high": factory(), "s0-low": factory(),
-  s1: [...["lfan1", "lfan2", "smoke1", "smoke2", "fire1", "fire2", "car_up", "car_down"].map((id) => sprite(id, true)), sprite("r1_door")],
+  s1: [...["lfan1", "lfan2", "smoke1", "smoke2", "fire1", "fire2", "car_up", "car_down"].map((id) => sprite(id, true)), sprite("r1_door"),
+    { ...sprite("foster_escape"), animation: "still", baseZ: 1000, when: cond.flag("opening.staged"), animations: {
+      ...sprite("foster_escape").animations, still: { frames: frames(source.foster_escape!.lean!).slice(-1) },
+    } },
+  ],
   s2: [sprite("top_lift"), sprite("top_lift_2"), sprite("dead_loader"), sprite("light_one"), sprite("panel"), sprite("robot_shell", false, cond.not(cond.flag("joey.back")))],
 };

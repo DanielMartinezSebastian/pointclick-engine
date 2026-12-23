@@ -1,16 +1,39 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { characterHeightAt, cutsceneAssets, DEFAULT_SCENE_CAMERA, getInputLockState, isInsideWalkable, sceneProjection, validateContent, validateCutscene, type CutsceneSequence } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
-import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, OPENING_RULES, S0_HIGH, S0_LOW, S1, S2 } from "./index";
+import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, S0_HIGH, S0_LOW, S1, S2 } from "./index";
 import intro from "./intro.json";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CLIMBING_PLAYER_CHARACTERS, MINI_FOSTER, OPENING_FOSTER } from "./visuals";
+import { CLIMBING_PLAYER_CHARACTERS, MINI_FOSTER, OPENING_CHARACTERS, OPENING_FOSTER } from "./visuals";
 
 let pt: Playthrough | undefined;
 afterEach(() => { pt?.dispose(); pt = undefined; });
 
 describe("comienzo de BASS", () => {
+  it("el arranque reproduce las catorce líneas del vigilante y Jobsworth antes del monólogo", async () => {
+    const lines: { key?: string; speaker?: string }[] = [];
+    pt = createPlaythrough(OPENING_CONTENT, { onRuntime: (runtime) => {
+      runtime.on("dialog:triggered", (e) => lines.push({ key: e.dialogKey, speaker: e.speaker }));
+    } });
+    await pt.settle();
+    expect(lines.slice(0, 14).map((l) => l.key)).toEqual(Array.from({ length: 14 }, (_, i) => `t.${4296 + i}`));
+    expect(lines.slice(0, 14).map((l) => l.speaker)).toEqual(["jobsworth", "guard", "guard", "jobsworth", "guard", "guard", "guard", "jobsworth", "guard", "guard", "jobsworth", "guard", "guard", "jobsworth"]);
+    expect(pt.state().flags["opening.guardWatching"]).toBe(true);
+    expect(pt.state().sceneId).toBe(S0_HIGH);
+  });
+  it("bajar sin distraer al vigilante termina en derrota, no en la planta baja", async () => {
+    const events: string[] = [];
+    pt = createPlaythrough(OPENING_CONTENT, { onRuntime: (runtime) => {
+      runtime.on("custom", (e) => events.push(e.name));
+    } });
+    await pt.settle();
+    await pt.use("upstairs");
+    expect(events).toEqual([OPENING_DEATH]);
+    expect(pt.state().flags["opening.failed"]).toBe(true);
+    expect(pt.state().sceneId).toBe(S0_HIGH);
+    expect(pt.state().inventory).toContain(JOEY_BOARD);
+  });
   it("la planta inferior usa los dibujos de 16×28 y las otras salas conservan 32×56", () => {
     const projection = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
     for (const scene of OPENING_CONTENT.scenes) {
@@ -20,6 +43,10 @@ describe("comienzo de BASS", () => {
     expect(MINI_FOSTER.clips.east.frames[0]).toContain("/mini/");
     expect(MINI_FOSTER.speakingByDirection!.north!.frames).toEqual(MINI_FOSTER.stand!.north!.frames);
     expect(OPENING_FOSTER.clips.east.frames[0]).toContain("/foster/");
+    const projectionHeight = (height: number) => height * projection.cos / projection.unit / 6;
+    const guards = OPENING_CONTENT.scenes.find((s) => s.id === S0_HIGH)!.npcs!;
+    expect(projectionHeight(guards.find((n) => n.id === "guard")!.height!)).toBeCloseTo(28, 1);
+    expect(projectionHeight(guards.find((n) => n.id === "pursuer")!.height!)).toBeCloseTo(56, 1);
   });
   it("importa los objetos separados del fondo y sus animaciones", () => {
     const ids = (scene: string) => OPENING_CONTENT.scenes.find((s) => s.id === scene)!.sprites!.map((s) => s.id);
@@ -59,7 +86,11 @@ describe("comienzo de BASS", () => {
     expect(pt.state().inventory.filter((id) => id === BAR)).toHaveLength(1);
     await pt.useItemOn(BAR, "door");
     expect(pt.state().sceneId).toBe(S1);
-    expect(pt.state().flags["door.open"]).toBe(true);
+    expect(pt.state().flags["door.open"]).toBe(false); // El vigilante vuelve a cerrarla al salir.
+    expect(pt.state().flags["opening.guardGone"]).toBe(true);
+    expect(pt.state().flags["opening.escaped"]).toBe(true);
+    expect(pt.state().flags["opening.chase"]).toBe(false);
+    expect(pt.state().flags["opening.staged"]).toBe(false);
     await pt.use("r1_door");
     expect(pt.state().sceneId).toBe(S0_HIGH);
   });
@@ -69,6 +100,9 @@ describe("comienzo de BASS", () => {
       runtime.on("custom", (e) => { if (e.name === OPENING_END) ended.push(e.name); });
     } });
     await pt.settle();
+    await pt.use("bar");
+    await pt.useItemOn(BAR, "door");
+    await pt.use("r1_door");
     await pt.use("upstairs");
     expect(pt.state().sceneId).toBe(S0_LOW);
     expect(pt.state().flags["opening.stairs"]).toBe(false);
@@ -92,7 +126,7 @@ describe("comienzo de BASS", () => {
     expect(assets.audio.length).toBeGreaterThan(80);
     const urls = new Set([
       ...assets.images, ...assets.audio,
-      ...(JSON.stringify([OPENING_CONTENT, MINI_FOSTER, OPENING_FOSTER, CLIMBING_PLAYER_CHARACTERS]).match(/\/assets\/[^"\s]+/g) ?? []),
+      ...(JSON.stringify([OPENING_CONTENT, MINI_FOSTER, OPENING_FOSTER, OPENING_CHARACTERS, CLIMBING_PLAYER_CHARACTERS]).match(/\/assets\/[^"\s]+/g) ?? []),
     ]);
     const missing = [...urls].filter((url) => !existsSync(fileURLToPath(new URL(`../../public${url}`, import.meta.url))));
     expect(missing).toEqual([]);

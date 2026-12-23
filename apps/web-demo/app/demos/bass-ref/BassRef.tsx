@@ -62,6 +62,7 @@ function PlayerStatus() {
       ref.current?.setAttribute("data-player", playerNative().join(","));
       ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
       ref.current?.setAttribute("data-height", String(playerNativeHeight()));
+      ref.current?.setAttribute("data-npcs", JSON.stringify(state.npcPositions));
     };
     update();
     return useSceneStore.subscribe(update);
@@ -72,14 +73,17 @@ function PlayerStatus() {
 function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
   const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
+  const speechKey = useDialogStore((s) => s.key);
   const animating = useSceneAnimationStore((s) => Object.values(s.requests).some((r) => !r.done));
+  const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
     <GameViewportView controller={controller} layout="container" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
-          data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id} />
+          data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id}
+          data-speech-key={speechKey} data-speaker={controller.speechSpeaker} data-npc-walks={npcWalks} />
         <PlayerStatus />
         <BassOverlay rules={rules} />
       </>} />

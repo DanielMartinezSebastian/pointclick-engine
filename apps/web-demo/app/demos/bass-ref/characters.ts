@@ -75,4 +75,4 @@ export const JOEY: CharacterDefinition = {
 
 export const BASS_CHARACTERS: Record<string, CharacterDefinition> = { trevor: TREVOR, billy: BILLY, joey: JOEY };
 /** Color del texto de cada uno (su spColor en la paleta de su sala). */
-export const SPEECH_COLORS: Record<string, string> = { player: "#c7b6b6", trevor: "#a29ecb", billy: "#ba92c3", joey: "#a29ecb" };
+export const SPEECH_COLORS: Record<string, string> = { player: "#c7b6b6", trevor: "#a29ecb", billy: "#ba92c3", joey: "#a29ecb", guard: "#79619e", watchman: "#79619e", pursuer: "#79619e", jobsworth: "#75aa6d" };

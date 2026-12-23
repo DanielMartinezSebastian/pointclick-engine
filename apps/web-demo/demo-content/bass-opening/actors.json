@@ -335,6 +335,23 @@
      "actors/foster/talk_right_071.png",
      "actors/foster/talk_right_072.png"
     ],
+    "crouch": [
+     "actors/foster/crouch_001.png",
+     "actors/foster/crouch_002.png",
+     "actors/foster/crouch_003.png",
+     "actors/foster/crouch_004.png",
+     "actors/foster/crouch_005.png",
+     "actors/foster/crouch_006.png",
+     "actors/foster/crouch_007.png"
+    ],
+    "uncrouch": [
+     "actors/foster/uncrouch_001.png",
+     "actors/foster/uncrouch_002.png",
+     "actors/foster/uncrouch_003.png",
+     "actors/foster/uncrouch_004.png",
+     "actors/foster/uncrouch_005.png",
+     "actors/foster/uncrouch_006.png"
+    ],
     "shrug": [
      "actors/foster/shrug_001.png",
      "actors/foster/shrug_002.png",
@@ -409,6 +426,22 @@
      "actors/foster/put_bar_013.png",
      "actors/foster/put_bar_014.png"
     ],
+    "get_bar_out": [
+     "actors/foster/get_bar_out_001.png",
+     "actors/foster/get_bar_out_002.png",
+     "actors/foster/get_bar_out_003.png",
+     "actors/foster/get_bar_out_004.png",
+     "actors/foster/get_bar_out_005.png",
+     "actors/foster/get_bar_out_006.png",
+     "actors/foster/get_bar_out_007.png",
+     "actors/foster/get_bar_out_008.png",
+     "actors/foster/get_bar_out_009.png",
+     "actors/foster/get_bar_out_010.png",
+     "actors/foster/get_bar_out_011.png",
+     "actors/foster/get_bar_out_012.png",
+     "actors/foster/get_bar_out_013.png",
+     "actors/foster/get_bar_out_014.png"
+    ],
     "use_bar": [
      "actors/foster/use_bar_001.png",
      "actors/foster/use_bar_002.png",
@@ -448,6 +481,14 @@
      "actors/foster/use_bar_036.png",
      "actors/foster/use_bar_037.png",
      "actors/foster/use_bar_038.png"
+    ],
+    "use_bar2": [
+     "actors/foster/use_bar2_001.png",
+     "actors/foster/use_bar2_002.png",
+     "actors/foster/use_bar2_003.png",
+     "actors/foster/use_bar2_004.png",
+     "actors/foster/use_bar2_005.png",
+     "actors/foster/use_bar2_006.png"
     ],
     "get_ticket": [
      "actors/foster/get_ticket_001.png",
@@ -532,6 +573,518 @@
      "actors/mini/shrug_004.png",
      "actors/mini/shrug_005.png",
      "actors/mini/shrug_006.png"
+    ]
+   }
+  },
+  "guard": {
+   "size": [
+    16,
+    28
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "north": [
+     "actors/guard/north_001.png",
+     "actors/guard/north_002.png",
+     "actors/guard/north_003.png",
+     "actors/guard/north_004.png",
+     "actors/guard/north_005.png",
+     "actors/guard/north_006.png",
+     "actors/guard/north_007.png",
+     "actors/guard/north_008.png"
+    ],
+    "stand_north": [
+     "actors/guard/stand_north_001.png"
+    ],
+    "south": [
+     "actors/guard/south_001.png",
+     "actors/guard/south_002.png",
+     "actors/guard/south_003.png",
+     "actors/guard/south_004.png",
+     "actors/guard/south_005.png",
+     "actors/guard/south_006.png",
+     "actors/guard/south_007.png",
+     "actors/guard/south_008.png"
+    ],
+    "stand_south": [
+     "actors/guard/stand_south_001.png"
+    ],
+    "west": [
+     "actors/guard/west_001.png",
+     "actors/guard/west_002.png",
+     "actors/guard/west_003.png",
+     "actors/guard/west_004.png",
+     "actors/guard/west_005.png",
+     "actors/guard/west_006.png",
+     "actors/guard/west_007.png",
+     "actors/guard/west_008.png"
+    ],
+    "stand_west": [
+     "actors/guard/stand_west_001.png"
+    ],
+    "east": [
+     "actors/guard/east_001.png",
+     "actors/guard/east_002.png",
+     "actors/guard/east_003.png",
+     "actors/guard/east_004.png",
+     "actors/guard/east_005.png",
+     "actors/guard/east_006.png",
+     "actors/guard/east_007.png",
+     "actors/guard/east_008.png"
+    ],
+    "stand_east": [
+     "actors/guard/stand_east_001.png"
+    ],
+    "talk": [
+     "actors/guard/talk_001.png",
+     "actors/guard/talk_002.png",
+     "actors/guard/talk_003.png",
+     "actors/guard/talk_004.png",
+     "actors/guard/talk_005.png",
+     "actors/guard/talk_006.png",
+     "actors/guard/talk_007.png",
+     "actors/guard/talk_008.png",
+     "actors/guard/talk_009.png",
+     "actors/guard/talk_010.png",
+     "actors/guard/talk_011.png",
+     "actors/guard/talk_012.png",
+     "actors/guard/talk_013.png",
+     "actors/guard/talk_014.png",
+     "actors/guard/talk_015.png",
+     "actors/guard/talk_016.png",
+     "actors/guard/talk_017.png",
+     "actors/guard/talk_018.png",
+     "actors/guard/talk_019.png",
+     "actors/guard/talk_020.png",
+     "actors/guard/talk_021.png",
+     "actors/guard/talk_022.png",
+     "actors/guard/talk_023.png",
+     "actors/guard/talk_024.png",
+     "actors/guard/talk_025.png",
+     "actors/guard/talk_026.png",
+     "actors/guard/talk_027.png",
+     "actors/guard/talk_028.png",
+     "actors/guard/talk_029.png",
+     "actors/guard/talk_030.png",
+     "actors/guard/talk_031.png",
+     "actors/guard/talk_032.png",
+     "actors/guard/talk_033.png",
+     "actors/guard/talk_034.png",
+     "actors/guard/talk_035.png",
+     "actors/guard/talk_036.png",
+     "actors/guard/talk_037.png",
+     "actors/guard/talk_038.png",
+     "actors/guard/talk_039.png",
+     "actors/guard/talk_040.png",
+     "actors/guard/talk_041.png",
+     "actors/guard/talk_042.png",
+     "actors/guard/talk_043.png",
+     "actors/guard/talk_044.png",
+     "actors/guard/talk_045.png",
+     "actors/guard/talk_046.png",
+     "actors/guard/talk_047.png",
+     "actors/guard/talk_048.png",
+     "actors/guard/talk_049.png",
+     "actors/guard/talk_050.png",
+     "actors/guard/talk_051.png",
+     "actors/guard/talk_052.png",
+     "actors/guard/talk_053.png",
+     "actors/guard/talk_054.png",
+     "actors/guard/talk_055.png",
+     "actors/guard/talk_056.png",
+     "actors/guard/talk_057.png",
+     "actors/guard/talk_058.png",
+     "actors/guard/talk_059.png",
+     "actors/guard/talk_060.png",
+     "actors/guard/talk_061.png",
+     "actors/guard/talk_062.png",
+     "actors/guard/talk_063.png",
+     "actors/guard/talk_064.png",
+     "actors/guard/talk_065.png"
+    ],
+    "smoke1": [
+     "actors/guard/smoke1_001.png",
+     "actors/guard/smoke1_002.png",
+     "actors/guard/smoke1_003.png",
+     "actors/guard/smoke1_004.png",
+     "actors/guard/smoke1_005.png",
+     "actors/guard/smoke1_006.png",
+     "actors/guard/smoke1_007.png",
+     "actors/guard/smoke1_008.png",
+     "actors/guard/smoke1_009.png",
+     "actors/guard/smoke1_010.png",
+     "actors/guard/smoke1_011.png",
+     "actors/guard/smoke1_012.png",
+     "actors/guard/smoke1_013.png",
+     "actors/guard/smoke1_014.png",
+     "actors/guard/smoke1_015.png",
+     "actors/guard/smoke1_016.png",
+     "actors/guard/smoke1_017.png",
+     "actors/guard/smoke1_018.png",
+     "actors/guard/smoke1_019.png",
+     "actors/guard/smoke1_020.png",
+     "actors/guard/smoke1_021.png",
+     "actors/guard/smoke1_022.png",
+     "actors/guard/smoke1_023.png",
+     "actors/guard/smoke1_024.png",
+     "actors/guard/smoke1_025.png",
+     "actors/guard/smoke1_026.png",
+     "actors/guard/smoke1_027.png",
+     "actors/guard/smoke1_028.png",
+     "actors/guard/smoke1_029.png",
+     "actors/guard/smoke1_030.png",
+     "actors/guard/smoke1_031.png",
+     "actors/guard/smoke1_032.png",
+     "actors/guard/smoke1_033.png",
+     "actors/guard/smoke1_034.png",
+     "actors/guard/smoke1_035.png",
+     "actors/guard/smoke1_036.png",
+     "actors/guard/smoke1_037.png",
+     "actors/guard/smoke1_038.png",
+     "actors/guard/smoke1_039.png",
+     "actors/guard/smoke1_040.png",
+     "actors/guard/smoke1_041.png",
+     "actors/guard/smoke1_042.png",
+     "actors/guard/smoke1_043.png",
+     "actors/guard/smoke1_044.png",
+     "actors/guard/smoke1_045.png",
+     "actors/guard/smoke1_046.png"
+    ],
+    "smoke2": [
+     "actors/guard/smoke2_001.png",
+     "actors/guard/smoke2_002.png",
+     "actors/guard/smoke2_003.png",
+     "actors/guard/smoke2_004.png",
+     "actors/guard/smoke2_005.png",
+     "actors/guard/smoke2_006.png",
+     "actors/guard/smoke2_007.png",
+     "actors/guard/smoke2_008.png",
+     "actors/guard/smoke2_009.png",
+     "actors/guard/smoke2_010.png",
+     "actors/guard/smoke2_011.png",
+     "actors/guard/smoke2_012.png",
+     "actors/guard/smoke2_013.png",
+     "actors/guard/smoke2_014.png",
+     "actors/guard/smoke2_015.png",
+     "actors/guard/smoke2_016.png",
+     "actors/guard/smoke2_017.png",
+     "actors/guard/smoke2_018.png",
+     "actors/guard/smoke2_019.png",
+     "actors/guard/smoke2_020.png",
+     "actors/guard/smoke2_021.png",
+     "actors/guard/smoke2_022.png",
+     "actors/guard/smoke2_023.png",
+     "actors/guard/smoke2_024.png",
+     "actors/guard/smoke2_025.png",
+     "actors/guard/smoke2_026.png",
+     "actors/guard/smoke2_027.png",
+     "actors/guard/smoke2_028.png",
+     "actors/guard/smoke2_029.png",
+     "actors/guard/smoke2_030.png",
+     "actors/guard/smoke2_031.png",
+     "actors/guard/smoke2_032.png",
+     "actors/guard/smoke2_033.png",
+     "actors/guard/smoke2_034.png"
+    ],
+    "smoke3": [
+     "actors/guard/smoke3_001.png",
+     "actors/guard/smoke3_002.png",
+     "actors/guard/smoke3_003.png",
+     "actors/guard/smoke3_004.png",
+     "actors/guard/smoke3_005.png",
+     "actors/guard/smoke3_006.png",
+     "actors/guard/smoke3_007.png",
+     "actors/guard/smoke3_008.png",
+     "actors/guard/smoke3_009.png",
+     "actors/guard/smoke3_010.png",
+     "actors/guard/smoke3_011.png"
+    ],
+    "smoke4": [
+     "actors/guard/smoke4_001.png",
+     "actors/guard/smoke4_002.png",
+     "actors/guard/smoke4_003.png",
+     "actors/guard/smoke4_004.png",
+     "actors/guard/smoke4_005.png",
+     "actors/guard/smoke4_006.png",
+     "actors/guard/smoke4_007.png",
+     "actors/guard/smoke4_008.png",
+     "actors/guard/smoke4_009.png",
+     "actors/guard/smoke4_010.png",
+     "actors/guard/smoke4_011.png",
+     "actors/guard/smoke4_012.png",
+     "actors/guard/smoke4_013.png",
+     "actors/guard/smoke4_014.png",
+     "actors/guard/smoke4_015.png",
+     "actors/guard/smoke4_016.png",
+     "actors/guard/smoke4_017.png",
+     "actors/guard/smoke4_018.png"
+    ]
+   }
+  },
+  "jobsworth": {
+   "size": [
+    16,
+    28
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "north": [
+     "actors/jobsworth/north_001.png",
+     "actors/jobsworth/north_002.png",
+     "actors/jobsworth/north_003.png",
+     "actors/jobsworth/north_004.png",
+     "actors/jobsworth/north_005.png",
+     "actors/jobsworth/north_006.png",
+     "actors/jobsworth/north_007.png",
+     "actors/jobsworth/north_008.png"
+    ],
+    "stand_north": [
+     "actors/jobsworth/stand_north_001.png"
+    ],
+    "south": [
+     "actors/jobsworth/south_001.png",
+     "actors/jobsworth/south_002.png",
+     "actors/jobsworth/south_003.png",
+     "actors/jobsworth/south_004.png",
+     "actors/jobsworth/south_005.png",
+     "actors/jobsworth/south_006.png",
+     "actors/jobsworth/south_007.png",
+     "actors/jobsworth/south_008.png"
+    ],
+    "stand_south": [
+     "actors/jobsworth/stand_south_001.png"
+    ],
+    "west": [
+     "actors/jobsworth/west_001.png",
+     "actors/jobsworth/west_002.png",
+     "actors/jobsworth/west_003.png",
+     "actors/jobsworth/west_004.png",
+     "actors/jobsworth/west_005.png",
+     "actors/jobsworth/west_006.png",
+     "actors/jobsworth/west_007.png",
+     "actors/jobsworth/west_008.png"
+    ],
+    "stand_west": [
+     "actors/jobsworth/stand_west_001.png"
+    ],
+    "east": [
+     "actors/jobsworth/east_001.png",
+     "actors/jobsworth/east_002.png",
+     "actors/jobsworth/east_003.png",
+     "actors/jobsworth/east_004.png",
+     "actors/jobsworth/east_005.png",
+     "actors/jobsworth/east_006.png",
+     "actors/jobsworth/east_007.png",
+     "actors/jobsworth/east_008.png"
+    ],
+    "stand_east": [
+     "actors/jobsworth/stand_east_001.png"
+    ],
+    "talk": [
+     "actors/jobsworth/talk_001.png",
+     "actors/jobsworth/talk_002.png",
+     "actors/jobsworth/talk_003.png",
+     "actors/jobsworth/talk_004.png",
+     "actors/jobsworth/talk_005.png",
+     "actors/jobsworth/talk_006.png",
+     "actors/jobsworth/talk_007.png",
+     "actors/jobsworth/talk_008.png",
+     "actors/jobsworth/talk_009.png",
+     "actors/jobsworth/talk_010.png",
+     "actors/jobsworth/talk_011.png",
+     "actors/jobsworth/talk_012.png",
+     "actors/jobsworth/talk_013.png",
+     "actors/jobsworth/talk_014.png",
+     "actors/jobsworth/talk_015.png",
+     "actors/jobsworth/talk_016.png",
+     "actors/jobsworth/talk_017.png",
+     "actors/jobsworth/talk_018.png",
+     "actors/jobsworth/talk_019.png",
+     "actors/jobsworth/talk_020.png",
+     "actors/jobsworth/talk_021.png",
+     "actors/jobsworth/talk_022.png",
+     "actors/jobsworth/talk_023.png",
+     "actors/jobsworth/talk_024.png",
+     "actors/jobsworth/talk_025.png",
+     "actors/jobsworth/talk_026.png",
+     "actors/jobsworth/talk_027.png",
+     "actors/jobsworth/talk_028.png",
+     "actors/jobsworth/talk_029.png",
+     "actors/jobsworth/talk_030.png",
+     "actors/jobsworth/talk_031.png",
+     "actors/jobsworth/talk_032.png",
+     "actors/jobsworth/talk_033.png",
+     "actors/jobsworth/talk_034.png",
+     "actors/jobsworth/talk_035.png",
+     "actors/jobsworth/talk_036.png",
+     "actors/jobsworth/talk_037.png",
+     "actors/jobsworth/talk_038.png",
+     "actors/jobsworth/talk_039.png",
+     "actors/jobsworth/talk_040.png",
+     "actors/jobsworth/talk_041.png",
+     "actors/jobsworth/talk_042.png",
+     "actors/jobsworth/talk_043.png",
+     "actors/jobsworth/talk_044.png",
+     "actors/jobsworth/talk_045.png",
+     "actors/jobsworth/talk_046.png",
+     "actors/jobsworth/talk_047.png",
+     "actors/jobsworth/talk_048.png",
+     "actors/jobsworth/talk_049.png",
+     "actors/jobsworth/talk_050.png",
+     "actors/jobsworth/talk_051.png",
+     "actors/jobsworth/talk_052.png",
+     "actors/jobsworth/talk_053.png",
+     "actors/jobsworth/talk_054.png",
+     "actors/jobsworth/talk_055.png",
+     "actors/jobsworth/talk_056.png",
+     "actors/jobsworth/talk_057.png",
+     "actors/jobsworth/talk_058.png",
+     "actors/jobsworth/talk_059.png",
+     "actors/jobsworth/talk_060.png",
+     "actors/jobsworth/talk_061.png",
+     "actors/jobsworth/talk_062.png",
+     "actors/jobsworth/talk_063.png",
+     "actors/jobsworth/talk_064.png",
+     "actors/jobsworth/talk_065.png",
+     "actors/jobsworth/talk_066.png",
+     "actors/jobsworth/talk_067.png",
+     "actors/jobsworth/talk_068.png",
+     "actors/jobsworth/talk_069.png",
+     "actors/jobsworth/talk_070.png",
+     "actors/jobsworth/talk_071.png"
+    ]
+   }
+  },
+  "full_guard": {
+   "size": [
+    80,
+    56
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "north": [
+     "actors/full_guard/north_001.png",
+     "actors/full_guard/north_002.png",
+     "actors/full_guard/north_003.png",
+     "actors/full_guard/north_004.png",
+     "actors/full_guard/north_005.png",
+     "actors/full_guard/north_006.png",
+     "actors/full_guard/north_007.png",
+     "actors/full_guard/north_008.png"
+    ],
+    "stand_north": [
+     "actors/full_guard/stand_north_001.png"
+    ],
+    "south": [
+     "actors/full_guard/south_001.png",
+     "actors/full_guard/south_002.png",
+     "actors/full_guard/south_003.png",
+     "actors/full_guard/south_004.png",
+     "actors/full_guard/south_005.png",
+     "actors/full_guard/south_006.png",
+     "actors/full_guard/south_007.png",
+     "actors/full_guard/south_008.png"
+    ],
+    "stand_south": [
+     "actors/full_guard/stand_south_001.png"
+    ],
+    "west": [
+     "actors/full_guard/west_001.png",
+     "actors/full_guard/west_002.png",
+     "actors/full_guard/west_003.png",
+     "actors/full_guard/west_004.png",
+     "actors/full_guard/west_005.png",
+     "actors/full_guard/west_006.png",
+     "actors/full_guard/west_007.png",
+     "actors/full_guard/west_008.png"
+    ],
+    "stand_west": [
+     "actors/full_guard/stand_west_001.png"
+    ],
+    "east": [
+     "actors/full_guard/east_001.png",
+     "actors/full_guard/east_002.png",
+     "actors/full_guard/east_003.png",
+     "actors/full_guard/east_004.png",
+     "actors/full_guard/east_005.png",
+     "actors/full_guard/east_006.png",
+     "actors/full_guard/east_007.png",
+     "actors/full_guard/east_008.png"
+    ],
+    "stand_east": [
+     "actors/full_guard/stand_east_001.png"
+    ],
+    "talk": [
+     "actors/full_guard/talk_001.png",
+     "actors/full_guard/talk_002.png",
+     "actors/full_guard/talk_003.png",
+     "actors/full_guard/talk_004.png",
+     "actors/full_guard/talk_005.png",
+     "actors/full_guard/talk_006.png",
+     "actors/full_guard/talk_007.png",
+     "actors/full_guard/talk_008.png",
+     "actors/full_guard/talk_009.png",
+     "actors/full_guard/talk_010.png",
+     "actors/full_guard/talk_011.png",
+     "actors/full_guard/talk_012.png",
+     "actors/full_guard/talk_013.png",
+     "actors/full_guard/talk_014.png",
+     "actors/full_guard/talk_015.png",
+     "actors/full_guard/talk_016.png",
+     "actors/full_guard/talk_017.png",
+     "actors/full_guard/talk_018.png",
+     "actors/full_guard/talk_019.png",
+     "actors/full_guard/talk_020.png",
+     "actors/full_guard/talk_021.png",
+     "actors/full_guard/talk_022.png",
+     "actors/full_guard/talk_023.png",
+     "actors/full_guard/talk_024.png",
+     "actors/full_guard/talk_025.png",
+     "actors/full_guard/talk_026.png",
+     "actors/full_guard/talk_027.png",
+     "actors/full_guard/talk_028.png",
+     "actors/full_guard/talk_029.png",
+     "actors/full_guard/talk_030.png",
+     "actors/full_guard/talk_031.png",
+     "actors/full_guard/talk_032.png",
+     "actors/full_guard/talk_033.png",
+     "actors/full_guard/talk_034.png",
+     "actors/full_guard/talk_035.png",
+     "actors/full_guard/talk_036.png"
+    ],
+    "kick": [
+     "actors/full_guard/kick_001.png",
+     "actors/full_guard/kick_002.png",
+     "actors/full_guard/kick_003.png",
+     "actors/full_guard/kick_004.png",
+     "actors/full_guard/kick_005.png",
+     "actors/full_guard/kick_006.png",
+     "actors/full_guard/kick_007.png"
+    ],
+    "kick2": [
+     "actors/full_guard/kick2_001.png",
+     "actors/full_guard/kick2_002.png",
+     "actors/full_guard/kick2_003.png",
+     "actors/full_guard/kick2_004.png"
+    ],
+    "lean_out": [
+     "actors/full_guard/lean_out_001.png",
+     "actors/full_guard/lean_out_002.png",
+     "actors/full_guard/lean_out_003.png"
+    ],
+    "lean_back": [
+     "actors/full_guard/lean_back_001.png",
+     "actors/full_guard/lean_back_002.png",
+     "actors/full_guard/lean_back_003.png"
     ]
    }
   }
@@ -1105,6 +1658,82 @@
   },
   "small_door": {
    "idle": [
+    {
+     "image": "sprites/small_door/6656.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    }
+   ],
+   "close": [
+    {
+     "image": "sprites/small_door/6657.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
+    {
+     "image": "sprites/small_door/6658.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
+    {
+     "image": "sprites/small_door/6659.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
+    {
+     "image": "sprites/small_door/6660.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    }
+   ],
+   "open": [
+    {
+     "image": "sprites/small_door/6659.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
+    {
+     "image": "sprites/small_door/6658.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
+    {
+     "image": "sprites/small_door/6657.png",
+     "rect": [
+      35,
+      112,
+      16,
+      44
+     ]
+    },
     {
      "image": "sprites/small_door/6656.png",
      "rect": [
@@ -8618,6 +9247,805 @@
      ]
     }
    ]
+  },
+  "guard_shoot": {
+   "shoot": [
+    {
+     "image": "sprites/guard_shoot/7040.png",
+     "rect": [
+      147,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7041.png",
+     "rect": [
+      148,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7042.png",
+     "rect": [
+      144,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7043.png",
+     "rect": [
+      144,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7044.png",
+     "rect": [
+      144,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7045.png",
+     "rect": [
+      143,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7046.png",
+     "rect": [
+      142,
+      126,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7047.png",
+     "rect": [
+      146,
+      123,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7048.png",
+     "rect": [
+      145,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7049.png",
+     "rect": [
+      142,
+      126,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7050.png",
+     "rect": [
+      144,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7051.png",
+     "rect": [
+      146,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7052.png",
+     "rect": [
+      146,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7053.png",
+     "rect": [
+      145,
+      125,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7054.png",
+     "rect": [
+      146,
+      126,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7055.png",
+     "rect": [
+      148,
+      126,
+      14,
+      29
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/7056.png",
+     "rect": [
+      148,
+      125,
+      14,
+      29
+     ]
+    }
+   ],
+   "laser": [
+    {
+     "image": "sprites/guard_shoot/14336.png",
+     "rect": [
+      117,
+      115,
+      17,
+      10
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/14337.png",
+     "rect": [
+      109,
+      110,
+      17,
+      10
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/14338.png",
+     "rect": [
+      108,
+      109,
+      17,
+      10
+     ]
+    },
+    {
+     "image": "sprites/guard_shoot/14339.png",
+     "rect": [
+      110,
+      111,
+      17,
+      10
+     ]
+    }
+   ]
+  },
+  "foster_shot": {
+   "fall": [
+    {
+     "image": "sprites/foster_shot/6592.png",
+     "rect": [
+      85,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6593.png",
+     "rect": [
+      90,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6594.png",
+     "rect": [
+      93,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6595.png",
+     "rect": [
+      93,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6596.png",
+     "rect": [
+      95,
+      110,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6597.png",
+     "rect": [
+      97,
+      110,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6598.png",
+     "rect": [
+      103,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6599.png",
+     "rect": [
+      106,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6600.png",
+     "rect": [
+      94,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6601.png",
+     "rect": [
+      91,
+      104,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6602.png",
+     "rect": [
+      84,
+      110,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6603.png",
+     "rect": [
+      82,
+      112,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6604.png",
+     "rect": [
+      77,
+      118,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6605.png",
+     "rect": [
+      76,
+      129,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6606.png",
+     "rect": [
+      77,
+      134,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6607.png",
+     "rect": [
+      74,
+      148,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6608.png",
+     "rect": [
+      73,
+      154,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6609.png",
+     "rect": [
+      67,
+      159,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6610.png",
+     "rect": [
+      66,
+      161,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6611.png",
+     "rect": [
+      63,
+      171,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6612.png",
+     "rect": [
+      62,
+      170,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6613.png",
+     "rect": [
+      60,
+      174,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6614.png",
+     "rect": [
+      56,
+      180,
+      23,
+      27
+     ]
+    },
+    {
+     "image": "sprites/foster_shot/6615.png",
+     "rect": [
+      55,
+      182,
+      23,
+      27
+     ]
+    }
+   ]
+  },
+  "foster_escape": {
+   "lean": [
+    {
+     "image": "sprites/foster_escape/1344.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1344.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1345.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1345.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1346.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1346.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1347.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1347.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1348.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1348.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1349.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1350.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1350.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1351.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1351.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1352.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1352.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1353.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1353.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1354.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1354.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1355.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/1355.png",
+     "rect": [
+      96,
+      56,
+      32,
+      56
+     ]
+    }
+   ],
+   "hanging": [
+    {
+     "image": "sprites/foster_escape/6528.png",
+     "rect": [
+      79,
+      49,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6529.png",
+     "rect": [
+      74,
+      50,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6530.png",
+     "rect": [
+      68,
+      51,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6531.png",
+     "rect": [
+      64,
+      51,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6532.png",
+     "rect": [
+      61,
+      51,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6533.png",
+     "rect": [
+      58,
+      51,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6534.png",
+     "rect": [
+      55,
+      51,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6535.png",
+     "rect": [
+      57,
+      56,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6536.png",
+     "rect": [
+      61,
+      67,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6537.png",
+     "rect": [
+      63,
+      76,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6538.png",
+     "rect": [
+      63,
+      70,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6539.png",
+     "rect": [
+      75,
+      67,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6540.png",
+     "rect": [
+      81,
+      66,
+      28,
+      62
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6541.png",
+     "rect": [
+      83,
+      66,
+      28,
+      62
+     ]
+    }
+   ]
   }
  },
  "layers": {
@@ -8706,6 +10134,10 @@
   },
   "robot_shell": {
    "foreground": true
+  },
+  "foster_shot": {
+   "foreground": false,
+   "baseY": 93
   }
  }
 }

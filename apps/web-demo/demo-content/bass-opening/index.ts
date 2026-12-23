@@ -20,6 +20,9 @@ import { BASS_HOVER } from "../bass-ref";
 import rooms from "./rooms.json";
 import texts from "./texts.json";
 import { FOSTER_HEIGHT, MINI_HEIGHT, OPENING_SPRITES } from "./visuals";
+import { factoryGuards, GUARD_ESCAPE, GUARDED_STAIRS, ledgeGuard, OPENING_ARRIVAL } from "./guards";
+import { BAR, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
+export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 
 // Comienzo de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): las tres primeras pantallas del juego, desde
 // que Foster cae en la fábrica hasta que devuelve a Joey a la vida en un armazón de robot.
@@ -55,17 +58,7 @@ const say = (...ids: number[]): Action[] => ids.map((id) => act.say(t(id)));
 const flat = (top: number, bottom: number, height: number) => depthScaleRows({ by: n([0, top])[1], px: height * SY }, { by: n([0, bottom])[1], px: height * SY });
 
 // ── Escenas ───────────────────────────────────────────────────────────────────────────────────────────────────
-export const S0_HIGH = "bass-s0-high";
-export const S0_LOW = "bass-s0-low";
-export const S1 = "bass-s1";
-export const S2 = "bass-s2";
 const SCENE_OF: Record<RoomId, string> = { "s0-high": S0_HIGH, "s0-low": S0_LOW, s1: S1, s2: S2 };
-
-/** Objetos que se usan: la placa de Joey (con la que empieza Foster) y la barra de metal de la pasarela. */
-export const JOEY_BOARD = "joey-board";
-export const BAR = "bar";
-/** Fin de la prueba: Joey vuelve a la vida en el armazón (la demo escucha este evento). */
-export const OPENING_END = "bass-opening.end";
 
 const object = (room: RoomId, id: string): RoomObject => {
   const o = rooms.rooms[room].objects.find((x) => x.id === id);
@@ -152,10 +145,7 @@ const climb = (direction: "up" | "down"): Action[] => [
 const s0High = roomScene("s0-high", {
   curtainGroup: "bass-s0",
   playerSpawn: at(64, 92),
-  // Arranque de Foster (script de la pantalla 0): sube a la pasarela y se para a pensar.
-  onEnter: [branch(cond.not(cond.flag("opening.started")),
-    act.setFlag("opening.started"), act.giveItem(JOEY_BOARD), act.lockInput(true), act.walkTo(at(96, 92)), act.face("south"),
-    ...say(4362, 4377, 4379, 4398, 4401), act.lockInput(false))],
+  npcs: factoryGuards(),
   hotspots: [
     hot("s0-high", "bar", {
       when: { notFlag: "bar.taken" },
@@ -166,17 +156,22 @@ const s0High = roomScene("s0-high", {
     hot("s0-high", "door", {
       look: [otherwise(...say(4144))],
       // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
-      use: [branch(cond.flag("door.open"), ...goTo(S1, [40, 112], [72, 116])), otherwise(...say(4145))],
-      useItem: { [BAR]: [otherwise(act.animate("player", "use_bar", { wait: true }), act.animate("door", "open", { wait: true }), act.setFlag("door.open"), ...say(4152), ...goTo(S1, [40, 112], [72, 116]))] },
+      use: [branch(cond.flag("opening.escaped"), act.setFlag("door.open"), ...goTo(S1, [40, 112], [72, 116])), branch(cond.flag("door.open"), ...goTo(S1, [40, 112], [72, 116])), otherwise(...say(4145, 4152))],
+      useItem: { [BAR]: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARD_ESCAPE), otherwise(act.setFlag("door.open"), ...goTo(S1, [40, 112], [72, 116]))] },
     }),
-    hot("s0-high", "upstairs", { exit: "down", look: [otherwise(...climb("down"))], use: [otherwise(...climb("down"))] }),
+    hot("s0-high", "upstairs", { exit: "down",
+      look: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARDED_STAIRS), otherwise(...climb("down"))],
+      use: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARDED_STAIRS), otherwise(...climb("down"))],
+    }),
   ],
 });
 
 // ── Pantalla 0, abajo: la planta de la fábrica ───────────────────────────────────────────────────────────────────
 const s0Low = roomScene("s0-low", {
   curtainGroup: "bass-s0",
-  playerSpawn: at(64, 184),
+  playerSpawn: at(32, 152),
+  npcs: factoryGuards(),
+  onEnter: [branch(cond.not(cond.flag("opening.started")), ...OPENING_ARRIVAL)],
   hotspots: [
     hot("s0-low", "stairs", { exit: "up", look: [otherwise(...climb("up"))], use: [otherwise(...climb("up"))] }),
     hot("s0-low", "small_door", { look: [otherwise(...say(4518))], use: [otherwise(...say(4162))] }),
@@ -195,9 +190,10 @@ const s0Low = roomScene("s0-low", {
 // ── Pantalla 1: la cornisa ───────────────────────────────────────────────────────────────────────────────────────
 const s1 = roomScene("s1", {
   playerSpawn: at(72, 116),
+  npcs: ledgeGuard(),
   hotspots: [
     hot("s1", "fire_notice2", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
-    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [otherwise(...goTo(S0_HIGH, [264, 96], [232, 92]))] }),
+    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [otherwise(act.animate("r1_door", "open", { wait: true }), act.setFlag("door.open"), ...goTo(S0_HIGH, [264, 96], [232, 92]))] }),
     hot("s1", "ss_sign", { look: [otherwise(...say(4179, 4180))], use: [otherwise(...say(4181, 4182))] }),
   ],
 });
@@ -233,9 +229,9 @@ const item = (id: string, nameText: number): GameItemConfig => ({
   id, name: t(nameText), spriteUrl: `/assets/demos/bass-ref/menu/${id}.png`, interactionRules: {}, defaultRule: { outcome: "return" },
 });
 
-export const OPENING_START = S0_HIGH;
+export const OPENING_START = S0_LOW;
 export const OPENING_CONTENT: GameContent = {
-  scenes: [s0High, s0Low, s1, s2],
+  scenes: [s0Low, s0High, s1, s2],
   items: [item(JOEY_BOARD, 6), item(BAR, 5)],
   dialogues: [],
 };

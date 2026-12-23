@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { DEFAULT_SCENE_CAMERA, characterHeightAt, sceneProjection, getGameRuntime, useDialogStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, characterHeightAt, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -144,7 +144,11 @@ export const playerNativeHeight = () => {
   const { scene, playerPosition } = useSceneStore.getState();
   return scene.depthScale ? characterHeightAt(scene.depthScale, playerPosition[2]) * FRAME_PROJECTION.cos / FRAME_PROJECTION.unit / 6 : 56;
 };
-const speakerHeight = (speaker: string) => speaker === "player" ? playerNativeHeight() : (SPEAKER_HEIGHT[speaker] ?? 56);
+const speakerHeight = (speaker: string) => {
+  if (speaker === "player") return playerNativeHeight();
+  const height = useSceneStore.getState().scene.npcs?.find((npc) => npc.id === speaker)?.height;
+  return height !== undefined ? height * FRAME_PROJECTION.cos / FRAME_PROJECTION.unit / 6 : (SPEAKER_HEIGHT[speaker] ?? 56);
+};
 /**
  * A dónde mirar mientras habla alguien que no es Foster: a media altura de quien habla (sus pies, menos medio
  * cuerpo). La cámara va hasta él si está fuera de la vista y vuelve a Foster al acabar.
@@ -262,6 +266,9 @@ export function useBassPointer() {
       // Los hotspots se activan en `pointerdown` con cualquier botón; la captura llega antes que el canvas: anota el
       // botón (BassVerbs elige "usar" con el derecho) y se queda los clics de la barra y los del objeto en la mano.
       onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => {
+        // El canvas conserva el clic para saltar una frase, pero la barra no puede
+        // seleccionar ni usar objetos mientras un guion tiene el control.
+        if (getInputLockState().inputLocked) return;
         const right = e.button === 2;
         // El clic derecho se repite como izquierdo al instante: ese eco no cuenta como clic izquierdo.
         const now = performance.now();
@@ -312,6 +319,7 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 
 /** Texto hablado, nombre bajo el cursor y cursor, en píxeles nativos. Va en la prop `overlay` del viewport. */
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
+  const locked = useInputLockStore((s) => s.inputLocked);
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { speech, pointer, menuOpen, menuScroll, held, view, touch, magnifier, textScale: ts } = useUi();
@@ -372,7 +380,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
 
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 5 }}>
-      {menuOpen && (
+      {menuOpen && !locked && (
         // fnStartMenu: flecha izquierda, las casillas que quepan (los objetos desde `menuScroll` y, detrás, casillas
         // vacías) y flecha derecha, arriba de lo que se ve.
         <>
@@ -387,10 +395,10 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
         </>
       )}
       {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={speechWidth * ts} h={speechImage.height * ts} />}
-      {pointer && labelImage && (
+      {pointer && labelImage && !locked && (
         <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
-      {pointer && !touch && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {pointer && !touch && !locked && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
       {/* Lupa: la mira del juego donde apunta el dedo. */}
       {pointer && touch && magnifier && <NativeImage src={CURSORS.cross.src} x={pointer[0] - 11} y={pointer[1] - 11} w={22} h={22} />}
     </div>
