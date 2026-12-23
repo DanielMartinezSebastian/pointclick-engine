@@ -82,6 +82,16 @@ describe("attachAudioSystem", () => {
     const sfxCall = adapter.calls.find((c) => c.type === "playSound");
     expect(sfxCall).toBeDefined();
   });
+  it("act.playSfx llega una sola vez al puerto y se desconecta al limpiar", () => {
+    const detach = attachAudioSystem(base());
+    adapter.reset();
+    const event: GameEvent = { type: "audio:sfxRequested", soundUrl: "/weld.wav", category: "sfx", volume: 0.4 };
+    runtime.emit(event);
+    expect(adapter.calls).toEqual([{ type: "playSound", def: { id: "/weld.wav", url: "/weld.wav", category: "sfx", volume: 0.4 }, opts: undefined }]);
+    detach();
+    runtime.emit(event);
+    expect(adapter.calls).toHaveLength(1);
+  });
 
   it("playSound with item override", () => {
     attachAudioSystem({

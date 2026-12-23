@@ -23,6 +23,12 @@ export function registerRuntimeExecutors(
   bus: EventBus,
   config: GameRuntimeConfig,
 ): () => void {
+  commands.register("audio:playSfx", (cmd) => {
+    bus.emit("audio:sfxRequested", {
+      type: "audio:sfxRequested", soundUrl: cmd.soundUrl,
+      category: cmd.category ?? "sfx", ...(cmd.volume !== undefined ? { volume: cmd.volume } : {}),
+    });
+  });
   commands.register("scene:set", (cmd) => {
     const sceneConfig = sceneRegistry.get(cmd.sceneId);
     if (!sceneConfig) {

@@ -3,12 +3,15 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createGameRuntime, resetGameState, useDialogStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import { BassChoices, BassOverlay, BassSpeech, BassVerbs, useBassPointer } from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
+import { webAudioAdapter } from "../../lib/platform-web-audio";
+
+const BASS_AUDIO = { port: webAudioAdapter, defaults: {}, items: {}, transitions: {}, settingsStore: createAudioSettingsStore() };
 
 // Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
@@ -30,7 +33,7 @@ function FlatColors() {
 }
 
 function Viewport({ runtime }: { runtime: GameRuntime }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: BASS_START });
+  const controller = useGameViewportController({ runtime, initialSceneId: BASS_START, audio: BASS_AUDIO });
   return (
     <GameViewportView controller={controller} layout="container" character={FOSTER} characters={BASS_CHARACTERS} canvasChildren={<FlatColors />}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={BASS_RULES} />} />

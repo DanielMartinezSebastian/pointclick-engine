@@ -32,6 +32,8 @@ import texts from "./texts.json";
 // (x5, x6: el píxel del 320x200 en una pantalla 4:3).
 
 const ASSETS = "/assets/demos/bass-ref";
+// Banco 3: fx_open_door (263 → 6), fx_25_weld (278 → 15), fx_anchor_fall (289 → 22).
+const sfx = (sample: number) => act.playSfx(`${ASSETS}/sfx/section-3-${sample}.wav`);
 const FRAME = layers.frame as [number, number];
 const [SX, SY] = layers.scale as [number, number];
 /** Arte de píxel en el motor: personajes y objetos a su tamaño de imagen, sobre la rejilla del juego. */
@@ -111,7 +113,7 @@ const edge = (id: string, [x0, y0, x1, y1]: Box, to: string, spawn: P) => {
 };
 const exit = (sceneId: string, id: string, area: Box, approach: P, to: string, spawn: P): GameSceneHotspot => {
   hover(sceneId, { box: area, label: t(28673), hotspotId: id, exit: "left" });
-  const go = [otherwise(act.changeScene(to, at(...spawn)))];
+  const go = [otherwise(sfx(6), act.changeScene(to, at(...spawn)))];
   return { id, label: t(28673), ...box(area, area[3]), approach: at(...approach), verbs: { look: go, use: go } };
 };
 
@@ -185,9 +187,11 @@ const ANCHOR_CUT = "anchor.cut";
 /** Misión de Joey compartida por la estatua y su conversación. */
 const weldAnchor = (): Action[] => [
   act.npcWalkTo("joey", at(...JOEY_WELD), { wait: true }),
-  act.animate("lazer", "on"), act.animate("spark", "on"), act.wait(2400),
+  act.animate("lazer", "on"), act.animate("spark", "on"),
+  // spark_25 vuelve a disparar el efecto cada dos ciclos del juego (160 ms).
+  ...Array.from({ length: 15 }, () => [sfx(15), act.wait(160)]).flat(),
   act.animate("lazer", "off"), act.animate("spark", "off"),
-  act.animate("hook", "cut", { wait: true }), act.setFlag(ANCHOR_CUT),
+  act.animate("hook", "cut", { wait: true }), sfx(22), act.setFlag(ANCHOR_CUT),
   act.npcWalkTo("joey", null),
 ];
 

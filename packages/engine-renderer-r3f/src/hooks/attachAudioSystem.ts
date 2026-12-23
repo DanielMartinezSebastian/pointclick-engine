@@ -85,6 +85,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     runtime.on("item:dropped", handle),
     runtime.on("transition:triggered", handle),
     runtime.on("dialog:triggered", handle),
+    runtime.on("audio:sfxRequested", (event) => dispatchAudio([event])),
   ];
 
   // Sync inicial de settings hacia el port
