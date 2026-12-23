@@ -87,3 +87,17 @@
 @media (pointer: coarse) and (orientation: landscape) {
   .joystick { --joystick-gap: 32px; }
 }
+
+/* Móvil: objetos y lupa arriba a la derecha, sobre el juego, con las casillas de la barra original. */
+.topButtons {
+  position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+  display: flex; gap: 8px;
+}
+.slotButton {
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 2px; cursor: pointer;
+  background-size: 100% 100%; image-rendering: pixelated; display: grid; place-items: center;
+  box-shadow: 0 0 0 2px #0008;
+}
+.slotButton img { width: 100%; height: 100%; image-rendering: pixelated; }
+/* Activo: el borde claro de la casilla iluminada del juego. */
+.slotButton[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0008; }

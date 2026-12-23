@@ -7,7 +7,10 @@ import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogS
 import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
-import { BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, setBassTouch, setBassView, speakerFocus, useBassPointer } from "./bassUi";
+import {
+  BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
+  speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
+} from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
 import { useMobileInputStore } from "../../store/mobileInputStore";
@@ -23,6 +26,11 @@ const NATIVE_W = 320, ROOM_ROWS = 192, SCREEN_ROWS = 200;
 const FOLLOW_SMOOTHING = 0.25;
 const DEAD_ZONE = 0.12;
 const PAN_HOLD_MS = 3000;
+/** Móvil: los textos, a la mitad de los píxeles del juego (con la pantalla tan ampliada, ocupaban demasiado). */
+const MOBILE_TEXT_SCALE = 0.5;
+/** Botones de arriba (móvil): lado y margen, en px de pantalla. La barra de objetos baja debajo de ellos. */
+const TOP_BUTTON = 48, TOP_MARGIN = 10;
+const MENU = "/assets/demos/bass-ref/menu";
 
 /**
  * Colores de paleta tal cual: R3F pone tone mapping ACES por defecto, que sube contraste y saturación. Sin él, cada
@@ -105,7 +113,13 @@ export default function BassRef() {
     c.pannedUntil = performance.now() + PAN_HOLD_MS;
   }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1], rows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
-  const buttons = useTouchMouseButtons(fitRef, { enabled: mobile, onDrag });
+  // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
+  const { magnifier, menuOpen, itemIcon } = useBassButtons();
+  const buttons = useTouchMouseButtons(fitRef, { enabled: mobile, onDrag, hover: magnifier });
+  // Texto reducido y hueco para los botones de arriba, en filas nativas.
+  useEffect(() => {
+    setBassLayout(mobile ? MOBILE_TEXT_SCALE : 1, mobile && pxPerNative[1] > 0 ? Math.ceil((TOP_MARGIN * 2 + TOP_BUTTON) / pxPerNative[1]) : 0);
+  }, [mobile, pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const el = fitRef.current;
@@ -170,7 +184,8 @@ export default function BassRef() {
       window.clearTimeout(timer);
     };
     const onUp = (e: PointerEvent) => {
-      if (e.isTrusted && e.pointerType === "touch") timer = window.setTimeout(clearBassPointer, 1500);
+      // Con la lupa, el nombre se queda un poco más, para leerlo.
+      if (e.isTrusted && e.pointerType === "touch") timer = window.setTimeout(clearBassPointer, 2500);
     };
     window.addEventListener("pointerdown", onDown, true);
     window.addEventListener("pointerup", onUp, true);
@@ -216,6 +231,22 @@ export default function BassRef() {
             </div>
           </div>
         </div>
+        {mobile && (
+          // Arriba: objetos (la barra del juego) y lupa. Casillas de la barra original con el objeto que llevas y con
+          // la mira del juego: el juego no tiene iconos propios para esto.
+          <div className={own.topButtons}>
+            <button type="button" className={own.slotButton} aria-pressed={menuOpen} aria-label="Objetos" onClick={toggleBassMenu}
+              style={{ backgroundImage: `url(${MENU}/blank.png)` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {itemIcon && <img alt="" src={itemIcon} />}
+            </button>
+            <button type="button" className={own.slotButton} aria-pressed={magnifier} aria-label="Lupa: tocar solo para ver nombres"
+              onClick={() => setBassMagnifier(!magnifier)} style={{ backgroundImage: `url(${MENU}/blank.png)` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" src="/assets/demos/bass-ref/mouse/cross.png" />
+            </button>
+          </div>
+        )}
         {mobile && (
           <button type="button" className={own.fullscreen} onClick={toggleFullscreen} aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}>
             <FullscreenIcon on={fullscreen} />

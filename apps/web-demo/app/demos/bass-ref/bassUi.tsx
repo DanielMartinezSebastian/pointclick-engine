@@ -26,8 +26,9 @@ const SPEAKER_HEIGHT: Record<string, number> = Object.fromEntries(
 );
 const CYCLE_MS = 80;
 const MOUSE = "/assets/demos/bass-ref/mouse";
-const CURSORS: Record<"normal" | NonNullable<BassHover["exit"]>, { src: string; hot: [number, number] }> = {
+const CURSORS: Record<"normal" | "cross" | NonNullable<BassHover["exit"]>, { src: string; hot: [number, number] }> = {
   normal: { src: `${MOUSE}/normal.png`, hot: [0, 0] },
+  cross: { src: `${MOUSE}/cross.png`, hot: [11, 11] },
   left: { src: `${MOUSE}/left.png`, hot: [11, 11] },
   right: { src: `${MOUSE}/right.png`, hot: [11, 11] },
   up: { src: `${MOUSE}/up.png`, hot: [11, 11] },
@@ -38,8 +39,6 @@ const CURSORS: Record<"normal" | NonNullable<BassHover["exit"]>, { src: string; 
 const MENU = "/assets/demos/bass-ref/menu";
 /** Alto de la barra, ancho de sus flechas y de sus casillas, y casillas del original (las 11 entre las flechas). */
 const MENU_HEIGHT = 24, ARROW_W = 28, SLOT_W = 24, SLOTS = 11;
-/** Con el dedo no hay puntero que suba a la fila de arriba: un toque en estas filas de arriba abre la barra. */
-const MENU_TOUCH_ROWS = 14;
 /** Margen en el que un clic izquierdo tras el derecho es su eco, no un clic nuevo. */
 const ECHO_MS = 250;
 /** Icono de cada objeto del juego: normal, iluminado y en la mano (mano cerrada y sobre algo utilizable). */
@@ -56,6 +55,8 @@ const menuItems = (slots: InventorySlotsState) => slots.flatMap((s) => (s ? [s.i
  * pantalla entera, como el original; menos en un móvil), centrada.
  */
 function menuLayout([vx, vy, vw]: View) {
+  // En el móvil, debajo de los botones de arriba (`menuTop` filas).
+  vy += state.menuTop;
   const slots = Math.max(1, Math.min(SLOTS, Math.floor((vw - 2 * ARROW_W) / SLOT_W)));
   const width = 2 * ARROW_W + slots * SLOT_W;
   return { x: Math.round(vx + Math.max(0, (vw - width) / 2)), y: Math.round(vy), slots };
@@ -91,8 +92,17 @@ interface UiState {
   view: View;
   /** La última entrada fue táctil: sin cursor (no hay puntero que flote). */
   touch: boolean;
+  /**
+   * Lupa (móvil): el dedo solo apunta, como el ratón sin pulsar, y enseña el nombre de lo que hay debajo. Sin ella,
+   * un toque actúa y no deja ningún nombre en pantalla (no se solapa con lo que se dice).
+   */
+  magnifier: boolean;
+  /** Escala de los textos respecto a los píxeles del juego: en el móvil, más pequeños (más letras por línea). */
+  textScale: number;
+  /** Filas nativas libres arriba para los botones del móvil: la barra de objetos baja debajo de ellos. */
+  menuTop: number;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0 };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
@@ -105,6 +115,19 @@ export const setBassView = (view: View) => {
 /** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
 export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
 export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : false });
+/** Disposición del móvil: escala del texto y filas que ocupan los botones de arriba. */
+export const setBassLayout = (textScale: number, menuTop: number) => {
+  if (state.textScale !== textScale || state.menuTop !== menuTop) set({ textScale, menuTop });
+};
+export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
+export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, pointer: null });
+/** Estado de los botones del móvil: lupa, barra abierta y el objeto que enseña el botón de objetos. */
+export function useBassButtons() {
+  const { magnifier, menuOpen, held } = useUi();
+  const first = useInventoryStateStore((s) => menuItems(s.slots)[0]);
+  const item = held ?? first;
+  return { magnifier, menuOpen, itemIcon: item ? ICONS[item]?.icon : undefined };
+}
 
 /** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
 const FRAME_PROJECTION = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
@@ -216,7 +239,8 @@ export function useBassPointer() {
         const pointer = toNative(e, e.currentTarget);
         // Con ratón, la barra baja con el puntero en la fila de arriba (de lo que se ve) y se recoge al salir de su
         // alto. Con el dedo no hay puntero que flote: la abre y la cierra un toque (onPointerDownCapture).
-        if (state.touch) { set({ pointer }); return; }
+        // Con el dedo, solo apunta la lupa; un toque que actúa no deja el nombre en pantalla.
+        if (state.touch) { set({ pointer: state.magnifier ? pointer : null }); return; }
         const top = state.view[1];
         const menuOpen = pointer[1] <= top + 1 ? true : pointer[1] >= top + MENU_HEIGHT ? false : state.menuOpen;
         set({ pointer, menuOpen });
@@ -253,11 +277,6 @@ export function useBassPointer() {
           }
           // Con el dedo, un toque fuera de la barra solo la recoge.
           if (state.touch) { swallow(); set({ menuOpen: false }); return; }
-        } else if (state.touch && !right && pointer[1] < state.view[1] + MENU_TOUCH_ROWS) {
-          // Un toque arriba del todo hace lo que el puntero en la primera fila: baja la barra.
-          swallow();
-          set({ menuOpen: true });
-          return;
         }
         if (!state.held) return;
         if (right) { swallow(); set({ held: null }); return; }
@@ -285,7 +304,7 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { speech, pointer, menuOpen, menuScroll, held, view, touch } = useUi();
+  const { speech, pointer, menuOpen, menuScroll, held, view, touch, magnifier, textScale: ts } = useUi();
   const [viewX, viewY, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
   // Quien habla (id del NPC; sin él, el jugador): su color de texto y su alto, para ponerlo sobre su cabeza.
@@ -298,10 +317,11 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const hit = menuOpen && pointer ? menuHit(pointer, view) : null;
   const litSlot = hit?.kind === "slot" ? hit.slot : -1;
   const litItem = litSlot >= 0 ? items[menuScroll + litSlot] : undefined;
-  // En una ventana estrecha (móvil en vertical), los bloques de texto se parten a lo que se ve: misma fuente y
-  // mismo tamaño, más líneas.
-  const speechWidth = Math.min(SPEECH_WIDTH, viewW - 2);
-  const pointerWidth = Math.min(POINTER_WIDTH, viewW - 2);
+  // En una ventana estrecha (móvil en vertical), los bloques de texto se parten a lo que se ve. En el móvil, además,
+  // la fuente se pinta a `ts` del tamaño de los píxeles del juego: mismas letras, más pequeñas y más por línea.
+  // Anchos en píxeles de la fuente; en pantalla miden `ancho * ts` píxeles del juego.
+  const speechWidth = Math.floor(Math.min(SPEECH_WIDTH, (viewW - 2) / ts));
+  const pointerWidth = Math.floor(Math.min(POINTER_WIDTH, (viewW - 2) / ts));
 
   const speechImage = useMemo(() => {
     if (!font || !speech) return null;
@@ -328,15 +348,16 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   let speechPos: [number, number] | null = null;
   if (speech?.feet && speechImage) {
     // stdSpeak: centrado sobre el sprite y dentro de la pantalla (de lo que se ve); 6 píxeles por encima de su cabeza.
-    const x = Math.min(Math.max(viewX, speech.feet[0] - speechWidth / 2), viewX + viewW - speechWidth);
-    const y = Math.max(viewY, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height);
+    const x = Math.min(Math.max(viewX, speech.feet[0] - (speechWidth * ts) / 2), viewX + viewW - speechWidth * ts);
+    const y = Math.max(viewY, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height * ts);
     speechPos = [Math.round(x), y];
   }
   // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda; en una ventana
   // estrecha, pasada su mitad, y siempre dentro de ella.
   const flipAt = viewW < W ? viewX + viewW / 2 : 150;
   const labelX = pointer && labelImage
-    ? Math.min(Math.max(viewX, pointer[0] < flipAt ? pointer[0] + 13 : pointer[0] - 8 - labelImage.textWidth), viewX + viewW - labelImage.textWidth)
+    // La mira de la lupa está centrada en el dedo: a su izquierda, el nombre se aparta lo mismo que a la derecha.
+    ? Math.min(Math.max(viewX, pointer[0] < flipAt ? pointer[0] + 13 : pointer[0] - (touch ? 13 : 8) - labelImage.textWidth * ts), viewX + viewW - labelImage.textWidth * ts)
     : 0;
 
   return (
@@ -355,11 +376,13 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
           <NativeImage src={`${MENU}/arrow-right.png`} x={bar.x + ARROW_W + bar.slots * SLOT_W} y={bar.y} w={ARROW_W} h={MENU_HEIGHT} />
         </>
       )}
-      {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={speechWidth} h={speechImage.height} />}
+      {speechPos && speechImage && <NativeImage src={speechImage.src} x={speechPos[0]} y={speechPos[1]} w={speechWidth * ts} h={speechImage.height * ts} />}
       {pointer && labelImage && (
-        <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth} h={labelImage.height} />
+        <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
       {pointer && !touch && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {/* Lupa: la mira del juego donde apunta el dedo. */}
+      {pointer && touch && magnifier && <NativeImage src={CURSORS.cross.src} x={pointer[0] - 11} y={pointer[1] - 11} w={22} h={22} />}
     </div>
   );
 }
@@ -376,19 +399,21 @@ const choiceText = (text: string) => (/^t\.\d+$/.test(text) ? (texts as Record<s
 export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { pointer, view } = useUi();
+  const { pointer, view, textScale: ts } = useUi();
   const [viewX, viewY, viewW] = view;
+  // Ancho de las líneas en píxeles de la fuente (en pantalla, `* ts`).
+  const lineWidth = Math.floor(viewW / ts);
   const rows = useMemo(() => {
     if (!font) return [];
     let y = 0;
     return choices.map((choice) => {
-      const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a", undefined, viewW);
-      const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff", undefined, viewW);
-      const row = { index: choice.index, y, height: normal.height, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
+      const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a", undefined, lineWidth);
+      const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff", undefined, lineWidth);
+      const row = { index: choice.index, y, height: normal.height * ts, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
       y += normal.height;
       return row;
     });
-  }, [font, choices, viewW]);
+  }, [font, choices, lineWidth, ts]);
   const hovered = pointer ? rows.find((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : undefined;
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 4, pointerEvents: "none" }}>
@@ -399,7 +424,7 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
           alt=""
           src={row === hovered ? row.lit : row.normal}
           onClick={() => onChoose(row.index)}
-          style={{ ...pixelated, pointerEvents: "auto", left: pct(viewX, W), top: pct(viewY + row.y, H), width: pct(viewW, W), height: pct(row.height, H) }}
+          style={{ ...pixelated, pointerEvents: "auto", left: pct(viewX, W), top: pct(viewY + row.y, H), width: pct(lineWidth * ts, W), height: pct(row.height, H) }}
         />
       ))}
     </div>
