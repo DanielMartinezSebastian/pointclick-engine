@@ -91,7 +91,7 @@ function PlacedSceneItemMesh({
         }}
       >
         <boxGeometry args={[1.6, 1.6, 1.6]} />
-        <meshBasicMaterial transparent opacity={0.01} depthWrite={false} />
+        <meshBasicMaterial transparent opacity={0.01} depthWrite={false} colorWrite={false} />
       </mesh>
       {texture && (
         <sprite ref={spriteRef} scale={[1.35 * spriteAspectRatio, 1.35, 1]}>

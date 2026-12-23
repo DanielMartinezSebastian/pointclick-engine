@@ -78,7 +78,7 @@ function SceneDropTarget({
         }}
       >
         <boxGeometry args={[interaction.halfSize[0] * 2.2, interaction.halfSize[1] * 2.2, interaction.halfSize[2] * 2.2]} />
-        <meshStandardMaterial transparent opacity={0.01} depthWrite={false} />
+        <meshStandardMaterial transparent opacity={0.01} depthWrite={false} colorWrite={false} />
       </mesh>
       {!interaction.invisible && (
         <group>
@@ -160,7 +160,7 @@ export function SceneDropTargets({
           }}
         >
           <boxGeometry args={[1.7, 4.5, 1.2]} />
-          <meshBasicMaterial transparent opacity={0.01} depthWrite={false} />
+          <meshBasicMaterial transparent opacity={0.01} depthWrite={false} colorWrite={false} />
         </mesh>
       )}
     </>

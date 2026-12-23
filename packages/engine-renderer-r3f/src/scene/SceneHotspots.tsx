@@ -64,7 +64,7 @@ export function SceneHotspots({
               }}
             >
               <boxGeometry args={[hx * k, hy * k, hz * k]} />
-              <meshBasicMaterial transparent opacity={0.01} depthWrite={false} />
+              <meshBasicMaterial transparent opacity={0.01} depthWrite={false} colorWrite={false} />
             </mesh>
             {debug && (
               <mesh raycast={() => null}>
