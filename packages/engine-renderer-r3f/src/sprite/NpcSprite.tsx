@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import type { Mesh } from "three";
+import type { Group, Mesh } from "three";
 import { useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
@@ -13,10 +13,11 @@ import { useSpriteLightTint } from "../lighting/spriteTint";
 import { SpriteShadows } from "../lighting/SpriteShadows";
 import SpeechBubble, { type SpeechBubbleProps } from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
-import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, type CharacterDefinition } from "./character";
+import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, toSpriteAnimation, type CharacterDefinition } from "./character";
 import { sceneSpriteScale } from "./depthScale";
 import { selectNpcAnimation } from "./npcAnimation";
 import { useActionClip } from "./useActionClip";
+import { useNpcFollow } from "./useNpcFollow";
 
 export type NpcSpeech = {
   text: string;
@@ -61,16 +62,22 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const scale = sceneSpriteScale(depthScale, npc.position[2], size);
   const speaking = speech !== undefined;
+  // Acompañante (`follow`): el grupo se mueve solo; anda con su clip de dirección y se para mirando hacia allí.
+  const groupRef = useRef<Group | null>(null);
+  const motion = useNpcFollow(npc, groupRef);
   // `act.animate(npc.id, ...)`: el clip de acción manda mientras suena.
   const actionClip = useActionClip(npc.id, character);
-  const animation = useMemo(
-    () =>
-      actionClip ??
-      (character
-        ? selectNpcAnimation(character, npc.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28)
-        : null),
-    [actionClip, character, npc.facing, speaking, speech?.trigger, speech?.charsPerSecond],
-  );
+  const animation = useMemo(() => {
+    if (actionClip) return actionClip;
+    if (!character) return null;
+    if (npc.follow && !speaking) {
+      if (motion.moving) return toSpriteAnimation(character.clips[motion.facing]);
+      const stand = character.stand?.[motion.facing];
+      if (stand) return toSpriteAnimation(stand);
+      return selectNpcAnimation(character, motion.facing, false, 0, 28);
+    }
+    return selectNpcAnimation(character, npc.follow ? motion.facing : npc.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28);
+  }, [actionClip, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
   // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
@@ -81,12 +88,12 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   useSpriteFocusBlur(meshRef);
   // Con planos ordenados por los pies (`baseZ`), el NPC se pinta en el orden de su z.
   useFrame(() => {
-    if (meshRef.current) meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, pz);
+    if (meshRef.current) meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, groupRef.current?.position.z ?? pz);
   });
 
   const centerY = scale - 0.95;
   return (
-    <group position={npc.position}>
+    <group ref={groupRef} position={npc.follow ? undefined : npc.position}>
       {npc.hasCollision && (
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[0.45, scale, 0.18]} position={[0, centerY, 0]} />

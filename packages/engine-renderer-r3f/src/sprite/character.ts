@@ -44,6 +44,8 @@ export interface CharacterDefinition {
    * el id del personaje ("player" o el del NPC). Mientras suena, sustituye al de andar o al de reposo.
    */
   actions?: Record<string, CharacterClip>;
+  /** Hablar según hacia dónde mira (el jugador, por su última dirección). Las que falten usan `speaking`. */
+  speakingByDirection?: Partial<Record<Exclude<CharacterDirection, "idle">, CharacterClip>>;
   /** NPC en reposo: reproduce su clip `idle` entero en bucle (reposo animado) en vez de su primer fotograma. */
   idleLoop?: boolean;
   /**
@@ -134,6 +136,7 @@ export function listCharacterAnimations(
   if (character.speaking) all.push(toSpriteAnimation(character.speaking));
   all.push(...Object.values(resolveStandSprites(character)));
   for (const clip of Object.values(character.actions ?? {})) all.push(toSpriteAnimation(clip));
+  for (const clip of Object.values(character.speakingByDirection ?? {})) if (clip) all.push(toSpriteAnimation(clip));
   return all;
 }
 

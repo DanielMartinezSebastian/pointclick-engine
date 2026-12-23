@@ -606,18 +606,30 @@ export function GameTouchSpriteRuntime({
   const actionClip = useActionClip("player", character);
   const actionClipRef = useRef(actionClip);
   actionClipRef.current = actionClip;
+  // Hablar mirando a la última dirección (`speakingByDirection`); sin clip para ella, el `speaking` de siempre.
+  const speakingFor = useCallback(
+    (facing: NpcFacing) => {
+      const directional = character?.speakingByDirection?.[facing];
+      if (!directional) return { frames: speakingFrames, surface: speakingSurface };
+      return { frames: directional.frames, surface: toSpriteAnimation(directional) };
+    },
+    [character, speakingFrames, speakingSurface],
+  );
   const activeAnimation = useMemo(
     () =>
       actionClip
         ? actionClip
         : speechVisible && action === "idle"
-        ? buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface)
+        ? (() => {
+            const { frames, surface } = speakingFor(lastFacingRef.current);
+            return buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, frames, surface);
+          })()
         : action === "idle"
           ? restClip(lastFacingRef.current)
           : characterClips[action],
     // `holding` vuelve a elegir el reposo (restClip lo lee de su ref).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [actionClip, speechVisible, action, holding, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface],
+    [actionClip, speechVisible, action, holding, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la

@@ -22,6 +22,9 @@ export function selectNpcAnimation(
   charsPerSecond: number,
 ): ResolvedSpriteAnimation {
   if (speaking) {
+    // Con `speakingByDirection`, el clip de hablar de hacia donde mira.
+    const directional = facing ? character.speakingByDirection?.[facing] : undefined;
+    if (directional) return buildSpeakingAnimation(speechTrigger, charsPerSecond, directional.frames, toSpriteAnimation(directional));
     return buildSpeakingAnimation(speechTrigger, charsPerSecond, speakingBaseFrames(character), toSpriteAnimation(character.speaking ?? character.clips.idle));
   }
   if (character.idleLoop && !facing) return toSpriteAnimation({ ...character.clips.idle, loop: true });
