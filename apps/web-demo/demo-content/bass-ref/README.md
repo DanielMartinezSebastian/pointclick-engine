@@ -15,8 +15,9 @@ Todo el contenido del juego es © Revolution Software Ltd. Esta demo es una vers
 - `layers.json`, `actors.json`: cajas, filas, contornos y rutas de los fotogramas (sin arte).
 - `index.ts`: escenas, objetos, NPCs, conversaciones y mecánicas, escritos con el motor.
 
-**El arte no está en el repo.** Fondos, sprites, fuente, cursores e iconos van a
-`public/assets/demos/bass-ref/` (en `.gitignore`). Se generan con el extractor desde `sky.dsk`, `sky.dnr` y `sky.cpt`
+**El arte va en el repo** (desde el 2026-12-23, por decisión del dueño: el juego es freeware y su licencia permite
+redistribuirlo; su `readme.txt` va con los assets). Fondos, sprites, fuente, cursores, iconos, efectos y música están
+en `public/assets/demos/bass-ref/`. Se generan con el extractor desde `sky.dsk`, `sky.dnr` y `sky.cpt`
 del juego: lector de disco y descompresión RNC, paletas de `sky.cpt`, desensamblador de scripts y decodificador de
 textos, portados de los fuentes de ScummVM (`engines/sky`).
 

@@ -1,0 +1,188 @@
+{
+  "section": 3,
+  "file": 60215,
+  "samples": [
+    {
+      "id": 1,
+      "file": "section-3-1.wav",
+      "rate": 128,
+      "size": 7996,
+      "loopStart": null
+    },
+    {
+      "id": 2,
+      "file": "section-3-2.wav",
+      "rate": 10426,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 3,
+      "file": "section-3-3.wav",
+      "rate": 10426,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 4,
+      "file": "section-3-4.wav",
+      "rate": 10426,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 5,
+      "file": "section-3-5.wav",
+      "rate": 4189,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 6,
+      "file": "section-3-6.wav",
+      "rate": 10426,
+      "size": 1954,
+      "loopStart": null
+    },
+    {
+      "id": 7,
+      "file": "section-3-7.wav",
+      "rate": 10426,
+      "size": 1954,
+      "loopStart": null
+    },
+    {
+      "id": 8,
+      "file": "section-3-8.wav",
+      "rate": 10426,
+      "size": 8184,
+      "loopStart": null
+    },
+    {
+      "id": 9,
+      "file": "section-3-9.wav",
+      "rate": 10426,
+      "size": 8092,
+      "loopStart": null
+    },
+    {
+      "id": 10,
+      "file": "section-3-10.wav",
+      "rate": 10426,
+      "size": 8002,
+      "loopStart": 0
+    },
+    {
+      "id": 11,
+      "file": "section-3-11.wav",
+      "rate": 10426,
+      "size": 1200,
+      "loopStart": 432
+    },
+    {
+      "id": 12,
+      "file": "section-3-12.wav",
+      "rate": 10426,
+      "size": 1200,
+      "loopStart": 432
+    },
+    {
+      "id": 13,
+      "file": "section-3-13.wav",
+      "rate": 10426,
+      "size": 29218,
+      "loopStart": 0
+    },
+    {
+      "id": 14,
+      "file": "section-3-14.wav",
+      "rate": 10426,
+      "size": 5456,
+      "loopStart": 4060
+    },
+    {
+      "id": 15,
+      "file": "section-3-15.wav",
+      "rate": 10426,
+      "size": 4662,
+      "loopStart": null
+    },
+    {
+      "id": 16,
+      "file": "section-3-16.wav",
+      "rate": 10426,
+      "size": 1746,
+      "loopStart": 448
+    },
+    {
+      "id": 17,
+      "file": "section-3-17.wav",
+      "rate": 10426,
+      "size": 1954,
+      "loopStart": null
+    },
+    {
+      "id": 18,
+      "file": "section-3-18.wav",
+      "rate": 10426,
+      "size": 1954,
+      "loopStart": null
+    },
+    {
+      "id": 19,
+      "file": "section-3-19.wav",
+      "rate": 10426,
+      "size": 8300,
+      "loopStart": 0
+    },
+    {
+      "id": 20,
+      "file": "section-3-20.wav",
+      "rate": 10426,
+      "size": 54724,
+      "loopStart": 0
+    },
+    {
+      "id": 21,
+      "file": "section-3-21.wav",
+      "rate": 10426,
+      "size": 65370,
+      "loopStart": 0
+    },
+    {
+      "id": 22,
+      "file": "section-3-22.wav",
+      "rate": 10426,
+      "size": 6086,
+      "loopStart": null
+    },
+    {
+      "id": 23,
+      "file": "section-3-23.wav",
+      "rate": 10426,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 24,
+      "file": "section-3-24.wav",
+      "rate": 10426,
+      "size": 32,
+      "loopStart": null
+    },
+    {
+      "id": 25,
+      "file": "section-3-25.wav",
+      "rate": 10426,
+      "size": 660,
+      "loopStart": null
+    },
+    {
+      "id": 26,
+      "file": "section-3-26.wav",
+      "rate": 10426,
+      "size": 2168,
+      "loopStart": null
+    }
+  ]
+}
