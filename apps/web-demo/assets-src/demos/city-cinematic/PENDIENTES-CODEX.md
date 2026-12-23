@@ -43,15 +43,16 @@ Lista viva. **Codex: cuando el owner te diga "continúa con la ciudad", empieza 
   `corner-brick`, `west-brick`, `south-concrete`, `south-corner`, `northern-block`, `north-warehouse`,
   `warehouse-door`, `ground`, `car-root`. Las farolas siguen en `lamp-<x>` con la cabeza a y ≈ 4.1.
 - [x] **6a. Mobiliario urbano** (QUEUE Q-050). Entregado y aprobado; integrado por Claude.
-- [ ] **6b. Cielo lejano** (QUEUE Q-051): en curso. Hace mucha falta: en el plano general el tercio de arriba son
-  tejados planos sobre un azul liso.
+- [x] **6b. Cielo lejano** (QUEUE Q-051). Entregado (v1) e integrado por Claude (abajo).
 - [ ] **7. (Opcional) Poses de dirección**: ruedas delanteras giradas ±15° en perfil y 3/4, para las curvas.
 - [ ] **8. Ventanas para ladrillo pintado y chapa.** Esas dos fachadas no traen ventanas y el blockout les pone
   cajas planas (beis o azules) que se ven pobres sobre la textura. O una variante de cada textura con ventanas (un
   módulo de una planta que se repita, como el estuco) o una hoja de ventanas sueltas (encendida/apagada, con
   persiana) para pegarlas como recortes. Sin luz pintada salvo el interior encendido.
-- [ ] **9. Tejados.** Una textura de azotea vista casi de canto (tela asfáltica, gravilla, chimeneas, antenas,
-  depósito) que se repita: los remates de tejado son hoy un color plano y ocupan mucho en el plano general.
+- [ ] **9. Tejados (sube de prioridad).** Una textura de azotea vista casi de canto (tela asfáltica, gravilla,
+  chimeneas, antenas, depósito) que se repita: los remates de tejado son hoy un color plano y, con el cielo ya
+  puesto, son la franja lisa entre las fachadas y la silueta de la ciudad en el plano general. Mejor aún si el
+  blockout (punto 5) les da volumen: chimeneas, casetas de escalera, un depósito, antenas que recorten el cielo.
 - [ ] **10. Asfalto con vida**: textura de calzada (parches, tapas de alcantarilla, juntas, marcas gastadas) que se
   repita en x; hoy la calzada es un gris liso.
 - [ ] **11. Primer término**: 3–4 recortes más para la fila cercana (setos bajos, bolardos, una moto aparcada, una
@@ -60,6 +61,11 @@ Lista viva. **Codex: cuando el owner te diga "continúa con la ciudad", empieza 
   línea ~206) que dan avisos en `npm run lint`.
 
 ## Integrado por Claude
+
+- 2026-12-23 — Q-051 v1 en el plano general: telón vertical tras el pórtico (`SKY` en
+  `city-cinematic-plates.mjs`), repetido cada 55 m, con la silueta de la ciudad asomando sobre las azoteas y con su
+  luz pintada (va entero en la emisiva). El plano general se encuadra más alto (`lookAt` z −22 en `SHOTS`): si
+  regeneras el glTF, la cámara `shot-city-wide` sale ya de ahí. En el pórtico y la esquina no se ve cielo (cámara a 14°).
 
 - 2026-12-22 — Luces del coche: faros de cruce más abiertos y con borde nítido, pilotos pequeños, y halos sobre las
   lentes que enseña cada fotograma (detectadas por color: crema y rojo; mantén esos colores en el pack v2), tapados

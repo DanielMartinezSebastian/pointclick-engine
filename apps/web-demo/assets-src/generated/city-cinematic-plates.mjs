@@ -28,6 +28,22 @@ const props = await Promise.all(PROPS.map(async (p) => {
   return { ...p, image: dataUrl(data), aspect: info.width / info.height };
 }));
 const asSource = (list) => list.map((d) => ({ ...d, match: d.match.source }));
+// Cielo lejano (QUEUE Q-051): un telón vertical tras el borde norte de la ciudad, con la línea de tejados apoyada en
+// el suelo. Es lo único con luz pintada: va en la máscara emisiva entera para que el motor lo deje tal cual.
+// `tile`: metros que ocupa una copia de la imagen (se repite en x, centrada en `x`); `width`: ancho del telón.
+const SKY = { file: path.join(root, "apps/web-demo/assets-src/generated/raw/city-sky/v1.png"), x: -6, tile: 55, width: 160 };
+const sky = await (async () => {
+  // Hasta la última fila opaca de los tejados: debajo solo hay transparencia.
+  const { data, info } = await sharp(SKY.file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let bottom = 0;
+  for (let y = 0; y < info.height; y++) {
+    let alpha = 0;
+    for (let x = 0; x < info.width; x++) alpha += data[(y * info.width + x) * 4 + 3];
+    if (alpha / info.width > 200) bottom = y + 1;
+  }
+  const image = await sharp(SKY.file).extract({ left: 0, top: 0, width: info.width, height: bottom }).png().toBuffer();
+  return { ...SKY, image: dataUrl(image), aspect: info.width / bottom };
+})();
 
 // Fachadas de la ciudad (cajas de los edificios y la pared del fondo del pórtico), para las paredes receptoras.
 const BOXES = [
@@ -117,7 +133,7 @@ await page.route("http://plates.local/**", async (route) => {
 });
 await page.goto("http://plates.local/");
 
-const rendered = await page.evaluate(async ({ shots, camera, low, facades, dressingHide, textures, props }) => {
+const rendered = await page.evaluate(async ({ shots, camera, low, facades, dressingHide, textures, props, sky }) => {
   const THREE = await import("three");
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const gltf = await new GLTFLoader().loadAsync("/model.glb");
@@ -205,6 +221,27 @@ const rendered = await page.evaluate(async ({ shots, camera, low, facades, dress
     propMeshes.push(mesh);
     dressed.set(mesh, { map, glow: prop.glow, alpha: true });
   }
+  // El telón del cielo: del suelo hacia arriba; la imagen con su línea de tejados a `lift` metros, debajo su fila de
+  // abajo (bases oscuras) y encima la de arriba, estiradas hasta salir del encuadre.
+  const skyMap = await loader.loadAsync(sky.image);
+  skyMap.colorSpace = THREE.SRGBColorSpace;
+  skyMap.wrapS = THREE.RepeatWrapping;
+  skyMap.wrapT = THREE.ClampToEdgeWrapping;
+  skyMap.magFilter = THREE.NearestFilter;
+  const skyHeight = sky.tile / sky.aspect, groundY = -0.2;
+  const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: skyMap }));
+  skyMesh.name = "sky-backdrop";
+  gltf.scene.add(skyMesh);
+  const placeSky = ({ z, lift }) => {
+    const top = lift + skyHeight * 3, h = top - groundY;
+    const g = new THREE.PlaneGeometry(sky.width, h);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / sky.tile + 0.5, (groundY + h / 2 + pos.getY(i) - lift) / skyHeight);
+    skyMesh.geometry.dispose();
+    skyMesh.geometry = g;
+    skyMesh.position.set(sky.x, groundY + h / 2, z);
+    skyMesh.updateMatrixWorld();
+  };
   const ambient = new THREE.HemisphereLight(0xf2f0ea, 0x8a8578, 1.6);
   const sun = new THREE.DirectionalLight(0xffffff, 1.3);
   scene.add(ambient, sun, sun.target);
@@ -214,6 +251,10 @@ const rendered = await page.evaluate(async ({ shots, camera, low, facades, dress
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const src = o.material;
+    if (o === skyMesh) {
+      meshes.push({ o, lit: src, glow: true, black: new THREE.MeshBasicMaterial({ color: 0xffffff }) });
+      return;
+    }
     const dress = dressed.get(o);
     if (dress) {
       // Con fachada u objeto de calle: su textura; en la emisiva, lo que brilla de ella (o negro con su silueta).
@@ -250,13 +291,14 @@ const rendered = await page.evaluate(async ({ shots, camera, low, facades, dress
     group.position.set(shot.space.anchor[0] - o.x, shot.space.anchor[1] - o.y, shot.space.anchor[2] - o.z);
     // Los objetos de calle, de cara a la cámara del plano.
     for (const m of propMeshes) m.rotation.set(0, -shot.space.yaw, 0);
+    if (shot.sky) placeSky(shot.sky);
     group.updateMatrixWorld(true);
     // El sol, por encima y a la izquierda de la cámara: las fachadas de frente quedan claras y las laterales algo más oscuras.
     sun.position.set(-20, 40, 40); sun.target.position.set(0, 0, 0);
     const passes = {};
     const show = (filter, material) => {
       for (const m of meshes) {
-        m.o.visible = !hidden(m.o, shot.hide) && !named(m.o, /^car-root$/) && filter(m);
+        m.o.visible = !hidden(m.o, shot.hide) && !named(m.o, /^car-root$/) && (m.o !== skyMesh || Boolean(shot.sky)) && filter(m);
         m.o.material = material(m);
       }
     };
@@ -279,7 +321,7 @@ const rendered = await page.evaluate(async ({ shots, camera, low, facades, dress
   }
   return out;
 }, { shots: SHOTS.map((s) => ({ ...s, hide: s.hide, occluders: s.occluders.map((o) => ({ id: o.id, match: o.match.source })), far: s.far.map((o) => ({ id: o.id, match: o.match.source })), layers: (s.layers ?? []).map((o) => ({ id: o.id, match: o.match.source })), space: shotSpace(s) })),
-  camera: ENGINE_CAMERA, low: LOW, facades: asSource(FACADES), dressingHide: asSource(DRESSING_HIDE), textures, props });
+  camera: ENGINE_CAMERA, low: LOW, facades: asSource(FACADES), dressingHide: asSource(DRESSING_HIDE), textures, props, sky });
 await page.context().browser().close();
 
 const data = { generatedBy: "city-cinematic-plates.mjs", camera: ENGINE_CAMERA, floorY: FLOOR_Y, shots: [] };

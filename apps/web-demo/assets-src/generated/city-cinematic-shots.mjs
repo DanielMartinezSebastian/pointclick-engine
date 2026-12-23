@@ -12,7 +12,9 @@ export const FLOOR_Y = -2.5;
  * `height`: metros de la ciudad visibles en vertical. `hide`: nodos que no salen en la lámina (los que quedan entre
  * la cámara y lo que se enseña: un corte, como quitar una pared en un plató). `occluders`: grupos de nodos que se
  * renderizan aparte como planos con sombra (columnas, farolas, quiosco), con su línea de suelo en la ciudad (`base`, x y z). `far`: nodos que van en
- * una capa lejana aparte (grupo `far`, con niebla).
+ * una capa lejana aparte (grupo `far`, con niebla). `sky`: el telón del cielo (Q-051) en `z` de la ciudad, con la
+ * línea de tejados `lift` metros sobre el suelo (va tapada por delante; debajo se alarga su fila de abajo). Con la
+ * cámara a 14° solo se ve cielo en el plano general: en los otros el borde de arriba cae en las fachadas.
  */
 // Como mucho cuatro planos con sombra por escena (MAX_SHADOW_OCCLUDERS): por eso farolas, árboles, banco y semáforo
 // van juntos en la acera norte, y quiosco y marquesina en la sur (city-cinematic-dressing.mjs).
@@ -26,7 +28,8 @@ const STREET_OCCLUDERS = [
 const FOREGROUND = [{ id: "foreground", match: /^prop-fg-/, base: [0, 9.6] }];
 export const SHOTS = [
   {
-    id: "city-wide", lookAt: [-6, 0, -7], yaw: 0, height: 27,
+    // Encuadrado alto (lookAt al norte de la calle): el tercio de arriba es el cielo sobre los tejados del pórtico.
+    id: "city-wide", lookAt: [-6, 0, -22], yaw: 0, height: 27, sky: { z: -26, lift: 6.5 },
     hide: ["south-concrete", "south-corner"],
     occluders: STREET_OCCLUDERS, far: [], layers: FOREGROUND,
   },
