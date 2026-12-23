@@ -19,3 +19,18 @@ Todo el contenido del juego es © Revolution Software Ltd. Esta demo es una vers
 `public/assets/demos/bass-ref/` (en `.gitignore`). Se generan con el extractor desde `sky.dsk`, `sky.dnr` y `sky.cpt`
 del juego: lector de disco y descompresión RNC, paletas de `sky.cpt`, desensamblador de scripts y decodificador de
 textos, portados de los fuentes de ScummVM (`engines/sky`).
+
+## Errores ya cometidos (no repetir)
+
+- **Posición de una animación de objeto.** Una secuencia que se reproduce con `fnRunAnimMod` lleva la posición
+  (x, y) de cada fotograma. Hay que usar esa, no la del compact (`xcood`, `ycood`), que solo vale antes de animarse
+  o cuando la secuencia trae desplazamientos relativos (1,1 de `fnRunFrames`).
+  - Caso del 2026-12-23: el billete salía en la pared, 28 px a la izquierda y 10 por encima de la impresora del
+    mostrador (`ticket_seq`: 352,254; compact `ticket`: 324,244). Su zona de clic iba igual de desplazada.
+  - Antes de colocar un sprite animado, compara las (x, y) de su secuencia con las del compact. Si difieren,
+    coloca el sprite y su caja de ratón según la secuencia.
+- **Fotogramas.** Un objeto que «aparece» puede ser una animación entera, como el billete saliendo de la
+  impresora en 7 fotogramas. Quedarse con el primero dejaba una mota casi invisible.
+- **Puntos de parada.** No se estiman a ojo: salen de la tabla `getTo` de la sala (`s24_floor_table` y
+  `s25_floor_table`; `fnAr` + `fnTurnTo`), convertidos con (x − 128, y − 128). Ver
+  `docs/authoring/09-classic-animation.md`.
