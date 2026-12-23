@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
@@ -73,6 +73,29 @@ function useMedia(query: string) {
   return matches;
 }
 
+/** Silencio de todo el audio (música y efectos), en los ajustes de audio de la sesión. */
+function useMuted() {
+  const store = BASS_AUDIO.settingsStore;
+  const muted = useSyncExternalStore(
+    (listener) => store.subscribe(listener),
+    () => store.getState().masterMuted,
+    () => false,
+  );
+  return [muted, () => store.setMasterMuted(!store.getState().masterMuted)] as const;
+}
+
+/** Altavoz en píxeles, del tamaño de la mira de la lupa (22x22 nativos): tachado cuando está silenciado. */
+function SpeakerIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg viewBox="0 0 22 22" width="100%" height="100%" aria-hidden="true" shapeRendering="crispEdges" style={{ padding: 9 }}>
+      <path d="M3 8h4l5-4v14l-5-4H3z" fill="#e8e8f0" />
+      {muted
+        ? <path d="M14 8l5 6M19 8l-5 6" stroke="#ff6b5a" strokeWidth="2" />
+        : <path d="M14 8c1.5 1.5 1.5 4.5 0 6M16.5 6c3 3 3 7 0 10" stroke="#e8e8f0" strokeWidth="1.5" fill="none" />}
+    </svg>
+  );
+}
+
 function FullscreenIcon({ on }: { on: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square">
@@ -87,6 +110,8 @@ export default function BassRef() {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
+  // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
+  const [muted, toggleMuted] = useMuted();
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera.
   const mobile = useMedia("(pointer: coarse)");
   const rows = mobile ? ROOM_ROWS : SCREEN_ROWS;
@@ -218,6 +243,7 @@ export default function BassRef() {
           <a href="/demos">← Demos</a>
           <h1>Referencia · Beneath a Steel Sky</h1>
           <p>Salas, Foster e interfaz del freeware original (© Revolution Software), solo en local. Clic izquierdo mira, derecho usa; el inventario, arriba.</p>
+          <button type="button" aria-pressed={muted} onClick={toggleMuted}>{muted ? "Activar sonido" : "Silenciar"}</button>
           <button type="button" onClick={toggleFullscreen}>{fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}</button>
         </header>
       )}
@@ -244,6 +270,10 @@ export default function BassRef() {
               onClick={() => setBassMagnifier(!magnifier)} style={{ backgroundImage: `url(${MENU}/blank.png)` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img alt="" src="/assets/demos/bass-ref/mouse/cross.png" />
+            </button>
+            <button type="button" className={own.slotButton} aria-pressed={muted} aria-label={muted ? "Activar el sonido" : "Silenciar"}
+              onClick={toggleMuted} style={{ backgroundImage: `url(${MENU}/blank.png)` }}>
+              <SpeakerIcon muted={muted} />
             </button>
           </div>
         )}

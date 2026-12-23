@@ -294,8 +294,9 @@ const TICKET_OUT = "ticket.out";
 const travelcoSprites: SceneSprite[] = [
   // Delante de su máscara (que pinta el globo quieto): si no, la máscara taparía el giro.
   { id: "globe", animation: "hidden", baseZ: floorZ(192 * SY) + 0.01, animations: { hidden: { frames: [] }, spin: { frames: frames(actors.sprites.globe.spin), fps: FPS, next: "hidden" } } },
-  // ticket_seq: el billete sale de la impresora del mostrador (7 fotogramas) y se queda allí, entero, hasta cogerlo.
-  { id: "ticket", animation: "print", when: cond.all(cond.flag(TICKET_OUT), cond.not(cond.flag("ticket.taken"))),
+  // ticket_seq: el billete sale de la impresora del mostrador (7 fotogramas, al dárselo Trevor) y se queda allí, entero,
+  // hasta cogerlo. Al volver a la sala ya está impreso.
+  { id: "ticket", animation: "still", when: cond.all(cond.flag(TICKET_OUT), cond.not(cond.flag("ticket.taken"))),
     animations: {
       print: { frames: frames(actors.sprites.ticket.still), fps: FPS, loop: false, next: "still" },
       still: { frames: frames(actors.sprites.ticket.still).slice(-1) },
@@ -347,7 +348,7 @@ const travelco: GameSceneConfig = {
         // TREVOR_SPEECH con la revista: el billete por la edición de coleccionista de T.E. Lawrence.
         [MAGAZINE]: [otherwise(
           act.say(t(13127)), trevorSays(13126), trevorSays(13085), trevorSays(13086),
-          act.animate("player", "give_mag", { wait: true }), act.removeItem(MAGAZINE), act.setFlag(TICKET_OUT), act.setFlag("trevor.met"),
+          act.animate("player", "give_mag", { wait: true }), act.removeItem(MAGAZINE), act.setFlag(TICKET_OUT), act.animate("ticket", "print"), act.setFlag("trevor.met"),
         )],
         [TICKET]: [otherwise(trevorSays(13176))],
         [ANCHOR]: [otherwise(foster(12550), trevorSays(13129))],
