@@ -1,4 +1,4 @@
-import type { FocusRadii, GameVec2, SceneCameraFollow, ScenePlane } from "../types";
+import type { FocusRadii, GameVec2, SceneCameraFollow, ScenePlane, SceneSprite } from "../types";
 import { evaluateCondition, type ConditionContext } from "../narrative/conditions";
 
 /** Profundidad minima de un plano: a -1 no se moveria en pantalla (estaria en el infinito). */
@@ -11,6 +11,11 @@ export const DEFAULT_FOLLOW_SMOOTHING = 0.35;
 /** Planos cuyo `when` se cumple en `ctx` (sin `when`, siempre), en el orden del array. */
 export function visiblePlanes(planes: readonly ScenePlane[] | undefined, ctx: ConditionContext): ScenePlane[] {
   return (planes ?? []).filter((plane) => evaluateCondition(plane.when, ctx));
+}
+
+/** Sprites de escena cuyo `when` se cumple en `ctx` (sin `when`, siempre), en el orden del array. */
+export function visibleSprites(sprites: readonly SceneSprite[] | undefined, ctx: ConditionContext): SceneSprite[] {
+  return (sprites ?? []).filter((sprite) => evaluateCondition(sprite.when, ctx));
 }
 
 /**

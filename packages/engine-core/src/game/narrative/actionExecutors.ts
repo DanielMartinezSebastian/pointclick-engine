@@ -9,6 +9,7 @@ import {
   usePlacedItemsStateStore,
 } from "../state";
 import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
+import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAnimationStore";
 import type { FocusRadii, GameVec3 } from "../types";
 import type { Action, Script } from "./actions";
 
@@ -187,6 +188,30 @@ function startDialogueFallback(action: Action): void {
   );
 }
 
+/**
+ * animate: anota la petición en `sceneAnimationStore`; con `wait`, espera a que el renderer la marque como
+ * terminada. Sin renderer (partidas de prueba, `instantWalk`) no hay quien la reproduzca: termina al momento.
+ */
+function animateExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
+  const target = field<string>(action, "animate");
+  const seq = getSceneAnimationState().play(target, field<string>(action, "animation"));
+  if (!field<boolean | undefined>(action, "wait") || ctx.env.instantWalk) return;
+  return ctx.wait((resolve) => {
+    const isDone = () => {
+      const request = getSceneAnimationState().requests[target];
+      // Terminada, o sustituida por otra petición del mismo objetivo.
+      return !request || request.seq !== seq || request.done;
+    };
+    if (isDone()) {
+      resolve();
+      return noop;
+    }
+    return useSceneAnimationStore.subscribe(() => {
+      if (isDone()) resolve();
+    });
+  });
+}
+
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
@@ -197,6 +222,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["call", callExecutor],
     ["startDialogue", startDialogueFallback],
     ["focus", focusExecutor],
+    ["animate", animateExecutor],
     [
       "setFlag",
       (a, ctx) =>

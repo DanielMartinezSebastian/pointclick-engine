@@ -5,6 +5,7 @@ import { useInventoryStateStore } from "./inventoryStore";
 import { usePlacedItemsStateStore } from "./placedItemsReactiveStore";
 import { useSceneStore } from "./sceneStore";
 import { useWorldStateStore, type FlagValue } from "./worldStateStore";
+import { useSceneAnimationStore } from "./sceneAnimationStore";
 
 /** Versión actual del formato de guardado. Súbela al cambiar `GameSnapshot` y añade su migración. */
 export const SAVE_FORMAT_VERSION = 1;
@@ -190,4 +191,5 @@ export function resetGameState(): void {
   useInventoryStateStore.getState().reset();
   usePlacedItemsStateStore.getState().reset();
   useWorldStateStore.getState().reset();
+  useSceneAnimationStore.getState().reset();
 }

@@ -357,6 +357,17 @@ export interface GameScene {
   /** Planos con profundidad, huecos y orden por los pies (ADR-0015). */
   planes?: ScenePlane[];
   /**
+   * Objetos animados del encuadre (los "objetos" de un juego tipo SCUMM): animaciones por nombre que se
+   * reproducen solas o con `act.animate`, ordenados con los personajes por `baseZ`.
+   */
+  sprites?: SceneSprite[];
+  /**
+   * Arte de píxel: personajes y objetos a su tamaño de imagen sobre la rejilla de píxeles del juego
+   * (`scale` = píxeles del fondo por píxel del juego), sin el escorzo de la cámara. Sin él, a la escala
+   * por profundidad de siempre.
+   */
+  pixelArt?: ScenePixelArt;
+  /**
    * Atmosfera por grupo de planos (ADR-0016): niebla, tinte, exposicion, saturacion y noche.
    * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
    */
@@ -718,6 +729,50 @@ export interface LivingLayer {
   flow?: LivingFlow;
   glyphs?: LivingGlyphs;
   emit?: LivingEmit;
+}
+
+/** Un fotograma de un sprite de escena: su imagen y dónde va en el encuadre del fondo (normalizado). */
+export interface SceneSpriteFrame {
+  image: string;
+  /** [x, y, ancho, alto] normalizados al encuadre del fondo, como `ScenePlane.rect`. */
+  rect: [number, number, number, number];
+}
+
+/** Animación de un sprite de escena. */
+export interface SceneSpriteAnimation {
+  frames: SceneSpriteFrame[];
+  /** Fotogramas por segundo. Por defecto 12. */
+  fps?: number;
+  /** Repite al acabar. Por defecto false. */
+  loop?: boolean;
+  /** Al acabar (sin `loop`), pasa a esta animación; sin ella, se queda en su último fotograma. */
+  next?: string;
+}
+
+/**
+ * Sprite de escena: un objeto animado del encuadre (un globo que gira, unas chispas, un billete sobre un
+ * mostrador). Arranca en `animation`; `act.animate(id, nombre)` le cambia la animación.
+ */
+export interface SceneSprite {
+  id: string;
+  animations: Record<string, SceneSpriteAnimation>;
+  /** Animación inicial. */
+  animation: string;
+  /** z de mundo de sus pies: se pinta en orden con los personajes (como `ScenePlane.baseZ`). Sin ella, encima del fondo. */
+  baseZ?: number;
+  /** Sin `when`, siempre visible. */
+  when?: Condition;
+}
+
+/**
+ * Arte de píxel (ver `GameScene.pixelArt`). Las texturas de personajes y sprites van a la resolución del fondo
+ * (un texel = un píxel del fondo); el juego original tenía píxeles de `scale` píxeles del fondo.
+ */
+export interface ScenePixelArt {
+  /** Tamaño del fondo en píxeles, [ancho, alto] (p. ej. [1600, 1152]). */
+  frame: [number, number];
+  /** Píxeles del fondo por píxel del juego, [x, y] (p. ej. [5, 6] para 320x192 en 1600x1152). */
+  scale: [number, number];
 }
 
 /**

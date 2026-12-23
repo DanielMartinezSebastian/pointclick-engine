@@ -20,6 +20,7 @@ export const ACTION_KINDS = [
   "emit",
   "call",
   "focus",
+  "animate",
 ] as const;
 
 /** En el orden en que `evaluateCondition` las reconoce. */

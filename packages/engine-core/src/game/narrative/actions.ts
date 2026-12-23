@@ -21,7 +21,9 @@ export type Action =
   | { lockInput: boolean }
   | { emit: string; payload?: unknown } // evento { type: "custom", name, payload }
   | { call: string; args?: unknown } // manejador registrado por el host
-  | { focus: FocusRadii; ms?: number }; // interpola los radios del foco por capas; espera `ms`
+  | { focus: FocusRadii; ms?: number } // interpola los radios del foco por capas; espera `ms`
+  // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
+  | { animate: string; animation: string; wait?: boolean };
 
 export type Script = Action[];
 
@@ -59,6 +61,13 @@ export const act = {
   /** Cambia el foco por capas a estos radios (los que falten no cambian) en `ms` (0: de golpe). */
   focus: ({ ms, ...radii }: FocusRadii & { ms?: number }): Action =>
     ms === undefined ? { focus: radii } : { focus: radii, ms },
+  /**
+   * Reproduce `animation` en `target`: `"player"` (un clip de `CharacterDefinition.actions`), el id de un NPC
+   * (igual, con su personaje) o el de un sprite de escena (`SceneSprite.animations`). Con `wait`, el guion
+   * sigue cuando acaba (coger algo, empujar un globo); sin él, sigue enseguida (un objeto que cambia de bucle).
+   */
+  animate: (target: string, animation: string, options: { wait?: boolean } = {}): Action =>
+    options.wait ? { animate: target, animation, wait: true } : { animate: target, animation },
 };
 
 /** Rama con condicion: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */

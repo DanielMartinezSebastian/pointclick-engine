@@ -33,6 +33,12 @@ export {
 } from "./dialogueStore";
 export { useInputLockStore, getInputLockState, type InputLockStoreState } from "./inputLockStore";
 export {
+  useSceneAnimationStore,
+  getSceneAnimationState,
+  type SceneAnimationRequest,
+  type SceneAnimationStoreState,
+} from "./sceneAnimationStore";
+export {
   useCameraFocusStore,
   getCameraFocusState,
   sceneFocus,

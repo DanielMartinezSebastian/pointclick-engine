@@ -15,6 +15,8 @@ import type {
   SceneAtmosphere,
   SceneWeather,
   ScenePlane,
+  ScenePixelArt,
+  SceneSprite,
   PlayerLight,
 } from "../types";
 import type {
@@ -58,6 +60,10 @@ export type GameSceneConfig = {
   depthScale?: SceneDepthScale;
   /** Planos de escena (se conservan al registrar la escena). */
   planes?: ScenePlane[];
+  /** Objetos animados (se conservan al registrar la escena). */
+  sprites?: SceneSprite[];
+  /** Arte de píxel (se conserva al registrar la escena). */
+  pixelArt?: ScenePixelArt;
   /** Atmosfera por grupo de planos (se conserva al registrar la escena). */
   atmosphere?: SceneAtmosphere[];
   /** Clima de pantalla (se conserva al registrar la escena). */
