@@ -30,8 +30,8 @@ import texts from "./texts.json";
 // Coordenadas en píxeles nativos (320x192); los pies de Foster, (xcood − 128, ycood − 128).
 
 const MUSIC = { trackUrl: "/assets/demos/bass-opening/music/section-1-music-2.ogg", persistAcrossScenes: true, fadeMs: 0 };
-const FRAME = rooms.rooms.s2.frame as [number, number];
 const [SX, SY] = rooms.rooms.s2.scale as [number, number];
+const FRAME: [number, number] = [rooms.rooms.s2.frame[0]! * SX, rooms.rooms.s2.frame[1]! * SY];
 const PIXEL_ART = { frame: FRAME, scale: [SX, SY] as [number, number] };
 const HALF_VIEW = (DEFAULT_SCENE_CAMERA.viewHeight * FRAME[0]) / FRAME[1] / 2;
 const { groundWalk, standAt, depthScaleRows, boxOver, floorZ } = sceneAuthoring({

@@ -117,6 +117,8 @@ export const setBassView = (view: View) => {
 /** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
 export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
 export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : false });
+/** Los objetos y el bocadillo pertenecen a la partida que acaba de empezar. */
+export const resetBassSession = () => set({ speech: null, pointer: null, held: null, menuOpen: false, menuScroll: 0 });
 /** Disposición del móvil: escala del texto y filas que ocupan los botones de arriba. */
 export const setBassLayout = (textScale: number, menuTop: number) => {
   if (state.textScale !== textScale || state.menuTop !== menuTop) set({ textScale, menuTop });

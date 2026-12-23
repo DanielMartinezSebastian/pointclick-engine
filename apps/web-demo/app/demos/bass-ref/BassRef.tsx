@@ -10,7 +10,7 @@ import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass
 import own from "./bassRef.module.css";
 import {
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
-  speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
+  resetBassSession, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
@@ -53,13 +53,32 @@ function FlatColors() {
 
 interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition> }
 
+/** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
+function PlayerStatus() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const update = () => {
+      const state = useSceneStore.getState();
+      ref.current?.setAttribute("data-player", playerNative().join(","));
+      ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
+    };
+    update();
+    return useSceneStore.subscribe(update);
+  }, []);
+  return <div hidden ref={ref} data-testid="bass-player" />;
+}
+
 function Viewport({ runtime, port, dpr, start, rules, characters }: ViewportProps) {
   const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
     <GameViewportView controller={controller} layout="container" dpr={dpr} character={FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
-      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<BassOverlay rules={rules} />} />
+      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<>
+        <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />
+        <PlayerStatus />
+        <BassOverlay rules={rules} />
+      </>} />
   );
 }
 
@@ -255,9 +274,12 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
 
   useEffect(() => {
     resetGameState();
+    resetBassSession();
     useDialogStore.getState().dismiss();
     const created = createGameRuntime({ ...content, rules });
     const cleanup = onRuntime?.(created);
+    // Una nueva sesión empieza en su sala inicial, también después del final o al cambiar de demo.
+    created.executeCommand({ type: "scene:set", sceneId: start });
     // Audio propio de esta sesión: al salir de la demo se detienen música, efectos y peticiones pendientes.
     const port = new WebAudioAdapter();
     let active = true;

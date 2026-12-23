@@ -6,6 +6,12 @@ export const metadata: Metadata = { title: "Demos del motor" };
 
 const DEMOS = [
   {
+    href: "/demos/bass-opening",
+    title: "Beneath a Steel Sky · Comienzo",
+    text: "La introducción del CD y las primeras tres pantallas: recoge la barra, abre la puerta y devuelve la vida a Joey.",
+    tags: ["aventura", "cinemática", "freeware"],
+  },
+  {
     href: "/demos/bass-ref",
     title: "Referencia · Beneath a Steel Sky",
     text: "Dos salas del freeware original, con Foster, Joey, sus diálogos y su música, para comparar el motor con una aventura real.",
