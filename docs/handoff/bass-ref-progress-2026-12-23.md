@@ -78,12 +78,12 @@ y se conservan también en la copia local `bass-ref-local/validation/`.
 
 ## Pendiente real
 
-- **Música reproducible**: `sounds.mjs` preserva `section-3-music-gm.bin`, pero es un banco de
-  secuencias GM/MT-32, no PCM ni un archivo MIDI estándar reproducible por el navegador.
-  Falta convertir sus secuencias y sintetizarlas; no se ha sustituido por música inventada o remasterizada.
+- **Música reproducible: completada en la continuación.** Pista original convertida a MIDI,
+  sintetizada en GM y conectada en bucle. Ver [relevo de música](bass-ref-music-2026-12-23.md).
 - **Comparación dinámica con el ejecutable original**: se han comparado fondos y recursos
-  extraídos y recorrido los puzles en el motor. No se ha ejecutado ScummVM ni grabado el mismo
-  recorrido del original para contrastar tiempos, poses y trayectorias fotograma a fotograma.
+  extraídos y recorrido los puzles en el motor. ScummVM se abrió para preparar la referencia,
+  pero no se ha grabado el mismo recorrido del original para contrastar tiempos, poses y trayectorias.
+  La comparación queda aplazada por indicación posterior del usuario.
 - El globo permanece silencioso: su script original no dispara un efecto de sonido.
 - `act.npcWalkTo` con espera debe apuntar a una región accesible; un destino permanentemente
   aislado no notifica llegada. El movimiento de NPC sigue requiriendo `follow` y el renderer.
