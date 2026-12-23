@@ -1,0 +1,55 @@
+.page {
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 16px 40px;
+  background: #070b14;
+  color: #cfd6ea;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.header { max-width: 1280px; margin: 0 auto 14px; }
+.header h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .02em; }
+.header p { margin: 0; color: #8e99ba; font-size: 14px; }
+.stage {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid #1f2742;
+  overflow: hidden;
+}
+.note { max-width: 1280px; margin: 12px auto 0; color: #7c87a8; font-size: 13px; }
+.back { max-width: 1280px; margin: 0 auto 8px; font-size: 13px; }
+.back a { color: #8e99ba; text-decoration: none; }
+
+/* El juego recibe los gestos (joystick, arrastres): el navegador no desplaza ni amplía la página. */
+.stage canvas { touch-action: none; }
+
+/* Táctil: la escena ocupa toda la pantalla y el joystick flota abajo a la derecha; sin cabecera ni notas. */
+@media (pointer: coarse) {
+  .page { padding: 0; min-height: 100dvh; }
+  .header, .note { display: none; }
+  .stage { position: fixed; inset: 0; max-width: none; margin: 0; aspect-ratio: auto; border: 0; }
+  .back { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 10px; margin: 0; padding: 8px 12px; background: #070b14cc; border-radius: 8px; }
+  .back a { font-size: 14px; }
+  .joystick { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .joystick > div { pointer-events: auto; width: 100px !important; height: 100px !important; right: 28px !important; bottom: max(28px, env(safe-area-inset-bottom)) !important; }
+  .joystick :global(.front) { min-width: 44px; min-height: 44px; margin-left: -22px !important; margin-top: -22px !important; }
+  .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
+}
+
+/* Pulsación larga = joystick flotante (como en la aventura): sin selección, menú de «guardar imagen», lupa ni
+   desplazamiento ni «tirar para recargar» que se queden con el gesto del navegador. */
+@media (pointer: coarse) {
+  .page, .stage {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  .page { overflow: hidden; position: fixed; inset: 0; }
+  .stage canvas { -webkit-touch-callout: none; }
+}
