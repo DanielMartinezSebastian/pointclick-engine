@@ -3,13 +3,13 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useSceneAnimationStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import {
-  BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
+  BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   resetBassSession, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
@@ -51,7 +51,7 @@ function FlatColors() {
   return null;
 }
 
-interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition> }
+interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition> }
 
 /** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
 function PlayerStatus() {
@@ -61,6 +61,7 @@ function PlayerStatus() {
       const state = useSceneStore.getState();
       ref.current?.setAttribute("data-player", playerNative().join(","));
       ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
+      ref.current?.setAttribute("data-height", String(playerNativeHeight()));
     };
     update();
     return useSceneStore.subscribe(update);
@@ -68,14 +69,17 @@ function PlayerStatus() {
   return <div hidden ref={ref} data-testid="bass-player" />;
 }
 
-function Viewport({ runtime, port, dpr, start, rules, characters }: ViewportProps) {
+function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
   const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
+  const locked = useInputLockStore((s) => s.inputLocked);
+  const animating = useSceneAnimationStore((s) => Object.values(s.requests).some((r) => !r.done));
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
-    <GameViewportView controller={controller} layout="container" dpr={dpr} character={FOSTER} characters={characters} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<>
-        <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />
+        <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
+          data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id} />
         <PlayerStatus />
         <BassOverlay rules={rules} />
       </>} />
@@ -134,6 +138,8 @@ export interface BassGameProps {
   rules: GameRuleConfig[];
   start: string;
   characters?: Record<string, CharacterDefinition>;
+  /** Versión del protagonista de cada sala (BASS alterna entre Foster grande y pequeño). */
+  playerCharacters?: Record<string, CharacterDefinition>;
   title: string;
   blurb: string;
   /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
@@ -153,7 +159,7 @@ export default function BassRef() {
  * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
  * del ratón, barra de objetos, lupa, silencio y pantalla completa.
  */
-export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, title, blurb, onRuntime }: BassGameProps) {
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -305,7 +311,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           <div className={own.frame} style={{ width: layout.viewWidth * scale, height: layout.viewHeight * scale }}>
             <div ref={screenRef} className={own.screen} style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
-                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} />}
+                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} />}
               </section>
             </div>
           </div>

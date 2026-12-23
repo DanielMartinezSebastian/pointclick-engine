@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { DEFAULT_SCENE_CAMERA, sceneProjection, getGameRuntime, useDialogStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, characterHeightAt, sceneProjection, getGameRuntime, useDialogStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -139,6 +139,12 @@ export const playerNative = (): [number, number] => {
   const [x, y] = FRAME_PROJECTION.worldToPixel(useSceneStore.getState().playerPosition);
   return [x / 5, y / 6];
 };
+/** Altura realmente dibujada, también cuando el juego usa la versión pequeña del protagonista. */
+export const playerNativeHeight = () => {
+  const { scene, playerPosition } = useSceneStore.getState();
+  return scene.depthScale ? characterHeightAt(scene.depthScale, playerPosition[2]) * FRAME_PROJECTION.cos / FRAME_PROJECTION.unit / 6 : 56;
+};
+const speakerHeight = (speaker: string) => speaker === "player" ? playerNativeHeight() : (SPEAKER_HEIGHT[speaker] ?? 56);
 /**
  * A dónde mirar mientras habla alguien que no es Foster: a media altura de quien habla (sus pies, menos medio
  * cuerpo). La cámara va hasta él si está fuera de la vista y vuelve a Foster al acabar.
@@ -147,7 +153,7 @@ export const speakerFocus = (): [number, number] | null => {
   const speech = state.speech;
   if (!speech?.npc || !speech.feet) return null;
   const speaker = useDialogStore.getState().speaker ?? "player";
-  return [speech.feet[0], speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) / 2];
+  return [speech.feet[0], speech.feet[1] - speakerHeight(speaker) / 2];
 };
 
 // ── Texto hablado ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -353,7 +359,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   if (speech?.feet && speechImage) {
     // stdSpeak: centrado sobre el sprite y dentro de la pantalla (de lo que se ve); 6 píxeles por encima de su cabeza.
     const x = Math.min(Math.max(viewX, speech.feet[0] - (speechWidth * ts) / 2), viewX + viewW - speechWidth * ts);
-    const y = Math.max(viewY, speech.feet[1] - (SPEAKER_HEIGHT[speaker] ?? 56) - 6 - speechImage.height * ts);
+    const y = Math.max(viewY, speech.feet[1] - speakerHeight(speaker) - 6 - speechImage.height * ts);
     speechPos = [Math.round(x), y];
   }
   // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda; en una ventana

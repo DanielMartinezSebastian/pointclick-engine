@@ -7,6 +7,10 @@ No reproduce el juego entero. La comparación visual con el original está aplaz
 - `intro.json`: `CutsceneSequence` normalizada, con voces inglesas y subtítulos traducidos.
 - `rooms.json`: fondos, máscaras, walkmesh y cajas/getTo de los objetos.
 - `texts.json`: textos españoles usados en las salas.
+- `actors.json`: las dos versiones de Foster, acciones de estas salas y 28 objetos/efectos
+  que se dibujan por separado del fondo, con sus fotogramas, coordenadas y orden de pintado.
+- `visuals.ts`: personajes y sprites del motor a partir de esos datos. La planta inferior
+  usa la hoja pequeña de 16×28; arriba, cornisa y nave usan la grande de 32×56.
 - `index.ts`: lógica de inventario, puerta, escalera, visitas y final.
 - `BassOpening.tsx` en `app/demos/bass-opening/`: título, intro, partida y reinicio.
 - `BassGame` en `app/demos/bass-ref/`: interfaz y personajes compartidos.
@@ -26,6 +30,7 @@ C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp
 ```
 
 Herramientas nuevas: `intro.mjs`, `room.mjs`, `icons.mjs`, `opening-texts.mjs`;
+`opening-actors.mjs` recupera los elementos gráficos y acciones de las salas iniciales.
 la configuración de salas es `rooms-opening.json`. No borrar estos archivos locales.
 La configuración incluye el corredor de la escalera inferior `[40,160,80,192]`:
 el punto getTo `(64,184)` debe pertenecer al suelo al regenerarlo.
@@ -34,6 +39,7 @@ Desde la raíz del repo, para regenerar salas y sus imágenes:
 
 ```powershell
 node C:/COMPARTIDO/bass-ref-local/tools/room.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp C:/COMPARTIDO/bass-ref-local/tools/rooms-opening.json apps/web-demo/public/assets/demos/bass-opening/rooms /assets/demos/bass-opening/rooms apps/web-demo/demo-content/bass-opening/rooms.json C:/COMPARTIDO/pointclick-engine/node_modules/sharp
+node C:/COMPARTIDO/bass-ref-local/tools/opening-actors.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 apps/web-demo/public/assets/demos/bass-opening apps/web-demo/demo-content/bass-opening/actors.json C:/COMPARTIDO/pointclick-engine/node_modules/sharp
 ```
 
 El arte está versionado por decisión del propietario, igual que en `bass-ref`; la licencia
@@ -51,3 +57,18 @@ El smoke requiere `npm.cmd run dev`. Comprueba todos los pasos de la introducci�
 real acelerado, la barra y la puerta, el regreso desde la cornisa, la escalera, el uso de la
 placa en Joey, el final y el reinicio. Es headless y no toma capturas ni compara imágenes.
 Los tests de contenido comprueban también usos incorrectos de la placa y archivos ausentes.
+
+Para revisar solo las salas, `BASS_OPENING_SKIP_INTRO=1` salta la cinemática en el smoke.
+También comprueba las alturas de 56/28 píxeles y la escalera en ambos sentidos.
+
+## Errores que no se deben repetir
+
+- Un fondo de BASS no incluye sus objetos móviles. Importar únicamente LAYER y GRID deja
+  fuera ventiladores, puertas, prensa, humo, tráfico, ascensores y robots. Hay que importar
+  sus compacts y secuencias además del fondo.
+- Estas salas cargan el banco gráfico **0**. No buscar el primer archivo con apariencia
+  de sprite en otro banco: los mismos índices allí corresponden a dibujos distintos.
+- En las secuencias, `0xfffe` y `0xffff` son órdenes de sonido/sincronización, no imágenes.
+- La altura de la planta baja no se consigue encogiendo la hoja grande: hay otra hoja
+  de Foster, con sus poses y animaciones pequeñas.
+- Un recorrido que llega al final no valida por sí solo la integridad gráfica de las salas.

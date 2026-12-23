@@ -19,6 +19,7 @@ import {
 import { BASS_HOVER } from "../bass-ref";
 import rooms from "./rooms.json";
 import texts from "./texts.json";
+import { FOSTER_HEIGHT, MINI_HEIGHT, OPENING_SPRITES } from "./visuals";
 
 // Comienzo de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): las tres primeras pantallas del juego, desde
 // que Foster cae en la fábrica hasta que devuelve a Joey a la vida en un armazón de robot.
@@ -51,8 +52,7 @@ const box = ([x0, y0, x1, y1]: Box, baseY: number) => {
 };
 const t = (id: number) => `t.${id}`;
 const say = (...ids: number[]): Action[] => ids.map((id) => act.say(t(id)));
-const FOSTER_PX = 56 * SY;
-const flat = (top: number, bottom: number) => depthScaleRows({ by: n([0, top])[1], px: FOSTER_PX }, { by: n([0, bottom])[1], px: FOSTER_PX });
+const flat = (top: number, bottom: number, height: number) => depthScaleRows({ by: n([0, top])[1], px: height * SY }, { by: n([0, bottom])[1], px: height * SY });
 
 // ── Escenas ───────────────────────────────────────────────────────────────────────────────────────────────────
 export const S0_HIGH = "bass-s0-high";
@@ -129,11 +129,12 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
     background: r.background,
     music: MUSIC,
     ground: groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!]))),
-    depthScale: flat(Math.min(...ys), Math.max(...ys)),
+    depthScale: flat(Math.min(...ys), Math.max(...ys), room === "s0-low" ? MINI_HEIGHT : FOSTER_HEIGHT),
     pixelArt: PIXEL_ART,
     walls: [],
     interactions: [],
     planes: masks(room),
+    sprites: OPENING_SPRITES[room],
     ...rest,
   };
 };
@@ -141,6 +142,11 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
 /** Cambiar de sala: aparecer en `spawn` y entrar andando hasta `walkIn`, como hacen los scripts de cada puerta. */
 const goTo = (scene: string, spawn: P, walkIn?: P): Action[] =>
   [act.changeScene(scene, at(...spawn)), ...(walkIn ? [act.walkTo(at(...walkIn))] : [])];
+
+const climb = (direction: "up" | "down"): Action[] => [
+  act.lockInput(true), act.setFlag("opening.stairs"), act.animate("stairs-animation", direction, { wait: true }),
+  act.setFlag("opening.stairs", false), ...goTo(direction === "up" ? S0_HIGH : S0_LOW, direction === "up" ? [56, 84] : [64, 184]), act.lockInput(false),
+];
 
 // ── Pantalla 0, arriba: la pasarela ──────────────────────────────────────────────────────────────────────────────
 const s0High = roomScene("s0-high", {
@@ -154,16 +160,16 @@ const s0High = roomScene("s0-high", {
     hot("s0-high", "bar", {
       when: { notFlag: "bar.taken" },
       look: [otherwise(...say(4155))],
-      use: [otherwise(act.animate("player", "get_ticket", { wait: true }), act.giveItem(BAR), act.setFlag("bar.taken"))],
+      use: [otherwise(act.animate("player", "get_bar", { wait: true }), act.giveItem(BAR), act.setFlag("bar.taken"), act.animate("player", "put_bar", { wait: true }))],
     }),
     hot("s0-high", "fire_notice", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
     hot("s0-high", "door", {
       look: [otherwise(...say(4144))],
       // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
       use: [branch(cond.flag("door.open"), ...goTo(S1, [40, 112], [72, 116])), otherwise(...say(4145))],
-      useItem: { [BAR]: [otherwise(act.animate("player", "shrug", { wait: true }), act.setFlag("door.open"), ...say(4152), ...goTo(S1, [40, 112], [72, 116]))] },
+      useItem: { [BAR]: [otherwise(act.animate("player", "use_bar", { wait: true }), act.animate("door", "open", { wait: true }), act.setFlag("door.open"), ...say(4152), ...goTo(S1, [40, 112], [72, 116]))] },
     }),
-    hot("s0-high", "upstairs", { exit: "down", look: [otherwise(...goTo(S0_LOW, [64, 184]))], use: [otherwise(...goTo(S0_LOW, [64, 184]))] }),
+    hot("s0-high", "upstairs", { exit: "down", look: [otherwise(...climb("down"))], use: [otherwise(...climb("down"))] }),
   ],
 });
 
@@ -172,11 +178,11 @@ const s0Low = roomScene("s0-low", {
   curtainGroup: "bass-s0",
   playerSpawn: at(64, 184),
   hotspots: [
-    hot("s0-low", "stairs", { exit: "up", look: [otherwise(...goTo(S0_HIGH, [56, 84]))], use: [otherwise(...goTo(S0_HIGH, [56, 84]))] }),
+    hot("s0-low", "stairs", { exit: "up", look: [otherwise(...climb("up"))], use: [otherwise(...climb("up"))] }),
     hot("s0-low", "small_door", { look: [otherwise(...say(4518))], use: [otherwise(...say(4162))] }),
     // La prensa: su caja la fija el juego al ejecutarse; aquí, sobre la máquina del centro.
     hot("s0-low", "press", {
-      area: [140, 108, 176, 140],
+      area: [141, 110, 166, 126],
       look: [otherwise(...say(4159, 4160))],
       use: [otherwise(...say(4519))],
       useItem: { [JOEY_BOARD]: [otherwise(...say(4170, 4171))] },
@@ -204,7 +210,7 @@ const s2 = roomScene("s2", {
       look: [otherwise(...say(4194))],
       use: [otherwise(act.animate("player", "get_ticket", { wait: true }), ...say(4517))],
       // Lo que pide el juego desde el principio: la placa de Joey en un cuerpo nuevo.
-      useItem: { [JOEY_BOARD]: [otherwise(act.animate("player", "get_ticket", { wait: true }), act.removeItem(JOEY_BOARD), act.setFlag("joey.back"), act.wait(600), act.emit(OPENING_END))] },
+      useItem: { [JOEY_BOARD]: [otherwise(act.lockInput(true), act.animate("player", "get_ticket", { wait: true }), act.removeItem(JOEY_BOARD), act.animate("robot_shell", "wake", { wait: true }), act.setFlag("joey.back"), act.lockInput(false), act.emit(OPENING_END))] },
     }),
     hot("s2", "dead_loader", {
       look: [otherwise(...say(4435, 4436))],
@@ -216,6 +222,7 @@ const s2 = roomScene("s2", {
     hot("s2", "light_one", { look: [otherwise(...say(4192, 4193))], use: [otherwise(...say(4516))] }),
     hot("s2", "panel", { look: [otherwise(...say(4540))], use: [otherwise(...say(4543))] }),
     hot("s2", "top_lift", { look: [otherwise(...say(4330))], use: [otherwise(...say(4330))] }),
+    hot("s2", "hole", { look: [otherwise(...say(4428))], use: [otherwise(...say(4428))] }),
     hot("s2", "left_exit_rm2", { exit: "left", look: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))], use: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))] }),
     // La salida derecha lleva a la pantalla 4, fuera de la prueba: antes, lo primero es Joey.
     hot("s2", "right_exit_rm2", { exit: "right", look: [otherwise(...say(4401))], use: [otherwise(...say(4401))] }),

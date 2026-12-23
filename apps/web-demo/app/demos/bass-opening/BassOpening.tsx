@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
-import type { CutsceneSequence } from "@pointclick-engine/engine-core";
+import { useWorldStateStore, type CutsceneSequence } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
 import { BassGame } from "../bass-ref/BassRef";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
+import { CLIMBING_PLAYER_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 
 /** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
@@ -32,6 +33,7 @@ function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string
 export default function BassOpening() {
   const [stage, setStage] = useState<Stage>("title");
   const [font, setFont] = useState<BassFont | null>(null);
+  const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"]));
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
@@ -39,6 +41,7 @@ export default function BassOpening() {
   if (stage === "game") {
     return (
       <BassGame content={OPENING_CONTENT} rules={OPENING_RULES} start={OPENING_START}
+        playerCharacters={climbing ? CLIMBING_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS}
         title="Beneath a Steel Sky · Comienzo"
         blurb="Las tres primeras pantallas del freeware original (© Revolution Software). Clic izquierdo mira, derecho usa; el inventario, arriba."
         onRuntime={(runtime) => runtime.on("custom", (event) => { if (event.name === OPENING_END) setStage("end"); })} />
