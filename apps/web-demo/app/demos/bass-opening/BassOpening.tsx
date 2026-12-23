@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
 import type { CutsceneSequence } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
+import { OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
+import { BassGame } from "../bass-ref/BassRef";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
 
@@ -33,6 +35,16 @@ export default function BassOpening() {
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
+  // Las pantallas jugables: la interfaz de BASS con el contenido del comienzo; al revivir a Joey, fin de la prueba.
+  if (stage === "game") {
+    return (
+      <BassGame content={OPENING_CONTENT} rules={OPENING_RULES} start={OPENING_START}
+        title="Beneath a Steel Sky · Comienzo"
+        blurb="Las tres primeras pantallas del freeware original (© Revolution Software). Clic izquierdo mira, derecho usa; el inventario, arriba."
+        onRuntime={(runtime) => runtime.on("custom", (event) => { if (event.name === OPENING_END) setStage("end"); })} />
+    );
+  }
+
   return (
     <main className={own.page}>
       <header className={own.bar}>
@@ -57,17 +69,10 @@ export default function BassOpening() {
               renderSubtitle={(text, speaker) => <Subtitle font={font} text={text} speaker={speaker} />}
             />
           )}
-          {stage === "game" && (
-            <div className={own.panel}>
-              <h2>Pantallas jugables</h2>
-              <p>(En construcción.)</p>
-              <button type="button" onClick={() => setStage("end")}>Seguir</button>
-            </div>
-          )}
           {stage === "end" && (
             <div className={own.panel}>
               <h2>Hasta aquí llega la prueba</h2>
-              <p>Esto es todo lo que está montado del comienzo del juego.</p>
+              <p>Joey vuelve a la vida en su armazón de robot. Aquí terminan las primeras escenas del juego montadas sobre el motor.</p>
               <button type="button" onClick={() => setStage("title")}>Reiniciar</button>
             </div>
           )}

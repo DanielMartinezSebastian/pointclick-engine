@@ -1,0 +1,984 @@
+{
+ "rooms": {
+  "s1": {
+   "id": "s1",
+   "screen": 1,
+   "palette": "s1_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-opening/rooms/s1.png",
+   "masks": [
+    {
+     "id": "s1-mask-1",
+     "file": "/assets/demos/bass-opening/rooms/s1-mask-1.png",
+     "box": [
+      16,
+      48,
+      64,
+      136
+     ],
+     "baseY": 136
+    },
+    {
+     "id": "s1-mask-2",
+     "file": "/assets/demos/bass-opening/rooms/s1-mask-2.png",
+     "box": [
+      128,
+      136,
+      144,
+      168
+     ],
+     "baseY": 168
+    },
+    {
+     "id": "s1-mask-3",
+     "file": "/assets/demos/bass-opening/rooms/s1-mask-3.png",
+     "box": [
+      192,
+      152,
+      208,
+      184
+     ],
+     "baseY": 184
+    }
+   ],
+   "walk": {
+    "cells": 16,
+    "outline": [
+     [
+      112,
+      100
+     ],
+     [
+      128,
+      100
+     ],
+     [
+      128,
+      108
+     ],
+     [
+      120,
+      108
+     ],
+     [
+      120,
+      124
+     ],
+     [
+      64,
+      124
+     ],
+     [
+      64,
+      108
+     ],
+     [
+      112,
+      108
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "outside_ledge",
+     "compact": 95,
+     "name": null,
+     "box": [
+      64,
+      96,
+      128,
+      121
+     ],
+     "actionScript": 31,
+     "list": "sc1_mouse",
+     "floor": true
+    },
+    {
+     "id": "fire_notice2",
+     "compact": 4152,
+     "name": 4151,
+     "box": [
+      74,
+      56,
+      87,
+      69
+     ],
+     "actionScript": 4147,
+     "list": "sc1_mouse",
+     "approach": [
+      80,
+      112,
+      "north"
+     ]
+    },
+    {
+     "id": "r1_door",
+     "compact": 97,
+     "name": 4148,
+     "box": [
+      58,
+      41,
+      74,
+      105
+     ],
+     "actionScript": 4145,
+     "list": "sc1_mouse",
+     "approach": [
+      40,
+      112
+     ]
+    },
+    {
+     "id": "ss_sign",
+     "compact": 4153,
+     "name": 4176,
+     "box": [
+      248,
+      7,
+      273,
+      84
+     ],
+     "actionScript": 51,
+     "list": "sc1_mouse",
+     "approach": [
+      112,
+      112,
+      "east"
+     ]
+    }
+   ]
+  },
+  "s2": {
+   "id": "s2",
+   "screen": 2,
+   "palette": "s2_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-opening/rooms/s2.png",
+   "masks": [
+    {
+     "id": "s2-mask-1",
+     "file": "/assets/demos/bass-opening/rooms/s2-mask-1.png",
+     "box": [
+      160,
+      0,
+      176,
+      136
+     ],
+     "baseY": 136
+    },
+    {
+     "id": "s2-mask-2",
+     "file": "/assets/demos/bass-opening/rooms/s2-mask-2.png",
+     "box": [
+      0,
+      48,
+      320,
+      192
+     ],
+     "baseY": 192
+    }
+   ],
+   "walk": {
+    "cells": 229,
+    "outline": [
+     [
+      72,
+      92
+     ],
+     [
+      240,
+      92
+     ],
+     [
+      240,
+      108
+     ],
+     [
+      264,
+      108
+     ],
+     [
+      264,
+      148
+     ],
+     [
+      256,
+      148
+     ],
+     [
+      256,
+      156
+     ],
+     [
+      248,
+      156
+     ],
+     [
+      248,
+      164
+     ],
+     [
+      24,
+      164
+     ],
+     [
+      24,
+      108
+     ],
+     [
+      48,
+      108
+     ],
+     [
+      48,
+      100
+     ],
+     [
+      72,
+      100
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "loader",
+     "compact": 4121,
+     "name": 4426,
+     "box": [
+      78,
+      56,
+      98,
+      104
+     ],
+     "actionScript": 4180,
+     "list": "sc2_mouse"
+    },
+    {
+     "id": "dead_loader",
+     "compact": 4133,
+     "name": 4426,
+     "box": [
+      78,
+      56,
+      98,
+      104
+     ],
+     "actionScript": 4179,
+     "list": "sc2_mouse",
+     "approach": [
+      80,
+      128,
+      "north"
+     ]
+    },
+    {
+     "id": "joey",
+     "compact": 1,
+     "name": 3,
+     "box": [
+      182,
+      152,
+      202,
+      177
+     ],
+     "actionScript": 36,
+     "list": "sc2_mouse",
+     "approach": [
+      48,
+      136
+     ]
+    },
+    {
+     "id": "robot_shell",
+     "compact": 4131,
+     "name": 4546,
+     "box": [
+      184,
+      158,
+      200,
+      174
+     ],
+     "actionScript": 4184,
+     "list": "sc2_mouse",
+     "approach": [
+      192,
+      160,
+      "south"
+     ]
+    },
+    {
+     "id": "junk1",
+     "compact": 4339,
+     "name": 4546,
+     "box": [
+      148,
+      157,
+      178,
+      173
+     ],
+     "actionScript": 4191,
+     "list": "sc2_mouse",
+     "approach": [
+      168,
+      160,
+      "south"
+     ]
+    },
+    {
+     "id": "junk2",
+     "compact": 4340,
+     "name": 4546,
+     "box": [
+      204,
+      153,
+      227,
+      179
+     ],
+     "actionScript": 4193,
+     "list": "sc2_mouse",
+     "approach": [
+      208,
+      160,
+      "south"
+     ]
+    },
+    {
+     "id": "light_one",
+     "compact": 4126,
+     "name": 4186,
+     "box": [
+      88,
+      52,
+      100,
+      60
+     ],
+     "actionScript": 4186,
+     "list": "sc2_mouse",
+     "approach": [
+      88,
+      96
+     ]
+    },
+    {
+     "id": "panel",
+     "compact": 4127,
+     "name": 4186,
+     "box": [
+      193,
+      51,
+      205,
+      63
+     ],
+     "actionScript": 4189,
+     "list": "sc2_mouse",
+     "approach": [
+      200,
+      104,
+      "north"
+     ]
+    },
+    {
+     "id": "top_lift",
+     "compact": 4116,
+     "name": 28691,
+     "box": [
+      116,
+      114,
+      164,
+      135
+     ],
+     "actionScript": 4166,
+     "list": "sc2_mouse"
+    },
+    {
+     "id": "hole",
+     "compact": 4119,
+     "name": 28692,
+     "box": [
+      119,
+      116,
+      164,
+      135
+     ],
+     "actionScript": 4176,
+     "list": "sc2_mouse"
+    },
+    {
+     "id": "s2_floor",
+     "compact": 115,
+     "name": null,
+     "box": [
+      24,
+      88,
+      264,
+      159
+     ],
+     "actionScript": 31,
+     "list": "sc2_mouse",
+     "floor": true
+    },
+    {
+     "id": "left_exit_rm2",
+     "compact": 4315,
+     "name": 28673,
+     "box": [
+      0,
+      28,
+      20,
+      178
+     ],
+     "actionScript": 4158,
+     "list": "sc2_mouse",
+     "approach": [
+      -24,
+      112
+     ],
+     "exit": true
+    },
+    {
+     "id": "right_exit_rm2",
+     "compact": 4103,
+     "name": 28673,
+     "box": [
+      260,
+      49,
+      271,
+      120
+     ],
+     "actionScript": 4165,
+     "list": "sc2_mouse",
+     "approach": [
+      296,
+      112
+     ],
+     "exit": true
+    }
+   ]
+  },
+  "s0-high": {
+   "id": "s0-high",
+   "screen": 0,
+   "palette": "s0_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-opening/rooms/s0.png",
+   "masks": [
+    {
+     "id": "s0-mask-1",
+     "file": "/assets/demos/bass-opening/rooms/s0-mask-1.png",
+     "box": [
+      0,
+      0,
+      112,
+      96
+     ],
+     "baseY": 96
+    },
+    {
+     "id": "s0-mask-2",
+     "file": "/assets/demos/bass-opening/rooms/s0-mask-2.png",
+     "box": [
+      0,
+      8,
+      320,
+      192
+     ],
+     "baseY": 192
+    }
+   ],
+   "walk": {
+    "cells": 88,
+    "outline": [
+     [
+      40,
+      76
+     ],
+     [
+      256,
+      76
+     ],
+     [
+      256,
+      84
+     ],
+     [
+      272,
+      84
+     ],
+     [
+      272,
+      100
+     ],
+     [
+      24,
+      100
+     ],
+     [
+      24,
+      92
+     ],
+     [
+      32,
+      92
+     ],
+     [
+      32,
+      84
+     ],
+     [
+      40,
+      84
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "upstairs",
+     "compact": 70,
+     "name": 4147,
+     "box": [
+      36,
+      71,
+      72,
+      75
+     ],
+     "actionScript": 4105,
+     "list": "screen0_high_mouse",
+     "approach": [
+      56,
+      80,
+      "north"
+     ]
+    },
+    {
+     "id": "floor",
+     "compact": 17,
+     "name": null,
+     "box": [
+      24,
+      72,
+      272,
+      95
+     ],
+     "actionScript": 31,
+     "list": "screen0_high_mouse",
+     "floor": true
+    },
+    {
+     "id": "low_floor",
+     "compact": 67,
+     "name": null,
+     "box": [
+      35,
+      136,
+      272,
+      176
+     ],
+     "actionScript": 31,
+     "list": "screen0_high_mouse",
+     "approach": [
+      56,
+      80,
+      "north"
+     ]
+    },
+    {
+     "id": "bar",
+     "compact": 85,
+     "name": 4295,
+     "box": [
+      15,
+      69,
+      32,
+      72
+     ],
+     "actionScript": 4110,
+     "list": "screen0_high_mouse",
+     "approach": [
+      32,
+      96
+     ]
+    },
+    {
+     "id": "fire_notice",
+     "compact": 4151,
+     "name": 4151,
+     "box": [
+      273,
+      36,
+      279,
+      46
+     ],
+     "actionScript": 4135,
+     "list": "screen0_high_mouse",
+     "approach": [
+      256,
+      96
+     ]
+    },
+    {
+     "id": "door",
+     "compact": 90,
+     "name": 4148,
+     "box": [
+      272,
+      31,
+      288,
+      89
+     ],
+     "actionScript": 4114,
+     "list": "screen0_high_mouse",
+     "approach": [
+      264,
+      96
+     ]
+    },
+    {
+     "id": "coordinate_test",
+     "compact": 18,
+     "name": null,
+     "box": [
+      8,
+      8,
+      72,
+      20
+     ],
+     "actionScript": 0,
+     "list": "screen0_high_mouse"
+    }
+   ]
+  },
+  "s0-low": {
+   "id": "s0-low",
+   "screen": 0,
+   "palette": "s0_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-opening/rooms/s0.png",
+   "masks": [
+    {
+     "id": "s0-mask-1",
+     "file": "/assets/demos/bass-opening/rooms/s0-mask-1.png",
+     "box": [
+      0,
+      0,
+      112,
+      96
+     ],
+     "baseY": 96
+    },
+    {
+     "id": "s0-mask-2",
+     "file": "/assets/demos/bass-opening/rooms/s0-mask-2.png",
+     "box": [
+      0,
+      8,
+      320,
+      192
+     ],
+     "baseY": 192
+    }
+   ],
+   "walk": {
+    "cells": 106,
+    "outline": [
+     [
+      48,
+      140
+     ],
+     [
+      272,
+      140
+     ],
+     [
+      272,
+      148
+     ],
+     [
+      240,
+      148
+     ],
+     [
+      240,
+      156
+     ],
+     [
+      272,
+      156
+     ],
+     [
+      272,
+      164
+     ],
+     [
+      256,
+      164
+     ],
+     [
+      256,
+      172
+     ],
+     [
+      184,
+      172
+     ],
+     [
+      184,
+      164
+     ],
+     [
+      128,
+      164
+     ],
+     [
+      128,
+      172
+     ],
+     [
+      48,
+      172
+     ],
+     [
+      48,
+      188
+     ],
+     [
+      32,
+      188
+     ],
+     [
+      32,
+      180
+     ],
+     [
+      40,
+      180
+     ],
+     [
+      40,
+      156
+     ],
+     [
+      32,
+      156
+     ],
+     [
+      32,
+      148
+     ],
+     [
+      48,
+      148
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "stairs",
+     "compact": 69,
+     "name": 4147,
+     "box": [
+      66,
+      170,
+      78,
+      184
+     ],
+     "actionScript": 4102,
+     "list": "screen0_low_mouse",
+     "approach": [
+      64,
+      184,
+      "east"
+     ]
+    },
+    {
+     "id": "jobsworth",
+     "compact": 4122,
+     "name": 4,
+     "box": [
+      284,
+      116,
+      292,
+      144
+     ],
+     "actionScript": 38,
+     "list": "screen0_low_mouse"
+    },
+    {
+     "id": "mini_so",
+     "compact": 4100,
+     "name": 16,
+     "box": [
+      26,
+      124,
+      34,
+      152
+     ],
+     "actionScript": 38,
+     "list": "screen0_low_mouse"
+    },
+    {
+     "id": "small_door",
+     "compact": 105,
+     "name": 4148,
+     "box": [
+      35,
+      112,
+      44,
+      148
+     ],
+     "actionScript": 46,
+     "list": "screen0_low_mouse",
+     "approach": [
+      16,
+      152,
+      "west"
+     ]
+    },
+    {
+     "id": "right_exit0",
+     "compact": 111,
+     "name": 28673,
+     "box": [
+      265,
+      114,
+      274,
+      150
+     ],
+     "actionScript": 4120,
+     "list": "screen0_low_mouse",
+     "approach": [
+      288,
+      160
+     ],
+     "exit": true
+    },
+    {
+     "id": "press",
+     "compact": 4321,
+     "name": 4146,
+     "box": [
+      -128,
+      -136,
+      -103,
+      -120
+     ],
+     "actionScript": 4138,
+     "list": "screen0_low_mouse",
+     "approach": [
+      152,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "floor",
+     "compact": 17,
+     "name": null,
+     "box": [
+      24,
+      72,
+      272,
+      95
+     ],
+     "actionScript": 31,
+     "list": "screen0_low_mouse",
+     "approach": [
+      64,
+      184,
+      "east"
+     ]
+    },
+    {
+     "id": "load_point",
+     "compact": 4125,
+     "name": 28756,
+     "box": [
+      48,
+      152,
+      54,
+      157
+     ],
+     "actionScript": 4140,
+     "list": "screen0_low_mouse",
+     "approach": [
+      56,
+      152,
+      "south"
+     ]
+    },
+    {
+     "id": "low_floor",
+     "compact": 67,
+     "name": null,
+     "box": [
+      35,
+      136,
+      272,
+      176
+     ],
+     "actionScript": 31,
+     "list": "screen0_low_mouse",
+     "floor": true
+    },
+    {
+     "id": "coordinate_test",
+     "compact": 18,
+     "name": null,
+     "box": [
+      8,
+      8,
+      72,
+      20
+     ],
+     "actionScript": 0,
+     "list": "screen0_low_mouse"
+    }
+   ]
+  }
+ },
+ "texts": {
+  "3": "Joey",
+  "4": "Hombre",
+  "16": "Tenía que INSPECCIONARLO.",
+  "4146": "Prensa",
+  "4147": "Escaleras",
+  "4148": "Puerta",
+  "4151": "Letrero",
+  "4176": "Señal",
+  "4186": "Panel de visualización",
+  "4295": "Barra de metal",
+  "4426": "Transportador",
+  "4546": "Chatarra",
+  "28673": "Salir",
+  "28691": "Ascensor",
+  "28692": "Agujero",
+  "28756": "Panel"
+ }
+}

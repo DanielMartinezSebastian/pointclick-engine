@@ -1,0 +1,243 @@
+import {
+  act,
+  branch,
+  cond,
+  DEFAULT_SCENE_CAMERA,
+  otherwise,
+  sceneAuthoring,
+  type Action,
+  type Branch,
+  type GameContent,
+  type GameItemConfig,
+  type GameRuleConfig,
+  type GameSceneConfig,
+  type GameSceneHotspot,
+  type NpcFacing,
+  type ScenePlane,
+} from "@pointclick-engine/engine-core";
+
+import { BASS_HOVER } from "../bass-ref";
+import rooms from "./rooms.json";
+import texts from "./texts.json";
+
+// Comienzo de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): las tres primeras pantallas del juego, desde
+// que Foster cae en la fábrica hasta que devuelve a Joey a la vida en un armazón de robot.
+//   - rooms.json: salas normalizadas por el importador (fondo, máscaras, zona de paso, objetos con su caja de ratón,
+//     su nombre y su punto de parada del juego). La pantalla 0 son dos salas con el mismo dibujo: la pasarela de arriba
+//     y la planta de abajo, unidas por la escalera.
+//   - texts.json: los textos en español que dicen los scripts de cada objeto.
+//   - Aquí, solo la lógica: qué hace cada objeto al mirarlo o usarlo, con las frases de su script original.
+// Coordenadas en píxeles nativos (320x192); los pies de Foster, (xcood − 128, ycood − 128).
+
+const MUSIC = { trackUrl: "/assets/demos/bass-opening/music/section-1-music-2.ogg", persistAcrossScenes: true, fadeMs: 0 };
+const FRAME = rooms.rooms.s2.frame as [number, number];
+const [SX, SY] = rooms.rooms.s2.scale as [number, number];
+const PIXEL_ART = { frame: FRAME, scale: [SX, SY] as [number, number] };
+const HALF_VIEW = (DEFAULT_SCENE_CAMERA.viewHeight * FRAME[0]) / FRAME[1] / 2;
+const { groundWalk, standAt, depthScaleRows, boxOver, floorZ } = sceneAuthoring({
+  camera: { ...DEFAULT_SCENE_CAMERA, frame: FRAME },
+  groundHalfWidth: HALF_VIEW,
+});
+
+type P = [number, number];
+type Box = [number, number, number, number];
+type RoomId = keyof typeof rooms.rooms;
+type RoomObject = (typeof rooms.rooms)[RoomId]["objects"][number];
+const n = ([x, y]: P): P => [Math.round(x * SX), Math.round(y * SY)];
+const at = (x: number, y: number) => standAt(...n([x, y]));
+const box = ([x0, y0, x1, y1]: Box, baseY: number) => {
+  const [a, b] = n([x0, y0]), [c, d] = n([x1, y1]);
+  return boxOver(a, b, c, d, n([0, baseY])[1]);
+};
+const t = (id: number) => `t.${id}`;
+const say = (...ids: number[]): Action[] => ids.map((id) => act.say(t(id)));
+const FOSTER_PX = 56 * SY;
+const flat = (top: number, bottom: number) => depthScaleRows({ by: n([0, top])[1], px: FOSTER_PX }, { by: n([0, bottom])[1], px: FOSTER_PX });
+
+// ── Escenas ───────────────────────────────────────────────────────────────────────────────────────────────────
+export const S0_HIGH = "bass-s0-high";
+export const S0_LOW = "bass-s0-low";
+export const S1 = "bass-s1";
+export const S2 = "bass-s2";
+const SCENE_OF: Record<RoomId, string> = { "s0-high": S0_HIGH, "s0-low": S0_LOW, s1: S1, s2: S2 };
+
+/** Objetos que se usan: la placa de Joey (con la que empieza Foster) y la barra de metal de la pasarela. */
+export const JOEY_BOARD = "joey-board";
+export const BAR = "bar";
+/** Fin de la prueba: Joey vuelve a la vida en el armazón (la demo escucha este evento). */
+export const OPENING_END = "bass-opening.end";
+
+const object = (room: RoomId, id: string): RoomObject => {
+  const o = rooms.rooms[room].objects.find((x) => x.id === id);
+  if (!o) throw new Error(`Objeto ${id} sin importar en ${room}`);
+  return o;
+};
+
+interface Use {
+  look?: Branch[];
+  use?: Branch[];
+  useItem?: Record<string, Branch[]>;
+  /** Caja de ratón propia (cuando la del compact la fija el juego al ejecutarse). */
+  area?: Box;
+  approach?: P | [number, number, NpcFacing];
+  when?: { flag?: string; notFlag?: string };
+  exit?: "left" | "right" | "up" | "down";
+}
+
+/**
+ * Hotspot de un objeto importado: su caja de ratón y su nombre del juego, su punto de parada (y orientación) de la
+ * tabla getTo, y lo que hace. Registra a la vez la zona del cursor de la interfaz de BASS.
+ */
+const hot = (room: RoomId, id: string, behaviour: Use): GameSceneHotspot => {
+  const o = object(room, id);
+  const area = behaviour.area ?? (o.box as Box);
+  const sceneId = SCENE_OF[room];
+  const label = o.name ? t(o.name) : `bass.opening.${id}`;
+  (BASS_HOVER[sceneId] ??= []).push({ box: area, label, hotspotId: id, ...(behaviour.exit ? { exit: behaviour.exit } : {}), ...behaviour.when });
+  const [ax, ay, facing] = (behaviour.approach ?? o.approach ?? null) as [number, number, NpcFacing?] | null ?? [];
+  const when = behaviour.when;
+  return {
+    id,
+    label,
+    ...box(area, area[3]),
+    ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), ...(facing ? { approachFacing: facing } : {}) } : {}),
+    verbs: { ...(behaviour.look ? { look: behaviour.look } : {}), ...(behaviour.use ? { use: behaviour.use } : {}) },
+    ...(behaviour.useItem ? { useItem: behaviour.useItem } : {}),
+    useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
+    ...(when ? { visibleWhen: cond.all(...[when.flag ? cond.flag(when.flag) : null, when.notFlag ? cond.not(cond.flag(when.notFlag)) : null].filter((c) => c !== null)) } : {}),
+  };
+};
+
+/** Máscaras del juego (LAYER_1 por GRID_1): tapan a Foster cuando sus pies están por encima de su fila base. */
+const masks = (room: RoomId): ScenePlane[] =>
+  rooms.rooms[room].masks.map(({ id, file, box: [x0, y0, x1, y1], baseY }) => ({
+    id,
+    image: file,
+    rect: [(x0 * SX) / FRAME[0], (y0 * SY) / FRAME[1], ((x1 - x0) * SX) / FRAME[0], ((y1 - y0) * SY) / FRAME[1]],
+    depth: 0,
+    baseZ: floorZ(baseY! * SY),
+    receivesLight: false,
+  }));
+
+/** Escena a partir de la sala normalizada: fondo, máscaras, zona de paso y lo que se le añada. */
+const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameSceneConfig, "playerSpawn" | "hotspots">): GameSceneConfig => {
+  const r = rooms.rooms[room];
+  const ys = r.walk.outline.map(([, y]) => y!);
+  return {
+    id: SCENE_OF[room],
+    label: `bass.opening.scene.${room}`,
+    background: r.background,
+    music: MUSIC,
+    ground: groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!]))),
+    depthScale: flat(Math.min(...ys), Math.max(...ys)),
+    pixelArt: PIXEL_ART,
+    walls: [],
+    interactions: [],
+    planes: masks(room),
+    ...rest,
+  };
+};
+
+/** Cambiar de sala: aparecer en `spawn` y entrar andando hasta `walkIn`, como hacen los scripts de cada puerta. */
+const goTo = (scene: string, spawn: P, walkIn?: P): Action[] =>
+  [act.changeScene(scene, at(...spawn)), ...(walkIn ? [act.walkTo(at(...walkIn))] : [])];
+
+// ── Pantalla 0, arriba: la pasarela ──────────────────────────────────────────────────────────────────────────────
+const s0High = roomScene("s0-high", {
+  curtainGroup: "bass-s0",
+  playerSpawn: at(64, 92),
+  // Arranque de Foster (script de la pantalla 0): sube a la pasarela y se para a pensar.
+  onEnter: [branch(cond.not(cond.flag("opening.started")),
+    act.setFlag("opening.started"), act.giveItem(JOEY_BOARD), act.lockInput(true), act.walkTo(at(96, 92)), act.face("south"),
+    ...say(4362, 4377, 4379, 4398, 4401), act.lockInput(false))],
+  hotspots: [
+    hot("s0-high", "bar", {
+      when: { notFlag: "bar.taken" },
+      look: [otherwise(...say(4155))],
+      use: [otherwise(act.animate("player", "get_ticket", { wait: true }), act.giveItem(BAR), act.setFlag("bar.taken"))],
+    }),
+    hot("s0-high", "fire_notice", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
+    hot("s0-high", "door", {
+      look: [otherwise(...say(4144))],
+      // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
+      use: [branch(cond.flag("door.open"), ...goTo(S1, [40, 112], [72, 116])), otherwise(...say(4145))],
+      useItem: { [BAR]: [otherwise(act.animate("player", "shrug", { wait: true }), act.setFlag("door.open"), ...say(4152), ...goTo(S1, [40, 112], [72, 116]))] },
+    }),
+    hot("s0-high", "upstairs", { exit: "down", look: [otherwise(...goTo(S0_LOW, [64, 184]))], use: [otherwise(...goTo(S0_LOW, [64, 184]))] }),
+  ],
+});
+
+// ── Pantalla 0, abajo: la planta de la fábrica ───────────────────────────────────────────────────────────────────
+const s0Low = roomScene("s0-low", {
+  curtainGroup: "bass-s0",
+  playerSpawn: at(64, 184),
+  hotspots: [
+    hot("s0-low", "stairs", { exit: "up", look: [otherwise(...goTo(S0_HIGH, [56, 84]))], use: [otherwise(...goTo(S0_HIGH, [56, 84]))] }),
+    hot("s0-low", "small_door", { look: [otherwise(...say(4518))], use: [otherwise(...say(4162))] }),
+    // La prensa: su caja la fija el juego al ejecutarse; aquí, sobre la máquina del centro.
+    hot("s0-low", "press", {
+      area: [140, 108, 176, 140],
+      look: [otherwise(...say(4159, 4160))],
+      use: [otherwise(...say(4519))],
+      useItem: { [JOEY_BOARD]: [otherwise(...say(4170, 4171))] },
+    }),
+    hot("s0-low", "load_point", { look: [otherwise(...say(4538))], use: [otherwise(...say(4541))] }),
+    hot("s0-low", "right_exit0", { exit: "right", look: [otherwise(...goTo(S2, [0, 136], [40, 136]))], use: [otherwise(...goTo(S2, [0, 136], [40, 136]))] }),
+  ],
+});
+
+// ── Pantalla 1: la cornisa ───────────────────────────────────────────────────────────────────────────────────────
+const s1 = roomScene("s1", {
+  playerSpawn: at(72, 116),
+  hotspots: [
+    hot("s1", "fire_notice2", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
+    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [otherwise(...goTo(S0_HIGH, [264, 96], [232, 92]))] }),
+    hot("s1", "ss_sign", { look: [otherwise(...say(4179, 4180))], use: [otherwise(...say(4181, 4182))] }),
+  ],
+});
+
+// ── Pantalla 2: la nave del transportador ────────────────────────────────────────────────────────────────────────
+const s2 = roomScene("s2", {
+  playerSpawn: at(40, 136),
+  hotspots: [
+    hot("s2", "robot_shell", {
+      look: [otherwise(...say(4194))],
+      use: [otherwise(act.animate("player", "get_ticket", { wait: true }), ...say(4517))],
+      // Lo que pide el juego desde el principio: la placa de Joey en un cuerpo nuevo.
+      useItem: { [JOEY_BOARD]: [otherwise(act.animate("player", "get_ticket", { wait: true }), act.removeItem(JOEY_BOARD), act.setFlag("joey.back"), act.wait(600), act.emit(OPENING_END))] },
+    }),
+    hot("s2", "dead_loader", {
+      look: [otherwise(...say(4435, 4436))],
+      use: [otherwise(...say(4437))],
+      useItem: { [JOEY_BOARD]: [otherwise(...say(4457))] },
+    }),
+    hot("s2", "junk1", { look: [otherwise(...say(4544))], use: [otherwise(...say(4545))] }),
+    hot("s2", "junk2", { look: [otherwise(...say(4523))], use: [otherwise(...say(4547))] }),
+    hot("s2", "light_one", { look: [otherwise(...say(4192, 4193))], use: [otherwise(...say(4516))] }),
+    hot("s2", "panel", { look: [otherwise(...say(4540))], use: [otherwise(...say(4543))] }),
+    hot("s2", "top_lift", { look: [otherwise(...say(4330))], use: [otherwise(...say(4330))] }),
+    hot("s2", "left_exit_rm2", { exit: "left", look: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))], use: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))] }),
+    // La salida derecha lleva a la pantalla 4, fuera de la prueba: antes, lo primero es Joey.
+    hot("s2", "right_exit_rm2", { exit: "right", look: [otherwise(...say(4401))], use: [otherwise(...say(4401))] }),
+  ],
+});
+
+const item = (id: string, nameText: number): GameItemConfig => ({
+  id, name: t(nameText), spriteUrl: `/assets/demos/bass-ref/menu/${id}.png`, interactionRules: {}, defaultRule: { outcome: "return" },
+});
+
+export const OPENING_START = S0_HIGH;
+export const OPENING_CONTENT: GameContent = {
+  scenes: [s0High, s0Low, s1, s2],
+  items: [item(JOEY_BOARD, 6), item(BAR, 5)],
+  dialogues: [],
+};
+
+const r = (key: string, text: string): GameRuleConfig => ({ key, phrases: [text] });
+export const OPENING_RULES: GameRuleConfig[] = [
+  ...Object.entries(texts as Record<string, string>).map(([id, text]) => r(t(Number(id)), text)),
+  r("bass.opening.scene.s0-high", "Pasarela de la fábrica"),
+  r("bass.opening.scene.s0-low", "Planta de la fábrica"),
+  r("bass.opening.scene.s1", "Cornisa"),
+  r("bass.opening.scene.s2", "Nave del transportador"),
+];
