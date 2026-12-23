@@ -84,3 +84,14 @@ describe("act.npcWalkTo", () => {
     expect(await run.done).toBe("finished");
   });
 });
+
+describe("act.face", () => {
+  it("anota la orientación del jugador sin esperar", async () => {
+    h = setup({ instantWalk: false });
+    rt = h.rt;
+    const run = rt.runScript([act.face("east"), act.setFlag("turned")]);
+    expect(await run.done).toBe("finished");
+    expect(getWorldState().flags.turned).toBe(true);
+    expect(getSceneAnimationState().face?.facing).toBe("east");
+  });
+});

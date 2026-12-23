@@ -1,4 +1,4 @@
-import type { FocusRadii, GameVec3, PlacedSceneItem } from "../types";
+import type { FocusRadii, GameVec3, NpcFacing, PlacedSceneItem } from "../types";
 import type { FlagValue } from "../state/worldStateStore";
 import type { Condition } from "./conditions";
 
@@ -25,7 +25,9 @@ export type Action =
   // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
   | { animate: string; animation: string; wait?: boolean }
   // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
-  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean };
+  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean }
+  // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
+  | { face: NpcFacing };
 
 export type Script = Action[];
 
@@ -74,6 +76,8 @@ export const act = {
    * Manda el NPC `id` a `position` (centro del cuerpo, como `playerSpawn`); con `wait`, el guion sigue cuando
    * llega. Un acompañante (`follow`) se queda allí hasta `npcWalkTo(id, null)`, que lo devuelve al jugador.
    */
+  /** Gira al jugador hacia `facing` (de pie, sin andar): como `fnTurnTo` de los juegos clásicos. */
+  face: (facing: NpcFacing): Action => ({ face: facing }),
   npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean } = {}): Action =>
     options.wait ? { npcWalkTo: id, position, wait: true } : { npcWalkTo: id, position },
 };

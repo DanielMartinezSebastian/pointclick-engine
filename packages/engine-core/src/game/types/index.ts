@@ -273,6 +273,8 @@ export interface GameSceneHotspot {
   hasCollision?: boolean;
   /** Punto al que camina el jugador antes de actuar. Sin el, actua desde donde esta. */
   approach?: GameVec3;
+  /** Hacia dónde se gira el jugador al llegar a `approach` (`act.face`). Sin ella, mira hacia donde andaba. */
+  approachFacing?: NpcFacing;
   verbs?: Partial<Record<Verb, Branch[]>>;
   /** Ramas por itemId al usar un item del inventario sobre el hotspot. */
   useItem?: Record<string, Branch[]>;
@@ -297,6 +299,8 @@ export interface GameSceneNpc {
   visibleWhen?: Condition;
   hasCollision?: boolean;
   approach?: GameVec3;
+  /** Hacia dónde se gira el jugador al llegar a `approach`, como en un hotspot. */
+  approachFacing?: NpcFacing;
   /**
    * Caja clicable del NPC: semi-extensiones y desplazamiento de su centro respecto a `position`.
    * Por defecto cubre un sprite del tamano por defecto, de los pies a la cabeza.

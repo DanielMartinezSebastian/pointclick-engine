@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import type { NpcFacing } from "../types";
+
 /**
  * sceneAnimationStore — animaciones pedidas por los guiones (`act.animate`).
  *
@@ -24,6 +26,9 @@ export interface NpcWalkRequest {
 export type SceneAnimationStoreState = {
   requests: Record<string, SceneAnimationRequest>;
   walks: Record<string, NpcWalkRequest>;
+  /** Última orden de girar al jugador (`act.face`): el renderer lo deja de pie mirando a `facing`. */
+  face: { facing: NpcFacing; seq: number } | null;
+  facePlayer: (facing: NpcFacing) => void;
   /** Manda al NPC `id` a `position` (o a seguir al jugador con null) y devuelve su `seq`. */
   walkNpc: (id: string, position: [number, number, number] | null) => number;
   /** Marca llegado el destino `seq` de `id` (si sigue siendo el vigente). */
@@ -40,6 +45,8 @@ let nextSeq = 0;
 export const useSceneAnimationStore = create<SceneAnimationStoreState>((set, get) => ({
   requests: {},
   walks: {},
+  face: null,
+  facePlayer: (facing) => set({ face: { facing, seq: ++nextSeq } }),
   walkNpc: (id, position) => {
     const seq = ++nextSeq;
     set({ walks: { ...get().walks, [id]: { position, seq, done: position === null } } });
@@ -60,7 +67,7 @@ export const useSceneAnimationStore = create<SceneAnimationStoreState>((set, get
     if (!current || current.seq !== seq || current.done) return;
     set({ requests: { ...get().requests, [target]: { ...current, done: true } } });
   },
-  reset: () => set({ requests: {}, walks: {} }),
+  reset: () => set({ requests: {}, walks: {}, face: null }),
 }));
 
 export function getSceneAnimationState() {

@@ -10,7 +10,7 @@ import {
 } from "../state";
 import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
 import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAnimationStore";
-import type { FocusRadii, GameVec3 } from "../types";
+import type { FocusRadii, GameVec3, NpcFacing } from "../types";
 import type { Action, Script } from "./actions";
 
 /** Lo que el secuenciador necesita del runtime (todo inyectado: sin acoplarse a el). */
@@ -236,6 +236,11 @@ function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<v
   });
 }
 
+/** face: anota la orientación en `sceneAnimationStore`; el renderer gira al jugador. No espera. */
+function faceExecutor(action: Action): void {
+  getSceneAnimationState().facePlayer(field<NpcFacing>(action, "face"));
+}
+
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
@@ -248,6 +253,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["focus", focusExecutor],
     ["animate", animateExecutor],
     ["npcWalkTo", npcWalkToExecutor],
+    ["face", faceExecutor],
     [
       "setFlag",
       (a, ctx) =>

@@ -73,7 +73,11 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     if (body === null) return noAction("no-rule");
 
     deps.emit({ type: "hotspot:interacted", ...base });
-    const script: Script = hotspot.approach ? [{ walkTo: hotspot.approach }, ...body] : body;
+    // Llega a `approach` y, con `approachFacing`, se gira hacia allí antes de actuar (como en el juego original).
+    const arrive: Script = hotspot.approach
+      ? [{ walkTo: hotspot.approach }, ...(hotspot.approachFacing ? [{ face: hotspot.approachFacing }] : [])]
+      : [];
+    const script: Script = [...arrive, ...body];
     deps.runScript(script);
   });
 }

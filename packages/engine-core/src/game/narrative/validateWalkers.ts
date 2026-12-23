@@ -22,6 +22,7 @@ export const ACTION_KINDS = [
   "focus",
   "animate",
   "npcWalkTo",
+  "face",
 ] as const;
 
 /** En el orden en que `evaluateCondition` las reconoce. */

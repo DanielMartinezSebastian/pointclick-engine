@@ -28,6 +28,7 @@ export function npcToHotspot(npc: GameSceneNpc): GameSceneHotspot {
     ...(npc.visibleWhen !== undefined ? { visibleWhen: npc.visibleWhen } : {}),
     ...(npc.hasCollision !== undefined ? { hasCollision: npc.hasCollision } : {}),
     ...(npc.approach !== undefined ? { approach: npc.approach } : {}),
+    ...(npc.approachFacing !== undefined ? { approachFacing: npc.approachFacing } : {}),
     ...(verbs !== undefined ? { verbs } : {}),
     ...(npc.useItem !== undefined ? { useItem: npc.useItem } : {}),
     ...(npc.useItemDefault !== undefined ? { useItemDefault: npc.useItemDefault } : {}),
