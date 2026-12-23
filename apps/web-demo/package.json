@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run && npm run test:node",
+    "test:node": "node --test \"assets-src/**/*.test.mjs\""
   },
   "dependencies": {
     "@pointclick-engine/engine-core": "file:../../packages/engine-core",
