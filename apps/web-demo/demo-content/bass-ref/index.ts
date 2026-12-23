@@ -13,6 +13,7 @@ import {
   type GameSceneConfig,
   type GameSceneHotspot,
   type GameSceneNpc,
+  type NpcFacing,
   type ScenePlane,
   type SceneSprite,
 } from "@pointclick-engine/engine-core";
@@ -91,32 +92,45 @@ const hover = (sceneId: string, entry: BassHover) => (BASS_HOVER[sceneId] ??= []
  * el cursor. `approach`: adonde va Foster antes de actuar. Con un objeto en la mano que no le sirve, se encoge de
  * hombros (todos los scripts del juego empiezan así).
  */
-const hot = (sceneId: string, id: string, cursorText: number, area: Box, baseY: number, approach: P, rest: Partial<GameSceneHotspot> & { when?: { flag?: string; notFlag?: string } } = {}): GameSceneHotspot => {
+/** Punto de parada: [x, y] o [x, y, orientación al llegar] (la de `fnTurnTo` en su script de `getTo`). */
+type Approach = P | [number, number, NpcFacing];
+const approachOf = ([x, y, facing]: Approach) => ({ approach: at(x, y), ...(facing ? { approachFacing: facing } : {}) });
+const hot = (sceneId: string, id: string, cursorText: number, area: Box, baseY: number, approach: Approach, rest: Partial<GameSceneHotspot> & { when?: { flag?: string; notFlag?: string } } = {}): GameSceneHotspot => {
   const { when, ...hotspot } = rest;
   hover(sceneId, { box: area, label: t(cursorText), hotspotId: id, ...when });
   return {
     id,
     label: t(cursorText),
     ...box(area, baseY),
-    approach: at(...approach),
+    ...approachOf(approach),
     useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
     ...(when ? { visibleWhen: cond.all(...[when.flag ? cond.flag(when.flag) : null, when.notFlag ? cond.not(cond.flag(when.notFlag)) : null].filter((c) => c !== null)) } : {}),
     ...hotspot,
   };
+};
+/**
+ * Entrada en cada sala (scripts de anchor_exit_23 y travel_exit_23): Foster aparece en la puerta (rs_foster_23_25:
+ * 160,304; rs_foster_23_24: 160,296) y anda hasta el punto 0 de la tabla de la sala (240,304 y 240,296).
+ */
+const ENTRY: Record<string, { spawn: P; walkIn: P }> = {
+  "bass-anchor": { spawn: [32, 176], walkIn: [112, 176] },
+  "bass-travelco": { spawn: [32, 168], walkIn: [112, 168] },
 };
 /** Salida: la puerta del juego con su nombre ("Salir") y su flecha; Foster va hasta ella y cambia de sala. */
 /**
  * Paso andando (teclado o joystick): la franja del borde por donde se sale en el juego (su rejilla de paso deja el
  * suelo abierto hasta el borde). Entrar en ella cambia de sala igual que pulsar la puerta.
  */
-const edge = (id: string, [x0, y0, x1, y1]: Box, to: string, spawn: P) => {
+const edge = (id: string, [x0, y0, x1, y1]: Box, to: string) => {
   const [a, b] = n([x0, y0]), [c, d] = n([x1, y1]);
-  return { id, kind: "collision" as const, targetSceneId: to, ...floorZone(a, b, c, d), spawnPosition: at(...spawn) };
+  const { spawn, walkIn } = ENTRY[to]!;
+  return { id, kind: "collision" as const, targetSceneId: to, ...floorZone(a, b, c, d), spawnPosition: at(...spawn), targetPosition: at(...walkIn) };
 };
-const exit = (sceneId: string, id: string, area: Box, approach: P, to: string, spawn: P): GameSceneHotspot => {
+const exit = (sceneId: string, id: string, area: Box, approach: Approach, to: string): GameSceneHotspot => {
   hover(sceneId, { box: area, label: t(28673), hotspotId: id, exit: "left" });
-  const go = [otherwise(act.changeScene(to, at(...spawn)))];
-  return { id, label: t(28673), ...box(area, area[3]), approach: at(...approach), verbs: { look: go, use: go } };
+  const { spawn, walkIn } = ENTRY[to]!;
+  const go = [otherwise(act.changeScene(to, at(...spawn)), act.walkTo(at(...walkIn)))];
+  return { id, label: t(28673), ...box(area, area[3]), ...approachOf(approach), verbs: { look: go, use: go } };
 };
 
 // ── Escena ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -146,7 +160,7 @@ const frames = (list: SpriteFrames) => list.map(({ image, rect: [x, y, w, h] }) 
 const FPS = actors.fps;
 
 /** NPC del juego: pies en su sitio (actors.json), caja de ratón del compact y lo que hace al hablarle. */
-const npc = (sceneId: string, id: string, cursorText: number, area: Box, approach: P, rest: Partial<GameSceneNpc>, hoverWhen: { notFlag?: string } = {}): GameSceneNpc => {
+const npc = (sceneId: string, id: string, cursorText: number, area: Box, approach: Approach, rest: Partial<GameSceneNpc>, hoverWhen: { notFlag?: string } = {}): GameSceneNpc => {
   const feet = (actors.actors as Record<string, { feet: number[] }>)[id]!.feet as P;
   const position = at(...feet);
   const click = box(area, feet[1]);
@@ -156,7 +170,7 @@ const npc = (sceneId: string, id: string, cursorText: number, area: Box, approac
     name: t(cursorText),
     characterId: id,
     position,
-    approach: at(...approach),
+    ...approachOf(approach),
     clickBox: { halfSize: click.halfSize, offset: [click.position[0] - position[0], click.position[1] - position[1], 0] },
     ...rest,
   };
@@ -170,7 +184,8 @@ export const ANCHOR = "anchor";
 
 // ── Joey ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Donde se pone Joey para soldar el ancla: el láser del juego (lazer_25) sale de ahí hacia la estatua. */
-const JOEY_WELD: P = [206, 172];
+// statue_25 en s25_floor_table: Joey va a (336, 312) del juego y se gira a la derecha.
+const JOEY_WELD: P = [208, 184];
 /** Joey, el robot soldador: acompaña a Foster en todas las salas (más lento que él, como en el juego). */
 const joey = (): GameSceneNpc => ({
   id: "joey",
@@ -221,15 +236,15 @@ const anchor: GameSceneConfig = {
   sprites: anchorSprites,
   // La rejilla abre el borde en las filas 170-188 y, más abajo, corta el suelo frente a la puerta (x < 80): andando
   // hacia la izquierda por cualquier fila se llega a una de las dos franjas.
-  transitions: [edge("anchor-edge", [0, 166, 44, 190], TRAVELCO, [96, 172]), edge("anchor-edge-low", [0, 184, 86, 191], TRAVELCO, [96, 172]),
+  transitions: [edge("anchor-edge", [0, 166, 14, 190], TRAVELCO), edge("anchor-edge-low", [0, 186, 86, 191], TRAVELCO),
     // Más arriba el suelo empieza frente al marco de la puerta (x ~104): ahí también se sale.
-    edge("anchor-edge-door", [0, 150, 118, 168], TRAVELCO, [96, 172])],
+    edge("anchor-edge-door", [0, 150, 118, 168], TRAVELCO)],
   onEnter: [branch(cond.not(cond.flag("bass.intro")), act.setFlag("bass.intro"), act.giveItem(MAGAZINE), act.say("bass.intro"))],
   hotspots: [
-    exit(BASS_START, "anchor-exit", [57, 108, 75, 173], [40, 178], TRAVELCO, [96, 172]),
+    exit(BASS_START, "anchor-exit", [57, 108, 75, 173], [32, 184, "east"], TRAVELCO),
     // El ancla, ya cortada: se recoge del suelo (get_anchor_seq).
     // Delante de la estatua (más cerca de la cámara) para que el clic le llegue a ella y no a la estatua.
-    hot(BASS_START, "hook", 191, [224, 150, 252, 180], 186, [228, 176], {
+    hot(BASS_START, "hook", 191, [224, 150, 252, 180], 186, [224, 184, "east"], {
       when: { flag: ANCHOR_CUT, notFlag: "anchor.taken" },
       verbs: {
         look: [otherwise(foster(12776))],
@@ -240,7 +255,7 @@ const anchor: GameSceneConfig = {
         )],
       },
     }),
-    hot(BASS_START, "statue", 12775, [235, 102, 296, 177], 177, [250, 186], {
+    hot(BASS_START, "statue", 12775, [235, 102, 296, 177], 177, [232, 160, "south"], {
       verbs: {
         look: [branch(cond.hasItem(ANCHOR), foster(12552)), otherwise(foster(12776))],
         use: [
@@ -256,12 +271,12 @@ const anchor: GameSceneConfig = {
         ],
       },
     }),
-    hot(BASS_START, "sales-chart", 12778, [145, 49, 218, 84], 146, [180, 152], {
+    hot(BASS_START, "sales-chart", 12778, [145, 49, 218, 84], 146, [184, 152, "north"], {
       verbs: { look: [otherwise(foster(12780), foster(12781))], use: [otherwise(act.animate("player", "shrug", { wait: true }))] },
     }),
   ],
   npcs: [
-    npc(BASS_START, "billy", 4, [146, 97, 172, 120], [190, 152], {
+    npc(BASS_START, "billy", 4, [146, 97, 172, 120], [168, 160, "north"], {
       visibleWhen: cond.not(cond.flag(BILLY_AWAY)),
       verbs: { talk: [otherwise(act.startDialogue("billy-talk"))] },
       useItem: {
@@ -279,8 +294,12 @@ const TICKET_OUT = "ticket.out";
 const travelcoSprites: SceneSprite[] = [
   // Delante de su máscara (que pinta el globo quieto): si no, la máscara taparía el giro.
   { id: "globe", animation: "hidden", baseZ: floorZ(192 * SY) + 0.01, animations: { hidden: { frames: [] }, spin: { frames: frames(actors.sprites.globe.spin), fps: FPS, next: "hidden" } } },
-  { id: "ticket", animation: "still", when: cond.all(cond.flag(TICKET_OUT), cond.not(cond.flag("ticket.taken"))),
-    animations: { still: { frames: frames(actors.sprites.ticket.still).slice(0, 1) } } },
+  // ticket_seq: el billete sale de la impresora del mostrador (7 fotogramas) y se queda allí, entero, hasta cogerlo.
+  { id: "ticket", animation: "print", when: cond.all(cond.flag(TICKET_OUT), cond.not(cond.flag("ticket.taken"))),
+    animations: {
+      print: { frames: frames(actors.sprites.ticket.still), fps: FPS, loop: false, next: "still" },
+      still: { frames: frames(actors.sprites.ticket.still).slice(-1) },
+    } },
 ];
 
 const travelco: GameSceneConfig = {
@@ -296,24 +315,24 @@ const travelco: GameSceneConfig = {
   interactions: [],
   planes: masks("travelco"),
   sprites: travelcoSprites,
-  transitions: [edge("travelco-edge", [0, 158, 44, 182], BASS_START, [88, 180]), edge("travelco-edge-low", [0, 178, 86, 191], BASS_START, [88, 180]),
-    edge("travelco-edge-door", [0, 140, 118, 160], BASS_START, [88, 180])],
+  transitions: [edge("travelco-edge", [0, 158, 14, 182], BASS_START), edge("travelco-edge-low", [0, 178, 86, 191], BASS_START),
+    edge("travelco-edge-door", [0, 140, 118, 160], BASS_START)],
   hotspots: [
-    exit(TRAVELCO, "travelco-exit", [47, 111, 68, 172], [30, 172], BASS_START, [88, 180]),
-    hot(TRAVELCO, "ticket", 189, [194, 106, 206, 116], 160, [215, 162], {
+    exit(TRAVELCO, "travelco-exit", [47, 111, 68, 172], [32, 176, "south"], BASS_START),
+    hot(TRAVELCO, "ticket", 189, [194, 106, 206, 116], 160, [208, 152, "east"], {
       when: { flag: TICKET_OUT, notFlag: "ticket.taken" },
       verbs: {
         look: [otherwise(act.say("bass.ticket.look"))],
         use: [otherwise(act.animate("player", "get_ticket", { wait: true }), act.giveItem(TICKET), act.setFlag("ticket.taken"))],
       },
     }),
-    hot(TRAVELCO, "london-poster", 12741, [79, 30, 109, 90], 150, [96, 168], { verbs: { look: [otherwise(foster(12765))] } }),
-    hot(TRAVELCO, "new-york-poster", 12741, [34, 30, 72, 109], 150, [80, 172], { verbs: { look: [otherwise(foster(12766))] } }),
-    hot(TRAVELCO, "mural", 12767, [116, 23, 255, 102], 141, [180, 150], { verbs: { look: [otherwise(foster(12768))] } }),
-    hot(TRAVELCO, "pigeon-holes", 12772, [118, 96, 163, 139], 141, [140, 150], {
+    hot(TRAVELCO, "london-poster", 12741, [79, 30, 109, 90], 150, [136, 152, "west"], { verbs: { look: [otherwise(foster(12765))] } }),
+    hot(TRAVELCO, "new-york-poster", 12741, [34, 30, 72, 109], 150, [104, 168, "west"], { verbs: { look: [otherwise(foster(12766))] } }),
+    hot(TRAVELCO, "mural", 12767, [116, 23, 255, 102], 141, [184, 152, "north"], { verbs: { look: [otherwise(foster(12768))] } }),
+    hot(TRAVELCO, "pigeon-holes", 12772, [118, 96, 163, 139], 141, [144, 152, "north"], {
       verbs: { look: [otherwise(foster(12773))], use: [otherwise(foster(12774))] },
     }),
-    hot(TRAVELCO, "globe", 12769, [146, 139, 183, 176], 190, [130, 182], {
+    hot(TRAVELCO, "globe", 12769, [146, 139, 183, 176], 190, [168, 184, "south"], {
       verbs: {
         look: [otherwise(foster(12770), foster(12771))],
         use: [otherwise(act.animate("globe", "spin"), act.animate("player", "push_globe", { wait: true }))],
@@ -321,7 +340,7 @@ const travelco: GameSceneConfig = {
     }),
   ],
   npcs: [
-    npc(TRAVELCO, "trevor", 4, [239, 103, 265, 126], [240, 168], {
+    npc(TRAVELCO, "trevor", 4, [239, 103, 265, 126], [200, 144, "east"], {
       verbs: { talk: [branch(cond.flag("trevor.met"), act.startDialogue("trevor-talk")), otherwise(act.startDialogue("trevor-first"))] },
       useItem: {
         // TREVOR_SPEECH con la revista: el billete por la edición de coleccionista de T.E. Lawrence.
