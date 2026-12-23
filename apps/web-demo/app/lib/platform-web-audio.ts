@@ -34,23 +34,40 @@ export class WebAudioAdapter implements AudioPort {
   private unlocked = false;
   private fadeInterval: ReturnType<typeof setInterval> | null = null;
   private removeUnlockListeners = () => {};
+  /** La música debería sonar (`playMusic` sin `stopMusic`): si está parada, cada gesto la reintenta. */
+  private musicWanted = false;
 
   constructor() {
     if (this.isBrowser) {
-      const unlock = () => {
+      // El navegador solo deja sonar audio tras un gesto que active la página. Con el dedo, `pointerdown` NO cuenta
+      // en Chrome (sí `pointerup`, `touchend` y `click`): un `play()` en él se rechaza. Por eso se escuchan todos,
+      // en captura (antes de que el canvas consuma el gesto), y no se da el desbloqueo por hecho hasta que algo suena:
+      // la música rechazada se reintenta en el siguiente gesto, en vez de perderse.
+      const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+      const onGesture = () => {
         this.unlocked = true;
-        this.pendingPlay.forEach((fn) => fn());
+        const pending = this.pendingPlay;
         this.pendingPlay = [];
-        this.removeUnlockListeners();
+        pending.forEach((fn) => fn());
+        this.resumeMusic();
       };
       this.removeUnlockListeners = () => {
-        window.removeEventListener("pointerdown", unlock, true);
-        window.removeEventListener("keydown", unlock, true);
+        for (const type of GESTURES) window.removeEventListener(type, onGesture, true);
       };
-      // El canvas puede consumir el gesto al cerrar un bocadillo: desbloquear antes, en captura.
-      window.addEventListener("pointerdown", unlock, { once: true, capture: true });
-      window.addEventListener("keydown", unlock, { once: true, capture: true });
+      for (const type of GESTURES) window.addEventListener(type, onGesture, { capture: true });
     }
+  }
+
+  /** Reanuda la música que debería sonar y está parada (rechazada sin gesto válido, o pausada por el sistema). */
+  private resumeMusic(): void {
+    const el = this.musicEl;
+    if (!el || !this.musicWanted || !el.paused) return;
+    el.play().then(() => {
+      // Ya suena: el navegador ha dado permiso y no hacen falta más reintentos.
+      if (this.musicEl === el && !el.paused) this.removeUnlockListeners();
+    }).catch(() => {
+      // Sin gesto válido todavía: se reintenta en el siguiente.
+    });
   }
 
   private getOrCreateAudioElement(url: string): HTMLAudioElement {
@@ -127,8 +144,12 @@ export class WebAudioAdapter implements AudioPort {
   playMusic(def: SoundDefinition, opts?: AudioMusicOptions): void {
     if (!this.isBrowser) return;
 
-    // If same URL, don't restart
-    if (this.musicUrl === def.url) return;
+    this.musicWanted = true;
+    // La misma pista no se reinicia; si se quedó parada (rechazada antes de un gesto), se reintenta.
+    if (this.musicUrl === def.url && this.musicEl) {
+      this.resumeMusic();
+      return;
+    }
 
     const newEl = new Audio(def.url);
     newEl.loop = true;
@@ -136,15 +157,15 @@ export class WebAudioAdapter implements AudioPort {
     newEl.preload = "auto";
 
     this.tryPlay(() => {
-      newEl.play().catch(() => {
-        // Autoplay blocked
+      newEl.play().then(() => this.removeUnlockListeners()).catch(() => {
+        // Sin permiso todavía: `resumeMusic` la reintenta en el siguiente gesto.
       });
     });
 
     // Crossfade if there was previous music
     if (this.musicEl && this.musicUrl !== def.url) {
       const fadeMs = opts?.fadeMs ?? DEFAULT_FADE_MS;
-      this.crossfade(this.musicEl, newEl, fadeMs);
+      this.crossfade(this.musicEl, newEl, fadeMs, def.url);
     } else {
       if (this.musicEl) this.musicEl.pause();
       this.musicEl = newEl;
@@ -155,7 +176,8 @@ export class WebAudioAdapter implements AudioPort {
   private crossfade(
     oldEl: HTMLAudioElement,
     newEl: HTMLAudioElement,
-    fadeMs: number
+    fadeMs: number,
+    url: string
   ): void {
     if (this.fadeInterval) clearInterval(this.fadeInterval);
 
@@ -173,12 +195,14 @@ export class WebAudioAdapter implements AudioPort {
         this.fadeInterval = null;
         oldEl.pause();
         this.musicEl = newEl;
-        this.musicUrl = newEl.src;
+        // La URL pedida (no `src`, que el navegador hace absoluta): así la misma pista no se vuelve a pedir.
+        this.musicUrl = url;
       }
     }, FADE_STEP_MS);
   }
 
   stopMusic(opts?: AudioMusicOptions): void {
+    this.musicWanted = false;
     if (!this.isBrowser || !this.musicEl) return;
 
     const fadeMs = opts?.fadeMs ?? DEFAULT_FADE_MS;

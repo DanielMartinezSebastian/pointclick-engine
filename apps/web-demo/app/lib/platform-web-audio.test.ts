@@ -79,17 +79,39 @@ afterEach(() => {
 });
 
 describe("WebAudioAdapter — mute semantics", () => {
-  it("desbloquea en captura aunque el juego consuma el gesto", () => {
+  it("desbloquea en captura con cualquier gesto válido y deja de escuchar cuando la música suena", async () => {
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
     const adapter = new WebAudioAdapter();
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
-    expect(add).toHaveBeenCalledWith("pointerdown", expect.any(Function), { once: true, capture: true });
-    expect(add).toHaveBeenCalledWith("keydown", expect.any(Function), { once: true, capture: true });
+    // Con el dedo, `pointerdown` no activa la página en Chrome: también `pointerup`, `touchend` y `click`.
+    for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+      expect(add).toHaveBeenCalledWith(type, expect.any(Function), { capture: true });
+    }
     unlockAdapter();
     expect(audioInstances[0].play).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    await Promise.resolve();
     expect(remove).toHaveBeenCalledWith("pointerdown", expect.any(Function), true);
-    expect(remove).toHaveBeenCalledWith("keydown", expect.any(Function), true);
+    expect(remove).toHaveBeenCalledWith("touchend", expect.any(Function), true);
+    adapter.dispose();
+  });
+  it("si el navegador rechaza la música, el siguiente gesto la reintenta", async () => {
+    const adapter = new WebAudioAdapter();
+    adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
+    const el = audioInstances[0];
+    // Primer gesto sin permiso (como `pointerdown` con el dedo): el pendiente y el reintento se rechazan.
+    const denied = () => Promise.reject(new DOMException("sin gesto", "NotAllowedError"));
+    el.play.mockImplementationOnce(denied).mockImplementationOnce(denied);
+    unlockAdapter();
+    await Promise.resolve();
+    expect(el.paused).toBe(true);
+    unlockAdapter();
+    expect(el.play).toHaveBeenCalledTimes(3);
+    expect(el.paused).toBe(false);
+    // Pedir otra vez la misma pista no crea otra ni la reinicia.
+    adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
+    expect(audioInstances).toHaveLength(1);
     adapter.dispose();
   });
   it("conserva el bucle y la posición al recibir de nuevo la misma pista", () => {
