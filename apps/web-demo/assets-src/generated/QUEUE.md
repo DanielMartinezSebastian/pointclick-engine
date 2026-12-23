@@ -1061,3 +1061,610 @@ Edita `raw/mine-no-posts/v2.png` (aprobada).
 
 **Revisión de Claude**
 - **Aprobada v1** → `raw/mine-props/v1.png`. Los cinco grupos en su sitio respecto a `bg-mine.jpg` (cajas, PLACEHOLDER, caja cian, nota y farol); la caja de cristal se parece más a la original, cian y translúcida (v2 tira a violeta). Sin alfa real en el cristal: se integra opaca, como en el dibujo.
+
+---
+
+## Fase 24 — bosque nocturno con castillo (IDs `F-NNN`: los `Q-047..Q-051` de abajo son de la cinemática urbana)
+
+F-047, F-048 y F-054 aprobados (2026-12-22); el resto desbloqueado. Estaban en `[-]` hasta que el owner autorizó la preproducción de la fase 24 ([plan](../../../../docs/phases/phase-24-night-forest-castle-demo/art-plan.md)). **Orden al desbloquearlos: F-047, F-048 y F-054 primero** (fijan paleta y trazo); el resto, tras aprobarse esas tres. Estos pedidos **no usan el bloque de estilo de Adventure**: llevan el bloque nocturno de [prompts/forest-night.md](prompts/forest-night.md). Referencia en todos: `apps/web-demo/public/assets/sprites/david/david_idle.png` (solo escala y trazo); desde F-049, además `raw/forest-castle/` y `raw/forest-main/` aprobadas, solo como paleta y trazo.
+
+### F-047 · forest-sky · opaco · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-sky, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png`
+- **Variantes**: 3
+- **Salida**: `raw/forest-sky/vN.png`
+- **Notas**: Fondo más lejano; marca la paleta nocturna. Sin magenta.
+
+**Informe de Codex**
+- 2026-12-22 — Tres llamadas independientes con image_gen integrado. Única referencia: `apps/web-demo/public/assets/sprites/david/david_idle.png`, cargada con view_image antes de generar, solo para escala y trazo; David no aparece.
+- Archivos: `raw/forest-sky/v1.png`, `raw/forest-sky/v2.png`, `raw/forest-sky/v3.png`; 1672×941, opacos. Cada imagen inspeccionada antes de copiar; originales sin reescalado, recorte ni corrección.
+- Prompt literal usado, idéntico en las tres llamadas (bloque nocturno + sección forest-sky, sin reformular):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no blur, no photographic gradients, no painterly brush strokes, no anti-aliased smudges. Mood: eerie gothic fairy-tale forest at night, abandoned, quiet. Palette: muted forest greens, wet bark browns, cold blue-grey stone, with only sparse accents (amber windows, pale green wisps). Strong readable silhouettes at every depth; crooked, twisted trees; no cute or cartoon look.
+> 
+> IMPORTANT, the artwork is one layer of a parallax stack and is lit by a game engine afterwards: paint it EVENLY and NEUTRALLY lit, as if by a soft white light from the front, medium exposure, full readable detail. Do NOT paint cast shadows, pools of light, glow halos around lamps or windows, light rays, fog, mist or moon reflections. Windows, lantern glass and the moon are flat bright surfaces with no glow around them.
+> 
+> No characters or people, no animals in the foreground, no text, no watermark, no signature, no UI. 16:9 landscape. Compose the important content in the central 75% of the image and continue the scene with usable texture in the outer margin.
+> 
+> The night sky only, no ground, no trees, no horizon objects. Deep indigo at the top turning to dark teal near the bottom edge. One large pale moon as a flat disc with soft banded craters, upper right (centre of the disc at about 72% across, 22% down, diameter about 9% of the image width), no glow. Sparse small stars in clusters, a few thin horizontal cloud bands in banded pixel shading, one of them crossing the moon's lower edge. Keep the bottom 35% calm and dark (other layers cover it).
+- Inspección: solo cielo, estrellas y nubes; disco lunar plano sin halo visible, sin horizonte, suelo, personas, animales, texto, magenta, rayos, niebla ni sombras proyectadas. Tercio inferior despejado.
+- Desviaciones: las tres variantes incluyen más de las 2–3 bandas de nubes previstas en art-plan (aprox. 5–7 grupos), aunque la sección literal pide «a few». Luna de ~10–11 % del ancho frente al 9 % pedido; centro aprox. (72 %, 23–24 %) en v1/v3 y (73 %, 23 %) en v2. Cielo con transición suave además de bandas horizontales amplias, no exclusivamente sombreado a bandas. Exposición oscura propia del cielo solicitado. Tamaño de píxel respecto a David pendiente de revisión artística. Sin correcciones.
+- SHA-256 v1: `f17dbae6ea0d0ad5fd36347c4f3da97f668a9db85e6d9c492da9404ac67d7297`; v2: `67580c8abab53af011fa8b2a5124b3f803890fb700a395e51c7c2c5d082f507e`; v3: `fb000789d56b325b9ca812404c66a1941293165013d3334ebdaffda608f844a7`.
+
+**Revisión de Claude**
+- **Aprobada v3** → `raw/forest-sky/v3.png`. Luna plana y limpia (sin halo), nubes legibles en bandas y una cruzando su borde inferior, tercio inferior calmo. v1 deja una franja clara bajo la luna; v2 tiene la luna más grande. Las nubes de más (5–7 grupos) no molestan: es el cielo más lejano y casi no se mueve. Luna a ~72 %, 24 %: sirve para orientar el haz de luna (ángulo −20°).
+
+### F-048 · forest-castle · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-castle, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png`
+- **Variantes**: 3
+- **Salida**: `raw/forest-castle/vN.png`
+- **Notas**: Pieza clave: el castillo que se descubre al andar. Marca el trazo del resto.
+
+**Informe de Codex**
+- 2026-12-22 — Tres llamadas independientes con image_gen integrado. Única referencia: `apps/web-demo/public/assets/sprites/david/david_idle.png`, inspeccionada con view_image, solo escala y trazo. Sin fondos de Adventure.
+- Archivos: `raw/forest-castle/v1.png`, `raw/forest-castle/v2.png`, `raw/forest-castle/v3.png`; 1672×941, opacos sobre magenta. Inspeccionadas antes de copiar, sin recorte, reescalado ni correcciones.
+- Prompt literal usado, idéntico en las tres llamadas (bloque nocturno + forest-castle):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no blur, no photographic gradients, no painterly brush strokes, no anti-aliased smudges. Mood: eerie gothic fairy-tale forest at night, abandoned, quiet. Palette: muted forest greens, wet bark browns, cold blue-grey stone, with only sparse accents (amber windows, pale green wisps). Strong readable silhouettes at every depth; crooked, twisted trees; no cute or cartoon look.
+> 
+> IMPORTANT, the artwork is one layer of a parallax stack and is lit by a game engine afterwards: paint it EVENLY and NEUTRALLY lit, as if by a soft white light from the front, medium exposure, full readable detail. Do NOT paint cast shadows, pools of light, glow halos around lamps or windows, light rays, fog, mist or moon reflections. Windows, lantern glass and the moon are flat bright surfaces with no glow around them.
+> 
+> No characters or people, no animals in the foreground, no text, no watermark, no signature, no UI. 16:9 landscape. Compose the important content in the central 75% of the image and continue the scene with usable texture in the outer margin.
+> 
+> A distant gothic castle on a rocky crag, seen from far away, frontal view. The castle sits at about 60% across, about 22% of the image width and 30% of its height: a tall keep, two slim towers with pointed roofs, one broken leaning tower, crenellated walls, a gatehouse with a dark arch, a ruined stone bridge on the left. 14 to 18 small windows as flat plain amber squares (no glow, no light on the walls). Behind it, low dark mountain ridges left and right in cold blue-grey. In front of the crag, a band of far black-green pine tops. Fill EVERYTHING below the pine tops, down to the bottom edge, with a flat very dark forest mass (opaque, no detail). Everything ABOVE the mountains and castle outline (the sky) is flat pure magenta #FF00FF.
+- Inspección: castillo, dos torres apuntadas, torre rota inclinada, arco oscuro, puente izquierdo, montañas y pinos presentes. Ventanas ámbar planas, sin halos evidentes; no personas, animales, texto, rayos, niebla ni sombras proyectadas visibles. Sombreado de volumen y leves transiciones tonales presentes.
+- Desviaciones: v1/v3 añaden grandes árboles cercanos, raíces y musgo en ambos bordes, ajenos a esta capa; la masa inferior no queda totalmente lisa. V1 deja magenta bajo un arco del puente, v3 en un hueco de la torre rota (no solo cielo). V2 conserva el relleno opaco bajo los pinos y no añade árboles cercanos. El castillo es mayor y más a la derecha: aprox. v1 30 % ancho × 38 % alto centrado al 66 %, v2 32 % × 33 % al 66 %, v3 28 % × 31 % al 64 % (pedido 22 % × 30 %, al 60 %); arco de entrada de ~40–50 px, mayor que los ~12 px equivalentes a 14/1920. Recuento visual de ventanas: aprox. 21 en v1, 21 en v2 y 24 en v3, superior a 14–18. El puente conserva arcos bastante completos pese al deterioro. Algunas ventanas tienen marco y matices internos, no cuadrados de color estrictamente plano.
+- Desviaciones de magenta: ninguna variante tiene fondo #FF00FF plano exacto. Muestreo cada 5 px de colores R>200,G<60,B>200: v1 20531 muestras / 1513 colores / solo 3 #FF00FF (dominante #FC02F9); v2 26888 / 584 / 0 exactas (dominante #FD02FB); v3 21773 / 1387 / 0 exactas (dominante #FD02F9). Variaciones leves en el fondo y contaminación en bordes; no corregidas. No se aprecia una franja o sombra proyectada ancha en el magenta.
+- SHA-256 v1: `bcc1ea11413480713a9e4866fee5e5c27a8310f1129baa0436f046bbda590a41`; v2: `dffdbec3b4dca817318436f75b51c8fd62b8d3a0e0c5a838318ea40b19cc0719`; v3: `46ee91db4d1d793ca5b6891555c9fe5a05e541ab7c3c1df341764f2320e259a8`.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/forest-castle/v2.png`. Única sin árboles ajenos en los bordes y con la masa oscura opaca hasta abajo; castillo, torre rota inclinada, arcos del puente, montañas y pinos como se pedía. Magenta ~#FD02FB, sin franjas: se recorta con tolerancia. Castillo algo mayor (32 % × 33 %) y a la derecha (66 %): vale, se reubica con `rect`. Ventanas ámbar con un poco de marco (~21): la emisiva por color las recoge. v1 y v3 descartadas por los árboles de los bordes (y huecos de magenta bajo un arco).
+
+### F-049 · forest-far-trees · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-far-trees, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-far-trees/vN.png`
+- **Notas**: Corredor abierto entre el 50 % y el 68 % del ancho.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts.json` (tarea `forest-far-trees`); bloque nocturno vigente + sección de capa + roles explícitos. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-far-trees/v1.png` (1672×941), `raw/forest-far-trees/v3.png` (1672×941).
+- Inspección y desviaciones: Ambas variantes incumplen la capa lejana: reproducen grandes árboles marrones cercanos, raíces, rocas, vegetación y un camino/suelo horizontal de forest-main. Los pinos azul-teal quedan como una banda secundaria y no hay dos hileras dominantes de pinos lejanos con troncos hasta el borde inferior. El corredor central existe pero la masa opaca inferior lo cierra; no es un hueco de magenta completo al 50–68 %. Sin personajes, texto, castillo, señal, volutas ni halos claros. Sombreado de volumen y contacto local presentes. Magenta de apariencia uniforme, no se afirma #FF00FF exacto. No se han corregido; candidatas para rechazo/repetición por Claude, no aprobadas.
+- SHA-256: `v1.png`: `28a322ea16790c5a066a2b2a53859f87e0e2a3567a0181bb5a81652297ad7408`; `v3.png`: `4135dbe82426e62dab317ffb4c8e85b5bda3334b2d25ca54093bad5118c8a40e`.
+- Concurrencia: apareció `raw/forest-far-trees/v2.png` durante el trabajo; no se ha sobrescrito ni se atribuye a estas dos llamadas. Entrega y comprobación offline de los nueve pedidos: `raw/forest-production-2026-12-22/README.md` y `verification.json` (19 archivos, hashes verificados; magenta muestreado con tolerancia).
+
+
+**Continuación del owner — 2026-12-23**
+- El owner pide continuar el bosque. Se ejecuta la repetición expresamente solicitada en Revisión de Claude con el prompt reforzado vigente, dos llamadas nuevas e independientes con image_gen integrado. Se conservan el estado rechazado y la revisión anteriores; no se reabre ni aprueba el pedido antiguo. Nuevas variantes pendientes de revisión.
+- Referencias inspeccionadas con view_image: David (escala/contorno), forest-castle/v2 y forest-main/v1 (solo paleta/trazo, no composición). Fondo opaco sobre magenta, sin postproceso; inspección visual antes de guardar.
+- Prompts exactos: `raw/forest-production-2026-12-23/prompts.json`. Bloque nocturno + sección reforzada, con una aclaración del papel de las referencias. No se añaden elementos.
+- Archivos: `raw/forest-far-trees/v4.png` (1672×941), `raw/forest-far-trees/v5.png` (1672×941).
+- Inspección y desviaciones: V4/v5 corrigen el fallo principal: dos filas de siluetas de pinos y algunos árboles muertos, azul verdoso oscuro, sin corteza marrón, suelo, camino, rocas, matorral, castillo ni objetos de referencia. Los troncos/masas de árboles continúan hasta abajo. Corredor visible alrededor del 55–67 %; las ramas invaden parte de los bordes del corredor solicitado 50–68 %, especialmente al pie. Muestreo de todo ese corredor: ~94,72 % magenta en v4, ~95,91 % en v5; no certifica corredor totalmente libre. Los árboles muertos más altos de v4 llegan aprox. al 40 % de altura del lienzo, algo más del máximo 35 %; v5 aprox. 35–36 %. Las masas inferiores tienen leves transiciones tonales en lugar de silueta de color estrictamente plano; magenta tampoco es #FF00FF exacto. Sin personajes, texto, halos, rayos, niebla o volutas. No se ha aplicado recorte, retoque ni corrección. V5 es la candidata preferida por escala y apertura, pendiente de revisión de Claude.
+- SHA-256: `v4.png`: `897fa5d1f77cda254aa8d55aac911643f1200a10397d8beeb47d9e85596c91c3`; `v5.png`: `cda219cb2a0f9d47cb87055e961ba12bb599c70fb8a5c746ef5fe80b8e835545`.
+- Metadatos, muestreo de magenta y procedencia: `raw/forest-production-2026-12-23/outputs.jsonl`; hashes de las cuatro copias verificados. No se ha ejecutado smoke ni modificado el renderer, el pipeline o assets publicados.
+
+**Revisión de Claude**
+- **Rechazada (v1, v2, v3).** No son pinos lejanos: repiten la placa del suelo con árboles marrones grandes, camino y matorral (v2 incluso con castillo y santuario). Repetir con el prompt reforzado de `forest-night.md` («solo siluetas de pinos»); mientras llega, la escena puede montarse sin esta capa.
+
+### F-050 · forest-mid-a · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-mid-a, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-mid-a/vN.png`
+- **Notas**: Hueco entre el 30 % y el 48 %.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-mid-a`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-mid-a/v1.png` (1672×941), `raw/forest-mid-a/v2.png` (1672×941).
+- Inspección y desviaciones: Ambas muestran árboles retorcidos, musgo colgante, ramas y árboles finos; sin camino, castillo, señal, santuario, valla, personajes, texto, halos, niebla ni volutas. Corte inferior horizontal y magenta debajo: v1 aproximadamente 83 % (objetivo 82 %), v2 aproximadamente 81 %. Hueco dominante más centrado que el 30–48 % pedido y parcialmente ocupado en su base por ramas/plantas; el porcentaje de magenta no se acredita solo visualmente. Añaden bastante sotobosque y rocas en la base. Iluminación legible con sombreado local de volumen/contacto. Magenta de apariencia uniforme, pendiente de muestreo y recorte tolerante. Sin correcciones.
+- SHA-256: `v1.png`: `65e7d51ec81e5bd07113a2ed27045028f16f130fc3e8a4e2c447945eadc7ea9d`; `v2.png`: `fb6412ef0519bca1bbe50a79a87a12fda811e847514569b174e7953d41b9f6a6`.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/forest-mid-a/v2.png`. Dos árboles retorcidos inclinados a los bordes, hueco central amplio (~30–60 %) y corte recto de las bases al ~81 %. v1 tiene el hueco más estrecho. Ramas finas con flequillo violeta (borde magenta): lo limpia el `despill` de la tarea 02.
+
+### F-051 · forest-mid-b · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-mid-b, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-mid-b/vN.png`
+- **Notas**: Hueco entre el 52 % y el 66 %; corte recto de las bases al 88 %.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-mid-b`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-mid-b/v1.png` (1672×941), `raw/forest-mid-b/v2.png` (1672×941).
+- Inspección y desviaciones: Raíces expuestas, helechos, arbustos, ramas rotas y tronco caído presentes. V1 tiene tres troncos dominantes gruesos más árboles finos (no cuatro a seis gruesos inequívocos); v2 cuatro dominantes, con el derecho cortado por el borde. Corte inferior aproximadamente 83 % en v1 y 85 % en v2, frente al 88 % pedido. Hueco superior al 52–66 % aproximadamente, cerrado en la base por plantas/tronco caído. No se acredita que cada tronco llegue al 7 % de ancho ni 55 % de magenta. Sin camino continuo, castillo, señal, santuario, valla, personajes, texto, glow, niebla o volutas. Magenta de apariencia uniforme, colores legibles y sombreado local. Sin correcciones.
+- SHA-256: `v1.png`: `e618d4327676d5cccd1a94530c78f2b2f4d214518faad3531ec94ef5c9c88868`; `v2.png`: `3e614fde8c161ac502cc3f682be43bb2ed5f5ef97ba2113d5062be63e59a7eb5`.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/forest-mid-b/v1.png`. Cuatro troncos gruesos con raíces, helechos y tronco caído en el hueco (~55–66 %), corte recto de bases al ~83 %. v2 funciona pero su hueco central queda tapado por el tronco hueco. Mismo flequillo violeta: `despill`.
+
+### F-052 · forest-ground-far · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-ground-far, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-ground-far/vN.png`
+- **Notas**: Suelo lejano con el camino que sube al castillo; borde inferior recto al 72 %.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-ground-far`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-ground-far/v1.png` (1672×941), `raw/forest-ground-far/v2.png` (1672×941).
+- Inspección y desviaciones: Ambas son franjas aisladas de suelo con camino que se estrecha en perspectiva, piedras, hierba, hojas y helechos bajos; sin árboles, troncos altos, castillo ni objetos de la referencia. Magenta por arriba y abajo. Franja desplazada hacia abajo respecto al 45–72 % pedido: v1 aprox. 49–78 %, v2 51–77 %, con corte inferior recto. Rocas algo grandes para plano lejano y vegetación más detallada que la silueta lejana. Sin personajes, texto, halos, niebla, rayos ni volutas; sombreado local bajo rocas/plantas. No se afirma magenta #FF00FF exacto; sin correcciones.
+- SHA-256: `v1.png`: `4bd4266b6b1903711dd927ba22805f47016bf9a880229fdd870088c3fe491b61`; `v2.png`: `89509a1302ce025abfc9c5f57298ee578c3abbcfc1971e2dfbf43894515e69e9`.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/forest-ground-far/v2.png`. Ladera con camino que se estrecha hacia el horizonte, rocas y matas, borde inferior recto ~77 %, nada en pie sobre el borde superior. Bajo borde superior hay una línea violeta de magenta: `despill`.
+
+### F-053 · forest-ground-mid · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-ground-mid, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-ground-mid/vN.png`
+- **Notas**: Suelo medio con bifurcación; borde inferior recto al 86 %.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-ground-mid`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-ground-mid/v1.png` (1672×941), `raw/forest-ground-mid/v2.png` (1672×941).
+- Inspección y desviaciones: Bifurcación en Y legible: rama hacia arriba/derecha y rama izquierda; rocas, raíces, setas, hojas y musgo presentes, con raíces cruzando parcialmente el camino. Sin árboles altos, troncos muertos, castillo ni escenarios copiados. Magenta arriba y abajo; corte inferior recto al ~88 % en v1 y ~90 % en v2 frente al 86 % pedido. Borde superior irregular ~53–61 %, cercano al 55 %; v2 algo más de suelo y detalle. Sin personas, texto, halos, niebla, rayos ni volutas. Sombreado de volumen/contacto local, sin grandes sombras direccionales visibles. Sin correcciones.
+- SHA-256: `v1.png`: `41f3370da61a1a3bc2a84fc6bc498b884af6a5e783e9f1647f9962986eb4bde7`; `v2.png`: `df69c3b53082d43d5b97c3573ad5226042d5c015ab1a36480739f1b48fed19bf`.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/forest-ground-mid/v1.png`. Bifurcación clara (una rama sigue arriba, otra se va a la izquierda), setas, raíces; borde inferior recto ~88 %. Sin nada en pie sobre el borde superior.
+
+### F-054 · forest-main · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-main, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png`
+- **Variantes**: 3
+- **Salida**: `raw/forest-main/vN.png`
+- **Notas**: Suelo jugable: banda del camino despejada entre el 70 % y el 92 %. Marca el trazo del resto.
+
+**Informe de Codex**
+- 2026-12-22 — Tres llamadas independientes con image_gen integrado. Única referencia: `apps/web-demo/public/assets/sprites/david/david_idle.png`, cargada con view_image antes de generar, solo para escala y trazo. David no aparece; sin referencias de Adventure.
+- Archivos: `raw/forest-main/v1.png`, `raw/forest-main/v2.png`, `raw/forest-main/v3.png`; 1672×941, opacos sobre magenta. Cada salida inspeccionada antes de guardarla. Sin reescalado, recorte, retoque ni corrección.
+- Prompt literal usado, idéntico en las tres llamadas (bloque nocturno + forest-main):
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, matching the attached reference character sprite in pixel size, dark soft outline and banded (cel) shading. Crisp, regular pixels; no blur, no photographic gradients, no painterly brush strokes, no anti-aliased smudges. Mood: eerie gothic fairy-tale forest at night, abandoned, quiet. Palette: muted forest greens, wet bark browns, cold blue-grey stone, with only sparse accents (amber windows, pale green wisps). Strong readable silhouettes at every depth; crooked, twisted trees; no cute or cartoon look.
+> 
+> IMPORTANT, the artwork is one layer of a parallax stack and is lit by a game engine afterwards: paint it EVENLY and NEUTRALLY lit, as if by a soft white light from the front, medium exposure, full readable detail. Do NOT paint cast shadows, pools of light, glow halos around lamps or windows, light rays, fog, mist or moon reflections. Windows, lantern glass and the moon are flat bright surfaces with no glow around them.
+> 
+> No characters or people, no animals in the foreground, no text, no watermark, no signature, no UI. 16:9 landscape. Compose the important content in the central 75% of the image and continue the scene with usable texture in the outer margin.
+> 
+> The playable ground, near camera, high angle. A wide worn dirt path crosses the whole image horizontally between 70% and 92% of the height, flat and clear (only small pebbles on it; the character will walk here). Grass, roots, leaf litter and stones at both sides, an old wooden signpost with blank boards at the left (about 15% across, no text), a broken wooden fence segment at the right, a small mossy stone shrine with a bare niche at 78% across. The ground runs to the bottom edge. Everything above the ground's irregular top edge (about 60%): flat magenta #FF00FF.
+- Inspección: camino horizontal de tierra con pequeñas piedras, poste de tablas en blanco a la izquierda, valla a la derecha y santuario de piedra con nicho vacío. Suelo opaco hasta el borde inferior. Sin personas, animales ni texto. Sin halos luminosos claros, rayos ni charcos de luz; hay sombreado de volumen y zonas oscuras bajo raíces/vegetación, con posible lectura de sombra de contacto pintada.
+- Desviaciones de composición: ninguna variante despeja toda la banda 70–92 % de altura. V1 camino aprox. 77–91 %, con plantas/raíces/piedras ocupando 70–77 % y vegetación entrando por abajo en los extremos; v2 aprox. 76–89 %, vegetación tanto en 70–76 % como 89–92 %; v3 aprox. 80–92 %, raíces/piedras y bases de objetos en 70–80 %. Son estimaciones visuales, no máscaras de transitabilidad. Las tres añaden árboles y arbustos de fondo por encima del borde de suelo solicitado (~60 %), llegando las ramas al ~20 % (v1), ~19 % (v2), ~16 % (v3); no queda solo magenta encima de ese borde. V2 presenta un corte horizontal artificial de ramas/troncos cerca del 19 %. Santuario al ~76 % en v1, ~72 % en v2 y ~76 % en v3 frente al 78 % pedido; poste al ~10–12 % frente al 15 %. V1 valla casi íntegra; rotura poco marcada. V3 añade ruinas/castillo en un risco al centro, con ventanas ámbar/rosadas, no solicitado para esta capa.
+- Desviaciones de efectos: v2 y v3 incluyen tres formas verdes onduladas flotantes, tipo wisps/volutas de humo o bruma, pese a la prohibición de niebla pintada; el bloque sí menciona pale green wisps en su paleta. Son siluetas planas sin halo evidente. V1 no presenta estas volutas. No se ha intentado resolver la tensión ni corregir resultados.
+- Desviaciones de magenta: no es #FF00FF plano en ninguna. Muestreo cada 5 px de colores R>200,G<60,B>200: v1 27088 muestras / 1491 colores / 4 #FF00FF (dominante #FD02FA); v2 23276 / 1530 / 0 exactas (dominante #FC02F8); v3 29656 / 1405 / 3 exactas (dominante #FD02FA). Variación tonal y contaminación de bordes; no se aprecia franja ancha ni sombra proyectada ancha sobre el magenta. Todo se conserva tal cual para revisión.
+- SHA-256 v1: `3bb24eb2d9a6832d6560745618bb8380692b39311dfbec2ca8e4faa5d28105dd`; v2: `a0737a3a5a2a67bfc7174fb93d514a15bde464c052470b908fabee16c5ca88a9`; v3: `93376f2a19c076c0cfb8cb719baa47bed7f4d4c94132795541a27779b29c2370`.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/forest-main/v1.png`. La más limpia: sin volutas verdes (v2, v3), sin castillo extra (v3) ni el corte artificial de ramas (v2). Camino ~77–91 % con piedras pequeñas; el tránsito se fija con `walkable`. **Aviso para la tarea 02:** esta placa lleva árboles y matorral de fondo (hasta el ~22 % de altura) que, a profundidad 0, taparían las capas medias y el castillo. Se recorta por encima de la línea de hierba (~y 60 %), conservando poste, santuario y valla (que sobresalen), y el bosque lo ponen `mid-a/b`. Deja el recorte como polígono en `forest-layers.mjs`.
+
+### F-055 · forest-trunks-near · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-trunks-near, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-trunks-near/vN.png`
+- **Notas**: Troncos enormes solo en los bordes; centro 50 % libre.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-trunks-near`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-trunks-near/v1.png` (1672×941), `raw/forest-trunks-near/v2.png` (1672×941).
+- Inspección y desviaciones: Dos troncos enormes laterales, corteza acanalada, raíces y rama rota, saliendo por arriba y hasta el borde inferior. V1 mantiene hueco central amplio salvo raíces/plantas que entran en la franja central del 50 % cerca de los extremos superior/inferior; v2 añade arbolitos y sotobosque basal que casi cierran el centro abajo, incumpliendo ese 50 % magenta continuo. Plantas/rocas adicionales en ambas. Tonos marrones legibles en vez de casi negros, compatibles con albedo neutro, aunque menos oscuros que pide esta capa. Sin camino, castillo, señal, santuario, valla, personajes, texto, halos, niebla, rayos ni volutas. Magenta de apariencia uniforme; sin correcciones.
+- SHA-256: `v1.png`: `e70958f1228500e90b8afc2080b9d4e51c8c35663b3f5d21f07d325d8a586d02`; `v2.png`: `ef2c492992f2b09ff852b1ccde83d0e5f3a2b022bb75ea86b20d2ee1824e2be2`.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/forest-trunks-near/v1.png`. Troncos enormes solo en los bordes con centro libre (≥ 50 %), raíces y una rama rota. v2 añade matorral por toda la base y cierra el centro inferior.
+
+### F-056 · forest-foreground · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-foreground, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-foreground/vN.png`
+- **Notas**: Helechos y ramas finas en los bordes.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-foreground`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-foreground/v1.png` (1672×941), `raw/forest-foreground/v2.png` (1672×941).
+- Inspección y desviaciones: V2 se ajusta mejor: helechos inferiores, ramas superiores y lianas finas en bordes, centro ampliamente magenta. Ramas de arriba más gruesas y detalladas que las pocas ramas finas solicitadas. V1 añade grandes troncos laterales, raíces, rocas y arbustos: demasiado densa para primer plano fino y no conserva todo el centro 60 % magenta cerca de los bordes inferior/superior. Ambas mantienen sombreado legible más claro que la indicación de oscuro. Sin camino, castillo, señal, santuario, valla, personajes, texto, halos, niebla, rayos ni volutas. Magenta de apariencia uniforme. Sin correcciones; selección final de Claude.
+- SHA-256: `v1.png`: `ca731e3c0bd04bcda12a657e1445da460b86692aeffd86a57c70d905b8faa230`; `v2.png`: `061e07a9bbc3d5c5280c5b3e96d56f2798426a364909b442b36c3eccd1373eae`.
+
+**Revisión de Claude**
+- **Aprobada v1** → `raw/forest-foreground/v1.png`. Helechos y árboles pequeños en las esquinas inferiores y ramas colgantes arriba; centro libre. Mucho flequillo magenta en el contorno (lo trata `despill` con umbral más fuerte). Es muy colorida para un plano `receivesLight:false`: la tarea 04 la oscurece con `exposure`.
+
+### F-057 · forest-foreground-close · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-foreground-close, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` + `raw/forest-castle/` y `raw/forest-main/` aprobadas (solo paleta y trazo)
+- **Variantes**: 2
+- **Salida**: `raw/forest-foreground-close/vN.png`
+- **Notas**: Manchas casi negras desenfocadas en las esquinas.
+
+**Informe de Codex**
+- 2026-12-22 — 2 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: David (escala y trazo), forest-castle/v2 y forest-main/v1 (solo paleta, contorno y píxel; no composición).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-foreground-close`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-foreground-close/v1.png` (1672×941), `raw/forest-foreground-close/v2.png` (1672×941).
+- Inspección y desviaciones: Ambas incumplen el aislamiento: además de las tres masas de hojas casi negras en esquinas (inferior izquierda/derecha y superior derecha), añaden un bosque entero detallado con árboles, rocas y sotobosque en el centro. No queda el 70 % central magenta; no son utilizables como esta capa sin repetir o edición autorizada por nuevo pedido. Las hojas de esquina tienen borde suavizado/contaminación magenta: la sección pide desenfoque y formas suaves, en tensión con el bloque general de píxel nítido y sin antialias. Sin personajes, texto, castillo, señal, camino continuo, halos, niebla, rayos ni volutas. No se han corregido; candidatas para rechazo por Claude.
+- SHA-256: `v1.png`: `f56d2fd86525f27f79b4e24b36a82b18f8f28c3ff7daed141e1ce629a034a051`; `v2.png`: `cc77f7c3d503c2eec27f3c0af4e32e7f0afc5a318e818946827f6bbdbcdfe697`.
+
+
+**Continuación del owner — 2026-12-23**
+- El owner pide continuar el bosque. Se ejecuta la repetición expresamente solicitada en Revisión de Claude con el prompt reforzado vigente, dos llamadas nuevas e independientes con image_gen integrado. Se conservan el estado rechazado y la revisión anteriores; no se reabre ni aprueba el pedido antiguo. Nuevas variantes pendientes de revisión.
+- Referencias inspeccionadas con view_image: David (escala/contorno), forest-castle/v2 y forest-main/v1 (solo paleta/trazo, no composición). Fondo opaco sobre magenta, sin postproceso; inspección visual antes de guardar.
+- Prompts exactos: `raw/forest-production-2026-12-23/prompts.json`. Bloque nocturno + sección reforzada, con una aclaración del papel de las referencias. No se añaden elementos.
+- Archivos: `raw/forest-foreground-close/v3.png` (1672×941), `raw/forest-foreground-close/v4.png` (1672×941).
+- Inspección y desviaciones: V3/v4 corrigen el fallo principal: únicamente tres grupos de hojas grandes casi negras pegados a las esquinas inferior izquierda/derecha y superior derecha. Sin bosquecillo central, suelo, árboles, matorral, rocas, castillo, personajes, texto, halos, rayos, niebla o volutas. Gran zona central libre. Las hojas se extienden más allá de las bandas laterales del 15 % en las esquinas, por lo que la franja central del 70 % no es íntegramente magenta en todas sus filas. Bordes y bandas pixelados bastante definidos en vez de un desenfoque óptico; la sección pide formas suaves/desenfocadas y el bloque general prohíbe blur. No se ha alterado esa tensión del prompt ni aplicado desenfoque. Magenta de apariencia uniforme con pequeñas variaciones de color, no #FF00FF exacto. V4 es la candidata preferida por menor intrusión desde arriba; pendiente de revisión de Claude.
+- SHA-256: `v3.png`: `c7e93747ba477384c730a6c1a1c50d9db31e3b3af9f0a4ef83448cbfcbbcab74`; `v4.png`: `e31ba4312f2529d2eeb2f36e289140ff3f22d28b3eee69dbc57d65a240818f86`.
+- Metadatos, muestreo de magenta y procedencia: `raw/forest-production-2026-12-23/outputs.jsonl`; hashes de las cuatro copias verificados. No se ha ejecutado smoke ni modificado el renderer, el pipeline o assets publicados.
+
+**Revisión de Claude**
+- **Rechazada (v1, v2).** Las dos traen en el centro un bosquecillo de árboles con matorral (y no las masas de hojas casi negras solo en las esquinas que se pidieron). El plano es un marco desenfocado: solo vale lo de las esquinas (hojas oscuras arriba a la derecha y abajo a los lados). Repetir con el prompt reforzado, o recortarlo en la tarea 02 quedándose con las esquinas (alternativa: se enmascara el centro).
+
+### F-058 · forest-props · hoja de objetos sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección forest-props, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png`
+- **Variantes**: 3
+- **Salida**: `raw/forest-props/vN.png`
+- **Notas**: Seis objetos aislados; se trocean en código.
+
+**Informe de Codex**
+- 2026-12-22 — 3 llamadas independientes con image_gen integrado; fondo opaco sobre magenta, sin postproceso. Cada imagen inspeccionada antes de guardar.
+- Referencias: solo David (escala y trazo).
+- Prompt final exacto y procedencia: `raw/forest-production-2026-12-22/prompts-clarified.json` (tarea `forest-props`); bloque nocturno vigente + sección de capa + roles explícitos. Reformulación de aislamiento documentada en `raw/forest-production-2026-12-22/prompt-clarification.md`. Las restricciones adicionales de suelo proceden de Lecciones de la primera tanda del archivo de prompts. No se ha usado el bloque Adventure.
+- Archivos: `raw/forest-props/v1.png` (1672×941), `raw/forest-props/v2.png` (1536×1024), `raw/forest-props/v3.png` (1536×1024).
+- Inspección y desviaciones: Las tres hojas contienen los seis grupos completos y separados, orden 3×2: farola, poste de madera con farol, lápida con cruz, espada oxidada en piedras con musgo, farol de mano con anilla, caja con cuerda. Sin suelo ni sombra proyectada amplia, personajes, texto, halos, niebla, rayos o volutas. Cristales amarillo pálido sin glow exterior, con cierta gradación interna en vez de relleno perfectamente plano. V1 tres piedras principales; v2/v3 parecen cuatro o más frente a tres solicitadas. Lápidas agrietadas, pero la grieta de la cruz no resulta inequívoca en todas. Objetos bastante mayores que 150–250 px a escala 1080: ocupan aprox. 330–550 px equivalentes según grupo; se conserva raw, pendiente de escala al importar. V2/v3 son 1536×1024 (3:2) frente al 16:9 del bloque; v1 1672×941. Margen superior escaso en las farolas, aunque no están cortadas. Sin correcciones.
+- SHA-256: `v1.png`: `793e1e937b7e3bdfb043e43548c37428f627ebc250616d2b61660d1aaa53a8b2`; `v2.png`: `855a9bc65b10b7718b7e0778f89d377a7525779ec45954f069c3ce878fa502e9`; `v3.png`: `1b6a3cee9254043a90b9c91ad8fa3cfeb12c9e96df412e9395c8188ebe60c5ee`.
+
+**Revisión de Claude**
+- **Aprobada v2** → `raw/forest-props/v2.png`. Seis objetos aislados y completos: farola con cristal plano, estaca con farol, lápida, piedras con espada, **farol de mano** (cristal amarillo plano, sin glow, es el ítem) y cajón con cuerda. Sin suelo ni sombra. v1 y v3 también sirven; v2 tiene el farol de mano más legible.
+
+## Cinemática urbana en 2.5D (owner, 2026-12-22)
+
+Lista priorizada y contexto de todo lo que necesita Claude para la ciudad: `apps/web-demo/assets-src/demos/city-cinematic/PENDIENTES-CODEX.md`.
+
+La demo `/demos/city-cinematic` ya funciona con láminas renderizadas del blockout y luz dinámica del motor. El owner pide subir mucho el nivel: un coche con más vistas (con 8 el sprite salta cada 45° en el giro mientras la luz gira continua), fachadas con personalidad, mobiliario urbano y un cielo lejano. Todo **sin luz pintada** salvo `city-sky`: la noche, los faros y las farolas los pone el motor.
+
+### Q-047 · car-16 · [↻]
+
+- **Prompt**: [prompts/city-cinematic.md](prompts/city-cinematic.md), sección car-16, con el bloque de sprite de ciudad
+- **Referencias**: `apps/web-demo/assets-src/demos/city-cinematic/references/car-turnaround-v2.png` (referencia de estilo, no se edita)
+- **Variantes**: 2
+- **Salida**: `raw/car-16/vN.png`
+
+**Informe de Codex**
+- 2026-12-22 — image_gen integrado, una llamada por variante. Referencias cargadas con view_image antes de generar: `car-turnaround-v2.png` (mismo coche y estilo; no edición) . Inspección visual antes de guardar cada salida; copias originales sin retoques, recortes ni reescalado.
+- Archivo: raw/car-16/v1.png; 1269×1240; SHA-256: `ff7e82bd9714518c755a551df080b186604a4d2bdd34ba25765c5df9500f9e3d`.
+- Archivo: raw/car-16/v2.png; 1269×1240; SHA-256: `2f68cafdbe912872ca8f8f0595708ee7406f4610a015f5f3c1fdfd52dcd4ff30`.
+- Prompt literal usado, idéntico en ambas variantes:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> A 4×4 sprite sheet of the SAME small three-door hatchback as the reference, in 16 evenly spaced directions, turning
+> clockwise as seen from above, 22.5 degrees apart: row 1 = facing away from the camera, then away-right steps,
+> row 2 = facing right (profile, front to the right) …, row 3 = facing the camera, row 4 = facing left … back to
+> nearly away. Every view drawn at exactly the same scale, the car centred in its cell with its wheels resting on the
+> same baseline. Camera looks 14 degrees down (much flatter than the reference: we barely see the roof). Headlights
+> and tail lights OFF (plain lens colours). Transparent background.
+> 
+> Reference image is for the same car design and style only, not an edit target.
+- Inspección y desviaciones: Dos hojas 4×4 con 16 coches separados, azul petróleo, faros crema y pilotos rojos sin halos ni haces, fondo alfa real. Sin texto, personas ni suelo. Desviaciones: las direcciones no avanzan uniformemente 22,5° (v2 casi repite el perfil en fila 2 columnas 1–2; ambas aproximan las vistas traseras al principio/final). Techo y capó bastante visibles en vistas oblicuas: cámara más alta que los 14° pedidos. Anchos/altos aparentes y líneas de ruedas varían entre celdas, sin registro exacto. V1 filas inferiores con pequeños desplazamientos de base; ambas muestran moteado azul/cian en bordes y reflejos/gradientes sobre carrocería y cristales, pese al cel shading. Diseño coherente en general, con variaciones menores de ventanas y ruedas. No corregido. Se añadió únicamente una frase para aclarar el papel de la referencia.
+- Comprobación de píxeles (muestreo cada 10 px, solo lectura): v1.png: alfa 0 en 8376 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; v2.png: alfa 0 en 7922 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—. El muestreo no garantiza ausencia de defectos entre muestras.
+
+
+- 2026-12-23 — Continuación autorizada por el owner («haz lo que tengas que hacer»), siguiendo el sustituto indicado por Claude y los puntos 1–3 de `apps/web-demo/assets-src/demos/city-cinematic/PENDIENTES-CODEX.md`. Se conserva el rechazo histórico de Q-047, sin reabrirlo ni aprobarlo.
+- Entrega para revisión: `raw/city-car-2d-pack/v2/`. Render determinista offline de `car-rig-v2.glb`, con la cámara ortográfica exacta del motor (`ENGINE_CAMERA.tilt=-0.24`, 13.750987°). 16 direcciones cada 22.5° y siete pasos E→N cada 15°. Misma escala 72 px/m, celda 400×224, ancla [200,208] y apoyo y=208. Traslación vertical compartida por pose para alinear el apoyo, sin reescalar poses.
+- Archivos: `directions-{full,body,wheels,composite,lights}.png` (6400×224), `turn-{full,body,wheels,composite,lights}.png` (2800×224), PNG individuales, `car-2d.json`, `directions-review.png`, `turn-review.png`, `sha256.json`, `render-pack.mjs`, `verify-pack.mjs` y `README.md`. `compat-8/` conserva ocho direcciones, siete pasos y el esquema original para el integrador de ocho columnas.
+- Acabado base: render provisional del rig con albedo por bandas, contorno y detalles de molduras/cristales, sin sombras proyectadas, glow ni haces. Cristales superficiales añadidos en las pendientes existentes porque los planos del rig intersecaban la cabina. Geometría/silueta del rig conservadas. Inspeccionadas las dos hojas de revisión, pose oblicua, ruedas y máscara. No hay personas, letras ni escenario en los atlas.
+- Intento artístico adicional: una llamada de edición con image_gen integrado sobre `directions-grid.png`, referencia `car-turnaround-v2.png` solo como acabado/paleta; ambas cargadas con view_image antes. Original inspeccionado y copiado sin retoque a `style-candidate-v1.png` (1676×938 frente a 1600×896 de entrada). Prompt literal y procedencia en `raw/city-car-2d-pack/v2/paint-attempt.json`. Desviaciones: cambia lienzo, contornos/ruedas y apoyo entre filas; queda separado como candidato visual y NO se usa con máscaras ni elipses del render.
+- Limitaciones: el rig tiene una carrocería más larga/menos compacta que el utilitario de referencia. Los atlas válidos son provisionales de acabado, no la hoja repintada. El runtime actual asume ocho columnas: para usar 16 Claude debe adaptar el integrador; para reemplazo provisional puede apuntarlo a `compat-8/`. Body/wheels son superficies visibles particionadas, sin reconstrucción de piezas ocultas. No se ha integrado ni modificado código fuera de raw/; no git, smokes ni servidores.
+- Verificación: `verify-pack.mjs` pasa para las 23 poses: ángulos, registro, apoyo, no recorte, composición exacta body+wheels=full, extremos E/N idénticos al byte, siete pasos distintos, máscara exclusivamente negro/blanco/#FF2A1A, elipses finitas y discos de canto ocultos, atlas compatible y hashes. 40 elipses visibles, calculadas desde el círculo del rig con profundidad, no estimadas por caja del neumático.
+- SHA-256 principales: directions-full `0dd70aa0f32f09dc434f29a7d54b226eb738cb1cd025cfb495ba87d80c11839c`; turn-full `70421f0961cd0f9f8e4145be2a20fa4404c1b4fc0681f2c6b15620e8f084a024`; directions-lights `c364b48fad7493ffdd5a809d52a57b8451e7cee9647c818e79e9ea9d30915259`; turn-lights `9568e95c5ca76937d1a04c52add6b5f128bb372841d7a135c35d309e33bc6d18`; style-candidate-v1 `dd64cfb58588216f29043950537b1239658eb2bbe2ef3df417e4178b89e6d362`. Todos los derivados de render en `sha256.json`.
+
+
+- 2026-12-23 — Repintado solicitado expresamente por el owner al trasladar la revisión de Claude. Nueva entrega `raw/city-car-2d-pack/v3/`, sin sobrescribir v2. Se comenzó por E, ESE, SE y los siete pasos del giro; mismo acabado extendido después a las 16 direcciones.
+- Método y procedencia: trazos y paleta de píxel escritos a mano en `v3/paint-pack.mjs`, aplicados al raster registrado de v2. No es otra generación ni pintura realizada con pincel en un editor: es una pasada artesanal mediante código, con juntas de puertas, molduras, rejilla frontal, matrícula en blanco, sellos/reflejos discretos de cristales, bandas de albedo y contornos interiores. Sin geometría nueva, deformaciones, recortes ni reescalado. No se usó image_gen ni prompt nuevo, conforme a la petición de repintar sobre el render.
+- Archivos: `v3/directions-{full,body,wheels,composite,lights}.png` (6400×224, 16 vistas), `v3/turn-{full,body,wheels,composite,lights}.png` (2800×224, siete pasos), PNG por pose, `car-2d.json`, `compat-8/`, `sha256.json`, `paint-pack.mjs`, `verify-pack.mjs` y `README.md`. Comparación E/ESE/SE a escala 1:1: `v3/priority-before-after.png` (arriba v2, abajo v3). Hojas completas: `directions-review.png`, `turn-review.png`.
+- Inspección y desviaciones: revisadas E/ESE/SE antes/después, las 16 vistas y el giro. Detalle añadido solo sobre superficies visibles; sin personas, animales, texto, glow, niebla, haces ni sombra de suelo. Se conserva la carrocería larga del rig y un acabado de detalle contenido: falta aprobación artística de Claude. No se reconstruyen superficies ocultas. La pintura añade reflejos estilizados planos y filetes claros, no luz proyectada. Las ruedas se dejan con su acabado v2 a propósito para mantener cada píxel intacto.
+- Verificación exhaustiva: 23 poses, 493765 píxeles RGB repintados; alfa/silueta de cada píxel idénticos a v2; ruedas RGBA, cámara, apoyo, anclas, atlasRects y elipses idénticos; body+wheels=full exacto, extremos del giro E/N idénticos al byte, siete pasos distintos, atlas/hashes correctos y originales v2 intactos. `verify-pack.mjs` pasa. Solo cambia la máscara ENE: cinco blancos laterales señalados por Claude pasan a negro; todas las otras máscaras permanecen idénticas. Sin cambios de runtime, git, smokes o servidores.
+- SHA-256: directions-full `7dfbe964c74dbfe27775fda3dc5c93520dc694c2ee24be7cb6499b6f57c675a0`; turn-full `50cd5bc9f18b7602c604c5f839d3eeab1af5d51d30cb859cb04f4359cba7dbec`; directions-lights `80f235056c195e5f28dc5ca933ae2bd7fb84ecbecba04616053b39c635a91af6`; turn-lights `9568e95c5ca76937d1a04c52add6b5f128bb372841d7a135c35d309e33bc6d18`. Resto en `v3/sha256.json`.
+- Pendiente revisión/selección de Claude; no se cambia el rechazo histórico ni se escribe en su revisión.
+
+**Revisión de Claude**
+- **Rechazadas v1 y v2** (2026-12-22). Las dos siguen viéndose desde ~30° (mucho techo y capó), no desde los 14° de la cámara del motor; los ángulos no avanzan 22,5° por igual (v2 repite el perfil en la fila 2) y escala y línea de apoyo cambian entre celdas, como ya anota Codex. El generador de imágenes no sostiene una cámara tan baja ni un giro regular: el sustituto es el punto 1 de `apps/web-demo/assets-src/demos/city-cinematic/PENDIENTES-CODEX.md` (renderizar `car-rig-v2.glb` con la cámara del motor y usarlo de base para el pixel art, con el esquema de `raw/city-car-2d-pack/v1`). Q-048 queda bloqueado hasta entonces (es su punto 2).
+
+- **Pack v2 del rig (`raw/city-car-2d-pack/v2/`), 2026-12-23: ✓ como sprite provisional.** `verify-pack.mjs` pasa (23 poses). La geometría es la que hacía falta: cámara del motor exacta, 16 direcciones regulares, giro de 7 pasos de verdad equiespaciados con el mismo coche en todos, escala y apoyo constantes, capas registradas y máscara de luces. Pegas: (1) el acabado es de render low-poly liso, sin contorno ni píxel, y desentona con las fachadas pixel art; `style-candidate-v1.png` sí tiene el acabado bueno pero no está registrado (lienzo 1676×938, contornos y ruedas movidos), así que no sirve tal cual; (2) en `directions-lights.png`, celda ENE, hay unos píxeles blancos sueltos en el lateral (x≈1525–1560, y≈100–120 del atlas) que no son lente; (3) la carrocería es más larga que el utilitario de referencia (aceptable). Siguiente paso de Codex: repintar a mano encima de este render conservando lienzo, silueta, apoyo y ruedas (las máscaras y elipses siguen valiendo), empezando por E, ESE, SE y el giro, que son los que salen en la cinemática.
+
+### Q-048 · car-16-lights · [-]
+
+Bloqueado hasta aprobar Q-047: se edita la variante aprobada.
+
+- **Prompt**: [prompts/city-cinematic.md](prompts/city-cinematic.md), sección car-16-lights · edición, sin bloque
+- **Referencias**: la variante aprobada de `raw/car-16/` (imagen a editar)
+- **Variantes**: 1
+- **Salida**: `raw/car-16-lights/vN.png`
+
+**Informe de Codex**
+
+
+- 2026-12-23 — El sustituto de Q-047 incluye ya máscaras geométricas de luces para el pack provisional v2: `raw/city-car-2d-pack/v2/directions-lights.png` y `turn-lights.png`, más PNG por pose y adaptador `compat-8/`. Registro idéntico al render full, negro opaco salvo faros blancos y pilotos #FF2A1A, con oclusión por geometría. Derivadas del mismo pase del rig (no edición generativa), conforme al punto 2 de PENDIENTES-CODEX. Se conserva `[-]` hasta aprobación del pack por Claude; no se ha fingido aprobación ni editado una variante rechazada.
+- Verificación offline: paleta exacta, ningún píxel de luz fuera de la silueta, dimensiones/posiciones coincidentes en 23 poses. SHA-256 directions-lights: `c364b48fad7493ffdd5a809d52a57b8451e7cee9647c818e79e9ea9d30915259`; turn-lights: `9568e95c5ca76937d1a04c52add6b5f128bb372841d7a135c35d309e33bc6d18`. Instrucciones y resto de hashes en el pack v2; pendiente integración por Claude.
+
+
+- 2026-12-23 — Corrección específica de la revisión: `raw/city-car-2d-pack/v3/directions-lights.png` elimina exactamente los cinco píxeles blancos laterales de ENE. El resto de los píxeles de esa máscara, todas las demás poses y el atlas turn-lights conservan el registro y valores v2. Verificado contra las fuentes píxel por píxel. SHA-256 directions-lights: `80f235056c195e5f28dc5ca933ae2bd7fb84ecbecba04616053b39c635a91af6`. Pack pintado v3 y comprobaciones documentados bajo Q-047; pendiente aceptación artística, sin desbloqueo artificial.
+
+**Revisión de Claude**
+
+### Q-049 · city-facades · [✓]
+
+- **Prompt**: [prompts/city-cinematic.md](prompts/city-cinematic.md), sección city-facades, con el bloque de ciudad
+- **Referencias**: `apps/web-demo/assets-src/demos/city-cinematic/references/city-night-concept-v1.png` (solo paleta y carácter; su luz no se copia)
+- **Variantes**: 1 por textura (6 llamadas)
+- **Salida**: `raw/city-facades/<nombre>-vN.png` (`facade-plaster`, `facade-deco`, `facade-painted-brick`, `facade-warehouse`, `facade-arcade-stone`, `pavement-cobble`)
+
+**Informe de Codex**
+- 2026-12-22 — image_gen integrado, una llamada por variante. Referencias cargadas con view_image antes de generar: `city-night-concept-v1.png` (solo paleta y carácter; no luz). Inspección visual antes de guardar cada salida; copias originales sin retoques, recortes ni reescalado.
+- Archivo: raw/city-facades/facade-plaster-v1.png; 1254×1254; SHA-256: `676168e313511b590beeb9a4e0ffb78d6f685fbe7b37ef5eaf181f94afe0764b`.
+- Archivo: raw/city-facades/facade-deco-v1.png; 1254×1254; SHA-256: `054ce2ac0386ce815bc518b572a3aea6c99731e4d54ca0a3c0a12a9af8fea1c3`.
+- Archivo: raw/city-facades/facade-painted-brick-v1.png; 1254×1254; SHA-256: `048fcdcbeaf3adf302bd7cd765161c84a6578af8aea02a515395f0d83b81bf31`.
+- Archivo: raw/city-facades/facade-warehouse-v1.png; 1254×1254; SHA-256: `129a3b70325b87e0d591dca41112bf9b99c9ac33f8009a4951a969215df8a11a`.
+- Archivo: raw/city-facades/facade-arcade-stone-v1.png; 1254×1254; SHA-256: `9a9d1dfda0c40f8da7d85548599d0eb466d2f6fb66550eceedeee0912023b798`.
+- Archivo: raw/city-facades/pavement-cobble-v1.png; 1254×1254; SHA-256: `0aa6e9a05755587cf81250b8b0f11ecfdfc86c983e64235fa1356c68115ecd93`.
+- Prompt literal usado en cada una de las seis llamadas:
+> Prompt de facade-plaster:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Fachada de estuco ocre desconchado, con moldura de cornisa y balcones de forja pequeños.
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+> 
+> Prompt de facade-deco:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Planta baja de tienda art déco, azulejo verde botella, escaparate con marco de latón (sin letras).
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+> 
+> Prompt de facade-painted-brick:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Ladrillo pintado de blanco sucio con restos de un anuncio antiguo descolorido (sin texto legible).
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+> 
+> Prompt de facade-warehouse:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Chapa ondulada azul grisácea con remaches y óxido en las juntas.
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+> 
+> Prompt de facade-arcade-stone:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Piedra caliza en sillares grandes para pórticos y columnas, con aristas gastadas.
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+> 
+> Prompt de pavement-cobble:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Una imagen por textura, cuadrada, que se repita sin costura en horizontal y en vertical (los bordes deben casar), vista de frente, sin perspectiva:
+> 
+> Adoquín de granito en abanico, con alguna pieza suelta.
+> 
+> Reference: palette and character only; do not copy the lighting or layout.
+- Inspección y desviaciones: Seis imágenes cuadradas opacas, vistas frontales sin personas, coches ni texto legible. Estuco ocre con balcones/cornisas; art déco verde botella con latón; ladrillo blanco con dibujo publicitario desvaído; chapa azul gris con remaches y óxido; sillares calizos; adoquín en abanico con piezas sueltas. Desviaciones por textura: plaster incorpora macetas, farol, casita de pájaros, ventanas y otros detalles; pinta sombras oscuras bajo balcones/cornisas y una franja de zócalo inferior distinta del borde superior, incompatible con repetición vertical limpia. Deco añade interior de anticuario muy detallado y acera inferior con perspectiva, además de reflejos en latón y zonas oscuras bajo molduras; no repite verticalmente (piedra arriba/acera abajo). Painted-brick añade hiedra, tornillos y hierbas en los bordes; sus manchas y vegetación no parecen enlazar al repetir. Warehouse es más regular, pero las juntas oscuras y remaches llevan sombreado direccional y los cortes de ondas no garantizan continuidad exacta. Arcade-stone añade hiedra/musgo y grietas; juntas/aristas muestran sombreado de volumen y detalles sin continuidad garantizada en bordes. Cobble incluye hojas, flores y sombras bajo dos adoquines sueltos; los abanicos parecen aproximarse a un patrón repetible pero no garantizan encaje exacto. No se ha certificado repetición sin costura de ninguna, ni corregido luz o bordes. Sin glow, rayos ni niebla visibles. Los prompts conservan el bloque de ciudad literal, las descripciones y requisitos de textura, añadiendo solo el rol de la referencia.
+- Comprobación de píxeles (muestreo cada 10 px, solo lectura): facade-plaster-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; facade-deco-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; facade-painted-brick-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; facade-warehouse-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; facade-arcade-stone-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; pavement-cobble-v1.png: alfa 0 en 0 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—. El muestreo no garantiza ausencia de defectos entre muestras.
+
+**Revisión de Claude**
+- **Aprobadas las seis** (2026-12-22) e integradas en las láminas (`city-cinematic-dressing.mjs`): estuco en las plantas del pórtico y bloques, art déco como fila de tiendas bajo el pórtico (sus escaparates son la máscara emisiva), ladrillo pintado en la esquina del hotel, chapa en el almacén, sillar en columnas y adoquín en aceras y plaza. Piedra, chapa y adoquín casan sin costura; estuco casa por plantas. Art déco y ladrillo pintado se usan como franja única (en vertical repiten el escaparate y el anuncio). Buena personalidad y sin luz pintada.
+
+### Q-050 · city-props · [✓]
+
+- **Prompt**: [prompts/city-cinematic.md](prompts/city-cinematic.md), sección city-props, con el bloque de sprite de ciudad
+- **Referencias**: `apps/web-demo/assets-src/demos/city-cinematic/references/car-turnaround-v2.png` (solo trazo y sombreado)
+- **Variantes**: 1 por objeto (6 llamadas)
+- **Salida**: `raw/city-props/<nombre>-vN.png` (`kiosk`, `bus-shelter`, `street-tree`, `bench-bin`, `traffic-light`, `neon-sign`)
+
+**Informe de Codex**
+- 2026-12-22 — image_gen integrado, una llamada por variante. Referencias cargadas con view_image antes de generar: `car-turnaround-v2.png` (solo trazo y sombreado). Inspección visual antes de guardar cada salida; copias originales sin retoques, recortes ni reescalado.
+- Archivo: raw/city-props/kiosk-v1.png; 1312×1199; SHA-256: `fb03cc1f219d2bc7c463cea875551d7f6053a494cbd3618da35c5cb450d3f131`.
+- Archivo: raw/city-props/bus-shelter-v1.png; 1536×1024; SHA-256: `d4003890b3b66dfd2a88202dce8f44c9eaafd2c49148349fa296f0e10dae6d1f`.
+- Archivo: raw/city-props/street-tree-v1.png; 1316×1195; SHA-256: `c217a4c6ad67fe163657639eea3367eecf60d4b54c644ffbf20749416de58335`.
+- Archivo: raw/city-props/bench-bin-v1.png; 1774×887; SHA-256: `5c4cb7faf7d3375a51c5db5f7c04f8e587fb7dea090c2c5eee2c9b647e85c007`.
+- Archivo: raw/city-props/traffic-light-v1.png; 1024×1536; SHA-256: `6ab0ef53b7170a04870dfa7be07cef22dc0f1bd4eba3b34e17b7443ae3580cf2`.
+- Archivo: raw/city-props/neon-sign-v1.png; 1024×1536; SHA-256: `2bb8ee4e321c22346f4368165b271a9d1e2a5111e108f6f99092cbfa17c1daec`.
+- Prompt literal usado por objeto, una llamada para cada uno:
+> Prompt de kiosk:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Quiosco de prensa de chapa verde con toldo a rayas, persiana medio bajada, revistas sin texto legible.
+> 
+> Reference: outline and banded shading only; do not draw the car.
+> 
+> Prompt de bus-shelter:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Marquesina de autobús de cristal y acero, con banco.
+> 
+> Reference: outline and banded shading only; do not draw the car.
+> 
+> Prompt de street-tree:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Plátano de sombra joven con alcorque de hierro.
+> 
+> Reference: outline and banded shading only; do not draw the car.
+> 
+> Prompt de bench-bin:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Banco de listones de madera y papelera de hierro a su lado.
+> 
+> Reference: outline and banded shading only; do not draw the car.
+> 
+> Prompt de traffic-light:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Semáforo de poste en ámbar apagado (lentes sin brillo).
+> 
+> Reference: outline and banded shading only; do not draw the car.
+> 
+> Prompt de neon-sign:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game, crisp regular pixels,
+> dark soft outline, banded (cel) shading. ISOLATED ASSET ONLY on a fully transparent background: no ground, no
+> shadow, no environment, no frame, no text except what is requested. Camera: orthographic, almost frontal, looking
+> 14 degrees down (we see a thin sliver of the top surfaces). Neutral flat lighting: no glow, no light beams.
+> 
+> Un objeto por imagen:
+> 
+> Rótulo vertical de neón apagado que dice exactamente HOTEL (tubos sin encender, soporte metálico).
+> 
+> Reference: outline and banded shading only; do not draw the car.
+- Inspección y desviaciones: Seis assets aislados con alfa real, sin escenario ni suelo exterior. Kiosk: quiosco verde, toldo rayado, persiana medio bajada y revistas sin letras legibles. Las portadas contienen dibujos pequeños de persona, gato, pájaro y coche impresos, no personajes sueltos. Bus-shelter: acero, cristal y banco presentes. Street-tree: árbol joven de hojas palmeadas y corteza moteada, con alcorque de hierro. Bench-bin: banco de listones y papelera a su lado. Traffic-light: poste y tres lentes rojo/ámbar/verde. Neon-sign: HOTEL escrito correctamente en vertical, tubos crema y soportes metálicos. Desviaciones: marquesina, semáforo y HOTEL llevan un halo gris difuso amplio fuera de sus contornos, pese a no glow/no shadow; no se ha eliminado. Cristal de la marquesina representado como azul bastante opaco con grandes reflejos diagonales; no es vidrio ópticamente transparente. Semáforo con las tres lentes coloreadas y brillos interiores; no destaca solo ámbar y no queda inequívocamente apagado. HOTEL tiene tubos claros sin halo de luz local evidente en cada letra, pero sí el halo gris exterior y reflejos en tubos/placa. Quiosco, banco y papelera muestran gradientes suaves en metal y madera. Ángulos de cubiertas/asientos/rejilla más elevados que una rendija de 14°, sin coincidencia exacta de cámara entre los seis. Bordes con algún píxel coloreado residual; el muestreo encuentra uno magenta en bench-bin, que no se ha corregido. Sin texto adicional legible, haces, niebla de escena ni sombras de suelo definidas. Se añadió solo la frase que limita la referencia a trazo/sombreado y excluye dibujar el coche.
+- Comprobación de píxeles (muestreo cada 10 px, solo lectura): kiosk-v1.png: alfa 0 en 6631 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; bus-shelter-v1.png: alfa 0 en 8484 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; street-tree-v1.png: alfa 0 en 12532 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; bench-bin-v1.png: alfa 0 en 10964 muestras; 1 muestras magenta, 1 exactas #FF00FF, 1 colores, dominante #FF00FF; traffic-light-v1.png: alfa 0 en 13376 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—; neon-sign-v1.png: alfa 0 en 10073 muestras; 0 muestras magenta, 0 exactas #FF00FF, 0 colores, dominante #—. El muestreo no garantiza ausencia de defectos entre muestras.
+
+**Revisión de Claude**
+- **Aprobados los seis** (2026-12-22) e integrados como recortes verticales de cara a la cámara en la escena 3D de las láminas (profundidad y sombras reales): quiosco y marquesina en la acera sur, árboles, banco y semáforo en la norte, neón HOTEL en la fachada de la esquina (sus tubos brillan solos y llevan una luz rosa que parpadea), y una fila de árboles, banco y marquesina en primer término. Vista frontal: encaja con la cámara a 14°.
+
+### Q-051 · city-sky · [✓]
+
+- **Prompt**: [prompts/city-cinematic.md](prompts/city-cinematic.md), sección city-sky, con el bloque de ciudad (variante de noche)
+- **Referencias**: `apps/web-demo/assets-src/demos/city-cinematic/references/city-night-concept-v1.png` (paleta)
+- **Variantes**: 2
+- **Salida**: `raw/city-sky/vN.png`
+
+**Informe de Codex**
+- 2026-12-22/23 — Q-051 terminada: dos llamadas independientes con image_gen integrado y transparent_background=true. Referencia única `apps/web-demo/assets-src/demos/city-cinematic/references/city-night-concept-v1.png`, cargada con view_image antes de generar, solo paleta. Cada imagen inspeccionada antes de guardar. Originales sin corrección, recorte ni reescalado.
+- Archivos: `raw/city-sky/v1.png` y `raw/city-sky/v2.png`, ambas 1672×941. V1 generada el 22 y guardada al reanudar el 23; v2 generada y guardada el 23.
+- Prompt literal usado, idéntico en ambas llamadas; bloque de ciudad literal + aclaración de variante nocturna autorizada por la sección + prompt city-sky + rol de referencia:
+> High-resolution pixel art in the style of a modernized 1990s point-and-click adventure game. Crisp, regular pixels;
+> banded (cel) shading only for form; no photographic gradients, no blur, no painterly strokes. NEUTRAL FLAT LIGHTING:
+> no cast shadows, no light pools, no glow, no lens flares, no time of day — this is a colour (albedo) source that a
+> game engine will light at night. A European city block with personality: worn but cared-for, small details that
+> tell stories. No people, no cars, no text unless requested, no watermark.
+> 
+> Night variant: this is the only piece with painted lighting (it is distant, with fog). For this sky layer, override the neutral-lighting/no-glow/no-time-of-day restrictions above with the requested nighttime lighting below.
+> 
+> A 16:9 night sky over a distant city skyline: deep indigo gradient, a few thin clouds catching city glow, faint
+> stars; at the bottom third, silhouettes of far rooftops, chimneys, a water tower and a church spire with sparse lit
+> windows. Everything below the skyline is fully transparent. No moon, no people, no text.
+> 
+> Reference: palette only.
+- Inspección: cielo índigo con estrellas tenues, nubes finas iluminadas por la ciudad, tejados/chimeneas lejanos, torre de agua y aguja de iglesia con ventanas dispersas. Sin luna, personas, coches, letras ni marcas visibles. Luz, degradado y bruma pintados conforme a la excepción explícita de city-sky.
+- Desviaciones de composición: v1 línea principal de tejados aprox. 55–67 % de altura, aguja al 45 % y torre de agua al 53 %; cercana al tercio inferior pero sobresale por arriba. V2 desplaza mucho la ciudad hacia arriba: tejados aprox. 29–38 %, aguja al 22 %, torre de agua al 26 %, en lugar del tercio inferior. Las nubes son más numerosas que unas pocas (aprox. seis grupos). Hay bandas horizontales amplias en el gradiente de ambas; no corregidas.
+- Desviaciones de alfa: ambas tienen fondo inferior mayoritariamente transparente, pero no queda TODO lo inferior limpio, y también hay mucha semitransparencia en cielo/ciudad. Muestreo de cada fila y cada 10 columnas: v1 51991 muestras alfa 0 y 105970 semitransparentes; primera fila totalmente vacía en ese muestreo y=634 (~67 %); 1376 muestras con alfa no nulo en el cuarto inferior. V2 97278 muestras alfa 0 y 60809 semitransparentes; primera fila vacía y=359 (~38 %); 10 muestras con alfa no nulo en el cuarto inferior. Comprobación adicional cada 5 px: alfa máximo 1/255 en el cuarto inferior de ambas; residuos casi invisibles. En el cielo central los puntos comprobados tienen alfa 252–253/255. Se conservan sin limpieza. El muestreo no equivale a certificar todos los píxeles.
+- SHA-256 v1: `650066232c29d3936afd2a378732413331c4aab327a8871481c0f6e305e23adc`; v2: `5b817666c6a3dc680fb7d3baa1d7b4fffa382be12cee6a87d509c537ae7b5a0e`.
+
+**Revisión de Claude**
+- 2026-12-23 — v1 ✓ (v2 descartada: la ciudad sube al 30 % y en el plano general quedaría tapada). Integrada en las láminas como telón vertical tras el pórtico (`city-cinematic-plates.mjs`, `SKY`): recortada a la última fila opaca, repetida en x cada 55 m, con la línea de tejados asomando sobre las azoteas, y entera en la máscara emisiva para que el motor la deje con su luz pintada. Con la cámara a 14° solo se ve en el plano general (encuadrado más alto: `lookAt` z −22); en el pórtico y la esquina el borde de arriba cae en las fachadas. Las bandas del degradado no se notan a esa escala.
+
+**Revisión de Claude — 2026-12-23 (repeticiones)**
+- F-049 v5 ✓ (corredor 55–67 %, solo siluetas; v4 válida de reserva) y F-057 v4 ✓ (solo esquinas, centro limpio). Integradas en `forest-layers.mjs` (`far-trees` v5, `foreground-close` v4 sin `edgeOnly`) y como plano `far-trees` (-0.70) en la escena. La alineación del corredor con el castillo queda por afinar.
+
+### F-059 · forest-main (escala) · sobre magenta · [✓]
+
+- **Prompt**: [prompts/forest-night.md](prompts/forest-night.md), sección `forest-main-escala`, precedida del bloque nocturno
+- **Referencias**: `apps/web-demo/public/assets/sprites/david/david_idle.png` (escala) + `raw/forest-main/v1.png` (**composición y paleta**: misma disposición, solo cambia la escala de los objetos)
+- **Variantes**: 3
+- **Salida**: `raw/forest-main/vN.png` (continúa la numeración: v4, v5, v6 si v2 y v3 ya existen)
+- **Notas**: El owner (2026-12-23) ve señal y santuario casi el doble de altos que David. Misma capa, mismo camino y mismo suelo, pero con los objetos a escala humana. Claude la sustituye por v1 solo si la banda del camino sigue despejada.
+
+**Informe de Codex**
+- 2026-12-23 — Ejecutada por instrucción explícita del owner, que autoriza el pedido pese a su marcador inicial `[-]`. Tres llamadas independientes con image_gen integrado; bloque nocturno vigente + sección `forest-main-escala`, idéntico en las tres. Referencias cargadas con view_image antes de generar: David solo para escala/trazo (no aparece) y forest-main/v1 para composición y paleta. No se adjuntó castillo ni otras imágenes.
+- Archivos: `raw/forest-main/v4.png`, `raw/forest-main/v5.png`, `raw/forest-main/v6.png`, todas 1672×941, opacas sobre magenta. Cada imagen inspeccionada antes de guardar. Copias originales sin retoques, recortes ni reescalado; no se ha sustituido v1 ni modificado el pipeline o assets publicados. Sin smokes ni builds.
+- Prompt final exacto: `raw/forest-main/F-059-prompt.json`. Única reformulación: aclarar el papel de las dos referencias y excluir dibujar a David. Procedencia, metadatos y muestreo: `raw/forest-main/F-059-outputs.jsonl`.
+- Inspección: las tres conservan la distribución general (señal izquierda, santuario derecha, valla más a la derecha), paleta y camino horizontal amplio con pocas piedras. Objetos, rocas y vegetación mucho menores que en v1. Señales con dos tablas en blanco, santuario con nicho vacío. Sin personas, animales, texto, halos, niebla, rayos ni volutas. Sombreado local de volumen/contacto presente; no hay grandes sombras direccionales visibles.
+- Desviaciones de escala: la reducción excede los porcentajes literales pedidos. Estimación visual: señal ~11–13 % del alto frente al 30 %; santuario ~16–17 % frente al 35 %, ancho ~6 % frente al 9 %; valla ~6–8 % frente al 8 %. Señal al ~15–17 % del ancho y santuario al ~75–77 % (objetivo 78 %). No se certifican relaciones de altura con David dentro del motor: David no está compuesto en la imagen.
+- Desviaciones de composición: todas conservan árboles retorcidos por encima de la línea del suelo, pese a la prohibición de árboles/matorral alto; el mayor llega aprox. al 56 % de altura en v4, al 52 % en v5 y al 55 % en v6. El borde principal de hierba queda al ~77–81 %, no al 60 % solicitado. Camino limpio principalmente al ~81–94 % en v4, ~78–95 % en v5 y ~80–95 % en v6; no cubre toda la banda 70–92 % porque la vegetación/objetos ocupan su parte alta. Son estimaciones visuales, no máscaras de tránsito. Valla poco rota en las tres. Se conserva la disposición general, no registro exacto de píxeles con v1.
+- Magenta: muestreo cada 5 px con umbral R>0.78, G<0.28, B>0.78: v4 72,52 % (dominante #FC02FA), v5 69,78 % (#FD03FB), v6 69,53 % (#FD04FB). No es #FF00FF exacto; sin corrección. El muestreo no acredita mate limpio completo ni banda transitable.
+- SHA-256 v4: `ac8dd5a26f1c721e179f4aa98bfaf53ee344551075e89aea3bfcdc8039b6d892`; v5: `2a1654c495c2222a05e5d091f6f22b1b4d2acc12dc66350bf852af7703a5de25`; v6: `abec09d2cf73cff37a0b915663c86a201eadd44a0a4e8c2fde98df2af0a468bb`.
+- Generadas, pendientes de revisión de Claude. La aprobación requiere comprobar escala y camino en el montaje; no se afirma cumplimiento completo del prompt.
+
+**Revisión de Claude**
+
+**Revisión de Claude — 2026-12-23 (F-059)**: v4 ✓ (camino limpio, objetos pequeños; v5/v6 válidas). Se usa con `rectAt(1.15, 0.87, 890)` (los objetos pedidos salieron más pequeños de lo necesario, así que se escala en código); sin `cutMain`. Señal y santuario del arte nuevo quedan a escala humana.

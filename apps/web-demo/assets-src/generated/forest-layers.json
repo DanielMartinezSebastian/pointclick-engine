@@ -1,0 +1,352 @@
+{
+  "layers": {
+    "sky": {
+      "source": "forest-sky/v3.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "castle": {
+      "source": "forest-castle/v2.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.2094,
+        1,
+        1
+      ]
+    },
+    "far-trees": {
+      "source": "forest-far-trees/v5.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.6833,
+        1,
+        1
+      ]
+    },
+    "mid-a": {
+      "source": "forest-mid-a/v2.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.0818,
+        1,
+        0.814
+      ]
+    },
+    "mid-b": {
+      "source": "forest-mid-b/v1.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.1477,
+        1,
+        0.8321
+      ]
+    },
+    "ground-far": {
+      "source": "forest-ground-far/v2.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.5122,
+        1,
+        0.7726
+      ],
+      "groundRows": [
+        0.5122,
+        0.7726
+      ]
+    },
+    "ground-mid": {
+      "source": "forest-ground-mid/v1.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.5388,
+        1,
+        0.8778
+      ],
+      "groundRows": [
+        0.5388,
+        0.8778
+      ]
+    },
+    "main": {
+      "source": "forest-main/v4.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.5983,
+        1,
+        1
+      ]
+    },
+    "trunks-near": {
+      "source": "forest-trunks-near/v1.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "foreground": {
+      "source": "forest-foreground/v1.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0.0053,
+        1,
+        1
+      ]
+    },
+    "foreground-close": {
+      "source": "forest-foreground-close/v4.png",
+      "canvas": [
+        2560,
+        1440
+      ],
+      "rect": [
+        -0.16667,
+        -0.16667,
+        1.33333,
+        1.33333
+      ],
+      "opaque": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  "props": {
+    "lamp-post": {
+      "size": [
+        172,
+        553
+      ],
+      "foot": 0.4844,
+      "box": [
+        232,
+        16,
+        382,
+        498
+      ]
+    },
+    "stake-lantern": {
+      "size": [
+        305,
+        522
+      ],
+      "foot": 0.4805,
+      "box": [
+        636,
+        39,
+        902,
+        494
+      ]
+    },
+    "grave": {
+      "size": [
+        326,
+        543
+      ],
+      "foot": 0.499,
+      "box": [
+        1072,
+        40,
+        1356,
+        513
+      ]
+    },
+    "sword-stones": {
+      "size": [
+        375,
+        535
+      ],
+      "foot": 0.9707,
+      "box": [
+        130,
+        530,
+        457,
+        996
+      ]
+    },
+    "hand-lantern": {
+      "size": [
+        210,
+        426
+      ],
+      "foot": 0.9365,
+      "box": [
+        661,
+        590,
+        844,
+        961
+      ],
+      "held": {
+        "canvas": 768,
+        "tip": [
+          0,
+          192
+        ]
+      }
+    },
+    "crate": {
+      "size": [
+        366,
+        357
+      ],
+      "foot": 0.9404,
+      "box": [
+        1049,
+        654,
+        1368,
+        965
+      ]
+    }
+  },
+  "files": {
+    "sky.png": "c736bacab6eecc5c942004d2da1964bee9f7de1d4e0ab24b35cda7bfba1d4576",
+    "sky-emissive.png": "e377b44c6047690e74871ebf01aa39fed8ad156849fcd3755286f6cac341aaa5",
+    "castle.png": "8c1d963a6e7d649d29de0e8e870343b2460f169eb11083092742a156ff4d84ba",
+    "castle-dark.png": "d82991ae5293cedd7b11cd2b899f7e6c6b77eaf08e7769a740881de27838f064",
+    "castle-emissive.png": "5ce46204acc5ff0719e858641ef4942e87327f6b9d710b4bf744ef953f9fc44a",
+    "far-trees.png": "11936b4e5384b7b17c78ce88b07d28d11744d209300722c10ab98b6ca5a80e74",
+    "far-trees-dark.png": "42c89aae28f9a67a07c0cf0aedb1975140f28e75b5ca12913b207724750aedde",
+    "mid-a.png": "741850c131348d77485a7e82f5a9df0dfaa5572e567aa4f7d2b6139643d439f9",
+    "mid-a-dark.png": "7666434aeced8b27a93dcdd47d4bcd5d6f5bbde34c2e050313fefa81adbf0e13",
+    "mid-b.png": "2ec4a63af7d311b81eaa5e6ef503f1f281af8c5947746b4cfcc9a94fc566988b",
+    "mid-b-dark.png": "e581c901551927bdc1d6e776a9afb2c2c4fd17278fc3a0450e0a204181090541",
+    "ground-far.png": "29d07bfea6908d4f57c5e9f89180f3d00aeb9d6f9d52dc0dd3f4c71011874b9b",
+    "ground-far-dark.png": "e8435ce7af9ad2f5361d102504dc03a28286e032b0f0cd6a7ec94b29472e03ca",
+    "ground-far-depth.png": "3fb7448d520140e65a71730a1bc43a9730e6cb3ac788800a2fee4e489416351a",
+    "ground-mid.png": "d8b81bc4e4d43892ad96330c7bb25fbd8411712a263803545d4310a4a1acff9a",
+    "ground-mid-dark.png": "e6fee14428a222902d89e832b5fa3f24f4735da0c00743516c3fb7f1e489d3c4",
+    "ground-mid-depth.png": "20e2df3eaa1102b84d1ab85d8d9cf1f8c4ce2a92e09e575591f0fc79a6808d2b",
+    "main.png": "c78e7ac9ed9cadc607c6d4684a4eb4bc1ab233d3c95e4bd1e8139f5ea1e286c5",
+    "main-dark.png": "9667f8fb1a1a793afcd85c94e930a57049354c01cec578c26f16c5c59ec319db",
+    "trunks-near.png": "943d0315b58bbd252d679d975dc5f76998829ec93718d180b7d7779e3ae8bce8",
+    "trunks-near-dark.png": "e0450a948bc40666155e6131091cf08d22067ac1b3249e83faad3467fe6eb2f1",
+    "foreground.png": "cee74891aca1a4f1455e670faa9c821d2dad95e6dd27a85c06be059d6237b969",
+    "foreground-close.png": "33b252dbd2f154514e3da3a5fd9d03169b305b3db26b9fcc5dcc51aa8f9e7eff",
+    "forest-void.png": "157d2fdcb0ea19f7b463af4463809ee65f59d9e20a9ae51afd516a4a8a0b049a",
+    "props/lamp-post.png": "e5a6de812d4b9277ae1afc5039586a8d7db84aa6c387c38a0ab1a16217818de5",
+    "props/lamp-post-dark.png": "1d845ec4828bc78f2f6552cb13b7d5c670c8ea83311216c8f9ce8841b7a7dde0",
+    "props/lamp-post-emissive.png": "4b1ca1f6ea12d3d1a73a9f0740c1cbc51555575dbd10828bdc529b23b8df4d3b",
+    "props/stake-lantern.png": "41282eb022fb9fcae96475391fb2af6e801aff9376f4d7b1cbf5a58a65adc8d9",
+    "props/stake-lantern-dark.png": "1e3d4d9afc8941a87fbf3ae638904e2e25632e9757bcb74fe3a39dde009d0280",
+    "props/stake-lantern-emissive.png": "0bdda414f99a0c46be8db8dfe328791a882383c29502e9a1d287b0ca684c3951",
+    "props/grave.png": "794b983334e2e5f7bed23beaf1e8e4410548a51ec690385d9d71edccb361a6cf",
+    "props/grave-dark.png": "3dbf515295e5d8a5e980e47c54dc451db0b57c56679dda2dd61a2bb740faa052",
+    "props/sword-stones.png": "3dcfc951dcd40d1c85da4d7a46af87800cf93245a5ee85fa1ae6168ab5a1d60a",
+    "props/sword-stones-dark.png": "3b1cdbfc15fce63d84a96d54a390a9de0e6b54b157657b179487a71062cd1d77",
+    "props/sword-stones-emissive.png": "dfcf146de15dba2f1fbf8946a900c88fa6b48b31a5310e9bf3911880ea52320e",
+    "props/hand-lantern.png": "04ad310605d1f4b85be9c2a210e87e797fcb6dbc00c0de68903d4db4169bbb18",
+    "props/hand-lantern-dark.png": "f147237b5f0fd3b6c86c89f49ae78ab729d3c2855d1ceaa3d5f363c9eb67c40c",
+    "props/hand-lantern-emissive.png": "2cff0a3fd07772f07be18bbf14b2d413a7ff00e88b38bfb7ab444c2208a3f972",
+    "held/hand-lantern.png": "5bdeb95d6b69668a289cf9a94c74f3ad436cbc4cc86577582cf56e9d37b1fecf",
+    "props/crate.png": "c0a49db5afdc7c94ea86425734d0db78bcb4ada8854d86c4e5e5e6c8c22366ac",
+    "props/crate-dark.png": "ef8245d3bf833d95e88786b0af28cb098d13bcea646e2ea425246652ec2f5c24",
+    "props/crate-emissive.png": "b46506d44297ce9f2e940766798eaf2cbe75d42301d5766a913324b77085588c"
+  }
+}
