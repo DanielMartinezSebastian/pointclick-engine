@@ -1,0 +1,211 @@
+{
+  "status": "art rig; preview animations only; no controller",
+  "model": "../models/car-rig-v2.glb",
+  "source": "car-blockout-v1.gltf",
+  "sourceSha256": "33f7572ecbaf15a0aa5ebfdf769456ad45fde5045094e099c5cbbc247bcb1e5f",
+  "units": "metres",
+  "forward": "+X",
+  "up": "+Y",
+  "right": "+Z",
+  "wheelbase": 2.5,
+  "track": 1.8,
+  "wheelRadius": 0.35,
+  "groundContactY": 0,
+  "placement": "car-root.y must equal road surface height; original city road top is -0.02, original previs y=0.1 needs adjustment",
+  "steeringPositive": "left (-Z), rotation about +Y",
+  "rollingForward": "negative rotation about +Z",
+  "wheels": [
+    {
+      "id": "front-left",
+      "axle": "front",
+      "side": "left",
+      "radius": 0.35,
+      "support": "wheel-front-left-support",
+      "steer": "wheel-front-left-steer-Y",
+      "spin": "wheel-front-left-spin-Z",
+      "center": [
+        1.25,
+        0.35,
+        -0.9
+      ]
+    },
+    {
+      "id": "front-right",
+      "axle": "front",
+      "side": "right",
+      "radius": 0.35,
+      "support": "wheel-front-right-support",
+      "steer": "wheel-front-right-steer-Y",
+      "spin": "wheel-front-right-spin-Z",
+      "center": [
+        1.25,
+        0.35,
+        0.9
+      ]
+    },
+    {
+      "id": "rear-left",
+      "axle": "rear",
+      "side": "left",
+      "radius": 0.35,
+      "support": "wheel-rear-left-support",
+      "steer": null,
+      "spin": "wheel-rear-left-spin-Z",
+      "center": [
+        -1.25,
+        0.35,
+        -0.9
+      ]
+    },
+    {
+      "id": "rear-right",
+      "axle": "rear",
+      "side": "right",
+      "radius": 0.35,
+      "support": "wheel-rear-right-support",
+      "steer": null,
+      "spin": "wheel-rear-right-spin-Z",
+      "center": [
+        -1.25,
+        0.35,
+        0.9
+      ]
+    }
+  ],
+  "bodyPivots": {
+    "heave": "body-heave",
+    "pitchZ": "body-pitch-Z",
+    "rollX": "body-roll-X",
+    "engine": "engine-vibration"
+  },
+  "anchors": {
+    "rearAxle": "rear-axle-anchor",
+    "exhaust": "exhaust-anchor",
+    "engineAudio": "engine-audio-anchor"
+  },
+  "cameras": [
+    {
+      "name": "turn-view-00",
+      "cameraAzimuthDegrees": 0
+    },
+    {
+      "name": "turn-view-01",
+      "cameraAzimuthDegrees": 22.5
+    },
+    {
+      "name": "turn-view-02",
+      "cameraAzimuthDegrees": 45
+    },
+    {
+      "name": "turn-view-03",
+      "cameraAzimuthDegrees": 67.5
+    },
+    {
+      "name": "turn-view-04",
+      "cameraAzimuthDegrees": 90
+    },
+    {
+      "name": "turn-view-05",
+      "cameraAzimuthDegrees": 112.5
+    },
+    {
+      "name": "turn-view-06",
+      "cameraAzimuthDegrees": 135
+    },
+    {
+      "name": "turn-view-07",
+      "cameraAzimuthDegrees": 157.5
+    },
+    {
+      "name": "turn-view-08",
+      "cameraAzimuthDegrees": 180
+    },
+    {
+      "name": "turn-view-09",
+      "cameraAzimuthDegrees": 202.5
+    },
+    {
+      "name": "turn-view-10",
+      "cameraAzimuthDegrees": 225
+    },
+    {
+      "name": "turn-view-11",
+      "cameraAzimuthDegrees": 247.5
+    },
+    {
+      "name": "turn-view-12",
+      "cameraAzimuthDegrees": 270
+    },
+    {
+      "name": "turn-view-13",
+      "cameraAzimuthDegrees": 292.5
+    },
+    {
+      "name": "turn-view-14",
+      "cameraAzimuthDegrees": 315
+    },
+    {
+      "name": "turn-view-15",
+      "cameraAzimuthDegrees": 337.5
+    }
+  ],
+  "clips": [
+    {
+      "name": "wheel-roll-preview",
+      "previewOnly": true,
+      "loop": true,
+      "note": "runtime wheel motion must derive from travelled distance"
+    },
+    {
+      "name": "steering-preview",
+      "previewOnly": true,
+      "loop": true,
+      "note": "runtime wheel motion must derive from travelled distance"
+    },
+    {
+      "name": "engine-idle-preview",
+      "previewOnly": true,
+      "loop": true,
+      "note": "runtime wheel motion must derive from travelled distance"
+    },
+    {
+      "name": "engine-start-preview",
+      "previewOnly": true,
+      "loop": false,
+      "note": "runtime wheel motion must derive from travelled distance"
+    },
+    {
+      "name": "body-balance-preview",
+      "previewOnly": true,
+      "loop": true,
+      "note": "runtime wheel motion must derive from travelled distance"
+    }
+  ],
+  "wheelReference": {
+    "file": "wheel-face-reference-v1.png",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "26284b12956627561002ef33bd1641090f7ce215c80a16fbe920997ae8ba9f0f",
+    "alpha": [
+      0,
+      255
+    ],
+    "role": "design source; not applied as UV texture yet"
+  },
+  "checks": {
+    "offlineGLTFLoader": true,
+    "clipCount": 5,
+    "cameraCount": 16,
+    "finiteAnimationValues": true,
+    "sampledPreviewClips": true,
+    "innerWheelSteersMore": true,
+    "forwardRollNegativeZ": true,
+    "idleKeepsWheelsGrounded": true
+  },
+  "pending": [
+    "visual approval in 3D viewer",
+    "final paint UVs and wheel-face crop/registration",
+    "runtime distance-driven roll and Ackermann steering",
+    "brake lights/audio/effect integration"
+  ]
+}

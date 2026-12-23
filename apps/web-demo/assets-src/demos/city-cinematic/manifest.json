@@ -1,0 +1,87 @@
+{
+  "status": "preproduction",
+  "generatedWith": "built-in image_gen",
+  "proceduralModels": "models/build-manifest.json",
+  "sequence": "sequence-v1.json",
+  "prompts": "prompts.json",
+  "assets": [
+    {
+      "file": "references/city-night-concept-v1.png",
+      "role": "art-direction-only; baked lighting",
+      "width": 1672,
+      "height": 941,
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "bytes": 1897416,
+      "sha256": "641a5c7f126a52069f9cd022d5cc7d49152eceb5054655827b901d795507f386"
+    },
+    {
+      "file": "references/car-turnaround-v2.png",
+      "role": "eight-view reference; registration pending",
+      "width": 1774,
+      "height": 887,
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "bytes": 878583,
+      "sha256": "e8708541d6219f9092901b088b349f53cff5724783b7551f344505850dd1818b"
+    },
+    {
+      "file": "textures/brick-albedo-v1.png",
+      "role": "draft albedo; tiling approval pending",
+      "width": 1254,
+      "height": 1254,
+      "alpha": {
+        "min": 47,
+        "max": 134
+      },
+      "bytes": 1217860,
+      "sha256": "9c2271686289dc6ceaf0e3ff27f70a173a9b2e383e8e49e846c486f28f881985"
+    },
+    {
+      "file": "textures/concrete-albedo-v1.png",
+      "role": "draft albedo; tiling approval pending",
+      "width": 1254,
+      "height": 1254,
+      "alpha": {
+        "min": 140,
+        "max": 181
+      },
+      "bytes": 824288,
+      "sha256": "f1d964a0053d08f0753c1d82d8178773a300edf2dedc2bf4010909f3685327c2"
+    }
+  ],
+  "checks": {
+    "genuineCarAlpha": true,
+    "routeContinuous": true,
+    "shotsContinuous": true,
+    "shotCameraReferences": true,
+    "threeGLTFLoader": [
+      {
+        "file": "city-block-v1.glb",
+        "meshes": 283,
+        "lights": 2,
+        "cameras": 3,
+        "decodedTextureMaps": 2
+      },
+      {
+        "file": "car-blockout-v1.glb",
+        "meshes": 14,
+        "lights": 2,
+        "cameras": 0,
+        "decodedTextureMaps": 0
+      }
+    ]
+  },
+  "pending": [
+    "native pixel density and seamless tiling approval",
+    "turnaround registration and final car mesh",
+    "GLB visual review",
+    "swept vehicle/kerb check",
+    "runtime lighting, shadows and cinematic player",
+    "hardware performance"
+  ]
+}

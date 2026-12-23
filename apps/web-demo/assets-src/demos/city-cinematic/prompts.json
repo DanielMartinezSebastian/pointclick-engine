@@ -1,0 +1,37 @@
+{
+  "tool": "built-in image_gen",
+  "date": "2026-12-22",
+  "notes": "Final selected outputs copied into this workspace. Generative reproduction is not byte deterministic. The procedural glTF generator is separate.",
+  "operations": [
+    {
+      "output": "references/city-night-concept-v1.png",
+      "mode": "generate",
+      "transparent_background": false,
+      "prompt": "Use-case: stylized-concept. Create one polished art-direction reference image for an indie pixel-art 2.5D cinematic demo: a small midnight city block with an unbranded dark petrol-blue compact hatchback driving through it. Landscape 16:9 composition, elevated three-quarter orthographic/isometric camera, coherent chunky deliberate pixel clusters, restrained late-1990s adventure-game art, no photorealistic surfaces, no text or labels or UI. Concrete arcaded building with a row of four substantial square columns near the road, one brick corner building, a T junction, simple sidewalks and a flat rooftop in the distance; readable compact architecture that could be recreated from boxes and cylinders. Warm pale headlights rake across the concrete columns and brick corner and cast long readable moving-looking shadows across wall and pavement; warm windows and a subtle muted cyan storefront accent. This is a cinematic lighting concept, NOT a material texture or sprite sheet. The car, both headlights, road, arcade columns and the building corner must be clearly legible. No pedestrians, no logos, no rain streaks, no lettering. Leave architecture readable instead of burying everything in black. Wide establishing-shot framing."
+    },
+    {
+      "output": "textures/brick-albedo-v1.png",
+      "mode": "generate",
+      "transparent_background": false,
+      "prompt": "Use-case: stylized-concept game material texture. Generate ONE square seamless repeating brick-wall ALBEDO texture for a modular pixel-art 3D city. Pure straight-on orthographic flat surface filling the entire square, no perspective, no borders. Dark desaturated russet and plum-brown masonry with gray mortar, simple fairly regular running-bond brick courses, restrained small chipped corners. Coarse deliberate pixel clusters, the visual simplicity of a 128x128 pixel-art texture shown enlarged with crisp nearest-neighbor pixels. Even neutral diffuse illumination across the ENTIRE image, equally readable in all corners. This image is COLOR DATA for real dynamic lighting: NO directional illumination, NO baked shadows, NO vignetting, NO highlights, NO ambient occlusion, NO light gradient, NO neon, NO windows, NO plants, NO street objects, NO text. Left/right and top/bottom edges should tile continuously. Limited cohesive palette matching a quiet old urban brick building in a night-driving pixel-art adventure, but the texture itself must be neutral and mid-value rather than pre-darkened to night. Brick faces should be broadly flat and not look inflated or beveled."
+    },
+    {
+      "output": "textures/concrete-albedo-v1.png",
+      "mode": "generate",
+      "transparent_background": false,
+      "prompt": "Use-case: stylized-concept game material texture. Generate ONE square seamless repeating poured-concrete ALBEDO texture for columns, sidewalks, lintels and plain walls in a modular pixel-art 3D city. Orthographic perfectly straight-on flat texture filling the entire square, no perspective or border. Neutral medium-light gray with a subtle cool violet-gray undertone, a restrained handful of tiny aggregate marks and worn pixel patches; mostly large calm areas so moving real headlights will be readable. Coarse deliberate pixel clusters like a 128x128 texture enlarged by nearest-neighbor; no antialiasing aesthetic. Even neutral diffuse color, absolutely NO scene lighting, NO gradient, NO shadows, NO vignetting, NO baked ambient occlusion, NO large cracks, NO panel joints, NO decorative features, NO lettering, NO windows. Same material at every edge so it can tile. Not photographic, not noise-heavy, not a 3D render. This must work as a flat base-color texture whose volume will come from actual box and column geometry in a game."
+    },
+    {
+      "output": "discarded car-turnaround-v1; input to the following edit",
+      "mode": "generate",
+      "transparent_background": true,
+      "prompt": "Use-case: stylized-concept game asset turnaround reference. One transparent-background turnaround sheet showing the SAME small unbranded dark petrol-blue late-1980s compact three-door hatchback in eight directions, arranged in a perfectly spaced four-column by two-row grid, one complete car in each cell. Coherent chunky pixel-art aesthetic, crisp small pixel clusters, slate-blue body, dark charcoal windows, small pale cream front headlamp lenses, small red rear lamp lenses, gray wheels, subtle neutral material shading. Constant elevated orthographic camera about 30 degrees above ground in every cell, constant car scale and exact same design and proportions; rotate ONLY the car. Row one headings: east, northeast, north, northwest. Row two headings: west, southwest, south, southeast. No text or labels. East means nose to image right, north means nose away from viewer. ALL eight cars must be entirely visible, separated by generous transparent gutters, no overlaps, no platform or ground, no cast shadows. Headlights are OFF: no emitted glow, no light cones, no flare, no reflected environment baked into the body. No human or driver visible, no logos or lettering. Intended as a design reference and source for later manually registered sprite frames, not a finished automatically validated animation. Preserve a genuinely transparent alpha background."
+    },
+    {
+      "output": "references/car-turnaround-v2.png",
+      "mode": "edit",
+      "transparent_background": true,
+      "prompt": "Edit target: this exact eight-cell car turnaround sheet. Preserve the same car design, petrol-blue color, pixel-art rendering, transparent background, four-column two-row grid, consistent scale, and all other six cars. Correct ONLY TWO CELLS in the TOP ROW: (1) top-row SECOND car must be a REAR three-quarter view with nose pointing toward the UPPER RIGHT and its RED REAR LAMPS facing the viewer on its left/lower side. Use the existing top-row fourth car's rear-three-quarter orientation as the orientation reference for this second cell. (2) top-row FOURTH car must be the opposite REAR three-quarter view with nose toward the UPPER LEFT, red rear lamps facing viewer on its right/lower side, not toward the upper right. No front headlights facing the viewer in either of those two top-row diagonal views. The top-row middle straight rear view stays unchanged. All bottom-row cars and the top-row first side profile stay unchanged. These two changes complete the eight distinct compass directions: side right, rear diagonally right, straight rear, rear diagonally left, side left, front diagonally left, straight front, front diagonally right. No text, no ground, no shadows. Preserve actual alpha transparency."
+    }
+  ]
+}

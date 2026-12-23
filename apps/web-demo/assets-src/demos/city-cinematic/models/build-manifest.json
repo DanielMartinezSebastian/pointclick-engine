@@ -1,0 +1,28 @@
+{
+  "units": "metres",
+  "up": "+Y",
+  "carForward": "+X",
+  "status": "preproduction; runtime integration pending",
+  "models": [
+    {
+      "file": "city-block-v1.gltf",
+      "portable": "city-block-v1.glb",
+      "nodes": 298,
+      "sharedMeshes": 48,
+      "cameras": 3,
+      "lights": 2,
+      "geometryBytes": 44080,
+      "portableBytes": 2164896
+    },
+    {
+      "file": "car-blockout-v1.gltf",
+      "portable": "car-blockout-v1.glb",
+      "nodes": 17,
+      "sharedMeshes": 8,
+      "cameras": 0,
+      "lights": 2,
+      "geometryBytes": 8600,
+      "portableBytes": 18936
+    }
+  ]
+}

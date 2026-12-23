@@ -1,0 +1,89 @@
+{
+  "schema": "pointclick-cinematic-previs/v1",
+  "status": "previs; the 2.5D cut that runs is demo-content/city-cinematic (CITY_SEQUENCE, route extended 4 m west)",
+  "durationSeconds": 27,
+  "units": "metres",
+  "up": "+Y",
+  "carForward": "+X",
+  "model": "models/city-block-v1.glb",
+  "actor": "car-root",
+  "route": {
+    "speedMetresPerSecond": 3,
+    "segments": [
+      {
+        "kind": "line",
+        "from": [
+          -30,
+          0.1,
+          -1.6
+        ],
+        "to": [
+          17,
+          0.1,
+          -1.6
+        ]
+      },
+      {
+        "kind": "arc-xz",
+        "center": [
+          17,
+          0.1,
+          -6.6
+        ],
+        "radius": 5,
+        "fromAngle": 1.5707963267948966,
+        "toAngle": 0
+      },
+      {
+        "kind": "line",
+        "from": [
+          22,
+          0.1,
+          -6.6
+        ],
+        "to": [
+          22,
+          0.1,
+          -24
+        ]
+      }
+    ],
+    "onEnd": "hold-until-sequence-end",
+    "approval": "check swept car footprint and kerbs before runtime integration"
+  },
+  "shots": [
+    {
+      "id": "establishing",
+      "start": 0,
+      "end": 5,
+      "camera": "shot-city-wide",
+      "motion": "static",
+      "purpose": "establish the street, both colonnades and the moving headlight pair"
+    },
+    {
+      "id": "columns",
+      "start": 5,
+      "end": 12.5,
+      "camera": "shot-city-columns",
+      "motion": "static",
+      "purpose": "headlights through the back colonnade; the car passes behind the front colonnade and the kiosk"
+    },
+    {
+      "id": "corner",
+      "start": 12.5,
+      "end": 27,
+      "camera": "shot-city-corner",
+      "motion": "static",
+      "purpose": "seen from the south: the car turns left into the cross street and the beams end on the warehouse (fogged far layer)"
+    }
+  ],
+  "controls": [
+    "play",
+    "pause",
+    "seek",
+    "restart",
+    "quality"
+  ],
+  "reducedMotion": "all shots are fixed cameras with cuts",
+  "loop": "restart only across an explicit cut"
+}

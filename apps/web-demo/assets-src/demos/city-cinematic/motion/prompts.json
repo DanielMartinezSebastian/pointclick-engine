@@ -1,0 +1,7 @@
+{
+  "tool": "built-in image_gen",
+  "asset": "wheel-face-reference-v1.png",
+  "role": "design reference and potential wheel-face texture source; not applied to GLB",
+  "transparent_background": true,
+  "prompt": "Use-case: stylized-concept game asset. Generate ONE standalone car wheel viewed perfectly straight-on from the side, centered and fully visible on a genuinely transparent background. For a small dark petrol-blue late-1980s compact hatchback in a pixel-art city cinematic. One black charcoal rubber tire with a medium gray modest FIVE-SPOKE steel/alloy rim and a small dark hub; narrow sidewall and a subtle single valve stem near the rim edge so rotation has a clear phase reference. Crisp deliberate coarse pixel clusters with a restrained 1990s pixel-art adventure aesthetic, not photorealistic and not a glossy 3D render. Flat neutral base colors, no environment reflection, no motion blur, no directional shadows or ground shadow, no headlights, no glow, no text, no logos, no car body, no axle sticking out. The wheel is a true circle, not an ellipse, and occupies about 85 percent of the square canvas diameter with even transparent margin. The rim spokes should be readable but not brilliant white. This is a face-texture/design source for a separately rigged 3D wheel; do not generate multiple wheels or a contact sheet."
+}
