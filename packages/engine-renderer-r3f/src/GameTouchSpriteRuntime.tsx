@@ -32,7 +32,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeWalls, findPath, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -288,6 +288,14 @@ export function GameTouchSpriteRuntime({
   // el personaje se queda en el primer fotograma de esa dirección (la mano de la pose quieta no
   // coincide con la de caminar).
   const lastFacingRef = useRef<NpcFacing>("south");
+  // `act.face` (y `approachFacing`): se gira y se queda de pie mirando hacia allí.
+  // Se aplica al renderizar (antes de elegir el clip de reposo), una vez por orden.
+  const faceOrder = useSceneAnimationStore((s) => s.face);
+  const faceSeqRef = useRef(0);
+  if (faceOrder && faceSeqRef.current !== faceOrder.seq) {
+    faceSeqRef.current = faceOrder.seq;
+    lastFacingRef.current = faceOrder.facing;
+  }
   const [holding, setHolding] = useState(false);
   const holdingRef = useRef(false);
   holdingRef.current = holding;
@@ -627,9 +635,9 @@ export function GameTouchSpriteRuntime({
         : action === "idle"
           ? restClip(lastFacingRef.current)
           : characterClips[action],
-    // `holding` vuelve a elegir el reposo (restClip lo lee de su ref).
+    // `holding` y `faceOrder` vuelven a elegir el reposo (restClip lo lee de su ref).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [actionClip, speechVisible, action, holding, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
+    [actionClip, speechVisible, action, holding, faceOrder, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
