@@ -1,0 +1,78 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
+import type { CutsceneSequence } from "@pointclick-engine/engine-core";
+import intro from "../../../demo-content/bass-opening/intro.json";
+import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
+import own from "./bassOpening.module.css";
+
+/** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
+const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
+
+type Stage = "title" | "intro" | "game" | "end";
+
+/** Subtítulo con la fuente del juego, a resolución nativa (288 de los 320 píxeles), ampliado sin suavizar. */
+function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string; speaker?: string }) {
+  const src = useMemo(() => {
+    if (!font) return null;
+    const color = (speaker && SUBTITLE_COLORS[speaker]) ?? "#e8e8f0";
+    return renderBassText(font, text, 288, color, "center").canvas.toDataURL();
+  }, [font, text, speaker]);
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <div className={own.subtitle}><img alt={text} src={src} /></div>;
+}
+
+/**
+ * Comienzo de *Beneath a Steel Sky*: la introducción en CD (importada a `CutsceneSequence` y reproducida por el motor),
+ * las tres primeras pantallas jugables y un final de la prueba con reinicio.
+ */
+export default function BassOpening() {
+  const [stage, setStage] = useState<Stage>("title");
+  const [font, setFont] = useState<BassFont | null>(null);
+  useEffect(() => { void loadBassFont().then(setFont); }, []);
+  const sequence = intro as unknown as CutsceneSequence;
+
+  return (
+    <main className={own.page}>
+      <header className={own.bar}>
+        <a href="/demos">← Demos</a>
+        <h1>Beneath a Steel Sky · Comienzo</h1>
+        <p>Introducción en CD y primeras pantallas del freeware original (© Revolution Software). Voces en inglés con subtítulos propios.</p>
+      </header>
+      <div className={own.fit}>
+        <div className={own.screen}>
+          {stage === "title" && (
+            <div className={own.panel}>
+              <h2>Beneath a Steel Sky</h2>
+              <p>La introducción y las primeras pantallas del juego, montadas sobre el motor para comparar sus cinemáticas y su forma de jugar con las del original.</p>
+              <button type="button" onClick={() => setStage("intro")}>Empezar</button>
+            </div>
+          )}
+          {stage === "intro" && (
+            <CutscenePlayer
+              style={{ position: "absolute", inset: 0 }}
+              sequence={sequence}
+              onEnd={() => setStage("game")}
+              renderSubtitle={(text, speaker) => <Subtitle font={font} text={text} speaker={speaker} />}
+            />
+          )}
+          {stage === "game" && (
+            <div className={own.panel}>
+              <h2>Pantallas jugables</h2>
+              <p>(En construcción.)</p>
+              <button type="button" onClick={() => setStage("end")}>Seguir</button>
+            </div>
+          )}
+          {stage === "end" && (
+            <div className={own.panel}>
+              <h2>Hasta aquí llega la prueba</h2>
+              <p>Esto es todo lo que está montado del comienzo del juego.</p>
+              <button type="button" onClick={() => setStage("title")}>Reiniciar</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
