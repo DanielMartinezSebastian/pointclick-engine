@@ -117,7 +117,11 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
 // ── Verbos ────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Sin menú: el botón con el que se hizo clic elige el verbo (izquierdo mira, derecho usa). */
 export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
+  const selected = useRef(false);
   useEffect(() => {
+    // Strict Mode repite el efecto de montaje: un gesto solo debe lanzar un guion.
+    if (selected.current) return;
+    selected.current = true;
     // El clic derecho se repite como izquierdo al instante: si fue hace nada, este menú viene de él.
     const wanted = performance.now() - state.rightAt < 500 ? "use" : "look";
     const verb = verbs.includes(wanted) ? wanted : verbs[0];
