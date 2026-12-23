@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cutsceneAssets, cutsceneFrameRect, cutsceneStepKind, type CutsceneSequence, type CutsceneStep } from "@pointclick-engine/engine-core";
+import { playCutsceneVoice } from "./voice";
 
 export interface CutscenePlayerProps {
   sequence: CutsceneSequence;
@@ -24,6 +25,8 @@ interface Running {
   images: Map<string, HTMLImageElement>;
   voice: HTMLAudioElement | null;
   voiceDone: Promise<void>;
+  stopVoice?: () => void;
+  stop: () => void;
   sound: HTMLAudioElement | null;
   music: HTMLAudioElement | null;
   anim: { stop: () => void; done: Promise<void> } | null;
@@ -52,7 +55,7 @@ export function CutscenePlayer({
   const runRef = useRef<Running | null>(null);
   const mutedRef = useRef(muted);
   const onEndRef = useRef(onEnd);
-  onEndRef.current = onEnd;
+  useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
   const [subtitle, setSubtitle] = useState<{ text: string; speaker?: string } | null>(null);
   const [opacity, setOpacity] = useState(0);
   const [fadeMs, setFadeMs] = useState(0);
@@ -69,20 +72,31 @@ export function CutscenePlayer({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     ctx.imageSmoothingEnabled = false;
-    const run: Running = { cancelled: false, images: new Map(), voice: null, voiceDone: Promise.resolve(), sound: null, music: null, anim: null };
+    const run: Running = { cancelled: false, images: new Map(), voice: null, voiceDone: Promise.resolve(), sound: null, music: null, anim: null, stop: () => {} };
     runRef.current = run;
-    const audio = (url: string, loop = false) => {
+    setReady(false);
+    setSubtitle(null);
+    setOpacity(0);
+    const audio = (url: string, loop = false, play = true) => {
       const el = new Audio(url);
       el.loop = loop;
       el.muted = mutedRef.current;
-      void el.play().catch(() => undefined);
+      if (play) void el.play().catch(() => undefined);
       return el;
     };
+    const timers = new Map<ReturnType<typeof setTimeout>, () => void>();
     const stopAll = () => {
       run.anim?.stop();
+      run.stopVoice?.();
+      for (const [timer, resolve] of timers) { clearTimeout(timer); resolve(); }
+      timers.clear();
       for (const el of [run.voice, run.sound, run.music]) el?.pause();
     };
-    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    run.stop = stopAll;
+    const sleep = (ms: number) => new Promise<void>((resolve) => {
+      const timer = setTimeout(() => { timers.delete(timer); resolve(); }, ms);
+      timers.set(timer, resolve);
+    });
     const black = () => { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); };
 
     const fade = async (to: number, ms: number) => {
@@ -139,15 +153,13 @@ export function CutscenePlayer({
         case "stopAnimation": run.anim?.stop(); return;
         case "voice": {
           const { voice, text, speaker } = s as { voice: string; text?: string; speaker?: string };
-          run.voice?.pause();
-          const el = audio(voice);
+          run.stopVoice?.();
+          const el = audio(voice, false, false);
           run.voice = el;
           setSubtitle(text ? { text, ...(speaker ? { speaker } : {}) } : null);
-          run.voiceDone = new Promise<void>((resolve) => {
-            const end = () => { if (run.voice === el) setSubtitle(null); resolve(); };
-            el.addEventListener("ended", end, { once: true });
-            el.addEventListener("error", end, { once: true });
-          });
+          const playing = playCutsceneVoice(el, () => { if (!run.cancelled && run.voice === el) setSubtitle(null); });
+          run.voiceDone = playing.done;
+          run.stopVoice = playing.stop;
           return;
         }
         case "waitVoice": await run.voiceDone; return;
@@ -178,6 +190,7 @@ export function CutscenePlayer({
         await step(s);
       }
       if (run.cancelled) return;
+      run.cancelled = true;
       stopAll();
       onEndRef.current(false);
     })();
@@ -194,8 +207,7 @@ export function CutscenePlayer({
       const run = runRef.current;
       if (!run || run.cancelled) return;
       run.cancelled = true;
-      run.anim?.stop();
-      for (const el of [run.voice, run.sound, run.music]) el?.pause();
+      run.stop();
       onEndRef.current(true);
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") skip(); };
