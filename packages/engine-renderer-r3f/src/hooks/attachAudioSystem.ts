@@ -1,5 +1,6 @@
 import {
   resolveAudioEvents,
+  useSceneStore,
   type AudioDefaultsConfig,
   type AudioRulesContext,
   type AudioPort,
@@ -87,6 +88,11 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     runtime.on("dialog:triggered", handle),
     runtime.on("audio:sfxRequested", (event) => dispatchAudio([event])),
   ];
+
+  // La escena ya puesta antes de conectar el audio (la inicial, que se fija al montar el visor) no emite otro
+  // `scene:changed`: sin esto, la primera sala se quedaba sin su música hasta cambiar de sala.
+  const { sceneId, scene } = useSceneStore.getState();
+  if (sceneId && scene) handle({ type: "scene:changed", sceneId, scene });
 
   // Sync inicial de settings hacia el port
   const applySettings = () => {
