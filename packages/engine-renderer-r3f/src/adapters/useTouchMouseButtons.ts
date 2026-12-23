@@ -50,9 +50,16 @@ export function useTouchMouseButtons(
      * mover la vista. `end` llega al soltar.
      */
     onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end") => void;
+    /**
+     * Modo lupa: el dedo solo apunta, como el ratón sin pulsar. Un toque, o el dedo al moverse, envía `pointermove`
+     * donde está (el juego enseña el nombre de lo que hay debajo) y nunca un clic ni un arrastre de la vista.
+     */
+    hover?: boolean;
   } = {},
 ): TouchMouseButtons {
-  const { enabled = true, onDrag, ...partial } = options;
+  const { enabled = true, onDrag, hover = false, ...partial } = options;
+  const hoverRef = useRef(hover);
+  hoverRef.current = hover;
   const config = useRef<TouchButtonsConfig>({ ...TOUCH_BUTTONS_DEFAULTS, ...partial });
   config.current = { ...TOUCH_BUTTONS_DEFAULTS, ...partial };
   const onDragRef = useRef(onDrag);
@@ -81,6 +88,12 @@ export function useTouchMouseButtons(
       };
       g.target.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, init) : new MouseEvent(type, init));
     };
+    /** Lupa: `pointermove` de ratón en (x, y), sobre lo que haya bajo el dedo. */
+    const point = (g: Gesture, x: number, y: number) => {
+      const target = document.elementFromPoint(x, y) ?? g.target;
+      const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: 0, pointerId: g.id, pointerType: "mouse", isPrimary: true };
+      target.dispatchEvent(new PointerEvent("pointermove", init));
+    };
     const fire = (g: Gesture, button: MouseButton) => {
       g.fired = true;
       if (g.timer) clearTimeout(g.timer);
@@ -104,6 +117,13 @@ export function useTouchMouseButtons(
         return;
       }
       const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, last: [e.clientX, e.clientY] };
+      if (hoverRef.current) {
+        // Lupa: apunta ya, sin pulsación larga ni clic.
+        g.fired = true;
+        gesture = g;
+        point(g, g.x, g.y);
+        return;
+      }
       const longPressMs = config.current.longPressMs;
       g.timer = setTimeout(() => {
         g.timer = null;
@@ -117,6 +137,7 @@ export function useTouchMouseButtons(
       const g = gesture;
       if (!g || e.pointerId !== g.id) return;
       swallow(e);
+      if (hoverRef.current) { point(g, e.clientX, e.clientY); return; }
       const wasDragging = g.moved > config.current.slopPx;
       g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x, e.clientY - g.y));
       if (g.moved > config.current.slopPx && g.timer) {
