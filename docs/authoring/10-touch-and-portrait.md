@@ -1,4 +1,4 @@
-# Táctil y pantalla vertical
+# Táctil y pantalla completa en el móvil
 
 Dos piezas del renderer (`@pointclick-engine/engine-renderer-r3f`) para llevar a móvil un juego pensado para ratón
 sin cambiar su lógica. La demo de referencia es `apps/web-demo/app/demos/bass-ref/BassRef.tsx`.
@@ -15,13 +15,14 @@ entiende:
 | Pulsación larga (450 ms) sin moverse | derecho (`contextmenu`) |
 | Segundo dedo durante el toque | derecho |
 | Toque con «derecho fijado» | derecho (y se suelta solo) |
-| El dedo se desplaza más de 12 px | nada (es un arrastre) |
+| El dedo se desplaza más de 12 px | ningún clic: `onDrag(dx, dy, phase)` (mover la vista) |
 
 ```tsx
 const fitRef = useRef<HTMLDivElement>(null);
-const buttons = useTouchMouseButtons(fitRef, { enabled: touchDevice });
+const buttons = useTouchMouseButtons(fitRef, { enabled: touchDevice, onDrag: (dx, dy) => panView(dx, dy) });
 // buttons.press: toque en curso, para pintar un anillo de pulsación larga.
-// buttons.latched / setLatched: el botón «Usar» de la interfaz fija el derecho para el siguiente toque.
+// buttons.latched / setLatched: para un botón propio que fije el derecho para el siguiente toque (BASS no lo usa:
+// no añade interfaz que no tenga el original).
 ```
 
 El hook escucha en captura sobre `window`, se queda los eventos táctiles reales de dentro del elemento y reenvía en
@@ -34,22 +35,41 @@ Las reglas son puras y están en `touchGestureButton` / `isSecondaryNow`, con ti
 Si el juego usa la pulsación larga para otra cosa, por ejemplo el joystick flotante de las otras demos, hay que
 desactivarla allí. En la demo: `<Joystick floating={false} />`.
 
-## Ventana que sigue al personaje: `pixelWindowLayout` y `pixelWindowOffset`
+## Pantalla completa en el móvil: `pixelWindowLayout`, `pixelWindowOffset` y `clampPixelWindow`
 
-Un juego de pixel art se pinta a un fotograma fijo (BASS: 320x200 nativos, 1600x1200 en pantalla). En vertical,
-encajarlo entero lo deja diminuto. La ventana recorta ese fotograma sin reescalarlo de forma distinta:
+Un juego de pixel art se pinta a un fotograma fijo (BASS: 320x192 nativos, 1600x1152 en pantalla). En el móvil
+ocupa toda la pantalla, de ancho y de alto: se recorta lo que no cabe, sin estirar nada.
 
-- `pixelWindowLayout(frame, available, zoom, minViewWidth)` devuelve una escala **uniforme** (nada se estira) y el
-  ancho visible. Con `zoom` 0 encaja la sala entera; con 1 llena el alto del hueco y recorta a los lados, con el
-  límite de `minViewWidth`. En apaisado no recorta.
-- `pixelWindowOffset(targetX, viewWidth, frameWidth, current, deadZone)` da el borde izquierdo para seguir al
-  personaje: centrado en él, pegado a los bordes de la sala y quieto dentro de la zona muerta.
+- `pixelWindowLayout(frame, available, zoom)` devuelve una escala **uniforme** y el trozo visible (ancho y alto).
+  - Con `zoom` 0 encaja el fotograma entero, con franjas (escritorio).
+  - Con 1 lo cubre: en vertical llena el alto y recorta a los lados; en apaisado llena el ancho y recorta arriba y
+    abajo.
+  - Sin hueco medido devuelve escala 0, en vez de dividir por cero.
+- `pixelWindowOffset(target, viewSize, frameSize, current, deadZone)` da el inicio de la ventana en un eje para
+  seguir un punto: centrada en él, pegada a los bordes y quieta dentro de la zona muerta.
+- `clampPixelWindow` mantiene dentro del fotograma la vista que se mueve a mano.
 
-En la demo, la ventana se desplaza en píxeles nativos **enteros** para que la rejilla no se descuadre. Además:
+### Comportamiento en la demo
 
-- salta a su sitio al cambiar de sala;
-- con el selector de diálogo abierto vuelve a la sala entera, porque sus líneas van de borde a borde;
-- los textos sobre la cabeza y la etiqueta del puntero se colocan dentro de lo que se ve.
+- **Cámara**:
+  - sigue a Foster en los dos ejes y se desplaza en píxeles nativos **enteros**, para que la rejilla no se
+    descuadre;
+  - al cambiar de sala salta a su sitio;
+  - mientras habla otro personaje, va a él (`speakerFocus`) y al acabar vuelve a Foster.
+- **Arrastre**: arrastrar con un dedo (`onDrag`) mueve la vista para mirar lo que no entra; a los 3 s vuelve a
+  Foster.
+- **Interfaz del original, dentro de lo visible**:
+  - la barra de objetos baja arriba, como en el juego: con el ratón al llevarlo a la fila de arriba, con el dedo
+    tocando arriba del todo;
+  - tiene tantas casillas como quepan entre sus dos flechas y las flechas la desplazan;
+  - el texto hablado, el nombre bajo el puntero y el selector de diálogo se parten al ancho visible, con la misma
+    fuente y el mismo tamaño.
+- **Pantalla**: no hay paneles propios; solo un icono de pantalla completa sobre el canvas, y el joystick a la misma
+  distancia del borde derecho y del inferior.
+- **`dpr` del canvas**: `GameViewportView` acepta `dpr`. R3F limita el dpr a 2, así que un móvil de 3x pintaría el
+  canvas a dos tercios y el escalado descuadraría los píxeles. La demo pasa el `devicePixelRatio` real.
+- **Elección del verbo**: el menú de verbos usa el **último** botón pulsado, sin ventana de tiempo, porque puede
+  tardar en abrirse mientras el personaje anda. El eco izquierdo inmediato de un clic derecho no cuenta.
 
 ## Joystick
 
