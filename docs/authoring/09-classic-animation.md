@@ -88,6 +88,25 @@ fuera de la región accesible. La altura del personaje permanece constante.
 El store mantiene `npcPositions` y `setNpcPosition(id, position)` para que el hotspot y su
 `approach` sigan al NPC sin modificar el contenido. Estas posiciones se vacían al cambiar de sala.
 
+## Puntos de parada y entradas, como en el original
+
+Los juegos clásicos llevan al personaje a un punto concreto antes de cada acción y lo giran hacia un lado. En
+BASS es la tabla `getTo` de cada sala: `fnAr(x, y)` y luego `fnTurnTo(dir)`. En el motor:
+
+- `approach`: el punto de parada, en un hotspot o un NPC.
+- `approachFacing: "north" | "south" | "west" | "east"`: al llegar, el jugador se gira y se queda de pie mirando
+  hacia ese lado. Sin él, mira hacia donde andaba.
+- `act.face(dir)`: lo mismo dentro de un guion.
+
+Para que el personaje entre andando en una sala:
+
+- en una transición, se pone `spawnPosition` en la puerta y `targetPosition` hasta donde anda;
+- en una salida que se pulsa, `act.changeScene(sala, puerta)` seguido de `act.walkTo(destino)`, porque el guion
+  sigue en la sala nueva.
+
+La referencia de BASS (`demo-content/bass-ref/index.ts`) toma todos estos puntos de los scripts originales.
+Convierte las coordenadas del juego a píxeles con (x − 128, y − 128), los pies de Foster.
+
 ## Arte de píxel y bocadillos propios
 
 `GameSceneConfig.pixelArt` describe la resolución del fondo y su rejilla original:
