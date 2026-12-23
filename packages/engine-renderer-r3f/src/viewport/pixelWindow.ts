@@ -1,42 +1,45 @@
 /**
  * Ventana que sigue al personaje sobre un fotograma de pixel art (puro). El juego se pinta entero a su tamaño exacto
  * y la ventana enseña un trozo, escalado de forma uniforme: nada se estira ni cambia de proporción, solo se recorta.
- * Sirve para pantallas en vertical, donde la sala entera quedaría diminuta.
+ * Sirve para móviles, donde la sala entera quedaría diminuta o con franjas.
  */
 export interface PixelWindowLayout {
   /** Escala uniforme del fotograma (px de pantalla por px del fotograma). */
   scale: number;
-  /** Ancho visible, en px del fotograma (como mucho, el fotograma entero). */
+  /** Tamaño visible, en px del fotograma (como mucho, el fotograma entero). */
   viewWidth: number;
+  viewHeight: number;
 }
 
 /**
- * Escala y ancho visible para un hueco de `available` px. `zoom` 0 encaja la sala entera; 1 llena el alto del hueco
- * (recortando a los lados); en medio, interpola. `minViewWidth` limita el acercamiento (px del fotograma).
+ * Escala y trozo visible para un hueco de `available` px. `zoom` 0 encaja el fotograma entero (con franjas); 1 lo
+ * cubre (llena ancho y alto y recorta lo que sobra); en medio, interpola.
  */
-export function pixelWindowLayout(
-  frame: [number, number],
-  available: [number, number],
-  zoom: number,
-  minViewWidth = 0,
-): PixelWindowLayout {
+export function pixelWindowLayout(frame: [number, number], available: [number, number], zoom: number): PixelWindowLayout {
   const [fw, fh] = frame, [aw, ah] = available;
-  const fit = Math.min(aw / fw, ah / fh);
-  const fill = Math.max(fit, Math.min(ah / fh, minViewWidth > 0 ? aw / minViewWidth : Infinity));
+  // Sin hueco medido todavía (primer render): nada visible, en vez de dividir por cero.
+  if (!(aw > 0 && ah > 0 && fw > 0 && fh > 0)) return { scale: 0, viewWidth: 0, viewHeight: 0 };
+  const contain = Math.min(aw / fw, ah / fh);
+  const cover = Math.max(aw / fw, ah / fh);
   const z = Math.min(1, Math.max(0, zoom));
-  const scale = fit + (fill - fit) * z;
-  return { scale, viewWidth: Math.min(fw, aw / scale) };
+  const scale = contain + (cover - contain) * z;
+  return { scale, viewWidth: Math.min(fw, aw / scale), viewHeight: Math.min(fh, ah / scale) };
 }
 
 /**
- * Borde izquierdo de la ventana (px del fotograma) para seguir a `targetX`: centrada en él mientras quepa y pegada
+ * Inicio de la ventana en un eje (px del fotograma) para seguir a `target`: centrada en él mientras quepa y pegada
  * a los bordes del fotograma al llegar a ellos. Con zona muerta, solo se mueve cuando el objetivo sale de ella.
  */
-export function pixelWindowOffset(targetX: number, viewWidth: number, frameWidth: number, current: number, deadZone = 0): number {
-  const max = Math.max(0, frameWidth - viewWidth);
-  const center = current + viewWidth / 2;
+export function pixelWindowOffset(target: number, viewSize: number, frameSize: number, current: number, deadZone = 0): number {
+  const max = Math.max(0, frameSize - viewSize);
+  const center = current + viewSize / 2;
   let next = current;
-  if (targetX > center + deadZone) next = targetX - deadZone - viewWidth / 2;
-  else if (targetX < center - deadZone) next = targetX + deadZone - viewWidth / 2;
+  if (target > center + deadZone) next = target - deadZone - viewSize / 2;
+  else if (target < center - deadZone) next = target + deadZone - viewSize / 2;
   return Math.min(max, Math.max(0, next));
+}
+
+/** Ventana desplazada a mano (arrastre), dentro del fotograma. */
+export function clampPixelWindow(offset: number, viewSize: number, frameSize: number): number {
+  return Math.min(Math.max(0, frameSize - viewSize), Math.max(0, offset));
 }

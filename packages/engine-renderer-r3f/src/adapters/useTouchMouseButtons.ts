@@ -26,6 +26,8 @@ interface Gesture {
   moved: number;
   fingers: number;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Último punto del dedo (para los deltas del arrastre). */
+  last: [number, number];
   /** Ya se emitió el clic (derecho por pulsación larga o segundo dedo). */
   fired: boolean;
 }
@@ -41,11 +43,20 @@ const isOwn = (e: Event) => !e.isTrusted;
  */
 export function useTouchMouseButtons(
   ref: RefObject<HTMLElement | null>,
-  options: Partial<TouchButtonsConfig> & { enabled?: boolean } = {},
+  options: Partial<TouchButtonsConfig> & {
+    enabled?: boolean;
+    /**
+     * Arrastre con un dedo (pasado `slopPx`): desplazamiento en px de pantalla desde el evento anterior. Sirve para
+     * mover la vista. `end` llega al soltar.
+     */
+    onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end") => void;
+  } = {},
 ): TouchMouseButtons {
-  const { enabled = true, ...partial } = options;
+  const { enabled = true, onDrag, ...partial } = options;
   const config = useRef<TouchButtonsConfig>({ ...TOUCH_BUTTONS_DEFAULTS, ...partial });
   config.current = { ...TOUCH_BUTTONS_DEFAULTS, ...partial };
+  const onDragRef = useRef(onDrag);
+  onDragRef.current = onDrag;
   const [press, setPress] = useState<TouchPress | null>(null);
   const [latched, setLatchedState] = useState(false);
   const latchedRef = useRef(false);
@@ -92,7 +103,7 @@ export function useTouchMouseButtons(
         if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, 2);
         return;
       }
-      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false };
+      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, last: [e.clientX, e.clientY] };
       const longPressMs = config.current.longPressMs;
       g.timer = setTimeout(() => {
         g.timer = null;
@@ -106,12 +117,19 @@ export function useTouchMouseButtons(
       const g = gesture;
       if (!g || e.pointerId !== g.id) return;
       swallow(e);
+      const wasDragging = g.moved > config.current.slopPx;
       g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x, e.clientY - g.y));
       if (g.moved > config.current.slopPx && g.timer) {
         clearTimeout(g.timer);
         g.timer = null;
         setPress(null);
       }
+      // Arrastre: la primera vez, todo lo recorrido desde el apoyo; luego, desde el evento anterior.
+      if (g.moved > config.current.slopPx && !g.fired && g.fingers === 1) {
+        const [lx, ly] = wasDragging ? g.last : [g.x, g.y];
+        onDragRef.current?.(e.clientX - lx, e.clientY - ly, wasDragging ? "move" : "start");
+      }
+      g.last = [e.clientX, e.clientY];
     };
     const onUp = (e: PointerEvent) => {
       if (isOwn(e) || e.pointerType !== "touch") return;
@@ -123,6 +141,7 @@ export function useTouchMouseButtons(
       lastTouchEnd = performance.now();
       if (g.timer) clearTimeout(g.timer);
       setPress(null);
+      if (g.moved > config.current.slopPx && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
       if (g.fired || e.type === "pointercancel") return;
       const button = touchGestureButton(gestureOf(g), config.current);
       if (button !== null) fire(g, button);

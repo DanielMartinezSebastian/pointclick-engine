@@ -109,6 +109,12 @@ export type GameViewportViewProps = {
   layout?: "fullscreen" | "container";
   /** `false`: sin jugador (una cinemática que mueve sus propios sprites, ADR-0022). Por defecto sí. */
   showPlayer?: boolean;
+  /**
+   * Resolución del canvas (píxeles de dispositivo por píxel CSS). Por defecto `[1, 2]`, como R3F. Un juego de pixel
+   * art que se pinta a un tamaño exacto pasa el `devicePixelRatio` real: con el tope de 2, un móvil de 3x lo pintaría
+   * a dos tercios y el escalado descuadraría los píxeles.
+   */
+  dpr?: number | [number, number];
 };
 
 /**
@@ -135,6 +141,7 @@ export function GameViewportView({
   canvasChildren,
   children,
   overlay,
+  dpr = [1, 2],
   onSceneReady = noop,
   onBackgroundReady,
   verbMenu: VerbMenuComponent = VerbMenu,
@@ -233,6 +240,7 @@ export function GameViewportView({
     <div style={{ position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
+        dpr={dpr}
         // Tamaño por offsetWidth/Height: dentro de un contenedor escalado con CSS (el zoom del editor de escenas)
         // el canvas mide lo que mide su caja, no lo que ocupa en pantalla tras la escala.
         resize={{ offsetSize: true }}
