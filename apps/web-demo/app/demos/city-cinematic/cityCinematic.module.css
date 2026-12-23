@@ -43,3 +43,5 @@
 .shots button[aria-current="step"] { border-color: #e9b86c; color: #ffd9a0; }
 .shots small { color: #8790ad; margin-left: 6px; }
 .note { max-width: 1280px; margin: 14px auto 0; color: #7c84a3; font-size: 13px; }
+.back { max-width: 1280px; margin: 0 auto 8px; font-size: 13px; }
+.back a { color: #9aa3c0; text-decoration: none; }

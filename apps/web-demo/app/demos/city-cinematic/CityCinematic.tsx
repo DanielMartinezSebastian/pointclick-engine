@@ -84,6 +84,7 @@ export default function CityCinematic() {
 
   return (
     <main className={styles.page}>
+      <p className={styles.back}><a href="/demos">← Demos</a></p>
       <header className={styles.header}>
         <h1>Mini ciudad · cinemática 2.5D</h1>
         <p>Un coche con dos faros reales del motor: las columnas y las farolas tapan su luz y la proyectan en sombra.</p>
