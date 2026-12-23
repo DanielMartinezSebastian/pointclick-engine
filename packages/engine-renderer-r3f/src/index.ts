@@ -109,7 +109,11 @@ export {
 export { GameTouchSpriteRuntime } from "./GameTouchSpriteRuntime";
 export { HeldItem, heldItemGrip, heldItemLocal } from "./sprite/HeldItem";
 export type { HeldItemConfig, HeldItemView, HeldItemHand, HeldItemFrameAnchors } from "./sprite/HeldItem";
-export { default as SpeechBubble } from "./SpeechBubble";
+export { default as SpeechBubble, type SpeechBubbleProps } from "./SpeechBubble";
+export { registerSpeechSkip } from "./speechSkip";
+export { SceneSpriteMeshes } from "./scene/SceneSprites";
+export { PixelArtCharacters } from "./sprite/PixelArtCharacters";
+export { useActionClip } from "./sprite/useActionClip";
 
 // Hotspots y verbos
 export { VerbMenu, type VerbMenuProps } from "./components/VerbMenu";

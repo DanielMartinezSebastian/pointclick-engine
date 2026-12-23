@@ -13,7 +13,12 @@ import { useSpeechMeasure } from "./speech/speechMeasure";
 import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
-type SpeechBubbleProps = {
+/**
+ * Contrato del bocadillo. Un host puede dar el suyo (`speechBubble` de `GameViewportView`): se monta dentro
+ * del grupo de quien habla, debe llamar a `onTypingDone(trigger)` al mostrar la linea completa y a
+ * `onDismiss` al cerrarla (salvo `persistent`), y registrar su salto con `registerSpeechSkip`.
+ */
+export type SpeechBubbleProps = {
   text: string;
   visible: boolean;
   trigger: number;

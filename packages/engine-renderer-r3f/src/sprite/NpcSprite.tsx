@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Mesh } from "three";
@@ -11,11 +11,12 @@ import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { actorRenderOrder } from "../scene/cameraFollow";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import { SpriteShadows } from "../lighting/SpriteShadows";
-import SpeechBubble from "../SpeechBubble";
+import SpeechBubble, { type SpeechBubbleProps } from "../SpeechBubble";
 import CharacterSprite from "./CharacterSprite";
 import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, type CharacterDefinition } from "./character";
 import { sceneSpriteScale } from "./depthScale";
 import { selectNpcAnimation } from "./npcAnimation";
+import { useActionClip } from "./useActionClip";
 
 export type NpcSpeech = {
   text: string;
@@ -35,6 +36,8 @@ export type NpcSpriteProps = {
   debug?: boolean;
   /** Cuantas luces de la escena tiñen el sprite (solo con `lighting`). */
   lightingQuality?: LightingQuality;
+  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  speechBubble?: ComponentType<SpeechBubbleProps>;
 };
 
 const warnedMissing = new Set<string>();
@@ -44,7 +47,7 @@ const warnedMissing = new Set<string>();
  * los pies quedan en `y - 0.95`). Con un `characterId` sin registrar avisa una vez por consola
  * y solo pinta un volumen en `debug`.
  */
-export function NpcSprite({ npc, character, speech, debug = false, lightingQuality = "medium" }: NpcSpriteProps) {
+export function NpcSprite({ npc, character, speech, debug = false, lightingQuality = "medium", speechBubble: Bubble = SpeechBubble }: NpcSpriteProps) {
   const missing = character === undefined;
   useEffect(() => {
     if (!missing || warnedMissing.has(npc.characterId)) return;
@@ -58,12 +61,15 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const scale = sceneSpriteScale(depthScale, npc.position[2], size);
   const speaking = speech !== undefined;
+  // `act.animate(npc.id, ...)`: el clip de acción manda mientras suena.
+  const actionClip = useActionClip(npc.id, character);
   const animation = useMemo(
     () =>
-      character
+      actionClip ??
+      (character
         ? selectNpcAnimation(character, npc.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28)
-        : null,
-    [character, npc.facing, speaking, speech?.trigger, speech?.charsPerSecond],
+        : null),
+    [actionClip, character, npc.facing, speaking, speech?.trigger, speech?.charsPerSecond],
   );
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
@@ -108,7 +114,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
         // Suspense propio: el <Text> del bocadillo suspende al cargar la fuente y no debe ocultar
         // los NPCs.
         <Suspense fallback={null}>
-          <SpeechBubble
+          <Bubble
             key={speech.trigger}
             text={speech.text}
             visible

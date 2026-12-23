@@ -116,8 +116,8 @@ export function sceneEmittedLights(
 }
 
 /** Orden de pintado de un actor (jugador, NPC, item) con los pies en `z`: su z si la escena ordena por los pies. */
-export function actorRenderOrder(scene: Pick<GameScene, "planes">, z: number): number {
-  return scene.planes?.some((p) => p.baseZ !== undefined) ? z : 0;
+export function actorRenderOrder(scene: Pick<GameScene, "planes" | "sprites">, z: number): number {
+  return scene.planes?.some((p) => p.baseZ !== undefined) || scene.sprites?.some((s) => s.baseZ !== undefined) ? z : 0;
 }
 
 /** Orden de pintado justo encima del fondo (-100) para los planos de detras sin `baseZ`. */

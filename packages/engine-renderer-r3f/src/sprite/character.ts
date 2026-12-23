@@ -35,6 +35,18 @@ export interface CharacterDefinition {
   /** Clip played while the character speaks and stands idle. */
   speaking?: CharacterClip;
   /**
+   * Rest clip per last walking direction (classic adventures stop facing where they went).
+   * Missing directions fall back to `clips.idle`.
+   */
+  stand?: Partial<Record<Exclude<CharacterDirection, "idle">, CharacterClip>>;
+  /**
+   * Clips de un solo pase por nombre (coger algo, empujar, encogerse de hombros) que lanza `act.animate` con
+   * el id del personaje ("player" o el del NPC). Mientras suena, sustituye al de andar o al de reposo.
+   */
+  actions?: Record<string, CharacterClip>;
+  /** NPC en reposo: reproduce su clip `idle` entero en bucle (reposo animado) en vez de su primer fotograma. */
+  idleLoop?: boolean;
+  /**
    * `[minScale, maxScale]`: sprite scale at the nearest/farthest depth
    * (the plane is 2 world units tall before scaling). Default `[1.4, 2.94]`.
    */
@@ -120,7 +132,20 @@ export function listCharacterAnimations(
   const sprites = resolveCharacterSprites(character);
   const all: ResolvedSpriteAnimation[] = [...Object.values(sprites)];
   if (character.speaking) all.push(toSpriteAnimation(character.speaking));
+  all.push(...Object.values(resolveStandSprites(character)));
+  for (const clip of Object.values(character.actions ?? {})) all.push(toSpriteAnimation(clip));
   return all;
+}
+
+/** Resolved rest clips per direction (only the ones the character defines). */
+export function resolveStandSprites(
+  character: CharacterDefinition,
+): Partial<Record<Exclude<CharacterDirection, "idle">, ResolvedSpriteAnimation>> {
+  const out: Partial<Record<Exclude<CharacterDirection, "idle">, ResolvedSpriteAnimation>> = {};
+  for (const [direction, clip] of Object.entries(character.stand ?? {})) {
+    if (clip) out[direction as Exclude<CharacterDirection, "idle">] = toSpriteAnimation(clip);
+  }
+  return out;
 }
 
 /** Base frames for the varied speaking animation. Falls back to idle frames. */

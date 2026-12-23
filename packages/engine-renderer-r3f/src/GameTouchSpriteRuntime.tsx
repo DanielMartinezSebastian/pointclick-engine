@@ -1,18 +1,20 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import type { Collider as RapierCollider } from "@dimforge/rapier3d-compat";
 import { MathUtils, Mesh, Vector2, Vector3 } from "three";
 
-import SpeechBubble from "./SpeechBubble";
+import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
 import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "./hooks/wallSlide";
 import CharacterSprite, { type CharacterSpriteHandle } from "./sprite/CharacterSprite";
+import { useActionClip } from "./sprite/useActionClip";
 import {
   DEFAULT_CHARACTER_SIZE,
   listCharacterAnimations,
   resolveCharacterSprites,
+  resolveStandSprites,
   speakingBaseFrames,
   toSpriteAnimation,
   type CharacterDefinition,
@@ -89,6 +91,9 @@ function logRuntimeState(event: string, payload: Record<string, unknown>) {
   console.info(`[runtime-state] ${event}`, payload);
 }
 
+/** Distancia (mundo) al destino por debajo de la cual el paseo ya no cambia de dirección. */
+const ARRIVAL_KEEP_DIRECTION = 0.25;
+
 function applyDeadzone(value: number, threshold: number) {
   return Math.abs(value) < threshold ? 0 : value;
 }
@@ -143,6 +148,7 @@ export function GameTouchSpriteRuntime({
   onSpeechLetterSound,
   speechPersistent,
   onSpeechTypingDone,
+  speechBubble: Bubble = SpeechBubble,
   onBoundaryHit,
   onSpeechDismiss,
   onRuntimeEvent,
@@ -193,6 +199,8 @@ export function GameTouchSpriteRuntime({
   speechPersistent?: boolean;
   /** La linea del bocadillo termino de escribirse. */
   onSpeechTypingDone?: (trigger: number) => void;
+  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  speechBubble?: ComponentType<SpeechBubbleProps>;
   onBoundaryHit: (phrase: string) => void;
   onSpeechDismiss: () => void;
   onRuntimeEvent?: RuntimeEventHandler;
@@ -588,14 +596,28 @@ export function GameTouchSpriteRuntime({
   const speakingSurface = useMemo(() => character ? toSpriteAnimation(character.speaking ?? character.clips.idle) : undefined, [character]);
   const characterSize = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const spriteMinScale = characterSize[0];
+  // Reposo por dirección (`stand`): se para mirando hacia donde andaba; sin él, el `idle` de siempre.
+  const standClips = useMemo(() => (character ? resolveStandSprites(character) : {}), [character]);
+  const restClip = useCallback(
+    (facing: NpcFacing) => (holdingRef.current ? heldRestClip(characterClips, facing) : standClips[facing] ?? characterClips.idle),
+    [characterClips, standClips],
+  );
+  // `act.animate("player", ...)`: el clip de acción manda mientras suena.
+  const actionClip = useActionClip("player", character);
+  const actionClipRef = useRef(actionClip);
+  actionClipRef.current = actionClip;
   const activeAnimation = useMemo(
     () =>
-      speechVisible && action === "idle"
+      actionClip
+        ? actionClip
+        : speechVisible && action === "idle"
         ? buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface)
-        : holding && action === "idle"
-          ? heldRestClip(characterClips, lastFacingRef.current)
+        : action === "idle"
+          ? restClip(lastFacingRef.current)
           : characterClips[action],
-    [speechVisible, action, holding, characterClips, speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface],
+    // `holding` vuelve a elegir el reposo (restClip lo lee de su ref).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [actionClip, speechVisible, action, holding, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFrames, speakingSurface],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
@@ -803,7 +825,10 @@ export function GameTouchSpriteRuntime({
       const targetPos = [playerWalkingState.targetPosition[0], playerWalkingState.targetPosition[2]];
       const dx = targetPos[0] - currentPos[0];
       const dz = targetPos[1] - currentPos[1];
-      nextAction = resolveAction(dx, dz);
+      // Al llegar, el cuerpo se pasa un poco del objetivo y el residuo cambiaría la dirección en el último
+      // fotograma (y con ella hacia dónde se queda mirando): cerca del destino se mantiene la que traía.
+      const arriving = Math.hypot(dx, dz) < ARRIVAL_KEEP_DIRECTION && currentActionRef.current !== "idle";
+      nextAction = arriving ? currentActionRef.current : resolveAction(dx, dz);
     } else {
       nextAction = intendedAction;
     }
@@ -913,7 +938,7 @@ export function GameTouchSpriteRuntime({
     const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize);
     if (meshRef.current) {
       // El reposo con objeto en la mano usa el clip de la última dirección (y su espejo).
-      const shownClip = holdingRef.current && action === "idle" ? heldRestClip(characterClips, lastFacingRef.current) : characterClips[action];
+      const shownClip = actionClipRef.current ?? (action === "idle" ? restClip(lastFacingRef.current) : characterClips[action]);
       const flipX = shownClip?.flipX ? -1 : 1;
       meshRef.current.scale.set(spriteScale * flipX, spriteScale, 1);
       meshRef.current.position.y = spriteScale - 0.95;
@@ -1031,7 +1056,7 @@ export function GameTouchSpriteRuntime({
         {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
             que oculte (y vuelva a montar) todo el runtime del jugador. */}
         <Suspense fallback={null}>
-          <SpeechBubble
+          <Bubble
             key={speechTrigger}
             text={speechText}
             visible={speechVisible}

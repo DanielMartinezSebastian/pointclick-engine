@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Mesh, TextureLoader, Vector3 } from "three";
+import { DoubleSide, Mesh, NearestFilter, TextureLoader, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import type { LightingQuality } from "../lighting/backgroundLights";
@@ -14,6 +14,7 @@ import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { SceneOverlayPlanes } from "./SceneOverlays";
 import { ScenePlaneMeshes } from "./ScenePlanes";
+import { SceneSpriteMeshes } from "./SceneSprites";
 
 /** Vector de trabajo para la dirección de la cámara (sin reservar memoria por frame). */
 const VIEW_DIR = new Vector3();
@@ -59,6 +60,11 @@ export function SceneBackgroundPlane({
         }
 
         loadedTexture = tex;
+        // Arte de píxel: sin suavizado ni mipmaps (a cualquier tamaño en pantalla, píxeles nítidos).
+        if (useSceneStore.getState().scene.pixelArt) {
+          tex.magFilter = tex.minFilter = NearestFilter;
+          tex.generateMipmaps = false;
+        }
         setTexture(tex);
         onReadyRef.current?.();
       },
@@ -163,6 +169,7 @@ export function SceneBackgroundPlane({
         hasLighting={lighting !== null}
         lightingQuality={lightingQuality}
       />
+      <SceneSpriteMeshes width={width} height={height} />
     </mesh>
   );
 }

@@ -22,6 +22,8 @@ import { FRAME_PHASE } from "../lighting/framePhases";
 import { SceneParticleField } from "../lighting/SceneParticleField";
 import { WeatherOverlay } from "../lighting/WeatherOverlay";
 import { skipSpeech } from "../speechSkip";
+import type { SpeechBubbleProps } from "../SpeechBubble";
+import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { SceneHotspots } from "../scene/SceneHotspots";
@@ -49,6 +51,7 @@ export type GameViewportSpriteRuntimeProps = Partial<
     | "speechPersistent"
     | "onSpeechTypingDone"
     | "onRuntimeEvent"
+    | "speechBubble"
   >
 >;
 
@@ -89,6 +92,11 @@ export type GameViewportViewProps = {
   noActionDialogKey?: string;
   /** Lista de opciones de las conversaciones. Por defecto, `DialogueChoices` del paquete. */
   dialogueChoices?: ComponentType<DialogueChoicesProps>;
+  /**
+   * Bocadillo del jugador y de los NPCs (contrato en `SpeechBubbleProps`). Por defecto, `SpeechBubble`
+   * del paquete; un juego con otro estilo (texto sobre la cabeza, por ejemplo) da el suyo.
+   */
+  speechBubble?: ComponentType<SpeechBubbleProps>;
   /**
    * Calidad de la luz y de los efectos de camara (ADR-0012). Luces: `low` 2, `medium` 4, `high` 8.
    * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Sin
@@ -132,6 +140,7 @@ export function GameViewportView({
   verbMenu: VerbMenuComponent = VerbMenu,
   noActionDialogKey,
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
+  speechBubble,
   lightingQuality: hostQuality,
   layout = "fullscreen",
   showPlayer = true,
@@ -257,6 +266,7 @@ export function GameViewportView({
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
+        <PixelArtCharacters />
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
@@ -279,6 +289,7 @@ export function GameViewportView({
               onSpeechDismiss={hideSpeechBubble}
               speechPersistent={speechPersistent}
               onSpeechTypingDone={onSpeechTypingDone}
+              speechBubble={speechBubble}
               onRuntimeEvent={handleRuntimeEvent}
               lightingQuality={lightingQuality}
             />}
@@ -296,6 +307,7 @@ export function GameViewportView({
             onSpeechTypingDone={onSpeechTypingDone}
             debug={debug}
             lightingQuality={lightingQuality}
+            speechBubble={speechBubble}
           />
           <SceneDropTargets
             targets={sceneInteractions}

@@ -11,7 +11,7 @@ import {
 
 import type { CharacterDefinition } from "../sprite/character";
 import type { LightingQuality } from "../lighting/backgroundLights";
-import { NpcSprite } from "../sprite/NpcSprite";
+import { NpcSprite, type NpcSpriteProps } from "../sprite/NpcSprite";
 import { filterVisibleNpcs } from "./visibleNpcs";
 
 const NO_NPCS: GameSceneNpc[] = [];
@@ -51,6 +51,8 @@ export type SceneNpcsProps = {
   debug?: boolean;
   /** Cuantas luces de la escena tiñen los sprites (solo con `lighting`). */
   lightingQuality?: LightingQuality;
+  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  speechBubble?: NpcSpriteProps["speechBubble"];
 };
 
 const noop = () => {};
@@ -68,6 +70,7 @@ export function SceneNpcs({
   onSpeechTypingDone,
   debug = false,
   lightingQuality,
+  speechBubble,
 }: SceneNpcsProps) {
   if (npcs.length === 0) return null;
   return (
@@ -79,6 +82,7 @@ export function SceneNpcs({
           character={characters?.[npc.characterId]}
           debug={debug}
           lightingQuality={lightingQuality}
+          speechBubble={speechBubble}
           speech={
             npc.id === speakingNpcId
               ? { text: speechText, trigger: speechTrigger, charsPerSecond: speechCharsPerSecond, onDismiss: onSpeechDismiss, persistent: speechPersistent, onTypingDone: onSpeechTypingDone }
