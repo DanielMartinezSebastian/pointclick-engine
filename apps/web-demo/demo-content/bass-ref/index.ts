@@ -319,7 +319,8 @@ const travelco: GameSceneConfig = {
     edge("travelco-edge-door", [0, 140, 118, 160], BASS_START)],
   hotspots: [
     exit(TRAVELCO, "travelco-exit", [47, 111, 68, 172], [32, 176, "south"], BASS_START),
-    hot(TRAVELCO, "ticket", 189, [194, 106, 206, 116], 160, [208, 152, "east"], {
+    // Sobre la impresora: el compact se mueve a la posición de ticket_seq (352, 254) al imprimirse.
+    hot(TRAVELCO, "ticket", 189, [224, 118, 232, 127], 160, [208, 152, "east"], {
       when: { flag: TICKET_OUT, notFlag: "ticket.taken" },
       verbs: {
         look: [otherwise(act.say("bass.ticket.look"))],
