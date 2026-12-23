@@ -334,17 +334,13 @@ export function GameTouchSpriteRuntime({
   const setPlayerPosition = useSceneStore((s) => s.setPlayerPosition);
   const respawnSignal = useSceneStore((s) => s.respawnSignal);
 
-  // Keep a ref to walk state so the completion callback captures the latest value.
-  const playerWalkingStateRef = useRef(playerWalkingState);
-  useEffect(() => { playerWalkingStateRef.current = playerWalkingState; }, [playerWalkingState]);
-
   // When the walk animation completes, teleport the physics body to where the
   // animation actually ended (the last path point) so the sprite doesn't snap
   // back to its original position. The animation follows `pathPoints`, whose
   // last entry is the reachable endpoint — which may be a partial route's stop
   // short of an unreachable target, so prefer it over `targetPosition`.
   const handleWalkComplete = useCallback(() => {
-    const ws = playerWalkingStateRef.current;
+    const ws = useSceneStore.getState().playerWalkingState;
     const body = characterBodyRef.current;
     if (!ws || !body) return;
     const end = ws.pathPoints[ws.pathPoints.length - 1] ?? ws.targetPosition;
@@ -722,7 +718,9 @@ export function GameTouchSpriteRuntime({
   useFrame((_, delta) => {
     const body = characterBodyRef.current;
 
-    if (!body) {
+    // Mientras Suspense carga otra versión del personaje, puede seguir activo el callback
+    // de la sala anterior. Sus límites no deben recortar la aparición de la sala nueva.
+    if (!body || useSceneStore.getState().sceneId !== sceneId || lastResetRef.current?.sceneId !== sceneId) {
       return;
     }
 

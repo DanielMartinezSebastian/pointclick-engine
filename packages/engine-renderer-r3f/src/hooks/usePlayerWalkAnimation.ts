@@ -104,11 +104,14 @@ export function usePlayerWalkAnimation(
   };
 
   useFrame((_, delta) => {
-    const state = walkingStateRef.current;
+    // Los efectos pueden estar aplazados por Suspense al cambiar de personaje. El core
+    // ya pudo cancelar el paseo o entrar en otra sala: no completar una ruta de un render viejo.
+    const live = useSceneStore.getState();
+    const state = live.playerWalkingState;
 
     if (!state?.isActive) {
       trackWalk(null, false, null);
-      animatedPositionRef.current = playerPositionRef.current;
+      animatedPositionRef.current = live.playerPosition;
       return;
     }
 
