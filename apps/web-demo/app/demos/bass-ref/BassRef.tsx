@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useSceneAnimationStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
-import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
+import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import {
@@ -71,6 +71,7 @@ function PlayerStatus() {
 }
 
 function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
+  const Choices = useCallback((props: DialogueChoicesProps) => <BassChoices {...props} rules={rules} />, [rules]);
   const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
   const speechKey = useDialogStore((s) => s.key);
@@ -80,7 +81,7 @@ function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacte
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
     <GameViewportView controller={controller} layout="container" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
-      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={BassChoices} overlay={<>
+      speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
           data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id}
           data-speech-key={speechKey} data-speaker={controller.speechSpeaker} data-npc-walks={npcWalks} />

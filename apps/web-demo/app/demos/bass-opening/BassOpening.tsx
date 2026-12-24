@@ -4,7 +4,7 @@ import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
 import { useWorldStateStore, type CutsceneSequence } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
-import { BassGame } from "../bass-ref/BassRef";
+import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
 import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
@@ -13,6 +13,22 @@ import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, OPENING_CHARACT
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
 
 type Stage = "title" | "intro" | "game" | "end" | "death";
+
+/** La ampliación comparte la introducción, los finales y la interfaz del comienzo. */
+export interface BassAdventureConfiguration {
+  game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb">;
+  description: string;
+  endEvent: string;
+  endText: string;
+}
+const OPENING_CONFIGURATION: BassAdventureConfiguration = {
+  game: { content: OPENING_CONTENT, rules: OPENING_RULES, start: OPENING_START, characters: OPENING_CHARACTERS,
+    title: "Beneath a Steel Sky · Comienzo",
+    blurb: "Las tres primeras pantallas del freeware original (© Revolution Software). Clic izquierdo mira, derecho usa; el inventario, arriba." },
+  description: "La introducción y las primeras pantallas del juego, montadas sobre el motor para comparar sus cinemáticas y su forma de jugar con las del original.",
+  endEvent: OPENING_END,
+  endText: "Joey vuelve a la vida en su armazón de robot. Aquí terminan las primeras escenas del juego montadas sobre el motor.",
+};
 
 /** Subtítulo con la fuente del juego, a resolución nativa (288 de los 320 píxeles), ampliado sin suavizar. */
 function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string; speaker?: string }) {
@@ -30,7 +46,7 @@ function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string
  * Comienzo de *Beneath a Steel Sky*: la introducción en CD (importada a `CutsceneSequence` y reproducida por el motor),
  * las tres primeras pantallas jugables y un final de la prueba con reinicio.
  */
-export default function BassOpening() {
+export default function BassOpening({ configuration = OPENING_CONFIGURATION }: { configuration?: BassAdventureConfiguration }) {
   const [stage, setStage] = useState<Stage>("title");
   const [font, setFont] = useState<BassFont | null>(null);
   const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"]));
@@ -38,16 +54,13 @@ export default function BassOpening() {
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
-  // Las pantallas jugables: la interfaz de BASS con el contenido del comienzo; al revivir a Joey, fin de la prueba.
+  const { game } = configuration;
   if (stage === "game") {
     return (
-      <BassGame content={OPENING_CONTENT} rules={OPENING_RULES} start={OPENING_START}
-        characters={OPENING_CHARACTERS}
+      <BassGame {...game}
         playerCharacters={climbing ? CLIMBING_PLAYER_CHARACTERS : crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS}
-        title="Beneath a Steel Sky · Comienzo"
-        blurb="Las tres primeras pantallas del freeware original (© Revolution Software). Clic izquierdo mira, derecho usa; el inventario, arriba."
         onRuntime={(runtime) => runtime.on("custom", (event) => {
-          if (event.name === OPENING_END) setStage("end");
+          if (event.name === configuration.endEvent) setStage("end");
           if (event.name === OPENING_DEATH) setStage("death");
         })} />
     );
@@ -57,7 +70,7 @@ export default function BassOpening() {
     <main className={own.page}>
       <header className={own.bar}>
         <a href="/demos">← Demos</a>
-        <h1>Beneath a Steel Sky · Comienzo</h1>
+        <h1>{game.title}</h1>
         <p>Introducción en CD y primeras pantallas del freeware original (© Revolution Software). Voces en inglés con subtítulos propios.</p>
       </header>
       <div className={own.fit}>
@@ -65,7 +78,7 @@ export default function BassOpening() {
           {stage === "title" && (
             <div className={own.panel}>
               <h2>Beneath a Steel Sky</h2>
-              <p>La introducción y las primeras pantallas del juego, montadas sobre el motor para comparar sus cinemáticas y su forma de jugar con las del original.</p>
+              <p>{configuration.description}</p>
               <button type="button" onClick={() => setStage("intro")}>Empezar</button>
             </div>
           )}
@@ -80,7 +93,7 @@ export default function BassOpening() {
           {stage === "end" && (
             <div className={own.panel}>
               <h2>Hasta aquí llega la prueba</h2>
-              <p>Joey vuelve a la vida en su armazón de robot. Aquí terminan las primeras escenas del juego montadas sobre el motor.</p>
+              <p>{configuration.endText}</p>
               <button type="button" onClick={() => setStage("title")}>Reiniciar</button>
             </div>
           )}

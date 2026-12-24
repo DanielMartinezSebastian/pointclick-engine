@@ -25,7 +25,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 - [x] Revisar el estado inicial: árbol limpio.
 - [x] Inventariar compacts de las pantallas 3, 4 y 5 con las herramientas existentes.
-- [ ] Revisar guiones del despertar, diálogo de Joey, salida 2→4 y objetos del taller.
+- [x] Revisar guiones del despertar y diálogo de Joey; localizar salida 2→4 y objetos del taller.
+- [x] Subfase 1a: continuación con Joey activo y conversaciones en `/demos/bass`.
 - [ ] Importar lo necesario con las herramientas existentes, sin duplicar la interfaz.
 - [ ] Implementar continuación y un punto de cierre comprobable de esta fase.
 - [ ] Tests del recorrido y de recursos; build y prueba funcional del bloque nuevo.
@@ -58,7 +59,69 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-Se ha extraído el inventario de las salas 3–5 a `output/bass-next-rooms.txt` (regenerable con
-`roomcpts.mjs`). La salida derecha de la sala 2 apunta al taller 4; la sala 3 contiene horno,
-ojo de seguridad y ascensores. Confirmar guiones antes de fijar el alcance de cada puzle.
-Todavía no hay cambios de contenido de fase 1 en este punto.
+**Subfase 1a implementada y comprobada. Siguiente trabajo: subfase 1b, taller 4.**
+
+- Nueva ruta `/demos/bass`, compuesta sobre `OPENING_CONTENT`; `/demos/bass-opening` conserva su cierre.
+- `demo-content/bass-full/joey.ts`: bienvenida original de 12 líneas, humor 3→2→1→0,
+  posición/planta automática/sensores/herramientas/hogar, análisis de la barra y despedida.
+- Joey reutiliza exactamente `JOEY` de bass-ref. Se reextrajeron sus PNG con la paleta inicial:
+  **0 diferencias binarias** con los existentes; se descartó la copia redundante. Altura fija nativa 28 px.
+- Sigue a Foster dentro de la sala 2 por el navegador de NPC ya existente. El original NO lleva a
+  Joey de vuelta a la planta baja 0: la lógica 44 solo contempla salidas de 2 hacia 4 y ascensores.
+  No inventar un Joey mini en la sala 0. `sjoey_*` pertenece a otro banco/contexto posterior;
+  interpretarlo en banco 0 produce incorrectamente una imagen de 32×3.
+- El armazón usado deja de ser clicable al reactivarse Joey; su NPC no intercepta el cursor antes
+  de estar visible. Se corrigió el selector BASS para resolver las opciones desde los `rules` del
+  bloque actual, en lugar de limitarse al JSON de Anchor/Travelco.
+- Pruebas nuevas: recorrido desde inicio, bienvenida única, cambios de humor, respuestas cuando
+  está enfadado, análisis sin consumir la barra y restauración del progreso mediante snapshots
+  existentes. **Esto no añade todavía un menú de guardado/carga en la UI.**
+- El taller sigue pendiente y la presentación de `/demos/bass` lo indica. No declarar fase 1 completa.
+- `BASS_FULL=1 BASS_OPENING_SKIP_INTRO=1 node e2e/smoke-bass-opening.mjs [baseUrl]`
+  reutiliza el smoke del comienzo y añade conversación y seguimiento de Joey.
+
+Validación de 1a (2026-12-24): typecheck correcto; 354 tests de la app y 7 de Node correctos;
+lint sin errores (los cuatro avisos anteriores); build de producción correcto; smoke en producción
+correcto desde la huida hasta conversar y volver a caminar con Joey. La introducción se saltó en
+este smoke; no se ha repetido su validación completa ni se ha comparado visualmente con el original.
+No se han modificado paquetes del motor. El build requirió acceso a las fuentes Google existentes.
+
+### Fuentes y herramientas de esta subfase
+
+- `full-texts.mjs` y `full-actors.mjs`, en la carpeta local de herramientas persistente. El primero
+  deriva del extractor de textos del comienzo; el segundo reutiliza los lectores del extractor de
+  actores. Los PNG de Joey no se regeneran en el repositorio porque ya existen en bass-ref.
+- Texto: `node C:/COMPARTIDO/bass-ref-local/tools/full-texts.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp apps/web-demo/demo-content/bass-opening/rooms.json apps/web-demo/demo-content/bass-full/texts.json`.
+- `JOEY_RECYCLE` = 4267. El desensamblador para al primer `exit`; **hay que continuar en offsets**:
+  `1:15990`, `1:16588`, `1:16658`, `1:17495`. No asumir que la primera salida contiene todo el guion.
+- `logic.cpp:forwardList1b`, base de variables 352: var355=JOEY_RECYCLE,
+  var392=JOEY_FACTORY y var386=JOEY_BELLEVUE. `skydefs.h` tiene sus IDs.
+- Quedan para sus puzles las preguntas de Joey sobre reparar el transportador y misiones de horno;
+  no se han presentado opciones que prometan ejecutar esas misiones todavía.
+
+### Siguiente subfase 1b: taller 4
+
+Continuar desde aquí, sin rehacer 1a:
+
+1. Importar sala 4 con `room.mjs`: layers `[131,132,136]`, grid 137 (también se carga grid 138),
+   paleta `s4_pal`, suelo `sc4_floor`, ratón `sc4_mouse` y `sc4_mouse_open`.
+   Entrada original 4165; salida 4225. Spawn de Foster en entrada: nativo `(48,120)`.
+   La salida derecha de 2 debe funcionar también antes de reactivar a Joey: no inventar una barrera.
+2. Jobsworth presente en sala 4 impide coger llave/bocata o abrir armario si está atento.
+   Los scripts permiten cogerlos cuando no está o `var501 != 0`. Resolver qué activa var501 y
+   portar esa condición, sin convertirlo en recogidas incondicionales.
+   Indicio confirmado: `0:4530` escribe 42 en var501 después de matar a Jobsworth si var486!=0
+   al volver al sector inicial desde otra zona. No es simplemente «mirar hacia otro lado».
+3. Objetos/acciones: armario 4112→4239; llave 4114→4245 (menu65/spanner_menu);
+   bocata 4113→4246 (menu64/sarnie_menu); palanca 4109→4231; torno 4110→4253;
+   botones 4115→4249; postal 4154→4250; aviso 4155→4252;
+   monitores 4117→4254; TV 4108→4255. Láser 4111→4236 inicialmente oculto.
+4. Conversación Jobsworth 4265; comportamiento 4258/JOBS_S4, primera charla MORE_JOBS=4259,
+   BASIC_JOBS=4260, START_JOBS=4261. `4238` riñe con textos 4322 y 4323.
+   El desensamblador puede detenerse antes del diálogo principal (tras análisis de objetos).
+5. Reutilizar la navegación, diálogos, animaciones, iconos y audio existentes; ampliar el mapa
+   `playerCharacters` del shell para la sala nueva. No duplicar la introducción/interfaz.
+
+Inventario regenerable: `output/bass-next-rooms.txt`; guiones: `output/bass-phase1-scripts.txt`,
+`output/bass-workshop-dialogues.txt`, `output/bass-joey-main.txt`, `output/bass-joey-logic.txt`.
+La información imprescindible ya figura arriba, porque `output/` no se versiona.

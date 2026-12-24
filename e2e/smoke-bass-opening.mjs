@@ -1,6 +1,12 @@
 // Prueba funcional sin capturas. Requiere npm run dev; no compara con el original.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { DEFAULT_SCENE_CAMERA, sceneProjection } from "../packages/engine-core/dist/game/logic/sceneProjection.js";
+
+const full = process.env.BASS_FULL === "1";
+const fullTexts = JSON.parse(readFileSync(new URL("../apps/web-demo/demo-content/bass-full/texts.json", import.meta.url), "utf8"));
+const projection = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
 
 const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -37,8 +43,27 @@ async function settle(timeout = 120000) {
   }
   throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")}`);
 }
+async function clickJoey() {
+  const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
+  assert.ok(joey, "Joey debe estar activo");
+  const [x, y] = projection.worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
+  await click(x / 5, y / 6 - 12);
+}
+async function waitChoices() {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    if (await page.locator('img[role="button"]').count() > 0) return;
+    if (await status.getAttribute("data-speech") === "on") await click(160, 110, "left");
+    await page.waitForTimeout(150);
+  }
+  throw new Error("No aparecen las opciones de Joey");
+}
+async function choose(id, last = false) {
+  await page.getByRole("button", { name: fullTexts[id], exact: true }).click();
+  if (last) await settle(); else await waitChoices();
+}
 try {
-  await page.goto(`${process.argv[2] ?? "http://localhost:3000"}/demos/bass-opening`, { timeout: 60000 });
+  await page.goto(`${process.argv[2] ?? "http://localhost:3000"}/demos/${full ? "bass" : "bass-opening"}`, { timeout: 60000 });
   // Ejecuta todos los pasos y decodifica el audio real, acelerando solo esta introducción.
   const skipIntro = process.env.BASS_OPENING_SKIP_INTRO === "1";
   await page.evaluate(() => {
@@ -129,6 +154,28 @@ try {
   assert.equal(await scene(), "bass-s2");
   await pick(0);
   await click(192, 166, "left");
+  if (full) {
+    await settle();
+    assert.equal(await scene(), "bass-s2");
+    assert.equal(await page.getByRole("button", { name: "Reiniciar", exact: true }).count(), 0);
+    await clickJoey(); await settle();
+    const welcome = await page.evaluate(() => window.__guardLines.filter((l) => [4345, 4346, 4438, 4336].includes(Number(l.key.slice(2)))));
+    assert.deepEqual(welcome.map((l) => l.key), ["t.4345", "t.4346", "t.4438", "t.4336"]);
+    await clickJoey(); await waitChoices();
+    await choose(4557); await choose(4368); await choose(4370);
+    await choose(4357); await choose(4363); await choose(4348);
+    await choose(4464); await choose(4463); await choose(4555, true);
+    assert.equal(await status.getAttribute("data-locked"), "false");
+    console.log("Joey: bienvenida, humor, posición, herramientas y hogar; selector con textos del bloque nuevo");
+    const before = JSON.parse(await player.getAttribute("data-npcs")).joey;
+    await click(48, 144, "left"); await settle();
+    await page.waitForTimeout(2000);
+    const after = JSON.parse(await player.getAttribute("data-npcs")).joey;
+    assert.ok(Math.hypot(after[0] - before[0], after[2] - before[2]) > 1, "Joey no ha seguido a Foster");
+    await clickJoey(); await waitChoices(); await choose(4555, true);
+    console.log("Joey: seguimiento y conversación después de caminar");
+    assert.deepEqual(errors, []);
+  } else {
   await page.getByRole("button", { name: "Reiniciar", exact: true }).waitFor({ timeout: 25000 });
   console.log("final: Joey reactivado");
   await page.getByRole("button", { name: "Reiniciar", exact: true }).click();
@@ -145,4 +192,5 @@ try {
   await page.getByRole("button", { name: "Reintentar", exact: true }).click();
   await page.getByRole("button", { name: "Empezar", exact: true }).waitFor();
   assert.deepEqual(errors, []);
+  }
 } finally { await browser.close(); }

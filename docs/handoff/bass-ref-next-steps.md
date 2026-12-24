@@ -3,6 +3,8 @@
 > Documento histórico. Para el cierre de la continuación con la introducción y las pantallas
 > 0–2, consultar [bass-opening-completion-2026-12-23.md](bass-opening-completion-2026-12-23.md).
 > Las rutas temporales y la política del arte de abajo han sido sustituidas por los README actuales.
+> Para continuar la ampliación por fases del juego completo, leer primero
+> [bass-full-progress.md](bass-full-progress.md).
 
 Fecha: 2026-12-23. Último commit de este trabajo: `c7d5d25`.
 

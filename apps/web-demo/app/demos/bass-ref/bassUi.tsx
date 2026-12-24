@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { DEFAULT_SCENE_CAMERA, characterHeightAt, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -228,10 +228,11 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
 /** Zona de la escena bajo el puntero (la primera que lo contiene y está activa según sus flags). */
 const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
   const scene = useSceneStore.getState();
-  const joey = scene.npcPositions.joey ?? scene.scene.npcs?.find((n) => n.id === "joey")?.position;
+  const npc = scene.scene.npcs?.find((n) => n.id === "joey");
+  const joey = npc && evaluateCondition(npc.visibleWhen, getConditionContext()) ? scene.npcPositions.joey ?? npc.position : undefined;
   if (joey) {
     const [px, py] = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] }).worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
-    if (Math.abs(x - px / 5) <= 10 && y >= py / 6 - SPEAKER_HEIGHT.joey! && y <= py / 6) {
+    if (Math.abs(x - px / 5) <= 10 && y >= py / 6 - speakerHeight("joey") && y <= py / 6) {
       return { box: [0, 0, 0, 0], label: "bass.joey", hotspotId: "joey" } satisfies BassHover;
     }
   }
@@ -407,14 +408,15 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
 
 // ── Selector de diálogo ───────────────────────────────────────────────────────────────────────────────────────
 /** Texto de una opción: las claves `t.<n>` son textos del juego (texts.json). */
-const choiceText = (text: string) => (/^t\.\d+$/.test(text) ? (texts as Record<string, string>)[text.slice(2)] ?? text : text);
+const choiceText = (text: string, phrases: Map<string, string>) => phrases.get(text)
+  ?? (/^t\.\d+$/.test(text) ? (texts as Record<string, string>)[text.slice(2)] ?? text : text);
 
 /**
  * Selector de diálogo del juego (Logic::fnChooser), en la prop `dialogueChoices`: las opciones arriba, una por línea
  * de 12 píxeles a todo el ancho, en gris (241) sobre un tramado; la que está bajo el puntero, en blanco. En una
  * ventana estrecha, arriba de lo que se ve y partidas a su ancho.
  */
-export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
+export function BassChoices({ choices, onChoose, rules = [] }: DialogueChoicesProps & { rules?: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { pointer, view, textScale: ts, menuTop } = useUi();
@@ -423,18 +425,20 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
   const viewY = viewTop + menuTop;
   // Ancho de las líneas en píxeles de la fuente (en pantalla, `* ts`).
   const lineWidth = Math.floor(viewW / ts);
+  const phrases = useMemo(() => new Map(rules.map((rule) => [rule.key, rule.phrases[0] ?? rule.key])), [rules]);
   const rows = useMemo(() => {
     if (!font) return [];
     let y = 0;
     return choices.map((choice) => {
-      const normal = renderChooserLine(font, choiceText(choice.text), "#9a9a9a", undefined, lineWidth);
-      const lit = renderChooserLine(font, choiceText(choice.text), "#ffffff", undefined, lineWidth);
-      const row = { index: choice.index, y, height: normal.height * ts, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
+      const text = choiceText(choice.text, phrases);
+      const normal = renderChooserLine(font, text, "#9a9a9a", undefined, lineWidth);
+      const lit = renderChooserLine(font, text, "#ffffff", undefined, lineWidth);
+      const row = { index: choice.index, text, y, height: normal.height * ts, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
       // Una bajo otra, sin hueco (con el texto reducido, la fila mide su alto escalado).
       y += row.height;
       return row;
     });
-  }, [font, choices, lineWidth, ts]);
+  }, [font, choices, lineWidth, ts, phrases]);
   const hovered = pointer ? rows.find((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : undefined;
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 4, pointerEvents: "none" }}>
@@ -442,9 +446,12 @@ export function BassChoices({ choices, onChoose }: DialogueChoicesProps) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={row.index}
-          alt=""
+          alt={row.text}
+          role="button"
+          tabIndex={0}
           src={row === hovered ? row.lit : row.normal}
           onClick={() => onChoose(row.index)}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onChoose(row.index); } }}
           style={{ ...pixelated, pointerEvents: "auto", left: pct(viewX, W), top: pct(viewY + row.y, H), width: pct(lineWidth * ts, W), height: pct(row.height, H) }}
         />
       ))}
