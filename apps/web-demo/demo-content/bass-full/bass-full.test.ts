@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { getDialogueState, getInputLockState, isInsideWalkable, validateContent } from "@pointclick-engine/engine-core";
+import { getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, useNpcMotionStore, validateContent, type GameRuntime } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, S0_LOW, S2 } from "../bass-opening";
 import { JOEY } from "../../app/demos/bass-ref/characters";
@@ -10,15 +10,16 @@ import { ALARM_ACTIVE, ALARM_PHASE, CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "./visuals";
 import { workshopAt } from "./workshop";
 import { installBassAlarm } from "./alarm";
+import { installBassWorkshop } from "./cycle";
 
 let pt: Playthrough | undefined;
 afterEach(() => { pt?.dispose(); pt = undefined; });
 const lines: { key?: string; speaker?: string }[] = [];
 const events: string[] = [];
-async function escapeAndWake(wake = true) {
+async function escapeAndWake(wake = true, install?: (runtime: GameRuntime) => void) {
   lines.length = 0; events.length = 0;
   pt = createPlaythrough(BASS_FULL_CONTENT, { onRuntime: (runtime) => {
-    installBassAlarm(runtime);
+    installBassAlarm(runtime); install?.(runtime);
     runtime.on("dialog:triggered", (e) => lines.push({ key: e.dialogKey, speaker: e.speaker }));
     runtime.on("custom", (e) => events.push(e.name));
   } });
@@ -270,5 +271,74 @@ describe("BASS ampliado: taller de Hobbins", () => {
     await pt.use("knob_s4");
     expect(pt.state().flags[LATHE_ON]).toBe(true);
     expect(getInputLockState().inputLocked).toBe(false);
+  });
+});
+
+describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
+  // fnRandom es una máscara de bits: cada valor de la cola es el resultado ya enmascarado; al agotarse, 3 (no hace nada).
+  const scripted = (values: number[]) => () => (values.shift() ?? 3) / 65536;
+  const timeline: string[] = [];
+  const sounds: string[] = [];
+  const workshop = (values: number[]) => (runtime: GameRuntime) => {
+    timeline.length = 0; sounds.length = 0;
+    installBassWorkshop(runtime, { random: scripted(values) });
+    runtime.on("state:flagChanged", (e) => { if (e.name === LATHE_ON || e.name === LASER_ON) timeline.push(`${e.name}=${e.value}`); });
+    runtime.on("audio:sfxRequested", (e) => sounds.push(e.soundUrl.split("/").at(-1)!));
+  };
+  const run = async (game: Playthrough, ms: number) => { for (let t = 0; t < ms; t += 250) { game.clock.advance(250); await game.settle(); } };
+  const hobbins = () => useNpcMotionStore.getState().actors[npcMotionKey(S4, "jobsworth")];
+
+  it("enciende el torno, arranca y detiene el láser y solo apaga el torno con el láser parado", async () => {
+    const game = await escapeAndWake(true, workshop([
+      0, 3, 3, 0, 1, // una vuelta sin tareas; palanca (pull) y botones: torno y láser en marcha
+      0, 2, 0, 2, 0, 1, // monitores, torno, rascarse con pausa; botones con el láser en marcha: lo para
+      0, 3, 3, 0, // torno en marcha y láser parado: empuja la palanca
+    ]));
+    await game.use("right_exit_rm2");
+    await run(game, 60_000);
+    expect(timeline).toEqual([`${LATHE_ON}=true`, `${LASER_ON}=true`, `${LASER_ON}=false`, `${LATHE_ON}=false`]);
+    expect(sounds).toContain("section-1-7.wav");
+    expect(sounds).toContain("section-1-7-loop.wav");
+    expect(getInputLockState().inputLocked).toBe(false);
+  });
+  it("con el láser en marcha no toca la palanca", async () => {
+    const game = await escapeAndWake(true, workshop([0, 3, 3, 0, 1, ...Array(40).fill([0, 3, 3, 0]).flat()]));
+    await game.use("right_exit_rm2");
+    await run(game, 60_000);
+    expect(timeline).toEqual([`${LATHE_ON}=true`, `${LASER_ON}=true`]);
+  });
+  it("hablar con él lo detiene y la ronda sigue al terminar la conversación", async () => {
+    const game = await escapeAndWake(true, workshop(Array(400).fill(2)));
+    await game.use("right_exit_rm2");
+    await run(game, 1_000);
+    game.runtime.executeCommand({ type: "hotspot:interact", hotspotId: "jobsworth", verb: "talk" });
+    await game.settle();
+    expect(game.state().dialogueActive).toBe(true);
+    const still = hobbins()?.position;
+    for (let i = 0; i < 40; i++) { game.clock.advance(250); await Promise.resolve(); }
+    expect(hobbins()?.position).toEqual(still);
+    expect(hobbins()?.moving).toBeFalsy();
+    await choose(4312);
+    expect(game.state().dialogueActive).toBe(false);
+    const seen = new Set<string>();
+    for (let t = 0; t < 20_000; t += 250) {
+      game.clock.advance(250); await game.settle();
+      const animation = hobbins()?.animation?.name; if (animation) seen.add(animation);
+    }
+    expect(seen).toContain("jobs_look_scrn");
+  });
+  it("la alarma interrumpe la ronda y al volver Hobbins la retoma", async () => {
+    const game = await escapeAndWake(true, workshop(Array(400).fill(2)));
+    await game.use("top_lift");
+    expect(game.state().flags[JOBS_AWAY]).toBe(true);
+    await game.use("right_exit_rm2");
+    for (let i = 0; i < 80 && game.state().flags[ALARM_PHASE] !== 0; i++) { game.clock.advance(1000); await game.settle(); }
+    expect(game.state().flags[JOBS_AWAY]).toBe(false);
+    const seen = new Set<string>();
+    for (let t = 0; t < 20_000; t += 250) {
+      game.clock.advance(250); await game.settle();
+      const animation = hobbins()?.animation?.name; if (animation) seen.add(animation);
+    }
+    expect(seen).toContain("jobs_look_scrn");
   });
 });

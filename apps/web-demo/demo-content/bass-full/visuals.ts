@@ -13,8 +13,6 @@ export const WORKSHOP_JOBSWORTH: CharacterDefinition = {
   stand: { north: clip(j.st_up), south: clip(j.st_down), west: clip(j.st_left), east: clip(j.st_right) },
   speaking: clip(j.talk_down),
   speakingByDirection: { north: clip(j.talk_up), south: clip(j.talk_down), west: clip(j.talk_left), east: clip(j.talk_right) },
-  idlePause: [2000, 6000],
-  idleVariants: [{ clip: clip(j.jobs_scratch, false), weight: 1 }, { clip: clip(j.jobs_chuck_look, false), weight: 3 }],
   actions: Object.fromEntries(Object.entries(j).filter(([name]) => name.startsWith("jobs_")).map(([name, frames]) => [name, clip(frames, false)])),
 };
 export const WORKSHOP_PLAYER_CHARACTERS = { [S4]: {
@@ -46,6 +44,9 @@ export const WORKSHOP_SPRITES: SceneSprite[] = [
   stateSprite("chuck_s4", "idle", cond.not(cond.flag(LATHE_ON))), stateSprite("chuck_s4", "on", cond.flag(LATHE_ON), true),
   stateSprite("cupboard_s4", "idle", cond.not(cond.flag(CUPBOARD_OPEN))), stateSprite("cupboard_s4", "open", cond.flag(CUPBOARD_OPEN)),
   sprite("lazer_s4", "on", true, cond.flag(LASER_ON)),
+  // lazer_start_seq y lazer_stop_seq (LAZER_S4_LOGIC 4234): transiciones que vuelven a ocultarse al acabar.
+  { ...sprite("lazer_s4"), id: "lazer_s4-fx", animations: Object.fromEntries(Object.entries(sprite("lazer_s4").animations)
+    .filter(([name]) => name !== "on").map(([name, animation]) => [name, name === "idle" ? animation : { ...animation, next: "idle" }])) },
   sprite("spanner_s4", "idle", false, cond.all(cond.flag(CUPBOARD_OPEN), cond.not(cond.flag("spanner.taken")))),
   sprite("sarnie_s4", "idle", false, cond.all(cond.flag(CUPBOARD_OPEN), cond.not(cond.flag("sandwich.taken")))),
 ];

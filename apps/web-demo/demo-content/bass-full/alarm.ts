@@ -6,10 +6,10 @@ import { workshopAt as at } from "./workshop";
 import assets from "./actors.json";
 
 const line = (speaker: "jobsworth" | "player" | "joey", id: number) => act.say(`t.${id}`, speaker);
-const move = (sceneId: string, x: number, y: number, from?: [number, number]): Action => act.npcWalkTo("jobsworth", at(x, y), {
+export const move = (sceneId: string, x: number, y: number, from?: [number, number]): Action => act.npcWalkTo("jobsworth", at(x, y), {
   sceneId, speed: 4.2, wait: true, ...(from ? { from: at(...from) } : {}),
 });
-const pose = (sceneId: string, animation: "jobs_key_seq" | "jobs_close") => act.animate("jobsworth", animation, {
+export const pose = (sceneId: string, animation: keyof typeof assets.actors.jobsworth.clips) => act.animate("jobsworth", animation, {
   sceneId, durationMs: assets.actors.jobsworth.clips[animation].length * 1000 / assets.fps, wait: true,
 });
 export const ALARM_LIFT_USE: Action[] = [
