@@ -7,6 +7,7 @@ export type GameVec2 = [x: number, y: number];
 
 import type { Branch, Script } from "../narrative/actions";
 import type { Condition } from "../narrative/conditions";
+import type { FollowPark } from "../logic/followPark";
 
 // Scene geometry
 export interface GameSceneGround {
@@ -328,9 +329,10 @@ export interface GameSceneNpc {
   /**
    * Acompañante: sigue al jugador (empieza a su lado al entrar en la escena) y anda con sus clips por dirección
    * cuando se aleja más de `distance` (unidades de mundo; por defecto 2,5). `act.npcWalkTo` lo manda a otro sitio.
-   * Su `position` solo cuenta si el jugador no está.
+   * Su `position` solo cuenta si el jugador no está. Con `park`, en lugar de seguirlo a `distance` se coloca en
+   * un sitio al azar cerca de él (dentro de `park.zones`) y, al llegar, se gira hacia el jugador.
    */
-  follow?: { distance?: number; speed?: number };
+  follow?: { distance?: number; speed?: number; park?: FollowPark };
 }
 
 // Scene (full scene with all interactions)

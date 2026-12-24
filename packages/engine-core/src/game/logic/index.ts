@@ -20,3 +20,4 @@ export * from "./cutscene";
 export * from "./weather";
 export * from "./idleScheduler";
 export * from "./npcPath";
+export * from "./followPark";

@@ -243,7 +243,9 @@ de vigilancia durante el paseo. Uso, cancelación y límites de persistencia en
 [guiones de NPC en paralelo](authoring/12-background-npcs.md).
 `act.animate` con `wait` sobre un sprite de escena termina también si el sprite deja de dibujarse
 (su `when` pasa a falso o la sala cambia); antes quedaba pendiente. `npcWalkTo` con `sceneId`
-acepta `facing`: la orientación del NPC al llegar.
+acepta `facing`: la orientación del NPC al llegar. `GameSceneNpc.follow.park` (`FollowPark`,
+`FollowParkZone`) coloca al acompañante en un sitio al azar cerca del jugador; funciones puras
+`parkAllowed`, `pickParkSpot`, `shouldRepark` y `faceToward`.
 
 Cambios permitidos sin breaking:
 

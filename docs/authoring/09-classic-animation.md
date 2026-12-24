@@ -73,6 +73,20 @@ Ambos campos son opcionales: esos son sus valores por defecto, en unidades de mu
 por segundo. El acompañante entra en la posición del jugador y mantiene después la separación.
 Se detiene durante los bocadillos.
 
+`follow.park` cambia la separación fija por un sitio al azar cerca del jugador, como Joey en BASS:
+
+```ts
+follow: { speed: 4.5, park: { spread: [3.2, 0.9], zones: [
+  { rect: [-8, 2, 8, 9], allow: true }, { rect: [-6, 4, 6, 6], allow: false },
+] } },
+```
+
+Cada `everyMs` (800 por defecto), si el jugador se ha movido (o una vez de cada cuatro), elige
+un punto a ±`spread` (X, Z) de él. Si cae fuera de las zonas permitidas, prueba alrededor de su
+propia posición, y si tampoco vale, no se mueve. Entre las zonas que contienen el punto gana la
+última, y fuera de todas no vale. Sin `zones`, vale cualquier punto. Al llegar se gira hacia el
+jugador. La lógica pura (`pickParkSpot`, `parkAllowed`, `shouldRepark`, `faceToward`) está en el core.
+
 ```ts
 act.npcWalkTo("robot", [4, 1, 8], { wait: true }),
 act.animate("robot", "weld", { wait: true }),
