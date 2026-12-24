@@ -18,32 +18,35 @@ export const FREE_GROUND = { ...kit.groundBehind(600), minX: -60, maxX: 60, minZ
 const PX = kit.standAt(500, 600)[0] / 100 - kit.standAt(0, 600)[0] / 100;
 const rowDepth = (y: number) => Math.abs(at(0, y + 8)[2] - at(0, y)[2]) / 8;
 type Point = [number, number];
-/** Como el autoroute del juego: primero en horizontal y luego en vertical, a `step` px por ciclo de 80 ms. */
-const route = (scene: string, id: string, from: Point, to: Point, step: number, facing?: "west" | "east"): Action[] => {
-  const legs: [Point, number][] = [];
-  if (from[0] !== to[0]) legs.push([[to[0], from[1]], step * 12.5 * PX]);
-  if (from[1] !== to[1]) legs.push([to, 12.5 * rowDepth(Math.min(from[1], to[1]))]);
-  return legs.map(([[x, y], speed], i) => act.npcWalkTo(id, at(x, y), { sceneId: scene, speed, wait: true,
-    ...(i === 0 ? { from: at(...from) } : {}), ...(facing && i === legs.length - 1 ? { facing } : {}) }));
-};
+/** Recorre los tramos que calcula el autoroute del juego: `step` px por ciclo en horizontal y uno en vertical. */
+const route = (scene: string, id: string, step: number, [from, ...points]: Point[], facing?: "west" | "east"): Action[] =>
+  points.map(([x, y], i) => {
+    const [fromX, fromY] = points[i - 1] ?? from!;
+    return act.npcWalkTo(id, at(x, y), { sceneId: scene, wait: true,
+      speed: fromX === x ? 12.5 * rowDepth(Math.min(fromY, y)) : step * 12.5 * PX,
+      ...(i === 0 ? { from: at(...from!) } : {}), ...(facing && i === points.length - 1 ? { facing } : {}) });
+  });
 const phase = (n: number) => act.setFlag(LOADER_PHASE, n);
 /**
- * Etapas: 1 sale de la nave; 2 va al punto de carga (planta 0); 3 carga el barril; 4 vuelve; 5 llega al ascensor;
+ * Los tramos son los del AutoRoute original sobre la rejilla de cada sala. Etapas: 1 sale de la nave recién reparado y
+ * 10, tras dejar un barril; 2 va al punto de carga (planta 0); 3 carga el barril; 4 vuelve; 5 llega al ascensor;
  * 6-8 deja el barril y retrocede; 9 se aparta y manda bajar el ascensor. En la planta 0 usa el megaset pequeño.
  */
 export function loaderRoutine(n: number, floor: string = S0_LOW): Action[] {
-  if (n === 1) return [...route(S2, "loader", [82, 112], [-24, 112], 2), phase(2)];
-  if (n === 2) return [...route(floor, "loader", [280, 144], [80, 160], 1, "west"), phase(3)];
+  if (n === 1) return [...route(S2, "loader", 2, [[80, 112], [0, 112]]), phase(2)];
+  if (n === 10) return [...route(S2, "loader", 2, [[96, 128], [96, 112], [0, 112]]), phase(2)];
+  if (n === 2) return [...route(floor, "loader", 1, [[280, 144], [256, 144], [256, 160], [80, 160]], "west"), phase(3)];
   if (n === 3) return [act.branch(branch(cond.inScene(floor), act.animate("load_point", "active"))), during("loader_load", "play"), phase(4)];
-  if (n === 4) return [...route(floor, "loader_full", [80, 160], [288, 160], 1), phase(5)];
-  if (n === 5) return [...route(S2, "loader_full", [-16, 136], [88, 136], 2),
-    // LIFT_WAIT: mientras suena la alarma, espera a que Hobbins termine en el cuadro.
-    act.branch(branch(cond.flag(ALARM_ACTIVE), act.waitForFlag(ALARM_ACTIVE, false))),
-    ...route(S2, "loader_full", [88, 136], [120, 128], 2, "east"), phase(6)];
+  if (n === 4) return [...route(floor, "loader_full", 1, [[80, 160], [288, 160]]), phase(5)];
+  // LIFT_WAIT 4167: si suena la alarma al entrar, espera apartado a que Hobbins termine en el cuadro.
+  if (n === 5) return [act.branch(
+    branch(cond.flag(ALARM_ACTIVE), ...route(S2, "loader_full", 2, [[-16, 136], [24, 136], [24, 112], [88, 112]]),
+      act.waitForFlag(ALARM_ACTIVE, false), ...route(S2, "loader_full", 2, [[88, 112], [88, 128], [120, 128]], "east")),
+    otherwise(...route(S2, "loader_full", 2, [[-16, 136], [24, 136], [24, 128], [120, 128]], "east"))), phase(6)];
   if (n === 6) return [during("loader_unload", "seq1"), act.setFlag(LIFT_BARREL, "on"), phase(7)];
   if (n === 7) return [during("loader_unload", "seq2"), phase(8)];
   if (n === 8) return [during("loader_unload", "reverse"), phase(9)];
-  if (n === 9) return [...route(S2, "loader", [112, 128], [96, 128], 2), act.setFlag(LIFT_RUN), ...route(S2, "loader", [96, 128], [82, 112], 2), phase(1)];
+  if (n === 9) return [...route(S2, "loader", 2, [[112, 128], [96, 128]]), act.setFlag(LIFT_RUN), phase(10)];
   return [];
 }
 /** El ascensor baja con el barril, tarda 70 ciclos y vuelve; mientras está abajo, el foso queda abierto. */
@@ -65,7 +68,7 @@ const loaderNpc = (id: "loader" | "loader_full", small: boolean, position: Point
     hasCollision: false, castShadow: false, receivesLight: false,
     verbs: { look: warn, use: warn, talk: warn }, useItemDefault: [otherwise(shrug())] };
 };
-export const CONVEYOR_LOADERS = [loaderNpc("loader", false, [82, 112], [1, 9]), loaderNpc("loader_full", false, [-16, 136], [5])];
+export const CONVEYOR_LOADERS = [loaderNpc("loader", false, [80, 112], [1, 9, 10]), loaderNpc("loader_full", false, [-16, 136], [5])];
 export const FACTORY_LOADERS = [loaderNpc("loader", true, [280, 144], [2]), loaderNpc("loader_full", true, [80, 160], [4])];
 
 // ── Reparación y bajada ──────────────────────────────────────────────────────────────────────────────────────────

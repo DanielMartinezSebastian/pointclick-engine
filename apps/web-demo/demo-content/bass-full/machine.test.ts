@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, useNpcMotionStore, validateContent } from "@pointclick-engine/engine-core";
+import { activeMusicTrack, getConditionContext, getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, useNpcMotionStore, validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, S0_LOW, S2 } from "../bass-opening";
 import { installBassAlarm } from "./alarm";
-import { BASS_FULL_END, BASS_MUSIC, installBassFurnace } from "./furnace";
-import { ALARM_ACTIVE, BODY, CARD, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_STAGE, LIFT_MOVING, LOADER_ALIVE, LOADER_PHASE, S3, S4, SHADES } from "./ids";
+import { BASS_FULL_END, installBassFurnace } from "./furnace";
+import { ALARM_ACTIVE, BODY, CARD, FURNACE_DOOR, FURNACE_SCENE, JOBS_AWAY, JOEY_FURNACE, JOEY_STAGE, LIFT_MOVING, LOADER_ALIVE, LOADER_PHASE, S3, S4, SHADES } from "./ids";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES } from "./index";
-import { installBassMachine } from "./machine";
+import { installBassMachine, loaderRoutine } from "./machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "./machineVisuals";
 import { at } from "./room";
 
@@ -25,6 +25,11 @@ function play(snapshot?: Snapshot) {
   } });
 }
 const flag = (name: string) => pt.state().flags[name];
+/** Pista que suena ahora en la sala: "1-2", o "1-4 una vez". */
+const music = () => {
+  const { trackUrl, loop } = activeMusicTrack(BASS_FULL_CONTENT.scenes.find((s) => s.id === pt.state().sceneId)!.music!, getConditionContext());
+  return trackUrl.match(/section-(\d)-music-(\d)/)!.slice(1).join("-") + (loop ? "" : " una vez");
+};
 const options = () => getDialogueState().choices.map((c) => c.textKey.slice(2));
 async function choose(...ids: number[]) {
   for (const id of ids) {
@@ -86,9 +91,10 @@ describe("BASS bloque 2: transportador", () => {
     pt.runtime.on("state:flagChanged", (e) => { if (e.name === LOADER_PHASE) phases.push(Number(e.value)); });
     await until(() => flag(LOADER_PHASE) === 3, 60);
     const loader = useNpcMotionStore.getState().actors[npcMotionKey(S0_LOW, "loader")]!;
-    expect(loader).toMatchObject({ position: at(80, 160), facing: "west" });
+    expect(loader.facing).toBe("west");
+    loader.position.forEach((value, axis) => expect(value).toBeCloseTo(at(80, 160)[axis]!));
     await until(() => flag(LIFT_MOVING) === true, 60);
-    expect(phases.slice(-7)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+    expect(phases.slice(-8)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
     await until(() => flag(LIFT_MOVING) === false, 10);
     await pt.use("hole");
     expect(pt.state().sceneId).toBe(S2);
@@ -96,12 +102,31 @@ describe("BASS bloque 2: transportador", () => {
     await pt.look("hole");
     expect(said.at(-1)).toBe("4428");
   });
+  it("sigue los tramos del autoroute original", () => {
+    const stops = (n: number) => loaderRoutine(n).flatMap((action) => ("npcWalkTo" in action && action.position ? [action.position] : []));
+    expect(stops(1)).toEqual([at(0, 112)]);
+    expect(stops(10)).toEqual([at(96, 112), at(0, 112)]); // sube antes de ir a la izquierda
+    expect(stops(2)).toEqual([at(256, 144), at(256, 160), at(80, 160)]); // baja a mitad de camino
+    expect(stops(4)).toEqual([at(288, 160)]);
+  });
+  it("la música sigue a Hobbins como en los guiones originales", async () => {
+    await wakeJoey();
+    expect(music()).toBe("1-2");
+    await pt.use("right_exit_rm2");
+    expect(music()).toBe("1-3");
+    await pt.use("sc4_left_exit");
+    expect(music()).toBe("1-2");
+    pt.runtime.executeCommand({ type: "state:setFlag", name: JOBS_AWAY, value: true }); // sale por la alarma
+    expect(music()).toBe("1-3");
+  });
   it("espera a que acabe la alarma antes de ocupar el ascensor", async () => {
     await repairLoader();
-    await until(() => flag(LOADER_PHASE) === 5, 60);
+    await until(() => flag(LOADER_PHASE) === 4, 60);
     pt.runtime.executeCommand({ type: "state:setFlag", name: ALARM_ACTIVE, value: true });
-    for (let t = 0; t < 80; t++) { pt.clock.advance(250); await pt.settle(); }
+    for (let t = 0; t < 160; t++) { pt.clock.advance(250); await pt.settle(); }
     expect(flag(LOADER_PHASE)).toBe(5);
+    const waiting = useNpcMotionStore.getState().actors[npcMotionKey(S2, "loader_full")]!; // LIFT_WAIT
+    waiting.position.forEach((value, axis) => expect(value).toBeCloseTo(at(88, 112)[axis]!));
     pt.runtime.executeCommand({ type: "state:setFlag", name: ALARM_ACTIVE, value: false });
     await until(() => flag(LIFT_MOVING) === true, 10);
   });
@@ -130,9 +155,10 @@ describe("BASS bloque 2: horno", () => {
     await choose(4383, 4387, 4488, 4491, 4555);
     await pt.use("slot");
     expect(said.slice(-2)).toEqual(["4237", "4238"]);
+    expect(music()).toBe("1-2");
     await pt.talk("joey"); await choose(4381);
     expect(said.slice(-9)).toEqual(["4382", "4420", "4421", "4422", "4477", "4478", "4403", "4404", "4405"]);
-    expect(events).toContain(BASS_MUSIC);
+    expect(music()).toBe("1-4 una vez");
     expect([flag(FURNACE_DOOR), flag(BODY), flag(JOEY_STAGE), flag(FURNACE_SCENE)]).toEqual(["open", true, 5, false]);
     expect(getInputLockState().inputLocked).toBe(false);
     await pt.use("slot");
