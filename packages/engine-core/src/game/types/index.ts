@@ -391,6 +391,12 @@ export interface GameScene {
    */
   curtainGroup?: string;
   /**
+   * Qué hotspot recibe un clic cuando varios se solapan. "nearest" (por defecto): el más cercano a la cámara.
+   * "listOrder": el primero de `hotspots`, como las listas de ratón de las aventuras clásicas en 2D, donde las cajas
+   * son coplanares y la profundidad no decide nada.
+   */
+  hotspotPick?: "nearest" | "listOrder";
+  /**
    * Atmosfera por grupo de planos (ADR-0016): niebla, tinte, exposicion, saturacion y noche.
    * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
    */

@@ -63,6 +63,8 @@ export {
   resolveDropOwner,
   pointInVolume,
   clampMenuPosition,
+  yieldsToEarlierHotspot,
+  DROP_HIT_SCALE,
   type HotspotClickPlan,
   type VolumeLike,
 } from "./scene/hotspotLogic";

@@ -69,6 +69,12 @@ export type GameSceneConfig = {
    * no baja la cortina de fundido. Sin él, cada cambio de escena la baja.
    */
   curtainGroup?: string;
+  /**
+   * Qué hotspot recibe un clic cuando varios se solapan. "nearest" (por defecto): el más cercano a la cámara.
+   * "listOrder": el primero de `hotspots`, como las listas de ratón de las aventuras clásicas en 2D, donde las cajas
+   * son coplanares y la profundidad no decide nada.
+   */
+  hotspotPick?: "nearest" | "listOrder";
   /** Atmosfera por grupo de planos (se conserva al registrar la escena). */
   atmosphere?: SceneAtmosphere[];
   /** Clima de pantalla (se conserva al registrar la escena). */

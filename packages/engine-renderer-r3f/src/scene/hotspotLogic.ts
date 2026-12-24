@@ -70,6 +70,14 @@ export function resolveDropOwner(point: Vec3, dropTargets: readonly VolumeLike[]
   return dropTargets.some((t) => pointInVolume(point, t)) ? "target" : "hotspot";
 }
 
+/**
+ * Con `hotspotPick: "listOrder"`: ¿hay bajo el puntero un hotspot anterior en la lista? Entonces el de `index`
+ * cede el clic. `hits` son las intersecciones del rayo; cada volumen de hotspot lleva su posición en `userData`.
+ */
+export function yieldsToEarlierHotspot(hits: readonly { object: { userData: Record<string, unknown> } }[], index: number): boolean {
+  return hits.some(({ object }) => typeof object.userData.hotspotIndex === "number" && object.userData.hotspotIndex < index);
+}
+
 /** Coloca un menu de `size` junto a `pos` sin salirse de la ventana. */
 export function clampMenuPosition(
   pos: { x: number; y: number },

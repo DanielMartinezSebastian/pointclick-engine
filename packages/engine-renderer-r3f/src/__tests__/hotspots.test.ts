@@ -9,6 +9,7 @@ import {
 import {
   buildVerbLabels,
   clampMenuPosition,
+  yieldsToEarlierHotspot,
   filterVisibleHotspots,
   planHotspotClick,
   pointInVolume,
@@ -107,5 +108,15 @@ describe("textos del motor (i18n)", () => {
     ensureEngineTexts();
     expect(translate(ENGINE_VERB_LABEL_KEYS.look, { locale: "es" })).toBe("Examinar");
     expect(translate(ENGINE_VERB_LABEL_KEYS.use, { locale: "es" })).toBe("Usar");
+  });
+});
+
+describe("yieldsToEarlierHotspot", () => {
+  const hit = (hotspotIndex?: number) => ({ object: { userData: hotspotIndex === undefined ? {} : { hotspotIndex } } });
+  test("cede ante un hotspot anterior bajo el puntero, aunque esté más lejos", () => {
+    expect(yieldsToEarlierHotspot([hit(3), hit(), hit(1)], 3)).toBe(true);
+  });
+  test("no cede ante posteriores ni ante mallas que no son hotspots", () => {
+    expect(yieldsToEarlierHotspot([hit(1), hit(4), hit()], 1)).toBe(false);
   });
 });
