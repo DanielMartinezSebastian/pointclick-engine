@@ -1,6 +1,7 @@
 # BASS: checkpoint del taller 4 (subfase 1b)
 
 Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-24.
+Commit de implementación comprobada: `7f2532c`.
 
 ## Hecho
 

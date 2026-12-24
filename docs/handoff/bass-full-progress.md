@@ -14,6 +14,7 @@
 
 - HEAD al comenzar: `7cf0cf2`; motor previo `a6066dd`, `33ccef4`.
 - Plan por fases: `5a79b7d`. Subfase 1a (Joey activo): `702b23e`.
+- Subfase 1b (taller conectado y diálogos de Hobbins): `7f2532c`.
 - Introducción y salas 0–2 hasta reactivar a Joey, con guardias, persecución y derrota/reinicio.
 - Handoff de esa parte: [bass-opening-guards-2026-12-23.md](bass-opening-guards-2026-12-23.md).
 - Últimos tests: core 932, renderer 334, demo 349, Node 7; build y smoke BASS en producción correctos.
@@ -31,7 +32,7 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Importar el taller con las herramientas existentes, sin duplicar la interfaz.
 - [ ] Implementar continuación y un punto de cierre comprobable de esta fase.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
-- [ ] Actualizar este registro y dejar los commits antes de pasar al siguiente bloque.
+- [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
 ## Dónde está cada cosa
 
