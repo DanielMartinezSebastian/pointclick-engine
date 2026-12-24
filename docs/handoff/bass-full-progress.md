@@ -17,7 +17,7 @@
 - Subfase 1b (taller conectado y diálogos de Hobbins): `7f2532c`.
 - Introducción y salas 0–2 hasta reactivar a Joey, con guardias, persecución y derrota/reinicio.
 - Handoff de esa parte: [bass-opening-guards-2026-12-23.md](bass-opening-guards-2026-12-23.md).
-- Últimos tests: core 932, renderer 334, demo 349, Node 7; build y smoke BASS en producción correctos.
+- Últimos tests: core 941, renderer 339, demo 367; build y smokes BASS en producción correctos.
 - No confundir un recorrido exitoso con contenido o fidelidad gráfica completos.
 
 ## Plan y fase activa
@@ -31,7 +31,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Subfase 1a: continuación con Joey activo y conversaciones en `/demos/bass`.
 - [x] Importar el taller con las herramientas existentes, sin duplicar la interfaz.
 - [x] Alarma (1c): Hobbins sale, Foster recoge llave y bocadillo, Hobbins vuelve. Recorrido real comprobado.
-- [ ] Ciclo de trabajo de Hobbins (JOBS_S4) y punto de cierre comprobable de esta fase.
+- [x] Ronda de Hobbins (1d, JOBS_S4): puestos, torno con sonido y láser. Recorrido real comprobado.
+- [ ] Seguimiento de Joey (lógica 44) y orden de listas de ratón del taller; cierre comprobable del bloque.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
@@ -64,8 +65,9 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Subfases 1a, 1b y 1c (alarma) comprobadas. Siguiente: ciclo de trabajo de Hobbins y seguimiento de Joey.**
-Checkpoint de la alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md). Taller: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
+**Subfases 1a, 1b, 1c (alarma) y 1d (ronda de Hobbins) comprobadas. Siguiente: seguimiento de Joey.**
+Ronda: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md). Alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
+Taller: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
 
 - Nueva ruta `/demos/bass`, compuesta sobre `OPENING_CONTENT`; `/demos/bass-opening` conserva su cierre.
 - `demo-content/bass-full/joey.ts`: bienvenida original de 12 líneas, humor 3→2→1→0,

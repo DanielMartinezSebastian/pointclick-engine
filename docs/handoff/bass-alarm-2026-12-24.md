@@ -26,8 +26,7 @@ demo `5fad689` (hover/clic de BASS) y `054b13c` (alarma).
 
 ## Pendiente (siguiente subfase)
 
-1. Ciclo de trabajo completo JOBS_S4=4258 (puestos, torno y láser) con la misma cola de NPC.
-   El hover de Hobbins ya sale de su hotspot vivo.
+1. ~~Ciclo de trabajo completo JOBS_S4=4258~~: hecho en [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md).
 2. Seguimiento de Joey: se para entre Foster y la cámara (sigue el camino a 2,6 unidades). El original
    lo coloca al lado; revisar su lógica (44) antes de tocar `follow`.
 3. Pasar el taller a `hotspotPick: "listOrder"` ordenando sus hotspots como `sc4_mouse(_open)` y quitar
