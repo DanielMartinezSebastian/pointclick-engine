@@ -273,7 +273,8 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     return (
       <mesh ref={targetRef} name="pointclick-character" scale={meshScale}>
         <planeGeometry args={[planeWidth, planeHeight]} />
-        <meshBasicMaterial ref={materialRef} map={textures[0]} transparent toneMapped={false} side={FrontSide} />
+        {/* `alphaTest`: los píxeles vacíos del lienzo no escriben profundidad; si no, un personaje borraría al que tiene detrás. */}
+        <meshBasicMaterial ref={materialRef} map={textures[0]} transparent alphaTest={0.01} toneMapped={false} side={FrontSide} />
       </mesh>
     );
   },

@@ -9,7 +9,8 @@ import { useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-cor
 const AFTER_ENGINE = -0.25;
 const now = new Vector3(), ndc = new Vector3(), target = new Vector3(), a = new Vector3(), b = new Vector3();
 
-interface Entry { offset: Vector3; lastY: number; scaledFrom: number; feetShift: number }
+/** `view`: cámara y tamaño con los que se midió; `base`, la escala que puso el motor antes del ajuste. */
+interface Entry { offset: Vector3; lastY: number; scaledFrom: number; feetShift: number; view: string; base: [number, number] }
 
 /**
  * Arte de píxel (`GameScene.pixelArt`) para el jugador y los NPCs: tras el movimiento y la animación de cada
@@ -38,9 +39,11 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
     const map = entries.current;
     for (const mesh of map.keys()) if (!mesh.parent) map.delete(mesh);
     scene.traverse((o) => {
-      if (o.name === "pointclick-character" && !map.has(o as Mesh)) map.set(o as Mesh, { offset: new Vector3(), lastY: Number.NaN, scaledFrom: Number.NaN, feetShift: 0 });
+      if (o.name === "pointclick-character" && !map.has(o as Mesh)) map.set(o as Mesh, { offset: new Vector3(), lastY: Number.NaN, scaledFrom: Number.NaN, feetShift: 0, view: "", base: [1, 1] });
     });
 
+    // Un NPC de escala fija solo se mide una vez: si la cámara aún no estaba encuadrada, hay que repetirlo.
+    const view = [size.width, size.height, ...camera.projectionMatrix.elements, ...camera.quaternion.toArray()].join();
     for (const [mesh, entry] of map) {
       // Deshace el ajuste anterior; la altura solo si sigue la que dejamos (el motor la fija en cada fotograma).
       mesh.position.x -= entry.offset.x;
@@ -49,7 +52,10 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
 
       const geometry = mesh.geometry as PlaneGeometry;
       const image = (mesh.material as MeshBasicMaterial).map?.image as { width?: number; height?: number } | undefined;
-      if (entry.scaledFrom !== mesh.scale.x && geometry.parameters && image?.width && image.height) {
+      if ((entry.scaledFrom !== mesh.scale.x || entry.view !== view) && geometry.parameters && image?.width && image.height) {
+        if (entry.scaledFrom === mesh.scale.x) mesh.scale.set(entry.base[0], entry.base[1], mesh.scale.z);
+        else entry.base = [mesh.scale.x, mesh.scale.y];
+        entry.view = view;
         // Tamaño en pantalla del plano, medido proyectando sus bordes, frente al de su textura.
         const { width, height } = geometry.parameters;
         mesh.updateWorldMatrix(true, false);
