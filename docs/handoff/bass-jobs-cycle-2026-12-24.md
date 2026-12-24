@@ -35,11 +35,20 @@ Anterior: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
 - ~~Al llegar a un puesto no se aplicaba el `fnTurnTo` del original~~: corregido con `npcWalkTo`
   `facing` (armario, palanca y botones al norte; torno al este; monitores al oeste).
 
+## Joey se coloca cerca de Foster (lógica 44)
+
+- Antes seguía a Foster a 2,6 unidades por el camino y se paraba entre él y la cámara. El original, cada
+  10 ciclos, si Foster se ha movido (o una vez de cada cuatro), elige un sitio al azar a ±32 px en x y
+  ±16 px en y de Foster. Si ese sitio no está en `joey_list_s2/s4`, prueba alrededor de sí mismo; al llegar,
+  `fnFaceId` lo gira hacia Foster. En esas listas gana la última caja: el centro de las salas está prohibido.
+- **Motor**: `GameSceneNpc.follow.park` (`spread`, `zones`, `everyMs`). La lógica pura está en el core
+  (`followPark.ts`) y `useNpcFollow` solo la invoca. Contenido: `JOEY_PARK_ZONES` en `joey.ts`.
+- El margen en z se toma en la fila 136, porque la profundidad no es lineal.
+
 ## Pendiente
 
-1. Seguimiento de Joey (lógica 44): se para entre Foster y la cámara en lugar de a su lado.
-2. Pasar el taller a `hotspotPick: "listOrder"` con el orden de `sc4_mouse(_open)`.
-3. Bloque 2: reparación del transportador por Joey, horno y descenso.
+1. Pasar el taller a `hotspotPick: "listOrder"` con el orden de `sc4_mouse(_open)`.
+2. Bloque 2: reparación del transportador por Joey, horno y descenso.
 
 ## Validación
 

@@ -32,7 +32,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Importar el taller con las herramientas existentes, sin duplicar la interfaz.
 - [x] Alarma (1c): Hobbins sale, Foster recoge llave y bocadillo, Hobbins vuelve. Recorrido real comprobado.
 - [x] Ronda de Hobbins (1d, JOBS_S4): puestos, torno con sonido y láser. Recorrido real comprobado.
-- [ ] Seguimiento de Joey (lógica 44) y orden de listas de ratón del taller; cierre comprobable del bloque.
+- [x] Joey se coloca cerca de Foster como en la lógica 44 (`follow.park`) y Hobbins se gira hacia cada puesto.
+- [ ] Orden de listas de ratón del taller (`hotspotPick`); cierre comprobable del bloque.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
@@ -65,7 +66,7 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Subfases 1a, 1b, 1c (alarma) y 1d (ronda de Hobbins) comprobadas. Siguiente: seguimiento de Joey.**
+**Subfases 1a, 1b, 1c (alarma) y 1d (ronda de Hobbins y colocación de Joey) comprobadas. Siguiente: listas de ratón del taller.**
 Ronda: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md). Alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
 Taller: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
 
