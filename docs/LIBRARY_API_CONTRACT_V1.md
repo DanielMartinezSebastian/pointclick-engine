@@ -62,6 +62,7 @@ Notas de la superficie:
   `CutscenePlayer` y `CutscenePlayerProps` en el renderer. Detalle en
   [`authoring/11-cutscenes.md`](authoring/11-cutscenes.md).
 - `GameSceneConfig.curtainGroup?`: dos escenas con el mismo grupo no vacío cambian sin cortina.
+- `GameSceneConfig.hotspotPick?` (`"nearest"` por defecto | `"listOrder"`): con `listOrder`, entre hotspots solapados recibe el clic el primero de la lista. Renderer: `yieldsToEarlierHotspot` y `DROP_HIT_SCALE` exportados.
 
 - `GameSceneInteraction` en el barrel de la demo es un alias de `GameSceneInteractionFull` del core. En `engine-core` el nombre `GameSceneInteraction` designa la interfaz base.
 - `GameActions.setScene` es `(sceneId: string) => void` (`packages/engine-core/src/game/runtime/types.ts`).

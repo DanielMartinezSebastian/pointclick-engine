@@ -30,7 +30,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Revisar guiones del despertar y diálogo de Joey; localizar salida 2→4 y objetos del taller.
 - [x] Subfase 1a: continuación con Joey activo y conversaciones en `/demos/bass`.
 - [x] Importar el taller con las herramientas existentes, sin duplicar la interfaz.
-- [ ] Implementar continuación y un punto de cierre comprobable de esta fase.
+- [x] Alarma (1c): Hobbins sale, Foster recoge llave y bocadillo, Hobbins vuelve. Recorrido real comprobado.
+- [ ] Ciclo de trabajo de Hobbins (JOBS_S4) y punto de cierre comprobable de esta fase.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
@@ -63,8 +64,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Subfases 1a y 1b comprobadas. Siguiente trabajo: alarma y movimiento de Hobbins.**
-Detalles y siguiente punto: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
+**Subfases 1a, 1b y 1c (alarma) comprobadas. Siguiente: ciclo de trabajo de Hobbins y seguimiento de Joey.**
+Checkpoint de la alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md). Taller: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
 
 - Nueva ruta `/demos/bass`, compuesta sobre `OPENING_CONTENT`; `/demos/bass-opening` conserva su cierre.
 - `demo-content/bass-full/joey.ts`: bienvenida original de 12 líneas, humor 3→2→1→0,
