@@ -129,6 +129,32 @@ describe("WebAudioAdapter — mute semantics", () => {
     expect(audioInstances[0].paused).toBe(true);
   });
 
+  it("una pista sin bucle no se repite al terminar, ni con un gesto ni al pedirla otra vez", () => {
+    const adapter = new WebAudioAdapter();
+    const track = { id: "once", url: "/once.ogg", category: "music" as const, loop: false };
+    adapter.playMusic(track);
+    unlockAdapter();
+    const el = audioInstances[0];
+    expect(el.loop).toBe(false);
+    el.paused = true; el.ended = true;
+    unlockAdapter();
+    adapter.playMusic(track);
+    expect(audioInstances).toHaveLength(1);
+    expect(el.play).toHaveBeenCalledTimes(1);
+    adapter.dispose();
+  });
+
+  it("dos cambios seguidos no dejan sonando la pista intermedia", () => {
+    vi.useFakeTimers();
+    const adapter = new WebAudioAdapter();
+    unlockAdapter();
+    for (const url of ["/a.ogg", "/b.ogg", "/c.ogg"]) adapter.playMusic({ id: url, url, category: "music" }, { fadeMs: 200 });
+    vi.advanceTimersByTime(500);
+    expect(audioInstances.map((el) => el.paused)).toEqual([true, true, false]);
+    adapter.dispose();
+    vi.useRealTimers();
+  });
+
   it("dispose elimina los gestos de desbloqueo y descarta la música pendiente", () => {
     const adapter = new WebAudioAdapter();
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });

@@ -28,6 +28,8 @@ export class WebAudioAdapter implements AudioPort {
   private readonly sfxPool = new Map<string, HTMLAudioElement[]>();
   private musicEl: HTMLAudioElement | null = null;
   private musicUrl: string | undefined;
+  /** La pista que se apaga en un fundido: si llega otro antes de acabar, se para en vez de quedarse sonando. */
+  private fadingOut: HTMLAudioElement | null = null;
   private mute: MuteState = { master: false, music: false, sfx: false };
   private vol: VolumeState = { master: 0.8, music: 0.6, sfx: 0.8 };
   private pendingPlay: Array<() => void> = [];
@@ -61,7 +63,8 @@ export class WebAudioAdapter implements AudioPort {
   /** Reanuda la música que debería sonar y está parada (rechazada sin gesto válido, o pausada por el sistema). */
   private resumeMusic(): void {
     const el = this.musicEl;
-    if (!el || !this.musicWanted || !el.paused) return;
+    // Una pista sin bucle que ya terminó también está en pausa: no se repite.
+    if (!el || !this.musicWanted || !el.paused || el.ended) return;
     el.play().then(() => {
       // Ya suena: el navegador ha dado permiso y no hacen falta más reintentos.
       if (this.musicEl === el && !el.paused) this.removeUnlockListeners();
@@ -152,7 +155,7 @@ export class WebAudioAdapter implements AudioPort {
     }
 
     const newEl = new Audio(def.url);
-    newEl.loop = true;
+    newEl.loop = def.loop ?? true;
     newEl.volume = opts?.volume ?? this.effectiveVolume("music");
     newEl.preload = "auto";
 
@@ -165,21 +168,22 @@ export class WebAudioAdapter implements AudioPort {
     // Crossfade if there was previous music
     if (this.musicEl && this.musicUrl !== def.url) {
       const fadeMs = opts?.fadeMs ?? DEFAULT_FADE_MS;
-      this.crossfade(this.musicEl, newEl, fadeMs, def.url);
-    } else {
-      if (this.musicEl) this.musicEl.pause();
-      this.musicEl = newEl;
-      this.musicUrl = def.url;
+      this.crossfade(this.musicEl, newEl, fadeMs);
     }
+    // La pista pedida es ya la actual: otra petición durante el fundido parte de ella, no de la que se apaga.
+    // La URL pedida (no `src`, que el navegador hace absoluta): así la misma pista no se vuelve a pedir.
+    this.musicEl = newEl;
+    this.musicUrl = def.url;
   }
 
   private crossfade(
     oldEl: HTMLAudioElement,
     newEl: HTMLAudioElement,
-    fadeMs: number,
-    url: string
+    fadeMs: number
   ): void {
     if (this.fadeInterval) clearInterval(this.fadeInterval);
+    this.fadingOut?.pause();
+    this.fadingOut = oldEl;
 
     const steps = Math.ceil(fadeMs / FADE_STEP_MS);
     let step = 0;
@@ -194,9 +198,7 @@ export class WebAudioAdapter implements AudioPort {
         clearInterval(this.fadeInterval!);
         this.fadeInterval = null;
         oldEl.pause();
-        this.musicEl = newEl;
-        // La URL pedida (no `src`, que el navegador hace absoluta): así la misma pista no se vuelve a pedir.
-        this.musicUrl = url;
+        this.fadingOut = null;
       }
     }, FADE_STEP_MS);
   }
@@ -211,6 +213,8 @@ export class WebAudioAdapter implements AudioPort {
     const startVol = this.musicEl.volume;
 
     if (this.fadeInterval) clearInterval(this.fadeInterval);
+    this.fadingOut?.pause();
+    this.fadingOut = null;
 
     this.fadeInterval = setInterval(() => {
       step++;
@@ -299,6 +303,8 @@ export class WebAudioAdapter implements AudioPort {
 
     if (this.fadeInterval) clearInterval(this.fadeInterval);
 
+    this.fadingOut?.pause();
+    this.fadingOut = null;
     if (this.musicEl) {
       this.musicEl.pause();
       this.musicEl = null;
