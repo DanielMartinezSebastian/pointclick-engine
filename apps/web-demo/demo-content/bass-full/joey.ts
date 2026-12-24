@@ -1,5 +1,5 @@
 // JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
-import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
 import { BAR } from "../bass-opening";
 import { SANDWICH, SPANNER } from "./ids";
 
@@ -60,12 +60,25 @@ const JOEY_CLICK_BOX = {
   halfSize: [10 * 5 * JOEY_PX_X, kit.spriteHeight(25 * 6) / 2, 0.05] as [number, number, number],
   offset: [0, kit.spriteHeight(25 * 6) / 2 - kit.spriteHeight(6) - 0.95, 0] as [number, number, number],
 };
-export const companionJoey = (ground: GameSceneGround): GameSceneNpc => {
+// Lógica 44: cada 10 ciclos, si Foster se movió (o una vez de cada cuatro), un sitio al azar a ±32 px en x y
+// ±16 px en y de él que esté en la lista de la sala (joey_list_s2/s4, coordenadas de juego menos 128); al
+// llegar, fnFaceId lo gira hacia Foster. La profundidad no es lineal: el margen en z se toma en la fila 136.
+const px = (x: number, y: number) => kit.standAt(x * 5, y * 6);
+const zone = ([x0, y0, x1, y1]: [number, number, number, number], allow: boolean): FollowParkZone => {
+  const [a, b] = [px(x0, y0), px(x1, y1)];
+  return { rect: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])], allow };
+};
+export const JOEY_PARK_ZONES = {
+  s2: [zone([40, 104, 240, 160], true), zone([64, 120, 208, 144], false), zone([88, 104, 184, 120], false)],
+  s4: [zone([96, 104, 192, 168], true), zone([96, 128, 176, 144], false)],
+};
+const JOEY_SPREAD: [number, number] = [px(32, 136)[0] - px(0, 136)[0], px(0, 152)[2] - px(0, 136)[2]];
+export const companionJoey = (ground: GameSceneGround, zones: FollowParkZone[]): GameSceneNpc => {
   const talk = [branch(cond.not(cond.flag("joey.greeted")), act.startDialogue(JOEY_WELCOME.id)), otherwise(act.startDialogue(JOEY_TALK.id))];
   return {
     id: "joey", name: "bass.joey", characterId: "joey", position: kit.standAt(192 * 5, 176 * 6),
     height: kit.spriteHeight(28 * 6), facing: "west", visibleWhen: cond.flag("joey.back"),
-    navigationGround: ground, navigationPadding: 0, follow: { distance: 2.6, speed: 4.5 },
+    navigationGround: ground, navigationPadding: 0, follow: { speed: 4.5, park: { spread: JOEY_SPREAD, zones } },
     clickBox: JOEY_CLICK_BOX,
     hasCollision: false, castShadow: false, receivesLight: false,
     verbs: { look: talk, use: talk, talk },

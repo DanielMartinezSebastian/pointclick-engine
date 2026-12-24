@@ -1,6 +1,6 @@
 import { act, cond, otherwise, type GameContent } from "@pointclick-engine/engine-core";
 import { JOEY_BOARD, OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START, S2 } from "../bass-opening";
-import { companionJoey, JOEY_TALK, JOEY_WELCOME } from "./joey";
+import { companionJoey, JOEY_PARK_ZONES, JOEY_TALK, JOEY_WELCOME } from "./joey";
 import { WORKSHOP_ITEMS, WORKSHOP_SCENE, workshopAt } from "./workshop";
 import { JOBS_ITEM_DIALOGUES, JOBS_TALK } from "./jobsworth";
 import { S4 } from "./ids";
@@ -19,7 +19,7 @@ export const BASS_FULL_CONTENT: GameContent = {
   items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS],
   scenes: [...OPENING_CONTENT.scenes.map((scene) => scene.id !== S2 ? scene : {
     ...scene, sprites: [...(scene.sprites ?? []), ...ALARM_SPRITES],
-    npcs: [...(scene.npcs ?? []), companionJoey(conveyor.ground), {
+    npcs: [...(scene.npcs ?? []), companionJoey(conveyor.ground, JOEY_PARK_ZONES.s2), {
       ...WORKSHOP_SCENE.npcs!.find((npc) => npc.id === "jobsworth")!, position: workshopAt(296, 120),
       navigationGround: conveyor.ground, visibleWhen: cond.flag(JOBS_AWAY), approach: undefined,
       verbs: Object.fromEntries(["look", "use", "talk"].map((verb) => [verb, [otherwise(act.say("t.4332", "jobsworth"), act.say("t.4331", "jobsworth"))]])),

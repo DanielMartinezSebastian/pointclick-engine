@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, useNpcMotionStore, validateContent, type GameRuntime } from "@pointclick-engine/engine-core";
+import { getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, parkAllowed, useNpcMotionStore, validateContent, type GameRuntime } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, S0_LOW, S2 } from "../bass-opening";
 import { JOEY } from "../../app/demos/bass-ref/characters";
@@ -11,6 +11,8 @@ import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "./visuals";
 import { workshopAt } from "./workshop";
 import { installBassAlarm } from "./alarm";
 import { installBassWorkshop } from "./cycle";
+import { JOEY_PARK_ZONES } from "./joey";
+const xz = (p: readonly number[]): [number, number] => [p[0]!, p[2]!];
 
 let pt: Playthrough | undefined;
 afterEach(() => { pt?.dispose(); pt = undefined; });
@@ -352,5 +354,27 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
       const animation = hobbins()?.animation?.name; if (animation) seen.add(animation);
     }
     expect(seen).toContain("jobs_look_scrn");
+  });
+});
+
+describe("BASS ampliado: Joey se coloca cerca de Foster (lógica 44)", () => {
+  it("usa joey_list_s2/s4: la última caja gana y hay sitios permitidos sobre el suelo", () => {
+    expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(120, 112)))).toBe(true);
+    expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(120, 136)))).toBe(false);
+    expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(184, 136)))).toBe(true);
+    expect(parkAllowed(JOEY_PARK_ZONES.s2, ...xz(workshopAt(136, 132)))).toBe(false);
+    expect(parkAllowed(JOEY_PARK_ZONES.s2, ...xz(workshopAt(48, 132)))).toBe(true);
+    for (const [id, zones] of [[S4, JOEY_PARK_ZONES.s4], [S2, JOEY_PARK_ZONES.s2]] as const) {
+      const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === id)!;
+      const joey = scene.npcs!.find((npc) => npc.id === "joey")!;
+      expect(joey.follow?.park?.zones).toBe(zones);
+      const ground = joey.navigationGround ?? scene.ground;
+      let free = 0;
+      for (let x = 0; x < 320; x += 4) for (let y = 96; y < 176; y += 4) {
+        const [wx, , wz] = workshopAt(x, y);
+        if (parkAllowed(zones, wx, wz) && isInsideWalkable([wx, wz], ground.walkable!)) free++;
+      }
+      expect(free, id).toBeGreaterThan(20);
+    }
   });
 });

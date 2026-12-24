@@ -1,7 +1,7 @@
 import { act, branch, cond, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type Branch, type Condition, type GameSceneConfig, type GameSceneHotspot } from "@pointclick-engine/engine-core";
 import { S2 } from "../bass-opening";
 import { BASS_HOVER } from "../bass-ref";
-import { companionJoey } from "./joey";
+import { companionJoey, JOEY_PARK_ZONES } from "./joey";
 import { CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4, SANDWICH, SPANNER } from "./ids";
 import { JOBS_GREETING, JOBS_ITEM_REPLIES, JOBS_PRESENT, JOBS_ROBOT_REMARK, JOBS_TALK, jobsLines } from "./jobsworth";
 import { WORKSHOP_SPRITES } from "./visuals";
@@ -64,7 +64,7 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
     branch(cond.all(cond.not(cond.flag("jobs.met")), JOBS_PRESENT),
       act.lockInput(true), act.walkTo(workshopAt(152, 120)), ...JOBS_GREETING, act.lockInput(false)),
   ],
-  npcs: [{ ...companionJoey(ground), position: workshopAt(112, 128) }, {
+  npcs: [{ ...companionJoey(ground, JOEY_PARK_ZONES.s4), position: workshopAt(112, 128) }, {
     id: "jobsworth", name: "t.4", characterId: "workshop-jobsworth", position: workshopAt(192, 120), facing: "west",
     height: kit.spriteHeight(56 * 6), navigationGround: ground, navigationPadding: 0,
     visibleWhen: JOBS_PRESENT, hasCollision: false, castShadow: false, receivesLight: false,

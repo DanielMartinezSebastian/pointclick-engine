@@ -43,26 +43,41 @@ async function settle(timeout = 120000) {
   }
   throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")} walking=${await player.getAttribute("data-walking")} speech=${await status.getAttribute("data-speech")} locked=${await status.getAttribute("data-locked")} animating=${await status.getAttribute("data-animating")} requests=${await player.getAttribute("data-requests")} scripts=${await player.getAttribute("data-scripts")} events=${await player.getAttribute("data-events")}`);
 }
+// Joey se recoloca de vez en cuando cerca de Foster (lógica 44): si el clic llega cuando ya se ha ido, se repite.
 async function clickJoey() {
-  const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
-  assert.ok(joey, "Joey debe estar activo");
-  const [x, y] = projection.worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
-  await click(x / 5, y / 6 - 12);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
+    assert.ok(joey, "Joey debe estar activo");
+    const before = JSON.parse(await player.getAttribute("data-events"));
+    const [x, y] = projection.worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
+    await click(x / 5, y / 6 - 12);
+    await page.waitForTimeout(300);
+    const after = JSON.parse(await player.getAttribute("data-events"));
+    const fresh = before.length ? after.slice(after.lastIndexOf(before.at(-1)) + 1) : after;
+    if (fresh.some((event) => event.includes('"hotspotId":"joey"'))) return;
+  }
+  throw new Error("No se acierta a Joey en seis clics");
 }
-// Hobbins hace su ronda: se hace clic donde está ahora (sin moverse aún, en su posición inicial).
+// Pies de Hobbins en píxeles nativos. Su posición guiada por el reloj se conserva entre salas; `data-npcs` se vacía
+// al cambiar de sala hasta que se mueve. Sin ninguna de las dos sigue en su posición inicial (192, 120).
+async function jobsFeet() {
+  const motion = JSON.parse(await player.getAttribute("data-npc-motion"))['["bass-s4","jobsworth"]'];
+  const at = motion?.position ?? JSON.parse(await player.getAttribute("data-npcs")).jobsworth;
+  if (!at) return [192, 120];
+  const [x, y] = projection.worldToPixel([at[0], at[1] - 0.95, at[2]]);
+  return [x / 5, y / 6];
+}
+// Hobbins hace su ronda: se hace clic donde está ahora.
 async function clickJobsworth() {
-  const { jobsworth } = JSON.parse(await player.getAttribute("data-npcs"));
-  if (!jobsworth) return click(192, 90);
-  const [x, y] = projection.worldToPixel([jobsworth[0], jobsworth[1] - 0.95, jobsworth[2]]);
-  await click(x / 5, y / 6 - 28);
+  const [x, y] = await jobsFeet();
+  await click(x, y - 28);
 }
 // Hobbins va primero en la lista de ratón: un jugador espera a que no tape el objeto antes de pulsarlo.
 async function clickClear(x, y) {
   const deadline = Date.now() + 60000;
   while (Date.now() < deadline) {
-    const { jobsworth } = JSON.parse(await player.getAttribute("data-npcs"));
-    const [px, py] = jobsworth ? projection.worldToPixel([jobsworth[0], jobsworth[1] - 0.95, jobsworth[2]]) : [-1e3, -1e3];
-    if (Math.abs(px / 5 - x) > 16 || y < py / 6 - 60 || y > py / 6 + 4) return click(x, y);
+    const [px, py] = await scene() === "bass-s4" && !JSON.parse(await player.getAttribute("data-flags"))["jobs.away"] ? await jobsFeet() : [-1e3, -1e3];
+    if (Math.abs(px - x) > 16 || y < py - 60 || y > py + 4) return click(x, y);
     await page.waitForTimeout(250);
   }
   throw new Error(`Hobbins tapa (${x}, ${y}) durante un minuto`);
@@ -190,6 +205,10 @@ try {
     await page.waitForTimeout(2000);
     const after = JSON.parse(await player.getAttribute("data-npcs")).joey;
     assert.ok(Math.hypot(after[0] - before[0], after[2] - before[2]) > 1, "Joey no ha seguido a Foster");
+    // Lógica 44: a ±32 px en x y ±16 px en y de Foster, o cerca de sí mismo si ese sitio está prohibido.
+    const [fx, fy] = (await position()).split(",").map(Number);
+    const [jx, jy] = projection.worldToPixel([after[0], after[1] - 0.95, after[2]]);
+    console.log(`Joey junto a Foster: dx=${(jx / 5 - fx).toFixed(0)} dy=${(jy / 6 - fy).toFixed(0)} px`);
     await clickJoey(); await waitChoices(); await choose(4555, true);
     console.log("Joey: seguimiento y conversación después de caminar");
     await click(265, 85); await settle();
