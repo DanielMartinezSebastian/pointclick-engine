@@ -1,5 +1,7 @@
 // JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
-import { act, cond, dialogue, type Action, type DialogueChoice } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { BAR } from "../bass-opening";
+import { SANDWICH, SPANNER } from "./ids";
 
 const line = (speaker: "player" | "joey", id: number) => act.say(`t.${id}`, speaker);
 const lines = (...list: ["player" | "joey", number][]): Action[] => list.map(([speaker, id]) => line(speaker, id));
@@ -49,3 +51,21 @@ export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
 );
 
 export const JOEY_BAR_ANALYSIS = lines(["player", 219], ["joey", 197], ["player", 123], ["joey", 218], ["joey", 206]);
+
+const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] } });
+export const companionJoey = (ground: GameSceneGround): GameSceneNpc => {
+  const talk = [branch(cond.not(cond.flag("joey.greeted")), act.startDialogue(JOEY_WELCOME.id)), otherwise(act.startDialogue(JOEY_TALK.id))];
+  return {
+    id: "joey", name: "bass.joey", characterId: "joey", position: kit.standAt(192 * 5, 176 * 6),
+    height: kit.spriteHeight(28 * 6), facing: "west", visibleWhen: cond.flag("joey.back"),
+    navigationGround: ground, navigationPadding: 0, follow: { distance: 2.6, speed: 4.5 },
+    hasCollision: false, castShadow: false, receivesLight: false,
+    verbs: { look: talk, use: talk, talk },
+    useItem: {
+      [BAR]: [otherwise(...JOEY_BAR_ANALYSIS)],
+      [SPANNER]: [otherwise(...lines(["player", 219], ["joey", 126], ["joey", 480]))],
+      [SANDWICH]: [otherwise(...lines(["player", 219], ["joey", 216], ["joey", 217], ["player", 527]))],
+    },
+    useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
+  };
+};

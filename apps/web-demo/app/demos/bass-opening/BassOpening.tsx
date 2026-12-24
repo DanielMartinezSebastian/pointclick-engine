@@ -16,7 +16,7 @@ type Stage = "title" | "intro" | "game" | "end" | "death";
 
 /** La ampliación comparte la introducción, los finales y la interfaz del comienzo. */
 export interface BassAdventureConfiguration {
-  game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb">;
+  game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters">;
   description: string;
   endEvent: string;
   endText: string;
@@ -55,10 +55,14 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const sequence = intro as unknown as CutsceneSequence;
 
   const { game } = configuration;
+  const playerCharacters = useMemo(() => ({
+    ...(climbing ? CLIMBING_PLAYER_CHARACTERS : crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS),
+    ...game.playerCharacters,
+  }), [climbing, crouched, game.playerCharacters]);
   if (stage === "game") {
     return (
       <BassGame {...game}
-        playerCharacters={climbing ? CLIMBING_PLAYER_CHARACTERS : crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS}
+        playerCharacters={playerCharacters}
         onRuntime={(runtime) => runtime.on("custom", (event) => {
           if (event.name === configuration.endEvent) setStage("end");
           if (event.name === OPENING_DEATH) setStage("death");

@@ -237,8 +237,11 @@ const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
     }
   }
   const flags = useWorldStateStore.getState().flags;
-  return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag }) =>
-    x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag]));
+  return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag, hotspotId }) => {
+    const target = scene.scene.npcs?.find((npc) => npc.id === hotspotId);
+    return x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag])
+      && (!target || evaluateCondition(target.visibleWhen, getConditionContext()));
+  });
 };
 
 // ── Entrada del ratón sobre el escenario ──────────────────────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ const DEMOS = [
   {
     href: "/demos/bass",
     title: "Beneath a Steel Sky · Aventura",
-    text: "Ampliación por fases: introducción, huida de los guardias y Joey activo con sus conversaciones. El taller es el siguiente bloque.",
+    text: "Ampliación por fases: introducción, huida, Joey activo y taller de Hobbins con sus conversaciones y mecanismos.",
     tags: ["aventura", "en desarrollo", "freeware"],
   },
   {

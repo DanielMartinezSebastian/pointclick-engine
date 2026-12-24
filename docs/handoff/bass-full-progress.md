@@ -28,9 +28,9 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Inventariar compacts de las pantallas 3, 4 y 5 con las herramientas existentes.
 - [x] Revisar guiones del despertar y diálogo de Joey; localizar salida 2→4 y objetos del taller.
 - [x] Subfase 1a: continuación con Joey activo y conversaciones en `/demos/bass`.
-- [ ] Importar lo necesario con las herramientas existentes, sin duplicar la interfaz.
+- [x] Importar el taller con las herramientas existentes, sin duplicar la interfaz.
 - [ ] Implementar continuación y un punto de cierre comprobable de esta fase.
-- [ ] Tests del recorrido y de recursos; build y prueba funcional del bloque nuevo.
+- [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [ ] Actualizar este registro y dejar los commits antes de pasar al siguiente bloque.
 
 ## Dónde está cada cosa
@@ -39,7 +39,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - Ruta de la aventura en ampliación: `/demos/bass`; conserva `/demos/bass-opening` y `/demos/bass-ref`.
 - UI compartida: `apps/web-demo/app/demos/bass-ref/BassRef.tsx`, `bassUi.tsx`, `characters.ts`.
 - Referencia reutilizable de puzles/diálogos/NPCs: `demo-content/bass-ref/index.ts` y sus tests.
-- Entrada y finales: `app/demos/bass-opening/BassOpening.tsx`; actualmente `OPENING_END` termina al revivir a Joey.
+- Entrada y finales compartidos: `app/demos/bass-opening/BassOpening.tsx`; `OPENING_END` termina
+  al revivir a Joey solo en `/demos/bass-opening`. La ruta ampliada continúa.
 - Herramientas persistentes **fuera de git**: `C:/COMPARTIDO/bass-ref-local/tools/`.
 - Datos: `C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2/`.
 - Fuentes de apoyo: `C:/COMPARTIDO/bass-ref-local/sky-src/`.
@@ -61,7 +62,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Subfase 1a implementada y comprobada. Siguiente trabajo: subfase 1b, taller 4.**
+**Subfases 1a y 1b comprobadas. Siguiente trabajo: alarma y movimiento de Hobbins.**
+Detalles y siguiente punto: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
 
 - Nueva ruta `/demos/bass`, compuesta sobre `OPENING_CONTENT`; `/demos/bass-opening` conserva su cierre.
 - `demo-content/bass-full/joey.ts`: bienvenida original de 12 líneas, humor 3→2→1→0,
@@ -78,7 +80,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - Pruebas nuevas: recorrido desde inicio, bienvenida única, cambios de humor, respuestas cuando
   está enfadado, análisis sin consumir la barra y restauración del progreso mediante snapshots
   existentes. **Esto no añade todavía un menú de guardado/carga en la UI.**
-- El taller sigue pendiente y la presentación de `/demos/bass` lo indica. No declarar fase 1 completa.
+- El taller ya se ha conectado en 1b. La adquisición jugable de herramientas sigue dependiendo de
+  la alarma de la nave, todavía pendiente; no declarar cerrado el conjunto del primer sector.
 - `BASS_FULL=1 BASS_OPENING_SKIP_INTRO=1 node e2e/smoke-bass-opening.mjs [baseUrl]`
   reutiliza el smoke del comienzo y añade conversación y seguimiento de Joey.
 
@@ -93,7 +96,7 @@ No se han modificado paquetes del motor. El build requirió acceso a las fuentes
 - `full-texts.mjs` y `full-actors.mjs`, en la carpeta local de herramientas persistente. El primero
   deriva del extractor de textos del comienzo; el segundo reutiliza los lectores del extractor de
   actores. Los PNG de Joey no se regeneran en el repositorio porque ya existen en bass-ref.
-- Texto: `node C:/COMPARTIDO/bass-ref-local/tools/full-texts.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp apps/web-demo/demo-content/bass-opening/rooms.json apps/web-demo/demo-content/bass-full/texts.json`.
+- Texto (comando actualizado tras 1b): `node C:/COMPARTIDO/bass-ref-local/tools/full-texts.mjs C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2 C:/COMPARTIDO/bass-ref-local/sky-src/hufftext.cpp apps/web-demo/demo-content/bass-full/rooms.json apps/web-demo/demo-content/bass-full/texts.json`.
 - `JOEY_RECYCLE` = 4267. El desensamblador para al primer `exit`; **hay que continuar en offsets**:
   `1:15990`, `1:16588`, `1:16658`, `1:17495`. No asumir que la primera salida contiene todo el guion.
 - `logic.cpp:forwardList1b`, base de variables 352: var355=JOEY_RECYCLE,
@@ -101,9 +104,9 @@ No se han modificado paquetes del motor. El build requirió acceso a las fuentes
 - Quedan para sus puzles las preguntas de Joey sobre reparar el transportador y misiones de horno;
   no se han presentado opciones que prometan ejecutar esas misiones todavía.
 
-### Siguiente subfase 1b: taller 4
+### Procedencia de la subfase 1b: taller 4
 
-Continuar desde aquí, sin rehacer 1a:
+Inventario que se ha usado para implementar el taller. Para retomar, leer el checkpoint 1b enlazado arriba:
 
 1. Importar sala 4 con `room.mjs`: layers `[131,132,136]`, grid 137 (también se carga grid 138),
    paleta `s4_pal`, suelo `sc4_floor`, ratón `sc4_mouse` y `sc4_mouse_open`.

@@ -1,17 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { getDialogueState, getInputLockState, validateContent } from "@pointclick-engine/engine-core";
+import { getDialogueState, getInputLockState, isInsideWalkable, validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, S0_LOW, S2 } from "../bass-opening";
 import { JOEY } from "../../app/demos/bass-ref/characters";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES } from "./index";
+import { CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4, SANDWICH, SPANNER } from "./ids";
+import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "./visuals";
+import { workshopAt } from "./workshop";
 
 let pt: Playthrough | undefined;
 afterEach(() => { pt?.dispose(); pt = undefined; });
 const lines: { key?: string; speaker?: string }[] = [];
 const events: string[] = [];
-async function escapeAndWake() {
+async function escapeAndWake(wake = true) {
   lines.length = 0; events.length = 0;
   pt = createPlaythrough(BASS_FULL_CONTENT, { onRuntime: (runtime) => {
     runtime.on("dialog:triggered", (e) => lines.push({ key: e.dialogKey, speaker: e.speaker }));
@@ -19,7 +22,8 @@ async function escapeAndWake() {
   } });
   await pt.settle();
   await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("upstairs");
-  await pt.use("right_exit0"); await pt.useItemOn(JOEY_BOARD, "robot_shell");
+  await pt.use("right_exit0");
+  if (wake) await pt.useItemOn(JOEY_BOARD, "robot_shell");
   return pt;
 }
 async function choose(id: number) {
@@ -101,7 +105,117 @@ describe("BASS ampliado: Joey activo", () => {
     expect(keys.size).toBe(BASS_FULL_RULES.length);
     const used = JSON.stringify(BASS_FULL_CONTENT).match(/"t\.\d+"/g) ?? [];
     expect(used.map((key) => key.slice(1, -1)).filter((key) => !keys.has(key))).toEqual([]);
-    const urls = new Set(JSON.stringify([BASS_FULL_CONTENT, JOEY]).match(/\/assets\/[^"\s]+/g) ?? []);
+    const urls = new Set(JSON.stringify([BASS_FULL_CONTENT, JOEY, WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS]).match(/\/assets\/[^"\s]+/g) ?? []);
     expect([...urls].filter((url) => !existsSync(fileURLToPath(new URL(`../../public${url}`, import.meta.url))))).toEqual([]);
+  });
+});
+
+describe("BASS ampliado: taller de Hobbins", () => {
+  it("se puede entrar antes de reactivar a Joey y la bienvenida no se repite al regresar", async () => {
+    const game = await escapeAndWake(false);
+    lines.length = 0;
+    await game.use("right_exit_rm2");
+    expect(game.state().sceneId).toBe(S4);
+    expect(game.state().inventory).toContain(JOEY_BOARD);
+    expect(lines.map((l) => l.key)).toEqual(["t.4097", "t.4098", "t.4099", "t.4267", "t.4268", "t.4442"]);
+    expect(getInputLockState().inputLocked).toBe(false);
+    await game.use("sc4_left_exit");
+    expect(game.state().sceneId).toBe(S2);
+    await game.useItemOn(JOEY_BOARD, "robot_shell");
+    await game.talk("joey");
+    lines.length = 0;
+    await game.use("right_exit_rm2");
+    expect(lines).toEqual([]);
+    await game.talk("jobsworth");
+    await choose(4164); // La pregunta sobre reciclaje hace reaccionar a Joey enfadado.
+    expect(lines.map((l) => l.key)).toContain("t.4275");
+    expect(game.state().flags["joey.mood"]).toBe(0);
+    await choose(4312);
+    expect(lines.map((l) => l.key)).toContain("t.4469");
+    expect(game.state().flags["jobs.robotRemarked"]).toBe(true);
+    lines.length = 0;
+    await game.use("jobsworth"); await choose(4312);
+    expect(lines.map((l) => l.key)).not.toContain("t.4469");
+  });
+  it("el diálogo encadena Consejo, salida, guardias y taller, y el diagnóstico requiere ver el transportador", async () => {
+    const game = await escapeAndWake();
+    await game.use("right_exit_rm2");
+    await game.talk("jobsworth");
+    for (const id of [4314, 4232, 102, 4316, 4164, 4270, 4324, 4334]) await choose(id);
+    expect(game.state().flags["jobs.named"]).toBe(true);
+    expect(getDialogueState().choices.map((c) => c.textKey)).not.toContain("t.4572");
+    await choose(4251); await choose(4254); await choose(4103); await choose(4105); await choose(4128); await choose(4312);
+    expect(game.state().flags["jobs.workshop"]).toBe(3);
+    expect(game.state().dialogueActive).toBe(false);
+    await game.use("sc4_left_exit"); await game.look("dead_loader"); await game.use("right_exit_rm2");
+    await game.talk("jobsworth"); await choose(4572); await choose(4312);
+    expect(game.state().flags["loader.diagnosed"]).toBe(true);
+    expect(lines.map((l) => l.key)).toContain("t.4574");
+  });
+  it("no abre el armario ni recoge objetos mientras Hobbins está presente; la palanca conserva el estado", async () => {
+    const game = await escapeAndWake();
+    await game.use("right_exit_rm2");
+    lines.length = 0;
+    await game.use("cupboard_s4");
+    expect(lines.map((l) => l.key)).toEqual(["t.4322", "t.4323"]);
+    expect(game.state().flags[CUPBOARD_OPEN]).not.toBe(true);
+    await game.use("spanner_s4"); await game.use("sarnie_s4");
+    expect(game.state().inventory).not.toContain(SPANNER);
+    expect(game.state().inventory).not.toContain(SANDWICH);
+    expect(getInputLockState().inputLocked).toBe(false);
+    await game.use("knob_s4");
+    expect(game.state().flags[LATHE_ON]).toBe(true);
+    await game.use("buttons_s4");
+    expect(lines.at(-1)?.key).toBe("t.4536");
+    await game.use("sc4_left_exit"); await game.use("right_exit_rm2");
+    expect(game.state().flags[LATHE_ON]).toBe(true);
+    await game.use("knob_s4");
+    expect(game.state().flags[LATHE_ON]).toBe(false);
+  });
+  it("con la ausencia futura de Hobbins permite recoger una sola unidad y conserva armario e inventario al restaurar", async () => {
+    const game = await escapeAndWake();
+    const snapshot = game.save();
+    game.dispose();
+    // Fixture del estado que producirá la alarma del bloque 2; no es una salida jugable añadida.
+    pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot: { ...snapshot, sceneId: S4,
+      playerPosition: workshopAt(112, 120), flags: { ...snapshot.flags, [JOBS_AWAY]: true },
+    } });
+    await pt.use("cupboard_s4");
+    expect(pt.state().flags[CUPBOARD_OPEN]).toBe(true);
+    for (const id of ["spanner_s4", "sarnie_s4", "spanner_s4", "sarnie_s4"]) await pt.use(id);
+    expect(pt.state().inventory.filter((id) => id === SPANNER)).toHaveLength(1);
+    expect(pt.state().inventory.filter((id) => id === SANDWICH)).toHaveLength(1);
+    await pt.use("cupboard_s4");
+    expect(pt.state().flags[CUPBOARD_OPEN]).toBe(false);
+    const saved = pt.save(); pt.dispose();
+    pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot: saved, onRuntime: (runtime) => {
+      runtime.on("dialog:triggered", (e) => lines.push({ key: e.dialogKey, speaker: e.speaker }));
+    } });
+    expect(pt.state().flags[CUPBOARD_OPEN]).toBe(false);
+    expect(pt.state().inventory).toContain(SPANNER);
+    await pt.useItemOn(SPANNER, "joey");
+    expect(lines.at(-1)?.key).toBe("t.480");
+    pt.runtime.executeCommand({ type: "state:setFlag", name: JOBS_AWAY, value: false });
+    await pt.useItemOn(SPANNER, "jobsworth"); await choose(29);
+    await pt.useItemOn(SANDWICH, "jobsworth"); await choose(4456);
+    expect(pt.state().flags["jobs.spannerAcknowledged"]).toBe(true);
+    expect(pt.state().flags["jobs.sandwichAcknowledged"]).toBe(true);
+    expect(pt.state().inventory).toContain(SPANNER);
+    expect(pt.state().inventory).toContain(SANDWICH);
+  });
+  it("usa ambos planos de oclusión, puntos transitables y protege la palanca durante el ciclo de láser futuro", async () => {
+    const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === S4)!;
+    expect(scene.planes).toHaveLength(2);
+    expect(isInsideWalkable([scene.playerSpawn[0], scene.playerSpawn[2]], scene.ground.walkable!)).toBe(true);
+    for (const hotspot of scene.hotspots!) if (hotspot.approach) {
+      expect(isInsideWalkable([hotspot.approach[0], hotspot.approach[2]], scene.ground.walkable!), hotspot.id).toBe(true);
+    }
+    pt = createPlaythrough(BASS_FULL_CONTENT, { initialSceneId: S4 });
+    await pt.settle();
+    pt.runtime.executeCommand({ type: "state:setFlag", name: LATHE_ON, value: true });
+    pt.runtime.executeCommand({ type: "state:setFlag", name: LASER_ON, value: true });
+    await pt.use("knob_s4");
+    expect(pt.state().flags[LATHE_ON]).toBe(true);
+    expect(getInputLockState().inputLocked).toBe(false);
   });
 });

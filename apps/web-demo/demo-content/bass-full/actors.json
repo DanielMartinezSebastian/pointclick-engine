@@ -1,0 +1,908 @@
+{
+ "fps": 12.5,
+ "actors": {
+  "jobsworth": {
+   "size": [
+    48,
+    56
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "up": [
+     "actors/jobsworth/up_001.png",
+     "actors/jobsworth/up_002.png",
+     "actors/jobsworth/up_003.png",
+     "actors/jobsworth/up_004.png",
+     "actors/jobsworth/up_005.png",
+     "actors/jobsworth/up_006.png",
+     "actors/jobsworth/up_007.png",
+     "actors/jobsworth/up_008.png"
+    ],
+    "st_up": [
+     "actors/jobsworth/st_up_001.png"
+    ],
+    "down": [
+     "actors/jobsworth/down_001.png",
+     "actors/jobsworth/down_002.png",
+     "actors/jobsworth/down_003.png",
+     "actors/jobsworth/down_004.png",
+     "actors/jobsworth/down_005.png",
+     "actors/jobsworth/down_006.png",
+     "actors/jobsworth/down_007.png",
+     "actors/jobsworth/down_008.png"
+    ],
+    "st_down": [
+     "actors/jobsworth/st_down_001.png"
+    ],
+    "left": [
+     "actors/jobsworth/left_001.png",
+     "actors/jobsworth/left_002.png",
+     "actors/jobsworth/left_003.png",
+     "actors/jobsworth/left_004.png",
+     "actors/jobsworth/left_005.png",
+     "actors/jobsworth/left_006.png",
+     "actors/jobsworth/left_007.png",
+     "actors/jobsworth/left_008.png"
+    ],
+    "st_left": [
+     "actors/jobsworth/st_left_001.png"
+    ],
+    "right": [
+     "actors/jobsworth/right_001.png",
+     "actors/jobsworth/right_002.png",
+     "actors/jobsworth/right_003.png",
+     "actors/jobsworth/right_004.png",
+     "actors/jobsworth/right_005.png",
+     "actors/jobsworth/right_006.png",
+     "actors/jobsworth/right_007.png",
+     "actors/jobsworth/right_008.png"
+    ],
+    "st_right": [
+     "actors/jobsworth/st_right_001.png"
+    ],
+    "talk_up": [
+     "actors/jobsworth/talk_up_001.png",
+     "actors/jobsworth/talk_up_002.png",
+     "actors/jobsworth/talk_up_003.png",
+     "actors/jobsworth/talk_up_004.png",
+     "actors/jobsworth/talk_up_005.png",
+     "actors/jobsworth/talk_up_006.png",
+     "actors/jobsworth/talk_up_007.png",
+     "actors/jobsworth/talk_up_008.png",
+     "actors/jobsworth/talk_up_009.png",
+     "actors/jobsworth/talk_up_010.png",
+     "actors/jobsworth/talk_up_011.png",
+     "actors/jobsworth/talk_up_012.png",
+     "actors/jobsworth/talk_up_013.png",
+     "actors/jobsworth/talk_up_014.png",
+     "actors/jobsworth/talk_up_015.png",
+     "actors/jobsworth/talk_up_016.png",
+     "actors/jobsworth/talk_up_017.png",
+     "actors/jobsworth/talk_up_018.png",
+     "actors/jobsworth/talk_up_019.png",
+     "actors/jobsworth/talk_up_020.png",
+     "actors/jobsworth/talk_up_021.png",
+     "actors/jobsworth/talk_up_022.png",
+     "actors/jobsworth/talk_up_023.png",
+     "actors/jobsworth/talk_up_024.png"
+    ],
+    "talk_down": [
+     "actors/jobsworth/talk_down_001.png",
+     "actors/jobsworth/talk_down_002.png",
+     "actors/jobsworth/talk_down_003.png",
+     "actors/jobsworth/talk_down_004.png",
+     "actors/jobsworth/talk_down_005.png",
+     "actors/jobsworth/talk_down_006.png",
+     "actors/jobsworth/talk_down_007.png",
+     "actors/jobsworth/talk_down_008.png",
+     "actors/jobsworth/talk_down_009.png",
+     "actors/jobsworth/talk_down_010.png",
+     "actors/jobsworth/talk_down_011.png",
+     "actors/jobsworth/talk_down_012.png",
+     "actors/jobsworth/talk_down_013.png",
+     "actors/jobsworth/talk_down_014.png",
+     "actors/jobsworth/talk_down_015.png",
+     "actors/jobsworth/talk_down_016.png",
+     "actors/jobsworth/talk_down_017.png",
+     "actors/jobsworth/talk_down_018.png",
+     "actors/jobsworth/talk_down_019.png",
+     "actors/jobsworth/talk_down_020.png",
+     "actors/jobsworth/talk_down_021.png",
+     "actors/jobsworth/talk_down_022.png",
+     "actors/jobsworth/talk_down_023.png",
+     "actors/jobsworth/talk_down_024.png",
+     "actors/jobsworth/talk_down_025.png",
+     "actors/jobsworth/talk_down_026.png",
+     "actors/jobsworth/talk_down_027.png",
+     "actors/jobsworth/talk_down_028.png",
+     "actors/jobsworth/talk_down_029.png",
+     "actors/jobsworth/talk_down_030.png",
+     "actors/jobsworth/talk_down_031.png",
+     "actors/jobsworth/talk_down_032.png",
+     "actors/jobsworth/talk_down_033.png",
+     "actors/jobsworth/talk_down_034.png",
+     "actors/jobsworth/talk_down_035.png",
+     "actors/jobsworth/talk_down_036.png",
+     "actors/jobsworth/talk_down_037.png",
+     "actors/jobsworth/talk_down_038.png",
+     "actors/jobsworth/talk_down_039.png",
+     "actors/jobsworth/talk_down_040.png",
+     "actors/jobsworth/talk_down_041.png",
+     "actors/jobsworth/talk_down_042.png",
+     "actors/jobsworth/talk_down_043.png",
+     "actors/jobsworth/talk_down_044.png",
+     "actors/jobsworth/talk_down_045.png",
+     "actors/jobsworth/talk_down_046.png",
+     "actors/jobsworth/talk_down_047.png",
+     "actors/jobsworth/talk_down_048.png",
+     "actors/jobsworth/talk_down_049.png",
+     "actors/jobsworth/talk_down_050.png",
+     "actors/jobsworth/talk_down_051.png",
+     "actors/jobsworth/talk_down_052.png",
+     "actors/jobsworth/talk_down_053.png",
+     "actors/jobsworth/talk_down_054.png",
+     "actors/jobsworth/talk_down_055.png",
+     "actors/jobsworth/talk_down_056.png",
+     "actors/jobsworth/talk_down_057.png",
+     "actors/jobsworth/talk_down_058.png",
+     "actors/jobsworth/talk_down_059.png",
+     "actors/jobsworth/talk_down_060.png",
+     "actors/jobsworth/talk_down_061.png",
+     "actors/jobsworth/talk_down_062.png",
+     "actors/jobsworth/talk_down_063.png",
+     "actors/jobsworth/talk_down_064.png",
+     "actors/jobsworth/talk_down_065.png",
+     "actors/jobsworth/talk_down_066.png",
+     "actors/jobsworth/talk_down_067.png",
+     "actors/jobsworth/talk_down_068.png",
+     "actors/jobsworth/talk_down_069.png",
+     "actors/jobsworth/talk_down_070.png",
+     "actors/jobsworth/talk_down_071.png",
+     "actors/jobsworth/talk_down_072.png"
+    ],
+    "talk_left": [
+     "actors/jobsworth/talk_left_001.png",
+     "actors/jobsworth/talk_left_002.png",
+     "actors/jobsworth/talk_left_003.png",
+     "actors/jobsworth/talk_left_004.png",
+     "actors/jobsworth/talk_left_005.png",
+     "actors/jobsworth/talk_left_006.png",
+     "actors/jobsworth/talk_left_007.png",
+     "actors/jobsworth/talk_left_008.png",
+     "actors/jobsworth/talk_left_009.png",
+     "actors/jobsworth/talk_left_010.png",
+     "actors/jobsworth/talk_left_011.png",
+     "actors/jobsworth/talk_left_012.png",
+     "actors/jobsworth/talk_left_013.png",
+     "actors/jobsworth/talk_left_014.png",
+     "actors/jobsworth/talk_left_015.png",
+     "actors/jobsworth/talk_left_016.png",
+     "actors/jobsworth/talk_left_017.png",
+     "actors/jobsworth/talk_left_018.png",
+     "actors/jobsworth/talk_left_019.png",
+     "actors/jobsworth/talk_left_020.png",
+     "actors/jobsworth/talk_left_021.png",
+     "actors/jobsworth/talk_left_022.png",
+     "actors/jobsworth/talk_left_023.png",
+     "actors/jobsworth/talk_left_024.png"
+    ],
+    "talk_right": [
+     "actors/jobsworth/talk_right_001.png",
+     "actors/jobsworth/talk_right_002.png",
+     "actors/jobsworth/talk_right_003.png",
+     "actors/jobsworth/talk_right_004.png",
+     "actors/jobsworth/talk_right_005.png",
+     "actors/jobsworth/talk_right_006.png",
+     "actors/jobsworth/talk_right_007.png",
+     "actors/jobsworth/talk_right_008.png",
+     "actors/jobsworth/talk_right_009.png",
+     "actors/jobsworth/talk_right_010.png",
+     "actors/jobsworth/talk_right_011.png",
+     "actors/jobsworth/talk_right_012.png",
+     "actors/jobsworth/talk_right_013.png",
+     "actors/jobsworth/talk_right_014.png",
+     "actors/jobsworth/talk_right_015.png",
+     "actors/jobsworth/talk_right_016.png",
+     "actors/jobsworth/talk_right_017.png",
+     "actors/jobsworth/talk_right_018.png",
+     "actors/jobsworth/talk_right_019.png",
+     "actors/jobsworth/talk_right_020.png",
+     "actors/jobsworth/talk_right_021.png",
+     "actors/jobsworth/talk_right_022.png",
+     "actors/jobsworth/talk_right_023.png",
+     "actors/jobsworth/talk_right_024.png"
+    ],
+    "jobs_close": [
+     "actors/jobsworth/jobs_close_001.png",
+     "actors/jobsworth/jobs_close_002.png",
+     "actors/jobsworth/jobs_close_003.png",
+     "actors/jobsworth/jobs_close_004.png",
+     "actors/jobsworth/jobs_close_005.png",
+     "actors/jobsworth/jobs_close_006.png",
+     "actors/jobsworth/jobs_close_007.png",
+     "actors/jobsworth/jobs_close_008.png"
+    ],
+    "jobs_pull_knob": [
+     "actors/jobsworth/jobs_pull_knob_001.png",
+     "actors/jobsworth/jobs_pull_knob_002.png",
+     "actors/jobsworth/jobs_pull_knob_003.png",
+     "actors/jobsworth/jobs_pull_knob_004.png"
+    ],
+    "jobs_push_knob": [
+     "actors/jobsworth/jobs_push_knob_001.png",
+     "actors/jobsworth/jobs_push_knob_002.png",
+     "actors/jobsworth/jobs_push_knob_003.png",
+     "actors/jobsworth/jobs_push_knob_004.png"
+    ],
+    "jobs_chuck_look": [
+     "actors/jobsworth/jobs_chuck_look_001.png",
+     "actors/jobsworth/jobs_chuck_look_002.png",
+     "actors/jobsworth/jobs_chuck_look_003.png",
+     "actors/jobsworth/jobs_chuck_look_004.png",
+     "actors/jobsworth/jobs_chuck_look_005.png",
+     "actors/jobsworth/jobs_chuck_look_006.png",
+     "actors/jobsworth/jobs_chuck_look_007.png",
+     "actors/jobsworth/jobs_chuck_look_008.png",
+     "actors/jobsworth/jobs_chuck_look_009.png",
+     "actors/jobsworth/jobs_chuck_look_010.png",
+     "actors/jobsworth/jobs_chuck_look_011.png",
+     "actors/jobsworth/jobs_chuck_look_012.png",
+     "actors/jobsworth/jobs_chuck_look_013.png",
+     "actors/jobsworth/jobs_chuck_look_014.png",
+     "actors/jobsworth/jobs_chuck_look_015.png",
+     "actors/jobsworth/jobs_chuck_look_016.png"
+    ],
+    "jobs_scratch": [
+     "actors/jobsworth/jobs_scratch_001.png",
+     "actors/jobsworth/jobs_scratch_002.png",
+     "actors/jobsworth/jobs_scratch_003.png",
+     "actors/jobsworth/jobs_scratch_004.png",
+     "actors/jobsworth/jobs_scratch_005.png",
+     "actors/jobsworth/jobs_scratch_006.png",
+     "actors/jobsworth/jobs_scratch_007.png",
+     "actors/jobsworth/jobs_scratch_008.png",
+     "actors/jobsworth/jobs_scratch_009.png",
+     "actors/jobsworth/jobs_scratch_010.png",
+     "actors/jobsworth/jobs_scratch_011.png",
+     "actors/jobsworth/jobs_scratch_012.png",
+     "actors/jobsworth/jobs_scratch_013.png",
+     "actors/jobsworth/jobs_scratch_014.png",
+     "actors/jobsworth/jobs_scratch_015.png",
+     "actors/jobsworth/jobs_scratch_016.png",
+     "actors/jobsworth/jobs_scratch_017.png",
+     "actors/jobsworth/jobs_scratch_018.png",
+     "actors/jobsworth/jobs_scratch_019.png",
+     "actors/jobsworth/jobs_scratch_020.png"
+    ],
+    "jobs_key_seq": [
+     "actors/jobsworth/jobs_key_seq_001.png",
+     "actors/jobsworth/jobs_key_seq_002.png",
+     "actors/jobsworth/jobs_key_seq_003.png",
+     "actors/jobsworth/jobs_key_seq_004.png",
+     "actors/jobsworth/jobs_key_seq_005.png",
+     "actors/jobsworth/jobs_key_seq_006.png",
+     "actors/jobsworth/jobs_key_seq_007.png",
+     "actors/jobsworth/jobs_key_seq_008.png",
+     "actors/jobsworth/jobs_key_seq_009.png"
+    ]
+   }
+  },
+  "workshop_foster": {
+   "size": [
+    48,
+    56
+   ],
+   "feet": [
+    0,
+    8
+   ],
+   "clips": {
+    "anchor": [
+     "actors/workshop_foster/anchor_001.png"
+    ],
+    "fost_open_cup": [
+     "actors/workshop_foster/fost_open_cup_001.png",
+     "actors/workshop_foster/fost_open_cup_002.png",
+     "actors/workshop_foster/fost_open_cup_003.png",
+     "actors/workshop_foster/fost_open_cup_004.png",
+     "actors/workshop_foster/fost_open_cup_005.png",
+     "actors/workshop_foster/fost_open_cup_006.png",
+     "actors/workshop_foster/fost_open_cup_007.png",
+     "actors/workshop_foster/fost_open_cup_008.png",
+     "actors/workshop_foster/fost_open_cup_009.png",
+     "actors/workshop_foster/fost_open_cup_010.png",
+     "actors/workshop_foster/fost_open_cup_011.png",
+     "actors/workshop_foster/fost_open_cup_012.png",
+     "actors/workshop_foster/fost_open_cup_013.png",
+     "actors/workshop_foster/fost_open_cup_014.png",
+     "actors/workshop_foster/fost_open_cup_015.png",
+     "actors/workshop_foster/fost_open_cup_016.png"
+    ],
+    "fost_close_cup": [
+     "actors/workshop_foster/fost_close_cup_001.png",
+     "actors/workshop_foster/fost_close_cup_002.png",
+     "actors/workshop_foster/fost_close_cup_003.png",
+     "actors/workshop_foster/fost_close_cup_004.png",
+     "actors/workshop_foster/fost_close_cup_005.png",
+     "actors/workshop_foster/fost_close_cup_006.png",
+     "actors/workshop_foster/fost_close_cup_007.png",
+     "actors/workshop_foster/fost_close_cup_008.png",
+     "actors/workshop_foster/fost_close_cup_009.png",
+     "actors/workshop_foster/fost_close_cup_010.png",
+     "actors/workshop_foster/fost_close_cup_011.png",
+     "actors/workshop_foster/fost_close_cup_012.png",
+     "actors/workshop_foster/fost_close_cup_013.png",
+     "actors/workshop_foster/fost_close_cup_014.png",
+     "actors/workshop_foster/fost_close_cup_015.png"
+    ],
+    "fost_cant_open": [
+     "actors/workshop_foster/fost_cant_open_001.png",
+     "actors/workshop_foster/fost_cant_open_002.png",
+     "actors/workshop_foster/fost_cant_open_003.png",
+     "actors/workshop_foster/fost_cant_open_004.png",
+     "actors/workshop_foster/fost_cant_open_005.png",
+     "actors/workshop_foster/fost_cant_open_006.png",
+     "actors/workshop_foster/fost_cant_open_007.png",
+     "actors/workshop_foster/fost_cant_open_008.png",
+     "actors/workshop_foster/fost_cant_open_009.png",
+     "actors/workshop_foster/fost_cant_open_010.png",
+     "actors/workshop_foster/fost_cant_open_011.png"
+    ],
+    "fost_must_close": [
+     "actors/workshop_foster/fost_must_close_001.png",
+     "actors/workshop_foster/fost_must_close_002.png",
+     "actors/workshop_foster/fost_must_close_003.png",
+     "actors/workshop_foster/fost_must_close_004.png",
+     "actors/workshop_foster/fost_must_close_005.png",
+     "actors/workshop_foster/fost_must_close_006.png",
+     "actors/workshop_foster/fost_must_close_007.png",
+     "actors/workshop_foster/fost_must_close_008.png"
+    ],
+    "foster_g_d": [
+     "actors/workshop_foster/foster_g_d_001.png",
+     "actors/workshop_foster/foster_g_d_002.png",
+     "actors/workshop_foster/foster_g_d_003.png",
+     "actors/workshop_foster/foster_g_d_004.png",
+     "actors/workshop_foster/foster_g_d_005.png",
+     "actors/workshop_foster/foster_g_d_006.png",
+     "actors/workshop_foster/foster_g_d_007.png",
+     "actors/workshop_foster/foster_g_d_008.png"
+    ],
+    "foster_g_up": [
+     "actors/workshop_foster/foster_g_up_001.png",
+     "actors/workshop_foster/foster_g_up_002.png",
+     "actors/workshop_foster/foster_g_up_003.png",
+     "actors/workshop_foster/foster_g_up_004.png",
+     "actors/workshop_foster/foster_g_up_005.png",
+     "actors/workshop_foster/foster_g_up_006.png",
+     "actors/workshop_foster/foster_g_up_007.png",
+     "actors/workshop_foster/foster_g_up_008.png"
+    ],
+    "fost_but_seq": [
+     "actors/workshop_foster/fost_but_seq_001.png",
+     "actors/workshop_foster/fost_but_seq_002.png",
+     "actors/workshop_foster/fost_but_seq_003.png",
+     "actors/workshop_foster/fost_but_seq_004.png",
+     "actors/workshop_foster/fost_but_seq_005.png",
+     "actors/workshop_foster/fost_but_seq_006.png",
+     "actors/workshop_foster/fost_but_seq_007.png",
+     "actors/workshop_foster/fost_but_seq_008.png",
+     "actors/workshop_foster/fost_but_seq_009.png",
+     "actors/workshop_foster/fost_but_seq_010.png",
+     "actors/workshop_foster/fost_but_seq_011.png",
+     "actors/workshop_foster/fost_but_seq_012.png",
+     "actors/workshop_foster/fost_but_seq_013.png",
+     "actors/workshop_foster/fost_but_seq_014.png",
+     "actors/workshop_foster/fost_but_seq_015.png",
+     "actors/workshop_foster/fost_but_seq_016.png"
+    ],
+    "fost_pull_knob": [
+     "actors/workshop_foster/fost_pull_knob_001.png",
+     "actors/workshop_foster/fost_pull_knob_002.png",
+     "actors/workshop_foster/fost_pull_knob_003.png",
+     "actors/workshop_foster/fost_pull_knob_004.png",
+     "actors/workshop_foster/fost_pull_knob_005.png",
+     "actors/workshop_foster/fost_pull_knob_006.png",
+     "actors/workshop_foster/fost_pull_knob_007.png",
+     "actors/workshop_foster/fost_pull_knob_008.png"
+    ],
+    "fost_push_knob": [
+     "actors/workshop_foster/fost_push_knob_001.png",
+     "actors/workshop_foster/fost_push_knob_002.png",
+     "actors/workshop_foster/fost_push_knob_003.png",
+     "actors/workshop_foster/fost_push_knob_004.png",
+     "actors/workshop_foster/fost_push_knob_005.png",
+     "actors/workshop_foster/fost_push_knob_006.png",
+     "actors/workshop_foster/fost_push_knob_007.png",
+     "actors/workshop_foster/fost_push_knob_008.png"
+    ],
+    "fost_knob_locked": [
+     "actors/workshop_foster/fost_knob_locked_001.png",
+     "actors/workshop_foster/fost_knob_locked_002.png",
+     "actors/workshop_foster/fost_knob_locked_003.png",
+     "actors/workshop_foster/fost_knob_locked_004.png",
+     "actors/workshop_foster/fost_knob_locked_005.png",
+     "actors/workshop_foster/fost_knob_locked_006.png",
+     "actors/workshop_foster/fost_knob_locked_007.png",
+     "actors/workshop_foster/fost_knob_locked_008.png",
+     "actors/workshop_foster/fost_knob_locked_009.png",
+     "actors/workshop_foster/fost_knob_locked_010.png"
+    ]
+   }
+  }
+ },
+ "sprites": {
+  "tv_screens_s4": {
+   "idle": [
+    {
+     "image": "sprites/tv_screens_s4/3584.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3585.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3586.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3587.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3588.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3589.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3590.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    },
+    {
+     "image": "sprites/tv_screens_s4/3591.png",
+     "rect": [
+      142,
+      54,
+      29,
+      12
+     ]
+    }
+   ]
+  },
+  "monitors_s4": {
+   "idle": [
+    {
+     "image": "sprites/monitors_s4/9664.png",
+     "rect": [
+      94,
+      64,
+      19,
+      14
+     ]
+    },
+    {
+     "image": "sprites/monitors_s4/9665.png",
+     "rect": [
+      94,
+      64,
+      19,
+      14
+     ]
+    },
+    {
+     "image": "sprites/monitors_s4/9666.png",
+     "rect": [
+      94,
+      64,
+      19,
+      14
+     ]
+    },
+    {
+     "image": "sprites/monitors_s4/9667.png",
+     "rect": [
+      94,
+      64,
+      19,
+      14
+     ]
+    }
+   ]
+  },
+  "knob_s4": {
+   "idle": [
+    {
+     "image": "sprites/knob_s4/3712.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    }
+   ],
+   "down": [
+    {
+     "image": "sprites/knob_s4/3713.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    },
+    {
+     "image": "sprites/knob_s4/3714.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    },
+    {
+     "image": "sprites/knob_s4/3715.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    }
+   ],
+   "up": [
+    {
+     "image": "sprites/knob_s4/3714.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    },
+    {
+     "image": "sprites/knob_s4/3713.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    },
+    {
+     "image": "sprites/knob_s4/3712.png",
+     "rect": [
+      174,
+      51,
+      7,
+      12
+     ]
+    }
+   ]
+  },
+  "chuck_s4": {
+   "idle": [
+    {
+     "image": "sprites/chuck_s4/3776.png",
+     "rect": [
+      206,
+      86,
+      37,
+      15
+     ]
+    }
+   ],
+   "on": [
+    {
+     "image": "sprites/chuck_s4/3776.png",
+     "rect": [
+      206,
+      86,
+      37,
+      15
+     ]
+    },
+    {
+     "image": "sprites/chuck_s4/3777.png",
+     "rect": [
+      206,
+      86,
+      37,
+      15
+     ]
+    },
+    {
+     "image": "sprites/chuck_s4/3778.png",
+     "rect": [
+      206,
+      86,
+      37,
+      15
+     ]
+    }
+   ]
+  },
+  "lazer_s4": {
+   "idle": [],
+   "start": [
+    {
+     "image": "sprites/lazer_s4/3840.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3841.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3842.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3843.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    }
+   ],
+   "on": [
+    {
+     "image": "sprites/lazer_s4/3844.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3845.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3846.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3847.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    }
+   ],
+   "stop": [
+    {
+     "image": "sprites/lazer_s4/3843.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3842.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3841.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    },
+    {
+     "image": "sprites/lazer_s4/3840.png",
+     "rect": [
+      203,
+      74,
+      21,
+      35
+     ]
+    }
+   ]
+  },
+  "cupboard_s4": {
+   "idle": [
+    {
+     "image": "sprites/cupboard_s4/3648.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    }
+   ],
+   "open": [
+    {
+     "image": "sprites/cupboard_s4/3649.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    },
+    {
+     "image": "sprites/cupboard_s4/3650.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    },
+    {
+     "image": "sprites/cupboard_s4/3651.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    }
+   ],
+   "close": [
+    {
+     "image": "sprites/cupboard_s4/3650.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    },
+    {
+     "image": "sprites/cupboard_s4/3649.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    },
+    {
+     "image": "sprites/cupboard_s4/3648.png",
+     "rect": [
+      120,
+      78,
+      19,
+      22
+     ]
+    }
+   ]
+  },
+  "spanner_s4": {
+   "idle": [
+    {
+     "image": "sprites/spanner_s4/3968.png",
+     "rect": [
+      126,
+      88,
+      8,
+      6
+     ]
+    }
+   ]
+  },
+  "sarnie_s4": {
+   "idle": [
+    {
+     "image": "sprites/sarnie_s4/3904.png",
+     "rect": [
+      124,
+      83,
+      8,
+      5
+     ]
+    }
+   ]
+  }
+ },
+ "layers": {
+  "tv_screens_s4": {
+   "foreground": false
+  },
+  "monitors_s4": {
+   "foreground": false
+  },
+  "knob_s4": {
+   "foreground": false
+  },
+  "chuck_s4": {
+   "foreground": false
+  },
+  "lazer_s4": {
+   "foreground": false
+  },
+  "cupboard_s4": {
+   "foreground": false
+  },
+  "spanner_s4": {
+   "foreground": false
+  },
+  "sarnie_s4": {
+   "foreground": false
+  }
+ }
+}

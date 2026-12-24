@@ -1,0 +1,373 @@
+{
+ "rooms": {
+  "s4": {
+   "id": "s4",
+   "screen": 4,
+   "palette": "s4_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-full/s4.png",
+   "masks": [
+    {
+     "id": "s4-mask-1",
+     "file": "/assets/demos/bass-full/s4-mask-1.png",
+     "box": [
+      16,
+      56,
+      288,
+      192
+     ],
+     "baseY": 192
+    },
+    {
+     "id": "s4-mask-2",
+     "file": "/assets/demos/bass-full/s4-mask-2.png",
+     "box": [
+      176,
+      40,
+      208,
+      112
+     ],
+     "baseY": 112
+    }
+   ],
+   "walk": {
+    "cells": 160,
+    "outline": [
+     [
+      112,
+      100
+     ],
+     [
+      176,
+      100
+     ],
+     [
+      176,
+      116
+     ],
+     [
+      208,
+      116
+     ],
+     [
+      208,
+      124
+     ],
+     [
+      216,
+      124
+     ],
+     [
+      216,
+      140
+     ],
+     [
+      224,
+      140
+     ],
+     [
+      224,
+      172
+     ],
+     [
+      64,
+      172
+     ],
+     [
+      64,
+      164
+     ],
+     [
+      72,
+      164
+     ],
+     [
+      72,
+      132
+     ],
+     [
+      64,
+      132
+     ],
+     [
+      64,
+      140
+     ],
+     [
+      40,
+      140
+     ],
+     [
+      40,
+      116
+     ],
+     [
+      88,
+      116
+     ],
+     [
+      88,
+      108
+     ],
+     [
+      112,
+      108
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "postcard",
+     "compact": 4154,
+     "name": 4197,
+     "box": [
+      39,
+      88,
+      44,
+      93
+     ],
+     "actionScript": 4250,
+     "list": "sc4_mouse",
+     "approach": [
+      72,
+      144,
+      "west"
+     ]
+    },
+    {
+     "id": "notice4",
+     "compact": 4155,
+     "name": 4196,
+     "box": [
+      24,
+      96,
+      32,
+      104
+     ],
+     "actionScript": 4252,
+     "list": "sc4_mouse",
+     "approach": [
+      72,
+      144,
+      "west"
+     ]
+    },
+    {
+     "id": "lazer_s4",
+     "compact": 4111,
+     "name": 4214,
+     "box": [
+      203,
+      74,
+      222,
+      92
+     ],
+     "actionScript": 4236,
+     "list": "sc4_mouse",
+     "approach": [
+      200,
+      136,
+      "north"
+     ]
+    },
+    {
+     "id": "chuck_s4",
+     "compact": 4110,
+     "name": 4198,
+     "box": [
+      206,
+      86,
+      223,
+      96
+     ],
+     "actionScript": 4253,
+     "list": "sc4_mouse",
+     "approach": [
+      192,
+      128,
+      "east"
+     ]
+    },
+    {
+     "id": "monitors_s4",
+     "compact": 4117,
+     "name": 28699,
+     "box": [
+      -128,
+      -136,
+      -106,
+      -124
+     ],
+     "actionScript": 4254,
+     "list": "sc4_mouse",
+     "approach": [
+      104,
+      112,
+      "west"
+     ]
+    },
+    {
+     "id": "tv_screens_s4",
+     "compact": 4108,
+     "name": 4200,
+     "box": [
+      -110,
+      -136,
+      -100,
+      -129
+     ],
+     "actionScript": 4255,
+     "list": "sc4_mouse",
+     "approach": [
+      168,
+      104,
+      "north"
+     ]
+    },
+    {
+     "id": "sc4_left_exit",
+     "compact": 4105,
+     "name": 28673,
+     "box": [
+      60,
+      57,
+      73,
+      118
+     ],
+     "actionScript": 4225,
+     "list": "sc4_mouse",
+     "approach": [
+      40,
+      128
+     ],
+     "exit": true
+    },
+    {
+     "id": "sc4_floor",
+     "compact": 4104,
+     "name": null,
+     "box": [
+      56,
+      96,
+      239,
+      160
+     ],
+     "actionScript": 31,
+     "list": "sc4_mouse",
+     "floor": true
+    },
+    {
+     "id": "cupboard_s4",
+     "compact": 4112,
+     "name": 28675,
+     "box": [
+      120,
+      78,
+      140,
+      98
+     ],
+     "actionScript": 4239,
+     "list": "sc4_mouse",
+     "approach": [
+      128,
+      128,
+      "north"
+     ]
+    },
+    {
+     "id": "knob_s4",
+     "compact": 4109,
+     "name": 28685,
+     "box": [
+      174,
+      51,
+      179,
+      65
+     ],
+     "actionScript": 4231,
+     "list": "sc4_mouse",
+     "approach": [
+      168,
+      104,
+      "north"
+     ]
+    },
+    {
+     "id": "buttons_s4",
+     "compact": 4115,
+     "name": 28687,
+     "box": [
+      128,
+      59,
+      136,
+      74
+     ],
+     "actionScript": 4249,
+     "list": "sc4_mouse",
+     "approach": [
+      136,
+      104,
+      "north"
+     ]
+    },
+    {
+     "id": "sarnie_s4",
+     "compact": 4113,
+     "name": 28676,
+     "box": [
+      124,
+      83,
+      129,
+      88
+     ],
+     "actionScript": 4246,
+     "list": "sc4_mouse_open",
+     "approach": [
+      128,
+      104,
+      "north"
+     ]
+    },
+    {
+     "id": "spanner_s4",
+     "compact": 4114,
+     "name": 8,
+     "box": [
+      126,
+      88,
+      131,
+      93
+     ],
+     "actionScript": 4245,
+     "list": "sc4_mouse_open",
+     "approach": [
+      128,
+      104,
+      "north"
+     ]
+    }
+   ]
+  }
+ },
+ "texts": {
+  "8": "Llave",
+  "4196": "Nota",
+  "4197": "Tarjeta postal",
+  "4198": "Torno",
+  "4200": "Pantalla",
+  "4214": "Láser",
+  "28673": "Salir",
+  "28675": "Puerta del armario",
+  "28676": "Sandwich",
+  "28685": "Palanca",
+  "28687": "Botones",
+  "28699": "Monitores"
+ }
+}
