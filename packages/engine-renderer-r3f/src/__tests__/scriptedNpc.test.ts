@@ -3,6 +3,7 @@ import type { GameSceneNpc, GameVec3 } from "@pointclick-engine/engine-core";
 const h = vi.hoisted(() => ({
   frame: undefined as undefined | ((state: unknown, dt: number) => void),
   walks: {} as Record<string, { position: GameVec3; seq: number; done: boolean }>,
+  actors: {} as Record<string, { position: GameVec3; moving: boolean; facing: string }>,
   state: { sceneId: "s", playerPosition: [100, 0, 100], scene: { ground: { y: 0 }, walls: [], interactions: [] }, setNpcPosition: vi.fn() },
   arrive: vi.fn(), plan: vi.fn(),
 }));
@@ -11,15 +12,27 @@ vi.mock("@react-three/fiber", () => ({ useFrame: (frame: typeof h.frame) => { h.
 vi.mock("@pointclick-engine/engine-core", () => ({
   getConditionContext: () => ({}), getDialogState: () => ({ visible: false }),
   getSceneAnimationState: () => ({ walks: h.walks, arrive: h.arrive }),
+  npcMotionKey: (sceneId: string, id: string) => JSON.stringify([sceneId, id]),
+  useNpcMotionStore: { getState: () => ({ actors: h.actors }) },
   useSceneStore: Object.assign((select: (state: typeof h.state) => unknown) => select(h.state), { getState: () => h.state }),
 }));
 vi.mock("../sprite/npcPath", () => ({ planNpcPath: h.plan }));
 import { useNpcFollow } from "../sprite/useNpcFollow";
 const npc: GameSceneNpc = { id: "guard", name: "guard.name", characterId: "guard", position: [0, 0, 0], moveSpeed: 2 };
 beforeEach(() => {
-  vi.clearAllMocks(); h.walks = {};
+  vi.clearAllMocks(); h.walks = {}; h.actors = {};
   h.plan.mockImplementation((_scene, _context, _from, target) => [target]);
   h.arrive.mockImplementation((id, seq) => { if (h.walks[id]?.seq === seq) h.walks[id]!.done = true; });
+});
+it("un NPC controlado por el reloj dibuja su posición viva sin ejecutar otra caminata en el renderer", () => {
+  const set = vi.fn();
+  useNpcFollow(npc, { current: { position: { set } } } as never);
+  h.actors[JSON.stringify(["s", "guard"])] = { position: [4, 2, 7], moving: true, facing: "north" };
+  h.walks.guard = { position: [100, 0, 100], seq: 1, done: false };
+  h.frame!({}, 1);
+  expect(set).toHaveBeenLastCalledWith(4, 2, 7);
+  expect(h.plan).not.toHaveBeenCalled();
+  expect(h.arrive).not.toHaveBeenCalled();
 });
 it("un NPC sin follow permanece quieto hasta recibir una orden; no busca al jugador", () => {
   const set = vi.fn();

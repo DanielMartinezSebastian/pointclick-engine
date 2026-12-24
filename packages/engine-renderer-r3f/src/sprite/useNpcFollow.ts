@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Group } from "three";
-import { getConditionContext, getDialogState, getSceneAnimationState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { getConditionContext, getDialogState, getSceneAnimationState, npcMotionKey, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { stepNpcMotion } from "./npcMotion";
@@ -54,6 +54,17 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
+    const controlled = useNpcMotionStore.getState().actors[npcMotionKey(sceneId, npc.id)];
+    if (controlled) {
+      position.current = [...controlled.position];
+      groupRef.current.position.set(...controlled.position);
+      useSceneStore.getState().setNpcPosition(npc.id, controlled.position);
+      if (motionRef.current.moving !== controlled.moving || motionRef.current.facing !== controlled.facing) {
+        motionRef.current = { moving: controlled.moving, facing: controlled.facing };
+        setMotion(motionRef.current);
+      }
+      return;
+    }
     const store = getSceneAnimationState();
     const walk = store.walks[npc.id];
     if (!follow && (!walk?.position || walk.done)) {

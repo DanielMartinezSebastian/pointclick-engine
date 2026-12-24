@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType }
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group, Mesh } from "three";
-import { useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
+import { npcMotionKey, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
@@ -68,9 +68,16 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const motion = useNpcFollow(npc, groupRef);
   // `act.animate(npc.id, ...)`: el clip de acción manda mientras suena.
   const actionClip = useActionClip(npc.id, character);
-  const idleVariant = useIdleVariant(character, !speaking && !actionClip && !motion.moving);
+  const sceneId = useSceneStore((s) => s.sceneId);
+  const pose = useNpcMotionStore((s) => s.actors[npcMotionKey(sceneId, npc.id)]?.animation);
+  const controlledClip = useMemo(() => {
+    const clip = pose && character?.actions?.[pose.name];
+    return clip ? { ...toSpriteAnimation(clip), loop: false } : null;
+  }, [pose, character]);
+  const idleVariant = useIdleVariant(character, !speaking && !actionClip && !controlledClip && !motion.moving);
   const animation = useMemo(() => {
     if (actionClip) return actionClip;
+    if (controlledClip) return controlledClip;
     if (!character) return null;
     if (idleVariant) return idleVariant;
     if (!speaking && (motion.moving || !character.idleLoop)) {
@@ -80,7 +87,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
       return selectNpcAnimation(character, motion.facing, false, 0, 28);
     }
     return selectNpcAnimation(character, character.idleLoop && !motion.moving && !speaking ? undefined : motion.facing, speaking, speech?.trigger ?? 0, speech?.charsPerSecond ?? 28);
-  }, [actionClip, idleVariant, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
+  }, [actionClip, controlledClip, idleVariant, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
   // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
