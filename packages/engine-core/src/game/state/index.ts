@@ -99,3 +99,4 @@ export {
   type SnapshotMigration,
 } from "./saveGame";
 export { migrateLegacySave, LEGACY_SCENE_ID_STORAGE_KEY } from "./saveGameLegacy";
+export { useNpcMotionStore, npcMotionKey, type NpcMotionState } from "./npcMotionStore";

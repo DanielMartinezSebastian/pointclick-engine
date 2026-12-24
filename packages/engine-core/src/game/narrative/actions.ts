@@ -7,6 +7,7 @@ import type { Condition } from "./conditions";
  * (sequencer.ts) las ejecuta despachando comandos existentes y esperando eventos.
  */
 export type Action =
+  | { branch: Branch[] }
   | { say: string; speaker?: string } // clave de dialogo; espera al cierre
   | { setFlag: string; value?: FlagValue } // por defecto true
   | { giveItem: string }
@@ -16,6 +17,7 @@ export type Action =
   | { changeScene: string; spawnPosition?: GameVec3 }
   | { walkTo: GameVec3 } // espera al fin o al aborto de la caminata
   | { wait: number } // ms, via ClockPort
+  | { waitForFlag: string; equals?: FlagValue }
   | { playSfx: string }
   | { startDialogue: string } // tarea 07; espera al final
   | { lockInput: boolean }
@@ -23,9 +25,9 @@ export type Action =
   | { call: string; args?: unknown } // manejador registrado por el host
   | { focus: FocusRadii; ms?: number } // interpola los radios del foco por capas; espera `ms`
   // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
-  | { animate: string; animation: string; wait?: boolean }
+  | { animate: string; animation: string; wait?: boolean; sceneId?: string; durationMs?: number }
   // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
-  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean }
+  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number }
   // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
   | { face: NpcFacing };
 
@@ -43,6 +45,8 @@ export interface ScriptRun {
 
 /** Constructores: devuelven objetos planos serializables. */
 export const act = {
+  branch: (...branches: Branch[]): Action => ({ branch: branches }),
+  waitForFlag: (name: string, equals: FlagValue = true): Action => ({ waitForFlag: name, equals }),
   say: (key: string, speaker?: string): Action =>
     speaker === undefined ? { say: key } : { say: key, speaker },
   setFlag: (name: string, value?: FlagValue): Action =>
@@ -70,16 +74,16 @@ export const act = {
    * (igual, con su personaje) o el de un sprite de escena (`SceneSprite.animations`). Con `wait`, el guion
    * sigue cuando acaba (coger algo, empujar un globo); sin él, sigue enseguida (un objeto que cambia de bucle).
    */
-  animate: (target: string, animation: string, options: { wait?: boolean } = {}): Action =>
-    options.wait ? { animate: target, animation, wait: true } : { animate: target, animation },
+  animate: (target: string, animation: string, options: { wait?: boolean; sceneId?: string; durationMs?: number } = {}): Action =>
+    ({ animate: target, animation, ...options }),
   /**
    * Manda el NPC `id` a `position` (centro del cuerpo, como `playerSpawn`); con `wait`, el guion sigue cuando
    * llega. Un acompañante (`follow`) se queda allí hasta `npcWalkTo(id, null)`, que lo devuelve al jugador.
    */
   /** Gira al jugador hacia `facing` (de pie, sin andar): como `fnTurnTo` de los juegos clásicos. */
   face: (facing: NpcFacing): Action => ({ face: facing }),
-  npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean } = {}): Action =>
-    options.wait ? { npcWalkTo: id, position, wait: true } : { npcWalkTo: id, position },
+  npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number } = {}): Action =>
+    ({ npcWalkTo: id, position, ...options }),
 };
 
 /** Rama con condicion: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */

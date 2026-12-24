@@ -81,6 +81,11 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
     action(kind, a, where) {
       const at = `${where}.${kind}`;
       switch (kind) {
+        case "waitForFlag": noteFlag(ctx.flagsRead, a.waitForFlag, at); break;
+        case "npcWalkTo":
+        case "animate":
+          if (a.sceneId !== undefined) refScene(ctx, a.sceneId, at, kind);
+          break;
         case "say":
           refDialogKey(ctx, a.say, at);
           break;

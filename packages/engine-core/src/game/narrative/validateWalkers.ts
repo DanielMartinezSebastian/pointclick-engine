@@ -5,6 +5,8 @@
  */
 
 export const ACTION_KINDS = [
+  "branch",
+  "waitForFlag",
   "say",
   "setFlag",
   "giveItem",
@@ -76,6 +78,7 @@ export function walkScript(script: unknown, where: string, v: WalkVisitor): void
     const kind = a ? detectKind(a, ACTION_KINDS) : undefined;
     if (!a || !kind) return void v.unknown?.("action", action, at);
     v.action?.(kind, a, at);
+    if (kind === "branch") walkBranches(a.branch, `${at}.branch`, v);
   });
 }
 

@@ -154,7 +154,7 @@ export type GameRuntime = {
   /** Emite un evento al bus del runtime. */
   emit: (event: GameEvent) => void;
   /** Ejecuta un guion narrativo (cola FIFO; `interrupt` cancela el actual y vacía la cola). */
-  runScript: (script: Script, opts?: { interrupt?: boolean }) => ScriptRun;
+  runScript: (script: Script, opts?: { interrupt?: boolean; lane?: string }) => ScriptRun;
   /** Registra un manejador para la acción `call`. Devuelve la función que lo quita. */
   registerHandler: (name: string, fn: ScriptHandler) => () => void;
   /** Libera el bus, los comandos y desactiva las emisiones del store. */

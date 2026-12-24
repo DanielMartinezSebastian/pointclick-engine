@@ -9,9 +9,11 @@ import {
 } from "./actionExecutors";
 
 type Result = "finished" | "cancelled";
+export interface ScriptOptions { interrupt?: boolean; lane?: string }
 
 interface Entry {
   id: number;
+  lane: string;
   script: Script;
   started: boolean;
   settled: boolean;
@@ -27,9 +29,9 @@ export type SequencerEnvInput = Omit<SequencerEnv, "getHandler">;
 
 export interface Sequencer {
   /** Ejecuta un guion: uno a la vez, el resto en cola FIFO. */
-  run(script: Script, opts?: { interrupt?: boolean }): ScriptRun;
+  run(script: Script, opts?: ScriptOptions): ScriptRun;
   /** Cancela el guion en curso y vacia la cola. */
-  cancelAll(): void;
+  cancelAll(lane?: string): void;
   /**
    * Punto de extension: registra (o sustituye) el ejecutor de una clave de accion.
    * Devuelve la funcion que restaura el ejecutor anterior.
@@ -47,7 +49,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   const env: SequencerEnv = { ...input, getHandler: (name) => handlers.get(name) };
   const queue: Entry[] = [];
   const warnedShapes = new Set<string>();
-  let current: Entry | null = null;
+  const current = new Map<string, Entry>();
   let nextId = 1;
   let disposed = false;
 
@@ -60,10 +62,10 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
     }
     if (entry.lockedByMe) {
       entry.lockedByMe = false;
-      applyInputLock(env, false);
+      applyInputLock(env, [...current.values()].some((other) => other !== entry && other.lockedByMe));
     }
-    if (current === entry) current = null;
-    if (entry.started) env.emit({ type: "script:finished", id: entry.id, result });
+    if (current.get(entry.lane) === entry) current.delete(entry.lane);
+    if (entry.started) env.emit({ type: "script:finished", id: entry.id, result, ...(entry.lane ? { lane: entry.lane } : {}) });
     entry.resolve(result);
     pump();
   }
@@ -75,7 +77,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       setInputLock: (locked) => {
         if (entry.cancelled) return;
         entry.lockedByMe = locked;
-        applyInputLock(env, locked);
+        applyInputLock(env, [...current.values()].some((other) => other.lockedByMe));
       },
       wait: (arm) =>
         new Promise<void>((resolve) => {
@@ -132,27 +134,32 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   }
 
   function pump(): void {
-    if (current || disposed) return;
-    const next = queue.shift();
-    if (!next) return;
-    current = next;
-    next.started = true;
-    env.emit({ type: "script:started", id: next.id });
-    void loop(next);
+    if (disposed) return;
+    for (const next of [...queue]) {
+      if (current.has(next.lane)) continue;
+      queue.splice(queue.indexOf(next), 1);
+      current.set(next.lane, next);
+      next.started = true;
+      env.emit({ type: "script:started", id: next.id, ...(next.lane ? { lane: next.lane } : {}) });
+      void loop(next);
+    }
   }
 
-  function cancelAll(): void {
-    const pending = queue.splice(0);
+  function cancelAll(lane?: string): void {
+    const pending = queue.filter((entry) => lane === undefined || entry.lane === lane);
+    for (const entry of pending) queue.splice(queue.indexOf(entry), 1);
+    const active = [...current.values()].filter((entry) => lane === undefined || entry.lane === lane);
     for (const entry of pending) settle(entry, "cancelled");
-    if (current) settle(current, "cancelled");
+    for (const entry of active) settle(entry, "cancelled");
   }
 
-  function run(script: Script, opts?: { interrupt?: boolean }): ScriptRun {
+  function run(script: Script, opts?: ScriptOptions): ScriptRun {
     if (disposed) return { done: Promise.resolve("cancelled"), cancel: () => {} };
     let resolve!: (r: Result) => void;
     const done = new Promise<Result>((r) => (resolve = r));
     const entry: Entry = {
       id: nextId++,
+      lane: opts?.lane ?? "",
       script,
       started: false,
       settled: false,
@@ -162,7 +169,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       resolve,
     };
     // Interrumpir antes de encolar: el nuevo no se cancela a si mismo.
-    if (opts?.interrupt) cancelAll();
+    if (opts?.interrupt) cancelAll(opts.lane ?? "");
     queue.push(entry);
     pump();
     return {
@@ -194,8 +201,8 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       };
     },
     dispose() {
-      cancelAll();
       disposed = true;
+      cancelAll();
       handlers.clear();
     },
   };

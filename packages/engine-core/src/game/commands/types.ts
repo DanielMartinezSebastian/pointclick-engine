@@ -51,8 +51,8 @@ export type GameCommand =
   | { type: "game:load" }
   | { type: "game:reset" }
   // Narrative scripts
-  | { type: "script:run"; script: Script; interrupt?: boolean }
-  | { type: "script:cancelAll" }
+  | { type: "script:run"; script: Script; interrupt?: boolean; lane?: string }
+  | { type: "script:cancelAll"; lane?: string }
   // Hotspots
   | { type: "hotspot:interact"; hotspotId: string; verb: Verb | "useItem"; itemId?: string }
   // Dialogue trees (conversaciones; `dialog:*` es el bocadillo de una frase)

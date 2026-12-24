@@ -77,7 +77,8 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     const arrive: Script = hotspot.approach
       ? [{ walkTo: hotspot.approach }, ...(hotspot.approachFacing ? [{ face: hotspot.approachFacing }] : [])]
       : [];
-    const script: Script = [...arrive, ...body];
+    // Un NPC o un temporizador puede cambiar las condiciones mientras se llega al objeto.
+    const script: Script = [...arrive, { branch: branches ?? [] }];
     deps.runScript(script);
   });
 }

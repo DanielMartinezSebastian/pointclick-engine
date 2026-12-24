@@ -172,8 +172,8 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
   let restoring = false;
   let disposed = false;
   const offs: Array<() => void> = [
-    runtime.on("script:started", () => void running++),
-    runtime.on("script:finished", () => void running--),
+    runtime.on("script:started", (event) => { if (!event.lane) running++; }),
+    runtime.on("script:finished", (event) => { if (!event.lane) running--; }),
     // Lo que el renderer hace al entrar en una escena: sembrar items y correr `onEnter`.
     runtime.on("scene:changed", (event) => {
       if (restoring) return;

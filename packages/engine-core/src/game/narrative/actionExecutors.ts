@@ -12,6 +12,10 @@ import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
 import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAnimationStore";
 import type { FocusRadii, GameVec3, NpcFacing } from "../types";
 import type { Action, Script } from "./actions";
+import type { NpcMotionController } from "./npcMotion";
+import { getConditionContext, evaluateCondition } from "./conditions";
+import { pickBranch } from "./branches";
+import type { Branch } from "./actions";
 
 /** Lo que el secuenciador necesita del runtime (todo inyectado: sin acoplarse a el). */
 export interface SequencerEnv {
@@ -22,6 +26,7 @@ export interface SequencerEnv {
   instantWalk: boolean;
   getItem(id: string): { name: string; spriteUrl: string } | undefined;
   getHandler(name: string): ScriptHandler | undefined;
+  npcMotion?: NpcMotionController;
 }
 
 /** Contexto de la accion en curso. Todo lo que espere debe pasar por `wait`. */
@@ -194,6 +199,12 @@ function startDialogueFallback(action: Action): void {
  */
 function animateExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
   const target = field<string>(action, "animate");
+  const sceneId = field<string | undefined>(action, "sceneId");
+  if (sceneId && ctx.env.npcMotion) {
+    const operation = ctx.env.npcMotion.animate(sceneId, target, field<string>(action, "animation"), field<number>(action, "durationMs"));
+    if (field<boolean>(action, "wait")) return ctx.wait((resolve) => { void operation.done.then(resolve); return operation.cancel; });
+    return;
+  }
   const seq = getSceneAnimationState().play(target, field<string>(action, "animation"));
   if (!field<boolean | undefined>(action, "wait") || ctx.env.instantWalk) return;
   return ctx.wait((resolve) => {
@@ -219,6 +230,13 @@ function animateExecutor(action: Action, ctx: ActionContext): void | Promise<voi
 function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
   const id = field<string>(action, "npcWalkTo");
   const position = field<GameVec3 | null>(action, "position");
+  const sceneId = field<string | undefined>(action, "sceneId");
+  if (position === null) ctx.env.npcMotion?.release(sceneId ?? getSceneState().sceneId, id);
+  if (sceneId && position && ctx.env.npcMotion) {
+    const operation = ctx.env.npcMotion.walk(sceneId, id, position, field<GameVec3 | undefined>(action, "from"), field<number | undefined>(action, "speed"));
+    if (field<boolean>(action, "wait")) return ctx.wait((resolve) => { void operation.done.then(resolve); return operation.cancel; });
+    return;
+  }
   const seq = getSceneAnimationState().walkNpc(id, position);
   if (!field<boolean | undefined>(action, "wait") || position === null || ctx.env.instantWalk) return;
   return ctx.wait((resolve) => {
@@ -244,6 +262,13 @@ function faceExecutor(action: Action): void {
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
+    ["branch", (action, ctx) => ctx.runInline(pickBranch(field<Branch[]>(action, "branch"), getConditionContext()) ?? [])],
+    ["waitForFlag", (action, ctx) => ctx.wait((resolve) => {
+      const name = field<string>(action, "waitForFlag");
+      const ready = () => evaluateCondition({ flag: name, equals: field(action, "equals") ?? true }, getConditionContext());
+      if (ready()) { resolve(); return noop; }
+      return ctx.env.on("state:flagChanged", () => { if (ready()) resolve(); });
+    })],
     ["say", sayExecutor],
     ["walkTo", walkToExecutor],
     ["giveItem", giveItemExecutor],

@@ -22,6 +22,7 @@ export function registerRuntimeExecutors(
   commands: CommandHandler,
   bus: EventBus,
   config: GameRuntimeConfig,
+  beforeRestore?: () => void,
 ): () => void {
   commands.register("audio:playSfx", (cmd) => {
     bus.emit("audio:sfxRequested", {
@@ -216,6 +217,7 @@ export function registerRuntimeExecutors(
       bus.emit("game:loaded", { type: "game:loaded", found: false });
       return;
     }
+    if (sceneRegistry.has(snapshot.sceneId)) beforeRestore?.();
     const applied = applySnapshot(snapshot);
     bus.emit("game:loaded", {
       type: "game:loaded",
@@ -226,6 +228,7 @@ export function registerRuntimeExecutors(
   });
 
   commands.register("game:reset", () => {
+    beforeRestore?.();
     resetGameState();
     if (config.storage) clearSave(config.storage, { key: config.saveKey });
     bus.emit("game:reset", { type: "game:reset" });

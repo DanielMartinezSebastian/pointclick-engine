@@ -232,6 +232,15 @@ Compatibilidad semántica esperada para v1:
 
 ## 6. Política de cambios
 
+Extensión de NPCs en segundo plano (2026-12-24): `runScript`/`script:run` aceptan `lane`;
+`script:cancelAll` permite seleccionar una cola. Los eventos de guion incluyen su `lane`
+cuando tiene nombre. `npcWalkTo` acepta `sceneId`, `from` y `speed`; `animate` admite
+`sceneId`/`durationMs`. Se añaden `act.branch`, `act.waitForFlag`, `planNpcPath` y el estado
+de presentación `useNpcMotionStore`/`npcMotionKey`. La cola principal conserva su API.
+Los hotspots comprueban de nuevo sus ramas al terminar `approach`, para respetar cambios
+de vigilancia durante el paseo. Uso, cancelación y límites de persistencia en
+[guiones de NPC en paralelo](authoring/12-background-npcs.md).
+
 Cambios permitidos sin breaking:
 
 - Nuevos exports opcionales.

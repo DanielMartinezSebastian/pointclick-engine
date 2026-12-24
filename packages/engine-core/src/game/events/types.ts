@@ -92,8 +92,8 @@ export type GameEvent =
     }
   | { type: "game:reset" }
   // Narrative scripts
-  | { type: "script:started"; id: number }
-  | { type: "script:finished"; id: number; result: "finished" | "cancelled" }
+  | { type: "script:started"; id: number; lane?: string }
+  | { type: "script:finished"; id: number; result: "finished" | "cancelled"; lane?: string }
   | { type: "input:lockChanged"; locked: boolean }
   | { type: "custom"; name: string; payload?: unknown }
   // Hotspots

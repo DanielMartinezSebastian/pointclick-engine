@@ -22,6 +22,7 @@ import {
 } from "./registry";
 import { registerRuntimeExecutors } from "./executors";
 import { createSequencer } from "../narrative/sequencer";
+import { createNpcMotionController } from "../narrative/npcMotion";
 import { registerCombineCommands } from "../narrative/combine";
 import { registerHotspotCommands } from "../narrative/hotspots";
 import { registerDialogueCommands } from "../narrative/dialogue";
@@ -108,11 +109,13 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   const commands = new CommandHandler();
 
   setSceneStoreEmitter((event) => bus.emit(event.type, event));
-  const unregisterExecutors = registerRuntimeExecutors(commands, bus, config);
+  const unregisterExecutors = registerRuntimeExecutors(commands, bus, config, () => { sequencer.cancelAll(); npcMotion.reset(); });
   const unwireWorldState = wireWorldState(bus);
 
   // Secuenciador narrativo: despacha comandos por el handle y espera eventos del bus.
+  const npcMotion = createNpcMotionController(config.clock ?? systemClock, (id) => sceneRegistry.get(id));
   const sequencer = createSequencer({
+    npcMotion,
     execute: (cmd) => runtime.executeCommand(cmd),
     emit: (event) => bus.emit(event.type, event),
     on: (type, handler) => bus.on(type, handler as (data: unknown) => void),
@@ -121,13 +124,13 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     getItem: (id) => itemRegistry.get(id),
   });
   commands.register("script:run", (cmd) => {
-    sequencer.run(cmd.script, { interrupt: cmd.interrupt });
+    sequencer.run(cmd.script, { interrupt: cmd.interrupt, lane: cmd.lane });
   });
-  commands.register("script:cancelAll", () => sequencer.cancelAll());
+  commands.register("script:cancelAll", (cmd) => sequencer.cancelAll(cmd.lane));
   // Al cruzar una salida, los guiones de la escena que se deja se cortan: sus frases no deben
   // seguir en la escena nueva (p. ej. un `say` de David tras el del NPC). Un `changeScene` de
   // un guion no emite `transition:triggered`, asi que ese guion sigue en la escena nueva.
-  const offTransitionTriggered = bus.on("transition:triggered", () => sequencer.cancelAll());
+  const offTransitionTriggered = bus.on("transition:triggered", () => sequencer.cancelAll(""));
   const emitEvent = (event: GameEvent) => bus.emit(event.type, event);
   registerHotspotCommands(commands, { emit: emitEvent, runScript: (s) => sequencer.run(s) });
   const dialogueEngine = registerDialogueCommands(commands, {
@@ -158,6 +161,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     dispose: () => {
       dialogueEngine.dispose();
       sequencer.dispose();
+      npcMotion.dispose();
       unwireWorldState();
       unregisterExecutors();
       offTransitionTriggered();

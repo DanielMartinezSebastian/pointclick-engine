@@ -19,3 +19,4 @@ export * from "./cinematic";
 export * from "./cutscene";
 export * from "./weather";
 export * from "./idleScheduler";
+export * from "./npcPath";
