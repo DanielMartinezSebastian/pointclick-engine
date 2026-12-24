@@ -1,13 +1,13 @@
 // TOP_LIFT_ACTION 4166 y JOBS_ALARMED 4257. Guiones de NPC en su propia cola.
-import { act, branch, cond, getWorldState, otherwise, type Action, type GameRuntime, type ScriptRun } from "@pointclick-engine/engine-core";
+import { act, branch, cond, getWorldState, otherwise, type Action, type GameRuntime, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
 import { S2 } from "../bass-opening";
 import { ALARM_ACTIVE, ALARM_PHASE, ALARM_READY, CUPBOARD_OPEN, JOBS_AWAY, S4 } from "./ids";
 import { workshopAt as at } from "./workshop";
 import assets from "./actors.json";
 
 const line = (speaker: "jobsworth" | "player" | "joey", id: number) => act.say(`t.${id}`, speaker);
-export const move = (sceneId: string, x: number, y: number, from?: [number, number]): Action => act.npcWalkTo("jobsworth", at(x, y), {
-  sceneId, speed: 4.2, wait: true, ...(from ? { from: at(...from) } : {}),
+export const move = (sceneId: string, x: number, y: number, from?: [number, number], facing?: NpcFacing): Action => act.npcWalkTo("jobsworth", at(x, y), {
+  sceneId, speed: 4.2, wait: true, ...(from ? { from: at(...from) } : {}), ...(facing ? { facing } : {}),
 });
 export const pose = (sceneId: string, animation: keyof typeof assets.actors.jobsworth.clips) => act.animate("jobsworth", animation, {
   sceneId, durationMs: assets.actors.jobsworth.clips[animation].length * 1000 / assets.fps, wait: true,
@@ -36,7 +36,7 @@ export function alarmRoutine(phase: number): Action[] {
   ];
   if (phase === 4) return [
     move(S2, 296, 112), act.setFlag(JOBS_AWAY, false),
-    move(S4, 112, 104, [48, 120]), act.setFlag(ALARM_PHASE, 5),
+    move(S4, 112, 104, [48, 120], "north"), act.setFlag(ALARM_PHASE, 5),
   ];
   if (phase === 5) return [
     act.branch(branch(cond.flag(CUPBOARD_OPEN), pose(S4, "jobs_close"), act.setFlag(CUPBOARD_OPEN, false))),

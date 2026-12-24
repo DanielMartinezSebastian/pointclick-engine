@@ -307,6 +307,18 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
     await run(game, 60_000);
     expect(timeline).toEqual([`${LATHE_ON}=true`, `${LASER_ON}=true`]);
   });
+  it("al llegar a cada puesto queda orientado hacia él (fnTurnTo del getTo original)", async () => {
+    const game = await escapeAndWake(true, workshop([0, 3, 3, 0, 1])); // palanca y luego botones: llega a ellos caminando hacia el oeste
+    await game.use("right_exit_rm2");
+    const facings = new Set<string>();
+    for (let t = 0; t < 20_000; t += 250) {
+      game.clock.advance(250); await game.settle();
+      const h = hobbins();
+      if (h?.animation?.name === "jobs_buttons") facings.add(h.facing);
+    }
+    expect([...facings]).toEqual(["north"]);
+    expect(hobbins()?.position[0]).toBeCloseTo(workshopAt(136, 104)[0]);
+  });
   it("hablar con él lo detiene y la ronda sigue al terminar la conversación", async () => {
     const game = await escapeAndWake(true, workshop(Array(400).fill(2)));
     await game.use("right_exit_rm2");

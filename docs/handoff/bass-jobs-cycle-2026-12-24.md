@@ -32,7 +32,8 @@ Anterior: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
 
 - La ronda solo corre con Foster en el taller; fuera, Hobbins se queda donde estaba. El original procesa
   su lógica en toda la sección.
-- Al llegar a un puesto no se aplica el `fnTurnTo` del original: queda mirando hacia donde caminaba.
+- ~~Al llegar a un puesto no se aplicaba el `fnTurnTo` del original~~: corregido con `npcWalkTo`
+  `facing` (armario, palanca y botones al norte; torno al este; monitores al oeste).
 
 ## Pendiente
 
