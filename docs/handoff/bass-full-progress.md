@@ -13,6 +13,7 @@
 ## Base comprobada
 
 - HEAD al comenzar: `7cf0cf2`; motor previo `a6066dd`, `33ccef4`.
+- Plan por fases: `5a79b7d`. Subfase 1a (Joey activo): `702b23e`.
 - Introducción y salas 0–2 hasta reactivar a Joey, con guardias, persecución y derrota/reinicio.
 - Handoff de esa parte: [bass-opening-guards-2026-12-23.md](bass-opening-guards-2026-12-23.md).
 - Últimos tests: core 932, renderer 334, demo 349, Node 7; build y smoke BASS en producción correctos.
@@ -34,7 +35,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Dónde está cada cosa
 
-- Contenido actual: `apps/web-demo/demo-content/bass-opening/`.
+- Contenido de continuación: `apps/web-demo/demo-content/bass-full/`; reutiliza `bass-opening/`.
+- Ruta de la aventura en ampliación: `/demos/bass`; conserva `/demos/bass-opening` y `/demos/bass-ref`.
 - UI compartida: `apps/web-demo/app/demos/bass-ref/BassRef.tsx`, `bassUi.tsx`, `characters.ts`.
 - Referencia reutilizable de puzles/diálogos/NPCs: `demo-content/bass-ref/index.ts` y sus tests.
 - Entrada y finales: `app/demos/bass-opening/BassOpening.tsx`; actualmente `OPENING_END` termina al revivir a Joey.
