@@ -36,8 +36,7 @@ Anterior: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md).
 
 ## Simplificaciones conocidas
 
-- La música 4 suena una vez al hablar Foster con Reich y después queda en silencio hasta cambiar de sala.
-- El transportador va en línea horizontal y luego vertical; el original usa su autoroute.
+- Música y rutas del transportador: ajustadas después, ver [bass-walkway-2026-12-24.md](bass-walkway-2026-12-24.md).
 - Al irse del foso, el transportador se detiene (en el original deja de procesarse al cambiar de lista lógica).
 
 ## Pendiente (bloque 3)

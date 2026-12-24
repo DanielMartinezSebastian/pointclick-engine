@@ -164,3 +164,19 @@ No espera a que el sonido termine. El host debe conectar un `AudioPort` mediante
 
 Después de modificar paquetes, ejecuta `npm run build:packages` antes de abrir la demo,
 que consume los directorios `dist`.
+
+## Música según el estado
+
+`music.variants` cambia la pista de una escena sin guiones: suena la primera cuyo `when` se cumple.
+
+```ts
+music: {
+  trackUrl: "/music/nave.ogg",
+  variants: [
+    { when: cond.flag("peligro"), trackUrl: "/music/peligro.ogg", loop: false }, // una vez y silencio
+    { when: cond.flag("apagado"), trackUrl: null }, // silencio
+  ],
+}
+```
+
+Se reevalúa al cambiar flags o inventario y al cargar partida. La misma pista entre escenas no se reinicia.

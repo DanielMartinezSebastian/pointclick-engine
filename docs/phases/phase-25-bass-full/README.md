@@ -11,7 +11,7 @@ Las divisiones posteriores se concretan leyendo los guiones y dependencias, no c
 | 0 | Introducción, guardias, salas 0–2 y reactivación de Joey | Implementado; revisión visual pendiente |
 | 1 | Joey activo, conversación y continuación al taller 4 con sus objetos/puzles | Implementado y comprobado; revisión visual pendiente |
 | 2 | Transportador, foso, horno y salida del primer sector industrial | Implementado y comprobado; revisión visual pendiente |
-| 3 | Resto del nivel industrial y conexiones con las zonas siguientes | Pendiente |
+| 3 | Resto del nivel industrial y conexiones con las zonas siguientes | En curso: pasarela (pantallas 6-8) implementada |
 | 4 | Zona comercial y residencial, incorporando Anchor/Travelco ya hechos | Pendiente |
 | 5 | LINC, zonas inferiores y tramo final | Pendiente |
 | 6 | Recorrido integral, guardado/carga, memoria, audio y despliegue exclusivo de BASS | Pendiente |
