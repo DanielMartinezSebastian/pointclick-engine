@@ -25,10 +25,17 @@ export interface AudioRulesContext {
   conditions?: ConditionContext;
 }
 
-/** La pista que toca ahora: la primera variante cuyo `when` se cumple o, sin ninguna, la base. Pura. */
-export function activeMusicTrack(music: SceneMusicConfig, conditions?: ConditionContext): { trackUrl: string; loop: boolean } {
+/** La pista que toca ahora (`null`, silencio): la primera variante cuyo `when` se cumple o, sin ninguna, la base. Pura. */
+export function activeMusicTrack(music: SceneMusicConfig, conditions?: ConditionContext): { trackUrl: string | null; loop: boolean } {
   const track = (conditions && music.variants?.find((variant) => evaluateCondition(variant.when, conditions))) ?? music;
   return { trackUrl: track.trackUrl, loop: track.loop ?? true };
+}
+
+/** La petición de audio que deja sonando la música de la escena según el estado. Pura. */
+export function sceneMusicEvent(music: SceneMusicConfig, conditions?: ConditionContext): GameEvent {
+  const { trackUrl, loop } = activeMusicTrack(music, conditions);
+  const fadeMs = music.fadeMs ?? 800;
+  return trackUrl === null ? { type: "audio:musicStopped", fadeMs } : { type: "audio:musicRequested", trackUrl, loop, fadeMs, volume: music.volume };
 }
 
 /**
@@ -45,12 +52,7 @@ export function resolveAudioEvents(
       const out: GameEvent[] = [];
       if (music) {
         // Cambia/inicia música
-        out.push({
-          type: "audio:musicRequested",
-          ...activeMusicTrack(music, ctx.conditions),
-          fadeMs: music.fadeMs ?? 800,
-          volume: music.volume,
-        });
+        out.push(sceneMusicEvent(music, ctx.conditions));
       } else if (ctx.previousMusic && !ctx.previousMusic.persistAcrossScenes) {
         // La escena anterior tenía música no-persistente y la nueva no tiene → parar
         out.push({ type: "audio:musicStopped", fadeMs: 600 });

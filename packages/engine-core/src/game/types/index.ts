@@ -983,7 +983,8 @@ export interface SoundDefinition {
 /** Pista que sustituye a la de la escena mientras se cumple `when`. */
 export interface SceneMusicVariant {
   when: Condition;
-  trackUrl: string;
+  /** `null`: silencio. */
+  trackUrl: string | null;
   /** Con `false`, suena una vez y queda en silencio. Default true. */
   loop?: boolean;
 }

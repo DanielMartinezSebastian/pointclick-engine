@@ -101,7 +101,7 @@ Solo adiciones, salvo la nota breaking.
 - `engine-core`: runtime agnóstico (`createGameRuntime` y registros), `scene:set` con `spawnPosition?`, `player:stop` implementado, stores `useDialogStore`, `useInventoryUiStore`, `useInventoryStateStore`, `usePlacedItemsStateStore` y persistencia por puerto (`gameStatePersistence.ts`).
 - `engine-renderer-r3f`: `GameViewport` jugable con valores por defecto, `useGameViewportController` + `GameViewportView`, `CharacterSprite` / `CharacterDefinition`, `attachAudioSystem`, y las props nuevas de `GameViewport` (`storage`, `canLeaveScene`, `getInitialPlacedItems`, `onSceneEnter`, `audio`, `character`, `children`, `overlay`, entre otras).
 - `GameSceneConfig.transitions` y `music` se conservan al registrar la escena y al ejecutar `scene:set` (`toRuntimeScene`).
-- `music.variants` (`{ when, trackUrl, loop? }`) elige la pista por estado: suena la primera cuyo `when` se cumple y, sin ninguna, `trackUrl`. Se reevalúa al cambiar flags o inventario y al cargar. `loop: false` suena una vez. `activeMusicTrack(music, ctx)` es la función pura.
+- `music.variants` (`{ when, trackUrl, loop? }`) elige la pista por estado: suena la primera cuyo `when` se cumple y, sin ninguna, `trackUrl`. Se reevalúa al cambiar flags o inventario y al cargar. `loop: false` suena una vez y `trackUrl: null` en una variante es silencio. Funciones puras: `activeMusicTrack` y `sceneMusicEvent`.
 - El sistema de audio atiende también `audio:musicRequested` y `audio:musicStopped` emitidos por el juego.
 - Obsoletos (siguen exportados): `DavidSprite` y los exports de `sprite/clips.ts`.
 

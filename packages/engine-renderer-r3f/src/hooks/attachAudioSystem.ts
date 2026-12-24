@@ -2,6 +2,7 @@ import {
   activeMusicTrack,
   getConditionContext,
   resolveAudioEvents,
+  sceneMusicEvent,
   useSceneStore,
   type AudioDefaultsConfig,
   type AudioRulesContext,
@@ -51,13 +52,12 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
   });
 
   /** Con variantes, la pista depende del estado: solo se pide otra cuando cambia la que toca. */
-  let trackUrl: string | undefined;
+  let trackUrl: string | null = null;
   const refreshMusic = () => {
     const music = useSceneStore.getState().scene?.music;
     if (!music?.variants) return;
-    const track = activeMusicTrack(music, getConditionContext());
-    if (track.trackUrl === trackUrl) return;
-    dispatchAudio([{ type: "audio:musicRequested", ...track, fadeMs: music.fadeMs ?? 800, volume: music.volume }]);
+    const conditions = getConditionContext();
+    if (activeMusicTrack(music, conditions).trackUrl !== trackUrl) dispatchAudio([sceneMusicEvent(music, conditions)]);
   };
 
   const dispatchAudio = (events: GameEvent[]) => {
@@ -82,7 +82,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
           { fadeMs: e.fadeMs },
         );
       } else if (e.type === "audio:musicStopped") {
-        trackUrl = undefined;
+        trackUrl = null;
         port.stopMusic({ fadeMs: e.fadeMs });
       }
     }
