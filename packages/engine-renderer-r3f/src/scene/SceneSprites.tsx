@@ -16,6 +16,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import { planeRenderOrder } from "./cameraFollow";
+import { orphanedSpriteRequests } from "./spriteLogic";
 
 const NO_SPRITES: SceneSprite[] = [];
 const UNIT_PLANE = new PlaneGeometry(1, 1);
@@ -46,6 +47,18 @@ export function SceneSpriteMeshes({ width, height }: { width: number; height: nu
   const pixelArt = useSceneStore((s) => s.scene.pixelArt) !== undefined;
   const visible = useVisibleSprites();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
+  // Un sprite que se oculta o se queda en la sala anterior a mitad de una animación ya no la terminará.
+  const known = useRef(new Set<string>());
+  useEffect(() => {
+    for (const sprite of all) known.current.add(sprite.id);
+    const shown = new Set(visible.map((sprite) => sprite.id));
+    const release = () => {
+      const { requests, finish } = getSceneAnimationState();
+      for (const [id, seq] of orphanedSpriteRequests(requests, known.current, shown)) finish(id, seq);
+    };
+    release();
+    return useSceneAnimationStore.subscribe(release);
+  }, [all, visible]);
 
   const imageKey = all.flatMap((s) => Object.values(s.animations).flatMap((a) => a.frames.map((f) => f.image))).join("\n");
   useEffect(() => {

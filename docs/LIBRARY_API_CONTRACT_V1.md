@@ -241,6 +241,8 @@ de presentación `useNpcMotionStore`/`npcMotionKey`. La cola principal conserva 
 Los hotspots comprueban de nuevo sus ramas al terminar `approach`, para respetar cambios
 de vigilancia durante el paseo. Uso, cancelación y límites de persistencia en
 [guiones de NPC en paralelo](authoring/12-background-npcs.md).
+`act.animate` con `wait` sobre un sprite de escena termina también si el sprite deja de dibujarse
+(su `when` pasa a falso o la sala cambia); antes quedaba pendiente.
 
 Cambios permitidos sin breaking:
 
