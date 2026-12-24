@@ -147,6 +147,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   validateSceneDepthScale(ctx, scene, base);
   validateScenePlanes(ctx, scene, base);
   validateSceneWeather(ctx, scene, base);
+  scene.music?.variants?.forEach((variant, index) => scanCondition(ctx, variant.when, `${base} > music.variants[${index}] > when`, { sceneId: scene.id }));
   validateTransitions(ctx, scene, base);
   validateWalkable(ctx, scene, base);
 }

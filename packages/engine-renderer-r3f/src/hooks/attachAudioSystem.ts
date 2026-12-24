@@ -1,4 +1,6 @@
 import {
+  activeMusicTrack,
+  getConditionContext,
   resolveAudioEvents,
   useSceneStore,
   type AudioDefaultsConfig,
@@ -26,6 +28,9 @@ export interface AttachAudioSystemOpts {
   settingsStore: AudioSettingsStore;
 }
 
+/** Lo que puede cambiar una condición sin cambiar de escena. */
+const MUSIC_STATE_EVENTS = ["state:flagChanged", "item:pickedUp", "item:dropped", "item:removed", "game:loaded"] as const;
+
 /**
  * Suscribe el puerto de audio a los eventos del runtime y sincroniza los
  * settings hacia el puerto. Devuelve la función de limpieza.
@@ -42,7 +47,18 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     previousMusic,
     items,
     transitions,
+    conditions: getConditionContext(),
   });
+
+  /** Con variantes, la pista depende del estado: solo se pide otra cuando cambia la que toca. */
+  let trackUrl: string | undefined;
+  const refreshMusic = () => {
+    const music = useSceneStore.getState().scene?.music;
+    if (!music?.variants) return;
+    const track = activeMusicTrack(music, getConditionContext());
+    if (track.trackUrl === trackUrl) return;
+    dispatchAudio([{ type: "audio:musicRequested", ...track, fadeMs: music.fadeMs ?? 800, volume: music.volume }]);
+  };
 
   const dispatchAudio = (events: GameEvent[]) => {
     for (const e of events) {
@@ -54,6 +70,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
           volume: e.volume,
         });
       } else if (e.type === "audio:musicRequested") {
+        trackUrl = e.trackUrl;
         port.playMusic(
           {
             id: e.trackUrl,
@@ -65,6 +82,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
           { fadeMs: e.fadeMs },
         );
       } else if (e.type === "audio:musicStopped") {
+        trackUrl = undefined;
         port.stopMusic({ fadeMs: e.fadeMs });
       }
     }
@@ -87,6 +105,9 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     runtime.on("transition:triggered", handle),
     runtime.on("dialog:triggered", handle),
     runtime.on("audio:sfxRequested", (event) => dispatchAudio([event])),
+    runtime.on("audio:musicRequested", (event) => dispatchAudio([event])),
+    runtime.on("audio:musicStopped", (event) => dispatchAudio([event])),
+    ...MUSIC_STATE_EVENTS.map((type) => runtime.on(type, refreshMusic)),
   ];
 
   // La escena ya puesta antes de conectar el audio (la inicial, que se fija al montar el visor) no emite otro

@@ -51,6 +51,18 @@ describe("audioRules", () => {
       expect(musicEvent.fadeMs).toBe(500);
     });
 
+    it("elige la primera variante cuyo when se cumple y respeta loop", () => {
+      const scene = mockScene({ music: { trackUrl: "/base.ogg", variants: [
+        { when: { flag: "danger" }, trackUrl: "/danger.ogg", loop: false }, { when: { flag: "npc" }, trackUrl: "/npc.ogg" },
+      ] } });
+      const track = (flags: Record<string, boolean>) => resolveAudioEvents({ type: "scene:changed", sceneId: "test", scene }, {
+        defaults, items: {}, transitions: {}, conditions: { flags, inventory: [], placedItems: [], sceneId: "test", visitedSceneIds: [] },
+      })[0];
+      expect(track({})).toMatchObject({ trackUrl: "/base.ogg", loop: true });
+      expect(track({ npc: true })).toMatchObject({ trackUrl: "/npc.ogg", loop: true });
+      expect(track({ npc: true, danger: true })).toMatchObject({ trackUrl: "/danger.ogg", loop: false });
+    });
+
     it("emits audio:musicStopped when switching from non-persistent to no music", () => {
       const ctx: AudioRulesContext = {
         defaults,

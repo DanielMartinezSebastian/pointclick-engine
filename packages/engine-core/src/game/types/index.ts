@@ -980,8 +980,20 @@ export interface SoundDefinition {
   category: SoundCategory;
 }
 
+/** Pista que sustituye a la de la escena mientras se cumple `when`. */
+export interface SceneMusicVariant {
+  when: Condition;
+  trackUrl: string;
+  /** Con `false`, suena una vez y queda en silencio. Default true. */
+  loop?: boolean;
+}
+
 export interface SceneMusicConfig {
   trackUrl: string;
+  /** Con `false`, suena una vez y queda en silencio. Default true. */
+  loop?: boolean;
+  /** Otras pistas según el estado: suena la primera cuyo `when` se cumple; sin ninguna, `trackUrl`. */
+  variants?: SceneMusicVariant[];
   /** Si true, no se reinicia al cambiar de escena hasta entrar a otra con música distinta. */
   persistAcrossScenes?: boolean;
   /** 0..1, default 1. */

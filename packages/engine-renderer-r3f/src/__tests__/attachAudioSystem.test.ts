@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   HeadlessAudioAdapter,
   createAudioSettingsStore,
+  useSceneStore,
+  useWorldStateStore,
   type GameEvent,
   type GameScene,
   type ItemDefinition,
@@ -128,6 +130,30 @@ describe("attachAudioSystem", () => {
     expect(musicCall?.type === "playMusic" && musicCall.def.url).toBe(
       "/music/town.mp3",
     );
+  });
+
+  it("atiende las peticiones directas de música", () => {
+    attachAudioSystem(base());
+    adapter.reset();
+    runtime.emit({ type: "audio:musicRequested", trackUrl: "/danger.ogg", loop: false, fadeMs: 0 });
+    runtime.emit({ type: "audio:musicStopped", fadeMs: 0 });
+    expect(adapter.calls).toMatchObject([{ type: "playMusic", def: { url: "/danger.ogg", loop: false } }, { type: "stopMusic" }]);
+  });
+
+  it("cambia de pista cuando el estado cambia la variante, y solo entonces", () => {
+    const scene = { ...townScene, music: { trackUrl: "/base.ogg", variants: [{ when: { flag: "danger" }, trackUrl: "/danger.ogg", loop: false }] } } as GameScene;
+    const previous = useSceneStore.getState();
+    useSceneStore.setState({ sceneId: "town", scene });
+    try {
+      attachAudioSystem(base());
+      const set = (name: string, value: boolean) => {
+        useWorldStateStore.setState((s) => ({ flags: { ...s.flags, [name]: value } }));
+        runtime.emit({ type: "state:flagChanged", name, value });
+      };
+      set("other", true); set("danger", true); set("other", false); set("danger", false);
+      const tracks = adapter.calls.flatMap((c) => (c.type === "playMusic" ? [[c.def.url, c.def.loop]] : []));
+      expect(tracks).toEqual([["/base.ogg", true], ["/danger.ogg", false], ["/base.ogg", true]]);
+    } finally { useSceneStore.setState(previous); }
   });
 
   it("setMuted sync from store to port", () => {

@@ -5,6 +5,7 @@ import type {
   GameSceneTransition,
   SceneMusicConfig,
 } from "../../types";
+import { evaluateCondition, type ConditionContext } from "../../narrative/conditions";
 
 export interface AudioDefaultsConfig {
   clickSoundUrl?: string;
@@ -20,6 +21,14 @@ export interface AudioRulesContext {
   previousMusic?: SceneMusicConfig;
   items: Record<string, ItemDefinition>;
   transitions: Record<string, GameSceneTransition>;
+  /** Estado con el que se eligen las variantes de música; sin él, suena la pista base. */
+  conditions?: ConditionContext;
+}
+
+/** La pista que toca ahora: la primera variante cuyo `when` se cumple o, sin ninguna, la base. Pura. */
+export function activeMusicTrack(music: SceneMusicConfig, conditions?: ConditionContext): { trackUrl: string; loop: boolean } {
+  const track = (conditions && music.variants?.find((variant) => evaluateCondition(variant.when, conditions))) ?? music;
+  return { trackUrl: track.trackUrl, loop: track.loop ?? true };
 }
 
 /**
@@ -38,10 +47,9 @@ export function resolveAudioEvents(
         // Cambia/inicia música
         out.push({
           type: "audio:musicRequested",
-          trackUrl: music.trackUrl,
+          ...activeMusicTrack(music, ctx.conditions),
           fadeMs: music.fadeMs ?? 800,
           volume: music.volume,
-          loop: true,
         });
       } else if (ctx.previousMusic && !ctx.previousMusic.persistAcrossScenes) {
         // La escena anterior tenía música no-persistente y la nueva no tiene → parar
