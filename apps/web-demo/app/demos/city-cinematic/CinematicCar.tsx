@@ -54,7 +54,7 @@ type Props = {
 
 const defaultScene = (id: string) => CITY_SCENES.find((s) => s.id === id)!;
 
-/** El coche: un sprite de ocho vistas (y el giro) en la escena del plano, con su tinte de luz y las luces que lleva. */
+/** El coche: un sprite de dieciséis vistas (y el giro) en la escena del plano, con su tinte de luz y las luces que lleva. */
 export function CinematicCar({ clockRef, quality, onFrame, sceneFor = defaultScene, sceneKey = "", lights = {} }: Props) {
   const texture = useLoader(TextureLoader, CITY_CAR.image);
   const car = useMemo(() => {
@@ -103,7 +103,7 @@ export function CinematicCar({ clockRef, quality, onFrame, sceneFor = defaultSce
       const [x, y, z] = frame.actor.position;
       mesh.position.set(x + (0.5 - ax / cw) * w, y + (ay / ch - 0.5) * h, z);
       mesh.renderOrder = actorRenderOrder(scene, z);
-      const cell = carFrame(frame.actor.heading, frame.actor.view);
+      const cell = carFrame(frame.actor.heading);
       // UV con el origen abajo: la fila 0 del atlas es la de arriba.
       car.offset.set(cell.column / CITY_CAR.columns, 1 - (cell.row + 1) / CITY_CAR.rows);
       glows.current = lensGlows ? carLensGlows(cell, [mesh.position.x, mesh.position.y, mesh.position.z], [w, h]) : [];

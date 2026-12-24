@@ -32,22 +32,23 @@ const ASSETS = "/assets/demos/city-cinematic";
 const FRONT = ["front-columns", "street-south"];
 export const CITY_CAR = car;
 
-/** Celda del atlas del coche: columna y fila (0 = las ocho direcciones, 1 = el giro). */
+/** Celda del atlas del coche: columna y fila (0 = las dieciséis direcciones, 1 = el giro). */
 export type CarFrame = { column: number; row: number };
 
 /**
  * El fotograma del coche para su dirección en la escena (x, z). Entre el perfil derecho y la trasera (alejándose
  * hacia la derecha: el giro de la esquina) usa los siete pasos del giro, de 15° en 15°; fuera de ese cuarto, la más
- * cercana de las ocho direcciones (`CinematicActorPose.view`). Pura.
+ * cercana de las dieciséis direcciones (cada 22,5°, desde la de espaldas girando a la derecha). Pura.
  */
-export function carFrame(heading: readonly [number, number], view: number): CarFrame {
+export function carFrame(heading: readonly [number, number]): CarFrame {
   // 0° de espaldas (hacia −z), 90° perfil derecho (+x).
   const degrees = (Math.atan2(heading[0], -heading[1]) * 180) / Math.PI;
   if (degrees >= -car.turnStep / 2 && degrees <= 90 + car.turnStep / 2) {
     const step = Math.round((90 - Math.min(90, Math.max(0, degrees))) / car.turnStep);
     return { column: Math.min(car.turnFrames - 1, step), row: 1 };
   }
-  return { column: view, row: 0 };
+  const step = 360 / car.columns;
+  return { column: ((Math.round(degrees / step) % car.columns) + car.columns) % car.columns, row: 0 };
 }
 
 /**
