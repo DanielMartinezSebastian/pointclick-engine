@@ -17,13 +17,13 @@
 - Subfase 1b (taller conectado y diálogos de Hobbins): `7f2532c`.
 - Introducción y salas 0–2 hasta reactivar a Joey, con guardias, persecución y derrota/reinicio.
 - Handoff de esa parte: [bass-opening-guards-2026-12-23.md](bass-opening-guards-2026-12-23.md).
-- Últimos tests: core 941, renderer 339, demo 367; build y smokes BASS en producción correctos.
+- Últimos tests: core 946, renderer 339, demo 378; build y smokes BASS en producción correctos.
 - No confundir un recorrido exitoso con contenido o fidelidad gráfica completos.
 
 ## Plan y fase activa
 
 Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
-**Fase activa: 1 — continuar después de Joey y completar el taller (pantalla 4).**
+**Fase activa: 3 — salir del horno a la pantalla 6 y seguir por el nivel industrial.**
 
 - [x] Revisar el estado inicial: árbol limpio.
 - [x] Inventariar compacts de las pantallas 3, 4 y 5 con las herramientas existentes.
@@ -33,7 +33,9 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Alarma (1c): Hobbins sale, Foster recoge llave y bocadillo, Hobbins vuelve. Recorrido real comprobado.
 - [x] Ronda de Hobbins (1d, JOBS_S4): puestos, torno con sonido y láser. Recorrido real comprobado.
 - [x] Joey se coloca cerca de Foster como en la lógica 44 (`follow.park`) y Hobbins se gira hacia cada puesto.
-- [ ] Orden de listas de ratón del taller (`hotspotPick`); cierre comprobable del bloque.
+- [x] Orden de listas de ratón del taller (`hotspotPick`). **Bloque 1 cerrado.**
+- [x] Bloque 2: reparación del transportador, foso, horno, Reich y salida (`machine.ts`, `furnace.ts`).
+- [ ] Bloque 3: pantalla 6 y resto del nivel industrial.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
@@ -49,7 +51,7 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - Datos: `C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2/`.
 - Fuentes de apoyo: `C:/COMPARTIDO/bass-ref-local/sky-src/`.
 - Herramientas: `room.mjs`, `opening-actors.mjs`, `opening-texts.mjs`, `icons.mjs`,
-  `disasm.mjs`, `roomcpts.mjs`, `sounds.mjs` y lectores `sky-*`.
+  **`flow.mjs`** (decompilador, preferible a `disasm.mjs`), `machine-actors.mjs`, `roomcpts.mjs`, `sounds.mjs` y lectores `sky-*`.
 - El arte extraído está versionado por decisión del propietario; herramientas y datos originales no se suben.
 
 ## Comandos y límites conocidos
@@ -66,7 +68,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Subfases 1a, 1b, 1c (alarma) y 1d (ronda de Hobbins y colocación de Joey) comprobadas. Siguiente: listas de ratón del taller.**
+**Bloques 1 y 2 comprobados: se juega desde la huida hasta la salida del horno. Siguiente: pantalla 6 (bloque 3).**
+Bloque 2 y decompilador nuevo: [bass-machine-furnace-2026-12-24.md](bass-machine-furnace-2026-12-24.md).
 Ronda: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md). Alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
 Taller: [bass-workshop-2026-12-24.md](bass-workshop-2026-12-24.md).
 

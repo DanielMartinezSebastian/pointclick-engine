@@ -9,8 +9,8 @@ Las divisiones posteriores se concretan leyendo los guiones y dependencias, no c
 | Bloque | Entrega comprobable | Estado |
 |---|---|---|
 | 0 | Introducción, guardias, salas 0–2 y reactivación de Joey | Implementado; revisión visual pendiente |
-| 1 | Joey activo, conversación y continuación al taller 4 con sus objetos/puzles | 1a, 1b, alarma (1c) y ronda de Hobbins y colocación de Joey (1d) comprobadas; faltan las listas de ratón del taller |
-| 2 | Horno, ascensores y cierre del primer sector industrial | Pendiente; concretar dependencias tras bloque 1 |
+| 1 | Joey activo, conversación y continuación al taller 4 con sus objetos/puzles | Implementado y comprobado; revisión visual pendiente |
+| 2 | Transportador, foso, horno y salida del primer sector industrial | Implementado y comprobado; revisión visual pendiente |
 | 3 | Resto del nivel industrial y conexiones con las zonas siguientes | Pendiente |
 | 4 | Zona comercial y residencial, incorporando Anchor/Travelco ya hechos | Pendiente |
 | 5 | LINC, zonas inferiores y tramo final | Pendiente |

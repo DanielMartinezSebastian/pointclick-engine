@@ -45,7 +45,7 @@ Anterior: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
   (`followPark.ts`) y `useNpcFollow` solo la invoca. Contenido: `JOEY_PARK_ZONES` en `joey.ts`.
 - El margen en z se toma en la fila 136, porque la profundidad no es lineal.
 
-## Pendiente
+## Pendiente (hecho después: [bass-machine-furnace-2026-12-24.md](bass-machine-furnace-2026-12-24.md))
 
 1. Pasar el taller a `hotspotPick: "listOrder"` con el orden de `sc4_mouse(_open)`.
 2. Bloque 2: reparación del transportador por Joey, horno y descenso.
