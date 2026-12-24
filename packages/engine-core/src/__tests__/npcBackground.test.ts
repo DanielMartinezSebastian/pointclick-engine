@@ -122,3 +122,18 @@ it("el hotspot reevalúa sus condiciones al llegar, si un NPC ha vuelto durante 
   expect(getWorldState().flags.stolen).toBeUndefined();
   expect(getWorldState().flags.caught).toBe(true);
 });
+
+it("facing deja al NPC orientado hacia el puesto al llegar, también sin moverse, y no al cancelar", async () => {
+  const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
+  const worker = () => useNpcMotionStore.getState().actors[npcMotionKey("a", "worker")]!;
+  const run = runtime.runScript([act.npcWalkTo("worker", [4, 0, 0], { sceneId: "a", speed: 2, wait: true, facing: "north" })], { lane: "npc" });
+  await flush(); clock.advance(1000); await flush();
+  expect(worker().facing).toBe("east");
+  clock.advance(1000); await run.done;
+  expect(worker()).toMatchObject({ position: [4, 0, 0], facing: "north", moving: false });
+  await runtime.runScript([act.npcWalkTo("worker", [4, 0, 0], { sceneId: "a", wait: true, facing: "west" })], { lane: "npc" }).done;
+  expect(worker().facing).toBe("west");
+  const cancelled = runtime.runScript([act.npcWalkTo("worker", [8, 0, 0], { sceneId: "a", speed: 1, wait: true, facing: "south" })], { lane: "npc" });
+  await flush(); clock.advance(1000); cancelled.cancel(); await cancelled.done;
+  expect(worker().facing).toBe("east");
+});

@@ -27,7 +27,8 @@ export type Action =
   // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
   | { animate: string; animation: string; wait?: boolean; sceneId?: string; durationMs?: number }
   // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
-  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number }
+  // Con `sceneId`, `facing` lo deja mirando hacia allí al llegar (fnTurnTo tras un getTo en BASS).
+  | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing }
   // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
   | { face: NpcFacing };
 
@@ -82,7 +83,7 @@ export const act = {
    */
   /** Gira al jugador hacia `facing` (de pie, sin andar): como `fnTurnTo` de los juegos clásicos. */
   face: (facing: NpcFacing): Action => ({ face: facing }),
-  npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number } = {}): Action =>
+  npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing } = {}): Action =>
     ({ npcWalkTo: id, position, ...options }),
 };
 

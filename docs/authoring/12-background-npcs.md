@@ -41,6 +41,8 @@ enviar una orden nueva para recalcularla.
 - `from` permite fijar su entrada por una puerta. Sin él, parte de la última posición
   controlada de esa escena o de `npc.position`.
 - `speed` se mide en unidades de mundo/segundo; por defecto usa `npc.moveSpeed` o 4.
+- `facing` lo deja mirando hacia el puesto al llegar, también si ya estaba allí. Sin él,
+  queda mirando hacia donde caminaba. Un paseo cancelado no la aplica.
 - `position: null` libera el control por reloj de esa escena y permite volver al acompañante.
 - `animate` con `sceneId` requiere `durationMs`; su duración también depende del reloj.
 - Con `wait: true`, cancelar el guion cancela la operación pendiente y limpia su espera.

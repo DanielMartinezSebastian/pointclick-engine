@@ -9,7 +9,8 @@ import { getSceneState } from "../state/sceneStore";
 
 interface Operation { done: Promise<void>; cancel: () => void }
 export interface NpcMotionController {
-  walk(sceneId: string, id: string, target: GameVec3, from?: GameVec3, speed?: number): Operation;
+  /** `facing`: orientación al llegar (también si ya estaba allí); un paseo cancelado no la aplica. */
+  walk(sceneId: string, id: string, target: GameVec3, from?: GameVec3, speed?: number, facing?: NpcFacing): Operation;
   animate(sceneId: string, id: string, name: string, durationMs: number): Operation;
   reset(): void;
   release(sceneId: string, id: string): void;
@@ -55,10 +56,15 @@ export function createNpcMotionController(clock: ClockPort, getScene: (id: strin
     useNpcMotionStore.getState().reset();
   };
   return {
-    walk(sceneId, id, target, from, speed) {
-      return operation(sceneId, id, (schedule, finish) => {
+    walk(sceneId, id, target, from, speed, arrivalFacing) {
+      return operation(sceneId, id, (schedule, close) => {
         const scene = getScene(sceneId), initial = actor(sceneId, id);
-        if (!scene || !initial) return finish();
+        if (!scene || !initial) return close();
+        const finish = () => {
+          const current = actor(sceneId, id);
+          if (arrivalFacing && current) useNpcMotionStore.getState().setActor(sceneId, id, { ...current, facing: arrivalFacing });
+          close();
+        };
         const npc = scene.npcs!.find((npc) => npc.id === id)!;
         const start = from ?? initial.position;
         const path = planNpcPath(toRuntimeScene(scene), { ...getConditionContext(), sceneId }, start, target, 0, npc.navigationGround ?? scene.ground, npc.navigationPadding);

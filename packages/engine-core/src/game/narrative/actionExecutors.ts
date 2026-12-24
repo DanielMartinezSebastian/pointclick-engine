@@ -233,7 +233,8 @@ function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<v
   const sceneId = field<string | undefined>(action, "sceneId");
   if (position === null) ctx.env.npcMotion?.release(sceneId ?? getSceneState().sceneId, id);
   if (sceneId && position && ctx.env.npcMotion) {
-    const operation = ctx.env.npcMotion.walk(sceneId, id, position, field<GameVec3 | undefined>(action, "from"), field<number | undefined>(action, "speed"));
+    const operation = ctx.env.npcMotion.walk(sceneId, id, position, field<GameVec3 | undefined>(action, "from"), field<number | undefined>(action, "speed"),
+      field<NpcFacing | undefined>(action, "facing"));
     if (field<boolean>(action, "wait")) return ctx.wait((resolve) => { void operation.done.then(resolve); return operation.cancel; });
     return;
   }

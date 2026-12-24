@@ -242,7 +242,8 @@ Los hotspots comprueban de nuevo sus ramas al terminar `approach`, para respetar
 de vigilancia durante el paseo. Uso, cancelación y límites de persistencia en
 [guiones de NPC en paralelo](authoring/12-background-npcs.md).
 `act.animate` con `wait` sobre un sprite de escena termina también si el sprite deja de dibujarse
-(su `when` pasa a falso o la sala cambia); antes quedaba pendiente.
+(su `when` pasa a falso o la sala cambia); antes quedaba pendiente. `npcWalkTo` con `sceneId`
+acepta `facing`: la orientación del NPC al llegar.
 
 Cambios permitidos sin breaking:
 
