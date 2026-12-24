@@ -3,6 +3,7 @@ import { act, cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type Game
 import rooms from "./rooms.json";
 import { GUARD_HEIGHTS } from "./visuals";
 import { JOEY_BOARD, OPENING_DEATH, S0_HIGH, S1 } from "./ids";
+import { STAIRS_SHOT } from "./music";
 
 const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] }, groundHalfWidth: DEFAULT_SCENE_CAMERA.viewHeight * 1600 / 1152 / 2 });
 const at = (x: number, y: number) => kit.standAt(x * 5, y * 6);
@@ -62,7 +63,7 @@ export const GUARD_ESCAPE: Action[] = [
 
 /** Bajar mientras el vigilante sigue debajo activa el disparo y la caída del guion original. */
 export const GUARDED_STAIRS: Action[] = [
-  act.lockInput(true), act.setFlag("opening.stairs"), animation("stairs-animation", "down_start"),
+  act.lockInput(true), act.setFlag(STAIRS_SHOT), act.setFlag("opening.stairs"), animation("stairs-animation", "down_start"),
   act.setFlag("opening.stairs", false), act.setFlag("opening.staged"), act.setFlag("opening.shot"),
   act.animate("guard_shoot", "shoot"), act.playSfx("/assets/demos/bass-opening/sfx/section-1-12.wav"), animation("guard-laser", "laser"), animation("foster_shot", "fall"),
   act.setFlag("opening.failed"), act.emit(OPENING_DEATH, { reason: "guard-shot" }),

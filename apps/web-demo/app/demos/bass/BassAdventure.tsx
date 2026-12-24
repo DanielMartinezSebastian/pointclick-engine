@@ -3,7 +3,7 @@ import BassOpening, { type BassAdventureConfiguration } from "../bass-opening/Ba
 import { OPENING_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../demo-content/bass-full";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "../../../demo-content/bass-full/machineVisuals";
-import { BASS_FULL_END, BASS_MUSIC, installBassFurnace } from "../../../demo-content/bass-full/furnace";
+import { BASS_FULL_END, installBassFurnace } from "../../../demo-content/bass-full/furnace";
 import { installBassMachine } from "../../../demo-content/bass-full/machine";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
 import { installBassAlarm } from "../../../demo-content/bass-full/alarm";
@@ -11,10 +11,7 @@ import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
 
 const configuration: BassAdventureConfiguration = {
   setup: (runtime) => {
-    const offs = [installBassAlarm(runtime), installBassWorkshop(runtime), installBassMachine(runtime), installBassFurnace(runtime),
-      runtime.on("custom", (event) => {
-        if (event.name === BASS_MUSIC) runtime.emit({ type: "audio:musicRequested", trackUrl: (event.payload as { track: string }).track, fadeMs: 0, loop: false });
-      })];
+    const offs = [installBassAlarm(runtime), installBassWorkshop(runtime), installBassMachine(runtime), installBassFurnace(runtime)];
     return () => offs.forEach((off) => off());
   },
   game: { content: BASS_FULL_CONTENT, rules: BASS_FULL_RULES, start: BASS_FULL_START,

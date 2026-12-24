@@ -11,6 +11,7 @@ import { CONVEYOR_SPRITES, FACTORY_LOADER_SPRITE } from "./machineVisuals";
 import { hoverCondition, say, type HoverWhen } from "./room";
 import { BASS_HOVER } from "../bass-ref";
 import { ALARM_SPRITES } from "./visuals";
+import { sectorMusic, STAIRS_SHOT } from "../bass-opening/music";
 import texts from "./texts.json";
 
 // Composición: el comienzo sigue siendo la misma demo; aquí se sustituye su cierre por la continuación.
@@ -55,13 +56,16 @@ const conveyorScene: GameSceneConfig = {
 };
 const item = (id: string, name: number) => ({ id, name: `t.${name}`, spriteUrl: `/assets/demos/bass-ref/menu/${id}.png`, interactionRules: {}, defaultRule: { outcome: "return" as const } });
 
+/** La pista de Hobbins suena también fuera del taller mientras arregla la alarma en la nave (JOBS_ALARMED 4257). */
+const SECTOR_MUSIC = sectorMusic({ shot: cond.flag(STAIRS_SHOT), hobbins: cond.flag(JOBS_AWAY) });
+
 export const BASS_FULL_START = OPENING_START;
 export const BASS_FULL_CONTENT: GameContent = {
   ...OPENING_CONTENT,
   items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9), item(SHADES, 10)],
-  scenes: [...OPENING_CONTENT.scenes.map((scene) => scene.id === S2 ? conveyorScene : scene.id === S0_LOW || scene.id === S0_HIGH ? {
+  scenes: [...OPENING_CONTENT.scenes.map((scene) => ({ ...(scene.id === S2 ? conveyorScene : scene), music: SECTOR_MUSIC })).map((scene) => scene.id === S0_LOW || scene.id === S0_HIGH ? {
     ...scene, npcs: [...(scene.npcs ?? []), ...FACTORY_LOADERS], sprites: [...(scene.sprites ?? []), FACTORY_LOADER_SPRITE],
-  } : scene), { ...WORKSHOP_SCENE, music: conveyor.music }, { ...FURNACE_SCENE_CONFIG, music: conveyor.music }],
+  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG],
   dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES],
 };
 const importedKeys = new Set(Object.keys(texts).map((id) => `t.${id}`));

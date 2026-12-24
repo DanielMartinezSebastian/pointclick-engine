@@ -1,15 +1,14 @@
 // Sala 3, el horno: ascensor bajo (4196-4201), llegada de Joey (FLY_LOGIC 4202), cámara de LINC (4205/4206), la ranura
 // (SLOT_MISSION 4211 y CORNER_MISSION 4213), Reich (SHADES_LOGIC 4212) y la salida (guion 40).
 import { act, branch, cond, dialogue, getSceneState, getWorldState, otherwise, type Action, type DialogueChoice, type GameRuntime, type GameSceneConfig, type ScriptRun } from "@pointclick-engine/engine-core";
-import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_MISSION, JOEY_STAGE, LOW_LIFT, REICH, REICH_SHOT, S3, SHADES } from "./ids";
+import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_MISSION, JOEY_STAGE, JOBS_AWAY, LOW_LIFT, REICH, REICH_MUSIC, REICH_SHOT, S3, SHADES } from "./ids";
 import { companionJoey, JOEY_ANALYSIS, JOEY_PARK_ZONES } from "./joey";
 import { during, FREE_GROUND, liftSfx } from "./machine";
 import { framesOf, FURNACE_SPRITES } from "./machineVisuals";
+import { sectorMusic } from "../bass-opening/music";
 import { at, cycles, importedRoom, kit, line, player, say } from "./room";
 
 export const BASS_FULL_END = "bass.full.end";
-/** La UI cambia la música de fondo por la pista que pida este evento (fnStartMusic). */
-export const BASS_MUSIC = "bass.music";
 const LASER_SFX = "/assets/demos/bass-opening/sfx/section-1-12.wav"; // fx288
 const joey = (...ids: number[]) => ids.map((id) => line("joey", id));
 const stage = (equals: number) => cond.flag(JOEY_STAGE, { equals });
@@ -59,7 +58,7 @@ export const FORCE_SLOT: Action[] = [
   cycles(27), liftSfx(S3), act.setFlag(FURNACE_DOOR, "opening"), during("furnace_door", "open"), act.setFlag(FURNACE_DOOR, "open"),
   act.setFlag(REICH), cycles(10), reichWalk(272, 152, [296, 152]), cycles(Math.max(0, JOEY_WORK - 27 - framesOf("furnace_door", "open") - 16)),
   line("reich", 4420), line("reich", 4421), act.walkTo(at(72, 184)), act.face("east"),
-  line("player", 4422), act.emit(BASS_MUSIC, { track: "/assets/demos/bass-full/music/section-1-music-4.ogg" }), line("player", 4477),
+  line("player", 4422), act.setFlag(REICH_MUSIC), line("player", 4477),
   reichWalk(232, 168), ...shoot(1, 11), act.setFlag(REICH, false), act.setFlag(REICH_SHOT, 1), during("reich_shot", "shot1"), cycles(5),
   act.setFlag(REICH), act.setFlag(REICH_SHOT, false), reichWalk(216, 168, [248, 168]), line("reich", 4478),
   ...shoot(2, 6), act.setFlag(REICH, false), act.setFlag(REICH_SHOT, 2), during("reich_shot", "shot2"), act.setFlag(BODY), act.setFlag(REICH_SHOT, false),
@@ -78,7 +77,7 @@ const talkToJoey = [
 ];
 const companion = companionJoey(ground, JOEY_PARK_ZONES.s3);
 export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
-  ...base, id: S3, label: "bass.full.furnace", playerSpawn: at(208, 160),
+  ...base, id: S3, label: "bass.full.furnace", music: sectorMusic({ shot: cond.flag(REICH_MUSIC), hobbins: cond.flag(JOBS_AWAY) }), playerSpawn: at(208, 160),
   depthScale: kit.depthScaleRows({ by: 120 * 6, px: 56 * 6 }, { by: 188 * 6, px: 56 * 6 }),
   sprites: FURNACE_SPRITES,
   npcs: [{
@@ -153,7 +152,7 @@ export function installBassFurnace(runtime: GameRuntime, { random = Math.random 
   // Una partida guardada a mitad de la escena: la ranura vuelve a estar intacta y se le puede pedir otra vez a Joey.
   const undo = () => {
     if (!flags()[FURNACE_SCENE]) return;
-    for (const name of [FURNACE_SCENE, FURNACE_DOOR, REICH, REICH_SHOT, BOLT, BODY]) set(name, false);
+    for (const name of [FURNACE_SCENE, FURNACE_DOOR, REICH, REICH_MUSIC, REICH_SHOT, BOLT, BODY]) set(name, false);
     set(JOEY_STAGE, 4);
   };
   const offs = [

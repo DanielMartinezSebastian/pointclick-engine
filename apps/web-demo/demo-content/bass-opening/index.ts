@@ -22,6 +22,7 @@ import texts from "./texts.json";
 import { FOSTER_HEIGHT, MINI_HEIGHT, OPENING_SPRITES } from "./visuals";
 import { factoryGuards, GUARD_ESCAPE, GUARDED_STAIRS, ledgeGuard, OPENING_ARRIVAL } from "./guards";
 import { BAR, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
+import { OPENING_MUSIC } from "./music";
 export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 
 // Comienzo de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): las tres primeras pantallas del juego, desde
@@ -33,7 +34,6 @@ export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } 
 //   - Aquí, solo la lógica: qué hace cada objeto al mirarlo o usarlo, con las frases de su script original.
 // Coordenadas en píxeles nativos (320x192); los pies de Foster, (xcood − 128, ycood − 128).
 
-const MUSIC = { trackUrl: "/assets/demos/bass-opening/music/section-1-music-2.ogg", persistAcrossScenes: true, fadeMs: 0 };
 const [SX, SY] = rooms.rooms.s2.scale as [number, number];
 const FRAME: [number, number] = [rooms.rooms.s2.frame[0]! * SX, rooms.rooms.s2.frame[1]! * SY];
 const PIXEL_ART = { frame: FRAME, scale: [SX, SY] as [number, number] };
@@ -120,7 +120,7 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
     id: SCENE_OF[room],
     label: `bass.opening.scene.${room}`,
     background: r.background,
-    music: MUSIC,
+    music: OPENING_MUSIC,
     ground: groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!]))),
     depthScale: flat(Math.min(...ys), Math.max(...ys), room === "s0-low" ? MINI_HEIGHT : FOSTER_HEIGHT),
     pixelArt: PIXEL_ART,

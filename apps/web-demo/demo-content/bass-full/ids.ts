@@ -39,5 +39,7 @@ export const FURNACE_DOOR = "furnace.door";
 export const REICH = "furnace.reich";
 export const REICH_SHOT = "furnace.shot";
 export const BODY = "furnace.body";
+/** Foster ya ha hablado con Reich: suena la pista 4 y después hay silencio hasta la sala siguiente. */
+export const REICH_MUSIC = "furnace.reichMusic";
 /** La escena de la ranura está en curso: al restaurar a medias, se deshace. */
 export const FURNACE_SCENE = "furnace.scene";

@@ -5,6 +5,7 @@ import { companionJoey, JOEY_PARK_ZONES } from "./joey";
 import { CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4, SANDWICH, SPANNER } from "./ids";
 import { JOBS_GREETING, JOBS_ITEM_REPLIES, JOBS_PRESENT, JOBS_ROBOT_REMARK, JOBS_TALK, jobsLines } from "./jobsworth";
 import { WORKSHOP_SPRITES } from "./visuals";
+import { sectorMusic } from "../bass-opening/music";
 import { at, importedRoom, kit, player, say, shrug } from "./room";
 
 export const workshopAt = at;
@@ -25,7 +26,7 @@ const take = (item: string): Branch[] => [
 );
 
 export const WORKSHOP_SCENE: GameSceneConfig = {
-  ...base, id: S4, label: "bass.full.workshop",
+  ...base, id: S4, label: "bass.full.workshop", music: sectorMusic({ first: 3 }),
   playerSpawn: workshopAt(48, 120),
   depthScale: kit.depthScaleRows({ by: 96 * 6, px: 56 * 6 }, { by: 168 * 6, px: 56 * 6 }),
   sprites: WORKSHOP_SPRITES,
