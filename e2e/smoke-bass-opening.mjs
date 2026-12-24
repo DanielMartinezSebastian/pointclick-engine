@@ -72,15 +72,28 @@ async function clickJobsworth() {
   const [x, y] = await jobsFeet();
   await click(x, y - 28);
 }
-// Hobbins va primero en la lista de ratón: un jugador espera a que no tape el objeto antes de pulsarlo.
-async function clickClear(x, y) {
-  const deadline = Date.now() + 60000;
-  while (Date.now() < deadline) {
-    const [px, py] = await scene() === "bass-s4" && !JSON.parse(await player.getAttribute("data-flags"))["jobs.away"] ? await jobsFeet() : [-1e3, -1e3];
-    if (Math.abs(px - x) > 16 || y < py - 60 || y > py + 4) return click(x, y);
-    await page.waitForTimeout(250);
-  }
-  throw new Error(`Hobbins tapa (${x}, ${y}) durante un minuto`);
+// Los personajes van primero en la lista de ratón: un jugador espera a que no tapen el objeto antes de pulsarlo.
+// Devuelve false si en `timeout` no se ha despejado (Joey solo se recoloca de vez en cuando).
+async function clickClear(x, y, { button = "right", timeout = 60000 } = {}) {
+  const deadline = Date.now() + timeout;
+  do {
+    const boxes = [];
+    if (await scene() === "bass-s4" && !JSON.parse(await player.getAttribute("data-flags"))["jobs.away"]) boxes.push([...await jobsFeet(), 16, 60]);
+    const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
+    if (joey) { const [px, py] = projection.worldToPixel([joey[0], joey[1] - 0.95, joey[2]]); boxes.push([px / 5, py / 6, 13, 28]); }
+    if (boxes.every(([px, py, half, height]) => Math.abs(px - x) > half || y < py - height || y > py + 4)) {
+      const before = JSON.parse(await player.getAttribute("data-events"));
+      await click(x, y, button); await page.waitForTimeout(250);
+      const after = JSON.parse(await player.getAttribute("data-events"));
+      const fresh = before.length ? after.slice(after.lastIndexOf(before.at(-1)) + 1) : after;
+      const goodbye = fresh.some((e) => e.includes('"hotspotId":"jobsworth"')) ? 4312 : fresh.some((e) => e.includes('"hotspotId":"joey"')) ? 4555 : null;
+      if (goodbye === null) return true;
+      // Un personaje se ha cruzado justo al pulsar: despedirse y volver a intentarlo.
+      await waitChoices(); await choose(goodbye, true);
+    }
+    await page.waitForTimeout(200);
+  } while (Date.now() < deadline);
+  return false;
 }
 async function waitChoices() {
   const deadline = Date.now() + 30000;
@@ -240,18 +253,17 @@ try {
     const owned = async () => JSON.parse(await player.getAttribute("data-inventory"));
     let alarms = 0;
     while (!((await owned()).includes("spanner") && (await owned()).includes("sandwich"))) {
-      assert.ok(++alarms <= 3, "No se han podido recoger la llave y el bocadillo en tres alarmas");
+      assert.ok(++alarms <= 6, "No se han podido recoger la llave y el bocadillo en seis alarmas");
       await click(67, 87); await settle();
       assert.equal(await scene(), "bass-s2");
-      await click(140, 122); await settle();
+      await clickClear(140, 122); await settle();
       assert.equal((await flagsNow())["jobs.away"], true);
       assert.equal(await status.getAttribute("data-locked"), "false");
       await click(265, 85); await settle();
       assert.equal(await scene(), "bass-s4");
-      if (!(await flagsNow())["workshop.cupboardOpen"]) { await click(135, 85); await settle(); }
-      if (!(await owned()).includes("spanner")) { await click(129, 90); await settle(); }
-      // Fila superior del bocadillo: Joey, si ha seguido a Foster hasta el armario, tapa el resto con su caja de ratón.
-      if (!(await owned()).includes("sandwich")) { await click(126, 83.5); await settle(); }
+      if (!(await flagsNow())["workshop.cupboardOpen"]) { await clickClear(135, 85, { timeout: 4000 }); await settle(); }
+      if (!(await owned()).includes("spanner")) { await clickClear(129, 90, { timeout: 4000 }); await settle(); }
+      if (!(await owned()).includes("sandwich")) { await clickClear(126, 85, { timeout: 4000 }); await settle(); }
       await page.waitForFunction(() => JSON.parse(document.querySelector('[data-testid="bass-player"]').dataset.flags)["alarm.phase"] === 0, null, { timeout: 60000 });
       assert.equal(await status.getAttribute("data-locked"), "false");
     }
@@ -273,6 +285,55 @@ try {
     assert.ok(seen.size >= 1 && spots.size >= 2, `Hobbins no hace su ronda: ${[...seen]} / ${spots.size} posiciones`);
     assert.equal(await status.getAttribute("data-locked"), "false");
     console.log(`ronda de Hobbins: ${[...seen].join(", ")}; ${[...states].join(" | ")}`);
+    // ── Bloque 2: reparar el transportador, bajar por el foso y salir del horno ──
+    const shot = async (name) => { if (process.env.SHOTS) await page.getByTestId("bass-ref").screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+    const flagIs = (name, value, timeout) => page.waitForFunction(([n, v]) => JSON.parse(document.querySelector('[data-testid="bass-player"]').dataset.flags)[n] === v, [name, value], { timeout });
+    const spoken = (...ids) => page.evaluate((keys) => keys.every((key) => window.__guardLines.some((l) => l.key === key)), ids.map((id) => `t.${id}`));
+    await clickClear(67, 87); await settle();
+    assert.ok(await clickClear(88, 75, { button: "left" })); await settle();
+    assert.equal((await flagsNow())["loader.seen"], true, "Foster no ha mirado el transportador");
+    await click(265, 85); await settle();
+    await clickJobsworth(); await waitChoices(); await choose(4572); await choose(4312, true);
+    await clickClear(67, 87); await settle();
+    await clickJoey(); await waitChoices(); await choose(4375, true);
+    assert.ok(await spoken(4577, 4578, 4433, 4434), "Joey no ha reparado el transportador");
+    assert.equal((await flagsNow())["loader.alive"], true);
+    await shot("loader-alive");
+    await flagIs("loader.phase", 5, 90000); await page.waitForTimeout(4500); await shot("loader-full");
+    await click(215, 150, "left"); // cerca del foso, para llegar mientras el ascensor está abajo
+    for (let tries = 0; await scene() === "bass-s2"; tries++) {
+      assert.ok(tries < 3, "No se ha podido saltar al foso en tres ciclos");
+      await flagIs("lift.moving", true, 120000);
+      while (await scene() === "bass-s2" && (await flagsNow())["lift.moving"]) { await clickClear(158, 131, { timeout: 500 }); await page.waitForTimeout(700); }
+      await page.waitForTimeout(1500);
+    }
+    await page.waitForTimeout(700); await shot("landing");
+    await settle();
+    assert.equal(await scene(), "bass-s3");
+    assert.equal(await status.getAttribute("data-character"), "furnace-foster");
+    console.log("transportador: Joey lo arranca, sube un barril y Foster baja por el foso al horno");
+    await click(259, 104); await settle();
+    assert.ok(await spoken(4237, 4238), "La ranura no responde");
+    await flagIs("furnace.joey", "flying", 60000); await page.waitForTimeout(6000); await shot("joey-flying");
+    await flagIs("furnace.joey", "here", 60000); await page.waitForTimeout(3000); await shot("furnace");
+    await clickJoey(); await waitChoices();
+    await page.getByRole("button", { name: fullTexts[4381], exact: true }).click();
+    for (let t = 0; t < 100 && (await flagsNow())["furnace.reich"] !== true; t++) {
+      if (await status.getAttribute("data-speech") === "on") await click(160, 30, "left");
+      await page.waitForTimeout(300);
+    } await page.waitForTimeout(800); await shot("reich");
+    await settle();
+    assert.ok(await spoken(4420, 4422, 4478, 4405), "La escena de Reich no se ha completado");
+    await shot("body");
+    await click(270, 154); await settle();
+    const inventory = await player.getAttribute("data-inventory");
+    assert.deepEqual(["card", "shades"].filter((id) => !JSON.parse(inventory).includes(id)), []);
+    await clickJoey(); await settle();
+    assert.ok(await spoken(4419, 4499), "Joey no se ha despertado");
+    console.log("horno: Joey fuerza la ranura, LINC mata a Reich y Foster se lleva su tarjeta y sus gafas");
+    await click(278, 115);
+    await page.getByText("Foster y Joey salen del horno").waitFor({ timeout: 30000 });
+    console.log("final del bloque 2");
     assert.deepEqual(errors, []);
   } else {
   await page.getByRole("button", { name: "Reiniciar", exact: true }).waitFor({ timeout: 25000 });
