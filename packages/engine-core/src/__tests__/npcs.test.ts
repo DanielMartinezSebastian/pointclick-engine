@@ -124,6 +124,8 @@ describe("toRuntimeScene con npcs", () => {
     const scene = toRuntimeScene(makeScene("s", { hotspots, npcs }));
     expect(scene.hotspots?.map((h) => h.id)).toEqual(["door", "guard"]);
     expect(scene.npcs).toBe(npcs);
+    // Con listOrder el orden decide el clic: los personajes van antes que los objetos que tapan.
+    expect(toRuntimeScene(makeScene("s", { hotspots, npcs, hotspotPick: "listOrder" })).hotspots?.map((h) => h.id)).toEqual(["guard", "door"]);
   });
 
   it("sin npcs, hotspots es la misma referencia y npcs no existe", () => {

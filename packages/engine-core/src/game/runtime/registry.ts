@@ -41,8 +41,11 @@ export function registerDialogue(def: DialogueDefinition): void {
 export function toRuntimeScene(config: GameSceneConfig): GameScene {
   // Un NPC es un hotspot con sprite: se anade a `hotspots` para que `hotspot:interact` lo vea.
   // Sin NPCs, `hotspots` es la misma referencia de la config.
-  const hotspots = config.npcs?.length
-    ? [...(config.hotspots ?? []), ...config.npcs.map(npcToHotspot)]
+  // Con `listOrder` el orden decide el clic: los personajes van antes que los objetos que tapan.
+  const npcs = config.npcs?.map(npcToHotspot) ?? [];
+  const objects = config.hotspots ?? [];
+  const hotspots = npcs.length
+    ? config.hotspotPick === "listOrder" ? [...npcs, ...objects] : [...objects, ...npcs]
     : config.hotspots;
   return {
     id: config.id,
