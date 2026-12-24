@@ -7,7 +7,7 @@ import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_STA
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
-import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
+import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, HIDDEN_PLAYER, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 
 /** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
@@ -56,10 +56,12 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const sequence = intro as unknown as CutsceneSequence;
 
   const { game } = configuration;
-  const playerCharacters = useMemo(() => ({
-    ...(climbing ? CLIMBING_PLAYER_CHARACTERS : crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS),
-    ...game.playerCharacters,
-  }), [climbing, crouched, game.playerCharacters]);
+  const playerCharacters = useMemo(() => {
+    const own = game.playerCharacters ?? {};
+    // Mientras un sprite de escena hace de Foster (escalera, cornisa, foso), su personaje se oculta en cualquier sala.
+    if (climbing) return { ...CLIMBING_PLAYER_CHARACTERS, ...Object.fromEntries(Object.keys(own).map((scene) => [scene, HIDDEN_PLAYER])) };
+    return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
+  }, [climbing, crouched, game.playerCharacters]);
   if (stage === "game") {
     return (
       <BassGame {...game}

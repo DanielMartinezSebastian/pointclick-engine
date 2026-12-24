@@ -10,3 +10,34 @@ export const LASER_ON = "workshop.laserOn";
 export const ALARM_ACTIVE = "alarm.active";
 export const ALARM_PHASE = "alarm.phase";
 export const ALARM_READY = "alarm.jobsReady";
+
+// ── Bloque 2: transportador, ascensor y horno ──
+export const S3 = "bass-s3";
+export const CARD = "card";
+export const SHADES = "shades";
+/** Trabajo que Joey acepta en una conversación y hace al terminarla: "repair" | "slot". */
+export const JOEY_MISSION = "joey.mission";
+export const LOADER_ALIVE = "loader.alive";
+/** Etapa del ciclo del transportador (LOADER_LOGIC); 0, parado. */
+export const LOADER_PHASE = "loader.phase";
+/** El ascensor está abajo (`lift_moving`): se puede usar el agujero. */
+export const LIFT_MOVING = "lift.moving";
+export const LIFT_RUN = "lift.run";
+export const LIFT_NEAR = "lift.near";
+export const LIFT_FAR = "lift.far";
+export const LIFT_BARREL = "lift.barrel";
+export const SLIDE = "furnace.slide";
+/** Joey en el horno: sin valor (arriba) | "flying" | "here". */
+export const JOEY_FURNACE = "furnace.joey";
+/** `joey_text` en el horno: 4 recién llegado, 5 bloqueado por el susto, 6 después. */
+export const JOEY_STAGE = "furnace.joeyStage";
+export const LOW_LIFT = "furnace.lift";
+export const EYE_OPEN = "furnace.eyeOpen";
+export const BOLT = "furnace.bolt";
+/** Puerta del horno: sin valor (cerrada) | "opening" | "open". */
+export const FURNACE_DOOR = "furnace.door";
+export const REICH = "furnace.reich";
+export const REICH_SHOT = "furnace.shot";
+export const BODY = "furnace.body";
+/** La escena de la ranura está en curso: al restaurar a medias, se deshace. */
+export const FURNACE_SCENE = "furnace.scene";

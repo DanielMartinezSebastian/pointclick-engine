@@ -48,8 +48,8 @@ export const CROUCHED_PLAYER_CHARACTERS = { ...OPENING_PLAYER_CHARACTERS, "bass-
   speaking: crouchedPose, speakingByDirection: undefined,
 } };
 const blank = clip(["blank.png"]);
-const hidden: CharacterDefinition = { id: "opening-hidden", clips: { idle: blank, north: blank, south: blank, east: blank, west: blank } };
-export const CLIMBING_PLAYER_CHARACTERS = Object.fromEntries(Object.keys(OPENING_PLAYER_CHARACTERS).map((scene) => [scene, hidden]));
+export const HIDDEN_PLAYER: CharacterDefinition = { id: "opening-hidden", clips: { idle: blank, north: blank, south: blank, east: blank, west: blank } };
+export const CLIMBING_PLAYER_CHARACTERS = Object.fromEntries(Object.keys(OPENING_PLAYER_CHARACTERS).map((scene) => [scene, HIDDEN_PLAYER]));
 
 type Frames = { image: string; rect: number[] }[];
 const frames = (list: Frames): SceneSpriteFrame[] => list.map(({ image, rect: [x, y, w, h] }) => ({ image: `${ROOT}/${image}`, rect: [x! / 320, y! / 192, w! / 320, h! / 192] }));

@@ -1,5 +1,285 @@
 {
  "rooms": {
+  "s3": {
+   "id": "s3",
+   "screen": 3,
+   "palette": "s3_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-full/s3.png",
+   "masks": [
+    {
+     "id": "s3-mask-1",
+     "file": "/assets/demos/bass-full/s3-mask-1.png",
+     "box": [
+      0,
+      0,
+      128,
+      152
+     ],
+     "baseY": 152
+    },
+    {
+     "id": "s3-mask-2",
+     "file": "/assets/demos/bass-full/s3-mask-2.png",
+     "box": [
+      160,
+      0,
+      192,
+      176
+     ],
+     "baseY": 176
+    },
+    {
+     "id": "s3-mask-3",
+     "file": "/assets/demos/bass-full/s3-mask-3.png",
+     "box": [
+      272,
+      88,
+      320,
+      160
+     ],
+     "baseY": 160
+    },
+    {
+     "id": "s3-mask-4",
+     "file": "/assets/demos/bass-full/s3-mask-4.png",
+     "box": [
+      208,
+      152,
+      320,
+      192
+     ],
+     "baseY": 192
+    }
+   ],
+   "walk": {
+    "cells": 118,
+    "outline": [
+     [
+      112,
+      124
+     ],
+     [
+      240,
+      124
+     ],
+     [
+      240,
+      132
+     ],
+     [
+      248,
+      132
+     ],
+     [
+      248,
+      140
+     ],
+     [
+      264,
+      140
+     ],
+     [
+      264,
+      148
+     ],
+     [
+      304,
+      148
+     ],
+     [
+      304,
+      156
+     ],
+     [
+      280,
+      156
+     ],
+     [
+      280,
+      172
+     ],
+     [
+      288,
+      172
+     ],
+     [
+      288,
+      188
+     ],
+     [
+      64,
+      188
+     ],
+     [
+      64,
+      180
+     ],
+     [
+      192,
+      180
+     ],
+     [
+      192,
+      172
+     ],
+     [
+      200,
+      172
+     ],
+     [
+      200,
+      164
+     ],
+     [
+      192,
+      164
+     ],
+     [
+      192,
+      148
+     ],
+     [
+      184,
+      148
+     ],
+     [
+      184,
+      140
+     ],
+     [
+      112,
+      140
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "furnace_door",
+     "compact": 4146,
+     "name": 181,
+     "box": [
+      270,
+      86,
+      286,
+      146
+     ],
+     "actionScript": 40,
+     "list": "s3_mouse",
+     "approach": [
+      312,
+      152,
+      "east"
+     ]
+    },
+    {
+     "id": "steve_watch",
+     "compact": 4138,
+     "name": null,
+     "box": [
+      116,
+      60,
+      117,
+      61
+     ],
+     "actionScript": 0,
+     "list": "s3_mouse"
+    },
+    {
+     "id": "slot",
+     "compact": 4147,
+     "name": 4219,
+     "box": [
+      257,
+      97,
+      262,
+      112
+     ],
+     "actionScript": 4210,
+     "list": "s3_mouse",
+     "approach": [
+      240,
+      144,
+      "east"
+     ]
+    },
+    {
+     "id": "smoulder",
+     "compact": 4150,
+     "name": 4220,
+     "box": [
+      245,
+      149,
+      305,
+      159
+     ],
+     "actionScript": 4217,
+     "list": "s3_mouse",
+     "approach": [
+      272,
+      168,
+      "north"
+     ]
+    },
+    {
+     "id": "eye_ball",
+     "compact": 4144,
+     "name": 4218,
+     "box": [
+      73,
+      29,
+      98,
+      99
+     ],
+     "actionScript": 4219,
+     "list": "s3_mouse",
+     "approach": [
+      192,
+      184,
+      "west"
+     ]
+    },
+    {
+     "id": "furnace",
+     "compact": 4142,
+     "name": 4221,
+     "box": [
+      98,
+      104,
+      108,
+      144
+     ],
+     "actionScript": 4221,
+     "list": "s3_mouse",
+     "approach": [
+      112,
+      184,
+      "north"
+     ]
+    },
+    {
+     "id": "s3_floor",
+     "compact": 4130,
+     "name": null,
+     "box": [
+      48,
+      104,
+      304,
+      183
+     ],
+     "actionScript": 31,
+     "list": "s3_mouse",
+     "floor": true
+    }
+   ]
+  },
   "s4": {
    "id": "s4",
    "screen": 4,
@@ -358,11 +638,16 @@
  },
  "texts": {
   "8": "Llave",
+  "181": "Puerta",
   "4196": "Nota",
   "4197": "Tarjeta postal",
   "4198": "Torno",
   "4200": "Pantalla",
   "4214": "Láser",
+  "4218": "Cámara",
+  "4219": "Cerradura",
+  "4220": "Cadáver",
+  "4221": "Horno",
   "28673": "Salir",
   "28675": "Puerta del armario",
   "28676": "Sandwich",

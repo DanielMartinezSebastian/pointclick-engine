@@ -1,7 +1,9 @@
 // JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
 import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
 import { BAR } from "../bass-opening";
-import { SANDWICH, SPANNER } from "./ids";
+import { CARD, JOEY_MISSION, LOADER_ALIVE, SANDWICH, SHADES, SPANNER } from "./ids";
+import { REPAIR_LOADER } from "./machine";
+import { JOEY_CANVAS_HEIGHT } from "./machineVisuals";
 
 const line = (speaker: "player" | "joey", id: number) => act.say(`t.${id}`, speaker);
 const lines = (...list: ["player" | "joey", number][]): Action[] => list.map(([speaker, id]) => line(speaker, id));
@@ -17,6 +19,18 @@ export const JOEY_WELCOME = dialogue.define("bass.joey-welcome", "welcome", dial
   ],
 }));
 
+// Pregunta 4375 (knows_transporter 1 y 2): Joey solo puede arrancarlo si Hobbins ya ha dicho qué le pasa (jobs_loc2 = 5).
+const diagnose = act.branch(
+  branch(cond.flag("loader.diagnosed"), ...lines(["player", 4577], ["joey", 4578]), act.setFlag(JOEY_MISSION, "repair")),
+  branch(cond.flag("loader.asked"), line("player", 4580)),
+);
+const ASK_REPAIR = [act.branch(
+  branch(cond.all(cond.flag("loader.asked"), cond.flag("joey.mood")), line("joey", 4378)),
+  branch(cond.flag("loader.asked"), ...lines(["joey", 4376], ["joey", 4579]), diagnose),
+  branch(cond.flag("joey.mood"), ...lines(["joey", 4413], ["joey", 4414])),
+  otherwise(...lines(["joey", 4575], ["joey", 4414]), diagnose),
+), act.setFlag("loader.asked")];
+
 export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
   dialogue.node("root", { choices: [
     ask(4357, { when: cond.all(cond.not(cond.flag("joey.positionAsked")), cond.not(cond.flag("joey.mood"))), do: [
@@ -25,6 +39,7 @@ export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
     ask(4363, { when: cond.all(cond.flag("joey.positionAsked"), cond.not(cond.flag("joey.factoryAsked")), cond.not(cond.flag("joey.mood"))), do: [
       ...lines(["joey", 4364], ["player", 4365], ["joey", 4366], ["player", 4367]), act.setFlag("joey.factoryAsked"),
     ] }),
+    ask(4375, { when: cond.all(cond.inScene("bass-s2"), cond.flag("loader.seen"), cond.not(cond.flag(LOADER_ALIVE))), do: ASK_REPAIR, next: undefined }),
     ask(4354, { when: cond.all(cond.inScene("bass-s2"), cond.not(cond.flag("joey.humansAsked"))), do: [
       ...lines(["joey", 4355], ["joey", 4356]), act.setFlag("joey.humansAsked"),
     ] }),
@@ -50,7 +65,14 @@ export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
   ] }),
 );
 
-export const JOEY_BAR_ANALYSIS = lines(["player", 219], ["joey", 197], ["player", 123], ["joey", 218], ["joey", 206]);
+/** Análisis por objeto (JOEY_RECYCLE con algo en la mano): empieza siempre por «Dame un ANÁLISIS, Joey...». */
+export const JOEY_ANALYSIS: Record<string, Action[]> = {
+  [BAR]: lines(["player", 219], ["joey", 197], ["player", 123], ["joey", 218], ["joey", 206]),
+  [SPANNER]: lines(["player", 219], ["joey", 126], ["joey", 480]),
+  [SANDWICH]: lines(["player", 219], ["joey", 216], ["joey", 217], ["player", 527]),
+  [CARD]: lines(["player", 219], ["joey", 214]),
+  [SHADES]: lines(["player", 219], ["joey", 213], ["player", 212], ["joey", 211]),
+};
 
 const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] } });
 // Caja de ratón del compact de Joey: 20 px de ancho, de 24 px sobre los pies a 1 px por debajo ([182,152,202,177] con los
@@ -71,22 +93,20 @@ const zone = ([x0, y0, x1, y1]: [number, number, number, number], allow: boolean
 export const JOEY_PARK_ZONES = {
   s2: [zone([40, 104, 240, 160], true), zone([64, 120, 208, 144], false), zone([88, 104, 184, 120], false)],
   s4: [zone([96, 104, 192, 168], true), zone([96, 128, 176, 144], false)],
+  s3: [zone([168, 120, 232, 193], true)],
 };
 const JOEY_SPREAD: [number, number] = [px(32, 136)[0] - px(0, 136)[0], px(0, 152)[2] - px(0, 136)[2]];
 export const companionJoey = (ground: GameSceneGround, zones: FollowParkZone[]): GameSceneNpc => {
-  const talk = [branch(cond.not(cond.flag("joey.greeted")), act.startDialogue(JOEY_WELCOME.id)), otherwise(act.startDialogue(JOEY_TALK.id))];
+  const talk = [branch(cond.not(cond.flag("joey.greeted")), act.startDialogue(JOEY_WELCOME.id)), otherwise(act.startDialogue(JOEY_TALK.id),
+    act.branch(branch(cond.flag(JOEY_MISSION, { equals: "repair" }), ...REPAIR_LOADER)))];
   return {
     id: "joey", name: "bass.joey", characterId: "joey", position: kit.standAt(192 * 5, 176 * 6),
-    height: kit.spriteHeight(28 * 6), facing: "west", visibleWhen: cond.flag("joey.back"),
+    height: kit.spriteHeight(JOEY_CANVAS_HEIGHT * 6), facing: "west", visibleWhen: cond.flag("joey.back"),
     navigationGround: ground, navigationPadding: 0, follow: { speed: 4.5, park: { spread: JOEY_SPREAD, zones } },
     clickBox: JOEY_CLICK_BOX,
     hasCollision: false, castShadow: false, receivesLight: false,
     verbs: { look: talk, use: talk, talk },
-    useItem: {
-      [BAR]: [otherwise(...JOEY_BAR_ANALYSIS)],
-      [SPANNER]: [otherwise(...lines(["player", 219], ["joey", 126], ["joey", 480]))],
-      [SANDWICH]: [otherwise(...lines(["player", 219], ["joey", 216], ["joey", 217], ["player", 527]))],
-    },
+    useItem: Object.fromEntries(Object.entries(JOEY_ANALYSIS).map(([id, script]) => [id, [otherwise(...script)]])),
     useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
   };
 };
