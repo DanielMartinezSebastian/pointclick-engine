@@ -877,6 +877,113 @@
      ]
     }
    ]
+  },
+  "alarm_flash": {
+   "idle": [
+    {
+     "image": "sprites/alarm_flash/10496.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10497.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10498.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10499.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10500.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10501.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10502.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10503.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10504.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    },
+    {
+     "image": "sprites/alarm_flash/10505.png",
+     "rect": [
+      156,
+      72,
+      5,
+      9
+     ]
+    }
+   ]
+  },
+  "alarm_light": {
+   "idle": [
+    {
+     "image": "sprites/alarm_light/10433.png",
+     "rect": [
+      88,
+      52,
+      16,
+      11
+     ]
+    }
+   ]
   }
  },
  "layers": {
@@ -902,6 +1009,9 @@
    "foreground": false
   },
   "sarnie_s4": {
+   "foreground": false
+  },
+  "alarm_flash": {
    "foreground": false
   }
  }

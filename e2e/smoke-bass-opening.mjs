@@ -198,6 +198,31 @@ try {
     await click(176, 57); await settle();
     assert.equal(await status.getAttribute("data-locked"), "false");
     console.log("taller: armario vigilado, palanca, botones y regreso sin repetir la bienvenida");
+    // Como en el original, la ventana es corta: se coge lo que da tiempo y, si falta algo, se provoca otra alarma.
+    const flagsNow = async () => JSON.parse(await player.getAttribute("data-flags"));
+    const owned = async () => JSON.parse(await player.getAttribute("data-inventory"));
+    let alarms = 0;
+    while (!((await owned()).includes("spanner") && (await owned()).includes("sandwich"))) {
+      assert.ok(++alarms <= 3, "No se han podido recoger la llave y el bocadillo en tres alarmas");
+      await click(67, 87); await settle();
+      assert.equal(await scene(), "bass-s2");
+      await click(140, 122); await settle();
+      assert.equal((await flagsNow())["jobs.away"], true);
+      assert.equal(await status.getAttribute("data-locked"), "false");
+      await click(265, 85); await settle();
+      assert.equal(await scene(), "bass-s4");
+      if (!(await flagsNow())["workshop.cupboardOpen"]) { await click(135, 85); await settle(); }
+      if (!(await owned()).includes("spanner")) { await click(129, 90); await settle(); }
+      // Fila superior del bocadillo: Joey, si ha seguido a Foster hasta el armario, tapa el resto con su caja de ratón.
+      if (!(await owned()).includes("sandwich")) { await click(126, 83.5); await settle(); }
+      await page.waitForFunction(() => JSON.parse(document.querySelector('[data-testid="bass-player"]').dataset.flags)["alarm.phase"] === 0, null, { timeout: 60000 });
+      assert.equal(await status.getAttribute("data-locked"), "false");
+    }
+    const flags = JSON.parse(await player.getAttribute("data-flags"));
+    assert.equal(flags["jobs.away"], false);
+    assert.equal(flags["alarm.active"], false);
+    assert.equal(flags["workshop.cupboardOpen"], false);
+    console.log(`alarma (${alarms}): Hobbins sale, Foster recoge llave y bocadillo, el NPC vuelve y cierra el armario`);
     assert.deepEqual(errors, []);
   } else {
   await page.getByRole("button", { name: "Reiniciar", exact: true }).waitFor({ timeout: 25000 });

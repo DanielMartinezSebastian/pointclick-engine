@@ -6,9 +6,10 @@ import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-c
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, S0_LOW, S2 } from "../bass-opening";
 import { JOEY } from "../../app/demos/bass-ref/characters";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES } from "./index";
-import { CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4, SANDWICH, SPANNER } from "./ids";
+import { ALARM_ACTIVE, ALARM_PHASE, CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4, SANDWICH, SPANNER } from "./ids";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "./visuals";
 import { workshopAt } from "./workshop";
+import { installBassAlarm } from "./alarm";
 
 let pt: Playthrough | undefined;
 afterEach(() => { pt?.dispose(); pt = undefined; });
@@ -17,6 +18,7 @@ const events: string[] = [];
 async function escapeAndWake(wake = true) {
   lines.length = 0; events.length = 0;
   pt = createPlaythrough(BASS_FULL_CONTENT, { onRuntime: (runtime) => {
+    installBassAlarm(runtime);
     runtime.on("dialog:triggered", (e) => lines.push({ key: e.dialogKey, speaker: e.speaker }));
     runtime.on("custom", (e) => events.push(e.name));
   } });
@@ -111,6 +113,57 @@ describe("BASS ampliado: Joey activo", () => {
 });
 
 describe("BASS ampliado: taller de Hobbins", () => {
+  it("la alarma permite entrar al taller vacío y recoger los objetos mediante un recorrido real", async () => {
+    const game = await escapeAndWake();
+    await game.use("right_exit_rm2"); await game.use("sc4_left_exit");
+    await game.use("top_lift");
+    expect(game.state().flags[ALARM_ACTIVE]).toBe(true);
+    expect(game.state().flags[JOBS_AWAY]).toBe(true);
+    expect(getInputLockState().inputLocked).toBe(false);
+    await game.use("right_exit_rm2");
+    expect(game.state().sceneId).toBe(S4);
+    await game.use("cupboard_s4"); await game.use("spanner_s4"); await game.use("sarnie_s4");
+    expect(game.state().inventory).toEqual(expect.arrayContaining([SPANNER, SANDWICH]));
+    // Los NPC siguen ejecutándose aunque la escena visible sea el taller.
+    for (let i = 0; i < 80 && game.state().flags[ALARM_PHASE] !== 0; i++) { game.clock.advance(1000); await game.settle(); }
+    expect(game.state().flags[ALARM_PHASE]).toBe(0);
+    expect(game.state().flags[JOBS_AWAY]).toBe(false);
+    expect(game.state().flags[CUPBOARD_OPEN]).toBe(false);
+    expect(game.state().inventory.filter((id) => id === SPANNER)).toHaveLength(1);
+  });
+  it("perder la ventana devuelve la vigilancia y se puede provocar otra alarma", async () => {
+    const game = await escapeAndWake();
+    await game.use("top_lift");
+    await game.use("right_exit_rm2");
+    for (let i = 0; i < 80 && game.state().flags[ALARM_PHASE] !== 0; i++) { game.clock.advance(1000); await game.settle(); }
+    await game.use("cupboard_s4"); await game.use("spanner_s4");
+    expect(game.state().inventory).not.toContain(SPANNER);
+    expect(game.state().flags[CUPBOARD_OPEN]).not.toBe(true);
+    await game.use("sc4_left_exit"); await game.use("top_lift");
+    expect(game.state().flags[JOBS_AWAY]).toBe(true);
+    expect(game.state().flags[ALARM_ACTIVE]).toBe(true);
+    expect(getInputLockState().inputLocked).toBe(false);
+  });
+  it("restaurar durante la reparación reanuda su fase y no deja a Hobbins ausente para siempre", async () => {
+    const game = await escapeAndWake(); await game.use("top_lift");
+    const snapshot = game.save(); game.dispose();
+    pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot, onRuntime: installBassAlarm });
+    for (let i = 0; i < 80 && pt.state().flags[ALARM_PHASE] !== 0; i++) { pt.clock.advance(1000); await pt.settle(); }
+    expect(pt.state().flags[ALARM_PHASE]).toBe(0);
+    expect(pt.state().flags[JOBS_AWAY]).toBe(false);
+    expect(pt.state().flags[ALARM_ACTIVE]).toBe(false);
+  });
+  it("restaurar antes de la charla de la alarma no deja una espera de Foster sin consumidor", async () => {
+    const game = await escapeAndWake();
+    game.runtime.executeCommand({ type: "hotspot:interact", hotspotId: "top_lift", verb: "use" });
+    for (let i = 0; i < 80; i++) await Promise.resolve();
+    expect(game.state().flags[ALARM_PHASE]).toBe(1);
+    const snapshot = game.save(); game.dispose();
+    pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot, onRuntime: installBassAlarm });
+    for (let i = 0; i < 80 && pt.state().flags[ALARM_PHASE] !== 0; i++) { pt.clock.advance(1000); await pt.settle(); }
+    expect(pt.state().flags[ALARM_PHASE]).toBe(0);
+    expect(pt.state().flags[JOBS_AWAY]).toBe(false);
+  });
   it("se puede entrar antes de reactivar a Joey y la bienvenida no se repite al regresar", async () => {
     const game = await escapeAndWake(false);
     lines.length = 0;

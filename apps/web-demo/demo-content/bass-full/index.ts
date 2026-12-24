@@ -4,6 +4,9 @@ import { companionJoey, JOEY_TALK, JOEY_WELCOME } from "./joey";
 import { WORKSHOP_ITEMS, WORKSHOP_SCENE, workshopAt } from "./workshop";
 import { JOBS_ITEM_DIALOGUES, JOBS_TALK } from "./jobsworth";
 import { S4 } from "./ids";
+import { ALARM_ACTIVE, JOBS_AWAY } from "./ids";
+import { ALARM_LIFT_USE } from "./alarm";
+import { ALARM_SPRITES } from "./visuals";
 import texts from "./texts.json";
 
 // Composición: el comienzo sigue siendo la misma demo; aquí se sustituye su cierre por la continuación.
@@ -15,9 +18,18 @@ export const BASS_FULL_CONTENT: GameContent = {
   ...OPENING_CONTENT,
   items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS],
   scenes: [...OPENING_CONTENT.scenes.map((scene) => scene.id !== S2 ? scene : {
-    ...scene, npcs: [...(scene.npcs ?? []), companionJoey(conveyor.ground)],
+    ...scene, sprites: [...(scene.sprites ?? []), ...ALARM_SPRITES],
+    npcs: [...(scene.npcs ?? []), companionJoey(conveyor.ground), {
+      ...WORKSHOP_SCENE.npcs!.find((npc) => npc.id === "jobsworth")!, position: workshopAt(296, 120),
+      navigationGround: conveyor.ground, visibleWhen: cond.flag(JOBS_AWAY), approach: undefined,
+      verbs: Object.fromEntries(["look", "use", "talk"].map((verb) => [verb, [otherwise(act.say("t.4332", "jobsworth"), act.say("t.4331", "jobsworth"))]])),
+    }],
     hotspots: scene.hotspots?.map((hotspot) => hotspot.id === "right_exit_rm2" ? {
       ...hotspot, verbs: { look: enterWorkshop, use: enterWorkshop },
+    } : hotspot.id === "top_lift" ? {
+      ...hotspot, approach: workshopAt(136, 128), verbs: { ...hotspot.verbs, use: [
+        { when: cond.flag(ALARM_ACTIVE), do: [act.animate("player", "shrug", { wait: true })] }, otherwise(...ALARM_LIFT_USE),
+      ] },
     } : hotspot.id === "dead_loader" ? {
       ...hotspot, verbs: Object.fromEntries(Object.entries(hotspot.verbs ?? {}).map(([verb, branches]) => [verb,
         branches.map((branch) => ({ ...branch, do: [act.setFlag("loader.seen"), ...branch.do] })),

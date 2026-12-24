@@ -2,7 +2,7 @@ import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Condition, type SceneS
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../bass-opening/visuals";
 import assets from "./actors.json";
-import { CUPBOARD_OPEN, LATHE_ON, LASER_ON, S4 } from "./ids";
+import { ALARM_ACTIVE, CUPBOARD_OPEN, LATHE_ON, LASER_ON, S4 } from "./ids";
 
 const ROOT = "/assets/demos/bass-full";
 const clip = (frames: string[], loop = true): CharacterClip => ({ frames: frames.map((f) => `${ROOT}/${f}`), fps: assets.fps, loop });
@@ -49,3 +49,4 @@ export const WORKSHOP_SPRITES: SceneSprite[] = [
   sprite("spanner_s4", "idle", false, cond.all(cond.flag(CUPBOARD_OPEN), cond.not(cond.flag("spanner.taken")))),
   sprite("sarnie_s4", "idle", false, cond.all(cond.flag(CUPBOARD_OPEN), cond.not(cond.flag("sandwich.taken")))),
 ];
+export const ALARM_SPRITES = [sprite("alarm_flash", "idle", true, cond.flag(ALARM_ACTIVE)), sprite("alarm_light", "idle", false, cond.flag(ALARM_ACTIVE))];

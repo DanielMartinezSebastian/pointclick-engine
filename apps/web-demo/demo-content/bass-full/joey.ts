@@ -53,12 +53,20 @@ export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
 export const JOEY_BAR_ANALYSIS = lines(["player", 219], ["joey", 197], ["player", 123], ["joey", 218], ["joey", 206]);
 
 const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] } });
+// Caja de ratón del compact de Joey: 20 px de ancho, de 24 px sobre los pies a 1 px por debajo ([182,152,202,177] con los
+// pies en 176). No la altura del sprite: con ella, Joey tapa los objetos pequeños del armario abierto del taller.
+const JOEY_PX_X = kit.standAt(1, 0)[0] - kit.standAt(0, 0)[0];
+const JOEY_CLICK_BOX = {
+  halfSize: [10 * 5 * JOEY_PX_X, kit.spriteHeight(25 * 6) / 2, 0.05] as [number, number, number],
+  offset: [0, kit.spriteHeight(25 * 6) / 2 - kit.spriteHeight(6) - 0.95, 0] as [number, number, number],
+};
 export const companionJoey = (ground: GameSceneGround): GameSceneNpc => {
   const talk = [branch(cond.not(cond.flag("joey.greeted")), act.startDialogue(JOEY_WELCOME.id)), otherwise(act.startDialogue(JOEY_TALK.id))];
   return {
     id: "joey", name: "bass.joey", characterId: "joey", position: kit.standAt(192 * 5, 176 * 6),
     height: kit.spriteHeight(28 * 6), facing: "west", visibleWhen: cond.flag("joey.back"),
     navigationGround: ground, navigationPadding: 0, follow: { distance: 2.6, speed: 4.5 },
+    clickBox: JOEY_CLICK_BOX,
     hasCollision: false, castShadow: false, receivesLight: false,
     verbs: { look: talk, use: talk, talk },
     useItem: {

@@ -7,3 +7,6 @@ export const JOBS_AWAY = "jobs.away";
 export const CUPBOARD_OPEN = "workshop.cupboardOpen";
 export const LATHE_ON = "workshop.latheOn";
 export const LASER_ON = "workshop.laserOn";
+export const ALARM_ACTIVE = "alarm.active";
+export const ALARM_PHASE = "alarm.phase";
+export const ALARM_READY = "alarm.jobsReady";
