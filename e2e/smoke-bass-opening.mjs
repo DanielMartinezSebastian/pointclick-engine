@@ -13,6 +13,18 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+// Músicas que el navegador reproduce de verdad, en orden: "1-2" es la pista 2 del banco 1.
+await page.addInitScript(() => {
+  window.__music = [];
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    const track = this.src.match(/section-(\d)-music-(\d)/);
+    if (track) window.__music.push({ track: `${track[1]}-${track[2]}`, loop: this.loop, el: this });
+    return play.call(this);
+  };
+});
+const music = () => page.evaluate(() => window.__music.map(({ track, loop }) => track + (loop ? "" : " una vez")));
+const sounding = () => page.evaluate(() => window.__music.filter(({ el }) => !el.paused && !el.ended).map(({ track }) => track));
 const status = page.getByTestId("bass-status");
 const player = page.getByTestId("bass-player");
 const scene = () => status.getAttribute("data-scene");
@@ -331,9 +343,48 @@ try {
     await clickJoey(); await settle();
     assert.ok(await spoken(4419, 4499), "Joey no se ha despertado");
     console.log("horno: Joey fuerza la ranura, LINC mata a Reich y Foster se lleva su tarjeta y sus gafas");
+    // ── Bloque 3: la pasarela ──
+    const useCard = async (x, y) => {
+      await pick(JSON.parse(await player.getAttribute("data-inventory")).filter(Boolean).indexOf("card"));
+      await clickClear(x, y, { button: "left" }); // con un objeto en la mano, el botón derecho lo guarda
+    };
     await click(278, 115);
-    await page.getByText("Foster y Joey salen del horno").waitFor({ timeout: 30000 });
-    console.log("final del bloque 2");
+    await flagIs("walkway.stairs", "up2", 30000); await page.waitForTimeout(900); await shot("stairs-up");
+    await flagIs("walkway.joeyClimb", "fly2", 30000); await page.waitForTimeout(2500); await shot("stairs-joey");
+    await settle();
+    assert.equal(await scene(), "bass-s6");
+    assert.ok(await spoken(511, 512), "Foster no comenta la altura al salir");
+    await shot("walkway");
+    await clickJoey(); await waitChoices(); await choose(8531, true);
+    await clickClear(2, 100);
+    await page.getByRole("status").filter({ hasText: "todavía no está montada" }).waitFor({ timeout: 30000 });
+    await settle();
+    assert.equal(await scene(), "bass-s6");
+    await clickClear(313, 140); await settle();
+    assert.equal(await scene(), "bass-s7");
+    await shot("lift");
+    await useCard(148, 69); await settle();
+    assert.ok(await spoken(8387, 8388), "La tarjeta no se prueba en el ascensor");
+    await clickClear(177, 110, { button: "left" }); await settle();
+    assert.ok(await spoken(8224, 8225), "El terminal no responde");
+    await clickClear(312, 140); await settle();
+    assert.equal(await scene(), "bass-s8");
+    await shot("wreck");
+    await click(176, 146); await waitChoices(); await choose(8827); await choose(9117, true);
+    await click(150, 188); await settle();
+    assert.equal(await scene(), "bass-s7");
+    await clickClear(3, 100); await settle();
+    assert.equal(await scene(), "bass-s6");
+    assert.deepEqual(await sounding(), ["2-3"]);
+    await clickClear(85, 105); await settle();
+    assert.equal(await scene(), "bass-s3");
+    assert.ok(await spoken(8841, 8857), "Joey no se despide al bajar Foster");
+    assert.deepEqual(await sounding(), []);
+    await shot("furnace-again");
+    const heard = (await music()).filter((track, i, all) => track !== all[i - 1]);
+    console.log(`pasarela: Joey sube volando, ascensor, helicóptero y vuelta al horno; música ${heard.join(" → ")}`);
+    assert.deepEqual(heard.slice(-3), ["1-2", "1-4 una vez", "2-3"]);
+    assert.ok(heard.includes("1-3"), "No ha sonado la música del taller");
     assert.deepEqual(errors, []);
   } else {
   await page.getByRole("button", { name: "Reiniciar", exact: true }).waitFor({ timeout: 25000 });
