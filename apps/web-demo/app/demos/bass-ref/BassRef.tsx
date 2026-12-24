@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useSceneAnimationStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
@@ -54,19 +54,32 @@ function FlatColors() {
 interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition> }
 
 /** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
-function PlayerStatus() {
+function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Guiones en curso por cola y animaciones pendientes: lo que retiene un bloqueo de entrada.
+    const scripts = new Map<number, string>();
+    const events: string[] = [];
+    const record = (e: { type: string }) => { events.push(JSON.stringify(e).slice(0, 140)); events.splice(0, events.length - 20); update(); };
     const update = () => {
       const state = useSceneStore.getState();
       ref.current?.setAttribute("data-player", playerNative().join(","));
       ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
       ref.current?.setAttribute("data-height", String(playerNativeHeight()));
       ref.current?.setAttribute("data-npcs", JSON.stringify(state.npcPositions));
+      ref.current?.setAttribute("data-flags", JSON.stringify(useWorldStateStore.getState().flags));
+      ref.current?.setAttribute("data-scripts", JSON.stringify([...scripts.values()]));
+      ref.current?.setAttribute("data-events", JSON.stringify(events));
+      ref.current?.setAttribute("data-requests", JSON.stringify(useSceneAnimationStore.getState().requests));
+      ref.current?.setAttribute("data-inventory", JSON.stringify(useInventoryStateStore.getState().slots.flatMap((slot) => slot ? [slot.id] : [])));
     };
     update();
-    return useSceneStore.subscribe(update);
-  }, []);
+    const offs = [useSceneStore.subscribe(update), useWorldStateStore.subscribe(update), useInventoryStateStore.subscribe(update), useSceneAnimationStore.subscribe(update),
+      runtime.on("script:started", (e) => { scripts.set(e.id, e.lane ?? ""); update(); }),
+      runtime.on("script:finished", (e) => { scripts.delete(e.id); update(); }),
+      ...(["hotspot:interacted", "input:lockChanged", "dialogue:started", "dialogue:ended", "player:walkStarted", "player:walkCompleted", "player:walkAborted", "scene:changed"] as const).map((type) => runtime.on(type, record))];
+    return () => offs.forEach((off) => off());
+  }, [runtime]);
   return <div hidden ref={ref} data-testid="bass-player" />;
 }
 
@@ -85,7 +98,7 @@ function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacte
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
           data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id}
           data-speech-key={speechKey} data-speaker={controller.speechSpeaker} data-npc-walks={npcWalks} />
-        <PlayerStatus />
+        <PlayerStatus runtime={runtime} />
         <BassOverlay rules={rules} />
       </>} />
   );

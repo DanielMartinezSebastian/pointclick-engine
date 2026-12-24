@@ -124,6 +124,8 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
     ground: groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!]))),
     depthScale: flat(Math.min(...ys), Math.max(...ys), room === "s0-low" ? MINI_HEIGHT : FOSTER_HEIGHT),
     pixelArt: PIXEL_ART,
+    // Como la lista de ratón del juego: entre cajas solapadas (ascensor y agujero) gana la primera, la del cursor.
+    hotspotPick: "listOrder",
     walls: [],
     interactions: [],
     planes: masks(room),

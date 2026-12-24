@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
-import { useWorldStateStore, type CutsceneSequence } from "@pointclick-engine/engine-core";
+import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
@@ -20,6 +20,7 @@ export interface BassAdventureConfiguration {
   description: string;
   endEvent: string;
   endText: string;
+  setup?: (runtime: GameRuntime) => () => void;
 }
 const OPENING_CONFIGURATION: BassAdventureConfiguration = {
   game: { content: OPENING_CONTENT, rules: OPENING_RULES, start: OPENING_START, characters: OPENING_CHARACTERS,
@@ -63,10 +64,14 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
     return (
       <BassGame {...game}
         playerCharacters={playerCharacters}
-        onRuntime={(runtime) => runtime.on("custom", (event) => {
+        onRuntime={(runtime) => {
+          const cleanup = configuration.setup?.(runtime);
+          const off = runtime.on("custom", (event) => {
           if (event.name === configuration.endEvent) setStage("end");
           if (event.name === OPENING_DEATH) setStage("death");
-        })} />
+          });
+          return () => { cleanup?.(); off(); };
+        }} />
     );
   }
 

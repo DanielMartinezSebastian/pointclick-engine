@@ -11,7 +11,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
 import { DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
-import { registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
+import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
@@ -228,19 +228,24 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
 /** Zona de la escena bajo el puntero (la primera que lo contiene y está activa según sus flags). */
 const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
   const scene = useSceneStore.getState();
-  const npc = scene.scene.npcs?.find((n) => n.id === "joey");
-  const joey = npc && evaluateCondition(npc.visibleWhen, getConditionContext()) ? scene.npcPositions.joey ?? npc.position : undefined;
-  if (joey) {
-    const [px, py] = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] }).worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
-    if (Math.abs(x - px / 5) <= 10 && y >= py / 6 - speakerHeight("joey") && y <= py / 6) {
-      return { box: [0, 0, 0, 0], label: "bass.joey", hotspotId: "joey" } satisfies BassHover;
+  const flags = useWorldStateStore.getState().flags;
+  for (const npc of scene.scene.npcs ?? []) {
+    if ((!npc.verbs && !npc.dialogueId && !npc.useItem) || !evaluateCondition(npc.visibleWhen, getConditionContext())) continue;
+    // La misma caja que el clic del motor: el hotspot del NPC (sigue su posición viva), con el margen del volumen clicable.
+    const hotspot = scene.scene.hotspots?.find((h) => h.id === npc.id);
+    if (!hotspot) continue;
+    const [cx, cy, cz] = hotspot.position;
+    const [hx, hy] = hotspot.halfSize.map((n) => n * DROP_HIT_SCALE);
+    const [left] = FRAME_PROJECTION.worldToPixel([cx - hx!, cy, cz]), [right] = FRAME_PROJECTION.worldToPixel([cx + hx!, cy, cz]);
+    const [, top] = FRAME_PROJECTION.worldToPixel([cx, cy + hy!, cz]), [, bottom] = FRAME_PROJECTION.worldToPixel([cx, cy - hy!, cz]);
+    if (x >= left / 5 && x <= right / 5 && y >= top / 6 && y <= bottom / 6) {
+      const alias = (BASS_HOVER[sceneId] ?? []).find((hover) => hover.hotspotId === npc.id && (!hover.flag || !!flags[hover.flag]) && (!hover.notFlag || !flags[hover.notFlag]));
+      return { box: [0, 0, 0, 0], label: alias?.label ?? npc.name, hotspotId: npc.id } satisfies BassHover;
     }
   }
-  const flags = useWorldStateStore.getState().flags;
   return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag, hotspotId }) => {
     const target = scene.scene.npcs?.find((npc) => npc.id === hotspotId);
-    return x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag])
-      && (!target || evaluateCondition(target.visibleWhen, getConditionContext()));
+    return !target && x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag]);
   });
 };
 
