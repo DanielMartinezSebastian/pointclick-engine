@@ -39,7 +39,8 @@ export function importedRoom(key: keyof typeof rooms.rooms, sceneId: string) {
     const obj = r.objects.find((o) => o.id === id);
     if (!obj) throw new Error(`Objeto no importado: ${id}`);
     const area = behaviour.area ?? obj.box as Box;
-    const [x0, y0, x1, y1] = area;
+    // Algunas salidas originales miden 300 px de alto: fuera de la pantalla, el clic no las alcanzaría.
+    const [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, area[2]), Math.min(191, area[3])];
     const [ax, ay, facing] = behaviour.approach ?? ("approach" in obj ? obj.approach as [number, number, NpcFacing?] : []);
     const { when } = behaviour;
     (BASS_HOVER[sceneId] ??= []).push({ box: area, label: `t.${obj.name}`, hotspotId: id, ...when, ...(behaviour.exit ? { exit: behaviour.exit } : {}) });

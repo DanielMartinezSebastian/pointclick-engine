@@ -1,14 +1,14 @@
 // Sala 3, el horno: ascensor bajo (4196-4201), llegada de Joey (FLY_LOGIC 4202), cámara de LINC (4205/4206), la ranura
 // (SLOT_MISSION 4211 y CORNER_MISSION 4213), Reich (SHADES_LOGIC 4212) y la salida (guion 40).
 import { act, branch, cond, dialogue, getSceneState, getWorldState, otherwise, type Action, type DialogueChoice, type GameRuntime, type GameSceneConfig, type ScriptRun } from "@pointclick-engine/engine-core";
-import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_MISSION, JOEY_STAGE, JOBS_AWAY, LOW_LIFT, REICH, REICH_MUSIC, REICH_SHOT, S3, SHADES } from "./ids";
+import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_MISSION, JOEY_STAGE, JOEY_UP, JOBS_AWAY, LOW_LIFT, REICH, REICH_MUSIC, REICH_SHOT, S3, SHADES } from "./ids";
 import { companionJoey, JOEY_ANALYSIS, JOEY_PARK_ZONES } from "./joey";
 import { during, FREE_GROUND, liftSfx } from "./machine";
 import { framesOf, FURNACE_SPRITES } from "./machineVisuals";
+import { CLIMB_UP } from "./walkway";
 import { sectorMusic } from "../bass-opening/music";
 import { at, cycles, importedRoom, kit, line, player, say } from "./room";
 
-export const BASS_FULL_END = "bass.full.end";
 const LASER_SFX = "/assets/demos/bass-opening/sfx/section-1-12.wav"; // fx288
 const joey = (...ids: number[]) => ids.map((id) => line("joey", id));
 const stage = (equals: number) => cond.flag(JOEY_STAGE, { equals });
@@ -69,7 +69,7 @@ export const FORCE_SLOT: Action[] = [
 // ── Sala ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const { ground, base, hot } = importedRoom("s3", S3);
 const DOOR_OPEN = cond.flag(FURNACE_DOOR);
-const LEAVE = branch(DOOR_OPEN, act.emit(BASS_FULL_END));
+const LEAVE = branch(DOOR_OPEN, ...CLIMB_UP);
 const talkToJoey = [
   branch(stage(5), ...WAKE_JOEY),
   branch(stage(6), act.startDialogue(JOEY_AFTER_TALK.id)),
@@ -77,11 +77,11 @@ const talkToJoey = [
 ];
 const companion = companionJoey(ground, JOEY_PARK_ZONES.s3);
 export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
-  ...base, id: S3, label: "bass.full.furnace", music: sectorMusic({ shot: cond.flag(REICH_MUSIC), hobbins: cond.flag(JOBS_AWAY) }), playerSpawn: at(208, 160),
+  ...base, id: S3, label: "bass.full.furnace", music: sectorMusic({ silent: cond.flag(JOEY_UP), shot: cond.flag(REICH_MUSIC), hobbins: cond.flag(JOBS_AWAY) }), playerSpawn: at(208, 160),
   depthScale: kit.depthScaleRows({ by: 120 * 6, px: 56 * 6 }, { by: 188 * 6, px: 56 * 6 }),
   sprites: FURNACE_SPRITES,
   npcs: [{
-    ...companion, position: at(216, 136), visibleWhen: cond.flag(JOEY_FURNACE, { equals: "here" }),
+    ...companion, position: at(216, 136), visibleWhen: cond.all(cond.flag(JOEY_FURNACE, { equals: "here" }), cond.not(cond.flag(JOEY_UP))),
     verbs: { look: talkToJoey, use: talkToJoey, talk: talkToJoey },
     // Con el circuito antiestrés saltado, primero se disculpa (texto 4212) y luego analiza.
     useItem: Object.fromEntries(Object.entries(JOEY_ANALYSIS).map(([id, [ask0, ...reply]]) => [id, [

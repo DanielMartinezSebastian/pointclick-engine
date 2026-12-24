@@ -18,8 +18,11 @@ type Stage = "title" | "intro" | "game" | "end" | "death";
 export interface BassAdventureConfiguration {
   game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters">;
   description: string;
-  endEvent: string;
-  endText: string;
+  /** Evento que cierra la partida con un panel final; la ampliación no tiene. */
+  endEvent?: string;
+  endText?: string;
+  /** Aviso breve sobre la partida, sin interrumpirla. */
+  notice?: (event: { name: string; payload?: unknown }) => string | undefined;
   setup?: (runtime: GameRuntime) => () => void;
 }
 const OPENING_CONFIGURATION: BassAdventureConfiguration = {
@@ -49,6 +52,12 @@ function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string
  */
 export default function BassOpening({ configuration = OPENING_CONFIGURATION }: { configuration?: BassAdventureConfiguration }) {
   const [stage, setStage] = useState<Stage>("title");
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const [font, setFont] = useState<BassFont | null>(null);
   const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"]));
   const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
@@ -63,18 +72,21 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
     return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
   }, [climbing, crouched, game.playerCharacters]);
   if (stage === "game") {
-    return (
+    return (<>
       <BassGame {...game}
         playerCharacters={playerCharacters}
         onRuntime={(runtime) => {
           const cleanup = configuration.setup?.(runtime);
           const off = runtime.on("custom", (event) => {
-          if (event.name === configuration.endEvent) setStage("end");
+          const message = configuration.notice?.(event);
+          if (message) setNotice(message);
+          if (configuration.endEvent && event.name === configuration.endEvent) setStage("end");
           if (event.name === OPENING_DEATH) setStage("death");
           });
           return () => { cleanup?.(); off(); };
         }} />
-    );
+      {notice && <p className={own.notice} role="status">{notice}</p>}
+    </>);
   }
 
   return (

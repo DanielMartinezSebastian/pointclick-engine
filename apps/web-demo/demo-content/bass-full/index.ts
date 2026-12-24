@@ -8,6 +8,7 @@ import { ALARM_LIFT_USE } from "./alarm";
 import { CONVEYOR_LOADERS, DESCEND, FACTORY_LOADERS } from "./machine";
 import { FURNACE_SCENE_CONFIG, JOEY_AFTER_TALK, JOEY_FURNACE_TALK } from "./furnace";
 import { CONVEYOR_SPRITES, FACTORY_LOADER_SPRITE } from "./machineVisuals";
+import { WALKWAY_DIALOGUES, WALKWAY_SCENES } from "./walkway";
 import { hoverCondition, say, type HoverWhen } from "./room";
 import { BASS_HOVER } from "../bass-ref";
 import { ALARM_SPRITES } from "./visuals";
@@ -65,8 +66,8 @@ export const BASS_FULL_CONTENT: GameContent = {
   items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9), item(SHADES, 10)],
   scenes: [...OPENING_CONTENT.scenes.map((scene) => ({ ...(scene.id === S2 ? conveyorScene : scene), music: SECTOR_MUSIC })).map((scene) => scene.id === S0_LOW || scene.id === S0_HIGH ? {
     ...scene, npcs: [...(scene.npcs ?? []), ...FACTORY_LOADERS], sprites: [...(scene.sprites ?? []), FACTORY_LOADER_SPRITE],
-  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG],
-  dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES],
+  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, ...WALKWAY_SCENES],
+  dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES, ...WALKWAY_DIALOGUES],
 };
 const importedKeys = new Set(Object.keys(texts).map((id) => `t.${id}`));
 export const BASS_FULL_RULES = [
@@ -75,4 +76,7 @@ export const BASS_FULL_RULES = [
   { key: "bass.joey", phrases: ["Joey"] },
   { key: "bass.full.workshop", phrases: ["Taller de Hobbins"] },
   { key: "bass.full.furnace", phrases: ["Horno"] },
+  { key: "bass.full.stairs", phrases: ["Pasarela"] },
+  { key: "bass.full.lift", phrases: ["Ascensor"] },
+  { key: "bass.full.wreck", phrases: ["Restos del helicóptero"] },
 ];

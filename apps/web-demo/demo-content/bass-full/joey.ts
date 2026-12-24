@@ -94,6 +94,7 @@ export const JOEY_PARK_ZONES = {
   s2: [zone([40, 104, 240, 160], true), zone([64, 120, 208, 144], false), zone([88, 104, 184, 120], false)],
   s4: [zone([96, 104, 192, 168], true), zone([96, 128, 176, 144], false)],
   s3: [zone([168, 120, 232, 193], true)],
+  walkway: [zone([48, 144, 256, 159], true)],
 };
 const JOEY_SPREAD: [number, number] = [px(32, 136)[0] - px(0, 136)[0], px(0, 152)[2] - px(0, 136)[2]];
 export const companionJoey = (ground: GameSceneGround, zones: FollowParkZone[]): GameSceneNpc => {

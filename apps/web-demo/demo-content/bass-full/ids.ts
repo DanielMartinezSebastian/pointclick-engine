@@ -1,4 +1,7 @@
 export const S4 = "bass-s4";
+export const S6 = "bass-s6";
+export const S7 = "bass-s7";
+export const S8 = "bass-s8";
 export const SPANNER = "spanner";
 export const SANDWICH = "sandwich";
 // Var501 permite coger objetos cuando Jobsworth ya abandonó el sector. La alarma temporal
@@ -43,3 +46,15 @@ export const BODY = "furnace.body";
 export const REICH_MUSIC = "furnace.reichMusic";
 /** La escena de la ranura está en curso: al restaurar a medias, se deshace. */
 export const FURNACE_SCENE = "furnace.scene";
+
+// ── Bloque 3: pasarela ──
+/** Tramo de escalera que recorre Foster: "up1" | "up2" | "down1" | "down2". */
+export const STAIRS = "walkway.stairs";
+/** Foster está subiendo o bajando: al restaurar a medias, se deja en pie en la pasarela. */
+export const CLIMBING = "walkway.climbing";
+/** Vuelo de Joey detrás de Foster: "start" y después cada secuencia. */
+export const JOEY_CLIMB = "walkway.joeyClimb";
+/** Joey ya está arriba (`joey_section` = 2) y no vuelve al horno. */
+export const JOEY_UP = "walkway.joey";
+/** Foster sabe que el ascensor no funciona (`seen_dis_lift`). */
+export const LIFT_DEAD = "walkway.liftDead";
