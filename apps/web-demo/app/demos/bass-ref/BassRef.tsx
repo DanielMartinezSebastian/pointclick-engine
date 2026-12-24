@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
@@ -67,6 +67,7 @@ function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
       ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
       ref.current?.setAttribute("data-height", String(playerNativeHeight()));
       ref.current?.setAttribute("data-npcs", JSON.stringify(state.npcPositions));
+      ref.current?.setAttribute("data-npc-motion", JSON.stringify(useNpcMotionStore.getState().actors));
       ref.current?.setAttribute("data-flags", JSON.stringify(useWorldStateStore.getState().flags));
       ref.current?.setAttribute("data-scripts", JSON.stringify([...scripts.values()]));
       ref.current?.setAttribute("data-events", JSON.stringify(events));
@@ -74,7 +75,7 @@ function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
       ref.current?.setAttribute("data-inventory", JSON.stringify(useInventoryStateStore.getState().slots.flatMap((slot) => slot ? [slot.id] : [])));
     };
     update();
-    const offs = [useSceneStore.subscribe(update), useWorldStateStore.subscribe(update), useInventoryStateStore.subscribe(update), useSceneAnimationStore.subscribe(update),
+    const offs = [useSceneStore.subscribe(update), useWorldStateStore.subscribe(update), useInventoryStateStore.subscribe(update), useSceneAnimationStore.subscribe(update), useNpcMotionStore.subscribe(update),
       runtime.on("script:started", (e) => { scripts.set(e.id, e.lane ?? ""); update(); }),
       runtime.on("script:finished", (e) => { scripts.delete(e.id); update(); }),
       ...(["hotspot:interacted", "input:lockChanged", "dialogue:started", "dialogue:ended", "player:walkStarted", "player:walkCompleted", "player:walkAborted", "scene:changed"] as const).map((type) => runtime.on(type, record))];

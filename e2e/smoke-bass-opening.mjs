@@ -41,13 +41,31 @@ async function settle(timeout = 120000) {
     }
     await page.waitForTimeout(150);
   }
-  throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")}`);
+  throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")} walking=${await player.getAttribute("data-walking")} speech=${await status.getAttribute("data-speech")} locked=${await status.getAttribute("data-locked")} animating=${await status.getAttribute("data-animating")} requests=${await player.getAttribute("data-requests")} scripts=${await player.getAttribute("data-scripts")} events=${await player.getAttribute("data-events")}`);
 }
 async function clickJoey() {
   const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
   assert.ok(joey, "Joey debe estar activo");
   const [x, y] = projection.worldToPixel([joey[0], joey[1] - 0.95, joey[2]]);
   await click(x / 5, y / 6 - 12);
+}
+// Hobbins hace su ronda: se hace clic donde está ahora (sin moverse aún, en su posición inicial).
+async function clickJobsworth() {
+  const { jobsworth } = JSON.parse(await player.getAttribute("data-npcs"));
+  if (!jobsworth) return click(192, 90);
+  const [x, y] = projection.worldToPixel([jobsworth[0], jobsworth[1] - 0.95, jobsworth[2]]);
+  await click(x / 5, y / 6 - 28);
+}
+// Hobbins va primero en la lista de ratón: un jugador espera a que no tape el objeto antes de pulsarlo.
+async function clickClear(x, y) {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    const { jobsworth } = JSON.parse(await player.getAttribute("data-npcs"));
+    const [px, py] = jobsworth ? projection.worldToPixel([jobsworth[0], jobsworth[1] - 0.95, jobsworth[2]]) : [-1e3, -1e3];
+    if (Math.abs(px / 5 - x) > 16 || y < py / 6 - 60 || y > py / 6 + 4) return click(x, y);
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`Hobbins tapa (${x}, ${y}) durante un minuto`);
 }
 async function waitChoices() {
   const deadline = Date.now() + 30000;
@@ -180,22 +198,22 @@ try {
     assert.ok(Math.abs(Number(await player.getAttribute("data-height")) - 56) < 0.1);
     const jobsGreeting = await page.evaluate(() => window.__guardLines.filter((l) => [4097, 4098, 4099, 4267, 4268, 4442, 4469, 4470, 4471].includes(Number(l.key.slice(2)))));
     assert.deepEqual(jobsGreeting.map((l) => l.key), ["t.4097", "t.4098", "t.4099", "t.4267", "t.4268", "t.4442", "t.4469", "t.4470", "t.4471"]);
-    await click(192, 90); await waitChoices();
+    await clickJobsworth(); await waitChoices();
     for (const id of [4314, 4232, 102, 4316, 4164, 4270, 4324, 4334, 4251, 4255, 4103, 4140, 4128]) await choose(id);
     await choose(4312, true);
     console.log("taller: bienvenida, Consejo, salida, guardias y conversaciones con Hobbins");
-    await click(135, 85); await settle();
+    await clickClear(135, 85); await settle();
     const reprimand = await page.evaluate(() => window.__guardLines.filter((l) => [4322, 4323].includes(Number(l.key.slice(2)))));
     assert.deepEqual(reprimand.map((l) => l.key), ["t.4322", "t.4323"]);
-    await click(176, 57); await settle();
-    await click(132, 65); await settle();
-    await click(67, 87); await settle();
+    await clickClear(176, 57); await settle();
+    await clickClear(132, 65); await settle();
+    await clickClear(67, 87); await settle();
     assert.equal(await scene(), "bass-s2");
     await click(265, 85); await settle();
     assert.equal(await scene(), "bass-s4");
     const greetings = await page.evaluate(() => window.__guardLines.filter((l) => l.key === "t.4097").length);
     assert.equal(greetings, 1, "La bienvenida del taller se ha repetido");
-    await click(176, 57); await settle();
+    await clickClear(176, 57); await settle();
     assert.equal(await status.getAttribute("data-locked"), "false");
     console.log("taller: armario vigilado, palanca, botones y regreso sin repetir la bienvenida");
     // Como en el original, la ventana es corta: se coge lo que da tiempo y, si falta algo, se provoca otra alarma.
@@ -223,6 +241,19 @@ try {
     assert.equal(flags["alarm.active"], false);
     assert.equal(flags["workshop.cupboardOpen"], false);
     console.log(`alarma (${alarms}): Hobbins sale, Foster recoge llave y bocadillo, el NPC vuelve y cierra el armario`);
+    // JOBS_S4: la ronda es aleatoria; en un minuto recorre puestos y hace al menos una tarea.
+    const seen = new Set(), spots = new Set(), states = new Set();
+    for (let t = 0; t < 60000 && (seen.size < 2 || spots.size < 3); t += 250) {
+      const motion = JSON.parse(await player.getAttribute("data-npc-motion"))['["bass-s4","jobsworth"]'];
+      if (motion?.animation) seen.add(motion.animation.name);
+      if (motion) spots.add(motion.position.map((n) => n.toFixed(1)).join(","));
+      const now = await flagsNow();
+      states.add(`torno=${Boolean(now["workshop.latheOn"])},láser=${Boolean(now["workshop.laserOn"])}`);
+      await page.waitForTimeout(250);
+    }
+    assert.ok(seen.size >= 1 && spots.size >= 2, `Hobbins no hace su ronda: ${[...seen]} / ${spots.size} posiciones`);
+    assert.equal(await status.getAttribute("data-locked"), "false");
+    console.log(`ronda de Hobbins: ${[...seen].join(", ")}; ${[...states].join(" | ")}`);
     assert.deepEqual(errors, []);
   } else {
   await page.getByRole("button", { name: "Reiniciar", exact: true }).waitFor({ timeout: 25000 });
