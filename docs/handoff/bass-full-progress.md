@@ -12,6 +12,33 @@
 - Comparación visual con el original aplazada. Las pruebas funcionales y de recursos sí están autorizadas.
 - Commits atómicos en inglés/minúsculas. No publicar ni hacer push por iniciativa propia.
 
+## Tarea pendiente para Claude: actualizar el motor al cerrar su iteración
+
+Petición del usuario (25-12-2026): **hacer esta tarea cuando termine la iteración actual de la
+demo**, sin interrumpirla ahora. La documentación ya está integrada en `main` mediante
+`8789dd17`; los metadatos de versión siguen separados en `release/0.7.0-docs` (`59353909`).
+
+- [ ] Comparar el `main` final con `release/0.7.0-docs` y revisar qué capacidades, API o pruebas
+  cambiaron desde el snapshot `5c163bb8`. Conservar todos los avances de la demo y del motor;
+  no fusionar a ciegas el candidato antiguo ni sobrescribir código más reciente.
+- [ ] Actualizar [el inventario de capacidades](../capabilities/README.md), las guías, README,
+  changelogs y [la ficha de versión](../releases/0.7.0.md) con el estado final real.
+- [ ] Resolver los dos bloqueos registrados: imports de directorio/sin extensión incompatibles
+  con Node ESM nativo y dependencia efectiva de React a través de las bindings de Zustand
+  usadas por los stores del core. Validar core en un consumidor externo sin React.
+- [ ] Preparar la versión definitiva de core y renderer **sobre el `main` actualizado**. La
+  propuesta actual es `0.7.0`; revisarla según los cambios finales. Coordinar manifests,
+  `VERSION`/`RENDERER_VERSION`, dependencia del renderer sobre core y `package-lock.json`.
+  En el momento de integrar la documentación, ambos manifests de `main` conservaban `0.6.0`.
+- [ ] Ejecutar `npm.cmd run build:packages`, tests, tipos, lint y build de integración; validar
+  tarballs, exports/subpaths, tipos y consumidor externo con bundler y Node ESM. Registrar
+  los resultados nuevos, sin reutilizar como actuales los recuentos del snapshot anterior.
+- [ ] Dejar la actualización revisada y commiteada en `main`, lista para publicar los paquetes
+  según [el procedimiento de release](../workflow/how-to-release.md). No hacer push ni publicar
+  por iniciativa propia: mantener la instrucción vigente de autorización separada.
+
+**La publicación de la demo y la comparación visual con el original siguen aplazadas.**
+
 ## Base comprobada
 
 - HEAD al comenzar: `7cf0cf2`; motor previo `a6066dd`, `33ccef4`.
