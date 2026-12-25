@@ -8,7 +8,7 @@ import { ALARM_LIFT_USE } from "./alarm";
 import { CONVEYOR_LOADERS, DESCEND, FACTORY_LOADERS } from "./machine";
 import { FURNACE_SCENE_CONFIG, JOEY_AFTER_TALK, JOEY_FURNACE_TALK } from "./furnace";
 import { CONVEYOR_SPRITES, FACTORY_LOADER_SPRITE } from "./machineVisuals";
-import { LEDGE_SPRITES, SKY_DIALOGUES, SKY_ITEMS, SKY_SCENES, skyRules, SWING } from "./sky";
+import { LEDGE_SPRITES, LINC_ITEMS, SKY_DIALOGUES, SKY_ITEMS, SKY_SCENES, skyRules, SWING } from "./sky";
 import { hoverCondition, say, type HoverWhen } from "./room";
 import { BASS_HOVER } from "../bass-ref";
 import { ALARM_SPRITES } from "./visuals";
@@ -17,7 +17,7 @@ import texts from "./texts.json";
 
 // Composición: el comienzo sigue siendo la misma demo; aquí se sustituye su cierre por la continuación.
 const conveyor = OPENING_CONTENT.scenes.find((scene) => scene.id === S2)!;
-const enterWorkshop = [otherwise(act.changeScene(S4, workshopAt(48, 120)), act.walkTo(workshopAt(112, 120)))];
+const enterWorkshop = [otherwise(act.changeScene(S4, workshopAt(48, 120)), act.walkTo(workshopAt(112, 120), { through: true }))];
 
 const shrug = act.animate("player", "shrug", { wait: true });
 /** Cambios sobre los objetos de la nave: la ampliación les añade estados y salidas que el comienzo no necesita. */
@@ -65,7 +65,7 @@ const HAND_ITEMS = [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9),
 export const BASS_FULL_START = OPENING_START;
 export const BASS_FULL_CONTENT: GameContent = {
   ...OPENING_CONTENT,
-  items: HAND_ITEMS.concat(Object.entries(SKY_ITEMS).filter(([id]) => !HAND_ITEMS.some((i) => i.id === id)).map(([id, name]) => (id === "anchor" ? { ...item(id, name), combine: { cable: [otherwise(act.removeItem("anchor"), act.removeItem("cable"), act.giveItem("grapple"))] } } : item(id, name)))),
+  items: HAND_ITEMS.concat(Object.entries(SKY_ITEMS).filter(([id]) => !HAND_ITEMS.some((i) => i.id === id)).map(([id, name]) => (id === "anchor" ? { ...item(id, name), combine: { cable: [otherwise(act.removeItem("anchor"), act.removeItem("cable"), act.giveItem("grapple"))] } } : { ...item(id, name), ...LINC_ITEMS[id] }))),
   scenes: [...OPENING_CONTENT.scenes.map((scene) => ({ ...(scene.id === S2 ? conveyorScene : scene), music: SECTOR_MUSIC })).map((scene) => scene.id === S0_LOW || scene.id === S0_HIGH ? {
     ...scene, npcs: [...(scene.npcs ?? []), ...FACTORY_LOADERS], sprites: [...(scene.sprites ?? []), FACTORY_LOADER_SPRITE],
   } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, ...SKY_SCENES].map((scene) => (scene.id !== S1 ? scene : { ...scene, sprites: [...(scene.sprites ?? []), ...LEDGE_SPRITES],

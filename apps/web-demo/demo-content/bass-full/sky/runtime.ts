@@ -2,7 +2,7 @@
 import { act, cond, getInventoryState, getSceneState, getWorldState, npcMotionKey, useNpcMotionStore, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
 import { OPENING_DEATH } from "../../bass-opening";
 import { at } from "../room";
-import { sceneId, toActions as convert, type Sky } from "./load";
+import { sceneId, toActions as convert, type Self, type Sky } from "./load";
 import { lincTerminal } from "./terminal";
 
 const CYCLE = 80;
@@ -20,9 +20,16 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   // El bloque de la sala actual decide quién es solo una voz y de dónde salen sus diálogos.
   const blockAt = new Map(skies.flatMap(({ block }) => Object.keys(block.scenes).map((key) => [sceneId(key), block] as const)));
   const owner = new Map(skies.flatMap(({ block }) => Object.keys(block.subs).map((key) => [key, block] as const)));
-  const toActions = (key: string, scene: string) => { const block = blockAt.get(scene); return convert(subs[key], scene, block?.subs[key] ? block : owner.get(key)!); };
+  const selves = new Map<string, Self>();
+  for (const { npcScreens } of skies) for (const [id, screens] of Object.entries(npcScreens)) if (id !== "joey") {
+    const known = selves.get(id), here = [...screens].map((n) => cond.all(cond.flag(`l.${id}`, { equals: n }), cond.inScene(sceneId(n))));
+    selves.set(id, { id, onScreen: cond.any(...(known ? [known.onScreen] : []), ...here) });
+  }
+  const toActions = (key: string, scene: string) => { const block = blockAt.get(scene); return convert(subs[key], scene, block?.subs[key] ? block : owner.get(key)!, selves.get(key.split(":")[1]!)); };
   const subs = Object.assign({}, ...skies.map(({ block }) => block.subs)) as Record<string, unknown[]>;
   const sounds = Object.assign({}, ...skies.map(({ block }) => block.sfx)) as Sky["block"]["sfx"];
+  const files = Object.assign({}, ...skies.map(({ block }) => block.programs)) as Sky["block"]["programs"];
+  const windows = Object.assign({}, ...skies.map(({ block }) => block.windows)) as Sky["block"]["windows"];
   const lanes = new Map<string, Lane>();
   const here = () => getSceneState().sceneId;
   const lane = (id: string) => { let l = lanes.get(id); if (!l) lanes.set(id, l = { running: false }); return l; };
@@ -107,8 +114,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   };
 
   let lock: ScriptRun | undefined;
-  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string };
+  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string; subject: number };
   const handlers: Record<string, (args: Args) => void | Promise<void>> = {
+    "sky.window": ({ subject }) => lincTerminal.window(windows[Number(subject)] ?? null),
     "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else { lock?.cancel(); lock = undefined; } },
     "sky.sync": ({ id, value }) => sync(id, value),
     "sky.await": ({ id }) => new Promise<void>((resolve) => {
@@ -118,7 +126,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     }),
     "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.delete(id); },
     "sky.linc": async ({ held: card }) => {
-      set("v.object_held", card); set("v.the_chosen_one", 249); set("v.fs_command", 0); set("v.enter_digits", 0);
+      set("v.object_held", card); set("v.enter_digits", 0);
       const music = flags().music; set("music", "off");
       const run = runtime.runScript(toActions("94:full_screen", here()), { lane: "sky.linc", interrupt: true });
       await new Promise<void>((resolve) => lincTerminal.open(resolve, (name, value) => { set(name, value); }));
@@ -161,10 +169,18 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   // Dentro de LINC (pantallas 90 a 96) Foster lleva otros objetos: cada lado guarda los suyos.
   const swapBags = () => {
     const inside = /^bass-s9[0-6]$/.test(here()), was = Boolean(flags()["bag.linc"]); if (inside === was) return;
-    const state = getInventoryState(), ids = state.slots.flatMap((slot) => (slot ? [slot.id] : []));
-    const other = JSON.parse(String(flags()[inside ? "bag.inside" : "bag.outside"] || "[]")) as string[];
-    set(inside ? "bag.outside" : "bag.inside", JSON.stringify(ids)); set("bag.linc", inside);
-    void runtime.runScript([...ids.map((id) => act.removeItem(id)), ...other.map((id) => act.giveItem(id))], { lane: "sky.bag" });
+    if (inside) { set("bag.outside", JSON.stringify(carried())); set("bag.linc", true); carry(programs()); }
+    else { set("bag.linc", false); carry(JSON.parse(String(flags()["bag.outside"] || "[]")) as string[]); }
+  };
+  const carried = () => getInventoryState().slots.flatMap((slot) => (slot ? [slot.id] : []));
+  const carry = (wanted: string[]) => {
+    const now = carried(), out = now.filter((id) => !wanted.includes(id)), add = wanted.filter((id) => !now.includes(id));
+    if (out.length || add.length) void runtime.runScript([...out.map((id) => act.removeItem(id)), ...add.map((id) => act.giveItem(id))], { lane: "sky.bag" });
+  };
+  /** Los programas de la tarjeta con la que se ha entrado (`first_icon`: k, la de Reich; a, la de Anita; g, la de Gallagher). */
+  const programs = () => {
+    const set1 = ({ 2048: "k", 2168: "a", 2288: "g" } as Record<number, string>)[Number(flags()["v.first_icon"])] ?? "k";
+    return Array.from({ length: 30 }, (_, i) => flags()[`v.${set1}${i}`]).flatMap((id) => { const p = typeof id === "number" && id ? files[id] : undefined; return p ? [p] : []; });
   };
   const presence = () => set("joey.here", joeyScenes.has(here()) && (joeyWhen?.() ?? true) && !flags()["h.joey"]);
   const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; for (const c of [...channels.keys()]) silence(c); };
@@ -175,6 +191,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
+    runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) carry(programs()); }),
     // Un reinicio puede poner en marcha una rutina que estaba parada.
     runtime.on("state:flagChanged", (event) => { if (event.name.startsWith("k.") && event.value === false) { const id = event.name.slice(2); if (logic.get(here())?.some((x) => x.id === id) && !lane(id).running) start(id); } }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),

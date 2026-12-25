@@ -15,6 +15,12 @@ function Line({ font, text, x, y }: { font: BassFont; text: string; x: number; y
   return <img alt={text} src={useMemo(() => block.toDataURL(), [block])} style={{ left: pct(x, 320), top: pct(y, 200), width: pct(block.width, 320), height: pct(block.height, 200) }} />;
 }
 
+function Paragraph({ font, text }: { font: BassFont; text: string }) {
+  const block = useMemo(() => renderBassText(font, text, 150, "#d8c8ff", "left").canvas, [font, text]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img alt={text} src={useMemo(() => block.toDataURL(), [block])} style={{ width: pct(block.width, 160) }} />;
+}
+
 /** Terminal de LINC: cubre el juego mientras su guion está abierto. Se maneja con el ratón o con el teclado numérico. */
 export default function LincTerminal({ texts }: { texts: (id: number) => string }) {
   const state = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
@@ -26,6 +32,11 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [state.open]);
+  if (!state.open && state.sheet) return (
+    <button type="button" className={own.sheet} data-testid="linc-sheet" aria-label="Cerrar la ficha" onPointerDown={(e) => e.stopPropagation()} onClick={() => lincTerminal.window(null)}>
+      <span className={own.window}>{font && state.sheet.map((id) => <Paragraph key={id} font={font} text={texts(id)} />)}</span>
+    </button>
+  );
   if (!state.open) return null;
   return (
     <div className={own.terminal} data-testid="linc-terminal" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>

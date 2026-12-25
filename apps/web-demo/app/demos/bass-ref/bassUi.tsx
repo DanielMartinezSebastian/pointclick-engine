@@ -10,9 +10,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
-import { BASS_HOVER, BASS_ITEM_LOOK, type BassHover } from "../../../demo-content/bass-ref";
+import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
 import { loadBassFont, renderBassText, renderChooserLine, type BassFont } from "./bassText";
@@ -186,7 +186,12 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
     };
     // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
     const timer = window.setTimeout(close, ([...line].length + 7) * CYCLE_MS);
-    const off = registerSpeechSkip(close);
+    // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
+    const off = registerSpeechSkip(() => {
+      const speaker = useDialogStore.getState().speaker;
+      if (speaker && speaker !== "player" && !getInputLockState().inputLocked && !getDialogueState().activeDialogueId) return false;
+      close();
+    });
     return () => {
       window.clearTimeout(timer);
       off();
@@ -300,6 +305,7 @@ export function useBassPointer() {
               // Con un objeto en la mano, pulsar otro intenta juntarlos; con el derecho se mira.
               if (item && right && BASS_ITEM_LOOK[item]) { set({ menuOpen: false }); void getGameRuntime()?.runScript([act.say(BASS_ITEM_LOOK[item])]); }
               else if (item && !right && state.held && state.held !== item) { getGameRuntime()?.executeCommand({ type: "inventory:combine", itemId: state.held, withItemId: item }); set({ held: null }); }
+              else if (item && !right && BASS_ITEM_USE.has(item)) { set({ menuOpen: false }); getGameRuntime()?.executeCommand({ type: "inventory:use", itemId: item }); }
               else if (item && !right) set({ held: item, menuOpen: false });
             }
             return;

@@ -89,6 +89,8 @@ export interface BassHover {
 export const BASS_HOVER: Record<string, BassHover[]> = {};
 /** Lo que dice Foster al mirar cada objeto del inventario (clic derecho sobre él). */
 export const BASS_ITEM_LOOK: Record<string, string> = {};
+/** Objetos que se usan al pulsarlos en la barra, sin llevarlos en la mano. */
+export const BASS_ITEM_USE = new Set<string>();
 const hover = (sceneId: string, entry: BassHover) => (BASS_HOVER[sceneId] ??= []).push(entry);
 
 /**

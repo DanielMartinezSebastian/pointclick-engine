@@ -3,3 +3,6 @@
 .terminal .screen { inset: 0; width: 100%; height: 96%; }
 .terminal button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 .terminal button:hover, .terminal button:focus-visible { outline: 2px solid #7fd6a0; outline-offset: -2px; }
+.sheet { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.window { display: flex; flex-direction: column; align-items: flex-start; gap: .5em; width: 53.125%; padding: 1.5%; background: #1b1446; border: 2px solid #8f7fd6; }
+.window img { image-rendering: pixelated; }

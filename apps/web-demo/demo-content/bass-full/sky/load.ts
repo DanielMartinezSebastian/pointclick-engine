@@ -13,7 +13,7 @@ const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
 interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[] }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; exit?: "left" | "right" }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; spots?: { at: string; box: number[] }[]; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
@@ -31,6 +31,9 @@ export interface SkyBlock {
   dialogues: { id: string; choices: { text: string; when?: unknown; do: unknown[] }[] }[];
   seeds: Record<string, string | number | boolean>;
   items: Record<string, number>;
+  /** Programas de LINC, con su objeto, y textos de la ficha de cada cosa que se examina allí. */
+  programs: Record<string, string>;
+  windows: Record<string, number[]>;
   /** Salas a las que llega Joey, con las zonas donde se coloca: [x0, y0, x1, y1, permitido]. */
   joey: Record<string, number[][]>;
   texts: Record<string, string>;
@@ -41,23 +44,31 @@ export interface SkyBlock {
 export const sceneId = (screen: number | string) => (Number(screen) === 0 ? "bass-s0-low" : `bass-s${screen}`);
 const EXIT_LABEL = 28673;
 
+/** Dueño de una rutina: lo que dice en otra pantalla no se oye, solo dura lo mismo (Logic::stdSpeak). */
+export interface Self { id: string; onScreen: Condition }
+const CYCLE = 80;
+
 /** Quien habla sin andar tiene un personaje invisible que solo sitúa el texto. */
 export const speakerId = (id: string, block: Pick<SkyBlock, "statics">) => (block.statics[id] ? `voice:${id}` : id);
 /** Acciones generadas → acciones del motor: posiciones a mundo y salas por su id. \`here\` es la sala donde se compilaron. */
-export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics">): Action[] {
+export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics" | "texts">, self?: Self): Action[] {
   return (list as Record<string, unknown>[]).map((a): Action => {
     const place = (p: unknown): GameVec3 => at(...(p as Px));
     const screen = (s: unknown) => (s === undefined ? undefined : s === "here" ? here : sceneId(s as number));
-    if ("walkTo" in a) return act.walkTo(place(a.walkTo));
+    if ("walkTo" in a) return act.walkTo(place(a.walkTo), { through: true });
     if ("placePlayer" in a) return act.placePlayer(place(a.placePlayer));
     if ("changeScene" in a) return act.changeScene(sceneId(a.changeScene as number), a.spawnPosition ? place(a.spawnPosition) : undefined);
     if ("npcWalkTo" in a) return { ...a, position: place(a.position), sceneId: screen(a.sceneId), ...(a.from ? { from: place(a.from) } : {}) } as Action;
     if ("animate" in a) return { ...a, ...(a.sceneId !== undefined ? { sceneId: screen(a.sceneId) } : {}) } as Action;
     if ("startDialogue" in a) return act.startDialogue(`${block.id}.${a.startDialogue}`);
+    if ("say" in a && self && a.speaker === self.id) {
+      const text = block.texts[String(a.say).slice(2)] ?? "";
+      return act.branch(branch(self.onScreen, act.say(a.say as string, self.id)), otherwise(act.wait((text.length + 7) * CYCLE)));
+    }
     if ("say" in a && a.speaker) return act.say(a.say as string, speakerId(a.speaker as string, block));
     if ("lockInput" in a) return act.call("sky.lock", { locked: a.lockInput });
-    if ("branch" in a) return { branch: (a.branch as Branch[]).map((b) => ({ ...b, do: toActions(b.do, here, block) })) };
-    if ("loop" in a) return { ...a, loop: toActions(a.loop, here, block) } as Action;
+    if ("branch" in a) return { branch: (a.branch as Branch[]).map((b) => ({ ...b, do: toActions(b.do, here, block, self) })) };
+    if ("loop" in a) return { ...a, loop: toActions(a.loop, here, block, self) } as Action;
     return a as unknown as Action;
   });
 }
@@ -109,11 +120,11 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     const wrap = (list: unknown[] | undefined) => [otherwise(...toActions([...(v.before ?? []), ...(list ?? v.use)], here, block))];
     return { verbs: { look: wrap(v.look), use: wrap(v.use), talk: wrap(v.use) }, useItem: Object.fromEntries(Object.entries(v.items).map(([item, list]) => [item, wrap(list)])), useItemDefault: wrap(v.other) };
   };
-  const hover = (scene: string, id: string, box: Box, name: number | null, exit?: "left" | "right") => {
+  const hover = (scene: string, id: string, box: Box, name: number | null, exit?: "left" | "right", seen = visible(id)) => {
     if (name === null) return; // zonas sin nombre: ni texto ni cursor
     const list = (BASS_HOVER[scene] ??= []);
     for (const alt of names[id] ?? []) list.push({ box, label: `t.${alt}`, hotspotId: id, when: cond.all(visible(id), cond.flag(`n.${id}`, { equals: alt })) });
-    list.push({ box, label: `t.${name ?? EXIT_LABEL}`, hotspotId: id, when: visible(id), ...(exit ? { exit } : {}) });
+    list.push({ box, label: `t.${name ?? EXIT_LABEL}`, hotspotId: id, when: seen, ...(exit ? { exit } : {}) });
   };
 
   const spritesOf = (key: string): SceneSprite[] => Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
@@ -128,12 +139,13 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     // Sin zona de paso (cinemáticas, túneles): todo el suelo visible.
     const outline = room.outline.length > 2 ? room.outline : [[2, 80], [318, 80], [318, 190], [2, 190]];
     const ground = kit.groundWalk(outline.map(([x, y]): Px => [x! * 5, y! * 6]));
-    const hotspots = data.hotspots.map((h): GameSceneHotspot => {
+    const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "" }]).map((h): GameSceneHotspot => {
+      const seen = h.at ? cond.all(visible(h.of), cond.flag(`at.${h.of}`,{ equals: h.at })) : visible(h.of);
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
-      hover(id, h.id, area, h.name, h.exit);
+      hover(id, h.id, area, h.name, h.exit, seen);
       const { verbs, useItem, useItemDefault } = verbsOf(h, id);
-      return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: visible(h.id), verbs, useItem, useItemDefault,
-        ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
+      return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: seen, verbs, useItem, useItemDefault,
+        ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
     const walkers = Object.entries(block.npcs).filter(([name]) => name !== "joey" && block.characters[name] && npcScreens[name]!.has(screen)).map(([name, npc]): GameSceneNpc => {
       const [bx, by, bw, bh] = npc.box as [number, number, number, number];
@@ -174,6 +186,6 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   /** Sprites de una sala montada a mano que usan los guiones de este bloque. */
   const extraSprites = (key: string) => spritesOf(key);
   const script = (name: string, here: string) => toActions(block.scripts[name]!, here, block);
-  return { extraSprites, block, scenes, characters, playerCharacters, dialogues, rules, script };
+  return { npcScreens, extraSprites, block, scenes, characters, playerCharacters, dialogues, rules, script };
 }
 export type Sky = ReturnType<typeof loadSky>;
