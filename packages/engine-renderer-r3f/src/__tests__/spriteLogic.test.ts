@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { orphanedSpriteRequests } from "../scene/spriteLogic";
+import { getSceneAnimationState, getSceneState, getWorldState } from "@pointclick-engine/engine-core";
+import { orphanedSpriteRequests, releaseHiddenSprites } from "../scene/spriteLogic";
 
 describe("orphanedSpriteRequests", () => {
   const requests = {
@@ -16,4 +17,16 @@ describe("orphanedSpriteRequests", () => {
   it("sin sprites ocultos no toca nada", () => {
     expect(orphanedSpriteRequests(requests, new Set(["cupboard"]), new Set(["cupboard"]))).toEqual([]);
   });
+});
+
+it("un sprite que se muestra y se anima en el mismo paso conserva su animación", () => {
+  const scene = getSceneState().scene;
+  getSceneState().setScene("s", { ...scene, sprites: [{ id: "stairs", animation: "up", when: { flag: "climbing" }, animations: { up: { frames: [] } } }] });
+  getWorldState().setFlag("climbing", true);
+  getSceneAnimationState().play("stairs", "up");
+  releaseHiddenSprites(new Set(["stairs"]));
+  expect(getSceneAnimationState().requests.stairs!.done).toBe(false);
+  getWorldState().setFlag("climbing", false);
+  releaseHiddenSprites(new Set(["stairs"]));
+  expect(getSceneAnimationState().requests.stairs!.done).toBe(true);
 });

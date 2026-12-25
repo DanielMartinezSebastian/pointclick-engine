@@ -16,7 +16,7 @@ vi.mock("@pointclick-engine/engine-core", () => ({
   useNpcMotionStore: { getState: () => ({ actors: h.actors }) },
   useSceneStore: Object.assign((select: (state: typeof h.state) => unknown) => select(h.state), { getState: () => h.state }),
 }));
-vi.mock("../sprite/npcPath", () => ({ planNpcPath: h.plan }));
+vi.mock("../sprite/npcPath", () => ({ planNpcPath: h.plan, throughTo: (path: GameVec3[]) => path }));
 import { useNpcFollow } from "../sprite/useNpcFollow";
 const npc: GameSceneNpc = { id: "guard", name: "guard.name", characterId: "guard", position: [0, 0, 0], moveSpeed: 2 };
 beforeEach(() => {

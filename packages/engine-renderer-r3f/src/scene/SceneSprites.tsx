@@ -16,7 +16,7 @@ import {
 } from "@pointclick-engine/engine-core";
 
 import { planeRenderOrder } from "./cameraFollow";
-import { orphanedSpriteRequests } from "./spriteLogic";
+import { releaseHiddenSprites } from "./spriteLogic";
 
 const NO_SPRITES: SceneSprite[] = [];
 const UNIT_PLANE = new PlaneGeometry(1, 1);
@@ -51,11 +51,7 @@ export function SceneSpriteMeshes({ width, height }: { width: number; height: nu
   const known = useRef(new Set<string>());
   useEffect(() => {
     for (const sprite of all) known.current.add(sprite.id);
-    const shown = new Set(visible.map((sprite) => sprite.id));
-    const release = () => {
-      const { requests, finish } = getSceneAnimationState();
-      for (const [id, seq] of orphanedSpriteRequests(requests, known.current, shown)) finish(id, seq);
-    };
+    const release = () => releaseHiddenSprites(known.current);
     release();
     return useSceneAnimationStore.subscribe(release);
   }, [all, visible]);

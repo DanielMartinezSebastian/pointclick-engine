@@ -5,7 +5,7 @@ import { faceToward, getConditionContext, getDialogState, getSceneAnimationState
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { stepNpcMotion } from "./npcMotion";
-import { planNpcPath } from "./npcPath";
+import { planNpcPath, throughTo } from "./npcPath";
 
 const DEFAULT_DISTANCE = 2.5;
 const DEFAULT_SPEED = 4;
@@ -113,6 +113,7 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
     const changed = !lastTarget.current || Math.hypot(target[0] - lastTarget.current[0], target[2] - lastTarget.current[2]) > replan;
     if (key !== routeKey.current || changed) {
       route.current = planNpcPath(scene, context, position.current, target, stopAt, navigationGround, npc.navigationPadding);
+      if (walk?.position) route.current = throughTo(route.current, position.current, target);
       routeKey.current = key;
       lastTarget.current = [...target];
     }

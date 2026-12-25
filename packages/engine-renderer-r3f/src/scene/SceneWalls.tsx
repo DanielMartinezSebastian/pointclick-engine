@@ -13,6 +13,7 @@ import {
   walkableEdges,
 } from "@pointclick-engine/engine-core";
 import { SceneWallPlane } from "./SceneWallPlane";
+import { walkableEdgesSolid } from "./walkableEnclosure";
 import { computeWallSegments } from "./wallSegments";
 
 /** Colisionador de cada borde de `ground.walkable`: alto como el jugador, fino. */
@@ -63,6 +64,7 @@ export function SceneWalls({
     }),
     [ground],
   );
+  const edgesSolid = useSceneStore((s) => !s.scene.ground.walkable || walkableEdgesSolid(s.playerPosition, s.scene.ground.walkable));
   // Un muro con `when` solo tiene colisión mientras se cumple. Se conserva el índice (el editor
   // de muros lo usa), así que los inactivos se saltan en vez de filtrarse.
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -197,7 +199,7 @@ export function SceneWalls({
         );
       })}
 
-      {walkableBounds.map((edge, i) => (
+      {edgesSolid && walkableBounds.map((edge, i) => (
         <RigidBody key={`walkable-${i}`} type="fixed" colliders={false} position={edge.position} rotation={[0, edge.rotationY, 0]}>
           <CuboidCollider args={[edge.halfLength + WALKABLE_EDGE_HALF_THICKNESS, WALKABLE_EDGE_HALF_HEIGHT, WALKABLE_EDGE_HALF_THICKNESS]} />
           {debug && (
