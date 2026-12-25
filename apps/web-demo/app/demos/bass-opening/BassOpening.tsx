@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
 import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
@@ -12,6 +12,8 @@ import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, HIDDEN_PLAYER, 
 /** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
 
+const STAIRS_DEATH = { title: "El vigilante ha visto a Foster", text: "La escalera estaba vigilada. Busca otra salida antes de bajar a la fábrica." };
+
 type Stage = "title" | "intro" | "game" | "end" | "death";
 
 /** La ampliación comparte la introducción, los finales y la interfaz del comienzo. */
@@ -23,6 +25,10 @@ export interface BassAdventureConfiguration {
   endText?: string;
   /** Aviso breve sobre la partida, sin interrumpirla. */
   notice?: (event: { name: string; payload?: unknown }) => string | undefined;
+  /** Cartel de una muerte según su motivo; sin él, el de la escalera vigilada. */
+  death?: (reason: string) => { title: string; text: string } | undefined;
+  /** Evento que guarda la partida en memoria: tras una muerte, «Reintentar» vuelve a ese punto. */
+  checkpointEvent?: string;
   setup?: (runtime: GameRuntime) => () => void;
 }
 const OPENING_CONFIGURATION: BassAdventureConfiguration = {
@@ -58,6 +64,9 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
     const timer = setTimeout(() => setNotice(null), 4500);
     return () => clearTimeout(timer);
   }, [notice]);
+  const [death, setDeath] = useState(STAIRS_DEATH);
+  const [resume, setResume] = useState(false);
+  const saved = useRef<Map<string, string>>(null);
   const [font, setFont] = useState<BassFont | null>(null);
   const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"]));
   const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
@@ -65,6 +74,12 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const sequence = intro as unknown as CutsceneSequence;
 
   const { game } = configuration;
+  const content = useMemo(() => {
+    const memory = (saved.current ??= new Map<string, string>());
+    return { ...game.content, storage: { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); }, removeItem: (key: string) => { memory.delete(key); } } };
+  }, [game.content]);
+  const restart = () => { saved.current?.clear(); setResume(false); setStage("title"); };
+  const retry = () => { if (!saved.current?.size) { restart(); return; } setResume(true); setStage("game"); };
   const playerCharacters = useMemo(() => {
     const own = game.playerCharacters ?? {};
     // Mientras un sprite de escena hace de Foster (escalera, cornisa, foso), su personaje se oculta en cualquier sala.
@@ -73,7 +88,7 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   }, [climbing, crouched, game.playerCharacters]);
   if (stage === "game") {
     return (<>
-      <BassGame {...game}
+      <BassGame {...game} content={content} resume={resume}
         playerCharacters={playerCharacters}
         onRuntime={(runtime) => {
           const cleanup = configuration.setup?.(runtime);
@@ -81,7 +96,11 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
           const message = configuration.notice?.(event);
           if (message) setNotice(message);
           if (configuration.endEvent && event.name === configuration.endEvent) setStage("end");
-          if (event.name === OPENING_DEATH) setStage("death");
+          if (event.name === configuration.checkpointEvent) runtime.executeCommand({ type: "game:save" });
+          if (event.name === OPENING_DEATH) {
+            setDeath(configuration.death?.(String((event.payload as { reason?: string } | undefined)?.reason)) ?? STAIRS_DEATH);
+            setStage("death");
+          }
           });
           return () => { cleanup?.(); off(); };
         }} />
@@ -117,14 +136,14 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
             <div className={own.panel}>
               <h2>Hasta aquí llega la prueba</h2>
               <p>{configuration.endText}</p>
-              <button type="button" onClick={() => setStage("title")}>Reiniciar</button>
+              <button type="button" onClick={restart}>Reiniciar</button>
             </div>
           )}
           {stage === "death" && (
             <div className={own.panel}>
-              <h2>El vigilante ha visto a Foster</h2>
-              <p>La escalera estaba vigilada. Busca otra salida antes de bajar a la fábrica.</p>
-              <button type="button" onClick={() => setStage("title")}>Reintentar</button>
+              <h2>{death.title}</h2>
+              <p>{death.text}</p>
+              <button type="button" onClick={retry}>Reintentar</button>
             </div>
           )}
         </div>

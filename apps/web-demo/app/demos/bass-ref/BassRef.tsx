@@ -163,6 +163,8 @@ export interface BassGameProps {
   blurb: string;
   /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
   onRuntime?: (runtime: GameRuntime) => void | (() => void);
+  /** Empieza cargando la partida guardada en `content.storage` en vez de la sala inicial. */
+  resume?: boolean;
 }
 
 /** Referencia de Anchor y Travelco. */
@@ -178,7 +180,7 @@ export default function BassRef() {
  * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
  * del ratón, barra de objetos, lupa, silencio y pantalla completa.
  */
-export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime }: BassGameProps) {
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime, resume = false }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -304,7 +306,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     const created = createGameRuntime({ ...content, rules });
     const cleanup = onRuntime?.(created);
     // Una nueva sesión empieza en su sala inicial, también después del final o al cambiar de demo.
-    created.executeCommand({ type: "scene:set", sceneId: start });
+    created.executeCommand(resume ? { type: "game:load" } : { type: "scene:set", sceneId: start });
     // Audio propio de esta sesión: al salir de la demo se detienen música, efectos y peticiones pendientes.
     const port = new WebAudioAdapter();
     let active = true;
