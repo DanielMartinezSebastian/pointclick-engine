@@ -171,6 +171,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const offs = [
     ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
     runtime.on("scene:changed", () => { swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
+    // Si Foster echa a andar tras un gesto que lo dejó sentado o en el suelo, vuelve a estar de pie.
+    runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),
