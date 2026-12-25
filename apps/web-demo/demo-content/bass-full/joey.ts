@@ -1,7 +1,7 @@
 // JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
 import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
 import { BAR } from "../bass-opening";
-import { CARD, JOEY_MISSION, LOADER_ALIVE, SANDWICH, SHADES, SPANNER } from "./ids";
+import { BULB, CARD, JOEY_MISSION, LOADER_ALIVE, PUTTY, SANDWICH, SHADES, SPANNER } from "./ids";
 import { REPAIR_LOADER } from "./machine";
 import { JOEY_CANVAS_HEIGHT } from "./machineVisuals";
 
@@ -72,6 +72,8 @@ export const JOEY_ANALYSIS: Record<string, Action[]> = {
   [SANDWICH]: lines(["player", 219], ["joey", 216], ["joey", 217], ["player", 527]),
   [CARD]: lines(["player", 219], ["joey", 214]),
   [SHADES]: lines(["player", 219], ["joey", 213], ["player", 212], ["joey", 211]),
+  [PUTTY]: lines(["player", 219], ["player", 168], ["joey", 169]),
+  [BULB]: lines(["player", 219], ["joey", 170], ["joey", 171]),
 };
 
 const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] } });
@@ -95,6 +97,7 @@ export const JOEY_PARK_ZONES = {
   s4: [zone([96, 104, 192, 168], true), zone([96, 128, 176, 144], false)],
   s3: [zone([168, 120, 232, 193], true)],
   walkway: [zone([48, 144, 256, 159], true)],
+  s18: [zone([28, 152, 232, 176], true)],
 };
 const JOEY_SPREAD: [number, number] = [px(32, 136)[0] - px(0, 136)[0], px(0, 152)[2] - px(0, 136)[2]];
 export const companionJoey = (ground: GameSceneGround, zones: FollowParkZone[]): GameSceneNpc => {

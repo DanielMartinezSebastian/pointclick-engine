@@ -58,3 +58,38 @@ export const JOEY_CLIMB = "walkway.joeyClimb";
 export const JOEY_UP = "walkway.joey";
 /** Foster sabe que el ascensor no funciona (`seen_dis_lift`). */
 export const LIFT_DEAD = "walkway.liftDead";
+
+// ── Bloque 3b: Skorl, planta motriz y vestíbulo ──
+export const S5 = "bass-s5";
+export const S9 = "bass-s9";
+export const S18 = "bass-s18";
+export const PUTTY = "putty";
+export const BULB = "bulb";
+/** Presión del vapor (`steam_flag`): sin valor | "low" (un botón pulsado) | "burst" (los dos: revienta). */
+export const STEAM = "power.steam";
+/** Tuercas de seguridad aflojadas con la llave. */
+export const LEFT_NUT = "power.leftNut";
+export const RIGHT_NUT = "power.rightNut";
+/** Joey pulsando su botón: "push" | "unpush". */
+export const JOEY_PUSH = "power.joeyPush";
+/** Gordon ya ha salido de la planta motriz (`monitor_watching`): se puede tocar el panel. */
+export const GORDON_GONE = "power.gordonGone";
+/** Ha vuelto a su silla (`gordon_back`). */
+export const GORDON_BACK = "power.gordonBack";
+/** Viaje de Gordon al vestíbulo y vuelta: sin valor (sentado) o una etapa de `gordonRoutine`. */
+export const GORDON_TRIP = "power.gordonTrip";
+export const GORDON_AWAKE = "power.gordonAwake";
+/** Casquillo (`panel_flag`): sin bombilla y, sobre eso, con la masilla puesta. */
+export const BULB_OUT = "power.bulbOut";
+export const PUTTY_IN = "power.puttyIn";
+export const POWER_OFF = "power.switchOff";
+/** Puerta del armario eléctrico: "blast" mientras revienta | "open". */
+export const POWER_DOOR = "power.door";
+export const MOTOR_OFF = "power.motorOff";
+/** El ascensor de la pantalla 7 tiene corriente (`lift_power`). */
+export const LIFT_POWER = "power.lift";
+/** Muerte en curso: "blowoff" (planta motriz) | "scandie" (vestíbulo). */
+export const FOSTER_DEATH = "death.scene";
+export const SCANNING = "lobby.scanning";
+/** Norville ya ha dado por buena la tarjeta (`scan_talk` = 69): el siguiente uso es mortal. */
+export const CARD_PASSED = "lobby.cardPassed";

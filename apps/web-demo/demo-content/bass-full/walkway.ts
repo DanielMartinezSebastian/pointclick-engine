@@ -3,15 +3,15 @@
 import { act, branch, cond, dialogue, getWorldState, otherwise, type Action, type DialogueChoice, type GameRuntime, type GameSceneConfig, type ScriptRun } from "@pointclick-engine/engine-core";
 import { WALKWAY_MUSIC } from "../bass-opening/music";
 import { MINI_HEIGHT } from "../bass-opening/visuals";
-import { CARD, CLIMBING, JOEY_CLIMB, JOEY_UP, LIFT_DEAD, S3, S6, S7, S8, STAIRS } from "./ids";
+import { CARD, CLIMBING, JOEY_CLIMB, JOEY_MISSION, JOEY_UP, LIFT_DEAD, LIFT_POWER, POWER_DOOR, S18, S3, S5, S6, S7, S8, S9, STAIRS, STEAM } from "./ids";
 import { companionJoey, JOEY_ANALYSIS, JOEY_PARK_ZONES } from "./joey";
 import { at, cycles, importedRoom, kit, line, player, say, shrug } from "./room";
 import { STAIRS_SPRITES, stairFrames, WALKWAY_SPRITES } from "./walkwayVisuals";
 
 /** Una zona que aún no está montada: la interfaz avisa sin cortar la partida. */
 export const BASS_PENDING = "bass.pending";
-const pending = (what: "exit" | "terminal") => act.emit(BASS_PENDING, { what });
-const joey = (...ids: number[]) => ids.map((id) => line("joey", id));
+export const pending = (what: "exit" | "terminal") => act.emit(BASS_PENDING, { what });
+export const joey = (...ids: number[]) => ids.map((id) => line("joey", id));
 
 // ── Escaleras del horno ──────────────────────────────────────────────────────────────────────────────────────────
 const climb = (step: "up1" | "up2" | "down1" | "down2") => [act.setFlag(STAIRS, step), cycles(stairFrames("stairs_foster", step)), act.setFlag(STAIRS, false)];
@@ -42,12 +42,18 @@ const CLIMB_DOWN: Action[] = [
 
 // ── Conversaciones ───────────────────────────────────────────────────────────────────────────────────────────────
 type AskOptions = Omit<DialogueChoice, "text">;
-const ask = (id: number, options: AskOptions = {}) => dialogue.choice(`t.${id}`, { ...options, do: [line("player", id), ...(options.do ?? [])] });
+export const ask = (id: number, options: AskOptions = {}) => dialogue.choice(`t.${id}`, { ...options, do: [line("player", id), ...(options.do ?? [])] });
+/** En la planta motriz, mientras el vapor no haya reventado, Joey puede pulsar uno de los dos botones. */
+const BUTTON = cond.all(cond.inScene(S18), cond.not(cond.flag(STEAM, { equals: "burst" })));
 /** JOEY_FACTORY: cada pregunta cierra la conversación. */
 export const JOEY_WALKWAY_TALK = dialogue.define("bass.joey-walkway", "root", dialogue.node("root", { choices: [
-  ask(8531, { when: cond.all(cond.inScene(S6), cond.not(cond.flag("walkway.railAsked"))),
+  ask(8531, { when: cond.all(cond.any(cond.inScene(S5), cond.inScene(S6)), cond.not(cond.flag("walkway.railAsked"))),
     do: [...joey(8532), act.face("north"), line("player", 9116), ...joey(8533), act.setFlag("walkway.railAsked")] }),
   ask(8770, { when: cond.all(cond.flag(LIFT_DEAD), cond.not(cond.flag("walkway.liftAsked"))), do: [...joey(8771, 8772), act.setFlag("walkway.liftAsked")] }),
+  ask(8920, { when: cond.all(BUTTON, cond.not(cond.flag("walkway.buttonAsked"))), do: [act.setFlag("walkway.buttonAsked"), act.setFlag(JOEY_MISSION, "button")] }),
+  ask(8927, { when: cond.all(BUTTON, cond.flag("walkway.buttonAsked")), do: [act.setFlag(JOEY_MISSION, "button")] }),
+  ask(8921, { when: cond.all(cond.inScene(S18), cond.not(cond.flag(POWER_DOOR)), cond.not(cond.flag("walkway.panelAsked"))),
+    do: [...joey(8922), line("player", 8923), ...joey(8924), act.setFlag("walkway.panelAsked")] }),
   ask(9115),
 ] }));
 
@@ -71,13 +77,13 @@ export const WRECK_TALK = dialogue.define("bass.wreck-guard", "root", dialogue.n
 
 // ── Salas ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const s6 = importedRoom("s6", S6), s7 = importedRoom("s7", S7), s8 = importedRoom("s8", S8);
-const height = (px: number) => kit.depthScaleRows({ by: 100 * 6, px: px * 6 }, { by: 191 * 6, px: px * 6 });
-const go = (scene: string, from: [number, number], to: [number, number]) => [otherwise(act.changeScene(scene, at(...from)), act.walkTo(at(...to)))];
-const both = (branches: ReturnType<typeof go>) => ({ look: branches, use: branches });
+export const height = (px: number) => kit.depthScaleRows({ by: 100 * 6, px: px * 6 }, { by: 191 * 6, px: px * 6 });
+export const go = (scene: string, from: [number, number], to: [number, number]) => [otherwise(act.changeScene(scene, at(...from)), act.walkTo(at(...to)))];
+export const both = (branches: ReturnType<typeof go>) => ({ look: branches, use: branches });
 const UNBUILT = both([otherwise(pending("exit"))]);
 const talk = [otherwise(act.startDialogue(JOEY_WALKWAY_TALK.id))];
-const joeyIn = (ground: typeof s6.ground, position: [number, number]) => ({
-  ...companionJoey(ground, JOEY_PARK_ZONES.walkway), position: at(...position), visibleWhen: cond.flag(JOEY_UP),
+export const joeyIn = (ground: typeof s6.ground, position: [number, number], zones: "walkway" | "s18" = "walkway") => ({
+  ...companionJoey(ground, JOEY_PARK_ZONES[zones]), position: at(...position), visibleWhen: cond.flag(JOEY_UP),
   verbs: { look: talk, use: talk, talk },
   useItem: Object.fromEntries(Object.entries(JOEY_ANALYSIS).map(([id, script]) => [id, [otherwise(...script, ...(id === CARD ? joey(443) : []))]])),
 });
@@ -87,9 +93,9 @@ const STAIRS_SCENE: GameSceneConfig = {
   npcs: [joeyIn(s6.ground, [80, 128])],
   hotspots: [ // s6_mouse
     s6.hot("stairs6", { look: [otherwise(...say(8757))], use: [otherwise(...CLIMB_DOWN)] }),
-    s6.hot("left_exit_s6", { ...UNBUILT, exit: "left" }), // pantalla 5
+    s6.hot("left_exit_s6", { ...both(go(S5, [320, 132], [232, 128])), exit: "left" }),
     s6.hot("right_exit_s6", { ...both(go(S7, [0, 152], [32, 152])), exit: "right" }),
-    s6.hot("security_exit_s6", { ...UNBUILT, exit: "left" }), // pantalla 9
+    s6.hot("security_exit_s6", { ...both(go(S9, [24, 168], [96, 176])), exit: "left" }),
   ],
 };
 const scan = player("card_slot");
@@ -102,7 +108,7 @@ const LIFT_SCENE: GameSceneConfig = {
     s7.hot("right_exit_s7", { ...both(go(S8, [164, 191], [164, 188])), approach: [312, 152], exit: "right" }),
     s7.hot("factory_entry", { ...UNBUILT, exit: "right" }), // pantalla 12
     { ...s7.hot("s7_card_slot", { look: [otherwise(...say(122))], use: [otherwise(scan, ...say(28716))] }),
-      useItem: { [CARD]: [otherwise(scan, ...say(8387, 8388), deadLift)] }, useItemDefault: [otherwise(scan, shrug())] },
+      useItem: { [CARD]: [branch(cond.flag(LIFT_POWER), scan, pending("exit")), otherwise(scan, ...say(8387, 8388), deadLift)] }, useItemDefault: [otherwise(scan, shrug())] },
     s7.hot("lift_notice", { look: [otherwise(...say(8220, 8221, 8222), deadLift)], use: [otherwise(...say(8781))] }),
     s7.hot("lift_s7", { approach: [128, 112, "north"], look: [otherwise(...say(8780))], use: [otherwise(...say(9019))] }),
     { ...s7.hot("linc_s7", { look: [otherwise(...say(8224, 8225))], use: [otherwise(player("use_linc"), ...say(28716))] }),

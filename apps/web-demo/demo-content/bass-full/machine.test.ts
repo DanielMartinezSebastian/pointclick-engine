@@ -204,7 +204,7 @@ describe("BASS bloque 2: horno", () => {
       "sarnie_s4", "spanner_s4", "cupboard_s4", "knob_s4", "buttons_s4"]); // sc4_mouse_open
     expect(order(S2).slice(0, 4)).toEqual(["jobsworth", "loader", "loader_full", "joey"]);
     expect(order(S3)).toEqual(["joey", "reich", "furnace_door", "slot", "smoulder", "eye_ball", "furnace"]);
-    expect(order(S6)).toEqual(["joey", "stairs6", "left_exit_s6", "right_exit_s6", "security_exit_s6"]);
+    expect(order(S6)).toEqual(["joey", "gordon_walker", "stairs6", "left_exit_s6", "right_exit_s6", "security_exit_s6"]);
     expect(order(S7)).toEqual(["joey", "left_exit_s7", "right_exit_s7", "factory_entry", "s7_card_slot", "lift_notice", "lift_s7", "linc_s7", "cable_7"]);
   });
   it("contenido válido: textos, imágenes y puntos de parada transitables", () => {
@@ -277,10 +277,8 @@ describe("BASS bloque 3: pasarela", () => {
   it("las zonas sin montar avisan y no cortan la partida", async () => {
     await climb();
     const pending = () => events.filter((name) => name === BASS_PENDING).length;
-    await pt.use("left_exit_s6"); await pt.use("security_exit_s6");
-    expect([pending(), pt.state().sceneId]).toEqual([2, S6]);
     await pt.use("right_exit_s6"); await pt.use("factory_entry"); await pt.useItemOn(CARD, "linc_s7");
-    expect([pending(), pt.state().sceneId, getInputLockState().inputLocked]).toEqual([4, S7, false]);
+    expect([pending(), pt.state().sceneId, getInputLockState().inputLocked]).toEqual([2, S7, false]);
   });
   it("las salidas originales más altas que la pantalla se recortan a ella", () => {
     const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === S6)!;

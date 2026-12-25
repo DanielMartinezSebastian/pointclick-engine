@@ -3,11 +3,13 @@ import { JOEY_BOARD, OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START,
 import { companionJoey, JOEY_PARK_ZONES, JOEY_TALK, JOEY_WELCOME } from "./joey";
 import { WORKSHOP_ITEMS, WORKSHOP_SCENE, workshopAt } from "./workshop";
 import { JOBS_ITEM_DIALOGUES, JOBS_TALK } from "./jobsworth";
-import { ALARM_ACTIVE, CARD, JOBS_AWAY, LIFT_MOVING, LOADER_ALIVE, S4, SHADES, SPANNER } from "./ids";
+import { ALARM_ACTIVE, BULB, CARD, JOBS_AWAY, LIFT_MOVING, LOADER_ALIVE, PUTTY, S4, S6, SHADES, SPANNER } from "./ids";
 import { ALARM_LIFT_USE } from "./alarm";
 import { CONVEYOR_LOADERS, DESCEND, FACTORY_LOADERS } from "./machine";
 import { FURNACE_SCENE_CONFIG, JOEY_AFTER_TALK, JOEY_FURNACE_TALK } from "./furnace";
 import { CONVEYOR_SPRITES, FACTORY_LOADER_SPRITE } from "./machineVisuals";
+import { LOBBY_DIALOGUES, LOBBY_SCENE } from "./lobby";
+import { gordonWalker, POWER_DIALOGUES, POWER_SCENES } from "./power";
 import { WALKWAY_DIALOGUES, WALKWAY_SCENES } from "./walkway";
 import { hoverCondition, say, type HoverWhen } from "./room";
 import { BASS_HOVER } from "../bass-ref";
@@ -63,11 +65,12 @@ const SECTOR_MUSIC = sectorMusic({ shot: cond.flag(STAIRS_SHOT), hobbins: cond.f
 export const BASS_FULL_START = OPENING_START;
 export const BASS_FULL_CONTENT: GameContent = {
   ...OPENING_CONTENT,
-  items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9), item(SHADES, 10)],
+  items: [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9), item(SHADES, 10), item(BULB, 66), item(PUTTY, 137)],
   scenes: [...OPENING_CONTENT.scenes.map((scene) => ({ ...(scene.id === S2 ? conveyorScene : scene), music: SECTOR_MUSIC })).map((scene) => scene.id === S0_LOW || scene.id === S0_HIGH ? {
     ...scene, npcs: [...(scene.npcs ?? []), ...FACTORY_LOADERS], sprites: [...(scene.sprites ?? []), FACTORY_LOADER_SPRITE],
-  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, ...WALKWAY_SCENES],
-  dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES, ...WALKWAY_DIALOGUES],
+  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, // Gordon también cruza la pasarela camino del vestíbulo.
+  ...WALKWAY_SCENES.map((scene) => scene.id === S6 ? { ...scene, npcs: [...scene.npcs!, gordonWalker(S6)] } : scene), ...POWER_SCENES, LOBBY_SCENE],
+  dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES, ...WALKWAY_DIALOGUES, ...POWER_DIALOGUES, ...LOBBY_DIALOGUES],
 };
 const importedKeys = new Set(Object.keys(texts).map((id) => `t.${id}`));
 export const BASS_FULL_RULES = [
@@ -79,4 +82,7 @@ export const BASS_FULL_RULES = [
   { key: "bass.full.stairs", phrases: ["Pasarela"] },
   { key: "bass.full.lift", phrases: ["Ascensor"] },
   { key: "bass.full.wreck", phrases: ["Restos del helicóptero"] },
+  { key: "bass.full.skorl", phrases: ["Puesto de Skorl"] },
+  { key: "bass.full.power", phrases: ["Planta motriz"] },
+  { key: "bass.full.lobby", phrases: ["Vestíbulo de Seguridad"] },
 ];

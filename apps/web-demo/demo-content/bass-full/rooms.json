@@ -635,6 +635,305 @@
     }
    ]
   },
+  "s5": {
+   "id": "s5",
+   "screen": 5,
+   "palette": "s5_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-full/s5.png",
+   "masks": [
+    {
+     "id": "s5-mask-1",
+     "file": "/assets/demos/bass-full/s5-mask-1.png",
+     "box": [
+      208,
+      0,
+      320,
+      112
+     ],
+     "baseY": 112
+    },
+    {
+     "id": "s5-mask-2",
+     "file": "/assets/demos/bass-full/s5-mask-2.png",
+     "box": [
+      0,
+      32,
+      64,
+      120
+     ],
+     "baseY": 120
+    },
+    {
+     "id": "s5-mask-3",
+     "file": "/assets/demos/bass-full/s5-mask-3.png",
+     "box": [
+      80,
+      72,
+      112,
+      120
+     ],
+     "baseY": 120
+    },
+    {
+     "id": "s5-mask-4",
+     "file": "/assets/demos/bass-full/s5-mask-4.png",
+     "box": [
+      160,
+      72,
+      176,
+      120
+     ],
+     "baseY": 120
+    },
+    {
+     "id": "s5-mask-5",
+     "file": "/assets/demos/bass-full/s5-mask-5.png",
+     "box": [
+      0,
+      56,
+      320,
+      184
+     ],
+     "baseY": 184
+    }
+   ],
+   "walk": {
+    "cells": 203,
+    "outline": [
+     [
+      0,
+      92
+     ],
+     [
+      96,
+      92
+     ],
+     [
+      96,
+      108
+     ],
+     [
+      88,
+      108
+     ],
+     [
+      88,
+      124
+     ],
+     [
+      184,
+      124
+     ],
+     [
+      184,
+      100
+     ],
+     [
+      176,
+      100
+     ],
+     [
+      176,
+      92
+     ],
+     [
+      320,
+      92
+     ],
+     [
+      320,
+      100
+     ],
+     [
+      208,
+      100
+     ],
+     [
+      208,
+      108
+     ],
+     [
+      216,
+      108
+     ],
+     [
+      216,
+      116
+     ],
+     [
+      320,
+      116
+     ],
+     [
+      320,
+      132
+     ],
+     [
+      272,
+      132
+     ],
+     [
+      272,
+      140
+     ],
+     [
+      320,
+      140
+     ],
+     [
+      320,
+      156
+     ],
+     [
+      32,
+      156
+     ],
+     [
+      32,
+      148
+     ],
+     [
+      40,
+      148
+     ],
+     [
+      40,
+      140
+     ],
+     [
+      48,
+      140
+     ],
+     [
+      48,
+      132
+     ],
+     [
+      56,
+      132
+     ],
+     [
+      56,
+      124
+     ],
+     [
+      64,
+      124
+     ],
+     [
+      64,
+      116
+     ],
+     [
+      72,
+      116
+     ],
+     [
+      72,
+      108
+     ],
+     [
+      0,
+      108
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "right_exit_s5",
+     "compact": 8224,
+     "name": 28673,
+     "box": [
+      308,
+      0,
+      319,
+      300
+     ],
+     "actionScript": 8201,
+     "list": "s5_mouse",
+     "approach": [
+      312,
+      144
+     ],
+     "exit": true
+    },
+    {
+     "id": "left_exit_s5",
+     "compact": 8238,
+     "name": 28673,
+     "box": [
+      49,
+      36,
+      61,
+      96
+     ],
+     "actionScript": 8207,
+     "list": "s5_mouse",
+     "approach": [
+      40,
+      96
+     ],
+     "exit": true
+    },
+    {
+     "id": "skorl_guard",
+     "compact": 8309,
+     "name": 28710,
+     "box": [
+      192,
+      40,
+      224,
+      88
+     ],
+     "actionScript": 8212,
+     "list": "s5_mouse",
+     "approach": [
+      176,
+      96
+     ]
+    },
+    {
+     "id": "security_exit",
+     "compact": 8310,
+     "name": 28673,
+     "box": [
+      215,
+      35,
+      221,
+      99
+     ],
+     "actionScript": 45,
+     "list": "s5_mouse",
+     "approach": [
+      232,
+      96
+     ],
+     "exit": true
+    },
+    {
+     "id": "s5_floor",
+     "compact": 8223,
+     "name": null,
+     "box": [
+      0,
+      88,
+      320,
+      151
+     ],
+     "actionScript": 31,
+     "list": "s5_mouse",
+     "floor": true
+    }
+   ]
+  },
   "s6": {
    "id": "s6",
    "screen": 6,
@@ -1299,13 +1598,582 @@
      "floor": true
     }
    ]
+  },
+  "s9": {
+   "id": "s9",
+   "screen": 9,
+   "palette": "s9_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-full/s9.png",
+   "masks": [
+    {
+     "id": "s9-mask-1",
+     "file": "/assets/demos/bass-full/s9-mask-1.png",
+     "box": [
+      0,
+      104,
+      64,
+      192
+     ],
+     "baseY": 192
+    },
+    {
+     "id": "s9-mask-2",
+     "file": "/assets/demos/bass-full/s9-mask-2.png",
+     "box": [
+      256,
+      104,
+      320,
+      184
+     ],
+     "baseY": 184
+    }
+   ],
+   "walk": {
+    "cells": 143,
+    "outline": [
+     [
+      80,
+      156
+     ],
+     [
+      128,
+      156
+     ],
+     [
+      128,
+      164
+     ],
+     [
+      200,
+      164
+     ],
+     [
+      200,
+      156
+     ],
+     [
+      224,
+      156
+     ],
+     [
+      224,
+      164
+     ],
+     [
+      320,
+      164
+     ],
+     [
+      320,
+      180
+     ],
+     [
+      240,
+      180
+     ],
+     [
+      240,
+      188
+     ],
+     [
+      320,
+      188
+     ],
+     [
+      320,
+      191
+     ],
+     [
+      64,
+      191
+     ],
+     [
+      64,
+      180
+     ],
+     [
+      0,
+      180
+     ],
+     [
+      0,
+      164
+     ],
+     [
+      80,
+      164
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "left_exit_s9",
+     "compact": 8256,
+     "name": 28673,
+     "box": [
+      47,
+      108,
+      63,
+      168
+     ],
+     "actionScript": 8255,
+     "list": "s9_mouse",
+     "approach": [
+      24,
+      176
+     ],
+     "exit": true
+    },
+    {
+     "id": "lobby_door",
+     "compact": 8295,
+     "name": 139,
+     "box": [
+      251,
+      105,
+      257,
+      167
+     ],
+     "actionScript": 8259,
+     "list": "s9_mouse",
+     "approach": [
+      240,
+      168,
+      "east"
+     ]
+    },
+    {
+     "id": "scanner",
+     "compact": 8298,
+     "name": 138,
+     "box": [
+      221,
+      162,
+      253,
+      170
+     ],
+     "actionScript": 8262,
+     "list": "s9_mouse",
+     "approach": [
+      240,
+      168
+     ]
+    },
+    {
+     "id": "lobby_slot",
+     "compact": 8299,
+     "name": 28708,
+     "box": [
+      256,
+      136,
+      261,
+      148
+     ],
+     "actionScript": 55,
+     "list": "s9_mouse",
+     "approach": [
+      240,
+      168
+     ]
+    },
+    {
+     "id": "dad",
+     "compact": 8301,
+     "name": 4,
+     "box": [
+      142,
+      94,
+      174,
+      110
+     ],
+     "actionScript": 8265,
+     "list": "s9_mouse",
+     "approach": [
+      176,
+      168,
+      "north"
+     ]
+    },
+    {
+     "id": "son",
+     "compact": 8211,
+     "name": 4,
+     "box": [
+      95,
+      104,
+      127,
+      120
+     ],
+     "actionScript": 8269,
+     "list": "s9_mouse",
+     "approach": [
+      120,
+      168,
+      "north"
+     ]
+    },
+    {
+     "id": "fake_floor_9",
+     "compact": 8536,
+     "name": null,
+     "box": [
+      258,
+      155,
+      578,
+      178
+     ],
+     "actionScript": 0,
+     "list": "s9_mouse"
+    },
+    {
+     "id": "linc_s9",
+     "compact": 8543,
+     "name": 51,
+     "box": [
+      34,
+      148,
+      52,
+      186
+     ],
+     "actionScript": 8271,
+     "list": "s9_mouse",
+     "approach": [
+      64,
+      192,
+      "west"
+     ]
+    },
+    {
+     "id": "s9_floor",
+     "compact": 8253,
+     "name": null,
+     "box": [
+      0,
+      152,
+      320,
+      189
+     ],
+     "actionScript": 31,
+     "list": "s9_mouse",
+     "floor": true
+    }
+   ]
+  },
+  "s18": {
+   "id": "s18",
+   "screen": 18,
+   "palette": "s18_pal",
+   "frame": [
+    320,
+    192
+   ],
+   "scale": [
+    5,
+    6
+   ],
+   "background": "/assets/demos/bass-full/s18.png",
+   "masks": [
+    {
+     "id": "s18-mask-1",
+     "file": "/assets/demos/bass-full/s18-mask-1.png",
+     "box": [
+      0,
+      80,
+      320,
+      184
+     ],
+     "baseY": 184
+    }
+   ],
+   "walk": {
+    "cells": 140,
+    "outline": [
+     [
+      40,
+      140
+     ],
+     [
+      128,
+      140
+     ],
+     [
+      128,
+      148
+     ],
+     [
+      160,
+      148
+     ],
+     [
+      160,
+      140
+     ],
+     [
+      320,
+      140
+     ],
+     [
+      320,
+      156
+     ],
+     [
+      280,
+      156
+     ],
+     [
+      280,
+      164
+     ],
+     [
+      320,
+      164
+     ],
+     [
+      320,
+      172
+     ],
+     [
+      8,
+      172
+     ],
+     [
+      8,
+      164
+     ],
+     [
+      16,
+      164
+     ],
+     [
+      16,
+      156
+     ],
+     [
+      24,
+      156
+     ],
+     [
+      24,
+      148
+     ],
+     [
+      40,
+      148
+     ]
+    ]
+   },
+   "objects": [
+    {
+     "id": "monitor",
+     "compact": 136,
+     "name": 4,
+     "box": [
+      132,
+      108,
+      152,
+      140
+     ],
+     "actionScript": 8297,
+     "list": "s18_mouse"
+    },
+    {
+     "id": "right_exit_s18",
+     "compact": 8246,
+     "name": 28673,
+     "box": [
+      277,
+      85,
+      286,
+      144
+     ],
+     "actionScript": 8274,
+     "list": "s18_mouse",
+     "approach": [
+      296,
+      152
+     ],
+     "exit": true
+    },
+    {
+     "id": "socket",
+     "compact": 8270,
+     "name": 66,
+     "box": [
+      57,
+      84,
+      65,
+      92
+     ],
+     "actionScript": 8284,
+     "list": "s18_mouse",
+     "approach": [
+      64,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "power_switch",
+     "compact": 8271,
+     "name": 67,
+     "box": [
+      109,
+      86,
+      117,
+      94
+     ],
+     "actionScript": 8287,
+     "list": "s18_mouse",
+     "approach": [
+      112,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "power_chair",
+     "compact": 8272,
+     "name": 8908,
+     "box": [
+      130,
+      117,
+      150,
+      141
+     ],
+     "actionScript": 8307,
+     "list": "s18_mouse",
+     "approach": [
+      136,
+      152,
+      "north"
+     ]
+    },
+    {
+     "id": "s18_floor",
+     "compact": 8243,
+     "name": null,
+     "box": [
+      0,
+      136,
+      320,
+      166
+     ],
+     "actionScript": 31,
+     "list": "s18_mouse",
+     "floor": true
+    },
+    {
+     "id": "left_skull",
+     "compact": 8273,
+     "name": 65,
+     "box": [
+      201,
+      111,
+      205,
+      116
+     ],
+     "actionScript": 8292,
+     "list": "s18_mouse",
+     "approach": [
+      208,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "right_skull",
+     "compact": 8274,
+     "name": 65,
+     "box": [
+      251,
+      111,
+      255,
+      116
+     ],
+     "actionScript": 8294,
+     "list": "s18_mouse",
+     "approach": [
+      256,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "power_door",
+     "compact": 8264,
+     "name": 8394,
+     "box": [
+      46,
+      97,
+      118,
+      132
+     ],
+     "actionScript": 8299,
+     "list": "s18_mouse",
+     "approach": [
+      72,
+      152,
+      "north"
+     ]
+    },
+    {
+     "id": "left_lever",
+     "compact": 8290,
+     "name": 67,
+     "box": [
+      53,
+      100,
+      59,
+      124
+     ],
+     "actionScript": 8303,
+     "list": "s18_mouse",
+     "approach": [
+      64,
+      144,
+      "north"
+     ]
+    },
+    {
+     "id": "right_lever",
+     "compact": 8291,
+     "name": 67,
+     "box": [
+      63,
+      100,
+      69,
+      124
+     ],
+     "actionScript": 8304,
+     "list": "s18_mouse",
+     "approach": [
+      80,
+      144,
+      "north"
+     ]
+    }
+   ]
   }
  },
  "texts": {
+  "4": "Hombre",
   "8": "Llave",
   "49": "Cable",
   "50": "Ranura",
   "51": "Terminal",
+  "65": "Botón",
+  "66": "Bombilla de luz",
+  "67": "Interruptor",
+  "138": "Escáner",
+  "139": "Puerta del ascensor",
   "181": "Puerta",
   "4196": "Nota",
   "4197": "Tarjeta postal",
@@ -1318,12 +2186,15 @@
   "4221": "Horno",
   "8251": "Letrero",
   "8252": "Restos",
+  "8394": "Panel de control",
+  "8908": "Silla",
   "28673": "Salir",
   "28675": "Puerta del armario",
   "28676": "Sandwich",
   "28685": "Palanca",
   "28687": "Botones",
   "28699": "Monitores",
+  "28708": "Ranura",
   "28709": "Escalera",
   "28710": "Oficial de seguridad",
   "28717": "Ascensor"
