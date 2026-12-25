@@ -30,6 +30,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const sounds = Object.assign({}, ...skies.map(({ block }) => block.sfx)) as Sky["block"]["sfx"];
   const files = Object.assign({}, ...skies.map(({ block }) => block.programs)) as Sky["block"]["programs"];
   const windows = Object.assign({}, ...skies.map(({ block }) => block.windows)) as Sky["block"]["windows"];
+  const byScene = <T,>(pick: (s: Sky["block"]["scenes"][string]) => T | undefined) => new Map(skies.flatMap(({ block }) => Object.entries(block.scenes).flatMap(([key, s]) => { const value = pick(s); return value === undefined ? [] : [[sceneId(key), value] as const]; })));
+  const floorAt = byScene((s) => s.floor), nearAt = byScene((s) => s.near), beside = new Map<string, string>();
+  const eyes = Object.assign({}, ...skies.map(({ block }) => block.eyes ?? {})) as Record<string, number[]>;
   const lanes = new Map<string, Lane>();
   const here = () => getSceneState().sceneId;
   const lane = (id: string) => { let l = lanes.get(id); if (!l) lanes.set(id, l = { running: false }); return l; };
@@ -72,25 +75,28 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     void run.done.then((result) => {
       if (l.sub !== run) return;
       l.sub = undefined; if (result !== "finished") return;
-      if (id === "joey") release(); else if (l.running) l.base?.resume(); else start(id);
+      if (id === "joey") release(); else if (l.running && (flags()[`b.${id}`] ?? l.baseKey) === l.baseKey) l.base?.resume(); else start(id);
     });
   };
 
   // ── Avisos (`fnSendSync`): un buzón por personaje; en el original duran un ciclo, aquí caducan si nadie los recoge pronto ──
   // Al mirar cada ciclo (`sky.clear`, espera, `sky.poll`) se tira lo que llegó mientras estaba con otra cosa.
   const EXPIRES = 1; // vueltas del reloj de `tick`, una por ciclo
-  const waiters = new Map<string, Set<() => void>>(), mail = new Map<string, { value: number; at: number }>(), looked = new Map<string, number>();
+  // En una escena sin control el aviso espera a quien aún viene de camino: si se saltan las frases, quien avisa se adelanta.
+  const PATIENCE = 250;
+  const waiters = new Map<string, Set<() => void>>(), mail = new Map<string, { value: number; until: number; scene: boolean }[]>(), looked = new Map<string, number>();
   const collect = (id: string) => {
-    const letter = mail.get(id); mail.delete(id); looked.set(id, now);
-    const value = letter && now - letter.at <= EXPIRES ? letter.value : 0; set(`y.${id}`, value);
+    const letters = (mail.get(id) ?? []).filter((l) => now <= l.until), letter = letters.shift(); mail.set(id, letters.filter((l) => l.scene)); looked.set(id, now);
+    const value = letter?.value ?? 0; set(`y.${id}`, value);
     return value;
   };
-  const sync = (id: string, value: number) => {
+  const sync = (id: string, value: number, repeat = false) => {
     // El terminal de LINC avisa a Foster cuando se cierra; el escáner de retina solo tarda en responder.
     if (id === "foster" && lincTerminal.get().open) { lincTerminal.close(); return; }
     if (id === "retina_scan") { void runtime.runScript([act.wait(1500)], { lane: "sky.retina" }).done.then(() => sync("full_screen", 1)); return; }
-    mail.set(id, { value, at: now });
-    const l = lanes.get(id); if (held.delete(id)) { if (l?.sub) l.sub.resume(); else if (l?.running) l.base?.resume(); }
+    const l = lanes.get(id), scene = Boolean(lock) && !repeat && id !== "joey" && id !== "foster" && !held.has(id) && Boolean(l?.sub ?? l?.running);
+    mail.set(id, [...(mail.get(id) ?? []).filter((x) => x.scene), { value, until: now + (scene ? PATIENCE : EXPIRES), scene }]);
+    if (held.delete(id)) { if (l?.sub) l.sub.resume(); else if (l?.running) l.base?.resume(); }
     for (const wake of [...(waiters.get(id) ?? [])]) { collect(id); wake(); }
   };
   const held = new Set<string>();
@@ -113,18 +119,21 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     if (!delay) again(); else void runtime.runScript([act.wait(delay * CYCLE)], { lane: `sky.fx.${channel}`, interrupt: true }).done.then((r) => { if (r === "finished") again(); });
   };
 
-  let lock: ScriptRun | undefined;
-  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string; subject: number };
+  let lock: ScriptRun | undefined, stopped = false;
+  type Args = { repeat?: boolean; table: number; on: boolean; id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string; subject: number };
   const handlers: Record<string, (args: Args) => void | Promise<void>> = {
     "sky.window": ({ subject }) => lincTerminal.window(windows[Number(subject)] ?? null),
-    "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else { lock?.cancel(); lock = undefined; } },
-    "sky.sync": ({ id, value }) => sync(id, value),
+    "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else if (!stopped) { lock?.cancel(); lock = undefined; } },
+    // `fnSetStop`: hasta `fnClearStop` ningún guion devuelve el control (visitas guiadas).
+    "sky.stop": ({ on }) => { stopped = on; },
+    // `repeat`: se manda en bucle hasta que hace efecto; no hace falta guardarlo.
+    "sky.sync": ({ id, value, repeat }) => sync(id, value, repeat),
     "sky.await": ({ id }) => new Promise<void>((resolve) => {
       if (collect(id)) { resolve(); return; }
       const list = waiters.get(id) ?? new Set(); waiters.set(id, list);
       const wake = () => { list.delete(wake); resolve(); }; list.add(wake);
     }),
-    "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.delete(id); },
+    "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.set(id, (mail.get(id) ?? []).filter((l) => l.scene)); },
     "sky.linc": async ({ held: card }) => {
       set("v.object_held", card); set("v.enter_digits", 0);
       const music = flags().music; set("music", "off");
@@ -137,6 +146,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     "sky.poll": ({ id }) => { collect(id); },
     "sky.sub": ({ id, script }) => interrupt(id, script),
     "sky.base": ({ id, script }) => { set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
+    // Cambia de guion quien lo pide: la rutina suelta si es lo que corre, o la interrupción en la que está.
+    "sky.goto": ({ id, script }) => { if (lane(id).sub) interrupt(id, script); else { set(`b.${id}`, script); start(id); } },
     "sky.kill": ({ id }) => { const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
     "sky.hold": ({ id }) => {
       const l = lanes.get(id); (l?.sub ?? l?.base)?.pause(); held.add(id);
@@ -144,6 +155,16 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
       if (npc && foster && id !== "joey") void runtime.runScript([act.npcWalkTo(id, npc, { sceneId: here(), facing: toward(npc, foster) })], { lane: `sky.${id}.face`, interrupt: true });
     },
     "sky.face": ({ id }) => { const npc = position(id), foster = position("foster"); if (npc && foster) void runtime.runScript([act.face(toward(foster, npc))], { lane: "sky.foster.face", interrupt: true }); },
+    // Los acompañantes se arriman a quien siguen si se ha movido, a un punto al azar de los permitidos.
+    "sky.near": async ({ id, to }) => {
+      const goal = position(to), ground = nearAt.get(here()), key = goal && `${here()} ${goal[0].toFixed(1)} ${goal[2].toFixed(1)}`;
+      if (!goal || !ground || flags()[`l.${id}`] !== Number(here().replace("bass-s", "")) || beside.get(id) === key) return;
+      const [px, py] = pixel(goal), x = px + 32 - Math.floor(Math.random() * 64), y = py + 16 - Math.floor(Math.random() * 32);
+      if (!ground.reduce((ok, [x0, y0, x1, y1, allow]) => (x >= x0! && x < x1! && y >= y0! && y < y1! ? Boolean(allow) : ok), false)) return;
+      beside.set(id, key!);
+      await runtime.runScript([act.npcWalkTo(id, at(x, y), { sceneId: here(), wait: true, speed: 4.2 })], { lane: `sky.${id}.near`, interrupt: true }).done;
+    },
+    "sky.eyeball": ({ table }) => { set("v.result", (eyes[table]?.[((Number(flags()["v.player_x"]) - 168) >> 3) + ((Number(flags()["v.player_y"]) - 256) << 2)] ?? 6) + 5824); },
     "sky.follow": ({ id }) => { if (id === "joey") release(); },
     "sky.copy": ({ to, from, add }) => { const value = flags()[from]; set(to, (typeof value === "number" ? value : value ? 1 : 0) + add); },
     "sky.toggle": ({ flag }) => set(flag, !flags()[flag]),
@@ -158,10 +179,11 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
 
   // Posición de Foster para los guiones que la miran (`player_x`, `player_y`): píxeles del juego.
   const x0 = at(0, 150)[0], dx = at(1, 150)[0] - x0, rows = Array.from({ length: 193 }, (_, y) => at(0, y)[2]);
+  const pixel = ([x, , z]: GameVec3): [number, number] => { let row = 0; while (row < 192 && Math.abs(rows[row + 1]! - z) < Math.abs(rows[row]! - z)) row++; return [Math.round((x - x0) / dx), row]; };
   const track = () => {
     if (!logic.has(here())) return;
-    const [x, , z] = getSceneState().playerPosition; let row = 0; while (row < 192 && Math.abs(rows[row + 1]! - z) < Math.abs(rows[row]! - z)) row++;
-    set("v.player_x", Math.round((x - x0) / dx) + 128); set("v.player_y", row + 128);
+    const [x, y] = pixel(getSceneState().playerPosition);
+    set("v.player_screen", Number(here().replace(/[^0-9]/g, ""))); set("v.player_x", x + 128); set("v.player_y", y + 128); if (floorAt.has(here())) set("f.foster.place", floorAt.get(here())!);
   };
   let ticking = true, now = 0;
   const tick = async () => { while (ticking) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") return; now++; track(); } };
@@ -183,7 +205,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     return Array.from({ length: 30 }, (_, i) => flags()[`v.${set1}${i}`]).flatMap((id) => { const p = typeof id === "number" && id ? files[id] : undefined; return p ? [p] : []; });
   };
   const presence = () => set("joey.here", joeyScenes.has(here()) && (joeyWhen?.() ?? true) && !flags()["h.joey"]);
-  const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; for (const c of [...channels.keys()]) silence(c); };
+  const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; stopped = false; for (const c of [...channels.keys()]) silence(c); };
   const offs = [
     ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
     runtime.on("scene:changed", () => { swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
@@ -192,6 +214,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
     runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) carry(programs()); }),
+    // El original pide aquí un número del manual impreso (protección anticopia) y ScummVM lo da por bueno; en el reactor, siempre se deniega (Logic::checkProtection).
+    runtime.on("state:flagChanged", (event) => { if (event.name === "v.enter_digits" && event.value) void runtime.runScript([act.wait(2 * CYCLE)], { lane: "sky.digits", interrupt: true }).done.then((r) => { if (r === "finished") { set("v.enter_digits", 0); set("v.fs_command", Number(flags()["v.console_type"]) === 5 ? 240 : 337); } }); }),
     // Un reinicio puede poner en marcha una rutina que estaba parada.
     runtime.on("state:flagChanged", (event) => { if (event.name.startsWith("k.") && event.value === false) { const id = event.name.slice(2); if (logic.get(here())?.some((x) => x.id === id) && !lane(id).running) start(id); } }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),

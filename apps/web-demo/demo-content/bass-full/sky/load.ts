@@ -13,15 +13,17 @@ const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
 interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[] }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; spots?: { at: string; box: number[] }[]; exit?: "left" | "right" }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; spots?: { at: string; box: number[] }[]; on?: number; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
   id: string;
   rooms: Record<string, { background: string; outline: number[][]; small: boolean; masks: { id: string; file: string; box: number[]; baseY: number }[] }>;
-  scenes: Record<string, { screen: number; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
+  /** `floor`: su suelo, por el que preguntan los acompañantes; `near`: dónde se paran junto a otro [x0, y0, x1, y1, permitido]. */
+  scenes: Record<string, { screen: number; floor?: number; near?: number[][]; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
   npcs: Record<string, NpcData>;
-  statics: Record<string, { screen: number; at: number[]; box: number[] }>;
+  /** Quien habla sin andar; `homes`, su sitio en otras salas si se muda. */
+  statics: Record<string, { screen: number; at: number[]; box: number[]; homes?: Record<string, number[]> }>;
   colors: Record<string, string | null>;
   sprites: Record<string, Record<string, Record<string, { frames: (string | number)[][]; loop?: boolean; layer: "front" | "back" | number; fps?: number }>>>;
   characters: Record<string, ActorData | null>;
@@ -34,6 +36,8 @@ export interface SkyBlock {
   /** Programas de LINC, con su objeto, y textos de la ficha de cada cosa que se examina allí. */
   programs: Record<string, string>;
   windows: Record<string, number[]>;
+  /** Hacia dónde mira cada ojo de LINC según dónde esté Foster (Logic::fnEyeball). */
+  eyes?: Record<string, number[]>;
   /** Salas a las que llega Joey, con las zonas donde se coloca: [x0, y0, x1, y1, permitido]. */
   joey: Record<string, number[][]>;
   texts: Record<string, string>;
@@ -140,7 +144,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     const outline = room.outline.length > 2 ? room.outline : [[2, 80], [318, 80], [318, 190], [2, 190]];
     const ground = kit.groundWalk(outline.map(([x, y]): Px => [x! * 5, y! * 6]));
     const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "" }]).map((h): GameSceneHotspot => {
-      const seen = h.at ? cond.all(visible(h.of), cond.flag(`at.${h.of}`,{ equals: h.at })) : visible(h.of);
+      const seen = h.at ? cond.all(visible(h.of), cond.flag(`at.${h.of}`,{ equals: h.at })) : h.on ? cond.all(visible(h.of), cond.flag(`l.${h.of}`, { equals: h.on })) : visible(h.of);
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
       hover(id, h.id, area, h.name, h.exit, seen);
       const { verbs, useItem, useItemDefault } = verbsOf(h, id);
@@ -160,7 +164,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
         useItem: Object.fromEntries([...items].map((item) => [item, pick((v) => v.useItem[item] ?? v.useItemDefault)])), useItemDefault: pick((v) => v.useItemDefault) };
     });
     // Quien habla sin andar es un dibujo de la sala; su personaje, invisible, solo sitúa el texto.
-    const voices = Object.entries(block.statics).filter(([, s]) => s.screen === screen).map(([name, s]): GameSceneNpc => ({
+    const voices = Object.entries(block.statics).map(([name, s]) => [name, s.homes?.[key] ? { ...s, screen, box: s.homes[key] } : s] as const).filter(([, s]) => s.screen === screen).map(([name, s]): GameSceneNpc => ({
       id: `voice:${name}`, name: `t.${EXIT_LABEL}`, characterId: "sky-blank", position: at(s.box[0]! + s.box[2]! / 2, s.box[1]! + s.box[3]!), facing: "south", height: kit.spriteHeight(s.box[3]! * 6),
       hasCollision: false, castShadow: false, receivesLight: false, clickBox: { halfSize: [0.001, 0.001, 0.001], offset: [0, 50, 0] },
     }));
