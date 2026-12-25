@@ -40,11 +40,13 @@ type Interactive = {
   useItem?: Record<string, Branch[]>;
   useItemDefault?: Branch[];
   visibleWhen?: unknown;
+  clickableWhen?: unknown;
 };
 
 /** `verbs`, `useItem`, `useItemDefault` y `visibleWhen` son iguales en hotspots y NPCs. */
 function validateInteractive(ctx: ValidationCtx, at: string, e: Interactive, scope: Scope): void {
   scanCondition(ctx, e.visibleWhen, `${at} > visibleWhen`, scope);
+  scanCondition(ctx, e.clickableWhen, `${at} > clickableWhen`, scope);
   for (const [verb, branches] of Object.entries(e.verbs ?? {})) {
     if (!VERBS.includes(verb)) {
       report(ctx, "error", "unknown-verb", `${at} > verbs.${verb}`, `verbo desconocido: "${verb}" (validos: ${VERBS.join(", ")})`);

@@ -164,7 +164,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
       const items = new Set(byScript.flatMap(({ v }) => Object.keys(v.useItem)));
       return { id: name, name: `t.${npc.name}`, characterId: `sky-${block.id}-${name}`, position: at(npc.at[0]!, npc.at[1]!), facing: "south", height: kit.spriteHeight(block.characters[name]!.size[1]! * 6),
         navigationGround: FREE_GROUND, navigationPadding: 0, hasCollision: false, castShadow: false, receivesLight: false, clickBox: clickBox([bx, by, bw, bh], [0, 0]),
-        visibleWhen: cond.all(cond.flag(`l.${name}`, { equals: screen }), cond.any(visible(name), cond.not(cond.flag(`h.${name}`)))), drawnWhen: cond.not(cond.flag(`h.${name}`)),
+        visibleWhen: cond.all(cond.flag(`l.${name}`, { equals: screen }), cond.any(visible(name), cond.not(cond.flag(`h.${name}`)))), drawnWhen: cond.not(cond.flag(`h.${name}`)), clickableWhen: visible(name),
         verbs: { look: pick((v) => v.verbs.look), use: pick((v) => v.verbs.use), talk: pick((v) => v.verbs.use) },
         useItem: Object.fromEntries([...items].map((item) => [item, pick((v) => v.useItem[item] ?? v.useItemDefault)])), useItemDefault: pick((v) => v.useItemDefault) };
     });

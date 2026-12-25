@@ -310,6 +310,8 @@ export interface GameSceneNpc {
   visibleWhen?: Condition;
   /** Si no se cumple, el NPC sigue ahí (se le puede hablar) pero su sprite no se pinta: lo hace un sprite de escena. */
   drawnWhen?: Condition;
+  /** Si no se cumple, el NPC se ve pero no se puede pulsar: el clic llega a lo que tenga detrás. */
+  clickableWhen?: Condition;
   hasCollision?: boolean;
   approach?: GameVec3;
   /** Hacia dónde se gira el jugador al llegar a `approach`, como en un hotspot. */

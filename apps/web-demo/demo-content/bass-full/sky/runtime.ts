@@ -36,7 +36,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const lanes = new Map<string, Lane>();
   const here = () => getSceneState().sceneId;
   const lane = (id: string) => { let l = lanes.get(id); if (!l) lanes.set(id, l = { running: false }); return l; };
-  const seed = () => { for (const { block } of skies) for (const [name, value] of Object.entries(block.seeds)) if (flags()[name] === undefined) set(name, value); if (flags()["foster.set"] === undefined) set("foster.set", 1); };
+  // El bolsillo de Foster no tiene fondo: con las nueve casillas por defecto, lo que no cabe se pierde (también en partidas ya guardadas).
+  const POCKET = 30;
+  const seed = () => { if (getInventoryState().slotCount < POCKET) getInventoryState().setSlotCount(POCKET); for (const { block } of skies) for (const [name, value] of Object.entries(block.seeds)) if (flags()[name] === undefined) set(name, value); if (flags()["foster.set"] === undefined) set("foster.set", 1); };
 
   // ── Rutinas ──
   let restore = new Map<string, Saved>();
@@ -218,7 +220,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; stopped = false; for (const c of [...channels.keys()]) silence(c); };
   const offs = [
     ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
-    runtime.on("scene:changed", () => { swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
+    runtime.on("scene:changed", () => { if (getInventoryState().slotCount < POCKET) getInventoryState().setSlotCount(POCKET); swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
     // Si Foster echa a andar tras un gesto que lo dejó sentado o en el suelo, vuelve a estar de pie.
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
