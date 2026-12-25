@@ -42,4 +42,14 @@ describe("EventBus", () => {
     expect(fn1).not.toHaveBeenCalled();
     expect(fn2).not.toHaveBeenCalled();
   });
+
+  it("un oyente que se da de baja al recibir el evento no hace que se salte el siguiente", () => {
+    const bus = new EventBus();
+    const seen: string[] = [];
+    const off = bus.on("fin", () => { seen.push("a"); off(); });
+    bus.on("fin", () => seen.push("b"));
+    bus.emit("fin", undefined);
+    bus.emit("fin", undefined);
+    expect(seen).toEqual(["a", "b", "b"]);
+  });
 });

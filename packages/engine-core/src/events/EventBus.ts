@@ -14,7 +14,10 @@ export class EventBus {
   }
 
   emit<T = unknown>(event: string, data: T): void {
-    this.listeners.get(event)?.forEach((h) => h(data));
+    // Sobre una copia: un oyente que se da de baja al recibirlo no debe saltarse al siguiente.
+    const handlers = this.listeners.get(event);
+    if (!handlers) return;
+    for (const h of [...handlers]) if (handlers.includes(h)) h(data);
   }
 
   clear(): void {
