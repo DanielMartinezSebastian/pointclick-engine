@@ -13,7 +13,7 @@ const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
 interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[] }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; spots?: { at: string; box: number[] }[]; on?: number; exit?: "left" | "right" }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Solo se llega desde la pasarela (su suelo) o solo desde abajo (0). */ deck?: number; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
@@ -106,7 +106,7 @@ const BLANK = clip(["../bass-opening/blank.png"]);
 export const BLANK_CHARACTER: CharacterDefinition = { id: "sky-blank", clips: { idle: BLANK, north: BLANK, south: BLANK, west: BLANK, east: BLANK }, speaking: BLANK };
 
 export interface SkyOptions { joeyWhen?: Condition }
-const PX = kit.standAt(5, 0)[0] - kit.standAt(0, 0)[0];
+const PX = (kit.standAt(1600, 0)[0] - kit.standAt(0, 0)[0]) / 320;
 const clickBox = ([x0, y0, w, h]: number[], [fx, fy]: number[]): NonNullable<GameSceneNpc["clickBox"]> => ({
   halfSize: [w! / 2 * PX, kit.spriteHeight(h! * 6) / 2, 0.05], offset: [(x0! + w! / 2 - fx!) * PX, kit.spriteHeight((fy! - (y0! + h! / 2)) * 6) - 0.95, 0],
 });
@@ -143,14 +143,17 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     // Sin zona de paso (cinemáticas, túneles): todo el suelo visible.
     const outline = room.outline.length > 2 ? room.outline : [[2, 80], [318, 80], [318, 190], [2, 190]];
     const ground = kit.groundWalk(outline.map(([x, y]): Px => [x! * 5, y! * 6]));
-    const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "" }]).map((h): GameSceneHotspot => {
-      const seen = h.at ? cond.all(visible(h.of), cond.flag(`at.${h.of}`,{ equals: h.at })) : h.on ? cond.all(visible(h.of), cond.flag(`l.${h.of}`, { equals: h.on })) : visible(h.of);
+    const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "", key: undefined }]).map((h): GameSceneHotspot => {
+      const seen = h.at !== "" ? cond.all(visible(h.of), cond.flag(h.key ?? `at.${h.of}`, { equals: h.at })) : h.on ? cond.all(visible(h.of), cond.flag(`l.${h.of}`, { equals: h.on })) : visible(h.of);
+      const reachable = h.deck === undefined ? seen : cond.all(seen, h.deck ? cond.flag("foster.deck", { equals: h.deck }) : cond.not(cond.flag("foster.deck")));
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
-      hover(id, h.id, area, h.name, h.exit, seen);
+      hover(id, h.id, area, h.name, h.exit, reachable);
       const { verbs, useItem, useItemDefault } = verbsOf(h, id);
-      return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: seen, verbs, useItem, useItemDefault,
+      return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: reachable, verbs, useItem, useItemDefault,
         ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
+    // Arriba no se anda libremente: el suelo de la sala es el de abajo.
+    if (data.hotspots.some((h) => h.deck !== undefined || JSON.stringify(h.before ?? "").includes("foster.deck"))) hotspots.push({ id: "deck", label: `t.${EXIT_LABEL}`, ...kit.boxOver(0, 0, 1600, 1150, 1150), visibleWhen: cond.flag("foster.deck"), verbs: { use: [], look: [], talk: [] } });
     const walkers = Object.entries(block.npcs).filter(([name]) => name !== "joey" && block.characters[name] && npcScreens[name]!.has(screen)).map(([name, npc]): GameSceneNpc => {
       const [bx, by, bw, bh] = npc.box as [number, number, number, number];
       hover(id, name, [0, 0, 0, 0], npc.name);

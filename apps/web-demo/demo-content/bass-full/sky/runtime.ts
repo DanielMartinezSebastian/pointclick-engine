@@ -41,7 +41,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   // ── Rutinas ──
   let restore = new Map<string, Saved>();
   const remember = () => {
-    const all: Record<string, Saved> = {};
+    // Lo que se cargó de la partida y aún no se ha visitado sigue pendiente.
+    const all: Record<string, Saved> = Object.fromEntries(restore);
     for (const [id, l] of lanes) {
       const base = l.running && l.base?.position(), sub = l.sub?.position();
       if (base || sub) all[id] = { ...(base ? { base: [l.baseKey!, base] } : {}), ...(sub ? { sub: [l.subKey!, sub] } : {}) };
@@ -178,7 +179,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   };
 
   // Posición de Foster para los guiones que la miran (`player_x`, `player_y`): píxeles del juego.
-  const x0 = at(0, 150)[0], dx = at(1, 150)[0] - x0, rows = Array.from({ length: 193 }, (_, y) => at(0, y)[2]);
+  const x0 = at(0, 150)[0], dx = (at(320, 150)[0] - x0) / 320, rows = Array.from({ length: 193 }, (_, y) => at(0, y)[2]);
   const pixel = ([x, , z]: GameVec3): [number, number] => { let row = 0; while (row < 192 && Math.abs(rows[row + 1]! - z) < Math.abs(rows[row]! - z)) row++; return [Math.round((x - x0) / dx), row]; };
   const track = () => {
     if (!logic.has(here())) return;
