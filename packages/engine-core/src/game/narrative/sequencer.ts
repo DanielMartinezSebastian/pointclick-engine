@@ -9,7 +9,7 @@ import {
 } from "./actionExecutors";
 
 type Result = "finished" | "cancelled";
-export interface ScriptOptions { interrupt?: boolean; lane?: string }
+export interface ScriptOptions { interrupt?: boolean; lane?: string; /** Reanudar desde una `position()` guardada. */ from?: number[] }
 
 interface Entry {
   id: number;
@@ -18,6 +18,10 @@ interface Entry {
   started: boolean;
   settled: boolean;
   cancelled: boolean;
+  /** Pares [sub-guion, indice] desde la raiz hasta la accion en curso. */
+  path: number[];
+  /** Lo que queda por recorrer del camino guardado. */
+  resuming: number[];
   /** En pausa: lo que hay que llamar para seguir. */
   paused: { waiting: Set<() => void> } | null;
   /** true si este guion dejo el bloqueo de entrada activo. */
@@ -98,8 +102,15 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
           cleanup = arm(finish);
           if (done) cleanup();
         }),
-      runInline: async (script) => {
-        for (const action of Array.isArray(script) ? script : []) {
+      resumeSlot: () => entry.resuming[0],
+      runInline: async (script, slot = 0) => {
+        const list = Array.isArray(script) ? script : [];
+        const depth = entry.path.length;
+        const [, first = 0] = entry.resuming.splice(0, 2);
+        for (let index = first; index < list.length; index++) {
+          const action = list[index]!;
+          entry.path.length = depth;
+          entry.path.push(slot, index);
           if (entry.cancelled || ctx.jump) return;
           while (entry.paused && !entry.cancelled) {
             const { waiting } = entry.paused;
@@ -108,6 +119,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
           if (entry.cancelled) return;
           await runAction(action, ctx);
         }
+        entry.path.length = depth;
       },
     };
     return ctx;
@@ -162,7 +174,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   }
 
   function run(script: Script, opts?: ScriptOptions): ScriptRun {
-    if (disposed) return { done: Promise.resolve("cancelled"), cancel: () => {}, pause: () => {}, resume: () => {} };
+    if (disposed) return { done: Promise.resolve("cancelled"), cancel: () => {}, pause: () => {}, resume: () => {}, position: () => null };
     let resolve!: (r: Result) => void;
     const done = new Promise<Result>((r) => (resolve = r));
     const entry: Entry = {
@@ -173,6 +185,8 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       settled: false,
       cancelled: false,
       paused: null,
+      path: [],
+      resuming: [...(opts?.from ?? [])],
       lockedByMe: false,
       aborts: new Set(),
       resolve,
@@ -188,6 +202,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
         if (i >= 0) queue.splice(i, 1);
         settle(entry, "cancelled");
       },
+      position: () => (entry.started && !entry.settled ? [...entry.path] : null),
       pause: () => { entry.paused ??= { waiting: new Set() }; },
       resume: () => {
         const waiting = [...(entry.paused?.waiting ?? [])];

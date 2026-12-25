@@ -46,6 +46,20 @@ describe("bucles y esperas de los guiones", () => {
     script.resume(); await flush(); await tick(10, 2);
     expect(flags().n).toBe(3);
   });
+  it("dice por donde va y se reanuda en la misma accion, dentro de ramas y bucles", async () => {
+    const script: Action[] = [act.addFlag("start"), act.loop([
+      act.branch(branch(cond.flag("other"), act.addFlag("bad")), { do: [act.addFlag("in"), act.wait(10), act.addFlag("out")] }), act.leave(),
+    ]), act.setFlag("end")];
+    const first = h.rt.runScript(script, { lane: "a" });
+    await flush();
+    const from = JSON.parse(JSON.stringify(first.position())) as number[];
+    first.cancel(); expect(first.position()).toBeNull();
+    h.rt.executeCommand({ type: "state:setFlag", name: "other", value: true });
+    const second = h.rt.runScript(script, { lane: "a", from });
+    await flush(); await tick(10, 2);
+    expect([flags().start, flags().in, flags().out, flags().bad, flags().end]).toEqual([1, 1, 1, undefined, true]);
+    expect(second.position()).toBeNull();
+  });
   it("placePlayer coloca al jugador sin andar", async () => {
     run(act.placePlayer([1, 2, 3])); await flush();
     expect(getSceneState().playerPosition).toEqual([1, 2, 3]);

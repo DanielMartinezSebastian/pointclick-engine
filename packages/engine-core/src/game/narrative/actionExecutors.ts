@@ -47,9 +47,12 @@ export interface ActionContext {
   /**
    * Ejecuta un sub-guion "en linea": mismo bucle y misma cancelacion que el guion en
    * curso, sin `script:started`/`finished` ni tocar la cola. Se resuelve al terminar
-   * las acciones o al cancelarse el guion. Seguro de llamar desde un ejecutor.
+   * las acciones o al cancelarse el guion. Seguro de llamar desde un ejecutor. `slot`
+   * distingue a cual de los sub-guiones de la accion pertenece (la rama elegida).
    */
-  runInline(script: Script): Promise<void>;
+  runInline(script: Script, slot?: number): Promise<void>;
+  /** Al reanudar un guion guardado, la rama en la que estaba la accion en curso; `undefined` si se ejecuta de cero. */
+  resumeSlot(): number | undefined;
   /** Salto pendiente de `leave`: las acciones siguientes se saltan hasta que un `loop` lo recoja. */
   jump: { to: string | true; again: boolean } | null;
 }
@@ -287,7 +290,12 @@ async function loopExecutor(action: Action, ctx: ActionContext): Promise<void> {
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
-    ["branch", (action, ctx) => ctx.runInline(pickBranch(field<Branch[]>(action, "branch"), getConditionContext()) ?? [])],
+    ["branch", (action, ctx) => {
+      const branches = field<Branch[]>(action, "branch");
+      const script = pickBranch(branches, getConditionContext());
+      const slot = ctx.resumeSlot() ?? branches.findIndex((b) => b.do === script);
+      return ctx.runInline(branches[slot]?.do ?? [], slot);
+    }],
     ["waitForFlag", (action, ctx) => ctx.wait((resolve) => {
       const name = field<string>(action, "waitForFlag");
       const ready = () => evaluateCondition({ flag: name, equals: field(action, "equals") ?? true }, getConditionContext());

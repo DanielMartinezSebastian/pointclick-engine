@@ -53,6 +53,11 @@ export interface ScriptRun {
   /** Lo detiene al terminar la accion en curso; `resume` sigue donde se quedo (un personaje cuya sala no se ve). */
   pause(): void;
   resume(): void;
+  /**
+   * Por donde va: un camino serializable que, en `from` al volver a lanzar el MISMO guion, lo reanuda en la accion en
+   * curso (que se repite entera). `null` si no ha empezado o ha terminado.
+   */
+  position(): number[] | null;
 }
 
 /** Constructores: devuelven objetos planos serializables. */

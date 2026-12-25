@@ -41,6 +41,10 @@ export interface PlaythroughOptions {
    * correr el `onEnter` de la escena guardada; `initialSceneId` se ignora.
    */
   snapshot?: GameSnapshot;
+  /** Lo que dura cada linea antes de cerrarse sola (0): para guiones de fondo que cuentan con ese tiempo. */
+  speechMs?: number;
+  /** Avance del reloj en cada vuelta de `settle`; por defecto `SETTLE_STEP_MS`. */
+  stepMs?: number;
 }
 
 export interface PlaythroughState {
@@ -193,22 +197,28 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     if (script) runtime.runScript(script);
   }
 
+  const stepMs = opts.stepMs ?? SETTLE_STEP_MS;
+  const maxSteps = Math.ceil((SETTLE_MAX_ITERATIONS * SETTLE_STEP_MS) / stepMs);
   async function settle(): Promise<void> {
-    for (let i = 0; i < SETTLE_MAX_ITERATIONS; i++) {
+    for (let i = 0; i < maxSteps; i++) {
       await flushMicrotasks();
       if (useDialogStore.getState().visible) {
+        for (let left = opts.speechMs ?? 0; left > 0; left -= stepMs) {
+          clock.advance(Math.min(left, stepMs));
+          await flushMicrotasks();
+        }
         runtime.executeCommand({ type: "dialog:dismiss" });
         continue;
       }
       if (running <= 0) return;
       // Una conversacion esperando una eleccion no avanza sin el jugador: es un punto de reposo.
       if (getDialogueState().choices.length > 0) return;
-      clock.advance(SETTLE_STEP_MS);
+      clock.advance(stepMs);
     }
     const { activeDialogueId, nodeId } = getDialogueState();
     throw new Error(
-      `[playthrough] settle() no converge tras ${SETTLE_MAX_ITERATIONS} iteraciones ` +
-        `(${SETTLE_STEP_MS} ms virtuales cada una): guiones en curso=${running}, ` +
+      `[playthrough] settle() no converge tras ${maxSteps} iteraciones ` +
+        `(${stepMs} ms virtuales cada una): guiones en curso=${running}, ` +
         `temporizadores pendientes=${clock.pending()}, ` +
         `dialogo=${activeDialogueId ?? "ninguno"}${nodeId ? `/${nodeId}` : ""}`,
     );
