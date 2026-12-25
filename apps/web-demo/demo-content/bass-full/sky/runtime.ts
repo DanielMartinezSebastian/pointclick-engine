@@ -175,6 +175,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
+    // Un reinicio puede poner en marcha una rutina que estaba parada.
+    runtime.on("state:flagChanged", (event) => { if (event.name.startsWith("k.") && event.value === false) { const id = event.name.slice(2); if (logic.get(here())?.some((x) => x.id === id) && !lane(id).running) start(id); } }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),
   ];
   recall(); seed(); presence(); visit(); void tick();

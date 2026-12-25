@@ -23,7 +23,7 @@ export interface SkyBlock {
   npcs: Record<string, NpcData>;
   statics: Record<string, { screen: number; at: number[]; box: number[] }>;
   colors: Record<string, string | null>;
-  sprites: Record<string, Record<string, Record<string, { frames: (string | number)[][]; loop?: boolean; layer: "front" | "back" | number }>>>;
+  sprites: Record<string, Record<string, Record<string, { frames: (string | number)[][]; loop?: boolean; layer: "front" | "back" | number; fps?: number }>>>;
   characters: Record<string, ActorData | null>;
   players: Record<string, ActorData>;
   subs: Record<string, unknown[]>;
@@ -110,10 +110,18 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     return { verbs: { look: wrap(v.look), use: wrap(v.use), talk: wrap(v.use) }, useItem: Object.fromEntries(Object.entries(v.items).map(([item, list]) => [item, wrap(list)])), useItemDefault: wrap(v.other) };
   };
   const hover = (scene: string, id: string, box: Box, name: number | null, exit?: "left" | "right") => {
+    if (name === null) return; // zonas sin nombre: ni texto ni cursor
     const list = (BASS_HOVER[scene] ??= []);
     for (const alt of names[id] ?? []) list.push({ box, label: `t.${alt}`, hotspotId: id, when: cond.all(visible(id), cond.flag(`n.${id}`, { equals: alt })) });
     list.push({ box, label: `t.${name ?? EXIT_LABEL}`, hotspotId: id, when: visible(id), ...(exit ? { exit } : {}) });
   };
+
+  const spritesOf = (key: string): SceneSprite[] => Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
+    const frames = c.frames.map(([image, x, y, w, h]) => ({ image: `${ROOT}/${image}`, rect: [Number(x) / 320, Number(y) / 192, Number(w) / 320, Number(h) / 192] as [number, number, number, number] }));
+    const base = c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };
+    const one = (suffix: string, list: typeof frames, loop: boolean): SceneSprite => ({ id: `${name}:${pose}${suffix}`, animation: "play", when: cond.flag(`p.${name}`, { equals: `${pose}${suffix}` }), ...base, animations: { play: { fps: c.fps ?? FPS, loop, frames: list } } });
+    return frames.length > 1 && !c.loop ? [one("", frames, false), one("$", frames.slice(-1), false)] : [one("", frames, Boolean(c.loop)), ...(c.loop ? [] : [one("$", frames, false)])];
+  }));
 
   const scenes = Object.entries(block.scenes).map(([key, data]): GameSceneConfig => {
     const id = sceneId(key), room = block.rooms[key]!, screen = Number(key);
@@ -146,12 +154,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     }));
     const joeyData = block.npcs.joey, zones = block.joey[key], joeyVerbs = joeyData && joeyWhen && zones ? verbsOf(Object.values(joeyData.actions)[0]!, id) : null;
     const companion: GameSceneNpc[] = joeyVerbs ? [{ ...companionJoey(ground, (zones!.length ? zones! : [[48, 144, 256, 159, 1]]).map(([x0, y0, x1, y1, allow]) => joeyZone([x0!, y0!, x1!, y1!], Boolean(allow)))), ...joeyVerbs, visibleWhen: cond.all(...(joeyWhen ? [joeyWhen] : []), cond.not(cond.flag("h.joey"))) }] : [];
-    const sprites = Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
-      const frames = c.frames.map(([image, x, y, w, h]) => ({ image: `${ROOT}/${image}`, rect: [Number(x) / 320, Number(y) / 192, Number(w) / 320, Number(h) / 192] as [number, number, number, number] }));
-      const base = c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };
-      const one = (suffix: string, list: typeof frames, loop: boolean): SceneSprite => ({ id: `${name}:${pose}${suffix}`, animation: "play", when: cond.flag(`p.${name}`, { equals: `${pose}${suffix}` }), ...base, animations: { play: { fps: FPS, loop, frames: list } } });
-      return frames.length > 1 && !c.loop ? [one("", frames, false), one("$", frames.slice(-1), false)] : [one("", frames, Boolean(c.loop)), ...(c.loop ? [] : [one("$", frames, false)])];
-    }));
+    const sprites = spritesOf(key);
     const [sx, sy] = outline.reduce(([x, y], p) => [x + p[0]! / outline.length, y + p[1]! / outline.length], [0, 0]);
     return {
       id, label: `sky.room.${key}`, background: room.background, ground, pixelArt: { frame: FRAME, scale: [5, 6] }, hotspotPick: "listOrder", walls: [], interactions: [], music: musicOf(block.tracks),
@@ -168,7 +171,9 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   }))]));
   const dialogues: DialogueDefinition[] = block.dialogues.map(({ id, choices }) => ({ id: `${block.id}.${id}`, start: "root", nodes: [{ id: "root", choices: choices.map((c) => ({ text: c.text, ...(c.when ? { when: c.when as Condition } : {}), do: toActions(c.do, "", block) })) }] }) as unknown as DialogueDefinition);
   const rules: GameRuleConfig[] = [...Object.entries(block.texts).map(([id, text]) => ({ key: `t.${id}`, phrases: [text] })), ...Object.keys(block.rooms).map((key) => ({ key: `sky.room.${key}`, phrases: [`Pantalla ${key}`] }))];
+  /** Sprites de una sala montada a mano que usan los guiones de este bloque. */
+  const extraSprites = (key: string) => spritesOf(key);
   const script = (name: string, here: string) => toActions(block.scripts[name]!, here, block);
-  return { block, scenes, characters, playerCharacters, dialogues, rules, script };
+  return { extraSprites, block, scenes, characters, playerCharacters, dialogues, rules, script };
 }
 export type Sky = ReturnType<typeof loadSky>;

@@ -10,9 +10,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
-import { BASS_HOVER, type BassHover } from "../../../demo-content/bass-ref";
+import { BASS_HOVER, BASS_ITEM_LOOK, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
 import { loadBassFont, renderBassText, renderChooserLine, type BassFont } from "./bassText";
@@ -297,7 +297,10 @@ export function useBassPointer() {
             else if (hit.kind === "right") set({ menuScroll: Math.min(maxScroll, state.menuScroll + 1) });
             else {
               const item = items[state.menuScroll + hit.slot];
-              if (item && !right) set({ held: item, menuOpen: false });
+              // Con un objeto en la mano, pulsar otro intenta juntarlos; con el derecho se mira.
+              if (item && right && BASS_ITEM_LOOK[item]) { set({ menuOpen: false }); void getGameRuntime()?.runScript([act.say(BASS_ITEM_LOOK[item])]); }
+              else if (item && !right && state.held && state.held !== item) { getGameRuntime()?.executeCommand({ type: "inventory:combine", itemId: state.held, withItemId: item }); set({ held: null }); }
+              else if (item && !right) set({ held: item, menuOpen: false });
             }
             return;
           }

@@ -87,6 +87,8 @@ export interface BassHover {
 }
 /** Por escena, en orden de prioridad (el primero que contiene el puntero gana). */
 export const BASS_HOVER: Record<string, BassHover[]> = {};
+/** Lo que dice Foster al mirar cada objeto del inventario (clic derecho sobre él). */
+export const BASS_ITEM_LOOK: Record<string, string> = {};
 const hover = (sceneId: string, entry: BassHover) => (BASS_HOVER[sceneId] ??= []).push(entry);
 
 /**

@@ -1,5 +1,5 @@
 import { act, branch, cond, otherwise, type GameContent, type GameSceneConfig, type GameSceneHotspot } from "@pointclick-engine/engine-core";
-import { JOEY_BOARD, OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START, S0_HIGH, S0_LOW, S2 } from "../bass-opening";
+import { JOEY_BOARD, OPENING_CONTENT, OPENING_END, OPENING_RULES, OPENING_START, S0_HIGH, S0_LOW, S1, S2 } from "../bass-opening";
 import { companionJoey, JOEY_PARK_ZONES, JOEY_TALK, JOEY_WELCOME } from "./joey";
 import { WORKSHOP_ITEMS, WORKSHOP_SCENE, workshopAt } from "./workshop";
 import { JOBS_ITEM_DIALOGUES, JOBS_TALK } from "./jobsworth";
@@ -8,7 +8,7 @@ import { ALARM_LIFT_USE } from "./alarm";
 import { CONVEYOR_LOADERS, DESCEND, FACTORY_LOADERS } from "./machine";
 import { FURNACE_SCENE_CONFIG, JOEY_AFTER_TALK, JOEY_FURNACE_TALK } from "./furnace";
 import { CONVEYOR_SPRITES, FACTORY_LOADER_SPRITE } from "./machineVisuals";
-import { SKY_DIALOGUES, SKY_ITEMS, SKY_SCENES, skyRules } from "./sky";
+import { LEDGE_SPRITES, SKY_DIALOGUES, SKY_ITEMS, SKY_SCENES, skyRules, SWING } from "./sky";
 import { hoverCondition, say, type HoverWhen } from "./room";
 import { BASS_HOVER } from "../bass-ref";
 import { ALARM_SPRITES } from "./visuals";
@@ -65,10 +65,11 @@ const HAND_ITEMS = [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9),
 export const BASS_FULL_START = OPENING_START;
 export const BASS_FULL_CONTENT: GameContent = {
   ...OPENING_CONTENT,
-  items: HAND_ITEMS.concat(Object.entries(SKY_ITEMS).filter(([id]) => !HAND_ITEMS.some((i) => i.id === id)).map(([id, name]) => item(id, name))),
+  items: HAND_ITEMS.concat(Object.entries(SKY_ITEMS).filter(([id]) => !HAND_ITEMS.some((i) => i.id === id)).map(([id, name]) => (id === "anchor" ? { ...item(id, name), combine: { cable: [otherwise(act.removeItem("anchor"), act.removeItem("cable"), act.giveItem("grapple"))] } } : item(id, name)))),
   scenes: [...OPENING_CONTENT.scenes.map((scene) => ({ ...(scene.id === S2 ? conveyorScene : scene), music: SECTOR_MUSIC })).map((scene) => scene.id === S0_LOW || scene.id === S0_HIGH ? {
     ...scene, npcs: [...(scene.npcs ?? []), ...FACTORY_LOADERS], sprites: [...(scene.sprites ?? []), FACTORY_LOADER_SPRITE],
-  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, ...SKY_SCENES],
+  } : scene), WORKSHOP_SCENE, FURNACE_SCENE_CONFIG, ...SKY_SCENES].map((scene) => (scene.id !== S1 ? scene : { ...scene, sprites: [...(scene.sprites ?? []), ...LEDGE_SPRITES],
+    hotspots: scene.hotspots!.map((h) => (h.id === "ss_sign" ? { ...h, useItem: { ...h.useItem, grapple: [otherwise(...SWING)] } } : h)) })),
   dialogues: [...OPENING_CONTENT.dialogues!, JOEY_WELCOME, JOEY_TALK, JOEY_FURNACE_TALK, JOEY_AFTER_TALK, JOBS_TALK, ...JOBS_ITEM_DIALOGUES, ...SKY_DIALOGUES],
 };
 const importedKeys = new Set(Object.keys(texts).map((id) => `t.${id}`));
