@@ -276,6 +276,8 @@ export interface GameSceneHotspot {
   approach?: GameVec3;
   /** Hacia dónde se gira el jugador al llegar a `approach` (`act.face`). Sin ella, mira hacia donde andaba. */
   approachFacing?: NpcFacing;
+  /** Se para justo en `approach`, aunque quede pegado al borde del suelo o fuera de él; sin ello se aparta del borde. */
+  approachExact?: boolean;
   verbs?: Partial<Record<Verb, Branch[]>>;
   /** Ramas por itemId al usar un item del inventario sobre el hotspot. */
   useItem?: Record<string, Branch[]>;

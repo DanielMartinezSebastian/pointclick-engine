@@ -16,7 +16,7 @@ export type GameCommand =
   | { type: "player:move"; position: GameVec3 }
   | { type: "player:place"; position: GameVec3 } // lo coloca alli sin andar
   | { type: "player:stop" }
-  | { type: "player:walkTo"; position: GameVec3 }
+  | { type: "player:walkTo"; position: GameVec3; through?: boolean }
   // Inventory
   | { type: "inventory:toggle" }
   | { type: "inventory:pickup"; itemId: string; placedItemId?: string }

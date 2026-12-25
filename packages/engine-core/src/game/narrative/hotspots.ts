@@ -75,7 +75,7 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     deps.emit({ type: "hotspot:interacted", ...base });
     // Llega a `approach` y, con `approachFacing`, se gira hacia allí antes de actuar (como en el juego original).
     const arrive: Script = hotspot.approach
-      ? [{ walkTo: hotspot.approach }, ...(hotspot.approachFacing ? [{ face: hotspot.approachFacing }] : [])]
+      ? [{ walkTo: hotspot.approach, ...(hotspot.approachExact ? { through: true } : {}) }, ...(hotspot.approachFacing ? [{ face: hotspot.approachFacing }] : [])]
       : [];
     // Un NPC o un temporizador puede cambiar las condiciones mientras se llega al objeto.
     const script: Script = [...arrive, { branch: branches ?? [] }];

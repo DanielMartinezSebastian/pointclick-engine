@@ -26,3 +26,12 @@ export function planNpcPath(scene: GameScene, context: ConditionContext, from: G
   }
   return points;
 }
+
+/**
+ * Ruta de un paseo de guion: acaba justo en su destino aunque caiga fuera de la zona transitable (cruzar una puerta,
+ * salir de cuadro). El último tramo va en línea recta desde el punto alcanzable más cercano.
+ */
+export function throughTo(path: GameVec3[], from: GameVec3, target: GameVec3): GameVec3[] {
+  const end = path.at(-1) ?? from;
+  return Math.hypot(end[0] - target[0], end[2] - target[2]) > 1e-3 ? [...path, [target[0], from[1], target[2]]] : path;
+}

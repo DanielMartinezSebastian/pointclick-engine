@@ -75,13 +75,16 @@ export function registerRuntimeExecutors(
       walkable: state.scene.ground.walkable,
     });
 
-    if (pathResult && pathResult.length > 0) {
+    // Con `through`, el paseo termina en su destino aunque esté fuera de la zona transitable.
+    const goal = { x: cmd.position[0], z: cmd.position[2] }, last = pathResult?.at(-1) ?? { x: from[0], z: from[2] };
+    const route = cmd.through && Math.hypot(last.x - goal.x, last.z - goal.z) > 1e-3 ? [...(pathResult ?? []), goal] : pathResult;
+    if (route && route.length > 0) {
       // Siempre incluye el punto de partida para garantizar ≥2 puntos. La caminata es
       // plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
       // `y` del suelo el renderer hundia el cuerpo en el suelo al terminar.
       const pathPoints: GameVec3[] = [
         from,
-        ...pathResult.map((p) => [p.x, from[1], p.z] as GameVec3),
+        ...route.map((p) => [p.x, from[1], p.z] as GameVec3),
       ];
       state.setPlayerWalkingState({
         targetPosition: cmd.position,

@@ -3,7 +3,7 @@ import type { GameSceneConfig } from "../runtime/types";
 import type { GameVec3, NpcFacing } from "../types";
 import { toRuntimeScene } from "../runtime/registry";
 import { getConditionContext } from "./conditions";
-import { planNpcPath } from "../logic/npcPath";
+import { planNpcPath, throughTo } from "../logic/npcPath";
 import { npcMotionKey, useNpcMotionStore } from "../state/npcMotionStore";
 import { getSceneState } from "../state/sceneStore";
 
@@ -67,7 +67,7 @@ export function createNpcMotionController(clock: ClockPort, getScene: (id: strin
         };
         const npc = scene.npcs!.find((npc) => npc.id === id)!;
         const start = from ?? initial.position;
-        const path = planNpcPath(toRuntimeScene(scene), { ...getConditionContext(), sceneId }, start, target, 0, npc.navigationGround ?? scene.ground, npc.navigationPadding);
+        const path = throughTo(planNpcPath(toRuntimeScene(scene), { ...getConditionContext(), sceneId }, start, target, 0, npc.navigationGround ?? scene.ground, npc.navigationPadding), start, target);
         const points = [start, ...path];
         const lengths = path.map((point, i) => Math.hypot(point[0] - points[i]![0], point[2] - points[i]![2]));
         const total = lengths.reduce((a, b) => a + b, 0);

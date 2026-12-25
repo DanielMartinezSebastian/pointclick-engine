@@ -100,7 +100,7 @@ function walkToExecutor(action: Action, ctx: ActionContext): Promise<void> {
       ctx.env.on("player:walkCompleted", end),
       ctx.env.on("player:walkAborted", end),
     ];
-    ctx.env.execute({ type: "player:walkTo", position });
+    ctx.env.execute({ type: "player:walkTo", position, ...(field<boolean | undefined>(action, "through") ? { through: true } : {}) });
     if (!settled && ctx.env.instantWalk) {
       const scene = getSceneState();
       scene.setPlayerPosition(position);

@@ -15,7 +15,7 @@ export type Action =
   | { placeItem: PlacedSceneItem }
   | { removePlacedItem: string }
   | { changeScene: string; spawnPosition?: GameVec3 }
-  | { walkTo: GameVec3 } // espera al fin o al aborto de la caminata
+  | { walkTo: GameVec3; through?: boolean } // espera al fin o al aborto de la caminata; con `through`, llega aunque el destino esté fuera de la zona transitable
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
   | { waitUntil: Condition } // espera a que se cumpla; se reevalua al cambiar marcas, inventario o escena
@@ -83,7 +83,7 @@ export const act = {
   removePlacedItem: (id: string): Action => ({ removePlacedItem: id }),
   changeScene: (sceneId: string, spawnPosition?: GameVec3): Action =>
     spawnPosition === undefined ? { changeScene: sceneId } : { changeScene: sceneId, spawnPosition },
-  walkTo: (position: GameVec3): Action => ({ walkTo: position }),
+  walkTo: (position: GameVec3, options: { through?: boolean } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   wait: (ms: number): Action => ({ wait: ms }),
   playSfx: (url: string): Action => ({ playSfx: url }),
