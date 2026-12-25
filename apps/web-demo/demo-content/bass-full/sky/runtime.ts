@@ -121,7 +121,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   };
 
   let lock: ScriptRun | undefined, stopped = false;
-  type Args = { repeat?: boolean; table: number; on: boolean; id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string; subject: number };
+  type Args = { line: number; repeat?: boolean; table: number; on: boolean; id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string; subject: number };
   const handlers: Record<string, (args: Args) => void | Promise<void>> = {
     "sky.window": ({ subject }) => lincTerminal.window(windows[Number(subject)] ?? null),
     "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else if (!stopped) { lock?.cancel(); lock = undefined; } },
@@ -142,6 +142,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
       await new Promise<void>((resolve) => lincTerminal.open(resolve, (name, value) => { set(name, value); }));
       run.cancel(); set("music", music ?? "off");
     },
+    "sky.credit": ({ text, line }) => lincTerminal.credit(text, line),
     "sky.linc.clear": () => lincTerminal.clear(),
     "sky.linc.line": ({ pos, text, button, plus }) => lincTerminal.line(pos, text + (plus ? Number(flags()[plus] ?? 0) : 0), button),
     "sky.poll": ({ id }) => { collect(id); },
@@ -181,10 +182,11 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   // Posición de Foster para los guiones que la miran (`player_x`, `player_y`): píxeles del juego.
   const x0 = at(0, 150)[0], dx = (at(320, 150)[0] - x0) / 320, rows = Array.from({ length: 193 }, (_, y) => at(0, y)[2]);
   const pixel = ([x, , z]: GameVec3): [number, number] => { let row = 0; while (row < 192 && Math.abs(rows[row + 1]! - z) < Math.abs(rows[row]! - z)) row++; return [Math.round((x - x0) / dx), row]; };
+  let cameFrom = 0; // el suelo anterior: quien mira por una rejilla no se ha movido de allí
   const track = () => {
     if (!logic.has(here())) return;
     const [x, y] = pixel(getSceneState().playerPosition);
-    set("v.player_screen", Number(here().replace(/[^0-9]/g, ""))); set("v.player_x", x + 128); set("v.player_y", y + 128); if (floorAt.has(here())) set("f.foster.place", floorAt.get(here())!);
+    set("v.player_screen", Number(here().replace(/[^0-9]/g, ""))); set("v.player_x", x + 128); set("v.player_y", y + 128); if (floorAt.has(here()) && !flags()["v.look_through"] && flags()["f.foster.place"] !== floorAt.get(here())) { cameFrom = Number(flags()["f.foster.place"] ?? 0); set("f.foster.place", floorAt.get(here())!); }
   };
   let ticking = true, now = 0;
   const tick = async () => { while (ticking) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") return; now++; track(); } };
@@ -192,13 +194,20 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   // Dentro de LINC (pantallas 90 a 96) Foster lleva otros objetos: cada lado guarda los suyos.
   const swapBags = () => {
     const inside = /^bass-s9[0-6]$/.test(here()), was = Boolean(flags()["bag.linc"]); if (inside === was) return;
-    if (inside) { set("bag.outside", JSON.stringify(carried())); set("bag.linc", true); carry(programs()); }
-    else { set("bag.linc", false); carry(JSON.parse(String(flags()["bag.outside"] || "[]")) as string[]); }
+    if (inside) { set("bag.outside", JSON.stringify(carried())); set("bag.linc", true); void carry(programs()); }
+    else { set("bag.linc", false); void carry(JSON.parse(String(flags()["bag.outside"] || "[]")) as string[]); }
   };
   const carried = () => getInventoryState().slots.flatMap((slot) => (slot ? [slot.id] : []));
-  const carry = (wanted: string[]) => {
-    const now = carried(), out = now.filter((id) => !wanted.includes(id)), add = wanted.filter((id) => !now.includes(id));
-    if (out.length || add.length) void runtime.runScript([...out.map((id) => act.removeItem(id)), ...add.map((id) => act.giveItem(id))], { lane: "sky.bag" });
+  // Un cambio cada vez y siempre hacia lo último pedido: al salir de LINC se piden los programas y, enseguida, lo de fuera.
+  let wantedBag: string[] | null = null, packing = false;
+  const carry = async (wanted: string[]) => {
+    wantedBag = wanted; if (packing) return; packing = true;
+    while (wantedBag) {
+      const goal: string[] = wantedBag; wantedBag = null;
+      const now = carried(), out = now.filter((id) => !goal.includes(id)), add = goal.filter((id) => !now.includes(id));
+      if (out.length || add.length) await runtime.runScript([...out.map((id) => act.removeItem(id)), ...add.map((id) => act.giveItem(id))], { lane: "sky.bag" }).done;
+    }
+    packing = false;
   };
   /** Los programas de la tarjeta con la que se ha entrado (`first_icon`: k, la de Reich; a, la de Anita; g, la de Gallagher). */
   const programs = () => {
@@ -214,13 +223,15 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
-    runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) carry(programs()); }),
+    runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) void carry(programs()); }),
     // El original pide aquí un número del manual impreso (protección anticopia) y ScummVM lo da por bueno; en el reactor, siempre se deniega (Logic::checkProtection).
     runtime.on("state:flagChanged", (event) => { if (event.name === "v.enter_digits" && event.value) void runtime.runScript([act.wait(2 * CYCLE)], { lane: "sky.digits", interrupt: true }).done.then((r) => { if (r === "finished") { set("v.enter_digits", 0); set("v.fs_command", Number(flags()["v.console_type"]) === 5 ? 240 : 337); } }); }),
+    // Al mirar por una rejilla (`look_through`) el clic no usa nada: avisa a Foster, que vuelve.
+    runtime.on("state:flagChanged", (event) => { if (event.name === "v.look_through" && event.value) set("f.foster.place", cameFrom); if (event.name === "v.look_through") lincTerminal.look(event.value ? () => sync("foster", 1) : null); }),
     // Un reinicio puede poner en marcha una rutina que estaba parada.
     runtime.on("state:flagChanged", (event) => { if (event.name.startsWith("k.") && event.value === false) { const id = event.name.slice(2); if (logic.get(here())?.some((x) => x.id === id) && !lane(id).running) start(id); } }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),
   ];
   recall(); seed(); presence(); visit(); void tick();
-  return () => { ticking = false; offs.forEach((off) => off()); reset(); };
+  return () => { ticking = false; lincTerminal.look(null); offs.forEach((off) => off()); reset(); };
 }

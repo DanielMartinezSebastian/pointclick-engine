@@ -12,15 +12,15 @@ import fosters from "./foster.json";
 const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
-interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[] }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Solo se llega desde la pasarela (su suelo) o solo desde abajo (0). */ deck?: number; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
+interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[]; stay?: boolean }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Sitios desde los que se llega, si no son todos (0, el suelo). */ deck?: number[]; /** El camino puede acabar el clic sin usarlo. */ stay?: boolean; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
   id: string;
   rooms: Record<string, { background: string; outline: number[][]; small: boolean; masks: { id: string; file: string; box: number[]; baseY: number }[] }>;
   /** `floor`: su suelo, por el que preguntan los acompañantes; `near`: dónde se paran junto a otro [x0, y0, x1, y1, permitido]. */
-  scenes: Record<string, { screen: number; floor?: number; near?: number[][]; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
+  scenes: Record<string, { screen: number; floor?: number; /** Cómo se deja cada sitio especial (`foster.deck`) al pulsar el suelo. */ leave?: { at: number; box: number[]; use: unknown[] }[]; near?: number[][]; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
   npcs: Record<string, NpcData>;
   /** Quien habla sin andar; `homes`, su sitio en otras salas si se muda. */
   statics: Record<string, { screen: number; at: number[]; box: number[]; homes?: Record<string, number[]> }>;
@@ -121,7 +121,8 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   });
   const visible = (id: string) => cond.flag(`m.${id}`);
   const verbsOf = (v: Verbs, here: string) => {
-    const wrap = (list: unknown[] | undefined) => [otherwise(...toActions([...(v.before ?? []), ...(list ?? v.use)], here, block))];
+    const click = (list: unknown[]) => (v.stay ? [{ loop: list, while: { any: [] }, label: "clic" }] : list);
+    const wrap = (list: unknown[] | undefined) => [otherwise(...toActions(click([...(v.before ?? []), ...(list ?? v.use)]), here, block))];
     return { verbs: { look: wrap(v.look), use: wrap(v.use), talk: wrap(v.use) }, useItem: Object.fromEntries(Object.entries(v.items).map(([item, list]) => [item, wrap(list)])), useItemDefault: wrap(v.other) };
   };
   const hover = (scene: string, id: string, box: Box, name: number | null, exit?: "left" | "right", seen = visible(id)) => {
@@ -145,15 +146,16 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     const ground = kit.groundWalk(outline.map(([x, y]): Px => [x! * 5, y! * 6]));
     const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "", key: undefined }]).map((h): GameSceneHotspot => {
       const seen = h.at !== "" ? cond.all(visible(h.of), cond.flag(h.key ?? `at.${h.of}`, { equals: h.at })) : h.on ? cond.all(visible(h.of), cond.flag(`l.${h.of}`, { equals: h.on })) : visible(h.of);
-      const reachable = h.deck === undefined ? seen : cond.all(seen, h.deck ? cond.flag("foster.deck", { equals: h.deck }) : cond.not(cond.flag("foster.deck")));
+      const reachable = h.deck ? cond.all(seen, cond.any(...h.deck.map((place) => (place ? cond.flag("foster.deck", { equals: place }) : cond.not(cond.flag("foster.deck")))))) : seen;
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
       hover(id, h.id, area, h.name, h.exit, reachable);
       const { verbs, useItem, useItemDefault } = verbsOf(h, id);
       return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: reachable, verbs, useItem, useItemDefault,
         ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
-    // Arriba no se anda libremente: el suelo de la sala es el de abajo.
-    if (data.hotspots.some((h) => h.deck !== undefined || JSON.stringify(h.before ?? "").includes("foster.deck"))) hotspots.push({ id: "deck", label: `t.${EXIT_LABEL}`, ...kit.boxOver(0, 0, 1600, 1150, 1150), visibleWhen: cond.flag("foster.deck"), verbs: { use: [], look: [], talk: [] } });
+    // Desde una pasarela, una silla... no se anda libremente: el suelo de la sala es el de abajo.
+    for (const { at: place, box: [x0, y0, x1, y1], use } of data.leave ?? []) hotspots.push({ id: `leave:${place}`, label: `t.${EXIT_LABEL}`, ...kit.boxOver(x0! * 5, y0! * 6, x1! * 5, Math.min(191, y1!) * 6, Math.min(191, y1!) * 6), visibleWhen: cond.flag("foster.deck", { equals: place }), verbs: { use: [otherwise(...toActions(use, id, block))] } });
+    if (data.leave) hotspots.push({ id: "deck", label: `t.${EXIT_LABEL}`, ...kit.boxOver(0, 0, 1600, 1150, 1150), visibleWhen: cond.flag("foster.deck"), verbs: { use: [], look: [], talk: [] } });
     const walkers = Object.entries(block.npcs).filter(([name]) => name !== "joey" && block.characters[name] && npcScreens[name]!.has(screen)).map(([name, npc]): GameSceneNpc => {
       const [bx, by, bw, bh] = npc.box as [number, number, number, number];
       hover(id, name, [0, 0, 0, 0], npc.name);
