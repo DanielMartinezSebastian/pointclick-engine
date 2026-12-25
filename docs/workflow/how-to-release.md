@@ -1,82 +1,71 @@
-# How to Release
+# Preparar y publicar una versión
 
-Guide for publishing `@pointclick-engine/engine-core` and `@pointclick-engine/engine-renderer-r3f` to npm.
+Paquetes: `@pointclick-engine/engine-core` y `@pointclick-engine/engine-renderer-r3f`.
+Versionado coordinado durante 0.x: [ADR-0007](../decisions/0007-release-strategy.md).
+Una versión en `package.json` no implica que ya exista en npm.
 
-**Versioning strategy**: lockstep (both packages share the same version number during v0.x).
+## Preparación local
 
----
+1. Elegir un commit de base e identificar cambios ajenos. Si hay otra sesión activa, usar un
+   worktree separado. No detener su servidor ni compartir sus outputs `dist`/`.next`.
+2. Actualizar ambas versiones, `VERSION`/`RENDERER_VERSION`, dependencia del renderer sobre core
+   y `package-lock.json`. Mantener sus rangos coordinados, por ejemplo core `^0.7.0`.
+3. Escribir changelogs, migración, README y ficha de validación. Distinguir preparación de publicación.
+4. Instalar dependencias en el entorno aislado y compilar los paquetes. La demo consume `dist`:
+   tras tocar paquetes se necesita `npm run build:packages` antes de probar una demo.
 
-## Pre-release checklist
-
-- [ ] `main` branch is up to date and clean (`git status`)
-- [ ] All tests pass: `npm run test`
-- [ ] All linters pass: `npm run lint`
-- [ ] Build is clean: `npm run build`
-- [ ] Demo builds and runs: `npm run dev` + manual smoke at `http://localhost:3000`
-- [ ] CHANGELOG entries written under the new version in each package
-- [ ] No `WIP`, `TODO` left as undocumented items in `publicApi.ts`
-- [ ] npm account logged in with access to `@pointclick` scope: `npm whoami`
-
----
-
-## Release a new version (e.g., v0.1.0)
-
-```bash
-# 1. Bump versions (lockstep, no auto git tag)
-npm version 0.1.0 --workspace packages/engine-core --no-git-tag-version
-npm version 0.1.0 --workspace packages/engine-renderer-r3f --no-git-tag-version
-
-# 2. Update CHANGELOG entries in both packages:
-#    Replace "## [Unreleased]" with "## [0.1.0] — YYYY-MM-DD"
-
-# 3. Run full gate one last time
-npm run build
-npm run test
-npm run lint
-
-# 4. Commit and tag
-git add -A
-git commit -m "chore(release): v0.1.0"
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin main --tags
-
-# 5. Publish
-npm publish --workspace packages/engine-core --access public
-npm publish --workspace packages/engine-renderer-r3f --access public
-
-# 6. Verify publication
-npm view @pointclick-engine/engine-core@0.1.0
-npm view @pointclick-engine/engine-renderer-r3f@0.1.0
+```powershell
+npm.cmd ci
+npm.cmd run build:packages
+npm.cmd test -w packages/engine-core
+npm.cmd test -w packages/engine-renderer-r3f
+npm.cmd pack --dry-run --json -w packages/engine-core -w packages/engine-renderer-r3f
 ```
 
----
+Revisar el tarball: exports, declaraciones, README, LICENSE y CHANGELOG; sin tests, secretos,
+contenido de la aplicación o recursos del juego. Comprobar tamaños sin confundir el paquete
+comprimido con el bundle web o con el peso total de la aventura y sus assets.
 
-## Rollback a broken version
+## Gate de integración antes de publicar
 
-```bash
-# Deprecate (preferred over unpublish — npm deletes history after 72h)
-npm deprecate @pointclick-engine/engine-core@0.1.0 "broken: use 0.1.1 instead"
-npm deprecate @pointclick-engine/engine-renderer-r3f@0.1.0 "broken: use 0.1.1 instead"
+- Ejecutar lint, tests y build completos en un checkout que tenga la aplicación y recursos necesarios.
+- Instalar tarballs en un consumidor externo con los peers declarados y validar su build de producción.
+  El ejemplo mínimo del monorepo por sí solo puede ocultar dependencias no declaradas.
+- Comprobar cada subpath público, tipos y versión exportada. Si se declara soporte Node ESM directo,
+  probar importación nativa: no basta con que Vitest o un bundler resuelva imports sin extensión.
+- Ejecutar los smokes de integración afectados en un servidor propio y puerto separado.
+- Registrar resultados, límites y errores pendientes en la ficha de versión. Resolver o delimitar
+  explícitamente los bloqueos; no etiquetar ni publicar un candidato con validación incompleta.
 
-# Then publish a fix as 0.1.1
+La publicación de la demo es una entrega independiente. Si está aplazada, no desplegarla para
+acompañar automáticamente a la versión npm. Validar los paquetes no exige cambiar su versión privada.
+
+## Commit y publicación autorizada
+
+Preparar el diff revisable y añadir **solo las rutas de la actualización**. Evitar `git add -A`
+en un árbol compartido o con contenido ajeno. No crear un tag final antes de cerrar los gates.
+
+Cuando la publicación esté autorizada y la ficha esté aprobada:
+
+```powershell
+npm.cmd whoami
+# La cuenta debe tener permisos sobre @pointclick-engine.
+git tag -a v0.7.0 -m "Release v0.7.0"
+# Push de la rama y del tag según el flujo acordado del repositorio.
+npm.cmd publish --workspace packages/engine-core --access public
+npm.cmd publish --workspace packages/engine-renderer-r3f --access public
+npm.cmd view @pointclick-engine/engine-core@0.7.0 version
+npm.cmd view @pointclick-engine/engine-renderer-r3f@0.7.0 version
 ```
 
----
+Publicar primero core, porque el renderer depende de él. Si solo se publica uno, registrar el
+estado y completar la pareja antes de anunciarla. No repetir una publicación que ya tuvo éxito.
+Errores de permisos: revisar acceso al scope correcto. 2FA: seguir el flujo de autenticación de npm;
+no guardar tokens ni códigos en documentación. Versión existente: elegir otra, no sobreescribirla.
 
-## If `npm publish` fails
+## Correcciones posteriores
 
-| Error | Fix |
-|-------|-----|
-| `E403 Forbidden` | Scope `@pointclick` not yet created as org on npmjs.com. Go to npmjs.com → Create Organization → `pointclick`. Then retry. |
-| `EOTP` (2FA required) | Add `--otp=<your-2fa-code>` to the publish command. |
-| `E409 Conflict` | Version already published. Bump version first. |
-
----
-
-## Notes
-
-- **Don't `npm unpublish`** unless within the 72-hour window and no consumers exist.
-- **Patch releases** (0.1.x) fix bugs without API changes — no migration guide needed.
-- **Minor releases** (0.x.0) may add new exports — update CHANGELOG and README.
-- **Breaking changes** require a `0.x.0 → 0.x+1.0` bump, a migration guide, and an issue on GitHub.
-- See ADR-0007 (`docs/decisions/0007-release-strategy.md`) for the full versioning strategy.
+Una versión publicada es inmutable. Preparar un patch para una corrección compatible y, cuando
+corresponda, deprecar la versión defectuosa con un mensaje que indique la alternativa válida.
+Los cambios incompatibles durante 0.x requieren minor y guía de migración. Evitar `unpublish`
+como mecanismo habitual de recuperación.

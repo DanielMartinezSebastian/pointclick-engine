@@ -109,7 +109,7 @@ Solo adiciones, salvo la nota breaking.
 
 Limitaciones conocidas en 0.5.0: algunos outcomes legacy viajaban como `item:dropped` fuera del tipo; `inventory:pickup` e `inventory:drop` no tenían executor; `player:stop` no detiene el movimiento manual (sigue igual). Los dos primeros se resuelven en 0.6.0 (ver 2.4).
 
-### 2.4 Novedades 0.6.0 (sin publicar; los paquetes siguen en 0.5.0)
+### 2.4 Base narrativa 0.6.0 (incluida en el candidato 0.7.0)
 
 Solo adiciones. Guía de uso: [`authoring/README.md`](authoring/README.md); modelo: [`architecture/10-narrative-model.md`](architecture/10-narrative-model.md).
 
@@ -272,3 +272,14 @@ Cambios breaking (requieren plan de migración):
    - `npm run test`
    - `npm run build`
 5. Con la demo en marcha: `npm run smoke` (`e2e/smoke.mjs` y `e2e/smoke-minimal.mjs`).
+
+## Ampliación preparada en 0.7.0
+
+Se conservan los subpaths declarados en los manifests: core `.`, `/commands`, `/events`, `/ports`, `/types`, `/state`, `/testing`; renderer `.`, `/adapters`, `/components`. Importar por el barrel raíz salvo que el subpath exponga expresamente la función. No usar rutas internas `src`/`dist` como contrato.
+
+- Core: acciones `waitUntil`, `addFlag`, `setRandom`, `loop`, `leave`, `placePlayer`, `face`, `animate`, `npcWalkTo`; carriles y handles de guion con cancelación/pausa/posición; NPCs fuera de pantalla, `follow.park`, navegación propia y `drawnWhen`; música por estado y datos de cutscenes.
+- Renderer: `CharacterDefinition` con `stand`, `speakingByDirection`, `actions`, `idleLoop`, `idleVariants`, `idlePause`; reproducción de NPCs/animaciones, `CutscenePlayer`, gestos táctiles, ventana pixel art y precarga.
+- `GameRuntime.runScript(script, { interrupt, lane })` no expone `from` en su tipo público. La restauración por índices se ofrece en el secuenciador de bajo nivel; repite la acción guardada del mismo guion. No equivale a serializar su ejecución completa.
+- Los tipos de escena incluyen capacidades visuales; las implementa el renderer, no el core. `LayeredScene` es experimental y el editor/importador BASS pertenecen a la demo.
+
+[Inventario del core](capabilities/core.md), [renderer](capabilities/renderer.md), [ejemplos de autoría](authoring/13-runtime-scripts-and-npcs.md) y [validación de versión](releases/0.7.0.md). El consumo soportado por el build actual usa bundler; no afirmar compatibilidad ESM nativa con Node hasta resolver su error de imports de directorios.

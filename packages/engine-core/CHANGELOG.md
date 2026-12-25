@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] — Unreleased (local candidate)
+
+### Added
+
+- FIFO script lanes, per-lane interruption/cancellation, pause/resume and serializable script positions.
+  Low-level sequencer resumption repeats the current action of the same script; runtime typing does not yet expose `from`.
+- Conditional waits, loops with labelled exit/continue, numeric flag increments and injectable random choices.
+- Scripted player placement/facing and player/NPC/scene animation actions, including waitable completion.
+- Clock-driven NPC movement and poses outside the displayed scene, obstacle-aware follow paths, parking zones,
+  NPC-specific navigation, arrival facing and independent sprite visibility through `drawnWhen`.
+- Scene music variants selected by world state, including explicit silence and non-looping tracks.
+- Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.
+
+### Documentation and packaging
+
+- Coordinated 0.7.0 metadata with renderer; complete capability and authoring inventories.
+- The current build targets bundlers. Direct Node ESM imports fail with `ERR_UNSUPPORTED_DIR_IMPORT`;
+  minimal external installation without React fails on Zustand React bindings and remains a release gate. No registry publication is asserted.
+- Adventure snapshots retain state, not the complete execution of background routines.
+- The 0.6.0 section below preserves historical narrative-development notes.
+
+
 ## [0.6.0] — Unreleased
 
 Phase 17: narrative primitives (ADR-0010, [authoring guide](../../docs/authoring/README.md)).

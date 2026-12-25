@@ -1,5 +1,7 @@
 # Fase 25: ampliar BASS por bloques jugables
 
+> Los estados de esta tabla son históricos. Ver [inventario auditado en 5c163bb8](../../capabilities/demo.md) para fábrica, LINC, Bellevue y seguridad. Conciliar con el trabajo activo de Claude antes de planificar el siguiente bloque.
+
 Registro vivo y contexto para el siguiente agente: [bass-full-progress.md](../../handoff/bass-full-progress.md).
 
 Objetivo: llevar el juego completo a nuestro motor reutilizando los importadores, la UI y las

@@ -2,6 +2,19 @@
 
 React Three Fiber renderer for the [Point & Click Game Engine](https://www.npmjs.com/package/@pointclick-engine/engine-core). Provides `GameViewport`: a playable game in one component.
 
+The manifest on `main` remains at 0.6.0. The proposed 0.7.0 metadata is on `release/0.7.0-docs`;
+this documentation describes the audited code and upcoming release.
+
+## Current capabilities (0.7.0 candidate)
+
+- Character definitions with directional stand/speech, action clips, animated/random idle and per-frame held items.
+- NPC companions and scripted movement, interactive alternative representations, verb menus and dialogue choices.
+- Pixel art, scene sprites, depth scaling/occlusion, 2.5D planes, parallax, masks, lights, shadows and weather.
+- Camera controls, touch button gestures, scene preloading, audio-port wiring and cutscene playback.
+- Replaceable viewport/controller presentation, quality settings and integration hooks.
+
+[Complete capability inventory](../../docs/capabilities/renderer.md) · [Advanced authoring](../../docs/authoring/13-runtime-scripts-and-npcs.md) · [Release readiness](../../docs/releases/0.7.0.md).
+
 ## Install
 
 ```bash
@@ -11,10 +24,10 @@ npm install @pointclick-engine/engine-renderer-r3f @pointclick-engine/engine-cor
 Peer dependencies (install in your app):
 
 ```bash
-npm install react react-dom three @react-three/fiber @react-three/drei @react-three/rapier zustand
+npm install react react-dom three @react-three/fiber @react-three/drei @react-three/rapier zustand postprocessing
 ```
 
-Supported ranges: React 18/19 · Three ≥0.150 · R3F 8/9 · Drei 9/10 · Rapier 1/2 · Zustand 4/5.
+Supported ranges: React 18/19 · Three ≥0.150 · R3F 8/9 · Drei 9/10 · Rapier 1/2 · Zustand 4/5 · postprocessing ^6.36.0.
 
 ## Quick start
 
@@ -154,7 +167,7 @@ lights; this component does not collect every occluder in a game scene.
 | `useR3FGameLoop` | `GameLoopPort` implementation — delegates to R3F `useFrame` |
 | `WebKeyboardInput` | `InputPort` implementation — browser `KeyboardEvent` listener |
 
-### Narrative (0.6.0, unreleased)
+### Narrative (included in the 0.7.0 candidate)
 
 | Export | Description |
 |--------|-------------|
@@ -175,4 +188,4 @@ MIT © Daniel Martínez Sebastián
 
 ## Status
 
-`v0.5.0` — active development. R3F is currently the only supported renderer; the engine is renderer-agnostic by design.
+`0.7.0` — local release candidate, paired with core ^0.7.0; publication is not confirmed. R3F is the implemented renderer. `LayeredScene` remains experimental.

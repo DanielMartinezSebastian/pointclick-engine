@@ -1,5 +1,7 @@
 # BASS completo: registro de continuación
 
+> Nota de auditoría 25-12-2026: este registro contiene tareas históricas que han avanzado en commits posteriores. Consultar el [snapshot auditado en 5c163bb8](../capabilities/demo.md) antes de repetir trabajo. La sesión de Claude sigue activa; esta actualización de documentación no modifica sus tareas ni certifica el recorrido completo.
+
 **Leer este archivo primero al retomar con Codex o Claude.** Fecha inicial: 2026-12-24.
 
 ## Instrucciones del usuario vigentes

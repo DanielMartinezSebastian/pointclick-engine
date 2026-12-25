@@ -4,6 +4,8 @@
 
 Librería agnóstica al framework para juegos point-and-click 2D/2.5D, con primera implementación en R3F. La demo R3F vive en `apps/web-demo/` dentro del monorepo para evaluar engine y demo en paralelo.
 
+Estado auditado y alcance de esta actualización: [docs/capabilities/README.md](docs/capabilities/README.md). Validación y publicación pendiente: [docs/releases/0.7.0.md](docs/releases/0.7.0.md). El trabajo se prepara en un worktree aislado; preservar los cambios activos de la demo.
+
 ---
 
 ## Visión

@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] — Unreleased (local candidate)
+
+Requires `@pointclick-engine/engine-core` ^0.7.0.
+
+### Added and improved
+
+- Directional standing/speaking, character action clips, animated idle and weighted random idle gestures.
+- Companion path navigation and parking, scripted NPC playback, arrival facing, and interactive NPCs drawn by alternative scene sprites.
+- Player placement, scene sprite animations, pixel-art rendering, native-resolution windows and transparent-pixel depth handling.
+- Layered 2.5D composition, masks/parallax, lighting/normal maps, sprite and plane shadows, atmosphere/weather and camera effects.
+- Per-frame held-item anchors, camera helpers for host actors, touch button gestures and scene/character image preloading.
+- Normalized cutscene playback with image/patch animation, voice/subtitles, fades, sound and skipping.
+- Audio wiring reacts to state-dependent scene music, including silent variants.
+
+### Documentation and packaging
+
+- Coordinated 0.7.0 metadata and core dependency; capability inventory and current API guide.
+- Peer installation instructions include `postprocessing`; experimental `LayeredScene` is identified explicitly.
+- Release validation is recorded separately from demo completion/deployment. No registry publication is asserted.
+- The 0.6.0 section below preserves historical narrative-development notes.
+
+
 ## [0.6.0] — Unreleased
 
 Phase 17: narrative primitives in the viewport. Requires

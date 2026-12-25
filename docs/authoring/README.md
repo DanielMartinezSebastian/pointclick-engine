@@ -1,8 +1,8 @@
 # Guía de autoría
 
-Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos como **datos** TypeScript, sin callbacks. Modelo y motivación: [`../architecture/10-narrative-model.md`](../architecture/10-narrative-model.md) y [ADR-0010](../decisions/0010-declarative-narrative-model.md).
+Cómo escribir una aventura con el motor (candidato local 0.7.0): escenas, puzzles y diálogos como **datos** TypeScript, sin callbacks. Modelo y motivación: [`../architecture/10-narrative-model.md`](../architecture/10-narrative-model.md) y [ADR-0010](../decisions/0010-declarative-narrative-model.md).
 
-> La versión de los paquetes todavía es 0.5.0: lo de esta guía es la 0.6.0 sin publicar (ver los `CHANGELOG.md`).
+> Core y renderer preparan 0.7.0 en una rama aislada. Publicación pendiente de los gates de [la versión](../releases/0.7.0.md). Inventario completo: [capacidades](../capabilities/README.md).
 
 ## Orden de lectura
 
@@ -19,6 +19,8 @@ Cómo escribir una aventura con el motor (0.6.0): escenas, puzzles y diálogos c
 10. [`10-touch-and-portrait.md`](10-touch-and-portrait.md) — clic derecho en táctil, juego a toda pantalla en el móvil con cámara que sigue al personaje, y joystick.
 11. [`11-cutscenes.md`](11-cutscenes.md) — introducciones por fotogramas, voces, subtítulos y zonas del mismo fondo.
 12. [`12-background-npcs.md`](12-background-npcs.md) — colas paralelas, NPCs fuera de pantalla y sincronización.
+
+13. [`13-runtime-scripts-and-npcs.md`](13-runtime-scripts-and-npcs.md) — Carriles, bucles, pausas, NPCs fuera de pantalla, compañeros, animación y música por estado.
 
 ## Ejemplos que se ejecutan
 

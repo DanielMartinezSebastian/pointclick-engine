@@ -1,6 +1,19 @@
 # @pointclick-engine/engine-core
 
-Framework-agnostic core for the Point & Click Game Engine. Runtime, state, rules, pathfinding, i18n, ports — zero React, zero Three.js, zero browser globals.
+Logic core for the Point & Click Game Engine. Runtime, Zustand state, narrative, rules, pathfinding, i18n and platform ports; no DOM, Three.js or R3F implementation code.
+
+The manifest on `main` remains at 0.6.0. The proposed 0.7.0 metadata is on `release/0.7.0-docs`;
+this documentation describes the audited code and upcoming release.
+
+## Current capabilities (0.7.0 candidate)
+
+- Narrative actions and branching dialogue, inventory use/combination, conditional transitions and save/load.
+- FIFO script lanes, loops, conditional waits, counters, injected randomness, pause/resume and script positions.
+- Obstacle-aware companions, parking zones, scripted/offscreen NPC movement and arrival facing.
+- Player placement, animation actions, scene music variants (including silence), cutscene data and validation.
+- Headless testing helpers and controllable clocks. Saves retain adventure state; hosts restore background routines.
+
+[Complete capability inventory](../../docs/capabilities/core.md) · [Advanced authoring](../../docs/authoring/13-runtime-scripts-and-npcs.md) · [Release readiness](../../docs/releases/0.7.0.md).
 
 ## Install
 
@@ -15,7 +28,7 @@ This package alone is **not** a visible game: it holds the runtime (`createGameR
 
 ## Quick example
 
-Runs without React or a browser: register content, send commands, listen to events.
+Register content, send commands and listen to events. Use a TypeScript/bundler host; the current compiled output does not support direct native Node ESM imports.
 
 ```ts
 import {
@@ -52,7 +65,7 @@ unsub();
 runtime.dispose();
 ```
 
-`scene:set` also accepts `spawnPosition?`. `player:stop` aborts route walks (not manual keyboard/joystick movement). `inventory:pickup` and `inventory:drop` have no executor yet.
+`scene:set` also accepts `spawnPosition?`. `player:stop` aborts route walks (not manual keyboard/joystick movement). `inventory:pickup` and `inventory:drop` have executors that update state and emit events.
 
 ### i18n
 
@@ -80,7 +93,7 @@ import type { GameEvent }    from "@pointclick-engine/engine-core/events";
 import type { GameLoopPort } from "@pointclick-engine/engine-core/ports";
 import type { GameVec3 }     from "@pointclick-engine/engine-core/types";
 import { useSceneStore }     from "@pointclick-engine/engine-core/state";
-import { createPlaythrough } from "@pointclick-engine/engine-core/testing"; // headless playthroughs (0.6.0, unreleased)
+import { createPlaythrough } from "@pointclick-engine/engine-core/testing"; // headless playthroughs (included in the 0.7.0 candidate)
 ```
 
 ## What's inside
@@ -93,12 +106,12 @@ import { createPlaythrough } from "@pointclick-engine/engine-core/testing"; // h
 | `/ports`      | `GameLoopPort`, `InputPort`, `ViewportPort`, `AudioPort`, `I18nPort` and headless adapters |
 | `/types`      | `GameVec3`, `GameScene`, `GameSceneWall`, `GameSceneInteraction`, `GameSceneTransition`, `PlacedSceneItem`, `ItemDefinition`, `SoundDefinition`, `SceneMusicConfig`, `AudioSettings`, `Locale`, `DialogEntry`, `I18nConfig`, `I18nState` |
 | `/state`      | `useSceneStore`, `useDialogStore`, `useInventoryUiStore`, `useInventoryStateStore`, `usePlacedItemsStateStore`, `createAudioSettingsStore`, `createI18nStore`, persistence helpers (`loadInventorySlotsState`, `savePlacedItemsState`, ...) |
-| `/testing`    | `createPlaythrough`: runs an adventure without a renderer (0.6.0, unreleased) |
+| `/testing`    | `createPlaythrough`: runs an adventure without a renderer (included in the 0.7.0 candidate) |
 | `(root only)` | `createGameRuntime`, `getGameRuntime`, `registerScene`, `registerItem`, `registerRule`, `getGameState`, `getGameActions`, `toRuntimeScene`, `createInventoryRuleContext`, `EventBus`, `findPath`, `sceneTransitionOnCollision`, `resolveAudioEvents`, `registerDictionary`, `translate`, `getRandomPhrase`, `matchLocale`, `registerI18nExecutors` |
 
 The runtime registries (scenes, items, rules) are module-global: one game per page.
 
-### Narrative (0.6.0, unreleased)
+### Narrative (included in the 0.7.0 candidate)
 
 Scenes can declare `hotspots`, `npcs`, `initialItems` and `onEnter`; transitions take `when` / `blocked`; items take `combine`; conversations are `dialogues`. Conditions (`cond`), actions (`act`), the sequencer, the single save (`game:save` / `game:load`) and `validateContent` are exported from the root. See the [authoring guide](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/authoring/README.md).
 
@@ -128,4 +141,4 @@ MIT © Daniel Martínez Sebastián
 
 ## Status
 
-`v0.5.0` — active development. The runtime now lives in this package; see [CHANGELOG](./CHANGELOG.md) for the `item:pickedUp` breaking note.
+`0.7.0` — local release candidate; publication is not confirmed. Target: bundler-based hosts. Native Node ESM imports currently fail with `ERR_UNSUPPORTED_DIR_IMPORT`. A minimal install without React also fails when loading Zustand React bindings used by the stores. See [CHANGELOG](./CHANGELOG.md) for changes and the older `item:pickedUp` migration note.

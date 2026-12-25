@@ -2,6 +2,13 @@
 
 Índice maestro. **Punto de entrada para subagentes y humanos.** Lo pendiente fuera de la fase activa: [`BACKLOG.md`](BACKLOG.md).
 
+## Estado auditado y próxima actualización
+
+- [Capacidades y estado implementado](capabilities/README.md): core, renderer, editor, demos y límites.
+- [Candidato 0.7.0](releases/0.7.0.md): notas, migración, pruebas y gates pendientes.
+- [API reciente de scripts y NPCs](authoring/13-runtime-scripts-and-npcs.md).
+- La demo sigue en desarrollo con Claude; publicación y comparación visual aplazadas.
+
 ---
 
 ## 🏛️ Architecture (estable — cambia poco)
@@ -69,10 +76,17 @@ Trabajo actual y futuro. Una fase = un directorio con tareas modulares.
 - [`phases/phase-15-green-baseline/`](phases/phase-15-green-baseline/) — ✅ Completed: Base verde (tests, tipos, lint, CI) y docs resincronizadas
 - [`phases/phase-16-runtime-in-library/`](phases/phase-16-runtime-in-library/) — ✅ Completed: Runtime en los paquetes (core + renderer); la demo es consumidora (0.5.0)
 - [`phases/phase-17-narrative-primitives/`](phases/phase-17-narrative-primitives/) — ✅ Completed: Flags, condiciones, acciones, hotspots con verbos, NPCs, diálogos con opciones, guardado único (0.6.0)
-- [`phases/phase-18-story-demo/`](phases/phase-18-story-demo/) — 📋 Next: Aventura corta con historia, de principio a fin
-- [`phases/phase-21-scene-editor/`](phases/phase-21-scene-editor/) — 📋 Planning: Editor de escenas (vista de juego + 3D, jerarquía, inspector, Jugar) — [ADR-0018](decisions/0018-scene-editor.md)
+- [`phases/phase-18-story-demo/`](phases/phase-18-story-demo/) — Implementación disponible en `/adventure`; ver [estado actual](capabilities/demo.md)
+- [Fase 19: iluminación/cámara](phases/phase-19-lighting-camera/README.md).
+- [Fase 20: ambiente y capas](phases/phase-20-ambience/README.md).
+- [`phases/phase-21-scene-editor/`](phases/phase-21-scene-editor/) — Implementado: editor de escenas (vista de juego + 3D, jerarquía, inspector, Jugar) — [ADR-0018](decisions/0018-scene-editor.md)
+- [Fase 22: pixel art](phases/phase-22-pixel-perfect-demo/README.md).
+- [Fase 23: cinemática de ciudad](phases/phase-23-city-cinematic-demo/README.md).
+- [Fase 24: bosque/castillo](phases/phase-24-night-forest-castle-demo/README.md).
+- [Fase 25: BASS por bloques](phases/phase-25-bass-full/README.md): desarrollo activo; [snapshot auditado](capabilities/demo.md).
 
 ---
+
 
 ## 🧩 Components (demo R3F)
 

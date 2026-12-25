@@ -1,6 +1,6 @@
 # Library Consumption Guide
 
-Guía para integrar el Point & Click Game Engine en una aplicación host (paquetes 0.5.0; las novedades 0.6.0, sin publicar, se marcan como tales). Ejemplo verificable: `apps/web-demo/app/example-minimal/page.tsx`. Para escribir escenas, puzzles y diálogos: [`authoring/README.md`](authoring/README.md).
+Guía para integrar el Point & Click Game Engine en una aplicación host. Los manifests de `main` siguen en 0.6.0. Core y renderer preparan el candidato local 0.7.0 en `release/0.7.0-docs`; ver [validación y límites](releases/0.7.0.md). Ejemplo verificable: `apps/web-demo/app/example-minimal/page.tsx`. Para escribir escenas, puzzles y diálogos: [`authoring/README.md`](authoring/README.md).
 
 ## 1. Paquetes
 
@@ -11,7 +11,7 @@ npm install @pointclick-engine/engine-core @pointclick-engine/engine-renderer-r3
 
 | Paquete | Responsabilidad |
 |---------|----------------|
-| `@pointclick-engine/engine-core` | Runtime agnóstico (`createGameRuntime`, registros, comandos/eventos), stores, reglas, pathfinding, puertos. Cero React. |
+| `@pointclick-engine/engine-core` | Runtime agnóstico (`createGameRuntime`, registros, comandos/eventos), stores, reglas, pathfinding, puertos. Sin implementación de DOM/Three/R3F; estado Zustand. |
 | `@pointclick-engine/engine-renderer-r3f` | `GameViewport` jugable, hooks de estado, sprites y escena R3F. Depende del core. |
 
 El runtime vive en `packages/engine-core/src/game/runtime/`. Contrato exacto de exports: [`LIBRARY_API_CONTRACT_V1.md`](LIBRARY_API_CONTRACT_V1.md).
@@ -141,7 +141,7 @@ unsub?.();
 - Texto de diálogos: `registerRule({ key, phrases })` (o `rules` en `createGameRuntime`) o un `dialogAdapter` propio que traduzca la clave. Sin ninguno, `dialog:trigger` muestra la propia clave.
 - Catálogo completo de comandos y eventos: [`architecture/05-bidirectional-communication.md`](architecture/05-bidirectional-communication.md).
 
-## 5b. Narrativa declarativa (0.6.0, sin publicar)
+## 5b. Narrativa declarativa (incluida en el candidato 0.7.0)
 
 Escenas con `hotspots`, `npcs`, `initialItems` y `onEnter`, transiciones con `when`/`blocked`, ítems con `combine` y árboles de diálogo (`dialogues` en la config) son datos: ver [`authoring/`](authoring/README.md) y [`architecture/10-narrative-model.md`](architecture/10-narrative-model.md).
 
@@ -198,3 +198,7 @@ Stores reactivos del core (selector de zustand): `useSceneStore`, `useInventoryS
 - [`LIBRARY_API_CONTRACT_V1.md`](LIBRARY_API_CONTRACT_V1.md) — Superficie soportada y novedades 0.5.0 y 0.6.0
 - [`architecture/02-public-api.md`](architecture/02-public-api.md) — Resumen de la API pública
 - [`architecture/05-bidirectional-communication.md`](architecture/05-bidirectional-communication.md) — Commands & Events
+
+## Capacidades recientes y compatibilidad
+
+[Inventario completo](capabilities/README.md) y [guía de scripts/NPCs](authoring/13-runtime-scripts-and-npcs.md). El build actual requiere resolución de módulos de bundler; la importación ESM nativa desde Node falla por imports de directorios. Una instalación mínima externa sin React falla al cargar las bindings de Zustand que usan varios stores. Los tests headless del monorepo heredan React de la demo y no acreditan independencia de esa dependencia. Este punto queda pendiente de corregir antes de anunciar ese soporte.
