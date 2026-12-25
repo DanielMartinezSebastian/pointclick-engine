@@ -1,8 +1,9 @@
 // Lo que los guiones generados piden al juego: rutinas de cada personaje en su cola, avisos entre ellos, sonidos y bloqueo del ratón.
-import { act, cond, getSceneState, getWorldState, npcMotionKey, useNpcMotionStore, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
+import { act, cond, getInventoryState, getSceneState, getWorldState, npcMotionKey, useNpcMotionStore, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
 import { OPENING_DEATH } from "../../bass-opening";
 import { at } from "../room";
 import { sceneId, toActions as convert, type Sky } from "./load";
+import { lincTerminal } from "./terminal";
 
 const CYCLE = 80;
 const NEVER = act.waitUntil(cond.any());
@@ -78,6 +79,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     return value;
   };
   const sync = (id: string, value: number) => {
+    // El terminal de LINC avisa a Foster cuando se cierra; el escáner de retina solo tarda en responder.
+    if (id === "foster" && lincTerminal.get().open) { lincTerminal.close(); return; }
+    if (id === "retina_scan") { void runtime.runScript([act.wait(1500)], { lane: "sky.retina" }).done.then(() => sync("full_screen", 1)); return; }
     mail.set(id, { value, at: now });
     const l = lanes.get(id); if (held.delete(id)) { if (l?.sub) l.sub.resume(); else if (l?.running) l.base?.resume(); }
     for (const wake of [...(waiters.get(id) ?? [])]) { collect(id); wake(); }
@@ -103,7 +107,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   };
 
   let lock: ScriptRun | undefined;
-  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean };
+  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean; held: number; pos: number; text: number; button: number; plus?: string };
   const handlers: Record<string, (args: Args) => void | Promise<void>> = {
     "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else { lock?.cancel(); lock = undefined; } },
     "sky.sync": ({ id, value }) => sync(id, value),
@@ -113,6 +117,15 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
       const wake = () => { list.delete(wake); resolve(); }; list.add(wake);
     }),
     "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.delete(id); },
+    "sky.linc": async ({ held: card }) => {
+      set("v.object_held", card); set("v.the_chosen_one", 249); set("v.fs_command", 0); set("v.enter_digits", 0);
+      const music = flags().music; set("music", "off");
+      const run = runtime.runScript(toActions("94:full_screen", here()), { lane: "sky.linc", interrupt: true });
+      await new Promise<void>((resolve) => lincTerminal.open(resolve, (name, value) => { set(name, value); }));
+      run.cancel(); set("music", music ?? "off");
+    },
+    "sky.linc.clear": () => lincTerminal.clear(),
+    "sky.linc.line": ({ pos, text, button, plus }) => lincTerminal.line(pos, text + (plus ? Number(flags()[plus] ?? 0) : 0), button),
     "sky.poll": ({ id }) => { collect(id); },
     "sky.sub": ({ id, script }) => interrupt(id, script),
     "sky.base": ({ id, script }) => { set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
@@ -145,11 +158,19 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   let ticking = true, now = 0;
   const tick = async () => { while (ticking) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") return; now++; track(); } };
 
+  // Dentro de LINC (pantallas 90 a 96) Foster lleva otros objetos: cada lado guarda los suyos.
+  const swapBags = () => {
+    const inside = /^bass-s9[0-6]$/.test(here()), was = Boolean(flags()["bag.linc"]); if (inside === was) return;
+    const state = getInventoryState(), ids = state.slots.flatMap((slot) => (slot ? [slot.id] : []));
+    const other = JSON.parse(String(flags()[inside ? "bag.inside" : "bag.outside"] || "[]")) as string[];
+    set(inside ? "bag.outside" : "bag.inside", JSON.stringify(ids)); set("bag.linc", inside);
+    void runtime.runScript([...ids.map((id) => act.removeItem(id)), ...other.map((id) => act.giveItem(id))], { lane: "sky.bag" });
+  };
   const presence = () => set("joey.here", joeyScenes.has(here()) && (joeyWhen?.() ?? true) && !flags()["h.joey"]);
   const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; for (const c of [...channels.keys()]) silence(c); };
   const offs = [
     ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
-    runtime.on("scene:changed", () => { if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
+    runtime.on("scene:changed", () => { swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
     runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
     runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),

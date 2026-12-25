@@ -18,7 +18,7 @@ type Stage = "title" | "intro" | "game" | "end" | "death";
 
 /** La ampliación comparte la introducción, los finales y la interfaz del comienzo. */
 export interface BassAdventureConfiguration {
-  game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters">;
+  game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters" | "layer">;
   description: string;
   /** Evento que cierra la partida con un panel final; la ampliación no tiene. */
   endEvent?: string;

@@ -12,10 +12,8 @@ import under from "./under.json";
 /** `joey_section`: el nivel en el que está Joey (2, industrial; 3, Belle Vue). */
 const joeyIn = (section: number) => cond.all(cond.flag("v.joey_section", { equals: section }), cond.not(cond.flag("k.joey")));
 const load = (data: unknown, options?: Parameters<typeof loadSky>[1]) => loadSky(data as SkyBlock, options);
-export const INDUSTRY = load(industry, {
-  joeyWhen: joeyIn(2), joey: { 5: "walkway", 6: "walkway", 7: "walkway", 12: "walkway", 13: "walkway", 14: "walkway", 15: "s15", 18: "s18" },
-});
-const BELLE = load(belle, { joeyWhen: joeyIn(3), joey: { 19: "street", 20: "street", 21: "street", 22: "street", 23: "street", 24: "street", 25: "street", 26: "street", 27: "street", 28: "street", 29: "street" } });
+export const INDUSTRY = load(industry, { joeyWhen: joeyIn(2) });
+const BELLE = load(belle, { joeyWhen: joeyIn(3) });
 export const SKIES = [INDUSTRY, BELLE, load(park), load(under), load(linc)];
 /** Objetos del inventario que dan estos bloques: id y texto de su nombre. */
 export const SKY_ITEMS = Object.assign({}, ...SKIES.map((sky) => sky.block.items)) as Record<string, number>;

@@ -1,0 +1,5 @@
+.terminal { position: absolute; inset: 0; z-index: 30; background: #000; overflow: hidden; cursor: default; }
+.terminal img, .terminal button { position: absolute; image-rendering: pixelated; }
+.terminal .screen { inset: 0; width: 100%; height: 96%; }
+.terminal button { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.terminal button:hover, .terminal button:focus-visible { outline: 2px solid #7fd6a0; outline-offset: -2px; }

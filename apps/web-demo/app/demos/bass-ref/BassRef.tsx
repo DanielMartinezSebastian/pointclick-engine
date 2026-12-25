@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
@@ -51,7 +51,7 @@ function FlatColors() {
   return null;
 }
 
-interface ViewportProps { runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition> }
+interface ViewportProps { layer?: ReactNode; runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition> }
 
 /** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
 function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
@@ -84,7 +84,7 @@ function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
   return <div hidden ref={ref} data-testid="bass-player" />;
 }
 
-function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
+function Viewport({ layer, runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
   const Choices = useCallback((props: DialogueChoicesProps) => <BassChoices {...props} rules={rules} />, [rules]);
   const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
@@ -101,6 +101,7 @@ function Viewport({ runtime, port, dpr, start, rules, characters, playerCharacte
           data-speech-key={speechKey} data-speaker={controller.speechSpeaker} data-npc-walks={npcWalks} />
         <PlayerStatus runtime={runtime} />
         <BassOverlay rules={rules} />
+        {layer}
       </>} />
   );
 }
@@ -163,6 +164,8 @@ export interface BassGameProps {
   blurb: string;
   /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
   onRuntime?: (runtime: GameRuntime) => void | (() => void);
+  /** Capa propia sobre el juego (un terminal, un mapa), en el mismo encuadre. */
+  layer?: ReactNode;
   /** Empieza cargando la partida guardada en `content.storage` en vez de la sala inicial. */
   resume?: boolean;
 }
@@ -180,7 +183,7 @@ export default function BassRef() {
  * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
  * del ratón, barra de objetos, lupa, silencio y pantalla completa.
  */
-export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime, resume = false }: BassGameProps) {
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime, resume = false, layer }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -332,7 +335,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           <div className={own.frame} style={{ width: layout.viewWidth * scale, height: layout.viewHeight * scale }}>
             <div ref={screenRef} className={own.screen} style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
-                {session && <Viewport runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} />}
+                {session && <Viewport layer={layer} runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} />}
               </section>
             </div>
           </div>

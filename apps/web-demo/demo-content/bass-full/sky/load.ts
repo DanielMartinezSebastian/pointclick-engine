@@ -4,7 +4,7 @@ import { act, branch, cond, otherwise, type Action, type Branch, type Condition,
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../../bass-opening/visuals";
 import { BASS_HOVER } from "../../bass-ref";
-import { companionJoey, JOEY_PARK_ZONES } from "../joey";
+import { companionJoey, joeyZone } from "../joey";
 import { FREE_GROUND } from "../machine";
 import { at, FRAME, kit, type Box } from "../room";
 import fosters from "./foster.json";
@@ -31,6 +31,8 @@ export interface SkyBlock {
   dialogues: { id: string; choices: { text: string; when?: unknown; do: unknown[] }[] }[];
   seeds: Record<string, string | number | boolean>;
   items: Record<string, number>;
+  /** Salas a las que llega Joey, con las zonas donde se coloca: [x0, y0, x1, y1, permitido]. */
+  joey: Record<string, number[][]>;
   texts: Record<string, string>;
   tracks: string[];
   sfx: Record<string, { file: string; ms: number; loop: boolean }>;
@@ -88,14 +90,13 @@ export const FOSTERS: Record<string, CharacterDefinition> = { 1: OPENING_FOSTER,
 const BLANK = clip(["../bass-opening/blank.png"]);
 export const BLANK_CHARACTER: CharacterDefinition = { id: "sky-blank", clips: { idle: BLANK, north: BLANK, south: BLANK, west: BLANK, east: BLANK }, speaking: BLANK };
 
-/** Salas en las que Joey acompaña a Foster (lógica 44) y sus zonas. */
-export interface SkyOptions { joey?: Record<number, keyof typeof JOEY_PARK_ZONES>; joeyWhen?: Condition }
+export interface SkyOptions { joeyWhen?: Condition }
 const PX = kit.standAt(5, 0)[0] - kit.standAt(0, 0)[0];
 const clickBox = ([x0, y0, w, h]: number[], [fx, fy]: number[]): NonNullable<GameSceneNpc["clickBox"]> => ({
   halfSize: [w! / 2 * PX, kit.spriteHeight(h! * 6) / 2, 0.05], offset: [(x0! + w! / 2 - fx!) * PX, kit.spriteHeight((fy! - (y0! + h! / 2)) * 6) - 0.95, 0],
 });
 
-export function loadSky(block: SkyBlock, { joey = {}, joeyWhen }: SkyOptions = {}) {
+export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   const names: Record<string, Set<number>> = {}, npcScreens: Record<string, Set<number>> = {};
   for (const [id, npc] of Object.entries(block.npcs)) (npcScreens[id] = new Set([npc.screen]));
   walk([block.scenes, block.subs, block.scripts, block.npcs], (a) => {
@@ -143,8 +144,8 @@ export function loadSky(block: SkyBlock, { joey = {}, joeyWhen }: SkyOptions = {
       id: `voice:${name}`, name: `t.${EXIT_LABEL}`, characterId: "sky-blank", position: at(s.box[0]! + s.box[2]! / 2, s.box[1]! + s.box[3]!), facing: "south", height: kit.spriteHeight(s.box[3]! * 6),
       hasCollision: false, castShadow: false, receivesLight: false, clickBox: { halfSize: [0.001, 0.001, 0.001], offset: [0, 50, 0] },
     }));
-    const joeyData = block.npcs.joey, joeyVerbs = joeyData && joey[screen] ? verbsOf(Object.values(joeyData.actions)[0]!, id) : null;
-    const companion: GameSceneNpc[] = joeyVerbs ? [{ ...companionJoey(ground, JOEY_PARK_ZONES[joey[screen]!]), ...joeyVerbs, visibleWhen: cond.all(...(joeyWhen ? [joeyWhen] : []), cond.not(cond.flag("h.joey"))) }] : [];
+    const joeyData = block.npcs.joey, zones = block.joey[key], joeyVerbs = joeyData && joeyWhen && zones ? verbsOf(Object.values(joeyData.actions)[0]!, id) : null;
+    const companion: GameSceneNpc[] = joeyVerbs ? [{ ...companionJoey(ground, (zones!.length ? zones! : [[48, 144, 256, 159, 1]]).map(([x0, y0, x1, y1, allow]) => joeyZone([x0!, y0!, x1!, y1!], Boolean(allow)))), ...joeyVerbs, visibleWhen: cond.all(...(joeyWhen ? [joeyWhen] : []), cond.not(cond.flag("h.joey"))) }] : [];
     const sprites = Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
       const frames = c.frames.map(([image, x, y, w, h]) => ({ image: `${ROOT}/${image}`, rect: [Number(x) / 320, Number(y) / 192, Number(w) / 320, Number(h) / 192] as [number, number, number, number] }));
       const base = c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };

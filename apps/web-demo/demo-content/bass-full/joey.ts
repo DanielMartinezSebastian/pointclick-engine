@@ -88,18 +88,15 @@ const JOEY_CLICK_BOX = {
 // ±16 px en y de él que esté en la lista de la sala (joey_list_s2/s4, coordenadas de juego menos 128); al
 // llegar, fnFaceId lo gira hacia Foster. La profundidad no es lineal: el margen en z se toma en la fila 136.
 const px = (x: number, y: number) => kit.standAt(x * 5, y * 6);
-const zone = ([x0, y0, x1, y1]: [number, number, number, number], allow: boolean): FollowParkZone => {
+export const joeyZone = ([x0, y0, x1, y1]: [number, number, number, number], allow: boolean): FollowParkZone => {
   const [a, b] = [px(x0, y0), px(x1, y1)];
   return { rect: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])], allow };
 };
+const zone = joeyZone;
 export const JOEY_PARK_ZONES = {
   s2: [zone([40, 104, 240, 160], true), zone([64, 120, 208, 144], false), zone([88, 104, 184, 120], false)],
   s4: [zone([96, 104, 192, 168], true), zone([96, 128, 176, 144], false)],
   s3: [zone([168, 120, 232, 193], true)],
-  walkway: [zone([48, 144, 256, 159], true)],
-  s18: [zone([28, 152, 232, 176], true)],
-  street: [zone([32, 112, 288, 184], true)],
-  s15: [zone([96, 104, 256, 152], true)],
 };
 const JOEY_SPREAD: [number, number] = [px(32, 136)[0] - px(0, 136)[0], px(0, 152)[2] - px(0, 136)[2]];
 export const companionJoey = (ground: GameSceneGround, zones: FollowParkZone[]): GameSceneNpc => {
