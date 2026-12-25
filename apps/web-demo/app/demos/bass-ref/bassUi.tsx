@@ -228,7 +228,7 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
 /** Zona de la escena bajo el puntero (la primera que lo contiene y está activa según sus flags). */
 const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
   const scene = useSceneStore.getState();
-  const flags = useWorldStateStore.getState().flags;
+  const flags = useWorldStateStore.getState().flags, context = getConditionContext();
   for (const npc of scene.scene.npcs ?? []) {
     if ((!npc.verbs && !npc.dialogueId && !npc.useItem) || !evaluateCondition(npc.visibleWhen, getConditionContext())) continue;
     // La misma caja que el clic del motor: el hotspot del NPC (sigue su posición viva), con el margen del volumen clicable.
@@ -239,13 +239,13 @@ const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
     const [left] = FRAME_PROJECTION.worldToPixel([cx - hx!, cy, cz]), [right] = FRAME_PROJECTION.worldToPixel([cx + hx!, cy, cz]);
     const [, top] = FRAME_PROJECTION.worldToPixel([cx, cy + hy!, cz]), [, bottom] = FRAME_PROJECTION.worldToPixel([cx, cy - hy!, cz]);
     if (x >= left / 5 && x <= right / 5 && y >= top / 6 && y <= bottom / 6) {
-      const alias = (BASS_HOVER[sceneId] ?? []).find((hover) => hover.hotspotId === npc.id && (!hover.flag || !!flags[hover.flag]) && (!hover.notFlag || !flags[hover.notFlag]));
+      const alias = (BASS_HOVER[sceneId] ?? []).find((hover) => hover.hotspotId === npc.id && (!hover.flag || !!flags[hover.flag]) && (!hover.notFlag || !flags[hover.notFlag]) && evaluateCondition(hover.when, context));
       return { box: [0, 0, 0, 0], label: alias?.label ?? npc.name, hotspotId: npc.id } satisfies BassHover;
     }
   }
-  return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag, hotspotId }) => {
+  return (BASS_HOVER[sceneId] ?? []).find(({ box: [x0, y0, x1, y1], flag, notFlag, when, hotspotId }) => {
     const target = scene.scene.npcs?.find((npc) => npc.id === hotspotId);
-    return !target && x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag]);
+    return !target && x >= x0 && x < x1 && y >= y0 && y < y1 && (!flag || !!flags[flag]) && (!notFlag || !flags[notFlag]) && evaluateCondition(when, context);
   });
 };
 

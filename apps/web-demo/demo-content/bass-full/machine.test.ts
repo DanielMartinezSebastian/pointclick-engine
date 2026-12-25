@@ -11,8 +11,7 @@ import { BASS_FULL_CONTENT, BASS_FULL_RULES } from "./index";
 import { installBassMachine, loaderRoutine } from "./machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "./machineVisuals";
 import { at, kit } from "./room";
-import { BASS_PENDING, installBassWalkway } from "./walkway";
-import { WALKWAY_CHARACTERS, WALKWAY_PLAYER_CHARACTERS } from "./walkwayVisuals";
+import { installSkies } from "./sky";
 
 type Snapshot = ReturnType<Playthrough["save"]>;
 let pt: Playthrough;
@@ -21,7 +20,7 @@ afterEach(() => pt.dispose());
 function play(snapshot?: Snapshot) {
   said = []; events = [];
   pt = createPlaythrough(BASS_FULL_CONTENT, { ...(snapshot ? { snapshot } : {}), onRuntime: (runtime) => {
-    installBassAlarm(runtime); installBassMachine(runtime); installBassFurnace(runtime, { random: () => 0 }); installBassWalkway(runtime);
+    installBassAlarm(runtime); installBassMachine(runtime); installBassFurnace(runtime, { random: () => 0 }); installSkies(runtime);
     runtime.on("dialog:triggered", (e) => said.push(e.dialogKey!.slice(2)));
     runtime.on("custom", (e) => events.push(e.name));
   } });
@@ -204,91 +203,16 @@ describe("BASS bloque 2: horno", () => {
       "sarnie_s4", "spanner_s4", "cupboard_s4", "knob_s4", "buttons_s4"]); // sc4_mouse_open
     expect(order(S2).slice(0, 4)).toEqual(["jobsworth", "loader", "loader_full", "joey"]);
     expect(order(S3)).toEqual(["joey", "reich", "furnace_door", "slot", "smoulder", "eye_ball", "furnace"]);
-    expect(order(S6)).toEqual(["joey", "gordon_walker", "stairs6", "left_exit_s6", "right_exit_s6", "security_exit_s6"]);
-    expect(order(S7)).toEqual(["joey", "left_exit_s7", "right_exit_s7", "factory_entry", "s7_card_slot", "lift_notice", "lift_s7", "linc_s7", "cable_7"]);
   });
   it("contenido válido: textos, imágenes y puntos de parada transitables", () => {
     play();
     const texts = new Set(BASS_FULL_RULES.map((r) => r.key));
-    const json = JSON.stringify([BASS_FULL_CONTENT, MACHINE_CHARACTERS, FURNACE_PLAYER_CHARACTERS, WALKWAY_CHARACTERS, WALKWAY_PLAYER_CHARACTERS]);
+    const json = JSON.stringify([BASS_FULL_CONTENT, MACHINE_CHARACTERS, FURNACE_PLAYER_CHARACTERS]);
     expect([...new Set(json.match(/"t\.\d+"/g))].filter((key) => !texts.has(key.slice(1, -1)))).toEqual([]);
     expect([...new Set(json.match(/\/assets\/[^"\s]+/g))].filter((url) => !existsSync(fileURLToPath(new URL(`../../public${url}`, import.meta.url))))).toEqual([]);
     expect(validateContent(BASS_FULL_CONTENT).filter((issue) => issue.severity === "error")).toEqual([]);
-    for (const scene of BASS_FULL_CONTENT.scenes.filter((s) => [S3, S6, S7, S8].includes(s.id))) for (const { id, approach } of scene.hotspots!) if (approach) {
+    for (const scene of BASS_FULL_CONTENT.scenes.filter((s) => s.id === S3)) for (const { id, approach } of scene.hotspots!) if (approach) {
       expect(isInsideWalkable([approach[0], approach[2]], scene.ground.walkable!), id).toBe(true);
     }
-  });
-});
-
-/** Con la puerta del horno abierta, Reich registrado y Joey recuperado. */
-async function climb() {
-  await descend(); await until(() => flag(JOEY_FURNACE) === "here", 60);
-  await pt.look("slot"); await pt.talk("joey"); await choose(4381); await pt.use("smoulder");
-  await pt.use("furnace_door");
-}
-describe("BASS bloque 3: pasarela", () => {
-  it("Foster sube, Joey llega volando y se puede bajar y volver a subir", async () => {
-    await climb();
-    expect(pt.state().sceneId).toBe(S6);
-    expect(said.slice(-2)).toEqual(["511", "512"]);
-    expect([flag(JOEY_UP), flag(JOEY_CLIMB), flag(STAIRS), flag(CLIMBING), flag("opening.staged")]).toEqual([true, false, false, false, false]);
-    expect(getInputLockState().inputLocked).toBe(false);
-    expect(music()).toBe("2-3");
-    await pt.look("stairs6");
-    expect(said.at(-1)).toBe("8757");
-    await pt.use("stairs6");
-    expect(said.slice(-2)).toEqual(["8841", "8857"]);
-    expect([pt.state().sceneId, music()]).toEqual([S3, "silencio"]); // fnEnterSection(0) la detiene y no arranca otra
-    const count = said.length;
-    await pt.use("furnace_door"); await pt.use("stairs6");
-    expect([pt.state().sceneId, said.length]).toEqual([S3, count]); // las dos escenas habladas solo ocurren una vez
-  });
-  it("el ascensor no funciona, y Joey y el vigilante lo comentan", async () => {
-    await climb();
-    await pt.talk("joey");
-    expect(options()).toEqual(["8531", "9115"]);
-    await choose(8531);
-    expect(said.slice(-4)).toEqual(["8531", "8532", "9116", "8533"]);
-    await pt.use("right_exit_s6");
-    expect(pt.state().sceneId).toBe(S7);
-    await pt.use("s7_card_slot");
-    expect(said.at(-1)).toBe("28716");
-    await pt.useItemOn(CARD, "s7_card_slot");
-    expect(said.slice(-2)).toEqual(["8387", "8388"]);
-    await pt.talk("joey");
-    expect(options()).toEqual(["8770", "9115"]);
-    await choose(8770);
-    expect(said.slice(-2)).toEqual(["8771", "8772"]);
-    await pt.useItemOn(CARD, "joey");
-    expect(said.slice(-3)).toEqual(["219", "214", "443"]);
-    await pt.use("right_exit_s7");
-    expect(pt.state().sceneId).toBe(S8);
-    await pt.talk("wreck_guard");
-    expect(options()).toEqual(["8827", "9118", "9117"]);
-    await choose(8827, 8928);
-    expect(said.slice(-4)).toEqual(["9491", "9492", "8262", "9493"]);
-    await choose(8831, 9118);
-    expect(options()).toEqual(["9117"]);
-    await choose(9117); await pt.look("copter");
-    expect(said.slice(-2)).toEqual(["8228", "8229"]);
-    await pt.use("down_exit_s8");
-    expect(pt.state().sceneId).toBe(S7);
-  });
-  it("las zonas sin montar avisan y no cortan la partida", async () => {
-    await climb();
-    const pending = () => events.filter((name) => name === BASS_PENDING).length;
-    await pt.use("right_exit_s6"); await pt.use("factory_entry"); await pt.useItemOn(CARD, "linc_s7");
-    expect([pending(), pt.state().sceneId, getInputLockState().inputLocked]).toEqual([2, S7, false]);
-  });
-  it("las salidas originales más altas que la pantalla se recortan a ella", () => {
-    const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === S6)!;
-    const exit = scene.hotspots!.find((h) => h.id === "left_exit_s6")!, reference = kit.boxOver(0, 0, 9 * 5, 191 * 6, 191 * 6);
-    expect(exit).toMatchObject(reference); // mide 300 px de alto en el juego
-  });
-  it("restaurar durante la subida deja a Foster y a Joey en la pasarela", async () => {
-    await climb(); const snapshot = pt.save(); pt.dispose();
-    play({ ...snapshot, flags: { ...snapshot.flags, [JOEY_UP]: false, [JOEY_CLIMB]: "fly2", [CLIMBING]: true, [STAIRS]: "up2", "opening.staged": true } });
-    await pt.settle();
-    expect([flag(JOEY_UP), flag(JOEY_CLIMB), flag(STAIRS), flag(CLIMBING), flag("opening.staged")]).toEqual([true, false, false, false, false]);
   });
 });

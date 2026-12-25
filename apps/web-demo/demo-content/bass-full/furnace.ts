@@ -5,7 +5,7 @@ import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, 
 import { companionJoey, JOEY_ANALYSIS, JOEY_PARK_ZONES } from "./joey";
 import { during, FREE_GROUND, liftSfx } from "./machine";
 import { framesOf, FURNACE_SPRITES } from "./machineVisuals";
-import { CLIMB_UP } from "./walkway";
+import { CLIMB_UP } from "./sky";
 import { sectorMusic } from "../bass-opening/music";
 import { at, cycles, importedRoom, kit, line, player, say } from "./room";
 

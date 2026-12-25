@@ -7,6 +7,7 @@ import {
   otherwise,
   sceneAuthoring,
   type Action,
+  type Condition,
   type GameContent,
   type GameItemConfig,
   type GameRuleConfig,
@@ -82,6 +83,7 @@ export interface BassHover {
   /** Sin `when`, siempre; con él, solo si se cumple (mismos flags que el hotspot). */
   flag?: string;
   notFlag?: string;
+  when?: Condition;
 }
 /** Por escena, en orden de prioridad (el primero que contiene el puntero gana). */
 export const BASS_HOVER: Record<string, BassHover[]> = {};

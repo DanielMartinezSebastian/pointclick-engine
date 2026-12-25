@@ -1,0 +1,159 @@
+// Lo que los guiones generados piden al juego: rutinas de cada personaje en su cola, avisos entre ellos, sonidos y bloqueo del ratón.
+import { act, cond, getSceneState, getWorldState, npcMotionKey, useNpcMotionStore, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
+import { OPENING_DEATH } from "../../bass-opening";
+import { at } from "../room";
+import { sceneId, toActions as convert, type Sky } from "./load";
+
+const CYCLE = 80;
+const NEVER = act.waitUntil(cond.any());
+interface Lane { base?: ScriptRun; baseKey?: string; sub?: ScriptRun; subKey?: string; running: boolean }
+/** Antes de guardar, el juego emite este aviso para que cada rutina apunte por dónde va. */
+export const SKY_SAVE = "sky.save";
+type Saved = { base?: [string, number[]]; sub?: [string, number[]] };
+
+export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { joeyWhen?: () => boolean } = {}): () => void {
+  const flags = () => getWorldState().flags;
+  const set = (name: string, value: string | number | boolean) => { if (flags()[name] !== value) runtime.executeCommand({ type: "state:setFlag", name, value }); };
+  const logic = new Map(skies.flatMap(({ block }) => Object.entries(block.scenes).map(([key, s]) => [sceneId(key), s.logic] as const)));
+  const joeyScenes = new Set(skies.flatMap(({ scenes }) => scenes.filter((s) => s.npcs?.some((n) => n.id === "joey")).map((s) => s.id)));
+  // El bloque de la sala actual decide quién es solo una voz y de dónde salen sus diálogos.
+  const blockAt = new Map(skies.flatMap(({ block }) => Object.keys(block.scenes).map((key) => [sceneId(key), block] as const)));
+  const owner = new Map(skies.flatMap(({ block }) => Object.keys(block.subs).map((key) => [key, block] as const)));
+  const toActions = (key: string, scene: string) => { const block = blockAt.get(scene); return convert(subs[key], scene, block?.subs[key] ? block : owner.get(key)!); };
+  const subs = Object.assign({}, ...skies.map(({ block }) => block.subs)) as Record<string, unknown[]>;
+  const sounds = Object.assign({}, ...skies.map(({ block }) => block.sfx)) as Sky["block"]["sfx"];
+  const lanes = new Map<string, Lane>();
+  const here = () => getSceneState().sceneId;
+  const lane = (id: string) => { let l = lanes.get(id); if (!l) lanes.set(id, l = { running: false }); return l; };
+  const seed = () => { for (const { block } of skies) for (const [name, value] of Object.entries(block.seeds)) if (flags()[name] === undefined) set(name, value); if (flags()["foster.set"] === undefined) set("foster.set", 1); };
+
+  // ── Rutinas ──
+  let restore = new Map<string, Saved>();
+  const remember = () => {
+    const all: Record<string, Saved> = {};
+    for (const [id, l] of lanes) {
+      const base = l.running && l.base?.position(), sub = l.sub?.position();
+      if (base || sub) all[id] = { ...(base ? { base: [l.baseKey!, base] } : {}), ...(sub ? { sub: [l.subKey!, sub] } : {}) };
+    }
+    remembered = JSON.stringify(all); set("sky.routines", remembered);
+  };
+  let remembered = "";
+  const recall = () => { remembered = String(flags()["sky.routines"] || ""); restore = new Map(Object.entries(JSON.parse(remembered || "{}") as Record<string, Saved>)); };
+  const start = (id: string) => {
+    const l = lane(id), key = (flags()[`b.${id}`] as string | undefined) || logic.get(here())?.find((x) => x.id === id)?.routine;
+    if (flags()[`k.${id}`] || !key || !subs[key]) return;
+    const saved = restore.get(id); restore.delete(id);
+    const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}`, interrupt: true, ...(saved?.base?.[0] === key ? { from: saved.base[1] } : {}) });
+    l.base = run; l.baseKey = key; l.running = true;
+    if (saved?.sub) interrupt(id, saved.sub[0], saved.sub[1]);
+    void run.done.then(() => { if (l.base === run) l.running = false; });
+  };
+  const visit = () => {
+    const present = new Set(logic.get(here())?.map((x) => x.id));
+    for (const [id, l] of lanes) if (!present.has(id)) { l.base?.pause(); l.sub?.pause(); }
+    for (const id of present) { const l = lane(id); if (l.sub) l.sub.resume(); else if (l.running) l.base?.resume(); else start(id); }
+  };
+  const release = () => { void runtime.runScript([act.npcWalkTo("joey", null, { sceneId: here() }), act.npcWalkTo("joey", null)], { lane: "sky.joey.follow" }); };
+  /** Interrumpe a alguien con otro guion; al acabar, sigue con lo que hacía. */
+  const interrupt = (id: string, key: string, from?: number[]) => {
+    if (!subs[key]) return;
+    if (id === "foster") { void runtime.runScript(toActions(key, here()), { interrupt: true }); return; }
+    const l = lane(id); l.sub?.cancel(); l.base?.pause();
+    const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}.sub`, interrupt: true, ...(from ? { from } : {}) });
+    l.sub = run; l.subKey = key;
+    void run.done.then((result) => {
+      if (l.sub !== run) return;
+      l.sub = undefined; if (result !== "finished") return;
+      if (id === "joey") release(); else if (l.running) l.base?.resume(); else start(id);
+    });
+  };
+
+  // ── Avisos (`fnSendSync`): un buzón por personaje; en el original duran un ciclo, aquí caducan si nadie los recoge pronto ──
+  // Al mirar cada ciclo (`sky.clear`, espera, `sky.poll`) se tira lo que llegó mientras estaba con otra cosa.
+  const EXPIRES = 1; // vueltas del reloj de `tick`, una por ciclo
+  const waiters = new Map<string, Set<() => void>>(), mail = new Map<string, { value: number; at: number }>(), looked = new Map<string, number>();
+  const collect = (id: string) => {
+    const letter = mail.get(id); mail.delete(id); looked.set(id, now);
+    const value = letter && now - letter.at <= EXPIRES ? letter.value : 0; set(`y.${id}`, value);
+    return value;
+  };
+  const sync = (id: string, value: number) => {
+    mail.set(id, { value, at: now });
+    const l = lanes.get(id); if (held.delete(id)) { if (l?.sub) l.sub.resume(); else if (l?.running) l.base?.resume(); }
+    for (const wake of [...(waiters.get(id) ?? [])]) { collect(id); wake(); }
+  };
+  const held = new Set<string>();
+  const position = (id: string): GameVec3 | undefined => id === "foster" ? getSceneState().playerPosition : useNpcMotionStore.getState().actors[npcMotionKey(here(), id)]?.position ?? getSceneState().npcPositions[id] ?? getSceneState().scene.npcs?.find((n) => n.id === id || n.id === `voice:${id}`)?.position;
+  const toward = (from: GameVec3, to: GameVec3): NpcFacing => Math.abs(to[0] - from[0]) >= Math.abs(to[2] - from[2]) / 2 ? (to[0] > from[0] ? "east" : "west") : to[2] > from[2] ? "south" : "north";
+
+  // ── Sonidos con bucle por canal ──
+  const channels = new Map<number, ScriptRun>();
+  const silence = (channel: number) => { channels.get(channel)?.cancel(); channels.delete(channel); };
+  const play = ({ sample, volume, channel, delay = 0 }: { sample: string; volume: number; channel: number; delay?: number }) => {
+    const sound = sounds[sample]; if (!sound) return;
+    silence(channel);
+    const once = () => runtime.executeCommand({ type: "audio:playSfx", soundUrl: `/assets/demos/bass-full/${sound.file}`, volume });
+    const scene = here(), again = () => {
+      if (here() !== scene) return;
+      once(); if (!sound.loop) return;
+      const run = runtime.runScript([act.wait(sound.ms)], { lane: `sky.fx.${channel}`, interrupt: true });
+      channels.set(channel, run); void run.done.then((result) => { if (result === "finished" && channels.get(channel) === run) again(); });
+    };
+    if (!delay) again(); else void runtime.runScript([act.wait(delay * CYCLE)], { lane: `sky.fx.${channel}`, interrupt: true }).done.then((r) => { if (r === "finished") again(); });
+  };
+
+  let lock: ScriptRun | undefined;
+  type Args = { id: string; script: string; value: number; flag: string; to: string; from: string; add: number; channel: number; locked: boolean };
+  const handlers: Record<string, (args: Args) => void | Promise<void>> = {
+    "sky.lock": ({ locked }) => { if (locked) lock ??= runtime.runScript([act.lockInput(true), NEVER], { lane: "sky.lock" }); else { lock?.cancel(); lock = undefined; } },
+    "sky.sync": ({ id, value }) => sync(id, value),
+    "sky.await": ({ id }) => new Promise<void>((resolve) => {
+      if (collect(id)) { resolve(); return; }
+      const list = waiters.get(id) ?? new Set(); waiters.set(id, list);
+      const wake = () => { list.delete(wake); resolve(); }; list.add(wake);
+    }),
+    "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.delete(id); },
+    "sky.poll": ({ id }) => { collect(id); },
+    "sky.sub": ({ id, script }) => interrupt(id, script),
+    "sky.base": ({ id, script }) => { set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
+    "sky.kill": ({ id }) => { const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
+    "sky.hold": ({ id }) => {
+      const l = lanes.get(id); (l?.sub ?? l?.base)?.pause(); held.add(id);
+      const npc = position(id), foster = position("foster");
+      if (npc && foster && id !== "joey") void runtime.runScript([act.npcWalkTo(id, npc, { sceneId: here(), facing: toward(npc, foster) })], { lane: `sky.${id}.face`, interrupt: true });
+    },
+    "sky.face": ({ id }) => { const npc = position(id), foster = position("foster"); if (npc && foster) void runtime.runScript([act.face(toward(foster, npc))], { lane: "sky.foster.face", interrupt: true }); },
+    "sky.follow": ({ id }) => { if (id === "joey") release(); },
+    "sky.copy": ({ to, from, add }) => { const value = flags()[from]; set(to, (typeof value === "number" ? value : value ? 1 : 0) + add); },
+    "sky.toggle": ({ flag }) => set(flag, !flags()[flag]),
+    "sky.pause": ({ flag }) => runtime.runScript([act.wait(Number(flags()[flag] ?? 0) * CYCLE)], { lane: `sky.pause.${flag}.${Math.random()}` }).done.then(() => undefined),
+    "sky.fx": (args) => play(args as unknown as Parameters<typeof play>[0]),
+    "sky.stopFx": ({ channel }) => silence(channel),
+    // Contadores de «hay alguien en este sitio» (fnArrived / fnLeaving).
+    "sky.arrived": ({ id, flag }) => { if (flags()[`w.${id}`]) return; set(`w.${id}`, flag); runtime.executeCommand({ type: "state:setFlag", name: flag, value: Number(flags()[flag] ?? 0) + 1 }); },
+    "sky.leaving": ({ id }) => { const flag = flags()[`w.${id}`]; if (typeof flag !== "string" || !flag) return; set(`w.${id}`, false); set(flag, Math.max(0, Number(flags()[flag] ?? 0) - 1)); },
+    "sky.death": ({ script }) => runtime.emit({ type: "custom", name: OPENING_DEATH, payload: { reason: `sky.${script}` } }),
+  };
+
+  // Posición de Foster para los guiones que la miran (`player_x`, `player_y`): píxeles del juego.
+  const x0 = at(0, 150)[0], dx = at(1, 150)[0] - x0, rows = Array.from({ length: 193 }, (_, y) => at(0, y)[2]);
+  const track = () => {
+    if (!logic.has(here())) return;
+    const [x, , z] = getSceneState().playerPosition; let row = 0; while (row < 192 && Math.abs(rows[row + 1]! - z) < Math.abs(rows[row]! - z)) row++;
+    set("v.player_x", Math.round((x - x0) / dx) + 128); set("v.player_y", row + 128);
+  };
+  let ticking = true, now = 0;
+  const tick = async () => { while (ticking) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") return; now++; track(); } };
+
+  const presence = () => set("joey.here", joeyScenes.has(here()) && (joeyWhen?.() ?? true) && !flags()["h.joey"]);
+  const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; for (const c of [...channels.keys()]) silence(c); };
+  const offs = [
+    ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
+    runtime.on("scene:changed", () => { if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
+    runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
+    runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
+    runtime.on("state:flagChanged", (event) => { if (event.name === "h.joey" || event.name === "walkway.joey") presence(); }),
+  ];
+  recall(); seed(); presence(); visit(); void tick();
+  return () => { ticking = false; offs.forEach((off) => off()); reset(); };
+}

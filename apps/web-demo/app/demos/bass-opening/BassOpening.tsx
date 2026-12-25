@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
-import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
+import { useInputLockStore, useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
@@ -27,8 +27,13 @@ export interface BassAdventureConfiguration {
   notice?: (event: { name: string; payload?: unknown }) => string | undefined;
   /** Cartel de una muerte según su motivo; sin él, el de la escalera vigilada. */
   death?: (reason: string) => { title: string; text: string } | undefined;
-  /** Evento que guarda la partida en memoria: tras una muerte, «Reintentar» vuelve a ese punto. */
-  checkpointEvent?: string;
+  /** Guarda la partida en memoria al entrar en cada sala: tras una muerte, «Reintentar» vuelve a ese punto. */
+  autosave?: boolean;
+  /** Aviso previo a guardar, para apuntar lo que no está en las marcas. */
+  beforeSave?: (runtime: GameRuntime) => void;
+  /** Aspectos del protagonista: cuál toca según las marcas, y sus personajes por sala. */
+  playerSet?: (flags: Record<string, unknown>) => string;
+  playerSets?: Record<string, NonNullable<BassGameProps["playerCharacters"]>>;
   setup?: (runtime: GameRuntime) => () => void;
 }
 const OPENING_CONFIGURATION: BassAdventureConfiguration = {
@@ -68,8 +73,9 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const [resume, setResume] = useState(false);
   const saved = useRef<Map<string, string>>(null);
   const [font, setFont] = useState<BassFont | null>(null);
-  const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"]));
+  const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"] || s.flags["h.foster"]));
   const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
+  const look = useWorldStateStore((s) => configuration.playerSet?.(s.flags) ?? "");
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
@@ -81,11 +87,11 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const restart = () => { saved.current?.clear(); setResume(false); setStage("title"); };
   const retry = () => { if (!saved.current?.size) { restart(); return; } setResume(true); setStage("game"); };
   const playerCharacters = useMemo(() => {
-    const own = game.playerCharacters ?? {};
+    const own = { ...game.playerCharacters, ...configuration.playerSets?.[look] };
     // Mientras un sprite de escena hace de Foster (escalera, cornisa, foso), su personaje se oculta en cualquier sala.
     if (climbing) return { ...CLIMBING_PLAYER_CHARACTERS, ...Object.fromEntries(Object.keys(own).map((scene) => [scene, HIDDEN_PLAYER])) };
     return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
-  }, [climbing, crouched, game.playerCharacters]);
+  }, [climbing, crouched, look, configuration.playerSets, game.playerCharacters]);
   if (stage === "game") {
     return (<>
       <BassGame {...game} content={content} resume={resume}
@@ -96,13 +102,16 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
           const message = configuration.notice?.(event);
           if (message) setNotice(message);
           if (configuration.endEvent && event.name === configuration.endEvent) setStage("end");
-          if (event.name === configuration.checkpointEvent) runtime.executeCommand({ type: "game:save" });
           if (event.name === OPENING_DEATH) {
             setDeath(configuration.death?.(String((event.payload as { reason?: string } | undefined)?.reason)) ?? STAIRS_DEATH);
             setStage("death");
           }
           });
-          return () => { cleanup?.(); off(); };
+          // Se guarda al recuperar el control en cada sala nueva, no a mitad de una escena.
+          let entered = false;
+          const save = () => { if (!entered || useInputLockStore.getState().inputLocked || useWorldStateStore.getState().flags["opening.failed"]) return; entered = false; configuration.beforeSave?.(runtime); runtime.executeCommand({ type: "game:save" }); };
+          const saving = configuration.autosave ? [runtime.on("scene:changed", () => { entered = true; setTimeout(save, 500); }), runtime.on("input:lockChanged", () => queueMicrotask(save))] : [];
+          return () => { cleanup?.(); off(); saving.forEach((stop) => stop()); };
         }} />
       {notice && <p className={own.notice} role="status">{notice}</p>}
     </>);
