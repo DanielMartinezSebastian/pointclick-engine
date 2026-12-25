@@ -111,7 +111,8 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
           const action = list[index]!;
           entry.path.length = depth;
           entry.path.push(slot, index);
-          if (entry.cancelled || ctx.jump) return;
+          if (entry.cancelled) return;
+          if (ctx.jump) break;
           while (entry.paused && !entry.cancelled) {
             const { waiting } = entry.paused;
             await ctx.wait((resolve) => { waiting.add(resolve); return () => waiting.delete(resolve); });

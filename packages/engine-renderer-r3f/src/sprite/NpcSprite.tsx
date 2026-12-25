@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType }
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group, Mesh } from "three";
-import { npcMotionKey, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
+import { evaluateCondition, getConditionContext, npcMotionKey, useWorldStateStore, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
@@ -51,6 +51,8 @@ const warnedMissing = new Set<string>();
  */
 export function NpcSprite({ npc, character, speech, debug = false, lightingQuality = "medium", speechBubble: Bubble = SpeechBubble }: NpcSpriteProps) {
   const missing = character === undefined;
+  // Sin `drawnWhen` no se suscribe a nada: siempre se pinta.
+  const drawn = useWorldStateStore(() => npc.drawnWhen === undefined || evaluateCondition(npc.drawnWhen, getConditionContext()));
   useEffect(() => {
     if (!missing || warnedMissing.has(npc.characterId)) return;
     warnedMissing.add(npc.characterId);
@@ -109,7 +111,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
           <CuboidCollider args={[0.45, scale, 0.18]} position={[0, centerY, 0]} />
         </RigidBody>
       )}
-      {animation ? (
+      {animation && drawn ? (
         <group position={[0, centerY, 0]}>
           <CharacterSprite
             meshRef={meshRef}

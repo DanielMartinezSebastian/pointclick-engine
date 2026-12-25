@@ -60,6 +60,12 @@ describe("bucles y esperas de los guiones", () => {
     expect([flags().start, flags().in, flags().out, flags().bad, flags().end]).toEqual([1, 1, 1, undefined, true]);
     expect(second.position()).toBeNull();
   });
+  it("la posicion no crece aunque cada vuelta acabe con un salto", async () => {
+    const script = h.rt.runScript([act.loop([act.wait(10), { branch: [{ do: [act.leave(true, { again: true })] }] }])], { lane: "a" });
+    await flush(); await tick(10, 6);
+    expect(script.position()).toEqual([0, 0, 0, 0]);
+    script.cancel();
+  });
   it("placePlayer coloca al jugador sin andar", async () => {
     run(act.placePlayer([1, 2, 3])); await flush();
     expect(getSceneState().playerPosition).toEqual([1, 2, 3]);

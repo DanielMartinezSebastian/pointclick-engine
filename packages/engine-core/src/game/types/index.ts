@@ -306,6 +306,8 @@ export interface GameSceneNpc {
   /** Velocidad de un NPC que camina por guion sin ser acompañante. */
   moveSpeed?: number;
   visibleWhen?: Condition;
+  /** Si no se cumple, el NPC sigue ahí (se le puede hablar) pero su sprite no se pinta: lo hace un sprite de escena. */
+  drawnWhen?: Condition;
   hasCollision?: boolean;
   approach?: GameVec3;
   /** Hacia dónde se gira el jugador al llegar a `approach`, como en un hotspot. */
