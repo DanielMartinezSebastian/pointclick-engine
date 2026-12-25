@@ -73,6 +73,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   function makeContext(entry: Entry): ActionContext {
     const ctx: ActionContext = {
       env,
+      jump: null,
       isCancelled: () => entry.cancelled,
       setInputLock: (locked) => {
         if (entry.cancelled) return;
@@ -97,7 +98,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
         }),
       runInline: async (script) => {
         for (const action of Array.isArray(script) ? script : []) {
-          if (entry.cancelled) return;
+          if (entry.cancelled || ctx.jump) return;
           await runAction(action, ctx);
         }
       },

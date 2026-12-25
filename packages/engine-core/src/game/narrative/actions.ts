@@ -18,6 +18,13 @@ export type Action =
   | { walkTo: GameVec3 } // espera al fin o al aborto de la caminata
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
+  | { waitUntil: Condition } // espera a que se cumpla; se reevalua al cambiar marcas, inventario o escena
+  | { addFlag: string; by: number } // suma a una marca numerica (sin valor cuenta como 0)
+  | { setRandom: string; max: number } // entero al azar entre 0 y `max`, ambos incluidos
+  // Repite `loop` mientras se cumpla `while` (se mira tras cada vuelta; sin el, sin fin). `leave` lo corta.
+  | { loop: Script; while?: Condition; label?: string }
+  // Sale del bucle `leave` (su `label`; `true`, el mas cercano); con `again`, empieza otra vuelta en vez de salir.
+  | { leave: string | true; again?: boolean }
   | { playSfx: string }
   | { startDialogue: string } // tarea 07; espera al final
   | { lockInput: boolean }
@@ -48,6 +55,15 @@ export interface ScriptRun {
 export const act = {
   branch: (...branches: Branch[]): Action => ({ branch: branches }),
   waitForFlag: (name: string, equals: FlagValue = true): Action => ({ waitForFlag: name, equals }),
+  waitUntil: (condition: Condition): Action => ({ waitUntil: condition }),
+  addFlag: (name: string, by = 1): Action => ({ addFlag: name, by }),
+  setRandom: (name: string, max: number): Action => ({ setRandom: name, max }),
+  /**
+   * Bucle: ronda de un personaje, espera activa o bloque del que salir con `act.leave`. Con `while`, repite mientras
+   * se cumpla al acabar cada vuelta. Una vuelta que no espera nada cede el turno al reloj antes de la siguiente.
+   */
+  loop: (script: Script, options: { while?: Condition; label?: string } = {}): Action => ({ loop: script, ...options }),
+  leave: (label: string | true = true, options: { again?: boolean } = {}): Action => ({ leave: label, ...options }),
   say: (key: string, speaker?: string): Action =>
     speaker === undefined ? { say: key } : { say: key, speaker },
   setFlag: (name: string, value?: FlagValue): Action =>

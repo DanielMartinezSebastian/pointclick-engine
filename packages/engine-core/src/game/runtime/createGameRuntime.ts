@@ -121,6 +121,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     on: (type, handler) => bus.on(type, handler as (data: unknown) => void),
     clock: config.clock ?? systemClock,
     instantWalk: config.instantWalk ?? false,
+    random: config.random,
     getItem: (id) => itemRegistry.get(id),
   });
   commands.register("script:run", (cmd) => {

@@ -81,6 +81,8 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
     action(kind, a, where) {
       const at = `${where}.${kind}`;
       switch (kind) {
+        case "addFlag": noteFlag(ctx.flagsWritten, a.addFlag, at); break;
+        case "setRandom": noteFlag(ctx.flagsWritten, a.setRandom, at); break;
         case "waitForFlag": noteFlag(ctx.flagsRead, a.waitForFlag, at); break;
         case "npcWalkTo":
         case "animate":

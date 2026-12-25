@@ -6,6 +6,7 @@ import {
   getInputLockState,
   getInventoryState,
   getSceneState,
+  getWorldState,
   usePlacedItemsStateStore,
 } from "../state";
 import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
@@ -13,7 +14,7 @@ import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAn
 import type { FocusRadii, GameVec3, NpcFacing } from "../types";
 import type { Action, Script } from "./actions";
 import type { NpcMotionController } from "./npcMotion";
-import { getConditionContext, evaluateCondition } from "./conditions";
+import { getConditionContext, evaluateCondition, type Condition } from "./conditions";
 import { pickBranch } from "./branches";
 import type { Branch } from "./actions";
 
@@ -27,6 +28,8 @@ export interface SequencerEnv {
   getItem(id: string): { name: string; spriteUrl: string } | undefined;
   getHandler(name: string): ScriptHandler | undefined;
   npcMotion?: NpcMotionController;
+  /** Azar de `setRandom`, en [0, 1); por defecto `Math.random`. */
+  random?: () => number;
 }
 
 /** Contexto de la accion en curso. Todo lo que espere debe pasar por `wait`. */
@@ -47,6 +50,8 @@ export interface ActionContext {
    * las acciones o al cancelarse el guion. Seguro de llamar desde un ejecutor.
    */
   runInline(script: Script): Promise<void>;
+  /** Salto pendiente de `leave`: las acciones siguientes se saltan hasta que un `loop` lo recoja. */
+  jump: { to: string | true; again: boolean } | null;
 }
 
 /**
@@ -260,6 +265,25 @@ function faceExecutor(action: Action): void {
   getSceneAnimationState().facePlayer(field<NpcFacing>(action, "face"));
 }
 
+async function loopExecutor(action: Action, ctx: ActionContext): Promise<void> {
+  const label = field<string | undefined>(action, "label");
+  const condition = field<Condition | undefined>(action, "while");
+  for (;;) {
+    const started = ctx.env.clock.now();
+    await ctx.runInline(field<Script>(action, "loop"));
+    if (ctx.isCancelled()) return;
+    const { jump } = ctx;
+    if (jump) {
+      if (jump.to !== true && jump.to !== label) return; // Es de un bucle de fuera.
+      ctx.jump = null;
+      if (!jump.again) return;
+    } else if (condition !== undefined && !evaluateCondition(condition, getConditionContext())) return;
+    // Sin una espera por medio, un bucle dejaria colgado el hilo.
+    if (ctx.env.clock.now() === started) await ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, 16));
+    if (ctx.isCancelled()) return;
+  }
+}
+
 /** Ejecutores por defecto, por clave de accion. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
@@ -270,6 +294,21 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
       if (ready()) { resolve(); return noop; }
       return ctx.env.on("state:flagChanged", () => { if (ready()) resolve(); });
     })],
+    ["waitUntil", (action, ctx) => ctx.wait((resolve) => {
+      const check = () => { if (evaluateCondition(field<Condition>(action, "waitUntil"), getConditionContext())) resolve(); };
+      const offs = (["state:flagChanged", "scene:changed", "item:pickedUp", "item:removed"] as const).map((type) => ctx.env.on(type, check));
+      check();
+      return () => offs.forEach((off) => off());
+    })],
+    ["addFlag", (action, ctx) => {
+      const name = field<string>(action, "addFlag");
+      const now = getWorldState().flags[name];
+      ctx.env.execute({ type: "state:setFlag", name, value: (typeof now === "number" ? now : 0) + field<number>(action, "by") });
+    }],
+    ["setRandom", (action, ctx) => ctx.env.execute({ type: "state:setFlag", name: field<string>(action, "setRandom"),
+      value: Math.floor((ctx.env.random ?? Math.random)() * (field<number>(action, "max") + 1)) })],
+    ["loop", loopExecutor],
+    ["leave", (action, ctx) => { ctx.jump = { to: field<string | true>(action, "leave"), again: field<boolean | undefined>(action, "again") === true }; }],
     ["say", sayExecutor],
     ["walkTo", walkToExecutor],
     ["giveItem", giveItemExecutor],

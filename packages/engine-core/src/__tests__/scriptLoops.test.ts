@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, branch, cond, getWorldState, type Action } from "../index";
+import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
+
+let h: Harness;
+beforeEach(() => { resetStores(); h = setup(); });
+afterEach(() => { h.rt.dispose(); resetStores(); });
+const flags = () => getWorldState().flags;
+const run = (...script: Action[]) => {
+  let result = "";
+  void h.rt.runScript(script).done.then((r) => { result = r; });
+  return () => result;
+};
+async function tick(ms: number, times = 1) {
+  for (let i = 0; i < times; i++) { h.clock.advance(ms); await flush(); }
+}
+
+describe("bucles y esperas de los guiones", () => {
+  it("repite mientras se cumple la condicion, mirada tras cada vuelta", async () => {
+    const done = run(act.loop([act.addFlag("n"), act.wait(10)], { while: cond.flag("n", { lte: 2 }) }));
+    await flush(); await tick(10, 5);
+    expect([flags().n, done()]).toEqual([3, "finished"]);
+  });
+  it("sale del bucle pedido y sigue detras; con again empieza otra vuelta", async () => {
+    const done = run(
+      act.loop([act.loop([act.addFlag("a"), act.leave("out"), act.setFlag("never")]), act.setFlag("never")], { label: "out" }),
+      act.loop([act.addFlag("b"), act.branch(branch(cond.flag("b", { lte: 2 }), act.leave(true, { again: true }))), act.setFlag("last"), act.leave()]),
+      act.setFlag("after"),
+    );
+    await flush(); await tick(16, 6);
+    expect([flags().a, flags().b, flags().last, flags().after, flags().never, done()]).toEqual([1, 3, true, true, undefined, "finished"]);
+  });
+  it("un bucle sin esperas cede el turno y se puede cancelar", async () => {
+    const script = h.rt.runScript([act.loop([act.addFlag("n")])], { lane: "ambient" });
+    await flush(); await tick(16, 4);
+    const n = Number(flags().n);
+    expect(n).toBeGreaterThan(2);
+    expect(n).toBeLessThan(8);
+    script.cancel(); await tick(16, 4);
+    expect(flags().n).toBe(n);
+  });
+  it("waitUntil espera a la condicion y setRandom da un entero dentro del maximo", async () => {
+    const done = run(act.waitUntil(cond.all(cond.flag("x"), cond.not(cond.flag("y")))), act.setRandom("r", 3));
+    const set = (name: string, value: boolean) => h.rt.executeCommand({ type: "state:setFlag", name, value });
+    set("y", true); set("x", true);
+    await flush(); expect(done()).toBe("");
+    set("y", false);
+    await flush(); expect(done()).toBe("finished");
+    expect([0, 1, 2, 3]).toContain(flags().r);
+  });
+});

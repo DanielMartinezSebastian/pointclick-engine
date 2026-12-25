@@ -210,6 +210,8 @@ export type GameRuntimeConfig = {
   clock?: ClockPort;
   /** Si true, `walkTo` de un guion teletransporta y emite `player:walkCompleted` (headless). */
   instantWalk?: boolean;
+  /** Azar de los guiones (`setRandom`), en [0, 1); por defecto `Math.random`. */
+  random?: () => number;
   /**
    * Validacion del contenido al crear el runtime (`validateContent`).
    * `true`: avisa por consola con un unico `console.warn` agrupado. `"throw"`: lanza si hay

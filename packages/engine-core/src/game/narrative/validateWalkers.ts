@@ -7,6 +7,11 @@
 export const ACTION_KINDS = [
   "branch",
   "waitForFlag",
+  "waitUntil",
+  "addFlag",
+  "setRandom",
+  "loop",
+  "leave",
   "say",
   "setFlag",
   "giveItem",
@@ -79,6 +84,11 @@ export function walkScript(script: unknown, where: string, v: WalkVisitor): void
     if (!a || !kind) return void v.unknown?.("action", action, at);
     v.action?.(kind, a, at);
     if (kind === "branch") walkBranches(a.branch, `${at}.branch`, v);
+    if (kind === "waitUntil") walkCondition(a.waitUntil, `${at}.waitUntil`, v);
+    if (kind === "loop") {
+      walkScript(a.loop, `${at}.loop`, v);
+      walkCondition(a.while, `${at}.while`, v);
+    }
   });
 }
 
