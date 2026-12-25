@@ -150,8 +150,8 @@ try {
   console.log(skipIntro ? "introducción saltada" : `introducción completa: ${voicesEnded} voces decodificadas`);
   await page.waitForFunction(() => document.querySelector('[data-testid="bass-status"]')?.dataset.locked === "true");
   await pick(0); // La placa no se puede seleccionar mientras el guion inicial tiene el control.
-  await page.evaluate(() => {
-    window.__guardLines = [];
+  const recordLines = () => page.evaluate(() => {
+    window.__guardLines ??= [];
     const element = document.querySelector('[data-testid="bass-status"]');
     const record = () => {
       const { speech, speechKey: key, speaker } = element.dataset;
@@ -160,6 +160,7 @@ try {
     new MutationObserver(record).observe(element, { attributes: true });
     record();
   });
+  await recordLines();
   await settle();
   assert.equal(await page.locator('img[src*="joey-board-held"]').count(), 0);
   assert.equal(await page.locator('img[src$="/mouse/normal.png"]').count(), 1);
@@ -344,10 +345,11 @@ try {
     assert.ok(await spoken(4419, 4499), "Joey no se ha despertado");
     console.log("horno: Joey fuerza la ranura, LINC mata a Reich y Foster se lleva su tarjeta y sus gafas");
     // ── Bloque 3: la pasarela ──
-    const useCard = async (x, y) => {
-      await pick(JSON.parse(await player.getAttribute("data-inventory")).filter(Boolean).indexOf("card"));
+    const useItem = async (id, x, y) => {
+      await pick(JSON.parse(await player.getAttribute("data-inventory")).filter(Boolean).indexOf(id));
       await clickClear(x, y, { button: "left" }); // con un objeto en la mano, el botón derecho lo guarda
     };
+    const useCard = (x, y) => useItem("card", x, y);
     await click(278, 115);
     await flagIs("walkway.stairs", "up2", 30000); await page.waitForTimeout(900); await shot("stairs-up");
     await flagIs("walkway.joeyClimb", "fly2", 30000); await page.waitForTimeout(2500); await shot("stairs-joey");
@@ -356,10 +358,59 @@ try {
     assert.ok(await spoken(511, 512), "Foster no comenta la altura al salir");
     await shot("walkway");
     await clickJoey(); await waitChoices(); await choose(8531, true);
-    await clickClear(2, 100);
-    await page.getByRole("status").filter({ hasText: "todavía no está montada" }).waitFor({ timeout: 30000 });
+    // ── Bloque 3b: Skorl, planta motriz y vestíbulo ──
+    await clickClear(2, 100); await settle();
+    assert.equal(await scene(), "bass-s5");
+    await shot("skorl");
+    await click(208, 60); await waitChoices(); await choose(8507, true);
+    await clickClear(55, 60); await settle();
+    assert.equal(await scene(), "bass-s18");
+    await shot("power");
+    await clickClear(61, 88); await settle();
+    assert.ok(await spoken(8904, 8905), "Gordon no defiende el panel");
+    await click(142, 124); await waitChoices(); await choose(8545); await choose(8976, true);
+    await useItem("spanner", 203, 113); await settle();
+    await useItem("spanner", 253, 113); await settle();
+    // Foster se coloca junto a su botón y lo pulsa en cuanto Joey ha llegado al suyo.
+    await clickClear(203, 113); await settle();
+    for (let attempt = 0; attempt < 4 && !(await flagsNow())["power.gordonGone"]; attempt++) {
+      await clickJoey(); await waitChoices();
+      await page.getByRole("button", { name: fullTexts[attempt ? 8927 : 8920], exact: true }).click();
+      await flagIs("power.steam", "low", 40000);
+      await click(203, 113); await page.waitForTimeout(2500); if (!attempt) await shot("steam");
+      await settle();
+    }
+    assert.equal((await flagsNow())["power.steam"], "burst");
+    assert.ok(await spoken(8902, 8903, 8948), "Gordon no se alarma con el vapor");
+    await clickClear(61, 88); await settle();
+    assert.ok(JSON.parse(await player.getAttribute("data-inventory")).includes("bulb"), "La bombilla no se puede coger");
+    await shot("bulb");
+    await clickClear(281, 120); await settle();
+    assert.equal(await scene(), "bass-s5");
+    await clickClear(312, 140); await settle();
+    await clickClear(223, 60); await settle();
+    assert.equal(await scene(), "bass-s9");
+    await flagIs("power.gordonTrip", "lobby", 60000).catch(() => {});
+    for (let t = 0; t < 100 && !await spoken(9373); t++) { if (await status.getAttribute("data-speech") === "on") { await shot("lobby-gordon"); await click(160, 30, "left"); } await page.waitForTimeout(300); }
     await settle();
+    assert.ok(await spoken(9367, 9373), "Gordon no pregunta por Hobbins");
+    await click(158, 102); await settle();
+    await shot("lobby");
+    await useCard(258, 142); await waitChoices(); await choose(9041, true);
+    await useCard(258, 142); await settle();
+    assert.ok(await spoken(9101, 9051), "Norville no revisa la tarjeta sucia");
+    await useCard(258, 142); await flagIs("death.scene", "scandie", 30000); await page.waitForTimeout(1500); await shot("scandie");
+    for (let t = 0; t < 100 && await page.getByRole("button", { name: "Reintentar", exact: true }).count() === 0; t++) {
+      if (await status.count() && await status.getAttribute("data-speech") === "on") await click(160, 30, "left");
+      await page.waitForTimeout(300);
+    }
+    await page.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await status.waitFor({ state: "attached" }); await recordLines(); await settle();
+    assert.deepEqual([await scene(), (await flagsNow())["lobby.cardPassed"], (await flagsNow())["death.scene"] ?? false], ["bass-s9", true, false]);
+    await shot("lobby-retry");
+    await click(55, 135); await settle();
     assert.equal(await scene(), "bass-s6");
+    console.log("planta motriz y vestíbulo: vapor con Joey, Gordon va a por Hobbins, el escáner mata a Foster y se retoma la partida");
     await clickClear(313, 140); await settle();
     assert.equal(await scene(), "bass-s7");
     await shot("lift");
