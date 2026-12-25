@@ -17,13 +17,13 @@
 - Subfase 1b (taller conectado y diálogos de Hobbins): `7f2532c`.
 - Introducción y salas 0–2 hasta reactivar a Joey, con guardias, persecución y derrota/reinicio.
 - Handoff de esa parte: [bass-opening-guards-2026-12-23.md](bass-opening-guards-2026-12-23.md).
-- Últimos tests: core 947, renderer 341, demo 387; build y smokes BASS en producción correctos.
+- Últimos tests: core 947, renderer 341, demo 399; build y smokes BASS en producción correctos.
 - No confundir un recorrido exitoso con contenido o fidelidad gráfica completos.
 
 ## Plan y fase activa
 
 Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
-**Fase activa: 3 — 3a hecha (pantallas 6, 7 y 8); siguen las pantallas 5, 18 y la fábrica (12-15).**
+**Fase activa: 3 — 3a y 3b hechas (pantallas 5-9 y 18); siguen la fábrica (12-15) y el terminal de LINC.**
 
 - [x] Revisar el estado inicial: árbol limpio.
 - [x] Inventariar compacts de las pantallas 3, 4 y 5 con las herramientas existentes.
@@ -36,7 +36,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - [x] Orden de listas de ratón del taller (`hotspotPick`). **Bloque 1 cerrado.**
 - [x] Bloque 2: reparación del transportador, foso, horno, Reich y salida (`machine.ts`, `furnace.ts`).
 - [x] Bloque 3a: pasarela (pantallas 6, 7 y 8), música por estado y rutas originales del transportador.
-- [ ] Bloque 3b: pantallas 5 y 18, fábrica (12-15), vestíbulo (9) y terminal de LINC.
+- [x] Bloque 3b: Skorl (5), planta motriz (18) y vestíbulo (9), con punto de vuelta tras una muerte.
+- [ ] Bloque 3c: fábrica (12-15) y terminal de LINC.
 - [x] Tests de contenido/ramas y recursos, typecheck, build y smoke ampliado de 1b.
 - [x] Actualizar este registro y dejar los commits de 1a/1b antes de continuar con la alarma.
 
@@ -52,7 +53,7 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 - Datos: `C:/COMPARTIDO/bass-ref-local/bass-dl/bass-cd-1.2/`.
 - Fuentes de apoyo: `C:/COMPARTIDO/bass-ref-local/sky-src/`.
 - Herramientas: `room.mjs`, `opening-actors.mjs`, `opening-texts.mjs`, `icons.mjs`,
-  **`flow.mjs`** (decompilador, preferible a `disasm.mjs`), `machine-actors.mjs`, `industry-actors.mjs`, `routes.mjs`, `music-calls.mjs`, `roomcpts.mjs`, `sounds.mjs` y lectores `sky-*`.
+  **`flow.mjs`** (decompilador, preferible a `disasm.mjs`), `machine-actors.mjs`, `industry-actors.mjs`, `power-actors.mjs`, `unroll.mjs`, `routes.mjs`, `music-calls.mjs`, `roomcpts.mjs`, `sounds.mjs` y lectores `sky-*`.
 - El arte extraído está versionado por decisión del propietario; herramientas y datos originales no se suben.
 
 ## Comandos y límites conocidos
@@ -69,7 +70,8 @@ Plan: [phase-25-bass-full](../phases/phase-25-bass-full/README.md).
 
 ## Último punto de continuación
 
-**Se juega desde la huida hasta la pasarela y el helicóptero. Siguiente: bloque 3b.**
+**Se juega desde la huida hasta la planta motriz y el vestíbulo de Seguridad. Siguiente: bloque 3c (fábrica).**
+Planta motriz y vestíbulo: [bass-power-lobby-2026-12-25.md](bass-power-lobby-2026-12-25.md).
 Pasarela, música y rutas: [bass-walkway-2026-12-24.md](bass-walkway-2026-12-24.md).
 Bloque 2 y decompilador nuevo: [bass-machine-furnace-2026-12-24.md](bass-machine-furnace-2026-12-24.md).
 Ronda: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md). Alarma: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
