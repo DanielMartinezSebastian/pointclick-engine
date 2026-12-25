@@ -11,10 +11,12 @@ import { at, importedRoom, kit, player, say, shrug } from "./room";
 export const workshopAt = at;
 const { ground, base, hot } = importedRoom("s4", S4);
 // rs_foster_4_2 y getTo(0), guiones 4225/4157.
-const goBack: Action[] = [act.changeScene(S2, workshopAt(296, 120)), act.walkTo(workshopAt(224, 120))];
+const goBack: Action[] = [act.changeScene(S2, workshopAt(296, 120)), act.walkTo(workshopAt(224, 120), { through: true })];
 const scold = jobsLines(["jobsworth", 4322], ["jobsworth", 4323]);
-const closeCupboard: Action[] = [act.animate("cupboard_s4-open", "close"), player("fost_close_cup"), act.setFlag(CUPBOARD_OPEN, false)];
-const openCupboard: Action[] = [act.animate("cupboard_s4-idle", "open"), player("fost_open_cup"), act.setFlag(CUPBOARD_OPEN)];
+/** La puerta se mueve cuando la mano de Foster llega a ella (aviso dentro de su secuencia, a los diez fotogramas). */
+const REACH = 800;
+const closeCupboard: Action[] = [act.animate("player", "fost_close_cup"), act.wait(REACH), act.animate("cupboard_s4-open", "close", { wait: true }), act.setFlag(CUPBOARD_OPEN, false)];
+const openCupboard: Action[] = [act.animate("player", "fost_open_cup"), act.wait(REACH), act.animate("cupboard_s4-idle", "open", { wait: true }), act.setFlag(CUPBOARD_OPEN)];
 const take = (item: string): Branch[] => [
   branch(JOBS_PRESENT, act.lockInput(true), player("foster_g_d"), ...scold, player("foster_g_up"), act.lockInput(false)),
   otherwise(act.lockInput(true), player("foster_g_d"), act.giveItem(item), act.setFlag(`${item}.taken`), player("foster_g_up"), act.lockInput(false)),
@@ -32,9 +34,9 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
   sprites: WORKSHOP_SPRITES,
   onEnter: [
     branch(cond.all(cond.not(cond.flag("jobs.met")), JOBS_PRESENT, cond.flag("joey.back")),
-      act.lockInput(true), act.walkTo(workshopAt(152, 120)), ...JOBS_GREETING, ...JOBS_ROBOT_REMARK, act.setFlag("jobs.robotRemarked"), act.lockInput(false)),
+      act.lockInput(true), act.walkTo(workshopAt(152, 120), { through: true }), ...JOBS_GREETING, ...JOBS_ROBOT_REMARK, act.setFlag("jobs.robotRemarked"), act.lockInput(false)),
     branch(cond.all(cond.not(cond.flag("jobs.met")), JOBS_PRESENT),
-      act.lockInput(true), act.walkTo(workshopAt(152, 120)), ...JOBS_GREETING, act.lockInput(false)),
+      act.lockInput(true), act.walkTo(workshopAt(152, 120), { through: true }), ...JOBS_GREETING, act.lockInput(false)),
   ],
   npcs: [{
     id: "jobsworth", name: "t.4", characterId: "workshop-jobsworth", position: workshopAt(192, 120), facing: "west",
@@ -56,9 +58,10 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
     hot("sc4_left_exit", { look: [otherwise(...goBack)], use: [otherwise(...goBack)], exit: "left" }),
     hot("sarnie_s4", { when: { flag: CUPBOARD_OPEN, notFlag: "sandwich.taken" }, look: [otherwise(...say(4204, 4205))], use: take(SANDWICH) }),
     hot("spanner_s4", { when: { flag: CUPBOARD_OPEN, notFlag: "spanner.taken" }, look: [otherwise(...say(4203))], use: take(SPANNER) }),
-    hot("cupboard_s4", { look: [otherwise(...say(4202))], use: [
+    // Punto de «usar» (guion 4240): a la izquierda, para que se vea lo que hay dentro.
+    hot("cupboard_s4", { approach: [112, 104, "north"], look: [otherwise(...say(4202))], use: [
       branch(cond.flag(CUPBOARD_OPEN), act.lockInput(true), ...closeCupboard, act.lockInput(false)),
-      branch(JOBS_PRESENT, act.lockInput(true), act.animate("cupboard_s4-idle", "open"), player("fost_cant_open"), ...scold,
+      branch(JOBS_PRESENT, act.lockInput(true), act.animate("player", "fost_cant_open"), act.wait(REACH), act.animate("cupboard_s4-idle", "open", { wait: true }), ...scold,
         act.animate("cupboard_s4-idle", "close"), player("fost_must_close"), act.lockInput(false)),
       otherwise(act.lockInput(true), ...openCupboard, act.lockInput(false)),
     ] }),
@@ -67,7 +70,7 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
       branch(cond.flag(LATHE_ON), act.lockInput(true), act.animate("knob_s4-down", "up"), player("fost_push_knob"), act.setFlag(LATHE_ON, false), act.lockInput(false)),
       otherwise(act.lockInput(true), act.animate("knob_s4-idle", "down"), player("fost_pull_knob"), act.setFlag(LATHE_ON), act.lockInput(false)),
     ] }),
-    hot("buttons_s4", { look: [otherwise(...say(4217))], use: [otherwise(player("fost_but_seq"), ...say(4536))] }),
+    hot("buttons_s4", { approach: [144, 104, "north"], look: [otherwise(...say(4217))], use: [otherwise(player("fost_but_seq"), ...say(4536))] }),
   ],
 };
 

@@ -1,0 +1,30 @@
+# BASS: errores que se repiten y cómo detectarlos (2026-12-25)
+
+Fallos encontrados jugando la apertura y el taller. Cada uno era un caso de un patrón general: revisar esta lista al portar o corregir una sala.
+
+| Síntoma | Causa | Qué se hizo | Cómo buscar casos parecidos |
+|---|---|---|---|
+| La animación de la escalera no se ve | `SceneSprites` daba por huérfana la animación de un sprite recién mostrado (`setFlag` + `animate` en el mismo paso) porque React aún no lo había pintado | `releaseHiddenSprites` mira el estado actual, no el último render | Un guion que debía durar segundos acaba al instante |
+| Foster no puede andar al entrar en una sala | El guion lo deja fuera del suelo transitable y los bordes, que son sólidos, lo encierran al otro lado | `walkableEdgesSolid`: los bordes se abren hasta que vuelve dentro | Examen de todas las salas (abajo) |
+| Foster no anda mientras alguien habla de fondo | Cada clic se gastaba en saltar la frase | `registerSpeechSkip` puede devolver `false`: el clic sigue hasta la escena | Rutinas con `say` sin `lockInput` |
+| Se oye a alguien que está en otra sala | `stdSpeak` no pinta el texto si quien habla está en otra pantalla | Las rutinas esperan lo que dura la frase, sin decirla (`Self.onScreen`) | Frases de quien no está en la sala |
+| Un guion se queda bloqueado para siempre | `npcWalkTo` con `wait` a un punto fuera del suelo no llegaba nunca | `throughTo`: el último tramo va recto; `walkTo(..., { through: true })` para el jugador | Destinos `fnAr` en umbrales y fuera de cuadro |
+| Objeto repetido al cogerlo | La secuencia de Foster ya trae el objeto dibujado y el de la sala seguía visible | Quitar el de la sala antes de la secuencia | `fnKillId` antes de `fnRunFrames` en el original |
+| Contenido invisible en un mueble | Los objetos solo se dibujaban con la marca «abierto», que llega tarde | Se dibujan siempre, y la puerta los tapa por orden (`sc4_logic`) | Objetos con `when` igual al de su puerta |
+| Foster tapa lo que usa | El `getTo` original tiene puntos distintos para usar (`up == 1`) y mirar (`up == 2`), y se importó el de mirar | Punto de «usar» y `approachExact` | `tools/dbg16.mjs` compara todos los puntos con el original |
+| Un personaje que debía desaparecer sigue a la vista | Otra lista de dibujo (`sc0_cut_logic`) no lo incluye | Ocultarlo durante la escena | Cambios de `draw_list_no` a mitad de guion |
+
+## La simulación sin navegador no detecta estos fallos
+
+En `createPlaythrough` los paseos y las animaciones son instantáneos. Estos errores solo aparecen en el navegador, así que cada sala nueva necesita además:
+
+1. Entrar en la sala, hacer clic en varios puntos del suelo y comprobar que Foster se mueve. Se ha hecho en 72 salas y anda en todas.
+2. Filmar las escenas con cambios de sprite y compararlas con el guion original.
+
+## La salida de incendios
+
+Orden de los guiones 4108, 4112, 4113, 4116 y 4143, portado en `bass-opening/guards.ts`: Foster fuerza la puerta y sale; cierra tras de sí y se descuelga; el vigilante la abre de una patada, sale y se asoma; vuelve a entrar por el marco y la cierra; Foster trepa.
+
+Después la puerta queda cerrada. Como en el original, el primer clic la abre y el segundo la cruza.
+
+Única diferencia deliberada: el vigilante cruza el umbral antes del corte a la cornisa. En el original el corte llega justo tras la patada.

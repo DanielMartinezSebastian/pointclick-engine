@@ -20,7 +20,7 @@ import { BASS_HOVER } from "../bass-ref";
 import rooms from "./rooms.json";
 import texts from "./texts.json";
 import { FOSTER_HEIGHT, MINI_HEIGHT, OPENING_SPRITES } from "./visuals";
-import { factoryGuards, GUARD_ESCAPE, GUARDED_STAIRS, ledgeGuard, OPENING_ARRIVAL } from "./guards";
+import { factoryGuards, GUARD_ESCAPE, GUARDED_STAIRS, ledgeGuard, OPENING_ARRIVAL, REOPEN_LEDGE_DOOR } from "./guards";
 import { BAR, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 import { OPENING_MUSIC } from "./music";
 export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
@@ -93,7 +93,7 @@ const hot = (room: RoomId, id: string, behaviour: Use): GameSceneHotspot => {
     id,
     label,
     ...box(area, area[3]),
-    ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), ...(facing ? { approachFacing: facing } : {}) } : {}),
+    ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), approachExact: true, ...(facing ? { approachFacing: facing } : {}) } : {}),
     verbs: { ...(behaviour.look ? { look: behaviour.look } : {}), ...(behaviour.use ? { use: behaviour.use } : {}) },
     ...(behaviour.useItem ? { useItem: behaviour.useItem } : {}),
     useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
@@ -136,11 +136,17 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
 
 /** Cambiar de sala: aparecer en `spawn` y entrar andando hasta `walkIn`, como hacen los scripts de cada puerta. */
 const goTo = (scene: string, spawn: P, walkIn?: P): Action[] =>
-  [act.changeScene(scene, at(...spawn)), ...(walkIn ? [act.walkTo(at(...walkIn))] : [])];
+  [act.changeScene(scene, at(...spawn)), ...(walkIn ? [act.walkTo(at(...walkIn), { through: true })] : [])];
 
 const climb = (direction: "up" | "down"): Action[] => [
   act.lockInput(true), act.setFlag("opening.stairs"), act.animate("stairs-animation", direction, { wait: true }),
   act.setFlag("opening.stairs", false), ...goTo(direction === "up" ? S0_HIGH : S0_LOW, direction === "up" ? [56, 84] : [64, 184]), act.lockInput(false),
+];
+
+/** Por la puerta de incendios a la cornisa; si estaba cerrada, se abre antes (guion 4114). */
+const TO_LEDGE: Action[] = [
+  act.lockInput(true), act.branch(branch(cond.not(cond.flag("door.open")), act.animate("door", "open", { wait: true }), act.setFlag("door.open"))),
+  act.walkTo(at(288, 96), { through: true }), ...goTo(S1, [48, 112], [88, 112]), act.lockInput(false),
 ];
 
 // ── Pantalla 0, arriba: la pasarela ──────────────────────────────────────────────────────────────────────────────
@@ -152,14 +158,15 @@ const s0High = roomScene("s0-high", {
     hot("s0-high", "bar", {
       when: { notFlag: "bar.taken" },
       look: [otherwise(...say(4155))],
-      use: [otherwise(act.animate("player", "get_bar", { wait: true }), act.giveItem(BAR), act.setFlag("bar.taken"), act.animate("player", "put_bar", { wait: true }))],
+      // La secuencia de cogerla ya trae la barra dibujada: la de la sala se quita antes (guion 4110).
+      use: [otherwise(act.lockInput(true), act.face("west"), act.setFlag("bar.taken"), act.animate("player", "get_bar", { wait: true }), act.animate("player", "put_bar", { wait: true }), act.giveItem(BAR), act.lockInput(false))],
     }),
     hot("s0-high", "fire_notice", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
     hot("s0-high", "door", {
       look: [otherwise(...say(4144))],
       // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
-      use: [branch(cond.flag("opening.escaped"), act.setFlag("door.open"), ...goTo(S1, [40, 112], [72, 116])), branch(cond.flag("door.open"), ...goTo(S1, [40, 112], [72, 116])), otherwise(...say(4145, 4152))],
-      useItem: { [BAR]: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARD_ESCAPE), otherwise(act.setFlag("door.open"), ...goTo(S1, [40, 112], [72, 116]))] },
+      use: [branch(cond.any(cond.flag("opening.escaped"), cond.flag("door.open")), ...TO_LEDGE), otherwise(...say(4145, 4152))],
+      useItem: { [BAR]: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARD_ESCAPE), otherwise(...TO_LEDGE)] },
     }),
     hot("s0-high", "upstairs", { exit: "down",
       look: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARDED_STAIRS), otherwise(...climb("down"))],
@@ -195,7 +202,7 @@ const s1 = roomScene("s1", {
   npcs: ledgeGuard(),
   hotspots: [
     hot("s1", "fire_notice2", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
-    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [otherwise(act.animate("r1_door", "open", { wait: true }), act.setFlag("door.open"), ...goTo(S0_HIGH, [264, 96], [232, 92]))] }),
+    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [branch(cond.flag("door.open"), act.lockInput(true), act.walkTo(at(40, 112), { through: true }), ...goTo(S0_HIGH, [288, 88], [248, 88]), act.lockInput(false)), otherwise(...REOPEN_LEDGE_DOOR)] }),
     hot("s1", "ss_sign", { look: [otherwise(...say(4179, 4180))], use: [otherwise(...say(4181, 4182))] }),
   ],
 });
@@ -217,7 +224,7 @@ const s2 = roomScene("s2", {
     }),
     hot("s2", "junk1", { look: [otherwise(...say(4544))], use: [otherwise(...say(4545))] }),
     hot("s2", "junk2", { look: [otherwise(...say(4523))], use: [otherwise(...say(4547))] }),
-    hot("s2", "light_one", { look: [otherwise(...say(4192, 4193))], use: [otherwise(...say(4516))] }),
+    hot("s2", "light_one", { approach: [96, 104], look: [otherwise(...say(4192, 4193))], use: [otherwise(...say(4516))] }),
     hot("s2", "panel", { look: [otherwise(...say(4540))], use: [otherwise(...say(4543))] }),
     hot("s2", "top_lift", { look: [otherwise(...say(4330))], use: [otherwise(...say(4330))] }),
     hot("s2", "hole", { look: [otherwise(...say(4428))], use: [otherwise(...say(4428))] }),

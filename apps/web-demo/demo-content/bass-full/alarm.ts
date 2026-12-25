@@ -20,7 +20,7 @@ export const ALARM_LIFT_USE: Action[] = [
     otherwise(line("jobsworth", 4133), line("player", 4134), line("jobsworth", 4135), line("jobsworth", 4411), line("jobsworth", 4136),
       act.branch(branch(cond.flag("joey.greeted"), line("joey", 4408), line("joey", 4409), line("joey", 4410))), act.setFlag("jobs.met")),
   ),
-  act.setFlag(ALARM_PHASE, 3), act.walkTo(at(168, 136)), act.lockInput(false),
+  act.setFlag(ALARM_PHASE, 3), act.walkTo(at(168, 136), { through: true }), act.lockInput(false),
 ];
 
 export function alarmRoutine(phase: number): Action[] {

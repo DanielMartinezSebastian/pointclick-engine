@@ -36,7 +36,7 @@ export const GUARD_CONVERSATION: Action[] = [
 ];
 export const OPENING_ARRIVAL: Action[] = [
   act.setFlag("opening.started"), act.giveItem(JOEY_BOARD), act.lockInput(true),
-  act.walkTo(at(64, 184)), act.setFlag("opening.stairs"), animation("stairs-animation", "up"),
+  act.walkTo(at(64, 184), { through: true }), act.setFlag("opening.stairs"), animation("stairs-animation", "up"),
   act.setFlag("opening.stairs", false), act.changeScene(S0_HIGH, at(56, 80)),
   act.face("north"), animation("player", "crouch"), act.setFlag("opening.crouched"), act.wait(6000), move("guard", 48, 152), animation("small_door", "close"), act.setFlag("opening.smallDoorClosed"),
   move("guard", 152, 152), move("jobsworth", 176, 152), ...GUARD_CONVERSATION,
@@ -45,19 +45,35 @@ export const OPENING_ARRIVAL: Action[] = [
   line("player", 4398), line("player", 4401), act.lockInput(false),
 ];
 
-/** La puerta abierta provoca la persecución; Foster se esconde en la cornisa y el vigilante cree que ha saltado. */
+/** Aviso a la puerta de incendios: cruje cinco ciclos después (guiones 4116 y 4143). */
+const DOOR_DELAY = 400;
+/** Junto a la puerta de la cornisa, Foster tira de ella y la hoja se mueve con un poco de retraso. */
+const pullDoor = (gesture: "shut" | "reopen", door: string, name: "close" | "open", open: boolean): Action[] => [
+  act.animate("foster_escape", gesture), act.wait(DOOR_DELAY), animation(door, name), act.setFlag("door.open", open),
+];
+export const REOPEN_LEDGE_DOOR: Action[] = [
+  act.lockInput(true), act.walkTo(at(72, 120), { through: true }), act.face("west"), act.setFlag("opening.staged"), ...pullDoor("reopen", "r1-door-closed", "open", true),
+  act.placePlayer(at(72, 120)), act.setFlag("opening.staged", false), act.lockInput(false),
+];
+
+/**
+ * Guiones 4113 (Foster), 4108 (vigilante de abajo) y 4112 (el que sube): la puerta abierta provoca la persecución.
+ * Foster sale, cierra tras de sí y se descuelga por la cornisa; mientras lo buscan no se le ve. El vigilante abre de
+ * una patada, sale, se asoma, vuelve a entrar por la puerta y la cierra; entonces Foster trepa.
+ */
 export const GUARD_ESCAPE: Action[] = [
   act.lockInput(true), animation("player", "get_bar_out"), animation("player", "use_bar"), act.playSfx("/assets/demos/bass-opening/sfx/section-1-3.wav"), animation("door", "open"), act.setFlag("door.open"),
-  line("watchman", 4310), line("watchman", 4311), animation("player", "use_bar2"), animation("player", "put_bar"), move("watchman", 64, 184),
-  act.setFlag("opening.guardGone"), act.setFlag("opening.staged"), act.changeScene(S1, at(112, 112)),
-  animation("foster_escape", "lean"), act.setFlag("opening.chase"),
-  // Corte a la pasarela: el vigilante sale por la puerta detrás de Foster.
+  act.animate("player", "use_bar2"), line("watchman", 4310), act.animate("player", "put_bar"), line("watchman", 4311),
+  act.walkTo(at(288, 96), { through: true }), act.setFlag("opening.staged"), move("watchman", 64, 184), act.setFlag("opening.guardGone"),
+  act.changeScene(S1, at(112, 112)), animation("foster_escape", "lean"), act.wait(DOOR_DELAY),
+  ...pullDoor("shut", "r1_door", "close", false), act.wait(1200), act.setFlag("opening.chase"),
+  // Corte a la pasarela: la puerta está cerrada y el vigilante la abre de una patada.
   act.changeScene(S0_HIGH, at(264, 96)), move("pursuer", 248, 96), animation("pursuer", "kick"),
-  animation("door-open", "close"), animation("pursuer", "kick2"),
-  act.changeScene(S1, at(112, 112)), move("pursuer", 112, 112), animation("pursuer", "lean_out"),
+  act.animate("door", "open"), animation("pursuer", "kick2"), act.setFlag("door.open"), move("pursuer", 288, 96),
+  act.changeScene(S1, at(112, 112)), act.wait(1200), move("pursuer", 112, 112), animation("pursuer", "lean_out"),
   line("pursuer", 4278), line("pursuer", 4279), animation("pursuer", "lean_back"),
-  move("pursuer", 72, 112), animation("r1_door", "close"), act.setFlag("door.open", false), act.setFlag("opening.chase", false),
-  animation("foster_escape", "hanging"), act.walkTo(at(88, 120)), act.setFlag("opening.staged", false),
+  move("pursuer", 40, 112), animation("r1_door", "close"), act.setFlag("door.open", false), act.setFlag("opening.chase", false),
+  animation("foster_escape", "hanging"), act.placePlayer(at(88, 120)), act.face("south"), act.setFlag("opening.staged", false),
   line("player", 4178), act.setFlag("opening.escaped"), act.lockInput(false),
 ];
 

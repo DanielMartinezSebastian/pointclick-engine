@@ -186,6 +186,10 @@ try {
   const escapeLines = await page.evaluate(() => window.__guardLines.map((l) => l.key));
   for (const id of [4310, 4311, 4278, 4279, 4178]) assert.ok(escapeLines.includes(`t.${id}`), `Falta línea de persecución ${id}`);
   console.log("persecución: aviso, búsqueda en la cornisa y huida de Foster");
+  // La puerta quedó cerrada: el primer clic la abre y el segundo la cruza.
+  await click(66, 75);
+  await settle();
+  assert.equal(await scene(), "bass-s1");
   await click(66, 75);
   await settle();
   console.log("regreso", await scene(), await position());

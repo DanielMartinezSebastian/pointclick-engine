@@ -46,7 +46,7 @@ export function importedRoom(key: keyof typeof rooms.rooms, sceneId: string) {
     (BASS_HOVER[sceneId] ??= []).push({ box: area, label: `t.${obj.name}`, hotspotId: id, ...when, ...(behaviour.exit ? { exit: behaviour.exit } : {}) });
     return {
       id, label: `t.${obj.name}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6),
-      ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), ...(facing ? { approachFacing: facing } : {}) } : {}),
+      ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), approachExact: true, ...(facing ? { approachFacing: facing } : {}) } : {}),
       verbs: { look: behaviour.look, use: behaviour.use }, useItemDefault: [otherwise(shrug())],
       ...(when ? { visibleWhen: hoverCondition(when) } : {}),
     };

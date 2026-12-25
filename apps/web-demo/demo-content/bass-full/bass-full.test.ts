@@ -26,7 +26,7 @@ async function escapeAndWake(wake = true, install?: (runtime: GameRuntime) => vo
     runtime.on("custom", (e) => events.push(e.name));
   } });
   await pt.settle();
-  await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("upstairs");
+  await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("r1_door"); await pt.use("upstairs");
   await pt.use("right_exit0");
   if (wake) await pt.useItemOn(JOEY_BOARD, "robot_shell");
   return pt;

@@ -57,6 +57,19 @@ function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string
   return <div className={own.subtitle}><img alt={text} src={src} /></div>;
 }
 
+/** El personaje de Foster en cada sala: su aspecto, agachado, u oculto mientras un sprite de escena hace de él (escalera, cornisa, foso). */
+export function useFoster(configuration: BassAdventureConfiguration): NonNullable<BassGameProps["playerCharacters"]> {
+  const { game, playerSets, playerSet } = configuration;
+  const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"] || s.flags["h.foster"]));
+  const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
+  const look = useWorldStateStore((s) => playerSet?.(s.flags) ?? "");
+  return useMemo(() => {
+    const own = { ...game.playerCharacters, ...playerSets?.[look] };
+    if (climbing) return { ...CLIMBING_PLAYER_CHARACTERS, ...Object.fromEntries(Object.keys(own).map((scene) => [scene, HIDDEN_PLAYER])) };
+    return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
+  }, [climbing, crouched, look, playerSets, game.playerCharacters]);
+}
+
 /**
  * Comienzo de *Beneath a Steel Sky*: la introducción en CD (importada a `CutsceneSequence` y reproducida por el motor),
  * las tres primeras pantallas jugables y un final de la prueba con reinicio.
@@ -73,9 +86,6 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   const [resume, setResume] = useState(false);
   const saved = useRef<Map<string, string>>(null);
   const [font, setFont] = useState<BassFont | null>(null);
-  const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"] || s.flags["h.foster"]));
-  const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
-  const look = useWorldStateStore((s) => configuration.playerSet?.(s.flags) ?? "");
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
@@ -86,12 +96,7 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
   }, [game.content]);
   const restart = () => { saved.current?.clear(); setResume(false); setStage("title"); };
   const retry = () => { if (!saved.current?.size) { restart(); return; } setResume(true); setStage("game"); };
-  const playerCharacters = useMemo(() => {
-    const own = { ...game.playerCharacters, ...configuration.playerSets?.[look] };
-    // Mientras un sprite de escena hace de Foster (escalera, cornisa, foso), su personaje se oculta en cualquier sala.
-    if (climbing) return { ...CLIMBING_PLAYER_CHARACTERS, ...Object.fromEntries(Object.keys(own).map((scene) => [scene, HIDDEN_PLAYER])) };
-    return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
-  }, [climbing, crouched, look, configuration.playerSets, game.playerCharacters]);
+  const playerCharacters = useFoster(configuration);
   if (stage === "game") {
     return (<>
       <BassGame {...game} content={content} resume={resume}

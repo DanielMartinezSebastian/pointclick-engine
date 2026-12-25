@@ -52,12 +52,12 @@ const shoot = (n: 1 | 2, pause: number): Action[] => [
 ];
 const JOEY_WORK = 62; // joey_door_seq
 export const FORCE_SLOT: Action[] = [
-  act.lockInput(true), act.setFlag(JOEY_MISSION, false), act.setFlag(FURNACE_SCENE), act.walkTo(at(232, 152)), act.face("east"),
+  act.lockInput(true), act.setFlag(JOEY_MISSION, false), act.setFlag(FURNACE_SCENE), act.walkTo(at(232, 152), { through: true }), act.face("east"),
   act.npcWalkTo("joey", at(240, 144), { wait: true }), act.animate("joey", "slot"),
   // FURNACE_DOOR_LOGIC: la puerta cede a los 27 ciclos y Reich aparece al terminar de abrirse.
   cycles(27), liftSfx(S3), act.setFlag(FURNACE_DOOR, "opening"), during("furnace_door", "open"), act.setFlag(FURNACE_DOOR, "open"),
   act.setFlag(REICH), cycles(10), reichWalk(272, 152, [296, 152]), cycles(Math.max(0, JOEY_WORK - 27 - framesOf("furnace_door", "open") - 16)),
-  line("reich", 4420), line("reich", 4421), act.walkTo(at(72, 184)), act.face("east"),
+  line("reich", 4420), line("reich", 4421), act.walkTo(at(72, 184), { through: true }), act.face("east"),
   line("player", 4422), act.setFlag(REICH_MUSIC), line("player", 4477),
   reichWalk(232, 168), ...shoot(1, 11), act.setFlag(REICH, false), act.setFlag(REICH_SHOT, 1), during("reich_shot", "shot1"), cycles(5),
   act.setFlag(REICH), act.setFlag(REICH_SHOT, false), reichWalk(216, 168, [248, 168]), line("reich", 4478),
@@ -95,7 +95,7 @@ export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
     // Orden de s3_mouse; Joey va delante de todos.
     { ...hot("furnace_door", { exit: "right", approach: [256, 152, "east"],
       look: [LEAVE, otherwise(...say(4173))],
-      use: [LEAVE, otherwise(act.walkTo(at(264, 152)), act.face("east"), player("try_door"), act.face("south"), player("shrug"))] }) },
+      use: [LEAVE, otherwise(act.walkTo(at(264, 152), { through: true }), act.face("east"), player("try_door"), act.face("south"), player("shrug"))] }) },
     hot("slot", {
       look: [otherwise(act.setFlag("furnace.seenLock"), ...say(4226))],
       use: [branch(cond.any(stage(5), stage(6)), ...say(4522)), otherwise(act.setFlag("furnace.seenLock"), ...say(4237, 4238))] }),

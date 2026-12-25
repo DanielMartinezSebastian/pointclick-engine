@@ -10045,6 +10045,163 @@
       62
      ]
     }
+   ],
+   "shut": [
+    {
+     "image": "sprites/foster_escape/14464.png",
+     "rect": [
+      99,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14465.png",
+     "rect": [
+      96,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14466.png",
+     "rect": [
+      99,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14467.png",
+     "rect": [
+      96,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14468.png",
+     "rect": [
+      92,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14469.png",
+     "rect": [
+      87,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14470.png",
+     "rect": [
+      82,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14471.png",
+     "rect": [
+      87,
+      58,
+      31,
+      54
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/14472.png",
+     "rect": [
+      99,
+      58,
+      31,
+      54
+     ]
+    }
+   ],
+   "reopen": [
+    {
+     "image": "sprites/foster_escape/6272.png",
+     "rect": [
+      68,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6273.png",
+     "rect": [
+      63,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6274.png",
+     "rect": [
+      59,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6275.png",
+     "rect": [
+      59,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6276.png",
+     "rect": [
+      60,
+      65,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6277.png",
+     "rect": [
+      66,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6278.png",
+     "rect": [
+      69,
+      66,
+      25,
+      55
+     ]
+    },
+    {
+     "image": "sprites/foster_escape/6279.png",
+     "rect": [
+      68,
+      66,
+      25,
+      55
+     ]
+    }
    ]
   }
  },

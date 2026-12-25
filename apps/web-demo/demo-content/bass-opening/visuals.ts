@@ -78,10 +78,11 @@ const factory = (): SceneSprite[] => [
 ];
 export const OPENING_SPRITES: Record<string, SceneSprite[]> = {
   "s0-high": factory(), "s0-low": factory(),
-  s1: [...["lfan1", "lfan2", "smoke1", "smoke2", "fire1", "fire2", "car_up", "car_down"].map((id) => sprite(id, true)), sprite("r1_door"),
-    { ...sprite("foster_escape"), animation: "still", baseZ: 1000, when: cond.flag("opening.staged"), animations: {
-      ...sprite("foster_escape").animations, still: { frames: frames(source.foster_escape!.lean!).slice(-1) },
-    } },
+  s1: [...["lfan1", "lfan2", "smoke1", "smoke2", "fire1", "fire2", "car_up", "car_down"].map((id) => sprite(id, true)), 
+    sprite("r1_door", false, cond.flag("door.open")),
+    { ...sprite("r1_door"), id: "r1-door-closed", when: cond.not(cond.flag("door.open")), animations: { ...sprite("r1_door").animations, idle: { frames: frames(source.r1_door!.close!).slice(-1) } } },
+    // Descolgado de la cornisa (opening.chase) no se le ve hasta que el vigilante vuelve a entrar.
+    { ...sprite("foster_escape"), animation: "hidden", baseZ: 1000, when: cond.all(cond.flag("opening.staged"), cond.not(cond.flag("opening.chase"))), animations: { hidden: { frames: [] }, ...sprite("foster_escape").animations } },
   ],
   s2: [sprite("top_lift"), sprite("top_lift_2"), sprite("dead_loader"), sprite("light_one"), sprite("panel"), sprite("robot_shell", false, cond.not(cond.flag("joey.back")))],
 };

@@ -47,7 +47,7 @@ async function until(done: () => boolean, seconds: number) {
 }
 async function wakeJoey() {
   play(); await pt.settle();
-  await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("upstairs"); await pt.use("right_exit0");
+  await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("r1_door"); await pt.use("upstairs"); await pt.use("right_exit0");
   await pt.useItemOn(JOEY_BOARD, "robot_shell"); await pt.talk("joey");
 }
 /** Hobbins da el diagnóstico (jobs_loc2 = 5) y Foster vuelve a la nave. */

@@ -91,7 +91,7 @@ describe("comienzo de BASS", () => {
     expect(pt.state().flags["opening.escaped"]).toBe(true);
     expect(pt.state().flags["opening.chase"]).toBe(false);
     expect(pt.state().flags["opening.staged"]).toBe(false);
-    await pt.use("r1_door");
+    await pt.use("r1_door"); await pt.use("r1_door");
     expect(pt.state().sceneId).toBe(S0_HIGH);
   });
   it("planta baja, nave, placa y final: solo el armazón correcto revive a Joey", async () => {
@@ -102,7 +102,7 @@ describe("comienzo de BASS", () => {
     await pt.settle();
     await pt.use("bar");
     await pt.useItemOn(BAR, "door");
-    await pt.use("r1_door");
+    await pt.use("r1_door"); await pt.use("r1_door");
     await pt.use("upstairs");
     expect(pt.state().sceneId).toBe(S0_LOW);
     expect(pt.state().flags["opening.stairs"]).toBe(false);

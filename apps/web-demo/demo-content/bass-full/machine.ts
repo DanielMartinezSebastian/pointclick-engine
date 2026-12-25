@@ -74,7 +74,7 @@ export const FACTORY_LOADERS = [loaderNpc("loader", true, [280, 144], [2]), load
 // ── Reparación y bajada ──────────────────────────────────────────────────────────────────────────────────────────
 /** TRANS_MISSION y JOEY_MISSION: Foster se coloca, Joey le pide que no mire y arranca el transportador. */
 export const REPAIR_LOADER: Action[] = [
-  act.lockInput(true), act.setFlag(JOEY_MISSION, false), act.walkTo(at(80, 128)), act.face("north"), act.npcWalkTo("joey", at(128, 112), { wait: true }),
+  act.lockInput(true), act.setFlag(JOEY_MISSION, false), act.walkTo(at(80, 128), { through: true }), act.face("north"), act.npcWalkTo("joey", at(128, 112), { wait: true }),
   line("joey", 4429), line("joey", 4430), line("joey", 4431), line("player", 4432), line("joey", 4433),
   act.animate("joey", "jump", { wait: true }), act.setFlag(LOADER_ALIVE), phase(1), line("joey", 4434),
   act.npcWalkTo("joey", null), act.lockInput(false),
