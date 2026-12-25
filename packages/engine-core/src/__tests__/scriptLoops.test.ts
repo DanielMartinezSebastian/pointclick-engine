@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, branch, cond, getWorldState, type Action } from "../index";
+import { act, branch, cond, getSceneState, getWorldState, type Action } from "../index";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
 let h: Harness;
@@ -38,6 +38,18 @@ describe("bucles y esperas de los guiones", () => {
     expect(n).toBeLessThan(8);
     script.cancel(); await tick(16, 4);
     expect(flags().n).toBe(n);
+  });
+  it("en pausa termina la accion en curso y al reanudar sigue donde estaba", async () => {
+    const script = h.rt.runScript([act.addFlag("n"), act.wait(10), act.addFlag("n"), act.wait(10), act.addFlag("n")], { lane: "walker" });
+    await flush(); script.pause(); await tick(10, 5);
+    expect(flags().n).toBe(1);
+    script.resume(); await flush(); await tick(10, 2);
+    expect(flags().n).toBe(3);
+  });
+  it("placePlayer coloca al jugador sin andar", async () => {
+    run(act.placePlayer([1, 2, 3])); await flush();
+    expect(getSceneState().playerPosition).toEqual([1, 2, 3]);
+    expect(getSceneState().placement).toEqual([1, 2, 3]);
   });
   it("waitUntil espera a la condicion y setRandom da un entero dentro del maximo", async () => {
     const done = run(act.waitUntil(cond.all(cond.flag("x"), cond.not(cond.flag("y")))), act.setRandom("r", 3));

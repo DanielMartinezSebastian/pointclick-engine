@@ -118,6 +118,8 @@ type SceneStore = {
   npcPositions: Record<string, GameVec3>;
   setNpcPosition: (id: string, position: GameVec3) => void;
   respawnSignal: number;
+  /** Donde colocar al jugador en la ultima senal: `null`, en el `playerSpawn` de la escena. */
+  placement: GameVec3 | null;
   transitionStates: Record<string, TransitionState>;
   playerWalkingState: PlayerWalkingState | null;
 
@@ -130,6 +132,8 @@ type SceneStore = {
   resetInteractionsFromSceneConfig: () => void;
   setPlayerPosition: (position: GameVec3) => void;
   requestRespawn: () => void;
+  /** Coloca al jugador en `position` sin andar (el renderer lo aplica con `respawnSignal`). */
+  placePlayer: (position: GameVec3) => void;
   setTransitionAvailable: (id: string, available: boolean) => void;
   setTransitionItemOccupying: (id: string, itemId: string | undefined) => void;
   setPlayerWalkingState: (state: PlayerWalkingState | null) => void;
@@ -176,6 +180,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
     };
   }),
   respawnSignal: 0,
+  placement: null,
   transitionStates: {},
   playerWalkingState: null,
   setScene: (id: string, scene: GameScene, spawnPosition?: GameVec3) => {
@@ -266,6 +271,8 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
         [id]: { ...state.transitionStates[id], itemIdOccupying: itemId },
       },
     })),
+  placePlayer: (position) =>
+    set((state) => ({ playerPosition: position, placement: position, playerWalkingState: null, respawnSignal: state.respawnSignal + 1 })),
   requestRespawn: () => {
     const state = get();
     const nextRespawnSignal = state.respawnSignal + 1;
@@ -275,7 +282,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       nextRespawnSignal,
       currentPlayerPosition: state.playerPosition,
     });
-    set({ respawnSignal: nextRespawnSignal });
+    set({ respawnSignal: nextRespawnSignal, placement: null });
     emit({ type: "scene:respawnRequested", sceneId: state.sceneId });
   },
   updateTransition: (id, updater) =>

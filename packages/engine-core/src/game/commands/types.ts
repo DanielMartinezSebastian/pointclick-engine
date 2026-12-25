@@ -14,6 +14,7 @@ export type GameCommand =
   | { type: "scene:respawn" }
   // Player
   | { type: "player:move"; position: GameVec3 }
+  | { type: "player:place"; position: GameVec3 } // lo coloca alli sin andar
   | { type: "player:stop" }
   | { type: "player:walkTo"; position: GameVec3 }
   // Inventory

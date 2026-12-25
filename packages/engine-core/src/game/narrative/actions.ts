@@ -36,6 +36,7 @@ export type Action =
   // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
   // Con `sceneId`, `facing` lo deja mirando hacia allí al llegar (fnTurnTo tras un getTo en BASS).
   | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing }
+  | { placePlayer: GameVec3 } // coloca al jugador sin andar (tras una animacion que lo ha desplazado)
   // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
   | { face: NpcFacing };
 
@@ -49,6 +50,9 @@ export interface ScriptRun {
   done: Promise<"finished" | "cancelled">;
   /** Cancela el guion (en curso o en cola). Idempotente. */
   cancel(): void;
+  /** Lo detiene al terminar la accion en curso; `resume` sigue donde se quedo (un personaje cuya sala no se ve). */
+  pause(): void;
+  resume(): void;
 }
 
 /** Constructores: devuelven objetos planos serializables. */
@@ -75,6 +79,7 @@ export const act = {
   changeScene: (sceneId: string, spawnPosition?: GameVec3): Action =>
     spawnPosition === undefined ? { changeScene: sceneId } : { changeScene: sceneId, spawnPosition },
   walkTo: (position: GameVec3): Action => ({ walkTo: position }),
+  placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   wait: (ms: number): Action => ({ wait: ms }),
   playSfx: (url: string): Action => ({ playSfx: url }),
   lockInput: (locked: boolean): Action => ({ lockInput: locked }),

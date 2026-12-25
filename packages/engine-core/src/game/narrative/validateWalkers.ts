@@ -20,6 +20,7 @@ export const ACTION_KINDS = [
   "removePlacedItem",
   "changeScene",
   "walkTo",
+  "placePlayer",
   "wait",
   "playSfx",
   "startDialogue",

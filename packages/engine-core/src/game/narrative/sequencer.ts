@@ -18,6 +18,8 @@ interface Entry {
   started: boolean;
   settled: boolean;
   cancelled: boolean;
+  /** En pausa: lo que hay que llamar para seguir. */
+  paused: { waiting: Set<() => void> } | null;
   /** true si este guion dejo el bloqueo de entrada activo. */
   lockedByMe: boolean;
   /** Esperas pendientes de la accion en curso; cancelar las resuelve y limpia. */
@@ -99,6 +101,11 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       runInline: async (script) => {
         for (const action of Array.isArray(script) ? script : []) {
           if (entry.cancelled || ctx.jump) return;
+          while (entry.paused && !entry.cancelled) {
+            const { waiting } = entry.paused;
+            await ctx.wait((resolve) => { waiting.add(resolve); return () => waiting.delete(resolve); });
+          }
+          if (entry.cancelled) return;
           await runAction(action, ctx);
         }
       },
@@ -155,7 +162,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   }
 
   function run(script: Script, opts?: ScriptOptions): ScriptRun {
-    if (disposed) return { done: Promise.resolve("cancelled"), cancel: () => {} };
+    if (disposed) return { done: Promise.resolve("cancelled"), cancel: () => {}, pause: () => {}, resume: () => {} };
     let resolve!: (r: Result) => void;
     const done = new Promise<Result>((r) => (resolve = r));
     const entry: Entry = {
@@ -165,6 +172,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       started: false,
       settled: false,
       cancelled: false,
+      paused: null,
       lockedByMe: false,
       aborts: new Set(),
       resolve,
@@ -179,6 +187,12 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
         const i = queue.indexOf(entry);
         if (i >= 0) queue.splice(i, 1);
         settle(entry, "cancelled");
+      },
+      pause: () => { entry.paused ??= { waiting: new Set() }; },
+      resume: () => {
+        const waiting = [...(entry.paused?.waiting ?? [])];
+        entry.paused = null;
+        waiting.forEach((resume) => resume());
       },
     };
   }

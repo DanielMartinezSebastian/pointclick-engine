@@ -311,6 +311,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["leave", (action, ctx) => { ctx.jump = { to: field<string | true>(action, "leave"), again: field<boolean | undefined>(action, "again") === true }; }],
     ["say", sayExecutor],
     ["walkTo", walkToExecutor],
+    ["placePlayer", (action, ctx) => ctx.env.execute({ type: "player:place", position: field<GameVec3>(action, "placePlayer") })],
     ["giveItem", giveItemExecutor],
     ["removeItem", removeItemExecutor],
     ["call", callExecutor],

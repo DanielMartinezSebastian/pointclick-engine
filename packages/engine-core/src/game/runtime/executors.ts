@@ -49,6 +49,10 @@ export function registerRuntimeExecutors(
     useSceneStore.getState().setPlayerPosition(cmd.position);
   });
 
+  commands.register("player:place", (cmd) => {
+    useSceneStore.getState().placePlayer(cmd.position);
+  });
+
   commands.register("player:walkTo", (cmd) => {
     const state = useSceneStore.getState();
     const from: GameVec3 = [
