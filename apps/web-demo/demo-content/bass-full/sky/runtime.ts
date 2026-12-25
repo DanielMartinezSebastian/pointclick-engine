@@ -149,7 +149,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     "sky.linc.line": ({ pos, text, button, plus }) => lincTerminal.line(pos, text + (plus ? Number(flags()[plus] ?? 0) : 0), button),
     "sky.poll": ({ id }) => { collect(id); },
     "sky.sub": ({ id, script }) => interrupt(id, script),
-    "sky.base": ({ id, script }) => { set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
+    "sky.base": ({ id, script }) => { if (id === "foster") { interrupt(id, script); return; } set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
     // Cambia de guion quien lo pide: la rutina suelta si es lo que corre, o la interrupción en la que está.
     "sky.goto": ({ id, script }) => { if (lane(id).sub) interrupt(id, script); else { set(`b.${id}`, script); start(id); } },
     "sky.kill": ({ id }) => { const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
@@ -223,7 +223,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     runtime.on("scene:changed", () => { if (getInventoryState().slotCount < POCKET) getInventoryState().setSlotCount(POCKET); swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
     // Si Foster echa a andar tras un gesto que lo dejó sentado o en el suelo, vuelve a estar de pie.
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
-    runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); set("h.foster", false); presence(); visit(); } }),
+    runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); if (!flags()["p.foster"]) set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
     runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) void carry(programs()); }),
     // El original pide aquí un número del manual impreso (protección anticopia) y ScummVM lo da por bueno; en el reactor, siempre se deniega (Logic::checkProtection).
