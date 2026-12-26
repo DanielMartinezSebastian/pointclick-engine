@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Jersey_15 } from "next/font/google";
 import {
   captureSnapshot, createSaveSlots, cutsceneAssets, getSceneState, SAVE_STORAGE_KEY, toRuntimeScene,
@@ -16,6 +16,7 @@ import { installBassFurnace } from "../../../demo-content/bass-full/furnace";
 import { installBassMachine } from "../../../demo-content/bass-full/machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "../../../demo-content/bass-full/machineVisuals";
 import { ORIGINAL_CREDITS, placeOf } from "../../../demo-content/bass-full/places";
+import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
 import { watchSaving } from "../../../demo-content/bass-full/saving";
 import { installSkies, SKY_CHARACTERS, SKY_COLORS, SKY_PLAYER_SETS } from "../../../demo-content/bass-full/sky";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
@@ -26,6 +27,7 @@ import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { BassCursor } from "../bass-ref/BassCursor";
+import { HELP, resetHelp } from "../bass-ref/helpTips";
 import { BassLabel } from "../bass-ref/BassLabel";
 import { bassAudioSettings, loadBassSettings, resetBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "../bass-ref/bassSettings";
 import { loadBassFont, type BassFont } from "../bass-ref/bassText";
@@ -71,7 +73,7 @@ const SLOT_TEXTS: SlotTexts = {
 
 /** Una partida en curso: se monta de nuevo, con su runtime, cada vez que se empieza o se carga. */
 interface Session { id: number; /** Punto al que volver (el cargado o la entrada en la sala), con la clave del guardado del motor. */ memory: Map<string, string>; resume: boolean; playedMs: number }
-type Panel = "save" | "load" | "options" | "credits" | "original";
+type Panel = "save" | "load" | "options" | "credits" | "original" | "help";
 type Stage = "title" | "intro" | "game" | "death";
 
 const SAVE_BLOCKED = "Ahora no se puede guardar: espera a que acabe la escena o la conversación.";
@@ -99,11 +101,12 @@ export default function BassAdventure() {
   const audio = useBassAudio();
   const { subtitles } = useBassPreferences();
   const playerCharacters = useFoster(FOSTER_LOOK);
+  const linc = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
 
   useEffect(() => { loadBassSettings(); void loadBassFont().then(setFont); const read = () => setSaved(slots.list()); read(); window.addEventListener("storage", read); return () => window.removeEventListener("storage", read); }, []);
 
   const played = useCallback(() => (session?.playedMs ?? 0) + (runtimeRef.current ? runtimeRef.current.getClock().now() - startedAt.current : 0), [session]);
-  const dirty = () => savedPlayed.current === null || played() - savedPlayed.current > 1000;
+  const dirty = () => savedPlayed.current === null || played() - savedPlayed.current > 100;
 
   const open = (panel: Panel) => { setMessage(null); setPanels((all) => [...all, panel]); };
   const back = () => { setLeaving(false); setMessage(null); setPanels((all) => all.slice(0, -1)); };
@@ -220,7 +223,7 @@ export default function BassAdventure() {
   return (
     <div ref={rootRef} className={`${theme.root} ${display.variable}`}>
       {stage === "game" && session && (
-        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} onRuntime={onRuntime} onMenu={pause} fullscreenRef={rootRef} />
+        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
       )}
       {stage === "intro" && (
         <div className={theme.intro}><div>
@@ -267,10 +270,10 @@ export default function BassAdventure() {
               <MenuButton onClick={() => open("save")}>Guardar partida</MenuButton>
               <MenuButton disabled={!saved?.some((s) => s.status !== "empty")} onClick={() => open("load")}>Cargar partida</MenuButton>
               <MenuButton onClick={() => open("options")}>Opciones</MenuButton>
+              <MenuButton onClick={() => open("help")}>Cómo se juega</MenuButton>
               <MenuButton onClick={() => open("credits")}>Créditos</MenuButton>
               <MenuButton onClick={askTitle}>Menú principal</MenuButton>
             </div>
-            <Controls />
           </MenuPanel>
         </MenuLayer>
       )}
@@ -282,6 +285,7 @@ export default function BassAdventure() {
               onSave={askSave} onLoad={askLoad} onBack={back} />
           )}
           {panel === "options" && <Options onBack={back} />}
+          {panel === "help" && <Help onBack={back} onReplay={() => { resetHelp(); resume(); }} />}
           {panel === "credits" && <Credits onBack={back} onOriginal={() => open("original")} />}
           {panel === "original" && (
             <MenuPanel title="Créditos originales" size="medium" onClose={back} closeLabel="Volver" footer={<><span>Beneath a Steel Sky</span><MenuButton primary onClick={back}>Volver</MenuButton></>}>
@@ -309,11 +313,20 @@ function Backdrop() {
   );
 }
 
-/** Recordatorio de los controles, con la letra del juego. */
-function Controls() {
+const MOUSE_HELP = [
+  "Clic izquierdo: andar o mirar.", "Clic derecho: usar o hablar.", "Las flechas también andan. Empuja hacia una puerta y la cruzas.",
+  "Objetos: arriba del todo o en su botón. Clic para coger uno y otro clic donde quieras usarlo.", "Clic derecho con un objeto en la mano: soltarlo.",
+  "Llenar: el juego ocupa la ventana y se arrastra con el ratón.", "H: mostrar u ocultar la interfaz. Escape: pausa.",
+];
+/** Cómo se juega, con la letra del juego. En el móvil son los mismos avisos que salen al jugar, y se pueden repetir. */
+function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }) {
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
-  const lines = touch ? ["Toca: mirar o andar", "Mantén pulsado: usar o hablar"] : ["Clic izquierdo: mirar o andar", "Clic derecho: usar o hablar", "H: mostrar u ocultar la interfaz"];
-  return <p className={theme.controls}>{lines.map((text) => <BassLabel key={text} color="#a4b9ad" text={text} />)}</p>;
+  return (
+    <MenuPanel title="Cómo se juega" size="medium" onClose={onBack} closeLabel="Volver"
+      footer={<>{touch ? <MenuButton onClick={onReplay}>Repetir avisos</MenuButton> : <span />}<MenuButton primary onClick={onBack}>Volver</MenuButton></>}>
+      <ul className={theme.help}>{(touch ? [HELP.touch, HELP.use, HELP.stick, HELP.move, HELP.names, HELP.bag, HELP.held, HELP.terminal] : MOUSE_HELP).map((text) => <li key={text}><BassLabel text={text} maxWidth={230} /></li>)}</ul>
+    </MenuPanel>
+  );
 }
 
 function Options({ onBack }: { onBack: () => void }) {

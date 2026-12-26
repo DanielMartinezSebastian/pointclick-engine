@@ -148,6 +148,17 @@
   margin: 0; padding: 4px 10px;
   pointer-events: none; background: #171719cc;
 }
+/* Avisos de ayuda: arriba, sin tapar el joystick ni los botones; solo la X recoge toques. */
+.help {
+  position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px);
+  display: flex; align-items: center; gap: 4px; box-sizing: border-box; pointer-events: none;
+  border: 12px solid transparent; border-width: 6px 4px 6px 12px; border-image: url(/assets/demos/bass/ui/button-normal.webp) 17 fill / 11px stretch;
+}
+/* Con algo a pantalla completa, abajo: arriba taparía lo que hay que leer. */
+.help[data-low] { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
+@media (orientation: portrait) { .help[data-low] { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px); } }
+.help img { min-width: 0; max-width: 100%; height: auto !important; }
+.help button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; pointer-events: auto; background: url(/assets/demos/bass/ui/cancel.webp) center / 18px no-repeat; }
 /* Objeto en la mano. */
 .held {
   display: flex; align-items: center; gap: 8px; box-sizing: border-box;

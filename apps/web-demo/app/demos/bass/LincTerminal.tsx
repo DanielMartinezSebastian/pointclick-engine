@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getPauseState, getWorldState } from "@pointclick-engine/engine-core";
 import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
+import { offerHelp } from "../bass-ref/helpTips";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./linc.module.css";
 
@@ -32,6 +33,8 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
   const state = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); lincTerminal.setTyping(() => Boolean(getWorldState().flags["v.enter_digits"])); }, []);
+  const help = state.open ? "terminal" : state.sheet ? "sheet" : state.back ? "peek" : null;
+  useEffect(() => { offerHelp(help); return () => offerHelp(null); }, [help]);
   useEffect(() => {
     if (!state.open) return;
     const onKey = (e: KeyboardEvent) => { if (getPauseState().paused) return; if (e.key === "Escape") lincTerminal.cancel(); else if (/^[0-9]$/.test(e.key)) lincTerminal.press(Number(e.key)); else return; e.preventDefault(); e.stopPropagation(); };

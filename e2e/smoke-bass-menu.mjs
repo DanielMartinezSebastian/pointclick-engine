@@ -221,6 +221,20 @@ try {
     const view = m.page.viewportSize(), touchSkip = () => m.page.touchscreen.tap(view.width / 2, view.height / 2);
     await m.settle(touchSkip);
     for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44 && b.x >= 0 && b.x + b.width <= view.width, name); }
+    // Ayuda: sale al tener el control, no estorba a los toques, se va al hacer lo que dice y no vuelve.
+    const help = (id) => m.page.locator(`[data-testid="bass-help"][data-help="${id}"]`);
+    const seen = async () => JSON.parse(await m.page.evaluate(() => localStorage.getItem("pointclick-bass:help") ?? "[]"));
+    await help("touch").waitFor({ timeout: 10000 });
+    assert.equal(await m.page.getByTestId("bass-help").getByRole("img").count(), 1, "con la letra del juego");
+    const [ax, ay] = (await m.player.getAttribute("data-player")).split(",").map(Number);
+    await tap(ax + 30, ay + 8); // lejos de la escalera, que está vigilada
+    await help("touch").waitFor({ state: "detached" }); await m.settle(touchSkip);
+    assert.ok((await seen()).includes("touch"));
+    await help("use").waitFor({ timeout: 10000 }); await m.page.getByRole("button", { name: "Cerrar la ayuda" }).tap();
+    assert.equal(await m.page.getByTestId("bass-help").count(), 0, "el siguiente no asoma de golpe");
+    await m.button("Objetos").tap(); await help("bag").waitFor(); await m.button("Objetos").tap(); await help("bag").waitFor({ state: "detached" });
+    await m.button("Pausa").tap(); await m.button("Cómo se juega").tap(); await m.button("Repetir avisos").tap();
+    await help("touch").waitFor({ timeout: 10000 }); await m.page.getByRole("button", { name: "Cerrar la ayuda" }).tap();
     // La lupa apunta sin actuar.
     const explore = m.button("Explorar: tocar solo para ver nombres");
     await explore.tap(); await m.page.getByRole("img", { name: "Toca para ver nombres" }).waitFor();

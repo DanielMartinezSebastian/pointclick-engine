@@ -121,7 +121,7 @@ Hecho en `main`. Motor: pausa, ranuras y miniatura. Demo: `components/game-menu/
 Cambios pedidos después por el usuario, hechos: aviso de saltar la introducción con la letra del juego, centrado abajo y
 parpadeando los primeros 30 segundos; en escritorio, los mismos controles sin joystick, agrupados abajo a la izquierda.
 
-## Pendiente: mensajes de ayuda en móvil
+## Hecho: mensajes de ayuda en móvil
 
 Anotado por petición del usuario. Hay que explicar a quien juega cómo funcionan los toques, **con la tipografía original del
 juego siempre que se pueda** (`BassLabel`). Hoy solo hay un recordatorio en la pausa y la pista de la lupa. Faltan:
@@ -132,3 +132,8 @@ juego siempre que se pueda** (`BassLabel`). Hoy solo hay un recordatorio en la p
 - Objetos: tocar coge uno; tocar después en la escena lo usa ahí; tocar otro los combina; la X lo suelta.
 - Terminal de LINC, fichas y rejillas: cómo se pulsa y cómo se sale.
 - Decidir cuándo sale cada ayuda (la primera vez que hace falta), cómo se cierra y si se puede volver a ver desde el menú.
+
+Resultado: `BassHelp.tsx` (cuándo sale cada uno) y `helpTips.ts` (textos y cuáles se han visto). Salen de uno en uno al tener el
+control, se van al hacer lo que dicen, con la X o a los 14 segundos, y no vuelven. «Cómo se juega», en la pausa, los reúne y
+permite repetirlos; en escritorio explica el ratón y el teclado. Con un terminal o una ficha abiertos, el móvil enseña la pantalla
+entera (`wholeView`): en vertical, el teclado del terminal quedaba fuera de la vista.

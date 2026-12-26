@@ -12,6 +12,8 @@ import {
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
+import { BassHelp } from "./BassHelp";
+import { doneHelp } from "./helpTips";
 import { BassLabel } from "./BassLabel";
 import { bassAudioSettings, loadBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "./bassSettings";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
@@ -156,6 +158,8 @@ export interface BassGameProps {
   resume?: boolean;
   /** Abre el menú de la partida: añade su botón y quita la cabecera de la página (título y enlaces están en ese menú). */
   onMenu?: () => void;
+  /** Hay algo que ocupa la pantalla entera (un terminal, una ficha): se enseña sin recortar y la cámara no sigue a nadie. */
+  wholeView?: boolean;
   /** Elemento que pasa a pantalla completa, si el juego vive dentro de otro que también debe verse (sus menús). */
   fullscreenRef?: RefObject<HTMLElement | null>;
 }
@@ -173,7 +177,7 @@ export default function BassRef() {
  * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
  * del ratón, barra de objetos, lupa, silencio y pantalla completa.
  */
-export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, playerVariants, title, blurb, onRuntime, resume = false, layer, onMenu, fullscreenRef }: BassGameProps) {
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, playerVariants, title, blurb, onRuntime, resume = false, layer, onMenu, wholeView = false, fullscreenRef }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -194,7 +198,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const screenRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<[number, number]>([0, 0]);
   const [fullscreen, setFullscreen] = useState(false);
-  const layout = cover ? pixelWindowZoom([box.w, box.h], available, mobile ? zoom : 1) : pixelWindowLayout([box.w, box.h], available, 0);
+  const layout = cover ? pixelWindowZoom([box.w, box.h], available, mobile ? zoom : wholeView ? 0 : 1) : pixelWindowLayout([box.w, box.h], available, 0);
   const { scale } = layout;
   // Lo visible y el desplazamiento, en píxeles nativos.
   const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * ROOM_ROWS];
@@ -208,6 +212,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     c.x = clampPixelWindow(c.x - dx / pxPerNative[0], viewNative[0], NATIVE_W);
     c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], ROOM_ROWS);
     c.pannedUntil = performance.now() + PAN_HOLD_MS;
+    doneHelp("move");
   }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pellizco: acerca o aleja la cámara del juego sin que se mueva lo que hay entre los dedos. Todo sale de `zoomRef`,
   // porque pueden llegar varios pasos entre dos pintados.
@@ -228,7 +233,19 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     c.pannedUntil = performance.now() + PAN_HOLD_MS;
     zoomRef.current = next;
     setZoom(next);
+    doneHelp("move");
   }, [dpr]);
+  // Con algo a pantalla completa se aleja hasta verlo entero, y al cerrarlo vuelve al zoom que hubiera.
+  const wholeRef = useRef(wholeView);
+  useEffect(() => {
+    wholeRef.current = wholeView;
+    if (!wholeView) return;
+    const before = zoomRef.current, el = fitRef.current, frame: [number, number] = [1600, ROOM_ROWS * 6];
+    const space: [number, number] = [el?.clientWidth ?? 0, el?.clientHeight ?? 0], fill = pixelWindowLayout(frame, space, 1).scale;
+    const show = (factor: number) => { zoomRef.current = factor; setZoom(factor); };
+    if (fill > 0) show(pixelWindowLayout(frame, space, 0).scale / fill);
+    return () => show(before);
+  }, [wholeView]);
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
   // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
   const { magnifier, menuOpen, held } = useBassButtons();
@@ -296,7 +313,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       const [tx, ty] = speaker ?? playerNative();
       const jump = c.x < 0 || sceneId !== scene;
       scene = sceneId;
-      if (jump || speaker || now >= c.pannedUntil) {
+      if (jump || (!wholeRef.current && (speaker || now >= c.pannedUntil))) {
         const targetX = pixelWindowOffset(tx, vw, NATIVE_W, Math.max(0, c.x), vw * DEAD_ZONE);
         const targetY = pixelWindowOffset(ty, vh, ROOM_ROWS, Math.max(0, c.y), vh * DEAD_ZONE);
         // Al cambiar de sala (o al empezar), la ventana salta a su sitio.
@@ -413,6 +430,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           </div>
         </div>
         {fillView && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label="Controles" data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
+        {mobile && <BassHelp top={menuOpen ? Math.round(26 * pxPerNative[1]) : 0} />}
         {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text="Toca para ver nombres" /></p>}
         {/* Móvil, abajo a la izquierda (el joystick va a la derecha): objetos y lupa, los que más se usan, al alcance del
             pulgar; pausa, sonido y pantalla completa, encima y más pequeños. */}

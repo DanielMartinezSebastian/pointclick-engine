@@ -45,7 +45,7 @@ La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic
 
 | # | Pendiente | Notas |
 |---|-----------|-------|
-| B1 | **Mensajes de ayuda en móvil** | Explicar toques, pulsación larga, arrastre, objetos y joystick, con la tipografía original. Lista en [bass-menus-mobile](handoff/bass-menus-mobile-2026-12-26.md). |
+| B1 | ~~Mensajes de ayuda en móvil~~ | **Hecho**: `BassHelp.tsx` y `helpTips.ts`. Falta probarlo en un teléfono real. |
 | B2 | ~~Andar sin animación~~ | **Hecho**: `useCharacterTextures` daba una lista nueva en cada pintado y el sprite reiniciaba su clip. Prueba en `characterTextures.test.ts`. |
 
 ## Carga (posibles mejoras, 2026-12-26)

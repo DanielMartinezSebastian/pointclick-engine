@@ -134,6 +134,13 @@ export function useBassButtons() {
   return { magnifier, menuOpen, held: held && name ? { icon: iconFor(held).icon, name } : null };
 }
 
+/** Lo que va haciendo quien juega, para saber qué ayuda le hace falta. */
+export function useBassGestures() {
+  const { leftAt, rightAt, menuOpen, held, magnifier } = useUi();
+  const items = useInventoryStateStore((s) => menuItems(s.slots).length);
+  return { leftAt, rightAt, menuOpen, held, magnifier, items };
+}
+
 /** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
 const FRAME_PROJECTION = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
 export const playerNative = (): [number, number] => {
