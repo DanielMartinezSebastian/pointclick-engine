@@ -1,0 +1,1042 @@
+# Pasos del recorrido completo (playthrough.test.ts). «use/look/talk zona», «item objeto zona», «choose texto», «exhaust» agota la charla,
+# «wait/tick segundos», «until marca valor», «start» abre un terminal, «key» pulsa su tecla, «go/chase» recorren el parque.
+## 1
+{"scene":"bass-s7","items":["spanner","card","shades","sandwich","bar"],"flags":{"opening.started":true,"opening.escaped":true,"opening.guardGone":true,"opening.jobsGone":true,"opening.smallDoorClosed":true,"door.open":true,"joey.back":true,"joey.greeted":true,"walkway.joey":true,"v.joey_section":2,"v.joey_text":7,"v.monitor_watching":42,"v.steam_flag":3,"l.monitor":18,"v.gordon_back":42,"v.lamb_section":2}}
+look lift_notice
+use factory_entry
+talk anita
+choose 8286
+choose 8313
+choose 8645
+choose 8438
+wait 12
+look welder
+use fact1_right_exit
+wait 5
+## 2
+item spanner cogs
+choose 8493
+choose 8497
+wait 15
+use cogs
+use fact2_exit_left
+wait 3
+item spanner welder
+talk joey
+choose 9245
+wait 12
+use fact1_right_exit
+wait 4
+## 3
+use fact2_store_exit
+wait 3
+talk joey
+choose 9226
+wait 25
+talk joey
+choose 9227
+wait 5
+talk joey
+choose 9228
+wait 40
+use fact2_store_exit
+wait 2
+use floor_putty
+use flap
+use skey
+use wd40
+wait 3
+use store_exit
+choose 9338
+wait 5
+## 4
+use fact2_exit_left
+use factory_exit
+look cable_7
+talk joey
+choose 9267
+wait 15
+use left_exit_s7
+use left_exit_s6
+use left_exit_s5
+wait 2
+use socket
+use power_switch
+item putty socket
+use power_switch
+wait 5
+use right_lever
+use right_exit_s18
+use right_exit_s5
+use right_exit_s6
+item card s7_card_slot
+wait 6
+use lift_s7
+wait 15
+## 5
+use right_exit_29
+wait 4
+## 6
+start-item card link_23
+key 1
+key 0
+key 2
+key 1
+## 7
+use anchor_exit_23
+wait 3
+use anchor_exit_25
+use travel_exit_23
+use left_exit_24
+use left_exit_23
+use left_exit_29
+use left_exit_28
+use right_exit_19
+use up_exit_28
+## 8
+item card reich_slot
+wait 4
+use reich_door_20
+wait 2
+use pillow
+use magazine
+use right_exit_22
+use down_exit_20
+use right_exit_28
+use right_exit_29
+use travel_exit_23
+item magazine trevor
+## 9
+talk trevor
+exhaust
+item magazine trevor
+exhaust
+## 10
+use ticket
+wait 2
+use left_exit_24
+use anchor_exit_23
+talk anchor
+exhaust
+talk joey
+exhaust
+wait 20
+## 11
+use anchor_exit_25
+use left_exit_23
+use left_exit_29
+use left_exit_28
+use left_exit_19
+wait 3
+talk holo
+exhaust
+use leaflet
+talk joey
+exhaust
+wait 20
+use left_exit_26
+wait 5
+talk burke
+exhaust
+wait 10
+## 12
+talk burke
+exhaust
+wait 6
+talk burke
+exhaust
+wait 6
+talk burke
+exhaust
+wait 10
+use chair_27
+wait 30
+exhaust
+## 13
+talk burke
+exhaust
+wait 3
+talk burke
+exhaust
+use right_exit_27
+use right_exit_26
+use right_exit_19
+use right_exit_28
+use right_exit_29
+use anchor_exit_23
+talk anchor
+choose 12409
+choose 12412
+wait 4
+talk joey
+choose 12973
+wait 30
+use anchor
+## 14
+use hook
+wait 3
+use anchor_exit_25
+use left_exit_23
+use cable_29
+combine anchor cable
+item card s29_card_slot
+wait 6
+use lift_29
+wait 12
+use left_exit_s7
+use left_exit_s6
+wait 2
+## 14a
+use right_exit_s5
+wait 1
+use right_exit_s6
+wait 3
+tick 100
+use factory_entry
+tick 1
+item ticket lamb
+exhaust
+wait 8
+## 14b
+use fact2_exit_right
+wait 2
+talk anita
+exhaust
+wait 2
+talk anita
+exhaust
+wait 2
+item card anita
+wait 5
+## 15
+use fact3_exit_left
+wait 2
+use fact2_exit_left
+wait 2
+use factory_exit
+wait 2
+use left_exit_s7
+wait 2
+use left_exit_s6
+wait 2
+use security_exit
+wait 3
+use stairs
+wait 2
+## 16
+use door
+wait 2
+item grapple ss_sign
+wait 5
+use right_exit_11
+wait 3
+## 17
+start-item card terminal_10
+key 4
+tick 4
+key 1
+tick 3
+key 1
+tick 3
+key 9
+tick 3
+key 2
+tick 3
+key 1
+tick 3
+key 2
+tick 3
+key 0
+tick 3
+key 0
+tick 3
+key 0
+tick 3
+esc
+tick 3
+item card pod_light
+wait 2
+use linc_10
+wait 6
+## 18
+look join_object
+use join_object
+wait 2
+use door_r90
+wait 2
+item open bag_91
+wait 3
+use decomp_obj
+use decrypt_obj
+wait 2
+combine join decomp
+use door_r91
+wait 3
+## 19
+item green slab1
+wait 1
+use slab2
+wait 1
+item red slab2
+wait 1
+use green_circle
+wait 1
+use slab4
+wait 1
+item green slab4
+wait 1
+use slab5
+wait 1
+use red_circle@1
+wait 1
+use slab5
+wait 1
+item red slab5
+wait 1
+use green_circle@3
+wait 1
+use slab7
+wait 1
+use slab8
+wait 1
+use slab5
+wait 1
+use slab6
+wait 1
+use slab3
+wait 1
+item green slab3
+wait 1
+use slab6
+wait 1
+use slab9
+wait 1
+use door_r92
+wait 1
+use persona
+use adjust_book
+wait 1
+use door_l93
+wait 1
+## 20
+combine decrypt adjust
+combine decrypt orders
+combine decrypt report
+wait 1
+bag read
+wait 4
+start-item card terminal_10
+key 1
+key 0
+key 4
+tick 3
+## 21
+start-item card terminal_10
+key 4
+tick 4
+key 2
+tick 3
+key 2
+tick 3
+key 0
+tick 3
+key 2
+tick 3
+key 1
+tick 3
+key 1
+tick 3
+key 0
+tick 3
+key 1
+tick 3
+key 1
+tick 3
+key 9
+tick 3
+key 0
+tick 3
+key 2
+tick 3
+key 0
+tick 3
+key 3
+tick 3
+key 0
+tick 3
+esc
+tick 3
+wait 1
+item card lift_slot_10
+wait 5
+## 22
+use left_exit_s9
+wait 1
+use right_exit_s6
+wait 1
+item card s7_card_slot
+wait 4
+use lift_s7
+wait 8
+use left_exit_29
+wait 4
+## 23
+item card slot_28
+wait 4
+use lift_28
+wait 8
+## 24
+chase danielle
+talk danielle
+exhaust
+wait 5
+go 32
+wait 3
+talk sc32_vincent
+exhaust
+wait 1
+talk sc32_gardener
+exhaust
+wait 1
+## 25
+go 30
+use sc30_exit_36
+exhaust
+wait 2
+talk sc30_henri
+exhaust
+wait 2
+use sc30_court_door
+exhaust
+wait 5
+## 26
+chase danielle
+talk danielle
+exhaust
+wait 2
+talk danielle
+exhaust
+wait 20
+## 27
+wait 25
+## 28
+wait 10
+go 32
+wait 6
+use sc32_buzzer
+exhaust
+wait 8
+## 29
+use sc32_buzzer
+choose 16839
+exhaust
+wait 15
+talk danielle
+exhaust
+look sc38_dog_tray
+wait 1
+use sc38_biscuits
+wait 3
+look sc38_video
+use sc38_video
+wait 3
+look sc38_monitor
+use sc38_lift
+wait 10
+## 30
+use sc32_exit_31
+wait 2
+item card sc31_lift_slot
+wait 4
+use sc31_lift
+wait 8
+use right_exit_28
+wait 3
+item card s29_card_slot
+wait 5
+use lift_29
+wait 10
+## 31
+at 200 140
+until v.lamb_screwed 69
+wait 3
+talk lamb
+exhaust
+wait 3
+talk lamb
+exhaust
+wait 3
+item card s7_card_slot
+wait 5
+use lift_s7
+wait 5
+use left_exit_29
+use up_exit_28
+wait 3
+## 32
+item card lamb_slot
+wait 4
+use lamb_door_20
+wait 4
+## 33
+look cat
+use cat
+wait 1
+use dispensor
+wait 4
+use cassette
+wait 3
+use left_exit_21
+wait 3
+use down_exit_20
+wait 2
+item card slot_28
+wait 4
+use lift_28
+wait 5
+go 32
+wait 3
+use sc32_buzzer
+choose 16839
+exhaust
+wait 10
+item tape sc38_video
+wait 5
+use sc38_dog_tray
+use sc38_biscuits
+wait 3
+## 34
+use sc38_lift
+wait 5
+use sc32_exit_31
+wait 1
+item dog-food sc31_plank
+tick 25
+## 35
+use sc31_exit_30
+tick 60
+use sc30_exit_31
+tick 5
+use sc31_end_of_rope
+wait 1
+wait 20
+## 36
+use sc31_exit_39
+wait 4
+look sc39_walters
+use sc39_exit_40
+wait 3
+use sc40_cabinet
+wait 2
+use sc40_locker_1
+wait 2
+use sc40_locker_2
+wait 2
+use sc40_locker_3
+wait 2
+use sc40_locker_4
+wait 2
+use sc40_locker_5
+wait 3
+## 37
+use sc40_exit_39
+wait 3
+use sc39_exit_31
+wait 3
+use sc31_exit_30
+wait 2
+use sc30_exit_36
+wait 4
+exhaust
+## 38
+use sc30_exit_36
+wait 4
+talk sc36_barman
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_babs
+exhaust
+look sc36_jukebox
+use sc36_jukebox
+exhaust
+wait 5
+## 39
+talk sc36_barman
+exhaust
+talk sc36_barman
+exhaust
+talk sc36_barman
+exhaust
+talk sc36_barman
+exhaust
+talk sc36_barman
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_colston
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_gallagher
+exhaust
+talk sc36_babs
+exhaust
+talk sc36_babs
+exhaust
+talk sc36_babs
+exhaust
+talk sc36_babs
+exhaust
+talk sc36_babs
+exhaust
+## 40
+use sc36_exit_30
+wait 2
+go 32
+wait 1
+talk sc32_vincent
+exhaust
+talk sc32_vincent
+exhaust
+go 31
+item card sc31_lift_slot
+wait 2
+use sc31_lift
+wait 5
+use right_exit_28
+wait 2
+item card s29_card_slot
+wait 4
+use lift_29
+wait 6
+use factory_entry
+wait 2
+use fact1_right_exit
+wait 2
+use fact2_exit_right
+wait 3
+use locker2
+wait 1
+use coat
+wait 2
+## 41
+use fact3_exit_right
+wait 4
+start reactor_console
+tick 3
+key 2
+tick 3
+esc
+tick 3
+wait 1
+use reactor_door
+wait 3
+use anita_card
+wait 1
+use core_exit
+wait 3
+use entrance_exit
+wait 2
+use coat
+wait 2
+## 42
+use fact3_exit_left
+wait 1
+use fact2_exit_left
+wait 1
+use factory_exit
+wait 2
+use left_exit_s7
+wait 1
+## 43
+use security_exit_s6
+wait 2
+item card lobby_slot
+exhaust
+wait 6
+start-item anita-card terminal_10
+key 1
+tick 2
+esc
+tick 3
+item anita-card pod_light
+wait 2
+use linc_10
+wait 6
+## 44
+item blind eyeball_90
+use door_l90
+wait 3
+item playbak hologram_pad
+wait 10
+## 45
+bag read
+wait 4
+item card lift_slot_10
+wait 4
+use left_exit_s9
+wait 1
+use right_exit_s6
+wait 1
+item card s7_card_slot
+wait 4
+use lift_s7
+wait 6
+use left_exit_29
+wait 2
+item card slot_28
+wait 3
+use lift_28
+wait 5
+go 32
+wait 2
+talk sc32_gardener
+exhaust
+talk sc32_gardener
+exhaust
+talk sc32_gardener
+exhaust
+go 30
+wait 1
+use sc30_court_door
+wait 5
+exhaust
+wait 20
+exhaust
+wait 20
+## 46
+use sc30_exit_36
+wait 2
+use sc36_jukebox
+choose 16513
+until v.colston_at_table 0
+use sc36_glass
+wait 3
+use sc36_exit_30
+wait 1
+go 31
+wait 3
+item card sc31_lift_slot
+wait 2
+use sc31_lift
+wait 5
+use left_exit_28
+wait 2
+use left_exit_19
+wait 2
+use left_exit_26
+wait 3
+## 47
+talk burke
+exhaust
+wait 5
+item glass burke
+exhaust
+wait 5
+use chair_27
+wait 40
+exhaust
+## 48
+use right_exit_27
+wait 2
+use right_exit_26
+wait 2
+use right_exit_19
+wait 2
+item card slot_28
+wait 2
+use lift_28
+wait 5
+go 33
+wait 3
+look sc33_shed_door
+use sc33_shed_door
+item card sc33_shed_door
+item card sc33_lock
+wait 3
+use sc33_shed_door
+wait 3
+## 49
+use sc34_secateurs
+wait 1
+use sc34_door
+wait 3
+go 30
+wait 1
+use sc30_exit_36
+wait 2
+use sc36_sensor
+wait 4
+use sc37_flimsy_box
+wait 1
+item bar sc37_big_box
+wait 2
+use sc37_lid
+wait 1
+use sc37_flimsy_box
+wait 2
+use sc37_flimsy_box
+item bar sc37_grill
+wait 2
+item secateurs sc37_grill
+wait 3
+use sc37_grill
+wait 3
+## 50
+wait 2
+use sc44_exit_45
+wait 1
+use sc45_exit_47
+wait 1
+use sc47_exit_48
+wait 3
+item bulb sc48_socket
+wait 4
+use sc48_exit_65
+wait 2
+use sc65_exit_66
+wait 3
+use sc66_hole
+wait 3
+item bar sc67_brickwork
+wait 1
+use sc67_plaster
+wait 1
+item bar sc67_brickwork
+wait 1
+wait 4
+use sc67_brick
+wait 1
+item bar sc67_clot
+wait 1
+item brick sc67_clot
+wait 1
+## 51
+until m.sc67_crowbar true
+use sc67_crowbar
+wait 1
+use sc67_door
+wait 2
+## 52
+use sc68_exit
+wait 2
+use sc69_door
+wait 3
+until v.sc71_charging_flag 1
+wait 2
+item joey-board sc71_medi_slot
+exhaust
+wait 5
+talk medi
+exhaust
+## 53
+use sc71_door69
+wait 3
+use sc69_exit
+wait 3
+use sc68_stairs
+wait 3
+start sc70_control
+tick 3
+key 2
+tick 3
+wait 1
+until v.sc70_iris_flag 1
+use sc70_bar
+wait 2
+use sc70_door
+wait 3
+start sc68_grill
+tick 4
+back
+wait 3
+until l.medi 68
+talk medi
+exhaust
+wait 2
+## 54
+until v.joey_med_seen72 1
+until l.medi 68
+wait 2
+talk medi
+exhaust
+wait 3
+talk medi
+exhaust
+wait 3
+talk medi
+exhaust
+wait 1
+## 55
+use sc68_exit
+wait 1
+use sc69_door
+until v.seen_tap 69
+until v.sc72_witness_killed 1
+use sc71_door72
+wait 3
+wait 10
+exhaust
+## 56
+wait 1
+use sc72_exit
+wait 5
+exhaust
+wait 10
+## 57
+use sc73_door
+wait 3
+start-item card sc74_terminal
+tick 3
+key 2
+tick 3
+key 1
+tick 3
+esc
+tick 2
+wait 1
+use sc74_door
+wait 3
+use gallagher
+wait 2
+use medi
+wait 2
+## 58
+use sc73_big_door
+wait 3
+use sc75_tongs
+wait 1
+look sc75_console
+use sc75_console
+wait 1
+look sc75_live_tank
+look sc75_nitro_tank
+item tongs sc75_live_tank
+wait 3
+use sc75_door
+wait 1
+wait 3
+## 59
+use sc76_door75
+wait 2
+use sc75_big_door
+wait 2
+use sc73_door
+wait 2
+item club-card sc74_int_slot
+wait 2
+use sc74_interface
+wait 6
+item blind eyeball_90
+use oscillator
+wait 1
+use door_r90
+wait 2
+## 60
+item blind eyeball_91
+wait 1
+use door_t91
+wait 3
+item kill guardian
+wait 3
+use door_r95
+wait 3
+item oscill crystal
+wait 3
+use virus
+wait 3
+## 61
+bag read
+wait 4
+use sc74_door
+wait 3
+use sc73_big_door
+wait 3
+item club-card sc75_console
+wait 3
+use sc75_door
+wait 3
+look sc76_console_1
+look sc76_cabinet_1
+start-item club-card sc76_console_2
+tick 3
+## 62
+use sc76_door75
+wait 2
+item tongs sc75_live_tank
+wait 1
+item tongs sc75_nitro_tank
+wait 1
+use sc75_door
+wait 2
+use sc76_cabinet_2
+wait 2
+item joey-board sc76_cabinet_2
+wait 2
+start sc76_console_2
+tick 3
+key 0
+tick 3
+key 2
+tick 3
+key 0
+tick 3
+key 3
+tick 3
+exhaust
+wait 30
+exhaust
+wait 10
+exhaust
+## 63
+wait 5
+use sc76_door77
+wait 3
+use sc77_hand_1
+wait 2
+use sc77_hand_2
+wait 2
+until l.ken 77
+wait 2
+talk ken
+exhaust
+wait 6
+## 64
+talk ken
+choose 20869
+until v.sc77_ken_hand_flag 1
+use sc77_hand_1
+wait 4
+until v.sc77_ken_hand_flag 0
+use sc77_big_door
+wait 3
+## 65
+use sc78_exit
+wait 3
+item cable sc79_support
+wait 3
+use sc79_ladder
+wait 3
+item tongs sc80_orifice
+wait 4
+## 66
+use sc80_rope
+talk ken
+choose 20926
+wait 20
+tick 45

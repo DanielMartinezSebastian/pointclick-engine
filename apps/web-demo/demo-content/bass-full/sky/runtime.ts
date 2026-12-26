@@ -7,7 +7,7 @@ import { lincTerminal } from "./terminal";
 
 const CYCLE = 80;
 const NEVER = act.waitUntil(cond.any());
-interface Lane { base?: ScriptRun; baseKey?: string; sub?: ScriptRun; subKey?: string; running: boolean }
+interface Lane { base?: ScriptRun; baseKey?: string; sub?: ScriptRun; subKey?: string; running: boolean; /** Número de la rutina y de la interrupción en curso: un aviso solo despierta a la que corre. */ turn?: number; subTurn?: number }
 /** Antes de guardar, el juego emite este aviso para que cada rutina apunte por dónde va. */
 export const SKY_SAVE = "sky.save";
 type Saved = { base?: [string, number[]]; sub?: [string, number[]] };
@@ -34,6 +34,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const floorAt = byScene((s) => s.floor), nearAt = byScene((s) => s.near), beside = new Map<string, string>();
   const eyes = Object.assign({}, ...skies.map(({ block }) => block.eyes ?? {})) as Record<string, number[]>;
   const lanes = new Map<string, Lane>();
+  let turns = 0, main: number | undefined; // `main`: el guion principal en curso, el de Foster
   const here = () => getSceneState().sceneId;
   const lane = (id: string) => { let l = lanes.get(id); if (!l) lanes.set(id, l = { running: false }); return l; };
   // El bolsillo de Foster no tiene fondo: con las nueve casillas por defecto, lo que no cabe se pierde (también en partidas ya guardadas).
@@ -56,7 +57,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const start = (id: string) => {
     const l = lane(id), key = (flags()[`b.${id}`] as string | undefined) || logic.get(here())?.find((x) => x.id === id)?.routine;
     if (flags()[`k.${id}`] || !key || !subs[key]) return;
-    const saved = restore.get(id); restore.delete(id);
+    const saved = restore.get(id); restore.delete(id); l.turn = ++turns;
     const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}`, interrupt: true, ...(saved?.base?.[0] === key ? { from: saved.base[1] } : {}) });
     l.base = run; l.baseKey = key; l.running = true;
     if (saved?.sub) interrupt(id, saved.sub[0], saved.sub[1]);
@@ -72,12 +73,12 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const interrupt = (id: string, key: string, from?: number[]) => {
     if (!subs[key]) return;
     if (id === "foster") { void runtime.runScript(toActions(key, here()), { interrupt: true }); return; }
-    const l = lane(id); l.sub?.cancel(); l.base?.pause();
+    const l = lane(id); l.sub?.cancel(); l.base?.pause(); l.subTurn = ++turns;
     const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}.sub`, interrupt: true, ...(from ? { from } : {}) });
     l.sub = run; l.subKey = key;
     void run.done.then((result) => {
       if (l.sub !== run) return;
-      l.sub = undefined; if (result !== "finished") return;
+      l.sub = undefined; l.subTurn = undefined; if (result !== "finished") return;
       if (id === "joey") release(); else if (l.running && (flags()[`b.${id}`] ?? l.baseKey) === l.baseKey) l.base?.resume(); else start(id);
     });
   };
@@ -87,7 +88,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const EXPIRES = 1; // vueltas del reloj de `tick`, una por ciclo
   // En una escena sin control el aviso espera a quien aún viene de camino: si se saltan las frases, quien avisa se adelanta.
   const PATIENCE = 250;
-  const waiters = new Map<string, Set<() => void>>(), mail = new Map<string, { value: number; until: number; scene: boolean }[]>(), looked = new Map<string, number>();
+  // Quien esperaba con un guion ya cancelado no cuenta: se quedaría con el aviso del que lo sustituye.
+  const running = (id: string) => (id === "foster" ? main : lanes.get(id)?.subTurn ?? lanes.get(id)?.turn);
+  const waiters = new Map<string, Map<() => void, number | undefined>>(), mail = new Map<string, { value: number; until: number; scene: boolean }[]>(), looked = new Map<string, number>();
   const collect = (id: string) => {
     const letters = (mail.get(id) ?? []).filter((l) => now <= l.until), letter = letters.shift(); mail.set(id, letters.filter((l) => l.scene)); looked.set(id, now);
     const value = letter?.value ?? 0; set(`y.${id}`, value);
@@ -100,7 +103,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     const l = lanes.get(id), scene = Boolean(lock) && !repeat && id !== "joey" && id !== "foster" && !held.has(id) && Boolean(l?.sub ?? l?.running);
     mail.set(id, [...(mail.get(id) ?? []).filter((x) => x.scene), { value, until: now + (scene ? PATIENCE : EXPIRES), scene }]);
     if (held.delete(id)) { if (l?.sub) l.sub.resume(); else if (l?.running) l.base?.resume(); }
-    for (const wake of [...(waiters.get(id) ?? [])]) { collect(id); wake(); }
+    const list = waiters.get(id), awake = [...(list ?? [])].filter(([, turn]) => turn === running(id)); if (!awake.length) return;
+    collect(id); for (const [wake] of awake) wake();
   };
   const held = new Set<string>();
   const position = (id: string): GameVec3 | undefined => id === "foster" ? getSceneState().playerPosition : useNpcMotionStore.getState().actors[npcMotionKey(here(), id)]?.position ?? getSceneState().npcPositions[id] ?? getSceneState().scene.npcs?.find((n) => n.id === id || n.id === `voice:${id}`)?.position;
@@ -133,8 +137,8 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     "sky.sync": ({ id, value, repeat }) => sync(id, value, repeat),
     "sky.await": ({ id }) => new Promise<void>((resolve) => {
       if (collect(id)) { resolve(); return; }
-      const list = waiters.get(id) ?? new Set(); waiters.set(id, list);
-      const wake = () => { list.delete(wake); resolve(); }; list.add(wake);
+      const list = waiters.get(id) ?? new Map<() => void, number | undefined>(); waiters.set(id, list);
+      const wake = () => { list.delete(wake); resolve(); }; list.set(wake, running(id));
     }),
     "sky.clear": ({ id }) => { if (now - (looked.get(id) ?? -9) > 1) mail.set(id, (mail.get(id) ?? []).filter((l) => l.scene)); },
     "sky.linc": async ({ held: card }) => {
@@ -149,7 +153,7 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     "sky.linc.line": ({ pos, text, button, plus }) => lincTerminal.line(pos, text + (plus ? Number(flags()[plus] ?? 0) : 0), button),
     "sky.poll": ({ id }) => { collect(id); },
     "sky.sub": ({ id, script }) => interrupt(id, script),
-    "sky.base": ({ id, script }) => { if (id === "foster") { interrupt(id, script); return; } set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; start(id); },
+    "sky.base": ({ id, script }) => { if (id === "foster") { interrupt(id, script); return; } set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; l.subTurn = undefined; start(id); },
     // Cambia de guion quien lo pide: la rutina suelta si es lo que corre, o la interrupción en la que está.
     "sky.goto": ({ id, script }) => { if (lane(id).sub) interrupt(id, script); else { set(`b.${id}`, script); start(id); } },
     "sky.kill": ({ id }) => { const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
@@ -191,7 +195,9 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     set("v.player_screen", Number(here().replace(/[^0-9]/g, ""))); set("v.player_x", x + 128); set("v.player_y", y + 128); if (floorAt.has(here()) && !flags()["v.look_through"] && flags()["f.foster.place"] !== floorAt.get(here())) { cameFrom = Number(flags()["f.foster.place"] ?? 0); set("f.foster.place", floorAt.get(here())!); }
   };
   let ticking = true, now = 0;
-  const tick = async () => { while (ticking) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") return; now++; track(); } };
+  // Cargar una partida corta todos los guiones, también este reloj: se pone en marcha otra vez.
+  let clock = 0;
+  const tick = async () => { const mine = ++clock; while (ticking && mine === clock) { if (await runtime.runScript([act.wait(CYCLE)], { lane: "sky.track" }).done !== "finished") { await new Promise((resolve) => setTimeout(resolve, 0)); continue; } now++; track(); } };
 
   // Dentro de LINC (pantallas 90 a 96) Foster lleva otros objetos: cada lado guarda los suyos.
   const swapBags = () => {
@@ -217,13 +223,15 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     return Array.from({ length: 30 }, (_, i) => flags()[`v.${set1}${i}`]).flatMap((id) => { const p = typeof id === "number" && id ? files[id] : undefined; return p ? [p] : []; });
   };
   const presence = () => set("joey.here", joeyScenes.has(here()) && (joeyWhen?.() ?? true) && !flags()["h.joey"]);
-  const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); held.clear(); lock?.cancel(); lock = undefined; stopped = false; for (const c of [...channels.keys()]) silence(c); };
+  const reset = () => { for (const l of lanes.values()) { l.sub?.cancel(); l.base?.cancel(); } lanes.clear(); waiters.clear(); mail.clear(); held.clear(); lock?.cancel(); lock = undefined; stopped = false; for (const c of [...channels.keys()]) silence(c); };
   const offs = [
+    runtime.on("script:started", (event) => { if (!event.lane) main = event.id; }),
+    runtime.on("script:finished", (event) => { if (!event.lane && main === event.id) main = undefined; }),
     ...Object.entries(handlers).map(([name, fn]) => runtime.registerHandler(name, (args) => fn((args ?? {}) as Args))),
     runtime.on("scene:changed", () => { if (getInventoryState().slotCount < POCKET) getInventoryState().setSlotCount(POCKET); swapBags(); if (String(flags()["sky.routines"] || "") !== remembered) { reset(); recall(); } for (const c of [...channels.keys()]) silence(c); track(); presence(); visit(); }),
     // Si Foster echa a andar tras un gesto que lo dejó sentado o en el suelo, vuelve a estar de pie.
     runtime.on("player:walkStarted", () => { if (flags()["h.foster"]) { set("p.foster", false); set("h.foster", false); } }),
-    runtime.on("game:loaded", (event) => { if (event.applied) { reset(); recall(); seed(); if (!flags()["p.foster"]) set("h.foster", false); presence(); visit(); } }),
+    runtime.on("game:loaded", (event) => { if (event.applied) { reset(); void tick(); recall(); seed(); if (!flags()["p.foster"]) set("h.foster", false); presence(); visit(); } }),
     runtime.on("custom", (event) => { if (event.name === SKY_SAVE) remember(); }),
     runtime.on("state:flagChanged", (event) => { if (flags()["bag.linc"] && /^v\.([kag]\d+|first_icon)$/.test(event.name)) void carry(programs()); }),
     // El original pide aquí un número del manual impreso (protección anticopia) y ScummVM lo da por bueno; en el reactor, siempre se deniega (Logic::checkProtection).
