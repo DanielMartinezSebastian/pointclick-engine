@@ -1,7 +1,7 @@
-# Ajuste móvil: nuestros controles abajo a la derecha
+# Ajustes móviles: controles abajo a la derecha y zoom de cámara
 
-Petición adicional del usuario, 26-12-2026. **Solo afecta a la disposición móvil**, no a la
-alineación de la barra de PC ni a las funciones de los menús. Se registra por separado para
+Peticiones adicionales del usuario, 26-12-2026. **Afectan a la disposición y cámara móvil**, no a
+la alineación de la barra de PC ni a los slots. Se registran por separado para
 preservar la tarea anterior que Claude está cerrando y sus comprobaciones ya realizadas.
 
 - [ ] Mover nuestros botones de objetos, explorar/lupa, sonido y pausa de arriba a la **zona
@@ -17,5 +17,29 @@ preservar la tarea anterior que Claude está cerrando y sus comprobaciones ya re
   texto completo, controles accesibles y sin bloquear joystick, salidas, ítems o gestos del sistema.
 - [ ] Mantener estilos/estados, gestos y comportamiento actual; no se necesitan assets nuevos.
 
-La posición superior de los mockups previos queda superada por esta instrucción. No reabrir por
-ello las funciones de PC, slots, pausa o cámara ya resueltas. Codex no modifica implementación.
+## Pellizco para acercar y alejar la cámara del juego
+
+- [ ] Permitir zoom con dos dedos sobre la superficie de juego: **cambia la cámara/vista del
+  juego, no el zoom de la página del navegador**. Escala uniforme, sin deformar el arte.
+- [ ] Anclar el zoom al centro del gesto y permitir desplazar la vista mientras se pellizca.
+  Aplicar límites de escala y posición para no salir de la escena ni perder la posibilidad de
+  volver a una vista general útil. Los límites deben revisarse a tamaño real en móvil.
+- [ ] Reutilizar el sistema móvil de ventana, seguimiento, arrastre y enfoque de interlocutores.
+  Conservar el zoom elegido al seguir un diálogo y al retornar a Foster, sin reiniciarlo a cada línea.
+- [ ] Un pellizco no emite mirar, usar, caminar, consumir objetos, pulsación larga ni clic derecho
+  al empezar o terminar. Resolver **antes de emitir eventos** el conflicto con el gesto actual de
+  segundo dedo que puede simular botón derecho. No intentar deshacer una acción ya disparada.
+- [ ] Al entrar el segundo dedo, cancelar candidatos a clic/pulsación larga y coordinar el arrastre
+  de un dedo. Pasar de uno a dos dedos y volver no debe provocar saltos ni clics residuales.
+- [ ] Capturar el gesto solo en la zona de juego, no sobre nuestros botones, joystick, campos,
+  menús o sliders. No desactivar globalmente el zoom/accesibilidad del navegador.
+- [ ] Mantener textos, bocadillos, inventario y cursor originales y sus reglas de ajuste al área
+  visible. Nuestra botonera conserva su tamaño táctil y posición, no crece o mengua con la escena.
+- [ ] Tras zoom y pan, actualizar de forma coherente la transformación del puntero, los hotspots
+  y la posición visible del diálogo. No mover físicamente actores o datos de navegación.
+- [ ] Comprobar acercar/alejar y desplazar, diálogo fuera de encuadre, cambio de sala, pausa,
+  rotación de pantalla y gesto con un objeto seleccionado. Sin duplicar listeners o cambiar slots.
+
+La posición superior de los mockups previos queda superada. El zoom es una capacidad de cámara,
+no necesita gráficos nuevos. No rehacer por ello menús o funciones de PC ya resueltas;
+reutilizar lo existente y extender solo lo necesario. Codex no modifica implementación.
