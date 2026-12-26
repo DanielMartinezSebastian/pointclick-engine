@@ -72,8 +72,9 @@ export const GUARD_ESCAPE: Action[] = [
   act.animate("door", "open"), animation("pursuer", "kick2"), act.setFlag("door.open"), move("pursuer", 288, 96),
   act.changeScene(S1, at(112, 112)), act.wait(1200), move("pursuer", 112, 112), animation("pursuer", "lean_out"),
   line("pursuer", 4278), line("pursuer", 4279), animation("pursuer", "lean_back"),
-  move("pursuer", 40, 112), animation("r1_door", "close"), act.setFlag("door.open", false), act.setFlag("opening.chase", false),
-  animation("foster_escape", "hanging"), act.placePlayer(at(88, 120)), act.face("south"), act.setFlag("opening.staged", false),
+  // El guion 4112 avisa a la vez a la puerta y a Foster, que va colgado de la hoja: se mueven juntos.
+  move("pursuer", 40, 112), act.setFlag("opening.chase", false), act.animate("r1_door", "close"),
+  animation("foster_escape", "hanging"), act.setFlag("door.open", false), act.placePlayer(at(88, 120)), act.face("south"), act.setFlag("opening.staged", false),
   line("player", 4178), act.setFlag("opening.escaped"), act.lockInput(false),
 ];
 

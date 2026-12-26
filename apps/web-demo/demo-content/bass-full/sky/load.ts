@@ -58,12 +58,21 @@ const CYCLE = 80;
 export const speakerId = (id: string, block: Pick<SkyBlock, "statics">) => (block.statics[id] ? `voice:${id}` : id);
 /** Acciones generadas → acciones del motor: posiciones a mundo y salas por su id. \`here\` es la sala donde se compilaron. */
 export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics" | "texts">, self?: Self): Action[] {
-  return (list as Record<string, unknown>[]).map((a): Action => {
+  const all = list as Record<string, unknown>[];
+  /** La acción que de verdad sigue a la `i`, saltando lo que no se ve: marcas, llamadas, bloqueos y esperas. */
+  const following = (i: number) => all.slice(i + 1).find((next) => !("setFlag" in next || "call" in next || "lockInput" in next || "wait" in next));
+  return all.map((a, i): Action => {
     const place = (p: unknown): GameVec3 => at(...(p as Px));
     const screen = (s: unknown) => (s === undefined ? undefined : s === "here" ? here : sceneId(s as number));
-    if ("walkTo" in a) return act.walkTo(place(a.walkTo), { through: true });
+    // Salir por un lado de la pantalla y entrar por él: hasta que no se le ve, y desde donde no se le ve.
+    const beyond = (p: unknown): GameVec3 => at(offScreen((p as Px)[0]!), (p as Px)[1]!);
+    if ("walkTo" in a) {
+      // Un paseo al borde que cierra su lista también es de salida: el cambio de sala lo hace quien la contiene.
+      const next = following(i);
+      return act.walkTo(!next || next.changeScene !== undefined ? beyond(a.walkTo) : place(a.walkTo), { through: true });
+    }
     if ("placePlayer" in a) return act.placePlayer(place(a.placePlayer));
-    if ("changeScene" in a) return act.changeScene(sceneId(a.changeScene as number), a.spawnPosition ? place(a.spawnPosition) : undefined);
+    if ("changeScene" in a) return act.changeScene(sceneId(a.changeScene as number), a.spawnPosition ? (following(i)?.walkTo ? beyond : place)(a.spawnPosition) : undefined);
     if ("npcWalkTo" in a) return { ...a, position: place(a.position), sceneId: screen(a.sceneId), ...(a.from ? { from: place(a.from) } : {}) } as Action;
     if ("animate" in a) return { ...a, ...(a.sceneId !== undefined ? { sceneId: screen(a.sceneId) } : {}) } as Action;
     if ("startDialogue" in a) return act.startDialogue(`${block.id}.${a.startDialogue}`);
@@ -113,6 +122,18 @@ const clickBox = ([x0, y0, w, h]: number[], [fx, fy]: number[]): NonNullable<Gam
   halfSize: [w! / 2 * PX, kit.spriteHeight(h! * 6) / 2, 0.05], offset: [(x0! + w! / 2 - fx!) * PX, kit.spriteHeight((fy! - (y0! + h! / 2)) * 6) - 0.95, 0],
 });
 
+/** Salidas en medio del suelo, que no acaba en ellas: hacia dónde hay que ir para tomarlas. */
+const FACING: Record<string, "north"> = { stairs6: "north" };
+/** Por dónde se sale por una puerta sin sitio de uso: hacia donde anda su guion antes de cambiar de sala o, si no se aparta, al fondo. */
+function exitSide(script: unknown, x0: number, x1: number): "west" | "east" | "north" {
+  let last: number | undefined, out: number | undefined;
+  walk(script, (a) => { if (Array.isArray(a.walkTo)) last = (a.walkTo as Px)[0]; if (a.changeScene !== undefined) out ??= last; });
+  const shift = (out ?? (x0 + x1) / 2) - (x0 + x1) / 2;
+  return Math.abs(shift) < 8 ? "north" : shift < 0 ? "west" : "east";
+}
+/** Un punto pegado al lado de la pantalla, llevado fuera del encuadre: Foster sale entero antes del corte, y entra andando. */
+const offScreen = (x: number) => (x <= 12 ? -24 : x >= 308 ? 344 : x);
+
 export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   const names: Record<string, Set<number>> = {}, npcScreens: Record<string, Set<number>> = {};
   for (const [id, npc] of Object.entries(block.npcs)) (npcScreens[id] = new Set([npc.screen]));
@@ -158,11 +179,11 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
       const [top, bottom] = [Math.min(...side), Math.max(...side)];
       const walkInto = side.length > 1
         ? { at: at(x0 <= 12 ? 0 : 320, (top + bottom) / 2), reach: [WALK_INTO_REACH[0], at(0, bottom)[2] - at(0, (top + bottom) / 2)[2] + 1] as [number, number], facing: x0 <= 12 ? "west" as const : "east" as const }
-        : { at: h.approach ? at(h.approach[0] as number, h.approach[1] as number) : at((x0 + x1) / 2, y1) };
+        : FACING[h.id] ? { facing: FACING[h.id] } : h.approach ? true : { facing: exitSide([h.before, h.use, h.look], x0, x1) };
       const crossable = (h.exit || DOORS.has(h.id)) && room.outline.length > 2 && !h.deck?.some(Boolean);
       return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: reachable, verbs, useItem, useItemDefault,
         ...(crossable ? { walkInto } : {}),
-        ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
+        ...(h.approach ? { approach: at(side.length > 1 ? offScreen(h.approach[0] as number) : h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
     // Desde una pasarela, una silla... no se anda libremente: el suelo de la sala es el de abajo.
     for (const { at: place, box: [x0, y0, x1, y1], use } of data.leave ?? []) hotspots.push({ id: `leave:${place}`, label: `t.${EXIT_LABEL}`, ...kit.boxOver(x0! * 5, y0! * 6, x1! * 5, Math.min(191, y1!) * 6, Math.min(191, y1!) * 6), visibleWhen: cond.flag("foster.deck", { equals: place }), verbs: { use: [otherwise(...toActions(use, id, block))] } });

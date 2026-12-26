@@ -178,7 +178,7 @@ try {
   await page.keyboard.press("Escape"); await button("Reanudar").click();
   assert.equal(await chrome.count(), 0);
   await click(150, 78, "left"); await settle(skip); // el puntero sigue alineado tras cambiar el hueco
-  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 150) < 2, "clic sin marco"); // la fila la limita la pasarela
+  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 150) < 2, `clic sin marco: ${await player.getAttribute("data-player")}`); // la fila la limita la pasarela
   await page.keyboard.press("h"); await chrome.waitFor();
   await button("Ocultar la interfaz (H la recupera)").click(); await page.waitForTimeout(200);
   assert.equal(await chrome.count(), 0);

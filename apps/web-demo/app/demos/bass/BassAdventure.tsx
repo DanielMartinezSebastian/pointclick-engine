@@ -23,7 +23,7 @@ import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-co
 import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
-import { SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
+import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { BassCursor } from "../bass-ref/BassCursor";
 import { BassLabel } from "../bass-ref/BassLabel";
@@ -45,6 +45,7 @@ const GAME: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "
   blurb: "",
 };
 const FOSTER_LOOK = { game: GAME, playerSets: SKY_PLAYER_SETS, playerSet: (flags: Record<string, unknown>) => String(flags["foster.set"] ?? 1) };
+const FOSTER_VARIANTS = fosterVariants(FOSTER_LOOK);
 const PROJECT = "https://github.com/DanielMartinezSebastian/pointclick-engine";
 const TEST_SOUND = "/assets/demos/bass-ref/sfx/section-3-6.wav";
 
@@ -203,7 +204,7 @@ export default function BassAdventure() {
   return (
     <div ref={rootRef} className={`${theme.root} ${display.variable}`}>
       {stage === "game" && session && (
-        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} onRuntime={onRuntime} onMenu={pause} fullscreenRef={rootRef} />
+        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} onRuntime={onRuntime} onMenu={pause} fullscreenRef={rootRef} />
       )}
       {stage === "intro" && (
         <div className={theme.intro}><div>

@@ -41,3 +41,14 @@ Orden de los guiones 4108, 4112, 4113, 4116 y 4143, portado en `bass-opening/gua
 Después la puerta queda cerrada. Como en el original, el primer clic la abre y el segundo la cruza.
 
 Única diferencia deliberada: el vigilante cruza el umbral antes del corte a la cornisa. En el original el corte llega justo tras la patada.
+
+## Parpadeos, animaciones descolgadas y puertas (26-12-2026)
+
+- **Foster desaparecía al cambiar de aspecto** (agachado, escondido, otro traje): cada cambio volvía a cargar sus texturas. El
+  motor las comparte ya entre aspectos; un aspecto nuevo debe figurar en `fosterVariants`.
+- **Dos animaciones que en el original arrancan con el mismo aviso** (`fnSendSync` seguidos) van a la vez: la primera con
+  `act.animate` sin espera y la segunda esperando. Pasaba con la puerta de la cornisa y Foster colgado de ella (guion 4112).
+- **Se cruzaba el marco y no pasaba nada**: véase `walkInto` en el registro de cambios. `walk-through.test.ts` empuja hacia cada
+  puerta desde cerca; `routes.test.ts` vigila que las rutas no den rodeos.
+- **Salidas por el borde de la pantalla**: Foster sale entero antes del corte y entra desde fuera (`offScreen` en `sky/load.ts`).
+- Para verlo: grabar fotogramas con `Page.startScreencast` y montar una tira; a simple vista un hueco de 0,3 s se escapa.

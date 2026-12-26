@@ -56,7 +56,7 @@ function FlatColors() {
   return null;
 }
 
-interface ViewportProps { layer?: ReactNode; runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition> }
+interface ViewportProps { layer?: ReactNode; runtime: GameRuntime; port: WebAudioAdapter; dpr: number; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition>; playerVariants?: Record<string, readonly CharacterDefinition[]> }
 
 /** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
 function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
@@ -89,7 +89,7 @@ function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
   return <div hidden ref={ref} data-testid="bass-player" />;
 }
 
-function Viewport({ layer, runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
+function Viewport({ layer, runtime, port, dpr, start, rules, characters, playerCharacters, playerVariants }: ViewportProps) {
   const Choices = useCallback((props: DialogueChoicesProps) => <BassChoices {...props} rules={rules} />, [rules]);
   const controller = useGameViewportController({ runtime, initialSceneId: start, holdFrame: true, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
@@ -98,7 +98,7 @@ function Viewport({ layer, runtime, port, dpr, start, rules, characters, playerC
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
-    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
@@ -144,6 +144,8 @@ export interface BassGameProps {
   characters?: Record<string, CharacterDefinition>;
   /** Versión del protagonista de cada sala (BASS alterna entre Foster grande y pequeño). */
   playerCharacters?: Record<string, CharacterDefinition>;
+  /** Todos los que puede llegar a usar en cada sala, para cambiar de uno a otro sin que parpadee. */
+  playerVariants?: Record<string, readonly CharacterDefinition[]>;
   title: string;
   blurb: string;
   /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
@@ -171,7 +173,7 @@ export default function BassRef() {
  * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
  * del ratón, barra de objetos, lupa, silencio y pantalla completa.
  */
-export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, title, blurb, onRuntime, resume = false, layer, onMenu, fullscreenRef }: BassGameProps) {
+export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, playerVariants, title, blurb, onRuntime, resume = false, layer, onMenu, fullscreenRef }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
@@ -404,7 +406,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           <div className={own.frame}>
             <div ref={screenRef} className={own.screen} data-game-cursor style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
-                {session && <Viewport layer={layer} runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} />}
+                {session && <Viewport layer={layer} runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} playerVariants={playerVariants} />}
               </section>
             </div>
           </div>

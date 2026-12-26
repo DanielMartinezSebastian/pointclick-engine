@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
+import { CutscenePlayer, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
@@ -64,6 +64,14 @@ export function SkipHint() {
   return <div className={own.skip} data-testid="skip-hint"><BassLabel text={touch ? "Toca la pantalla para saltar la introducción" : "Haz clic o pulsa Escape para saltar la introducción"} scale={null} align="center" /></div>;
 }
 
+/** Todos los aspectos que `useFoster` puede dar en cada sala. */
+export function fosterVariants({ game, playerSets }: Pick<BassAdventureConfiguration, "game" | "playerSets">): Record<string, CharacterDefinition[]> {
+  const all: Record<string, CharacterDefinition>[] = [OPENING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, game.playerCharacters ?? {}, ...Object.values(playerSets ?? {})];
+  const variants: Record<string, CharacterDefinition[]> = {};
+  for (const map of all) for (const [scene, character] of Object.entries(map)) (variants[scene] ??= [HIDDEN_PLAYER]).push(character);
+  return variants;
+}
+
 /** El personaje de Foster en cada sala: su aspecto, agachado, u oculto mientras un sprite de escena hace de él (escalera, cornisa, foso). */
 export function useFoster(configuration: Pick<BassAdventureConfiguration, "game" | "playerSets" | "playerSet">): NonNullable<BassGameProps["playerCharacters"]> {
   const { game, playerSets, playerSet } = configuration;
@@ -76,6 +84,8 @@ export function useFoster(configuration: Pick<BassAdventureConfiguration, "game"
     return { ...(crouched ? CROUCHED_PLAYER_CHARACTERS : OPENING_PLAYER_CHARACTERS), ...own };
   }, [climbing, crouched, look, playerSets, game.playerCharacters]);
 }
+
+const OPENING_VARIANTS = fosterVariants(OPENING_CONFIGURATION);
 
 /**
  * Comienzo de *Beneath a Steel Sky*: la introducción en CD (importada a `CutsceneSequence` y reproducida por el motor),
@@ -94,6 +104,7 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
     return (
       <BassGame {...game}
         playerCharacters={playerCharacters}
+        playerVariants={OPENING_VARIANTS}
         onRuntime={(runtime) => {
           const cleanup = configuration.setup?.(runtime);
           const off = runtime.on("custom", (event) => {
