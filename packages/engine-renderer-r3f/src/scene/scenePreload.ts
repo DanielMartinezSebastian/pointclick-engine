@@ -1,6 +1,7 @@
 import { Cache, ImageLoader } from "three";
 import type { GameScene } from "@pointclick-engine/engine-core";
 
+import { unpackImage } from "./imagePacks";
 import { listCharacterAnimations, type CharacterDefinition } from "../sprite/character";
 
 /** Rutas de imagen que conoce el motor (fondos, planos, sprites, fotogramas). */
@@ -69,7 +70,7 @@ export function preloadImages(urls: readonly string[]): Promise<void> {
   return Promise.all(urls.map((url) => {
     let p = pending.get(url);
     if (!p) {
-      p = loader.loadAsync(url)
+      p = Promise.resolve(unpackImage(url)).then(() => loader.loadAsync(url))
         .then((img) => (typeof img.decode === "function" ? img.decode().catch(() => undefined) : undefined))
         .catch(() => undefined);
       pending.set(url, p);

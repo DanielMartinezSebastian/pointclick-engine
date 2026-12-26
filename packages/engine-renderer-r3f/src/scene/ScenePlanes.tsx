@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CanvasTexture, PlaneGeometry, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import {
   activeAtmospheres,
   atmosphereState,
@@ -24,6 +24,7 @@ import {
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
 
+import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
@@ -159,7 +160,7 @@ export function ScenePlaneMeshes({
   useEffect(() => {
     const colorImages = new Set(imageKey ? imageKey.split("\n") : []);
     const images = [...new Set([...colorImages, ...(emissiveKey ? emissiveKey.split("\n") : [])])];
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     const loaded: Texture[] = [];
     let mounted = true;
     for (const image of images) {

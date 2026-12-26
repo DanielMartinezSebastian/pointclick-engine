@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { TextureLoader, Vector3, type Texture } from "three";
+import { Vector3, type Texture } from "three";
 import { castShadowOptions, getConditionContext, planeGroups, shadowCasters, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { PackedTextureLoader } from "../scene/imagePacks";
 import { cpuOccluders, ensureReceiverMap, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
 
 import {
@@ -32,7 +33,7 @@ function useOptionalTexture(url: string | undefined): Texture | null {
     if (!url) return;
     let mounted = true;
     let texture: Texture | null = null;
-    new TextureLoader().load(
+    new PackedTextureLoader().load(
       url,
       (tex) => {
         if (!mounted) return tex.dispose();

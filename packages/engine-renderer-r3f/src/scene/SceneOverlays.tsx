@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type ShaderMaterial, type Texture } from "three";
+import { DoubleSide, MeshBasicMaterial, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 
 import {
   useInventoryStateStore,
@@ -11,6 +11,7 @@ import {
   useWorldStateStore,
   type SceneOverlay,
 } from "@pointclick-engine/engine-core";
+import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } from "../lighting/lightingMaterial";
@@ -83,7 +84,7 @@ export function SceneOverlayPlanes({
   const imageKey = (allOverlays ?? []).flatMap((o) => [o.image, ...(o.animation?.frames ?? [])]).join("\n");
   useEffect(() => {
     const images = imageKey ? [...new Set(imageKey.split("\n"))] : [];
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     const loaded: Texture[] = [];
     let mounted = true;
     for (const image of images) {

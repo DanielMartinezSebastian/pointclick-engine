@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, TextureLoader, type Mesh, type Texture } from "three";
+import { LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
 import {
   getSceneAnimationState,
   useInventoryStateStore,
@@ -15,6 +15,7 @@ import {
   type SceneSprite,
 } from "@pointclick-engine/engine-core";
 
+import { PackedTextureLoader } from "./imagePacks";
 import { planeRenderOrder } from "./cameraFollow";
 import { releaseHiddenSprites } from "./spriteLogic";
 
@@ -59,7 +60,7 @@ export function SceneSpriteMeshes({ width, height }: { width: number; height: nu
   const imageKey = all.flatMap((s) => Object.values(s.animations).flatMap((a) => a.frames.map((f) => f.image))).join("\n");
   useEffect(() => {
     const images = [...new Set(imageKey ? imageKey.split("\n") : [])];
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     const loaded: Texture[] = [];
     let mounted = true;
     for (const image of images) {

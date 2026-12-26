@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Mesh, TextureLoader } from "three";
+import { DoubleSide, Mesh } from "three";
 
 import type { GameSceneWall } from "@pointclick-engine/engine-core";
+import { PackedTextureLoader } from "./imagePacks";
 
 /**
  * SceneWallPlane – renders a wall texture as a camera-facing plane.
@@ -34,7 +35,7 @@ export function SceneWallPlane({
       return;
     }
 
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     let mounted = true;
     let loadedTexture: import("three").Texture | null = null;
 

@@ -1,5 +1,6 @@
-import { ClampToEdgeWrapping, NearestFilter, NoColorSpace, SRGBColorSpace, Texture, TextureLoader } from "three";
+import { ClampToEdgeWrapping, NearestFilter, NoColorSpace, SRGBColorSpace, Texture } from "three";
 
+import { PackedTextureLoader } from "../scene/imagePacks";
 import { listCharacterAnimations, type CharacterDefinition } from "./character";
 
 /**
@@ -15,7 +16,7 @@ const groups = new Map<string, Promise<void>>();
 function load(url: string): Promise<void> {
   let promise = pending.get(url);
   if (!promise) {
-    promise = new TextureLoader().loadAsync(url).then(
+    promise = new PackedTextureLoader().loadAsync(url).then(
       (texture) => { loaded.set(url, texture); },
       (error: unknown) => { failed.set(url, error); },
     );

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Mesh, NearestFilter, TextureLoader, Vector3 } from "three";
+import { DoubleSide, Mesh, NearestFilter, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
+import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
@@ -47,7 +48,7 @@ export function SceneBackgroundPlane({
   useEffect(() => {
     if (!url) return;
 
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     let mounted = true;
     let loadedTexture: import("three").Texture | null = null;
 

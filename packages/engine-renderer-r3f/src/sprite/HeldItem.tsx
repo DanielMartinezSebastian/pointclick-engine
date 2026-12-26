@@ -10,11 +10,11 @@ import {
   NoColorSpace,
   PlaneGeometry,
   SRGBColorSpace,
-  TextureLoader,
   Vector3,
 } from "three";
 import { evaluateCondition, getConditionContext, type Condition, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 
+import { PackedTextureLoader } from "../scene/imagePacks";
 import { setHeldItemPose } from "../lighting/playerLight";
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { setSpriteNormalFrame } from "../lighting/spriteVolume";
@@ -112,9 +112,9 @@ export function HeldItem({
   const [actor, setActor] = useState<Mesh | null>(null);
   const object = useRef<Mesh>(null);
   const fingers = useRef<Mesh>(null);
-  const sources = useLoader(TextureLoader, DIRECTIONS.map((d) => config.views[d].image));
+  const sources = useLoader(PackedTextureLoader, DIRECTIONS.map((d) => config.views[d].image));
   const normalUrls = useMemo(() => DIRECTIONS.flatMap((d) => config.views[d].normal ? [config.views[d].normal!] : []), [config.views]);
-  const normalSources = useLoader(TextureLoader, normalUrls);
+  const normalSources = useLoader(PackedTextureLoader, normalUrls);
   const resources = useMemo(() => {
     const views = Object.fromEntries(DIRECTIONS.map((d, i) => {
       const texture = sources[i]!.clone();

@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
-import { MathUtils, TextureLoader, Vector3, type Mesh, type OrthographicCamera as Ortho } from "three";
+import { MathUtils, Vector3, type Mesh, type OrthographicCamera as Ortho } from "three";
+import { PackedTextureLoader } from "../scene/imagePacks";
 import { createLightUniformData } from "../lighting/backgroundLights";
 import { BLUR_QUALITY } from "../lighting/cameraEffects";
 import { createLightingMaterial, createSharedLightingUniforms } from "../lighting/lightingMaterial";
@@ -70,7 +71,7 @@ function ImageLayer({ layer, state, view, reducedMotion, telemetry, onSelect }: 
   layer: DepthLayer; state: DepthLayerState; view: LayerViewSettings; reducedMotion?: boolean;
   telemetry: RefObject<Record<string, DepthLayerTelemetry>>; onSelect?: (id: string) => void;
 }) {
-  const source = useLoader(TextureLoader, layer.image);
+  const source = useLoader(PackedTextureLoader, layer.image);
   const texture = useMemo(() => source.clone(), [source]);
   useEffect(() => () => texture.dispose(), [texture]);
   const material = useMemo(() => {

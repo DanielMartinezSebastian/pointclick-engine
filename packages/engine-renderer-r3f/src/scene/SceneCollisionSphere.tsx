@@ -2,9 +2,10 @@
 
 import { useLoader } from "@react-three/fiber";
 import { BallCollider, RigidBody } from "@react-three/rapier";
-import { TextureLoader, type Texture } from "three";
+import { type Texture } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
+import { PackedTextureLoader } from "./imagePacks";
 
 export type SceneCollisionSphereProps = {
   /** Textura opcional de la esfera. Sin ella se pinta con un material liso. */
@@ -35,7 +36,7 @@ function SphereBody({ texture }: { texture?: Texture }) {
 }
 
 function TexturedSphere({ textureUrl }: { textureUrl: string }) {
-  const texture = useLoader(TextureLoader, textureUrl);
+  const texture = useLoader(PackedTextureLoader, textureUrl);
   return <SphereBody texture={texture} />;
 }
 

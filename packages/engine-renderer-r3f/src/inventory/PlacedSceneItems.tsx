@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
-import { Texture, TextureLoader, type Sprite } from "three";
+import { Texture, type Sprite } from "three";
 import { useSceneStore, type GameVec3, type PlacedSceneItem } from "@pointclick-engine/engine-core";
 
+import { PackedTextureLoader } from "../scene/imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { actorRenderOrder } from "../scene/cameraFollow";
 import { PlaneAnchor } from "../scene/PlaneAnchor";
@@ -43,7 +44,7 @@ function PlacedSceneItemMesh({
 
   useEffect(() => {
     let mounted = true;
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     let loadedTexture: Texture | null = null;
 
     loader.load(

@@ -30,6 +30,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
   uploaded a few per frame.
 - `preloadScene` loads everything visible in a scene before the game is mounted, from a menu or an intro.
+- Image packs: `loadImagePacks(manifestUrl)` (or `registerImagePacks`) serves the small images of a game from a few files
+  instead of one request each. Content keeps its image paths; whatever is not packed, or fails, is requested as before.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed

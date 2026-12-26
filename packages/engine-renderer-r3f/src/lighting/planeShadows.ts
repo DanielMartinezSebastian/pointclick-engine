@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, TextureLoader, type Texture } from "three";
+import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, type Texture } from "three";
 import {
   castShadowOptions,
   compileShadowWalls,
@@ -22,6 +22,7 @@ import {
   type ShadowWall,
 } from "@pointclick-engine/engine-core";
 
+import { PackedTextureLoader } from "../scene/imagePacks";
 import type { LightingQuality } from "./backgroundLights";
 import type { SharedLightingUniforms } from "./lightingMaterial";
 import { PLAYER_BOUND_MARGIN } from "../hooks/playerPlacement";
@@ -59,7 +60,7 @@ export function useOccluderTextures(planes: readonly ScenePlane[] | undefined): 
   useEffect(() => {
     let mounted = true;
     const owned: Texture[] = [];
-    const loader = new TextureLoader();
+    const loader = new PackedTextureLoader();
     for (const plane of casters) {
       const silhouette = castShadowOptions(plane)?.silhouette;
       if (silhouette) {
