@@ -11,12 +11,29 @@ Esta aclaración tiene prioridad sobre cualquier detalle de los mockups:
 
 - **Cursores originales siempre dentro del juego**, incluidos puntero, mira/hover y objeto en
   la mano. No sustituirlos por los símbolos, cruces ámbar o punteros reinterpretados de imagegen.
+- En PC **ocultar por defecto el cursor del sistema en toda la página de la aventura**, no
+  solo sobre el canvas: incluye marco, franjas, barra, botones, formularios y menús. Mostrar el
+  cursor original del juego también al recorrer esas zonas, sin flecha/mano/I-beam del navegador.
+  El alcance es la superficie de la aplicación web, no la barra del navegador ni el sistema operativo.
+- Debe existir un solo cursor visual, con el hotspot alineado y sin salto al cruzar el borde
+  del canvas. Fuera de la escena usar el puntero original normal cuando no corresponda otro
+  cursor original; no dejar un ítem flotante o dos cursores en los menús. Reutilizar los PNG
+  originales: no hay que generar assets nuevos de cursor.
+- La capa visual del cursor no intercepta eventos y permanece por encima de los menús y dentro
+  del elemento que entra en fullscreen. Ocultar nuestra UI no la oculta: también es necesaria
+  en presentación nativa. Al abandonar la página no debe quedar un cursor fantasma.
+- Comprobar que los estilos `cursor: pointer`/`text` de descendientes no vuelvan a mostrar el
+  cursor del sistema. Conservar el caret de escritura y el foco de teclado. No aplicar el
+  seguimiento de ratón al tacto ni dejar un cursor flotante tras cambiar de tipo de entrada.
 - **Textos del juego originales**: conservar contenido, fuente, composición, bocadillos, nombres
   bajo el puntero, verbos, opciones de diálogo y barra de objetos originales. Las traducciones
   disponibles siguen siendo seleccionables; no reescribir los textos para modernizarlos.
 - Nuestra tipografía, glifos y paneles se limitan a nuestra UI de navegador: menús modernos,
   guardado/opciones, controles auxiliares y marco exterior. El icono de lupa del botón es nuestro;
   el cursor y el nombre que aparecen al explorar la escena pertenecen al juego original.
+- No ocultar indiscriminadamente `BassOverlay`, `BassSpeech`, `BassVerbs` o las opciones de
+  conversación: esas capas representan la interfaz original. Separar su visibilidad de la de
+  nuestro chrome moderno; si se amplía el cursor a la página, evitar duplicar su dibujo en la escena.
 - En PC ofrecer **presentación asistida** (marco/barra moderna) y **presentación nativa**:
   ocultar completamente marco, título, barra, botones, chips, pistas y demás overlays nuestros.
   Conservar visibles y operativos el juego y toda su interfaz original.
@@ -101,6 +118,9 @@ del menú; no requiere generar otro logotipo ni hornear el nombre del juego en e
 
 - [ ] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
   verbos y diálogos originales. Verificarlo con capturas reales, no con imágenes generadas.
+- [ ] Cursor del sistema oculto en toda la aplicación: cruzar canvas, marco, franjas, controles,
+  slots/campos y menús sin flechas/manos nativas, duplicados ni salto del hotspot. Probar fullscreen,
+  modo nativo, salida de la página y transición ratón/táctil. El caret de escritura sigue visible.
 - [ ] Botón y H alternan/restauran; persistencia, resize y fullscreen no cambian la elección.
   Pausa/opciones se cierran al mismo modo, y escribir en un slot no activa el atajo.
 - [ ] La alternancia conserva sesión, flags, ítem en mano, audio, rutinas y coordenadas del puntero.

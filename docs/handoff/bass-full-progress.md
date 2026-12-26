@@ -19,6 +19,8 @@ están en `design/bass-game-menu`, commit `d183d424`; ver
 Nuestra UI es auxiliar. En PC debe poder ocultarse completamente con botón y tecla de alternancia
 (propuesta H), conservando el juego y su interfaz original; en móvil se mantiene la ayuda táctil.
 El detalle y las pruebas del modo nativo están en la tarea enlazada.
+En PC se oculta por defecto el cursor del sistema en **toda la página del juego**, también fuera
+del canvas; el cursor original lo sustituye sobre marco, franjas y menús, incluso en modo nativo.
 
 ## Encargo anterior: menús y controles móviles
 
