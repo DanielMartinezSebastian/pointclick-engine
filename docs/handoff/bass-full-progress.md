@@ -15,6 +15,11 @@ de Codex es **valorar y preparar assets, no modificar código**. La propuesta y 
 están en `design/bass-game-menu`, commit `d183d424`; ver
 [bass-desktop-finish-2026-12-26.md](bass-desktop-finish-2026-12-26.md) antes de integrarlos.
 
+**Aclaración prioritaria:** cursores y textos dentro del juego siguen siendo los originales.
+Nuestra UI es auxiliar. En PC debe poder ocultarse completamente con botón y tecla de alternancia
+(propuesta H), conservando el juego y su interfaz original; en móvil se mantiene la ayuda táctil.
+El detalle y las pruebas del modo nativo están en la tarea enlazada.
+
 ## Encargo anterior: menús y controles móviles
 
 El usuario ha aprobado el diseño y pide que **Claude lo implemente cuando termine su iteración

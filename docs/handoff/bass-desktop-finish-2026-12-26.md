@@ -5,6 +5,39 @@ de la misma familia y las franjas de escritorio dejan el juego con aspecto poco 
 **Codex solo valora y prepara recursos. La integración corresponde a Claude.**
 Conservar los avances actuales y cerrar su iteración antes de aplicar esta revisión visual.
 
+## Aclaración del usuario: experiencia original y UI opcional en PC
+
+Esta aclaración tiene prioridad sobre cualquier detalle de los mockups:
+
+- **Cursores originales siempre dentro del juego**, incluidos puntero, mira/hover y objeto en
+  la mano. No sustituirlos por los símbolos, cruces ámbar o punteros reinterpretados de imagegen.
+- **Textos del juego originales**: conservar contenido, fuente, composición, bocadillos, nombres
+  bajo el puntero, verbos, opciones de diálogo y barra de objetos originales. Las traducciones
+  disponibles siguen siendo seleccionables; no reescribir los textos para modernizarlos.
+- Nuestra tipografía, glifos y paneles se limitan a nuestra UI de navegador: menús modernos,
+  guardado/opciones, controles auxiliares y marco exterior. El icono de lupa del botón es nuestro;
+  el cursor y el nombre que aparecen al explorar la escena pertenecen al juego original.
+- En PC ofrecer **presentación asistida** (marco/barra moderna) y **presentación nativa**:
+  ocultar completamente marco, título, barra, botones, chips, pistas y demás overlays nuestros.
+  Conservar visibles y operativos el juego y toda su interfaz original.
+- Botón «Ocultar interfaz» en la barra y tecla de alternancia. Propuesta: **H**, verificando
+  que no colisione con atajos existentes. La misma tecla restaura nuestra UI aunque no haya
+  controles modernos visibles; no dejar un tirador, pestaña o botón flotante permanente.
+- Informar del atajo en el propio botón/menú antes de ocultar. Mantener acceso a pausa/opciones
+  mediante sus teclas existentes: abrirlos por petición expresa no cambia la preferencia del
+  modo de presentación; al cerrarlos, volver al modo que el usuario eligió.
+- Ocultar UI **no es cambiar fullscreen, reiniciar, pausar ni cargar otra sesión**. Recalcular
+  el espacio interior liberado, conservar 4:3 y reajustar puntero/hitboxes sin alterar la partida.
+- Guardar la preferencia de presentación separada de los slots. El atajo no actúa en campos
+  de texto, editores, menús/modales ni con modificadores o repetición de tecla.
+- En móvil, por ahora, nuestra capa de ayuda se mantiene: inventario, explorar, pausa y demás
+  accesos táctiles necesarios. No ofrecer allí una ocultación total que deje al usuario sin controles.
+
+«Nativa» describe aquí la presentación del juego sin nuestra capa permanente. No promete una
+resolución física fija ni justifica deformar o recortar la imagen. Se conserva el escalado fiel
+necesario para ver el juego en un navegador moderno. El modo inicial puede conservar el actual;
+lo imprescindible es que el usuario pueda elegir y recuperar su preferencia.
+
 ## Entrega
 
 - Rama de recursos: `design/bass-game-menu`, commit **`d183d424`**.
@@ -66,6 +99,12 @@ del menú; no requiere generar otro logotipo ni hornear el nombre del juego en e
 
 ## Validación de integración
 
+- [ ] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
+  verbos y diálogos originales. Verificarlo con capturas reales, no con imágenes generadas.
+- [ ] Botón y H alternan/restauran; persistencia, resize y fullscreen no cambian la elección.
+  Pausa/opciones se cierran al mismo modo, y escribir en un slot no activa el atajo.
+- [ ] La alternancia conserva sesión, flags, ítem en mano, audio, rutinas y coordenadas del puntero.
+- [ ] En móvil los accesos siguen disponibles y no se aplica accidentalmente la preferencia de PC.
 - [ ] Capturas reales a 1366×768, 1920×1080, 2560×1440 y 3440×1440; poca altura y fullscreen.
 - [ ] Proporción y tamaño interior medidos tras resize, zoom/DPR y apertura/cierre de paneles.
 - [ ] Ningún solapamiento con sala, inventario, bocadillos o salidas; puntero y hitboxes alineados.
