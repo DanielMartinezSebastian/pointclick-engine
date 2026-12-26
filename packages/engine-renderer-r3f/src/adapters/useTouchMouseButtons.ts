@@ -10,6 +10,15 @@ export interface TouchPress {
   longPressMs: number;
 }
 
+/** Un paso de pellizco: cuánto cambia la escala desde el anterior, el centro de los dedos y lo que se ha movido. */
+export interface PinchStep {
+  scale: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
+
 export interface TouchMouseButtons {
   press: TouchPress | null;
   /** Derecho fijado: el siguiente toque será el botón derecho. */
@@ -32,7 +41,13 @@ interface Gesture {
   last: [number, number];
   /** Ya se emitió el clic (derecho por pulsación larga o segundo dedo). */
   fired: boolean;
+  /** Con el ratón: el clic espera a soltar, por si es un arrastre. */
+  mouse: boolean;
+  /** Segundo dedo, y separación y centro en el paso anterior. */
+  second: { id: number; at: [number, number]; spread: number; center: [number, number]; pinching: boolean } | null;
 }
+
+const MOUSE_SLOP_PX = 5;
 
 /** Ignora los toques sintéticos que este mismo hook reenvía. */
 const isOwn = (e: Event) => !e.isTrusted;
@@ -57,9 +72,18 @@ export function useTouchMouseButtons(
      * el nombre de lo que hay debajo) y nunca un clic. Arrastrar sigue moviendo la vista (`onDrag`), para explorar.
      */
     hover?: boolean;
+    /**
+     * Pellizco con dos dedos (acercar, alejar y mover la vista). Con él, el segundo dedo ya no es el botón derecho al
+     * apoyarse: solo si ambos se levantan sin haberse movido.
+     */
+    onPinch?: (step: PinchStep) => void;
+    /** También arrastra el botón izquierdo del ratón: el clic se envía al soltar, si no se movió. El derecho no cambia. */
+    mouse?: boolean;
   } = {},
 ): TouchMouseButtons {
-  const { enabled = true, onDrag, hover = false, ...partial } = options;
+  const { enabled = true, onDrag, onPinch, hover = false, mouse: mouseDrag = false, ...partial } = options;
+  const onPinchRef = useRef(onPinch);
+  onPinchRef.current = onPinch;
   const hoverRef = useRef(hover);
   hoverRef.current = hover;
   const config = useRef<TouchButtonsConfig>({ ...TOUCH_BUTTONS_DEFAULTS, ...partial });
@@ -76,6 +100,12 @@ export function useTouchMouseButtons(
     let gesture: Gesture | null = null;
     /** Fin del último gesto: el `click` real que lo sigue no debe llegar al juego. */
     let lastTouchEnd = -Infinity;
+    /** El `click` real que sigue a un gesto de ratón: el juego ya recibió el suyo (o fue un arrastre). */
+    let skipClick = false;
+    const handled = (e: PointerEvent) => e.pointerType === "touch" || (mouseDrag && e.pointerType === "mouse");
+    const slop = (g: Gesture) => (g.mouse ? MOUSE_SLOP_PX : config.current.slopPx);
+    const spreadOf = (a: readonly number[], b: readonly number[]) => Math.max(1, Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!));
+    const centerOf = (a: readonly number[], b: readonly number[]): [number, number] => [(a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2];
 
     const inside = (e: Event) => {
       const el = ref.current;
@@ -110,16 +140,30 @@ export function useTouchMouseButtons(
     const gestureOf = (g: Gesture) => ({ heldMs: performance.now() - g.startedAt, movedPx: g.moved, fingers: g.fingers, latched: latchedRef.current });
 
     const onDown = (e: PointerEvent) => {
-      if (isOwn(e) || e.pointerType !== "touch" || !inside(e)) return;
+      skipClick = false;
+      if (isOwn(e) || !handled(e) || !inside(e)) return;
+      const isMouse = e.pointerType === "mouse";
+      if (isMouse && (e.button !== 0 || gesture)) return;
       swallow(e);
       if (gesture) {
         // Segundo dedo: botón derecho donde se apoyó el primero (con la lupa, nada).
         gesture.fingers += 1;
+        if (onPinchRef.current) {
+          if (gesture.second || gesture.fired) return;
+          // Puede ser un pellizco: ni pulsación larga ni clic hasta saberlo.
+          if (gesture.timer) clearTimeout(gesture.timer);
+          gesture.timer = null;
+          setPress(null);
+          const at: [number, number] = [e.clientX, e.clientY];
+          gesture.second = { id: e.pointerId, at, spread: spreadOf(gesture.last, at), center: centerOf(gesture.last, at), pinching: false };
+          return;
+        }
         if (gesture.hover) return;
         if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, 2);
         return;
       }
-      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY] };
+      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY], mouse: isMouse, second: null };
+      if (isMouse) { gesture = g; return; }
       if (g.hover) {
         // Lupa: sin pulsación larga; al soltar, apunta (o, si se arrastró, solo movió la vista).
         gesture = g;
@@ -134,36 +178,54 @@ export function useTouchMouseButtons(
       setPress({ x: g.x, y: g.y, startedAt: g.startedAt, longPressMs });
     };
     const onMove = (e: PointerEvent) => {
-      if (isOwn(e) || e.pointerType !== "touch") return;
+      if (isOwn(e) || !handled(e)) return;
       const g = gesture;
+      if (g?.second && (e.pointerId === g.id || e.pointerId === g.second.id)) {
+        swallow(e);
+        const two = g.second, at: [number, number] = [e.clientX, e.clientY];
+        if (e.pointerId === g.id) g.last = at; else two.at = at;
+        const spread = spreadOf(g.last, two.at), center = centerOf(g.last, two.at);
+        if (!two.pinching && Math.abs(spread - two.spread) < config.current.slopPx && spreadOf(center, two.center) < config.current.slopPx) return;
+        // Al reconocerlo no salta: cuenta desde aquí.
+        if (two.pinching) onPinchRef.current?.({ scale: spread / two.spread, x: center[0], y: center[1], dx: center[0] - two.center[0], dy: center[1] - two.center[1] });
+        two.pinching = true; two.spread = spread; two.center = center;
+        g.fired = true; // ningún clic al soltar
+        return;
+      }
       if (!g || e.pointerId !== g.id) return;
       swallow(e);
-      const wasDragging = g.moved > config.current.slopPx;
+      const wasDragging = g.moved > slop(g);
       g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x, e.clientY - g.y));
-      if (g.moved > config.current.slopPx && g.timer) {
+      if (g.moved > slop(g) && g.timer) {
         clearTimeout(g.timer);
         g.timer = null;
         setPress(null);
       }
       // Arrastre: la primera vez, todo lo recorrido desde el apoyo; luego, desde el evento anterior.
-      if (g.moved > config.current.slopPx && !g.fired && g.fingers === 1) {
+      if (g.moved > slop(g) && !g.fired && g.fingers === 1) {
         const [lx, ly] = wasDragging ? g.last : [g.x, g.y];
         onDragRef.current?.(e.clientX - lx, e.clientY - ly, wasDragging ? "move" : "start");
       }
       g.last = [e.clientX, e.clientY];
     };
     const onUp = (e: PointerEvent) => {
-      if (isOwn(e) || e.pointerType !== "touch") return;
+      if (isOwn(e) || !handled(e)) return;
       const g = gesture;
-      if (!g) return;
+      if (!g || (g.mouse && e.button !== 0 && e.type !== "pointercancel")) return;
       swallow(e);
+      if (g.second && !g.fired) {
+        // Dos dedos que se levantan sin moverse: botón derecho donde se apoyó el primero.
+        if (e.type !== "pointercancel" && !g.hover && config.current.twoFingerSecondary) fire(g, 2);
+        g.fired = true;
+      }
       if (e.pointerId !== g.id) return; // se levanta el segundo dedo
       gesture = null;
-      lastTouchEnd = performance.now();
+      if (g.mouse) skipClick = true; else lastTouchEnd = performance.now();
       if (g.timer) clearTimeout(g.timer);
       setPress(null);
-      if (g.moved > config.current.slopPx && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
+      if (g.moved > slop(g) && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
       if (g.fired || e.type === "pointercancel") return;
+      if (g.mouse) { if (g.moved <= slop(g)) fire(g, 0); return; }
       if (g.hover) {
         if (g.moved <= config.current.slopPx) point(g, g.x, g.y);
         return;
@@ -174,6 +236,8 @@ export function useTouchMouseButtons(
     // Eventos de ratón de compatibilidad y el `click` real tras un toque: el juego ya recibió los suyos.
     const onCompat = (e: Event) => {
       if (isOwn(e) || !inside(e)) return;
+      if (skipClick && e.type === "click") { skipClick = false; swallow(e); return; }
+      if (gesture?.mouse) return;
       // Un ratón real, lejos de cualquier toque, pasa tal cual.
       if (gesture !== null || performance.now() - lastTouchEnd < 800) swallow(e);
     };
@@ -192,7 +256,7 @@ export function useTouchMouseButtons(
       window.removeEventListener("pointercancel", onUp, opts);
       for (const type of ["click", "contextmenu", "mousedown", "mouseup", "mousemove"]) window.removeEventListener(type, onCompat, opts);
     };
-  }, [enabled, ref]);
+  }, [enabled, mouseDrag, ref]);
 
   return { press, latched, setLatched };
 }

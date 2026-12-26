@@ -27,6 +27,17 @@ export function pixelWindowLayout(frame: [number, number], available: [number, n
 }
 
 /**
+ * Como `pixelWindowLayout`, con zoom libre: `factor` 1 cubre el hueco; más, acerca; menos, aleja hasta enseñar el
+ * fotograma entero (de ahí no pasa).
+ */
+export function pixelWindowZoom(frame: [number, number], available: [number, number], factor: number): PixelWindowLayout {
+  const cover = pixelWindowLayout(frame, available, 1);
+  if (!(cover.scale > 0)) return cover;
+  const scale = Math.max(pixelWindowLayout(frame, available, 0).scale, cover.scale * factor);
+  return { scale, viewWidth: Math.min(frame[0], available[0] / scale), viewHeight: Math.min(frame[1], available[1] / scale) };
+}
+
+/**
  * Inicio de la ventana en un eje (px del fotograma) para seguir a `target`: centrada en él mientras quepa y pegada
  * a los bordes del fotograma al llegar a ellos. Con zona muerta, solo se mueve cuando el objetivo sale de ella.
  */

@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS } from "../adapters/touchButtons";
-import { clampPixelWindow, pixelWindowLayout, pixelWindowOffset } from "../viewport/pixelWindow";
+import { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom } from "../viewport/pixelWindow";
 
 const tap = { heldMs: 120, movedPx: 2, fingers: 1, latched: false };
+
+describe("pixelWindowZoom", () => {
+  const frame: [number, number] = [1600, 1152];
+  it("1 cubre, más acerca y menos aleja hasta ver el fotograma entero", () => {
+    expect(pixelWindowZoom(frame, [400, 800], 1)).toEqual(pixelWindowLayout(frame, [400, 800], 1));
+    const near = pixelWindowZoom(frame, [400, 800], 2);
+    expect(near.viewHeight).toBeCloseTo(576);
+    expect(pixelWindowZoom(frame, [400, 800], 0.01)).toEqual(pixelWindowLayout(frame, [400, 800], 0));
+    expect(pixelWindowZoom(frame, [0, 0], 1).scale).toBe(0);
+  });
+});
 
 describe("touchButtons", () => {
   it("un toque corto es el botón izquierdo", () => {

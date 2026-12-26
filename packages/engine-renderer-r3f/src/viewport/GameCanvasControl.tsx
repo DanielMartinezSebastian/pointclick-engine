@@ -27,6 +27,19 @@ export function GameCanvasControl() {
   return null;
 }
 
+/** Copia lo que se ve ahora en `target` (con su tamaño real). Devuelve si ha podido. */
+export function copyGameFrame(target: HTMLCanvasElement): boolean {
+  if (!current) return false;
+  const { gl, scene, camera } = current;
+  const source = gl.domElement, ctx = target.getContext("2d");
+  if (!ctx || !source.width || !source.height) return false;
+  target.width = source.width;
+  target.height = source.height;
+  gl.render(scene, camera);
+  ctx.drawImage(source, 0, 0);
+  return true;
+}
+
 export interface CaptureGameImageOptions {
   /** Ancho en píxeles; el alto guarda la proporción del canvas. Por defecto, 160. */
   width?: number;

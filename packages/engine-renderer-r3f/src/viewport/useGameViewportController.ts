@@ -33,6 +33,7 @@ import {
 } from "../hooks/useSceneRuntime";
 import { useTransitionSystem, type CanLeaveScene } from "../hooks/useTransitionSystem";
 import type { GetInitialPlacedItems } from "../inventory/seedScene";
+import { copyGameFrame } from "./GameCanvasControl";
 
 /** Tope de la cortina de cambio de escena: sube aunque algo no haya cargado. */
 const CURTAIN_MAX_MS = 6000;
@@ -81,6 +82,11 @@ export type GameViewportControllerOptions = {
    * al montar, justo antes de los efectos del inventario; devuelve su limpieza.
    */
   startPersistence?: () => void | (() => void);
+  /**
+   * Al cambiar de escena, en vez de un fundido con el color de la cortina, se queda a la vista el último fotograma de la
+   * que se deja hasta que la nueva esté entera, y se corta a ella.
+   */
+  holdFrame?: boolean;
   /** Registra los eventos de runtime en consola. */
   debug?: boolean;
 };
@@ -107,6 +113,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     onRuntimeEvent,
     filterPlacedItems = defaultFilterPlacedItems,
     startPersistence,
+    holdFrame = false,
     debug = false,
   } = options;
 
@@ -152,6 +159,9 @@ export function useGameViewportController(options: GameViewportControllerOptions
   const readyRef = useRef({ background: false, assets: false });
   const curtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const holdFrameRef = useRef(holdFrame);
+  holdFrameRef.current = holdFrame;
+
   const liftCurtain = useCallback(() => {
     if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
     curtainTimerRef.current = null;
@@ -159,7 +169,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     if (!el || el.style.opacity !== "1") return;
     // Force layout flush so the transition triggers on the next style change.
     el.getBoundingClientRect();
-    el.style.transition = "opacity 0.45s ease";
+    el.style.transition = holdFrameRef.current && el.querySelector("canvas:not([hidden])") ? "none" : "opacity 0.45s ease";
     el.style.opacity = "0";
     el.style.pointerEvents = "none";
   }, []);
@@ -175,6 +185,12 @@ export function useGameViewportController(options: GameViewportControllerOptions
     readyRef.current = { background: false, assets: false };
     const el = fadeOverlayRef.current;
     if (!el) return;
+    // Con `holdFrame`, la cortina es la sala que se deja, quieta; si ya estaba bajada, conserva la que tuviera.
+    if (holdFrameRef.current && el.style.opacity !== "1") {
+      const still = el.querySelector("canvas") ?? el.appendChild(document.createElement("canvas"));
+      still.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+      still.hidden = !copyGameFrame(still);
+    }
     el.style.transition = "none";
     el.style.opacity = "1";
     el.style.pointerEvents = "all";

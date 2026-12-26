@@ -117,6 +117,8 @@ export type GameViewportViewProps = {
    * a dos tercios y el escalado descuadraría los píxeles.
    */
   dpr?: number | [number, number];
+  /** Color de la cortina mientras carga una escena. Por defecto, azul casi negro. */
+  curtainColor?: string;
 };
 
 /**
@@ -153,6 +155,7 @@ export function GameViewportView({
   lightingQuality: hostQuality,
   layout = "fullscreen",
   showPlayer = true,
+  curtainColor = "#070d1f",
 }: GameViewportViewProps) {
   // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
@@ -383,11 +386,12 @@ export function GameViewportView({
           Se activa/desactiva via ref para evitar el batching de React. */}
       <div
         ref={fadeOverlayRef}
+        data-curtain=""
         style={{
           position: layout === "fullscreen" ? "fixed" : "absolute",
           inset: 0,
           zIndex: 500,
-          background: "#070d1f",
+          background: curtainColor,
           // Bajada al montar: sube cuando la escena inicial está entera (ver useGameViewportController). React no
           // vuelve a tocar estos valores; la cortina se maneja después directamente sobre el DOM.
           opacity: 1,
