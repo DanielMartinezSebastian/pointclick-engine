@@ -29,6 +29,7 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   `curtainColor` sets the loading colour.
 - `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
   uploaded a few per frame.
+- `preloadScene` loads everything visible in a scene before the game is mounted, from a menu or an intro.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed

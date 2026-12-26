@@ -55,7 +55,7 @@ desde ella (`useScenePreloader`). La primera carga de BASS hizo 883 peticiones y
 
 | # | Mejora | Notas |
 |---|--------|-------|
-| P1 | **Adelantar la carga en el menú y la introducción** | La primera sala o, si hay partida, la de «Continuar». Cambio pequeño; quita casi toda la espera inicial. |
+| P1 | ~~Adelantar la carga en el menú y la introducción~~ | **Hecho** (`preloadScene`). En 4G simulada: partida nueva de 6,3 s a 0,9 s; «Continuar», de 6,4 s a 2,7 s tras 12 s en el menú; introducción, de 9 s a 4,5 s. |
 | P2 | **Juntar los fotogramas de cada personaje en una imagen** | De cientos de peticiones a decenas. Más trabajo, pero lo que más ayuda en el móvil; sirve a cualquier juego del motor. |
 | P3 | **Destinos que la precarga no ve** | Solo mira las salidas escritas en la propia sala: faltan los cambios que lanza una rutina aparte. |
 | P4 | **Adelantar música y sonidos** | Ahora se piden al necesitarlos. |

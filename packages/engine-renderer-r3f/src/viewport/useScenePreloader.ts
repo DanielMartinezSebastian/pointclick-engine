@@ -16,6 +16,16 @@ export interface ScenePreloaderOptions {
   onReady: (sceneId: string) => void;
 }
 
+/**
+ * Descarga y decodifica todo lo que se ve de una escena: sus imágenes, sus NPCs y el jugador. Se puede llamar antes de
+ * montar el juego (en un menú o una introducción): lo ya cargado no se vuelve a pedir. Nunca rechaza.
+ */
+export async function preloadScene(scene: GameScene, { characters, player }: Pick<ScenePreloaderOptions, "characters" | "player"> = {}): Promise<void> {
+  await preloadImages(sceneAssetUrls(scene, characters, player));
+  const shown = [...(scene.npcs ?? []).map((npc) => characters?.[npc.characterId]), player].filter((c) => c !== undefined);
+  await loadCharacterTextures(shown.flatMap(characterFrameUrls));
+}
+
 /** Tras la escena actual, cuánto se espera antes de precargar las vecinas (deja libre el arranque). */
 const NEIGHBOR_DELAY_MS = 300;
 
@@ -36,9 +46,8 @@ export function useScenePreloader({ characters, player, playerVariants, resolveS
     const { characters: chars, player: me } = options.current;
     const scene = useSceneStore.getState().scene;
     // Primero lo que se va a ver; los demás aspectos, enseguida pero sin retrasar la entrada.
-    const shown = [...(scene.npcs ?? []).map((npc) => chars?.[npc.characterId]), me].filter((c) => c !== undefined);
     const looks = (id: string) => loadCharacterTextures((options.current.playerVariants?.[id] ?? []).flatMap(characterFrameUrls));
-    void preloadImages(sceneAssetUrls(scene, chars, me)).then(() => loadCharacterTextures(shown.flatMap(characterFrameUrls))).then(() => {
+    void preloadScene(scene, { characters: chars, player: me }).then(() => {
       if (cancelled) return;
       void looks(sceneId);
       options.current.onReady(sceneId);

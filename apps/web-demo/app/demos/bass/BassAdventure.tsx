@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Jersey_15 } from "next/font/google";
 import {
-  captureSnapshot, createSaveSlots, getSceneState, SAVE_STORAGE_KEY,
+  captureSnapshot, createSaveSlots, cutsceneAssets, getSceneState, SAVE_STORAGE_KEY, toRuntimeScene,
   type CutsceneSequence, type GameRuntime, type GameSnapshot, type SaveSlot,
 } from "@pointclick-engine/engine-core";
-import { captureGameImage, CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
+import { captureGameImage, CutscenePlayer, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";
-import { OPENING_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
+import { OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../demo-content/bass-full";
 import { installBassAlarm } from "../../../demo-content/bass-full/alarm";
 import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
@@ -48,6 +48,14 @@ const FOSTER_LOOK = { game: GAME, playerSets: SKY_PLAYER_SETS, playerSet: (flags
 const FOSTER_VARIANTS = fosterVariants(FOSTER_LOOK);
 const PROJECT = "https://github.com/DanielMartinezSebastian/pointclick-engine";
 const TEST_SOUND = "/assets/demos/bass-ref/sfx/section-3-6.wav";
+
+/** Adelanta la carga de una sala con el Foster que saldrá en ella. */
+const warmUp = (sceneId: string, look = "1") => {
+  const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === sceneId);
+  return scene ? preloadScene(toRuntimeScene(scene), { characters: GAME.characters, player: SKY_PLAYER_SETS[look]?.[sceneId] ?? GAME.playerCharacters?.[sceneId] ?? OPENING_PLAYER_CHARACTERS[sceneId as keyof typeof OPENING_PLAYER_CHARACTERS] }) : Promise.resolve();
+};
+/** Lo de una partida nueva, en orden: la introducción y la primera sala. */
+const warmUpNewGame = () => preloadImages(cutsceneAssets(intro as unknown as CutsceneSequence).images).then(() => warmUp(BASS_FULL_START));
 
 /** Seis ranuras. El `v1` cambia si alguna vez el contenido deja de poder cargar las partidas anteriores. */
 const slots = createSaveSlots(localStorageAdapter, { gameId: "pointclick-bass:v1" });
@@ -126,6 +134,14 @@ export default function BassAdventure() {
     setPaused(true);
   }, []);
   const resume = () => { closeAll(); runtimeRef.current?.resume(); };
+
+  // Desde el menú se adelanta lo que se va a ver: la sala de «Continuar», si hay partida, y después lo de una nueva.
+  useEffect(() => {
+    const last = slots.latest(), saved = last && slots.load(last.index);
+    let left = false;
+    void (saved ? warmUp(saved.sceneId, String(saved.flags["foster.set"] ?? 1)) : Promise.resolve()).then(() => { if (!left) void warmUpNewGame(); });
+    return () => { left = true; };
+  }, []);
 
   // Escape (o P) abre la pausa; con ella abierta, las teclas son de la capa de arriba.
   useEffect(() => {

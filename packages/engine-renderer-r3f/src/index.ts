@@ -196,6 +196,6 @@ export { touchGestureButton, isSecondaryNow, TOUCH_BUTTONS_DEFAULTS, type TouchB
 export { useTouchMouseButtons, type PinchStep, type TouchMouseButtons, type TouchPress } from "./adapters/useTouchMouseButtons";
 export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom, type PixelWindowLayout } from "./viewport/pixelWindow";
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
-export { useScenePreloader, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
+export { preloadScene, useScenePreloader, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
 export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";
 export { CutscenePlayer, type CutscenePlayerProps, type CutsceneVolumes } from "./cutscene/CutscenePlayer";
