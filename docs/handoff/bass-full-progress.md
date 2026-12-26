@@ -7,7 +7,15 @@
 - **Falta por comprobar:** ramas opcionales de conversación, muertes fuera del camino principal, sonido y música de oído en las salas nuevas, memoria en partidas largas y comparación plano a plano con el original.
 - La tarea del motor (0.7.0) también está hecha: [ficha de versión](../releases/0.7.0.md). Falta la autorización para publicar.
 
-## Siguiente tarea autorizada: menús y controles móviles
+## Última petición de UI: acabado de PC y coherencia de controles
+
+El usuario quiere **conservar el menú que ha dejado Claude** y unificar pausa/inventario/sonido
+con esa estética, además de dar un marco adaptativo a la ventana 4:3 en escritorio. El encargo
+de Codex es **valorar y preparar assets, no modificar código**. La propuesta y los recursos v2
+están en `design/bass-game-menu`, commit `d183d424`; ver
+[bass-desktop-finish-2026-12-26.md](bass-desktop-finish-2026-12-26.md) antes de integrarlos.
+
+## Encargo anterior: menús y controles móviles
 
 El usuario ha aprobado el diseño y pide que **Claude lo implemente cuando termine su iteración
 actual**, sin interrumpirla. Alcance, recursos y pruebas: [bass-menus-mobile-2026-12-26.md](bass-menus-mobile-2026-12-26.md).
