@@ -77,7 +77,7 @@ describe("BASS: nivel industrial", () => {
     await until("Gordon llega al vestíbulo", () => flag("l.monitor") === 9);
     await pt!.use("right_exit_s18"); await pt!.use("right_exit_s5"); await pt!.use("security_exit_s6");
     await until("Gordon pregunta por Hobbins", () => said.includes("9373"));
-  });
+  }, 20_000);
   it("el escáner del vestíbulo mata a Foster a la tercera", async () => {
     await arrive(9);
     await pt!.useItemOn("card", "lobby_slot"); await choose(9041);

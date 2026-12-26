@@ -56,8 +56,11 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
   const recall = () => { remembered = String(flags()["sky.routines"] || ""); restore = new Map(Object.entries(JSON.parse(remembered || "{}") as Record<string, Saved>)); };
   const start = (id: string) => {
     const l = lane(id), key = (flags()[`b.${id}`] as string | undefined) || logic.get(here())?.find((x) => x.id === id)?.routine;
-    if (flags()[`k.${id}`] || !key || !subs[key]) return;
-    const saved = restore.get(id); restore.delete(id); l.turn = ++turns;
+    if (flags()[`k.${id}`]) return;
+    const saved = restore.get(id);
+    // Quien no tiene rutina (Joey) puede haberse guardado a mitad de un encargo.
+    if (!key || !subs[key]) { if (saved?.sub) { restore.delete(id); interrupt(id, saved.sub[0], saved.sub[1]); } return; }
+    restore.delete(id); l.turn = ++turns;
     const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}`, interrupt: true, ...(saved?.base?.[0] === key ? { from: saved.base[1] } : {}) });
     l.base = run; l.baseKey = key; l.running = true;
     if (saved?.sub) interrupt(id, saved.sub[0], saved.sub[1]);
@@ -67,12 +70,15 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     const present = new Set(logic.get(here())?.map((x) => x.id));
     for (const [id, l] of lanes) if (!present.has(id)) { l.base?.pause(); l.sub?.pause(); }
     for (const id of present) { const l = lane(id); if (l.sub) l.sub.resume(); else if (l.running) l.base?.resume(); else start(id); }
+    if (restore.has("joey")) start("joey"); // no figura en ninguna sala: va con Foster
   };
   const release = () => { void runtime.runScript([act.npcWalkTo("joey", null, { sceneId: here() }), act.npcWalkTo("joey", null)], { lane: "sky.joey.follow" }); };
   /** Interrumpe a alguien con otro guion; al acabar, sigue con lo que hacía. */
   const interrupt = (id: string, key: string, from?: number[]) => {
     if (!subs[key]) return;
     if (id === "foster") { void runtime.runScript(toActions(key, here()), { interrupt: true }); return; }
+    // Una interrupción nueva sustituye a la que tuviera apuntada en la partida cargada.
+    const saved = restore.get(id); if (saved?.sub) restore.set(id, { ...(saved.base ? { base: saved.base } : {}) });
     const l = lane(id); l.sub?.cancel(); l.base?.pause(); l.subTurn = ++turns;
     const run = runtime.runScript(toActions(key, here()), { lane: `sky.${id}.sub`, interrupt: true, ...(from ? { from } : {}) });
     l.sub = run; l.subKey = key;
@@ -153,10 +159,10 @@ export function installSky(runtime: GameRuntime, skies: Sky[], { joeyWhen }: { j
     "sky.linc.line": ({ pos, text, button, plus }) => lincTerminal.line(pos, text + (plus ? Number(flags()[plus] ?? 0) : 0), button),
     "sky.poll": ({ id }) => { collect(id); },
     "sky.sub": ({ id, script }) => interrupt(id, script),
-    "sky.base": ({ id, script }) => { if (id === "foster") { interrupt(id, script); return; } set(`b.${id}`, script); const l = lane(id); l.sub?.cancel(); l.sub = undefined; l.subTurn = undefined; start(id); },
+    "sky.base": ({ id, script }) => { if (id === "foster") { interrupt(id, script); return; } set(`b.${id}`, script); restore.delete(id); const l = lane(id); l.sub?.cancel(); l.sub = undefined; l.subTurn = undefined; start(id); },
     // Cambia de guion quien lo pide: la rutina suelta si es lo que corre, o la interrupción en la que está.
     "sky.goto": ({ id, script }) => { if (lane(id).sub) interrupt(id, script); else { set(`b.${id}`, script); start(id); } },
-    "sky.kill": ({ id }) => { const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
+    "sky.kill": ({ id }) => { restore.delete(id); const l = lane(id); l.sub?.cancel(); l.base?.cancel(); lanes.delete(id); },
     "sky.hold": ({ id }) => {
       const l = lanes.get(id); (l?.sub ?? l?.base)?.pause(); held.add(id);
       const npc = position(id), foster = position("foster");

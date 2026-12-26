@@ -8,6 +8,7 @@ import { evaluateCondition, getConditionContext, getDialogueState, getInputLockS
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BASS_FULL_CONTENT } from "../index";
 import { at } from "../room";
+import { watchSaving } from "../saving";
 import { installSkies } from "./index";
 import { SKY_SAVE } from "./runtime";
 import { lincTerminal } from "./terminal";
@@ -33,13 +34,17 @@ const zone = (id: string) => {
 };
 
 function open(snapshot?: Snapshot) {
-  return createPlaythrough(BASS_FULL_CONTENT, { speechMs: 1200, stepMs: CYCLE, ...(snapshot ? { snapshot } : {}), onRuntime: installSkies });
+  return createPlaythrough(BASS_FULL_CONTENT, { speechMs: 1200, stepMs: CYCLE, ...(snapshot ? { snapshot } : {}), onRuntime: (runtime) => { saving = watchSaving(runtime); return installSkies(runtime); } });
 }
+let saving: ReturnType<typeof watchSaving>;
 
 async function run(pt: Playthrough, line: string, chosen: Set<string>): Promise<void> {
   const [cmd, x = "", y = ""] = line.split(/\s+/);
   const ticks = async (seconds: number, done = () => false) => { for (let t = 0; t < seconds * 1000 / CYCLE && !done(); t++) { pt.clock.advance(CYCLE); await new Promise((r) => setImmediate(r)); } };
   const walk = (room: number) => pt.use(`sc${scene()}_exit_${PARK[scene()]!.includes(room) ? room : PARK[scene()]![0]}`);
+  // Al cargar, una espera a medias vuelve a contar entera: quien se ha ido un rato puede tardar más en volver.
+  const named = { use: x, look: x, talk: x, item: y }[cmd];
+  if (process.env.BASS_SAVE_EVERY && named) await ticks(120, () => ["", "@1", "@2", "@3"].some((at) => shown(named + at)));
   switch (cmd) {
     case "use": return pt.use(zone(x));
     case "look": return pt.look(zone(x));
@@ -56,7 +61,7 @@ async function run(pt: Playthrough, line: string, chosen: Set<string>): Promise<
     case "wait": for (let t = 0; t < Number(x) * 5; t++) { pt.clock.advance(200); await pt.settle(); } return;
     case "tick": return ticks(Number(x));
     case "until": await ticks(600, () => String(flag(x) ?? 0) === y); expect(String(flag(x) ?? 0), x).toBe(y); return;
-    case "choose": { const c = getDialogueState().choices.find((q) => q.textKey === `t.${x}`); if (!c) throw new Error(`no está la opción ${x}`); return pt.choose(c.index); }
+    case "choose": { const c = getDialogueState().choices.find((q) => q.textKey === `t.${x}`); if (!c) throw new Error(`no está la opción ${x} entre ${getDialogueState().choices.map((q) => q.textKey).join(" ")}`); return pt.choose(c.index); }
     // Agota una conversación: primero lo que no se ha preguntado y, al final, la despedida.
     case "exhaust": for (let n = 0; n < 40; n++) { const all = getDialogueState().choices; if (!all.length) return; const c = all.find((q) => !chosen.has(q.textKey)) ?? all.at(-1)!; chosen.add(c.textKey); await pt.choose(c.index); } return;
     case "go": for (let n = 0; n < 4 && scene() !== x; n++) await walk(Number(x)); return;
@@ -75,11 +80,18 @@ it.skipIf(!process.env.BASS_PLAYTHROUGH)("la historia se juega entera, hasta los
       const { scene: sceneId, items, flags } = JSON.parse(lines.shift()!) as { scene: string; items: string[]; flags: Record<string, string | number | boolean> };
       snapshot = { ...base, sceneId, playerPosition: undefined, flags: { ...base.flags, ...flags }, inventory: base.inventory.map((slot, i) => (items[i] ? { id: items[i]!, name: items[i]!, spriteUrl: "/x.png", quantity: 1 } as unknown as typeof slot : null)) };
     }
-    const pt = open(snapshot), chosen = new Set<string>(), last = stages.at(-1)!.name === name;
+    let pt = open(snapshot); const chosen = new Set<string>(), last = stages.at(-1)!.name === name;
     try {
       await pt.settle();
       for (const line of lines) {
-        try { await run(pt, line, chosen); } catch (error) {
+        try {
+          await run(pt, line, chosen);
+          // Con BASS_SAVE_EVERY, guarda y carga tras cada paso en el que el menú dejaría guardar.
+          if (process.env.BASS_SAVE_EVERY && saving.ready()) {
+            pt.runtime.emit({ type: "custom", name: SKY_SAVE }); const here = pt.save(); pt.dispose();
+            pt = open(here); await pt.settle();
+          }
+        } catch (error) {
           if (last && scene() === "85") break; // los créditos se repiten sin fin
           throw new Error(`tramo ${name}, «${line}» en ${scene()}${getInputLockState().inputLocked ? " (bloqueado)" : ""}: ${String(error)}`);
         }
