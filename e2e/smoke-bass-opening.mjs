@@ -141,7 +141,7 @@ try {
       HTMLMediaElement.prototype.play = play;
     };
   });
-  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await page.getByRole("button", { name: full ? "Nueva partida" : "Empezar", exact: true }).click();
   await page.getByTestId("cutscene").waitFor();
   if (skipIntro) await page.keyboard.press("Escape");
   await status.waitFor({ state: "attached", timeout: 180000 });

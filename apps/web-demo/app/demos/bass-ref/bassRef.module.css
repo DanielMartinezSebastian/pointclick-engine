@@ -14,29 +14,28 @@
 .bar a { color: #8e99ba; text-decoration: none; }
 .bar h1 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 .bar p { margin: 0; color: #8e99ba; flex: 1 1 280px; }
-.bar button {
-  font: inherit; color: #e6ebf7; background: #1d2742; border: 1px solid #34426b; border-radius: 6px;
-  padding: 6px 12px; cursor: pointer;
-}
-.bar button:hover { background: #263357; }
 
 /* El juego; en el móvil, a toda pantalla con el icono de pantalla completa encima. */
 .body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 
 /* Hueco del juego: el conjunto se escala de forma uniforme para caber (o, en el móvil, cubrirlo), sin suavizar. */
 .fit { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; place-items: center; background: #000; overflow: hidden; }
-.fit:fullscreen { width: 100vw; height: 100vh; }
-.page:fullscreen { width: 100vw; height: 100dvh; }
+.page:fullscreen { width: 100vw; height: 100dvh; padding: 0; }
+.page:fullscreen .bar { display: none; }
+/* Con menú propio no hay cabecera: el juego ocupa la ventana. */
+.page[data-bare] { padding: 0; background: #000; }
 /* Móvil: sin cabecera ni márgenes; el canvas ocupa todo el ancho y todo el alto. */
 .page[data-mobile] { padding: 0; }
 .page[data-mobile] .fit { touch-action: none; }
 
-/* Pantalla completa (móvil): icono discreto sobre el juego, abajo a la izquierda (el joystick va a la derecha). */
-.fullscreen {
+/* Abajo a la izquierda (el joystick va a la derecha). Con ratón, los controles en dos columnas: caben en la franja negra. */
+.corner {
   position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
-  width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 8px;
-  color: #e6ebf7; background: #0a0f1c99; border: 1px solid #ffffff33; cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none;
 }
+.corner > * { pointer-events: auto; }
+.cornerButtons { display: grid; grid-template-columns: repeat(2, 48px); gap: 8px; }
+.page[data-mobile] .cornerButtons { display: block; }
 
 /* Pulsación larga en curso: el anillo crece hasta que el toque pasa a ser «usar». */
 .press {
@@ -86,23 +85,41 @@
     right: calc(env(safe-area-inset-right, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
   }
-  .joystick :global(.front) { min-width: 48px; min-height: 48px; margin-left: -24px !important; margin-top: -24px !important; }
-  .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
+  /* Piel del kit: base y palanca son piezas aparte; el tamaño de la zona que responde no cambia. */
+  .joystick :global(.nipple) { filter: none !important; }
+  .joystick :global(.front), .joystick :global(.back) { border: 0 !important; box-shadow: none !important; opacity: 1 !important; }
+  .joystick :global(.front) { width: 46px !important; height: 46px !important; margin: -23px 0 0 -23px !important; background: url(/assets/demos/bass/ui/joystick-thumb.webp) center / contain no-repeat !important; }
+  .joystick :global(.back) { width: 88px !important; height: 88px !important; margin: -44px 0 0 -44px !important; background: url(/assets/demos/bass/ui/joystick-base.webp) center / contain no-repeat !important; }
+  .joystick:active :global(.front) { background-image: url(/assets/demos/bass/ui/joystick-thumb-active.webp) !important; }
+  .joystick:active :global(.back) { background-image: url(/assets/demos/bass/ui/joystick-base-active.webp) !important; }
 }
 @media (pointer: coarse) and (orientation: landscape) {
   .joystick { --joystick-gap: 26px; }
+  .corner { flex-direction: row-reverse; align-items: flex-end; }
 }
 
-/* Móvil: objetos y lupa arriba a la derecha, sobre el juego, con las casillas de la barra original. */
+/* Móvil: los botones, arriba a la derecha, sobre el juego. */
 .topButtons {
   position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
   display: flex; gap: 8px;
 }
-.slotButton {
-  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 2px; cursor: pointer;
-  background-size: 100% 100%; image-rendering: pixelated; display: grid; place-items: center;
-  box-shadow: 0 0 0 2px #0008;
+.touchButton {
+  width: 48px; height: 48px; padding: 0; border: 0; cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
+  background: url(/assets/demos/bass/ui/touch-normal.webp) center / 100% 100% no-repeat;
 }
-.slotButton img { width: 100%; height: 100%; image-rendering: pixelated; }
-/* Activo: el borde claro de la casilla iluminada del juego. */
-.slotButton[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0008; }
+.touchButton img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.touchButton[aria-pressed="true"] { background-image: url(/assets/demos/bass/ui/touch-active.webp); }
+.touchButton:active { background-image: url(/assets/demos/bass/ui/touch-pressed.webp); }
+.touchButton:focus-visible { outline: 2px solid #eee3ce; outline-offset: 1px; }
+/* Pista de la lupa: unos segundos, bajo los botones. */
+.hint {
+  position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(10px, env(safe-area-inset-right)); margin: 0; padding: 4px 10px;
+  pointer-events: none; background: #171719cc;
+}
+/* Objeto en la mano. */
+.held {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  border: 10px solid transparent; border-width: 3px 6px; border-image: url(/assets/demos/bass/ui/button-normal.webp) 17 fill / 10px stretch;
+}
+.held > img:first-child { width: 40px; height: 40px; image-rendering: pixelated; }
+.held button { flex: none; width: 48px; height: 48px; padding: 0; border: 0; cursor: pointer; background: url(/assets/demos/bass/ui/cancel.webp) center / 22px no-repeat; }

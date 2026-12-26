@@ -31,30 +31,30 @@ como terminada en el registro general ni restaurar archivos del antiguo candidat
 
 ## Menús y slots
 
-- [ ] Inicio: Continuar, Nueva partida, Cargar, Opciones y Créditos. Continuar usa el último slot
+- [x] Inicio: Continuar, Nueva partida, Cargar, Opciones y Créditos. Continuar usa el último slot
   válido; sin partidas, la acción principal es Nueva partida. No borrar slots al empezar otra.
-- [ ] Pausa: Reanudar, Guardar, Cargar, Opciones, Créditos y Menú principal. Un subpanel vuelve
+- [x] Pausa: Reanudar, Guardar, Cargar, Opciones, Créditos y Menú principal. Un subpanel vuelve
   al origen desde el que se abrió sin reiniciar la sesión.
-- [ ] Seis slots manuales iniciales, configurables: nombre editable, miniatura real, escena,
+- [x] Seis slots manuales iniciales, configurables: nombre editable, miniatura real, escena,
   fecha/hora y tiempo jugado. Guardado en localStorage, separado por juego/versión y de preferencias.
-- [ ] Reutilizar snapshot/guardado existentes. Conservar o migrar la partida única anterior,
+- [x] Reutilizar snapshot/guardado existentes. Conservar o migrar la partida única anterior,
   sin perderla. Cargar debe reconstruir correctamente estado narrativo, NPCs y rutinas necesarias.
-- [ ] Confirmar sobrescritura y carga que descarte progreso. Si falla el guardado por cuota u
+- [x] Confirmar sobrescritura y carga que descarte progreso. Si falla el guardado por cuota u
   otro error, conservar el slot anterior y la sesión; no mostrar éxito ni salir al menú.
-- [ ] Volver al inicio: Guardar y volver abre los slots y sale solo tras persistir; Volver sin
+- [x] Volver al inicio: Guardar y volver abre los slots y sale solo tras persistir; Volver sin
   guardar es explícito; Cancelar conserva la partida. Esc cierra primero la capa superior.
-- [ ] Pausa real de la aventura: detener movimiento, reloj/temporizadores narrativos y rutinas
+- [x] Pausa real de la aventura: detener movimiento, reloj/temporizadores narrativos y rutinas
   fuera de pantalla, reanudándolos sin saltos temporales. No basta con un overlay o input lock.
 
 ## Opciones, idiomas y créditos
 
-- [ ] Volumen general, música, efectos y voces cuando estén disponibles; mute y prueba de sonido.
+- [x] Volumen general, música, efectos y voces cuando estén disponibles; mute y prueba de sonido.
   Reutilizar el sistema de audio y definir cómo pausar/reanudar voces y sonidos activos.
-- [ ] Idioma de textos separado del de voces; mostrar solo traducciones/audio disponibles.
+- [x] Idioma de textos separado del de voces; mostrar solo traducciones/audio disponibles.
   Los idiomas y las partidas del mockup son ejemplos, no contenido ya incorporado.
-- [ ] Subtítulos y tamaño del texto. Preferencias persistentes independientes de los slots:
+- [x] Subtítulos y tamaño del texto. Preferencias persistentes independientes de los slots:
   cargar una partida no debe cambiar sin aviso el volumen o idioma elegido por el usuario.
-- [ ] Créditos originales completos con sus atribuciones; reutilizar los recursos/secuencias
+- [x] Créditos originales completos con sus atribuciones; reutilizar los recursos/secuencias
   que ya tenga la demo. Acreditar por separado a **Daniel Martínez Sebastián**, creador de
   **Point & Click Game Engine** y de la adaptación web, con enlace a
   https://github.com/DanielMartinezSebastian/pointclick-engine.
@@ -64,17 +64,17 @@ como terminada en el registro general ni restaurar archivos del antiguo candidat
 Puntos de partida: `app/demos/bass-ref/BassRef.tsx`, `bassUi.tsx`, `bassRef.module.css`,
 `useTouchMouseButtons` y `docs/authoring/10-touch-and-portrait.md`.
 
-- [ ] Objetos abre/cierra el inventario existente. Usar sus iconos originales y mantener las
+- [x] Objetos abre/cierra el inventario existente. Usar sus iconos originales y mantener las
   reglas de selección, uso y combinación; no crear un inventario o catálogo paralelo.
-- [ ] Lupa/Explorar conserva `hover`: tocar identifica sin actuar; arrastrar explora la cámara.
+- [x] Lupa/Explorar conserva `hover`: tocar identifica sin actuar; arrastrar explora la cámara.
   Estado activo ámbar y accesible, pista breve de modo y sin tapar permanentemente la escena.
-- [ ] Mantener el acceso rápido de sonido y añadir Pausa, formando el grupo de objetos,
+- [x] Mantener el acceso rápido de sonido y añadir Pausa, formando el grupo de objetos,
   explorar, sonido y pausa. Los controles de UI deben responder aunque la lupa esté activa.
-- [ ] Mostrar el objeto que llevas y una X de cancelación clara. Cancelar no consume, elimina
+- [x] Mostrar el objeto que llevas y una X de cancelación clara. Cancelar no consume, elimina
   ni tira el ítem: solo cancela su selección. No confundirla con salir del juego.
-- [ ] Aplicar la nueva piel a pantalla completa y joystick conservando entrada, zona muerta,
+- [x] Aplicar la nueva piel a pantalla completa y joystick conservando entrada, zona muerta,
   arrastre, posición y cámara actuales. Base y thumb del joystick son piezas independientes.
-- [ ] Respetar safe areas, controles de unos 48 px CSS y foco; no permitir clics que atraviesen
+- [x] Respetar safe areas, controles de unos 48 px CSS y foco; no permitir clics que atraviesen
   la UI hacia la escena. Probar vertical/horizontal y que no se tapen bocadillos, salidas o ítems.
 
 ## Precauciones con los recursos
@@ -92,15 +92,43 @@ Puntos de partida: `app/demos/bass-ref/BassRef.tsx`, `bassUi.tsx`, `bassRef.modu
 
 ## Validación de cierre
 
-- [ ] Tras tocar paquetes: `npm.cmd run build:packages`; tests/tipos/lint/build pertinentes.
-- [ ] Recorrido inicio → nueva/continuar → pausa → guardar/cargar otro slot → reanudar → inicio.
-- [ ] Restauración tras recargar navegador; slot vacío, corrupto, incompatible y falta de espacio;
+- [x] Tras tocar paquetes: `npm.cmd run build:packages`; tests/tipos/lint/build pertinentes.
+- [x] Recorrido inicio → nueva/continuar → pausa → guardar/cargar otro slot → reanudar → inicio.
+- [x] Restauración tras recargar navegador; slot vacío, corrupto, incompatible y falta de espacio;
   sobrescritura cancelada; migración de la partida previa; preferencias que sobreviven a la carga.
-- [ ] Un temporizador/rutina de NPC no avanza durante pausa; cargar no duplica rutinas, listeners
+- [x] Un temporizador/rutina de NPC no avanza durante pausa; cargar no duplica rutinas, listeners
   ni audio. Guardar y volver no sale si se cancela o falla el guardado.
-- [ ] Móvil: lupa sin acciones accidentales, inventario/ítem/cancelación, gestos y cambio de
+- [x] Móvil: lupa sin acciones accidentales, inventario/ítem/cancelación, gestos y cambio de
   orientación. Ratón/teclado siguen funcionando; juego, menú e inventario no duplican entradas.
-- [ ] Créditos, enlace y traducciones disponibles; capturas de la UI real comparadas con el
+- [x] Créditos, enlace y traducciones disponibles; capturas de la UI real comparadas con el
   diseño aprobado. Esto no reactiva la comparación visual con el juego original, aún aplazada.
-- [ ] Registrar resultado, límites y commits; separar UI genérica reutilizable del tema BASS.
+- [x] Registrar resultado, límites y commits; separar UI genérica reutilizable del tema BASS.
   Si se amplía API pública, actualizar su documentación y evaluar versión, sin publicar por defecto.
+
+## Resultado (26-12-2026)
+
+Hecho en `main`. Motor: pausa, ranuras y miniatura. Demo: `components/game-menu/` (genérico), `demos/bass/` (tema y flujo),
+`demos/bass-ref/` (controles y preferencias). Piezas del kit recortadas con `apps/web-demo/scripts/bass-menu-assets.mjs`
+(6,4 MB → 0,3 MB). Prueba: `node e2e/smoke-bass-menu.mjs <url>`.
+
+- Guardar y cargar tras **cada** paso de la historia: `BASS_SAVE_EVERY=1 BASS_PLAYTHROUGH=1 npx vitest run
+  demo-content/bass-full/sky/playthrough.test.ts` (unos 9 minutos).
+- No se puede guardar a mitad de una escena, conversación o terminal: el menú lo explica.
+- Textos solo en español y voces solo en inglés y en la introducción: es lo que hay. El selector lo enseña como dato.
+- No había partida anterior que migrar: BASS solo guardaba en memoria.
+- La música sigue sonando en pausa, para poder ajustarla.
+
+Cambios pedidos después por el usuario, hechos: aviso de saltar la introducción con la letra del juego, centrado abajo y
+parpadeando los primeros 30 segundos; en escritorio, los mismos controles sin joystick, agrupados abajo a la izquierda.
+
+## Pendiente: mensajes de ayuda en móvil
+
+Anotado por petición del usuario. Hay que explicar a quien juega cómo funcionan los toques, **con la tipografía original del
+juego siempre que se pueda** (`BassLabel`). Hoy solo hay un recordatorio en la pausa y la pista de la lupa. Faltan:
+
+- Al empezar: tocar mira o anda; mantener pulsado (o dos dedos) usa o habla; el anillo indica cuándo pasa a «usar».
+- Arrastrar mueve la vista, y a los pocos segundos vuelve con Foster.
+- Joystick: andar, y cruzar las puertas empujando hacia ellas.
+- Objetos: tocar coge uno; tocar después en la escena lo usa ahí; tocar otro los combina; la X lo suelta.
+- Terminal de LINC, fichas y rejillas: cómo se pulsa y cómo se sale.
+- Decidir cuándo sale cada ayuda (la primera vez que hace falta), cómo se cierra y si se puede volver a ver desde el menú.

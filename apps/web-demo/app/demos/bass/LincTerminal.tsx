@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { getWorldState } from "@pointclick-engine/engine-core";
+import { getPauseState, getWorldState } from "@pointclick-engine/engine-core";
 import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./linc.module.css";
@@ -34,7 +34,7 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
   useEffect(() => { void loadBassFont().then(setFont); lincTerminal.setTyping(() => Boolean(getWorldState().flags["v.enter_digits"])); }, []);
   useEffect(() => {
     if (!state.open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") lincTerminal.cancel(); else if (/^[0-9]$/.test(e.key)) lincTerminal.press(Number(e.key)); else return; e.preventDefault(); e.stopPropagation(); };
+    const onKey = (e: KeyboardEvent) => { if (getPauseState().paused) return; if (e.key === "Escape") lincTerminal.cancel(); else if (/^[0-9]$/.test(e.key)) lincTerminal.press(Number(e.key)); else return; e.preventDefault(); e.stopPropagation(); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [state.open]);

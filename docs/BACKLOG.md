@@ -40,3 +40,9 @@ La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic
 | C3 | Ajustes guardados del afinador | Los rigs del navegador anteriores a `hallway-spill` y `monitor` las recuperan con «Recuperarlas». `lighting/mine.json` duplica la luz de la mina que ya está en `layout/adv-mine.json`: unificar al retirar los laboratorios (21.18). |
 | C5 | ~~Oclusión y luz por pieza~~ (pedido del owner, 2026-12-22) | **Hecho** (`ffc7f1d`): `receivesLight: false` en planos, ítems y NPCs; la librería del backlog ya no la ilumina la linterna. Que un plano de primer plano sin `baseZ` tape la luz no hace falta: está delante de todo, y el rayo de una luz de detrás al suelo de detrás nunca lo cruza; lo que se veía era la luz alumbrando la propia pieza. Las piezas con línea de suelo tapan con `castShadow` (como mucho 4 por escena). |
 | C4 | Móvil y Safari sin verificar | Temblor del sprite, opciones de diálogo, arrastre en la mochila; Safari/iOS. |
+
+## BASS
+
+| # | Pendiente | Notas |
+|---|-----------|-------|
+| B1 | **Mensajes de ayuda en móvil** | Explicar toques, pulsación larga, arrastre, objetos y joystick, con la tipografía original. Lista en [bass-menus-mobile](handoff/bass-menus-mobile-2026-12-26.md). |

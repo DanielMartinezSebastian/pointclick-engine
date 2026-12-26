@@ -39,9 +39,9 @@ Con `hover: true`, un toque solo apunta: envía `pointermove` donde se tocó, co
 recorrer la escena y tocar lo que se quiera identificar. El juego decide qué enseña al pasar el puntero; BASS pinta
 el nombre y su mira.
 
-En la demo, dos botones arriba a la derecha, sobre el juego, hechos con las casillas de la barra original:
-- **objetos**: abre la barra del juego y enseña el objeto que llevas;
-- **lupa**: activa y desactiva este modo, con la mira del juego.
+En la demo, los botones van arriba a la derecha, sobre el juego: objetos (la barra original), lupa (este modo), sonido y
+pausa. El objeto que se lleva en la mano aparece abajo a la izquierda, con una X para soltarlo. Con ratón son los mismos
+controles sin lupa ni joystick, agrupados abajo a la izquierda.
 
 Sin lupa, un toque actúa y no deja el nombre en pantalla, para que no se solape con lo que se dice. En el móvil los
 textos se pintan a la mitad del tamaño de los píxeles del juego (`textScale` 0,5).

@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, systemClock, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -86,6 +86,8 @@ interface UiState {
   rightAt: number;
   leftAt: number;
   menuOpen: boolean;
+  /** La abrió su botón: con ratón, no se recoge al apartar el puntero. */
+  menuPinned: boolean;
   /** Primer objeto que enseña la barra (las flechas lo mueven). */
   menuScroll: number;
   /** Objeto en la mano (cursor), o null. */
@@ -104,7 +106,7 @@ interface UiState {
   /** Filas nativas libres arriba para los botones del móvil: la barra de objetos baja debajo de ellos. */
   menuTop: number;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0 };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0 };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
@@ -116,21 +118,22 @@ export const setBassView = (view: View) => {
 };
 /** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
 export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
-export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : false });
+export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : state.menuPinned });
 /** Los objetos y el bocadillo pertenecen a la partida que acaba de empezar. */
-export const resetBassSession = () => set({ speech: null, pointer: null, held: null, menuOpen: false, menuScroll: 0 });
+export const resetBassSession = () => set({ speech: null, pointer: null, held: null, menuOpen: false, menuPinned: false, menuScroll: 0 });
 /** Disposición del móvil: escala del texto y filas que ocupan los botones de arriba. */
 export const setBassLayout = (textScale: number, menuTop: number) => {
   if (state.textScale !== textScale || state.menuTop !== menuTop) set({ textScale, menuTop });
 };
 export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
-export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, pointer: null });
-/** Estado de los botones del móvil: lupa, barra abierta y el objeto que enseña el botón de objetos. */
+export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, menuPinned: !state.menuOpen, pointer: null });
+/** Suelta el objeto de la mano (vuelve a la barra). */
+export const releaseBassItem = () => set({ held: null });
+/** Estado de los botones del móvil: lupa, barra abierta y el objeto que se lleva en la mano. */
 export function useBassButtons() {
   const { magnifier, menuOpen, held } = useUi();
-  const first = useInventoryStateStore((s) => menuItems(s.slots)[0]);
-  const item = held ?? first;
-  return { magnifier, menuOpen, itemIcon: item ? iconFor(item).icon : undefined };
+  const name = useInventoryStateStore((s) => s.slots.find((slot) => slot?.id === held)?.name);
+  return { magnifier, menuOpen, held: held && name ? { icon: iconFor(held).icon, name } : null };
 }
 
 /** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
@@ -185,7 +188,7 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
       callbacks.current.onDismiss?.();
     };
     // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
-    const timer = window.setTimeout(close, ([...line].length + 7) * CYCLE_MS);
+    const cancel = (getGameRuntime()?.getClock() ?? systemClock).setTimeout(close, ([...line].length + 7) * CYCLE_MS);
     // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
     const off = registerSpeechSkip(() => {
       const speaker = useDialogStore.getState().speaker;
@@ -193,7 +196,7 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
       close();
     });
     return () => {
-      window.clearTimeout(timer);
+      cancel();
       off();
       if (state.speech?.id === trigger) set({ speech: null });
     };
@@ -270,12 +273,12 @@ export function useBassPointer() {
         // Con el dedo, solo apunta la lupa; un toque que actúa no deja el nombre en pantalla.
         if (state.touch) { set({ pointer: state.magnifier ? pointer : null }); return; }
         const top = state.view[1];
-        const menuOpen = pointer[1] <= top + 1 ? true : pointer[1] >= top + MENU_HEIGHT ? false : state.menuOpen;
+        const menuOpen = pointer[1] <= top + 1 ? true : pointer[1] >= top + MENU_HEIGHT ? state.menuPinned : state.menuOpen;
         set({ pointer, menuOpen });
       },
       // El ratón que sale de la pantalla recoge la barra; un dedo «sale» cada vez que se levanta, y no debe.
       onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => {
-        if (e.pointerType !== "touch" && !state.touch) set({ pointer: null, menuOpen: false });
+        if (e.pointerType !== "touch" && !state.touch) set({ pointer: null, menuOpen: state.menuPinned });
       },
       // Los hotspots se activan en `pointerdown` con cualquier botón; la captura llega antes que el canvas: anota el
       // botón (BassVerbs elige "usar" con el derecho) y se queda los clics de la barra y los del objeto en la mano.
@@ -303,10 +306,10 @@ export function useBassPointer() {
             else {
               const item = items[state.menuScroll + hit.slot];
               // Con un objeto en la mano, pulsar otro intenta juntarlos; con el derecho se mira.
-              if (item && right && BASS_ITEM_LOOK[item]) { set({ menuOpen: false }); void getGameRuntime()?.runScript([act.say(BASS_ITEM_LOOK[item])]); }
+              if (item && right && BASS_ITEM_LOOK[item]) { set({ menuOpen: false, menuPinned: false }); void getGameRuntime()?.runScript([act.say(BASS_ITEM_LOOK[item])]); }
               else if (item && !right && state.held && state.held !== item) { getGameRuntime()?.executeCommand({ type: "inventory:combine", itemId: state.held, withItemId: item }); set({ held: null }); }
-              else if (item && !right && BASS_ITEM_USE.has(item)) { set({ menuOpen: false }); getGameRuntime()?.executeCommand({ type: "inventory:use", itemId: item }); }
-              else if (item && !right) set({ held: item, menuOpen: false });
+              else if (item && !right && BASS_ITEM_USE.has(item)) { set({ menuOpen: false, menuPinned: false }); getGameRuntime()?.executeCommand({ type: "inventory:use", itemId: item }); }
+              else if (item && !right) set({ held: item, menuOpen: false, menuPinned: false });
             }
             return;
           }

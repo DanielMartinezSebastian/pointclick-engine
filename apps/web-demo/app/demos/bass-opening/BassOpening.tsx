@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CutscenePlayer } from "@pointclick-engine/engine-renderer-r3f";
-import { useInputLockStore, useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
+import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@pointclick-engine/engine-core";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
+import { BassLabel } from "../bass-ref/BassLabel";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
 import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, HIDDEN_PLAYER, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
@@ -12,25 +13,17 @@ import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, HIDDEN_PLAYER, 
 /** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
 
-const STAIRS_DEATH = { title: "El vigilante ha visto a Foster", text: "La escalera estaba vigilada. Busca otra salida antes de bajar a la fábrica." };
+export const STAIRS_DEATH = { title: "El vigilante ha visto a Foster", text: "La escalera estaba vigilada. Busca otra salida antes de bajar a la fábrica." };
 
 type Stage = "title" | "intro" | "game" | "end" | "death";
 
-/** La ampliación comparte la introducción, los finales y la interfaz del comienzo. */
+/** Un juego montado sobre la interfaz del comienzo. La aventura completa tiene sus propios menús (`BassAdventure`). */
 export interface BassAdventureConfiguration {
   game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters" | "layer">;
   description: string;
   /** Evento que cierra la partida con un panel final; la ampliación no tiene. */
   endEvent?: string;
   endText?: string;
-  /** Aviso breve sobre la partida, sin interrumpirla. */
-  notice?: (event: { name: string; payload?: unknown }) => string | undefined;
-  /** Cartel de una muerte según su motivo; sin él, el de la escalera vigilada. */
-  death?: (reason: string) => { title: string; text: string } | undefined;
-  /** Guarda la partida en memoria al entrar en cada sala: tras una muerte, «Reintentar» vuelve a ese punto. */
-  autosave?: boolean;
-  /** Aviso previo a guardar, para apuntar lo que no está en las marcas. */
-  beforeSave?: (runtime: GameRuntime) => void;
   /** Aspectos del protagonista: cuál toca según las marcas, y sus personajes por sala. */
   playerSet?: (flags: Record<string, unknown>) => string;
   playerSets?: Record<string, NonNullable<BassGameProps["playerCharacters"]>>;
@@ -46,7 +39,7 @@ const OPENING_CONFIGURATION: BassAdventureConfiguration = {
 };
 
 /** Subtítulo con la fuente del juego, a resolución nativa (288 de los 320 píxeles), ampliado sin suavizar. */
-function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string; speaker?: string }) {
+export function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string; speaker?: string }) {
   const src = useMemo(() => {
     if (!font) return null;
     const color = (speaker && SUBTITLE_COLORS[speaker]) ?? "#e8e8f0";
@@ -57,8 +50,22 @@ function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string
   return <div className={own.subtitle}><img alt={text} src={src} /></div>;
 }
 
+/** Cuánto se ve el aviso de saltar la introducción (ms). */
+const SKIP_HINT_MS = 30_000;
+/** Aviso de la introducción, con la letra del juego: abajo, centrado y parpadeando despacio, al principio. */
+export function SkipHint() {
+  const [visible, setVisible] = useState(true);
+  const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(false), SKIP_HINT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return <div className={own.skip} data-testid="skip-hint"><BassLabel text={touch ? "Toca la pantalla para saltar la introducción" : "Haz clic o pulsa Escape para saltar la introducción"} scale={null} align="center" /></div>;
+}
+
 /** El personaje de Foster en cada sala: su aspecto, agachado, u oculto mientras un sprite de escena hace de él (escalera, cornisa, foso). */
-export function useFoster(configuration: BassAdventureConfiguration): NonNullable<BassGameProps["playerCharacters"]> {
+export function useFoster(configuration: Pick<BassAdventureConfiguration, "game" | "playerSets" | "playerSet">): NonNullable<BassGameProps["playerCharacters"]> {
   const { game, playerSets, playerSet } = configuration;
   const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"] || s.flags["h.foster"]));
   const crouched = useWorldStateStore((s) => Boolean(s.flags["opening.crouched"]));
@@ -76,50 +83,26 @@ export function useFoster(configuration: BassAdventureConfiguration): NonNullabl
  */
 export default function BassOpening({ configuration = OPENING_CONFIGURATION }: { configuration?: BassAdventureConfiguration }) {
   const [stage, setStage] = useState<Stage>("title");
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 4500);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  const [death, setDeath] = useState(STAIRS_DEATH);
-  const [resume, setResume] = useState(false);
-  const saved = useRef<Map<string, string>>(null);
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const sequence = intro as unknown as CutsceneSequence;
 
   const { game } = configuration;
-  const content = useMemo(() => {
-    const memory = (saved.current ??= new Map<string, string>());
-    return { ...game.content, storage: { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); }, removeItem: (key: string) => { memory.delete(key); } } };
-  }, [game.content]);
-  const restart = () => { saved.current?.clear(); setResume(false); setStage("title"); };
-  const retry = () => { if (!saved.current?.size) { restart(); return; } setResume(true); setStage("game"); };
+  const restart = () => setStage("title");
   const playerCharacters = useFoster(configuration);
   if (stage === "game") {
-    return (<>
-      <BassGame {...game} content={content} resume={resume}
+    return (
+      <BassGame {...game}
         playerCharacters={playerCharacters}
         onRuntime={(runtime) => {
           const cleanup = configuration.setup?.(runtime);
           const off = runtime.on("custom", (event) => {
-          const message = configuration.notice?.(event);
-          if (message) setNotice(message);
-          if (configuration.endEvent && event.name === configuration.endEvent) setStage("end");
-          if (event.name === OPENING_DEATH) {
-            setDeath(configuration.death?.(String((event.payload as { reason?: string } | undefined)?.reason)) ?? STAIRS_DEATH);
-            setStage("death");
-          }
+            if (configuration.endEvent && event.name === configuration.endEvent) setStage("end");
+            if (event.name === OPENING_DEATH) setStage("death");
           });
-          // Se guarda al recuperar el control en cada sala nueva, no a mitad de una escena.
-          let entered = false;
-          const save = () => { if (!entered || useInputLockStore.getState().inputLocked || useWorldStateStore.getState().flags["opening.failed"]) return; entered = false; configuration.beforeSave?.(runtime); runtime.executeCommand({ type: "game:save" }); };
-          const saving = configuration.autosave ? [runtime.on("scene:changed", () => { entered = true; setTimeout(save, 500); }), runtime.on("input:lockChanged", () => queueMicrotask(save))] : [];
-          return () => { cleanup?.(); off(); saving.forEach((stop) => stop()); };
+          return () => { cleanup?.(); off(); };
         }} />
-      {notice && <p className={own.notice} role="status">{notice}</p>}
-    </>);
+    );
   }
 
   return (
@@ -143,6 +126,7 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
               style={{ position: "absolute", inset: 0 }}
               sequence={sequence}
               onEnd={() => setStage("game")}
+              skipHint={<SkipHint />}
               renderSubtitle={(text, speaker) => <Subtitle font={font} text={text} speaker={speaker} />}
             />
           )}
@@ -155,9 +139,9 @@ export default function BassOpening({ configuration = OPENING_CONFIGURATION }: {
           )}
           {stage === "death" && (
             <div className={own.panel}>
-              <h2>{death.title}</h2>
-              <p>{death.text}</p>
-              <button type="button" onClick={retry}>Reintentar</button>
+              <h2>{STAIRS_DEATH.title}</h2>
+              <p>{STAIRS_DEATH.text}</p>
+              <button type="button" onClick={restart}>Reintentar</button>
             </div>
           )}
         </div>

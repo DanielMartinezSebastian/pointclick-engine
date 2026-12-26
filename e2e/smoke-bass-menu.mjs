@@ -1,0 +1,193 @@
+// Menús de BASS: inicio, pausa real, seis partidas, ajustes y controles táctiles. Requiere el servidor en marcha.
+// Uso: node e2e/smoke-bass-menu.mjs [http://localhost:3000]
+import assert from "node:assert/strict";
+import { chromium, devices } from "playwright";
+
+const url = `${process.argv[2] ?? "http://localhost:3000"}/demos/bass`;
+const PREFIX = "pointclick-bass:v1:slot-";
+const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+
+async function open(options) {
+  const context = await browser.newContext(options), page = await context.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const status = page.getByTestId("bass-status"), player = page.getByTestId("bass-player");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const flags = async () => JSON.parse(await player.getAttribute("data-flags"));
+  const native = async (x, y) => { const b = await page.getByTestId("bass-ref").boundingBox(); return [b.x + x * b.width / 320, b.y + y * b.height / 192]; };
+  const click = async (x, y, b = "right") => page.mouse.click(...await native(x, y), { button: b });
+  const quiet = async () => await status.getAttribute("data-locked") === "false" && await status.getAttribute("data-speech") === "off" && await player.getAttribute("data-walking") === "false" && await status.getAttribute("data-animating") === "false";
+  const settle = async (skip) => {
+    for (let i = 0; i < 600; i++) {
+      if (await status.getAttribute("data-speech") === "on") await skip();
+      if (await quiet()) { await page.waitForTimeout(600); if (await quiet()) return; }
+      await page.waitForTimeout(150);
+    }
+    throw new Error("la partida no se asienta");
+  };
+  const start = async () => {
+    await button("Nueva partida").click();
+    await page.getByTestId("cutscene").waitFor();
+    await page.getByTestId("skip-hint").getByRole("img", { name: /saltar la introducción/ }).waitFor();
+    await page.keyboard.press("Escape");
+    await status.waitFor({ state: "attached", timeout: 60000 });
+  };
+  /** Todo lo que se mueve en la partida, para comprobar que en pausa no cambia nada. */
+  const world = () => player.evaluate((el) => JSON.stringify({ ...el.dataset }));
+  return { context, page, errors, status, player, button, flags, native, click, settle, start, world };
+}
+
+try {
+  // ── Escritorio ──
+  const { page, errors, status, player, button, click, settle, start, world } = await open({ viewport: { width: 1280, height: 860 } });
+  const skip = () => click(160, 30, "left");
+  const slot = (n) => page.getByTestId(`slot-${n}`);
+  const stored = () => page.evaluate((p) => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(p))), PREFIX);
+  await page.goto(url, { timeout: 60000 });
+  await button("Nueva partida").waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Continuar/ }).count(), 0, "sin partidas no hay Continuar");
+  assert.ok(await button("Cargar partida").isDisabled());
+
+  await button("Opciones").click();
+  await page.getByRole("slider", { name: "Música" }).fill("25");
+  await button("Grande").click();
+  await button("Listo").click();
+  await button("Créditos").click();
+  assert.equal(await page.getByRole("link", { name: /GitHub/ }).getAttribute("href"), "https://github.com/DanielMartinezSebastian/pointclick-engine");
+  await button("Ver créditos originales").click();
+  for (const name of ["Dave Gibbons", "Tony Warriner", "Copyright 1994 Revolution Software Limited"]) assert.ok(await page.getByText(name).count() > 0, name);
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  console.log("inicio, opciones y créditos");
+
+  // Pausa a mitad de la escena inicial: la conversación y sus guiones se quedan donde estaban.
+  await start();
+  await page.waitForFunction(() => document.querySelector('[data-testid="bass-status"]')?.dataset.speech === "on", null, { timeout: 180000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Pausa" }).waitFor();
+  const frozen = await world(), line = await status.getAttribute("data-speech-key");
+  await page.waitForTimeout(6000);
+  assert.equal(await world(), frozen, "en pausa no cambia nada");
+  assert.equal(await status.getAttribute("data-speech-key"), line);
+  await button("Guardar partida").click();
+  assert.ok(await button("Guardar en 01").isDisabled(), "a mitad de escena no se guarda");
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  await page.waitForFunction((k) => document.querySelector('[data-testid="bass-status"]')?.dataset.speechKey !== k, line, { timeout: 20000 });
+  await settle(skip);
+  console.log("pausa real y reanudación");
+
+  // Pausa a mitad de un paseo.
+  await click(200, 78, "left"); await page.waitForTimeout(700);
+  await button("Pausa").click();
+  const walking = await player.getAttribute("data-player");
+  await page.waitForTimeout(2000);
+  assert.equal(await player.getAttribute("data-player"), walking, "Foster no anda en pausa");
+  await button("Reanudar").click();
+  await settle(skip);
+
+  // Guardar, con nombre que contiene teclas de movimiento; sobrescribir pide permiso y se puede cancelar.
+  const saveAs = async (n, name) => { await slot(n).click(); await page.getByLabel("Nombre de la partida").fill(""); await page.getByLabel("Nombre de la partida").pressSequentially(name); await button(`Guardar en 0${n + 1}`).click(); };
+  await page.keyboard.press("p");
+  await button("Guardar partida").click();
+  await saveAs(1, "Pasada añeja");
+  await page.getByText("Partida 02 guardada.").waitFor();
+  const first = (await stored())[`${PREFIX}1`], parsed = JSON.parse(first);
+  assert.equal(parsed.info.name, "Pasada añeja");
+  assert.match(parsed.info.thumbnail, /^data:image\/jpeg/);
+  assert.ok(first.length < 60000, `una partida ocupa ${first.length}`);
+  await saveAs(1, "Otra"); await page.getByRole("dialog", { name: /Sobrescribir/ }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal((await stored())[`${PREFIX}1`], first, "cancelar conserva la partida");
+  // Sin sitio: avisa y conserva lo anterior.
+  await page.evaluate(() => { window.__setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); }; });
+  await button("Guardar en 02").click(); await button("Sobrescribir").click();
+  await page.getByText(/No se ha podido guardar/).waitFor();
+  await page.evaluate(() => { Storage.prototype.setItem = window.__setItem; });
+  assert.equal((await stored())[`${PREFIX}1`], first, "un fallo conserva la partida");
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  console.log(`guardado (${Math.round(first.length / 1024)} KB), sobrescritura y falta de sitio`);
+
+  // Otra posición en otra ranura, con «Guardar y volver».
+  const place = await player.getAttribute("data-player");
+  await click(100, 78, "left"); await settle(skip);
+  const second = await player.getAttribute("data-player");
+  assert.notEqual(second, place);
+  await page.keyboard.press("Escape"); await button("Menú principal").click();
+  await page.getByRole("dialog", { name: /menú principal/ }).waitFor();
+  await page.keyboard.press("Escape"); // cancela el aviso, no la pausa
+  assert.ok(await button("Reanudar").isVisible());
+  await button("Menú principal").click(); await button("Guardar y volver").click();
+  await page.keyboard.press("Escape"); // salir de las ranuras no sale de la partida
+  assert.ok(await button("Reanudar").isVisible());
+  await button("Menú principal").click(); await button("Guardar y volver").click();
+  await saveAs(2, "Segunda");
+  await page.getByRole("button", { name: /^Continuar/ }).waitFor();
+
+  // Tras recargar la página: continuar abre la última; cargar, la otra; los ajustes son los elegidos.
+  await page.evaluate((p) => { localStorage.setItem(`${p}4`, "{roto"); localStorage.setItem(`${p}5`, JSON.stringify({ info: {}, snapshot: { version: 99 } })); }, PREFIX);
+  await page.reload();
+  await page.getByRole("button", { name: /^Continuar/ }).click();
+  await status.waitFor({ state: "attached" }); await settle(skip);
+  const near = async (expected, message) => { const [a, b] = [await player.getAttribute("data-player"), expected].map((p) => p.split(",").map(Number)); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 3, `${message}: ${a} y ${b}`); };
+  await near(second, "continuar vuelve a la última partida");
+  const alone = await player.evaluate((el) => JSON.parse(el.dataset.scripts).toSorted().join());
+  await page.keyboard.press("Escape"); await button("Cargar partida").click();
+  assert.deepEqual(await Promise.all([0, 1, 2, 4, 5].map((n) => slot(n).getAttribute("data-status"))), ["empty", "saved", "saved", "corrupt", "incompatible"]);
+  await slot(4).click(); assert.ok(await button("Cargar la 05").isDisabled());
+  await slot(1).click(); await button("Cargar la 02").click();
+  if (await page.getByRole("dialog", { name: /Cargar otra/ }).count()) await button("Cargar").last().click();
+  await page.waitForTimeout(1000); await status.waitFor({ state: "attached" }); await settle(skip);
+  await near(place, "cargar la otra partida");
+  assert.equal(await player.evaluate((el) => JSON.parse(el.dataset.scripts).toSorted().join()), alone, "cargar no duplica rutinas");
+  await page.keyboard.press("Escape"); await button("Opciones").click();
+  assert.equal(await page.getByRole("slider", { name: "Música" }).inputValue(), "25");
+  assert.equal(await button("Grande").getAttribute("aria-pressed"), "true");
+  await button("Restablecer").click();
+  assert.equal(await page.getByRole("slider", { name: "Música" }).inputValue(), "60");
+  console.log("continuar, cargar tras recargar, partidas ilegibles y ajustes");
+
+  // Muerte: reintentar vuelve a la sala con el control.
+  await button("Listo").click(); await button("Reanudar").click();
+  await click(56, 73);
+  await button("Reintentar").waitFor({ timeout: 40000 });
+  await button("Reintentar").click();
+  await status.waitFor({ state: "attached" }); await settle(skip);
+  assert.equal(await status.getAttribute("data-scene"), "bass-s0-high");
+  await page.keyboard.press("Escape"); await button("Menú principal").click(); await button("Volver sin guardar").click();
+  await button("Nueva partida").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("muerte, reintento y vuelta sin guardar");
+
+  // ── Móvil, vertical y apaisado ──
+  for (const device of ["Pixel 7", "Pixel 7 landscape"]) {
+    const m = await open({ ...devices[device] });
+    await m.page.goto(url); await m.start();
+    const tap = async (x, y) => m.page.touchscreen.tap(...await m.native(x, y));
+    const view = m.page.viewportSize(), touchSkip = () => m.page.touchscreen.tap(view.width / 2, view.height / 2);
+    await m.settle(touchSkip);
+    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 48 && b.height >= 48 && b.x >= 0 && b.x + b.width <= view.width, name); }
+    // La lupa apunta sin actuar.
+    const explore = m.button("Explorar: tocar solo para ver nombres");
+    await explore.tap(); await m.page.getByRole("img", { name: "Toca para ver nombres" }).waitFor();
+    const before = await m.player.getAttribute("data-events"), feet = (await m.player.getAttribute("data-player")).split(",").map(Number);
+    await tap(feet[0] + 20, feet[1] - 20); await m.page.waitForTimeout(800);
+    assert.equal(await m.player.getAttribute("data-events"), before, "la lupa no actúa");
+    await explore.tap();
+    // Pausa con el dedo: nada llega al juego por debajo del menú.
+    await m.button("Pausa").tap(); await m.page.getByRole("dialog", { name: "Pausa" }).waitFor();
+    const still = await m.world();
+    await m.page.touchscreen.tap(8, view.height / 2); await m.page.waitForTimeout(1500);
+    assert.equal(await m.world(), still);
+    for (const name of ["Opciones", "Guardar partida"]) {
+      await m.button(name).tap(); await m.page.waitForTimeout(150);
+      const wide = await m.page.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].at(-1).firstElementChild.getBoundingClientRect().right - innerWidth);
+      assert.ok(wide <= 0, `${name} se sale ${wide} px`);
+      if (name === "Opciones") await m.button("Listo").tap(); else { await m.button("Guardar en 01").tap(); await m.page.getByText("Partida 01 guardada.").waitFor(); await m.button("Volver").last().tap(); }
+    }
+    // Girar el móvil en pausa vuelve a pintar el fotograma detenido.
+    await m.page.setViewportSize({ width: view.height, height: view.width }); await m.page.waitForTimeout(500);
+    await m.button("Reanudar").tap(); await m.settle(touchSkip);
+    assert.equal(await m.player.getAttribute("data-walking"), "false", "cerrar el menú no mueve a Foster");
+    assert.deepEqual(m.errors, []);
+    await m.context.close();
+    console.log(`${device}: controles, lupa, pausa y guardado`);
+  }
+} finally { await browser.close(); }
