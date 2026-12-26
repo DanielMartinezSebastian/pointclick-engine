@@ -1,7 +1,7 @@
 # Pasos del recorrido completo (playthrough.test.ts). «use/look/talk zona», «item objeto zona», «choose texto», «exhaust» agota la charla,
 # «wait/tick segundos», «until marca valor», «start» abre un terminal, «key» pulsa su tecla, «go/chase» recorren el parque.
 ## 1
-{"scene":"bass-s7","items":["spanner","card","shades","sandwich","bar"],"flags":{"opening.started":true,"opening.escaped":true,"opening.guardGone":true,"opening.jobsGone":true,"opening.smallDoorClosed":true,"door.open":true,"joey.back":true,"joey.greeted":true,"walkway.joey":true,"v.joey_section":2,"v.joey_text":7,"v.monitor_watching":42,"v.steam_flag":3,"l.monitor":18,"v.gordon_back":42,"v.lamb_section":2}}
+{"scene":"bass-s7","items":["spanner","card","shades","sandwich","bar"],"flags":{"opening.started":true,"opening.escaped":true,"opening.guardGone":true,"opening.jobsGone":true,"opening.smallDoorClosed":true,"door.open":true,"joey.back":true,"joey.greeted":true,"walkway.joey":true,"v.seen_lock":42,"v.joey_section":2,"v.joey_text":7,"v.monitor_watching":42,"v.steam_flag":3,"l.monitor":18,"v.gordon_back":42,"v.lamb_section":2}}
 look lift_notice
 use factory_entry
 talk anita

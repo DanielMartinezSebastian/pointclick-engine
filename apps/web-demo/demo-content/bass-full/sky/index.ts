@@ -28,9 +28,9 @@ export const SKY_PLAYER_SETS = Object.fromEntries(["0", "1", "2", "3"].map((set)
 export const SKY_COLORS = Object.fromEntries(SKIES.flatMap(({ block }) => Object.entries(block.colors)).flatMap(([id, color]) => (color ? [[id, color], [`voice:${id}`, color]] : [])));
 /** Textos de todos los bloques, una vez cada uno. */
 export const skyRules = (taken: ReadonlySet<string>) => [...new Map(SKIES.flatMap((sky) => sky.rules).filter((rule) => !taken.has(rule.key)).map((rule) => [rule.key, rule])).values()];
-/** Guion 40: Foster sale del horno por la escalera; Joey lo sigue volando. */
+/** Guion 40: Foster sale del horno por la escalera; Joey lo sigue volando. `seen_lock` lo pone la cerradura del horno (guion 4210): sin él, la escalera cree que la partida empezó aquí. */
 export const CLIMB_UP: Action[] = [
-  act.branch(branch(cond.not(cond.flag("v.joey_section")), act.setFlag("v.joey_section", 1))), act.setFlag(JOEY_UP), ...INDUSTRY.script("upstairs", S3),
+  act.branch(branch(cond.not(cond.flag("v.joey_section")), act.setFlag("v.joey_section", 1))), act.setFlag(JOEY_UP), act.setFlag("v.seen_lock", 42), ...INDUSTRY.script("upstairs", S3),
 ];
 /** Guion 51: con el garfio, Foster se columpia desde la cornisa hasta el cuartel de Seguridad. */
 export const SWING: Action[] = INDUSTRY.script("swing", S1);
