@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShapeGeometry, type Group, type Mesh } from "three";
 
-import { useSceneStore } from "@pointclick-engine/engine-core";
+import { getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/engine-core";
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { DEFAULT_SPEECH_LAYOUT, layoutSpeechText } from "./speech/speechLayout";
@@ -96,7 +96,8 @@ export default function SpeechBubble({
   const normalizedText = useMemo(() => text.trim(), [text]);
   const [displayedText, setDisplayedText] = useState("");
   const [typed, setTyped] = useState(false);
-  const dismissTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
+  /** Cancela el cierre pendiente. */
+  const dismissTimerRef = useRef<(() => void) | null>(null);
   const skipTypingRef = useRef<(() => void) | null>(null);
   /** Salto de un click: completa la linea si se esta escribiendo; si no, la cierra. */
   const skipRef = useRef<(() => void) | null>(null);
@@ -150,7 +151,10 @@ export default function SpeechBubble({
     let charsSinceLastSound = 0;
     const msPerChar = Math.max(14, Math.floor(1000 / Math.max(1, charsPerSecond)));
     const charsPerSound = Math.max(1, Math.round(charsPerSecond / 8));
-    const timerHolder: { current: ReturnType<typeof globalThis.setInterval> | null } = { current: null };
+    // Reloj de la partida: en pausa, ni se escribe ni se cierra.
+    const clock = getGameRuntime()?.getClock() ?? systemClock;
+    /** Cancela la letra siguiente. */
+    const timerHolder: { current: (() => void) | null } = { current: null };
     setTyped(false);
 
     // Cierre unico: por el tiempo de lectura o por un click, nunca los dos.
@@ -158,10 +162,8 @@ export default function SpeechBubble({
     const close = () => {
       if (closed || !onDismiss || persistentRef.current) return;
       closed = true;
-      if (dismissTimerRef.current !== null) {
-        globalThis.clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = null;
-      }
+      dismissTimerRef.current?.();
+      dismissTimerRef.current = null;
       onDismiss();
     };
 
@@ -171,15 +173,13 @@ export default function SpeechBubble({
       if (onDismiss && !persistentRef.current) {
         const wordCount = normalizedText.trim().split(/\s+/).filter(Boolean).length;
         const readMs = clamp(wordCount * MS_PER_WORD_READ, MIN_READ_MS, MAX_READ_MS);
-        dismissTimerRef.current = globalThis.setTimeout(close, readMs);
+        dismissTimerRef.current = clock.setTimeout(close, readMs);
       }
     };
 
     skipTypingRef.current = () => {
-      if (timerHolder.current !== null) {
-        globalThis.clearInterval(timerHolder.current);
-        timerHolder.current = null;
-      }
+      timerHolder.current?.();
+      timerHolder.current = null;
       setDisplayedText(wrappedText);
       skipTypingRef.current = null;
       startDismissTimer();
@@ -192,7 +192,7 @@ export default function SpeechBubble({
     skipRef.current = skip;
     const offSkip = registerSpeechSkip(skip);
 
-    timerHolder.current = globalThis.setInterval(() => {
+    const reveal = () => {
       index += 1;
       const newChar = wrappedText[index - 1];
       setDisplayedText(wrappedText.slice(0, index));
@@ -206,25 +206,21 @@ export default function SpeechBubble({
       }
 
       if (index >= wrappedText.length) {
-        globalThis.clearInterval(timerHolder.current!);
         timerHolder.current = null;
         skipTypingRef.current = null;
         startDismissTimer();
-      }
-    }, msPerChar);
+      } else timerHolder.current = clock.setTimeout(reveal, msPerChar);
+    };
+    timerHolder.current = clock.setTimeout(reveal, msPerChar);
 
     return () => {
       offSkip();
       skipRef.current = null;
-      if (timerHolder.current !== null) {
-        globalThis.clearInterval(timerHolder.current);
-        timerHolder.current = null;
-      }
+      timerHolder.current?.();
+      timerHolder.current = null;
       skipTypingRef.current = null;
-      if (dismissTimerRef.current !== null) {
-        globalThis.clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = null;
-      }
+      dismissTimerRef.current?.();
+      dismissTimerRef.current = null;
     };
   }, [charsPerSecond, instant, wrappedText, normalizedText, onDismiss, onLetterRevealed, trigger, visible]);
 
@@ -273,11 +269,10 @@ export default function SpeechBubble({
   // ── Aparicion con rebote e indicador de "clic para seguir" ─────────────────
   const popRef = useRef<Group | null>(null);
   const cueRef = useRef<Mesh | null>(null);
-  const bornAtRef = useRef<number | null>(null);
-  useFrame(({ clock }) => {
-    const now = clock.getElapsedTime();
-    if (bornAtRef.current === null) bornAtRef.current = now;
-    const t = (now - bornAtRef.current) / POP_SECONDS;
+  const ageRef = useRef(0);
+  useFrame((_, delta) => {
+    const now = (ageRef.current += delta);
+    const t = now / POP_SECONDS;
     if (popRef.current) popRef.current.scale.setScalar(instant ? 1 : popScale(t));
     if (cueRef.current) cueRef.current.position.y = -bubbleHeight / 2 + PAD_Y * 0.55 + Math.sin(now * 6) * 0.025;
   });

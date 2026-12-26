@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { getSceneAnimationState, useSceneAnimationStore } from "@pointclick-engine/engine-core";
+import { getGameRuntime, getSceneAnimationState, systemClock, useSceneAnimationStore } from "@pointclick-engine/engine-core";
 
 import { toSpriteAnimation, type CharacterDefinition, type ResolvedSpriteAnimation } from "./character";
 
@@ -20,8 +20,8 @@ export function useActionClip(target: string, character: CharacterDefinition | u
       return;
     }
     const ms = (clip.frames.length * 1000) / Math.max(1, clip.fps);
-    const timer = setTimeout(() => getSceneAnimationState().finish(target, request.seq), ms);
-    return () => clearTimeout(timer);
+    // Reloj de la partida: en pausa, el clip y el guion que lo espera se detienen a la vez.
+    return (getGameRuntime()?.getClock() ?? systemClock).setTimeout(() => getSceneAnimationState().finish(target, request.seq), ms);
   }, [target, request, clip]);
 
   return resolved;

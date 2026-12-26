@@ -26,16 +26,16 @@ export function resolvePlayerResetReason(
 
 /**
  * Donde recolocar al jugador. Pura, sin React.
- * - Cambio de escena: donde `setScene` dejo al jugador al entrar (el `spawnPosition` de la
- *   transicion o del `scene:set`, o el `playerSpawn` destino si no traia ninguno).
- * - Montaje inicial y respawn: el `playerSpawn` de la escena.
+ * - Montaje inicial y cambio de escena: donde el store tiene al jugador al entrar (el `spawnPosition` de la
+ *   transicion o del `scene:set`, la posicion de la partida cargada, o el `playerSpawn` si no habia ninguna).
+ * - Respawn: el `playerSpawn` de la escena.
  */
 export function resolvePlayerResetPosition(
   reason: PlayerResetReason,
   scenePlayerSpawn: GameVec3,
   sceneEntryPosition: GameVec3 | null,
 ): GameVec3 {
-  const source = reason === "scene-change" && sceneEntryPosition ? sceneEntryPosition : scenePlayerSpawn;
+  const source = reason !== "respawn" && sceneEntryPosition ? sceneEntryPosition : scenePlayerSpawn;
   return [source[0], source[1], source[2]];
 }
 

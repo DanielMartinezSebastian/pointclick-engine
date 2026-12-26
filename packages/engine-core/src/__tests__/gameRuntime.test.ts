@@ -99,11 +99,12 @@ describe("registry", () => {
     rt.dispose();
     rt = createGameRuntime({ scenes: [makeScene("rt-pl-b")] });
     expect(rt.getPlayerLight()).toBeUndefined();
-    expect(rt.getClock()).toBe(systemClock);
+    expect(Math.abs(rt.getClock().now() - systemClock.now())).toBeLessThan(50);
     rt.dispose();
     const clock = new HeadlessClock();
     rt = createGameRuntime({ scenes: [makeScene("rt-pl-c")], clock });
-    expect(rt.getClock()).toBe(clock);
+    clock.advance(70);
+    expect(rt.getClock().now()).toBe(70);
   });
 
   it("toRuntimeScene conserva lighting y camera (y sin ellos, undefined)", () => {

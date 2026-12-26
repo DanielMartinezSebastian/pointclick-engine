@@ -89,9 +89,10 @@ export function applySnapshot(snapshot: GameSnapshot): boolean {
     visitedSceneIds: snapshot.visitedSceneIds,
   });
 
-  useSceneStore
-    .getState()
-    .setScene(sceneConfig.id, toRuntimeScene(sceneConfig), snapshot.playerPosition);
+  const { sceneId, setScene, placePlayer } = useSceneStore.getState();
+  setScene(sceneConfig.id, toRuntimeScene(sceneConfig), snapshot.playerPosition);
+  // En la misma escena el renderer no ve ningún cambio: hay que pedirle que recoloque al jugador.
+  if (sceneId === sceneConfig.id) placePlayer(snapshot.playerPosition ?? sceneConfig.playerSpawn);
   return true;
 }
 
@@ -158,6 +159,13 @@ function isValidSnapshot(v: Record<string, unknown>): boolean {
   );
 }
 
+/** Migra y valida una instantánea ya leída; null si no sirve (forma inesperada, versión posterior o sin migración). */
+export function parseSnapshot(value: unknown): GameSnapshot | null {
+  if (!isObj(value)) return null;
+  const migrated = applySaveMigrations(value);
+  return migrated && isValidSnapshot(migrated) ? (migrated as unknown as GameSnapshot) : null;
+}
+
 /**
  * Lee y valida la partida. Devuelve null si no existe, JSON inválido, forma inesperada,
  * versión superior a la soportada o sin migración disponible. Nunca lanza.
@@ -166,11 +174,7 @@ export function loadGame(storage: KeyValueStoragePort, opts: SaveOptions = {}): 
   try {
     const text = storage.getItem(opts.key ?? SAVE_STORAGE_KEY);
     if (!text) return null;
-    const parsed: unknown = JSON.parse(text);
-    if (!isObj(parsed)) return null;
-    const migrated = applySaveMigrations(parsed);
-    if (!migrated || !isValidSnapshot(migrated)) return null;
-    return migrated as unknown as GameSnapshot;
+    return parseSnapshot(JSON.parse(text));
   } catch {
     return null;
   }

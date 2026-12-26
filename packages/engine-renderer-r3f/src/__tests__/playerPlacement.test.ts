@@ -33,7 +33,8 @@ describe("resolvePlayerResetPosition", () => {
   });
   it("respawn y montaje inicial usan el playerSpawn", () => {
     expect(resolvePlayerResetPosition("respawn", spawn, [-9, -1.1, 18])).toEqual(spawn);
-    expect(resolvePlayerResetPosition("initial-mount", spawn, [-9, -1.1, 18])).toEqual(spawn);
+    expect(resolvePlayerResetPosition("initial-mount", spawn, [-9, -1.1, 18])).toEqual([-9, -1.1, 18]);
+    expect(resolvePlayerResetPosition("initial-mount", spawn, null)).toEqual(spawn);
   });
 });
 

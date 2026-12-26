@@ -32,6 +32,7 @@ export {
   type DialogueStoreState,
   type DialogueChoiceView,
 } from "./dialogueStore";
+export { usePauseStore, getPauseState, type PauseStoreState } from "./pauseStore";
 export { useInputLockStore, getInputLockState, type InputLockStoreState } from "./inputLockStore";
 export {
   useSceneAnimationStore,
@@ -96,8 +97,10 @@ export {
   clearSave,
   resetGameState,
   applySaveMigrations,
+  parseSnapshot,
   type GameSnapshot,
   type SnapshotMigration,
 } from "./saveGame";
+export { createSaveSlots, type SaveSlot, type SaveSlotInfo, type SaveSlotResult, type SaveSlots, type SaveSlotsOptions } from "./saveSlots";
 export { migrateLegacySave, LEGACY_SCENE_ID_STORAGE_KEY } from "./saveGameLegacy";
 export { useNpcMotionStore, npcMotionKey, type NpcMotionState } from "./npcMotionStore";

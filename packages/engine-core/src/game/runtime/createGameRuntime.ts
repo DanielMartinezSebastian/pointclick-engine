@@ -1,6 +1,6 @@
 import { EventBus } from "../../events";
 import { CommandHandler } from "../commands/CommandHandler";
-import { setSceneStoreEmitter, useSceneStore, useWorldStateStore } from "../state";
+import { getPauseState, setSceneStoreEmitter, useSceneStore, useWorldStateStore } from "../state";
 import type { GameEvent, GameEventType, GameEventHandler } from "../events/types";
 import type {
   GameRuntime,
@@ -28,6 +28,7 @@ import { registerHotspotCommands } from "../narrative/hotspots";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
 import { systemClock } from "../../ports/clock";
+import { createPausableClock } from "../../ports/pausableClock";
 import { validateContent, type ContentIssue } from "../narrative/validateContent";
 
 const isDevelopment = (): boolean =>
@@ -107,19 +108,20 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
 
   const bus = new EventBus();
   const commands = new CommandHandler();
+  const clock = createPausableClock(config.clock ?? systemClock);
 
   setSceneStoreEmitter((event) => bus.emit(event.type, event));
   const unregisterExecutors = registerRuntimeExecutors(commands, bus, config, () => { sequencer.cancelAll(); npcMotion.reset(); });
   const unwireWorldState = wireWorldState(bus);
 
   // Secuenciador narrativo: despacha comandos por el handle y espera eventos del bus.
-  const npcMotion = createNpcMotionController(config.clock ?? systemClock, (id) => sceneRegistry.get(id));
+  const npcMotion = createNpcMotionController(clock, (id) => sceneRegistry.get(id));
   const sequencer = createSequencer({
     npcMotion,
     execute: (cmd) => runtime.executeCommand(cmd),
     emit: (event) => bus.emit(event.type, event),
     on: (type, handler) => bus.on(type, handler as (data: unknown) => void),
-    clock: config.clock ?? systemClock,
+    clock,
     instantWalk: config.instantWalk ?? false,
     random: config.random,
     getItem: (id) => itemRegistry.get(id),
@@ -152,14 +154,28 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     getRules: () => Object.fromEntries(ruleRegistry),
     getDialogues: () => Object.fromEntries(dialogueRegistry),
     getPlayerLight: () => config.playerLight,
-    getClock: () => config.clock ?? systemClock,
+    getClock: () => clock,
     executeCommand: (cmd) => commands.execute(cmd),
     on: <T extends GameEventType>(type: T, handler: GameEventHandler<T>) =>
       bus.on(type, handler as (data: unknown) => void),
     emit: (event: GameEvent) => bus.emit(event.type, event),
     runScript: (script, opts) => sequencer.run(script, opts),
     registerHandler: (name, fn) => sequencer.registerHandler(name, fn),
+    pause: () => {
+      if (clock.isPaused()) return;
+      clock.pause();
+      getPauseState().setPaused(true);
+      bus.emit("game:paused", { type: "game:paused" });
+    },
+    resume: () => {
+      if (!clock.isPaused()) return;
+      clock.resume();
+      getPauseState().setPaused(false);
+      bus.emit("game:resumed", { type: "game:resumed" });
+    },
+    isPaused: () => clock.isPaused(),
     dispose: () => {
+      if (clock.isPaused()) getPauseState().setPaused(false);
       dialogueEngine.dispose();
       sequencer.dispose();
       npcMotion.dispose();

@@ -103,10 +103,13 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   /** Animación en curso, cuándo empezó y la petición que la lanzó (para marcarla al acabar). */
   const playing = useRef({ name: sprite.animation, start: -1, seq: -1 });
 
-  useFrame(({ clock }) => {
+  /** Segundos de escena, sin la pausa (el reloj de R3F vuelve a cero al reanudar). */
+  const time = useRef(0);
+
+  useFrame((_, delta) => {
+    const now = (time.current += delta);
     const mesh = meshRef.current;
     if (!mesh) return;
-    const now = clock.getElapsedTime();
     const state = playing.current;
     if (request && !request.done && request.seq !== state.seq && sprite.animations[request.animation]) {
       playing.current = { name: request.animation, start: now, seq: request.seq };

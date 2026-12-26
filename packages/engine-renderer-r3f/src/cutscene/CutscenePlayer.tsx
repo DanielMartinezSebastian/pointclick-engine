@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { cutsceneAssets, cutsceneFrameRect, cutsceneStepKind, type CutsceneSequence, type CutsceneStep } from "@pointclick-engine/engine-core";
 import { playCutsceneVoice } from "./voice";
 
+export interface CutsceneVolumes { voice?: number; sound?: number; music?: number }
+
 export interface CutscenePlayerProps {
   sequence: CutsceneSequence;
   /** Al acabar (`skipped`: el jugador la saltó). */
@@ -12,9 +14,11 @@ export interface CutscenePlayerProps {
   skippable?: boolean;
   /** Sin sonido (las voces se siguen esperando por su duración). */
   muted?: boolean;
+  /** Volumen (0 a 1) de cada parte, para los ajustes del jugador. Por defecto, completo. */
+  volumes?: CutsceneVolumes;
   /** Subtítulo de la voz en curso; por defecto, texto blanco abajo. Un juego pinta el suyo (su fuente, su color). */
   renderSubtitle?: (text: string, speaker: string | undefined) => ReactNode;
-  /** Aviso de que se puede saltar; `null` lo quita. */
+  /** Aviso de que se puede saltar: un texto va arriba a la derecha; un elemento propio se coloca solo. `null` lo quita. */
   skipHint?: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -49,11 +53,12 @@ const loadImage = (url: string) => new Promise<HTMLImageElement | null>((resolve
  * antes de empezar. Pensado para introducciones y secuencias de vídeo de aventuras clásicas.
  */
 export function CutscenePlayer({
-  sequence, onEnd, skippable = true, muted = false, renderSubtitle, skipHint = "Toca o pulsa Escape para saltar", className, style,
+  sequence, onEnd, skippable = true, muted = false, volumes, renderSubtitle, skipHint = "Toca o pulsa Escape para saltar", className, style,
 }: CutscenePlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runRef = useRef<Running | null>(null);
   const mutedRef = useRef(muted);
+  const volumesRef = useRef(volumes);
   const onEndRef = useRef(onEnd);
   useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
   const [subtitle, setSubtitle] = useState<{ text: string; speaker?: string } | null>(null);
@@ -64,8 +69,12 @@ export function CutscenePlayer({
   useEffect(() => {
     mutedRef.current = muted;
     const run = runRef.current;
-    for (const el of [run?.voice, run?.sound, run?.music]) if (el) el.muted = muted;
-  }, [muted]);
+    volumesRef.current = volumes;
+    for (const part of ["voice", "sound", "music"] as const) {
+      const el = run?.[part];
+      if (el) { el.muted = muted; el.volume = volumes?.[part] ?? 1; }
+    }
+  }, [muted, volumes]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,10 +86,11 @@ export function CutscenePlayer({
     setReady(false);
     setSubtitle(null);
     setOpacity(0);
-    const audio = (url: string, loop = false, play = true) => {
+    const audio = (part: keyof CutsceneVolumes, url: string, loop = false, play = true) => {
       const el = new Audio(url);
       el.loop = loop;
       el.muted = mutedRef.current;
+      el.volume = volumesRef.current?.[part] ?? 1;
       if (play) void el.play().catch(() => undefined);
       return el;
     };
@@ -154,7 +164,7 @@ export function CutscenePlayer({
         case "voice": {
           const { voice, text, speaker } = s as { voice: string; text?: string; speaker?: string };
           run.stopVoice?.();
-          const el = audio(voice, false, false);
+          const el = audio("voice", voice, false, false);
           run.voice = el;
           setSubtitle(text ? { text, ...(speaker ? { speaker } : {}) } : null);
           const playing = playCutsceneVoice(el, () => { if (!run.cancelled && run.voice === el) setSubtitle(null); });
@@ -166,11 +176,11 @@ export function CutscenePlayer({
         case "sound": {
           const { sound, loop } = s as { sound: string; loop?: boolean };
           run.sound?.pause();
-          run.sound = audio(sound, loop ?? false);
+          run.sound = audio("sound", sound, loop ?? false);
           return;
         }
         case "stopSound": run.sound?.pause(); run.sound = null; return;
-        case "music": run.music?.pause(); run.music = audio((s as { music: string }).music, true); return;
+        case "music": run.music?.pause(); run.music = audio("music", (s as { music: string }).music, true); return;
         case "delay": await sleep((s as { delay: number }).delay); return;
         case "clear": { const [x, y, w, h] = (s as { clear: [number, number, number, number] }).clear; ctx.fillStyle = "#000"; ctx.fillRect(x, y, w, h); return; }
       }
@@ -234,7 +244,8 @@ export function CutscenePlayer({
           {subtitle.text}
         </p>
       ))}
-      {ready && skippable && skipHint !== null && (
+      {ready && skippable && typeof skipHint !== "string" && skipHint}
+      {ready && skippable && typeof skipHint === "string" && (
         <span style={{ position: "absolute", right: 10, top: 8, color: "#ffffff88", font: "12px system-ui, sans-serif" }}>{skipHint}</span>
       )}
     </div>

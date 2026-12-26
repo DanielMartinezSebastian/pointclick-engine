@@ -79,3 +79,8 @@ Si ambas escenas tienen el mismo grupo **no vacío**, el cambio mantiene la imag
 cortina de transición. El estado, la zona transitable y los hotspots sí cambian. Entre grupos
 distintos se conserva la transición habitual. No sustituye a `act.changeScene` ni a las
 acciones de aparición y paseo de entrada del personaje.
+
+## Ajustes del jugador
+
+`volumes={{ voice, sound, music }}` (0 a 1) aplica el volumen de cada parte, también en marcha. `skipHint` admite un elemento
+propio, que se coloca solo: BASS pinta el suyo con la letra del juego (`SkipHint`, en `BassOpening.tsx`).

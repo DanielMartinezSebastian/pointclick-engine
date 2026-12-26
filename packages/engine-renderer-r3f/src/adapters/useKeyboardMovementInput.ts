@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { getPauseState } from "@pointclick-engine/engine-core";
 
 const MOVEMENT_KEYS = new Set([
   "arrowleft", "arrowright", "arrowup", "arrowdown",
@@ -40,6 +41,8 @@ export function useKeyboardMovementInput() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
+      // En pausa o escribiendo en un campo, las teclas son del menú.
+      if (getPauseState().paused || (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) return;
       if (MOVEMENT_KEYS.has(key)) {
         event.preventDefault();
         keysPressedRef.current.add(key);

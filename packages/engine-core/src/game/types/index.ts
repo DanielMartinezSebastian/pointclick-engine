@@ -996,7 +996,7 @@ export type DebugEditorMode = "walls" | "ground" | "items" | "targets";
 // Audio
 // ---------------------------------------------------------------------------
 
-export type SoundCategory = "music" | "sfx" | "ui" | "ambient";
+export type SoundCategory = "music" | "sfx" | "ui" | "ambient" | "voice";
 
 export interface SoundDefinition {
   id: string;
@@ -1039,6 +1039,9 @@ export interface AudioSettings {
   masterVolume: number;
   musicVolume: number;
   sfxVolume: number;
+  /** Voces: sin estos valores, a volumen completo. */
+  voiceMuted?: boolean;
+  voiceVolume?: number;
   /** Track actualmente sonando (para restaurar tras unmute / reload). */
   currentMusicTrackUrl?: string;
 }

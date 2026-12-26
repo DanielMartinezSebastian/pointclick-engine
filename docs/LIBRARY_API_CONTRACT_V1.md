@@ -165,7 +165,7 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
   - En `SceneLight` (y `PlayerLight`): `profile?: LightProfile` (`"steady" | "bulb" | "flame" | "led"`) y `profileParams?: LightProfileParams` (`strength?`, `speed?`, `jitter?`, `seed?`).
   - `kind` admite `"area"`, con `size: [ancho, alto]` (rectángulo vertical centrado en `position`) y `softness` (fracción de `radius` en la que cae desde el borde; por defecto `DEFAULT_AREA_SOFTNESS` = 1). `lightContribution` la evalúa.
   - Funciones puras: `lightProfileAt(light, timeMs)` → `{ intensity, radius, offset, colorShift }` (factores; la fórmula está en su JSDoc), `applyLightProfile(light, timeMs)`, `shiftLightColor(color, shift)` y `lightSeed(id)`. Constantes `DEFAULT_PROFILE_STRENGTH` y `DEFAULT_FLAME_JITTER`.
-  - `GameRuntime.getClock()`: el reloj del runtime (`GameRuntimeConfig.clock`, por defecto `systemClock`).
+  - `GameRuntime.getClock()`: el reloj de la partida, sobre `GameRuntimeConfig.clock` (por defecto `systemClock`); se detiene en la pausa.
   - `validateContent`: `invalid-light` si `profile` no es uno de los cuatro, `strength` o `jitter` < 0, `speed` <= 0, `seed` no es un número, o una `area` no trae `size` con dos números > 0.
   - `engine-renderer-r3f`: sin API nueva. El fondo, sus capas y el tinte de sprites aplican el perfil cada frame con `GameRuntime.getClock()` y pintan la luz de área. Sin perfiles ni áreas, nada cambia.
 
@@ -286,3 +286,11 @@ Se conservan los subpaths declarados en los manifests: core `.`, `/commands`, `/
 - Los tipos de escena incluyen capacidades visuales; las implementa el renderer, no el core. `LayeredScene` es experimental y el editor/importador BASS pertenecen a la demo.
 
 [Inventario del core](capabilities/core.md), [renderer](capabilities/renderer.md), [ejemplos de autoría](authoring/13-runtime-scripts-and-npcs.md) y [validación de versión](releases/0.7.0.md). Los paquetes se importan con bundler o desde Node (ESM).
+
+## Pausa, ranuras de guardado y voces (0.7.0)
+
+- `engine-core`: `GameRuntime.pause()`, `resume()` e `isPaused()`; eventos `game:paused` y `game:resumed`; `usePauseStore` /
+  `getPauseState`; `createPausableClock`; `createSaveSlots` (tipos `SaveSlot`, `SaveSlotInfo`, `SaveSlots`…); `parseSnapshot`.
+- Sonido: categoría `"voice"`, `AudioSettings.voiceVolume` / `voiceMuted` (opcionales) y `AudioPort.setPaused` (opcional).
+- `engine-renderer-r3f`: `captureGameImage`; `CutscenePlayer` con `volumes` y `skipHint` como elemento propio.
+- Todo es ampliación. Lo único que cambia: `getClock()` ya no devuelve el mismo objeto que se pasó en `clock`.

@@ -670,11 +670,12 @@ export function GameTouchSpriteRuntime({
     // El efecto vuelve a correr sin cambios cuando un Suspense oculta y reaparece el runtime.
     if (!reason) return;
     const entry = sceneEntryRef.current;
-    const { scene, placement } = useSceneStore.getState();
+    const { scene, placement, playerPosition } = useSceneStore.getState();
     const spawn = resolvePlayerResetPosition(
       reason,
       reason === "respawn" && placement ? placement : scene.playerSpawn,
-      entry?.sceneId === sceneId ? entry.position : null,
+      // Al montar no se ha visto el cambio de escena: vale la posición del store (la de la partida, si se ha cargado una).
+      reason === "initial-mount" ? playerPosition : entry?.sceneId === sceneId ? entry.position : null,
     );
 
     logRuntimeState("player-reset", {

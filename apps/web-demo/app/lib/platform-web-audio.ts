@@ -15,12 +15,14 @@ interface MuteState {
   master: boolean;
   music: boolean;
   sfx: boolean;
+  voice: boolean;
 }
 
 interface VolumeState {
   master: number;
   music: number;
   sfx: number;
+  voice: number;
 }
 
 export class WebAudioAdapter implements AudioPort {
@@ -30,8 +32,8 @@ export class WebAudioAdapter implements AudioPort {
   private musicUrl: string | undefined;
   /** La pista que se apaga en un fundido: si llega otro antes de acabar, se para en vez de quedarse sonando. */
   private fadingOut: HTMLAudioElement | null = null;
-  private mute: MuteState = { master: false, music: false, sfx: false };
-  private vol: VolumeState = { master: 0.8, music: 0.6, sfx: 0.8 };
+  private mute: MuteState = { master: false, music: false, sfx: false, voice: false };
+  private vol: VolumeState = { master: 0.8, music: 0.6, sfx: 0.8, voice: 1 };
   private pendingPlay: Array<() => void> = [];
   private unlocked = false;
   private fadeInterval: ReturnType<typeof setInterval> | null = null;
@@ -102,6 +104,7 @@ export class WebAudioAdapter implements AudioPort {
   private isCategoryMuted(category: SoundCategory): boolean {
     if (this.mute.master) return true;
     if (category === "music" && this.mute.music) return true;
+    if (category === "voice" && this.mute.voice) return true;
     if (
       (category === "sfx" || category === "ui" || category === "ambient") &&
       this.mute.sfx
@@ -113,7 +116,7 @@ export class WebAudioAdapter implements AudioPort {
   private effectiveVolume(category: SoundCategory): number {
     if (this.isCategoryMuted(category)) return 0;
     const baseVol =
-      category === "music" ? this.vol.music : this.vol.sfx;
+      category === "music" ? this.vol.music : category === "voice" ? this.vol.voice : this.vol.sfx;
     return baseVol * this.vol.master;
   }
 
@@ -242,6 +245,8 @@ export class WebAudioAdapter implements AudioPort {
       this.mute.master = muted;
     } else if (target === "music") {
       this.mute.music = muted;
+    } else if (target === "voice") {
+      this.mute.voice = muted;
     } else {
       this.mute.sfx = muted;
     }
@@ -263,6 +268,8 @@ export class WebAudioAdapter implements AudioPort {
       this.vol.master = v;
     } else if (target === "music") {
       this.vol.music = v;
+    } else if (target === "voice") {
+      this.vol.voice = v;
     } else {
       this.vol.sfx = v;
     }
@@ -271,6 +278,20 @@ export class WebAudioAdapter implements AudioPort {
     if ((target === "master" || target === "music") && this.musicEl) {
       this.musicEl.volume = this.effectiveVolume("music");
     }
+  }
+
+  /** Efectos (y voces) que sonaban al entrar en pausa: siguen por donde iban al salir. La música no se para. */
+  private held: HTMLAudioElement[] = [];
+
+  setPaused(paused: boolean): void {
+    if (paused) {
+      this.held = [...this.sfxPool.values()].flat().filter((el) => !el.paused && !el.ended);
+      this.held.forEach((el) => el.pause());
+      return;
+    }
+    // Uno reutilizado durante la pausa (el sonido de prueba) ya no es el que se detuvo.
+    this.held.forEach((el) => { if (el.paused && !el.ended && el.currentTime > 0) void el.play().catch(() => undefined); });
+    this.held = [];
   }
 
   async preload(urls: string[]): Promise<void> {

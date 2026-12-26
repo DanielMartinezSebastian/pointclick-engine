@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
-import { useInventoryUiStore } from "@pointclick-engine/engine-core";
+import { useInventoryUiStore, usePauseStore } from "@pointclick-engine/engine-core";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
 import { VerbMenu, type VerbMenuProps } from "../components/VerbMenu";
@@ -31,6 +31,7 @@ import { SceneNpcs, useVisibleNpcs } from "../scene/SceneNpcs";
 import { resolveSpeakingNpcId } from "../scene/visibleNpcs";
 import { SceneTransitions } from "../scene/SceneTransitions";
 import type { CharacterDefinition } from "../sprite/character";
+import { GameCanvasControl } from "./GameCanvasControl";
 import type { GameViewportController } from "./useGameViewportController";
 import { useScenePreloader } from "./useScenePreloader";
 
@@ -156,6 +157,7 @@ export function GameViewportView({
   // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
   const lightingQuality = hostQuality ?? autoQuality;
+  const paused = usePauseStore((s) => s.paused);
   const {
     sceneBackground,
     sceneInteractions,
@@ -247,6 +249,8 @@ export function GameViewportView({
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
+        // En pausa no corre ningún fotograma: ni física, ni paseos, ni animaciones. Queda pintado el último.
+        frameloop={paused ? "never" : "always"}
         // Tamaño por offsetWidth/Height: dentro de un contenedor escalado con CSS (el zoom del editor de escenas)
         // el canvas mide lo que mide su caja, no lo que ocupa en pantalla tras la escala.
         resize={{ offsetSize: true }}
@@ -281,6 +285,7 @@ export function GameViewportView({
         {cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
         <PixelArtCharacters />
+        <GameCanvasControl />
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}

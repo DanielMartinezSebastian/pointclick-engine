@@ -22,6 +22,8 @@ export interface AudioPort {
   stopMusic(opts?: AudioMusicOptions): void;
   setMuted(target: AudioMuteTarget, muted: boolean): void;
   setVolume(target: AudioMuteTarget, volume: number): void;
+  /** Pausa de la partida: calla los efectos que suenan y, al volver, siguen. Lo que se pida en pausa suena. */
+  setPaused?(paused: boolean): void;
   preload(urls: string[]): Promise<void>;
   dispose(): void;
 }

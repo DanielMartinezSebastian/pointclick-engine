@@ -110,3 +110,29 @@ API de `Playthrough` (`packages/engine-core/src/testing/playthrough.ts`):
 Opciones de `createPlaythrough`: `initialSceneId`, `handlers` (se registran antes de entrar en la escena inicial), `onRuntime` (antes de entrar, para suscribirse a eventos del arranque) y `snapshot`.
 
 Escribe también los recorridos "equivocados" (usar la llave sin tenerla, hablar antes de mirar el mapa, cruzar una transición bloqueada): el fixture los cubre en el mismo archivo.
+
+## Varias partidas: `createSaveSlots`
+
+```ts
+const slots = createSaveSlots(localStorageAdapter, { gameId: "mi-juego:v1", count: 6 });
+const result = slots.save(0, captureSnapshot(), { name: "Antes de la alarma", savedAt: Date.now(), playedMs, thumbnail: captureGameImage() ?? undefined });
+if (!result.ok) avisar(); // sin sitio: la ranura conserva lo que tenía
+slots.list();   // empty | saved (con su ficha) | corrupt | incompatible
+slots.latest(); // la más reciente que se puede cargar, para «Continuar»
+```
+
+- Cada ranura ocupa su clave (`<gameId>:slot-<n>`). Las preferencias (volumen, idioma) van aparte: cargar no las cambia.
+- Para cargar con todo limpio, monta un runtime nuevo y lánzale `game:load` con esa instantánea en su `storage`; así no
+  quedan guiones ni escuchas de la partida anterior (`apps/web-demo/app/demos/bass/BassAdventure.tsx`).
+- La instantánea no incluye los guiones en curso: no dejes guardar a mitad de una escena o una conversación. BASS lo decide
+  en `demo-content/bass-full/saving.ts` y apunta aparte por dónde va la rutina de cada personaje.
+
+## Pausa: `runtime.pause()`
+
+Detiene el reloj de la partida: esperas, guiones, frases y rutinas de NPC, también fuera de la escena. Con el renderer se
+paran además la física y las animaciones, y queda pintado el último fotograma. Al reanudar no se salta tiempo. La música
+sigue y los efectos se callan (`AudioPort.setPaused`). Lo que el juego temporice por su cuenta debe usar
+`runtime.getClock()`, no `setTimeout`.
+
+En pausa se puede guardar. El menú lo pone el juego: las piezas de `apps/web-demo/app/components/game-menu/` (capas con
+foco y teclado, ranuras, ajustes y avisos) no dependen de BASS; el aspecto llega por variables CSS.

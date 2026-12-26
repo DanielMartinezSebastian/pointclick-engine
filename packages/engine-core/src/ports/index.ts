@@ -31,4 +31,5 @@ export { HeadlessI18nAdapter, type HeadlessI18nCall } from "./headlessI18n";
 
 export type { ClockPort } from "./clock";
 export { systemClock } from "./clock";
+export { createPausableClock, type PausableClock } from "./pausableClock";
 export { HeadlessClock } from "./headlessClock";

@@ -20,6 +20,9 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - Per-frame held-item anchors, camera helpers for host actors, touch button gestures and scene/character image preloading.
 - Normalized cutscene playback with image/patch animation, voice/subtitles, fades, sound and skipping.
 - Hotspots with `walkInto` are used when the player walks into them with keyboard or joystick.
+- `GameViewportView` freezes completely while the runtime is paused (physics, walks, sprites, speech) and keeps the last
+  frame, also after a resize. `captureGameImage()` returns a small image of the game, for save thumbnails.
+- `CutscenePlayer`: `volumes` per part, and `skipHint` accepts an element that places itself.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed
@@ -31,6 +34,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 ### Fixed
 
+- A game loaded before the viewport mounts starts at the saved position instead of the scene's `playerSpawn`.
+- Movement keys are ignored while paused or while typing in a form field.
 - Keyboard and joystick could walk through the back and front edges of `ground.walkable`. The edges are now enforced by
   `stepInsideWalkable` on every physics step instead of by thin colliders.
 - After a scene change, the border colliders of the previous ground could stay active and block the player halfway.

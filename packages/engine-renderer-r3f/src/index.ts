@@ -197,4 +197,5 @@ export { useTouchMouseButtons, type TouchMouseButtons, type TouchPress } from ".
 export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, type PixelWindowLayout } from "./viewport/pixelWindow";
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
 export { useScenePreloader, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
-export { CutscenePlayer, type CutscenePlayerProps } from "./cutscene/CutscenePlayer";
+export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";
+export { CutscenePlayer, type CutscenePlayerProps, type CutsceneVolumes } from "./cutscene/CutscenePlayer";

@@ -23,18 +23,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keyboard or joystick (`createWalkIntoTracker`, `findWalkedInto`).
 - `ground.walkable.clearance` and `stepInsideWalkable`: manual walking stays on the walkable area, slides along its
   edges and rounds small corners.
+- Real pause: `runtime.pause()`, `resume()` and `isPaused()`, events `game:paused` / `game:resumed`, `usePauseStore`. The
+  runtime clock stops, and with it scripts, waits and NPC routines everywhere; resuming does not skip time.
+  `createPausableClock` is exported.
+- Save slots: `createSaveSlots(storage, { gameId, count })` with name, scene, date, played time and thumbnail. A failed
+  write keeps the previous save; unreadable and newer saves are reported, not deleted. `parseSnapshot`.
+- `"voice"` sound category with its own optional volume and mute; optional `AudioPort.setPaused`.
 - `clickableWhen` on NPCs: seen but not clickable, so the click reaches what is behind.
 - Scene music variants selected by world state, including explicit silence and non-looping tracks.
 - Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.
 
 ### Changed
 
+- `runtime.getClock()` returns the pausable game clock, which wraps `GameRuntimeConfig.clock` instead of being that object.
 - The core no longer loads React: stores use `zustand/vanilla`. They can still be called as hooks when a renderer has
   registered one with `setStoreHook`; `engine-renderer-r3f` does it when imported. **Migration:** a React app that uses
   the core without that renderer must call `setStoreHook(useStore)` once, with `useStore` from `zustand`.
 
 ### Fixed
 
+- Loading a game saved in the scene already on screen moves the player to the saved position.
 - `EventBus.emit` no longer skips a listener when another one unsubscribes while being notified; two scripts waiting
   for the same event could freeze.
 

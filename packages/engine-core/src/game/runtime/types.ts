@@ -148,7 +148,7 @@ export type GameRuntime = {
   getDialogues: () => Record<string, DialogueDefinition>;
   /** Luz que lleva el jugador (`GameRuntimeConfig.playerLight`), o `undefined` si no hay. */
   getPlayerLight: () => PlayerLight | undefined;
-  /** Reloj del runtime (`GameRuntimeConfig.clock`, por defecto `systemClock`): el de los perfiles de luz. */
+  /** Reloj de la partida (sobre `GameRuntimeConfig.clock`, por defecto `systemClock`): se detiene en la pausa. */
   getClock: () => ClockPort;
   /**
    * Envía un comando al motor. Sync, fire-and-forget.
@@ -163,6 +163,14 @@ export type GameRuntime = {
   runScript: (script: Script, opts?: { interrupt?: boolean; lane?: string }) => ScriptRun;
   /** Registra un manejador para la acción `call`. Devuelve la función que lo quita. */
   registerHandler: (name: string, fn: ScriptHandler) => () => void;
+  /**
+   * Detiene la partida: su reloj (esperas de los guiones, paseos y rutinas de los NPCs, también fuera de la escena) y,
+   * con el renderer, la física y las animaciones. Se puede guardar en pausa. Emite `game:paused`.
+   */
+  pause: () => void;
+  /** Sigue donde estaba, sin contar el tiempo detenido. Emite `game:resumed`. */
+  resume: () => void;
+  isPaused: () => boolean;
   /** Libera el bus, los comandos y desactiva las emisiones del store. */
   dispose: () => void;
 };

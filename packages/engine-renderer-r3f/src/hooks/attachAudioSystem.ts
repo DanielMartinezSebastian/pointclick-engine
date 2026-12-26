@@ -107,6 +107,8 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     runtime.on("audio:sfxRequested", (event) => dispatchAudio([event])),
     runtime.on("audio:musicRequested", (event) => dispatchAudio([event])),
     runtime.on("audio:musicStopped", (event) => dispatchAudio([event])),
+    runtime.on("game:paused", () => port.setPaused?.(true)),
+    runtime.on("game:resumed", () => port.setPaused?.(false)),
     ...MUSIC_STATE_EVENTS.map((type) => runtime.on(type, refreshMusic)),
   ];
 
@@ -124,6 +126,8 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     port.setVolume("master", s.masterVolume);
     port.setVolume("music", s.musicVolume);
     port.setVolume("sfx", s.sfxVolume);
+    port.setMuted("voice", s.voiceMuted ?? false);
+    port.setVolume("voice", s.voiceVolume ?? 1);
   };
   applySettings();
   const unsubSettings = settingsStore.subscribe(applySettings);

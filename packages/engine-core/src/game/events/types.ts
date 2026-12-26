@@ -91,6 +91,9 @@ export type GameEvent =
       extra?: Record<string, unknown>;
     }
   | { type: "game:reset" }
+  // Pausa (`runtime.pause()` / `runtime.resume()`)
+  | { type: "game:paused" }
+  | { type: "game:resumed" }
   // Narrative scripts
   | { type: "script:started"; id: number; lane?: string }
   | { type: "script:finished"; id: number; result: "finished" | "cancelled"; lane?: string }

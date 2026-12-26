@@ -25,6 +25,8 @@ export interface AudioSettingsStore {
   setMasterVolume(volume: number): void;
   setMusicVolume(volume: number): void;
   setSfxVolume(volume: number): void;
+  setVoiceMuted(muted: boolean): void;
+  setVoiceVolume(volume: number): void;
   setCurrentMusicTrackUrl(url: string | undefined): void;
   setMuted(target: MuteTarget, muted: boolean): void;
   setVolume(target: MuteTarget, volume: number): void;
@@ -48,6 +50,7 @@ export function createAudioSettingsStore(
   const isCategoryMuted = (category: SoundCategory): boolean => {
     if (state.masterMuted) return true;
     if (category === "music" && state.musicMuted) return true;
+    if (category === "voice" && state.voiceMuted) return true;
     if (
       (category === "sfx" || category === "ui" || category === "ambient") &&
       state.sfxMuted
@@ -68,22 +71,26 @@ export function createAudioSettingsStore(
     setMasterVolume: (v) => update({ masterVolume: clamp01(v) }),
     setMusicVolume: (v) => update({ musicVolume: clamp01(v) }),
     setSfxVolume: (v) => update({ sfxVolume: clamp01(v) }),
+    setVoiceMuted: (m) => update({ voiceMuted: m }),
+    setVoiceVolume: (v) => update({ voiceVolume: clamp01(v) }),
     setCurrentMusicTrackUrl: (url) => update({ currentMusicTrackUrl: url }),
     setMuted(target, muted) {
       if (target === "master") update({ masterMuted: muted });
       else if (target === "music") update({ musicMuted: muted });
+      else if (target === "voice") update({ voiceMuted: muted });
       else update({ sfxMuted: muted });
     },
     setVolume(target, volume) {
       const v = clamp01(volume);
       if (target === "master") update({ masterVolume: v });
       else if (target === "music") update({ musicVolume: v });
+      else if (target === "voice") update({ voiceVolume: v });
       else update({ sfxVolume: v });
     },
     getEffectiveVolume(category) {
       if (isCategoryMuted(category)) return 0;
       const base =
-        category === "music" ? state.musicVolume : state.sfxVolume;
+        category === "music" ? state.musicVolume : category === "voice" ? (state.voiceVolume ?? 1) : state.sfxVolume;
       return clamp01(base * state.masterVolume);
     },
     hydrate(patch) {
@@ -91,6 +98,7 @@ export function createAudioSettingsStore(
       merged.masterVolume = clamp01(merged.masterVolume);
       merged.musicVolume = clamp01(merged.musicVolume);
       merged.sfxVolume = clamp01(merged.sfxVolume);
+      if (merged.voiceVolume !== undefined) merged.voiceVolume = clamp01(merged.voiceVolume);
       state = merged;
       emit();
     },
