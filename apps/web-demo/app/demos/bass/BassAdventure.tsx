@@ -5,7 +5,7 @@ import {
   captureSnapshot, createSaveSlots, cutsceneAssets, getSceneState, SAVE_STORAGE_KEY, toRuntimeScene,
   type CutsceneSequence, type GameRuntime, type GameSnapshot, type SaveSlot,
 } from "@pointclick-engine/engine-core";
-import { captureGameImage, CutscenePlayer, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
+import { captureGameImage, CutscenePlayer, loadImagePacks, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
@@ -51,6 +51,8 @@ const FOSTER_VARIANTS = fosterVariants(FOSTER_LOOK);
 const PROJECT = "https://github.com/DanielMartinezSebastian/pointclick-engine";
 const TEST_SOUND = "/assets/demos/bass-ref/sfx/section-3-6.wav";
 
+/** Los fotogramas van en paquetes que genera el build (scripts/bass-packs.ts); en desarrollo se piden sueltos, para ver los cambios. */
+let packsAsked = false;
 /** Adelanta la carga de una sala con el Foster que saldrá en ella. */
 const warmUp = (sceneId: string, look = "1") => {
   const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === sceneId);
@@ -103,6 +105,7 @@ export default function BassAdventure() {
   const playerCharacters = useFoster(FOSTER_LOOK);
   const linc = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
 
+  useEffect(() => { if (!packsAsked && process.env.NODE_ENV === "production") { packsAsked = true; void loadImagePacks("/assets/packs/bass/index.json"); } }, []);
   useEffect(() => { loadBassSettings(); void loadBassFont().then(setFont); const read = () => setSaved(slots.list()); read(); window.addEventListener("storage", read); return () => window.removeEventListener("storage", read); }, []);
 
   const played = useCallback(() => (session?.playedMs ?? 0) + (runtimeRef.current ? runtimeRef.current.getClock().now() - startedAt.current : 0), [session]);

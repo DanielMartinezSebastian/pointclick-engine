@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:debug": "cross-env NEXT_PUBLIC_ENABLE_DEBUG=true next dev",
-    "build": "next build",
+    "build": "npm run pack:bass && next build",
+    "pack:bass": "vite-node scripts/bass-packs.ts",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run && npm run test:node",

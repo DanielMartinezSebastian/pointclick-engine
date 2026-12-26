@@ -57,3 +57,6 @@ apps/web-demo/assets-src/generated/raw/
 
 # Hojas de revisión que generan los scripts de arte de la demo (no son código ni assets del juego)
 apps/web-demo/output/
+
+# Paquetes de imágenes: los genera el build de la demo (scripts/bass-packs.ts)
+apps/web-demo/public/assets/packs/
