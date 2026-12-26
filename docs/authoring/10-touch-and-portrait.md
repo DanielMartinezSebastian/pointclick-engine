@@ -32,6 +32,12 @@ juego no distingue un dedo de un ratón. Con ratón no hace nada.
 Las reglas son puras y están en `touchGestureButton` / `isSecondaryNow`, con tiempos y distancia configurables
 (`longPressMs`, `slopPx`, `twoFingerSecondary`).
 
+### Pellizco (`onPinch`) y ratón (`mouse`)
+
+`onPinch({ scale, x, y, dx, dy })` llega en cada paso de un pellizco; con él, dos dedos solo son el botón derecho si se
+levantan sin moverse. `pixelWindowZoom(frame, available, factor)` da la ventana para ese zoom. Con `mouse: true`, el botón
+izquierdo del ratón también arrastra la vista: el clic se envía al soltar, si no se movió.
+
 ### Lupa: explorar sin actuar (`hover`)
 
 Con `hover: true`, un toque solo apunta: envía `pointermove` donde se tocó, como un ratón sin pulsar, y nunca un clic
@@ -39,8 +45,8 @@ Con `hover: true`, un toque solo apunta: envía `pointermove` donde se tocó, co
 recorrer la escena y tocar lo que se quiera identificar. El juego decide qué enseña al pasar el puntero; BASS pinta
 el nombre y su mira.
 
-En la demo, los botones van arriba a la derecha, sobre el juego: objetos (la barra original), lupa (este modo), sonido y
-pausa. El objeto que se lleva en la mano aparece abajo a la izquierda, con una X para soltarlo. Con ratón son los mismos
+En la demo, los botones van abajo a la izquierda, lejos del joystick: objetos (la barra original), lupa (este modo), sonido y
+pausa. El objeto que se lleva en la mano aparece junto a ellos, con una X para soltarlo. Con ratón son los mismos
 controles sin lupa ni joystick, en una barra bajo el juego; la tecla H la quita junto con el marco.
 
 Sin lupa, un toque actúa y no deja el nombre en pantalla, para que no se solape con lo que se dice. En el móvil los

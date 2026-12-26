@@ -23,6 +23,10 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - `GameViewportView` freezes completely while the runtime is paused (physics, walks, sprites, speech) and keeps the last
   frame, also after a resize. `captureGameImage()` returns a small image of the game, for save thumbnails.
 - `CutscenePlayer`: `volumes` per part, and `skipHint` accepts an element that places itself.
+- `useTouchMouseButtons`: `onPinch` (two fingers zoom and pan; lifted without moving they are still the secondary button) and
+  `mouse` (left-button panning). `pixelWindowZoom`.
+- `holdFrame` on the viewport controller keeps the last frame of the previous scene until the next one is ready;
+  `curtainColor` sets the loading colour.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed
