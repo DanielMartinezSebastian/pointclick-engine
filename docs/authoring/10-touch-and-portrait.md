@@ -41,7 +41,7 @@ el nombre y su mira.
 
 En la demo, los botones van arriba a la derecha, sobre el juego: objetos (la barra original), lupa (este modo), sonido y
 pausa. El objeto que se lleva en la mano aparece abajo a la izquierda, con una X para soltarlo. Con ratón son los mismos
-controles sin lupa ni joystick, agrupados abajo a la izquierda.
+controles sin lupa ni joystick, en una barra bajo el juego; la tecla H la quita junto con el marco.
 
 Sin lupa, un toque actúa y no deja el nombre en pantalla, para que no se solape con lo que se dice. En el móvil los
 textos se pintan a la mitad del tamaño de los píxeles del juego (`textScale` 0,5).

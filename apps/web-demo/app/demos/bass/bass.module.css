@@ -10,6 +10,8 @@
   --menu-cancel: url(/assets/demos/bass/ui/cancel.webp);
 }
 .root:fullscreen { width: 100vw; }
+/* Con ratón, un solo cursor en toda la página: el del juego (`BassCursor`, y `BassOverlay` sobre la escena). */
+@media (pointer: fine) { .root, .root * { cursor: none !important; } }
 
 /* La introducción, a 4:3 y lo más grande que quepa. */
 .intro { position: absolute; inset: 0; display: grid; place-items: center; }

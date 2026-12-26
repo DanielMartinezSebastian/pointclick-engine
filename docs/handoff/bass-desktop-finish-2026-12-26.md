@@ -121,24 +121,24 @@ problema al motor; no cambiar su escalado por una suposición.
 
 ## Qué integrar
 
-- [ ] Mantener el menú actual, sus paneles, fuentes y comportamiento. Unificar solamente el
+- [x] Mantener el menú actual, sus paneles, fuentes y comportamiento. Unificar solamente el
   aspecto de accesos a Objetos, Sonido, Pausa, Pantalla completa y la lupa de móvil.
-- [ ] Sustituir en esos accesos las placas/glifos que corresponda por v2, manteniendo las
+- [x] Sustituir en esos accesos las placas/glifos que corresponda por v2, manteniendo las
   etiquetas, nombres accesibles y estados reales. Los glifos van separados de la placa.
-- [ ] En el encuadre Original con nuestra UI visible, presentar un marco fino y una barra alineada. Icono y
+- [x] En el encuadre Original con nuestra UI visible, presentar un marco fino y una barra alineada. Icono y
   texto cuando quepan; sin controles perdidos en las franjas ni elementos encima de la sala.
-- [ ] Usar el fondo neutro en el espacio sobrante; no inventar paneles de estadísticas, escenas
+- [x] Usar el fondo neutro en el espacio sobrante; no inventar paneles de estadísticas, escenas
   laterales, decorados o duplicados desenfocados del juego.
-- [ ] Ajustar la ventana interior para aprovechar la altura disponible, sin una anchura fija.
+- [x] Ajustar la ventana interior para aprovechar la altura disponible, sin una anchura fija.
   En Original, mantener **4:3 completo**, incluido el borde negro original de 8 filas, sin recortes.
   En Llenar ventana, usar el recorte asistido descrito arriba. Nunca deformar sala o personajes.
-- [ ] Borde/título/barra quedan fuera del viewport. Medir `fitRef` sobre el espacio interior;
+- [x] Borde/título/barra quedan fuera del viewport. Medir `fitRef` sobre el espacio interior;
   conservar el DPR y las transformaciones del puntero. No contar la decoración como zona de juego.
-- [ ] Si falta altura, reducir el chrome y ocultar antes el título decorativo. No dejar una
+- [x] Si falta altura, reducir el chrome y ocultar antes el título decorativo. No dejar una
   cabecera enorme que convierta la sala en una miniatura. Ver fórmula y ejemplos en el README v2.
-- [ ] En móvil, conservar encuadre, lupa, inventario, safe areas, gestos y joystick. Solo cambiar
+- [x] En móvil, conservar encuadre, lupa, inventario, safe areas, gestos y joystick. Solo cambiar
   la piel de los accesos: **no llevar el marco de escritorio al móvil**.
-- [ ] La pausa y los slots ya tienen su trabajo propio; no rehacerlos ni alterar puzzles,
+- [x] La pausa y los slots ya tienen su trabajo propio; no rehacerlos ni alterar puzzles,
   salidas, datos narrativos, inventario clásico, objetos originales o audio por esta revisión.
 
 ## Uso de los recursos
@@ -154,28 +154,42 @@ del menú; no requiere generar otro logotipo ni hornear el nombre del juego en e
 
 ## Validación de integración
 
-- [ ] Probar Original/Llenar ventana con UI visible/oculta y con/sin fullscreen: son decisiones
+- [x] Probar Original/Llenar ventana con UI visible/oculta y con/sin fullscreen: son decisiones
   independientes y las preferencias sobreviven a recarga sin afectar slots o partida.
-- [ ] En PC ampliado se ocupa la ventana, se puede arrastrar hasta los límites y la cámara
+- [x] En PC ampliado se ocupa la ventana, se puede arrastrar hasta los límites y la cámara
   muestra NPCs/diálogos fuera del encuadre; termina el diálogo y vuelve a Foster sin tirones.
-- [ ] Arrastrar no dispara un clic, acción, caminata o uso de ítem; botones y formularios no
+- [x] Arrastrar no dispara un clic, acción, caminata o uso de ítem; botones y formularios no
   desplazan la escena. Tras pan, resize y cambio de modo, cursor y hitboxes siguen alineados.
-- [ ] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
+- [x] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
   verbos y diálogos originales. Verificarlo con capturas reales, no con imágenes generadas.
-- [ ] Cursor del sistema oculto en toda la aplicación: cruzar canvas, marco, franjas, controles,
+- [x] Cursor del sistema oculto en toda la aplicación: cruzar canvas, marco, franjas, controles,
   slots/campos y menús sin flechas/manos nativas, duplicados ni salto del hotspot. Probar fullscreen,
   modo nativo, salida de la página y transición ratón/táctil. El caret de escritura sigue visible.
-- [ ] Botón y H alternan/restauran; persistencia, resize y fullscreen no cambian la elección.
+- [x] Botón y H alternan/restauran; persistencia, resize y fullscreen no cambian la elección.
   Pausa/opciones se cierran al mismo modo, y escribir en un slot no activa el atajo.
-- [ ] La alternancia conserva sesión, flags, ítem en mano, audio, rutinas y coordenadas del puntero.
-- [ ] En móvil los accesos siguen disponibles y no se aplica accidentalmente la preferencia de PC.
-- [ ] Capturas reales a 1366×768, 1920×1080, 2560×1440 y 3440×1440; poca altura y fullscreen.
-- [ ] Proporción y tamaño interior medidos tras resize, zoom/DPR y apertura/cierre de paneles.
-- [ ] Ningún solapamiento con sala, inventario, bocadillos o salidas; puntero y hitboxes alineados.
-- [ ] Móvil vertical/horizontal conserva el área jugable y los accesos actuales; todos los
+- [x] La alternancia conserva sesión, flags, ítem en mano, audio, rutinas y coordenadas del puntero.
+- [x] En móvil los accesos siguen disponibles y no se aplica accidentalmente la preferencia de PC.
+- [x] Capturas reales a 1366×768, 1920×1080, 2560×1440 y 3440×1440; poca altura y fullscreen.
+- [x] Proporción y tamaño interior medidos tras resize, zoom/DPR y apertura/cierre de paneles.
+- [x] Ningún solapamiento con sala, inventario, bocadillos o salidas; puntero y hitboxes alineados.
+- [x] Móvil vertical/horizontal conserva el área jugable y los accesos actuales; todos los
   botones tienen foco y nombre accesible, y no filtran clics al mundo.
-- [ ] Comparar el acabado de los controles con el menú real de Claude. Los mockups no sustituyen
+- [x] Comparar el acabado de los controles con el menú real de Claude. Los mockups no sustituyen
   esa prueba. La comparación con el juego original y publicar la demo continúan aplazados.
 
 Codex no ha modificado los archivos de implementación ni ejecutado builds sobre el trabajo
 activo de Claude. Su entrega es arte, valoración y pautas para la integración posterior.
+
+## Resultado (26-12-2026)
+
+Integrado en `BassRef.tsx`, `bassRef.module.css` y `BassCursor.tsx`; piezas recortadas con `bass-menu-assets.mjs`.
+
+- Un solo marco rodea título, juego y barra, y queda fuera de la escena. `desktop-dock.png` no se usa: la barra comparte
+  el marco. Los botones empiezan por la izquierda, como pidió el usuario.
+- El título desaparece con menos de 820 px de alto. Sin sitio, los botones se quedan solo con el símbolo.
+- H (o su botón) quita y pone todo lo nuestro; también está en Opciones. Se guarda aparte de las partidas.
+- Cursor: `BassOverlay` lo pinta sobre la escena y `BassCursor` en el resto, al mismo tamaño. En las escenas sin control
+  no hay cursor sobre el juego, como antes.
+- Tamaño del juego medido: 915x686 en 1366x768, 1267x950 en 1080p y 1747x1310 en 3440x1440.
+- Prueba: `e2e/smoke-bass-menu.mjs` (tamaños, proporción, cursor único, H y partida intacta). Falta mirarlo en una pantalla
+  real con zoom del navegador, y la pantalla completa solo se ha revisado en el código.

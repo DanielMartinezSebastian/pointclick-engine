@@ -1,21 +1,38 @@
-// Recorta y reduce las piezas del kit de menús (docs/design/bass-game-menu/asset-kit) a lo que carga la página.
+// Recorta y reduce las piezas de los kits de menús (docs/design/bass-game-menu) que carga la página.
 // Uso: node apps/web-demo/scripts/bass-menu-assets.mjs
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const kit = new URL("../../../docs/design/bass-game-menu/asset-kit/", import.meta.url);
+const design = new URL("../../../docs/design/bass-game-menu/", import.meta.url);
 const out = new URL("../public/assets/demos/bass/ui/", import.meta.url);
-const atlas = JSON.parse(await readFile(new URL("atlas.json", kit), "utf8"));
-/** Alto de salida por archivo: el doble o el triple de lo que mide en pantalla. */
-const HEIGHT = { "panel-frame.png": 560, "button-states.png": 80, "touch-button-states.png": 144, "mobile-icons.png": 84, "option-controls.png": 60, "joystick-parts.png": 240 };
+/**
+ * Por kit, qué pieza sale con qué nombre y a qué alto: el doble o el triple de lo que mide en pantalla. El segundo kit
+ * (marco de escritorio y controles) repite nombres del primero.
+ */
+const KITS = [
+  { atlas: "asset-kit/atlas.json", pieces: {
+    "panel-frame": ["panel-frame", 560], "button-normal": ["button-normal", 80], "button-selected": ["button-selected", 80], "button-pressed": ["button-pressed", 80], "button-disabled": ["button-disabled", 80],
+    cancel: ["cancel", 84], "slider-thumb": ["slider-thumb", 60], "toggle-off": ["toggle-off", 60], "toggle-on": ["toggle-on", 60],
+    // La palanca va a la misma escala que su base (476 px de alto en el original).
+    "joystick-base": ["joystick-base", 240], "joystick-base-active": ["joystick-base-active", 240], "joystick-thumb": ["joystick-thumb", 132], "joystick-thumb-active": ["joystick-thumb-active", 132],
+  } },
+  { atlas: "desktop-finish-v2/atlas.json", pieces: {
+    "desktop-bezel": ["desktop-bezel", 519], "desktop-backdrop": ["desktop-backdrop", 720],
+    "toolbar-normal": ["toolbar-normal", 144], "toolbar-selected": ["toolbar-selected", 144], "toolbar-pressed": ["toolbar-pressed", 144],
+    inventory: ["glyph-inventory", 84], explore: ["glyph-explore", 84], pause: ["glyph-pause", 84], "sound-on": ["glyph-sound-on", 84], "sound-off": ["glyph-sound-off", 84], fullscreen: ["glyph-fullscreen", 84],
+  } },
+];
 
 await mkdir(out, { recursive: true });
-for (const { file, frames } of atlas.files) for (const { name, sourceRect, alphaBounds } of frames) {
-  // El marco trae mucho margen vacío: su recorte es el del dibujo.
-  const { x, y, width, height } = name === "panel-frame" ? alphaBounds : sourceRect;
-  // La palanca del joystick va a la misma escala que su base.
-  const scale = name.startsWith("joystick") ? HEIGHT[file] / 476 : HEIGHT[file] / height;
-  await sharp(fileURLToPath(new URL(file, kit))).extract({ left: x, top: y, width, height })
-    .resize(Math.round(width * scale), Math.round(height * scale)).webp({ quality: 88, alphaQuality: 95 }).toFile(fileURLToPath(new URL(`${name}.webp`, out)));
+for (const { atlas, pieces } of KITS) {
+  const base = new URL(atlas, design), { files } = JSON.parse(await readFile(base, "utf8"));
+  for (const { file, frames } of files) for (const { name, sourceRect, alphaBounds } of frames) {
+    const piece = pieces[name];
+    if (!piece) continue;
+    // Los marcos traen margen vacío: su recorte es el del dibujo.
+    const { x, y, width, height } = /frame|bezel/.test(name) ? alphaBounds : sourceRect;
+    await sharp(fileURLToPath(new URL(file, base))).extract({ left: x, top: y, width, height })
+      .resize({ height: piece[1] }).webp({ quality: 88, alphaQuality: 95 }).toFile(fileURLToPath(new URL(`${piece[0]}.webp`, out)));
+  }
 }

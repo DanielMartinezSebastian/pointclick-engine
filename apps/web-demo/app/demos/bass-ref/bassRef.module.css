@@ -4,9 +4,9 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 10px 16px 12px;
+  padding: 0;
   box-sizing: border-box;
-  background: #070b14;
+  background: #000;
   color: #cfd6ea;
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
@@ -20,22 +20,38 @@
 
 /* Hueco del juego: el conjunto se escala de forma uniforme para caber (o, en el móvil, cubrirlo), sin suavizar. */
 .fit { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; place-items: center; background: #000; overflow: hidden; }
-.page:fullscreen { width: 100vw; height: 100dvh; padding: 0; }
+/*
+ * Escritorio: marco fino con título y barra. El relleno reserva su sitio (margen, borde, título y barra) y el juego se
+ * ajusta a lo que queda. Con poca altura se va antes el título que un píxel del juego.
+ */
+.page[data-framed] { --edge: 10px; --gap: 12px; --title: 30px; --dock: 56px; padding: 0; }
+.page[data-framed] .fit {
+  padding: calc(var(--gap) + var(--edge) + var(--title)) calc(var(--gap) + var(--edge)) calc(var(--gap) + var(--edge) + var(--dock)); box-sizing: border-box;
+  background: #151417 url(/assets/demos/bass/ui/desktop-backdrop.webp) center / cover;
+}
+.page[data-framed] .bar { margin: 0; padding: 8px 16px; background: #171719; }
+.window { position: relative; }
+.chrome {
+  position: absolute; inset: calc(-1 * (var(--title) + var(--edge))) calc(-1 * var(--edge)) calc(-1 * (var(--dock) + var(--edge))); container-type: size;
+  background: linear-gradient(#353236, #29272a) content-box; filter: drop-shadow(0 8px 20px #000a);
+}
+.chrome::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: var(--edge) solid transparent; border-image: url(/assets/demos/bass/ui/desktop-bezel.webp) 33 / 24px stretch; }
+.chromeTitle {
+  position: absolute; left: 0; right: 0; top: var(--edge); height: var(--title); margin: 0; display: grid; place-items: center; overflow: hidden;
+  color: #eee3ce; font: 400 24px/1 var(--menu-display, var(--font-pixel)), monospace; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.dock { position: absolute; z-index: 1; left: calc(var(--edge) + 8px); right: calc(var(--edge) + 8px); bottom: var(--edge); height: var(--dock); display: flex; align-items: center; gap: 8px; }
+@media (max-height: 820px) { .page[data-framed] { --title: 0px; --dock: 50px; --gap: 6px; } }
+.page:fullscreen { width: 100vw; height: 100dvh; }
 .page:fullscreen .bar { display: none; }
-/* Con menú propio no hay cabecera: el juego ocupa la ventana. */
-.page[data-bare] { padding: 0; background: #000; }
-/* Móvil: sin cabecera ni márgenes; el canvas ocupa todo el ancho y todo el alto. */
-.page[data-mobile] { padding: 0; }
 .page[data-mobile] .fit { touch-action: none; }
 
-/* Abajo a la izquierda (el joystick va a la derecha). Con ratón, los controles en dos columnas: caben en la franja negra. */
+/* Móvil: abajo a la izquierda (el joystick va a la derecha). */
 .corner {
   position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none;
 }
 .corner > * { pointer-events: auto; }
-.cornerButtons { display: grid; grid-template-columns: repeat(2, 48px); gap: 8px; }
-.page[data-mobile] .cornerButtons { display: block; }
 
 /* Pulsación larga en curso: el anillo crece hasta que el toque pasa a ser «usar». */
 .press {
@@ -43,7 +59,7 @@
   border: 3px solid #f0c15a; pointer-events: none; animation-name: press; animation-timing-function: linear; animation-fill-mode: forwards;
 }
 @keyframes press { from { transform: scale(0.35); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
-.frame { position: relative; overflow: hidden; }
+.frame { position: relative; width: 100%; height: 100%; overflow: hidden; }
 /* El juego se pinta siempre a 1600x1152 reales (así sale exacto) y luego se escala entero. */
 .screen {
   position: absolute;
@@ -103,14 +119,24 @@
   position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
   display: flex; gap: 8px;
 }
-.touchButton {
-  width: 48px; height: 48px; padding: 0; border: 0; cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
-  background: url(/assets/demos/bass/ui/touch-normal.webp) center / 100% 100% no-repeat;
+.kitButton {
+  box-sizing: border-box; min-width: 48px; height: 48px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: manipulation;
+  border: 8px solid transparent; border-image: url(/assets/demos/bass/ui/toolbar-normal.webp) 18 fill / 9px stretch; background: none;
+  color: #eee3ce; font: 400 21px/1 var(--menu-display, var(--font-pixel)), monospace; text-transform: uppercase; white-space: nowrap;
 }
-.touchButton img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
-.touchButton[aria-pressed="true"] { background-image: url(/assets/demos/bass/ui/touch-active.webp); }
-.touchButton:active { background-image: url(/assets/demos/bass/ui/touch-pressed.webp); }
-.touchButton:focus-visible { outline: 2px solid #eee3ce; outline-offset: 1px; }
+.kitButton img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.kitButton[aria-pressed="true"], .dock .kitButton:hover { border-image-source: url(/assets/demos/bass/ui/toolbar-selected.webp); }
+.kitButton:active { border-image-source: url(/assets/demos/bass/ui/toolbar-pressed.webp) !important; }
+.kitButton:focus-visible { outline: 2px solid #eee3ce; outline-offset: 1px; }
+.page[data-mobile] .kitButton span { display: none; }
+.dock .kitButton { height: 42px; padding: 0 6px; }
+.dock .kitButton img { width: 22px; height: 22px; }
+.dock .held { margin-left: auto; border-width: 0 6px; }
+.dock .held > img:first-child { width: 32px; height: 32px; }
+.dock .held button { width: 40px; height: 40px; }
+/* Sin sitio, solo los símbolos (el nombre sigue en la ayuda emergente). */
+@container (max-width: 1000px) { .dock:has(.held) .kitButton span:not([data-always]) { display: none; } }
+@container (max-width: 780px) { .dock .kitButton span:not([data-always]) { display: none; } }
 /* Pista de la lupa: unos segundos, bajo los botones. */
 .hint {
   position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(10px, env(safe-area-inset-right)); margin: 0; padding: 4px 10px;

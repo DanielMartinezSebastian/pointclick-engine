@@ -144,8 +144,46 @@ try {
   assert.equal(await page.getByRole("slider", { name: "Música" }).inputValue(), "60");
   console.log("continuar, cargar tras recargar, partidas ilegibles y ajustes");
 
-  // Muerte: reintentar vuelve a la sala con el control.
+  // Escritorio: marco fuera del juego, proporción 4:3, un solo cursor en toda la página y H para quitar lo nuestro.
   await button("Listo").click(); await button("Reanudar").click();
+  const box = (id) => page.getByTestId(id).boundingBox();
+  const chrome = page.getByTestId("bass-chrome"), pageCursor = page.getByTestId("page-cursor");
+  const gameCursor = () => page.locator('[data-game-cursor] img[src$="/mouse/normal.png"], [data-game-cursor] img[src$="/mouse/cross.png"], [data-game-cursor] img[src*="/mouse/"]').count();
+  const session = () => player.evaluate((el) => JSON.stringify([el.dataset.player, el.dataset.flags, el.dataset.inventory]));
+  for (const [width, height] of [[1366, 768], [1920, 1080], [3440, 1440], [900, 520], [1280, 860]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(500);
+    const game = await box("bass-ref"), frame = await box("bass-chrome");
+    assert.ok(Math.abs(game.width / game.height - 1600 / 1152) < 0.01, `${width}x${height}: proporción ${game.width / game.height}`);
+    assert.ok(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= width && frame.y + frame.height <= height, `${width}x${height}: el marco cabe`);
+    const buttons = await chrome.getByRole("button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
+    assert.equal(buttons.length, 5);
+    for (const [i, [left, right, top]] of buttons.entries()) assert.ok(left >= frame.x && right <= frame.x + frame.width && top >= game.y + game.height && (!i || left >= buttons[i - 1][1]), `${width}x${height}: botón ${i}`);
+    console.log(`  ${width}x${height}: juego ${Math.round(game.width)}x${Math.round(game.width * 0.75)}`);
+  }
+  const framed = await box("bass-ref");
+  await page.mouse.move(framed.x + 300, framed.y + 300); await page.waitForTimeout(150);
+  assert.deepEqual([await pageCursor.isVisible(), await gameCursor()], [false, 1], "sobre la escena, el del juego");
+  await page.mouse.move(framed.x + 60, framed.y + framed.height + 60); await page.waitForTimeout(150);
+  assert.deepEqual([await pageCursor.isVisible(), await gameCursor()], [true, 0], "sobre la barra, el de la página");
+  assert.equal(await button("Pausa").evaluate((el) => getComputedStyle(el).cursor), "none");
+  const kept = await session();
+  await page.keyboard.press("h"); await page.waitForTimeout(400);
+  assert.equal(await chrome.count(), 0);
+  assert.ok((await box("bass-ref")).width > framed.width, "sin marco, el juego crece");
+  assert.equal(await session(), kept, "ocultar no toca la partida");
+  await page.keyboard.press("Escape"); await button("Guardar partida").click();
+  await page.getByLabel("Nombre de la partida").pressSequentially("h"); // escribir no es el atajo
+  await page.keyboard.press("Escape"); await button("Reanudar").click();
+  assert.equal(await chrome.count(), 0);
+  await click(150, 78, "left"); await settle(skip); // el puntero sigue alineado tras cambiar el hueco
+  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 150) < 2, "clic sin marco"); // la fila la limita la pasarela
+  await page.keyboard.press("h"); await chrome.waitFor();
+  await button("Ocultar la interfaz (H la recupera)").click(); await page.waitForTimeout(200);
+  assert.equal(await chrome.count(), 0);
+  await page.keyboard.press("h"); await chrome.waitFor();
+  console.log("marco, tamaños, cursor único y modo sin interfaz");
+
+  // Muerte: reintentar vuelve a la sala con el control.
   await click(56, 73);
   await button("Reintentar").waitFor({ timeout: 40000 });
   await button("Reintentar").click();
@@ -163,7 +201,7 @@ try {
     const tap = async (x, y) => m.page.touchscreen.tap(...await m.native(x, y));
     const view = m.page.viewportSize(), touchSkip = () => m.page.touchscreen.tap(view.width / 2, view.height / 2);
     await m.settle(touchSkip);
-    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 48 && b.height >= 48 && b.x >= 0 && b.x + b.width <= view.width, name); }
+    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 48 && b.height >= 48 && b.x >= 0 && b.x + b.width <= view.width, name); }
     // La lupa apunta sin actuar.
     const explore = m.button("Explorar: tocar solo para ver nombres");
     await explore.tap(); await m.page.getByRole("img", { name: "Toca para ver nombres" }).waitFor();

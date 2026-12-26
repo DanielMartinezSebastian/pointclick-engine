@@ -38,18 +38,18 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [state.open]);
-  if (!state.open && state.back) return <button type="button" className={own.sheet} data-testid="bass-look" aria-label="Dejar de mirar" onPointerDown={(e) => e.stopPropagation()} onClick={state.back} />;
+  if (!state.open && state.back) return <button type="button" className={own.sheet} data-page-cursor data-testid="bass-look" aria-label="Dejar de mirar" onPointerDown={(e) => e.stopPropagation()} onClick={state.back} />;
   if (!state.open && state.credits.length) return (
     <div className={own.credits} data-testid="bass-credits">{font && state.credits.map((id, i) => (id ? <Credit key={i} font={font} text={texts(id)} /> : null))}</div>
   );
   if (!state.open && state.sheet) return (
-    <button type="button" className={own.sheet} data-testid="linc-sheet" aria-label="Cerrar la ficha" onPointerDown={(e) => e.stopPropagation()} onClick={() => lincTerminal.window(null)}>
+    <button type="button" className={own.sheet} data-page-cursor data-testid="linc-sheet" aria-label="Cerrar la ficha" onPointerDown={(e) => e.stopPropagation()} onClick={() => lincTerminal.window(null)}>
       <span className={own.window}>{font && state.sheet.map((id) => <Paragraph key={id} font={font} text={texts(id)} />)}</span>
     </button>
   );
   if (!state.open) return null;
   return (
-    <div className={own.terminal} data-testid="linc-terminal" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+    <div className={own.terminal} data-page-cursor data-testid="linc-terminal" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img alt="" className={own.screen} src="/assets/demos/bass-full/s101.png" />
       {font && state.lines.map(({ pos, text }) => <Line key={pos} font={font} text={texts(text)} x={pos < 20 ? 24 : pos - 128} y={pos < 20 ? 34 + 13 * pos : 78} />)}

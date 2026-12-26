@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, systemClock, useDialogStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, systemClock, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -105,8 +105,10 @@ interface UiState {
   textScale: number;
   /** Filas nativas libres arriba para los botones del móvil: la barra de objetos baja debajo de ellos. */
   menuTop: number;
+  /** Lo que mide en pantalla un píxel del juego, para el puntero de fuera de la escena; null sin partida montada. */
+  pixel: [number, number] | null;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0 };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0, pixel: null };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
@@ -125,6 +127,8 @@ export const resetBassSession = () => set({ speech: null, pointer: null, held: n
 export const setBassLayout = (textScale: number, menuTop: number) => {
   if (state.textScale !== textScale || state.menuTop !== menuTop) set({ textScale, menuTop });
 };
+export const setBassPixel = (pixel: [number, number] | null) => set({ pixel });
+export const useBassPixel = () => useUi().pixel;
 export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
 export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, menuPinned: !state.menuOpen, pointer: null });
 /** Suelta el objeto de la mano (vuelve a la barra). */
@@ -267,6 +271,7 @@ export function useBassPointer() {
     };
     return {
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
+        if ((e.target as Element).closest("[data-page-cursor]")) { if (state.pointer) set({ pointer: null }); return; }
         const pointer = toNative(e, e.currentTarget);
         // Con ratón, la barra baja con el puntero en la fila de arriba (de lo que se ve) y se recoge al salir de su
         // alto. Con el dedo no hay puntero que flote: la abre y la cierra un toque (onPointerDownCapture).
@@ -341,6 +346,7 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 /** Texto hablado, nombre bajo el cursor y cursor, en píxeles nativos. Va en la prop `overlay` del viewport. */
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const locked = useInputLockStore((s) => s.inputLocked);
+  const paused = usePauseStore((s) => s.paused);
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { speech, pointer, menuOpen, menuScroll, held, view, touch, magnifier, textScale: ts } = useUi();
@@ -419,7 +425,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
       {pointer && labelImage && !locked && (
         <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
-      {pointer && !touch && !locked && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {pointer && !touch && !locked && !paused && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
       {/* Lupa: la mira del juego donde apunta el dedo. */}
       {pointer && touch && magnifier && <NativeImage src={CURSORS.cross.src} x={pointer[0] - 11} y={pointer[1] - 11} w={22} h={22} />}
     </div>

@@ -25,6 +25,7 @@ import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
+import { BassCursor } from "../bass-ref/BassCursor";
 import { BassLabel } from "../bass-ref/BassLabel";
 import { bassAudioSettings, loadBassSettings, resetBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "../bass-ref/bassSettings";
 import { loadBassFont, type BassFont } from "../bass-ref/bassText";
@@ -273,6 +274,7 @@ export default function BassAdventure() {
         </MenuLayer>
       ))}
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel="Cancelar" onCancel={() => setQuestion(null)} /></MenuLayer>}
+      <BassCursor />
     </div>
   );
 }
@@ -293,13 +295,14 @@ function Backdrop() {
 /** Recordatorio de los controles, con la letra del juego. */
 function Controls() {
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
-  const lines = touch ? ["Toca: mirar o andar", "Mantén pulsado: usar o hablar"] : ["Clic izquierdo: mirar o andar", "Clic derecho: usar o hablar"];
+  const lines = touch ? ["Toca: mirar o andar", "Mantén pulsado: usar o hablar"] : ["Clic izquierdo: mirar o andar", "Clic derecho: usar o hablar", "H: mostrar u ocultar la interfaz"];
   return <p className={theme.controls}>{lines.map((text) => <BassLabel key={text} color="#a4b9ad" text={text} />)}</p>;
 }
 
 function Options({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { subtitles, largeText } = useBassPreferences();
+  const audio = useBassAudio(), { subtitles, largeText, bareView } = useBassPreferences();
+  const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
     <MenuPanel title="Opciones" size="wide" onClose={onBack} closeLabel="Volver"
@@ -319,6 +322,7 @@ function Options({ onBack }: { onBack: () => void }) {
           <MenuChoice label="Idioma de voces" note="Solo en la introducción" options={[{ id: "en", label: "English" }]} value="en" />
           <MenuToggle label="Subtítulos de las voces" value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
           <MenuChoice label="Tamaño del texto" options={[{ id: "normal", label: "Normal" }, { id: "large", label: "Grande" }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
+          {desktop && <MenuToggle label="Marco y barra (tecla H)" value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
           <p className={theme.lead}>Los ajustes se conservan en este navegador.</p>
         </MenuSection>
       </div>

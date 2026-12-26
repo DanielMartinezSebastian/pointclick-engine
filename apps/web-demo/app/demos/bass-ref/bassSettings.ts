@@ -5,8 +5,13 @@ import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, type AudioSettings } 
 import { localStorageAdapter } from "../../lib/platform-web";
 
 const KEY = "pointclick-bass:settings";
-export interface BassPreferences { subtitles: boolean; largeText: boolean }
-const DEFAULTS: BassPreferences = { subtitles: true, largeText: false };
+export interface BassPreferences {
+  subtitles: boolean;
+  largeText: boolean;
+  /** Escritorio: solo el juego, sin marco ni barra nuestros. */
+  bareView: boolean;
+}
+const DEFAULTS: BassPreferences = { subtitles: true, largeText: false, bareView: false };
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
@@ -26,7 +31,7 @@ export function loadBassSettings() {
   try {
     const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
     const audio = stored.audio ?? {};
-    preferences = { subtitles: stored.subtitles !== false, largeText: stored.largeText === true };
+    preferences = { subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true };
     bassAudioSettings.hydrate({
       masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
       sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),
