@@ -20,7 +20,7 @@ y cualquier avance posterior necesitan revisión al integrar. La publicación de
 | `/demos/city-cinematic` | Coche con direcciones, ruta, cámara del motor, faros y sombras |
 | `/demos/bass-ref` | Referencia de BASS para validar interacción y capacidades del motor |
 | `/demos/bass-opening` | Introducción y comienzo hasta reactivar a Joey |
-| `/demos/bass` | Adaptación ampliada de BASS, en construcción |
+| `/demos/bass` | *Beneath a Steel Sky* entero, de la introducción a los créditos |
 
 Las rutas son del código local. No se afirma que la versión actualmente desplegada incluya
 estos cambios. Los laboratorios conservan ejemplos específicos de planos, profundidad, luces,
@@ -47,13 +47,15 @@ como si fuese un editor completo de guiones. Detalle: [manual del editor](../aut
 | Máquina y horno 3 | Reparación del transportador, foso, horno, Reich y salida |
 | Pasarela 6–8 | Recorridos del transportador, Joey, montacargas, restos del helicóptero y música por estado |
 | Skorl 5, planta 18 y vestíbulo 9 | Conexiones y puzles, muerte/reintento desde checkpoint, vapor y escáner |
-| Fábrica 12–15 y LINC | Salas/actores/puzles derivados de guiones originales, terminal y conexiones |
-| Bellevue y seguridad | Puzles hasta cirugía y paso con gancho al cuartel de seguridad |
-| Otros bloques importados | Datos `industry`, `belle`, `park`, `under`, `linc`; carga y compilación presentes |
+| Fábrica 12–17 | Visita con Lamb, almacén, reactor con traje |
+| Belle Vue 19–29 y Seguridad 10–11 | Pisos, tiendas, cirugía, gancho, terminal |
+| Hyde Park 30–42 | Danielle, club, catedral, juicio |
+| LINC 90–96 | Tres tarjetas, programas, losas, virus |
+| Metro y núcleo 44–85 | Túneles, laboratorio, Ken, final y créditos |
 
-Los últimos bloques están respaldados por commits de implementación; **no equivalen a un
-recorrido integral del juego completo**. El importador contiene más datos que los recorridos
-validados. Revisar condiciones, actores, recursos, ramas y entrada/salida de cada bloque.
+El camino principal se ha recorrido entero sin navegador (`sky/playthrough.test.ts`) y por tramos en
+Chromium. Las ramas opcionales, el sonido y la memoria no se han revisado a fondo.
+Detalle: [bass-compiler-2026-12-26.md](../handoff/bass-compiler-2026-12-26.md).
 
 Cambios de referencia para ubicar la ampliación:
 
@@ -81,8 +83,8 @@ la licencia MIT del motor no convierte los recursos de BASS en MIT o dominio pú
 
 ## Pendiente antes de considerar terminada y publicar la demo
 
-1. Completar la iteración de Claude y registrar su HEAD, alcance y pruebas.
-2. Verificar recorrido completo por sectores, ramas de diálogo/puzles, derrota y reintento.
+1. Revisar ramas opcionales de diálogo y puzles, derrota y reintento.
+2. Escuchar sonido y música de las salas nuevas.
 3. Comprobar guardado/carga y reconstrucción de rutinas/NPCs en momentos importantes.
 4. Revisar recursos, voces/sonidos y continuidad entre bloques; perfilar carga, memoria y tamaño
    con el contenido definitivo. No usar el tamaño de los paquetes npm como tamaño de la aventura.

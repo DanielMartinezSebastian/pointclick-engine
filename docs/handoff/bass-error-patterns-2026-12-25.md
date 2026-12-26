@@ -13,6 +13,15 @@ Fallos encontrados jugando la apertura y el taller. Cada uno era un caso de un p
 | Contenido invisible en un mueble | Los objetos solo se dibujaban con la marca «abierto», que llega tarde | Se dibujan siempre, y la puerta los tapa por orden (`sc4_logic`) | Objetos con `when` igual al de su puerta |
 | Foster tapa lo que usa | El `getTo` original tiene puntos distintos para usar (`up == 1`) y mirar (`up == 2`), y se importó el de mirar | Punto de «usar» y `approachExact` | `tools/dbg16.mjs` compara todos los puntos con el original |
 | Un personaje que debía desaparecer sigue a la vista | Otra lista de dibujo (`sc0_cut_logic`) no lo incluye | Ocultarlo durante la escena | Cambios de `draw_list_no` a mitad de guion |
+| Una escena con dos que hablan se congela | `EventBus.emit` recorría la lista viva: si un oyente se daba de baja al recibir el aviso, se saltaba al siguiente | Se recorre una copia | Esperas al mismo evento desde dos colas |
+| Tras cargar partida, los ascensores se cierran solos | La carga cancela todos los guiones, también el reloj que sigue la posición de Foster | El reloj se vuelve a poner en marcha | Cualquier cola «permanente» |
+| Una conversación se queda esperando tras cargar | El aviso lo recogía un guion ya cancelado que seguía apuntado | Cada espera lleva el número de su guion | `sky.await` y personajes que cambian de rutina |
+| La puerta se cierra al ir a cruzarla | El margen de la ruta obligaba a dar un rodeo en un paseo de unos píxeles, y el rodeo salía de la zona de la puerta | `isStraightWalk`: un paseo de guion pegado al borde va recto | Guiones que miran `player_x` o `player_y` |
+| Condiciones de posición que fallan por pocos píxeles | La escala se medía con un solo píxel, redondeado a dos decimales | Se mide con toda la pantalla | Constantes sacadas de una diferencia pequeña |
+| Foster anda por la pared | Un «suelo falso» que tapa la pantalla se tomaba por suelo (pisos de Lamb y de Reich) | Se descartan los `fake_floor` | Contornos que tocan el borde de arriba |
+| Se pierden objetos al cogerlos | El inventario tenía nueve casillas | Treinta | `giveItem` sin su `item:pickedUp` |
+| Un objeto caído no se puede coger | La zona se quedaba donde estaba antes de caer | La zona sigue a la animación (`at.<id>`) | Animaciones que cambian de sitio |
+| Un muerto sigue de pie | El cambio de estado volvía a enseñar al personaje sobre su propio cadáver | Quien está tumbado sigue tumbado | `.status` después de una animación |
 
 ## La simulación sin navegador no detecta estos fallos
 

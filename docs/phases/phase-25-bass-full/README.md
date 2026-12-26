@@ -1,6 +1,6 @@
 # Fase 25: ampliar BASS por bloques jugables
 
-> Los estados de esta tabla son históricos. Ver [inventario auditado en 5c163bb8](../../capabilities/demo.md) para fábrica, LINC, Bellevue y seguridad. Conciliar con el trabajo activo de Claude antes de planificar el siguiente bloque.
+> La historia se juega entera desde el 26-12-2026. Cómo se genera y cómo se comprueba: [bass-compiler-2026-12-26.md](../../handoff/bass-compiler-2026-12-26.md).
 
 Registro vivo y contexto para el siguiente agente: [bass-full-progress.md](../../handoff/bass-full-progress.md).
 
@@ -13,10 +13,10 @@ Las divisiones posteriores se concretan leyendo los guiones y dependencias, no c
 | 0 | Introducción, guardias, salas 0–2 y reactivación de Joey | Implementado; revisión visual pendiente |
 | 1 | Joey activo, conversación y continuación al taller 4 con sus objetos/puzles | Implementado y comprobado; revisión visual pendiente |
 | 2 | Transportador, foso, horno y salida del primer sector industrial | Implementado y comprobado; revisión visual pendiente |
-| 3 | Resto del nivel industrial y conexiones con las zonas siguientes | En curso: pasarela (6-8), Skorl (5), planta motriz (18) y vestíbulo (9) implementados |
-| 4 | Zona comercial y residencial, incorporando Anchor/Travelco ya hechos | Pendiente |
-| 5 | LINC, zonas inferiores y tramo final | Pendiente |
-| 6 | Recorrido integral, guardado/carga, memoria, audio y despliegue exclusivo de BASS | Pendiente |
+| 3 | Resto del nivel industrial y conexiones con las zonas siguientes | Implementado y recorrido en navegador |
+| 4 | Zona comercial y residencial, incorporando Anchor/Travelco ya hechos | Implementado y recorrido en navegador |
+| 5 | LINC, zonas inferiores y tramo final | Implementado y recorrido en navegador, hasta los créditos |
+| 6 | Recorrido integral, guardado/carga, memoria, audio y despliegue exclusivo de BASS | Recorrido y guardado comprobados; faltan memoria, audio y despliegue |
 
 Cada bloque debe tener:
 

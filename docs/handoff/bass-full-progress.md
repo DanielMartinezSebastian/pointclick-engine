@@ -1,6 +1,13 @@
 # BASS completo: registro de continuación
 
-> Nota de auditoría 25-12-2026: este registro contiene tareas históricas que han avanzado en commits posteriores. Consultar el [snapshot auditado en 5c163bb8](../capabilities/demo.md) antes de repetir trabajo. La sesión de Claude sigue activa; esta actualización de documentación no modifica sus tareas ni certifica el recorrido completo.
+## Estado (26-12-2026): la historia se juega entera
+
+- `/demos/bass` va de la introducción a los créditos. Cómo está hecho y cómo se comprueba: [bass-compiler-2026-12-26.md](bass-compiler-2026-12-26.md).
+- Errores encontrados y cómo buscar parecidos: [bass-error-patterns-2026-12-25.md](bass-error-patterns-2026-12-25.md).
+- **Falta por comprobar:** ramas opcionales de conversación, muertes fuera del camino principal, sonido y música de oído en las salas nuevas, memoria en partidas largas y comparación plano a plano con el original.
+- **Lo siguiente** es la tarea del motor que pidió el usuario, más abajo.
+
+El resto de este archivo es el registro histórico por bloques.
 
 **Leer este archivo primero al retomar con Codex o Claude.** Fecha inicial: 2026-12-24.
 
