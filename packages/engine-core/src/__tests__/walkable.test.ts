@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { findPath } from "../game/logic/pathfinding/findPath";
-import { clampToWalkable, distanceToWalkableEdge, isInsideWalkable, walkableEdges } from "../game/logic/walkable";
+import {
+  clampToWalkable,
+  isStraightWalk, distanceToWalkableEdge, isInsideWalkable, walkableEdges } from "../game/logic/walkable";
 import { validateContent } from "../game/narrative/validateContent";
 import type { GameSceneConfig } from "../game/runtime/types";
 import type { GameSceneWalkable } from "../game/types";
@@ -58,5 +60,17 @@ describe("zona transitable (20.12)", () => {
     });
     expect(validateContent({ scenes: [scene(L)], items: [] }).some((i) => i.code === "spawn-outside-walkable")).toBe(true);
     expect(validateContent({ scenes: [scene({ outline: [[0, 0], [1, 1]] })], items: [] }).some((i) => i.code === "invalid-walkable")).toBe(true);
+  });
+});
+
+describe("isStraightWalk", () => {
+  const steps = { outline: [[0, 0], [4, 0], [4, 0.2], [8, 0.2], [8, 6], [0, 6]] as [number, number][] };
+  it("un paseo pegado a un borde a escalones va recto", () => {
+    expect(isStraightWalk([1, 0], [7, 0], steps)).toBe(true);
+  });
+  it("si hay que salir de la zona, no", () => {
+    const corner = { outline: [[0, 0], [2, 0], [2, 4], [6, 4], [6, 0], [8, 0], [8, 6], [0, 6]] as [number, number][] };
+    expect(isStraightWalk([1, 1], [7, 1], corner)).toBe(false);
+    expect(isStraightWalk([1, 5], [7, 5], corner)).toBe(true);
   });
 });

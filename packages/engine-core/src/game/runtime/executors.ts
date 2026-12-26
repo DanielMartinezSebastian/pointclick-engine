@@ -1,6 +1,6 @@
 import type { EventBus } from "../../events";
 import type { CommandHandler } from "../commands/CommandHandler";
-import { activeWalls, findPath } from "../logic";
+import { activeWalls, findPath, isStraightWalk } from "../logic";
 import { getConditionContext } from "../narrative/conditions";
 import {
   useSceneStore,
@@ -60,7 +60,10 @@ export function registerRuntimeExecutors(
       state.playerPosition[1],
       state.playerPosition[2],
     ];
-    const pathResult = findPath({
+    // Un paseo de guion corto junto a un borde va recto: el margen de la ruta lo obligaría a dar un rodeo.
+    const { walkable } = state.scene.ground;
+    const straight = cmd.through && walkable && !state.scene.walls.length && !state.scene.interactions.length && isStraightWalk([from[0], from[2]], [cmd.position[0], cmd.position[2]], walkable);
+    const pathResult = straight ? [{ x: cmd.position[0], z: cmd.position[2] }] : findPath({
       start: { x: from[0], z: from[2] },
       goal: { x: cmd.position[0], z: cmd.position[2] },
       bounds: {

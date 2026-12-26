@@ -41,6 +41,16 @@ export function distanceToWalkableEdge(point: GameVec2, walkable: GameSceneWalka
   return best;
 }
 
+/** Si se puede ir de `a` a `b` en línea recta sin salir de la zona más de `margin` (los bordes de las rejillas van a escalones). */
+export function isStraightWalk(a: GameVec2, b: GameVec2, walkable: GameSceneWalkable, margin = 0.35): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+  for (let i = 0; i <= steps; i += 1) {
+    const point: GameVec2 = [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps];
+    if (!isInsideWalkable(point, walkable) && distanceToWalkableEdge(point, walkable) > margin) return false;
+  }
+  return true;
+}
+
 /**
  * El punto de la zona más cercano a `point`, a `inset` del borde como mínimo. Si ya está dentro
  * y lejos del borde, el mismo. Sirve para que un clic sobre una pared pintada lleve al jugador
