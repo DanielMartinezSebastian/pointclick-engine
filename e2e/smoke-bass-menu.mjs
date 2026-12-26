@@ -144,7 +144,7 @@ try {
   assert.equal(await page.getByRole("slider", { name: "Música" }).inputValue(), "60");
   console.log("continuar, cargar tras recargar, partidas ilegibles y ajustes");
 
-  // Escritorio: marco fuera del juego, proporción 4:3, un solo cursor en toda la página y H para quitar lo nuestro.
+  // Escritorio: marco fuera del juego, proporción, sin banda negra, un solo cursor en toda la página y H para quitar lo nuestro.
   await button("Listo").click(); await button("Reanudar").click();
   const box = (id) => page.getByTestId(id).boundingBox();
   const chrome = page.getByTestId("bass-chrome"), pageCursor = page.getByTestId("page-cursor");
@@ -154,11 +154,13 @@ try {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(500);
     const game = await box("bass-ref"), frame = await box("bass-chrome");
     assert.ok(Math.abs(game.width / game.height - 1600 / 1152) < 0.01, `${width}x${height}: proporción ${game.width / game.height}`);
+    const seen = await page.evaluate(() => { const r = document.querySelector('[data-game-cursor]').parentElement.getBoundingClientRect(); return r.bottom; });
+    assert.ok(Math.abs(seen - game.y - game.height) < 1.5, `${width}x${height}: sin banda negra bajo la sala`);
     assert.ok(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= width && frame.y + frame.height <= height, `${width}x${height}: el marco cabe`);
     const buttons = await chrome.getByRole("button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
     assert.equal(buttons.length, 5);
     for (const [i, [left, right, top]] of buttons.entries()) assert.ok(left >= frame.x && right <= frame.x + frame.width && top >= game.y + game.height && (!i || left >= buttons[i - 1][1]), `${width}x${height}: botón ${i}`);
-    console.log(`  ${width}x${height}: juego ${Math.round(game.width)}x${Math.round(game.width * 0.75)}`);
+    console.log(`  ${width}x${height}: juego ${Math.round(game.width)}x${Math.round(game.height)}`);
   }
   const framed = await box("bass-ref");
   await page.mouse.move(framed.x + 300, framed.y + 300); await page.waitForTimeout(150);

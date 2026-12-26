@@ -23,8 +23,8 @@ const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx
 // Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
-/** Pantalla nativa: 320 columnas y 192 filas de sala (más 8 negras debajo, que en el móvil no se enseñan). */
-const NATIVE_W = 320, ROOM_ROWS = 192, SCREEN_ROWS = 200;
+/** Pantalla nativa: 320 columnas y 192 filas de sala. Las 8 negras que el original tiene debajo no se enseñan. */
+const NATIVE_W = 320, ROOM_ROWS = 192;
 /** Seguimiento: suavizado (s), zona muerta (fracción de lo visible) y espera tras arrastrar la vista (ms). */
 const FOLLOW_SMOOTHING = 0.25;
 const DEAD_ZONE = 0.12;
@@ -182,9 +182,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   useEffect(loadBassSettings, []);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera.
   const mobile = useMedia("(pointer: coarse)");
-  const rows = mobile ? ROOM_ROWS : SCREEN_ROWS;
-  // El conjunto mide 1600x1200 píxeles de dispositivo (1600x1152 de sala); se escala de forma uniforme.
-  const box = { w: 1600 / dpr, h: (rows * 6) / dpr };
+  // La sala mide 1600x1152 píxeles de dispositivo; se escala de forma uniforme.
+  const box = { w: 1600 / dpr, h: (ROOM_ROWS * 6) / dpr };
   const pageRef = useRef<HTMLElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -193,7 +192,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const layout = pixelWindowLayout([box.w, box.h], available, mobile ? 1 : 0);
   const { scale } = layout;
   // Lo visible y el desplazamiento, en píxeles nativos.
-  const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * rows];
+  const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * ROOM_ROWS];
   /** Píxeles de pantalla por píxel nativo (columna, fila). */
   const pxPerNative: [number, number] = [(5 / dpr) * scale, (6 / dpr) * scale];
   const camera = useRef({ x: -1, y: -1, pannedUntil: 0 });
@@ -202,9 +201,9 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const onDrag = useCallback((dx: number, dy: number) => {
     const c = camera.current;
     c.x = clampPixelWindow(c.x - dx / pxPerNative[0], viewNative[0], NATIVE_W);
-    c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], rows);
+    c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], ROOM_ROWS);
     c.pannedUntil = performance.now() + PAN_HOLD_MS;
-  }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1], rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
   // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
   const { magnifier, menuOpen, held } = useBassButtons();
@@ -272,7 +271,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       scene = sceneId;
       if (jump || speaker || now >= c.pannedUntil) {
         const targetX = pixelWindowOffset(tx, vw, NATIVE_W, Math.max(0, c.x), vw * DEAD_ZONE);
-        const targetY = pixelWindowOffset(ty, vh, rows, Math.max(0, c.y), vh * DEAD_ZONE);
+        const targetY = pixelWindowOffset(ty, vh, ROOM_ROWS, Math.max(0, c.y), vh * DEAD_ZONE);
         // Al cambiar de sala (o al empezar), la ventana salta a su sitio.
         const k = jump ? 1 : 1 - Math.exp(-dt / FOLLOW_SMOOTHING);
         c.x = jump ? targetX : c.x + (targetX - c.x) * k;
@@ -280,7 +279,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
         if (jump || speaker) c.pannedUntil = 0;
       }
       c.x = clampPixelWindow(c.x, vw, NATIVE_W);
-      c.y = clampPixelWindow(c.y, vh, rows);
+      c.y = clampPixelWindow(c.y, vh, ROOM_ROWS);
       const x = Math.round(c.x), y = Math.round(c.y);
       if (screenRef.current) screenRef.current.style.transform = `translate(${-x * pxPerNative[0]}px, ${-y * pxPerNative[1]}px) scale(${scale})`;
       setBassView([x, y, vw, vh]);
@@ -288,7 +287,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [viewNative[0], viewNative[1], rows, scale, pxPerNative[0], pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewNative[0], viewNative[1], scale, pxPerNative[0], pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
   useEffect(() => {

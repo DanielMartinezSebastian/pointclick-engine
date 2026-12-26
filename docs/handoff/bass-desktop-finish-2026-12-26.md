@@ -190,6 +190,6 @@ Hecho el encuadre Original (4:3); **«Llenar ventana» sigue pendiente**. Integr
 - H (o su botón) quita y pone todo lo nuestro; también está en Opciones. Se guarda aparte de las partidas.
 - Cursor: `BassOverlay` lo pinta sobre la escena y `BassCursor` en el resto, al mismo tamaño. En las escenas sin control
   no hay cursor sobre el juego, como antes.
-- Tamaño del juego medido: 915x686 en 1366x768, 1267x950 en 1080p y 1747x1310 en 3440x1440.
+- Las 8 filas negras del original no se enseñan (lo pidió el usuario): la sala, a 1600x1152, ocupa todo el hueco.
 - Prueba: `e2e/smoke-bass-menu.mjs` (tamaños, proporción, cursor único, H y partida intacta). Falta mirarlo en una pantalla
   real con zoom del navegador, y la pantalla completa solo se ha revisado en el código.

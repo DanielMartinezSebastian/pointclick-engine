@@ -32,8 +32,8 @@ export function BassCursor() {
       window.removeEventListener("blur", hide);
     };
   }, []);
-  // Sin partida en pantalla, el tamaño que tendría si la hubiera: 22 píxeles del juego, de 200 filas.
-  const size = pixel ? { width: 22 * pixel[0], height: 22 * pixel[1] } : { width: "calc(22 * min(100vw, 100dvh * 4 / 3) / 320)", height: "calc(22 * min(75vw, 100dvh) / 200)" };
+  // Sin partida en pantalla, el tamaño que tendría si la hubiera: 22 píxeles del juego, de 192 filas.
+  const size = pixel ? { width: 22 * pixel[0], height: 22 * pixel[1] } : { width: "calc(22 * min(100vw, 100dvh * 1600 / 1152) / 320)", height: "calc(22 * min(72vw, 100dvh) / 192)" };
   return (
     <div ref={ref} aria-hidden="true" data-testid="page-cursor"
       style={{ position: "fixed", left: 0, top: 0, zIndex: 1000, pointerEvents: "none", visibility: "hidden", imageRendering: "pixelated", background: "url(/assets/demos/bass-ref/mouse/normal.png) 0 0 / 100% 100% no-repeat", ...size }} />
