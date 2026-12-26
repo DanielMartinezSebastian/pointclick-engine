@@ -133,3 +133,10 @@ Se usó la herramienta integrada **imagegen**, sin CLI/API externa. Los prompts 
 están registrados en [prompts.json](prompts.json). Se conservan las imágenes originales generadas
 y se han copiado estos seis resultados a la rama del proyecto. No se modificaron assets originales,
 paquetes, escenas, servidor, versiones, guardado ni comportamiento del juego. No se ha desplegado.
+
+## Revisión de coherencia y acabado en PC
+
+El usuario conserva el menú implementado por Claude y pide unificar sus controles y dar un
+marco al juego en escritorio. La [propuesta v2](desktop-finish-v2/README.md) prepara cinco PNG,
+15 regiones y tres mockups, con límites para conservar el viewport y los gráficos originales.
+Es una preparación de assets para Claude; no una implementación ni un reemplazo del menú aprobado.

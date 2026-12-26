@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "created": "2026-12-26",
+  "revision": "desktop-finish-v2",
+  "status": "Prepared artwork and design guidance; no game implementation",
+  "coordinateSystem": "Original PNG pixels; top-left origin. sourceRect is for sampling, not CSS sizing.",
+  "files": [
+    {
+      "file": "assets/desktop-bezel.png",
+      "width": 1448,
+      "height": 1086,
+      "hasAlpha": true,
+      "transparentPercent": 88.36,
+      "bytes": 342336,
+      "frames": [
+        {
+          "name": "desktop-bezel",
+          "cellRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1448,
+            "height": 1086
+          },
+          "alphaBounds": {
+            "x": 23,
+            "y": 23,
+            "width": 1402,
+            "height": 1038
+          },
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1448,
+            "height": 1086
+          }
+        }
+      ],
+      "centerIsTransparent": true,
+      "nineSliceSuggestedPx": {
+        "top": 88,
+        "right": 88,
+        "bottom": 88,
+        "left": 88
+      },
+      "recommendedBorderCssPx": {
+        "min": 6,
+        "normal": 10,
+        "max": 16
+      }
+    },
+    {
+      "file": "assets/desktop-dock.png",
+      "width": 2172,
+      "height": 724,
+      "hasAlpha": true,
+      "transparentPercent": 71.65,
+      "bytes": 671549,
+      "frames": [
+        {
+          "name": "desktop-dock",
+          "cellRect": {
+            "x": 0,
+            "y": 0,
+            "width": 2172,
+            "height": 724
+          },
+          "alphaBounds": {
+            "x": 35,
+            "y": 258,
+            "width": 2102,
+            "height": 208
+          },
+          "sourceRect": {
+            "x": 32,
+            "y": 255,
+            "width": 2108,
+            "height": 214
+          }
+        }
+      ],
+      "nineSliceRelativeToSourceRectSuggestedPx": {
+        "top": 40,
+        "right": 140,
+        "bottom": 40,
+        "left": 140
+      },
+      "notes": "Use the measured sourceRect; most of the canvas is padding, not the dock. Live buttons and labels are separate."
+    },
+    {
+      "file": "assets/desktop-backdrop.png",
+      "width": 1672,
+      "height": 941,
+      "hasAlpha": false,
+      "transparentPercent": 0,
+      "bytes": 1901617,
+      "frames": [
+        {
+          "name": "desktop-backdrop",
+          "cellRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941
+          },
+          "alphaBounds": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941
+          },
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941
+          }
+        }
+      ]
+    },
+    {
+      "file": "assets/toolbar-plates.png",
+      "width": 1254,
+      "height": 1254,
+      "hasAlpha": true,
+      "transparentPercent": 41.91,
+      "bytes": 1313406,
+      "frames": [
+        {
+          "name": "toolbar-normal",
+          "cellRect": {
+            "x": 0,
+            "y": 0,
+            "width": 627,
+            "height": 627
+          },
+          "alphaBounds": {
+            "x": 121,
+            "y": 113,
+            "width": 469,
+            "height": 472
+          },
+          "sourceRect": {
+            "x": 118,
+            "y": 110,
+            "width": 475,
+            "height": 478
+          }
+        },
+        {
+          "name": "toolbar-selected",
+          "cellRect": {
+            "x": 627,
+            "y": 0,
+            "width": 627,
+            "height": 627
+          },
+          "alphaBounds": {
+            "x": 662,
+            "y": 113,
+            "width": 471,
+            "height": 472
+          },
+          "sourceRect": {
+            "x": 659,
+            "y": 110,
+            "width": 477,
+            "height": 478
+          }
+        },
+        {
+          "name": "toolbar-pressed",
+          "cellRect": {
+            "x": 0,
+            "y": 627,
+            "width": 627,
+            "height": 627
+          },
+          "alphaBounds": {
+            "x": 121,
+            "y": 668,
+            "width": 469,
+            "height": 472
+          },
+          "sourceRect": {
+            "x": 118,
+            "y": 665,
+            "width": 475,
+            "height": 478
+          }
+        },
+        {
+          "name": "toolbar-disabled",
+          "cellRect": {
+            "x": 627,
+            "y": 627,
+            "width": 627,
+            "height": 627
+          },
+          "alphaBounds": {
+            "x": 663,
+            "y": 667,
+            "width": 471,
+            "height": 473
+          },
+          "sourceRect": {
+            "x": 660,
+            "y": 664,
+            "width": 477,
+            "height": 479
+          }
+        }
+      ]
+    },
+    {
+      "file": "assets/toolbar-glyphs.png",
+      "width": 1536,
+      "height": 1024,
+      "hasAlpha": true,
+      "transparentPercent": 79.03,
+      "bytes": 1232333,
+      "frames": [
+        {
+          "name": "inventory",
+          "cellRect": {
+            "x": 0,
+            "y": 0,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 94,
+            "y": 194,
+            "width": 250,
+            "height": 246
+          },
+          "sourceRect": {
+            "x": 91,
+            "y": 191,
+            "width": 256,
+            "height": 252
+          }
+        },
+        {
+          "name": "explore",
+          "cellRect": {
+            "x": 384,
+            "y": 0,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 468,
+            "y": 194,
+            "width": 225,
+            "height": 246
+          },
+          "sourceRect": {
+            "x": 465,
+            "y": 191,
+            "width": 231,
+            "height": 252
+          }
+        },
+        {
+          "name": "pause",
+          "cellRect": {
+            "x": 768,
+            "y": 0,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 863,
+            "y": 212,
+            "width": 172,
+            "height": 213
+          },
+          "sourceRect": {
+            "x": 860,
+            "y": 209,
+            "width": 178,
+            "height": 219
+          }
+        },
+        {
+          "name": "sound-on",
+          "cellRect": {
+            "x": 1152,
+            "y": 0,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 1184,
+            "y": 204,
+            "width": 278,
+            "height": 230
+          },
+          "sourceRect": {
+            "x": 1181,
+            "y": 201,
+            "width": 284,
+            "height": 236
+          }
+        },
+        {
+          "name": "sound-off",
+          "cellRect": {
+            "x": 0,
+            "y": 512,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 96,
+            "y": 611,
+            "width": 232,
+            "height": 243
+          },
+          "sourceRect": {
+            "x": 93,
+            "y": 608,
+            "width": 238,
+            "height": 249
+          }
+        },
+        {
+          "name": "fullscreen",
+          "cellRect": {
+            "x": 384,
+            "y": 512,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 463,
+            "y": 614,
+            "width": 236,
+            "height": 226
+          },
+          "sourceRect": {
+            "x": 460,
+            "y": 611,
+            "width": 242,
+            "height": 232
+          }
+        },
+        {
+          "name": "cancel",
+          "cellRect": {
+            "x": 768,
+            "y": 512,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 842,
+            "y": 623,
+            "width": 213,
+            "height": 212
+          },
+          "sourceRect": {
+            "x": 839,
+            "y": 620,
+            "width": 219,
+            "height": 218
+          }
+        },
+        {
+          "name": "settings",
+          "cellRect": {
+            "x": 1152,
+            "y": 512,
+            "width": 384,
+            "height": 512
+          },
+          "alphaBounds": {
+            "x": 1190,
+            "y": 598,
+            "width": 265,
+            "height": 262
+          },
+          "sourceRect": {
+            "x": 1187,
+            "y": 595,
+            "width": 271,
+            "height": 268
+          }
+        }
+      ],
+      "sizeHintCssPx": {
+        "desktop": 24,
+        "mobile": 28
+      }
+    }
+  ],
+  "totalRegions": 15
+}
