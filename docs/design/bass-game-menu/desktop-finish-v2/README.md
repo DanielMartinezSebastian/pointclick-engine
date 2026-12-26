@@ -25,6 +25,16 @@ física fija. En móvil se mantienen por ahora nuestros controles necesarios; no
 Esta especificación tiene prioridad sobre las ilustraciones. El modo nativo se validará con
 capturas reales de Claude, no con una reconstrucción de imagegen del área original del juego.
 
+En PC, por defecto, el cursor del sistema queda oculto en toda la superficie de la aventura:
+canvas, marco, franjas, barra, campos y menús. Se dibuja un único cursor original también fuera
+del canvas, con hotspot alineado y sin cambios al cruzar su borde. Esta capa sigue activa con
+nuestra UI oculta y en fullscreen; no se sustituye con glifos nuevos. Su alcance es la página,
+no el navegador o el sistema operativo. No ocultar el caret de texto ni el foco de teclado.
+
+No desactivar globalmente las capas que dibujan cursor, bocadillos, verbos o inventario original
+al ocultar nuestro chrome. Mantenerlas separadas y evitar duplicar el cursor al ampliarlo al
+root de la aplicación. La capa del cursor no captura eventos ni se activa por toques del móvil.
+
 ## Resultado de la valoración
 
 Se han leído los archivos actuales, incluidos los cambios sin commit de Claude, y visto los
