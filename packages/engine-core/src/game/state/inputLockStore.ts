@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 /**
  * inputLockStore — bloqueo de entrada del jugador mientras corre un guion.

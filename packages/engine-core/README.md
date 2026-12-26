@@ -2,8 +2,7 @@
 
 Logic core for the Point & Click Game Engine. Runtime, Zustand state, narrative, rules, pathfinding, i18n and platform ports; no DOM, Three.js or R3F implementation code.
 
-The manifest on `main` remains at 0.6.0. The proposed 0.7.0 metadata is on `release/0.7.0-docs`;
-this documentation describes the audited code and upcoming release.
+Version 0.7.0 is prepared on `main`; publication on npm is not confirmed.
 
 ## Current capabilities (0.7.0 candidate)
 
@@ -28,7 +27,7 @@ This package alone is **not** a visible game: it holds the runtime (`createGameR
 
 ## Quick example
 
-Register content, send commands and listen to events. Use a TypeScript/bundler host; the current compiled output does not support direct native Node ESM imports.
+Register content, send commands and listen to events. It works with bundlers and with native Node ESM, and does not need React.
 
 ```ts
 import {
@@ -141,4 +140,4 @@ MIT © Daniel Martínez Sebastián
 
 ## Status
 
-`0.7.0` — local release candidate; publication is not confirmed. Target: bundler-based hosts. Native Node ESM imports currently fail with `ERR_UNSUPPORTED_DIR_IMPORT`. A minimal install without React also fails when loading Zustand React bindings used by the stores. See [CHANGELOG](./CHANGELOG.md) for changes and the older `item:pickedUp` migration note.
+`0.7.0` — local release candidate; publication is not confirmed. Runs with bundlers and native Node ESM, without React. Stores can be called as hooks (`useSceneStore(selector)`) once a renderer registers one with `setStoreHook`; `engine-renderer-r3f` does it when imported. See [CHANGELOG](./CHANGELOG.md) for changes and the older `item:pickedUp` migration note.

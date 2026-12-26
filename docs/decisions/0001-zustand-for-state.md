@@ -34,4 +34,6 @@ Estado accesible via:
 
 ## Notes
 
+**2026-12-26 (0.7.0):** los stores usaban `create` de `zustand`, que importa React, así que el core no se podía cargar sin él. Ahora usan `zustand/vanilla` (`state/createStore.ts`) y el renderer registra el hook con `setStoreHook`.
+
 Si en el futuro hace falta state cross-store (mobileInputStore + sceneStore), considerar selectors combinados o un parent store. No introducir Redux.

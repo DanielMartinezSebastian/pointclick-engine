@@ -1,4 +1,5 @@
-export const RENDERER_VERSION = "0.6.0";
+import "./bindStores";
+export const RENDERER_VERSION = "0.7.0";
 
 // Experimental image-plane scene, independent of the global game runtime.
 export { LayeredScene, type LayeredSceneProps, type LayeredSceneTelemetry } from "./layers/LayeredScene";

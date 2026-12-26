@@ -2,8 +2,7 @@
 
 React Three Fiber renderer for the [Point & Click Game Engine](https://www.npmjs.com/package/@pointclick-engine/engine-core). Provides `GameViewport`: a playable game in one component.
 
-The manifest on `main` remains at 0.6.0. The proposed 0.7.0 metadata is on `release/0.7.0-docs`;
-this documentation describes the audited code and upcoming release.
+Version 0.7.0 is prepared on `main`; publication on npm is not confirmed.
 
 ## Current capabilities (0.7.0 candidate)
 

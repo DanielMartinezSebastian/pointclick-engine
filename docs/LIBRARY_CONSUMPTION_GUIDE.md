@@ -1,6 +1,6 @@
 # Library Consumption Guide
 
-Guía para integrar el Point & Click Game Engine en una aplicación host. Los manifests de `main` siguen en 0.6.0. Core y renderer preparan el candidato local 0.7.0 en `release/0.7.0-docs`; ver [validación y límites](releases/0.7.0.md). Ejemplo verificable: `apps/web-demo/app/example-minimal/page.tsx`. Para escribir escenas, puzzles y diálogos: [`authoring/README.md`](authoring/README.md).
+Guía para integrar el Point & Click Game Engine en una aplicación host. Core y renderer están en 0.7.0, sin publicar todavía; ver [validación y límites](releases/0.7.0.md). Ejemplo verificable: `apps/web-demo/app/example-minimal/page.tsx`. Para escribir escenas, puzzles y diálogos: [`authoring/README.md`](authoring/README.md).
 
 ## 1. Paquetes
 
@@ -169,7 +169,7 @@ export function SceneSwitcher() {
 
 `GameState` = `sceneId`, `scene`, `playerPosition`, `respawnSignal`. `GameActions` también trae `setPlayerPosition` y `requestRespawn`. `GameActions.setScene` es `(sceneId: string) => void`.
 
-Stores reactivos del core (selector de zustand): `useSceneStore`, `useInventoryStateStore` (`slots`), `usePlacedItemsStateStore` (`items`), `useDialogStore`, `useInventoryUiStore` y, en 0.6.0, `useWorldStateStore` (`flags`, `visitedSceneIds`) y `useDialogueStore`. La persistencia va por puerto (`KeyValueStoragePort`).
+Stores reactivos del core (selector de zustand): `useSceneStore`, `useInventoryStateStore` (`slots`), `usePlacedItemsStateStore` (`items`), `useDialogStore`, `useInventoryUiStore` y, en 0.6.0, `useWorldStateStore` (`flags`, `visitedSceneIds`) y `useDialogueStore`. La persistencia va por puerto (`KeyValueStoragePort`). Desde 0.7.0 el core no carga React: estos stores funcionan como hooks cuando se ha importado `engine-renderer-r3f`. Si lo cargas en diferido (`dynamic` con `ssr: false`) y usas los hooks antes, importa `@pointclick-engine/engine-renderer-r3f/stores`, que solo hace ese enlace. Con otro renderer basado en React, llama una vez a `setStoreHook(useStore)`, con el `useStore` de `zustand`. `getState()` y `subscribe()` funcionan siempre.
 
 ## 7. SSR
 
@@ -201,4 +201,4 @@ Stores reactivos del core (selector de zustand): `useSceneStore`, `useInventoryS
 
 ## Capacidades recientes y compatibilidad
 
-[Inventario completo](capabilities/README.md) y [guía de scripts/NPCs](authoring/13-runtime-scripts-and-npcs.md). El build actual requiere resolución de módulos de bundler; la importación ESM nativa desde Node falla por imports de directorios. Una instalación mínima externa sin React falla al cargar las bindings de Zustand que usan varios stores. Los tests headless del monorepo heredan React de la demo y no acreditan independencia de esa dependencia. Este punto queda pendiente de corregir antes de anunciar ese soporte.
+[Inventario completo](capabilities/README.md) y [guía de scripts/NPCs](authoring/13-runtime-scripts-and-npcs.md). Los paquetes se importan con bundler o directamente desde Node (ESM). El core se instala y funciona sin React. Las pruebas en proyectos externos están en la [ficha de versión](releases/0.7.0.md).

@@ -1,3 +1,4 @@
+export { setStoreHook, type BoundStore, type StoreHook } from "./createStore";
 export {
   useSceneStore,
   getSceneState,

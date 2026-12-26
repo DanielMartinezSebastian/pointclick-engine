@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 import { addOneToInventory, removeOneFromSlot } from "../logic/rules/inventoryRules";
 import type { InventorySlotsState } from "../types";

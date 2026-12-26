@@ -275,11 +275,13 @@ Cambios breaking (requieren plan de migración):
 
 ## Ampliación preparada en 0.7.0
 
-Se conservan los subpaths declarados en los manifests: core `.`, `/commands`, `/events`, `/ports`, `/types`, `/state`, `/testing`; renderer `.`, `/adapters`, `/components`. Importar por el barrel raíz salvo que el subpath exponga expresamente la función. No usar rutas internas `src`/`dist` como contrato.
+Se conservan los subpaths declarados en los manifests: core `.`, `/commands`, `/events`, `/ports`, `/types`, `/state`, `/testing`; renderer `.`, `/adapters`, `/components`, `/stores`. Importar por el barrel raíz salvo que el subpath exponga expresamente la función. No usar rutas internas `src`/`dist` como contrato.
 
 - Core: acciones `waitUntil`, `addFlag`, `setRandom`, `loop`, `leave`, `placePlayer`, `face`, `animate`, `npcWalkTo`; carriles y handles de guion con cancelación/pausa/posición; NPCs fuera de pantalla, `follow.park`, navegación propia y `drawnWhen`; música por estado y datos de cutscenes.
 - Renderer: `CharacterDefinition` con `stand`, `speakingByDirection`, `actions`, `idleLoop`, `idleVariants`, `idlePause`; reproducción de NPCs/animaciones, `CutscenePlayer`, gestos táctiles, ventana pixel art y precarga.
 - `GameRuntime.runScript(script, { interrupt, lane })` no expone `from` en su tipo público. La restauración por índices se ofrece en el secuenciador de bajo nivel; repite la acción guardada del mismo guion. No equivale a serializar su ejecución completa.
+- Core: `clickableWhen` en los NPC (se ven, pero no se pueden pulsar), `walkTo` con `through` y `approachExact` en los hotspots (el paseo acaba justo en su destino) e `isStraightWalk`.
+- Core: `setStoreHook(hook)` enlaza los stores con la librería de vistas. El core deja de importar React; `useSceneStore(selector)` y los demás hooks lanzan un error si ningún renderer lo ha registrado. `engine-renderer-r3f` lo hace al importarse.
 - Los tipos de escena incluyen capacidades visuales; las implementa el renderer, no el core. `LayeredScene` es experimental y el editor/importador BASS pertenecen a la demo.
 
-[Inventario del core](capabilities/core.md), [renderer](capabilities/renderer.md), [ejemplos de autoría](authoring/13-runtime-scripts-and-npcs.md) y [validación de versión](releases/0.7.0.md). El consumo soportado por el build actual usa bundler; no afirmar compatibilidad ESM nativa con Node hasta resolver su error de imports de directorios.
+[Inventario del core](capabilities/core.md), [renderer](capabilities/renderer.md), [ejemplos de autoría](authoring/13-runtime-scripts-and-npcs.md) y [validación de versión](releases/0.7.0.md). Los paquetes se importan con bundler o desde Node (ESM).

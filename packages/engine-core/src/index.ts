@@ -9,4 +9,4 @@ export * from "./game/narrative";
 export * from "./events";
 export * from "./ports";
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";

@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 /**
  * worldStateStore — memoria del motor: flags con nombre y escenas visitadas.

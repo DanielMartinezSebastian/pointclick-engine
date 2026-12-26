@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 import type { GameVec3, NpcFacing } from "../types";
 
 /** Presentación de NPCs dirigidos por el reloj del runtime, también fuera de pantalla. */

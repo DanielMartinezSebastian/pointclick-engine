@@ -3,7 +3,6 @@
 Engine for 2D/2.5D point-and-click adventures, with a logic core and a React Three Fiber renderer.
 **Core and renderer 0.7.0 are prepared locally as a release candidate.** Publication and the demo
 have independent validation gates; a manifest version does not confirm an npm publication.
-The manifests on `main` remain at **0.6.0**. The 0.7.0 metadata is isolated on `release/0.7.0-docs`.
 
 ## Project overview
 
@@ -55,9 +54,7 @@ owns the visible scene and input integration. The host supplies assets, UI and c
 
 Start with the [consumption guide](docs/LIBRARY_CONSUMPTION_GUIDE.md),
 [authoring guide](docs/authoring/README.md) and [API contract](docs/LIBRARY_API_CONTRACT_V1.md).
-The packages target bundler-based applications. Native Node ESM imports currently fail because
-compiled relative imports are not Node-compatible; see the release notes before adopting them
-for a standalone Node host. Multiplayer remains planned. `LayeredScene` is experimental.
+Both packages work with bundlers and native Node ESM; the core does not need React. Multiplayer remains planned. `LayeredScene` is experimental.
 
 ## Validate changes
 

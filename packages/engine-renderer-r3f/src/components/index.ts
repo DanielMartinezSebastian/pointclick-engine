@@ -1,3 +1,4 @@
+import "../bindStores";
 // Visual components barrel for @pointclick-engine/engine-renderer-r3f/components
 
 // Canvas core

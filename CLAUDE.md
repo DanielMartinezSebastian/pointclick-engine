@@ -1,10 +1,10 @@
 # Point & Click Game Engine
 
-**Versión**: 0.6.0 | **Estado**: Desarrollo activo | **Owner**: Daniel Martínez Sebastián
+**Versión**: 0.7.0 (sin publicar) | **Estado**: Desarrollo activo | **Owner**: Daniel Martínez Sebastián
 
 Librería agnóstica al framework para juegos point-and-click 2D/2.5D, con primera implementación en R3F. La demo R3F vive en `apps/web-demo/` dentro del monorepo para evaluar engine y demo en paralelo.
 
-Estado auditado y alcance de esta actualización: [docs/capabilities/README.md](docs/capabilities/README.md). Validación y publicación pendiente: [docs/releases/0.7.0.md](docs/releases/0.7.0.md). El trabajo se prepara en un worktree aislado; preservar los cambios activos de la demo.
+Estado auditado y alcance de esta actualización: [docs/capabilities/README.md](docs/capabilities/README.md). Validación y publicación pendiente: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
 
 ---
 
@@ -117,7 +117,8 @@ Ver: `docs/workflow/pre-commit-checklist.md`
 - **v0.3.x**: Renderer abstraction (interfaces agnósticas)
 - **v0.4.x**: Bidireccionalidad web ↔ juego
 - **v0.5.x**: Runtime en los paquetes, `GameViewport` jugable
-- **v0.6.x**: Narrativa declarativa: hotspots, NPCs, diálogos, guardado único (actual)
+- **v0.6.x**: Narrativa declarativa: hotspots, NPCs, diálogos, guardado único
+- **v0.7.x**: Guiones en paralelo, NPC fuera de pantalla, capas, luz y pixel art; core sin React y usable desde Node (actual)
 - **v1.0.0**: Publicación en npm
 
 ---

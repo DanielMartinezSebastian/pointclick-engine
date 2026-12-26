@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 import type { PlacedSceneItem } from "../types";
 

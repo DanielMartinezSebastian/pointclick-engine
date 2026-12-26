@@ -22,6 +22,7 @@ Fallos encontrados jugando la apertura y el taller. Cada uno era un caso de un p
 | Se pierden objetos al cogerlos | El inventario tenía nueve casillas | Treinta | `giveItem` sin su `item:pickedUp` |
 | Un objeto caído no se puede coger | La zona se quedaba donde estaba antes de caer | La zona sigue a la animación (`at.<id>`) | Animaciones que cambian de sitio |
 | Un muerto sigue de pie | El cambio de estado volvía a enseñar al personaje sobre su propio cadáver | Quien está tumbado sigue tumbado | `.status` después de una animación |
+| La escalera al horno suelta un mensaje de depuración del original | Una marca que ponía una sala hecha a mano (`seen_lock`) no llegaba a las generadas | Se pone al salir del horno | Marcas que se leen en `sky/*.json` y nadie escribe |
 
 ## La simulación sin navegador no detecta estos fallos
 

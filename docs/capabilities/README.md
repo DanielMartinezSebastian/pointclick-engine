@@ -1,10 +1,8 @@
 # Estado y capacidades del proyecto
 
-Auditoría del 25 de diciembre de 2026 sobre el commit `5c163bb8527eaef2b570ca1a1fbfcc5719aba2eb`.
-La rama `release/0.7.0-docs` prepara core y renderer **0.7.0**. Este número identifica una
-versión local preparada; no acredita publicación en npm ni actualización del sitio desplegado.
-En `main` los manifests de los paquetes conservan **0.6.0**: solo se ha integrado la documentación.
-Los cambios de versión, dependencia y lockfile siguen en `release/0.7.0-docs`.
+Auditoría del 25 de diciembre de 2026, actualizada el 26 al cerrar la demo de BASS.
+Core y renderer están en **0.7.0** en `main`. Ese número identifica una versión local preparada;
+no acredita publicación en npm ni actualización del sitio desplegado.
 
 ## Qué está implementado
 
@@ -49,17 +47,6 @@ Los registros anteriores conservan sus propios resultados y fechas.
 - `LayeredScene` es un compositor experimental independiente; no sustituye al viewport jugable.
 - El guardado almacena estado de aventura. No serializa promesas, temporizadores ni todas las
   ejecuciones de guiones: el host debe reconstruir las rutinas que necesite.
-- El core usa bindings de Zustand que importan React. La instalación mínima externa sin React
-  falla al cargar esas bindings; la agnosticidad de ejecución todavía necesita esa corrección.
-- El build actual usa resolución de módulos de bundler. La importación ESM directa desde Node
-  falla con `ERR_UNSUPPORTED_DIR_IMPORT`; debe resolverse o delimitarse antes de publicar.
-
-## Continuidad sin interferir con Claude
-
-La auditoría y los cambios de documentación/versiones se preparan en
-`C:/COMPARTIDO/pointclick-engine-release-0.7`, rama `release/0.7.0-docs`.
-No se han incorporado los archivos sin commit ni los recursos nuevos de la sesión de Claude.
-El checkout principal y su servidor permanecen fuera del trabajo de esta actualización.
-Al integrar, revisar el diff contra el HEAD más reciente y preservar los avances posteriores.
-Los antiguos handoffs son registros históricos: este inventario resume el snapshot auditado,
-no reemplaza el registro vivo de Claude ni marca como terminados sus bloques pendientes.
+- El core no depende de React: sus stores usan `zustand/vanilla`. Para usarlos como hooks hace falta un
+  renderer que registre el suyo con `setStoreHook`; el de R3F lo hace al importarse.
+- Los dos paquetes se pueden importar con bundler y desde Node (ESM). Comprobado en Node 24.

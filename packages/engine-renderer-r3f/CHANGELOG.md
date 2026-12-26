@@ -21,6 +21,13 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - Normalized cutscene playback with image/patch animation, voice/subtitles, fades, sound and skipping.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
+### Changed
+
+- Importing the package connects the core stores to React (`setStoreHook`); the core no longer does it by itself.
+  Hosts that load the renderer lazily (`next/dynamic` with `ssr: false`) but read core stores as hooks earlier should
+  import the small `@pointclick-engine/engine-renderer-r3f/stores` entry first.
+- The compiled output can be imported by Node without a bundler.
+
 ### Documentation and packaging
 
 - Coordinated 0.7.0 metadata and core dependency; capability inventory and current API guide.

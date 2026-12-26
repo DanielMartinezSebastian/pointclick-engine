@@ -1,6 +1,6 @@
 {
   "name": "@pointclick-engine/engine-core",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Framework-agnostic core for Point & Click Game Engine",
   "type": "module",
   "main": "dist/index.js",
@@ -49,7 +49,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/esm-extensions.mjs dist",
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build"
   },

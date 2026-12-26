@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 /**
  * dialogStore — estado del diálogo/speech bubble activo.

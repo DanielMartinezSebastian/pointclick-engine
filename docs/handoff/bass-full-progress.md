@@ -5,7 +5,7 @@
 - `/demos/bass` va de la introducción a los créditos. Cómo está hecho y cómo se comprueba: [bass-compiler-2026-12-26.md](bass-compiler-2026-12-26.md).
 - Errores encontrados y cómo buscar parecidos: [bass-error-patterns-2026-12-25.md](bass-error-patterns-2026-12-25.md).
 - **Falta por comprobar:** ramas opcionales de conversación, muertes fuera del camino principal, sonido y música de oído en las salas nuevas, memoria en partidas largas y comparación plano a plano con el original.
-- **Lo siguiente** es la tarea del motor que pidió el usuario, más abajo.
+- La tarea del motor (0.7.0) también está hecha: [ficha de versión](../releases/0.7.0.md). Falta la autorización para publicar.
 
 El resto de este archivo es el registro histórico por bloques.
 
@@ -19,28 +19,28 @@ El resto de este archivo es el registro histórico por bloques.
 - Comparación visual con el original aplazada. Las pruebas funcionales y de recursos sí están autorizadas.
 - Commits atómicos en inglés/minúsculas. No publicar ni hacer push por iniciativa propia.
 
-## Tarea pendiente para Claude: actualizar el motor al cerrar su iteración
+## Tarea hecha el 26-12-2026: actualizar el motor al cerrar su iteración
 
 Petición del usuario (25-12-2026): **hacer esta tarea cuando termine la iteración actual de la
 demo**, sin interrumpirla ahora. La documentación ya está integrada en `main` mediante
 `8789dd17`; los metadatos de versión siguen separados en `release/0.7.0-docs` (`59353909`).
 
-- [ ] Comparar el `main` final con `release/0.7.0-docs` y revisar qué capacidades, API o pruebas
+- [x] Comparar el `main` final con `release/0.7.0-docs` y revisar qué capacidades, API o pruebas
   cambiaron desde el snapshot `5c163bb8`. Conservar todos los avances de la demo y del motor;
   no fusionar a ciegas el candidato antiguo ni sobrescribir código más reciente.
-- [ ] Actualizar [el inventario de capacidades](../capabilities/README.md), las guías, README,
+- [x] Actualizar [el inventario de capacidades](../capabilities/README.md), las guías, README,
   changelogs y [la ficha de versión](../releases/0.7.0.md) con el estado final real.
-- [ ] Resolver los dos bloqueos registrados: imports de directorio/sin extensión incompatibles
+- [x] Resolver los dos bloqueos registrados: imports de directorio/sin extensión incompatibles
   con Node ESM nativo y dependencia efectiva de React a través de las bindings de Zustand
   usadas por los stores del core. Validar core en un consumidor externo sin React.
-- [ ] Preparar la versión definitiva de core y renderer **sobre el `main` actualizado**. La
+- [x] Preparar la versión definitiva de core y renderer **sobre el `main` actualizado**. La
   propuesta actual es `0.7.0`; revisarla según los cambios finales. Coordinar manifests,
   `VERSION`/`RENDERER_VERSION`, dependencia del renderer sobre core y `package-lock.json`.
   En el momento de integrar la documentación, ambos manifests de `main` conservaban `0.6.0`.
-- [ ] Ejecutar `npm.cmd run build:packages`, tests, tipos, lint y build de integración; validar
+- [x] Ejecutar `npm.cmd run build:packages`, tests, tipos, lint y build de integración; validar
   tarballs, exports/subpaths, tipos y consumidor externo con bundler y Node ESM. Registrar
   los resultados nuevos, sin reutilizar como actuales los recuentos del snapshot anterior.
-- [ ] Dejar la actualización revisada y commiteada en `main`, lista para publicar los paquetes
+- [x] Dejar la actualización revisada y commiteada en `main`, lista para publicar los paquetes
   según [el procedimiento de release](../workflow/how-to-release.md). No hacer push ni publicar
   por iniciativa propia: mantener la instrucción vigente de autorización separada.
 

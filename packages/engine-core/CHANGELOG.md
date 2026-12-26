@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scene music variants selected by world state, including explicit silence and non-looping tracks.
 - Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.
 
+### Changed
+
+- The core no longer loads React: stores use `zustand/vanilla`. They can still be called as hooks when a renderer has
+  registered one with `setStoreHook`; `engine-renderer-r3f` does it when imported. **Migration:** a React app that uses
+  the core without that renderer must call `setStoreHook(useStore)` once, with `useStore` from `zustand`.
+
 ### Fixed
 
 - `EventBus.emit` no longer skips a listener when another one unsubscribes while being notified; two scripts waiting
@@ -31,8 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation and packaging
 
 - Coordinated 0.7.0 metadata with renderer; complete capability and authoring inventories.
-- The current build targets bundlers. Direct Node ESM imports fail with `ERR_UNSUPPORTED_DIR_IMPORT`;
-  minimal external installation without React fails on Zustand React bindings and remains a release gate. No registry publication is asserted.
+- The compiled output has full file extensions in relative imports, so Node can import it without a bundler.
 - Adventure snapshots retain state, not the complete execution of background routines.
 - The 0.6.0 section below preserves historical narrative-development notes.
 

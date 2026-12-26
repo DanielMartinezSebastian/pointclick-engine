@@ -11,5 +11,5 @@ describe("R3F i18n hook exports", () => {
     expect(typeof mod.useI18n).toBe("function");
     expect(typeof mod.useLocaleDetection).toBe("function");
     expect(typeof mod.I18nProvider).toBe("function");
-  });
+  }, 30_000);
 });

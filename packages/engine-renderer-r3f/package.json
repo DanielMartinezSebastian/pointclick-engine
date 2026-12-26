@@ -1,6 +1,6 @@
 {
   "name": "@pointclick-engine/engine-renderer-r3f",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "R3F (React Three Fiber) renderer for Point & Click Game Engine",
   "type": "module",
   "main": "dist/index.js",
@@ -9,6 +9,10 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./stores": {
+      "import": "./dist/bindStores.js",
+      "types": "./dist/bindStores.d.ts"
     },
     "./adapters": {
       "import": "./dist/adapters/index.js",
@@ -19,7 +23,7 @@
       "types": "./dist/components/index.d.ts"
     }
   },
-  "sideEffects": ["**/*.css"],
+  "sideEffects": ["**/*.css", "./dist/bindStores.js", "./dist/index.js", "./dist/adapters/index.js", "./dist/components/index.js"],
   "files": [
     "dist",
     "src",
@@ -31,13 +35,13 @@
     "!src/**/*.test.tsx"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/esm-extensions.mjs dist",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@pointclick-engine/engine-core": "^0.6.0"
+    "@pointclick-engine/engine-core": "^0.7.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

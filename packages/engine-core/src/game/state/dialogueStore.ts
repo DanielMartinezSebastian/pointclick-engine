@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from "./createStore";
 
 /**
  * dialogueStore — estado de la conversacion (arbol de dialogo) activa.
