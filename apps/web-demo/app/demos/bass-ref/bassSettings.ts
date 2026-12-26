@@ -10,8 +10,10 @@ export interface BassPreferences {
   largeText: boolean;
   /** Escritorio: solo el juego, sin marco ni barra nuestros. */
   bareView: boolean;
+  /** Escritorio: el juego llena la ventana y la cámara sigue a Foster, en vez de verse la sala entera. */
+  fillView: boolean;
 }
-const DEFAULTS: BassPreferences = { subtitles: true, largeText: false, bareView: false };
+const DEFAULTS: BassPreferences = { subtitles: true, largeText: false, bareView: false, fillView: false };
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
@@ -31,7 +33,7 @@ export function loadBassSettings() {
   try {
     const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
     const audio = stored.audio ?? {};
-    preferences = { subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true };
+    preferences = { subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true };
     bassAudioSettings.hydrate({
       masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
       sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),

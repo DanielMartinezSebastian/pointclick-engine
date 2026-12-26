@@ -114,18 +114,24 @@
   .corner { flex-direction: row-reverse; align-items: flex-end; }
 }
 
-/* Móvil: los botones, arriba a la derecha, sobre el juego. */
-.topButtons {
-  position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
-  display: flex; gap: 8px;
-}
+/* Dos filas: arriba las tres de uso ocasional y abajo las dos principales. */
+.thumbButtons { display: grid; grid-template-columns: repeat(6, 18px); gap: 8px; }
+.thumbButtons .kitButton { grid-column: span 3; width: 100%; min-width: 0; height: 56px; order: 1; }
+.thumbButtons .kitButton[data-minor] { grid-column: span 2; height: 44px; order: 0; }
+.thumbButtons .kitButton[data-minor] img { width: 22px; height: 22px; }
+.hint { position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 116px); }
+/* Escritorio llenando la ventana: los controles, sueltos abajo a la izquierda y solo con su símbolo. */
+.floating { position: absolute; z-index: 5; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.floating .kitButton { padding: 0 6px; }
+.floating .kitButton img { width: 24px; height: 24px; }
+.floating .kitButton span:not([data-always]) { display: none; }
 .kitButton {
   box-sizing: border-box; min-width: 48px; height: 48px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: manipulation;
   border: 8px solid transparent; border-image: url(/assets/demos/bass/ui/toolbar-normal.webp) 18 fill / 9px stretch; background: none;
   color: #eee3ce; font: 400 21px/1 var(--menu-display, var(--font-pixel)), monospace; text-transform: uppercase; white-space: nowrap;
 }
 .kitButton img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
-.kitButton[aria-pressed="true"], .dock .kitButton:hover { border-image-source: url(/assets/demos/bass/ui/toolbar-selected.webp); }
+.kitButton[aria-pressed="true"], .dock .kitButton:hover, .floating .kitButton:hover { border-image-source: url(/assets/demos/bass/ui/toolbar-selected.webp); }
 .kitButton:active { border-image-source: url(/assets/demos/bass/ui/toolbar-pressed.webp) !important; }
 .kitButton:focus-visible { outline: 2px solid #eee3ce; outline-offset: 1px; }
 .page[data-mobile] .kitButton span { display: none; }
@@ -135,11 +141,11 @@
 .dock .held > img:first-child { width: 32px; height: 32px; }
 .dock .held button { width: 40px; height: 40px; }
 /* Sin sitio, solo los símbolos (el nombre sigue en la ayuda emergente). */
-@container (max-width: 1000px) { .dock:has(.held) .kitButton span:not([data-always]) { display: none; } }
-@container (max-width: 780px) { .dock .kitButton span:not([data-always]) { display: none; } }
-/* Pista de la lupa: unos segundos, bajo los botones. */
+@container (max-width: 1140px) { .dock:has(.held) .kitButton span:not([data-always]) { display: none; } }
+@container (max-width: 940px) { .dock .kitButton span:not([data-always]) { display: none; } }
+/* Pista de la lupa: unos segundos, sobre los botones. */
 .hint {
-  position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(10px, env(safe-area-inset-right)); margin: 0; padding: 4px 10px;
+  margin: 0; padding: 4px 10px;
   pointer-events: none; background: #171719cc;
 }
 /* Objeto en la mano. */

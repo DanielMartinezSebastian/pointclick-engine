@@ -57,8 +57,6 @@ const menuItems = (slots: InventorySlotsState) => slots.flatMap((s) => (s ? [s.i
  * pantalla entera, como el original; menos en un móvil), centrada.
  */
 function menuLayout([vx, vy, vw]: View) {
-  // En el móvil, debajo de los botones de arriba (`menuTop` filas).
-  vy += state.menuTop;
   const slots = Math.max(1, Math.min(SLOTS, Math.floor((vw - 2 * ARROW_W) / SLOT_W)));
   const width = 2 * ARROW_W + slots * SLOT_W;
   return { x: Math.round(vx + Math.max(0, (vw - width) / 2)), y: Math.round(vy), slots };
@@ -103,12 +101,10 @@ interface UiState {
   magnifier: boolean;
   /** Escala de los textos respecto a los píxeles del juego: en el móvil, más pequeños (más letras por línea). */
   textScale: number;
-  /** Filas nativas libres arriba para los botones del móvil: la barra de objetos baja debajo de ellos. */
-  menuTop: number;
   /** Lo que mide en pantalla un píxel del juego, para el puntero de fuera de la escena; null sin partida montada. */
   pixel: [number, number] | null;
 }
-let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, menuTop: 0, pixel: null };
+let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, pixel: null };
 const listeners = new Set<() => void>();
 const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
@@ -123,10 +119,8 @@ export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set
 export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : state.menuPinned });
 /** Los objetos y el bocadillo pertenecen a la partida que acaba de empezar. */
 export const resetBassSession = () => set({ speech: null, pointer: null, held: null, menuOpen: false, menuPinned: false, menuScroll: 0 });
-/** Disposición del móvil: escala del texto y filas que ocupan los botones de arriba. */
-export const setBassLayout = (textScale: number, menuTop: number) => {
-  if (state.textScale !== textScale || state.menuTop !== menuTop) set({ textScale, menuTop });
-};
+/** Escala del texto (en el móvil, menor). */
+export const setBassLayout = (textScale: number) => { if (state.textScale !== textScale) set({ textScale }); };
 export const setBassPixel = (pixel: [number, number] | null) => set({ pixel });
 export const useBassPixel = () => useUi().pixel;
 export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
@@ -445,10 +439,9 @@ const choiceText = (text: string, phrases: Map<string, string>) => phrases.get(t
 export function BassChoices({ choices, onChoose, rules = [] }: DialogueChoicesProps & { rules?: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
-  const { pointer, view, textScale: ts, menuTop } = useUi();
-  // Arriba de lo que se ve; en el móvil, debajo de los botones (como la barra de objetos).
-  const [viewX, viewTop, viewW] = view;
-  const viewY = viewTop + menuTop;
+  const { pointer, view, textScale: ts } = useUi();
+  // Arriba de lo que se ve, como la barra de objetos.
+  const [viewX, viewY, viewW] = view;
   // Ancho de las líneas en píxeles de la fuente (en pantalla, `* ts`).
   const lineWidth = Math.floor(viewW / ts);
   const phrases = useMemo(() => new Map(rules.map((rule) => [rule.key, rule.phrases[0] ?? rule.key])), [rules]);

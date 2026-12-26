@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createGameRuntime, getPauseState, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
-import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
+import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps, type PinchStep } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import {
@@ -35,8 +35,8 @@ const MOBILE_TEXT_SCALE = 0.5;
 const LARGE_TEXT = 1.5;
 /** Lo que dura la pista de la lupa al activarla (ms). */
 const HINT_MS = 2500;
-/** Botones de arriba (móvil): lado y margen, en px de pantalla. La barra de objetos baja debajo de ellos. */
-const TOP_BUTTON = 48, TOP_MARGIN = 10;
+/** Lo más que acerca el pellizco, respecto a cubrir la pantalla. */
+const MAX_ZOOM = 3;
 
 /**
  * Colores de paleta tal cual: R3F pone tone mapping ACES por defecto, que sube contraste y saturación. Sin él, cada
@@ -91,14 +91,14 @@ function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
 
 function Viewport({ layer, runtime, port, dpr, start, rules, characters, playerCharacters }: ViewportProps) {
   const Choices = useCallback((props: DialogueChoicesProps) => <BassChoices {...props} rules={rules} />, [rules]);
-  const controller = useGameViewportController({ runtime, initialSceneId: start, audio: { ...BASS_AUDIO, port } });
+  const controller = useGameViewportController({ runtime, initialSceneId: start, holdFrame: true, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
   const speechKey = useDialogStore((s) => s.key);
   const animating = useSceneAnimationStore((s) => Object.values(s.requests).some((r) => !r.done));
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
     // El canvas se pinta a 1600x1152 píxeles de dispositivo exactos: su dpr es el real, sin el tope de 2 de R3F.
-    <GameViewportView controller={controller} layout="container" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={dpr} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
@@ -125,10 +125,10 @@ function useMedia(query: string) {
 }
 
 /** Botón del kit: placa con su símbolo, ámbar cuando está activo; en la barra de escritorio, también con `text`. */
-function KitButton({ icon, label, text, pressed, onClick }: { icon?: string; label: string; text: string; pressed?: boolean; onClick: () => void }) {
+function KitButton({ icon, label, text, pressed, onClick, minor }: { /** De uso ocasional: en el móvil, más pequeño. */ minor?: boolean; icon?: string; label: string; text: string; pressed?: boolean; onClick: () => void }) {
   return (
     // No se queda con el foco del ratón: la barra espaciadora o Intro no deben repetirlo mientras se juega.
-    <button type="button" className={own.kitButton} aria-label={label} title={label} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
+    <button type="button" className={own.kitButton} data-minor={minor || undefined} aria-label={label} title={label} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {icon && <img alt="" src={`/assets/demos/bass/ui/glyph-${icon}.webp`} />}
       <span data-always={icon ? undefined : true}>{text}</span>
@@ -178,10 +178,13 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
   const muted = useBassAudio().masterMuted;
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
-  const { largeText, bareView } = useBassPreferences();
+  const { largeText, bareView, fillView } = useBassPreferences();
   useEffect(loadBassSettings, []);
-  // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera.
+  // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
+  // o, si se elige, lo mismo que en el móvil.
   const mobile = useMedia("(pointer: coarse)");
+  const cover = mobile || fillView;
+  const [zoom, setZoom] = useState(1);
   // La sala mide 1600x1152 píxeles de dispositivo; se escala de forma uniforme.
   const box = { w: 1600 / dpr, h: (ROOM_ROWS * 6) / dpr };
   const pageRef = useRef<HTMLElement>(null);
@@ -189,7 +192,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const screenRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<[number, number]>([0, 0]);
   const [fullscreen, setFullscreen] = useState(false);
-  const layout = pixelWindowLayout([box.w, box.h], available, mobile ? 1 : 0);
+  const layout = cover ? pixelWindowZoom([box.w, box.h], available, mobile ? zoom : 1) : pixelWindowLayout([box.w, box.h], available, 0);
   const { scale } = layout;
   // Lo visible y el desplazamiento, en píxeles nativos.
   const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * ROOM_ROWS];
@@ -204,6 +207,26 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], ROOM_ROWS);
     c.pannedUntil = performance.now() + PAN_HOLD_MS;
   }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pellizco: acerca o aleja la cámara del juego sin que se mueva lo que hay entre los dedos. Todo sale de `zoomRef`,
+  // porque pueden llegar varios pasos entre dos pintados.
+  const zoomRef = useRef(1);
+  const onPinch = useCallback(({ scale: step, x, y, dx, dy }: PinchStep) => {
+    const el = fitRef.current, c = camera.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect(), frame: [number, number] = [1600 / dpr, (ROOM_ROWS * 6) / dpr], space: [number, number] = [rect.width, rect.height];
+    const view = (factor: number) => {
+      const l = pixelWindowZoom(frame, space, factor), px = (5 / dpr) * l.scale, py = (6 / dpr) * l.scale;
+      return { px, py, left: rect.left + (space[0] - l.viewWidth * l.scale) / 2, top: rect.top + (space[1] - l.viewHeight * l.scale) / 2, w: (l.viewWidth / frame[0]) * NATIVE_W, h: (l.viewHeight / frame[1]) * ROOM_ROWS };
+    };
+    const smallest = pixelWindowLayout(frame, space, 0).scale / pixelWindowLayout(frame, space, 1).scale;
+    const before = view(zoomRef.current), next = Math.min(MAX_ZOOM, Math.max(smallest, zoomRef.current * step)), after = view(next);
+    const nativeX = c.x + (x - dx - before.left) / before.px, nativeY = c.y + (y - dy - before.top) / before.py;
+    c.x = clampPixelWindow(nativeX - (x - after.left) / after.px, after.w, NATIVE_W);
+    c.y = clampPixelWindow(nativeY - (y - after.top) / after.py, after.h, ROOM_ROWS);
+    c.pannedUntil = performance.now() + PAN_HOLD_MS;
+    zoomRef.current = next;
+    setZoom(next);
+  }, [dpr]);
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
   // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
   const { magnifier, menuOpen, held } = useBassButtons();
@@ -214,11 +237,11 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     const timer = setTimeout(() => setHint(false), HINT_MS);
     return () => clearTimeout(timer);
   }, [hint]);
-  const buttons = useTouchMouseButtons(fitRef, { enabled: mobile, onDrag, hover: magnifier });
-  // Texto reducido y hueco para los botones de arriba, en filas nativas.
+  const buttons = useTouchMouseButtons(fitRef, { enabled: cover, onDrag, onPinch: mobile ? onPinch : undefined, mouse: !mobile, hover: mobile && magnifier });
+  // En el móvil, texto reducido.
   useEffect(() => {
-    setBassLayout((mobile ? MOBILE_TEXT_SCALE : 1) * (largeText ? LARGE_TEXT : 1), mobile && pxPerNative[1] > 0 ? Math.ceil((TOP_MARGIN * 2 + TOP_BUTTON) / pxPerNative[1]) : 0);
-  }, [mobile, largeText, pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+    setBassLayout((mobile ? MOBILE_TEXT_SCALE : 1) * (largeText ? LARGE_TEXT : 1));
+  }, [mobile, largeText]);
 
   useEffect(() => {
     const el = fitRef.current;
@@ -245,7 +268,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobile, toggleBareView]);
-  const framed = !mobile && !bareView;
+  // El marco es para la sala entera; llenando la ventana, los controles van sueltos sobre el juego.
+  const framed = !mobile && !bareView && !fillView;
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     // La página entera: el juego y sus controles.
@@ -259,11 +283,12 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     const [vw, vh] = viewNative;
     // Hueco aún sin medir: nada que seguir (la ventana saltará a su sitio en cuanto lo esté).
     if (!(scale > 0)) return;
-    camera.current.x = -1;
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const c = camera.current;
+      // Mientras carga la sala nueva se ve quieta la anterior: la cámara la espera donde estaba.
+      if (scene && screenRef.current?.querySelector<HTMLElement>("[data-curtain]")?.style.opacity === "1") { frame = requestAnimationFrame(tick); return; }
       const sceneId = useSceneStore.getState().sceneId;
       const speaker = speakerFocus();
       const [tx, ty] = speaker ?? playerNative();
@@ -335,10 +360,14 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const controls = (<>
     <KitButton icon="inventory" label="Objetos" text="Objetos" pressed={menuOpen} onClick={toggleBassMenu} />
     {mobile && <KitButton icon="explore" label="Explorar: tocar solo para ver nombres" text="Explorar" pressed={magnifier} onClick={() => { setBassMagnifier(!magnifier); setHint(!magnifier); }} />}
-    <KitButton icon={muted ? "sound-off" : "sound-on"} label={muted ? "Activar el sonido" : "Silenciar el sonido"} text="Sonido" onClick={toggleMuted} />
-    {onMenu && <KitButton icon="pause" label="Pausa" text="Pausa" onClick={onMenu} />}
+    <KitButton icon={muted ? "sound-off" : "sound-on"} label={muted ? "Activar el sonido" : "Silenciar el sonido"} text="Sonido" minor onClick={toggleMuted} />
+    {onMenu && <KitButton icon="pause" label="Pausa" text="Pausa" minor onClick={onMenu} />}
   </>);
-  const fullscreenButton = <KitButton icon="fullscreen" label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"} text="Pantalla completa" onClick={toggleFullscreen} />;
+  const fullscreenButton = <KitButton icon="fullscreen" label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"} text="Pantalla completa" minor onClick={toggleFullscreen} />;
+  const desktopButtons = (<>
+    <KitButton label={fillView ? "Ver la sala entera" : "Llenar la ventana: la cámara sigue a Foster y se arrastra con el ratón"} text={fillView ? "Sala entera" : "Llenar"} onClick={() => setBassPreferences({ fillView: !fillView })} />
+    <KitButton label="Ocultar la interfaz (H la recupera)" text="Ocultar (H)" onClick={toggleBareView} />
+  </>);
   const heldChip = held && (
     <div className={own.held}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -350,7 +379,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
 
   return (
     <main ref={pageRef} className={own.page} data-mobile={mobile || undefined} data-framed={framed || undefined}>
-      {framed && !onMenu && (
+      {!mobile && !bareView && !onMenu && (
         <header className={own.bar}>
           <a href="/demos">← Demos</a>
           <h1>{title}</h1>
@@ -367,7 +396,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
               <div className={own.dock} role="toolbar" aria-label="Controles">
                 {controls}
                 {fullscreenButton}
-                <KitButton label="Ocultar la interfaz (H la recupera)" text="Ocultar (H)" onClick={toggleBareView} />
+                {desktopButtons}
                 {heldChip}
               </div>
             </div>
@@ -381,10 +410,11 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           </div>
           </div>
         </div>
-        {mobile && <div className={own.topButtons}>{controls}</div>}
+        {fillView && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label="Controles" data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
         {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text="Toca para ver nombres" /></p>}
-        {/* Móvil, abajo a la izquierda: el objeto en la mano y pantalla completa. */}
-        {mobile && <div className={own.corner}>{heldChip}{fullscreenButton}</div>}
+        {/* Móvil, abajo a la izquierda (el joystick va a la derecha): objetos y lupa, los que más se usan, al alcance del
+            pulgar; pausa, sonido y pantalla completa, encima y más pequeños. */}
+        {mobile && <div className={own.corner}>{heldChip}<div className={own.thumbButtons}>{controls}{fullscreenButton}</div></div>}
       </div>
       {buttons.press && (
         // Pulsación larga: el anillo se completa al convertirse en «usar».

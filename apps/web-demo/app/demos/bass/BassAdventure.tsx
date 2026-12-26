@@ -301,7 +301,7 @@ function Controls() {
 
 function Options({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { subtitles, largeText, bareView } = useBassPreferences();
+  const audio = useBassAudio(), { subtitles, largeText, bareView, fillView } = useBassPreferences();
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
@@ -322,6 +322,7 @@ function Options({ onBack }: { onBack: () => void }) {
           <MenuChoice label="Idioma de voces" note="Solo en la introducción" options={[{ id: "en", label: "English" }]} value="en" />
           <MenuToggle label="Subtítulos de las voces" value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
           <MenuChoice label="Tamaño del texto" options={[{ id: "normal", label: "Normal" }, { id: "large", label: "Grande" }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
+          {desktop && <MenuChoice label="Encuadre" options={[{ id: "room", label: "Sala entera" }, { id: "fill", label: "Llenar" }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
           {desktop && <MenuToggle label="Marco y barra (tecla H)" value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
           <p className={theme.lead}>Los ajustes se conservan en este navegador.</p>
         </MenuSection>

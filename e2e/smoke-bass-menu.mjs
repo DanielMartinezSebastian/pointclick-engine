@@ -158,7 +158,7 @@ try {
     assert.ok(Math.abs(seen - game.y - game.height) < 1.5, `${width}x${height}: sin banda negra bajo la sala`);
     assert.ok(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= width && frame.y + frame.height <= height, `${width}x${height}: el marco cabe`);
     const buttons = await chrome.getByRole("button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
-    assert.equal(buttons.length, 5);
+    assert.equal(buttons.length, 6);
     for (const [i, [left, right, top]] of buttons.entries()) assert.ok(left >= frame.x && right <= frame.x + frame.width && top >= game.y + game.height && (!i || left >= buttons[i - 1][1]), `${width}x${height}: botón ${i}`);
     console.log(`  ${width}x${height}: juego ${Math.round(game.width)}x${Math.round(game.height)}`);
   }
@@ -183,7 +183,24 @@ try {
   await button("Ocultar la interfaz (H la recupera)").click(); await page.waitForTimeout(200);
   assert.equal(await chrome.count(), 0);
   await page.keyboard.press("h"); await chrome.waitFor();
-  console.log("marco, tamaños, cursor único y modo sin interfaz");
+  // Llenar la ventana: cubre todo, se arrastra sin hacer clic y el puntero sigue alineado.
+  await button("Llenar la ventana: la cámara sigue a Foster y se arrastra con el ratón").click(); await page.waitForTimeout(800);
+  const seen = () => page.evaluate(() => { const r = document.querySelector("[data-game-cursor]").parentElement.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
+  assert.deepEqual(await seen(), [0, 0, 1280, 860]);
+  assert.equal(await session(), await session());
+  const still = await session(), origin = await box("bass-ref"), events = await player.getAttribute("data-events");
+  await page.mouse.move(700, 400); await page.mouse.down(); await page.mouse.move(760, 400, { steps: 4 }); await page.mouse.move(620, 400, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(150);
+  assert.ok((await box("bass-ref")).x !== origin.x || origin.width - 1280 < 2, "arrastrar mueve la vista");
+  await page.waitForTimeout(600);
+  assert.equal(await session(), still, "arrastrar no anda ni usa nada");
+  assert.equal(await player.getAttribute("data-events"), events);
+  await click(110, 78, "left"); await settle(skip);
+  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 110) < 2, "clic llenando la ventana");
+  await page.keyboard.press("h"); await page.waitForTimeout(200);
+  assert.equal(await page.getByTestId("bass-floating").count(), 0);
+  assert.deepEqual(await seen(), [0, 0, 1280, 860], "H no cambia el encuadre");
+  await page.keyboard.press("h"); await button("Ver la sala entera").click(); await chrome.waitFor();
+  console.log("marco, tamaños, cursor único, modo sin interfaz y llenar la ventana");
 
   // Muerte: reintentar vuelve a la sala con el control.
   await click(56, 73);
@@ -203,7 +220,7 @@ try {
     const tap = async (x, y) => m.page.touchscreen.tap(...await m.native(x, y));
     const view = m.page.viewportSize(), touchSkip = () => m.page.touchscreen.tap(view.width / 2, view.height / 2);
     await m.settle(touchSkip);
-    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 48 && b.height >= 48 && b.x >= 0 && b.x + b.width <= view.width, name); }
+    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44 && b.x >= 0 && b.x + b.width <= view.width, name); }
     // La lupa apunta sin actuar.
     const explore = m.button("Explorar: tocar solo para ver nombres");
     await explore.tap(); await m.page.getByRole("img", { name: "Toca para ver nombres" }).waitFor();
@@ -211,6 +228,30 @@ try {
     await tap(feet[0] + 20, feet[1] - 20); await m.page.waitForTimeout(800);
     assert.equal(await m.player.getAttribute("data-events"), before, "la lupa no actúa");
     await explore.tap();
+    // Los controles van abajo a la izquierda sin pisar el joystick.
+    const stick = await m.page.locator(".back").boundingBox();
+    for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) {
+      const b = await m.button(name).boundingBox();
+      assert.ok(b.y > view.height / 2 && b.x + b.width < Math.min(stick.x, view.width / 2), `${name} lejos del joystick`);
+    }
+    // Pellizco: acerca sin mirar, usar ni andar, y la vista general sigue al alcance.
+    const cdp = await m.context.newCDPSession(m.page), mx = view.width / 2, my = view.height / 3;
+    const pinch = async (from, to) => {
+      const at = (d) => [{ x: mx - d, y: my, id: 1 }, { x: mx + d, y: my, id: 2 }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at(from)[0]] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from) });
+      for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(from + ((to - from) * i) / 8) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await m.page.waitForTimeout(700);
+    };
+    const wide = async () => (await m.page.getByTestId("bass-ref").boundingBox()).width;
+    const quietEvents = await m.player.getAttribute("data-events"), w0 = await wide();
+    await pinch(40, 100); const w1 = await wide();
+    assert.ok(w1 > w0 * 1.5, `acerca: ${w0} → ${w1}`);
+    await pinch(120, 15); await pinch(120, 15);
+    assert.ok(await wide() <= Math.max(view.width, view.height * 1600 / 1152) + 2 && await wide() < w1, "aleja hasta la sala entera");
+    assert.equal(await m.player.getAttribute("data-events"), quietEvents, "pellizcar no actúa");
+    await pinch(40, 70);
     // Pausa con el dedo: nada llega al juego por debajo del menú.
     await m.button("Pausa").tap(); await m.page.getByRole("dialog", { name: "Pausa" }).waitFor();
     const still = await m.world();
