@@ -17,8 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scripted player placement/facing and player/NPC/scene animation actions, including waitable completion.
 - Clock-driven NPC movement and poses outside the displayed scene, obstacle-aware follow paths, parking zones,
   NPC-specific navigation, arrival facing and independent sprite visibility through `drawnWhen`.
+- Scripted walks that end exactly at their target, even outside the walkable area (`walkTo(..., { through: true })`,
+  `approachExact` on hotspots), and go straight along stepped edges (`isStraightWalk`).
+- `clickableWhen` on NPCs: seen but not clickable, so the click reaches what is behind.
 - Scene music variants selected by world state, including explicit silence and non-looping tracks.
 - Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.
+
+### Fixed
+
+- `EventBus.emit` no longer skips a listener when another one unsubscribes while being notified; two scripts waiting
+  for the same event could freeze.
 
 ### Documentation and packaging
 

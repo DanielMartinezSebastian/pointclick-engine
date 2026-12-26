@@ -94,6 +94,12 @@ sin heredar la escala del jugador. `follow.park` admite `spread: [x,z]`, `everyM
 siendo interactivo mientras una animación de escena lo representa. No ocultar toda la presencia
 con `visibleWhen` si aún se debe poder hablar con él.
 
+`clickableWhen` controla solo el clic: mientras no se cumple, el NPC se ve, pero el clic llega a lo que tenga detrás.
+Sirve para quien duerme, está muerto o participa en una escena sin control.
+
+Para que un paseo acabe justo en su destino, aunque caiga en un umbral o fuera de cuadro, usa
+`act.walkTo(destino, { through: true })`, o `approachExact: true` en el hotspot. Sin ello, el jugador se aparta del borde.
+
 En `CharacterDefinition`, `stand` conserva la última orientación; `speakingByDirection` selecciona
 el habla orientada (fallback `speaking`); `idleLoop` anima el reposo completo; `idleVariants` contiene
 clips con peso y `idlePause` limita la pausa aleatoria entre gestos. Peso cero excluye una variante.

@@ -63,6 +63,13 @@ describe("npcToHotspot", () => {
     expect(h.verbs).toBeUndefined();
   });
 
+  it("clickableWhen limita el clic y se suma a visibleWhen", () => {
+    expect(npcToHotspot(npc({ clickableWhen: cond.flag("awake") })).visibleWhen).toEqual({ flag: "awake" });
+    expect(npcToHotspot(npc({ visibleWhen: cond.flag("x"), clickableWhen: cond.flag("awake") })).visibleWhen).toEqual({
+      all: [{ flag: "x" }, { flag: "awake" }],
+    });
+  });
+
   it("no anade claves opcionales ausentes", () => {
     expect(Object.keys(npcToHotspot(npc())).sort()).toEqual(["halfSize", "id", "label", "position"]);
   });
