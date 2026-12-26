@@ -4,6 +4,14 @@
 Rama `design/bass-game-menu`, worktree `C:/COMPARTIDO/pointclick-engine-menu-design`.
 La rama y el servidor de la sesión de Claude se mantienen intactos.
 
+## Aprobación y siguiente entrega
+
+El usuario aprobó esta dirección visual el 26-12-2026 y autorizó su implementación por Claude al
+terminar su iteración actual. Se añadió el [kit de recursos](asset-kit/README.md): seis PNG con
+transparencia, 33 regiones, coordenadas y tokens, más dos vistas de los controles móviles.
+La [galería privada](https://bass-menus-review-20261226.dualacorn64.chatgpt.site) permite evaluar
+las imágenes desde el teléfono. Esta rama sigue sin modificar código del juego.
+
 ## Pantallas
 
 | Mockup | Qué permite evaluar |
@@ -14,6 +22,8 @@ La rama y el servidor de la sesión de Claude se mantienen intactos.
 | [04 · Pausa y confirmación](04-pausa-confirmacion.png) | Reanudar, guardar/cargar y volver al inicio con protección del progreso |
 | [05 · Créditos](05-creditos.png) | Juego original y autor del motor/adaptación; enlace al proyecto |
 | [06 · Slots en móvil](06-slots-movil.png) | Lista en una columna, selección y controles táctiles |
+| [07 · Explorar en móvil](07-mobile-hover.png) | Lupa activa, identificación sin actuar, sonido y pausa |
+| [08 · Inventario táctil](08-mobile-inventory.png) | Barra de objetos, selección y cancelación del objeto en mano |
 
 ## Dirección visual
 
