@@ -7,6 +7,14 @@
 - **Falta por comprobar:** ramas opcionales de conversación, muertes fuera del camino principal, sonido y música de oído en las salas nuevas, memoria en partidas largas y comparación plano a plano con el original.
 - La tarea del motor (0.7.0) también está hecha: [ficha de versión](../releases/0.7.0.md). Falta la autorización para publicar.
 
+## Siguiente tarea autorizada: menús y controles móviles
+
+El usuario ha aprobado el diseño y pide que **Claude lo implemente cuando termine su iteración
+actual**, sin interrumpirla. Alcance, recursos y pruebas: [bass-menus-mobile-2026-12-26.md](bass-menus-mobile-2026-12-26.md).
+Los mockups y el kit están en `design/bass-game-menu` (`8ea6a49d`, `9b5c0cd8`): seis PNG
+transparentes, 33 regiones y dos vistas nuevas de hover/inventario móvil. Codex ha preparado
+recursos y documentación; todavía no ha implementado los menús en el juego.
+
 El resto de este archivo es el registro histórico por bloques.
 
 **Leer este archivo primero al retomar con Codex o Claude.** Fecha inicial: 2026-12-24.
