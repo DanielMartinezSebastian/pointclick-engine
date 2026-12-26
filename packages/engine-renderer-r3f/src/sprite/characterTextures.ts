@@ -35,10 +35,19 @@ export function characterFrameUrls(character: CharacterDefinition): string[] {
   return [...new Set(listCharacterAnimations(character).flatMap((clip) => [...clip.frames, ...(clip.normalFrames ?? [])]))];
 }
 
-/** Las texturas de `urls`; si falta alguna, suspende hasta que estén. */
+/** La lista de texturas de cada lista de rutas. Tiene que ser siempre la misma: si cambia, el sprite reinicia su animación. */
+const lists = new WeakMap<readonly string[], Texture[]>();
+
+/** Las texturas de `urls`; si falta alguna, suspende hasta que estén. La misma `urls` da siempre la misma lista. */
 export function useCharacterTextures(urls: readonly string[]): Texture[] {
+  const known = lists.get(urls);
+  if (known) return known;
   for (const url of urls) if (failed.has(url)) throw failed.get(url);
-  if (urls.every((url) => loaded.has(url))) return urls.map((url) => loaded.get(url)!);
+  if (urls.every((url) => loaded.has(url))) {
+    const textures = urls.map((url) => loaded.get(url)!);
+    lists.set(urls, textures);
+    return textures;
+  }
   const key = urls.join("\n");
   let promise = groups.get(key);
   if (!promise) groups.set(key, promise = loadCharacterTextures(urls));

@@ -46,3 +46,16 @@ La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic
 | # | Pendiente | Notas |
 |---|-----------|-------|
 | B1 | **Mensajes de ayuda en móvil** | Explicar toques, pulsación larga, arrastre, objetos y joystick, con la tipografía original. Lista en [bass-menus-mobile](handoff/bass-menus-mobile-2026-12-26.md). |
+| B2 | ~~Andar sin animación~~ | **Hecho**: `useCharacterTextures` daba una lista nueva en cada pintado y el sprite reiniciaba su clip. Prueba en `characterTextures.test.ts`. |
+
+## Carga (posibles mejoras, 2026-12-26)
+
+Hoy, al entrar en una sala, el motor carga lo suyo y después adelanta en segundo plano las salas a las que se puede ir
+desde ella (`useScenePreloader`). La primera carga de BASS hizo 883 peticiones y tardó unos 2 s en local.
+
+| # | Mejora | Notas |
+|---|--------|-------|
+| P1 | **Adelantar la carga en el menú y la introducción** | La primera sala o, si hay partida, la de «Continuar». Cambio pequeño; quita casi toda la espera inicial. |
+| P2 | **Juntar los fotogramas de cada personaje en una imagen** | De cientos de peticiones a decenas. Más trabajo, pero lo que más ayuda en el móvil; sirve a cualquier juego del motor. |
+| P3 | **Destinos que la precarga no ve** | Solo mira las salidas escritas en la propia sala: faltan los cambios que lanza una rutina aparte. |
+| P4 | **Adelantar música y sonidos** | Ahora se piden al necesitarlos. |
