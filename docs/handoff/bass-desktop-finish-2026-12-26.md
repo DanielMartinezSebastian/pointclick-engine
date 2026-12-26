@@ -154,11 +154,11 @@ del menú; no requiere generar otro logotipo ni hornear el nombre del juego en e
 
 ## Validación de integración
 
-- [x] Probar Original/Llenar ventana con UI visible/oculta y con/sin fullscreen: son decisiones
+- [ ] Probar Original/Llenar ventana con UI visible/oculta y con/sin fullscreen: son decisiones
   independientes y las preferencias sobreviven a recarga sin afectar slots o partida.
-- [x] En PC ampliado se ocupa la ventana, se puede arrastrar hasta los límites y la cámara
+- [ ] En PC ampliado se ocupa la ventana, se puede arrastrar hasta los límites y la cámara
   muestra NPCs/diálogos fuera del encuadre; termina el diálogo y vuelve a Foster sin tirones.
-- [x] Arrastrar no dispara un clic, acción, caminata o uso de ítem; botones y formularios no
+- [ ] Arrastrar no dispara un clic, acción, caminata o uso de ítem; botones y formularios no
   desplazan la escena. Tras pan, resize y cambio de modo, cursor y hitboxes siguen alineados.
 - [x] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
   verbos y diálogos originales. Verificarlo con capturas reales, no con imágenes generadas.
@@ -182,7 +182,7 @@ activo de Claude. Su entrega es arte, valoración y pautas para la integración 
 
 ## Resultado (26-12-2026)
 
-Integrado en `BassRef.tsx`, `bassRef.module.css` y `BassCursor.tsx`; piezas recortadas con `bass-menu-assets.mjs`.
+Hecho el encuadre Original (4:3); **«Llenar ventana» sigue pendiente**. Integrado en `BassRef.tsx`, `bassRef.module.css` y `BassCursor.tsx`; piezas recortadas con `bass-menu-assets.mjs`.
 
 - Un solo marco rodea título, juego y barra, y queda fuera de la escena. `desktop-dock.png` no se usa: la barra comparte
   el marco. Los botones empiezan por la izquierda, como pidió el usuario.
