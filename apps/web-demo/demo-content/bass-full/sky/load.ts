@@ -1,12 +1,12 @@
 // Convierte los bloques generados desde los guiones originales (industry.json, ...) en escenas, diálogos y personajes del motor.
 // Los datos vienen en píxeles de pantalla del juego; aquí pasan a coordenadas de mundo.
-import { act, branch, cond, otherwise, type Action, type Branch, type Condition, type DialogueDefinition, type GameRuleConfig, type GameSceneConfig, type GameSceneHotspot, type GameSceneNpc, type GameVec3, type SceneMusicConfig, type SceneSprite } from "@pointclick-engine/engine-core";
+import { act, branch, cond, otherwise, type Action, type Branch, type Condition, type DialogueDefinition, type GameRuleConfig, type GameSceneConfig, type GameSceneHotspot, type GameSceneNpc, type GameVec3, type SceneMusicConfig, type SceneSprite, WALK_INTO_REACH } from "@pointclick-engine/engine-core";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../../bass-opening/visuals";
 import { BASS_HOVER } from "../../bass-ref";
 import { companionJoey, joeyZone } from "../joey";
 import { FREE_GROUND } from "../machine";
-import { at, FRAME, kit, type Box } from "../room";
+import { at, FRAME, gridGround, kit, type Box } from "../room";
 import fosters from "./foster.json";
 
 const ROOT = "/assets/demos/bass-full";
@@ -47,6 +47,8 @@ export interface SkyBlock {
 
 export const sceneId = (screen: number | string) => (Number(screen) === 0 ? "bass-s0-low" : `bass-s${screen}`);
 const EXIT_LABEL = 28673;
+/** Puertas, escaleras y ascensores con nombre propio: se cruzan andando, como las salidas. */
+const DOORS = new Set(["stairs6", "lift_s7", "reactor_door", "reich_door_20", "lamb_door_20", "lift_28", "lift_29", "sc31_lift", "sc33_shed_door", "sc67_door", "sc68_door", "sc73_big_door", "sc77_big_door"]);
 
 /** Dueño de una rutina: lo que dice en otra pantalla no se oye, solo dura lo mismo (Logic::stdSpeak). */
 export interface Self { id: string; onScreen: Condition }
@@ -143,14 +145,23 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     const id = sceneId(key), room = block.rooms[key]!, screen = Number(key);
     // Sin zona de paso (cinemáticas, túneles): todo el suelo visible.
     const outline = room.outline.length > 2 ? room.outline : [[2, 80], [318, 80], [318, 190], [2, 190]];
-    const ground = kit.groundWalk(outline.map(([x, y]): Px => [x! * 5, y! * 6]));
+    const ground = gridGround(outline);
     const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "", key: undefined }]).map((h): GameSceneHotspot => {
       const seen = h.at !== "" ? cond.all(visible(h.of), cond.flag(h.key ?? `at.${h.of}`, { equals: h.at })) : h.on ? cond.all(visible(h.of), cond.flag(`l.${h.of}`, { equals: h.on })) : visible(h.of);
       const reachable = h.deck ? cond.all(seen, cond.any(...h.deck.map((place) => (place ? cond.flag("foster.deck", { equals: place }) : cond.not(cond.flag("foster.deck")))))) : seen;
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
       hover(id, h.id, area, h.name, h.exit, reachable);
       const { verbs, useItem, useItemDefault } = verbsOf(h, id);
+      // El umbral: donde se para para usarla o, si la salida no lo dice, el pie de la puerta. Una salida que ocupa el lado de
+      // la pantalla se cruza por todo él.
+      const side = h.exit && (x0 <= 12 || x1 >= 308) ? outline.filter(([x, y]) => (x === 0 || x === 320) && (x === 0) === (x0 <= 12) && y! >= y0 && y! <= y1).map(([, y]) => y!) : [];
+      const [top, bottom] = [Math.min(...side), Math.max(...side)];
+      const walkInto = side.length > 1
+        ? { at: at(x0 <= 12 ? 0 : 320, (top + bottom) / 2), reach: [WALK_INTO_REACH[0], at(0, bottom)[2] - at(0, (top + bottom) / 2)[2] + 1] as [number, number], facing: x0 <= 12 ? "west" as const : "east" as const }
+        : { at: h.approach ? at(h.approach[0] as number, h.approach[1] as number) : at((x0 + x1) / 2, y1) };
+      const crossable = (h.exit || DOORS.has(h.id)) && room.outline.length > 2 && !h.deck?.some(Boolean);
       return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: reachable, verbs, useItem, useItemDefault,
+        ...(crossable ? { walkInto } : {}),
         ...(h.approach ? { approach: at(h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
     // Desde una pasarela, una silla... no se anda libremente: el suelo de la sala es el de abajo.

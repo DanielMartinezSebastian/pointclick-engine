@@ -8,3 +8,5 @@ export const OPENING_DEATH = "bass-opening.death";
 /** La placa inicial de Joey y la barra que recoge Foster en la pasarela. */
 export const JOEY_BOARD = "joey-board";
 export const BAR = "bar";
+/** Separación del borde al andar con teclado o joystick: la rejilla del juego ya cuenta con el ancho de Foster. */
+export const GRID_CLEARANCE: [number, number] = [0.15, 0.15];

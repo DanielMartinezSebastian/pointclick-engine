@@ -18,6 +18,9 @@ Fallos encontrados jugando la apertura y el taller. Cada uno era un caso de un p
 | Una conversación se queda esperando tras cargar | El aviso lo recogía un guion ya cancelado que seguía apuntado | Cada espera lleva el número de su guion | `sky.await` y personajes que cambian de rutina |
 | La puerta se cierra al ir a cruzarla | El margen de la ruta obligaba a dar un rodeo en un paseo de unos píxeles, y el rodeo salía de la zona de la puerta | `isStraightWalk`: un paseo de guion pegado al borde va recto | Guiones que miran `player_x` o `player_y` |
 | Condiciones de posición que fallan por pocos píxeles | La escala se medía con un solo píxel, redondeado a dos decimales | Se mide con toda la pantalla | Constantes sacadas de una diferencia pequeña |
+| Con joystick no se sale por las puertas | Las salidas solo atendían al clic | `walkInto` en cada salida | `walk-into.test.ts` comprueba que se llega andando a todas |
+| Con joystick Foster sube por la pared | Los bordes del suelo se abrían al acercarse por arriba o por abajo | `stepInsideWalkable` | Andar contra los cuatro lados de la sala |
+| Foster se frena en medio de una sala | Seguía activa la pared del suelo de la sala anterior | Cada suelo monta sus colisionadores | Entrar en salas de distinta forma |
 | Foster anda por la pared | Un «suelo falso» que tapa la pantalla se tomaba por suelo (pisos de Lamb y de Reich) | Se descartan los `fake_floor` | Contornos que tocan el borde de arriba |
 | Se pierden objetos al cogerlos | El inventario tenía nueve casillas | Treinta | `giveItem` sin su `item:pickedUp` |
 | Un objeto caído no se puede coger | La zona se quedaba donde estaba antes de caer | La zona sigue a la animación (`at.<id>`) | Animaciones que cambian de sitio |

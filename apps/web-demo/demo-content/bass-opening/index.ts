@@ -21,7 +21,7 @@ import rooms from "./rooms.json";
 import texts from "./texts.json";
 import { FOSTER_HEIGHT, MINI_HEIGHT, OPENING_SPRITES } from "./visuals";
 import { factoryGuards, GUARD_ESCAPE, GUARDED_STAIRS, ledgeGuard, OPENING_ARRIVAL, REOPEN_LEDGE_DOOR } from "./guards";
-import { BAR, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
+import { BAR, GRID_CLEARANCE, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 import { OPENING_MUSIC } from "./music";
 export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 
@@ -75,6 +75,8 @@ interface Use {
   approach?: P | [number, number, NpcFacing];
   when?: { flag?: string; notFlag?: string };
   exit?: "left" | "right" | "up" | "down";
+  /** Puerta sin cursor de salida: también se cruza andando. */
+  door?: boolean;
 }
 
 /**
@@ -94,6 +96,7 @@ const hot = (room: RoomId, id: string, behaviour: Use): GameSceneHotspot => {
     label,
     ...box(area, area[3]),
     ...(ax !== undefined && ay !== undefined ? { approach: at(ax, ay), approachExact: true, ...(facing ? { approachFacing: facing } : {}) } : {}),
+    ...(behaviour.exit || behaviour.door ? { walkInto: true } : {}),
     verbs: { ...(behaviour.look ? { look: behaviour.look } : {}), ...(behaviour.use ? { use: behaviour.use } : {}) },
     ...(behaviour.useItem ? { useItem: behaviour.useItem } : {}),
     useItemDefault: [otherwise(act.animate("player", "shrug", { wait: true }))],
@@ -116,12 +119,13 @@ const masks = (room: RoomId): ScenePlane[] =>
 const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameSceneConfig, "playerSpawn" | "hotspots">): GameSceneConfig => {
   const r = rooms.rooms[room];
   const ys = r.walk.outline.map(([, y]) => y!);
+  const ground = groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!])));
   return {
     id: SCENE_OF[room],
     label: `bass.opening.scene.${room}`,
     background: r.background,
     music: OPENING_MUSIC,
-    ground: groundWalk(r.walk.outline.map(([x, y]): P => n([x!, y!]))),
+    ground: { ...ground, walkable: { ...ground.walkable, clearance: GRID_CLEARANCE } },
     depthScale: flat(Math.min(...ys), Math.max(...ys), room === "s0-low" ? MINI_HEIGHT : FOSTER_HEIGHT),
     pixelArt: PIXEL_ART,
     // Como la lista de ratón del juego: entre cajas solapadas (ascensor y agujero) gana la primera, la del cursor.
@@ -162,7 +166,7 @@ const s0High = roomScene("s0-high", {
       use: [otherwise(act.lockInput(true), act.face("west"), act.setFlag("bar.taken"), act.animate("player", "get_bar", { wait: true }), act.animate("player", "put_bar", { wait: true }), act.giveItem(BAR), act.lockInput(false))],
     }),
     hot("s0-high", "fire_notice", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
-    hot("s0-high", "door", {
+    hot("s0-high", "door", { door: true,
       look: [otherwise(...say(4144))],
       // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
       use: [branch(cond.any(cond.flag("opening.escaped"), cond.flag("door.open")), ...TO_LEDGE), otherwise(...say(4145, 4152))],
