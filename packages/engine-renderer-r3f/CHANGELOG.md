@@ -27,6 +27,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   `mouse` (left-button panning). `pixelWindowZoom`.
 - `holdFrame` on the viewport controller keeps the last frame of the previous scene until the next one is ready;
   `curtainColor` sets the loading colour.
+- `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
+  uploaded a few per frame.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed
@@ -38,6 +40,9 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 ### Fixed
 
+- The player vanished for a moment, and the game hitched, whenever its character definition changed.
+- Click-to-move bent its way to each waypoint; it now walks straight. Scripted walks face the next waypoint, not the final one,
+  and may start or end outside the view.
 - A game loaded before the viewport mounts starts at the saved position instead of the scene's `playerSpawn`.
 - Movement keys are ignored while paused or while typing in a form field.
 - Keyboard and joystick could walk through the back and front edges of `ground.walkable`. The edges are now enforced by

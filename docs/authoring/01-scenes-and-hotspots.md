@@ -33,7 +33,7 @@ export interface GameSceneHotspot {
 - Si solo hay un verbo aplicable, el click lo ejecuta; si hay varios, el renderer muestra `VerbMenu`.
 - `approach`: el jugador camina ahí antes del guion (se antepone un `walkTo`).
 - `walkInto`: puertas y salidas que también se usan andando. Al llegar al umbral con teclado o joystick y empujar hacia
-  la puerta corre el mismo verbo que un clic (`use`). `walkInto: true` toma `approach` como umbral; con un objeto se
+  la puerta corre el mismo verbo que un clic (`use`). `walkInto: true` toma como umbral `approach` y el pie del propio hotspot; con un objeto se
   ajustan `verb`, `at` (umbral), `reach` (alcance en x y en z) y `facing` (hacia dónde hay que andar). Corre una vez por
   empujón: una puerta cerrada no repite su frase y, al llegar a una sala con la tecla pulsada, no se vuelve atrás.
   Para salidas sin guion siguen valiendo las transiciones `collision`; no pongas las dos en la misma puerta.

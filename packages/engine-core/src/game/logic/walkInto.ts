@@ -19,20 +19,34 @@ function clampToArea([x, z]: GameVec2, area: WalkIntoArea): GameVec2 {
   return [clamp(cx, area.minX, area.maxX), clamp(cz, area.minZ, area.maxZ)];
 }
 
+/** Lo mínimo que se separa de la puerta su sitio de uso para decir por qué lado se sale. */
+const OUTWARD = 0.3;
 /** Con la perspectiva del suelo, un paso en z se ve bastante más corto que uno en x. */
 const DEPTH_WEIGHT = 0.2;
-/** Si andar hacia (x, z) acerca a la puerta. */
+const ahead = (from: GameVec3, to: GameVec3, x: number, z: number) => x * (to[0] - from[0]) + z * (to[2] - from[2]) * DEPTH_WEIGHT;
+/**
+ * Si andar hacia (x, z) lleva a la puerta: se acerca a ella o, ya bajo el marco o detrás, sigue hacia el lado por el que
+ * se sale (de la puerta al sitio donde se usa).
+ */
 const towards = (hotspot: GameSceneHotspot, position: GameVec3, x: number, z: number) =>
-  x * (hotspot.position[0] - position[0]) + z * (hotspot.position[2] - position[2]) * DEPTH_WEIGHT > 0;
+  ahead(position, hotspot.position, x, z) > 0 || (hotspot.approach !== undefined && ahead(hotspot.position, hotspot.approach, x, z) > OUTWARD);
 
 const options = (hotspot: GameSceneHotspot) => (typeof hotspot.walkInto === "object" ? hotspot.walkInto : {});
 
-/** Distancia al umbral en proporción a su alcance: 1 o menos es estar en él. */
+/**
+ * Distancia al umbral en proporción a su alcance: 1 o menos es estar en él. Sin umbral propio valen dos sitios: donde se
+ * usa la puerta, que suele quedar ya detrás del marco, y el pie de la propia puerta, a todo su ancho.
+ */
 export function walkIntoDistance(hotspot: GameSceneHotspot, position: GameVec3, area: WalkIntoArea): number {
-  const { at = hotspot.approach ?? hotspot.position, reach = WALK_INTO_REACH } = options(hotspot);
-  // Muchas puertas se usan desde un punto ya fuera del suelo: cuenta el sitio pisable más cercano.
-  const [x, z] = clampToArea([at[0], at[2]], area);
-  return Math.max(Math.abs(position[0] - x) / reach[0], Math.abs(position[2] - z) / reach[1]);
+  const { at, reach = WALK_INTO_REACH } = options(hotspot);
+  const near = (point: GameVec3, reachX: number) => {
+    // Muchas puertas se usan desde un punto ya fuera del suelo: cuenta también el sitio pisable más cercano.
+    const spots: GameVec2[] = [[point[0], point[2]], clampToArea([point[0], point[2]], area)];
+    return Math.min(...spots.map(([x, z]) => Math.max(Math.abs(position[0] - x) / reachX, Math.abs(position[2] - z) / reach[1])));
+  };
+  if (at) return near(at, reach[0]);
+  const foot = near(hotspot.position, reach[0] + hotspot.halfSize[0]);
+  return hotspot.approach ? Math.min(foot, near(hotspot.approach, reach[0])) : foot;
 }
 
 /**

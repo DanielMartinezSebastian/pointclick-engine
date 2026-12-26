@@ -64,6 +64,8 @@ export type GameViewportViewProps = {
   character?: CharacterDefinition;
   /** Personajes de los NPCs de la escena por `characterId` (ver `GameSceneNpc`). */
   characters?: Record<string, CharacterDefinition>;
+  /** Otros aspectos que puede tomar el jugador en cada escena, para tenerlos listos (ver `useScenePreloader`). */
+  playerVariants?: Record<string, readonly CharacterDefinition[]>;
   /** Depuracion del sprite y de las zonas de transicion. Por defecto, la del controlador. */
   debug?: boolean;
   /**
@@ -138,6 +140,7 @@ export function GameViewportView({
   controller,
   character,
   characters,
+  playerVariants,
   debug = controller.debug,
   cameraMode = "fixed",
   spriteRuntimeProps,
@@ -195,7 +198,7 @@ export function GameViewportView({
   } = controller;
 
   // Precarga: la escena actual entera antes de levantar la cortina y, en segundo plano, las vecinas.
-  useScenePreloader({ characters, player: character, resolveScene, onReady: handleSceneAssetsReady });
+  useScenePreloader({ characters, player: character, playerVariants, resolveScene, onReady: handleSceneAssetsReady });
 
   const backgroundReady = useCallback(() => {
     handleBackgroundReady();

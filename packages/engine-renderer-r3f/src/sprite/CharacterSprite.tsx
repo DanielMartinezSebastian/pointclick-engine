@@ -1,22 +1,18 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
-  ClampToEdgeWrapping,
   FrontSide,
   Mesh,
   MeshBasicMaterial,
   Matrix3,
-  NearestFilter,
-  NoColorSpace,
-  SRGBColorSpace,
   Texture,
-  TextureLoader,
 } from "three";
 
 import type { ResolvedSpriteAnimation as SpriteAnimation } from "./character";
 import { validateSpriteSurface } from "./character";
+import { holdTextures, spriteTexture, useCharacterTextures } from "./characterTextures";
 import { setSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume, type SpriteVolumeLighting } from "../lighting/spriteVolume";
 import { FRAME_PHASE } from "../lighting/framePhases";
 
@@ -47,17 +43,8 @@ export type CharacterSpriteHandle = {
   nextFrame: () => void;
 };
 
-function cloneTexture(sourceTexture: Texture, data = false) {
-  const clonedTexture = sourceTexture.clone();
-  clonedTexture.colorSpace = data ? NoColorSpace : SRGBColorSpace;
-  clonedTexture.magFilter = NearestFilter;
-  clonedTexture.minFilter = NearestFilter;
-  clonedTexture.wrapS = ClampToEdgeWrapping;
-  clonedTexture.wrapT = ClampToEdgeWrapping;
-  clonedTexture.generateMipmaps = false;
-  clonedTexture.needsUpdate = true;
-  return clonedTexture;
-}
+/** Lo que se dedica por fotograma a subir texturas a la gráfica por adelantado (ms): todas a la vez darían un tirón. */
+const UPLOAD_BUDGET_MS = 2;
 
 const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
   ({ animation, preloadAnimations, meshRef, scale = [2.2, 2.2, 1], isPaused = false, lighting }, ref) => {
@@ -93,7 +80,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
 
     const framesToLoad = preloadedFrames;
 
-    const sourceTextures = useLoader(TextureLoader, framesToLoad) as unknown as Texture[];
+    const sourceTextures = useCharacterTextures(framesToLoad);
 
     const texturesByFrame = useMemo(() => {
       const byFrame = new Map<string, Texture>();
@@ -102,7 +89,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
         if (!colorFrames.has(frame)) return;
         const sourceTexture = sourceTextures[index];
         if (!sourceTexture) return;
-        byFrame.set(frame, cloneTexture(sourceTexture));
+        byFrame.set(frame, spriteTexture(frame));
       });
       return byFrame;
     }, [framesToLoad, sourceTextures, clipsToLoad]);
@@ -118,16 +105,13 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
           if (c.width !== n.width || c.height !== n.height) {
             throw new Error(`Normal map must match color frame dimensions: ${url}`);
           }
-          if (!byFrame.has(url)) byFrame.set(url, cloneTexture(normal, true));
+          if (!byFrame.has(url)) byFrame.set(url, spriteTexture(url, true));
         });
       }
       return byFrame;
     }, [clipsToLoad, sourceTextures, framesToLoad]);
 
-    useEffect(() => () => {
-      texturesByFrame.forEach((texture) => texture.dispose());
-      normalsByFrame.forEach((texture) => texture.dispose());
-    }, [texturesByFrame, normalsByFrame]);
+    useEffect(() => holdTextures([...texturesByFrame.values(), ...normalsByFrame.values()]), [texturesByFrame, normalsByFrame]);
 
     const normalTextures = useMemo(() => animation.normalFrames?.map((url) => normalsByFrame.get(url)!), [animation, normalsByFrame]);
     const volumeBasis = useMemo(() => new Matrix3(), []);
@@ -141,14 +125,15 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
       [animation.frames, texturesByFrame],
     );
 
-    useEffect(() => {
-      const initTexture = (renderer as unknown as { initTexture?: (texture: Texture) => void }).initTexture;
-      if (!initTexture) return;
-
-      texturesByFrame.forEach((texture) => {
-        initTexture(texture);
-      });
-    }, [renderer, texturesByFrame]);
+    // Las que faltan por subir, unas pocas en cada fotograma; la que se dibuja sube sola si aún no le ha tocado.
+    const uploads = useRef<Texture[]>([]);
+    useEffect(() => { uploads.current = [...texturesByFrame.values()]; }, [texturesByFrame]);
+    useFrame(() => {
+      const queue = uploads.current;
+      if (!queue.length) return;
+      const start = performance.now();
+      while (queue.length && performance.now() - start < UPLOAD_BUDGET_MS) renderer.initTexture(queue.shift()!);
+    }, FRAME_PHASE.animation);
 
     const frameAspect = useMemo(() => {
       const image = textures[0]?.image as { width?: number; height?: number } | undefined;

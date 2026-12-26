@@ -32,7 +32,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeWalls, findPath, stepInsideWalkable, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, stepInsideWalkable, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -97,6 +97,20 @@ const ARRIVAL_KEEP_DIRECTION = 0.25;
 
 function applyDeadzone(value: number, threshold: number) {
   return Math.abs(value) < threshold ? 0 : value;
+}
+
+/** Lo que falta hasta el próximo punto de `path` estando en `position`, que va sobre uno de sus tramos. */
+export function walkHeading(path: readonly GameVec3[], position: GameVec3): [number, number] {
+  let best: [number, number] = [0, 0], bestDistance = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!, b = path[i]!, dx = b[0] - a[0], dz = b[2] - a[2], length = dx * dx + dz * dz;
+    if (length < 1e-8) continue;
+    const t = Math.max(0, Math.min(1, ((position[0] - a[0]) * dx + (position[2] - a[2]) * dz) / length));
+    const distance = Math.hypot(position[0] - a[0] - dx * t, position[2] - a[2] - dz * t);
+    // En la juntura de dos tramos, el siguiente.
+    if (distance <= bestDistance + 1e-6) { best = [dx, dz]; bestDistance = distance; }
+  }
+  return best;
 }
 
 function resolveAction(horizontal: number, vertical: number): MovementAction {
@@ -870,13 +884,12 @@ export function GameTouchSpriteRuntime({
     // During walk animation, calculate direction from current to target position
     let nextAction: MovementAction;
     if (isWalking && playerWalkingState?.targetPosition) {
-      const currentPos = [animatedPosition[0], animatedPosition[2]];
-      const targetPos = [playerWalkingState.targetPosition[0], playerWalkingState.targetPosition[2]];
-      const dx = targetPos[0] - currentPos[0];
-      const dz = targetPos[1] - currentPos[1];
+      // Hacia el próximo punto de la ruta, no hacia su final: en un rodeo miran a sitios distintos.
+      const [dx, dz] = walkHeading(playerWalkingState.pathPoints, animatedPosition);
       // Al llegar, el cuerpo se pasa un poco del objetivo y el residuo cambiaría la dirección en el último
       // fotograma (y con ella hacia dónde se queda mirando): cerca del destino se mantiene la que traía.
-      const arriving = Math.hypot(dx, dz) < ARRIVAL_KEEP_DIRECTION && currentActionRef.current !== "idle";
+      const { targetPosition } = playerWalkingState;
+      const arriving = Math.hypot(targetPosition[0] - animatedPosition[0], targetPosition[2] - animatedPosition[2]) < ARRIVAL_KEEP_DIRECTION && currentActionRef.current !== "idle";
       nextAction = arriving ? currentActionRef.current : resolveAction(dx, dz);
     } else {
       nextAction = intendedAction;
@@ -902,6 +915,12 @@ export function GameTouchSpriteRuntime({
       y: currentVelocity.y,
       z: vertical * verticalSpeed,
     };
+    // Siguiendo una ruta, en línea recta hasta su próximo punto: con una velocidad por eje llegaría antes en uno que en
+    // otro y trazaría un codo.
+    if (autoMoveRemaining && !slideBlockX && !slideBlockZ) {
+      const seconds = Math.max(Math.abs(autoMoveRemaining.x) / speed, Math.abs(autoMoveRemaining.z) / (speed * 3));
+      if (seconds > 0) { targetVelocity.x = autoMoveRemaining.x / seconds; targetVelocity.z = autoMoveRemaining.z / seconds; }
+    }
 
     if (horizontal === 0 && vertical === 0) {
       body.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
@@ -913,7 +932,9 @@ export function GameTouchSpriteRuntime({
     }
 
     const currentPosition = body.translation();
-    const clampedPosition = clampToPlayableArea(currentPosition.x, currentPosition.z);
+    // Un guion puede sacarlo del encuadre o hacerlo entrar desde fuera: los límites son para quien juega.
+    const scripted = isWalking || inputLocked;
+    const clampedPosition = scripted ? currentPosition : clampToPlayableArea(currentPosition.x, currentPosition.z);
     const wasClampedX = clampedPosition.x !== currentPosition.x;
     const wasClampedZ = clampedPosition.z !== currentPosition.z;
     if (wasClampedX || wasClampedZ) {

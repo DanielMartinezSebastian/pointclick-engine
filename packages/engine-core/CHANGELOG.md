@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Save slots: `createSaveSlots(storage, { gameId, count })` with name, scene, date, played time and thumbnail. A failed
   write keeps the previous save; unreadable and newer saves are reported, not deleted. `parseSnapshot`.
 - `"voice"` sound category with its own optional volume and mute; optional `AudioPort.setPaused`.
+- `findPath`: `depthWeight` and `halfWidth`. Floors with `ground.walkable.clearance` get finer, straighter routes that no
+  longer wander sideways to save depth; their grid is cached per floor.
 - `clickableWhen` on NPCs: seen but not clickable, so the click reaches what is behind.
 - Scene music variants selected by world state, including explicit silence and non-looping tracks.
 - Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.
@@ -42,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `walkInto` doors stopped reacting once the player had passed the middle of the door frame. They now also count the foot of
+  the door, at its full width, and keep working up to the spot from which they are used.
+- NPCs flickered to a front or back pose on nearly horizontal walks; facing now follows on-screen movement.
 - Loading a game saved in the scene already on screen moves the player to the saved position.
 - `EventBus.emit` no longer skips a listener when another one unsubscribes while being notified; two scripts waiting
   for the same event could freeze.

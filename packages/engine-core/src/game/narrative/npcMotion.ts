@@ -16,10 +16,12 @@ export interface NpcMotionController {
   release(sceneId: string, id: string): void;
   dispose(): void;
 }
+/** Con la cámara inclinada, un paso en z se ve bastante más corto que uno en x: se mira hacia donde se avanza en pantalla. */
+const DEPTH_WEIGHT = 0.35;
 const direction = (from: GameVec3, to: GameVec3, fallback: NpcFacing): NpcFacing => {
   const dx = to[0] - from[0], dz = to[2] - from[2];
   if (Math.hypot(dx, dz) < 1e-8) return fallback;
-  return Math.abs(dx) >= Math.abs(dz) ? dx > 0 ? "east" : "west" : dz > 0 ? "south" : "north";
+  return Math.abs(dx) >= Math.abs(dz) * DEPTH_WEIGHT ? dx > 0 ? "east" : "west" : dz > 0 ? "south" : "north";
 };
 
 /** Usa el mismo pathfinding que los acompañantes; el renderer solo dibuja el resultado. */

@@ -25,8 +25,18 @@ describe("findWalkedInto", () => {
   it("no cruza al pasar por delante, al alejarse ni lejos de la puerta", () => {
     expect(find([0, 0, -4.6], RIGHT)).toBeNull();
     expect(find([0, 0, -4.6], DOWN)).toBeNull();
-    expect(find([3, 0, -4.6], UP)).toBeNull();
-    expect(find([4.35, 0, 0], { x: 1, z: 0 }, [door("behind", [4.8, 0, 0], { position: [-3, 3, 0] })])).toBeNull();
+    expect(find([3.5, 0, -4.6], UP)).toBeNull();
+  });
+
+  it("cruza aunque ya haya rebasado la puerta: se sale hacia su sitio de uso", () => {
+    const passed = door("passed", [4.8, 0, 0], { position: [3, 3, 0] });
+    expect(find([4.35, 0, 0], RIGHT, [passed])).toBe("passed");
+    expect(find([4.35, 0, 0], { x: -1, z: 0 }, [passed])).toBeNull();
+  });
+
+  it("vale el pie de la puerta aunque se use desde detrás del marco", () => {
+    const deep = door("deep", [-9, 0, 0], { position: [-5.5, 3, 0], halfSize: [0.5, 2, 0.5] });
+    expect(find([-4.4, 0, 3], { x: -1, z: 0 }, [deep])).toBe("deep");
   });
 
   it("sin zona transitable, el borde es el del suelo", () => {

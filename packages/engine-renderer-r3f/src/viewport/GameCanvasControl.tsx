@@ -2,6 +2,8 @@ import { useThree, type RootState } from "@react-three/fiber";
 import { useEffect } from "react";
 import { usePauseStore } from "@pointclick-engine/engine-core";
 
+import { disposeSpriteTextures } from "../sprite/characterTextures";
+
 /** Estado de R3F del viewport montado (solo hay uno, como el runtime). */
 let current: RootState | null = null;
 
@@ -17,7 +19,10 @@ export function GameCanvasControl() {
   useEffect(() => {
     const state = get();
     current = state;
-    return () => { if (current === state) current = null; };
+    return () => {
+      if (current === state) current = null;
+      disposeSpriteTextures();
+    };
   }, [get]);
   useEffect(() => {
     if (!paused) return;

@@ -19,6 +19,8 @@ type MovementBounds = Pick<
   /** Zona transitable (20.12): fuera de ella, o a menos de `walkablePadding` del borde, bloquea. */
   walkable?: GameSceneWalkable;
   walkablePadding?: number;
+  /** Al recortar esquinas, lo que se puede pisar fuera de `walkable`: los bordes trazados con una rejilla van a escalones. */
+  slack?: number;
 };
 
 /** A 2D opening hole within an obstacle (wall-local space). */
@@ -75,13 +77,28 @@ type FindPathOptions = {
    * su punto más cercano y la ruta no se acerca a sus bordes menos de `walkablePadding`.
    */
   walkable?: GameSceneWalkable;
-  /** Holgura respecto a los bordes de `walkable`. Por defecto 0.7: la media anchura del colisionador del jugador (0.55) más la del borde (0.1), con margen. */
+  /**
+   * Holgura respecto a los bordes de `walkable`. Por defecto 0.7: la media anchura del colisionador del jugador (0.55)
+   * más la del borde (0.1), con margen. Si el suelo trae su `clearance`, la menor de sus dos medidas: ya está trazado para
+   * los pies y suele tener pasos estrechos.
+   */
   walkablePadding?: number;
+  /**
+   * Cuánto cuesta un paso en z frente a uno en x. Con la cámara inclinada, z se ve mucho más corta: contando metros, la
+   * ruta da rodeos de lado para ahorrarse profundidad. Por defecto 1, o 0.3 si el suelo trae su `clearance`.
+   */
+  depthWeight?: number;
+  /** Media anchura del jugador al recortar esquinas. Por defecto 0.28; casi nada si el suelo trae su `clearance`. */
+  halfWidth?: number;
 };
 
 // Finer than the historical 0.9 so narrow passages between walls are
 // represented by at least one open cell and A* can route through them.
 const DEFAULT_CELL_SIZE = 0.5;
+/** Medio escalón de la rejilla de suelo más gruesa que se usa. */
+const STEP_SLACK = 0.35;
+/** Con el suelo trazado para los pies: cabe una celda en sus pasos más estrechos. */
+const FINE_CELL_SIZE = 0.3;
 // Wall clearance: thin walls (halfZ≈0.25) need 0.6 so grid cells near the
 // wall face are marked blocked and the player never clips through diagonals.
 const DEFAULT_OBSTACLE_PADDING = 0.6;
@@ -108,20 +125,25 @@ const NEIGHBOR_OFFSETS = [
   [1, 1],
 ] as const;
 
+/** Última rejilla de cada suelo sin obstáculos. */
+const grids = new WeakMap<GameSceneWalkable, { key: string; cells: Uint8Array }>();
+
 export function findPath({
   start,
   goal: requestedGoal,
   bounds: rectBounds,
   walls,
   interactions,
-  cellSize = DEFAULT_CELL_SIZE,
+  walkable,
+  cellSize = walkable?.clearance ? FINE_CELL_SIZE : DEFAULT_CELL_SIZE,
   obstaclePadding = DEFAULT_OBSTACLE_PADDING,
   interactionPadding = DEFAULT_INTERACTION_PADDING,
   segmentSampleStep = DEFAULT_SEGMENT_SAMPLE_STEP,
   maxIterations,
   allowPartialPath = true,
-  walkable,
-  walkablePadding = DEFAULT_WALKABLE_PADDING,
+  walkablePadding = walkable?.clearance ? Math.min(...walkable.clearance) : DEFAULT_WALKABLE_PADDING,
+  depthWeight = walkable?.clearance ? 0.3 : 1,
+  halfWidth = walkable?.clearance ? 0.02 : PLAYER_PATH_HALF_WIDTH,
 }: FindPathOptions): MovementPoint[] | null {
   const bounds: MovementBounds = walkable ? { ...rectBounds, walkable, walkablePadding } : rectBounds;
   // Un clic fuera de la zona (sobre una pared pintada) lleva al pie de esa pared.
@@ -153,7 +175,10 @@ export function findPath({
       ),
   ];
 
-  if (isThickSegmentClear(start, goal, bounds, obstacles, segmentSampleStep)) {
+  const step = (dx: number, dz: number) => Math.hypot(dx, dz * depthWeight);
+  const heuristic = (a: MovementPoint, b: MovementPoint) => step(a.x - b.x, a.z - b.z);
+
+  if (isThickSegmentClear(start, goal, bounds, obstacles, segmentSampleStep, halfWidth)) {
     return [goal];
   }
 
@@ -171,19 +196,20 @@ export function findPath({
   // can be explored. Callers can still cap it explicitly.
   const iterationCap = maxIterations ?? cellCount * 4;
 
-  const blocked = new Uint8Array(cellCount);
-  for (let gridZ = 0; gridZ < height; gridZ += 1) {
-    for (let gridX = 0; gridX < width; gridX += 1) {
-      const point = gridToPoint(gridX, gridZ, bounds, cellSize);
-      blocked[gridIndex(gridX, gridZ, width)] = isPointBlocked(
-        point,
-        bounds,
-        obstacles,
-      )
-        ? 1
-        : 0;
+  const fillBlocked = () => {
+    const cells = new Uint8Array(cellCount);
+    for (let gridZ = 0; gridZ < height; gridZ += 1) {
+      for (let gridX = 0; gridX < width; gridX += 1) {
+        if (isPointBlocked(gridToPoint(gridX, gridZ, bounds, cellSize), bounds, obstacles)) cells[gridIndex(gridX, gridZ, width)] = 1;
+      }
     }
-  }
+    return cells;
+  };
+  // Sin obstáculos, la rejilla solo depende del suelo: vale para todas las rutas de la sala.
+  const gridKey = [bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, cellSize, walkablePadding].join();
+  const saved = walkable && obstacles.length === 0 ? grids.get(walkable) : undefined;
+  const blocked = saved?.key === gridKey ? saved.cells : fillBlocked();
+  if (walkable && obstacles.length === 0 && saved?.key !== gridKey) grids.set(walkable, { key: gridKey, cells: blocked });
 
   const startCell = findNearestOpenCell(
     pointToGrid(start, bounds, cellSize),
@@ -244,6 +270,7 @@ export function findPath({
         goal,
         obstacles,
         segmentSampleStep,
+        halfWidth,
       );
     }
 
@@ -285,7 +312,7 @@ export function findPath({
       }
 
       const tentativeGScore =
-        gScore[currentIndex] + Math.hypot(offsetX, offsetZ);
+        gScore[currentIndex] + step(offsetX, offsetZ);
       if (tentativeGScore >= gScore[neighborIndex]) {
         continue;
       }
@@ -318,6 +345,7 @@ export function findPath({
       ),
       obstacles,
       segmentSampleStep,
+      halfWidth,
     );
   }
 
@@ -338,6 +366,7 @@ function buildRoute(
   goal: MovementPoint,
   obstacles: MovementObstacle[],
   segmentSampleStep: number,
+  halfWidth: number,
 ): MovementPoint[] {
   const gridPath = reconstructPath(cameFrom, endIndex, width);
   const rawPoints = [
@@ -345,7 +374,7 @@ function buildRoute(
     ...gridPath.map((cell) => gridToPoint(cell.x, cell.z, bounds, cellSize)),
     goal,
   ];
-  return smoothPath(rawPoints, bounds, obstacles, segmentSampleStep);
+  return smoothPath(rawPoints, bounds.walkable?.clearance ? { ...bounds, slack: STEP_SLACK } : bounds, obstacles, segmentSampleStep, halfWidth);
 }
 
 /**
@@ -477,10 +506,6 @@ function indexToGrid(index: number, width: number) {
   };
 }
 
-function heuristic(a: MovementPoint, b: MovementPoint) {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
 function reconstructPath(
   cameFrom: Int32Array,
   currentIndex: number,
@@ -503,6 +528,7 @@ function smoothPath(
   bounds: MovementBounds,
   obstacles: MovementObstacle[],
   segmentSampleStep: number,
+  halfWidth: number,
 ) {
   if (points.length <= 2) {
     return [points[points.length - 1]];
@@ -521,6 +547,7 @@ function smoothPath(
           bounds,
           obstacles,
           segmentSampleStep,
+          halfWidth,
         )
       ) {
         break;
@@ -574,7 +601,7 @@ function findNearestOpenCell(
 
 /**
  * Like isSegmentClear but also checks two paths offset perpendicular to the
- * movement direction by PLAYER_PATH_HALF_WIDTH. This prevents path smoothing
+ * movement direction by `halfWidth`. This prevents path smoothing
  * from creating shortcuts that clip obstacle corners: even if the centre line
  * is clear, a shortcut is only allowed when the full swept width of the player
  * would fit without touching a padded obstacle boundary.
@@ -585,6 +612,7 @@ function isThickSegmentClear(
   bounds: MovementBounds,
   obstacles: MovementObstacle[],
   segmentSampleStep: number,
+  halfWidth: number,
 ): boolean {
   if (!isSegmentClear(start, goal, bounds, obstacles, segmentSampleStep)) {
     return false;
@@ -593,8 +621,9 @@ function isThickSegmentClear(
   const dz = goal.z - start.z;
   const len = Math.hypot(dx, dz);
   if (len < 0.001) return true;
-  const perpX = (-dz / len) * PLAYER_PATH_HALF_WIDTH;
-  const perpZ = (dx / len) * PLAYER_PATH_HALF_WIDTH;
+  if (halfWidth < 0.05) return true;
+  const perpX = (-dz / len) * halfWidth;
+  const perpZ = (dx / len) * halfWidth;
   return (
     isSegmentClear(
       { x: start.x + perpX, z: start.z + perpZ },
@@ -654,8 +683,10 @@ function isPointBlocked(
 
   if (bounds.walkable) {
     const at: [number, number] = [point.x, point.z];
-    if (!isInsideWalkable(at, bounds.walkable)) return true;
-    if (distanceToWalkableEdge(at, bounds.walkable) < (bounds.walkablePadding ?? 0) * 0.99) return true;
+    // La distancia al borde es lo caro: solo si puede cambiar el resultado.
+    if (isInsideWalkable(at, bounds.walkable)) {
+      if (bounds.slack === undefined && bounds.walkablePadding && distanceToWalkableEdge(at, bounds.walkable) < bounds.walkablePadding * 0.99) return true;
+    } else if (bounds.slack === undefined || distanceToWalkableEdge(at, bounds.walkable) > bounds.slack) return true;
   }
 
   return obstacles.some((obstacle) => isPointInsideObstacle(point, obstacle));

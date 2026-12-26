@@ -272,7 +272,7 @@ export type Verb = "look" | "use" | "talk";
 export interface HotspotWalkInto {
   /** Verbo que corre. Por defecto, `use`. */
   verb?: Verb;
-  /** El umbral. Por defecto, `approach`; sin él, la posición del hotspot. Fuera del suelo, cuenta el punto pisable más cercano. */
+  /** El umbral. Por defecto valen dos sitios: `approach` y el pie del hotspot, a todo su ancho. Fuera del suelo, cuenta el punto pisable más cercano. */
   at?: GameVec3;
   /** Lo lejos que puede quedar el umbral, a cada lado en x y en z. Por defecto, `WALK_INTO_REACH`. */
   reach?: GameVec2;
