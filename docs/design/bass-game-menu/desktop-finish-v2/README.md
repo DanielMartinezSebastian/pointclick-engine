@@ -4,6 +4,27 @@
 El usuario considera bueno el menú implementado y pide conservarlo. La revisión se limita a
 la coherencia de los controles periféricos y a presentar el juego en PC como una entrega acabada.
 
+## Aclaración prioritaria: interfaz original y modo nativo de PC
+
+Los cursores y los textos **dentro del juego** se conservan originales: fuente, contenido,
+bocadillos, nombres bajo el puntero, verbos, diálogos e inventario. Los símbolos, placas de
+nombre y cruces reinterpretados en los mockups no autorizan sustituirlos. Nuestra estética se
+limita a los controles auxiliares y menús modernos, fuera de la experiencia original.
+
+En PC el marco y nuestra barra son opcionales. Un botón «Ocultar interfaz» y una tecla de
+alternancia (propuesta **H**, a comprobar contra atajos actuales) permiten una presentación
+nativa sin ningún botón, marco, título, chip o pista permanente de nuestra UI. La misma tecla
+la restaura; pausa/opciones siguen accesibles por petición expresa y, al cerrarlos, se conserva
+el modo elegido. No dejar una pestaña flotante que contradiga la ocultación completa.
+
+El cambio solo modifica la presentación: mantiene sesión y estado, amplía/recalcula el área
+liberada con 4:3 fiel y conserva la alineación del puntero. Guardar la preferencia fuera de los
+slots e ignorar la tecla al escribir o en modales. No equivale a fullscreen ni a resolución
+física fija. En móvil se mantienen por ahora nuestros controles necesarios; no ocultarlos todos.
+
+Esta especificación tiene prioridad sobre las ilustraciones. El modo nativo se validará con
+capturas reales de Claude, no con una reconstrucción de imagegen del área original del juego.
+
 ## Resultado de la valoración
 
 Se han leído los archivos actuales, incluidos los cambios sin commit de Claude, y visto los
