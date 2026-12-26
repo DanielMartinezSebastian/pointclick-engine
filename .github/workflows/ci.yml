@@ -38,6 +38,10 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Generate Next types
+        run: npx next typegen
+        working-directory: apps/web-demo
+
       - name: Type-check
         run: npm run typecheck
 
