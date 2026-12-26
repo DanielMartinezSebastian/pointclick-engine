@@ -44,16 +44,54 @@ Esta aclaración tiene prioridad sobre cualquier detalle de los mockups:
   mediante sus teclas existentes: abrirlos por petición expresa no cambia la preferencia del
   modo de presentación; al cerrarlos, volver al modo que el usuario eligió.
 - Ocultar UI **no es cambiar fullscreen, reiniciar, pausar ni cargar otra sesión**. Recalcular
-  el espacio interior liberado, conservar 4:3 y reajustar puntero/hitboxes sin alterar la partida.
+  el espacio interior liberado, conservar el encuadre elegido sin deformarlo y reajustar
+  puntero/hitboxes sin alterar la partida.
 - Guardar la preferencia de presentación separada de los slots. El atajo no actúa en campos
   de texto, editores, menús/modales ni con modificadores o repetición de tecla.
 - En móvil, por ahora, nuestra capa de ayuda se mantiene: inventario, explorar, pausa y demás
   accesos táctiles necesarios. No ofrecer allí una ocultación total que deje al usuario sin controles.
 
-«Nativa» describe aquí la presentación del juego sin nuestra capa permanente. No promete una
-resolución física fija ni justifica deformar o recortar la imagen. Se conserva el escalado fiel
-necesario para ver el juego en un navegador moderno. El modo inicial puede conservar el actual;
-lo imprescindible es que el usuario pueda elegir y recuperar su preferencia.
+«Nativa» describe aquí la presentación sin nuestra capa permanente, no una resolución física
+fija. El encuadre se elige por separado: Original 4:3 completo o Llenar ventana con cámara
+asistida. Ninguno deforma el arte; el segundo admite un recorte de visualización voluntario.
+El modo inicial puede conservar el actual; el usuario puede elegir y recuperar sus preferencias.
+
+## Nueva opción de PC: Llenar ventana — cámara asistida
+
+El usuario solicita además este modo alternativo, reutilizando lo resuelto en móvil:
+
+- **Encuadre Original:** fotograma 4:3 completo, sin cortar la escena. El marco es opcional
+  según la visibilidad de nuestra UI.
+- **Encuadre Llenar ventana:** escala uniforme tipo `cover` para llenar el espacio disponible;
+  se ve una ventana sobre la escena y se puede desplazar para descubrir lo que queda fuera.
+  No estirar el fondo, cambiar su geometría ni recortar permanentemente sus recursos.
+- Elegir encuadre y ocultar/mostrar UI son preferencias **independientes**. El modo ampliado
+  también puede verse sin nuestra UI; H no cambia el encuadre. Fullscreen del navegador es
+  una tercera decisión independiente: llenar funciona también en una ventana normal.
+- En Llenar ventana no reservar un marco, título o barra opaca que vuelva a empequeñecer la
+  imagen. Si se muestra nuestra ayuda, disponerla de forma mínima y segura; si se oculta,
+  solo quedan el juego, su interfaz y su cursor originales.
+- Reutilizar `pixelWindowLayout`, `pixelWindowOffset`, `clampPixelWindow`, `onDrag`,
+  `speakerFocus` y el seguimiento existente en `BassRef`. Separar el encuadre elegido del
+  tipo de dispositivo: habilitarlo en PC no requiere fingir que el ratón es una pantalla táctil.
+- La cámara sigue a Foster y atiende al interlocutor/diálogo cuando queda fuera de lo visible;
+  al terminar vuelve al seguimiento habitual. Conservar suavizado, límites, cadencia de retorno
+  y comportamiento en cambio de sala ya resueltos; no crear otro controlador que compita con él.
+- Arrastrar con el ratón permite explorar la escena, como en móvil. Distinguir clic de arrastre
+  mediante umbral: una panorámica no debe mirar, usar, caminar, consumir un ítem ni activar un
+  hotspot al soltar. No apropiarse del botón derecho que el juego usa para sus acciones.
+- No arrastrar cámara al manipular botones, slots, sliders o texto. Respetar pausa/modales y
+  resolver la prioridad entre arrastre manual y enfoque de diálogo sin tirones ni lucha entre ambos.
+- Mantener textos, bocadillos, opciones e inventario originales dentro de la ventana visible,
+  usando sus reglas móviles de ajuste ya existentes. Un NPC o diálogo fuera de encuadre no
+  puede resultar inaccesible por el recorte; no sustituir su UI por placas modernas.
+- Conservar la transformación coherente entre pantalla, ventana visible y coordenadas del juego.
+  El cursor original sigue visible por toda la página; hotspots y salidas coinciden tras pan/zoom.
+- Guardar el encuadre como preferencia separada de slots y de la visibilidad de UI. Cambiarlo
+  no reinicia ni mueve físicamente al jugador y no duplica listeners, audio o rutinas.
+
+No hace falta generar gráficos o cursores nuevos para este modo: se reutilizan las piezas y
+los recursos originales. La diferencia es de presentación, entrada y cámara, a implementar por Claude.
 
 ## Entrega
 
@@ -87,13 +125,13 @@ problema al motor; no cambiar su escalado por una suposición.
   aspecto de accesos a Objetos, Sonido, Pausa, Pantalla completa y la lupa de móvil.
 - [ ] Sustituir en esos accesos las placas/glifos que corresponda por v2, manteniendo las
   etiquetas, nombres accesibles y estados reales. Los glifos van separados de la placa.
-- [ ] En escritorio, presentar un marco exterior fino y una barra alineada con él. Icono y
+- [ ] En el encuadre Original con nuestra UI visible, presentar un marco fino y una barra alineada. Icono y
   texto cuando quepan; sin controles perdidos en las franjas ni elementos encima de la sala.
 - [ ] Usar el fondo neutro en el espacio sobrante; no inventar paneles de estadísticas, escenas
   laterales, decorados o duplicados desenfocados del juego.
 - [ ] Ajustar la ventana interior para aprovechar la altura disponible, sin una anchura fija.
-  Mantener **4:3 completo**, incluido el borde negro original de 8 filas; nunca ensancharlo a
-  16:9/21:9 ni recortar salidas. Sala y personajes no cambian de proporción.
+  En Original, mantener **4:3 completo**, incluido el borde negro original de 8 filas, sin recortes.
+  En Llenar ventana, usar el recorte asistido descrito arriba. Nunca deformar sala o personajes.
 - [ ] Borde/título/barra quedan fuera del viewport. Medir `fitRef` sobre el espacio interior;
   conservar el DPR y las transformaciones del puntero. No contar la decoración como zona de juego.
 - [ ] Si falta altura, reducir el chrome y ocultar antes el título decorativo. No dejar una
@@ -116,6 +154,12 @@ del menú; no requiere generar otro logotipo ni hornear el nombre del juego en e
 
 ## Validación de integración
 
+- [ ] Probar Original/Llenar ventana con UI visible/oculta y con/sin fullscreen: son decisiones
+  independientes y las preferencias sobreviven a recarga sin afectar slots o partida.
+- [ ] En PC ampliado se ocupa la ventana, se puede arrastrar hasta los límites y la cámara
+  muestra NPCs/diálogos fuera del encuadre; termina el diálogo y vuelve a Foster sin tirones.
+- [ ] Arrastrar no dispara un clic, acción, caminata o uso de ítem; botones y formularios no
+  desplazan la escena. Tras pan, resize y cambio de modo, cursor y hitboxes siguen alineados.
 - [ ] En modo nativo de PC no queda chrome moderno, pero siguen cursores, textos, inventario,
   verbos y diálogos originales. Verificarlo con capturas reales, no con imágenes generadas.
 - [ ] Cursor del sistema oculto en toda la aplicación: cruzar canvas, marco, franjas, controles,

@@ -21,6 +21,9 @@ Nuestra UI es auxiliar. En PC debe poder ocultarse completamente con botón y te
 El detalle y las pruebas del modo nativo están en la tarea enlazada.
 En PC se oculta por defecto el cursor del sistema en **toda la página del juego**, también fuera
 del canvas; el cursor original lo sustituye sobre marco, franjas y menús, incluso en modo nativo.
+Última ampliación: en PC habrá también **Llenar ventana con cámara asistida**, reutilizando
+arrastre, seguimiento de Foster y enfoque de diálogos del móvil. El encuadre Original/Llenar
+es independiente de mostrar/ocultar nuestra UI y de fullscreen. Detalles en la misma tarea.
 
 ## Encargo anterior: menús y controles móviles
 
