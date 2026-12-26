@@ -28,17 +28,20 @@ wait 12
 use fact1_right_exit
 wait 4
 ## 3
-use fact2_store_exit
-wait 3
+wait 1
+start fact2_spy_and_window
+tick 3
+back
+wait 4
 talk joey
 choose 9226
-wait 25
+tick 30
 talk joey
 choose 9227
 wait 5
 talk joey
 choose 9228
-wait 40
+tick 45
 use fact2_store_exit
 wait 2
 use floor_putty
@@ -191,7 +194,9 @@ use right_exit_s5
 wait 1
 use right_exit_s6
 wait 3
-tick 100
+at 200 140
+until l.lamb 7
+until l.lamb 12
 use factory_entry
 tick 1
 item ticket lamb
@@ -237,8 +242,6 @@ tick 4
 key 1
 tick 3
 key 1
-tick 3
-key 9
 tick 3
 key 2
 tick 3
@@ -829,7 +832,6 @@ wait 1
 ## 51
 until m.sc67_crowbar true
 use sc67_crowbar
-wait 1
 use sc67_door
 wait 2
 ## 52
@@ -879,6 +881,7 @@ wait 3
 talk medi
 exhaust
 wait 3
+until l.medi 68
 talk medi
 exhaust
 wait 1
@@ -887,7 +890,7 @@ use sc68_exit
 wait 1
 use sc69_door
 until v.seen_tap 69
-until v.sc72_witness_killed 1
+wait 5
 use sc71_door72
 wait 3
 wait 10
@@ -949,7 +952,6 @@ use door_r90
 wait 2
 ## 60
 item blind eyeball_91
-wait 1
 use door_t91
 wait 3
 item kill guardian
@@ -990,8 +992,6 @@ item joey-board sc76_cabinet_2
 wait 2
 start sc76_console_2
 tick 3
-key 0
-tick 3
 key 2
 tick 3
 key 0
@@ -1015,10 +1015,13 @@ until l.ken 77
 wait 2
 talk ken
 exhaust
+until v.ken_door_flag 1
+until v.sc77_ken_hand_flag 0
 wait 6
 ## 64
 talk ken
 choose 20869
+at 236 136
 until v.sc77_ken_hand_flag 1
 use sc77_hand_1
 wait 4

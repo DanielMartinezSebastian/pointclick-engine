@@ -1,4 +1,4 @@
-// Recorrido completo de BASS, de la salida del horno a los créditos, sin navegador. Tarda varios minutos: solo corre si se pide.
+// Recorrido completo de BASS, de la salida del horno a los créditos, sin navegador. Tarda cerca de un minuto: solo corre si se pide.
 //   BASS_PLAYTHROUGH=1 npx vitest run demo-content/bass-full/sky/playthrough.test.ts
 // Los pasos están en playthrough.steps.txt; cada tramo («## n») parte de guardar y cargar la partida del anterior.
 import { readFileSync } from "node:fs";
@@ -38,7 +38,7 @@ function open(snapshot?: Snapshot) {
 
 async function run(pt: Playthrough, line: string, chosen: Set<string>): Promise<void> {
   const [cmd, x = "", y = ""] = line.split(/\s+/);
-  const ticks = async (seconds: number, done = () => false) => { for (let t = 0; t < seconds * 1000 / CYCLE && !done(); t++) { pt.clock.advance(CYCLE); await new Promise((r) => setTimeout(r, 0)); } };
+  const ticks = async (seconds: number, done = () => false) => { for (let t = 0; t < seconds * 1000 / CYCLE && !done(); t++) { pt.clock.advance(CYCLE); await new Promise((r) => setImmediate(r)); } };
   const walk = (room: number) => pt.use(`sc${scene()}_exit_${PARK[scene()]!.includes(room) ? room : PARK[scene()]![0]}`);
   switch (cmd) {
     case "use": return pt.use(zone(x));

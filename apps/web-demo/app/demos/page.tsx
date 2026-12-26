@@ -8,8 +8,8 @@ const DEMOS = [
   {
     href: "/demos/bass",
     title: "Beneath a Steel Sky · Aventura",
-    text: "Ampliación por fases: introducción, huida, Joey activo y taller de Hobbins con sus conversaciones y mecanismos.",
-    tags: ["aventura", "en desarrollo", "freeware"],
+    text: "La aventura completa, de la introducción a los créditos: fábrica, Belle Vue, Hyde Park, metro y espacio de LINC.",
+    tags: ["aventura", "completa", "freeware"],
   },
   {
     href: "/demos/bass-opening",

@@ -6,11 +6,11 @@ import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-c
 import { BAR, JOEY_BOARD, S0_LOW, S2 } from "../bass-opening";
 import { installBassAlarm } from "./alarm";
 import { installBassFurnace } from "./furnace";
-import { ALARM_ACTIVE, BODY, CARD, CLIMBING, FURNACE_DOOR, FURNACE_SCENE, JOBS_AWAY, JOEY_FURNACE, JOEY_CLIMB, JOEY_STAGE, JOEY_UP, LIFT_MOVING, LOADER_ALIVE, LOADER_PHASE, S3, S4, S6, S7, S8, SHADES, STAIRS } from "./ids";
+import { ALARM_ACTIVE, BODY, CARD, FURNACE_DOOR, FURNACE_SCENE, JOBS_AWAY, JOEY_FURNACE, JOEY_STAGE, LIFT_MOVING, LOADER_ALIVE, LOADER_PHASE, S3, S4, S6, SHADES } from "./ids";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES } from "./index";
 import { installBassMachine, loaderRoutine } from "./machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "./machineVisuals";
-import { at, kit } from "./room";
+import { at } from "./room";
 import { installSkies } from "./sky";
 
 type Snapshot = ReturnType<Playthrough["save"]>;
