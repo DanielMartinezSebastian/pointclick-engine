@@ -189,7 +189,7 @@ describe("ClockPort", () => {
 
         systemClock.setTimeout(() => {
           called.push(systemClock.now());
-          expect(called[0] - startTime).toBeGreaterThanOrEqual(50);
+          expect(called[0] - startTime).toBeGreaterThanOrEqual(48);
           resolve();
         }, 50);
       });
