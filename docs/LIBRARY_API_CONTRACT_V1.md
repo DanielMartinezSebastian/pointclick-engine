@@ -281,6 +281,7 @@ Se conservan los subpaths declarados en los manifests: core `.`, `/commands`, `/
 - Renderer: `CharacterDefinition` con `stand`, `speakingByDirection`, `actions`, `idleLoop`, `idleVariants`, `idlePause`; reproducción de NPCs/animaciones, `CutscenePlayer`, gestos táctiles, ventana pixel art y precarga.
 - `GameRuntime.runScript(script, { interrupt, lane })` no expone `from` en su tipo público. La restauración por índices se ofrece en el secuenciador de bajo nivel; repite la acción guardada del mismo guion. No equivale a serializar su ejecución completa.
 - Core: `clickableWhen` en los NPC (se ven, pero no se pueden pulsar), `walkTo` con `through` y `approachExact` en los hotspots (el paseo acaba justo en su destino) e `isStraightWalk`.
+- Core: `walkInto` en los hotspots (puertas que se cruzan con teclado o joystick), con `createWalkIntoTracker`, `findWalkedInto` y `WALK_INTO_REACH`; `ground.walkable.clearance`, `stepInsideWalkable` y `WALKABLE_CLEARANCE`.
 - Core: `setStoreHook(hook)` enlaza los stores con la librería de vistas. El core deja de importar React; `useSceneStore(selector)` y los demás hooks lanzan un error si ningún renderer lo ha registrado. `engine-renderer-r3f` lo hace al importarse.
 - Los tipos de escena incluyen capacidades visuales; las implementa el renderer, no el core. `LayeredScene` es experimental y el editor/importador BASS pertenecen a la demo.
 

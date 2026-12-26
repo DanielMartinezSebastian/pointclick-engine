@@ -13,12 +13,10 @@ import {
   walkableEdges,
 } from "@pointclick-engine/engine-core";
 import { SceneWallPlane } from "./SceneWallPlane";
-import { walkableEdgesSolid } from "./walkableEnclosure";
 import { computeWallSegments } from "./wallSegments";
 
-/** Colisionador de cada borde de `ground.walkable`: alto como el jugador, fino. */
-const WALKABLE_EDGE_HALF_HEIGHT = 1.5;
-const WALKABLE_EDGE_HALF_THICKNESS = 0.1;
+/** Grosor con el que se dibuja en debug cada borde de `ground.walkable`. */
+const WALKABLE_EDGE_THICKNESS = 0.2;
 
 export type WallResizeHandle = "x+" | "x-" | "z+" | "z-";
 
@@ -50,21 +48,20 @@ export function SceneWalls({
   const isOpaque = opacityMode === "opaque";
   const walls = useSceneStore((s) => s.scene.walls);
   const ground = useSceneStore((s) => s.scene.ground);
-  // Bordes de la zona transitable (20.12): un colisionador fino por borde, para que el joystick y
-  // el teclado tampoco la abandonen. Giro de three: el eje x local sigue el borde.
+  // Bordes de la zona transitable (20.12), solo para verlos en debug: al joystick y al teclado los
+  // frena `stepInsideWalkable`. Giro de three: el eje x local sigue el borde.
   const walkableBounds = useMemo(
     () => (ground.walkable ? walkableEdges(ground.walkable) : []).map(({ a, b }) => {
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       return {
-        position: [(a[0] + b[0]) / 2, ground.y + WALKABLE_EDGE_HALF_HEIGHT, (a[1] + b[1]) / 2] as [number, number, number],
+        position: [(a[0] + b[0]) / 2, ground.y + 0.05, (a[1] + b[1]) / 2] as [number, number, number],
         rotationY: Math.atan2(-dz, dx),
-        halfLength: Math.hypot(dx, dz) / 2,
+        length: Math.hypot(dx, dz),
       };
     }),
     [ground],
   );
-  const edgesSolid = useSceneStore((s) => !s.scene.ground.walkable || walkableEdgesSolid(s.playerPosition, s.scene.ground.walkable));
   // Un muro con `when` solo tiene colisión mientras se cumple. Se conserva el índice (el editor
   // de muros lo usa), así que los inactivos se saltan en vez de filtrarse.
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -199,16 +196,11 @@ export function SceneWalls({
         );
       })}
 
-      {edgesSolid && walkableBounds.map((edge, i) => (
-        <RigidBody key={`walkable-${i}`} type="fixed" colliders={false} position={edge.position} rotation={[0, edge.rotationY, 0]}>
-          <CuboidCollider args={[edge.halfLength + WALKABLE_EDGE_HALF_THICKNESS, WALKABLE_EDGE_HALF_HEIGHT, WALKABLE_EDGE_HALF_THICKNESS]} />
-          {debug && (
-            <mesh position={[0, 0.05 - WALKABLE_EDGE_HALF_HEIGHT, 0]} raycast={() => null}>
-              <boxGeometry args={[edge.halfLength * 2, 0.05, WALKABLE_EDGE_HALF_THICKNESS * 2]} />
-              <meshBasicMaterial color="#00e5ff" />
-            </mesh>
-          )}
-        </RigidBody>
+      {debug && walkableBounds.map((edge, i) => (
+        <mesh key={`walkable-${i}`} position={edge.position} rotation={[0, edge.rotationY, 0]} raycast={() => null}>
+          <boxGeometry args={[edge.length, 0.05, WALKABLE_EDGE_THICKNESS]} />
+          <meshBasicMaterial color="#00e5ff" />
+        </mesh>
       ))}
 
       {/* Wall texture planes — rendered outside RigidBody, camera-facing */}

@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NPC-specific navigation, arrival facing and independent sprite visibility through `drawnWhen`.
 - Scripted walks that end exactly at their target, even outside the walkable area (`walkTo(..., { through: true })`,
   `approachExact` on hotspots), and go straight along stepped edges (`isStraightWalk`).
+- Doors crossed on foot: `walkInto` on hotspots runs the same verb as a click when the player walks through them with
+  keyboard or joystick (`createWalkIntoTracker`, `findWalkedInto`).
+- `ground.walkable.clearance` and `stepInsideWalkable`: manual walking stays on the walkable area, slides along its
+  edges and rounds small corners.
 - `clickableWhen` on NPCs: seen but not clickable, so the click reaches what is behind.
 - Scene music variants selected by world state, including explicit silence and non-looping tracks.
 - Layered scene, lighting/shadow, author-space/projection, weather, pixel-art and cinematic/cutscene models/helpers.

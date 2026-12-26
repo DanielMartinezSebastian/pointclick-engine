@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
@@ -60,8 +60,11 @@ export function SceneGround({
   const cells = Math.max(segX, segZ);
   const checkerUniforms = useMemo(() => ({ uCells: { value: cells } }), [cells]);
 
+  // Cada suelo monta sus colisionadores: si se reutilizan al cambiar de escena, puede quedar activa la pared de la anterior.
+  const groundKey = [ground.minX, ground.maxX, ground.minZ, ground.maxZ, ground.y].join();
+
   return (
-    <>
+    <Fragment key={groundKey}>
       <RigidBody type="fixed" position={[centerX, ground.y, centerZ]}>
         <CuboidCollider args={[width / 2, 0.2, depth / 2]} friction={2.8} restitution={0} />
         <mesh
@@ -140,6 +143,6 @@ export function SceneGround({
           <mesh position={[centerX, gy, depthFarZ]}><boxGeometry args={[width, t, t]} /><meshBasicMaterial color="#ff4400" /></mesh>
         </>
       )}
-    </>
+    </Fragment>
   );
 }

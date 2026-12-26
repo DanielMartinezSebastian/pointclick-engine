@@ -19,6 +19,7 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - Layered 2.5D composition, masks/parallax, lighting/normal maps, sprite and plane shadows, atmosphere/weather and camera effects.
 - Per-frame held-item anchors, camera helpers for host actors, touch button gestures and scene/character image preloading.
 - Normalized cutscene playback with image/patch animation, voice/subtitles, fades, sound and skipping.
+- Hotspots with `walkInto` are used when the player walks into them with keyboard or joystick.
 - Audio wiring reacts to state-dependent scene music, including silent variants.
 
 ### Changed
@@ -27,6 +28,12 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   Hosts that load the renderer lazily (`next/dynamic` with `ssr: false`) but read core stores as hooks earlier should
   import the small `@pointclick-engine/engine-renderer-r3f/stores` entry first.
 - The compiled output can be imported by Node without a bundler.
+
+### Fixed
+
+- Keyboard and joystick could walk through the back and front edges of `ground.walkable`. The edges are now enforced by
+  `stepInsideWalkable` on every physics step instead of by thin colliders.
+- After a scene change, the border colliders of the previous ground could stay active and block the player halfway.
 
 ### Documentation and packaging
 

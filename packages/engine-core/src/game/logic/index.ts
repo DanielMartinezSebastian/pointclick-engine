@@ -10,6 +10,7 @@ export * from "./planes";
 export * from "./livingLayers";
 export * from "./walls";
 export * from "./walkable";
+export * from "./walkInto";
 export * from "./atmosphere";
 export * from "./shadows";
 export * from "./sceneProjection";

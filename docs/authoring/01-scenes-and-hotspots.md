@@ -32,6 +32,11 @@ export interface GameSceneHotspot {
 - Un verbo sin rama aplicable no aparece en el menú. Orden de preferencia del verbo por defecto: `talk`, `use`, `look` (`getDefaultVerb`, `packages/engine-core/src/game/narrative/hotspots.ts`).
 - Si solo hay un verbo aplicable, el click lo ejecuta; si hay varios, el renderer muestra `VerbMenu`.
 - `approach`: el jugador camina ahí antes del guion (se antepone un `walkTo`).
+- `walkInto`: puertas y salidas que también se usan andando. Al llegar al umbral con teclado o joystick y empujar hacia
+  la puerta corre el mismo verbo que un clic (`use`). `walkInto: true` toma `approach` como umbral; con un objeto se
+  ajustan `verb`, `at` (umbral), `reach` (alcance en x y en z) y `facing` (hacia dónde hay que andar). Corre una vez por
+  empujón: una puerta cerrada no repite su frase y, al llegar a una sala con la tecla pulsada, no se vuelve atrás.
+  Para salidas sin guion siguen valiendo las transiciones `collision`; no pongas las dos en la misma puerta.
 - `visibleWhen`: oculta el hotspot mientras no se cumpla.
 - Soltar un ítem del inventario sobre el hotspot equivale al verbo `useItem` (`hotspot:interact` con `verb: "useItem"`).
 

@@ -41,6 +41,11 @@ export interface ScenePlaneShadow {
 export interface GameSceneWalkable {
   outline: GameVec2[];
   holes?: GameVec2[][];
+  /**
+   * Lo que se separa del borde el jugador al andar con teclado o joystick, en x y en z. Por defecto, su media anchura
+   * (`WALKABLE_CLEARANCE`). Bájalo si el suelo trazado ya cuenta con ella o tiene pasos estrechos.
+   */
+  clearance?: GameVec2;
 }
 
 /**
@@ -263,6 +268,18 @@ export interface PlayerWalkingState {
 // Hotspots (verbos narrativos; ver narrative/hotspots.ts)
 export type Verb = "look" | "use" | "talk";
 
+/** Cómo se cruza un hotspot andando (`GameSceneHotspot.walkInto`). */
+export interface HotspotWalkInto {
+  /** Verbo que corre. Por defecto, `use`. */
+  verb?: Verb;
+  /** El umbral. Por defecto, `approach`; sin él, la posición del hotspot. Fuera del suelo, cuenta el punto pisable más cercano. */
+  at?: GameVec3;
+  /** Lo lejos que puede quedar el umbral, a cada lado en x y en z. Por defecto, `WALK_INTO_REACH`. */
+  reach?: GameVec2;
+  /** Hacia dónde hay que andar. Por defecto, hacia la puerta y fuera del suelo. */
+  facing?: NpcFacing;
+}
+
 export interface GameSceneHotspot {
   id: string;
   /** Clave de i18n. */
@@ -278,6 +295,11 @@ export interface GameSceneHotspot {
   approachFacing?: NpcFacing;
   /** Se para justo en `approach`, aunque quede pegado al borde del suelo o fuera de él; sin ello se aparta del borde. */
   approachExact?: boolean;
+  /**
+   * Se usa también al cruzarlo andando con teclado o joystick (puertas, salidas): corre el mismo verbo que un clic.
+   * `true` toma `approach` como umbral y se cruza al empujar hacia la puerta desde el borde del suelo.
+   */
+  walkInto?: boolean | HotspotWalkInto;
   verbs?: Partial<Record<Verb, Branch[]>>;
   /** Ramas por itemId al usar un item del inventario sobre el hotspot. */
   useItem?: Record<string, Branch[]>;

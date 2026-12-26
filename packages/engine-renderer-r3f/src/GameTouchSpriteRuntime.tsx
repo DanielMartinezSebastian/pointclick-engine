@@ -32,7 +32,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeWalls, findPath, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeWalls, findPath, stepInsideWalkable, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -54,6 +54,7 @@ import { FRAME_PHASE } from "./lighting/framePhases";
 import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./lighting/playerLight";
 import { actorRenderOrder } from "./scene/cameraFollow";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
+import { useWalkInto } from "./hooks/useWalkInto";
 
 // ── Main runtime component ───────────────────────────────────────────────────
 
@@ -271,10 +272,21 @@ export function GameTouchSpriteRuntime({
   // fijo) la velocidad se limita para no pasarlo: con fotogramas largos (pocos fps) la velocidad de un fotograma se
   // integra en varios pasos y David se pasaba del destino, volvía y cruzaba salidas que no pisaba (M1).
   const autoGoalRef = useRef<{ x: number; z: number } | null>(null);
+  // Con teclado o joystick, cada paso de la física se queda en el suelo transitable.
+  const manualRef = useRef(false);
   useBeforePhysicsStep((world) => {
     const goal = autoGoalRef.current, body = characterBodyRef.current;
-    if (!goal || !body) return;
+    if (!body) return;
     const p = body.translation(), v = body.linvel();
+    const { walkable } = useSceneStore.getState().scene.ground;
+    if (manualRef.current && walkable) {
+      const dt = world.timestep;
+      const [x, z] = stepInsideWalkable([p.x, p.z], [v.x * dt, v.z * dt], walkable);
+      body.setLinvel({ x: x / dt, y: v.y, z: z / dt }, true);
+      // Lo que ha frenado el borde no es un muro para el deslizamiento del fotograma siguiente.
+      prevBodyVelSetRef.current = { vx: x / dt, vz: z / dt };
+    }
+    if (!goal) return;
     const limited = clampVelocityToRemaining({ x: v.x, z: v.z }, { x: goal.x - p.x, z: goal.z - p.z }, world.timestep);
     if (limited.x !== v.x || limited.z !== v.z) body.setLinvel({ x: limited.x, y: v.y, z: limited.z }, true);
   });
@@ -353,6 +365,7 @@ export function GameTouchSpriteRuntime({
 
   const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController();
   const { clearPressedKeys, getKeyboardMovement } = useKeyboardMovementInput();
+  const stepWalkInto = useWalkInto();
 
   // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
   const getPlayerFeet = useCallback((): [number, number, number] => {
@@ -764,7 +777,12 @@ export function GameTouchSpriteRuntime({
     const joystick = inputLocked ? { ...rawJoystick, active: false } : rawJoystick;
     // Block input during walk animation
     const inputBlocked = isWalking;
-    const manualInputActive = (anyKeyPressed || joystick.active) && !inputBlocked;
+    // Cruzar una puerta andando (`walkInto`) la usa como un clic; mientras dura su guion, el joystick no mueve.
+    const manualDirection = joystick.active
+      ? { x: applyDeadzone(joystick.x, MOVEMENT_INPUT_DEADZONE), z: applyDeadzone(joystick.z, MOVEMENT_INPUT_DEADZONE) }
+      : { x: Number(moveRight) - Number(moveLeft), z: Number(moveDown) - Number(moveUp) };
+    const crossing = !inputLocked && !inputBlocked && stepWalkInto(frameStartPos, manualDirection, { ...playableBounds, walkable: ground.walkable });
+    const manualInputActive = (anyKeyPressed || joystick.active) && !inputBlocked && !crossing;
     const nextInputMode: "auto" | "keyboard" | "joystick" = joystick.active
       ? "joystick"
       : anyKeyPressed
@@ -790,6 +808,7 @@ export function GameTouchSpriteRuntime({
       });
     }
     hadManualInputRef.current = manualInputActive;
+    manualRef.current = manualInputActive;
 
     let horizontal = 0;
     let vertical = 0;
@@ -798,7 +817,7 @@ export function GameTouchSpriteRuntime({
     autoGoalRef.current = null;
 
     // During walk animation, ignore all input (joystick, keyboard, auto-move)
-    if (!inputBlocked) {
+    if (!inputBlocked && !crossing) {
       if (joystick.active) {
         horizontal = joystick.x;
         vertical = joystick.z;
