@@ -81,7 +81,7 @@ Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/too
 
 ## Pendiente
 
-- Releer la traducción jugando: está revisada frase a frase, no en escena. Los créditos siguen en inglés.
+- Releer la traducción jugando: está revisada frase a frase, no en escena.
 - El diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
 - Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 

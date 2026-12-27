@@ -51,15 +51,20 @@ function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: strin
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
+/** La columna donde empieza una página de créditos dice cómo va alineada. */
+const LEFT_PAGE = 60, RIGHT_PAGE = 155, MARGIN = 5;
 /** Los créditos: cada página dura sus segundos o, si no los dice, hasta que la escena cambia de sala. */
-function Credits({ name, room, onOver }: { name: string; room: number; onOver: () => void }) {
+function Credits({ name, room, words, onOver }: { name: string; room: number; words: Words | null; onOver: () => void }) {
   const pages = CREDITS[name] ?? [], [at, setAt] = useState({ page: 0, room }), page = pages[at.page];
   if (page && page.wait === undefined && at.room !== room) setAt({ page: at.page + 1, room });
   useEffect(() => { if (!page?.wait) return; const timer = setTimeout(() => setAt((now) => ({ page: now.page + 1, room })), page.wait * 1000); return () => clearTimeout(timer); }, [page, room]);
   const over = useRef(onOver), ended = !page;
   useEffect(() => { over.current = onOver; }, [onOver]);
   useEffect(() => { if (ended) over.current(); }, [ended]);
-  return page ? <div className={own.credits}>{page.lines.map(([x, y, text, color], i) => <span key={i} style={{ left: `calc(var(--px) * ${x})`, top: `calc(var(--py) * ${y})` }}><GameText text={text.trimEnd()} color={color} left /></span>)}</div> : null;
+  if (!page) return null;
+  // Una frase traducida mide otra cosa: se alinea como su página, a la izquierda, en el centro o contra el margen derecho.
+  const first = page.lines[0]![0], place = (x: number, moved: boolean): CSSProperties => (!moved || first < LEFT_PAGE && x === first ? { left: `calc(var(--px) * ${x})` } : first >= RIGHT_PAGE ? { right: `calc(var(--px) * ${MARGIN})` } : { left: "50%", transform: "translateX(-50%)" });
+  return <div className={own.credits}>{page.lines.map(([x, y, line, color], i) => { const text = line.trimEnd(), said = text.replace(text.trimStart(), (own) => read(words, own)); return <span key={i} style={{ ...place(x, said !== text), top: `calc(var(--py) * ${y})` }}><GameText text={said} color={color} left /></span>; })}</div>;
 }
 
 // ── El panel ──
@@ -222,7 +227,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
             onPointerCancel={() => { finger.current = null; }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
         {effect === "flash" && <div className={own.flash} />}
-        {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} onOver={() => rolled.current?.()} />}
+        {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
         <div className={own.corner}>
           {inScene && !question && <button type="button" className={own.chip} onClick={() => director?.skip()}>{t.skip} ⏭</button>}
           {!inScene && !full && <button type="button" className={own.chip} aria-label={t.names} aria-pressed={names.length > 0} onClick={showNames}>?</button>}
