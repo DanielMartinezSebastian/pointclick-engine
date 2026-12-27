@@ -842,6 +842,20 @@ export interface ScenePixelArt {
    * más pequeño). Sin él anda a velocidad de mundo, que en vertical se ve más lenta: el suelo está en perspectiva.
    */
   walkSpeed?: number;
+  /** Cómo cambian los colores del jugador según el suelo que pisa: sombras y focos pintados en el fondo. */
+  playerTones?: SceneToneMap;
+}
+
+/** Tonos por casillas de una sala, en píxeles del juego (ver `toneAt`). */
+export interface SceneToneMap {
+  /** Tamaño de una casilla, [ancho, alto]. */
+  cell: [number, number];
+  /** Casillas por fila. */
+  columns: number;
+  /** Una letra por casilla, fila a fila: el índice de su tono en base 36 (0-9, a-z). */
+  map: string;
+  /** Lo que se suma a cada canal, de -255 a 255: [-40, -40, -40] oscurece. */
+  tones: [number, number, number][];
 }
 
 /**

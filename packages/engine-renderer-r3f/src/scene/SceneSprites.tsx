@@ -16,6 +16,7 @@ import {
   type SpritePose,
 } from "@pointclick-engine/engine-core";
 
+import { setSpriteTone } from "../lighting/spriteTone";
 import { PackedTextureLoader } from "./imagePacks";
 import { planeRenderOrder } from "./cameraFollow";
 import { releaseHiddenSprites } from "./spriteLogic";
@@ -126,6 +127,7 @@ function PosedMesh({ id, pose, index, load, width, height }: { id: string; pose:
       const mesh = meshRef.current;
       if (!current || !mesh) return;
       if (material.map !== tex) { material.map = tex; material.needsUpdate = true; }
+      setSpriteTone(material, pose.tone);
       const [x, y, w, h] = pose.rect;
       mesh.scale.set((pose.flip ? -w : w) * width, h * height, 1);
       mesh.position.set((x + w / 2 - 0.5) * width, (0.5 - y - h / 2) * height, 0.02 + index * 0.001);

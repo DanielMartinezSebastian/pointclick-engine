@@ -133,6 +133,14 @@ pixelArt: { frame: [1600, 1152], scale: [5, 6] }
 sin alterar física ni rutas. El viewport lo monta automáticamente; se exporta para escenas R3F
 compuestas por el host. Las texturas de personajes deben usar la resolución del fondo ampliado.
 
+Si el fondo tiene sombras o focos pintados, `pixelArt.playerTones` hace que el jugador los note: una rejilla de casillas y,
+por cada una, lo que se suma a sus colores (de -255 a 255). Un dibujo colocado con `setPoses` no lo recibe solo: pásale
+`tone: toneAt(mapa, x, y)`.
+
+```ts
+playerTones: { cell: [4, 4], columns: 80, map: "000111…", tones: [[0, 0, 0], [-40, -40, -20]] }
+```
+
 `GameViewportView` y `GameViewport` aceptan `speechBubble: ComponentType<SpeechBubbleProps>`.
 El componente sustituye el bocadillo del jugador y de los NPCs; recibe texto, trigger, visibilidad,
 velocidad y callbacks. Debe llamar a `onTypingDone(trigger)` cuando termina de escribir y a

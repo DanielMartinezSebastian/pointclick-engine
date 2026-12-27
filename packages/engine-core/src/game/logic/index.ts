@@ -14,6 +14,7 @@ export * from "./walkInto";
 export * from "./atmosphere";
 export * from "./shadows";
 export * from "./sceneProjection";
+export * from "./toneMap";
 export * from "./sceneAuthoring";
 export * from "./sceneSpace";
 export * from "./cinematic";

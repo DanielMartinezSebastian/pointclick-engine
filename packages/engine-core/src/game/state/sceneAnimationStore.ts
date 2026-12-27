@@ -32,6 +32,8 @@ export interface SpritePose {
   flip?: boolean;
   /** z de mundo de sus pies, como `SceneSprite.baseZ`. */
   baseZ?: number;
+  /** Lo que se suma a cada canal de color, de -255 a 255 (ver `toneAt`). */
+  tone?: [number, number, number] | null;
 }
 
 export type SceneAnimationStoreState = {

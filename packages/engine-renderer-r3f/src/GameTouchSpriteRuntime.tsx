@@ -43,6 +43,7 @@ import {
 } from "./hooks/playerPlacement";
 import type { LightingQuality } from "./lighting/backgroundLights";
 import { useSpriteFocusBlur } from "./lighting/spriteBlur";
+import { usePlayerTone } from "./lighting/spriteTone";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { SpriteShadows } from "./lighting/SpriteShadows";
 import { bumpMoveCommand } from "./scene/moveCommands";
@@ -399,6 +400,7 @@ export function GameTouchSpriteRuntime({
   );
   useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality, getOwnLights);
   useSpriteFocusBlur(meshRef);
+  usePlayerTone(meshRef, getPlayerFeet);
   // La luz del jugador (`playerLight`): le sigue y apunta hacia donde mira su clip.
   const getPlayerBody = useCallback((): [number, number, number] => {
     const p = characterBodyRef.current?.translation();
