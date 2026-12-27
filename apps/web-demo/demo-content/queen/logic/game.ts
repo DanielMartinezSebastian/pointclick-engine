@@ -4,7 +4,7 @@ import { converse, type TalkStage } from "./talk";
 import { walk, type Point } from "./walk";
 import { bits, isPerson, TABLES, TEXTS, VERB, type Command, type Facing, type QueenVerb, type World } from "./world";
 
-export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; line?: number; song?: number; people?: number[] }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
+export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; song?: number }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
 export const SCENES = rawScenes as unknown as Record<string, Scene>;
 /** Lo que se ve y se oye. La lógica no depende de cómo se haga: en un recorrido sin navegador puede no hacer nada. */
 export interface Stage extends TalkStage {
@@ -12,7 +12,12 @@ export interface Stage extends TalkStage {
   comment(text: string, id: number, own: boolean): Promise<void>;
   walk(via: Point[], facing: Facing | null): Promise<void>;
   grab(how: "down" | "up" | "mid"): Promise<void>;
+  /** Empieza una escena. Después, por cada paso, se avisa antes (hay que estar en su sala) y después de que cambie las cosas. */
   scene(name: string, scene: Scene): Promise<void>;
+  beforeStep?(name: string, scene: Scene, index: number): Promise<void>;
+  step?(name: string, scene: Scene, index: number): Promise<void>;
+  /** Termina: dónde ha quedado Joe, si se sabe. */
+  sceneOver?(): Point | null;
   /** Ya se está en `room`: hay que enseñarla. Con `door`, Joe entra por ese objeto. */
   room(room: number, door?: number): Promise<void>;
   song(id: number): void;
@@ -88,13 +93,16 @@ export function createGame(world: World, stage: Stage) {
     const before = world.room(), start = world.joe(), stands = scene.steps.findLast(({ to }) => to)?.to;
     if (scene.final) entry = 0;
     await stage.scene(name, scene);
-    for (const { n, from, special: move } of scene.steps) {
+    for (const [i, { n, from, special: move }] of scene.steps.entries()) {
+      await stage.beforeStep?.(name, scene, i);
       if (move) await special(move);
       if (from === n) world.show(n); else if (from) world.copy(from, n);
+      await stage.step?.(name, scene, i);
     }
+    const left = stage.sceneOver?.() ?? (stands ? { x: stands[0]!, y: stands[1]! } : null);
     const [joeRoom, x, y] = scene.joe as [number, number, number], ends = joeRoom || scene.last || before;
     if (ends !== world.room()) await enter(ends);
-    if (joeRoom && (x || y)) world.placeJoe(x, y); else if (stands) world.placeJoe(stands[0]!, stands[1]!);
+    if (joeRoom && (x || y)) world.placeJoe(x, y); else if (left) world.placeJoe(left.x, left.y);
     for (const [slot, value, object, room, area, from] of scene.changes as [number, number, number, number, number, number][]) {
       if (slot > 0 && world.state(slot) !== value) continue;
       if (slot <= 0) world.setState(-slot, value);

@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
-import { characterHeightAt, createAudioSettingsStore, createGameRuntime, resetGameState, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { createVoiceBank, createVoicePlayer, GameViewportView, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { JOE, JOE_HEIGHT, nameOf, NATIVE, projection, QUEEN_CONTENT, SCALE, sceneOf, VOICES } from "../../../demo-content/queen";
+import { createAudioSettingsStore, createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createVoiceBank, createVoicePlayer, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { JOE, nameOf, NATIVE, QUEEN_CONTENT, sceneOf, VOICES } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line } from "../../../demo-content/queen/director";
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
@@ -44,36 +44,24 @@ function GameText({ text, color, at }: { text: string; color: string; at?: [numb
   return <img alt={text} src={image.src} className={at ? own.speech : undefined} style={{ width: `calc(var(--px) * ${image.w})`, ...(at ? { left: `${(Math.round(x) / NATIVE[0]) * 100}%`, top: `${(Math.round(y) / NATIVE[1]) * 100}%` } : {}) }} />;
 }
 
-// ── Lo que se dice: página a página, cada una lo que dura su voz ──
-const JOE_INK = "#ffff30";
-let line: Line | null = null, skipPage: (() => void) | null = null;
-let speech: { text: string; at: [number, number]; ink: string } | null = null;
+// ── Lo que se dice: cada frase, lo que dura su voz ──
+let line: Line | null = null, skipLine: (() => void) | null = null;
+let speech: Line | null = null;
 const listeners = new Set<() => void>();
 const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
-const headOf = (): [number, number] => {
-  const { scene, playerPosition } = useSceneStore.getState(), [x, y] = projection.worldToPixel(playerPosition);
-  const height = scene.depthScale ? (characterHeightAt(scene.depthScale, playerPosition[2]) * projection.cos) / projection.unit / SCALE[1] : JOE_HEIGHT;
-  return [x / SCALE[0], y / SCALE[1] - height];
-};
 function QueenSpeech({ text, visible, trigger, onDismiss, onTypingDone }: SpeechBubbleProps) {
   const callbacks = useRef({ onDismiss, onTypingDone });
   useEffect(() => { callbacks.current = { onDismiss, onTypingDone }; }, [onDismiss, onTypingDone]);
   useEffect(() => {
     if (!visible || !text || !line) return;
-    const { pages, who } = line;
-    let stop = () => {}, over = false;
+    let stop = () => {};
+    const over = () => { skipLine = null; callbacks.current.onDismiss?.(); };
+    const byLength = () => { const timer = setTimeout(over, 900 + text.length * 55); stop = () => clearTimeout(timer); };
     callbacks.current.onTypingDone?.(trigger);
-    const page = (i: number) => {
-      if (over) return;
-      if (i >= pages.length) { skipPage = null; callbacks.current.onDismiss?.(); return; }
-      const { text: words, voice } = pages[i]!;
-      setSpeech({ text: words, at: who ? [who.head[0]!, who.head[1]!] : headOf(), ink: who?.ink ?? JOE_INK });
-      const next = () => page(i + 1), byLength = () => { const timer = setTimeout(next, 900 + words.length * 55); stop = () => clearTimeout(timer); };
-      stop = voices.say(recording(voice), { onEnd: next, onFail: byLength });
-      skipPage = () => { stop(); next(); };
-    };
-    page(0);
-    return () => { over = true; skipPage = null; stop(); setSpeech(null); };
+    setSpeech(line);
+    stop = voices.say(recording(line.voice), { onEnd: over, onFail: byLength });
+    skipLine = () => { stop(); over(); };
+    return () => { skipLine = null; stop(); setSpeech(null); };
   }, [visible, text, trigger]);
   // El motor espera algo que vivir dentro de la escena.
   useFrame(() => undefined);
@@ -107,12 +95,14 @@ export default function Queen() {
   const [, refresh] = useState(0);
   useEffect(() => {
     resetGameState();
+    void loadImagePacks("/assets/demos/queen/packs/index.json");
     const created = createGameRuntime(QUEEN_CONTENT);
     const directing = createDirector(created, {
-      line: (next) => { line = next; }, changed: () => refresh((n) => n + 1),
+      line: (next) => { line = next; }, preload: preloadImages, changed: () => refresh((n) => n + 1),
       choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
     });
     void directing.begin();
+    if (new URLSearchParams(location.search).has("test")) (window as unknown as { queen: Director }).queen = directing;
     queueMicrotask(() => { setRuntime(created); setDirector(directing); });
     return () => { created.dispose(); setRuntime(null); setDirector(null); setQuestion(null); resetGameState(); };
   }, []);
@@ -132,7 +122,7 @@ export default function Queen() {
   const press = (e: PointerEvent<HTMLElement>) => {
     if (!director) return;
     voices.unlock();
-    if (skipPage) { skipPage(); return; }
+    if (skipLine) { skipLine(); return; }
     const [x, y] = pixel(e), n = director.under(x, y);
     setOver(n);
     if (n) pick(n); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }

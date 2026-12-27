@@ -1,6 +1,6 @@
 // *Flight of the Amazon Queen* (freeware, © John Passfield y Steven Stamatiadis): la selva, ocho salas jugables con la lógica del
 // juego entero (`logic/`). Las salas salen de `rooms.json`, que escribe el extractor a partir de los datos originales.
-import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, sceneProjection, type GameContent, type GameSceneConfig, type SceneSprite } from "@pointclick-engine/engine-core";
+import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, sceneProjection, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite } from "@pointclick-engine/engine-core";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import data from "./rooms.json";
 import { objectKey, TABLES, TEXTS } from "./logic/world";
@@ -18,9 +18,15 @@ const kit = sceneAuthoring({ camera, groundHalfWidth: (DEFAULT_SCENE_CAMERA.view
 export const projection = sceneProjection(camera);
 /** Los pies en un píxel del juego. */
 export const at = (x: number, y: number) => kit.standAt(x * SCALE[0], y * SCALE[1]);
+/** El píxel del juego que pisa quien está en `position`. */
+export const footAt = (position: GameVec3) => ({ x: Math.round(projection.worldToPixel(position)[0] / SCALE[0]), y: Math.round(projection.floorRow(position[2], kit.FEET_Y) / SCALE[1]) });
+/** La profundidad de una fila, para ordenar los dibujos. */
+export const depthOf = (row: number) => kit.floorZ(row * SCALE[1]);
 
-interface RoomSprite { id: string; foot?: number; frames: { image: string; rect: number[] }[]; object?: number; look?: number; person?: string; ink?: string; head?: number[]; state?: number[] }
-export interface QueenRoom { id: number; name: string; background: string; outline: number[][]; holes: number[][][]; scales: number[][]; sprites: RoomSprite[] }
+/** `person`, `bank`, `stands`, `at`, `scale` e `ink`: quién es, de qué dibujos sale, el de estar de pie, su sitio, su tamaño y el color de su letra. */
+export interface RoomSprite { id: string; foot?: number; frames: { image: string; rect: number[] }[]; object?: number; look?: number; person?: string; bank?: string; stands?: number; at?: number[]; scale?: number; ink?: string; state?: number[] }
+/** `backstage`: solo sale en escenas, no se puede ir a ella. */
+export interface QueenRoom { id: number; backstage?: boolean; name: string; background: string; outline: number[][]; holes: number[][][]; scales: number[][]; sprites: RoomSprite[] }
 export const ROOMS = data.rooms as QueenRoom[];
 export const VOICES: string[] = data.voices;
 export const sceneOf = (room: number) => `queen-${room}`;
@@ -54,7 +60,7 @@ const scenes = ROOMS.map((room): GameSceneConfig => {
   const ground = kit.groundWalk(scaled(room.outline), room.holes.map(scaled));
   // El suelo ya es donde el juego deja poner los pies: no hay que separarse de su borde.
   ground.walkable = { ...ground.walkable!, clearance: [0.05, 0.05] };
-  const [, x0, y0, x1, y1] = TABLES.areas[room.id - 1]![0]!;
+  const [, x0, y0, x1, y1] = TABLES.areas[room.id - 1]![0] ?? [0, 0, 140, NATIVE[0], NATIVE[1]];
   return {
     id: sceneOf(room.id), label: `queen.${room.name}`, background: room.background, playerSpawn: at(Math.round((x0! + x1!) / 2), Math.round((y0! + y1!) / 2)), ground, pixelArt: { frame: FRAME, scale: SCALE, depthScaled: true, walkSpeed: 60 },
     depthScale: depthScale(room), walls: [], interactions: [], sprites: room.sprites.map(sprite),
