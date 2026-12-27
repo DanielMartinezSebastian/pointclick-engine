@@ -12,6 +12,12 @@ const DEMOS = [
     tags: ["aventura", "completa", "freeware"],
   },
   {
+    href: "/demos/queen",
+    title: "Flight of the Amazon Queen · Aventura",
+    text: "Otra aventura clásica entera sobre el motor: 77 salas, panel de verbos y diario originales, voces en inglés y textos en español.",
+    tags: ["aventura", "completa", "freeware"],
+  },
+  {
     href: "/demos/bass-opening",
     title: "Beneath a Steel Sky · Comienzo",
     text: "La introducción del CD y las primeras tres pantallas: recoge la barra, abre la puerta y devuelve la vida a Joey.",
