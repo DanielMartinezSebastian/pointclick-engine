@@ -7,7 +7,9 @@ import type {
   SoundCategory,
 } from "@pointclick-engine/engine-core";
 
-import { audioSource } from "@pointclick-engine/engine-renderer-r3f";
+import { loadAudioSettings, saveAudioSettings, type AudioSettingsStore, type KeyValueStoragePort } from "@pointclick-engine/engine-core";
+
+import { audioSource, preloadAudio } from "./preloadAudio";
 
 const POOL_SIZE = 4;
 const DEFAULT_FADE_MS = 800;
@@ -27,6 +29,10 @@ interface VolumeState {
   voice: number;
 }
 
+/**
+ * Puerto de audio para el navegador, con elementos `<audio>`: música con fundidos, efectos simultáneos, pausa, volúmenes
+ * y el permiso que piden los navegadores antes de dejar sonar nada. Toca las copias de `preloadAudio` si las hay.
+ */
 export class WebAudioAdapter implements AudioPort {
   private readonly isBrowser = typeof window !== "undefined";
   private readonly sfxPool = new Map<string, HTMLAudioElement[]>();
@@ -298,28 +304,8 @@ export class WebAudioAdapter implements AudioPort {
     this.held = [];
   }
 
-  async preload(urls: string[]): Promise<void> {
-    if (!this.isBrowser) return;
-
-    await Promise.all(
-      urls.map(
-        (url) =>
-          new Promise<void>((resolve) => {
-            const audio = new Audio(url);
-            audio.preload = "auto";
-            const onReady = () => {
-              audio.removeEventListener("canplaythrough", onReady);
-              resolve();
-            };
-            audio.addEventListener("canplaythrough", onReady, { once: true });
-            setTimeout(() => {
-              audio.removeEventListener("canplaythrough", onReady);
-              resolve();
-            }, 5000);
-            audio.load();
-          })
-      )
-    );
+  preload(urls: string[]): Promise<void> {
+    return preloadAudio(urls);
   }
 
   dispose(): void {
@@ -346,29 +332,15 @@ export class WebAudioAdapter implements AudioPort {
   }
 }
 
-export const webAudioAdapter = new WebAudioAdapter();
-
-// Persistence helper
-import {
-  loadAudioSettings,
-  saveAudioSettings,
-  type AudioSettingsStore,
-} from "@pointclick-engine/engine-core";
-import { localStorageAdapter } from "./platform-web";
-
-export function bindAudioPersistence(store: AudioSettingsStore): () => void {
-  const persisted = loadAudioSettings(localStorageAdapter);
+/** Conserva los volúmenes entre visitas: los carga ahora y los guarda al cambiar. Devuelve cómo dejar de hacerlo. */
+export function bindAudioPersistence(store: AudioSettingsStore, storage: KeyValueStoragePort): () => void {
+  const persisted = loadAudioSettings(storage);
   if (persisted) store.hydrate(persisted);
-
   let timeout: ReturnType<typeof setTimeout> | null = null;
   const unsubscribe = store.subscribe((settings) => {
     if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(
-      () => saveAudioSettings(localStorageAdapter, settings),
-      250
-    );
+    timeout = setTimeout(() => saveAudioSettings(storage, settings), 250);
   });
-
   return () => {
     if (timeout) clearTimeout(timeout);
     unsubscribe();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WebAudioAdapter } from "./platform-web-audio";
+import { WebAudioAdapter } from "../audio/webAudioAdapter";
 
 interface FakeAudioInstance {
   src: string;

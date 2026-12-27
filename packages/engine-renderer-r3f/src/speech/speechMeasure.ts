@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { NOTO_SANS } from "./notoSans";
 import type { MeasureText } from "./speechLayout";
 
 /**
@@ -11,6 +12,15 @@ import type { MeasureText } from "./speechLayout";
  */
 const FAMILY = "PointclickSpeech";
 const MEASURE_PX = 100;
+
+let font = NOTO_SANS;
+/** La fuente de los bocadillos. */
+export const speechFont = () => font;
+/**
+ * Otra fuente para los bocadillos (.ttf, .otf o .woff), antes de montar el juego. La incluida cubre los alfabetos latino,
+ * griego y cirílico; lo que falte en una fuente, Troika lo pide a un servidor externo.
+ */
+export function setSpeechFont(url: string): void { font = url; }
 
 const loads = new Map<string, Promise<boolean>>();
 const ready = new Set<string>();

@@ -9,7 +9,7 @@ import { getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/e
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { DEFAULT_SPEECH_LAYOUT, layoutSpeechText } from "./speech/speechLayout";
-import { useSpeechMeasure } from "./speech/speechMeasure";
+import { speechFont, useSpeechMeasure } from "./speech/speechMeasure";
 import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
@@ -51,8 +51,6 @@ const TAIL = { halfBase: 0.11, length: 0.26, drop: 0.15, fromTop: 0.36 };
 const COLORS = { paper: "#fff8e7", ink: "#2b2233", shadow: "#000000" };
 const SHADOW_OPACITY = 0.3;
 const POP_SECONDS = 0.16;
-// El host sirve la fuente con cobertura ES/EN; así Troika no consulta su CDN de fallback.
-const SPEECH_FONT = "/fonts/NotoSans-Regular.ttf";
 
 // ── Colocacion junto a quien habla ───────────────────────────────────────────
 const SPRITE_HALF_WIDTH_WORLD = 0.62;
@@ -110,7 +108,7 @@ export default function SpeechBubble({
 
   // ── Maquetacion: una vez por linea, con la fuente real. El tamano es el final desde la
   // primera letra y el texto ya va partido (Troika no lo vuelve a partir). ─────────────
-  const measure = useSpeechMeasure(SPEECH_FONT);
+  const measure = useSpeechMeasure(speechFont());
   const { wrappedText, bubbleWidth, bubbleHeight } = useMemo(() => {
     if (!measure || normalizedText.length === 0) return { wrappedText: "", bubbleWidth: 0, bubbleHeight: 0 };
     const layout = layoutSpeechText(normalizedText, measure, DEFAULT_SPEECH_LAYOUT);
@@ -332,7 +330,7 @@ export default function SpeechBubble({
           <Text
             key={instant ? trigger : "typewriter"}
             onSync={instant ? () => fastSyncedRef.current?.() : undefined}
-            font={SPEECH_FONT}
+            font={speechFont()}
             position={[-bubbleWidth / 2 + PAD_X, bubbleHeight / 2 - PAD_Y, 0.012]}
             color={COLORS.ink}
             anchorX="left"

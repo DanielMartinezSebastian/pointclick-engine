@@ -38,6 +38,8 @@ export {
   listCharacterAnimations,
   toSpriteAnimation,
 } from "./sprite/character";
+export { setSpeechFont } from "./speech/speechMeasure";
+export { PLACEHOLDER_CHARACTER } from "./sprite/placeholder";
 export * from "./sprite/clips";
 export { buildSpeakingAnimation } from "./sprite/speakingAnimation";
 export { NpcSprite, type NpcSpriteProps, type NpcSpeech } from "./sprite/NpcSprite";
@@ -200,6 +202,8 @@ export { loadImagePacks, registerImagePacks, type ImagePack, type ImagePackManif
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
 export { createVoiceBank, type VoiceBank, type VoiceBankIndex } from "./audio/voiceBank";
 export { createVoicePlayer, type VoiceLineCallbacks, type VoicePlayer } from "./audio/voicePlayer";
+export { bindAudioPersistence, WebAudioAdapter } from "./audio/webAudioAdapter";
+export { webStorage } from "./adapters/webStorage";
 export { audioSource, preloadAudio } from "./audio/preloadAudio";
 export { preloadScene, useScenePreloader, type SceneAhead, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
 export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";

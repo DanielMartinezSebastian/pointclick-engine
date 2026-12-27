@@ -12,3 +12,12 @@ it("la misma lista de rutas da siempre la misma lista de texturas", async () => 
   expect(useCharacterTextures(urls)).toBe(useCharacterTextures(urls));
   expect(useCharacterTextures(urls)).toHaveLength(2);
 });
+
+it("un fotograma que falta no impide usar los demás", async () => {
+  vi.spyOn(TextureLoader.prototype, "loadAsync").mockImplementation(async (url) => { if (url.includes("falta")) throw new Error("404"); return new Texture(); });
+  const warned = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const urls = ["/bien.png", "/falta.png"];
+  await loadCharacterTextures(urls);
+  expect(useCharacterTextures(urls)).toHaveLength(2);
+  expect(warned).toHaveBeenCalledTimes(1);
+});

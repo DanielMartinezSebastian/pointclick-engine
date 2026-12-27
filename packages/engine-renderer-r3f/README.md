@@ -70,7 +70,7 @@ export default function Game() {
 }
 ```
 
-With the defaults the game is playable: built-in character, inventory, item pick-up/placing and scene transitions. No persistence and no audio unless you pass `storage` / `audio`. A complete example that imports only from the packages: `apps/web-demo/app/example-minimal/page.tsx` in the monorepo. Option groups: [consumption guide](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/LIBRARY_CONSUMPTION_GUIDE.md).
+With the defaults the game is playable: a placeholder character that needs no files, inventory, item pick-up/placing and scene transitions. Pass your own `character` when you have its art. No persistence and no audio unless you pass `storage` / `audio`: `webStorage` and `WebAudioAdapter` are ready for the browser. A complete example that imports only from the packages: `apps/web-demo/app/example-minimal/page.tsx` in the monorepo. Option groups: [consumption guide](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/LIBRARY_CONSUMPTION_GUIDE.md).
 
 Need your own UI around the game state? Use `useGameViewportController` + `GameViewportView` instead of `GameViewport`.
 

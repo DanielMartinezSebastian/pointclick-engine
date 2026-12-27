@@ -1,4 +1,4 @@
-import { ClampToEdgeWrapping, NearestFilter, NoColorSpace, SRGBColorSpace, Texture } from "three";
+import { ClampToEdgeWrapping, DataTexture, NearestFilter, NoColorSpace, SRGBColorSpace, Texture } from "three";
 
 import { PackedTextureLoader } from "../scene/imagePacks";
 import { listCharacterAnimations, type CharacterDefinition } from "./character";
@@ -8,7 +8,6 @@ import { listCharacterAnimations, type CharacterDefinition } from "./character";
  * escondido) no vuelve a pasar por Suspense, que escondería al jugador mientras tanto.
  */
 const loaded = new Map<string, Texture>();
-const failed = new Map<string, unknown>();
 const pending = new Map<string, Promise<void>>();
 /** Promesas de grupos que esperan un componente: Suspense necesita recibir siempre la misma. */
 const groups = new Map<string, Promise<void>>();
@@ -18,14 +17,18 @@ function load(url: string): Promise<void> {
   if (!promise) {
     promise = new PackedTextureLoader().loadAsync(url).then(
       (texture) => { loaded.set(url, texture); },
-      (error: unknown) => { failed.set(url, error); },
+      () => {
+        // Un fotograma que falta no tumba el juego: ese no se ve, y se avisa de cuál es.
+        console.error(`Falta la imagen de un personaje: ${url.slice(0, 200)}`);
+        loaded.set(url, new DataTexture(new Uint8Array(4), 1, 1));
+      },
     );
     pending.set(url, promise);
   }
   return promise;
 }
 
-/** Carga por adelantado. Nunca rechaza: el error sale al ir a dibujarlas. */
+/** Carga por adelantado. Nunca rechaza. */
 export function loadCharacterTextures(urls: readonly string[]): Promise<void> {
   const missing = urls.filter((url) => !loaded.has(url));
   return missing.length ? Promise.all(missing.map(load)).then(() => undefined) : Promise.resolve();
@@ -43,7 +46,6 @@ const lists = new WeakMap<readonly string[], Texture[]>();
 export function useCharacterTextures(urls: readonly string[]): Texture[] {
   const known = lists.get(urls);
   if (known) return known;
-  for (const url of urls) if (failed.has(url)) throw failed.get(url);
   if (urls.every((url) => loaded.has(url))) {
     const textures = urls.map((url) => loaded.get(url)!);
     lists.set(urls, textures);

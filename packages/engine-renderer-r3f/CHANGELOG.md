@@ -30,6 +30,9 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
   uploaded a few per frame.
 - `preloadScene` loads everything visible in a scene before the game is mounted, from a menu or an intro.
+- Browser pieces every game had to write: `WebAudioAdapter` (music with fades, effects, pause and autoplay permission),
+  `bindAudioPersistence` and `webStorage`.
+- `./tools` entry, for Node: `packImages` and `packVoices` write the files read by `loadImagePacks` and `createVoiceBank`.
 - Spoken lines: `createVoiceBank` keeps the voices of a game in a few files (one per run of lines) and `createVoicePlayer`
   plays one line at a time with the voice volume, game pause and browser permission taken care of. A `speechBubble` uses
   them to keep each text on screen for as long as its voice.
@@ -43,6 +46,10 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 ### Changed
 
+- Without a `character`, the viewport shows `PLACEHOLDER_CHARACTER`, drawn in code. The previous default pointed to images that
+  were never part of the package. A character image that fails to load is reported and left blank instead of stopping the game.
+- Speech bubbles carry their own font (Noto Sans, OFL; Latin, Greek and Cyrillic). Before, the host had to serve
+  `/fonts/NotoSans-Regular.ttf` or no text appeared. `setSpeechFont` changes it.
 - Importing the package connects the core stores to React (`setStoreHook`); the core no longer does it by itself.
   Hosts that load the renderer lazily (`next/dynamic` with `ssr: false`) but read core stores as hooks earlier should
   import the small `@pointclick-engine/engine-renderer-r3f/stores` entry first.

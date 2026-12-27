@@ -31,7 +31,8 @@
     "smoke:offline-font": "node e2e/smoke-offline-font.mjs",
     "smoke:flashlight": "node e2e/smoke-flashlight.mjs",
     "smoke:exterior": "node e2e/smoke-exterior.mjs",
-    "smoke:town": "node e2e/smoke-town-v6.mjs"
+    "smoke:town": "node e2e/smoke-town-v6.mjs",
+    "smoke:consumer": "node e2e/smoke-consumer.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

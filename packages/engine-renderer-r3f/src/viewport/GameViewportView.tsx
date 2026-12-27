@@ -33,6 +33,7 @@ import { SceneTransitions } from "../scene/SceneTransitions";
 import type { CharacterDefinition } from "../sprite/character";
 import { GameCanvasControl } from "./GameCanvasControl";
 import type { GameViewportController } from "./useGameViewportController";
+import { PLACEHOLDER_CHARACTER } from "../sprite/placeholder";
 import { useScenePreloader, type SceneAhead } from "./useScenePreloader";
 
 /**
@@ -60,7 +61,7 @@ export type GameViewportSpriteRuntimeProps = Partial<
 export type GameViewportViewProps = {
   /** Resultado de `useGameViewportController`. */
   controller: GameViewportController;
-  /** Definicion del personaje. Por defecto, el personaje incluido. */
+  /** Definicion del personaje. Por defecto, una figura provisional que no necesita archivos. */
   character?: CharacterDefinition;
   /** Personajes de los NPCs de la escena por `characterId` (ver `GameSceneNpc`). */
   characters?: Record<string, CharacterDefinition>;
@@ -140,7 +141,7 @@ const noop = () => {};
 /** Vista presentacional del juego: Canvas, escena, personaje, items y cortina de fundido. */
 export function GameViewportView({
   controller,
-  character,
+  character = PLACEHOLDER_CHARACTER,
   characters,
   playerVariants,
   sceneAhead,

@@ -62,10 +62,10 @@ try {
   await expect(status).toHaveAttribute("data-speech", "off", { timeout: 60000 });
   await page.screenshot({ path: `${output}/after-closed.png` });
   console.log("PASS la intro termina y data-speech vuelve a off sin descartar manualmente");
-  assert(fonts.some((f) => f.url.endsWith("/fonts/NotoSans-Regular.ttf") && f.status === 200), JSON.stringify(fonts));
+  assert.deepEqual(fonts, [], "la fuente va dentro del renderer");
   assert.deepEqual(external, [], `Peticiones externas: ${external.join(", ")}`);
   assert.deepEqual(errors, [], errors.join("\n"));
-  console.log("PASS fuente local servida, cero peticiones externas y cero errores");
+  console.log("PASS fuente incluida, cero peticiones externas y cero errores");
 } catch (error) {
   console.error("Peticiones externas observadas:", external);
   console.error("Errores observados:", errors);
