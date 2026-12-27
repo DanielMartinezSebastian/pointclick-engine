@@ -1,7 +1,7 @@
 "use client";
 // *Flight of the Amazon Queen*: portada, partida y menús.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSlider, menuStyles, MenuToggle, SlotsPanel, slotNumber, type MenuQuestion } from "../../components/game-menu/GameMenu";
+import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSlider, menuStyles, MenuToggle, SlotsPanel, type MenuQuestion } from "../../components/game-menu/GameMenu";
 import { placeName } from "../../../demo-content/queen/places";
 import type { Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
@@ -15,13 +15,13 @@ import { autosave, slots, type Game } from "./saves";
 import { LANGS, strings, type Lang } from "./strings";
 import own from "./queen.module.css";
 
-type Menu = "journal" | "pause" | "slots" | "settings" | "about";
+type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
 
 export default function Queen() {
   const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
-  const [auto, setAuto] = useState<Game | null>(null), [mode, setMode] = useState<"save" | "load">("save"), [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null), [list, setList] = useState(() => slots.list());
+  const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(() => slots.list());
   const { fill, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
@@ -40,21 +40,16 @@ export default function Queen() {
     return { version: 1, saved: now.save(), name, place: placeName(now.world.room()), savedAt: Date.now(), playedMs: played.current + (performance.now() - since.current) };
   }, []);
   const settled = useCallback(() => { const now = current(); if (now) { autosave.save(now); setAuto(now); } }, [current]);
-  const open = useCallback(() => { game.current?.runtime.pause(); setMenu(["pause"]); }, []);
+  const open = useCallback(() => { game.current?.runtime.pause(); setMenu(["settings"]); }, []);
   const openJournal = useCallback(() => {
     game.current?.runtime.pause();
     setEntries(slots.all().map((slot) => (slot.status === "empty" ? null : slot.status === "saved" ? { text: slot.info.name || t.slots.place(slot.info.sceneId), readable: true } : { text: t.slots[slot.status], readable: false })));
     setMenu(["journal"]);
   }, [t]);
   const ready = useCallback((handle: GameHandle | null) => { game.current = handle; }, []);
-  const back = () => { setMessage(null); setMenu((m) => { const next = m.slice(0, -1); if (!next.length) game.current?.runtime.resume(); return next; }); };
+  const back = () => { setMenu((m) => { const next = m.slice(0, -1); if (!next.length) game.current?.runtime.resume(); return next; }); };
   const quit = () => { setMenu([]); setQuestion(null); setSession(null); };
-  const push = (next: Menu) => { setMessage(null); setList(slots.list()); if (next === "slots") setMode(session ? "save" : "load"); setMenu((m) => [...m, next]); };
-  const save = (index: number, name: string) => {
-    const store = () => { const now = current(name), ok = now !== null && slots.save(index, now); setQuestion(null); setList(slots.list()); setMessage(ok ? { text: t.done } : { text: now ? t.failed : t.busy, error: true }); };
-    if (list[index]!.status === "empty") store(); else setQuestion({ title: t.overwrite, text: t.slots.slot(slotNumber(index)), actions: [{ label: t.yes, danger: true, run: store }] });
-  };
-
+  const push = (next: Menu) => { setList(slots.list()); setMenu((m) => [...m, next]); };
   const top = menu.at(-1), texts = useMemo(() => t.slots, [t]);
   const layer = (name: Menu | "title", children: React.ReactNode, label: string) => <MenuLayer key={name} label={label} active={(name === "title" ? !top : top === name) && !question} onBack={name === "title" ? undefined : back} dim={name !== "title"}>{children}</MenuLayer>;
   return (
@@ -76,30 +71,21 @@ export default function Queen() {
       ), "Flight of the Amazon Queen")}
       {menu.includes("journal") && layer("journal", <Journal entries={entries} suggestion={auto ? t.slots.place(auto.place) : ""} t={t} words={lang === "es" ? spanish : null} onClose={back} onGiveUp={quit}
         onWrite={(index, name) => { const now = current(name); return now !== null && slots.save(index, now); }} onRead={(index) => { const found = slots.load(index); if (found) begin(found); }} />, t.journal)}
-      {menu.includes("pause") && layer("pause", (
-        <MenuPanel title={t.paused} onClose={back} closeLabel={t.resume}>
-          <div className={menuStyles.stack}>
-            <MenuButton primary onClick={back}>{t.resume}</MenuButton>
-            <MenuButton onClick={() => push("slots")}>{t.save} / {t.load}</MenuButton>
-            <MenuButton onClick={() => push("settings")}>{t.settings}</MenuButton>
-            <MenuButton onClick={() => push("about")}>{t.about}</MenuButton>
-            <MenuButton onClick={() => setQuestion({ title: t.leave, text: t.kept, actions: [{ label: t.quit, primary: true, run: quit }] })}>{t.quit}</MenuButton>
-          </div>
-        </MenuPanel>
-      ), t.paused)}
-      {menu.includes("slots") && layer("slots", <SlotsPanel slots={list} mode={mode} onMode={session ? (m) => { setMessage(null); setMode(m); } : undefined} canSave={session && game.current?.director.busy() ? t.busy : true} // eslint-disable-line react-hooks/refs
-        suggestion={auto ? t.slots.place(auto.place) : ""} message={message} onSave={save} onLoad={(index) => { const found = slots.load(index); if (found) begin(found); }} onBack={back} texts={texts} />, t.slots.title)}
+      {menu.includes("slots") && layer("slots", <SlotsPanel slots={list} mode="load" canSave suggestion="" onSave={() => undefined} onLoad={(index) => { const found = slots.load(index); if (found) begin(found); }} onBack={back} texts={texts} />, t.slots.title)}
       {menu.includes("settings") && layer("settings", (
         <MenuPanel title={t.settings} size="medium" onClose={back} closeLabel={t.back}>
           <MenuChoice label={t.language} options={LANGS} value={lang} onChange={chooseLang} />
-          <MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => prefer({ fill: id === "fill" })} />
-          <div className={own.mouseOnly}><MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} /></div>
+          <div className={own.mouseOnly}>
+            <MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => prefer({ fill: id === "fill" })} />
+            <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
+          </div>
           <MenuSlider label={t.voice} value={volumes.voiceMuted ? 0 : volumes.voiceVolume ?? 1} onChange={(v) => { audio.setVoiceMuted(false); audio.setVoiceVolume(v); }} />
-          <MenuSlider label={t.music} value={volumes.musicMuted ? 0 : volumes.musicVolume} onChange={(v) => { audio.setMusicMuted(false); audio.setMusicVolume(v); }} />
+          {/* Durante la partida, lo demás está en el diario. */}
+          {!session && <MenuSlider label={t.music} value={volumes.musicMuted ? 0 : volumes.musicVolume} onChange={(v) => { audio.setMusicMuted(false); audio.setMusicVolume(v); }} />}
           <MenuSlider label={t.sound} value={volumes.sfxMuted ? 0 : volumes.sfxVolume} onChange={(v) => { audio.setSfxMuted(false); audio.setSfxVolume(v); }} />
           <MenuToggle label={t.muted} value={volumes.masterMuted} onChange={(v) => audio.setMasterMuted(v)} />
-          <MenuToggle label={t.subtitles} value={subtitles} onChange={(on) => prefer({ subtitles: on })} />
-          <MenuSlider label={t.textSpeed} value={textSpeed} onChange={(v) => prefer({ textSpeed: v })} />
+          {!session && <MenuToggle label={t.subtitles} value={subtitles} onChange={(on) => prefer({ subtitles: on })} />}
+          {!session && <MenuSlider label={t.textSpeed} value={textSpeed} onChange={(v) => prefer({ textSpeed: v })} />}
         </MenuPanel>
       ), t.settings)}
       {menu.includes("about") && layer("about", (

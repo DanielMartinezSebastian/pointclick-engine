@@ -70,7 +70,8 @@ personajes: si se repite, tiene que valer para todos. El idioma sale del navegad
 **Interfaz** (propuesta de `queen-menus-and-modern-ui-2026-12-27.md`, aprobada). El diario original es una pantalla propia
 (`Journal.tsx`) con sus cien anotaciones: las seis primeras son las ranuras del menú, con las mismas claves, así que no se pierde
 ninguna partida. Puntero original, mandos en su franja, marco, vista a ventana llena, `H` para ocultar lo que no es del juego,
-`J` para el diario, pellizco y arrastre, subtítulos y velocidad del texto. Las preferencias van en `queen:view`, aparte.
+`J` para el diario, pellizco y arrastre, subtítulos y velocidad del texto. Las preferencias van en `queen:view`, aparte. Durante la partida el diario es el único que guarda, carga y sale (Escape lo abre);
+nuestras «Opciones» solo tienen lo que a él le falta. En un móvil en vertical se parte en trozos que llenan la pantalla.
 
 **Lo que tapa a Joe** sale de los datos: en la habitación del hotel, la parte izquierda de la cama está pintada en el fondo y el suelo
 llega por encima de la sábana, así que en el original también la pisa.

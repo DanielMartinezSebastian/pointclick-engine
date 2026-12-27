@@ -25,6 +25,8 @@ function Piece({ n, x, y, size }: { n: number; x: number; y: number; size: [numb
   // eslint-disable-next-line @next/next/no-img-element
   return <img alt="" src={`${ASSETS}/journal/${n}.png`} style={box(x, y, ...size)} />;
 }
+/** Un trozo de la pantalla del diario, con sus piezas en las coordenadas originales. */
+const Part = ({ of, children }: { of: "plates" | "list" | "tabs" | "sound"; children: ReactNode }) => <div className={own.part} data-part={of}><div className={own.sheet}>{children}</div></div>;
 /** Una frase con su esquina en (x, y) o, con `centered`, centrada en la columna x. */
 function Text({ x, y, centered, children }: { x: number; y: number; centered?: boolean; children: string }) {
   return <span className={own.text} data-centered={centered || undefined} style={box(x - (centered ? 0 : 1), y - 1)}><GameText text={children} color={INK} flat left /></span>;
@@ -70,7 +72,7 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
   };
   return (
     <div className={own.journal} data-testid="queen-journal" onWheel={(e) => { if (e.deltaY) go(index + Math.sign(e.deltaY)); }}>
-      {asking ? (
+      <Part of="plates">{asking ? (
         <>
           <Plate y={8} frame={PLATE.grey} text={say(asking === "read" ? SAYS.read : typing ? SAYS.write : SAYS.giveUp)} />
           <Plate y={56} frame={PLATE.blue} text={say(SAYS.yes)} onClick={yes} />
@@ -84,7 +86,8 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
           <Plate y={104} frame={PLATE.blue} text={say(SAYS.close)} onClick={onClose} />
           <Plate y={152} frame={PLATE.orange} text={say(SAYS.giveUp)} onClick={() => ask("giveUp")} />
         </>
-      )}
+      )}</Part>
+      <Part of="list">
       <Piece n={MARK} x={130} y={6 + row * ROW} size={[162, 14]} />
       {Array.from({ length: PER_PAGE }, (_, i) => {
         const n = page * PER_PAGE + i, y = 9 + i * ROW, text = typing && i === row ? name : entries[n]?.text ?? "";
@@ -102,9 +105,12 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
           <input autoFocus aria-label={t.slots.name} value={name} maxLength={NAME_LENGTH} onChange={(e) => setName(fit(e.target.value.replace(/[^ -~¡-ÿ]/g, ""), NAME_WIDTH))} />
         </form>
       )}
+      </Part>
+      <Part of="tabs">
       <Piece n={FIRST_TAB + page} x={300} y={3 + page * 15} size={[19, 15]} />
       {[...LETTERS].map((letter, i) => <button key={letter} type="button" className={own.zone} aria-label={letter} aria-pressed={i === page} disabled={asking !== null} style={box(300, 4 + i * 15, 19, 13)} onClick={() => setPage(i)} />)}
-      {!asking && (
+      </Part>
+      <Part of="sound">{!asking && (
         <>
           <Tick label={t.voice} on={voiced} zone={[134, 155, 168, 164]} at={[158, 155]} onChange={(on) => audio.setVoiceMuted(!on)} />
           <Tick label={t.sound} on={!sound.sfxMuted} zone={[197, 155, 231, 164]} at={[221, 155]} onChange={(on) => audio.setSfxMuted(!on)} />
@@ -114,7 +120,7 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
           <Slide label={t.musicVolume} value={sound.musicVolume} zone={182} pin={177} frame={VOLUME_PIN} onChange={(v) => audio.setMusicVolume(v)} />
           <button type="button" className={own.zone} aria-label={t.about} style={box(273, 146, 22, 43)} onClick={() => setInfo(true)} />
         </>
-      )}
+      )}</Part>
       {info && (
         <button type="button" autoFocus className={own.info} aria-label={t.back} onClick={() => setInfo(false)}>
           <Piece n={INFO} x={72} y={21} size={[170, 152]} />

@@ -103,7 +103,7 @@
 
 /* En un móvil en vertical sobra alto: la sala crece y sigue a Joe, y los verbos y objetos tienen el tamaño de un dedo. */
 @media (orientation: portrait) and (max-width: 700px) {
-  .page, .page[data-fill] { --edge: 0px; --bar: calc(58px + env(safe-area-inset-bottom)); --w: 100vw; --panel: calc(var(--py) * 128 + 88px); place-items: start center; padding: 0; }
+  .page, .page[data-fill] { --edge: 0px; --bar: calc(58px + env(safe-area-inset-bottom)); --w: 100vw; --panel: calc(var(--py) * 72 + 84px); place-items: start center; padding: 0; }
   .game::before { display: none; }
   .game, .game[data-fill] { display: block; width: 100vw; height: 100dvh; }
   /* La sala se queda con lo que dejan la orden, el panel y los mandos. */
@@ -114,9 +114,8 @@
   .command img, .answers img { zoom: 1.35; }
   .panel { grid-template-columns: 1fr; height: var(--panel); }
   .game[data-full] .answers { bottom: var(--bar); height: auto; max-height: 40dvh; }
-  .verbs { grid-template-columns: repeat(4, 1fr); }
-  .verbs button { --s: 1.6; height: calc(var(--py) * 1.6 * 40); width: calc(var(--px) * 1.6 * 20); justify-self: center; }
-  .verbs { gap: 4px 0; padding: 4px 0; background: #2a2b38; }
+  .verbs { padding: 4px 0; background: #2a2b38; }
+  .verbs button { --s: 1.8; height: calc(var(--py) * 1.8 * 40); width: calc(var(--px) * 1.8 * 20); justify-self: center; }
   .arrows { display: none; }
   .items { height: 76px; }
   .items button { flex-basis: 76px; }

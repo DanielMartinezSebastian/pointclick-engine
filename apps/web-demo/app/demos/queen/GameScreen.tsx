@@ -201,7 +201,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     if (paused || !director) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
-      if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else onMenu(); }
+      if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else if (director.busy()) onMenu(); else onJournal(); }
       else if ((e.key === " " || e.key === ".") && skipLine) { e.preventDefault(); skipLine(); }
       else if (e.key.toLowerCase() === "h") strip(!bare);
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
@@ -259,12 +259,12 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       <div className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
-        {!inScene && <Control icon="journal" label={t.journal} data-testid="queen-open-journal" disabled={busy} onClick={onJournal} />}
+        {!inScene && <Control icon="journal" label={t.journal} wide data-testid="queen-open-journal" disabled={busy} onClick={onJournal} />}
         <span className={own.mouseOnly}>
           <Control icon={fill ? "whole" : "fill"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
           <Control icon="hide" label={t.bare} onClick={() => strip(true)} />
         </span>
-        <Control icon="menu" label={t.menu} wide data-testid="queen-menu" onClick={onMenu} />
+        <Control icon="menu" label={t.settings} data-testid="queen-menu" onClick={onMenu} />
       </div>
     </div>
   );
