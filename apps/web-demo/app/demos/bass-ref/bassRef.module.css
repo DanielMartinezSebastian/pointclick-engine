@@ -133,7 +133,8 @@
 .kitButton img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
 .kitButton[aria-pressed="true"], .dock .kitButton:hover, .floating .kitButton:hover { border-image-source: url(/assets/demos/bass/ui/toolbar-selected.webp); }
 .kitButton:active { border-image-source: url(/assets/demos/bass/ui/toolbar-pressed.webp) !important; }
-.kitButton:focus-visible { outline: 2px solid #eee3ce; outline-offset: 1px; }
+.kitButton:focus { outline: none; }
+.kitButton:focus-visible { border-image-source: url(/assets/demos/bass/ui/toolbar-selected.webp); color: #ffc45f; }
 .page[data-mobile] .kitButton span { display: none; }
 .dock .kitButton { height: 42px; padding: 0 6px; }
 .dock .kitButton img { width: 22px; height: 22px; }

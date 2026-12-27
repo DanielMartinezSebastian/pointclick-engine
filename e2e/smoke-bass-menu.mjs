@@ -120,6 +120,11 @@ try {
   await button("Menú principal").click(); await button("Guardar y volver").click();
   await saveAs(2, "Segunda");
   await page.getByRole("button", { name: /^Continuar/ }).waitFor();
+  // Un solo elemento encendido, el que se pulsaría con Intro, y sin el marco del navegador.
+  const chosen = () => page.evaluate(() => [document.activeElement.textContent, getComputedStyle(document.activeElement).outlineStyle]);
+  assert.match((await chosen())[0], /^Continuar/, "empieza elegido Continuar");
+  await button("Opciones").hover();
+  assert.deepEqual(await chosen(), ["Opciones", "none"], "el ratón enciende lo que señala");
 
   // Tras recargar la página: continuar abre la última; cargar, la otra; los ajustes son los elegidos.
   await page.evaluate((p) => { localStorage.setItem(`${p}4`, "{roto"); localStorage.setItem(`${p}5`, JSON.stringify({ info: {}, snapshot: { version: 99 } })); }, PREFIX);

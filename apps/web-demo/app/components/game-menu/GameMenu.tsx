@@ -1,7 +1,7 @@
 "use client";
 // Piezas de un menú de juego: capas con foco y teclado, marco, botones, ranuras de guardado, ajustes y avisos.
 // No saben de ningún juego: los textos llegan por props y el aspecto, por variables CSS (ver gameMenu.module.css).
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import type { SaveSlot } from "@pointclick-engine/engine-core";
 import own from "./gameMenu.module.css";
 
@@ -9,7 +9,7 @@ const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:
 
 /**
  * Una capa del menú. La de arriba (`active`) se queda el teclado: Escape vuelve, las flechas mueven el foco y ninguna
- * tecla llega al juego. Las de debajo quedan inertes.
+ * tecla llega al juego. El ratón también lo mueve al pasar: siempre hay un solo elemento encendido. Las de debajo quedan inertes.
  */
 export function MenuLayer({ label, active, onBack, dim = true, className = "", children }: {
   label: string; active: boolean; onBack?: () => void; dim?: boolean; className?: string; children: ReactNode;
@@ -34,8 +34,13 @@ export function MenuLayer({ label, active, onBack, dim = true, className = "", c
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [active]);
+  const point = (e: PointerEvent) => {
+    const el = e.pointerType === "mouse" && (e.target as Element).closest<HTMLElement>(FOCUSABLE);
+    // Mientras se escribe el nombre de la partida, el ratón no se lleva el foco.
+    if (el && el !== document.activeElement && !document.activeElement?.matches("input:not([type=range])")) el.focus({ preventScroll: true });
+  };
   return (
-    <div ref={ref} className={`${own.layer} ${dim ? own.dim : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} inert={!active}>
+    <div ref={ref} onPointerOver={point} className={`${own.layer} ${dim ? own.dim : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} inert={!active}>
       {children}
     </div>
   );

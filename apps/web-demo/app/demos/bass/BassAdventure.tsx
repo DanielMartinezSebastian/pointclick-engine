@@ -243,8 +243,9 @@ export default function BassAdventure() {
         </div></div>
       )}
       {(stage === "title" || stage === "death") && <Backdrop />}
+      {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
       {stage === "title" && (
-        <MenuLayer label="Menú principal" active={!top} dim={false} className={theme.title}>
+        <MenuLayer key={String(saved !== null)} label="Menú principal" active={!top} dim={false} className={theme.title}>
           <h1>Beneath a<br />Steel Sky<small>Una aventura en Union City</small></h1>
           <MenuPanel title="Menú principal">
             <div className={menuStyles.stack}>
