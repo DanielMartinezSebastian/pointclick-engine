@@ -1,0 +1,21 @@
+/* El diario mide 320 x 200 píxeles del juego y se ve entero, como en el original. */
+.journal {
+  --w: min(100vw, calc(100dvh * 320 / 240)); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2);
+  position: relative; width: var(--w); height: calc(var(--py) * 200); overflow: hidden; background: url(/assets/demos/queen/journal/back.png) 0 0 / 100% 100%; image-rendering: pixelated;
+}
+.journal img { display: block; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.journal > img, .plate, .plate > img, .text, .zone, .slide, .write, .info > img { position: absolute; }
+.journal button { padding: 0; border: 0; background: none; cursor: pointer; }
+.plate { margin: 0; }
+.plate:is(button):is(:hover, :focus-visible) { filter: brightness(1.15); outline: none; }
+.plate:active:is(button) { filter: brightness(0.85); }
+.text { pointer-events: none; }
+.text[data-centered] { transform: translateX(-50%); }
+.journal .zone:focus-visible { outline: calc(var(--px)) solid #0093d8; }
+.slide { margin: 0; opacity: 0; cursor: pointer; }
+.slide:focus-visible + img { filter: brightness(1.5); }
+.write input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; padding: 0 0 0 calc(var(--px) * 5); border: 0; outline: none; background: none; color: transparent; caret-color: transparent; font: 400 max(16px, calc(var(--py) * 8))/1 monospace; }
+/* La raya que marca dónde se escribe, tras la última letra. */
+.typed { position: absolute; display: flex; align-items: flex-end; height: calc(var(--py) * 10); pointer-events: none; }
+.typed i { width: calc(var(--px) * 6); height: calc(var(--py)); background: #000; }
+.info { position: absolute; inset: 0; z-index: 2; outline: none; }

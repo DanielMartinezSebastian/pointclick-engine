@@ -1,10 +1,12 @@
-// Partidas: una automática, que se guarda sola, y seis ranuras. Cada una es la lista de lo que ha cambiado en el juego.
+// Partidas: una automática, que se guarda sola, y las cien anotaciones del diario; las seis primeras son las ranuras del menú. Cada una es la lista de lo que ha cambiado en el juego.
 import type { SaveSlot } from "@pointclick-engine/engine-core";
 import { webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import type { Saved } from "../../../demo-content/queen/director";
 
 export interface Game { version: 1; saved: Saved; name: string; place: string; savedAt: number; playedMs: number }
 const KEY = "pointclick-queen:v1:", AUTO = `${KEY}auto`, SLOTS = 6;
+/** El diario original: diez páginas de diez. */
+export const PAGES = 10, PER_PAGE = 10;
 const keyOf = (index: number) => `${KEY}slot-${index}`;
 function parse(text: string | null): Game | "corrupt" | "incompatible" | null {
   if (!text) return null;
@@ -21,9 +23,12 @@ export const autosave = { load: () => usable(read(AUTO)), save: (game: Game) => 
 export const slots = {
   load: (index: number) => usable(read(keyOf(index))),
   save: (index: number, game: Game) => write(keyOf(index), game),
-  list: (): SaveSlot[] => Array.from({ length: SLOTS }, (_, index) => {
-    const game = read(keyOf(index));
-    if (!game) return { index, status: "empty" };
-    return typeof game === "string" ? { index, status: game } : { index, status: "saved", info: { name: game.name, sceneId: game.place, savedAt: game.savedAt, playedMs: game.playedMs } };
-  }),
+  all: (): SaveSlot[] => Array.from({ length: PAGES * PER_PAGE }, (_, index) => slotOf(index)),
+  /** Las ranuras del menú: seis, y las que hagan falta para llegar a la última que se escribió en el diario. */
+  list: (): SaveSlot[] => { const all = slots.all(); return all.slice(0, Math.max(SLOTS, all.findLastIndex(({ status }) => status !== "empty") + 1)); },
 };
+function slotOf(index: number): SaveSlot {
+  const game = read(keyOf(index));
+  if (!game) return { index, status: "empty" };
+  return typeof game === "string" ? { index, status: game } : { index, status: "saved", info: { name: game.name, sceneId: game.place, savedAt: game.savedAt, playedMs: game.playedMs } };
+}

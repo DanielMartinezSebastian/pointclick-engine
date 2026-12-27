@@ -2,6 +2,9 @@
 .page {
   position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: #000; color: #dfe3ee; font: 400 16px/1.45 var(--font-geist-sans), system-ui, sans-serif;
   /* El menú, con la piedra del panel del juego. */
+  /* Lo que mide el juego, y la franja de nuestros mandos bajo él. Las variables son de toda la página: también miden el puntero. */
+  --bar: 60px; --edge: 16px; --w: min(calc(100vw - 2 * var(--edge)), calc((100dvh - var(--bar) - 2 * var(--edge)) * 320 / (202 * 1.2))); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2);
+  padding-bottom: var(--bar); box-sizing: border-box;
   --menu-font: var(--font-pixel), monospace; --menu-display: var(--font-pixel), monospace;
   --menu-bg: #15151b; --menu-panel: #24242e; --menu-text: #eceef7; --menu-soft: #a9adc6; --menu-accent: #ffb52e; --menu-danger: #a64733; --menu-line: #6e6f8d;
   --menu-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M10 0h130l10 10v130l-10 10H10L0 140V10z'/%3E%3Cpath fill='%23bdbdbd' d='M12 6h126l6 6v126l-6 6H12l-6-6V12z'/%3E%3Cpath fill='%236a6a6a' d='M144 12v126l-6 6H12l-4-4h128V8h4z'/%3E%3Cpath fill='%23949494' d='M12 12h126v126H12z'/%3E%3Cpath fill='%23000' d='M42 42h66v66H42z'/%3E%3Cpath fill='%23757575' d='M22 18h14v6H22zm78 4h20v4h-20zm-76 98h10v8H24zm92 2h12v6h-12zM18 60h8v14h-8zm108 26h8v16h-8z'/%3E%3C/svg%3E");
@@ -14,16 +17,18 @@
   --menu-cancel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 4l16 16M20 4L4 20' stroke='%23eceef7' stroke-width='4'/%3E%3C/svg%3E");
 }
 /* Sala (150 filas), la línea de la orden (12) y el panel (40): 202 filas. */
-.game { --w: min(100vw, calc(100dvh * 320 / (202 * 1.2))); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2); position: relative; width: var(--w); user-select: none; -webkit-user-select: none; }
+.game { position: relative; width: var(--w); user-select: none; -webkit-user-select: none; }
 .game img { display: block; max-width: none; image-rendering: pixelated; }
 .view { position: relative; width: 100%; height: calc(var(--py) * 150); overflow: hidden; background: #000; }
 .room { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
 .room canvas { image-rendering: pixelated; }
+/* El marco rodea la sala, la orden y el panel. */
+.game::before { content: ""; position: absolute; inset: calc(var(--edge) * -1); border: var(--edge) solid transparent; border-image: var(--menu-frame) 42 / var(--edge) stretch; pointer-events: none; }
 /* Escenas y mapas ocupan las 200 filas. */
 .game[data-full] .view { height: calc(var(--py) * 200); }
 .game[data-full] :is(.panel, .answers, .command) { display: none; }
 .game[data-full] .answers { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; height: auto; background: #000a; }
-.touch { position: absolute; inset: 0; z-index: 6; cursor: crosshair; }
+.touch { position: absolute; inset: 0; z-index: 6; cursor: pointer; }
 .speech { position: absolute; z-index: 5; pointer-events: none; }
 .dark { position: absolute; inset: 0; z-index: 4; background: #000c; }
 .credits { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
@@ -32,9 +37,14 @@
 .view[data-effect="shake"] { transform: translateY(calc(var(--py) * 3)); }
 .command { display: grid; place-items: center; height: calc(var(--py) * 12); margin: 0; background: #000; }
 
-.corner { position: absolute; right: 8px; top: 8px; z-index: 9; display: flex; gap: 8px; }
-.chip { min-width: 40px; min-height: 40px; padding: 0 12px; border: 2px solid #000; border-radius: 4px; background: #2c2d3fd9; color: #eceef7; font: 400 20px/1 var(--menu-font); cursor: pointer; box-shadow: inset 1px 1px #8f91b0, inset -1px -1px #15151b; }
-.chip:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #ffc45f; outline: none; box-shadow: inset 1px 1px #ffd27a, inset -1px -1px #a5641a; }
+/* Nuestros mandos: siempre en su franja, abajo a la derecha. */
+.bar { position: absolute; right: 0; top: calc(100% + var(--edge) + 6px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.mouseOnly { display: contents; }
+.control { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 46px; padding: 0 4px; box-sizing: border-box; border: 10px solid transparent; border-width: 6px 8px; border-image: var(--menu-button) 17 fill / 10px stretch; background: none; color: #eceef7; font: 400 22px/1 var(--menu-font); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.control svg { width: 24px; height: 24px; fill: currentColor; }
+.control:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) { border-image-source: var(--menu-button-on); color: #ffc45f; outline: none; }
+.control:disabled { color: #a9adc6; opacity: 0.6; cursor: default; }
+.notice { position: absolute; left: 50%; top: 8px; z-index: 9; margin: 0; padding: 6px 14px; transform: translateX(-50%); background: #15151be6; color: #eceef7; font: 400 20px/1.2 var(--menu-font); text-align: center; pointer-events: none; }
 
 /* El panel del juego: 320 x 40, con ocho verbos de 20, las flechas y los objetos. */
 .panel { display: grid; grid-template-columns: calc(var(--px) * 160) calc(var(--px) * 20) minmax(0, 1fr); height: calc(var(--py) * 40); background: #6e6f8d; }
@@ -63,17 +73,47 @@
 .title > div { width: min(400px, 100%); align-content: start; }
 .title footer { font: 400 18px/1.2 var(--menu-font); color: #ccd0e4; text-shadow: 0 1px 0 #000; }
 .title a, .about a { color: #ffc45f; }
+.aboutTitle { margin: 0 0 6px; color: #ffc45f; font: 400 26px/1.1 var(--menu-font); }
 .about { margin: 0 0 12px; font: 400 22px/1.2 var(--menu-font); }
+
+/* El puntero original (14 x 14, con la punta en 1,1) sustituye al del sistema. */
+.cursor { position: fixed; z-index: 1000; width: calc(var(--px) * 14); height: calc(var(--py) * 14); min-width: 28px; min-height: 34px; margin: calc(var(--py) * -1) 0 0 calc(var(--px) * -1); visibility: hidden; pointer-events: none; background: url(/assets/demos/queen/ui/cursor.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+@media (pointer: fine) { .page, .page * { cursor: none !important; } }
+
+/* Llenar la ventana: la sala la ocupa entera, y el panel deja a su derecha sitio para los mandos. */
+.page[data-fill] { --bar: 0px; --edge: 0px; --w: min(calc(100vw - 440px), calc(100dvh * 320 / (202 * 1.2))); }
+.page[data-fill] .game::before { display: none; }
+.page[data-fill] .bar { position: fixed; right: 10px; top: auto; bottom: 8px; width: 200px; }
+.game[data-fill] { display: flex; flex-direction: column; align-items: center; width: 100vw; height: 100dvh; }
+.game[data-fill] .view { flex: 1; min-height: 0; }
+.game[data-fill] :is(.command, .panel, .answers) { flex: none; width: var(--w); }
+/* Sin mandos: solo el juego original. */
+@media (pointer: fine) {
+  .page[data-bare] { --bar: 0px; --edge: 0px; }
+  .page[data-bare]:not([data-fill]) { --w: min(100vw, calc(100dvh * 320 / (202 * 1.2))); }
+  .page[data-bare] .game::before, .page[data-bare] .bar { display: none; }
+}
+@media (pointer: coarse) { .mouseOnly, .cursor { display: none; } }
+/* Un móvil tumbado: los mandos, en la columna que sobra a la derecha. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page, .page[data-fill] { --bar: 0px; --edge: 0px; --w: min(calc(100vw - 2 * (124px + env(safe-area-inset-right))), calc(100dvh * 320 / (202 * 1.2))); }
+  .game::before { display: none; }
+  .page .bar, .page[data-fill] .bar { position: fixed; right: calc(6px + env(safe-area-inset-right)); top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); width: 112px; }
+}
 
 /* En un móvil en vertical sobra alto: la sala crece y sigue a Joe, y los verbos y objetos tienen el tamaño de un dedo. */
 @media (orientation: portrait) and (max-width: 700px) {
-  .page { place-items: start center; }
-  .game { --w: 100vw; }
-  .view { height: 52dvh; }
-  .game[data-full] .view { height: calc(var(--py) * 200); margin-top: 20dvh; }
+  .page, .page[data-fill] { --edge: 0px; --bar: calc(58px + env(safe-area-inset-bottom)); --w: 100vw; --panel: calc(var(--py) * 128 + 88px); place-items: start center; padding: 0; }
+  .game::before { display: none; }
+  .game, .game[data-fill] { display: block; width: 100vw; height: 100dvh; }
+  /* La sala se queda con lo que dejan la orden, el panel y los mandos. */
+  .view, .game[data-fill] .view { height: calc(100dvh - 40px - var(--panel) - var(--bar)); }
+  .page .bar, .page[data-fill] .bar { position: fixed; right: 0; top: auto; bottom: 0; width: 100%; height: var(--bar); box-sizing: border-box; flex-wrap: nowrap; align-items: start; padding: 6px 10px env(safe-area-inset-bottom); background: #15151b; }
+  .game[data-full] .view { height: calc(var(--py) * 200); top: 20dvh; }
   .command { height: 40px; }
   .command img, .answers img { zoom: 1.35; }
-  .panel { grid-template-columns: 1fr; height: auto; }
+  .panel { grid-template-columns: 1fr; height: var(--panel); }
+  .game[data-full] .answers { bottom: var(--bar); height: auto; max-height: 40dvh; }
   .verbs { grid-template-columns: repeat(4, 1fr); }
   .verbs button { --s: 1.6; height: calc(var(--py) * 1.6 * 40); width: calc(var(--px) * 1.6 * 20); justify-self: center; }
   .verbs { gap: 4px 0; padding: 4px 0; background: #2a2b38; }
@@ -81,6 +121,6 @@
   .items { height: 76px; }
   .items button { flex-basis: 76px; }
   .items img { width: 58px; height: 68px; }
-  .answers { height: auto; min-height: 30dvh; padding: 8px 12px; }
+  .answers { height: var(--panel); padding: 8px 12px; }
   .answers button { min-height: 48px; }
 }

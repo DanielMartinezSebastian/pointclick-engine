@@ -18,6 +18,8 @@ export interface Stage extends TalkStage {
   step?(name: string, scene: Scene, index: number): Promise<void>;
   /** Un movimiento con código propio: la cámara, un fogonazo, un dibujo que crece. */
   special?(n: number): Promise<void>;
+  /** Joe abre su diario. */
+  journal?(): void;
   /** Termina: dónde ha quedado Joe, si se sabe. */
   sceneOver?(): Point | null;
   /** Ya se está en `room`: hay que enseñarla. Con `door`, Joe entra por ese objeto. */
@@ -211,7 +213,7 @@ export function createGame(world: World, stage: Stage) {
     if ((command.song ?? 0) > 0 && verb !== VERB.OPEN && verb !== VERB.CLOSE) stage.song(command.song!);
     if (command.special === 2) { if (world.state(STATE.DRESSED) === DRESS.CLOTHES) { await play("CDRES.CUT"); world.give(ITEM.CLOTHES); } else await play("CUDRS.CUT"); }
     if (command.special === 3) { await play("CDCLO.CUT"); world.give(ITEM.DRESS); }
-    if (command.special) await special(command.special);
+    if (command.special === 1) stage.journal?.(); else if (command.special) await special(command.special);
     if (a > 0 && (verb === VERB.OPEN || verb === VERB.CLOSE) && !cut) {
       if (!turn(verb, a)) await reply(verb === VERB.OPEN ? 9 : 10);
       else { if (command.song) stage.song(Math.abs(command.song)); const other = Math.abs(world.get(a, "entry")); if (other) turnOther(verb, other); }

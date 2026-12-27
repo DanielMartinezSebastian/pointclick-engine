@@ -1,24 +1,28 @@
 "use client";
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, useTouchMouseButtons, type PinchStep, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
 import { CREDITS } from "../../../demo-content/queen/troupe";
 import { read, type Words } from "../../../demo-content/queen/words";
+import { Control } from "./Controls";
 import { GameText } from "./GameText";
-import { isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
+import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
+import { audio, isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
 import type { Strings } from "./strings";
 import own from "./queen.module.css";
 
 // ── Lo que se dice: cada frase, lo que dura su voz ──
 let line: Line | null = null, skipLine: (() => void) | null = null, speech: Line | null = null;
-/** Las columnas de la sala que se ven ahora: el texto no se sale de ellas. */
-let visible: [number, number] = [0, VIEW[0]];
+/** Las columnas de la sala que se ven ahora, y la primera fila: el texto no se sale de ellas. */
+let visible: [number, number] = [0, VIEW[0]], firstRow = 0;
+/** Sin voces se lee: entonces manda la velocidad del texto. */
+const mute = () => audio.getEffectiveVolume("voice") === 0;
 const listeners = new Set<() => void>();
 const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
 function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }: SpeechBubbleProps) {
@@ -28,10 +32,10 @@ function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }:
     if (!shown || !text || !line) return;
     let stop = () => {};
     const over = () => { skipLine = null; callbacks.current.onDismiss?.(); };
-    const byLength = () => { const timer = setTimeout(over, 900 + text.length * 55); stop = () => clearTimeout(timer); };
+    const byLength = () => { const timer = setTimeout(over, (900 + text.length * 55) * 2 ** (1 - 2 * preferences().textSpeed)); stop = () => clearTimeout(timer); };
     callbacks.current.onTypingDone?.(trigger);
     setSpeech(line);
-    stop = voices.say(recording(line.voice), { onEnd: over, onFail: byLength });
+    if (mute()) byLength(); else stop = voices.say(recording(line.voice), { onEnd: over, onFail: byLength });
     skipLine = () => { stop(); over(); };
     return () => { skipLine = null; stop(); setSpeech(null); };
   }, [shown, text, trigger]);
@@ -40,9 +44,10 @@ function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }:
   return null;
 }
 function Speech({ words }: { words: Words | null }) {
-  const [now, setNow] = useState(speech);
-  useEffect(() => { const update = () => setNow(speech); listeners.add(update); return () => { listeners.delete(update); }; }, []);
-  return now && <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} />;
+  // También se repinta cuando la cámara se mueve.
+  const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  useEffect(() => { const update = () => { setNow(speech); moved(); }; listeners.add(update); return () => { listeners.delete(update); }; }, []);
+  return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} top={firstRow} /> : null;
 }
 
 function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
@@ -75,8 +80,11 @@ const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.M
 interface Order { verb: QueenVerb; first: number; name: string }
 const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#ffff30", names: "#9ff0a0" };
 const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
-/** Un dedo que se mueve más de esto está arrastrando la sala. */
-const DRAG_PX = 10, NAMES_MS = 4000;
+const NAMES_MS = 4000, NOTICE_MS = 3500;
+/** Un toque largo o con dos dedos no es otro botón: el juego solo tiene uno. */
+const ONE_BUTTON = { longPressMs: 2 ** 31 - 1, twoFingerSecondary: false };
+/** De los pies de Joe al centro de su cuerpo, en filas. */
+const WAIST = 30;
 /** En un móvil en vertical la letra de las respuestas es mayor, y caben menos columnas. */
 const PHONE = "(orientation: portrait) and (max-width: 700px)", PHONE_COLUMNS = 215;
 const onPhone = (changed: () => void) => { const query = matchMedia(PHONE); query.addEventListener("change", changed); return () => query.removeEventListener("change", changed); };
@@ -96,24 +104,24 @@ const nameFor = ({ world }: Director, n: number) => (n ? nameOf(n > 0 ? world.ge
 const pointed = (director: Director | null, n: number): Pointed => (director && n ? { n, name: nameFor(director, n), verb: director.defaultVerb(n) } : NOWHERE);
 
 export interface GameHandle { director: Director; runtime: GameRuntime }
-export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu, onEnd, paused }: {
+export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu, onJournal, onEnd, paused }: {
   /** La partida que se sigue; sin ella, empieza una nueva (`intro`, con la presentación). */
   start: Saved | null; intro: boolean; t: Strings;
   /** Los textos traducidos; sin ellos, los originales. */
-  words: Words | null; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onEnd: () => void; paused: boolean;
+  words: Words | null; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onJournal: () => void; onEnd: () => void; paused: boolean;
 }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
   const [order, setOrder] = useState(NOTHING), [over, setOver] = useState(NOWHERE), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
   const [credits, setCredits] = useState<string | null>(null), [now, setNow] = useState<Snapshot | null>(null), [dark, setDark] = useState(false), [effect, setEffect] = useState<"flash" | "shake" | null>(null), [names, setNames] = useState<{ text: string; at: [number, number] }[]>([]);
-  const handlers = useRef({ onSettled, onEnd }), rolled = useRef<(() => void) | null>(null), rolling = useRef<string | null>(null);
-  useEffect(() => { handlers.current = { onSettled, onEnd }; }, [onSettled, onEnd]);
+  const handlers = useRef({ onSettled, onEnd, onJournal }), rolled = useRef<(() => void) | null>(null), rolling = useRef<string | null>(null);
+  useEffect(() => { handlers.current = { onSettled, onEnd, onJournal }; }, [onSettled, onEnd, onJournal]);
 
   useEffect(() => {
     resetGameState();
     void loadImagePacks(`${ASSETS}/packs/index.json`);
     const created = createGameRuntime(QUEEN_CONTENT);
     const directing = createDirector(created, {
-      line: (next) => { line = next; }, preload: preloadImages, end: () => handlers.current.onEnd(),
+      line: (next) => { line = next; }, preload: preloadImages, end: () => handlers.current.onEnd(), journal: () => handlers.current.onJournal(),
       changed: () => { setNow(photograph(directing)); if (!directing.busy()) handlers.current.onSettled(); },
       choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
       song: (id) => { playSong(id); if (isMusic(id)) directing.world.remember("song", id); },
@@ -131,9 +139,13 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   }, []);
 
   // ── Cámara ──
-  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null);
+  const { fill, bare } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
+  const onDrag = useCallback((dx: number, dy: number) => camera.drag(dx, dy, performance.now()), [camera]);
+  const onPinch = useCallback((step: PinchStep) => { const box = fitRef.current!.getBoundingClientRect(); camera.pinch({ ...step, x: step.x - box.left, y: step.y - box.top }, performance.now()); }, [camera]);
+  useTouchMouseButtons(touchRef, { ...ONE_BUTTON, onDrag, onPinch, mouse: fill && !full });
   useEffect(() => {
     const fit = fitRef.current, room = roomRef.current;
     if (!fit || !room || !director) return;
@@ -143,12 +155,15 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       const box = fit.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { room: shown, x } = director.view();
       if (!shown || shown.size[0] !== columns || shown.size[1] !== rows) return; // React aún no ha cambiado de sala
       camera.resize([columns * SCALE[0], rows * SCALE[1]], [box.width, box.height], dpr);
-      // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse.
-      camera.update(now, { target: [x, rows / 2], jump: shown.id !== where });
+      // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
+      const before = camera.view(), close = before !== null && (before.rows < rows - 1 || before.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null;
+      camera.update(now, { target: talking ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where, urgent: talking !== null });
       where = shown.id;
       const seen = camera.view();
       if (!seen) return;
-      visible = [seen.x, seen.x + seen.columns];
+      const moved = seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || seen.y !== firstRow;
+      visible = [seen.x, seen.x + seen.columns]; firstRow = seen.y;
+      if (moved && speech) listeners.forEach((l) => l());
       const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round(seen.x * seen.pixel[0] * dpr) / dpr, Math.round(seen.y * seen.pixel[1] * dpr) / dpr].join();
       if (next === painted) return;
       painted = next;
@@ -170,7 +185,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     void (order.first ? director.do(verb, order.first, n) : director.do(verb, n));
   };
   const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * columns, ((e.clientY - r.top) / r.height) * rows]; };
-  const finger = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const press = (x: number, y: number) => {
     if (!director || paused) return;
     if (skipLine) { skipLine(); return; }
@@ -179,6 +193,9 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     if (n) pick(n); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
   };
   const unlock = () => { voices.unlock(); resumeMusic(); };
+  const [notice, setNotice] = useState(false);
+  useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(false), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
+  const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next); }, []);
 
   useEffect(() => {
     if (paused || !director) return;
@@ -186,12 +203,14 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
       if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else onMenu(); }
       else if ((e.key === " " || e.key === ".") && skipLine) { e.preventDefault(); skipLine(); }
+      else if (e.key.toLowerCase() === "h") strip(!bare);
+      else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
       else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
       else if (KEYS[e.key.toLowerCase()]) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [director, paused, question, onMenu]);
+  }, [director, paused, question, onMenu, onJournal, bare, strip]);
   useEffect(() => { if (!names.length) return; const timer = setTimeout(() => setNames([]), NAMES_MS); return () => clearTimeout(timer); }, [names]);
   /** Los nombres de lo que se puede tocar, encima de cada cosa. */
   const showNames = () => {
@@ -206,33 +225,21 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const shelf = useRef<HTMLDivElement>(null), slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
-    <div className={own.game} data-full={full || undefined} onPointerDownCapture={unlock}>
+    <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
       <div ref={fitRef} className={own.view} data-effect={effect ?? undefined}>
         <div ref={roomRef} className={own.room}>
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
-          <div className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
-            onPointerMove={(e) => {
-              const from = finger.current;
-              if (from && e.pointerType !== "mouse") {
-                if (!from.dragged && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_PX) return;
-                camera.drag(e.clientX - from.x, e.clientY - from.y, performance.now());
-                finger.current = { x: e.clientX, y: e.clientY, dragged: true };
-              } else { const n = director?.under(...pixel(e)) ?? 0; if (n !== over.n) setOver(pointed(director, n)); }
-            }}
-            onPointerDown={(e) => { finger.current = { x: e.clientX, y: e.clientY, dragged: false }; if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId); }}
-            onPointerUp={(e) => { const was = finger.current; finger.current = null; if (was && !was.dragged) press(...pixel(e)); }}
-            onPointerCancel={() => { finger.current = null; }} onPointerLeave={() => setOver(NOWHERE)} />
+          {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); aquí solo llegan los toques. */}
+          <div ref={touchRef} className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
+            onPointerMove={(e) => { const n = director?.under(...pixel(e)) ?? 0; if (n !== over.n) setOver(pointed(director, n)); }}
+            onPointerUp={(e) => { if (e.button === 0) press(...pixel(e)); }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
-        <div className={own.corner}>
-          {inScene && !question && <button type="button" className={own.chip} onClick={() => director?.skip()}>{t.skip} ⏭</button>}
-          {!inScene && !full && <button type="button" className={own.chip} aria-label={t.names} aria-pressed={names.length > 0} onClick={showNames}>?</button>}
-          <button type="button" className={own.chip} aria-label={t.menu} data-testid="queen-menu" onClick={onMenu}>☰</button>
-        </div>
+        {notice && <p role="status" className={own.notice}>{t.bareNow}</p>}
       </div>
       <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} max={max} /></p>
       {question ? (
@@ -249,6 +256,16 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           ))}</div>
         </div>
       )}
+      <div className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
+        {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
+        {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
+        {!inScene && <Control icon="journal" label={t.journal} data-testid="queen-open-journal" disabled={busy} onClick={onJournal} />}
+        <span className={own.mouseOnly}>
+          <Control icon={fill ? "whole" : "fill"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
+          <Control icon="hide" label={t.bare} onClick={() => strip(true)} />
+        </span>
+        <Control icon="menu" label={t.menu} wide data-testid="queen-menu" onClick={onMenu} />
+      </div>
     </div>
   );
 }

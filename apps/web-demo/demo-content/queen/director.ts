@@ -21,6 +21,8 @@ export interface DirectorUi {
   creditsOver?(): Promise<void>;
   /** La sala se queda a oscuras (o vuelve la luz), da un fogonazo o tiembla. */
   effect?(what: "dark" | "light" | "flash" | "shake"): void;
+  /** Joe abre su diario: al terminar lo que está haciendo. */
+  journal?(): void;
   /** Se acabó el juego. */
   end?(): void;
 }
@@ -46,6 +48,8 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   let walking: { cancel(): void } | null = null, current: Promise<void> | null = null;
   /** Ya ha pasado una escena en lo que se está haciendo: hay que llegar hasta el final. */
   let staged = false;
+  /** Ha pedido abrir el diario. */
+  let reading = false;
   /** Se está saltando la escena: nada espera. */
   let hurry = false;
   /** Hacia dónde mira Joe, y a quién le habla. */
@@ -162,6 +166,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       if (now?.to) await (n === JOE ? joeWalks(now.to) : troupe.walkPerson(n, now.to));
       if (text) await speak(n, text, recording);
     },
+    journal: () => { reading = true; },
     sceneOver: () => (shown() === world.room() ? troupe.joeAt() ?? joeAt() : null),
     async room(id, door) {
       const out = door ? world.walkOff(door) : null, joe = world.joe(), from = out ?? joe;
@@ -194,7 +199,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   const perform = async (what: () => Promise<void>) => {
     if (current) { if (!walking) return; walking.cancel(); await current; }
     if (current) return; // otro se ha adelantado
-    current = run(what).finally(() => { current = null; hurry = false; ui.changed(); });
+    current = run(what).finally(() => { current = null; hurry = false; ui.changed(); if (reading) { reading = false; ui.journal?.(); } });
     ui.changed();
     await current;
   };
