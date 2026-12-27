@@ -29,7 +29,7 @@ comprimido con el bundle web o con el peso total de la aventura y sus assets.
 ## Gate de integración antes de publicar
 
 - Ejecutar lint, tests y build completos en un checkout que tenga la aplicación y recursos necesarios.
-- Instalar tarballs en un consumidor externo con los peers declarados y validar su build de producción.
+- `npm run smoke:consumer`: instala los tarballs en un proyecto vacío con los peers declarados, compila y juega.
   El ejemplo mínimo del monorepo por sí solo puede ocultar dependencias no declaradas.
 - Comprobar cada subpath público, tipos y versión exportada. Si se declara soporte Node ESM directo,
   probar importación nativa: no basta con que Vitest o un bundler resuelva imports sin extensión.

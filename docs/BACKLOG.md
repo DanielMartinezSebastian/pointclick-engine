@@ -22,6 +22,15 @@ La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic
 | L4 | **Escena entera como datos + JSON Schema** | Hoy el JSON es la colocación y la lógica va en TS (ADR-0018). Condiciones y acciones ya son datos: pasarlas al JSON y generar el schema desde los tipos (revisión, punto 4). |
 | L5 | **Servidor MCP del motor** | `list_scenes`, `get_scene`, `patch_scene`, `validate_scene`, `render_scene`, `what_is_at(px)`, `play_path` (revisión, punto 7). Tras L2 y 21.00d. |
 
+## Tras el port de BASS (revisión del 2026-12-27)
+
+| # | Pendiente | Notas |
+|---|-----------|-------|
+| N1 | **Dos juegos a la vez** (L1) | El estado es global: una página con dos juegos los mezcla. No impide publicar 0.7; sí la 1.0. |
+| N2 | **Menús del motor** | `components/game-menu` ya no sabe de BASS, pero usa CSS modules: hace falta un paquete de interfaz o publicarlo como plantilla. Esperar al segundo port. |
+| N3 | **Rutinas de personajes** | `sky/runtime.ts` (colas, avisos entre personajes, retomar al cargar). Generalizar con un segundo juego, no antes. |
+| N4 | **Letra de mapa de bits** | `bassText.ts` pinta la letra original; el motor solo tiene bocadillos. |
+
 ## Motor
 
 | # | Pendiente | Notas |

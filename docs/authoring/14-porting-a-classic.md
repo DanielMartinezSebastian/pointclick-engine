@@ -1,0 +1,55 @@
+# 14 — Portar una aventura clásica
+
+Lo aprendido al llevar *Beneath a Steel Sky* entero al motor: qué pone el motor, qué hay que escribir y en qué orden.
+
+## Antes de empezar: ¿se puede publicar?
+
+Comprueba la licencia de los **datos** del juego, no la de ScummVM. Las de los *freeware* de Revolution y de
+*Flight of the Amazon Queen* permiten versiones modificadas y gratuitas si conservas su `readme` y su copyright, y si
+avisas a la vista de que es una versión modificada. Los datos originales y los extractores se quedan fuera de git.
+
+## Qué pone el motor y qué pone el port
+
+| Necesidad | Motor | Lo escribe el port |
+|---|---|---|
+| Sala, suelo, máscaras, escala por profundidad | `sceneAuthoring`, `pixelArt`, `walkable.clearance`, `hotspotPick: "listOrder"` | Extractor: imágenes, contornos y cajas |
+| Personajes y sprites | `CharacterDefinition`, sprites de escena, `playerVariants` | Extractor de fotogramas |
+| Guiones y conversaciones | Acciones, ramas, bucles, colas (`lane`), `runScript` | Traductor del lenguaje de guiones original |
+| Rutinas de personajes fuera de pantalla | `npcWalkTo` con `sceneId`, `position()` de un guion | Quién hace qué y cómo se retoma al cargar |
+| Puertas y salidas andando | `walkInto`, `through`, `holdFrame` | Dónde está el umbral |
+| Dos botones y móvil | `useTouchMouseButtons` | Qué verbo es cada botón |
+| Ver un trozo de la sala, con zoom | `createPixelCamera` | A quién sigue |
+| Carga rápida | `packImages` + `loadImagePacks`, `preloadScene`, `sceneAhead` | Qué salas y sonidos lanza cada rutina |
+| Sonido | `WebAudioAdapter`, `preloadAudio`, música por estado | Conversión a formatos web |
+| Voces | `packVoices` + `createVoiceBank`, `createVoicePlayer` | Número de frase → grabación |
+| Idiomas | `registerRule` cambia las frases en marcha; las claves no cambian | Textos por idioma, con la misma clave |
+| Partidas y pausa | `createSaveSlots`, `createSaveGuard`, `webStorage`, `runtime.pause()` | Apuntar las rutinas antes de guardar |
+| Menús y letra original | — | En la demo: `components/game-menu` y `bassText.ts` sirven de plantilla |
+
+## Orden que ha funcionado
+
+1. **Una sala fiel**: fondo, suelo, máscaras y un personaje, comparados con capturas del original.
+2. **El traductor de guiones**, no las salas a mano. Las primeras cinco salas de BASS se escribieron a mano; el resto
+   salió de compilar los guiones, con menos errores y mucho antes.
+3. **El recorrido sin navegador** (`createPlaythrough`) desde el primer puzle hasta los créditos. Es la red de seguridad.
+4. **Cada sala en un navegador.** La lógica puede pasar y la sala verse mal: puertas cruzadas a destiempo, parpadeos,
+   personajes delante de lo que no toca. Al encontrar un fallo, busca el mismo en las demás salas.
+5. Móvil, menús, idiomas, voces y carga, sobre un juego que ya se termina.
+
+## Errores que costaron tiempo
+
+- **Miles de imágenes de 1 KB**: la descarga la domina el número de peticiones, no el peso. Empaqueta desde el principio.
+- **Tamaño por React y posición por `requestAnimationFrame`**: la imagen tiembla. Lo que cambia en cada fotograma se
+  escribe entero y en un solo sitio.
+- **Listas nuevas en cada render** como entrada de un sprite: reinician su animación.
+- **Archivos que solo existen en la demo**: el paquete parecía funcionar porque la demo los servía.
+  `npm run smoke:consumer` instala los paquetes en un proyecto vacío y juega; pásalo antes de publicar.
+- **Funciones de servidor que cargan con `public/`**: Vercel las rechaza por encima de 250 MB
+  (`outputFileTracingExcludes`).
+- **La voz necesita un gesto previo** en Safari: `createVoicePlayer().unlock()` al pulsar «Jugar».
+
+## Qué sigue siendo propio de cada port
+
+El traductor de guiones, porque cada compañía tenía su lenguaje; las rutinas de personajes de BASS
+(`demo-content/bass-full/sky/runtime.ts`), que copian la lógica de Revolution; y los menús. Si un segundo port necesita
+lo mismo, será el momento de subirlo al motor: con un solo caso se generaliza mal.
