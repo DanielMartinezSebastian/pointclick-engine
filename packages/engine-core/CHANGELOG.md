@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `createSaveGuard` tells when a game can be saved without leaving a scene or conversation half-way.
 - FIFO script lanes, per-lane interruption/cancellation, pause/resume and serializable script positions.
   Low-level sequencer resumption repeats the current action of the same script; runtime typing does not yet expose `from`.
 - Conditional waits, loops with labelled exit/continue, numeric flag increments and injectable random choices.
