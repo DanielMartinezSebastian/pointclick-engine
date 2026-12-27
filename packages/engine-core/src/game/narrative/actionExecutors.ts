@@ -86,19 +86,26 @@ function sayExecutor(action: Action, ctx: ActionContext): Promise<void> {
 /**
  * walkTo: despacha `player:walkTo` y espera `player:walkCompleted` o `player:walkAborted`.
  * Si se aborta (p. ej. destino inalcanzable) la accion termina y el guion CONTINUA.
+ * Si sustituye a otro paseo en curso, el aviso de aquel llega despues (lo da el renderer) y no cuenta.
  * Con `instantWalk` el propio secuenciador coloca al jugador y emite `walkCompleted`.
  */
 function walkToExecutor(action: Action, ctx: ActionContext): Promise<void> {
   const position = field<GameVec3>(action, "walkTo");
+  let replaces = getSceneState().playerWalkingState?.isActive ?? false;
   return ctx.wait((resolve) => {
     let settled = false;
+    const aborted = () => {
+      const walking = getSceneState().playerWalkingState;
+      if (replaces && walking?.isActive && walking.targetPosition === position) replaces = false;
+      else end();
+    };
     const end = () => {
       settled = true;
       resolve();
     };
     const offs = [
       ctx.env.on("player:walkCompleted", end),
-      ctx.env.on("player:walkAborted", end),
+      ctx.env.on("player:walkAborted", aborted),
     ];
     ctx.env.execute({ type: "player:walkTo", position, ...(field<boolean | undefined>(action, "through") ? { through: true } : {}) });
     if (!settled && ctx.env.instantWalk) {

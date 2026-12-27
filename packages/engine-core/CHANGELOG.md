@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A scripted `walkTo` that replaces a walk in progress no longer ends early with the late abort of the previous one.
 - `walkInto` doors stopped reacting once the player had passed the middle of the door frame. They now also count the foot of
   the door, at its full width, and keep working up to the spot from which they are used.
 - NPCs flickered to a front or back pose on nearly horizontal walks; facing now follows on-screen movement.

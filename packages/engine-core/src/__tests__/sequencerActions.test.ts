@@ -257,6 +257,20 @@ describe("secuenciador: orden y esperas", () => {
     expect(await run.done).toBe("finished");
   });
 
+  it("walkTo que sustituye a otro paseo no termina con el aviso atrasado de aquel", async () => {
+    start({ instantWalk: false });
+    rt.runScript([act.walkTo([3, 0, 3])]);
+    await flush();
+    const run = rt.runScript([act.walkTo([0, 0, 2]), act.setFlag("after")], { interrupt: true });
+    await flush();
+    rt.emit({ type: "player:walkAborted", reason: "user-input" });
+    await flush();
+    expect(getWorldState().flags.after).toBeUndefined();
+    rt.emit({ type: "player:walkCompleted", position: [0, 0, 2] });
+    expect(await run.done).toBe("finished");
+    expect(getWorldState().flags.after).toBe(true);
+  });
+
   it("walkTo a destino inalcanzable aborta y el guion continua (instantWalk)", async () => {
     start({ record: ["player:walkAborted", "player:walkCompleted"] });
     rt.executeCommand({ type: "scene:set", sceneId: "seq-blocked" });
