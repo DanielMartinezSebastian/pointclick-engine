@@ -3,6 +3,7 @@ import { act, getSceneState, getWorldState, registerRule, type GameRuntime, type
 import { boxOf, placeOf, roomOf, sceneOf, VIEW, watchedBy } from "./index";
 import { createGame, type Stage, type Subject } from "./logic/game";
 import type { Option } from "./logic/talk";
+import { onFloor } from "./logic/walk";
 import { bits, createWorld, objectKey, TABLES, VERB, type QueenVerb } from "./logic/world";
 import { actOf, createTroupe } from "./troupe";
 
@@ -71,7 +72,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   const troupe = createTroupe(runtime, { preload: ui.preload, hurry: () => hurry, song: (id) => ui.song?.(id), noise: (id) => ui.noise?.(id), shake: () => ui.effect?.("shake") }, {
     at: joeAt, facing: () => facing, coat: () => world.state(19),
     async place(x, y) { const now = joeAt(); await show(...(Math.abs(now.x - x) > 1 || Math.abs(now.y - y) > 1 ? [act.placePlayer(place().at(x, y))] : []), act.face(facing)); },
-  });
+  }, (n) => (n > 0 ? world.get(n, "image") : 0));
   const turnTo = (from: { x: number; y: number }, to: { x: number; y: number }) => { const dx = to.x - from.x, dy = to.y - from.y; if (dx || dy) facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "west" : "east") : dy < 0 ? "north" : "south"; };
 
   /** Alguien dice algo con sus gestos. `voice` es una voz sin cuerpo, en un sitio de la pantalla. */
@@ -131,6 +132,9 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const to = via.at(-1);
       await troupe.releaseJoe();
       if (to) turnTo(via.at(-2) ?? joeAt(), to);
+      // Una escena puede dejarlo fuera del suelo, y desde ahí el motor no encuentra camino.
+      const from = joeAt(), start = onFloor(world, from);
+      if (to && (start.x !== from.x || start.y !== from.y)) await show(act.placePlayer(place().at(start.x, start.y)));
       await stroll(...(to ? [act.walkTo(place().at(to.x, to.y), { through: true })] : []), ...(face ? [act.face(face)] : []));
       facing = face ?? facing;
     },
@@ -234,9 +238,14 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     save: (): Saved => Object.entries(flags()).filter((entry): entry is [string, number] => entry[0].startsWith("q.") && typeof entry[1] === "number"),
     /** Sigue una partida guardada. */
     async load(saved: Saved) {
-      for (const [key] of Object.entries(flags())) if (key.startsWith("q.")) runtime.executeCommand({ type: "state:clearFlag", name: key });
-      for (const [key, value] of saved) store.set(key, value);
-      await perform(() => stage.room(world.room()));
+      await perform(async () => {
+        for (const [key] of Object.entries(flags())) if (key.startsWith("q.")) runtime.executeCommand({ type: "state:clearFlag", name: key });
+        for (const [key, value] of saved) store.set(key, value);
+        const { x, y } = joeless(world.room()) ? world.joe() : onFloor(world, world.joe());
+        world.placeJoe(x, y);
+        await stage.room(world.room());
+        await show(act.placePlayer(place().at(x, y)));
+      });
     },
   };
 }

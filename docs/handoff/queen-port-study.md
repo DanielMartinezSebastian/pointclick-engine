@@ -67,9 +67,18 @@ personajes: si se repite, tiene que valer para todos. El idioma sale del navegad
 
 **La luz.** En 71 salas Joe se oscurece o se aclara según el suelo que pisa (`tones.json`, de los `.MSK` y `.LUM`).
 
+**Interfaz** (propuesta de `queen-menus-and-modern-ui-2026-12-27.md`, aprobada). El diario original es una pantalla propia
+(`Journal.tsx`) con sus cien anotaciones: las seis primeras son las ranuras del menú, con las mismas claves, así que no se pierde
+ninguna partida. Puntero original, mandos en su franja, marco, vista a ventana llena, `H` para ocultar lo que no es del juego,
+`J` para el diario, pellizco y arrastre, subtítulos y velocidad del texto. Las preferencias van en `queen:view`, aparte.
+
+**Lo que tapa a Joe** sale de los datos: en la habitación del hotel, la parte izquierda de la cama está pintada en el fondo y el suelo
+llega por encima de la sábana, así que en el original también la pisa.
+
 ## Lo que le faltaba al motor
 
 - `depthScale.steps`, `pixelArt.depthScaled` y `pixelArt.walkSpeed`: escala por tramos y paso medido en pantalla.
+- `depthScale.zones`: el tamaño por trozos de suelo.
 - `pixelArt.playerTones`: la luz pintada en el fondo, también sobre el jugador.
 - `setPoses`: colocar un dibujo a mano en cada instante, también el del jugador, para escenas con animación propia.
 - Un `walkTo` de guion que sustituye a otro paseo terminaba antes de llegar, con el aviso atrasado del anterior.
@@ -77,12 +86,13 @@ personajes: si se repite, tiene que valer para todos. El idioma sale del navegad
 ## Cómo se genera
 
 Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/tools/`, en este orden: `export-logic.mjs`,
-`export-game.mjs` (40 s), `export-voices.mjs` (un minuto), `export-music.mjs` (minuto y medio, con FluidSynth) y `export-tones.mjs`.
+`export-game.mjs` (40 s), `export-voices.mjs` (un minuto), `export-music.mjs` (minuto y medio, con FluidSynth) `export-tones.mjs` y `export-journal.mjs`
+(siempre después de `export-game.mjs`, que vacía la carpeta).
 
 ## Pendiente
 
 - Releer la traducción jugando: está revisada frase a frase, no en escena.
-- El diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
+- Las figuras recortadas contra un borde.
 - Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 
 Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, panel de verbos y salas que se desplazan.

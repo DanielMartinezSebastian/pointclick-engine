@@ -232,10 +232,10 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           {dark && <div className={own.dark} />}
           <Speech words={words} />
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
-          {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); aquí solo llegan los toques. */}
+          {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); y reenvían los toques como clics de ratón: un dedo suelto no cuenta. */}
           <div ref={touchRef} className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
             onPointerMove={(e) => { const n = director?.under(...pixel(e)) ?? 0; if (n !== over.n) setOver(pointed(director, n)); }}
-            onPointerUp={(e) => { if (e.button === 0) press(...pixel(e)); }} onPointerLeave={() => setOver(NOWHERE)} />
+            onPointerUp={(e) => { if (e.button === 0 && e.pointerType !== "touch") press(...pixel(e)); }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}

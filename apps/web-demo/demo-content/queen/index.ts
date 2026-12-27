@@ -49,14 +49,20 @@ export function placeOf(room: number) {
   return kit;
 }
 
-/** Cuánto mide Joe en cada fila: el juego lo da por rectángulos del suelo; donde coinciden varios, la media. */
+/** Filas por debajo de la sala: allí Joe mide lo que su dibujo, que es la referencia del motor. */
+const BEYOND = 400;
+/** Cuánto mide Joe: el juego lo da por rectángulos del suelo, que son las zonas. Fuera de ellos, la media de los de esa fila. */
 function depthScale({ id, scales }: QueenRoom) {
-  const { kit, depthOf } = placeOf(id), rows = [...new Set(scales.flatMap(([y0, , y1]) => [y0!, y1!]))].sort((a, b) => a - b);
+  const { kit, depthOf, at } = placeOf(id), sized = (percent: number) => kit.spriteHeight((JOE_HEIGHT * SCALE[1] * percent) / 100), rows = [...new Set(scales.flatMap(([y0, , y1]) => [y0!, y1!]))].sort((a, b) => a - b);
   const points = rows.map((row) => {
     const here = scales.filter(([y0, , y1]) => row >= y0! && row <= y1!).map(([y0, s0, y1, s1]) => s0! + ((s1! - s0!) * (row - y0!)) / Math.max(1, y1! - y0!));
-    return { z: depthOf(row), height: kit.spriteHeight(JOE_HEIGHT * SCALE[1] * (here.reduce((sum, s) => sum + s, 0) / here.length / 100)) };
+    return { z: depthOf(row), height: sized(here.reduce((sum, s) => sum + s, 0) / here.length) };
   });
-  return { far: points[0]!, steps: points.slice(1, -1), near: points.at(-1)! };
+  const zones = (TABLES.areas[id - 1] ?? []).map(([, x0, y0, x1, y1], i) => {
+    const [top, a, bottom, b] = scales[i]!, [left, , far] = at(x0! - 0.5, y0! - 0.5), [right, , near] = at(x1! + 0.5, y1! + 0.5);
+    return { area: [left, far, right, near] as [number, number, number, number], far: { z: depthOf(top!), height: sized(a!) }, near: { z: depthOf(bottom!), height: sized(b!) } };
+  });
+  return { far: points[0]!, steps: points.slice(1), near: { z: depthOf(rows.at(-1)! + BEYOND), height: sized(100) }, zones };
 }
 
 /** Cuándo se ve un dibujo: su objeto está a la vista con ese aspecto o, si es alguien, la marca le da ese papel. */
@@ -64,10 +70,12 @@ function visibleWhen({ object, look, state }: RoomSprite) {
   const here = cond.flag(objectKey(object!, "name"), { gte: 1 });
   return look === undefined ? cond.all(here, cond.flag(`q.g${state![0]}`, { equals: state![1]! })) : cond.all(here, cond.flag(objectKey(object!, "image"), { equals: look }));
 }
+/** En la misma fila, Joe se pinta antes que los demás: queda detrás. */
+export const BEHIND = 0.5;
 function sprite(room: QueenRoom, s: RoomSprite): SceneSprite {
   const [columns, rows] = room.size;
   const frames = s.draws.flatMap(([name, hold, x, y, w, h]) => Array.from({ length: hold }, () => ({ image: `${ASSETS}/r${room.id}/${name}.png`, rect: [x / columns, y / rows, w / columns, h / rows] as [number, number, number, number] })));
-  return { id: s.id, animation: "play", ...(s.foot === undefined ? {} : { baseZ: placeOf(room.id).depthOf(s.foot) }), ...(s.object ? { when: visibleWhen(s) } : {}), animations: { play: { fps: FPS, loop: true, frames } } };
+  return { id: s.id, animation: "play", ...(s.foot === undefined ? {} : { baseZ: placeOf(room.id).depthOf(s.foot + BEHIND) }), ...(s.object ? { when: visibleWhen(s) } : {}), animations: { play: { fps: FPS, loop: true, frames } } };
 }
 /** Lo que miran los dibujos de una sala: hay que escribirlo al entrar, aunque siga como al principio. */
 export const watchedBy = (room: QueenRoom) => ({ objects: [...new Set(room.sprites.flatMap(({ object }) => object ?? []))], slots: [...new Set(room.sprites.flatMap(({ state }) => state?.[0] ?? []))] });

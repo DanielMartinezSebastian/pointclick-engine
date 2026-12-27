@@ -1,8 +1,8 @@
 // Los actores de las escenas y de las conversaciones. El juego original mueve «figuras» a diez pasos por segundo: cada una
 // tiene un fotograma, un sitio y a veces un bucle o un destino. Aquí se calculan igual y el motor las dibuja con `setPoses`.
-import { act, getSceneAnimationState, toneAt, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
+import { act, depthRatioAt, getSceneAnimationState, getSceneState, toneAt, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
 import data from "./acting.json";
-import { ASSETS, COATS, placeOf, roomOf, TONES, VIEW, type RoomSprite } from "./index";
+import { ASSETS, BEHIND, COATS, placeOf, roomOf, TONES, VIEW, type RoomSprite } from "./index";
 import { TABLES } from "./logic/world";
 
 /** Un gesto al hablar: cuerpo, primera cabeza, cuántas más al azar, salto a las alternas, animación previa y cierre. */
@@ -12,7 +12,8 @@ type ActFrame = [number, number, number, number, number, number, number, number,
 export interface ActStep { to?: number[]; at?: number[]; scale?: number; type?: number; special?: number; ink?: string; people?: number[]; frames?: ActFrame[] }
 interface Act { banks: string[]; steps: ActStep[] }
 const ACTS = data.scenes as unknown as Record<string, Act>, FRAMES = data.frames as unknown as Record<string, [number, number, number, number]>, SPEECH = data.speech as unknown as Record<string, Gesture[]>;
-const SPOTS = data.spots as unknown as Record<string, [number, number]>, WALKS = data.walks as unknown as Record<string, number[]>;
+/** Dónde va cada objeto según el aspecto que tenga. */
+const SPOTS = data.spots as unknown as Record<string, Record<string, [number, number]>>, WALKS = data.walks as unknown as Record<string, number[]>;
 /** Tres figuras por instante [x, y, dibujo], y un sonido. La persecución y la pelea final. */
 type BamBeat = [[number, number, number], [number, number, number], [number, number, number], number];
 const BAM = data.bam as unknown as Record<number, { sfx: number; runs: BamBeat[][] }>;
@@ -55,7 +56,7 @@ export function gestureOf(name: string, state: number, dir: number) {
   return { anim: [] as string[], rest: base, heads: heads.map((n) => `${base}+${n}`), others: head.af ? heads.map((n) => `${base}+${head.af + n}`) : [], close: g.close ? `${base}+${g.close}` : null };
 }
 
-export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe) {
+export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe, /** El aspecto que tiene ahora un objeto. */ lookOf: (n: number) => number) {
   const figures = new Map<number, Figure>();
   let room = 0, drawn: string[] = [];
   /** A quién sigue la cámara (una figura), o la columna en la que se ha quedado. */
@@ -78,12 +79,14 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
     const [y0, a, y1, b] = scale as [number, number, number, number];
     return Math.round(a + ((b - a) * (y - y0)) / Math.max(1, y1 - y0));
   };
+  /** El tamaño de Joe es el que le da el motor al andar: así no cambia al pararse a hablar. */
+  const joeScale = ({ x, y }: { x: number; y: number }) => { if (roomOf(room)?.backstage) return scaleAt(x, y); const [wx, , z] = placeOf(room).at(x, y); return depthRatioAt(getSceneState().scene.depthScale, z, wx) * 100; };
   const figure = (n: number): Figure => {
     const known = figures.get(n);
     if (known) return known;
     const blank = { flip: false, shown: true, loop: null, going: null, scale: 100 }, played = n ? actor(n) : undefined;
-    const spot = SPOTS[n] ?? [0, 0];
-    const made: Figure = n === JOE ? { ...blank, ...joe.at(), scale: scaleAt(joe.at().x, joe.at().y), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
+    const spots = SPOTS[n] ?? {}, spot = spots[lookOf(n)] ?? Object.values(spots)[0] ?? [0, 0];
+    const made: Figure = n === JOE ? { ...blank, ...joe.at(), scale: joeScale(joe.at()), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
       : played ? { ...blank, x: played.at![0]!, y: played.at![1]!, scale: played.scale!, flip: TABLES.objects[n - 1]![7] === -3, bank: played.bank!, chain: `${played.stands}` }
         : { ...blank, x: spot[0], y: spot[1], bank: `${name()}.BBK`, chain: null };
     figures.set(n, made);
@@ -102,7 +105,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
       if (!f.shown) { poses[id] = null; continue; }
       if (!size) continue;
       const [w, h, hx, hy] = size, k = f.scale / 100;
-      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!)), rect: [(f.x - (f.flip ? w - hx : hx) * k) / columns, (f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
+      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!)), rect: [Math.round(f.x - (f.flip ? w - hx : hx) * k) / columns, Math.round(f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y + (n === JOE ? 0 : BEHIND)), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
     }
     drawn = Object.keys(poses).filter((id) => poses[id] !== undefined);
     getSceneAnimationState().setPoses(poses);
@@ -145,7 +148,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
     const scripted = ACTS[scene], now = scripted?.steps[index];
     if (!scripted || !now?.frames) return;
     const bankOf = (b: number) => (b === ROOM_BANK ? `${name()}.BBK` : b === JOE_BANK_SLOT ? joeBank() : scripted.banks[b - 1] ?? ""), first = figure(now.frames[0]![0]), moves: Promise<void>[] = [];
-    if (now.at) { [first.x, first.y] = now.at as [number, number]; first.shown = true; if (now.frames[0]![0] === JOE) first.scale = now.scale || scaleAt(first.x, first.y); }
+    if (now.at) { [first.x, first.y] = now.at as [number, number]; first.shown = true; if (now.frames[0]![0] === JOE) first.scale = now.scale || joeScale(first); }
     if (now.type === 1) {
       // Un bucle que sigue solo mientras pasan otras cosas.
       const [, drawn, , bank] = now.frames[0]!, frames = now.frames.map(([, n, ticks]) => [`${Math.abs(n)}`, ticks] as [string, number]);
@@ -157,7 +160,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
         const f = figure(n), walks = mx > 0 || my > 0, person = n > 0 && !!actor(n);
         f.loop = null; f.shown = drawn !== 0;
         if (!drawn) { draw(); continue; }
-        if (!(walks && person)) { f.bank = bankOf(bank); f.chain = `${Math.abs(drawn)}`; if (n === JOE) f.scale = now.scale || scaleAt(f.x, f.y); f.flip = drawn < 0; }
+        if (!(walks && person)) { f.bank = bankOf(bank); f.chain = `${Math.abs(drawn)}`; if (n === JOE) f.scale = now.scale || joeScale(f); f.flip = drawn < 0; }
         if (x || y) { f.x = x; f.y = y; }
         await wait(ticks);
         if (song && !ui.hurry()) sound(song);
@@ -284,7 +287,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
     /** Se gira una persona. */
     turn(n: number, facing: NpcFacing) { if (n !== JOE) figure(n).flip = facing === "west"; else { const f = figures.get(JOE); if (f) { f.flip = facing === "west"; f.chain = joeStands(); f.bank = joeBank(); } } draw(); },
     /** Coloca a alguien (o lo quita) sin que ande. */
-    stand(n: number, at: number[] | null) { const f = figure(n); if (at) [f.x, f.y] = at as [number, number]; f.shown = at !== null; if (n === JOE && at) f.scale = scaleAt(f.x, f.y); draw(); },
+    stand(n: number, at: number[] | null) { const f = figure(n); if (at) [f.x, f.y] = at as [number, number]; f.shown = at !== null; if (n === JOE && at) f.scale = joeScale(f); draw(); },
     async grab(how: "down" | "up" | "mid") { const f = figure(JOE); f.bank = joeBank(); for (const n of GRAB[how][SIDE[joe.facing()].dir]!) { f.chain = `${n}`; await wait(1); } f.chain = joeStands(); draw(); },
     /** Dónde tiene alguien la cabeza, y su altura de pies. */
     headOf(n: number): [number, number] { if (n === JOE && figures.get(JOE)?.shown === false) return [95, 40]; const f = figure(n), size = f.chain ? FRAMES[frameKey(room, f.bank, f.chain)] : undefined; return [f.x, f.y - ((size?.[3] ?? 40) * f.scale) / 100]; },

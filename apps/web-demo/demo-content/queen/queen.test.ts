@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { characterHeightAt, getSceneAnimationState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
+import { characterHeightAt, depthRatioAt, getSceneAnimationState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
 import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f";
 import { afterEach, expect, it } from "vitest";
@@ -92,6 +92,23 @@ it("la luz de cada sala sobre Joe cubre la sala entera", () => {
     const [width, height] = roomOf(Number(id))!.size;
     expect([id, columns * w >= width, (map.length / columns) * h >= Math.min(height, VIEW[1]), /^[0-7]+$/.test(map), tones.length]).toEqual([id, true, true, true, 8]);
   }
+});
+
+it("ninguna pieza queda fuera de su sala", () => {
+  const FAR = 400;
+  expect(ROOMS.flatMap(({ id, size: [w, h], sprites }) => sprites.filter(({ draws }) => draws.some(([, , x, y]) => Math.abs(x) > w + FAR || Math.abs(y) > h + FAR)).map((s) => `${id}:${s.id}`))).toEqual([]);
+});
+
+it("Joe mide lo que dice la zona del suelo que pisa, también donde se cruzan varias", () => {
+  const room = 6, STAIRS = [126, 95, 46], { at } = placeOf(room), { depthScale } = scenes.find(({ id }) => id === sceneOf(room))!, [x, y, percent] = STAIRS as [number, number, number], [wx, , z] = at(x, y);
+  expect(depthRatioAt(depthScale, z, wx) * 100).toBeCloseTo(percent + 1.6, -1);
+});
+
+it("una partida guardada con Joe fuera del suelo lo devuelve a él", async () => {
+  const { director, wait } = await open(), OUTSIDE = 62;
+  await wait(director.load([["q.room", 70], ["q.joe.x", OUTSIDE], ["q.joe.y", 107]]));
+  await wait(director.walkTo(150, 130));
+  expect(director.joeAt()).toEqual({ x: 150, y: 130 });
 });
 
 it("Joe habla con la luz del sitio donde está", async () => {
