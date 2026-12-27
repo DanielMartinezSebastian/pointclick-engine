@@ -3,21 +3,21 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import { Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
-import { useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
+import { depthRatioAt, useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
 
 /** Prioridad de `useFrame`: tras todas las fases del motor (la última, −0,5) y sin tomar el render. */
 const AFTER_ENGINE = -0.25;
 const now = new Vector3(), ndc = new Vector3(), target = new Vector3(), a = new Vector3(), b = new Vector3();
 
 /** `view`: cámara y tamaño con los que se midió; `base`, la escala que puso el motor antes del ajuste. */
-interface Entry { offset: Vector3; lastY: number; scaledFrom: number; feetShift: number; view: string; base: [number, number] }
+interface Entry { offset: Vector3; lastY: number; scaledFrom: number; feetShift: number; ratio: number; view: string; base: [number, number] }
 
 /**
  * Arte de píxel (`GameScene.pixelArt`) para el jugador y los NPCs: tras el movimiento y la animación de cada
  * fotograma, lleva cada sprite (`pointclick-character`) a su tamaño de textura (un texel = un píxel del fondo;
  * sin el escorzo de la cámara, que en ancho no compensa la escala por profundidad) con los pies donde los
  * dejó el motor, y lo alinea a la rejilla de píxeles del juego. Solo cambia lo que se dibuja: cuerpo, física
- * y recorrido no se tocan.
+ * y recorrido no se tocan. Con `depthScaled`, el tamaño de textura es el del primer término y encoge con la sala.
  */
 export function PixelArtCharacters() {
   const pixelArt = useSceneStore((s) => s.scene.pixelArt);
@@ -39,7 +39,7 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
     const map = entries.current;
     for (const mesh of map.keys()) if (!mesh.parent) map.delete(mesh);
     scene.traverse((o) => {
-      if (o.name === "pointclick-character" && !map.has(o as Mesh)) map.set(o as Mesh, { offset: new Vector3(), lastY: Number.NaN, scaledFrom: Number.NaN, feetShift: 0, view: "", base: [1, 1] });
+      if (o.name === "pointclick-character" && !map.has(o as Mesh)) map.set(o as Mesh, { offset: new Vector3(), lastY: Number.NaN, scaledFrom: Number.NaN, feetShift: 0, ratio: 1, view: "", base: [1, 1] });
     });
 
     // Un NPC de escala fija solo se mide una vez: si la cámara aún no estaba encuadrada, hay que repetirlo.
@@ -56,6 +56,7 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
         if (entry.scaledFrom === mesh.scale.x) mesh.scale.set(entry.base[0], entry.base[1], mesh.scale.z);
         else entry.base = [mesh.scale.x, mesh.scale.y];
         entry.view = view;
+        entry.ratio = pixelArt.depthScaled ? depthRatioAt(useSceneStore.getState().scene.depthScale, mesh.getWorldPosition(now).z) : 1;
         // Tamaño en pantalla del plano, medido proyectando sus bordes, frente al de su textura.
         const { width, height } = geometry.parameters;
         mesh.updateWorldMatrix(true, false);
@@ -66,8 +67,8 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
         const shownW = span(a.set(-width / 2, 0, 0), b.set(width / 2, 0, 0))[0];
         const shownH = span(a.set(0, -height / 2, 0), b.set(0, height / 2, 0))[1];
         const oldY = mesh.scale.y;
-        mesh.scale.x *= (image.width * k) / shownW;
-        mesh.scale.y *= (image.height * k) / shownH;
+        mesh.scale.x *= (image.width * k * entry.ratio) / shownW;
+        mesh.scale.y *= (image.height * k * entry.ratio) / shownH;
         // Los pies (borde inferior del plano) no se mueven.
         entry.feetShift = ((mesh.scale.y - oldY) * height) / 2;
         entry.scaledFrom = mesh.scale.x;
@@ -81,7 +82,7 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
       mesh.getWorldPosition(now);
       ndc.copy(now).project(camera);
       const px = ((ndc.x + 1) / 2) * size.width, py = ((1 - ndc.y) / 2) * size.height;
-      const halfW = ((image?.width ?? 0) * k) / 2, halfH = ((image?.height ?? 0) * k) / 2;
+      const halfW = ((image?.width ?? 0) * k * entry.ratio) / 2, halfH = ((image?.height ?? 0) * k * entry.ratio) / 2;
       const snappedX = Math.round((px - halfW - originX) / cellX) * cellX + originX + halfW;
       const snappedY = Math.round((py - halfH) / cellY) * cellY + halfH;
       target.set((snappedX / size.width) * 2 - 1, 1 - (snappedY / size.height) * 2, ndc.z).unproject(camera);

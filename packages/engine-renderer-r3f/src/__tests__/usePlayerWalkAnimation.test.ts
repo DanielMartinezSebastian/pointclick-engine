@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from "vitest";
 import type { PlayerWalkingState } from "@pointclick-engine/engine-core";
 import type { GameVec3 } from "@pointclick-engine/engine-core";
-import { buildCumulativeDistances, samplePathPosition } from "../hooks/usePlayerWalkAnimation";
+import { DEFAULT_SCENE_CAMERA, sceneAuthoring } from "@pointclick-engine/engine-core";
+import { buildCumulativeDistances, buildPixelDistances, samplePathPosition } from "../hooks/usePlayerWalkAnimation";
 
 describe("usePlayerWalkAnimation", () => {
   describe("hook initialization", () => {
@@ -386,5 +387,23 @@ describe("samplePathPosition", () => {
     const zeroDist = buildCumulativeDistances(zeroPts);
     const p = samplePathPosition(zeroPts, zeroDist, 0, 0.5);
     expect(p).toEqual([5, 0, 5]);
+  });
+});
+
+describe("paso en píxeles del juego", () => {
+  const pixelArt = { frame: [1600, 900] as [number, number], scale: [5, 6] as [number, number] };
+  const { floorZ, standAt } = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: pixelArt.frame } });
+  const at = (x: number, y: number) => standAt(x * 5, y * 6);
+
+  test("subir por la pantalla cuenta lo mismo que cruzarla", () => {
+    const [, across, up] = buildPixelDistances([at(100, 140), at(160, 140), at(160, 80)], pixelArt);
+    expect(across).toBeCloseTo(60, 0);
+    expect(up! - across!).toBeCloseTo(60, 0);
+  });
+
+  test("quien se ve a la mitad da pasos la mitad de largos", () => {
+    const depthScale = { far: { z: floorZ(60 * 6), height: 2 }, near: { z: floorZ(140 * 6), height: 4 } };
+    const [, far] = buildPixelDistances([at(100, 60), at(140, 60)], { ...pixelArt, depthScaled: true }, depthScale);
+    expect(far).toBeCloseTo(80, 0);
   });
 });

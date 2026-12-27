@@ -2,8 +2,8 @@
 
 import { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { GameVec3, PlayerWalkingState } from "@pointclick-engine/engine-core";
-import { useSceneStore, getGameRuntime } from "@pointclick-engine/engine-core";
+import type { GameVec3, PlayerWalkingState, SceneDepthScale, ScenePixelArt } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, depthRatioAt, sceneProjection, useSceneStore, getGameRuntime } from "@pointclick-engine/engine-core";
 import { decideWalkEvent } from "./walkEventTransition";
 
 /** World units per second at which the character walks. */
@@ -126,14 +126,15 @@ export function usePlayerWalkAnimation(
     const walkId = `${pathPoints[0]?.join(",")}->${targetPosition.join(",")}`;
     if (pathCacheRef.current?.walkId !== walkId) {
       elapsedRef.current = 0;
-      const distances = buildCumulativeDistances(pathPoints);
+      const { pixelArt, depthScale } = live.scene;
+      const distances = pixelArt?.walkSpeed ? buildPixelDistances(pathPoints, pixelArt, depthScale) : buildCumulativeDistances(pathPoints);
       const total = distances[distances.length - 1];
       pathCacheRef.current = {
         walkId,
         distances,
         total,
         // Guard against zero-length paths to avoid division by zero.
-        durationMs: total > 0 ? (total / WALK_SPEED) * 1000 : 300,
+        durationMs: total > 0 ? (total / (pixelArt?.walkSpeed ?? WALK_SPEED)) * 1000 : 300,
       };
     }
 
@@ -168,6 +169,24 @@ export function buildCumulativeDistances(pathPoints: GameVec3[]): number[] {
     const dx = pathPoints[i][0] - pathPoints[i - 1][0];
     const dz = pathPoints[i][2] - pathPoints[i - 1][2];
     distances.push(distances[i - 1] + Math.sqrt(dx * dx + dz * dz));
+  }
+  return distances;
+}
+
+/**
+ * Lo mismo en píxeles del juego sobre la pantalla: cada tramo cuenta por su eje más largo, como se movían los personajes en
+ * los juegos de la época, y más cuanto más pequeño se ve quien anda (da pasos más cortos).
+ */
+export function buildPixelDistances(pathPoints: GameVec3[], pixelArt: ScenePixelArt, depthScale?: SceneDepthScale): number[] {
+  const { worldToPixel } = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: pixelArt.frame });
+  const seen = pathPoints.map((point) => {
+    const [x, y] = worldToPixel(point);
+    return { x: x / pixelArt.scale[0], y: y / pixelArt.scale[1], ratio: pixelArt.depthScaled ? depthRatioAt(depthScale, point[2]) : 1 };
+  });
+  const distances = [0];
+  for (let i = 1; i < seen.length; i++) {
+    const a = seen[i - 1]!, b = seen[i]!;
+    distances.push(distances[i - 1]! + Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / ((a.ratio + b.ratio) / 2));
   }
   return distances;
 }

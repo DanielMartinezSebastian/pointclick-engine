@@ -217,6 +217,10 @@ export function validateSceneDepthScale(ctx: ValidationCtx, scene: GameSceneConf
   if (isNum(depthScale.far?.z) && isNum(depthScale.near?.z) && depthScale.far.z >= depthScale.near.z) {
     report(ctx, "error", "invalid-depth-scale", at, "far.z debe ser menor que near.z");
   }
+  const points = [depthScale.far, ...(depthScale.steps ?? []), depthScale.near];
+  if (depthScale.steps?.some((step, i) => !isNum(step?.z) || !isNum(step.height) || step.height <= 0 || step.z <= points[i]!.z || step.z >= depthScale.near.z)) {
+    report(ctx, "error", "invalid-depth-scale", `${at} > steps`, "steps debe ir de far a near, con alturas > 0");
+  }
   const max = depthScale.maxHeight;
   if (max !== undefined && (!isNum(max) || max <= 0)) {
     report(ctx, "error", "invalid-depth-scale", `${at} > maxHeight`, "maxHeight debe ser un numero > 0");

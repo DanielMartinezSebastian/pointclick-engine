@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pixelArt.depthScaled` and `pixelArt.walkSpeed`: pixel-art characters that shrink with the room, walking at a speed measured
+  in game pixels. `depthRatioAt`.
+- `depthScale.steps`: characters can shrink at a different rate on each stretch of the floor (rocks, stairs).
 - `createSaveGuard` tells when a game can be saved without leaving a scene or conversation half-way.
 - FIFO script lanes, per-lane interruption/cancellation, pause/resume and serializable script positions.
   Low-level sequencer resumption repeats the current action of the same script; runtime typing does not yet expose `from`.

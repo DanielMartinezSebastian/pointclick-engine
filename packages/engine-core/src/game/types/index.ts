@@ -832,6 +832,16 @@ export interface ScenePixelArt {
   frame: [number, number];
   /** Píxeles del fondo por píxel del juego, [x, y] (p. ej. [5, 6] para 320x192 en 1600x1152). */
   scale: [number, number];
+  /**
+   * Los personajes encogen con `depthScale`: a su tamaño de imagen en `near` y en proporción en el resto. Sin ella se ven
+   * siempre a su tamaño (el juego trae dibujos distintos para lejos).
+   */
+  depthScaled?: boolean;
+  /**
+   * Paso del jugador al ir a un sitio, en píxeles del juego por segundo y a tamaño completo (con `depthScaled`, menos cuanto
+   * más pequeño). Sin él anda a velocidad de mundo, que en vertical se ve más lenta: el suelo está en perspectiva.
+   */
+  walkSpeed?: number;
 }
 
 /**
@@ -913,12 +923,14 @@ export interface DepthScalePoint {
 
 /**
  * Escala de los personajes segun la profundidad, propia de la escena. La altura es lineal en `z`
- * entre `far` y `near`, se extrapola fuera y se limita a [0.5, `maxHeight`]. La evalua
+ * entre `far` y `near` (o por tramos, con `steps`), se extrapola fuera y se limita a [0.5, `maxHeight`]. La evalua
  * `characterHeightAt`.
  */
 export interface SceneDepthScale {
   far: DepthScalePoint;
   near: DepthScalePoint;
+  /** Puntos intermedios, de `far` a `near`: una sala con rocas o escaleras no encoge por igual en todo el suelo. */
+  steps?: DepthScalePoint[];
   /** Tope de altura. Por defecto, `DEFAULT_MAX_CHARACTER_HEIGHT`. */
   maxHeight?: number;
 }
