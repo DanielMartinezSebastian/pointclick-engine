@@ -50,15 +50,15 @@ semillas, las 30 partidas van del hotel a los créditos por 90 salas, sin atajos
 prueba fija. De lo escrito en código en el original solo hicieron falta los suelos cerrados y once movimientos especiales;
 los demás son animaciones.
 
-**La selva, en el navegador** (`/demos/queen`): ocho salas (J1 a J8) con sus salidas, objetos, personajes, conversaciones,
-panel de verbos, inventario y 1.321 grabaciones. `director.ts` convierte cada paso de la lógica en acciones del motor y
-también corre sin navegador (`queen.test.ts`). Empieza con el estado de una partida real recién llegada a la selva
-(`start.json`). `tools/export-rooms.mjs` saca salas, voces y letra: con otros números de sala, salen otras.
+**El juego entero, en el navegador** (`/demos/queen`): 126 salas (77 jugables; las demás solo salen en escenas), también las
+anchas y las de pantalla completa, 6.744 grabaciones, 77 melodías, los trajes de Joe, el panel original, menús, seis ranuras
+de guardado más una automática, y móvil en vertical. `director.ts` convierte cada paso de la lógica en acciones del motor
+y también corre sin navegador: el explorador, jugando sobre el motor real, llega a los créditos.
 
 **Las escenas se actúan.** `troupe.ts` mueve las figuras a diez pasos por segundo, como el original: animaciones, bucles,
 recorridos, cortes a otra sala y los gestos de cada personaje al hablar. Los fotogramas y las tablas de gestos salen de los
-datos (`tools/acting.mjs`). Una prueba representa las escenas de la selva cuyas salas están en la demo, y en ninguna falta
-una voz. Con `?test`, `queen.visit(sala)` y `queen.play("C8A.CUT")` en la consola representan una escena suelta.
+datos (`tools/acting.mjs`). Una prueba representa las 301 escenas. Con `?test`, `queen.visit(sala)` y `queen.play("C8A.CUT")` en la consola representan una escena suelta. La persecución, la pelea final y los demás movimientos con código propio están en
+`troupe.ts` (`special`).
 
 ## Lo que le faltaba al motor
 
@@ -66,20 +66,15 @@ una voz. Con `?test`, `queen.visit(sala)` y `queen.play("C8A.CUT")` en la consol
 - `setPoses`: colocar un dibujo a mano en cada instante, también el del jugador, para escenas con animación propia.
 - Un `walkTo` de guion que sustituye a otro paseo terminaba antes de llegar, con el aviso atrasado del anterior.
 
+## Cómo se genera
+
+Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/tools/`, en este orden: `export-logic.mjs`,
+`export-game.mjs` (40 s), `export-voices.mjs` (un minuto) y `export-music.mjs` (minuto y medio, con FluidSynth).
+
 ## Pendiente
 
-- La luz de los `.LUM`, efectos y música. Las figuras que el original recorta contra un borde se ven enteras.
-- Las escenas con código propio (persecución, zepelín, final) y las cabezas grandes de Faye, Azura y Frank.
-- El panel usa la letra del juego, pero no sus dibujos ni los iconos del inventario.
-- Dos salidas (al mirador y al río) llevan a salas que la demo aún no trae: se avisa y no se cruza.
-- En un móvil en vertical la sala se ve entera y pequeña (falta `createPixelCamera`); no hay teclado ni joystick.
-- Guardar partida, y las salas anchas (15 miden 640).
-
-## Orden propuesto
-
-1. ~~Prueba de una sala~~ y 2. ~~órdenes de la tabla~~: hechas.
-3. ~~Escenas `.CUT` y gestos al hablar~~: hecho para la selva; el reproductor sirve para las demás.
-4. El resto de salas (con las anchas), los iconos y el panel del juego.
-5. Luz, sonido, música, guardar, móvil e idiomas.
+- **Traducción al español** de textos e interfaz del juego (unas 35.000 palabras); las voces seguirían en inglés.
+- La luz de los `.LUM` sobre Joe, el diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
+- Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 
 Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, panel de verbos y salas que se desplazan.
