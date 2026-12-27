@@ -33,7 +33,7 @@ import { SceneTransitions } from "../scene/SceneTransitions";
 import type { CharacterDefinition } from "../sprite/character";
 import { GameCanvasControl } from "./GameCanvasControl";
 import type { GameViewportController } from "./useGameViewportController";
-import { useScenePreloader } from "./useScenePreloader";
+import { useScenePreloader, type SceneAhead } from "./useScenePreloader";
 
 /**
  * Props de editor / depuracion / entrada que el host pasa a `GameTouchSpriteRuntime`.
@@ -66,6 +66,8 @@ export type GameViewportViewProps = {
   characters?: Record<string, CharacterDefinition>;
   /** Otros aspectos que puede tomar el jugador en cada escena, para tenerlos listos (ver `useScenePreloader`). */
   playerVariants?: Record<string, readonly CharacterDefinition[]>;
+  /** Salas y sonidos que conviene adelantar desde cada escena y que no están escritos en ella (ver `useScenePreloader`). */
+  sceneAhead?: (sceneId: string) => SceneAhead;
   /** Depuracion del sprite y de las zonas de transicion. Por defecto, la del controlador. */
   debug?: boolean;
   /**
@@ -141,6 +143,7 @@ export function GameViewportView({
   character,
   characters,
   playerVariants,
+  sceneAhead,
   debug = controller.debug,
   cameraMode = "fixed",
   spriteRuntimeProps,
@@ -198,7 +201,7 @@ export function GameViewportView({
   } = controller;
 
   // Precarga: la escena actual entera antes de levantar la cortina y, en segundo plano, las vecinas.
-  useScenePreloader({ characters, player: character, playerVariants, resolveScene, onReady: handleSceneAssetsReady });
+  useScenePreloader({ characters, player: character, playerVariants, sceneAhead, resolveScene, onReady: handleSceneAssetsReady });
 
   const backgroundReady = useCallback(() => {
     handleBackgroundReady();

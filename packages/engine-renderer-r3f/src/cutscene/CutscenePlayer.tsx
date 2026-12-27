@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cutsceneAssets, cutsceneFrameRect, cutsceneStepKind, type CutsceneSequence, type CutsceneStep } from "@pointclick-engine/engine-core";
+import { audioSource, preloadAudio } from "../audio/preloadAudio";
 import { playCutsceneVoice } from "./voice";
 
 export interface CutsceneVolumes { voice?: number; sound?: number; music?: number }
@@ -50,7 +51,7 @@ const loadImage = (url: string) => new Promise<HTMLImageElement | null>((resolve
 /**
  * Reproduce una `CutsceneSequence` a pantalla completa de su contenedor: canvas del tamaño nativo escalado sin suavizar,
  * fundidos a negro, animaciones por fotogramas, voces con espera, sonido de fondo y música. Precarga sus imágenes
- * antes de empezar. Pensado para introducciones y secuencias de vídeo de aventuras clásicas.
+ * antes de empezar y va adelantando su audio. Pensado para introducciones y secuencias de vídeo de aventuras clásicas.
  */
 export function CutscenePlayer({
   sequence, onEnd, skippable = true, muted = false, volumes, renderSubtitle, skipHint = "Toca o pulsa Escape para saltar", className, style,
@@ -81,13 +82,14 @@ export function CutscenePlayer({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     ctx.imageSmoothingEnabled = false;
+    const leave = new AbortController();
     const run: Running = { cancelled: false, images: new Map(), voice: null, voiceDone: Promise.resolve(), sound: null, music: null, anim: null, stop: () => {} };
     runRef.current = run;
     setReady(false);
     setSubtitle(null);
     setOpacity(0);
     const audio = (part: keyof CutsceneVolumes, url: string, loop = false, play = true) => {
-      const el = new Audio(url);
+      const el = new Audio(audioSource(url));
       el.loop = loop;
       el.muted = mutedRef.current;
       el.volume = volumesRef.current?.[part] ?? 1;
@@ -187,13 +189,14 @@ export function CutscenePlayer({
     };
 
     void (async () => {
-      const { images } = cutsceneAssets(sequence);
+      const { images, audio: sounds } = cutsceneAssets(sequence);
       await Promise.all(images.map(async (url) => {
         const img = await loadImage(url);
         if (img) run.images.set(url, img);
       }));
       if (run.cancelled) return;
       setReady(true);
+      void preloadAudio(sounds, leave.signal);
       black();
       for (const s of sequence.steps) {
         if (run.cancelled) return;
@@ -207,6 +210,7 @@ export function CutscenePlayer({
 
     return () => {
       run.cancelled = true;
+      leave.abort();
       stopAll();
     };
   }, [sequence]);

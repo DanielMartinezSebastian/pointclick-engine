@@ -197,6 +197,7 @@ export { useTouchMouseButtons, type PinchStep, type TouchMouseButtons, type Touc
 export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom, type PixelWindowLayout } from "./viewport/pixelWindow";
 export { loadImagePacks, registerImagePacks, type ImagePack, type ImagePackManifest } from "./scene/imagePacks";
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
-export { preloadScene, useScenePreloader, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
+export { audioSource, preloadAudio } from "./audio/preloadAudio";
+export { preloadScene, useScenePreloader, type SceneAhead, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
 export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";
 export { CutscenePlayer, type CutscenePlayerProps, type CutsceneVolumes } from "./cutscene/CutscenePlayer";
