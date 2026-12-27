@@ -1,0 +1,131 @@
+/* La página del proyecto. Colores sacados de la pasarela (hierro, óxido) y del ámbar de los menús del juego. El `body` de la
+   demo no se desplaza: aquí lo hace esta caja. */
+.root {
+  --bg: #100f11; --fg: #f0e6d3; --mut: #b3aea6; --acc: #ffb648; --acc2: #7fc4bd; --card: #1a181b; --ln: #3b363a; --r: 3px; --glow: 0;
+  height: 100dvh; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; background: var(--bg); color: var(--fg);
+  font: 400 18px/1.6 var(--font-geist-sans), system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+}
+.root img { image-rendering: pixelated; }
+.root :is(a, button, [tabindex]):focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+.root :is(h1, h2, h3) { margin: 0; font-family: var(--font-landing), var(--font-pixel), monospace; font-weight: 400; text-wrap: balance; }
+.root h1 { font-size: clamp(46px, 6vw, 104px); line-height: 0.9; max-width: 32ch; }
+.root h2 { font-size: clamp(38px, 5vw, 68px); line-height: 0.95; }
+.root h3 { font-size: 32px; line-height: 1; }
+.root p { margin: 0; text-wrap: pretty; }
+
+.link, .footer a { text-decoration: underline; }
+.link { display: inline-flex; align-items: center; min-height: 48px; color: var(--fg); text-underline-offset: 5px; text-decoration-color: var(--acc); }
+.link:hover { color: var(--acc); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 24px; }
+
+/* ── Portada: la sala ocupa todo el ancho y el texto entra en su parte oscura ── */
+.hero { position: relative; overflow: hidden; }
+.scene { position: relative; cursor: pointer; overflow: hidden; height: min(72vw, 60svh); }
+.scene::after { content: ""; position: absolute; inset: 50% 0 0; pointer-events: none; background: linear-gradient(transparent, var(--bg) 72%); }
+.stage { position: absolute; left: 50%; top: 0; width: max(100%, 92svh); aspect-ratio: 1600 / 1152; transform: translate(-50%, -10.5%); }
+.stage > img { display: block; width: 100%; height: 100%; }
+.actor { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
+.heroText { position: relative; z-index: 1; margin-top: clamp(-90px, -5vw, -40px); padding: 0 max(24px, 6vw) clamp(56px, 8vw, 110px); pointer-events: none; }
+.heroText a { pointer-events: auto; }
+.kicker { font-size: 16px; color: var(--mut); }
+.heroText h1 { margin: 6px 0 16px; }
+.lead { max-width: 52ch; font-size: clamp(18px, 1.6vw, 22px); }
+
+.section { padding: clamp(64px, 9vw, 130px) max(24px, 6vw); }
+.head { display: grid; gap: 18px; max-width: 62ch; }
+.head h2 { max-width: 16ch; }
+.head p { color: var(--mut); }
+
+/* ── La sala por capas ── */
+.xray { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 24px clamp(24px, 4vw, 64px); align-items: center; margin-top: 40px; }
+.xrayView { perspective: 1800px; padding: 6% 0; }
+.xrayRoom { position: relative; width: 100%; aspect-ratio: 1600 / 1152; transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.xrayView[data-open] .xrayRoom { transform: translateY(14%) scale(0.6) rotateX(56deg) rotateZ(-32deg); }
+.layer { position: absolute; inset: 0; transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 60ms), opacity 0.25s; }
+.xrayView[data-open] .layer { transform: translateZ(calc(var(--i) * 118px)); outline: 1px solid #ffffff2e; }
+.layer[data-dim] { opacity: 0.16; }
+.layer img { position: absolute; }
+.layer:first-child img, .layer svg { inset: 0; width: 100%; height: 100%; }
+.layer svg { position: absolute; }
+.layer polygon { fill: #7fc4bd59; stroke: var(--acc2); stroke-width: 1.5; opacity: 0; transition: opacity 0.5s; }
+.layer i { position: absolute; border: 1.5px solid var(--acc); background: #ffb6482b; opacity: 0; transition: opacity 0.5s; }
+.layer i b { position: absolute; left: 0; bottom: 100%; padding: 0 5px; white-space: nowrap; background: var(--acc); color: #1c1206; font: 500 13px/1.4 var(--font-geist-sans), sans-serif; opacity: 0; }
+.xrayView[data-open] :is(.layer polygon, .layer i), .layer i:hover { opacity: 1; }
+.layer i:hover b, .layer[data-lit] i b { opacity: 1; }
+.xrayList ul { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--ln); }
+.xrayList li button { display: grid; gap: 2px; width: 100%; padding: 13px 14px; border: 0; border-bottom: 1px solid var(--ln); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.xrayList li strong { font: 400 26px/1.1 var(--font-landing), monospace; }
+.xrayList li span { font-size: 16px; line-height: 1.45; color: var(--mut); }
+.xrayList li button:hover strong, .xrayList li button[aria-pressed="true"] strong { color: var(--acc); }
+.xrayList li button[aria-pressed="true"] { background: var(--card); }
+
+/* ── Cada punto, una descarga: 59 x 22 = 1.298, y 19 x 2 = 38 ── */
+.dots { --dot: clamp(5px, 1.02vw, 14px); display: grid; gap: 44px; margin-top: 44px; }
+.dots figure { margin: 0; }
+.dots figure > div { background: radial-gradient(circle, currentColor 0 34%, transparent 38%) 0 0 / var(--dot) var(--dot); }
+.dots [data-before] { width: calc(var(--dot) * 59); height: calc(var(--dot) * 22); color: #8a8288; }
+.dots [data-after] { width: calc(var(--dot) * 19); height: calc(var(--dot) * 2); color: var(--acc); }
+.dots figcaption { margin-top: 14px; color: var(--mut); }
+.dots strong { margin-right: 10px; font: 400 44px/1 var(--font-landing), monospace; color: var(--fg); }
+.note { margin-top: 32px !important; font-size: 16px; color: var(--mut); }
+
+.phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px clamp(32px, 7vw, 110px); align-items: center; }
+.phoneFrame { width: min(300px, 74vw); justify-self: end; }
+
+/* ── Idiomas ── */
+.languages { display: grid; justify-items: center; gap: 28px; margin-top: 44px; padding: clamp(28px, 5vw, 64px) 20px; background: #0a0a14; border: 1px solid var(--ln); }
+.line { display: grid; place-items: center; width: 100%; max-width: 900px; min-height: clamp(110px, 17vw, 210px); font: 400 24px/1.2 var(--font-pixel), monospace; text-align: center; }
+.line img { width: min(100%, 720px) !important; height: auto; }
+.langButtons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.langButtons button { min-height: 44px; padding: 0 16px; border: 1px solid transparent; background: none; color: var(--mut); font: inherit; font-size: 17px; cursor: pointer; }
+.langButtons button:hover { color: var(--fg); }
+.langButtons button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+
+/* ── Tira de salas ── */
+.rooms { display: flex; gap: 14px; padding: 0 max(24px, 6vw) 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-color: #5a5358 transparent; }
+.rooms figure { flex: 0 0 clamp(260px, 36vw, 560px); margin: 0; scroll-snap-align: center; }
+.rooms img { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 1152; }
+.rooms figcaption { margin-top: 8px; font-size: 16px; color: var(--mut); }
+
+/* ── Cierre: el inventario ── */
+.end { background: var(--acc); color: #1c1206; --fg: #1c1206; --mut: #4b3410; --ln: #8a5d18; --card: #ffcb7d; }
+.end .head { max-width: 70ch; }
+.end .head h2 { max-width: 20ch; }
+.closing { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px clamp(28px, 5vw, 80px); margin-top: 48px; }
+.inventory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.inventory button { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 172px; padding: 16px; border: 2px solid #1c1206; background: none; color: inherit; font: 500 17px/1.25 var(--font-geist-sans), sans-serif; text-align: left; cursor: pointer; transition: transform 0.15s; }
+.inventory svg { width: 44px; height: 44px; }
+.inventory button:hover { background: var(--card); }
+.inventory button[aria-checked="true"] { background: #1c1206; color: #ffcb7d; transform: translateY(-5px); }
+.end.section :is(a, button):focus-visible { outline-color: #1c1206; }
+.answer { align-self: center; }
+.answer h3 { font-size: clamp(32px, 3.4vw, 46px); }
+.answer p { margin-top: 16px; max-width: 46ch; font-size: 20px; line-height: 1.55; min-height: 7.8em; animation: arrive 0.35s ease-out; }
+.end .actions { --acc: #1c1206; --bg: #ffcb7d; margin-top: 20px; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 48px; padding: 36px max(24px, 6vw) 48px; font-size: 16px; color: var(--mut); }
+.footer p { max-width: 64ch; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg); text-underline-offset: 4px; }
+
+@media (max-width: 900px) {
+  .xray, .phone, .closing { grid-template-columns: minmax(0, 1fr); }
+  .phoneFrame { justify-self: center; order: 1; }
+  .xrayView[data-open] .layer { transform: translateZ(calc(var(--i) * 46px)); }
+  .xrayView[data-open] .xrayRoom { transform: translateY(8%) scale(0.72) rotateX(54deg) rotateZ(-30deg); }
+}
+@media (max-width: 640px) {
+  /* En vertical se ve el tramo de pasarela por el que se anda. */
+  .stage { width: 104svh; left: 0; transform: translate(-7%, -6%); }
+  .scene { height: 54svh; }
+  .heroText { margin-top: -56px; }
+  .inventory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory button { min-height: 150px; padding: 13px; font-size: 16px; }
+  .answer p { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root { scroll-behavior: auto; }
+  .xrayRoom, .layer, .inventory button { transition: none; }
+  .answer p { animation: none; }
+}
