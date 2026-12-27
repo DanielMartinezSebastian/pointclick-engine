@@ -1,0 +1,242 @@
+"use client";
+// La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useFrame } from "@react-three/fiber";
+import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
+import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
+import type { Option } from "../../../demo-content/queen/logic/talk";
+import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
+import { CREDITS } from "../../../demo-content/queen/troupe";
+import { GameText } from "./GameText";
+import { isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
+import type { Strings } from "./strings";
+import own from "./queen.module.css";
+
+// ── Lo que se dice: cada frase, lo que dura su voz ──
+let line: Line | null = null, skipLine: (() => void) | null = null, speech: Line | null = null;
+/** Las columnas de la sala que se ven ahora: el texto no se sale de ellas. */
+let visible: [number, number] = [0, VIEW[0]];
+const listeners = new Set<() => void>();
+const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
+function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }: SpeechBubbleProps) {
+  const callbacks = useRef({ onDismiss, onTypingDone });
+  useEffect(() => { callbacks.current = { onDismiss, onTypingDone }; }, [onDismiss, onTypingDone]);
+  useEffect(() => {
+    if (!shown || !text || !line) return;
+    let stop = () => {};
+    const over = () => { skipLine = null; callbacks.current.onDismiss?.(); };
+    const byLength = () => { const timer = setTimeout(over, 900 + text.length * 55); stop = () => clearTimeout(timer); };
+    callbacks.current.onTypingDone?.(trigger);
+    setSpeech(line);
+    stop = voices.say(recording(line.voice), { onEnd: over, onFail: byLength });
+    skipLine = () => { stop(); over(); };
+    return () => { skipLine = null; stop(); setSpeech(null); };
+  }, [shown, text, trigger]);
+  // El motor espera algo que vivir dentro de la escena.
+  useFrame(() => undefined);
+  return null;
+}
+function Speech() {
+  const [now, setNow] = useState(speech);
+  useEffect(() => { const update = () => setNow(speech); listeners.add(update); return () => { listeners.delete(update); }; }, []);
+  return now && <GameText text={now.text} color={now.ink} at={now.at} bounds={[...visible]} />;
+}
+
+function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
+  const controller = useGameViewportController({ runtime, initialSceneId: first });
+  return <GameViewportView controller={controller} layout="container" curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
+    overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
+}
+
+/** Los créditos: cada página dura sus segundos o, si no los dice, hasta que la escena cambia de sala. */
+function Credits({ name, room, onOver }: { name: string; room: number; onOver: () => void }) {
+  const pages = CREDITS[name] ?? [], [at, setAt] = useState({ page: 0, room }), page = pages[at.page];
+  if (page && page.wait === undefined && at.room !== room) setAt({ page: at.page + 1, room });
+  useEffect(() => { if (!page?.wait) return; const timer = setTimeout(() => setAt((now) => ({ page: now.page + 1, room })), page.wait * 1000); return () => clearTimeout(timer); }, [page, room]);
+  const over = useRef(onOver), ended = !page;
+  useEffect(() => { over.current = onOver; }, [onOver]);
+  useEffect(() => { if (ended) over.current(); }, [ended]);
+  return page ? <div className={own.credits}>{page.lines.map(([x, y, text, color], i) => <span key={i} style={{ left: `calc(var(--px) * ${x})`, top: `calc(var(--py) * ${y})` }}><GameText text={text.trimEnd()} color={color} left /></span>)}</div> : null;
+}
+
+// ── El panel ──
+/** Los dibujos del panel original, de izquierda a derecha. */
+const PANEL: QueenVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.LOOK, VERB.PICK_UP, VERB.TALK, VERB.USE];
+const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.MOVE, g: VERB.GIVE, l: VERB.LOOK, p: VERB.PICK_UP, t: VERB.TALK, u: VERB.USE };
+/** El verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
+interface Order { verb: QueenVerb; first: number; name: string }
+const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#ffff30", names: "#9ff0a0" };
+const verbName = (verb: QueenVerb) => { const name = TEXTS.verbs[verb - 1]!; return name[0]!.toUpperCase() + name.slice(1); };
+/** Un dedo que se mueve más de esto está arrastrando la sala. */
+const DRAG_PX = 10, NAMES_MS = 4000;
+
+/** Lo que hay que pintar. El juego cambia por su cuenta: cada cambio publica una foto nueva, y la interfaz solo mira la foto. */
+interface Snapshot { room: number; columns: number; rows: number; busy: boolean; inScene: boolean; coat: number; items: { n: number; name: string; icon: number }[] }
+interface Pointed { n: number; name: string; verb: QueenVerb }
+const NOWHERE: Pointed = { n: 0, name: "", verb: VERB.WALK };
+function photograph(director: Director): Snapshot {
+  const { world } = director, { room } = director.view();
+  return {
+    room: room?.id ?? 0, columns: room?.size[0] ?? VIEW[0], rows: room?.size[1] ?? VIEW[1], busy: director.busy(), inScene: director.inScene(), coat: world.state(19),
+    items: world.inventory().map((n) => ({ n, name: nameOf(world.item(n, "name")), icon: world.item(n, "frame") })),
+  };
+}
+const nameFor = ({ world }: Director, n: number) => (n ? nameOf(n > 0 ? world.get(n, "name") : world.item(-n, "name")) : "");
+const pointed = (director: Director | null, n: number): Pointed => (director && n ? { n, name: nameFor(director, n), verb: director.defaultVerb(n) } : NOWHERE);
+
+export interface GameHandle { director: Director; runtime: GameRuntime }
+export function GameScreen({ start, intro, t, onReady, onSettled, onMenu, onEnd, paused }: {
+  /** La partida que se sigue; sin ella, empieza una nueva (`intro`, con la presentación). */
+  start: Saved | null; intro: boolean; t: Strings; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onEnd: () => void; paused: boolean;
+}) {
+  const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
+  const [order, setOrder] = useState(NOTHING), [over, setOver] = useState(NOWHERE), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
+  const [credits, setCredits] = useState<string | null>(null), [now, setNow] = useState<Snapshot | null>(null), [dark, setDark] = useState(false), [effect, setEffect] = useState<"flash" | "shake" | null>(null), [names, setNames] = useState<{ text: string; at: [number, number] }[]>([]);
+  const handlers = useRef({ onSettled, onEnd }), rolled = useRef<(() => void) | null>(null), rolling = useRef<string | null>(null);
+  useEffect(() => { handlers.current = { onSettled, onEnd }; }, [onSettled, onEnd]);
+
+  useEffect(() => {
+    resetGameState();
+    void loadImagePacks(`${ASSETS}/packs/index.json`);
+    const created = createGameRuntime(QUEEN_CONTENT);
+    const directing = createDirector(created, {
+      line: (next) => { line = next; }, preload: preloadImages, end: () => handlers.current.onEnd(),
+      changed: () => { setNow(photograph(directing)); if (!directing.busy()) handlers.current.onSettled(); },
+      choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
+      song: (id) => { playSong(id); if (isMusic(id)) directing.world.remember("song", id); },
+      noise: playNoise, credits: (name) => { setCredits(name); rolling.current = name; if (!name) rolled.current?.(); }, creditsOver: () => (rolling.current ? new Promise((done) => { rolled.current = done; }) : Promise.resolve()),
+      effect: (what) => { if (what === "dark" || what === "light") setDark(what === "dark"); else { setEffect(what); setTimeout(() => setEffect(null), 250); } },
+    });
+    onReady({ director: directing, runtime: created });
+    if (new URLSearchParams(location.search).has("test")) (window as unknown as { queen: Director }).queen = directing;
+    if (start) void directing.load(start).then(() => { const song = directing.world.recall("song"); if (song) playSong(song); });
+    else void directing.begin(intro);
+    queueMicrotask(() => { setRuntime(created); setDirector(directing); });
+    return () => { onReady(null); silence(); created.dispose(); setRuntime(null); setDirector(null); setQuestion(null); resetGameState(); };
+    // La partida se fija al montar: cambiarla es montar otra.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Cámara ──
+  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null);
+  const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
+  const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
+  useEffect(() => {
+    const fit = fitRef.current, room = roomRef.current;
+    if (!fit || !room || !director) return;
+    let frame = 0, painted = "", where = -1;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const box = fit.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { room: shown, x } = director.view();
+      if (!shown || shown.size[0] !== columns || shown.size[1] !== rows) return; // React aún no ha cambiado de sala
+      camera.resize([columns * SCALE[0], rows * SCALE[1]], [box.width, box.height], dpr);
+      // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse.
+      camera.update(now, { target: [x, rows / 2], jump: shown.id !== where });
+      where = shown.id;
+      const seen = camera.view();
+      if (!seen) return;
+      visible = [seen.x, seen.x + seen.columns];
+      const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round(seen.x * seen.pixel[0] * dpr) / dpr, Math.round(seen.y * seen.pixel[1] * dpr) / dpr].join();
+      if (next === painted) return;
+      painted = next;
+      const [w, h, left, top] = next.split(",").map(Number) as [number, number, number, number];
+      room.style.width = `${w}px`; room.style.height = `${h}px`; room.style.transform = `translate(${-left}px, ${-top}px)`;
+      room.style.setProperty("--px", `${seen.pixel[0]}px`); room.style.setProperty("--py", `${seen.pixel[1]}px`);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [camera, columns, rows, director]);
+
+  /** Señala algo: completa la orden, o hace lo de siempre con ello. */
+  const pick = (n: number) => {
+    if (!director) return;
+    const { world } = director;
+    const verb = order.verb || director.defaultVerb(n), state = n > 0 ? world.get(n, "state") : world.item(-n, "state");
+    if (!order.first && (verb === VERB.GIVE || (verb === VERB.USE && bits.needsOther(state) && !(n > 0 && world.get(n, "entry"))))) { setOrder({ verb, first: n, name: nameFor(director, n) }); return; }
+    setOrder(NOTHING);
+    void (order.first ? director.do(verb, order.first, n) : director.do(verb, n));
+  };
+  const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * columns, ((e.clientY - r.top) / r.height) * rows]; };
+  const finger = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const press = (x: number, y: number) => {
+    if (!director || paused) return;
+    if (skipLine) { skipLine(); return; }
+    const n = director.under(x, y);
+    setOver(pointed(director, n));
+    if (n) pick(n); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
+  };
+  const unlock = () => { voices.unlock(); resumeMusic(); };
+
+  useEffect(() => {
+    if (paused || !director) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else onMenu(); }
+      else if ((e.key === " " || e.key === ".") && skipLine) { e.preventDefault(); skipLine(); }
+      else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
+      else if (KEYS[e.key.toLowerCase()]) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [director, paused, question, onMenu]);
+  useEffect(() => { if (!names.length) return; const timer = setTimeout(() => setNames([]), NAMES_MS); return () => clearTimeout(timer); }, [names]);
+  /** Los nombres de lo que se puede tocar, encima de cada cosa. */
+  const showNames = () => {
+    if (!director || director.busy() || names.length) { setNames([]); return; }
+    const { world } = director;
+    setNames(world.objectsOf(world.room()).filter((n) => world.visible(n)).flatMap((n) => { const [x0, y0, x1, y1] = boxOf(n); return x1 > x0 + 2 ? [{ text: nameFor(director, n), at: [(x0 + x1) / 2, (y0 + y1) / 2 + 6] as [number, number] }] : []; }));
+  };
+
+  const verb = order.verb || over.verb, busy = now?.busy ?? true;
+  const command = busy && !over.n && !order.verb ? "" : [verbName(verb), ...(order.first ? [order.name, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]] : []), over.n !== order.first ? over.name : ""].filter(Boolean).join(" ");
+  const shelf = useRef<HTMLDivElement>(null), slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
+  const inScene = now?.inScene ?? false, items = now?.items ?? [];
+  return (
+    <div className={own.game} data-full={full || undefined} onPointerDownCapture={unlock}>
+      <div ref={fitRef} className={own.view} data-effect={effect ?? undefined}>
+        <div ref={roomRef} className={own.room}>
+          {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
+          {dark && <div className={own.dark} />}
+          <Speech />
+          {names.map(({ text, at }, i) => <GameText key={i} text={text} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
+          <div className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
+            onPointerMove={(e) => {
+              const from = finger.current;
+              if (from && e.pointerType !== "mouse") {
+                if (!from.dragged && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_PX) return;
+                camera.drag(e.clientX - from.x, e.clientY - from.y, performance.now());
+                finger.current = { x: e.clientX, y: e.clientY, dragged: true };
+              } else { const n = director?.under(...pixel(e)) ?? 0; if (n !== over.n) setOver(pointed(director, n)); }
+            }}
+            onPointerDown={(e) => { finger.current = { x: e.clientX, y: e.clientY, dragged: false }; if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerUp={(e) => { const was = finger.current; finger.current = null; if (was && !was.dragged) press(...pixel(e)); }}
+            onPointerCancel={() => { finger.current = null; }} onPointerLeave={() => setOver(NOWHERE)} />
+        </div>
+        {effect === "flash" && <div className={own.flash} />}
+        {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} onOver={() => rolled.current?.()} />}
+        <div className={own.corner}>
+          {inScene && !question && <button type="button" className={own.chip} onClick={() => director?.skip()}>{t.skip} ⏭</button>}
+          {!inScene && !full && <button type="button" className={own.chip} aria-label={t.names} aria-pressed={names.length > 0} onClick={showNames}>?</button>}
+          <button type="button" className={own.chip} aria-label={t.menu} data-testid="queen-menu" onClick={onMenu}>☰</button>
+        </div>
+      </div>
+      <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} /></p>
+      {question ? (
+        <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const words = text.split("*")[0]!; return <li key={index}><button type="button" aria-label={words} onClick={() => question.answer(index)}><GameText text={words} color={INK.answer} left /></button></li>; })}</ul>
+      ) : (
+        <div className={own.panel} data-idle={busy || undefined}>
+          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(v)} title={verbName(v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v })} />)}</div>
+          <div className={own.arrows}><button type="button" aria-label={t.less} onClick={() => slide(-1)} /><button type="button" aria-label={t.more} onClick={() => slide(1)} /></div>
+          <div ref={shelf} className={own.items} data-testid="queen-items">{items.map(({ n, name, icon }) => (
+            <button key={n} type="button" aria-label={name} title={name} aria-pressed={order.first === -n} onPointerEnter={() => setOver(pointed(director, -n))} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" src={iconOf(icon)} />
+            </button>
+          ))}</div>
+        </div>
+      )}
+    </div>
+  );
+}

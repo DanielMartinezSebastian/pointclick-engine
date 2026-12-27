@@ -16,6 +16,8 @@ export interface Stage extends TalkStage {
   scene(name: string, scene: Scene): Promise<void>;
   beforeStep?(name: string, scene: Scene, index: number): Promise<void>;
   step?(name: string, scene: Scene, index: number): Promise<void>;
+  /** Un movimiento con código propio: la cámara, un fogonazo, un dibujo que crece. */
+  special?(n: number): Promise<void>;
   /** Termina: dónde ha quedado Joe, si se sabe. */
   sceneOver?(): Point | null;
   /** Ya se está en `room`: hay que enseñarla. Con `door`, Joe entra por ese objeto. */
@@ -28,7 +30,9 @@ export interface Stage extends TalkStage {
 /** Un objeto de la sala (positivo) o del inventario (negativo). */
 export type Subject = number;
 
-const PINNACLE = 7, LOBBY = { room: 73, door: 584 }, ITEM = { DRESS: 56, CLOTHES: 58 }, HOTEL_ITEMS = [54, 56, 58, 59, 60, 61], STATE = { HOTEL_REMOVED: 3, DRESSED: 19, ZOMBIES: 21, RECEPTIONIST: 35, HOTEL_ESCAPE: 93, INTRO: 117 };
+/** Desde que arranca hasta que se para, hay una animación de fondo en la sala: se guarda con la partida. */
+const BAM = { START: [7, 9], STOP: [8, 10] };
+const PINNACLE = 7, TITLE = 95, LOBBY = { room: 73, door: 584 }, ITEM = { DRESS: 56, CLOTHES: 58 }, HOTEL_ITEMS = [54, 56, 58, 59, 60, 61], STATE = { HOTEL_REMOVED: 3, DRESSED: 19, ZOMBIES: 21, RECEPTIONIST: 35, HOTEL_ESCAPE: 93, INTRO: 117 };
 /** Joe va en ropa normal (0), en calzoncillos o de bailarina. */
 const DRESS = { CLOTHES: 0, UNDERWEAR: 1, DRESS: 2 };
 const COMMANDS = new Map<string, Command[]>();
@@ -72,6 +76,8 @@ export function createGame(world: World, stage: Stage) {
 
   /** Lo que algunas escenas hacen con código propio, si cambia la partida. */
   const special = async (n: number) => {
+    if (BAM.START.includes(n) || BAM.STOP.includes(n)) world.remember("bam", BAM.START.includes(n) ? 1 : 0);
+    await stage.special?.(n);
     if (n === 2) { world.take(ITEM.DRESS); world.setState(STATE.DRESSED, DRESS.DRESS); }
     else if (n === 3) { world.take(ITEM.CLOTHES); world.setState(STATE.DRESSED, DRESS.CLOTHES); }
     else if (n === 4) world.setState(STATE.DRESSED, DRESS.UNDERWEAR);
@@ -276,6 +282,8 @@ export function createGame(world: World, stage: Stage) {
     },
     /** Anda a un punto del suelo, sin más. */
     async walkTo(point: Point) { entry = destination = 0; await go(point, null); },
+    /** La presentación: el robo, los créditos y la llegada a Río. */
+    async intro() { await enter(TITLE); for (const name of ["CLOGO.CUT", "CDINT.CUT", "CRED.CUT"]) await play(name); },
     /** Empieza como el juego tras la presentación: Joe en la recepción del hotel. */
     async start() { await enter(LOBBY.room, LOBBY.door); await play("C70D.CUT"); world.setState(STATE.INTRO, 1); },
   };

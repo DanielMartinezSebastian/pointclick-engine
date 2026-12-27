@@ -1,0 +1,20 @@
+// Lo que dice la interfaz (el juego en sí está en inglés).
+export type Lang = "es" | "en";
+const es = {
+  tagline: "Una aventura gráfica de 1995, en tu navegador", continue: "Continuar", newGame: "Partida nueva", withIntro: "Con la presentación", straight: "Directamente al hotel", load: "Cargar", save: "Guardar", settings: "Ajustes", resume: "Seguir jugando", quit: "Salir al inicio", back: "Volver", about: "Acerca de", exit: "Más demos",
+  modified: "Versión modificada y gratuita. No es un producto oficial.", english: "Voces y textos en inglés.", paused: "Pausa", question: "¿Empezar de nuevo?", lose: "La partida automática se sustituirá. Las que hayas guardado se quedan.", overwrite: "¿Sustituir esta partida?", yes: "Sustituir",
+  music: "Música", sound: "Efectos", voice: "Voces", muted: "Silencio", skip: "Saltar escena", menu: "Menú", names: "Ver nombres", less: "Objetos anteriores", more: "Objetos siguientes", leave: "¿Salir al inicio?", kept: "La partida se guarda sola.",
+  slots: { title: "Partidas", save: "Guardar", load: "Cargar", slot: (n: string) => `Partida ${n}`, empty: "Vacía", corrupt: "Dañada", incompatible: "De otra versión", name: "Nombre", saveIn: (n: string) => `Guardar en ${n}`, loadFrom: (n: string) => `Cargar ${n}`, stored: "Se guardan en este navegador", back: "Volver", played: "Jugado", place: (id: string) => id, duration: (ms: number) => `${Math.floor(ms / 3600000)} h ${Math.floor(ms / 60000) % 60} min`, date: (ms: number) => new Date(ms).toLocaleDateString("es") },
+  done: "Guardada", busy: "Espera a que termine la escena", failed: "El navegador no deja guardar", end: "Fin", endText: "Has terminado Flight of the Amazon Queen.",
+  aboutText: "Flight of the Amazon Queen © John Passfield y Steven Stamatiadis (Interactive Binary Illusions, 1995). Sus autores lo hicieron gratuito en 2004. Esta versión usa los datos del juego original sobre Pointclick Engine.", licence: "Leer la licencia original",
+};
+const en: typeof es = {
+  tagline: "A 1995 graphic adventure, in your browser", continue: "Continue", newGame: "New game", withIntro: "With the intro", straight: "Straight to the hotel", load: "Load", save: "Save", settings: "Settings", resume: "Keep playing", quit: "Quit to title", back: "Back", about: "About", exit: "More demos",
+  modified: "Modified, free version. Not an official product.", english: "Voices and text in English.", paused: "Paused", question: "Start again?", lose: "The automatic save will be replaced. The games you saved stay.", overwrite: "Replace this game?", yes: "Replace",
+  music: "Music", sound: "Effects", voice: "Voices", muted: "Mute", skip: "Skip scene", menu: "Menu", names: "Show names", less: "Previous items", more: "Next items", leave: "Quit to title?", kept: "The game saves itself.",
+  slots: { title: "Saved games", save: "Save", load: "Load", slot: (n) => `Game ${n}`, empty: "Empty", corrupt: "Damaged", incompatible: "From another version", name: "Name", saveIn: (n) => `Save in ${n}`, loadFrom: (n) => `Load ${n}`, stored: "Kept in this browser", back: "Back", played: "Played", place: (id) => id, duration: (ms) => `${Math.floor(ms / 3600000)} h ${Math.floor(ms / 60000) % 60} min`, date: (ms) => new Date(ms).toLocaleDateString("en") },
+  done: "Saved", busy: "Wait for the scene to finish", failed: "The browser won't let us save", end: "The end", endText: "You have finished Flight of the Amazon Queen.",
+  aboutText: "Flight of the Amazon Queen © John Passfield and Steven Stamatiadis (Interactive Binary Illusions, 1995). Its authors made it freeware in 2004. This version runs the original game data on Pointclick Engine.", licence: "Read the original licence",
+};
+export type Strings = typeof es;
+export const strings: Record<Lang, Strings> = { es, en };

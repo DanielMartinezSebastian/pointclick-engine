@@ -11,7 +11,7 @@ const REPEAT = 0.15, LOCAL = 0.05;
 /** Con `until`, se detiene al llegar a esa sala. */
 export async function explore(seed: number, maxTurns: number, until = 0) {
   const next = randomFrom(seed), pick = <T,>(list: T[]) => list[Math.floor(next() * list.length)]!, store = memoryStore(), world = createWorld(store);
-  const rooms = new Set<number>(), scenes = new Set<string>(), told = new Map<string, number>(), tried = new Map<string, number>(), nothing = async () => {};
+  const rooms = new Set<number>(), /** Donde el jugador tiene el mando. */ acted = new Set<number>(), scenes = new Set<string>(), told = new Map<string, number>(), tried = new Map<string, number>(), nothing = async () => {};
   let ended = false, turns = 0;
   const stage: Stage = {
     say: nothing, comment: nothing, walk: nothing, grab: nothing, song: () => {}, end: () => { ended = true; }, random: (max) => Math.floor(next() * (max + 1)),
@@ -25,7 +25,8 @@ export async function explore(seed: number, maxTurns: number, until = 0) {
   const game = createGame(world, stage);
   await game.start();
   for (; turns < maxTurns && !ended && !rooms.has(until); turns++) {
-    const room = world.room(), here = world.objectsOf(room).filter(world.visible), can = (s: number) => !s || (s < 0 ? world.has(-s) : here.includes(s));
+    const room = world.room(); acted.add(room);
+    const here = world.objectsOf(room).filter(world.visible), can = (s: number) => !s || (s < 0 ? world.has(-s) : here.includes(s));
     const moves = new Map<string, [number, number, number]>(TABLES.commands.filter(({ a, b }) => can(a) && can(b)).map(({ verb, a, b }) => [`${verb},${a},${b}`, [verb, a, b]]));
     for (const n of here) if (world.get(n, "entry") > 0) moves.set(`${VERB.WALK},${n},0`, [VERB.WALK, n, 0]);
     // Lo que no sirvió en una sala puede servir en otra: a ratos cuenta solo lo probado aquí.
@@ -34,5 +35,5 @@ export async function explore(seed: number, maxTurns: number, until = 0) {
     for (const k of [key, `${room}:${key}`]) tried.set(k, (tried.get(k) ?? 0) + 1);
     await game.do(verb as QueenVerb, a, b);
   }
-  return { ended, arrived: rooms.has(until), turns, rooms, scenes, world, store };
+  return { ended, arrived: rooms.has(until), turns, rooms, acted, scenes, world, store };
 }

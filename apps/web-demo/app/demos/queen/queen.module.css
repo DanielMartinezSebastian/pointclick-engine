@@ -1,24 +1,84 @@
-.page { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #0b0f0c; color: #c9d3c4; font: 400 15px/1.45 var(--font-geist-sans), system-ui, sans-serif; }
-/* La sala (320x150 píxeles de 5x6), la línea que dice qué hará el clic y el panel, como en el juego. */
-.game { --w: min(100vw, (100dvh - 64px) * 1600 / 1260); --px: calc(var(--w) / 320); align-self: center; justify-self: center; width: var(--w); }
-.room { position: relative; width: 100%; aspect-ratio: 1600 / 900; overflow: hidden; background: #000; }
+/* El juego mide 320 x 200 píxeles suyos, que no son cuadrados: cada uno es 5 de ancho por 6 de alto. */
+.page {
+  position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: #000; color: #dfe3ee; font: 400 16px/1.45 var(--font-geist-sans), system-ui, sans-serif;
+  /* El menú, con la piedra del panel del juego. */
+  --menu-font: var(--font-pixel), monospace; --menu-display: var(--font-pixel), monospace;
+  --menu-bg: #15151b; --menu-panel: #24242e; --menu-text: #eceef7; --menu-soft: #a9adc6; --menu-accent: #ffb52e; --menu-danger: #a64733; --menu-line: #6e6f8d;
+  --menu-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M10 0h130l10 10v130l-10 10H10L0 140V10z'/%3E%3Cpath fill='%23bdbdbd' d='M12 6h126l6 6v126l-6 6H12l-6-6V12z'/%3E%3Cpath fill='%236a6a6a' d='M144 12v126l-6 6H12l-4-4h128V8h4z'/%3E%3Cpath fill='%23949494' d='M12 12h126v126H12z'/%3E%3Cpath fill='%23000' d='M42 42h66v66H42z'/%3E%3Cpath fill='%23757575' d='M22 18h14v6H22zm78 4h20v4h-20zm-76 98h10v8H24zm92 2h12v6h-12zM18 60h8v14h-8zm108 26h8v16h-8z'/%3E%3C/svg%3E");
+  --menu-button: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 0h52l4 4v52l-4 4H4l-4-4V4z'/%3E%3Cpath fill='%23b5b5b5' d='M4 4h52v52H4z'/%3E%3Cpath fill='%23555' d='M56 4v52H4l4-4h44V8z'/%3E%3Cpath fill='%236e6f8d' d='M8 8h44v44H8z'/%3E%3C/svg%3E");
+  --menu-button-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 0h52l4 4v52l-4 4H4l-4-4V4z'/%3E%3Cpath fill='%23ffd27a' d='M4 4h52v52H4z'/%3E%3Cpath fill='%23a5641a' d='M56 4v52H4l4-4h44V8z'/%3E%3Cpath fill='%233c3d63' d='M8 8h44v44H8z'/%3E%3C/svg%3E");
+  --menu-button-press: var(--menu-button-on); --menu-button-off: var(--menu-button);
+  --menu-thumb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='32' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h24v32H0z'/%3E%3Cpath fill='%23ffd27a' d='M3 3h18v26H3z'/%3E%3Cpath fill='%23a5641a' d='M18 3h3v26H3v-3h15z'/%3E%3C/svg%3E");
+  --menu-toggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h72v36H0z'/%3E%3Cpath fill='%2344455c' d='M4 4h64v28H4z'/%3E%3Cpath fill='%23a0a0a0' d='M6 6h28v24H6z'/%3E%3C/svg%3E");
+  --menu-toggle-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h72v36H0z'/%3E%3Cpath fill='%23a5641a' d='M4 4h64v28H4z'/%3E%3Cpath fill='%23ffd27a' d='M38 6h28v24H38z'/%3E%3C/svg%3E");
+  --menu-cancel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 4l16 16M20 4L4 20' stroke='%23eceef7' stroke-width='4'/%3E%3C/svg%3E");
+}
+/* Sala (150 filas), la línea de la orden (12) y el panel (40): 202 filas. */
+.game { --w: min(100vw, calc(100dvh * 320 / (202 * 1.2))); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2); position: relative; width: var(--w); user-select: none; -webkit-user-select: none; }
+.game img { display: block; max-width: none; image-rendering: pixelated; }
+.view { position: relative; width: 100%; height: calc(var(--py) * 150); overflow: hidden; background: #000; }
+.room { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
 .room canvas { image-rendering: pixelated; }
-.game img { display: block; image-rendering: pixelated; }
-.touch { position: absolute; inset: 0; z-index: 6; touch-action: none; cursor: crosshair; }
-.speech { position: absolute; z-index: 5; max-width: none; pointer-events: none; }
-.command { display: grid; justify-items: center; align-items: center; height: calc(var(--px) * 14); margin: 0; background: #000; }
-.panel { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--px) * 6); height: calc(var(--px) * 56); padding: calc(var(--px) * 3); box-sizing: border-box; background: #10170f; }
-.verbs, .items { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-content: start; overflow-y: auto; }
-.panel button, .answers button { display: block; width: 100%; min-height: calc(var(--px) * 12); padding: 0 calc(var(--px) * 2); border: 0; background: none; text-align: left; cursor: pointer; }
-.panel button:hover, .answers button:hover { filter: brightness(1.35); }
-.panel button:focus-visible, .answers button:focus-visible { outline: 1px dashed #ffff30; outline-offset: -2px; }
-.answers { height: calc(var(--px) * 56); margin: 0; padding: calc(var(--px) * 3); box-sizing: border-box; overflow-y: auto; list-style: none; background: #10170f; }
-.note { display: flex; gap: 6px 24px; align-items: center; padding: 10px 16px; min-height: 64px; box-sizing: border-box; }
-.note p { margin: 0; }
-.note a { color: #9fd0ff; white-space: nowrap; }
-/* En un móvil en vertical sobra sitio: letra y botones del tamaño de un dedo, los objetos debajo de los verbos. */
+/* Escenas y mapas ocupan las 200 filas. */
+.game[data-full] .view { height: calc(var(--py) * 200); }
+.game[data-full] :is(.panel, .answers, .command) { display: none; }
+.game[data-full] .answers { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; height: auto; background: #000a; }
+.touch { position: absolute; inset: 0; z-index: 6; cursor: crosshair; }
+.speech { position: absolute; z-index: 5; pointer-events: none; }
+.dark { position: absolute; inset: 0; z-index: 4; background: #000c; }
+.credits { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.credits span { position: absolute; }
+.flash { position: absolute; inset: 0; z-index: 8; background: #fff; }
+.view[data-effect="shake"] { transform: translateY(calc(var(--py) * 3)); }
+.command { display: grid; place-items: center; height: calc(var(--py) * 12); margin: 0; background: #000; }
+
+.corner { position: absolute; right: 8px; top: 8px; z-index: 9; display: flex; gap: 8px; }
+.chip { min-width: 40px; min-height: 40px; padding: 0 12px; border: 2px solid #000; border-radius: 4px; background: #2c2d3fd9; color: #eceef7; font: 400 20px/1 var(--menu-font); cursor: pointer; box-shadow: inset 1px 1px #8f91b0, inset -1px -1px #15151b; }
+.chip:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #ffc45f; outline: none; box-shadow: inset 1px 1px #ffd27a, inset -1px -1px #a5641a; }
+
+/* El panel del juego: 320 x 40, con ocho verbos de 20, las flechas y los objetos. */
+.panel { display: grid; grid-template-columns: calc(var(--px) * 160) calc(var(--px) * 20) minmax(0, 1fr); height: calc(var(--py) * 40); background: #6e6f8d; }
+.panel button { padding: 0; border: 0; cursor: pointer; }
+.verbs { display: grid; grid-template-columns: repeat(8, 1fr); }
+.verbs button { --s: 1; background: url(/assets/demos/queen/ui/panel.png) calc(var(--px) * var(--s) * -20 * var(--i)) 0 / calc(var(--px) * var(--s) * 320) calc(var(--py) * var(--s) * 40) no-repeat; image-rendering: pixelated; }
+.arrows { display: grid; grid-template-rows: 1fr 1fr; }
+.arrows button { background: url(/assets/demos/queen/ui/panel.png) calc(var(--px) * -160) 0 / calc(var(--px) * 320) calc(var(--py) * 40) no-repeat; image-rendering: pixelated; }
+.arrows button:last-child { background-position-y: calc(var(--py) * -20); }
+.panel button:is(:hover, :focus-visible) { filter: brightness(1.25); outline: none; }
+.panel button[aria-pressed="true"] { filter: sepia(1) saturate(3) brightness(1.15); }
+.items { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.items button { flex: 0 0 calc(var(--px) * 35); height: 100%; display: grid; place-items: center; background: none; scroll-snap-align: start; box-shadow: inset calc(var(--px) * -1) 0 #50516d; }
+.items img { width: calc(var(--px) * 32); height: calc(var(--py) * 32); }
+.answers { height: calc(var(--py) * 40); margin: 0; padding: 0 calc(var(--px) * 4); box-sizing: border-box; overflow-y: auto; list-style: none; background: #15151b; }
+.answers button { display: grid; align-items: center; width: 100%; min-height: calc(var(--py) * 10); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.answers button:is(:hover, :focus-visible) { background: #3c3d63; outline: none; }
+
+/* Portada */
+.title { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; gap: 10px; padding: 3vh 16px 12px; background: linear-gradient(#0006, #000a), url(/assets/demos/queen/r11/back.png) center / cover; image-rendering: pixelated; overflow-y: auto; text-align: center; }
+.title h1 { width: min(560px, 92vw); aspect-ratio: 320 / 111; margin: 0; background: url(/assets/demos/queen/r95/back.png) 0 0 / 100% auto; mix-blend-mode: lighten; }
+.title h1 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.title > p { margin: 0; font: 400 24px/1.1 var(--menu-font); text-shadow: 0 2px 0 #000; }
+.title > div { width: min(400px, 100%); align-content: start; }
+.title footer { font: 400 18px/1.2 var(--menu-font); color: #ccd0e4; text-shadow: 0 1px 0 #000; }
+.title a, .about a { color: #ffc45f; }
+.about { margin: 0 0 12px; font: 400 22px/1.2 var(--menu-font); }
+
+/* En un móvil en vertical sobra alto: la sala crece y sigue a Joe, y los verbos y objetos tienen el tamaño de un dedo. */
 @media (orientation: portrait) and (max-width: 700px) {
-  .panel, .answers { --px: calc(var(--w) / 210); height: auto; }
-  .panel { grid-template-columns: 1fr; gap: 8px; }
-  .panel button, .answers button { min-height: 44px; }
+  .page { place-items: start center; }
+  .game { --w: 100vw; }
+  .view { height: 52dvh; }
+  .game[data-full] .view { height: calc(var(--py) * 200); margin-top: 20dvh; }
+  .command { height: 40px; }
+  .command img, .answers img { zoom: 1.35; }
+  .panel { grid-template-columns: 1fr; height: auto; }
+  .verbs { grid-template-columns: repeat(4, 1fr); }
+  .verbs button { --s: 1.6; height: calc(var(--py) * 1.6 * 40); width: calc(var(--px) * 1.6 * 20); justify-self: center; }
+  .verbs { gap: 4px 0; padding: 4px 0; background: #2a2b38; }
+  .arrows { display: none; }
+  .items { height: 76px; }
+  .items button { flex-basis: 76px; }
+  .items img { width: 58px; height: 68px; }
+  .answers { height: auto; min-height: 30dvh; padding: 8px 12px; }
+  .answers button { min-height: 48px; }
 }
