@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createGameRuntime, getPauseState, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
-import { clampPixelWindow, GameViewportView, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps, type PinchStep } from "@pointclick-engine/engine-renderer-r3f";
+import { createPixelCamera, GameViewportView, pixelWindowZoom, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps, type PinchStep } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import {
@@ -27,19 +27,12 @@ const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false
 
 /** Pantalla nativa: 320 columnas y 192 filas de sala. Las 8 negras que el original tiene debajo no se enseñan. */
 const NATIVE_W = 320, ROOM_ROWS = 192;
-/** Seguimiento: suavizado (s), zona muerta (fracción de lo visible) y espera tras arrastrar la vista (ms). */
-const FOLLOW_SMOOTHING = 0.25;
-const DEAD_ZONE = 0.12;
-const PAN_HOLD_MS = 3000;
 /** Móvil: los textos, a la mitad de los píxeles del juego (con la pantalla tan ampliada, ocupaban demasiado). */
 const MOBILE_TEXT_SCALE = 0.5;
 /** Texto grande (ajustes): cuánto crece. */
 const LARGE_TEXT = 1.5;
 /** Lo que dura la pista de la lupa al activarla (ms). */
 const HINT_MS = 2500;
-/** Lo más que acerca el pellizco, respecto a cubrir la pantalla. */
-const MAX_ZOOM = 3;
-
 /**
  * Colores de paleta tal cual: R3F pone tone mapping ACES por defecto, que sube contraste y saturación. Sin él, cada
  * píxel sale con el color exacto de la paleta VGA. Recompila los materiales ya creados.
@@ -200,54 +193,33 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const screenRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<[number, number]>([0, 0]);
   const [fullscreen, setFullscreen] = useState(false);
-  const layout = cover ? pixelWindowZoom([box.w, box.h], available, mobile ? zoom : wholeView ? 0 : 1) : pixelWindowLayout([box.w, box.h], available, 0);
-  const { scale } = layout;
-  // Lo visible y el desplazamiento, en píxeles nativos.
-  const viewNative: [number, number] = [(layout.viewWidth / box.w) * NATIVE_W, (layout.viewHeight / box.h) * ROOM_ROWS];
+  // Lo que depende del tamaño y pinta React se pone al día al acabar el pellizco; la imagen, en cada fotograma.
+  const { scale } = pixelWindowZoom([box.w, box.h], available, zoom);
   /** Píxeles de pantalla por píxel nativo (columna, fila). */
   const pxPerNative: [number, number] = [(5 / dpr) * scale, (6 / dpr) * scale];
-  const camera = useRef({ x: -1, y: -1, pannedUntil: 0 });
+  const windowRef = useRef<HTMLDivElement>(null);
+  const [camera] = useState(() => createPixelCamera({ grid: [NATIVE_W, ROOM_ROWS] }));
 
-  // Arrastrar con el dedo mueve la vista; a los pocos segundos vuelve a Foster.
-  const onDrag = useCallback((dx: number, dy: number) => {
-    const c = camera.current;
-    c.x = clampPixelWindow(c.x - dx / pxPerNative[0], viewNative[0], NATIVE_W);
-    c.y = clampPixelWindow(c.y - dy / pxPerNative[1], viewNative[1], ROOM_ROWS);
-    c.pannedUntil = performance.now() + PAN_HOLD_MS;
+  // Arrastrar con el dedo mueve la vista y pellizcar la acerca o la aleja; a los pocos segundos vuelve a Foster.
+  const onDrag = useCallback((dx: number, dy: number) => { camera.drag(dx, dy, performance.now()); doneHelp("move"); }, [camera]);
+  const onPinch = useCallback((step: PinchStep) => {
+    const rect = fitRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    camera.pinch({ ...step, x: step.x - rect.left, y: step.y - rect.top }, performance.now());
     doneHelp("move");
-  }, [pxPerNative[0], pxPerNative[1], viewNative[0], viewNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Pellizco: acerca o aleja la cámara del juego sin que se mueva lo que hay entre los dedos. Todo sale de `zoomRef`,
-  // porque pueden llegar varios pasos entre dos pintados.
-  const zoomRef = useRef(1);
-  const onPinch = useCallback(({ scale: step, x, y, dx, dy }: PinchStep) => {
-    const el = fitRef.current, c = camera.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect(), frame: [number, number] = [1600 / dpr, (ROOM_ROWS * 6) / dpr], space: [number, number] = [rect.width, rect.height];
-    const view = (factor: number) => {
-      const l = pixelWindowZoom(frame, space, factor), px = (5 / dpr) * l.scale, py = (6 / dpr) * l.scale;
-      return { px, py, left: rect.left + (space[0] - l.viewWidth * l.scale) / 2, top: rect.top + (space[1] - l.viewHeight * l.scale) / 2, w: (l.viewWidth / frame[0]) * NATIVE_W, h: (l.viewHeight / frame[1]) * ROOM_ROWS };
-    };
-    const smallest = pixelWindowLayout(frame, space, 0).scale / pixelWindowLayout(frame, space, 1).scale;
-    const before = view(zoomRef.current), next = Math.min(MAX_ZOOM, Math.max(smallest, zoomRef.current * step)), after = view(next);
-    const nativeX = c.x + (x - dx - before.left) / before.px, nativeY = c.y + (y - dy - before.top) / before.py;
-    c.x = clampPixelWindow(nativeX - (x - after.left) / after.px, after.w, NATIVE_W);
-    c.y = clampPixelWindow(nativeY - (y - after.top) / after.py, after.h, ROOM_ROWS);
-    c.pannedUntil = performance.now() + PAN_HOLD_MS;
-    zoomRef.current = next;
-    setZoom(next);
-    doneHelp("move");
-  }, [dpr]);
-  // Con algo a pantalla completa se aleja hasta verlo entero, y al cerrarlo vuelve al zoom que hubiera.
+  }, [camera]);
+  // Sala entera en escritorio, o llenando el hueco.
+  useEffect(() => camera.setZoom(cover ? 1 : 0), [cover, camera]);
+  // Con algo a pantalla completa (un terminal) se aleja hasta verlo entero,
+  // y al cerrarlo vuelve al zoom que hubiera.
   const wholeRef = useRef(wholeView);
   useEffect(() => {
     wholeRef.current = wholeView;
     if (!wholeView) return;
-    const before = zoomRef.current, el = fitRef.current, frame: [number, number] = [1600, ROOM_ROWS * 6];
-    const space: [number, number] = [el?.clientWidth ?? 0, el?.clientHeight ?? 0], fill = pixelWindowLayout(frame, space, 1).scale;
-    const show = (factor: number) => { zoomRef.current = factor; setZoom(factor); };
-    if (fill > 0) show(pixelWindowLayout(frame, space, 0).scale / fill);
-    return () => show(before);
-  }, [wholeView]);
+    const before = camera.zoom;
+    camera.setZoom(0);
+    return () => camera.setZoom(before);
+  }, [wholeView, camera]);
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
   // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
   const { magnifier, menuOpen, held } = useBassButtons();
@@ -298,42 +270,34 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   };
 
   // Cámara: sigue a Foster o, mientras habla alguien, a quien habla; tras arrastrar, se queda quieta un rato y
-  // vuelve. Se desplaza a píxeles nativos enteros, así la rejilla de píxeles no se descuadra.
+  // vuelve. Tamaño y posición se escriben aquí, juntos y una vez por fotograma: si los pintara React, la imagen temblaría.
+  useEffect(() => { camera.resize([box.w, box.h], available, dpr); }, [camera, box.w, box.h, available, dpr]);
   useEffect(() => {
-    let frame = 0, last = performance.now(), scene = "";
-    const [vw, vh] = viewNative;
-    // Hueco aún sin medir: nada que seguir (la ventana saltará a su sitio en cuanto lo esté).
-    if (!(scale > 0)) return;
+    let frame = 0, scene = "", painted = "";
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      const c = camera.current;
-      // Mientras carga la sala nueva se ve quieta la anterior: la cámara la espera donde estaba.
-      if (scene && screenRef.current?.querySelector<HTMLElement>("[data-curtain]")?.style.opacity === "1") { frame = requestAnimationFrame(tick); return; }
-      const sceneId = useSceneStore.getState().sceneId;
-      const speaker = speakerFocus();
-      const [tx, ty] = speaker ?? playerNative();
-      const jump = c.x < 0 || sceneId !== scene;
-      scene = sceneId;
-      if (jump || (!wholeRef.current && (speaker || now >= c.pannedUntil))) {
-        const targetX = pixelWindowOffset(tx, vw, NATIVE_W, Math.max(0, c.x), vw * DEAD_ZONE);
-        const targetY = pixelWindowOffset(ty, vh, ROOM_ROWS, Math.max(0, c.y), vh * DEAD_ZONE);
-        // Al cambiar de sala (o al empezar), la ventana salta a su sitio.
-        const k = jump ? 1 : 1 - Math.exp(-dt / FOLLOW_SMOOTHING);
-        c.x = jump ? targetX : c.x + (targetX - c.x) * k;
-        c.y = jump ? targetY : c.y + (targetY - c.y) * k;
-        if (jump || speaker) c.pannedUntil = 0;
-      }
-      c.x = clampPixelWindow(c.x, vw, NATIVE_W);
-      c.y = clampPixelWindow(c.y, vh, ROOM_ROWS);
-      const x = Math.round(c.x), y = Math.round(c.y);
-      if (screenRef.current) screenRef.current.style.transform = `translate(${-x * pxPerNative[0]}px, ${-y * pxPerNative[1]}px) scale(${scale})`;
-      setBassView([x, y, vw, vh]);
       frame = requestAnimationFrame(tick);
+      const screen = screenRef.current, room = windowRef.current;
+      if (!screen || !room) return;
+      // Mientras carga la sala nueva se ve quieta la anterior: la cámara la espera donde estaba.
+      const waiting = scene && screen.querySelector<HTMLElement>("[data-curtain]")?.style.opacity === "1";
+      const sceneId = useSceneStore.getState().sceneId, speaker = speakerFocus();
+      const jump = sceneId !== scene;
+      camera.update(now, waiting || (wholeRef.current && !jump) ? undefined : { target: speaker ?? playerNative(), jump, urgent: speaker !== null });
+      const view = camera.view();
+      if (!view) return;
+      if (!waiting) scene = sceneId;
+      const next = `${view.width} ${view.height} ${view.transform}`;
+      if (next !== painted) {
+        painted = next;
+        room.style.width = `${view.width}px`; room.style.height = `${view.height}px`;
+        screen.style.transform = view.transform;
+      }
+      setBassView([view.x, view.y, view.columns, view.rows]);
+      if (!camera.pinching(now)) setZoom(camera.zoom);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [viewNative[0], viewNative[1], scale, pxPerNative[0], pxPerNative[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [camera]);
 
   // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
   useEffect(() => {
@@ -410,7 +374,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       <div className={own.body}>
         <div ref={fitRef} className={own.fit}>
           {/* La ventana mide lo que el juego; el marco y la barra salen de ella hacia fuera, sin tapar nada. */}
-          <div className={own.window} style={{ width: layout.viewWidth * scale, height: layout.viewHeight * scale }}>
+          <div ref={windowRef} className={own.window}>
           {framed && (
             <div className={own.chrome} data-testid="bass-chrome">
               <p className={own.chromeTitle}>Beneath a Steel Sky</p>
@@ -423,7 +387,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
             </div>
           )}
           <div className={own.frame}>
-            <div ref={screenRef} className={own.screen} data-game-cursor style={{ "--dpr": dpr, transform: `scale(${scale})` } as React.CSSProperties} {...pointer}>
+            <div ref={screenRef} className={own.screen} data-game-cursor style={{ "--dpr": dpr } as React.CSSProperties} {...pointer}>
               <section className={own.stage} data-testid="bass-ref">
                 {session && <Viewport layer={layer} runtime={session.runtime} port={session.port} dpr={dpr} start={start} rules={rules} characters={characters} playerCharacters={playerCharacters} playerVariants={playerVariants} sceneAhead={sceneAhead} />}
               </section>

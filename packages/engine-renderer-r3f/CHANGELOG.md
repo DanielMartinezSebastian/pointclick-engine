@@ -30,6 +30,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
   uploaded a few per frame.
 - `preloadScene` loads everything visible in a scene before the game is mounted, from a menu or an intro.
+- `createPixelCamera`: the camera of a pixel-art window (follow, drag, two-finger zoom) without React or DOM. It gives size
+  and position together, once per frame, so the picture does not shake while pinching.
 - `sceneAhead` tells the preloader what a scene may need soon that is not written in it: other scenes, music and sounds.
   `preloadAudio` downloads audio ahead and `audioSource` gives an audio port the copy to play. `CutscenePlayer` uses both.
 - Image packs: `loadImagePacks(manifestUrl)` (or `registerImagePacks`) serves the small images of a game from a few files
