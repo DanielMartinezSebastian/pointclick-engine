@@ -5,6 +5,7 @@ import { useWorldStateStore, type CutsceneSequence, type GameRuntime } from "@po
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, OPENING_START } from "../../../demo-content/bass-opening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
+import { useStrings } from "../bass-ref/lang";
 import { BassLabel } from "../bass-ref/BassLabel";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./bassOpening.module.css";
@@ -54,6 +55,7 @@ export function Subtitle({ font, text, speaker }: { font: BassFont | null; text:
 const SKIP_HINT_MS = 30_000;
 /** Aviso de la introducción, con la letra del juego: abajo, centrado y parpadeando despacio, al principio. */
 export function SkipHint() {
+  const t = useStrings();
   const [visible, setVisible] = useState(true);
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   useEffect(() => {
@@ -61,7 +63,7 @@ export function SkipHint() {
     return () => clearTimeout(timer);
   }, []);
   if (!visible) return null;
-  return <div className={own.skip} data-testid="skip-hint"><BassLabel text={touch ? "Toca la pantalla para saltar la introducción" : "Haz clic o pulsa Escape para saltar la introducción"} scale={null} align="center" /></div>;
+  return <div className={own.skip} data-testid="skip-hint"><BassLabel text={touch ? t.skipTouch : t.skipMouse} scale={null} align="center" /></div>;
 }
 
 /** Todos los aspectos que `useFoster` puede dar en cada sala. */

@@ -8,6 +8,7 @@ import {
 import { captureGameImage, CutscenePlayer, loadImagePacks, preloadAudio, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";
+import introLines from "../../../demo-content/bass-opening/intro-lines.json";
 import { OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../demo-content/bass-full";
 import { bassAhead } from "../../../demo-content/bass-full/ahead";
@@ -16,20 +17,22 @@ import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
 import { installBassFurnace } from "../../../demo-content/bass-full/furnace";
 import { installBassMachine } from "../../../demo-content/bass-full/machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "../../../demo-content/bass-full/machineVisuals";
-import { ORIGINAL_CREDITS, placeOf } from "../../../demo-content/bass-full/places";
+import { originalCredits, placeOf } from "../../../demo-content/bass-full/places";
 import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
 import { watchSaving } from "../../../demo-content/bass-full/saving";
 import { installSkies, SKY_CHARACTERS, SKY_COLORS, SKY_PLAYER_SETS } from "../../../demo-content/bass-full/sky";
 import { musicUrl } from "../../../demo-content/bass-full/sky/load";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
-import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
+import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { BassCursor } from "../bass-ref/BassCursor";
-import { HELP, resetHelp } from "../bass-ref/helpTips";
+import { resetHelp } from "../bass-ref/helpTips";
+import { activateLang, readyVoices, strings, translateRules, useLang, useStrings, voiceUrls } from "../bass-ref/lang";
+import { LANGUAGES, type Lang, type Strings } from "../bass-ref/strings";
 import { BassLabel } from "../bass-ref/BassLabel";
 import { bassAudioSettings, loadBassSettings, resetBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "../bass-ref/bassSettings";
 import { loadBassFont, type BassFont } from "../bass-ref/bassText";
@@ -38,13 +41,11 @@ import LincTerminal from "./LincTerminal";
 import theme from "./bass.module.css";
 
 const display = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-bass-display" });
-const TEXTS = new Map(BASS_FULL_RULES.map((rule) => [rule.key, rule.phrases[0] ?? ""]));
 for (const [id, color] of Object.entries(SKY_COLORS)) SPEECH_COLORS[id] ??= color;
-const GAME: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "playerCharacters" | "layer" | "title" | "blurb"> = {
+const GAME: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "playerCharacters" | "title" | "blurb"> = {
   content: BASS_FULL_CONTENT, rules: BASS_FULL_RULES, start: BASS_FULL_START,
   characters: { ...OPENING_CHARACTERS, ...MACHINE_CHARACTERS, ...SKY_CHARACTERS, "workshop-jobsworth": WORKSHOP_JOBSWORTH },
   playerCharacters: { ...WORKSHOP_PLAYER_CHARACTERS, ...FURNACE_PLAYER_CHARACTERS },
-  layer: <LincTerminal texts={(id) => TEXTS.get(`t.${id}`) ?? ""} />,
   title: "Beneath a Steel Sky · Aventura",
   blurb: "",
 };
@@ -72,18 +73,25 @@ const slots = createSaveSlots(localStorageAdapter, { gameId: "pointclick-bass:v1
 const pad = (n: number) => String(n).padStart(2, "0");
 const duration = (ms: number) => { const minutes = Math.floor(ms / 60_000); return `${pad(Math.floor(minutes / 60))} h ${pad(minutes % 60)} min`; };
 const date = (ms: number) => { const d = new Date(ms); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const ago = (ms: number) => { const minutes = Math.floor((Date.now() - ms) / 60_000); return minutes < 1 ? "hace un momento" : minutes < 60 ? `hace ${minutes} min` : date(ms); };
-const SLOT_TEXTS: SlotTexts = {
-  title: "Partidas", save: "Guardar", load: "Cargar", slot: (n) => `Partida ${n}`, empty: "Vacía", corrupt: "No se puede leer", incompatible: "De otra versión", name: "Nombre de la partida",
-  saveIn: (n) => `Guardar en ${n}`, loadFrom: (n) => `Cargar la ${n}`, stored: "Guardado en este navegador", back: "Volver", played: "Tiempo jugado", place: placeOf, duration, date,
-};
+const ago = (ms: number, t: Strings) => { const minutes = Math.floor((Date.now() - ms) / 60_000); return minutes < 1 ? t.now : minutes < 60 ? t.minutesAgo(minutes) : date(ms); };
+const slotTexts = (t: Strings): SlotTexts => ({
+  title: t.slots, save: t.save, load: t.load, slot: t.slot, empty: t.empty, corrupt: t.corrupt, incompatible: t.incompatible, name: t.slotName,
+  saveIn: t.saveIn, loadFrom: t.loadFrom, stored: t.stored, back: t.back, played: t.played, place: (id) => t.place[placeOf(id)], duration, date,
+});
+/** Lo que conviene adelantar desde cada sala, con las voces de lo que se puede hablar en ella. */
+const sceneAhead = (id: string) => { const { lines, audio, scenes } = bassAhead(id); return { scenes, audio: [...voiceUrls(lines), ...audio] }; };
+/** La introducción con los subtítulos en otro idioma. El original no los tenía: son traducción nuestra de lo que se oye. */
+function introIn(lang: Lang): CutsceneSequence {
+  const sequence = intro as unknown as CutsceneSequence;
+  if (lang === "es") return sequence;
+  const line = (voice: string) => introLines[lang][Number(/voice-(\d+)/.exec(voice)?.[1])];
+  return { ...sequence, steps: sequence.steps.map((step) => ("voice" in step && step.text ? { ...step, text: line(step.voice) || step.text } : step)) };
+}
 
 /** Una partida en curso: se monta de nuevo, con su runtime, cada vez que se empieza o se carga. */
 interface Session { id: number; /** Punto al que volver (el cargado o la entrada en la sala), con la clave del guardado del motor. */ memory: Map<string, string>; resume: boolean; playedMs: number }
 type Panel = "save" | "load" | "options" | "credits" | "original" | "help";
 type Stage = "title" | "intro" | "game" | "death";
-
-const SAVE_BLOCKED = "Ahora no se puede guardar: espera a que acabe la escena o la conversación.";
 
 /** *Beneath a Steel Sky* entero, con su menú de inicio, su pausa y sus partidas guardadas. */
 export default function BassAdventure() {
@@ -107,11 +115,25 @@ export default function BassAdventure() {
   const [leaving, setLeaving] = useState(false);
   const audio = useBassAudio();
   const { subtitles } = useBassPreferences();
+  const lang = useLang(), t = useStrings();
+  const [rules, setRules] = useState(BASS_FULL_RULES);
+  const phrases = useMemo(() => new Map(rules.map((rule) => [rule.key, rule.phrases[0] ?? ""])), [rules]);
+  const layer = useMemo(() => <LincTerminal texts={(id) => phrases.get(`t.${id}`) ?? ""} />, [phrases]);
+  const sequence = useMemo(() => introIn(lang), [lang]);
   const playerCharacters = useFoster(FOSTER_LOOK);
   const linc = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
 
   useEffect(() => { if (!packsAsked && process.env.NODE_ENV === "production") { packsAsked = true; void loadImagePacks("/assets/packs/bass/index.json"); } }, []);
   useEffect(() => { loadBassSettings(); void loadBassFont().then(setFont); const read = () => setSaved(slots.list()); read(); window.addEventListener("storage", read); return () => window.removeEventListener("storage", read); }, []);
+
+  useEffect(activateLang, []);
+  useEffect(() => {
+    let current = true;
+    document.documentElement.lang = lang;
+    // Sin red para otro idioma, se queda el que había.
+    translateRules(BASS_FULL_RULES, lang).then((next) => { if (current) setRules(next); }, () => undefined);
+    return () => { current = false; };
+  }, [lang]);
 
   const played = useCallback(() => (session?.playedMs ?? 0) + (runtimeRef.current ? runtimeRef.current.getClock().now() - startedAt.current : 0), [session]);
   const dirty = () => savedPlayed.current === null || played() - savedPlayed.current > 100;
@@ -122,15 +144,16 @@ export default function BassAdventure() {
 
   const begin = (memory: Map<string, string>, resume: boolean, playedMs: number) => {
     closeAll();
+    readyVoices();
     savedPlayed.current = resume ? playedMs : null;
     setSession((last) => ({ id: (last?.id ?? 0) + 1, memory, resume, playedMs }));
     setStage("game");
   };
-  const newGame = () => { closeAll(); setStage("intro"); };
+  const newGame = () => { closeAll(); readyVoices(); setStage("intro"); };
   const toTitle = () => { closeAll(); setSession(null); setStage("title"); };
   const loadSlot = (index: number) => {
     const slot = slots.list()[index], snapshot: GameSnapshot | null = slots.load(index);
-    if (!snapshot || slot?.status !== "saved") { setSaved(slots.list()); setMessage({ text: "Esta partida no se puede cargar.", error: true }); return; }
+    if (!snapshot || slot?.status !== "saved") { setSaved(slots.list()); setMessage({ text: t.cantLoad, error: true }); return; }
     begin(new Map([[SAVE_STORAGE_KEY, JSON.stringify(snapshot)]]), true, slot.info.playedMs);
   };
   const retry = () => { const memory = session?.memory; if (memory?.size) begin(memory, true, played()); else newGame(); };
@@ -139,7 +162,7 @@ export default function BassAdventure() {
     const runtime = runtimeRef.current;
     if (!runtime || runtime.isPaused()) return;
     setPreview(captureGameImage());
-    setCanSave(savingRef.current?.ready() ? true : SAVE_BLOCKED);
+    setCanSave(savingRef.current?.ready() ? true : strings().saveBlocked);
     useMobileInputStore.getState().deactivate();
     runtime.pause();
     setPaused(true);
@@ -174,27 +197,27 @@ export default function BassAdventure() {
     const playedMs = played();
     const result = slots.save(index, captureSnapshot(), { name, savedAt: Date.now(), playedMs, ...(preview ? { thumbnail: preview } : {}) });
     setSaved(slots.list());
-    if (!result.ok) { setMessage({ text: "No se ha podido guardar: no queda sitio en este navegador. La partida anterior sigue ahí.", error: true }); return; }
+    if (!result.ok) { setMessage({ text: t.noRoom, error: true }); return; }
     savedPlayed.current = playedMs;
-    if (leaving) toTitle(); else setMessage({ text: `Partida ${slotNumber(index)} guardada.` });
+    if (leaving) toTitle(); else setMessage({ text: t.saved(slotNumber(index)) });
   };
   const askSave = (index: number, name: string) => {
     const slot = slots.list()[index]!;
     if (slot.status === "empty") { write(index, name); return; }
-    setQuestion({ title: `¿Sobrescribir la ${slotNumber(index)}?`, text: "La partida que había se perderá.", detail: slot.status === "saved" ? `${slot.info.name} · ${placeOf(slot.info.sceneId)} · ${date(slot.info.savedAt)}` : SLOT_TEXTS[slot.status],
-      actions: [{ label: "Sobrescribir", primary: true, run: () => write(index, name) }] });
+    setQuestion({ title: t.overwrite(slotNumber(index)), text: t.overwriteText, detail: slot.status === "saved" ? `${slot.info.name} · ${t.place[placeOf(slot.info.sceneId)]} · ${date(slot.info.savedAt)}` : t[slot.status],
+      actions: [{ label: t.overwriteDo, primary: true, run: () => write(index, name) }] });
   };
   const askLoad = (index: number) => {
     if (stage !== "game" || !dirty()) { loadSlot(index); return; }
-    setQuestion({ title: "¿Cargar otra partida?", text: "El progreso no guardado se perderá.", actions: [{ label: "Cargar", primary: true, run: () => { setQuestion(null); loadSlot(index); } }] });
+    setQuestion({ title: t.loadOther, text: t.lost, actions: [{ label: t.load, primary: true, run: () => { setQuestion(null); loadSlot(index); } }] });
   };
   const askTitle = () => {
     if (!dirty()) { toTitle(); return; }
     const last = slots.latest();
-    setQuestion({ title: "¿Volver al menú principal?", text: "El progreso no guardado se perderá.", ...(last ? { detail: `Última partida guardada: ${placeOf(last.info.sceneId)} · ${ago(last.info.savedAt)}` } : {}),
+    setQuestion({ title: t.toTitle, text: t.lost, ...(last ? { detail: `${t.lastSaved}: ${t.place[placeOf(last.info.sceneId)]} · ${ago(last.info.savedAt, t)}` } : {}),
       actions: [
-        ...(canSave === true ? [{ label: "Guardar y volver", primary: true, run: () => { setQuestion(null); setLeaving(true); open("save"); } }] : []),
-        { label: "Volver sin guardar", danger: true, run: toTitle },
+        ...(canSave === true ? [{ label: t.saveAndLeave, primary: true, run: () => { setQuestion(null); setLeaving(true); open("save"); } }] : []),
+        { label: t.leave, danger: true, run: toTitle },
       ] });
   };
 
@@ -234,57 +257,57 @@ export default function BassAdventure() {
   return (
     <div ref={rootRef} className={`${theme.root} ${display.variable}`}>
       {stage === "game" && session && (
-        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} sceneAhead={bassAhead} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
+        <BassGame key={session.id} {...GAME} rules={rules} layer={layer} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} sceneAhead={sceneAhead} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
       )}
       {stage === "intro" && (
         <div className={theme.intro}><div>
-          <CutscenePlayer style={{ position: "absolute", inset: 0 }} sequence={intro as unknown as CutsceneSequence} onEnd={() => begin(new Map(), false, 0)} volumes={volumes} skipHint={<SkipHint />}
+          <CutscenePlayer style={{ position: "absolute", inset: 0 }} sequence={sequence} onEnd={() => begin(new Map(), false, 0)} volumes={volumes} skipHint={<SkipHint />}
             renderSubtitle={(text, speaker) => (subtitles ? <Subtitle font={font} text={text} speaker={speaker} /> : null)} />
         </div></div>
       )}
       {(stage === "title" || stage === "death") && <Backdrop />}
       {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
       {stage === "title" && (
-        <MenuLayer key={String(saved !== null)} label="Menú principal" active={!top} dim={false} className={theme.title}>
-          <h1>Beneath a<br />Steel Sky<small>Una aventura en Union City</small></h1>
-          <MenuPanel title="Menú principal">
+        <MenuLayer key={String(saved !== null)} label={t.mainMenu} active={!top} dim={false} className={theme.title}>
+          <h1>Beneath a<br />Steel Sky<small>{t.tagline}</small></h1>
+          <MenuPanel title={t.mainMenu}>
             <div className={menuStyles.stack}>
-              {latest && <MenuButton primary detail={`${placeOf(latest.info.sceneId)} · ${duration(latest.info.playedMs)}`} onClick={() => loadSlot(latest.index)}>Continuar</MenuButton>}
-              <MenuButton primary={saved !== null && !latest} onClick={newGame}>Nueva partida</MenuButton>
-              <MenuButton disabled={!saved?.some((s) => s.status !== "empty")} onClick={() => open("load")}>Cargar partida</MenuButton>
-              <MenuButton onClick={() => open("options")}>Opciones</MenuButton>
-              <MenuButton onClick={() => open("credits")}>Créditos</MenuButton>
+              {latest && <MenuButton primary detail={`${t.place[placeOf(latest.info.sceneId)]} · ${duration(latest.info.playedMs)}`} onClick={() => loadSlot(latest.index)}>{t.continue}</MenuButton>}
+              <MenuButton primary={saved !== null && !latest} onClick={newGame}>{t.newGame}</MenuButton>
+              <MenuButton disabled={!saved?.some((s) => s.status !== "empty")} onClick={() => open("load")}>{t.loadGame}</MenuButton>
+              <MenuButton onClick={() => open("options")}>{t.options}</MenuButton>
+              <MenuButton onClick={() => open("credits")}>{t.credits}</MenuButton>
             </div>
           </MenuPanel>
           <footer>
-            <p><span>Juego original</span> · Revolution Software<br /><span>Motor y adaptación web</span> · Daniel Martínez Sebastián</p>
-            <nav><a href="/demos">← Demos</a><a href={PROJECT} target="_blank" rel="noreferrer">Ver proyecto ↗</a></nav>
+            <p><span>{t.originalGame}</span> · © Revolution Software<br /><span>{t.engineBy}</span> · Daniel Martínez Sebastián<br /><span>{t.modified}</span></p>
+            <nav><a href="/demos">← Demos</a><a href={PROJECT} target="_blank" rel="noreferrer">{t.viewProject} ↗</a></nav>
           </footer>
         </MenuLayer>
       )}
       {stage === "death" && (
-        <MenuLayer label="Foster ha muerto" active={!top}>
-          <MenuPanel title="Foster ha muerto">
-            <p className={theme.lead}>«Reintentar» vuelve al momento en que entraste en la sala.</p>
+        <MenuLayer label={t.dead} active={!top}>
+          <MenuPanel title={t.dead}>
+            <p className={theme.lead}>{t.retryNote}</p>
             <div className={menuStyles.stack}>
-              <MenuButton primary onClick={retry}>Reintentar</MenuButton>
-              <MenuButton disabled={!latest} onClick={() => open("load")}>Cargar partida</MenuButton>
-              <MenuButton onClick={toTitle}>Menú principal</MenuButton>
+              <MenuButton primary onClick={retry}>{t.retry}</MenuButton>
+              <MenuButton disabled={!latest} onClick={() => open("load")}>{t.loadGame}</MenuButton>
+              <MenuButton onClick={toTitle}>{t.mainMenu}</MenuButton>
             </div>
           </MenuPanel>
         </MenuLayer>
       )}
       {stage === "game" && paused && (
-        <MenuLayer label="Pausa" active={!top} onBack={resume}>
-          <MenuPanel title="Pausa">
+        <MenuLayer label={t.pause} active={!top} onBack={resume}>
+          <MenuPanel title={t.pause}>
             <div className={menuStyles.stack}>
-              <MenuButton primary onClick={resume}>Reanudar</MenuButton>
-              <MenuButton onClick={() => open("save")}>Guardar partida</MenuButton>
-              <MenuButton disabled={!saved?.some((s) => s.status !== "empty")} onClick={() => open("load")}>Cargar partida</MenuButton>
-              <MenuButton onClick={() => open("options")}>Opciones</MenuButton>
-              <MenuButton onClick={() => open("help")}>Cómo se juega</MenuButton>
-              <MenuButton onClick={() => open("credits")}>Créditos</MenuButton>
-              <MenuButton onClick={askTitle}>Menú principal</MenuButton>
+              <MenuButton primary onClick={resume}>{t.resume}</MenuButton>
+              <MenuButton onClick={() => open("save")}>{t.saveGame}</MenuButton>
+              <MenuButton disabled={!saved?.some((s) => s.status !== "empty")} onClick={() => open("load")}>{t.loadGame}</MenuButton>
+              <MenuButton onClick={() => open("options")}>{t.options}</MenuButton>
+              <MenuButton onClick={() => open("help")}>{t.howTo}</MenuButton>
+              <MenuButton onClick={() => open("credits")}>{t.credits}</MenuButton>
+              <MenuButton onClick={askTitle}>{t.mainMenu}</MenuButton>
             </div>
           </MenuPanel>
         </MenuLayer>
@@ -292,7 +315,7 @@ export default function BassAdventure() {
       {layered && panels.map((panel, i) => (
         <MenuLayer key={i} label={panel} active={top === panel && i === panels.length - 1} onBack={back}>
           {(panel === "save" || panel === "load") && saved && (
-            <SlotsPanel slots={saved} mode={panel} canSave={canSave} suggestion={placeOf(getSceneState().sceneId)} preview={preview} message={message} texts={SLOT_TEXTS}
+            <SlotsPanel slots={saved} mode={panel} canSave={canSave} suggestion={t.place[placeOf(getSceneState().sceneId)]} preview={preview} message={message} texts={slotTexts(t)}
               onMode={stage === "game" && !leaving ? (mode) => { setMessage(null); setPanels((all) => [...all.slice(0, -1), mode]); } : undefined}
               onSave={askSave} onLoad={askLoad} onBack={back} />
           )}
@@ -300,13 +323,13 @@ export default function BassAdventure() {
           {panel === "help" && <Help onBack={back} onReplay={() => { resetHelp(); resume(); }} />}
           {panel === "credits" && <Credits onBack={back} onOriginal={() => open("original")} />}
           {panel === "original" && (
-            <MenuPanel title="Créditos originales" size="medium" onClose={back} closeLabel="Volver" footer={<><span>Beneath a Steel Sky</span><MenuButton primary onClick={back}>Volver</MenuButton></>}>
-              <dl className={theme.original}>{ORIGINAL_CREDITS.map(({ role, names }) => <div key={role}><dt>{role}</dt>{names && <dd>{names}</dd>}</div>)}</dl>
+            <MenuPanel title={t.originalCredits} size="medium" onClose={back} closeLabel={t.back} footer={<><span>Beneath a Steel Sky</span><MenuButton primary onClick={back}>{t.back}</MenuButton></>}>
+              <dl className={theme.original}>{originalCredits(phrases).map(({ role, names }) => <div key={role}><dt>{role}</dt>{names && <dd>{names}</dd>}</div>)}</dl>
             </MenuPanel>
           )}
         </MenuLayer>
       ))}
-      {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel="Cancelar" onCancel={() => setQuestion(null)} /></MenuLayer>}
+      {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.cancel} onCancel={() => setQuestion(null)} /></MenuLayer>}
       <BassCursor />
     </div>
   );
@@ -325,48 +348,45 @@ function Backdrop() {
   );
 }
 
-const MOUSE_HELP = [
-  "Clic izquierdo: andar o mirar.", "Clic derecho: usar o hablar.", "Las flechas también andan. Empuja hacia una puerta y la cruzas.",
-  "Objetos: arriba del todo o en su botón. Clic para coger uno y otro clic donde quieras usarlo.", "Clic derecho con un objeto en la mano: soltarlo.",
-  "Llenar: el juego ocupa la ventana y se arrastra con el ratón.", "H: mostrar u ocultar la interfaz. Escape: pausa.",
-];
 /** Cómo se juega, con la letra del juego. En el móvil son los mismos avisos que salen al jugar, y se pueden repetir. */
 function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }) {
+  const t = useStrings(), h = t.help;
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   return (
-    <MenuPanel title="Cómo se juega" size="medium" onClose={onBack} closeLabel="Volver"
-      footer={<>{touch ? <MenuButton onClick={onReplay}>Repetir avisos</MenuButton> : <span />}<MenuButton primary onClick={onBack}>Volver</MenuButton></>}>
-      <ul className={theme.help}>{(touch ? [HELP.touch, HELP.use, HELP.stick, HELP.move, HELP.names, HELP.bag, HELP.held, HELP.terminal] : MOUSE_HELP).map((text) => <li key={text}><BassLabel text={text} maxWidth={230} /></li>)}</ul>
+    <MenuPanel title={t.howTo} size="medium" onClose={onBack} closeLabel={t.back}
+      footer={<>{touch ? <MenuButton onClick={onReplay}>{t.replay}</MenuButton> : <span />}<MenuButton primary onClick={onBack}>{t.back}</MenuButton></>}>
+      <ul className={theme.help}>{(touch ? [h.touch, h.use, h.stick, h.move, h.names, h.bag, h.held, h.terminal] : t.mouseHelp).map((text) => <li key={text}><BassLabel text={text} maxWidth={230} /></li>)}</ul>
     </MenuPanel>
   );
 }
 
 function Options({ onBack }: { onBack: () => void }) {
+  const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { subtitles, largeText, bareView, fillView } = useBassPreferences();
+  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView } = useBassPreferences();
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
-    <MenuPanel title="Opciones" size="wide" onClose={onBack} closeLabel="Volver"
-      footer={<><MenuButton onClick={resetBassSettings}>Restablecer</MenuButton><MenuButton primary onClick={onBack}>Listo</MenuButton></>}>
-      <MenuTabs tabs={[{ id: "sound", label: "Sonido" }, { id: "text", label: "Idioma" }]} value={tab} onChange={setTab} />
+    <MenuPanel title={t.options} size="wide" onClose={onBack} closeLabel={t.back}
+      footer={<><MenuButton onClick={resetBassSettings}>{t.reset}</MenuButton><MenuButton primary onClick={onBack}>{t.done}</MenuButton></>}>
+      <MenuTabs tabs={[{ id: "sound", label: t.sound }, { id: "text", label: t.language }]} value={tab} onChange={setTab} />
       <div className={menuStyles.sections}>
-        <MenuSection title="Sonido" active={tab === "sound"}>
-          <MenuSlider label="Volumen general" value={audio.masterVolume} onChange={bassAudioSettings.setMasterVolume} />
-          <MenuSlider label="Música" value={audio.musicVolume} onChange={bassAudioSettings.setMusicVolume} />
-          <MenuSlider label="Efectos" value={audio.sfxVolume} onChange={bassAudioSettings.setSfxVolume} />
-          <MenuSlider label="Voces" value={audio.voiceVolume ?? 1} onChange={bassAudioSettings.setVoiceVolume} />
-          <MenuToggle label="Silenciar todo" value={audio.masterMuted} onChange={bassAudioSettings.setMasterMuted} />
-          <MenuButton onClick={test} disabled={audio.masterMuted}>Probar sonido</MenuButton>
+        <MenuSection title={t.sound} active={tab === "sound"}>
+          <MenuSlider label={t.master} value={audio.masterVolume} onChange={bassAudioSettings.setMasterVolume} />
+          <MenuSlider label={t.music} value={audio.musicVolume} onChange={bassAudioSettings.setMusicVolume} />
+          <MenuSlider label={t.effects} value={audio.sfxVolume} onChange={bassAudioSettings.setSfxVolume} />
+          <MenuSlider label={t.voiceVolume} value={audio.voiceVolume ?? 1} onChange={bassAudioSettings.setVoiceVolume} />
+          <MenuToggle label={t.muteAll} value={audio.masterMuted} onChange={bassAudioSettings.setMasterMuted} />
+          <MenuButton onClick={test} disabled={audio.masterMuted}>{t.testSound}</MenuButton>
         </MenuSection>
-        <MenuSection title="Idioma y texto" active={tab === "text"}>
-          <MenuChoice label="Idioma de textos" options={[{ id: "es", label: "Español" }]} value="es" />
-          <MenuChoice label="Idioma de voces" note="Solo en la introducción" options={[{ id: "en", label: "English" }]} value="en" />
-          <MenuToggle label="Subtítulos de las voces" value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
-          <MenuChoice label="Tamaño del texto" options={[{ id: "normal", label: "Normal" }, { id: "large", label: "Grande" }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
-          {desktop && <MenuChoice label="Encuadre" options={[{ id: "room", label: "Sala entera" }, { id: "fill", label: "Llenar" }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
-          {desktop && <MenuToggle label="Marco y barra (tecla H)" value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
-          <p className={theme.lead}>Los ajustes se conservan en este navegador.</p>
+        <MenuSection title={t.languageAndText} active={tab === "text"}>
+          <MenuSelect label={t.textLanguage} options={LANGUAGES} value={lang} onChange={(id) => setBassPreferences({ language: id })} />
+          <MenuToggle label={t.voices} note={t.voicesNote} value={voices} onChange={(value) => { setBassPreferences({ voices: value }); readyVoices(); }} />
+          <MenuToggle label={t.subtitles} value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
+          <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
+          {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
+          {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
+          <p className={theme.lead}>{t.kept}</p>
         </MenuSection>
       </div>
     </MenuPanel>
@@ -374,23 +394,24 @@ function Options({ onBack }: { onBack: () => void }) {
 }
 
 function Credits({ onBack, onOriginal }: { onBack: () => void; onOriginal: () => void }) {
+  const t = useStrings();
   return (
-    <MenuPanel title="Créditos" size="wide" onClose={onBack} closeLabel="Volver" footer={<><span>pointclick-engine</span><MenuButton onClick={onBack}>Volver</MenuButton></>}>
+    <MenuPanel title={t.credits} size="wide" onClose={onBack} closeLabel={t.back} footer={<><span>pointclick-engine</span><MenuButton onClick={onBack}>{t.back}</MenuButton></>}>
       <div className={theme.credits}>
         <section>
-          <h3>Juego original</h3>
+          <h3>{t.originalGame}</h3>
           <strong>Beneath a Steel Sky</strong>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img alt="Revolution" src="/assets/demos/bass-opening/intro/screen-01.png" />
-          <p>Revolution Software<br /><span>En colaboración con Dave Gibbons</span></p>
-          <MenuButton onClick={onOriginal}>Ver créditos originales</MenuButton>
+          <p>© Revolution Software<br /><span>{t.withGibbons}</span><br />{t.modified}<br /><a href="/assets/demos/bass/readme.txt" target="_blank" rel="noreferrer">{t.license} ↗</a></p>
+          <MenuButton onClick={onOriginal}>{t.viewOriginal}</MenuButton>
         </section>
         <section>
-          <h3>Motor y adaptación web</h3>
+          <h3>{t.engineBy}</h3>
           <strong>Point &amp; Click Game Engine</strong>
-          <p><span>Creado por</span><br />Daniel Martínez Sebastián</p>
-          <p><span>Motor de aventuras 2D / 2.5D</span></p>
-          <a className={menuStyles.button} data-primary data-autofocus href={PROJECT} target="_blank" rel="noreferrer">Ver proyecto en GitHub ↗</a>
+          <p><span>{t.createdBy}</span><br />Daniel Martínez Sebastián</p>
+          <p><span>{t.engineKind}</span></p>
+          <a className={menuStyles.button} data-primary data-autofocus href={PROJECT} target="_blank" rel="noreferrer">{t.viewGithub} ↗</a>
         </section>
       </div>
     </MenuPanel>

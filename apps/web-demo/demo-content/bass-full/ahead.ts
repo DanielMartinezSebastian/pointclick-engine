@@ -16,9 +16,9 @@ const MAX_MUSIC = 2;
  * aparte que se nombran unas a otras: aquí se sigue esa cadena, primero lo más cercano. Las rutinas van sin convertir,
  * con las salas por su número de pantalla.
  */
-export function bassAhead(id: string): Required<SceneAhead> {
+export function bassAhead(id: string): Required<SceneAhead> & { /** Frases que pueden decirse, primero las más cercanas. */ lines: number[] } {
   const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === id);
-  const scenes = new Set<string>(), sounds = new Set<string>(), music = new Set<string>(), seen = new Set<unknown>();
+  const lines = new Set<number>(), scenes = new Set<string>(), sounds = new Set<string>(), music = new Set<string>(), seen = new Set<unknown>();
   const queue: unknown[] = [scene?.onEnter, ...(logic.get(id) ?? []).map(({ routine }) => subs.get(routine ?? "")), scene?.hotspots, scene?.npcs, scene?.transitions];
   const walk = (value: unknown): void => {
     if (!value || typeof value !== "object" || seen.has(value)) return;
@@ -26,6 +26,7 @@ export function bassAhead(id: string): Required<SceneAhead> {
     const node = value as Node, args = node.args as Node | undefined;
     if (typeof node.changeScene === "number") scenes.add(sceneId(node.changeScene));
     else if (typeof node.changeScene === "string") scenes.add(node.changeScene);
+    if (typeof node.say === "string" && node.say.startsWith("t.")) lines.add(Number(node.say.slice(2)));
     if (typeof node.playSfx === "string") sounds.add(node.playSfx);
     if (node.setFlag === "music" && typeof node.value === "string" && node.value !== "off") music.add(musicUrl(node.value));
     const sound = node.call === "sky.fx" ? sfx.get(String(args?.sample)) : undefined;
@@ -38,5 +39,5 @@ export function bassAhead(id: string): Required<SceneAhead> {
   scenes.delete(id);
   // Las salas del comienzo no cambian de música por guion: sus pistas están escritas en ellas.
   if (!logic.has(id)) for (const track of [scene?.music, ...(scene?.music?.variants ?? [])]) if (track?.trackUrl) music.add(track.trackUrl);
-  return { scenes: [...scenes], audio: [...sounds, ...[...music].slice(0, MAX_MUSIC)] };
+  return { scenes: [...scenes], audio: [...sounds, ...[...music].slice(0, MAX_MUSIC)], lines: [...lines] };
 }

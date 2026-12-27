@@ -8,7 +8,7 @@ const PREFIX = "pointclick-bass:v1:slot-";
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 
 async function open(options) {
-  const context = await browser.newContext(options), page = await context.newPage(), errors = [];
+  const context = await browser.newContext({ locale: "es-ES", ...options }), page = await context.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   const status = page.getByTestId("bass-status"), player = page.getByTestId("bass-player");
   const button = (name) => page.getByRole("button", { name, exact: true });

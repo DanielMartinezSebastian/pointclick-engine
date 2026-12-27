@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createGameRuntime, getPauseState, resetGameState, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getPauseState, resetGameState, registerRule, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
 import { createPixelCamera, GameViewportView, pixelWindowZoom, useGameViewportController, useTouchMouseButtons, type DialogueChoicesProps, type PinchStep } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
@@ -12,6 +12,7 @@ import {
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
+import { useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
 import { doneHelp } from "./helpTips";
 import { BassLabel } from "./BassLabel";
@@ -177,6 +178,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const [dpr, setDpr] = useState(1);
   const pointer = useBassPointer();
   // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
+  const t = useStrings();
   const muted = useBassAudio().masterMuted;
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
   const { largeText, bareView, fillView } = useBassPreferences();
@@ -341,24 +343,27 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Otro idioma a mitad de partida: mismas claves, otras frases.
+  useEffect(() => { if (session) for (const rule of rules) registerRule(rule); }, [rules, session]);
+
   // Objetos (la barra del juego), lupa, sonido y menú. Con ratón no hace falta lupa: el puntero ya enseña los nombres.
   const controls = (<>
-    <KitButton icon="inventory" label="Objetos" text="Objetos" pressed={menuOpen} onClick={toggleBassMenu} />
-    {mobile && <KitButton icon="explore" label="Explorar: tocar solo para ver nombres" text="Explorar" pressed={magnifier} onClick={() => { setBassMagnifier(!magnifier); setHint(!magnifier); }} />}
-    <KitButton icon={muted ? "sound-off" : "sound-on"} label={muted ? "Activar el sonido" : "Silenciar el sonido"} text="Sonido" minor onClick={toggleMuted} />
-    {onMenu && <KitButton icon="pause" label="Pausa" text="Pausa" minor onClick={onMenu} />}
+    <KitButton icon="inventory" label={t.items} text={t.items} pressed={menuOpen} onClick={toggleBassMenu} />
+    {mobile && <KitButton icon="explore" label={t.exploreLabel} text={t.explore} pressed={magnifier} onClick={() => { setBassMagnifier(!magnifier); setHint(!magnifier); }} />}
+    <KitButton icon={muted ? "sound-off" : "sound-on"} label={muted ? t.soundOn : t.soundOff} text={t.sound} minor onClick={toggleMuted} />
+    {onMenu && <KitButton icon="pause" label={t.pause} text={t.pause} minor onClick={onMenu} />}
   </>);
-  const fullscreenButton = <KitButton icon="fullscreen" label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"} text="Pantalla completa" minor onClick={toggleFullscreen} />;
+  const fullscreenButton = <KitButton icon="fullscreen" label={fullscreen ? t.exitFullscreen : t.fullscreen} text={t.fullscreen} minor onClick={toggleFullscreen} />;
   const desktopButtons = (<>
-    <KitButton label={fillView ? "Ver la sala entera" : "Llenar la ventana: la cámara sigue a Foster y se arrastra con el ratón"} text={fillView ? "Sala entera" : "Llenar"} onClick={() => setBassPreferences({ fillView: !fillView })} />
-    <KitButton label="Ocultar la interfaz (H la recupera)" text="Ocultar (H)" onClick={toggleBareView} />
+    <KitButton label={fillView ? t.seeWhole : t.fillLabel} text={fillView ? t.wholeRoom : t.fill} onClick={() => setBassPreferences({ fillView: !fillView })} />
+    <KitButton label={t.hideLabel} text={t.hide} onClick={toggleBareView} />
   </>);
   const heldChip = held && (
     <div className={own.held}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img alt="" src={held.icon} />
       <BassLabel text={phrases.get(held.name) ?? held.name} maxWidth={90} />
-      <button type="button" aria-label="Soltar el objeto" onClick={releaseBassItem} />
+      <button type="button" aria-label={t.drop} onClick={releaseBassItem} />
     </div>
   );
 
@@ -378,7 +383,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           {framed && (
             <div className={own.chrome} data-testid="bass-chrome">
               <p className={own.chromeTitle}>Beneath a Steel Sky</p>
-              <div className={own.dock} role="toolbar" aria-label="Controles">
+              <div className={own.dock} role="toolbar" aria-label={t.controls}>
                 {controls}
                 {fullscreenButton}
                 {desktopButtons}
@@ -395,9 +400,9 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           </div>
           </div>
         </div>
-        {fillView && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label="Controles" data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
+        {fillView && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
         {mobile && <BassHelp top={menuOpen ? Math.round(26 * pxPerNative[1]) : 0} />}
-        {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text="Toca para ver nombres" /></p>}
+        {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text={t.tapNames} /></p>}
         {/* Móvil, abajo a la izquierda (el joystick va a la derecha): objetos y lupa, los que más se usan, al alcance del
             pulgar; pausa, sonido y pantalla completa, encima y más pequeños. */}
         {mobile && <div className={own.corner}>{heldChip}<div className={own.thumbButtons}>{controls}{fullscreenButton}</div></div>}

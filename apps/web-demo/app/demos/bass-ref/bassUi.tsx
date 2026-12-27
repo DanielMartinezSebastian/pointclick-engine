@@ -15,6 +15,8 @@ import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type Spe
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
+import { speak } from "./lang";
+import { useBassPreferences } from "./bassSettings";
 import { loadBassFont, renderBassText, renderChooserLine, type BassFont } from "./bassText";
 import { SPEECH_COLORS } from "./characters";
 
@@ -76,7 +78,7 @@ function menuHit([px, py]: [number, number], view: View): MenuHit | null {
 // ── Estado compartido entre el canvas (quien habla) y la capa HTML ────────────────────────────────────────────
 /** Trozo visible de la pantalla en píxeles nativos: x, y, ancho y alto. */
 type View = [number, number, number, number];
-interface SpeechState { id: number; text: string; npc: boolean; feet: [number, number] | null }
+interface SpeechState { id: number; text: string; npc: boolean; feet: [number, number] | null; /** Se está oyendo: sin subtítulos no hace falta escribirla. */ voiced?: boolean }
 interface UiState {
   speech: SpeechState | null;
   pointer: [number, number] | null;
@@ -193,7 +195,13 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
       callbacks.current.onDismiss?.();
     };
     // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
-    const cancel = (getGameRuntime()?.getClock() ?? systemClock).setTimeout(close, ([...line].length + 7) * CYCLE_MS);
+    const byLength = () => (getGameRuntime()?.getClock() ?? systemClock).setTimeout(close, ([...line].length + 7) * CYCLE_MS);
+    // Con voz, la frase dura lo que la voz (y si no llega a sonar, lo que su texto).
+    const voice = speak(useDialogStore.getState().key ?? null, {
+      onStart: () => { if (state.speech?.id === trigger) set({ speech: { ...state.speech, voiced: true } }); },
+      onEnd: close, onFail: () => { if (!closed) cancel = byLength(); },
+    });
+    let cancel = voice ? () => undefined : byLength();
     // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
     const off = registerSpeechSkip(() => {
       const speaker = useDialogStore.getState().speaker;
@@ -201,7 +209,9 @@ export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTy
       close();
     });
     return () => {
+      closed = true;
       cancel();
+      voice?.();
       off();
       if (state.speech?.id === trigger) set({ speech: null });
     };
@@ -351,6 +361,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { speech, pointer, menuOpen, menuScroll, held, view, touch, magnifier, textScale: ts } = useUi();
+  const { subtitles } = useBassPreferences();
   const [viewX, viewY, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
   // Quien habla (id del NPC; sin él, el jugador): su color de texto y su alto, para ponerlo sobre su cabeza.
@@ -370,10 +381,10 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const pointerWidth = Math.floor(Math.min(POINTER_WIDTH, (viewW - 2) / ts));
 
   const speechImage = useMemo(() => {
-    if (!font || !speech) return null;
+    if (!font || !speech || (speech.voiced && !subtitles)) return null;
     const block = renderBassText(font, speech.text, speechWidth, SPEECH_COLORS[speaker] ?? font.colors.pointer, "center");
     return { src: block.canvas.toDataURL(), height: block.height };
-  }, [font, speech?.id, speech?.text, speaker, speechWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [font, speech?.id, speech?.text, speech?.voiced, subtitles, speaker, speechWidth]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Con la barra abierta, el puntero sobre ella solo ve sus objetos.
   const overMenu = hit !== null;

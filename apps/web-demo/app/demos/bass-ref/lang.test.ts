@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, it } from "vitest";
+import introLines from "../../../demo-content/bass-opening/intro-lines.json";
+import { BASS_FULL_RULES } from "../../../demo-content/bass-full";
+import { bassAhead } from "../../../demo-content/bass-full/ahead";
+import { BASS_FULL_CONTENT } from "../../../demo-content/bass-full";
+import { detectLang } from "./lang";
+import { LANGUAGES, STRINGS } from "./strings";
+
+const read = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "public/assets/demos/bass", file), "utf8")) as T;
+
+it("cada idioma tiene todos los textos del juego", () => {
+  const keys = BASS_FULL_RULES.map((rule) => rule.key).filter((key) => key.startsWith("t.")).map((key) => key.slice(2));
+  expect(keys.length).toBeGreaterThan(3500);
+  for (const { id } of LANGUAGES) if (id !== "es") {
+    const texts = read<Record<string, string>>(`lang/${id}.json`);
+    expect(keys.filter((key) => texts[key] === undefined), id).toEqual([]);
+    expect(introLines[id]).toHaveLength(88);
+  }
+});
+
+it("los avisos con la letra del juego no usan signos que no tiene", () => {
+  for (const [id, t] of Object.entries(STRINGS)) for (const text of [...Object.values(t.help), ...t.mouseHelp, t.tapNames, t.skipTouch, t.skipMouse]) expect(text, id).not.toMatch(/[()/[\]*+=_#@]/);
+});
+
+it("casi todo lo que se dice tiene voz", () => {
+  const index = read<Record<string, [string, [number, number][]]>>("voices/index.json");
+  const voiced = new Set(Object.values(index).flatMap(([, lines]) => lines.map(([line]) => line)));
+  const said = new Set(BASS_FULL_CONTENT.scenes.flatMap((scene) => bassAhead(scene.id).lines));
+  expect([...said].filter((line) => voiced.has(line)).length / said.size).toBeGreaterThan(0.9);
+});
+
+it("elige el idioma del navegador", () => {
+  expect(detectLang(["es-ES", "en"])).toBe("es");
+  expect(detectLang(["ca", "fr"])).toBe("es");
+  expect(detectLang(["ja", "pt-BR"])).toBe("pt");
+  expect(detectLang(["ja"])).toBe("en");
+});

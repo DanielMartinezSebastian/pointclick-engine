@@ -1,7 +1,7 @@
 "use client";
 // Piezas de un menú de juego: capas con foco y teclado, marco, botones, ranuras de guardado, ajustes y avisos.
 // No saben de ningún juego: los textos llegan por props y el aspecto, por variables CSS (ver gameMenu.module.css).
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { SaveSlot } from "@pointclick-engine/engine-core";
 import own from "./gameMenu.module.css";
 
@@ -161,8 +161,23 @@ export function MenuSlider({ label, value, onChange, disabled }: { label: string
     </label>
   );
 }
-export function MenuToggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
-  return <div className={own.row}><span>{label}</span><button type="button" role="switch" aria-checked={value} aria-label={label} className={own.toggle} onClick={() => onChange(!value)} /></div>;
+export function MenuToggle({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (value: boolean) => void }) {
+  return <div className={own.row}><span>{label}{note && <small>{note}</small>}</span><button type="button" role="switch" aria-checked={value} aria-label={label} className={own.toggle} onClick={() => onChange(!value)} /></div>;
+}
+/** Una opción entre muchas: se enseña la elegida, y dos flechas (o las del teclado) pasan a las demás. */
+export function MenuSelect<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+  const at = options.findIndex((o) => o.id === value);
+  const move = (step: number) => onChange(options[(at + step + options.length) % options.length]!.id);
+  const onKeyDown = (e: ReactKeyboardEvent) => { if (e.key === "ArrowLeft") move(-1); else if (e.key === "ArrowRight") move(1); };
+  return (
+    <div className={own.row} role="group" aria-label={label}><span>{label}</span>
+      <span className={own.choice} onKeyDown={onKeyDown}>
+        <button type="button" aria-label={`${label}: ${options.at(at - 1)!.label}`} onClick={() => move(-1)}>&lt;</button>
+        <b role="status">{options[at]?.label}</b>
+        <button type="button" aria-label={`${label}: ${options[(at + 1) % options.length]!.label}`} onClick={() => move(1)}>&gt;</button>
+      </span>
+    </div>
+  );
 }
 /** Una opción entre varias. Con una sola, se enseña como dato. */
 export function MenuChoice<T extends string>({ label, options, value, onChange, note }: { label: string; options: { id: T; label: string }[]; value: T; onChange?: (value: T) => void; note?: string }) {

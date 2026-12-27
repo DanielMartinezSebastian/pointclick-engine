@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getPauseState, getWorldState } from "@pointclick-engine/engine-core";
 import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
+import { useStrings } from "../bass-ref/lang";
 import { offerHelp } from "../bass-ref/helpTips";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./linc.module.css";
@@ -31,6 +32,7 @@ function Credit({ font, text }: { font: BassFont; text: string }) {
 /** Terminal de LINC: cubre el juego mientras su guion está abierto. Se maneja con el ratón o con el teclado numérico. */
 export default function LincTerminal({ texts }: { texts: (id: number) => string }) {
   const state = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
+  const t = useStrings();
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); lincTerminal.setTyping(() => Boolean(getWorldState().flags["v.enter_digits"])); }, []);
   const help = state.open ? "terminal" : state.sheet ? "sheet" : state.back ? "peek" : null;
@@ -41,12 +43,12 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [state.open]);
-  if (!state.open && state.back) return <button type="button" className={own.sheet} data-page-cursor data-testid="bass-look" aria-label="Dejar de mirar" onPointerDown={(e) => e.stopPropagation()} onClick={state.back} />;
+  if (!state.open && state.back) return <button type="button" className={own.sheet} data-page-cursor data-testid="bass-look" aria-label={t.stopLooking} onPointerDown={(e) => e.stopPropagation()} onClick={state.back} />;
   if (!state.open && state.credits.length) return (
     <div className={own.credits} data-testid="bass-credits">{font && state.credits.map((id, i) => (id ? <Credit key={i} font={font} text={texts(id)} /> : null))}</div>
   );
   if (!state.open && state.sheet) return (
-    <button type="button" className={own.sheet} data-page-cursor data-testid="linc-sheet" aria-label="Cerrar la ficha" onPointerDown={(e) => e.stopPropagation()} onClick={() => lincTerminal.window(null)}>
+    <button type="button" className={own.sheet} data-page-cursor data-testid="linc-sheet" aria-label={t.closeSheet} onPointerDown={(e) => e.stopPropagation()} onClick={() => lincTerminal.window(null)}>
       <span className={own.window}>{font && state.sheet.map((id) => <Paragraph key={id} font={font} text={texts(id)} />)}</span>
     </button>
   );
@@ -56,8 +58,8 @@ export default function LincTerminal({ texts }: { texts: (id: number) => string 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img alt="" className={own.screen} src="/assets/demos/bass-full/s101.png" />
       {font && state.lines.map(({ pos, text }) => <Line key={pos} font={font} text={texts(text)} x={pos < 20 ? 24 : pos - 128} y={pos < 20 ? 34 + 13 * pos : 78} />)}
-      {KEYS.map(([x, y, w, h, key]) => <button key={key} type="button" aria-label={`Tecla ${key}`} style={{ left: pct(x, 320), top: pct(y, 200), width: pct(w, 320), height: pct(h, 200) }} onClick={() => lincTerminal.press(key)} />)}
-      <button type="button" aria-label="Salir del terminal" style={{ left: pct(291, 320), top: pct(43, 200), width: pct(15, 320), height: pct(40, 200) }} onClick={() => lincTerminal.cancel()} />
+      {KEYS.map(([x, y, w, h, key]) => <button key={key} type="button" aria-label={`${t.key} ${key}`} style={{ left: pct(x, 320), top: pct(y, 200), width: pct(w, 320), height: pct(h, 200) }} onClick={() => lincTerminal.press(key)} />)}
+      <button type="button" aria-label={t.exitTerminal} style={{ left: pct(291, 320), top: pct(43, 200), width: pct(15, 320), height: pct(40, 200) }} onClick={() => lincTerminal.cancel()} />
     </div>
   );
 }

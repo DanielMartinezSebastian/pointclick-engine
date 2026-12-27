@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import BassAdventure from "./BassAdventure";
 
 const title = "Beneath a Steel Sky · Juégalo en el navegador";
-const description = "La aventura gráfica de 1994 (freeware, © Revolution Software) completa y en español, en el ordenador o en el móvil y sin instalar nada. Hecha con Point & Click Game Engine.";
+const description = "La aventura gráfica de 1994 (freeware, © Revolution Software) completa, con sus voces y en siete idiomas, en el ordenador o en el móvil y sin instalar nada. Hecha con Point & Click Game Engine.";
 const image = { url: "/assets/demos/bass/og.jpg", width: 1200, height: 630, alt: "Foster y Joey en la pasarela de la fábrica, junto al título Beneath a Steel Sky" };
 
 export const metadata: Metadata = {

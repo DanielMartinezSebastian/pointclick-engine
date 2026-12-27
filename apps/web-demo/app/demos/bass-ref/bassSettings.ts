@@ -6,6 +6,10 @@ import { localStorageAdapter } from "../../lib/platform-web";
 
 const KEY = "pointclick-bass:settings";
 export interface BassPreferences {
+  /** Idioma elegido; null: el del navegador. */
+  language: string | null;
+  /** Voces de la edición en CD, en inglés. */
+  voices: boolean;
   subtitles: boolean;
   largeText: boolean;
   /** Escritorio: solo el juego, sin marco ni barra nuestros. */
@@ -13,7 +17,7 @@ export interface BassPreferences {
   /** Escritorio: el juego llena la ventana y la cámara sigue a Foster, en vez de verse la sala entera. */
   fillView: boolean;
 }
-const DEFAULTS: BassPreferences = { subtitles: true, largeText: false, bareView: false, fillView: false };
+const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: true, largeText: false, bareView: false, fillView: false };
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
@@ -33,7 +37,7 @@ export function loadBassSettings() {
   try {
     const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
     const audio = stored.audio ?? {};
-    preferences = { subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true };
+    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true };
     bassAudioSettings.hydrate({
       masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
       sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),
@@ -43,7 +47,9 @@ export function loadBassSettings() {
   bassAudioSettings.subscribe(save);
 }
 export function setBassPreferences(next: Partial<BassPreferences>) { preferences = { ...preferences, ...next }; save(); listeners.forEach((l) => l()); }
-export function resetBassSettings() { bassAudioSettings.hydrate(AUDIO); setBassPreferences(DEFAULTS); }
+export function resetBassSettings() { bassAudioSettings.hydrate(AUDIO); setBassPreferences({ ...DEFAULTS, language: preferences.language }); }
+export const getBassPreferences = () => preferences;
+export const subscribeBassPreferences = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export const useBassPreferences = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => preferences, () => DEFAULTS);
 export const useBassAudio = () => useSyncExternalStore((l) => bassAudioSettings.subscribe(l), bassAudioSettings.getState, () => AUDIO);

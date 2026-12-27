@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useDialogStore, useDialogueStore, useInputLockStore, usePauseStore } from "@pointclick-engine/engine-core";
 import { useMobileInputStore } from "../../store/mobileInputStore";
-import { BASIC_HELP, doneHelp, HELP, loadBassHelp, useBassHelp, type HelpId } from "./helpTips";
+import { BASIC_HELP, doneHelp, loadBassHelp, useBassHelp, type HelpId } from "./helpTips";
+import { useStrings } from "./lang";
 import { BassLabel } from "./BassLabel";
 import { useBassGestures } from "./bassUi";
 import own from "./bassRef.module.css";
@@ -15,7 +16,7 @@ const PAUSE_MS = 2500, STAY_MS = 14_000;
  * control y nadie habla; cada uno se va al hacer lo que cuenta, con su X o al rato, y no vuelve.
  */
 export function BassHelp({ top }: { /** Lo que ocupa arriba la barra de objetos abierta, en px. */ top: number }) {
-  const { seen, offered } = useBassHelp();
+  const { seen, offered } = useBassHelp(), t = useStrings();
   const { leftAt, rightAt, menuOpen, held, magnifier, items } = useBassGestures();
   const stick = useMobileInputStore((s) => s.active);
   const locked = useInputLockStore((s) => s.inputLocked), talking = useDialogStore((s) => s.visible), choosing = useDialogueStore((s) => s.activeDialogueId !== null);
@@ -57,8 +58,8 @@ export function BassHelp({ top }: { /** Lo que ocupa arriba la barra de objetos 
   if (!shown) return null;
   return (
     <div className={own.help} data-low={offered !== null || undefined} style={{ marginTop: top }} role="status" data-testid="bass-help" data-help={shown}>
-      <BassLabel text={HELP[shown]} maxWidth={190} />
-      <button type="button" aria-label="Cerrar la ayuda" onClick={() => doneHelp(shown)} />
+      <BassLabel text={t.help[shown]} maxWidth={190} />
+      <button type="button" aria-label={t.closeHelp} onClick={() => doneHelp(shown)} />
     </div>
   );
 }
