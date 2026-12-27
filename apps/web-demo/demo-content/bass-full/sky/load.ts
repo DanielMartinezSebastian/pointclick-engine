@@ -95,10 +95,11 @@ const walk = (node: unknown, visit: (a: Record<string, unknown>) => void): void 
 
 /** Música por marca: cada \`fnStartMusic\` escribe \`music\` = "banco-pista". */
 const ONE_SHOT = new Set(["1-4", "2-1", "2-4", "4-2", "4-3", "4-5", "4-6", "4-11", "5-1", "5-3", "5-4"]);
+export const musicUrl = (track: string) => `${track === "1-2" ? "/assets/demos/bass-opening" : ROOT}/music/section-${track.replace("-", "-music-")}.ogg`;
 const musicOf = (tracks: string[]): SceneMusicConfig => ({
   trackUrl: `${ROOT}/music/section-2-music-3.ogg`, persistAcrossScenes: true, fadeMs: 0,
   variants: [{ when: cond.flag("music", { equals: "off" }), trackUrl: null }, ...tracks.map((track) => ({
-    when: cond.flag("music", { equals: track }), trackUrl: `${track === "1-2" ? "/assets/demos/bass-opening" : ROOT}/music/section-${track.replace("-", "-music-")}.ogg`, ...(ONE_SHOT.has(track) ? { loop: false } : {}),
+    when: cond.flag("music", { equals: track }), trackUrl: musicUrl(track), ...(ONE_SHOT.has(track) ? { loop: false } : {}),
   }))],
 });
 

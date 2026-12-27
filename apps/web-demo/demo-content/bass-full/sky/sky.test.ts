@@ -52,7 +52,7 @@ describe("BASS: contenido generado", () => {
     const keys = new Set(BASS_FULL_RULES.map((rule) => rule.key));
     expect(keys.size).toBe(BASS_FULL_RULES.length);
     expect([...new Set([...JSON.stringify(BASS_FULL_CONTENT).matchAll(/"(t\.\d+)"/g)].map((m) => m[1]!))].filter((key) => !keys.has(key))).toEqual([]);
-  });
+  }, 30_000); // busca miles de archivos en el disco
 });
 
 describe("BASS: nivel industrial", () => {

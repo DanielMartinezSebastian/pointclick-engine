@@ -239,3 +239,11 @@ describe("WebAudioAdapter — mute semantics", () => {
     expect(audioInstances).toHaveLength(1);
   });
 });
+
+it("creado después de un gesto, la música suena sin esperar a otro", () => {
+  vi.stubGlobal("navigator", { userActivation: { hasBeenActive: true } });
+  const adapter = new WebAudioAdapter();
+  adapter.playMusic({ id: "m", url: "/m.ogg", category: "music" });
+  expect(audioInstances[0]!.play).toHaveBeenCalled();
+  adapter.dispose();
+});

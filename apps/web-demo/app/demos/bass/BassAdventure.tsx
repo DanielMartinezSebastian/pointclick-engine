@@ -5,11 +5,12 @@ import {
   captureSnapshot, createSaveSlots, cutsceneAssets, getSceneState, SAVE_STORAGE_KEY, toRuntimeScene,
   type CutsceneSequence, type GameRuntime, type GameSnapshot, type SaveSlot,
 } from "@pointclick-engine/engine-core";
-import { captureGameImage, CutscenePlayer, loadImagePacks, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
+import { captureGameImage, CutscenePlayer, loadImagePacks, preloadAudio, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import { OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../demo-content/bass-full";
+import { bassAhead } from "../../../demo-content/bass-full/ahead";
 import { installBassAlarm } from "../../../demo-content/bass-full/alarm";
 import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
 import { installBassFurnace } from "../../../demo-content/bass-full/furnace";
@@ -19,6 +20,7 @@ import { ORIGINAL_CREDITS, placeOf } from "../../../demo-content/bass-full/place
 import { lincTerminal } from "../../../demo-content/bass-full/sky/terminal";
 import { watchSaving } from "../../../demo-content/bass-full/saving";
 import { installSkies, SKY_CHARACTERS, SKY_COLORS, SKY_PLAYER_SETS } from "../../../demo-content/bass-full/sky";
+import { musicUrl } from "../../../demo-content/bass-full/sky/load";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
 import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
@@ -58,8 +60,11 @@ const warmUp = (sceneId: string, look = "1") => {
   const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === sceneId);
   return scene ? preloadScene(toRuntimeScene(scene), { characters: GAME.characters, player: SKY_PLAYER_SETS[look]?.[sceneId] ?? GAME.playerCharacters?.[sceneId] ?? OPENING_PLAYER_CHARACTERS[sceneId as keyof typeof OPENING_PLAYER_CHARACTERS] }) : Promise.resolve();
 };
-/** Lo de una partida nueva, en orden: la introducción y la primera sala. */
-const warmUpNewGame = () => preloadImages(cutsceneAssets(intro as unknown as CutsceneSequence).images).then(() => warmUp(BASS_FULL_START));
+const INTRO = cutsceneAssets(intro as unknown as CutsceneSequence);
+/** Lo de una partida nueva, en orden: la introducción, la primera sala y las voces. */
+const warmUpNewGame = (signal: AbortSignal) => preloadImages(INTRO.images).then(() => (signal.aborted ? undefined : warmUp(BASS_FULL_START))).then(() => preloadAudio(INTRO.audio, signal));
+/** La música que sonaba en una partida guardada. */
+const warmUpMusic = ({ flags }: GameSnapshot) => (/^\d-\d+$/.test(String(flags.music)) ? preloadAudio([musicUrl(String(flags.music))]) : undefined);
 
 /** Seis ranuras. El `v1` cambia si alguna vez el contenido deja de poder cargar las partidas anteriores. */
 const slots = createSaveSlots(localStorageAdapter, { gameId: "pointclick-bass:v1" });
@@ -142,12 +147,15 @@ export default function BassAdventure() {
   const resume = () => { closeAll(); runtimeRef.current?.resume(); };
 
   // Desde el menú se adelanta lo que se va a ver: la sala de «Continuar», si hay partida, y después lo de una nueva.
+  // Al empezar a jugar se deja: la red es para la sala.
+  const playing = stage === "game" || stage === "death";
   useEffect(() => {
+    if (playing) return;
     const last = slots.latest(), saved = last && slots.load(last.index);
-    let left = false;
-    void (saved ? warmUp(saved.sceneId, String(saved.flags["foster.set"] ?? 1)) : Promise.resolve()).then(() => { if (!left) void warmUpNewGame(); });
-    return () => { left = true; };
-  }, []);
+    const leave = new AbortController();
+    void (saved ? warmUp(saved.sceneId, String(saved.flags["foster.set"] ?? 1)).then(() => warmUpMusic(saved)) : Promise.resolve()).then(() => { if (!leave.signal.aborted) void warmUpNewGame(leave.signal); });
+    return () => leave.abort();
+  }, [playing]);
 
   // Escape (o P) abre la pausa; con ella abierta, las teclas son de la capa de arriba.
   useEffect(() => {
@@ -226,7 +234,7 @@ export default function BassAdventure() {
   return (
     <div ref={rootRef} className={`${theme.root} ${display.variable}`}>
       {stage === "game" && session && (
-        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
+        <BassGame key={session.id} {...GAME} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} sceneAhead={bassAhead} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
       )}
       {stage === "intro" && (
         <div className={theme.intro}><div>

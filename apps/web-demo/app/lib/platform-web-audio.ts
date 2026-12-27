@@ -7,6 +7,8 @@ import type {
   SoundCategory,
 } from "@pointclick-engine/engine-core";
 
+import { audioSource } from "@pointclick-engine/engine-renderer-r3f";
+
 const POOL_SIZE = 4;
 const DEFAULT_FADE_MS = 800;
 const FADE_STEP_MS = 50;
@@ -43,6 +45,8 @@ export class WebAudioAdapter implements AudioPort {
 
   constructor() {
     if (this.isBrowser) {
+      // Creado después de un gesto (el botón de empezar): el permiso ya está dado.
+      this.unlocked = globalThis.navigator?.userActivation?.hasBeenActive ?? false;
       // El navegador solo deja sonar audio tras un gesto que active la página. Con el dedo, `pointerdown` NO cuenta
       // en Chrome (sí `pointerup`, `touchend` y `click`): un `play()` en él se rechaza. Por eso se escuchan todos,
       // en captura (antes de que el canvas consuma el gesto), y no se da el desbloqueo por hecho hasta que algo suena:
@@ -91,7 +95,7 @@ export class WebAudioAdapter implements AudioPort {
 
     // Create new if under pool size
     if (pool.length < POOL_SIZE) {
-      const el = new Audio(url);
+      const el = new Audio(audioSource(url));
       el.preload = "auto";
       pool.push(el);
       return el;
@@ -157,7 +161,7 @@ export class WebAudioAdapter implements AudioPort {
       return;
     }
 
-    const newEl = new Audio(def.url);
+    const newEl = new Audio(audioSource(def.url));
     newEl.loop = def.loop ?? true;
     newEl.volume = opts?.volume ?? this.effectiveVolume("music");
     newEl.preload = "auto";
