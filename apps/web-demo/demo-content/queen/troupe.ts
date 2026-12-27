@@ -1,8 +1,8 @@
 // Los actores de las escenas y de las conversaciones. El juego original mueve «figuras» a diez pasos por segundo: cada una
 // tiene un fotograma, un sitio y a veces un bucle o un destino. Aquí se calculan igual y el motor las dibuja con `setPoses`.
-import { act, getSceneAnimationState, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
+import { act, getSceneAnimationState, toneAt, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
 import data from "./acting.json";
-import { ASSETS, COATS, placeOf, roomOf, VIEW, type RoomSprite } from "./index";
+import { ASSETS, COATS, placeOf, roomOf, TONES, VIEW, type RoomSprite } from "./index";
 import { TABLES } from "./logic/world";
 
 /** Un gesto al hablar: cuerpo, primera cabeza, cuántas más al azar, salto a las alternas, animación previa y cierre. */
@@ -94,13 +94,15 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe)
   const draw = () => {
     const poses: Record<string, SpritePose | null | undefined> = Object.fromEntries(drawn.map((id) => [id, undefined]));
     const [columns, rows] = roomOf(room)?.size ?? VIEW;
+    // Los colores de la ropa de Joe son los mismos en todos sus dibujos: cambian con el suelo que pisa él.
+    const lit = figures.get(JOE) ?? joe.at(), tones = TONES[room], tone = tones && toneAt(tones, lit.x, lit.y);
     for (const [n, f] of figures) {
       const played = n ? actor(n) : undefined, id = n === JOE ? "player" : played?.id ?? `figure-${n}`, size = f.chain ? FRAMES[frameKey(room, f.bank, f.chain)] : undefined;
       if (n && !played) for (const s of sprites()) if (s.object === n) poses[s.id] = null;
       if (!f.shown) { poses[id] = null; continue; }
       if (!size) continue;
       const [w, h, hx, hy] = size, k = f.scale / 100;
-      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!)), rect: [(f.x - (f.flip ? w - hx : hx) * k) / columns, (f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y), ...(f.flip ? { flip: true } : {}) };
+      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!)), rect: [(f.x - (f.flip ? w - hx : hx) * k) / columns, (f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
     }
     drawn = Object.keys(poses).filter((id) => poses[id] !== undefined);
     getSceneAnimationState().setPoses(poses);

@@ -1,8 +1,9 @@
 // *Flight of the Amazon Queen* (freeware, © John Passfield y Steven Stamatiadis): las 126 salas del juego. Salen de
 // `rooms.json`, que escribe el extractor a partir de los datos originales; la lógica está en `logic/`.
-import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, sceneProjection, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite } from "@pointclick-engine/engine-core";
+import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, sceneProjection, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite, type SceneToneMap } from "@pointclick-engine/engine-core";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import data from "./rooms.json";
+import tones from "./tones.json";
 import voices from "./voices.json";
 import { objectKey, TABLES, TEXTS } from "./logic/world";
 
@@ -71,6 +72,10 @@ function sprite(room: QueenRoom, s: RoomSprite): SceneSprite {
 /** Lo que miran los dibujos de una sala: hay que escribirlo al entrar, aunque siga como al principio. */
 export const watchedBy = (room: QueenRoom) => ({ objects: [...new Set(room.sprites.flatMap(({ object }) => object ?? []))], slots: [...new Set(room.sprites.flatMap(({ state }) => state?.[0] ?? []))] });
 
+/** La luz de cada sala sobre Joe. Las casillas vienen agrupadas: «12a3b» son doce del primer tono y tres del segundo. */
+export const TONES = Object.fromEntries(Object.entries(tones as unknown as Record<string, { columns: number; map: string; tones: [number, number, number][] }>).map(([room, { columns, map, tones }]): [string, SceneToneMap] =>
+  [room, { cell: [4, 4], columns, tones, map: map.replace(/([0-9]+)([a-h])/g, (_, n, tone) => String(tone.charCodeAt(0) - 97).repeat(Number(n))) }]));
+
 const scaled = (points: number[][]) => points.map(([x, y]) => [x! * SCALE[0], y! * SCALE[1]] as [number, number]);
 const scenes = ROOMS.map((room): GameSceneConfig => {
   const { kit, at, frame } = placeOf(room.id), ground = kit.groundWalk(scaled(room.outline), (room.holes ?? []).map(scaled));
@@ -79,7 +84,7 @@ const scenes = ROOMS.map((room): GameSceneConfig => {
   const [x, y] = room.outline[0]!;
   return {
     id: sceneOf(room.id), label: `queen.${room.name}`, background: `${ASSETS}/r${room.id}/back.png`, playerSpawn: at(x!, y!), ground,
-    pixelArt: { frame, scale: SCALE, depthScaled: true, walkSpeed: 60 }, depthScale: depthScale(room), walls: [], interactions: [], sprites: room.sprites.map((s) => sprite(room, s)),
+    pixelArt: { frame, scale: SCALE, depthScaled: true, walkSpeed: 60, playerTones: TONES[room.id] }, depthScale: depthScale(room), walls: [], interactions: [], sprites: room.sprites.map((s) => sprite(room, s)),
   };
 });
 export const QUEEN_CONTENT: GameContent = { scenes, items: [] };

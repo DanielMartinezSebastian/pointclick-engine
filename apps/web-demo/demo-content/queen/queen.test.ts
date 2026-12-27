@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { characterHeightAt, getSceneAnimationState, validateContent } from "@pointclick-engine/engine-core";
+import { characterHeightAt, getSceneAnimationState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
 import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f";
 import { afterEach, expect, it } from "vitest";
 import { beatsOf, createDirector, type Director, type Line, type Saved } from "./director";
 import JUNGLE from "./jungle.json";
-import { ASSETS, JOES, placeOf, QUEEN_CONTENT, ROOMS, sceneOf, VOICES } from "./index";
+import { ASSETS, JOES, placeOf, QUEEN_CONTENT, roomOf, ROOMS, sceneOf, TONES, VIEW, VOICES } from "./index";
 import { SCENES } from "./logic/game";
 import { VERB } from "./logic/world";
 
@@ -86,3 +86,19 @@ it("mirar, probar lo que no se puede y coger, con todas las cosas de cada sala",
   expect(spoken.length).toBeGreaterThan(80);
   expect(mute.length).toBeLessThan(3); // alguna no está grabada en el propio juego
 }, 60000);
+
+it("la luz de cada sala sobre Joe cubre la sala entera", () => {
+  for (const [id, { cell: [w, h], columns, map, tones }] of Object.entries(TONES)) {
+    const [width, height] = roomOf(Number(id))!.size;
+    expect([id, columns * w >= width, (map.length / columns) * h >= Math.min(height, VIEW[1]), /^[0-7]+$/.test(map), tones.length]).toEqual([id, true, true, true, 8]);
+  }
+});
+
+it("Joe habla con la luz del sitio donde está", async () => {
+  const { director, wait } = await open(), CAVE = 48, seen = new Set<string>();
+  await wait(director.visit(CAVE));
+  const stop = useSceneAnimationStore.subscribe(({ poses }) => { if (poses.player) seen.add(String(poses.player.tone)); }), { world } = director;
+  await wait(director.do(VERB.LOOK, world.objectsOf(CAVE).find((n) => world.visible(n) && !world.get(n, "entry"))!));
+  stop();
+  expect([...seen]).toEqual(["-56,-56,-16"]);
+});

@@ -65,21 +65,24 @@ datos (`tools/acting.mjs`). Una prueba representa las 301 escenas. Con `?test`, 
 corregir una frase basta con cambiar su valor. Cada frase inglesa tiene una sola traducción aunque la digan varios
 personajes: si se repite, tiene que valer para todos. El idioma sale del navegador y se cambia en Ajustes.
 
+**La luz.** En 71 salas Joe se oscurece o se aclara según el suelo que pisa (`tones.json`, de los `.MSK` y `.LUM`).
+
 ## Lo que le faltaba al motor
 
 - `depthScale.steps`, `pixelArt.depthScaled` y `pixelArt.walkSpeed`: escala por tramos y paso medido en pantalla.
+- `pixelArt.playerTones`: la luz pintada en el fondo, también sobre el jugador.
 - `setPoses`: colocar un dibujo a mano en cada instante, también el del jugador, para escenas con animación propia.
 - Un `walkTo` de guion que sustituye a otro paseo terminaba antes de llegar, con el aviso atrasado del anterior.
 
 ## Cómo se genera
 
 Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/tools/`, en este orden: `export-logic.mjs`,
-`export-game.mjs` (40 s), `export-voices.mjs` (un minuto) y `export-music.mjs` (minuto y medio, con FluidSynth).
+`export-game.mjs` (40 s), `export-voices.mjs` (un minuto), `export-music.mjs` (minuto y medio, con FluidSynth) y `export-tones.mjs`.
 
 ## Pendiente
 
 - Releer la traducción jugando: está revisada frase a frase, no en escena. Los créditos siguen en inglés.
-- La luz de los `.LUM` sobre Joe, el diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
+- El diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
 - Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 
 Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, panel de verbos y salas que se desplazan.
