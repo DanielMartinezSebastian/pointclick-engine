@@ -4,7 +4,7 @@ import { converse, type TalkStage } from "./talk";
 import { walk, type Point } from "./walk";
 import { bits, isPerson, TABLES, TEXTS, VERB, type Command, type Facing, type QueenVerb, type World } from "./world";
 
-export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; song?: number; people?: number[] }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
+export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; line?: number; song?: number; people?: number[] }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
 export const SCENES = rawScenes as unknown as Record<string, Scene>;
 /** Lo que se ve y se oye. La lógica no depende de cómo se haga: en un recorrido sin navegador puede no hacer nada. */
 export interface Stage extends TalkStage {
@@ -13,8 +13,8 @@ export interface Stage extends TalkStage {
   walk(via: Point[], facing: Facing | null): Promise<void>;
   grab(how: "down" | "up" | "mid"): Promise<void>;
   scene(name: string, scene: Scene): Promise<void>;
-  /** Ya se está en `room`: hay que enseñarla. */
-  room(room: number): Promise<void>;
+  /** Ya se está en `room`: hay que enseñarla. Con `door`, Joe entra por ese objeto. */
+  room(room: number, door?: number): Promise<void>;
   song(id: number): void;
   end(): void;
   /** Un entero entre 0 y `max`, ambos incluidos. */
@@ -62,7 +62,7 @@ export function createGame(world: World, stage: Stage) {
   const enter = async (room: number, through = 0) => {
     world.leaveRoom(); world.setRoom(room);
     if (through) world.placeJoe(world.get(through, "x"), world.get(through, "y"));
-    await stage.room(room);
+    await stage.room(room, through || undefined);
   };
 
   /** Lo que algunas escenas hacen con código propio, si cambia la partida. */

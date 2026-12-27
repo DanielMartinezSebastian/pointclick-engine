@@ -1,15 +1,19 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
-import { characterHeightAt, createAudioSettingsStore, createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { createVoicePlayer, GameViewportView, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { JOE, JOE_HEIGHT, NATIVE, OBJECTS, projection, QUEEN_CONTENT, QUEEN_RULES, QUEEN_START, SCALE } from "../../../demo-content/queen";
-import { useMobileInputStore } from "../../store/mobileInputStore";
+import { characterHeightAt, createAudioSettingsStore, createGameRuntime, resetGameState, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createVoiceBank, createVoicePlayer, GameViewportView, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { JOE, JOE_HEIGHT, nameOf, NATIVE, projection, QUEEN_CONTENT, SCALE, sceneOf, VOICES } from "../../../demo-content/queen";
+import { createDirector, type Director, type Line } from "../../../demo-content/queen/director";
+import type { Option } from "../../../demo-content/queen/logic/talk";
+import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
+import START from "../../../demo-content/queen/start.json";
 import own from "./queen.module.css";
 
-const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 const voices = createVoicePlayer(createAudioSettingsStore());
+const VOICE_ID = new Map(VOICES.map((name, i) => [name, i]));
+let bank: ReturnType<typeof createVoiceBank> | null = null;
+const recording = async (name: string) => { const id = VOICE_ID.get(name); if (id === undefined) return null; bank ??= createVoiceBank("/assets/demos/queen/voice/index.json"); await bank.ready; return bank.line(id); };
 
 // ── La letra del juego: 8x8, una fila por byte, con borde negro ──
 interface Font { glyphs: number[][]; widths: number[] }
@@ -37,11 +41,13 @@ function GameText({ text, color, at }: { text: string; color: string; at?: [numb
   if (!image) return null;
   const x = at ? Math.min(Math.max(0, at[0] - image.w / 2), NATIVE[0] - image.w) : 0, y = at ? Math.max(0, at[1] - image.h - 2) : 0;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img alt={text} src={image.src} className={at ? own.speech : undefined} style={{ width: `${(image.w / NATIVE[0]) * 100}%`, ...(at ? { left: `${(Math.round(x) / NATIVE[0]) * 100}%`, top: `${(Math.round(y) / NATIVE[1]) * 100}%` } : {}) }} />;
+  return <img alt={text} src={image.src} className={at ? own.speech : undefined} style={{ width: `calc(var(--px) * ${image.w})`, ...(at ? { left: `${(Math.round(x) / NATIVE[0]) * 100}%`, top: `${(Math.round(y) / NATIVE[1]) * 100}%` } : {}) }} />;
 }
 
-// ── Lo que dice Joe: página a página, cada una lo que dura su voz ──
-let speech: { text: string; at: [number, number] } | null = null;
+// ── Lo que se dice: página a página, cada una lo que dura su voz ──
+const JOE_INK = "#ffff30";
+let line: Line | null = null, skipPage: (() => void) | null = null;
+let speech: { text: string; at: [number, number]; ink: string } | null = null;
 const listeners = new Set<() => void>();
 const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
 const headOf = (): [number, number] => {
@@ -53,20 +59,21 @@ function QueenSpeech({ text, visible, trigger, onDismiss, onTypingDone }: Speech
   const callbacks = useRef({ onDismiss, onTypingDone });
   useEffect(() => { callbacks.current = { onDismiss, onTypingDone }; }, [onDismiss, onTypingDone]);
   useEffect(() => {
-    if (!visible || !text) return;
-    const object = OBJECTS.find(({ id }) => `queen.${id}` === useDialogStore.getState().key), pages = object?.pages ?? [text];
+    if (!visible || !text || !line) return;
+    const { pages, who } = line;
     let stop = () => {}, over = false;
     callbacks.current.onTypingDone?.(trigger);
     const page = (i: number) => {
       if (over) return;
-      if (i >= pages.length) { callbacks.current.onDismiss?.(); return; }
-      setSpeech({ text: pages[i]!, at: headOf() });
-      const url = object?.voices[i], next = () => page(i + 1);
-      const byLength = () => { const timer = setTimeout(next, 900 + pages[i]!.length * 55); stop = () => clearTimeout(timer); };
-      stop = voices.say(url ? fetch(url).then((r) => (r.ok ? r.blob() : null)) : Promise.resolve(null), { onEnd: next, onFail: byLength });
+      if (i >= pages.length) { skipPage = null; callbacks.current.onDismiss?.(); return; }
+      const { text: words, voice } = pages[i]!;
+      setSpeech({ text: words, at: who ? [who.head[0]!, who.head[1]!] : headOf(), ink: who?.ink ?? JOE_INK });
+      const next = () => page(i + 1), byLength = () => { const timer = setTimeout(next, 900 + words.length * 55); stop = () => clearTimeout(timer); };
+      stop = voices.say(recording(voice), { onEnd: next, onFail: byLength });
+      skipPage = () => { stop(); next(); };
     };
     page(0);
-    return () => { over = true; stop(); setSpeech(null); };
+    return () => { over = true; skipPage = null; stop(); setSpeech(null); };
   }, [visible, text, trigger]);
   // El motor espera algo que vivir dentro de la escena.
   useFrame(() => undefined);
@@ -75,44 +82,86 @@ function QueenSpeech({ text, visible, trigger, onDismiss, onTypingDone }: Speech
 function Speech() {
   const [now, setNow] = useState(speech);
   useEffect(() => { const update = () => setNow(speech); listeners.add(update); return () => { listeners.delete(update); }; }, []);
-  return now ? <GameText text={now.text} color="#fff" at={now.at} /> : null;
+  return now ? <GameText text={now.text} color={now.ink} at={now.at} /> : null;
 }
 
 function Viewport({ runtime }: { runtime: GameRuntime }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: QUEEN_START });
-  return <GameViewportView controller={controller} layout="container" curtainColor="#000" character={JOE} speechBubble={QueenSpeech} spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
+  const controller = useGameViewportController({ runtime, initialSceneId: FIRST });
+  return <GameViewportView controller={controller} layout="container" curtainColor="#000" character={JOE} speechBubble={QueenSpeech}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
-/** Una sala de prueba: Joe anda, encoge al subir por las rocas y comenta lo que se pulsa. */
+// ── El juego: lo que se señala, la orden que se está montando y el panel ──
+const FIRST = sceneOf((START as [string, number][]).find(([key]) => key === "q.room")![1]);
+const PANEL: QueenVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.USE, VERB.PICK_UP, VERB.TALK, VERB.LOOK];
+/** El verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
+interface Order { verb: QueenVerb; first: number }
+const NOTHING: Order = { verb: VERB.NONE, first: 0 };
+const verbName = (verb: QueenVerb) => { const name = TEXTS.verbs[verb - 1]!; return name[0]!.toUpperCase() + name.slice(1); };
+const WITH = 11, TO = 12;
+
+/** La selva: ocho salas con las órdenes, los objetos y las conversaciones del juego. */
 export default function Queen() {
-  const [runtime, setRuntime] = useState<GameRuntime | null>(null), [command, setCommand] = useState("");
+  const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
+  const [order, setOrder] = useState(NOTHING), [over, setOver] = useState(0), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
+  const [, refresh] = useState(0);
   useEffect(() => {
     resetGameState();
-    const created = createGameRuntime({ ...QUEEN_CONTENT, rules: QUEEN_RULES });
-    created.executeCommand({ type: "scene:set", sceneId: QUEEN_START });
-    queueMicrotask(() => setRuntime(created));
-    return () => { created.dispose(); setRuntime(null); resetGameState(); };
+    const created = createGameRuntime(QUEEN_CONTENT);
+    const directing = createDirector(created, {
+      line: (next) => { line = next; }, changed: () => refresh((n) => n + 1),
+      choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
+    });
+    void directing.begin();
+    queueMicrotask(() => { setRuntime(created); setDirector(directing); });
+    return () => { created.dispose(); setRuntime(null); setDirector(null); setQuestion(null); resetGameState(); };
   }, []);
-  const point = (e: PointerEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * NATIVE[0], y = ((e.clientY - r.top) / r.height) * NATIVE[1];
-    const over = OBJECTS.find(({ box: [x0, y0, x1, y1] }) => x >= x0! && x < x1! && y >= y0! && y < y1!);
-    setCommand(over ? `${over.exit ? "Walk to" : "Look at"} ${over.name}` : "Walk to");
+
+  const world = director?.world, label = (n: number) => (!world || !n ? "" : nameOf(n > 0 ? world.get(n, "name") : world.item(-n, "name")));
+  /** Señala algo: completa la orden, o hace lo de siempre con ello. */
+  const pick = (n: number) => {
+    if (!director || !world) return;
+    voices.unlock();
+    const verb = order.verb || director.defaultVerb(n), state = n > 0 ? world.get(n, "state") : world.item(-n, "state");
+    if (!order.first && (verb === VERB.GIVE || (verb === VERB.USE && bits.needsOther(state) && !(n > 0 && world.get(n, "entry"))))) { setOrder({ verb, first: n }); return; }
+    setOrder(NOTHING);
+    if (verb === VERB.WALK && director.leavesDemo(n)) return;
+    void (order.first ? director.do(verb, order.first, n) : director.do(verb, n));
   };
+  const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * NATIVE[0], ((e.clientY - r.top) / r.height) * NATIVE[1]]; };
+  const press = (e: PointerEvent<HTMLElement>) => {
+    if (!director) return;
+    voices.unlock();
+    if (skipPage) { skipPage(); return; }
+    const [x, y] = pixel(e), n = director.under(x, y);
+    setOver(n);
+    if (n) pick(n); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
+  };
+
+  const verb = order.verb || (over && director ? director.defaultVerb(over) : VERB.WALK), left = over > 0 && director?.leavesDemo(over) && verb === VERB.WALK;
+  const command = [verbName(verb), ...(order.first ? [label(order.first), TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]] : []), over && over !== order.first ? label(over) : "", left ? "(not in this demo)" : ""].filter(Boolean).join(" ");
   return (
     <main className={own.page}>
       <div className={own.game}>
-        <div className={own.room} onPointerMove={point} onPointerDownCapture={(e) => { voices.unlock(); point(e); }} onPointerLeave={() => setCommand("")} onContextMenu={(e) => e.preventDefault()}>
+        <div className={own.room}>
           {runtime && <Viewport runtime={runtime} />}
           <Speech />
+          <div className={own.touch} data-testid="queen-room" onPointerMove={(e) => setOver(director?.under(...pixel(e)) ?? 0)} onPointerDown={press} onPointerLeave={() => setOver(0)} />
         </div>
         <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color="#7fd3ff" /></p>
+        {question ? (
+          <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const words = text.split("*")[0]!; return <li key={index}><button type="button" aria-label={words} onClick={() => question.answer(index)}><GameText text={words} color="#ffff30" /></button></li>; })}</ul>
+        ) : (
+          <div className={own.panel}>
+            <div className={own.verbs}>{PANEL.map((v) => <button key={v} type="button" aria-label={verbName(v)} aria-pressed={order.verb === v} onClick={() => setOrder({ verb: v, first: 0 })}><GameText text={verbName(v)} color={order.verb === v ? "#ffffff" : "#8fb58a"} /></button>)}</div>
+            <div className={own.items} data-testid="queen-items">{world?.inventory().map((n) => <button key={n} type="button" aria-label={label(-n)} onPointerEnter={() => setOver(-n)} onPointerLeave={() => setOver(0)} onClick={() => pick(-n)}><GameText text={label(-n)} color={order.first === -n ? "#ffffff" : "#d9b36c"} /></button>)}</div>
+          </div>
+        )}
       </div>
       <footer className={own.note}>
         <a href="/demos">← Demos</a>
-        <p>Prueba de una sala. <cite>Flight of the Amazon Queen</cite> © John Passfield y Steven Stamatiadis. Versión modificada y gratuita. <a href="/assets/demos/queen/readme.txt">Licencia</a></p>
+        <p>La selva, en inglés. <cite>Flight of the Amazon Queen</cite> © John Passfield y Steven Stamatiadis. Versión modificada y gratuita. <a href="/assets/demos/queen/readme.txt">Licencia</a></p>
       </footer>
-      <Joystick />
     </main>
   );
 }
