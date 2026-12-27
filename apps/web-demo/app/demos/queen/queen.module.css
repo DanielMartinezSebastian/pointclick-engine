@@ -1,0 +1,11 @@
+.page { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #0b0f0c; color: #c9d3c4; font: 400 15px/1.45 var(--font-geist-sans), system-ui, sans-serif; }
+/* La sala (320x150 píxeles de 5x6) y, debajo, la línea que dice qué hará el clic, como en el juego. */
+.game { --w: min(100vw, (100dvh - 64px) * 1600 / 984); align-self: center; justify-self: center; width: var(--w); }
+.room { position: relative; width: 100%; aspect-ratio: 1600 / 900; overflow: hidden; background: #000; touch-action: none; }
+.room canvas { image-rendering: pixelated; }
+.game img { image-rendering: pixelated; }
+.speech { position: absolute; z-index: 5; max-width: none; pointer-events: none; }
+.command { display: grid; place-items: center; height: calc(var(--w) * 84 / 1600); margin: 0; background: #000; }
+.note { display: flex; gap: 6px 24px; align-items: center; padding: 10px 16px; min-height: 64px; box-sizing: border-box; }
+.note p { margin: 0; }
+.note a { color: #9fd0ff; white-space: nowrap; }

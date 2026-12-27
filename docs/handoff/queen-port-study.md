@@ -39,9 +39,21 @@ La misma que BASS: distribuir gratis con su `readme` y su copyright, y avisar de
 | **Iluminación** | Los `.LUM` y `.MSK` oscurecen a los personajes según el suelo que pisan. |
 | **Música** | MIDI en `.RL`: se sintetiza, como en BASS. |
 
+## Prueba de una sala (hecha, 27-12-2026)
+
+`/demos/queen`: la cascada (`J4`), sacada entera de las tablas con `tools/export-room.mjs`. Se eligió en vez de `C5` porque
+exige más: Joe encoge a la mitad al subir por las rocas y hay cascada, pez y escarabajo animados. Joe anda, mira lo que se
+pulsa y lo comenta con su voz y la letra original. El contenido son unas 70 líneas; lo demás son datos.
+
+Lo que le faltaba al motor, ya añadido: `depthScale.steps` (escala por tramos), `pixelArt.depthScaled` (el arte de píxel
+ignoraba la escala de la sala) y `pixelArt.walkSpeed` (paso medido en pantalla: subir tardaba 17 s, y ahora 5).
+
+Pendiente en ella: las salidas no llevan a otra sala, la luz de `J4.LUM`, el paso con teclado y joystick sigue a velocidad
+de mundo, y en un móvil en vertical la sala se ve entera y pequeña (falta `createPixelCamera`).
+
 ## Orden propuesto
 
-1. **Prueba de una sala** (selva, `C5`): fondo, suelo, Joe andando con su escala, zonas y nombres.
+1. ~~Prueba de una sala~~: hecha.
 2. Las órdenes de la tabla a acciones del motor, con un recorrido sin navegador.
 3. Traductor de `.DOG` y `.CUT`.
 4. Panel de verbos, en ordenador y en móvil.
