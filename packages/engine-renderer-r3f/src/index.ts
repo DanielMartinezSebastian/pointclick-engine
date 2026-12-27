@@ -198,6 +198,8 @@ export { createPixelCamera, type PixelCamera, type PixelCameraOptions, type Pixe
 export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom, type PixelWindowLayout } from "./viewport/pixelWindow";
 export { loadImagePacks, registerImagePacks, type ImagePack, type ImagePackManifest } from "./scene/imagePacks";
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
+export { createVoiceBank, type VoiceBank, type VoiceBankIndex } from "./audio/voiceBank";
+export { createVoicePlayer, type VoiceLineCallbacks, type VoicePlayer } from "./audio/voicePlayer";
 export { audioSource, preloadAudio } from "./audio/preloadAudio";
 export { preloadScene, useScenePreloader, type SceneAhead, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
 export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";

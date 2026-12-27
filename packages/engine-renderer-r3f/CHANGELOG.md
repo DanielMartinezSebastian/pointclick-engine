@@ -30,6 +30,9 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 - `playerVariants` preloads every look the player can take in a scene. Character textures are shared between looks and
   uploaded a few per frame.
 - `preloadScene` loads everything visible in a scene before the game is mounted, from a menu or an intro.
+- Spoken lines: `createVoiceBank` keeps the voices of a game in a few files (one per run of lines) and `createVoicePlayer`
+  plays one line at a time with the voice volume, game pause and browser permission taken care of. A `speechBubble` uses
+  them to keep each text on screen for as long as its voice.
 - `createPixelCamera`: the camera of a pixel-art window (follow, drag, two-finger zoom) without React or DOM. It gives size
   and position together, once per frame, so the picture does not shake while pinching.
 - `sceneAhead` tells the preloader what a scene may need soon that is not written in it: other scenes, music and sounds.
