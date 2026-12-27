@@ -15,6 +15,7 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 - Directional standing/speaking, character action clips, animated idle and weighted random idle gestures.
 - Companion path navigation and parking, scripted NPC playback, arrival facing, and interactive NPCs drawn by alternative scene sprites.
+- `act.placePlayer` right after `act.changeScene` is no longer lost while the new scene mounts.
 - Player placement, scene sprite animations, pixel-art rendering, native-resolution windows and transparent-pixel depth handling.
 - Layered 2.5D composition, masks/parallax, lighting/normal maps, sprite and plane shadows, atmosphere/weather and camera effects.
 - Per-frame held-item anchors, camera helpers for host actors, touch button gestures and scene/character image preloading.

@@ -56,6 +56,11 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 - **La letra original con tildes**: que el dibujo exista no basta. En *Amazon Queen* la «í» traía tres columnas vacías
   delante y partía las palabras («m ía»). Mira una frase con tildes, eñes y «¿¡» antes de dar la letra por buena.
 
+- **Tamaño por zonas**: si el original encoge a los personajes por rectángulos de suelo, pásalos en `depthScale.zones`. Promediar
+  por filas hacía que Joe cambiara de tamaño al pararse a hablar en 24 salas. Una sola fórmula para andar y para los gestos.
+- **Puntos de apoyo con signo**: un dibujo puede tener el suyo fuera de sí mismo. Leídos sin signo, 257 dibujos de *Amazon Queen*
+  quedaban fuera de la pantalla. Comprueba que ninguna pieza cae lejos de su sala.
+
 ## Qué sigue siendo propio de cada port
 
 El traductor de guiones, porque cada compañía tenía su lenguaje; las rutinas de personajes de BASS

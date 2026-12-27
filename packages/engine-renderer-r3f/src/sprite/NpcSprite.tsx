@@ -63,7 +63,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
 
   const size = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
-  const scale = npc.height !== undefined ? npc.height / 2 : sceneSpriteScale(depthScale, npc.position[2], size);
+  const scale = npc.height !== undefined ? npc.height / 2 : sceneSpriteScale(depthScale, npc.position[2], size, npc.position[0]);
   const speaking = speech !== undefined;
   // Acompañante (`follow`): el grupo se mueve solo; anda con su clip de dirección y se para mirando hacia allí.
   const groupRef = useRef<Group | null>(null);

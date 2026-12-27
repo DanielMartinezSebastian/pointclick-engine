@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `getSceneAnimationState().setPoses`: place any image by hand, instant by instant (the player, a scene sprite or a new one),
   for cutscenes with their own animation. `clearPoses`, `SpritePose`.
+- `depthScale.zones`: floor areas with their own character scale; `characterHeightAt` and `depthRatioAt` accept the feet's `x`.
 - `pixelArt.playerTones` (`SceneToneMap`, `toneAt`) and `SpritePose.tone`: the player's colours follow the shadows and lights
   painted on the background, cell by cell.
 - `pixelArt.depthScaled` and `pixelArt.walkSpeed`: pixel-art characters that shrink with the room, walking at a speed measured

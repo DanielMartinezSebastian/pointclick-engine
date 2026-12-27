@@ -940,11 +940,22 @@ export interface DepthScalePoint {
  * entre `far` y `near` (o por tramos, con `steps`), se extrapola fuera y se limita a [0.5, `maxHeight`]. La evalua
  * `characterHeightAt`.
  */
+export interface DepthScaleZone {
+  /** Rectángulo de suelo en el mundo: [x mínima, z mínima, x máxima, z máxima]. */
+  area: [number, number, number, number];
+  far: DepthScalePoint;
+  near: DepthScalePoint;
+}
 export interface SceneDepthScale {
   far: DepthScalePoint;
   near: DepthScalePoint;
   /** Puntos intermedios, de `far` a `near`: una sala con rocas o escaleras no encoge por igual en todo el suelo. */
   steps?: DepthScalePoint[];
+  /**
+   * Trozos de suelo con su propia escala, como en los juegos que la guardan por zonas: a la misma altura de la pantalla
+   * puede haber una escalera al fondo y un camino cerca. Vale la primera que contiene los pies; fuera de todas, lo demás.
+   */
+  zones?: DepthScaleZone[];
   /** Tope de altura. Por defecto, `DEFAULT_MAX_CHARACTER_HEIGHT`. */
   maxHeight?: number;
 }

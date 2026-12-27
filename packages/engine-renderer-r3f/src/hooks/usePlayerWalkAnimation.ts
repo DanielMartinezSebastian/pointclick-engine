@@ -181,7 +181,7 @@ export function buildPixelDistances(pathPoints: GameVec3[], pixelArt: ScenePixel
   const { worldToPixel } = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: pixelArt.frame });
   const seen = pathPoints.map((point) => {
     const [x, y] = worldToPixel(point);
-    return { x: x / pixelArt.scale[0], y: y / pixelArt.scale[1], ratio: pixelArt.depthScaled ? depthRatioAt(depthScale, point[2]) : 1 };
+    return { x: x / pixelArt.scale[0], y: y / pixelArt.scale[1], ratio: pixelArt.depthScaled ? depthRatioAt(depthScale, point[2], point[0]) : 1 };
   });
   const distances = [0];
   for (let i = 1; i < seen.length; i++) {

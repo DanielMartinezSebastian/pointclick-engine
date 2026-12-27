@@ -676,6 +676,9 @@ export function GameTouchSpriteRuntime({
       useSceneStore.subscribe((state, prev) => {
         if (state.sceneId !== prev.sceneId) {
           sceneEntryRef.current = { sceneId: state.sceneId, position: [...state.playerPosition] };
+        } else if (state.placement && state.placement !== prev.placement) {
+          // Un guion lo recoloca nada más entrar, antes de que la escena esté montada: entra ahí.
+          sceneEntryRef.current = { sceneId: state.sceneId, position: [...state.placement] };
         }
       }),
     [],
@@ -1009,7 +1012,7 @@ export function GameTouchSpriteRuntime({
       });
     }
 
-    const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize);
+    const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize, safePosition.x);
     if (meshRef.current) {
       // El reposo con objeto en la mano usa el clip de la última dirección (y su espejo).
       const shownClip = actionClipRef.current ?? (action === "idle" ? restClip(lastFacingRef.current) : characterClips[action]);
@@ -1095,8 +1098,8 @@ export function GameTouchSpriteRuntime({
       >
         <CuboidCollider
           ref={characterColliderRef}
-          args={[0.55, sceneSpriteScale(depthScale, renderPosition[2], characterSize), 0.18]}
-          position={[0, sceneSpriteScale(depthScale, renderPosition[2], characterSize) - 0.95, 0]}
+          args={[0.55, sceneSpriteScale(depthScale, renderPosition[2], characterSize, renderPosition[0]), 0.18]}
+          position={[0, sceneSpriteScale(depthScale, renderPosition[2], characterSize, renderPosition[0]) - 0.95, 0]}
           friction={0.05}
           restitution={0}
         />

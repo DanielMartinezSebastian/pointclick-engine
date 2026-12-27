@@ -56,7 +56,7 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
         if (entry.scaledFrom === mesh.scale.x) mesh.scale.set(entry.base[0], entry.base[1], mesh.scale.z);
         else entry.base = [mesh.scale.x, mesh.scale.y];
         entry.view = view;
-        entry.ratio = pixelArt.depthScaled ? depthRatioAt(useSceneStore.getState().scene.depthScale, mesh.getWorldPosition(now).z) : 1;
+        entry.ratio = pixelArt.depthScaled ? depthRatioAt(useSceneStore.getState().scene.depthScale, mesh.getWorldPosition(now).z, now.x) : 1;
         // Tamaño en pantalla del plano, medido proyectando sus bordes, frente al de su textura.
         const { width, height } = geometry.parameters;
         mesh.updateWorldMatrix(true, false);

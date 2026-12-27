@@ -233,7 +233,7 @@ export default function SpeechBubble({
 
   const depthScale = useSceneStore((state) => state.scene.depthScale);
   const spriteScale = useMemo(() => {
-    return sceneSpriteScale(depthScale, playerPosition[2]);
+    return sceneSpriteScale(depthScale, playerPosition[2], undefined, playerPosition[0]);
   }, [depthScale, playerPosition]);
 
   // ── Silueta: relleno, borde y sombra con el mismo trazo ────────────────────

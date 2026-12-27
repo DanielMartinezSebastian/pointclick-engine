@@ -27,7 +27,9 @@ export function sceneSpriteScale(
   depthScale: SceneDepthScale | undefined,
   z: number,
   size: readonly [number, number] = DEFAULT_CHARACTER_SIZE,
+  /** La x de los pies: cuenta si la escala va por zonas. */
+  x?: number,
 ): number {
   if (!depthScale) return spriteScaleAtDepth(z, size);
-  return (characterHeightAt(depthScale, z) / 2) * (size[1] / DEFAULT_CHARACTER_SIZE[1]);
+  return (characterHeightAt(depthScale, z, x) / 2) * (size[1] / DEFAULT_CHARACTER_SIZE[1]);
 }
