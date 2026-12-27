@@ -3,7 +3,7 @@ import type { GameVec3, PlayerWalkingState } from "@pointclick-engine/engine-cor
 
 const harness = vi.hoisted(() => ({
   frame: undefined as undefined | ((state: unknown, delta: number) => void),
-  live: { playerWalkingState: null as PlayerWalkingState | null, playerPosition: [0, -1.35, 0] as GameVec3,
+  live: { scene: {}, playerWalkingState: null as PlayerWalkingState | null, playerPosition: [0, -1.35, 0] as GameVec3,
     updateWalkProgress: vi.fn(), setPlayerWalkingState: vi.fn() },
   emit: vi.fn(),
 }));
