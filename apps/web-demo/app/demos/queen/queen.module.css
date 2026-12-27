@@ -51,6 +51,8 @@
 .items img { width: calc(var(--px) * 32); height: calc(var(--py) * 32); }
 .answers { height: calc(var(--py) * 40); margin: 0; padding: 0 calc(var(--px) * 4); box-sizing: border-box; overflow-y: auto; list-style: none; background: #15151b; }
 .answers button { display: grid; align-items: center; width: 100%; min-height: calc(var(--py) * 10); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+/* El borde negro de una fila monta sobre la siguiente: así caben cuatro. */
+.answers img { margin: calc(var(--py) * -0.5) 0; }
 .answers button:is(:hover, :focus-visible) { background: #3c3d63; outline: none; }
 
 /* Portada */

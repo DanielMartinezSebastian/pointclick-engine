@@ -6,7 +6,13 @@ import own from "./queen.module.css";
 
 interface Font { glyphs: number[][]; widths: number[] }
 let font: Promise<Font> | null = null;
-const loadFont = () => (font ??= fetch(`${ASSETS}/font.json`).then((r) => r.json() as Promise<Font>));
+/** Las letras con tilde vienen con columnas vacías delante, que separarían las palabras: se quitan. */
+function tighten({ glyphs, widths }: Font): Font {
+  const inked = glyphs.map((rows) => rows.reduce((all, row) => all | row, 0));
+  const lead = inked.map((all, code) => (code > 0xa0 && all ? Math.clz32(all) - 24 : 0));
+  return { glyphs: glyphs.map((rows, code) => rows.map((row) => (row << lead[code]!) & 0xff)), widths: widths.map((width, code) => (lead[code] ? width - lead[code]! : width)) };
+}
+const loadFont = () => (font ??= fetch(`${ASSETS}/font.json`).then(async (r) => tighten((await r.json()) as Font)));
 const ROW = 9;
 function textImage({ glyphs, widths }: Font, text: string, color: string, max: number, centered: boolean) {
   const lines: string[] = [], width = (line: string) => [...line].reduce((sum, ch) => sum + (widths[ch.charCodeAt(0)] ?? 8), 0);

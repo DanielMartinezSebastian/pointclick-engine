@@ -1,6 +1,6 @@
 "use client";
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
@@ -9,6 +9,7 @@ import { createDirector, type Director, type Line, type Saved } from "../../../d
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
 import { CREDITS } from "../../../demo-content/queen/troupe";
+import { read, type Words } from "../../../demo-content/queen/words";
 import { GameText } from "./GameText";
 import { isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
 import type { Strings } from "./strings";
@@ -38,10 +39,10 @@ function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }:
   useFrame(() => undefined);
   return null;
 }
-function Speech() {
+function Speech({ words }: { words: Words | null }) {
   const [now, setNow] = useState(speech);
   useEffect(() => { const update = () => setNow(speech); listeners.add(update); return () => { listeners.delete(update); }; }, []);
-  return now && <GameText text={now.text} color={now.ink} at={now.at} bounds={[...visible]} />;
+  return now && <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} />;
 }
 
 function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
@@ -68,9 +69,12 @@ const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.M
 /** El verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
 interface Order { verb: QueenVerb; first: number; name: string }
 const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#ffff30", names: "#9ff0a0" };
-const verbName = (verb: QueenVerb) => { const name = TEXTS.verbs[verb - 1]!; return name[0]!.toUpperCase() + name.slice(1); };
+const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
 /** Un dedo que se mueve más de esto está arrastrando la sala. */
 const DRAG_PX = 10, NAMES_MS = 4000;
+/** En un móvil en vertical la letra de las respuestas es mayor, y caben menos columnas. */
+const PHONE = "(orientation: portrait) and (max-width: 700px)", PHONE_COLUMNS = 215;
+const onPhone = (changed: () => void) => { const query = matchMedia(PHONE); query.addEventListener("change", changed); return () => query.removeEventListener("change", changed); };
 
 /** Lo que hay que pintar. El juego cambia por su cuenta: cada cambio publica una foto nueva, y la interfaz solo mira la foto. */
 interface Snapshot { room: number; columns: number; rows: number; busy: boolean; inScene: boolean; coat: number; items: { n: number; name: string; icon: number }[] }
@@ -87,9 +91,11 @@ const nameFor = ({ world }: Director, n: number) => (n ? nameOf(n > 0 ? world.ge
 const pointed = (director: Director | null, n: number): Pointed => (director && n ? { n, name: nameFor(director, n), verb: director.defaultVerb(n) } : NOWHERE);
 
 export interface GameHandle { director: Director; runtime: GameRuntime }
-export function GameScreen({ start, intro, t, onReady, onSettled, onMenu, onEnd, paused }: {
+export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu, onEnd, paused }: {
   /** La partida que se sigue; sin ella, empieza una nueva (`intro`, con la presentación). */
-  start: Saved | null; intro: boolean; t: Strings; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onEnd: () => void; paused: boolean;
+  start: Saved | null; intro: boolean; t: Strings;
+  /** Los textos traducidos; sin ellos, los originales. */
+  words: Words | null; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onEnd: () => void; paused: boolean;
 }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
   const [order, setOrder] = useState(NOTHING), [over, setOver] = useState(NOWHERE), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
@@ -190,7 +196,8 @@ export function GameScreen({ start, intro, t, onReady, onSettled, onMenu, onEnd,
   };
 
   const verb = order.verb || over.verb, busy = now?.busy ?? true;
-  const command = busy && !over.n && !order.verb ? "" : [verbName(verb), ...(order.first ? [order.name, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]] : []), over.n !== order.first ? over.name : ""].filter(Boolean).join(" ");
+  const command = busy && !over.n && !order.verb ? "" : [verbName(words, verb), ...(order.first ? [read(words, order.name), read(words, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]!)] : []), over.n !== order.first ? read(words, over.name) : ""].filter(Boolean).join(" ");
+  const max = useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false) ? PHONE_COLUMNS : 300;
   const shelf = useRef<HTMLDivElement>(null), slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
@@ -199,8 +206,8 @@ export function GameScreen({ start, intro, t, onReady, onSettled, onMenu, onEnd,
         <div ref={roomRef} className={own.room}>
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
-          <Speech />
-          {names.map(({ text, at }, i) => <GameText key={i} text={text} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
+          <Speech words={words} />
+          {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
           <div className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
             onPointerMove={(e) => {
               const from = finger.current;
@@ -222,15 +229,15 @@ export function GameScreen({ start, intro, t, onReady, onSettled, onMenu, onEnd,
           <button type="button" className={own.chip} aria-label={t.menu} data-testid="queen-menu" onClick={onMenu}>☰</button>
         </div>
       </div>
-      <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} /></p>
+      <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} max={max} /></p>
       {question ? (
-        <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const words = text.split("*")[0]!; return <li key={index}><button type="button" aria-label={words} onClick={() => question.answer(index)}><GameText text={words} color={INK.answer} left /></button></li>; })}</ul>
+        <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const said = read(words, text.split("*")[0]!); return <li key={index}><button type="button" aria-label={said} onClick={() => question.answer(index)}><GameText text={said} color={INK.answer} max={max} left /></button></li>; })}</ul>
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
-          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(v)} title={verbName(v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v })} />)}</div>
+          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v })} />)}</div>
           <div className={own.arrows}><button type="button" aria-label={t.less} onClick={() => slide(-1)} /><button type="button" aria-label={t.more} onClick={() => slide(1)} /></div>
           <div ref={shelf} className={own.items} data-testid="queen-items">{items.map(({ n, name, icon }) => (
-            <button key={n} type="button" aria-label={name} title={name} aria-pressed={order.first === -n} onPointerEnter={() => setOver(pointed(director, -n))} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n)}>
+            <button key={n} type="button" aria-label={read(words, name)} title={read(words, name)} aria-pressed={order.first === -n} onPointerEnter={() => setOver(pointed(director, -n))} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img alt="" src={iconOf(icon)} />
             </button>
