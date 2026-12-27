@@ -60,6 +60,11 @@ recorridos, cortes a otra sala y los gestos de cada personaje al hablar. Los fot
 datos (`tools/acting.mjs`). Una prueba representa las 301 escenas. Con `?test`, `queen.visit(sala)` y `queen.play("C8A.CUT")` en la consola representan una escena suelta. La persecución, la pelea final y los demás movimientos con código propio están en
 `troupe.ts` (`special`).
 
+**Textos en español.** `demo-content/queen/es.json` es un diccionario de frase inglesa a frase española (5.800 frases, unas
+35.000 palabras). La lógica y las voces siguen usando el inglés; la traducción se aplica solo al pintar (`words.ts`). Para
+corregir una frase basta con cambiar su valor. Cada frase inglesa tiene una sola traducción aunque la digan varios
+personajes: si se repite, tiene que valer para todos. El idioma sale del navegador y se cambia en Ajustes.
+
 ## Lo que le faltaba al motor
 
 - `depthScale.steps`, `pixelArt.depthScaled` y `pixelArt.walkSpeed`: escala por tramos y paso medido en pantalla.
@@ -73,7 +78,7 @@ Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/too
 
 ## Pendiente
 
-- **Traducción al español** de textos e interfaz del juego (unas 35.000 palabras); las voces seguirían en inglés.
+- Releer la traducción jugando: está revisada frase a frase, no en escena. Los créditos siguen en inglés.
 - La luz de los `.LUM` sobre Joe, el diario (`JOURNAL`) como pantalla propia, y las figuras recortadas contra un borde.
 - Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 

@@ -53,6 +53,9 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
   (`outputFileTracingExcludes`).
 - **La voz necesita un gesto previo** en Safari: `createVoicePlayer().unlock()` al pulsar «Jugar».
 
+- **La letra original con tildes**: que el dibujo exista no basta. En *Amazon Queen* la «í» traía tres columnas vacías
+  delante y partía las palabras («m ía»). Mira una frase con tildes, eñes y «¿¡» antes de dar la letra por buena.
+
 ## Qué sigue siendo propio de cada port
 
 El traductor de guiones, porque cada compañía tenía su lenguaje; las rutinas de personajes de BASS
