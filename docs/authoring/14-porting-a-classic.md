@@ -32,6 +32,8 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 2. **El traductor de guiones**, no las salas a mano. Las primeras cinco salas de BASS se escribieron a mano; el resto
    salió de compilar los guiones, con menos errores y mucho antes.
 3. **El recorrido sin navegador** (`createPlaythrough`) desde el primer puzle hasta los créditos. Es la red de seguridad.
+   Si la lógica del juego son tablas, un explorador que pruebe lo que menos ha probado encuentra solo los fallos: en
+   *Flight of the Amazon Queen* cada partida atascada señaló un error de lectura (`demo-content/queen/logic/explorer.ts`).
 4. **Cada sala en un navegador.** La lógica puede pasar y la sala verse mal: puertas cruzadas a destiempo, parpadeos,
    personajes delante de lo que no toca. Al encontrar un fallo, busca el mismo en las demás salas.
 5. Móvil, menús, idiomas, voces y carga, sobre un juego que ya se termina.
@@ -42,6 +44,9 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 - **Tamaño por React y posición por `requestAnimationFrame`**: la imagen tiembla. Lo que cambia en cada fotograma se
   escribe entero y en un solo sitio.
 - **Listas nuevas en cada render** como entrada de un sprite: reinician su animación.
+- **Ampliar píxeles que no son cuadrados** con `sharp`: `resize(w, h)` recorta para mantener la proporción. Hace falta
+  `fit: "fill"`. La sala parece buena hasta que un objeto no cuadra con el fondo.
+- **Números con signo leídos sin él**: una salida en x = −16 se convierte en 65520 y nadie llega a ella.
 - **Archivos que solo existen en la demo**: el paquete parecía funcionar porque la demo los servía.
   `npm run smoke:consumer` instala los paquetes en un proyecto vacío y juega; pásalo antes de publicar.
 - **Funciones de servidor que cargan con `public/`**: Vercel las rechaza por encima de 250 MB

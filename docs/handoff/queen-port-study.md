@@ -39,24 +39,42 @@ La misma que BASS: distribuir gratis con su `readme` y su copyright, y avisar de
 | **Iluminación** | Los `.LUM` y `.MSK` oscurecen a los personajes según el suelo que pisan. |
 | **Música** | MIDI en `.RL`: se sintetiza, como en BASS. |
 
-## Prueba de una sala (hecha, 27-12-2026)
+## Hecho (27-12-2026)
 
-`/demos/queen`: la cascada (`J4`), sacada entera de las tablas con `tools/export-room.mjs`. Se eligió en vez de `C5` porque
-exige más: Joe encoge a la mitad al subir por las rocas y hay cascada, pez y escarabajo animados. Joe anda, mira lo que se
-pulsa y lo comenta con su voz y la letra original. El contenido son unas 70 líneas; lo demás son datos.
+**La lógica entera** (`apps/web-demo/demo-content/queen/logic/`): las 866 órdenes, los efectos de las 301 escenas y las 73
+conversaciones, leídas de los datos por `tools/export-logic.mjs`. Cada orden se ejecuta en el mismo orden que el original, y
+lo que cambia se guarda en marcas del motor (`q.*`), así que las partidas guardadas lo traen solo.
 
-Lo que le faltaba al motor, ya añadido: `depthScale.steps` (escala por tramos), `pixelArt.depthScaled` (el arte de píxel
-ignoraba la escala de la sala) y `pixelArt.walkSpeed` (paso medido en pantalla: subir tardaba 17 s, y ahora 5).
+**Se puede terminar.** `explorer.ts` juega sin conocer la solución (hace lo que menos ha probado en cada sala). Con 30
+semillas, las 30 partidas van del hotel a los créditos por 90 salas, sin atajos, en un segundo cada una. Tres quedan como
+prueba fija. De lo escrito en código en el original solo hicieron falta los suelos cerrados y once movimientos especiales;
+los demás son animaciones.
 
-Pendiente en ella: las salidas no llevan a otra sala, la luz de `J4.LUM`, el paso con teclado y joystick sigue a velocidad
-de mundo, y en un móvil en vertical la sala se ve entera y pequeña (falta `createPixelCamera`).
+**La selva, en el navegador** (`/demos/queen`): ocho salas (J1 a J8) con sus salidas, objetos, personajes, conversaciones,
+panel de verbos, inventario y 1.321 grabaciones. `director.ts` convierte cada paso de la lógica en acciones del motor y
+también corre sin navegador (`queen.test.ts`). Empieza con el estado de una partida real recién llegada a la selva
+(`start.json`). `tools/export-rooms.mjs` saca salas, voces y letra: con otros números de sala, salen otras.
+
+## Lo que le faltaba al motor
+
+- `depthScale.steps`, `pixelArt.depthScaled` y `pixelArt.walkSpeed`: escala por tramos y paso medido en pantalla.
+- Un `walkTo` de guion que sustituye a otro paseo terminaba antes de llegar, con el aviso atrasado del anterior.
+
+## Pendiente
+
+- **Las escenas se dicen pero no se ven actuar**: hay texto, voz y paseos de Joe; faltan las animaciones de los `.CUT` y los
+  gestos de cada personaje al hablar.
+- Los dibujos de Joe al coger cosas, la luz de los `.LUM`, efectos y música.
+- El panel usa la letra del juego, pero no sus dibujos ni los iconos del inventario.
+- Dos salidas (al mirador y al río) llevan a salas que la demo aún no trae: se avisa y no se cruza.
+- En un móvil en vertical la sala se ve entera y pequeña (falta `createPixelCamera`); no hay teclado ni joystick.
+- Guardar partida, y las salas anchas (15 miden 640).
 
 ## Orden propuesto
 
-1. ~~Prueba de una sala~~: hecha.
-2. Las órdenes de la tabla a acciones del motor, con un recorrido sin navegador.
-3. Traductor de `.DOG` y `.CUT`.
-4. Panel de verbos, en ordenador y en móvil.
-5. Las 40 secuencias a mano, salas anchas, luz, voces e idiomas.
+1. ~~Prueba de una sala~~ y 2. ~~órdenes de la tabla~~: hechas.
+3. Animar las escenas `.CUT` y los gestos al hablar: es lo que más se nota y lo que queda con más incógnitas.
+4. El resto de salas (con las anchas), los iconos y el panel del juego.
+5. Luz, sonido, música, guardar, móvil e idiomas.
 
 Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, panel de verbos y salas que se desplazan.
