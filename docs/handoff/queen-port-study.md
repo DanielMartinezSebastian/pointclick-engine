@@ -55,16 +55,21 @@ panel de verbos, inventario y 1.321 grabaciones. `director.ts` convierte cada pa
 también corre sin navegador (`queen.test.ts`). Empieza con el estado de una partida real recién llegada a la selva
 (`start.json`). `tools/export-rooms.mjs` saca salas, voces y letra: con otros números de sala, salen otras.
 
+**Las escenas se actúan.** `troupe.ts` mueve las figuras a diez pasos por segundo, como el original: animaciones, bucles,
+recorridos, cortes a otra sala y los gestos de cada personaje al hablar. Los fotogramas y las tablas de gestos salen de los
+datos (`tools/acting.mjs`). Una prueba representa las escenas de la selva cuyas salas están en la demo, y en ninguna falta
+una voz. Con `?test`, `queen.visit(sala)` y `queen.play("C8A.CUT")` en la consola representan una escena suelta.
+
 ## Lo que le faltaba al motor
 
 - `depthScale.steps`, `pixelArt.depthScaled` y `pixelArt.walkSpeed`: escala por tramos y paso medido en pantalla.
+- `setPoses`: colocar un dibujo a mano en cada instante, también el del jugador, para escenas con animación propia.
 - Un `walkTo` de guion que sustituye a otro paseo terminaba antes de llegar, con el aviso atrasado del anterior.
 
 ## Pendiente
 
-- **Las escenas se dicen pero no se ven actuar**: hay texto, voz y paseos de Joe; faltan las animaciones de los `.CUT` y los
-  gestos de cada personaje al hablar.
-- Los dibujos de Joe al coger cosas, la luz de los `.LUM`, efectos y música.
+- La luz de los `.LUM`, efectos y música. Las figuras que el original recorta contra un borde se ven enteras.
+- Las escenas con código propio (persecución, zepelín, final) y las cabezas grandes de Faye, Azura y Frank.
 - El panel usa la letra del juego, pero no sus dibujos ni los iconos del inventario.
 - Dos salidas (al mirador y al río) llevan a salas que la demo aún no trae: se avisa y no se cruza.
 - En un móvil en vertical la sala se ve entera y pequeña (falta `createPixelCamera`); no hay teclado ni joystick.
@@ -73,7 +78,7 @@ también corre sin navegador (`queen.test.ts`). Empieza con el estado de una par
 ## Orden propuesto
 
 1. ~~Prueba de una sala~~ y 2. ~~órdenes de la tabla~~: hechas.
-3. Animar las escenas `.CUT` y los gestos al hablar: es lo que más se nota y lo que queda con más incógnitas.
+3. ~~Escenas `.CUT` y gestos al hablar~~: hecho para la selva; el reproductor sirve para las demás.
 4. El resto de salas (con las anchas), los iconos y el panel del juego.
 5. Luz, sonido, música, guardar, móvil e idiomas.
 
