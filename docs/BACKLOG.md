@@ -59,3 +59,5 @@ desde ella (`useScenePreloader`). La primera carga de BASS hizo 883 peticiones y
 | P2 | ~~Juntar los fotogramas~~ | **Hecho** con paquetes de archivos (`loadImagePacks`, `apps/web-demo/scripts/bass-packs.ts`), que sirven también para los sprites de sala. De 800-1.300 peticiones a unas 90; en 4G simulada, sin esperar en el menú, de 6,3 s a 2,5 s (0,8 s en la segunda visita). |
 | P3 | ~~Destinos que la precarga no ve~~ | **Hecho** (`sceneAhead`, `demo-content/bass-full/ahead.ts`): sigue las rutinas que lanza cada sala. Añade sobre todo el final (salas 81 a 85) y las salidas al andén (7 y 13). |
 | P4 | ~~Adelantar música y sonidos~~ | **Hecho** (`preloadAudio`, `audioSource`), detrás de las imágenes. En 4G simulada: música al continuar, de unos 4 s a 0,05 s; voces de la introducción, de 0,14 s a 0,02 s. Como mucho, dos pistas por sala. |
+
+- **Llegada corta con el equipo saturado**: con cinco navegadores a la vez, una de cinco veces Foster se paró 3,6 px antes del punto pulsado (`smoke-bass-menu`, «clic sin marco»). Falta ver si también pasa en móviles lentos.

@@ -199,6 +199,9 @@ try {
   await page.waitForTimeout(600);
   assert.equal(await session(), still, "arrastrar no anda ni usa nada");
   assert.equal(await player.getAttribute("data-events"), events);
+  // A los tres segundos de arrastrar, la cámara vuelve sola a Foster: se pulsa cuando ya se ha parado.
+  await page.waitForTimeout(3500);
+  for (let last = -1, now; (now = (await box("bass-ref")).x) !== last; last = now) await page.waitForTimeout(300);
   await click(110, 78, "left"); await settle(skip);
   assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 110) < 2, "clic llenando la ventana");
   await page.keyboard.press("h"); await page.waitForTimeout(200);
