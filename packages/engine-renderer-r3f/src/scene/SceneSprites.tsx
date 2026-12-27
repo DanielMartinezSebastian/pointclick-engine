@@ -1,8 +1,8 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DoubleSide, LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
 import {
   getSceneAnimationState,
   useInventoryStateStore,
@@ -13,6 +13,7 @@ import {
   visibleSprites,
   type ScenePlane,
   type SceneSprite,
+  type SpritePose,
 } from "@pointclick-engine/engine-core";
 
 import { PackedTextureLoader } from "./imagePacks";
@@ -86,8 +87,54 @@ export function SceneSpriteMeshes({ width, height }: { width: number; height: nu
       {visible.map((sprite) => (
         <SpriteMesh key={sprite.id} sprite={sprite} index={all.indexOf(sprite)} textures={textures} width={width} height={height} />
       ))}
+      <PosedSprites width={width} height={height} pixelArt={pixelArt} from={all.length} />
     </>
   );
+}
+
+/** Dibujos puestos a mano (`setPoses`): también el del jugador, que mientras tanto no pinta el motor. */
+function PosedSprites({ width, height, pixelArt, from }: { width: number; height: number; pixelArt: boolean; from: number }) {
+  const poses = useSceneAnimationStore((s) => s.poses);
+  const textures = useRef(new Map<string, Texture>());
+  useEffect(() => { const all = textures.current; return () => { for (const tex of all.values()) tex.dispose(); all.clear(); }; }, []);
+  const load = useCallback((image: string, ready: (tex: Texture) => void) => {
+    const known = textures.current.get(image);
+    if (known) return ready(known);
+    new PackedTextureLoader().load(image, (tex) => {
+      tex.colorSpace = SRGBColorSpace;
+      tex.magFilter = tex.minFilter = pixelArt ? NearestFilter : LinearFilter;
+      tex.generateMipmaps = false;
+      textures.current.set(image, tex);
+      ready(tex);
+    }, undefined, (err) => console.warn(`setPoses: texture load error (${image})`, err));
+  }, [pixelArt]);
+  return (
+    <>
+      {Object.entries(poses).map(([id, pose], i) => pose && <PosedMesh key={id} id={id} pose={pose} index={from + i} load={load} width={width} height={height} />)}
+    </>
+  );
+}
+
+function PosedMesh({ id, pose, index, load, width, height }: { id: string; pose: SpritePose; index: number; load: (image: string, ready: (tex: Texture) => void) => void; width: number; height: number }) {
+  const meshRef = useRef<Mesh>(null);
+  const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: DoubleSide }), []);
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => {
+    let current = true;
+    // Sitio e imagen cambian a la vez: mientras no llega la nueva, sigue la anterior donde estaba.
+    load(pose.image, (tex) => {
+      const mesh = meshRef.current;
+      if (!current || !mesh) return;
+      if (material.map !== tex) { material.map = tex; material.needsUpdate = true; }
+      const [x, y, w, h] = pose.rect;
+      mesh.scale.set((pose.flip ? -w : w) * width, h * height, 1);
+      mesh.position.set((x + w / 2 - 0.5) * width, (0.5 - y - h / 2) * height, 0.02 + index * 0.001);
+      mesh.renderOrder = planeRenderOrder({ id, depth: 0, baseZ: pose.baseZ } as ScenePlane, index);
+      mesh.visible = true;
+    });
+    return () => { current = false; };
+  }, [id, pose, index, load, material, width, height]);
+  return <mesh ref={meshRef} geometry={UNIT_PLANE} material={material} frustumCulled={false} raycast={() => null} visible={false} />;
 }
 
 function SpriteMesh({ sprite, index, textures, width, height }: {
@@ -101,6 +148,7 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), []);
   useEffect(() => () => material.dispose(), [material]);
   const request = useSceneAnimationStore((s) => s.requests[sprite.id]);
+  const posed = useSceneAnimationStore((s) => s.poses[sprite.id] !== undefined);
   /** Animación en curso, cuándo empezó y la petición que la lanzó (para marcarla al acabar). */
   const playing = useRef({ name: sprite.animation, start: -1, seq: -1 });
 
@@ -147,7 +195,7 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
     }
     const frame = animation.frames[frameIndex]!;
     const texture = textures[frame.image];
-    mesh.visible = texture !== undefined;
+    mesh.visible = texture !== undefined && !posed;
     if (!texture) return;
     if (material.map !== texture) {
       material.map = texture;

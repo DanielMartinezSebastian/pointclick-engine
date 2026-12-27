@@ -15,6 +15,17 @@ afterEach(() => {
   getSceneAnimationState().reset();
 });
 
+describe("setPoses", () => {
+  it("pone, esconde y devuelve dibujos sin tocar los demás", () => {
+    const pose = { image: "/a.png", rect: [0, 0, 0.1, 0.1] as [number, number, number, number] }, state = getSceneAnimationState;
+    state().setPoses({ player: pose, fish: null });
+    state().setPoses({ fish: undefined, crate: pose });
+    expect(state().poses).toEqual({ player: pose, crate: pose });
+    state().clearPoses();
+    expect(state().poses).toEqual({});
+  });
+});
+
 describe("act.animate", () => {
   it("anota la petición por objetivo y sigue sin esperar", async () => {
     h = setup({ instantWalk: false });

@@ -38,6 +38,7 @@ export {
   useSceneAnimationStore,
   getSceneAnimationState,
   type SceneAnimationRequest,
+  type SpritePose,
   type NpcWalkRequest,
   type SceneAnimationStoreState,
 } from "./sceneAnimationStore";

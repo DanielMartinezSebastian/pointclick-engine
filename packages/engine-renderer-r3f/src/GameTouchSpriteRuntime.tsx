@@ -317,6 +317,8 @@ export function GameTouchSpriteRuntime({
   // `act.face` (y `approachFacing`): se gira y se queda de pie mirando hacia allí.
   // Se aplica al renderizar (antes de elegir el clip de reposo), una vez por orden.
   const faceOrder = useSceneAnimationStore((s) => s.face);
+  /** Una escena lo dibuja a mano (`setPoses`). */
+  const posed = useSceneAnimationStore((s) => s.poses.player !== undefined);
   const faceSeqRef = useRef(0);
   if (faceOrder && faceSeqRef.current !== faceOrder.seq) {
     faceSeqRef.current = faceOrder.seq;
@@ -1105,14 +1107,16 @@ export function GameTouchSpriteRuntime({
             <meshBasicMaterial color="#00ffff" wireframe transparent opacity={0.85} />
           </mesh>
         )}
-        <CharacterSprite
-          ref={spriteRef}
-          meshRef={meshRef}
-          animation={activeAnimation}
-          preloadAnimations={characterAnimations}
-          scale={[spriteMinScale, spriteMinScale, 1]}
-          isPaused={false}
-        />
+        <group visible={!posed}>
+          <CharacterSprite
+            ref={spriteRef}
+            meshRef={meshRef}
+            animation={activeAnimation}
+            preloadAnimations={characterAnimations}
+            scale={[spriteMinScale, spriteMinScale, 1]}
+            isPaused={false}
+          />
+        </group>
         {heldItem && (
           <Suspense fallback={null}>
             <HeldItem config={heldItem} meshRef={meshRef} getFacing={getFacing} quality={lightingQuality} />
