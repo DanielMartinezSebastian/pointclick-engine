@@ -212,6 +212,8 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     world, joeAt,
     /** Joe está hablando, andando o en una escena. */
     busy: () => current !== null,
+    /** Atiende al jugador: no hace nada o solo anda, que se puede cortar. Hablando o en una escena, no. */
+    free: () => current === null || walking !== null,
     /** Hay una escena que se puede saltar. */
     inScene: () => current !== null && staged,
     /** Salta la escena hasta el final o la próxima pregunta. */

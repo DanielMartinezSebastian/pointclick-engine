@@ -81,8 +81,8 @@ interface Order { verb: QueenVerb; first: number; name: string }
 const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#ffff30", names: "#9ff0a0" };
 const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
 const NAMES_MS = 4000, NOTICE_MS = 3500;
-/** Un toque largo o con dos dedos no es otro botón: el juego solo tiene uno. */
-const ONE_BUTTON = { longPressMs: 2 ** 31 - 1, twoFingerSecondary: false };
+/** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
+const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
 const WAIST = 30;
 /** En un móvil en vertical la letra de las respuestas es mayor, y caben menos columnas. */
@@ -145,7 +145,8 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
   const onDrag = useCallback((dx: number, dy: number) => camera.drag(dx, dy, performance.now()), [camera]);
   const onPinch = useCallback((step: PinchStep) => { const box = fitRef.current!.getBoundingClientRect(); camera.pinch({ ...step, x: step.x - box.left, y: step.y - box.top }, performance.now()); }, [camera]);
-  useTouchMouseButtons(touchRef, { ...ONE_BUTTON, onDrag, onPinch, mouse: fill && !full });
+  const shelf = useRef<HTMLDivElement>(null), holding = useTouchMouseButtons(touchRef, { ...TOUCH, onDrag, onPinch, mouse: fill && !full }).press;
+  useTouchMouseButtons(shelf, TOUCH);
   useEffect(() => {
     const fit = fitRef.current, room = roomRef.current;
     if (!fit || !room || !director) return;
@@ -175,27 +176,30 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     return () => cancelAnimationFrame(frame);
   }, [camera, columns, rows, director]);
 
-  /** Señala algo: completa la orden, o hace lo de siempre con ello. */
-  const pick = (n: number) => {
-    if (!director) return;
+  /** Señala algo: completa la orden que haya. Sin ella, como en el original, el izquierdo va (o mira, en la mochila) y el derecho hace lo propio de esa cosa. */
+  const pick = (n: number, right: boolean) => {
+    if (!director?.free()) return;
     const { world } = director;
-    const verb = order.verb || director.defaultVerb(n), state = n > 0 ? world.get(n, "state") : world.item(-n, "state");
+    const verb = order.verb || (right ? director.defaultVerb(n) : n > 0 ? VERB.WALK : VERB.LOOK), state = n > 0 ? world.get(n, "state") : world.item(-n, "state");
     if (!order.first && (verb === VERB.GIVE || (verb === VERB.USE && bits.needsOther(state) && !(n > 0 && world.get(n, "entry"))))) { setOrder({ verb, first: n, name: nameFor(director, n) }); return; }
     setOrder(NOTHING);
     void (order.first ? director.do(verb, order.first, n) : director.do(verb, n));
   };
   const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * columns, ((e.clientY - r.top) / r.height) * rows]; };
-  const press = (x: number, y: number) => {
+  const press = (x: number, y: number, right: boolean) => {
     if (!director || paused) return;
     if (skipLine) { skipLine(); return; }
     const n = director.under(x, y);
     setOver(pointed(director, n));
-    if (n) pick(n); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
+    if (!director.free()) return;
+    if (n) pick(n, right); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
   };
   const unlock = () => { voices.unlock(); resumeMusic(); };
-  const [notice, setNotice] = useState(false);
-  useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(false), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
-  const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next); }, []);
+  const [notice, setNotice] = useState<"bare" | "help" | null>(null), idle = now !== null && !now.busy;
+  useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(null), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
+  const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next ? "bare" : null); }, []);
+  // La primera vez que se puede jugar, cómo se juega.
+  useEffect(() => { if (idle && !preferences().helped) { prefer({ helped: true }); queueMicrotask(() => setNotice("help")); } }, [idle]);
 
   useEffect(() => {
     if (paused || !director) return;
@@ -206,7 +210,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       else if (e.key.toLowerCase() === "h") strip(!bare);
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
       else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
-      else if (KEYS[e.key.toLowerCase()]) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
+      else if (KEYS[e.key.toLowerCase()] && director.free()) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -222,7 +226,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const verb = order.verb || over.verb, busy = now?.busy ?? true;
   const command = busy && !over.n && !order.verb ? "" : [verbName(words, verb), ...(order.first ? [read(words, order.name), read(words, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]!)] : []), over.n !== order.first ? read(words, over.name) : ""].filter(Boolean).join(" ");
   const max = useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false) ? PHONE_COLUMNS : 300;
-  const shelf = useRef<HTMLDivElement>(null), slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
+  const slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
@@ -234,22 +238,24 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
           {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); y reenvían los toques como clics de ratón: un dedo suelto no cuenta. */}
           <div ref={touchRef} className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
-            onPointerMove={(e) => { const n = director?.under(...pixel(e)) ?? 0; if (n !== over.n) setOver(pointed(director, n)); }}
-            onPointerUp={(e) => { if (e.button === 0 && e.pointerType !== "touch") press(...pixel(e)); }} onPointerLeave={() => setOver(NOWHERE)} />
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerMove={(e) => { if (!director?.free()) return; const n = director.under(...pixel(e)); if (n !== over.n) setOver(pointed(director, n)); }}
+            onPointerUp={(e) => { if ((e.button === 0 || e.button === RIGHT) && e.pointerType !== "touch") press(...pixel(e), e.button === RIGHT); }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
-        {notice && <p role="status" className={own.notice}>{t.bareNow}</p>}
+        {notice && <p role="status" className={own.notice}>{notice === "bare" ? t.bareNow : matchMedia("(pointer: coarse)").matches ? t.helpTouch : t.helpMouse}</p>}
+        {holding && <i className={own.holding} style={{ left: holding.x, top: holding.y, animationDuration: `${holding.longPressMs}ms` }} />}
       </div>
       <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} max={max} /></p>
       {question ? (
         <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const said = read(words, text.split("*")[0]!); return <li key={index}><button type="button" aria-label={said} onClick={() => question.answer(index)}><GameText text={said} color={INK.answer} max={max} left /></button></li>; })}</ul>
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
-          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v })} />)}</div>
+          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v }); }} />)}</div>
           <div className={own.arrows}><button type="button" aria-label={t.less} onClick={() => slide(-1)} /><button type="button" aria-label={t.more} onClick={() => slide(1)} /></div>
           <div ref={shelf} className={own.items} data-testid="queen-items">{items.map(({ n, name, icon }) => (
-            <button key={n} type="button" aria-label={read(words, name)} title={read(words, name)} aria-pressed={order.first === -n} onPointerEnter={() => setOver(pointed(director, -n))} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n)}>
+            <button key={n} type="button" aria-label={read(words, name)} title={read(words, name)} aria-pressed={order.first === -n} onPointerEnter={() => { if (director?.free()) setOver(pointed(director, -n)); }} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n, false)} onContextMenu={(e) => { e.preventDefault(); pick(-n, true); }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img alt="" src={iconOf(icon)} />
             </button>
@@ -259,7 +265,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       <div className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
-        {!inScene && <Control icon="journal" label={t.journal} wide data-testid="queen-open-journal" disabled={busy} onClick={onJournal} />}
         <span className={own.mouseOnly}>
           <Control icon={fill ? "whole" : "fill"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
           <Control icon="hide" label={t.bare} onClick={() => strip(true)} />

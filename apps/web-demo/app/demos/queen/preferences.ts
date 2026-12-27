@@ -10,8 +10,10 @@ export interface Preferences {
   subtitles: boolean;
   /** Lo rápido que pasa el texto cuando no hay voz, de 0 a 1. */
   textSpeed: number;
+  /** Ya se le ha explicado cómo se juega. */
+  helped: boolean;
 }
-const KEY = "queen:view", DEFAULTS: Preferences = { fill: false, bare: false, subtitles: true, textSpeed: 0.5 }, listeners = new Set<() => void>();
+const KEY = "queen:view", DEFAULTS: Preferences = { fill: false, bare: false, subtitles: true, textSpeed: 0.5, helped: false }, listeners = new Set<() => void>();
 let known: Preferences | null = null;
 
 function stored(): Partial<Preferences> {

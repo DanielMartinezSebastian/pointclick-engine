@@ -44,6 +44,9 @@
 .control svg { width: 24px; height: 24px; fill: currentColor; }
 .control:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) { border-image-source: var(--menu-button-on); color: #ffc45f; outline: none; }
 .control:disabled { color: #a9adc6; opacity: 0.6; cursor: default; }
+/* Lo que falta para que un toque cuente como pulsación larga. */
+.holding { position: fixed; z-index: 11; width: 64px; height: 64px; margin: -32px 0 0 -32px; box-sizing: border-box; border: 4px solid #ffb52e; border-radius: 50%; pointer-events: none; animation: hold linear both; }
+@keyframes hold { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .notice { position: absolute; left: 50%; top: 8px; z-index: 9; margin: 0; padding: 6px 14px; transform: translateX(-50%); background: #15151be6; color: #eceef7; font: 400 20px/1.2 var(--menu-font); text-align: center; pointer-events: none; }
 
 /* El panel del juego: 320 x 40, con ocho verbos de 20, las flechas y los objetos. */
@@ -103,13 +106,14 @@
 
 /* En un móvil en vertical sobra alto: la sala crece y sigue a Joe, y los verbos y objetos tienen el tamaño de un dedo. */
 @media (orientation: portrait) and (max-width: 700px) {
-  .page, .page[data-fill] { --edge: 0px; --bar: calc(58px + env(safe-area-inset-bottom)); --w: 100vw; --panel: calc(var(--py) * 72 + 84px); place-items: start center; padding: 0; }
+  .page, .page[data-fill] { --edge: 0px; --bar: env(safe-area-inset-bottom, 0px); --w: 100vw; --panel: calc(var(--py) * 72 + 84px); place-items: start center; padding: 0; }
   .game::before { display: none; }
   .game, .game[data-fill] { display: block; width: 100vw; height: 100dvh; }
-  /* La sala se queda con lo que dejan la orden, el panel y los mandos. */
+  /* La sala se queda con lo que dejan la orden y el panel. */
   .view, .game[data-fill] .view { height: calc(100dvh - 40px - var(--panel) - var(--bar)); }
-  .page .bar, .page[data-fill] .bar { position: fixed; right: 0; top: auto; bottom: 0; width: 100%; height: var(--bar); box-sizing: border-box; flex-wrap: nowrap; align-items: start; padding: 6px 10px env(safe-area-inset-bottom); background: #15151b; }
+  .page .bar, .page[data-fill] .bar { position: fixed; z-index: 10; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); bottom: auto; width: auto; }
   .game[data-full] .view { height: calc(var(--py) * 200); top: 20dvh; }
+  .notice { top: calc(64px + env(safe-area-inset-top)); width: max-content; max-width: 94vw; box-sizing: border-box; }
   .command { height: 40px; }
   .command img, .answers img { zoom: 1.35; }
   .panel { grid-template-columns: 1fr; height: var(--panel); }
