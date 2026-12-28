@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncE
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { copyGameFrame, createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, useTouchMouseButtons, type PinchStep, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
+import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
 import type { Option } from "../../../demo-content/queen/logic/talk";
@@ -129,6 +131,9 @@ const LETTER_PX = 2.2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
 const WAIST = 30;
 
+/** Las filas del juego que se ven: una escena entera, o la sala con la orden y el panel. */
+const VIEW_ROWS = { full: 200, room: 202 };
+
 /** Lo que hay que pintar. El juego cambia por su cuenta: cada cambio publica una foto nueva, y la interfaz solo mira la foto. */
 interface Snapshot { room: number; columns: number; rows: number; busy: boolean; inScene: boolean; coat: number; items: { n: number; name: string; icon: number }[] }
 interface Pointed { n: number; name: string; verb: QueenVerb }
@@ -181,7 +186,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
 
   // ── Cámara ──
   const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
-  const { fill, bare } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  const { fill, bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
   const screen = useFullscreen(), zoom = useRef(1), wheel = useRef({ left: 0, x: 0, y: 0 });
@@ -329,6 +334,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           ))}</div>
         </div>
       )}
+      <ScreenEffect choice={screenChoice({ screen: old, tint, strength })} rows={full ? VIEW_ROWS.full : VIEW_ROWS.room} />
       <div ref={barRef} className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}

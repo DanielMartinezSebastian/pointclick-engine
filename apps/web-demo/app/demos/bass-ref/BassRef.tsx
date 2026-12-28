@@ -14,6 +14,7 @@ import {
 } from "./bassUi";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
 import { doneHelp } from "./helpTips";
@@ -183,7 +184,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const t = useStrings();
   const muted = useBassAudio().masterMuted;
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
-  const { largeText, bareView, fillView, frame } = useBassPreferences();
+  const { largeText, bareView, fillView, frame, screen, tint, strength } = useBassPreferences();
   useEffect(loadBassSettings, []);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
@@ -403,6 +404,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
               </section>
             </div>
           </div>
+          <ScreenEffect choice={{ screen, tint, strength }} />
           </div>
         </div>
         {(fillView || monitor) && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}

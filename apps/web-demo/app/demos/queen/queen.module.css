@@ -17,7 +17,8 @@
   --menu-cancel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 4l16 16M20 4L4 20' stroke='%23eceef7' stroke-width='4'/%3E%3C/svg%3E");
 }
 /* Sala (150 filas), la línea de la orden (12) y el panel (40): 202 filas. */
-.game { position: relative; width: var(--w); user-select: none; -webkit-user-select: none; }
+/* Aislado: la pantalla antigua (components/screen-effect) solo ve el juego, y nuestros mandos van encima. */
+.game { isolation: isolate; position: relative; width: var(--w); user-select: none; -webkit-user-select: none; }
 .game img { display: block; max-width: none; image-rendering: pixelated; }
 .view { position: relative; width: 100%; height: calc(var(--py) * 150); overflow: hidden; background: #000; }
 .room { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
@@ -40,7 +41,7 @@
 .command { display: grid; place-items: center; height: calc(var(--py) * 12); margin: 0; background: #000; }
 
 /* Nuestros mandos: siempre en su franja, abajo a la derecha. */
-.bar { position: absolute; right: 0; top: calc(100% + var(--edge) + 6px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.bar { position: absolute; z-index: 12; right: 0; top: calc(100% + var(--edge) + 6px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .mouseOnly { display: contents; }
 .control { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 46px; padding: 0 4px; box-sizing: border-box; border: 10px solid transparent; border-width: 6px 8px; border-image: var(--menu-button) var(--menu-button-slice) / 7px 11px stretch; background: none; color: #eceef7; font: 400 22px/1 var(--menu-font); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .control svg { width: 24px; height: 24px; fill: currentColor; }
@@ -91,12 +92,12 @@
 /* Dentro de un monitor antiguo (components/monitor): el juego ocupa su pantalla, y los mandos van sobre la mesa. */
 .page[data-monitor] { --bar: 0px; --edge: 0px; --w: min(var(--screen-w), calc(var(--screen-h) * 320 / (202 * 1.2))); --journal-w: min(var(--screen-w), calc(var(--screen-h) * 320 / 240)); }
 .page[data-monitor] .game::before { display: none; }
-.page[data-monitor] .bar { position: fixed; z-index: 10; right: 14px; top: auto; bottom: 12px; }
+.page[data-monitor] .bar { position: fixed; z-index: 12; right: 14px; top: auto; bottom: 12px; }
 
 /* Llenar la ventana: el panel va bajo y de lado a lado, con la mochila más larga; el resto es para la sala, y los mandos, encima. */
 .page[data-fill] { --bar: 0px; --edge: 0px; --w: min(100vw, 92dvh); }
 .page[data-fill] .game::before { display: none; }
-.page[data-fill] .bar { position: fixed; z-index: 10; right: 10px; top: 10px; }
+.page[data-fill] .bar { position: fixed; z-index: 12; right: 10px; top: 10px; }
 /* Los mapas y las escenas a pantalla completa no llevan panel: a todo el alto. */
 .page[data-fill] .game[data-full] { --w: min(100vw, calc(100dvh * 320 / 240)); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2); }
 .game[data-fill] { display: flex; flex-direction: column; align-items: center; width: 100vw; height: 100dvh; }
@@ -125,7 +126,7 @@
   .game, .game[data-fill] { display: block; width: 100vw; height: 100dvh; }
   /* La sala se queda con lo que dejan la orden y el panel. */
   .view, .game[data-fill] .view { height: calc(100dvh - 40px - var(--panel) - var(--bar)); }
-  .page .bar, .page[data-fill] .bar { position: fixed; z-index: 10; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); bottom: auto; width: auto; }
+  .page .bar, .page[data-fill] .bar { position: fixed; z-index: 12; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); bottom: auto; width: auto; }
   .game[data-full] .view { height: calc(var(--py) * 200); top: 20dvh; }
   .notice { top: calc(64px + env(safe-area-inset-top)); width: max-content; max-width: 94vw; box-sizing: border-box; }
   .command { height: 40px; }

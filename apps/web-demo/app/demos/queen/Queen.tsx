@@ -9,6 +9,8 @@ import type { Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
 import { GameScreen, type GameHandle } from "./GameScreen";
 import { Journal, type Entry } from "./Journal";
+import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
+import { screenChoice } from "../../components/screen-effect/screens";
 import { QueenCursor } from "./QueenCursor";
 import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { chooseLang, currentLang, onLang } from "./language";
@@ -25,7 +27,7 @@ export default function Queen() {
   const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(() => slots.list());
-  const { fill, frame, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
+  const { fill, frame, bare, subtitles, textSpeed, screen: shown, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
@@ -86,6 +88,7 @@ export default function Queen() {
             <MenuSelect label={frames.label} options={frames.options} value={frameOf(frame)} onChange={(id) => prefer({ frame: id, ...(id === "simple" ? {} : { fill: false, bare: false }) })} />
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
           </div>
+          <ScreenSettings lang={lang} choice={look} sample="/assets/lab/monitors/queen.webp" onChange={prefer} />
           <MenuSlider label={t.voice} value={volumes.voiceMuted ? 0 : volumes.voiceVolume ?? 1} onChange={(v) => { audio.setVoiceMuted(false); audio.setVoiceVolume(v); }} />
           {/* Durante la partida, lo demás está en el diario. */}
           {!session && <MenuSlider label={t.music} value={volumes.musicMuted ? 0 : volumes.musicVolume} onChange={(v) => { audio.setMusicMuted(false); audio.setMusicVolume(v); }} />}

@@ -9,7 +9,7 @@
 /* Las medidas del monitor salen de este hueco, no de la ventana. */
 .stage { position: relative; aspect-ratio: 16 / 9; container-type: size; background: #0b090c; overflow: hidden; border: 1px solid #55546f; }
 /* La pantalla va en el centro mientras el dibujo cubra el hueco; de lejos, sube para no dejar una franja vacía arriba. */
-.view { position: absolute; inset: 0; transform: translateY(calc(-1 * max(0px, 50cqh + var(--scene-y)))); }
+.view { position: absolute; inset: 0; isolation: isolate; transform: translateY(calc(-1 * max(0px, 50cqh + var(--scene-y)))); }
 .view > div { overflow: visible; }
 .screen { position: absolute; left: 50%; top: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); cursor: grab; touch-action: none; }
 .screen:active { cursor: grabbing; }

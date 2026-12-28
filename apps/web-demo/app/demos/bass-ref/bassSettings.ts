@@ -3,10 +3,12 @@
 import { useSyncExternalStore } from "react";
 import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "@pointclick-engine/engine-core";
 import { frameOf, SIMPLE, type FrameId } from "../../components/monitor/monitors";
+import { NO_SCREEN, screenChoice, type ScreenChoice } from "../../components/screen-effect/screens";
 import { localStorageAdapter } from "../../lib/platform-web";
 
 const KEY = "pointclick-bass:settings";
-export interface BassPreferences {
+/** La pantalla antigua (`ScreenChoice`) también es una preferencia. */
+export interface BassPreferences extends ScreenChoice {
   /** Idioma elegido; null: el del navegador. */
   language: string | null;
   /** Voces de la edición en CD, en inglés. */
@@ -20,7 +22,7 @@ export interface BassPreferences {
   /** Escritorio: el marco de la sala entera, el nuestro o un monitor antiguo. */
   frame: FrameId;
 }
-const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: true, largeText: false, bareView: false, fillView: false, frame: SIMPLE };
+const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: true, largeText: false, bareView: false, fillView: false, frame: SIMPLE, ...NO_SCREEN };
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
@@ -40,7 +42,7 @@ export function loadBassSettings() {
   try {
     const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
     const audio = stored.audio ?? {};
-    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true, frame: frameOf(stored.frame) };
+    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true, frame: frameOf(stored.frame), ...screenChoice(stored) };
     bassAudioSettings.hydrate({
       masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
       sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),
