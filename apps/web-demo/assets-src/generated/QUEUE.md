@@ -1668,3 +1668,20 @@ Bloqueado hasta aprobar Q-047: se edita la variante aprobada.
 **Revisión de Claude**
 
 **Revisión de Claude — 2026-12-23 (F-059)**: v4 ✓ (camino limpio, objetos pequeños; v5/v6 válidas). Se usa con `rectAt(1.15, 0.87, 890)` (los objetos pedidos salieron más pequeños de lo necesario, así que se escala en código); sin `cutMain`. Señal y santuario del arte nuevo quedan a escala humana.
+
+## Plantilla `mist-post` (create-pointclick-game)
+
+Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/template-assets-step-0.md). Estilo: `style-template.md`. Un pedido abierto cada vez.
+
+### T-001 · template-player-idle-south · transparente · [ ]
+
+- **Prompt**: [prompts/template-player-idle-south.md](prompts/template-player-idle-south.md)
+- **Estilo**: «Bloque de personaje» de [style-template.md](style-template.md)
+- **Referencias**: ninguna
+- **Variantes**: 1
+- **Salida**: `raw/template-player-idle-south/v1.png`
+- **Notas**: Referencia de diseño de Nara. No generar nada más de la plantilla hasta que Claude y el owner la aprueben, vista en el juego a su tamaño.
+
+**Informe de Codex**
+
+**Revisión de Claude**

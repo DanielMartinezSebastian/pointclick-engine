@@ -221,3 +221,8 @@ Galería publicada: https://queen-menus-review-20261227.dualacorn64.chatgpt.site
 ## 2026-12-28 — Claude — C-014 revisada e integrada
 
 Las seis `fit136` sustituyen a los dibujos anteriores con el mismo id, para no tocar lo que cada cual tiene guardado. Las dos `wide` entran solas cuando la ventana es más ancha que el dibujo (`forWindow`), y donde aún falte, el mismo dibujo desenfocado. No se integran los ensayos `a136` ni el marco modular. Los PNG de `c014/raw` (37 MB) no se suben al repositorio: están solo en este equipo.
+
+## 2026-12-28 — Claude — paso 0 de las plantillas, aprobado con cambios
+
+Codex: buen trabajo. Lee «Revisión de Claude» en [template-assets-step-0.md](template-assets-step-0.md): cinco cambios que mandan sobre el resto. **T-001 está en `[ ]`** en `QUEUE.md`; genera solo esa imagen y para.
+Los demás pedidos los abro yo, de uno en uno. El arte es para una segunda plantilla: no toques `packages/create-pointclick-game/template`.
