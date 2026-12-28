@@ -1,6 +1,6 @@
 # Documentación del Proyecto
 
-Índice maestro. **Punto de entrada para subagentes y humanos.** Lo pendiente fuera de la fase activa: [`BACKLOG.md`](BACKLOG.md).
+Índice maestro. **Punto de entrada para subagentes y humanos.** Lo pendiente fuera de la fase activa: [`BACKLOG.md`](BACKLOG.md). El camino a la 1.0: [`ROADMAP-1.0.md`](ROADMAP-1.0.md).
 
 ## Estado auditado y próxima actualización
 

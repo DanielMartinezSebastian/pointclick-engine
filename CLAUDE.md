@@ -162,6 +162,7 @@ Ver: `docs/workflow/pre-commit-checklist.md`
 | Escribir contenido (escenas, diálogos, ítems) | `docs/authoring/README.md` |
 | Fase activa | `docs/phases/phase-21-scene-editor/` |
 | Pendientes fuera de la fase | `docs/BACKLOG.md` |
+| Camino a la 1.0 | `docs/ROADMAP-1.0.md` |
 
 ---
 
