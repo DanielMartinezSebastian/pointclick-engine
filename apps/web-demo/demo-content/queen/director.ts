@@ -185,8 +185,10 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const out = door ? world.walkOff(door) : null, joe = world.joe(), from = out ?? joe;
       await troupe.releaseJoe();
       dress(id);
-      facing = door ? OPPOSITE[bits.facing(world.get(door, "state"))] : "south";
-      await show(act.changeScene(sceneOf(id), placeOf(id).at(from.x, from.y)), act.face(facing));
+      // Si la escena ya lo ha traído aquí, la sala no se vuelve a montar: sigue mirando a donde miraba.
+      const here = !door && id === shown();
+      if (!here) facing = door ? OPPOSITE[bits.facing(world.get(door, "state"))] : "south";
+      await show(here ? act.placePlayer(placeOf(id).at(from.x, from.y)) : act.changeScene(sceneOf(id), placeOf(id).at(from.x, from.y)), act.face(facing));
       if (joeless(id)) troupe.stand(JOE, null);
       ui.changed();
       if (out && !hurry) { turnTo(from, joe); await (staged ? show : stroll)(act.walkTo(placeOf(id).at(joe.x, joe.y), { through: true })); }

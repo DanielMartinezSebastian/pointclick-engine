@@ -13,12 +13,14 @@ import { TABLES, VERB } from "./logic/world";
 
 const J3 = 10, J4 = 11, scenes = QUEEN_CONTENT.scenes;
 let game: ReturnType<typeof createPlaythrough> | null = null;
+/** Lo que mirar cuando se da a elegir una respuesta. */
+let asked: (() => void) | null = null;
 afterEach(() => { game?.dispose(); game = null; });
 
 /** La demo entera sin navegador: el motor de verdad, con sus acciones y sus marcas. */
 async function open() {
   const playthrough = game = createPlaythrough({ ...QUEEN_CONTENT, dialogKeys: new Set(["queen.line"]) } as never, { initialSceneId: sceneOf(J3) }), lines: Line[] = [];
-  const director = createDirector(playthrough.runtime, { line: (line) => void lines.push(line), choose: async (options) => options.at(-1)!.index, changed: () => {}, preload: async () => {} });
+  const director = createDirector(playthrough.runtime, { line: (line) => void lines.push(line), choose: async (options) => { asked?.(); return options.at(-1)!.index; }, changed: () => {}, preload: async () => {} });
   const wait = async (what: Promise<void>) => {
     let done = false;
     const over = what.finally(() => { done = true; });
@@ -130,6 +132,22 @@ it("en el beso del final, los dos van con la cámara hasta el otro lado", async 
   expect(seen.length).toBeGreaterThan(30);
   expect(seen.flat().every(Number.isFinite)).toBe(true);
   expect(seen.at(-1)![0]! - seen[0]![0]!).toBeGreaterThan(0.4);
+}, 60000);
+
+it("las escenas que acaban en conversación dejan a Joe en su sitio antes de hablar, también desde otra sala", async () => {
+  const CELLAR = 71, NEAR = 3, { director, wait } = await open(), wrong: string[] = [];
+  for (const [name, { talk, joe }] of Object.entries(SCENES)) {
+    const [room, x, y] = joe as [number, number, number];
+    if (!talk || !x || roomOf(room)!.backstage) continue;
+    await wait(director.visit(CELLAR));
+    let first: { x: number; y: number } | null = null;
+    asked = () => { first ??= director.joeAt(); };
+    await wait(director.play(name));
+    asked = null;
+    const at = first as { x: number; y: number } | null;
+    if (at && (Math.abs(at.x - x) > NEAR || Math.abs(at.y - y) > NEAR)) wrong.push(`${name}: ${at.x},${at.y} en vez de ${x},${y}`);
+  }
+  expect(wrong).toEqual([]);
 }, 60000);
 
 it("Joe habla con la luz del sitio donde está", async () => {

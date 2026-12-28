@@ -208,3 +208,10 @@ Aparecieron dos fallos:
   centrado en la pantalla (−4). Se trataban como la cabeza de alguien, con el texto encima (`pinned` en `Line`).
 
 C62A y C19A no se cuelgan al reproducirlas sueltas: acaban en una conversación y esperan respuesta.
+
+## Joe en una esquina al empezar a hablar (28-12-2026, resuelto)
+
+Al entrar en el camerino de Lola (72) desde el sótano, Joe aparecía encima de la nevera durante la conversación. El original apunta su sitio
+final y después enseña la sala (`Cutaway::stop`); aquí era al revés, y la sala salía con las coordenadas de la anterior. Afectaba a toda
+escena que acaba en otra sala y sigue con una conversación. Hay una prueba para todas en `queen.test.ts`. Además, si la escena ya había
+traído a Joe a la sala, no se vuelve a montar, y él sigue mirando a quien le habla.

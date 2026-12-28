@@ -69,10 +69,10 @@ export function createGame(world: World, stage: Stage) {
   let entry = 0, destination = 0;
   const say = (id: number) => stage.comment(describe(id), id, false), reply = (id: number) => stage.comment(TEXTS.joe[id - 1]!, id, true);
 
-  /** Entra en una sala, por el objeto `through` si se dice. */
-  const enter = async (room: number, through = 0) => {
+  /** Entra en una sala: por el objeto `through` o, si no, en el sitio `at`. Joe ya tiene su sitio al enseñarla. */
+  const enter = async (room: number, through = 0, at: Point | null = null) => {
     world.leaveRoom(); world.setRoom(room);
-    if (through) world.placeJoe(world.get(through, "x"), world.get(through, "y"));
+    if (through) world.placeJoe(world.get(through, "x"), world.get(through, "y")); else if (at) world.placeJoe(at.x, at.y);
     await stage.room(room, through || undefined);
   };
 
@@ -108,9 +108,8 @@ export function createGame(world: World, stage: Stage) {
       await stage.step?.(name, scene, i);
     }
     const left = stage.sceneOver?.() ?? (stands ? { x: stands[0]!, y: stands[1]! } : null);
-    const [joeRoom, x, y] = scene.joe as [number, number, number], ends = joeRoom || scene.last || before;
-    if (ends !== world.room()) await enter(ends);
-    if (joeRoom && (x || y)) world.placeJoe(x, y); else if (left) world.placeJoe(left.x, left.y);
+    const [joeRoom, x, y] = scene.joe as [number, number, number], ends = joeRoom || scene.last || before, at = joeRoom && (x || y) ? { x, y } : left;
+    if (ends !== world.room()) await enter(ends, 0, at); else if (at) world.placeJoe(at.x, at.y);
     for (const [slot, value, object, room, area, from] of scene.changes as [number, number, number, number, number, number][]) {
       if (slot > 0 && world.state(slot) !== value) continue;
       if (slot <= 0) world.setState(-slot, value);
@@ -121,7 +120,7 @@ export function createGame(world: World, stage: Stage) {
     if (next || scene.another) return next;
     if (scene.final) destination = entry = 0;
     else if (entry > 0) { const to = world.get(entry, "room"); if (to !== world.room()) await enter(to, entry); if (destination === to) destination = 0; }
-    else if (before !== world.room()) { await enter(before); world.placeJoe(start.x, start.y); }
+    else if (before !== world.room()) await enter(before, 0, start);
     // Al llegar a la selva se queda sin lo que llevaba en el hotel.
     if (world.room() === 1 && !world.state(STATE.HOTEL_REMOVED)) { for (const item of HOTEL_ITEMS) world.take(item); world.setState(STATE.HOTEL_REMOVED, 1); }
     return null;
