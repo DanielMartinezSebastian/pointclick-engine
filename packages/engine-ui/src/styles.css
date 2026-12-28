@@ -1,0 +1,190 @@
+/* @pointclick-engine/engine-ui: menús, pantallas antiguas y puntero. Impórtalo una vez en la página. */
+
+/* ── Menús ── */
+/*
+ * Menú de juego. El tema da en un contenedor: --menu-font, --menu-display, --menu-bg, --menu-panel, --menu-text,
+ * --menu-soft, --menu-accent, --menu-danger, --menu-line, --menu-frame, --menu-button(-on|-press|-off), --menu-thumb,
+ * --menu-toggle(-on) y --menu-cancel (las seis últimas, imágenes).
+ *
+ * Opcionales, con lo que se usa si faltan: cortes de las imágenes (--menu-frame-slice, --menu-button-slice, --menu-button-edge: lo que
+ * mide su borde), --menu-case (mayúsculas), --menu-on-text (texto de lo elegido), --menu-glow, --menu-press y --menu-off-look (filtros
+ * al elegir, pulsar y desactivar), --menu-lamps (none quita los pilotos), --menu-slot-focus (la partida señalada, si no es la elegida), --menu-head, --menu-foot, --menu-well y --menu-well-line
+ * (cabecera, pie y recuadros), --menu-well-head y --menu-field (sus títulos y los campos).
+ */
+.pce-menu-layer {
+  position: absolute; inset: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; box-sizing: border-box;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  color: var(--menu-text); font: 400 20px/1.15 var(--menu-font); touch-action: manipulation; user-select: none;
+}
+.pce-menu-dim { background: #0b0b0dc7; }
+/* Apartado para enseñar lo de detrás: queda entera la opción que lo ha cambiado, y lo demás, apenas insinuado, se puede tocar. */
+.pce-menu-layer, .pce-menu-layer .pce-menu-panel, .pce-menu-layer .pce-menu-panel * { transition: opacity 0.18s, background-color 0.18s; }
+.pce-menu-layer[data-peek] { background-color: #0000; }
+.pce-menu-layer:has(~ .pce-menu-layer[data-peek]) { visibility: hidden; }
+.pce-menu-layer[data-peek] .pce-menu-panel { border-image-source: linear-gradient(#0000, #0000); background: none; filter: none; }
+.pce-menu-layer[data-peek] .pce-menu-section { border-color: #0000; background: none; }
+.pce-menu-layer[data-peek] .pce-menu-panel > :not(:has([data-peeking])), .pce-menu-layer[data-peek] .pce-menu-panel :has([data-peeking]) > :not([data-peeking], :has([data-peeking])) { opacity: 0.16; }
+.pce-menu-layer[data-peek] [data-peeking] { padding: 0 14px; background: var(--menu-panel); box-shadow: 0 0 0 2px var(--menu-accent), 0 6px 20px #000c; }
+@media (prefers-reduced-motion: reduce) { .pce-menu-layer, .pce-menu-layer .pce-menu-panel, .pce-menu-layer .pce-menu-panel * { transition: none; } }
+/* Lo elegido se enciende con las piezas del tema; el marco y el destello del navegador no salen nunca. */
+.pce-menu-layer, .pce-menu-layer * { -webkit-tap-highlight-color: transparent; }
+.pce-menu-layer *:focus { outline: none; }
+.pce-menu-layer :is(.pce-menu-slot, .pce-menu-close, .pce-menu-toggle, .pce-menu-choice button, input[type="range"]):focus { filter: brightness(1.25) drop-shadow(0 0 5px var(--menu-accent)); }
+
+.pce-menu-panel {
+  display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-height: 100%; min-height: 0;
+  border: 26px solid transparent; border-image: var(--menu-frame) var(--menu-frame-slice, 50) / 30px stretch;
+  background: var(--menu-panel) padding-box; filter: drop-shadow(0 10px 24px #000a);
+}
+.pce-menu-panel[data-size="narrow"] { max-width: 430px; }
+.pce-menu-panel[data-size="medium"] { max-width: 620px; }
+.pce-menu-panel[data-size="wide"] { max-width: 1060px; }
+.pce-menu-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 56px; border-bottom: 2px solid #0009; background: var(--menu-head, linear-gradient(#3b383a, #2b292c)); }
+.pce-menu-head h2 { margin: 0; font: 400 clamp(28px, 5vmin, 42px)/1 var(--menu-display); text-transform: var(--menu-case, uppercase); letter-spacing: 0.02em; text-align: center; text-shadow: 0 2px 0 #000; }
+.pce-menu-lamps { display: var(--menu-lamps, block); position: absolute; left: 12px; top: 50%; box-sizing: border-box; width: 40px; height: 16px; margin-top: -8px; border: 4px solid #141315; border-radius: 6px; background: repeating-linear-gradient(90deg, #ffc760 0 13px, #141315 13px 19px); box-shadow: 0 0 8px #dda24766; }
+.pce-menu-close { position: absolute; right: 2px; top: 50%; width: 48px; height: 48px; margin-top: -24px; border: 0; cursor: pointer; background: var(--menu-cancel) center / 24px no-repeat; }
+.pce-menu-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+.pce-menu-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 2px solid #0009; background: var(--menu-foot, linear-gradient(#322f32, #29272a)); color: var(--menu-soft); }
+.pce-menu-foot .pce-menu-button { width: auto; min-width: 150px; }
+
+.pce-menu-stack { display: grid; gap: 8px; }
+.pce-menu-button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 0 12px; box-sizing: border-box; cursor: pointer;
+  border: 13px solid transparent; border-width: 6px 13px; border-image: var(--menu-button) var(--menu-button-slice, 17 fill) / var(--menu-button-edge, 13px) stretch; background: none;
+  color: var(--menu-text); font: 400 27px/1 var(--menu-display); letter-spacing: 0.02em; text-transform: var(--menu-case, uppercase); text-decoration: none; text-align: center; text-shadow: 0 2px 0 #000a;
+}
+.pce-menu-button small { font: 400 18px/1.1 var(--menu-font); text-transform: none; color: var(--menu-soft); }
+.pce-menu-button[aria-selected="true"], .pce-menu-button:focus { border-image-source: var(--menu-button-on); color: var(--menu-on-text, #ffc45f); }
+/* Dos pilotos, como los de la cabecera, señalan el botón elegido. */
+.pce-menu-button { position: relative; }
+.pce-menu-button:focus { filter: var(--menu-glow, drop-shadow(0 0 7px #dda24788)); }
+.pce-menu-button:focus::before, .pce-menu-button:focus::after { content: ""; display: var(--menu-lamps, block); position: absolute; top: 50%; width: 5px; height: 18px; margin-top: -9px; background: #ffc760; box-shadow: 0 0 8px #dda247; }
+.pce-menu-button:focus::before { left: 2px; }
+.pce-menu-button:focus::after { right: 2px; }
+.pce-menu-button:active:not(:disabled) { border-image-source: var(--menu-button-press); filter: var(--menu-press, var(--menu-glow, drop-shadow(0 0 7px #dda24788))); }
+.pce-menu-button:disabled { border-image-source: var(--menu-button-off); color: #8c857b; cursor: default; filter: var(--menu-off-look, none); }
+.pce-menu-button[data-danger] { color: #f0a08c; }
+.pce-menu-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 700px; margin: 0 auto 12px; }
+
+.pce-menu-slots { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 14px; }
+.pce-menu-slots ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.pce-menu-slot {
+  display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 66px; box-sizing: border-box; text-align: left; cursor: pointer;
+  border: 13px solid transparent; border-width: 4px 10px; border-image: var(--menu-button) var(--menu-button-slice, 17 fill) / var(--menu-button-edge, 12px) stretch; background: none; color: inherit; font: inherit;
+}
+.pce-menu-slot:focus { border-image-source: var(--menu-slot-focus, var(--menu-button-on)); }
+.pce-menu-slot[aria-pressed="true"] { border-image-source: var(--menu-button-on); }
+.pce-menu-slot img, .pce-menu-slot i { width: 90px; height: 54px; box-sizing: border-box; object-fit: cover; border: 1px solid var(--menu-line); }
+.pce-menu-slot i { display: grid; place-items: center; font: 400 30px/1 var(--menu-font); background: #1b1a1d; }
+.pce-menu-slot span { min-width: 0; }
+.pce-menu-slot b { display: block; font: inherit; font-size: 23px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pce-menu-slot small, .pce-menu-slot time { color: var(--menu-soft); font-size: 18px; }
+.pce-menu-slot[data-status="corrupt"] b, .pce-menu-slot[data-status="incompatible"] b { color: #f0a08c; }
+.pce-menu-detail { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 2px solid var(--menu-well-line, #4a4547); background: var(--menu-well, #201f22); }
+.pce-menu-detail h3 { margin: 0; text-align: center; font: 400 28px/1.1 var(--menu-display); text-transform: var(--menu-case, uppercase); }
+.pce-menu-detail > img, .pce-menu-detail > i { width: 100%; aspect-ratio: 1600 / 1152; box-sizing: border-box; border: 2px solid var(--menu-line); background: #151417; image-rendering: pixelated; object-fit: cover; }
+.pce-menu-detail label { display: grid; gap: 4px; color: var(--menu-soft); }
+.pce-menu-detail input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 4px 12px; border: 2px solid var(--menu-line); background: var(--menu-field, #121114); color: var(--menu-text); font: inherit; font-size: 22px; user-select: text; }
+.pce-menu-detail input:focus { border-color: var(--menu-accent); background: var(--menu-field, #1d1710); }
+.pce-menu-detail p { margin: 0; color: var(--menu-soft); }
+.pce-menu-message { min-height: 1.2em; text-align: center; }
+.pce-menu-detail .pce-menu-message[data-error] { color: #f0a08c; }
+.pce-menu-stored { display: flex; align-items: center; gap: 10px; }
+
+.pce-menu-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pce-menu-section { padding: 0 14px 12px; border: 2px solid var(--menu-well-line, #4a4547); background: var(--menu-well, #201f22); min-width: 0; }
+.pce-menu-section h3 { margin: 0 -14px 8px; padding: 8px 14px; font: 400 26px/1.1 var(--menu-display); text-transform: var(--menu-case, uppercase); background: var(--menu-well-head, #322f32); border-bottom: 2px solid #111; }
+.pce-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 21px; }
+.pce-menu-row + .pce-menu-row { border-top: 1px solid #ffffff14; }
+.pce-menu-row > span:first-child { flex: 1 1 40%; }
+.pce-menu-row:focus-within > span:first-child { color: #ffc45f; }
+.pce-menu-row small { display: block; color: var(--menu-soft); font-size: 17px; }
+.pce-menu-row output { width: 3.2em; text-align: right; }
+.pce-menu-row input[type="range"] { flex: 1 1 50%; min-width: 0; height: 44px; margin: 0; appearance: none; background: linear-gradient(90deg, var(--menu-accent) var(--value), #101012 var(--value)) center / 100% 10px no-repeat; cursor: pointer; }
+.pce-menu-row input[type="range"]::-webkit-slider-thumb { appearance: none; width: 28px; height: 30px; background: var(--menu-thumb) center / contain no-repeat; }
+.pce-menu-row input[type="range"]::-moz-range-thumb { width: 28px; height: 30px; border: 0; background: var(--menu-thumb) center / contain no-repeat; }
+.pce-menu-toggle { width: 92px; height: 48px; border: 0; cursor: pointer; background: var(--menu-toggle) center / 84px no-repeat; }
+.pce-menu-toggle[aria-checked="true"] { background-image: var(--menu-toggle-on); }
+.pce-menu-choice { display: flex; }
+.pce-menu-choice b { padding: 8px 14px; font: inherit; border: 2px solid var(--menu-line); background: #171619; }
+.pce-menu-choice button { min-height: 46px; padding: 0 6px; border: 10px solid transparent; border-width: 5px 10px; border-image: var(--menu-button) var(--menu-button-slice, 17 fill) / var(--menu-button-edge, 11px) stretch; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pce-menu-choice button[aria-pressed="true"] { border-image-source: var(--menu-button-on); color: var(--menu-on-text, #ffd48a); }
+.pce-menu-narrowOnly { display: none; }
+
+.pce-menu-warning { margin: 4px 0 12px; text-align: center; font-size: 23px; }
+.pce-menu-warning::before { content: "⚠"; margin-right: 10px; color: var(--menu-accent); }
+.pce-menu-note { margin: 0 0 12px; padding: 8px; text-align: center; color: var(--menu-soft); border: 1px solid var(--menu-well-line, #4a4547); }
+
+@media (max-width: 760px) {
+  .pce-menu-slots, .pce-menu-sections { grid-template-columns: minmax(0, 1fr); }
+  .pce-menu-panel { border-width: 18px; border-image-width: 22px; }
+  .pce-menu-body { padding: 10px; }
+  .pce-menu-slot time { display: none; }
+  .pce-menu-detail > img, .pce-menu-detail > i, .pce-menu-detail h3 { display: none; }
+  .pce-menu-narrowOnly { display: grid; }
+  .pce-menu-section:not([data-active]) { display: none; }
+}
+/* Móvil apaisado: poco alto, así que todo se aprieta y el cuerpo se desplaza. */
+@media (max-height: 480px) {
+  .pce-menu-panel { border-width: 14px; border-image-width: 17px; }
+  .pce-menu-head { min-height: 40px; }
+  .pce-menu-body { padding: 8px; }
+  .pce-menu-stack { gap: 4px 8px; grid-template-columns: 1fr 1fr; }
+  .pce-menu-panel[data-size="narrow"] { max-width: 620px; }
+  .pce-menu-detail > img, .pce-menu-detail > i { display: none; }
+  .pce-menu-foot { padding: 2px 10px; }
+}
+
+/* ── Pantallas antiguas ── */
+/* `--line` es lo que mide una línea y `--dot`, un píxel de la pantalla (los pone ScreenEffect.tsx). */
+.pce-screen-layer { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
+/* En un monitor antiguo (components/monitor) el cristal es toda su pantalla, también las bandas. */
+[data-monitor] .pce-screen-layer { inset: auto; left: calc(50% - var(--screen-w) / 2); top: calc(50% - var(--screen-h) / 2); width: var(--screen-w); height: var(--screen-h); }
+
+/* Los claros se derraman sobre lo que tienen al lado. */
+.pce-screen-glow { backdrop-filter: blur(7px) brightness(1.5); -webkit-backdrop-filter: blur(7px) brightness(1.5); }
+.pce-screen-phosphor { mix-blend-mode: multiply; }
+/* Apagado, el fósforo no es negro del todo. */
+.pce-screen-ember { mix-blend-mode: screen; opacity: 0.045; }
+
+/* La rejilla: franjas en un monitor, puntos al tresbolillo en un televisor y cuadrícula en un portátil. */
+.pce-screen-mask { mix-blend-mode: multiply; background: repeating-linear-gradient(90deg, #f33 0 var(--dot), #3f3 var(--dot) calc(var(--dot) * 2), #33f calc(var(--dot) * 2) calc(var(--dot) * 3)); }
+.pce-screen-mask[data-screen-layer="tv"] {
+  background:
+    linear-gradient(90deg, #f33 33.4%, #3f3 0 66.7%, #33f 0) 0 0 / calc(var(--dot) * 6) calc(var(--line) * 2),
+    #fff;
+}
+.pce-screen-mask[data-screen-layer="lcd"] { background: repeating-linear-gradient(90deg, #fff 0 calc(var(--line) - var(--dot)), #555 calc(var(--line) - var(--dot)) var(--line)); }
+
+.pce-screen-lines { background: repeating-linear-gradient(180deg, #0000 0 25%, #000 85%, #000 100%) 0 0 / 100% var(--line); }
+.pce-screen-lines[data-screen-layer="lcd"] { background: repeating-linear-gradient(180deg, #0000 0 calc(var(--line) - var(--dot)), #000a calc(var(--line) - var(--dot)) var(--line)); }
+
+.pce-screen-shade { background: radial-gradient(ellipse 75% 75% at center, #0000 55%, #000 130%); box-shadow: inset 0 0 6vmin #000; }
+.pce-screen-gloss { background: radial-gradient(ellipse 60% 45% at 28% 12%, #ffffff2e, #fff0 70%), linear-gradient(115deg, #ffffff14 0 24%, #fff0 24.5%); }
+/* La banda que baja despacio en un televisor mal sincronizado. */
+.pce-screen-roll { clip-path: inset(0); }
+.pce-screen-roll::before { content: ""; position: absolute; left: 0; right: 0; height: 28%; background: linear-gradient(#fff0, #ffffff12 60%, #fff0); animation: pce-screen-roll 9s linear infinite; }
+@keyframes pce-screen-roll { from { transform: translateY(-110%); } to { transform: translateY(400%); } }
+@media (prefers-reduced-motion: reduce) { .pce-screen-roll { display: none; } }
+
+/* El cristal tiene las esquinas redondas: lo de fuera es negro. */
+.pce-screen-corners { clip-path: inset(0); }
+.pce-screen-corners i { position: absolute; inset: 0; box-shadow: 0 0 0 100vmax #000, inset 0 0 1.2vmin #000; }
+
+.pce-screen-sample { position: relative; isolation: isolate; overflow: hidden; height: 130px; margin: 6px 0; background: #000 50% 38% / 760px auto no-repeat; }
+/* Dentro del menú no hay monitor que llenar. */
+[data-monitor] .pce-screen-sample .pce-screen-layer { inset: 0; width: auto; height: auto; }
+
+/* ── Tema ── */
+/* Un aspecto neutro para empezar, sin archivos: pon la clase `pce-theme` en el contenedor y cambia las variables que quieras. */
+.pce-theme {
+  --menu-font: system-ui, sans-serif; --menu-display: system-ui, sans-serif; --menu-case: none; --menu-lamps: none;
+  --menu-bg: #12151f; --menu-panel: #1b2030; --menu-text: #eef1fa; --menu-soft: #a9b1c9; --menu-accent: #ffc45f; --menu-danger: #f0a08c; --menu-line: #6f7894;
+  --menu-head: #232a3d; --menu-foot: #232a3d; --menu-well: #161a27; --menu-well-line: #38405a; --menu-well-head: #232a3d; --menu-field: #0f121b;
+  --menu-frame: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%229%22%20fill%3D%22%231b2030%22%20stroke%3D%22%236f7894%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-frame-slice: 14;
+  --menu-button: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%229%22%20fill%3D%22%232a3148%22%20stroke%3D%22%236f7894%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-on: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%229%22%20fill%3D%22%234a3a1c%22%20stroke%3D%22%23ffc45f%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E");
+  --menu-button-press: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%229%22%20fill%3D%22%236b5120%22%20stroke%3D%22%23ffc45f%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-off: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20rx%3D%229%22%20fill%3D%22%2320242f%22%20stroke%3D%22%23434a5f%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-slice: 14 fill;
+  --menu-thumb: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%20fill%3D%22%23eef1fa%22%20stroke%3D%22%236f7894%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E");
+  --menu-toggle: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2240%22%20viewBox%3D%220%200%2084%2040%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2280%22%20height%3D%2236%22%20rx%3D%2218%22%20fill%3D%22%2323283a%22%20stroke%3D%22%236f7894%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2220%22%20r%3D%2212%22%20fill%3D%22%23eef1fa%22%2F%3E%3C%2Fsvg%3E"); --menu-toggle-on: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2240%22%20viewBox%3D%220%200%2084%2040%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2280%22%20height%3D%2236%22%20rx%3D%2218%22%20fill%3D%22%232c6e63%22%20stroke%3D%22%236f7894%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%2220%22%20r%3D%2212%22%20fill%3D%22%23eef1fa%22%2F%3E%3C%2Fsvg%3E");
+  --menu-cancel: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%205l14%2014M19%205L5%2019%22%20stroke%3D%22%23eef1fa%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E");
+}
