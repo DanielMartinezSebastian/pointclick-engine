@@ -27,7 +27,7 @@
 /* Escenas y mapas ocupan las 200 filas. */
 .game[data-full] .view { height: calc(var(--py) * 200); }
 .game[data-full] :is(.panel, .answers, .command) { display: none; }
-.game[data-full] .answers { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; height: auto; background: #000a; }
+.game[data-full] .answers { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; background: #000a; }
 .touch { position: absolute; inset: 0; z-index: 6; cursor: pointer; }
 .speech { position: absolute; z-index: 5; pointer-events: none; }
 .dark { position: absolute; inset: 0; z-index: 4; background: #000c; }
@@ -62,10 +62,11 @@
 .items { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
 .items button { flex: 0 0 calc(var(--px) * 35); height: 100%; display: grid; place-items: center; background: none; scroll-snap-align: start; box-shadow: inset calc(var(--px) * -1) 0 #50516d; }
 .items img { width: calc(var(--px) * 32); height: calc(var(--py) * 32); }
-.answers { height: calc(var(--py) * 40); margin: 0; padding: 0 calc(var(--px) * 4); box-sizing: border-box; overflow-y: auto; list-style: none; background: #15151b; }
-.answers button { display: grid; align-items: center; width: 100%; min-height: calc(var(--py) * 10); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
-/* El borde negro de una fila monta sobre la siguiente: así caben cuatro. */
-.answers img { margin: calc(var(--py) * -0.5) 0; }
+/* Las respuestas ocupan el panel y la línea de la orden (40 + 12 filas), centradas; el alto que sobra se reparte entre ellas. */
+.answers { height: calc(var(--py) * 52); margin: 0; padding: calc(var(--py)) calc(var(--px) * 4); box-sizing: border-box; overflow-y: auto; background: #000; }
+.answers ul { display: flex; flex-direction: column; justify-content: safe center; height: 100%; margin: 0; padding: 0; list-style: none; }
+.answers li { display: flex; flex: 0 1 var(--answer, 60px); min-height: fit-content; }
+.answers button { display: grid; align-items: center; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .answers button:is(:hover, :focus-visible) { background: #3c3d63; outline: none; }
 
 /* Portada */
@@ -115,15 +116,13 @@
   .game[data-full] .view { height: calc(var(--py) * 200); top: 20dvh; }
   .notice { top: calc(64px + env(safe-area-inset-top)); width: max-content; max-width: 94vw; box-sizing: border-box; }
   .command { height: 40px; }
-  .command img, .answers img { zoom: 1.35; }
   .panel { grid-template-columns: 1fr; height: var(--panel); }
-  .game[data-full] .answers { bottom: var(--bar); height: auto; max-height: 40dvh; }
+  .game[data-full] .answers { bottom: var(--bar); background: #000; }
   .verbs { padding: 4px 0; background: #2a2b38; }
   .verbs button { --s: 1.8; height: calc(var(--py) * 1.8 * 40); width: calc(var(--px) * 1.8 * 20); justify-self: center; }
   .arrows { display: none; }
   .items { height: 76px; }
   .items button { flex-basis: 76px; }
   .items img { width: 58px; height: 68px; }
-  .answers { height: var(--panel); padding: 8px 12px; }
-  .answers button { min-height: 48px; }
+  .answers { height: calc(var(--panel) + 40px); padding: 6px 12px; --answer: 64px; }
 }

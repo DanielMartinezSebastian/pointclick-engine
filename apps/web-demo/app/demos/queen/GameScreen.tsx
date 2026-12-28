@@ -12,6 +12,7 @@ import { CREDITS } from "../../../demo-content/queen/troupe";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { Control } from "./Controls";
 import { GameText } from "./GameText";
+import { Answers, Command } from "./PanelText";
 import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
 import { audio, isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
 import type { Strings } from "./strings";
@@ -21,6 +22,8 @@ import own from "./queen.module.css";
 let line: Line | null = null, skipLine: (() => void) | null = null, speech: Line | null = null;
 /** Las columnas de la sala que se ven ahora, y la primera fila: el texto no se sale de ellas. */
 let visible: [number, number] = [0, VIEW[0]], firstRow = 0;
+/** Lo que crece la letra sobre la sala para que sus trazos salgan iguales (`GameText`). */
+let stretch: [number, number] = [1, 1];
 /** Sin voces se lee: entonces manda la velocidad del texto. */
 const mute = () => audio.getEffectiveVolume("voice") === 0;
 const listeners = new Set<() => void>();
@@ -47,7 +50,7 @@ function Speech({ words }: { words: Words | null }) {
   // También se repinta cuando la cámara se mueve.
   const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   useEffect(() => { const update = () => { setNow(speech); moved(); }; listeners.add(update); return () => { listeners.delete(update); }; }, []);
-  return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} top={firstRow} /> : null;
+  return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
 function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
@@ -85,9 +88,6 @@ const NAMES_MS = 4000, NOTICE_MS = 3500;
 const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
 const WAIST = 30;
-/** En un móvil en vertical la letra de las respuestas es mayor, y caben menos columnas. */
-const PHONE = "(orientation: portrait) and (max-width: 700px)", PHONE_COLUMNS = 215;
-const onPhone = (changed: () => void) => { const query = matchMedia(PHONE); query.addEventListener("change", changed); return () => query.removeEventListener("change", changed); };
 
 /** Lo que hay que pintar. El juego cambia por su cuenta: cada cambio publica una foto nueva, y la interfaz solo mira la foto. */
 interface Snapshot { room: number; columns: number; rows: number; busy: boolean; inScene: boolean; coat: number; items: { n: number; name: string; icon: number }[] }
@@ -129,7 +129,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       effect: (what) => { if (what === "dark" || what === "light") setDark(what === "dark"); else { setEffect(what); setTimeout(() => setEffect(null), 250); } },
     });
     onReady({ director: directing, runtime: created });
-    if (new URLSearchParams(location.search).has("test")) (window as unknown as { queen: Director }).queen = directing;
+    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { queen: directing, queenAsk: (options: Option[]) => setQuestion({ options, answer: () => setQuestion(null) }) });
     if (start) void directing.load(start).then(() => { const song = directing.world.recall("song"); if (song) playSong(song); });
     else void directing.begin(intro);
     queueMicrotask(() => { setRuntime(created); setDirector(directing); });
@@ -162,8 +162,9 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       where = shown.id;
       const seen = camera.view();
       if (!seen) return;
-      const moved = seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || seen.y !== firstRow;
-      visible = [seen.x, seen.x + seen.columns]; firstRow = seen.y;
+      const [px, py] = seen.pixel, letter = Math.max(1, Math.round(px * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
+      const moved = sharp[0] !== stretch[0] || seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || seen.y !== firstRow;
+      visible = [seen.x, seen.x + seen.columns]; firstRow = seen.y; stretch = sharp;
       if (moved && speech) listeners.forEach((l) => l());
       const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round(seen.x * seen.pixel[0] * dpr) / dpr, Math.round(seen.y * seen.pixel[1] * dpr) / dpr].join();
       if (next === painted) return;
@@ -225,7 +226,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
 
   const verb = order.verb || over.verb, busy = now?.busy ?? true;
   const command = busy && !over.n && !order.verb ? "" : [verbName(words, verb), ...(order.first ? [read(words, order.name), read(words, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]!)] : []), over.n !== order.first ? read(words, over.name) : ""].filter(Boolean).join(" ");
-  const max = useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false) ? PHONE_COLUMNS : 300;
   const slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
@@ -244,12 +244,12 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
         </div>
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
-        {notice && <p role="status" className={own.notice}>{notice === "bare" ? t.bareNow : matchMedia("(pointer: coarse)").matches ? t.helpTouch : t.helpMouse}</p>}
+        {notice && !(notice === "help" && !idle) && <p role="status" className={own.notice}>{notice === "bare" ? t.bareNow : matchMedia("(pointer: coarse)").matches ? t.helpTouch : t.helpMouse}</p>}
         {holding && <i className={own.holding} style={{ left: holding.x, top: holding.y, animationDuration: `${holding.longPressMs}ms` }} />}
       </div>
-      <p className={own.command} data-testid="queen-command" aria-label={command}><GameText text={command} color={order.verb ? INK.chosen : INK.hint} max={max} /></p>
+      {!question && <Command text={command} color={order.verb ? INK.chosen : INK.hint} />}
       {question ? (
-        <ul className={own.answers} data-testid="queen-answers">{question.options.map(({ index, text }) => { const said = read(words, text.split("*")[0]!); return <li key={index}><button type="button" aria-label={said} onClick={() => question.answer(index)}><GameText text={said} color={INK.answer} max={max} left /></button></li>; })}</ul>
+        <Answers options={question.options} words={words} color={INK.answer} onAnswer={question.answer} />
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
           <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v }); }} />)}</div>

@@ -74,6 +74,8 @@ ninguna partida. Puntero original, mandos en su franja, marco, vista a ventana l
 nuestras «Opciones» solo tienen lo que a él le falta. En un móvil en vertical se parte en trozos que llenan la pantalla. Se abre
 desde la mochila. Los dos botones son los del original: izquierdo (o toque), ir, o mirar en la mochila; derecho (o pulsación larga),
 lo propio de cada cosa. Mientras Joe habla o corre una escena no se señala nada (`director.free`), también como en el original.
+Las respuestas ocupan el panel y la línea de la orden, como en 1995, con la mayor letra que quepa en píxeles enteros (`PanelText.tsx`).
+Con `?test`, `queenAsk([{ index, text }])` enseña cualquier pregunta.
 
 **Lo que tapa a Joe** sale de los datos: en la habitación del hotel, la parte izquierda de la cama está pintada en el fondo y el suelo
 llega por encima de la sábana, así que en el original también la pisa.

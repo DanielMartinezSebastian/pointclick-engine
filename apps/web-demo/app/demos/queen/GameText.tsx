@@ -21,10 +21,22 @@ export function fit(text: string, max: number): string {
   while (loaded && out && widthOf(loaded, out) > max) out = out.slice(0, -1);
   return out;
 }
-const ROW = 9;
+/** Filas de cada línea. */
+export const ROW = 9;
+/** La letra, cuando ya se ha descargado. */
+export function useFont(): Font | null {
+  const [letters, setLetters] = useState<Font | null>(loaded);
+  useEffect(() => { void loadFont().then(setLetters); }, []);
+  return letters;
+}
+/** Una frase, partida en líneas de `max` columnas. */
+export function wrap(font: Font, text: string, max: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) { const next = lines.length ? `${lines.at(-1)} ${word}` : word; if (lines.length && widthOf(font, next) <= max) lines[lines.length - 1] = next; else lines.push(word); }
+  return lines;
+}
 function textImage(letters: Font, text: string, color: string, max: number, centered: boolean, flat: boolean) {
-  const { glyphs, widths } = letters, lines: string[] = [], width = (line: string) => widthOf(letters, line);
-  for (const word of text.split(" ")) { const next = lines.length ? `${lines.at(-1)} ${word}` : word; if (lines.length && width(next) <= max) lines[lines.length - 1] = next; else lines.push(word); }
+  const { glyphs, widths } = letters, lines = wrap(letters, text, max), width = (line: string) => widthOf(letters, line);
   const w = Math.max(...lines.map(width)) + 2, h = lines.length * ROW + 2, canvas = document.createElement("canvas"), ctx = canvas.getContext("2d")!;
   canvas.width = w; canvas.height = h;
   for (const [dx, dy, fill] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 0]].slice(flat ? -1 : 0).map(([x, y]) => [x!, y!, x || y ? "#000" : color] as const)) {
@@ -37,14 +49,14 @@ function textImage(letters: Font, text: string, color: string, max: number, cent
   return { src: canvas.toDataURL(), w, h };
 }
 
-/** Texto en píxeles del juego. Con `at`, encima de ese punto y dentro de `bounds` (las columnas de la sala que se ven) y de `top` (la primera fila). `flat`, sin borde. */
-export function GameText({ text, color, at, bounds = [0, 320], top = 0, max = 300, left = false, flat = false }: { text: string; color: string; at?: [number, number]; bounds?: [number, number]; top?: number; max?: number; left?: boolean; flat?: boolean }) {
-  const [letters, setLetters] = useState<Font | null>(null);
-  useEffect(() => { void loadFont().then(setLetters); }, []);
-  const room = Math.min(max, bounds[1] - bounds[0] - 8), image = useMemo(() => (letters && text ? textImage(letters, text, color, room, !left, flat) : null), [letters, text, color, room, left, flat]);
+const NONE = [1, 1] as const;
+/** Texto en píxeles del juego. Con `at`, encima de ese punto y dentro de `bounds` (las columnas de la sala que se ven) y de `top` (la primera fila). `flat`, sin borde.
+ * `stretch` es lo que crece la letra respecto al píxel de la sala, para que sus trazos caigan en píxeles enteros de la pantalla. */
+export function GameText({ text, color, at, bounds = [0, 320], top = 0, max = 300, left = false, flat = false, stretch = NONE }: { text: string; color: string; at?: [number, number]; bounds?: [number, number]; top?: number; max?: number; left?: boolean; flat?: boolean; stretch?: readonly [number, number] }) {
+  const letters = useFont(), [sx, sy] = stretch, room = Math.floor((at ? Math.min(max, bounds[1] - bounds[0] - 8) : max) / sx), image = useMemo(() => (letters && text ? textImage(letters, text, color, room, !left, flat) : null), [letters, text, color, room, left, flat]);
   if (!image) return null;
-  const x = at ? Math.max(bounds[0], Math.min(at[0] - image.w / 2, bounds[1] - image.w)) : 0, y = at ? Math.max(top, at[1] - image.h - 2) : 0;
-  const size = { width: `calc(var(--px) * ${image.w})`, height: `calc(var(--py) * ${image.h})` };
+  const x = at ? Math.max(bounds[0], Math.min(at[0] - (image.w * sx) / 2, bounds[1] - image.w * sx)) : 0, y = at ? Math.max(top, at[1] - image.h * sy - 2) : 0;
+  const size = { width: `calc(var(--px) * ${image.w * sx})`, height: `calc(var(--py) * ${image.h * sy})` };
   // eslint-disable-next-line @next/next/no-img-element
   return <img alt={text} src={image.src} className={at ? own.speech : undefined} style={{ ...size, ...(at ? { left: `calc(var(--px) * ${Math.round(x)})`, top: `calc(var(--py) * ${Math.round(y)})` } : {}) }} />;
 }
