@@ -23,14 +23,30 @@ export type SaveSlot =
 
 export type SaveSlotResult = { ok: true } | { ok: false; error: unknown };
 
-export interface SaveSlotsOptions {
+/** Cómo es la partida de un juego que no guarda la instantánea del motor (`GameSnapshot`). */
+export interface SaveFormat<T> {
+  /** Comprueba lo leído: la partida, `"incompatible"` si es de otra versión, o `null` si no vale. */
+  parse(value: unknown): T | "incompatible" | null;
+  /** El sitio que enseña el menú (`SaveSlotInfo.sceneId`). */
+  sceneId(snapshot: T): string;
+  /** Entiende lo guardado con un formato anterior a estas ranuras, y lo devuelve como `{ info, snapshot }`. */
+  upgrade?(stored: Record<string, unknown>): { info: unknown; snapshot: unknown } | null;
+}
+
+/** El número de la ranura, o la automática: va aparte y no sale en `list`. */
+export type SaveSlotId = number | "auto";
+export interface SavedGame<T> { snapshot: T; info: SaveSlotInfo }
+
+export interface SaveSlotsOptions<T = GameSnapshot> {
+  /** Por defecto, la instantánea del motor. */
+  format?: SaveFormat<T>;
   /** Separa las partidas de cada juego (y de cada versión de su contenido, si las hace incompatibles). */
   gameId: string;
   /** Número de ranuras. Por defecto, seis. */
   count?: number;
 }
 
-export interface SaveSlots {
+export interface SaveSlots<T = GameSnapshot> {
   readonly count: number;
   list(): SaveSlot[];
   /** La partida guardada más reciente que se puede cargar. */
@@ -39,9 +55,11 @@ export interface SaveSlots {
    * Guarda y comprueba que ha quedado escrito. Si no cabe, prueba sin miniatura; si tampoco, la ranura
    * conserva lo que tenía. Nunca lanza.
    */
-  save(index: number, snapshot: GameSnapshot, info: Omit<SaveSlotInfo, "sceneId">): SaveSlotResult;
-  load(index: number): GameSnapshot | null;
-  remove(index: number): void;
+  save(index: SaveSlotId, snapshot: T, info: Omit<SaveSlotInfo, "sceneId">): SaveSlotResult;
+  load(index: SaveSlotId): T | null;
+  /** La partida con su ficha. */
+  open(index: SaveSlotId): SavedGame<T> | null;
+  remove(index: SaveSlotId): void;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -58,25 +76,36 @@ function parseInfo(value: unknown, sceneId: string): SaveSlotInfo {
   };
 }
 
-/** Ranuras de guardado sobre un almacén clave-valor: una clave por ranura, con la partida y su ficha. */
-export function createSaveSlots(storage: KeyValueStoragePort, { gameId, count = 6 }: SaveSlotsOptions): SaveSlots {
-  const keyOf = (index: number) => `${gameId}:slot-${index}`;
-  const valid = (index: number) => Number.isInteger(index) && index >= 0 && index < count;
+const ENGINE_FORMAT: SaveFormat<GameSnapshot> = {
+  parse(value) {
+    const snapshot = parseSnapshot(value);
+    if (snapshot) return snapshot;
+    const version = isObj(value) ? value.version : undefined;
+    return typeof version === "number" && version !== SAVE_FORMAT_VERSION ? "incompatible" : null;
+  },
+  sceneId: ({ sceneId }) => sceneId,
+};
 
-  const read = (index: number): { slot: SaveSlot; snapshot: GameSnapshot | null } => {
+/** Ranuras de guardado sobre un almacén clave-valor: una clave por ranura, con la partida y su ficha. */
+export function createSaveSlots<T = GameSnapshot>(storage: KeyValueStoragePort, { gameId, count = 6, format = ENGINE_FORMAT as unknown as SaveFormat<T> }: SaveSlotsOptions<T>): SaveSlots<T> {
+  const keyOf = (index: SaveSlotId) => (index === "auto" ? `${gameId}:auto` : `${gameId}:slot-${index}`);
+  const valid = (index: SaveSlotId) => index === "auto" || Number.isInteger(index) && index >= 0 && index < count;
+
+  const read = (id: SaveSlotId): { slot: SaveSlot; snapshot: T | null } => {
+    const index = id === "auto" ? -1 : id;
     const none = (status: "empty" | "corrupt" | "incompatible") => ({ slot: { index, status }, snapshot: null });
-    if (!valid(index)) return none("empty");
+    if (!valid(id)) return none("empty");
     try {
-      const text = storage.getItem(keyOf(index));
+      const text = storage.getItem(keyOf(id));
       if (!text) return none("empty");
       const parsed: unknown = JSON.parse(text);
-      if (!isObj(parsed) || !isObj(parsed.snapshot)) return none("corrupt");
-      const snapshot = parseSnapshot(parsed.snapshot);
-      if (!snapshot) {
-        const { version } = parsed.snapshot;
-        return none(typeof version === "number" && version !== SAVE_FORMAT_VERSION ? "incompatible" : "corrupt");
-      }
-      return { slot: { index, status: "saved", info: parseInfo(parsed.info, snapshot.sceneId) }, snapshot };
+      if (!isObj(parsed)) return none("corrupt");
+      const stored = "snapshot" in parsed ? parsed : format.upgrade?.(parsed);
+      const snapshot = stored ? format.parse(stored.snapshot) : null;
+      if (snapshot === null) return none("corrupt");
+      if (snapshot === "incompatible") return none("incompatible");
+      const game = snapshot as T;
+      return { slot: { index, status: "saved", info: parseInfo(stored!.info, format.sceneId(game)) }, snapshot: game };
     } catch {
       return none("corrupt");
     }
@@ -105,6 +134,10 @@ export function createSaveSlots(storage: KeyValueStoragePort, { gameId, count = 
       return { ok: false, error };
     },
     load: (index) => read(index).snapshot,
+    open(index) {
+      const { slot, snapshot } = read(index);
+      return slot.status === "saved" ? { snapshot: snapshot as T, info: slot.info } : null;
+    },
     remove(index) {
       if (!valid(index)) return;
       if (storage.removeItem) storage.removeItem(keyOf(index));

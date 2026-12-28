@@ -114,6 +114,9 @@ Escribe también los recorridos "equivocados" (usar la llave sin tenerla, hablar
 
 ## Varias partidas: `createSaveSlots`
 
+La ranura `"auto"` va aparte de las numeradas, para el guardado automático. Un juego que no usa la instantánea del motor pasa su `format`
+(`parse`, `sceneId` y, si guardaba de otra forma, `upgrade`): ejemplo, `SAVE_FORMAT` en `demo-content/queen/director.ts`. `open` da la partida con su ficha.
+
 ```ts
 const slots = createSaveSlots(localStorageAdapter, { gameId: "mi-juego:v1", count: 6 });
 const result = slots.save(0, captureSnapshot(), { name: "Antes de la alarma", savedAt: Date.now(), playedMs, thumbnail: captureGameImage() ?? undefined });

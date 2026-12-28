@@ -35,6 +35,30 @@ describe("createSaveSlots", () => {
     expect(slots.latest()?.index).toBe(1);
   });
 
+  it("la automática va aparte, y se abre con su ficha", () => {
+    const { storage } = limited(), slots = createSaveSlots(storage, { gameId: "demo" });
+    expect(slots.open("auto")).toBeNull();
+    expect(slots.save("auto", snapshot("hall"), info("", 300)).ok).toBe(true);
+    expect(slots.open("auto")).toEqual({ snapshot: snapshot("hall"), info: { name: "", sceneId: "hall", savedAt: 300, playedMs: 5000 } });
+    expect([slots.latest(), slots.list().every(({ status }) => status === "empty")]).toEqual([null, true]);
+    slots.remove("auto");
+    expect(slots.load("auto")).toBeNull();
+  });
+
+  it("un juego con su propia partida: la comprueba, y entiende lo que guardaba antes", () => {
+    const { storage, data } = limited(), slots = createSaveSlots<string[]>(storage, { gameId: "own", format: {
+      parse: (value) => (Array.isArray(value) ? (value[0] === "v2" ? "incompatible" : value as string[]) : null),
+      sceneId: ([place]) => place!,
+      upgrade: ({ old, title }) => (old ? { snapshot: old, info: { name: title, savedAt: 7 } } : null),
+    } });
+    slots.save(0, ["cave"], info("Cueva", 5));
+    data.set("own:slot-1", JSON.stringify({ old: ["river"], title: "Río" }));
+    data.set("own:slot-2", JSON.stringify({ old: ["v2"] }));
+    data.set("own:slot-3", JSON.stringify({ what: 1 }));
+    expect(slots.list().map(({ status }) => status)).toEqual(["saved", "saved", "incompatible", "corrupt", "empty", "empty"]);
+    expect(slots.open(1)).toEqual({ snapshot: ["river"], info: { name: "Río", sceneId: "river", savedAt: 7, playedMs: 0 } });
+  });
+
   it("dos juegos no se pisan", () => {
     const { storage } = limited();
     createSaveSlots(storage, { gameId: "a" }).save(0, snapshot("x"), info("x", 1));
