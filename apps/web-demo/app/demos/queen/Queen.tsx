@@ -8,6 +8,7 @@ import { loadWords, type Words } from "../../../demo-content/queen/words";
 import { GameScreen, type GameHandle } from "./GameScreen";
 import { Journal, type Entry } from "./Journal";
 import { QueenCursor } from "./QueenCursor";
+import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { chooseLang, currentLang, onLang } from "./language";
 import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
 import { audio, rememberVolumes, voices } from "./sound";
@@ -25,6 +26,7 @@ export default function Queen() {
   const { fill, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
+  const screen = useFullscreen();
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
   useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(autosave.load()); setList(slots.list()); }); }, []);
@@ -75,6 +77,7 @@ export default function Queen() {
       {menu.includes("settings") && layer("settings", (
         <MenuPanel title={t.settings} size="medium" onClose={back} closeLabel={t.back}>
           <MenuChoice label={t.language} options={LANGS} value={lang} onChange={chooseLang} />
+          {screen.can && <MenuToggle label={t.full} value={screen.on} onChange={() => void toggleFullscreen()} />}
           <div className={own.mouseOnly}>
             <MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => prefer({ fill: id === "fill" })} />
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />

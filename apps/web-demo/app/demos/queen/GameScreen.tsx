@@ -11,6 +11,7 @@ import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/l
 import { CREDITS } from "../../../demo-content/queen/troupe";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { Control } from "./Controls";
+import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { GameText } from "./GameText";
 import { Answers, Command } from "./PanelText";
 import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
@@ -143,6 +144,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const { fill, bare } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
+  const screen = useFullscreen();
   const onDrag = useCallback((dx: number, dy: number) => camera.drag(dx, dy, performance.now()), [camera]);
   const onPinch = useCallback((step: PinchStep) => { const box = fitRef.current!.getBoundingClientRect(); camera.pinch({ ...step, x: step.x - box.left, y: step.y - box.top }, performance.now()); }, [camera]);
   const shelf = useRef<HTMLDivElement>(null), holding = useTouchMouseButtons(touchRef, { ...TOUCH, onDrag, onPinch, mouse: fill && !full }).press;
@@ -209,6 +211,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else if (director.busy()) onMenu(); else onJournal(); }
       else if ((e.key === " " || e.key === ".") && skipLine) { e.preventDefault(); skipLine(); }
       else if (e.key.toLowerCase() === "h") strip(!bare);
+      else if (e.key.toLowerCase() === "f") void toggleFullscreen();
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
       else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
       else if (KEYS[e.key.toLowerCase()] && director.free()) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
@@ -266,9 +269,10 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
         <span className={own.mouseOnly}>
-          <Control icon={fill ? "whole" : "fill"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
+          <Control icon={fill ? "shrink" : "extend"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
           <Control icon="hide" label={t.bare} onClick={() => strip(true)} />
         </span>
+        {screen.can && <Control icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} aria-pressed={screen.on} data-testid="queen-full" onClick={() => void toggleFullscreen()} />}
         <Control icon="menu" label={t.settings} data-testid="queen-menu" onClick={onMenu} />
       </div>
     </div>

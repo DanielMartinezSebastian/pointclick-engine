@@ -70,7 +70,7 @@ personajes: si se repite, tiene que valer para todos. El idioma sale del navegad
 **Interfaz** (propuesta de `queen-menus-and-modern-ui-2026-12-27.md`, aprobada). El diario original es una pantalla propia
 (`Journal.tsx`) con sus cien anotaciones: las seis primeras son las ranuras del menú, con las mismas claves, así que no se pierde
 ninguna partida. Puntero original, mandos en su franja, marco, vista a ventana llena, `H` para ocultar lo que no es del juego,
-`J` para el diario, pellizco y arrastre, subtítulos y velocidad del texto. Las preferencias van en `queen:view`, aparte. Durante la partida el diario es el único que guarda, carga y sale (Escape lo abre);
+`J` para el diario, `F` para la pantalla completa, pellizco y arrastre, subtítulos y velocidad del texto. Las preferencias van en `queen:view`, aparte. Durante la partida el diario es el único que guarda, carga y sale (Escape lo abre);
 nuestras «Opciones» solo tienen lo que a él le falta. En un móvil en vertical se parte en trozos que llenan la pantalla. Se abre
 desde la mochila. Los dos botones son los del original: izquierdo (o toque), ir, o mirar en la mochila; derecho (o pulsación larga),
 lo propio de cada cosa. Mientras Joe habla o corre una escena no se señala nada (`director.free`), también como en el original.
@@ -101,3 +101,15 @@ Desde el repositorio, con las herramientas de `C:/COMPARTIDO/queen-ref-local/too
 - Jugar una partida entera a mano, comparando con el original: la lógica está probada, pero el ritmo y los detalles no.
 
 Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, panel de verbos y salas que se desplazan.
+
+## Capacidad del inventario original (28-12-2026)
+
+- **No hay tope.** En `logic.cpp` el inventario es el conjunto de objetos con `name > 0` (`inventoryInsertItem` /
+  `inventoryDeleteItem`); lo único fijo es la **ventana de 4 ranuras** (`_inventoryItem[4]`, 35 px cada una desde x=182) y
+  las flechas `VERB_SCROLL_UP/DOWN` que la desplazan (solo si hay más de 4). Empieza con el bate y el diario.
+- **Máximo medido: 27-29 objetos a la vez**, con el explorador al azar (8 semillas; tres partidas no terminan en 30.000
+  turnos). Es una **cota alta**: ese jugador acapara todo lo que puede coger y no sabe qué sobra. Media de esas partidas:
+  19-24 objetos.
+- **Jugando bien, es menos y no está medido**: no hay un recorrido humano comparable. Cifra solo orientativa; si hace falta
+  una real, habría que reproducir un walkthrough con `world.inventory().length` en cada turno.
+- Para el motor: un inventario de Queen necesita **lista desplazable de ≥30 objetos**, no una rejilla fija de 4.
