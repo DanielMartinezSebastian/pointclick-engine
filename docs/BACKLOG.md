@@ -24,6 +24,8 @@ La preproducción urbana está en `apps/web-demo/assets-src/demos/city-cinematic
 
 ## Tras el port de BASS (revisión del 2026-12-27)
 
+Con dos aventuras hechas, N2, N3 y N4 pasan a la [fase 26](phases/phase-26-adventure-kit/README.md): lo que comparten y en qué orden llevarlo al motor.
+
 | # | Pendiente | Notas |
 |---|-----------|-------|
 | N1 | **Dos juegos a la vez** (L1) | El estado es global: una página con dos juegos los mezcla. No impide publicar 0.7; sí la 1.0. |
