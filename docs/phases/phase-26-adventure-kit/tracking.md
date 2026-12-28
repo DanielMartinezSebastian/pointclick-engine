@@ -1,7 +1,7 @@
 # Fase 26: seguimiento
 
 ## Entrega A: la ventana del juego
-- [ ] [01 — `<PixelStage>`](tasks/01-pixel-stage.md)
+- [x] [01 — `usePixelStage`](tasks/01-pixel-stage.md)
 - [ ] 02 — Corte o fundido en `act.changeScene`
 - [ ] 03 — `useFullscreen` y política de vista llena o entera
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { copyGameFrame, createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, useTouchMouseButtons, type PinchStep, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { copyGameFrame, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, usePixelStage, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
@@ -124,8 +124,6 @@ const FLASH_MS = 80;
 const NAMES_MS = 4000, NOTICE_MS = 3500;
 /** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
 const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
-/** La rueda acerca y aleja: cuánto por píxel de giro (el pellizco de un touchpad llega como rueda con Ctrl y gira mucho menos), y qué parte de lo pendiente se hace en cada fotograma. */
-const WHEEL = 0.0016, WHEEL_PINCH = 0.01, WHEEL_EASE = 0.3, WHEEL_LINE_PX = 33;
 /** Sobre la sala, la letra crece con el zoom solo hasta lo que mediría con la sala entera a lo ancho; en pantallas pequeñas, hasta esto (px CSS por columna). */
 const LETTER_PX = 2.2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
@@ -147,6 +145,15 @@ function photograph(director: Director): Snapshot {
 }
 const nameFor = ({ world }: Director, n: number) => (n ? nameOf(n > 0 ? world.get(n, "name") : world.item(-n, "name")) : "");
 const pointed = (director: Director | null, n: number): Pointed => (director && n ? { n, name: nameFor(director, n), verb: director.defaultVerb(n) } : NOWHERE);
+
+/** Dónde puede ir lo que se dice, y a qué tamaño: píxeles enteros de la pantalla, y sin meterse debajo de nuestros mandos si están sobre la sala. */
+function placeSpeech(view: PixelCameraView, { width, dpr }: { width: number; dpr: number }, fit: HTMLElement, controls: HTMLElement | null) {
+  const [px, py] = view.pixel, largest = Math.max(LETTER_PX, width / VIEW[0]), letter = Math.max(1, Math.round(Math.min(px, largest) * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
+  const box = fit.getBoundingClientRect(), bar = controls?.getBoundingClientRect(), covered = bar && bar.height && bar.top < box.bottom && bar.left < box.right ? bar.bottom - box.top + 4 : 0, clearRow = view.y + covered / py;
+  const moved = sharp[0] !== stretch[0] || view.x !== visible[0] || view.x + view.columns !== visible[1] || clearRow !== firstRow;
+  visible = [view.x, view.x + view.columns]; firstRow = clearRow; stretch = sharp;
+  if (moved && speech) listeners.forEach((l) => l());
+}
 
 export interface GameHandle { director: Director; runtime: GameRuntime }
 export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu, onJournal, onEnd, paused }: {
@@ -185,68 +192,35 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   }, []);
 
   // ── Cámara ──
-  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
+  const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
   const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
-  const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
-  const screen = useFullscreen(), zoom = useRef(1), wheel = useRef({ left: 0, x: 0, y: 0 });
+  const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
+  const { fitRef, roomRef, roomStyle, camera, press: holding } = usePixelStage({
+    grid: [columns, rows], pixel: SCALE, deadZone: 0, smoothing: 0.12, wheel: fill && !full, touchRef, touch: { ...TOUCH, mouse: fill && !full },
+    before: () => {
+      const shown = director?.view(), room = shown?.room, fit = fitRef.current;
+      if (!director || !shown || !fit || !room || room.size[0] !== columns || room.size[1] !== rows) return false; // React aún no ha cambiado de sala
+      // Las escenas se ven a su tamaño, y el zoom elegido vuelve al acabar. Si la escena lleva la cámara por una sala ancha, solo se enseña la pantalla del original: fuera de ella hay piezas esperando.
+      if (director.inScene() !== scene.current.acting) { scene.current.acting = !scene.current.acting; camera.setZoom(scene.current.acting || full ? 1 : zoom.current); }
+      const boxed = shown.framing !== null && scene.current.acting && columns > VIEW[0];
+      if (boxed !== (fit.dataset.boxed !== undefined)) { if (boxed) fit.dataset.boxed = ""; else delete fit.dataset.boxed; }
+    },
+    // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
+    follow: (_, view) => {
+      const { room, x, framing } = director!.view();
+      if (!full && !scene.current.acting) zoom.current = camera.zoom;
+      const close = view !== null && (view.rows < rows - 1 || view.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null, jump = room!.id !== scene.current.where || veil !== null || framing?.exact === true;
+      scene.current.where = room!.id;
+      return { target: (framing ? null : talking) ?? [x, close && !director!.inScene() ? director!.joeAt().y - WAIST : rows / 2], jump, urgent: talking !== null };
+    },
+    onView: (view, space) => placeSpeech(view, space, fitRef.current!, barRef.current),
+  });
   // El zoom elegido sigue al cambiar de sala; al cambiar de vista se empieza de nuevo.
   useEffect(() => { zoom.current = 1; }, [fill]);
   useEffect(() => { camera.setZoom(full ? 1 : zoom.current); }, [camera, full, fill]);
-  useEffect(() => {
-    const fit = fitRef.current;
-    if (!fit || !fill || full) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault(); // tampoco el zoom de la página
-      const box = fit.getBoundingClientRect(), turned = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : 1);
-      wheel.current = { left: wheel.current.left - turned * (e.ctrlKey ? WHEEL_PINCH : WHEEL), x: e.clientX - box.left, y: e.clientY - box.top };
-    };
-    fit.addEventListener("wheel", onWheel, { passive: false });
-    return () => { fit.removeEventListener("wheel", onWheel); wheel.current.left = 0; };
-  }, [fill, full]);
-  const onDrag = useCallback((dx: number, dy: number) => camera.drag(dx, dy, performance.now()), [camera]);
-  const onPinch = useCallback((step: PinchStep) => { const box = fitRef.current!.getBoundingClientRect(); camera.pinch({ ...step, x: step.x - box.left, y: step.y - box.top }, performance.now()); }, [camera]);
-  const shelf = useRef<HTMLDivElement>(null), holding = useTouchMouseButtons(touchRef, { ...TOUCH, onDrag, onPinch, mouse: fill && !full }).press;
+  const shelf = useRef<HTMLDivElement>(null);
   useTouchMouseButtons(shelf, TOUCH);
-  useEffect(() => {
-    const fit = fitRef.current, room = roomRef.current;
-    if (!fit || !room || !director) return;
-    let frame = 0, painted = "", where = -1, acting = false;
-    const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      const box = fit.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { room: shown, x, framing } = director.view();
-      if (!shown || shown.size[0] !== columns || shown.size[1] !== rows) return; // React aún no ha cambiado de sala
-      // Las escenas se ven a su tamaño, y el zoom elegido vuelve al acabar. Si la escena lleva la cámara por una sala ancha, solo se enseña la pantalla del original: fuera de ella hay piezas esperando.
-      if (director.inScene() !== acting) { acting = !acting; camera.setZoom(acting || full ? 1 : zoom.current); }
-      const boxed = framing !== null && acting && columns > VIEW[0];
-      if (boxed !== (fit.dataset.boxed !== undefined)) { if (boxed) fit.dataset.boxed = ""; else delete fit.dataset.boxed; }
-      camera.resize([columns * SCALE[0], rows * SCALE[1]], [box.width, box.height], dpr);
-      // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
-      const turn = wheel.current;
-      if (turn.left) { const step = Math.abs(turn.left) < 0.002 ? turn.left : turn.left * WHEEL_EASE; turn.left -= step; camera.pinch({ scale: Math.exp(step), x: turn.x, y: turn.y, dx: 0, dy: 0 }, now); }
-      if (!full && !acting) zoom.current = camera.zoom;
-      const before = camera.view(), close = before !== null && (before.rows < rows - 1 || before.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null;
-      camera.update(now, { target: (framing ? null : talking) ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where || veil !== null || framing?.exact === true, urgent: talking !== null });
-      where = shown.id;
-      const seen = camera.view();
-      if (!seen) return;
-      const [px, py] = seen.pixel, largest = Math.max(LETTER_PX, box.width / VIEW[0]), letter = Math.max(1, Math.round(Math.min(px, largest) * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
-      // Lo que se dice no se mete debajo de nuestros mandos, si están sobre la sala.
-      const bar = barRef.current?.getBoundingClientRect(), covered = bar && bar.height && bar.top < box.bottom && bar.left < box.right ? bar.bottom - box.top + 4 : 0, clearRow = seen.y + covered / py;
-      const moved = sharp[0] !== stretch[0] || seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || clearRow !== firstRow;
-      visible = [seen.x, seen.x + seen.columns]; firstRow = clearRow; stretch = sharp;
-      if (moved && speech) listeners.forEach((l) => l());
-      // La sala mide siempre lo que su dibujo, y se amplía de una pieza: si el lienzo cambiara de tamaño con el zoom, se borraría y se
-      // repintaría un fotograma tarde, y la imagen daría saltos.
-      const next = [seen.scale, Math.round((seen.x * seen.pixel[0] - (box.width - seen.width) / 2) * dpr) / dpr, Math.round((seen.y * seen.pixel[1] - (box.height - seen.height) / 2) * dpr) / dpr].join(); // más pequeña que el hueco, va en el centro
-      if (next === painted) return;
-      painted = next;
-      const [scale, left, top] = next.split(",").map(Number) as [number, number, number];
-      room.style.transform = `translate(${-left}px, ${-top}px) scale(${scale})`;
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [camera, columns, rows, director, full]);
 
   /** Señala algo: completa la orden que haya. Sin ella, como en el original, el izquierdo va (o mira, en la mochila) y el derecho hace lo propio de esa cosa. */
   const pick = (n: number, right: boolean) => {
@@ -303,7 +277,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   return (
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
       <div ref={fitRef} className={own.view} data-effect={effect ?? undefined} data-acting={(inScene && !question) || undefined}>
-        <div ref={roomRef} className={own.room} data-queen-room="" style={{ width: columns * SCALE[0], height: rows * SCALE[1], "--px": `${SCALE[0]}px`, "--py": `${SCALE[1]}px` } as CSSProperties}>
+        <div ref={roomRef} className={own.room} data-queen-room="" style={{ ...roomStyle, "--px": `${SCALE[0]}px`, "--py": `${SCALE[1]}px` } as CSSProperties}>
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />

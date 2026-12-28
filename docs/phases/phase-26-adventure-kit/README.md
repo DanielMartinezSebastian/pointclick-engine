@@ -1,6 +1,6 @@
 # Fase 26: lo que comparten las aventuras, al motor
 
-**Estado**: planning (pedido del owner, 28-12-2026)
+**Estado**: active (pedido del owner, 28-12-2026); hecha la tarea 01
 **Objetivo**: que una tercera aventura clásica se haga con contenido y aspecto propios, sin volver a escribir pantalla, zoom, menús, guardado ni textos.
 **Owner**: Daniel Martínez Sebastián
 **Duración estimada**: por entregas, cada una útil y publicable por separado
@@ -18,7 +18,7 @@ aspecto.
 
 | # | Qué | En BASS | En Queen | Destino |
 |---|---|---|---|---|
-| 1 | **Ventana de pixel art**: lienzo fijo ampliado de una pieza, zoom, arrastre, rueda, seguir a quien habla | `BassRef.tsx` | `GameScreen.tsx` | renderer: `<PixelStage>` |
+| 1 | **Ventana de pixel art**: lienzo fijo ampliado de una pieza, zoom, arrastre, rueda, seguir a quien habla | `BassRef.tsx` | `GameScreen.tsx` | **hecho**: `usePixelStage` |
 | 2 | **Paso entre salas**: corte seco o fundido, tapando también los textos | `holdFrame` | `veils()`, propio | renderer: corte o fundido en `act.changeScene` |
 | 3 | **La letra del juego**: glifos, partir líneas, borde, no salirse de la vista, píxeles enteros | `bassText.ts`, `BassLabel.tsx` | `GameText.tsx`, `PanelText.tsx` | renderer: `<BitmapText>`; el formato, core |
 | 4 | **Guardado**: ranuras, automático, partida rota o de otra versión | `createSaveSlots` | `saves.ts`, propio | core: que `createSaveSlots` sirva también a Queen |
@@ -27,7 +27,7 @@ aspecto.
 | 7 | **Marcos y pantallas antiguas** | `components/monitor`, `screen-effect` | los mismos | `engine-ui` |
 | 8 | **Puntero del juego**, que se esconde con el dedo | `BassCursor.tsx` | `QueenCursor.tsx` | `engine-ui` |
 | 9 | **Pantalla completa** | dentro de `BassRef.tsx` | `fullscreen.ts` | renderer: `useFullscreen` |
-| 10 | **Vista entera o llena**, y cuál toca en cada pantalla | `fillView`, `mobile` | `useFill` | renderer: propiedad de `<PixelStage>` |
+| 10 | **Vista entera o llena**, y cuál toca en cada pantalla | `fillView`, `mobile` | `useFill` | renderer: junto a `usePixelStage` |
 | 11 | **Escenas dirigidas**: varias figuras a la vez, saltar sin perder el resultado | `sky/runtime.ts` | `director.ts`, `troupe.ts` | core, **al final** (ver riesgos) |
 | 12 | **Portada viva**: alguien pasea y hace cosas sin partida | `bass-opening/title.ts` | `queen/title.ts` | core la rutina; renderer el dibujo |
 
@@ -41,7 +41,7 @@ Primero lo que más fallos ha dado y menos API nueva pide.
 
 | Entrega | Contenido | Por qué aquí |
 |---|---|---|
-| **A** | 1, 2, 9, 10: `<PixelStage>` | Ahí han salido los fallos repetidos: cierra la familia entera de errores de zoom y de cortes |
+| **A** | 1, 2, 9, 10: la ventana del juego | Ahí han salido los fallos repetidos: cierra la familia entera de errores de zoom y de cortes |
 | **B** | 3: `<BitmapText>` | Cambia cómo se lee cada letra; partir, centrar y ajustar al píxel es lo mismo |
 | **C** | 4, 5: guardado y preferencias | Solo core: se prueba sin navegador |
 | **D** | 6, 7, 8: `engine-ui` | Paquete nuevo; el aspecto sigue entrando por variables CSS, como hoy |
@@ -64,4 +64,4 @@ Primero lo que más fallos ha dado y menos API nueva pide.
 
 ## Tareas
 
-Se escriben al activar cada entrega; el orden, en [tracking.md](tracking.md). La primera está lista: [01 — `<PixelStage>`](tasks/01-pixel-stage.md).
+Se escriben al activar cada entrega; el orden, en [tracking.md](tracking.md). La primera, [01 — la ventana del juego](tasks/01-pixel-stage.md), está hecha.

@@ -1,4 +1,9 @@
-# 01 — `<PixelStage>`: la ventana de una sala de pixel art
+# 01 — `usePixelStage`: la ventana de una sala de pixel art
+
+**Hecha** (28-12-2026). Quedó como hook y no como componente: BASS cuelga de la ventana su marco y su barra, y Queen no, así que cada juego
+pone su estructura y el hook pone el comportamiento. `npm run smoke:pixel-stage` comprueba los dos juegos.
+
+De paso: BASS gana el zoom con la rueda al llenar la ventana, y su lienzo mide 1600 píxeles exactos también con densidad 3 (medía 1599).
 
 ## Contexto
 

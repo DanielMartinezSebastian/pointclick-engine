@@ -64,14 +64,14 @@
 }
 @keyframes press { from { transform: scale(0.35); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
 .frame { position: relative; width: 100%; height: 100%; overflow: hidden; }
-/* El juego se pinta siempre a 1600x1152 reales (así sale exacto) y luego se escala entero. */
+/* El juego se pinta siempre a 1600x1152 (así sale exacto) y luego se escala entero. */
 .screen {
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(1600px / var(--dpr, 1));
+  width: 1600px;
   /* Las 8 filas negras de abajo del 320x200: el conjunto es 4:3 (1600x1200). */
-  height: calc(1200px / var(--dpr, 1));
+  height: 1200px;
   transform-origin: 0 0;
   background: #000;
   /* El cursor es el del juego, pintado en la capa de interfaz. */
@@ -82,7 +82,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(1152px / var(--dpr, 1));
+  height: 1152px;
   background: #000;
   overflow: hidden;
 }
