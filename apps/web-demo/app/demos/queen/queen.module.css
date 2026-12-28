@@ -33,6 +33,8 @@
 .dark { position: absolute; inset: 0; z-index: 4; background: #000c; }
 .credits { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .credits span { position: absolute; }
+/* Tapa la sala y sus textos al cambiar de plano; debajo quedan nuestros mandos. */
+.veil { position: absolute; inset: 0; z-index: 7; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .flash { position: absolute; inset: 0; z-index: 8; background: #fff; }
 .view[data-effect="shake"] { transform: translateY(calc(var(--py) * 3)); }
 .command { display: grid; place-items: center; height: calc(var(--py) * 12); margin: 0; background: #000; }
@@ -82,6 +84,8 @@
 
 /* El puntero original (14 x 14, con la punta en 1,1) sustituye al del sistema. */
 .cursor { position: fixed; z-index: 1000; width: calc(var(--px) * 14); height: calc(var(--py) * 14); min-width: 28px; min-height: 34px; margin: calc(var(--py) * -1) 0 0 calc(var(--px) * -1); visibility: hidden; pointer-events: none; background: url(/assets/demos/queen/ui/cursor.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+/* Como en el original, sin puntero sobre una escena; sobre nuestros mandos sí se ve. */
+.page:has(.view[data-acting]:hover) .cursor { opacity: 0; }
 @media (pointer: fine) { .page, .page * { cursor: none !important; } }
 
 /* Dentro de un monitor antiguo (components/monitor): el juego ocupa su pantalla, y los mandos van sobre la mesa. */

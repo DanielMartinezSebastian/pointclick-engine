@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, useTouchMouseButtons, type PinchStep, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { copyGameFrame, createPixelCamera, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, useTouchMouseButtons, type PinchStep, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
 import type { Option } from "../../../demo-content/queen/logic/talk";
@@ -54,8 +54,41 @@ function Speech({ words }: { words: Words | null }) {
   return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
+// ── Entre plano y plano de una escena ──
+/** Lo que dura el fundido del juego: dieciséis pasos de su paleta. */
+const FADE_MS = 340, ARRIVAL_MS = 4000, SETTLE_FRAMES = 3;
+/** Lo que tapa el cambio de sala, encima de todo lo de la sala: el último fotograma o el negro. */
+let veil: { cut: boolean; since: number } | null = null;
+const after = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
+function veils(el: () => HTMLCanvasElement | null) {
+  return {
+    async leave(cut: boolean) {
+      const cover = el(), view = cover?.parentElement?.getBoundingClientRect(), canvas = cover?.parentElement?.querySelector("canvas:not([data-veil])")?.getBoundingClientRect();
+      veil = { cut, since: performance.now() };
+      if (!cover || !view || !canvas) return;
+      const ctx = cover.getContext("2d")!, whole = document.createElement("canvas"), dpr = window.devicePixelRatio || 1;
+      cover.width = Math.round(view.width * dpr); cover.height = Math.round(view.height * dpr);
+      ctx.fillRect(0, 0, cover.width, cover.height);
+      if (cut && copyGameFrame(whole)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(whole, (canvas.x - view.x) * dpr, (canvas.y - view.y) * dpr, canvas.width * dpr, canvas.height * dpr); }
+      cover.style.transition = cut ? "none" : `opacity ${FADE_MS}ms linear`; cover.style.opacity = "1";
+      if (!cut) await after(FADE_MS);
+    },
+    async arrive() {
+      const cover = el(), curtain = () => document.querySelector<HTMLElement>("[data-curtain]"), from = performance.now();
+      // La cortina del motor se levanta cuando la sala está entera; el lienzo, además, tiene que haber tomado su tamaño y haberse pintado.
+      const fits = () => { const canvas = document.querySelector<HTMLCanvasElement>("[data-queen-room] canvas"), room = canvas?.closest("[data-queen-room]"); return canvas && room ? Math.abs(canvas.clientWidth - room.clientWidth) < 2 && Math.abs(canvas.clientHeight - room.clientHeight) < 2 : true; };
+      while ((curtain()?.style.opacity !== "0" || !fits()) && performance.now() - from < ARRIVAL_MS) await new Promise(requestAnimationFrame);
+      for (let i = 0; i < SETTLE_FRAMES; i++) await new Promise(requestAnimationFrame);
+      const cut = veil?.cut;
+      veil = null;
+      if (cover) { cover.style.transition = cut ? "none" : `opacity ${FADE_MS}ms linear`; cover.style.opacity = "0"; }
+      if (!cut) await after(FADE_MS);
+    },
+  };
+}
+
 function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: first });
+  const controller = useGameViewportController({ runtime, initialSceneId: first, holdFrame: () => veil !== null });
   return <GameViewportView controller={controller} layout="container" curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
@@ -84,6 +117,8 @@ const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.M
 interface Order { verb: QueenVerb; first: number; name: string }
 const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#bbbbbb", pointed: "#ffff30", names: "#9ff0a0" };
 const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
+/** El fogonazo de la explosión: en el juego, apenas un paso de paleta. */
+const FLASH_MS = 80;
 const NAMES_MS = 4000, NOTICE_MS = 3500;
 /** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
 const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
@@ -130,8 +165,9 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       changed: () => { setNow(photograph(directing)); if (!directing.busy()) handlers.current.onSettled(); },
       choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
       song: (id) => { playSong(id); if (isMusic(id)) directing.world.remember("song", id); },
+      ...veils(() => veilRef.current),
       noise: playNoise, credits: (name) => { setCredits(name); rolling.current = name; if (!name) rolled.current?.(); }, creditsOver: () => (rolling.current ? new Promise((done) => { rolled.current = done; }) : Promise.resolve()),
-      effect: (what) => { if (what === "dark" || what === "light") setDark(what === "dark"); else { setEffect(what); setTimeout(() => setEffect(null), 250); } },
+      effect: (what) => { if (what === "dark" || what === "light") setDark(what === "dark"); else { setEffect(what); setTimeout(() => setEffect(null), what === "flash" ? FLASH_MS : 250); } },
     });
     onReady({ director: directing, runtime: created });
     if (new URLSearchParams(location.search).has("test")) Object.assign(window, { queen: directing, queenAsk: (options: Option[]) => setQuestion({ options, answer: () => setQuestion(null) }) });
@@ -144,7 +180,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   }, []);
 
   // ── Cámara ──
-  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
   const { fill, bare } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
@@ -185,7 +221,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       if (turn.left) { const step = Math.abs(turn.left) < 0.002 ? turn.left : turn.left * WHEEL_EASE; turn.left -= step; camera.pinch({ scale: Math.exp(step), x: turn.x, y: turn.y, dx: 0, dy: 0 }, now); }
       if (!full && !acting) zoom.current = camera.zoom;
       const before = camera.view(), close = before !== null && (before.rows < rows - 1 || before.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null;
-      camera.update(now, { target: (framing ? null : talking) ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where || framing?.exact === true, urgent: talking !== null });
+      camera.update(now, { target: (framing ? null : talking) ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where || veil !== null || framing?.exact === true, urgent: talking !== null });
       where = shown.id;
       const seen = camera.view();
       if (!seen) return;
@@ -260,8 +296,8 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
-      <div ref={fitRef} className={own.view} data-effect={effect ?? undefined}>
-        <div ref={roomRef} className={own.room}>
+      <div ref={fitRef} className={own.view} data-effect={effect ?? undefined} data-acting={(inScene && !question) || undefined}>
+        <div ref={roomRef} className={own.room} data-queen-room="">
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
@@ -272,6 +308,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
             onPointerMove={(e) => { if (!director?.free()) return; const n = director.under(...pixel(e)); if (n !== over.n) setOver(pointed(director, n)); }}
             onPointerUp={(e) => { if ((e.button === 0 || e.button === RIGHT) && e.pointerType !== "touch") press(...pixel(e), e.button === RIGHT); }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
+        <canvas ref={veilRef} data-veil="" className={own.veil} />
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
         {notice && !(notice === "help" && !idle) && <p role="status" className={own.notice}>{notice === "bare" ? t.bareNow : matchMedia("(pointer: coarse)").matches ? t.helpTouch : t.helpMouse}</p>}
