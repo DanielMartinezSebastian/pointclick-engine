@@ -1,15 +1,18 @@
-import Button from "trama-ui/Button";
 import DeviceMockup from "trama-ui/DeviceMockup";
 import FAQSection from "trama-ui/FAQSection";
 import Reveal from "trama-ui/Reveal";
+import ScrollProgress from "trama-ui/ScrollProgress";
+import SmoothScroll from "trama-ui/SmoothScroll";
 import Closing from "./Closing";
-import Languages from "./Languages";
-import WalkScene from "./WalkScene";
-import XRay from "./XRay";
+import Downloads from "./Downloads";
+import Hero from "./Hero";
+import Rooms from "./Rooms";
+import RoomStory, { RoomLab } from "./RoomStory";
+import SpriteStory from "./SpriteStory";
+import Voices from "./Voices";
 import own from "./landing.module.css";
 
 const PLAY = "/demos/bass", CODE = "https://github.com/DanielMartinezSebastian/pointclick-engine", SITE = "https://www.martinezsebastian.com";
-const ROOMS = [[36, "Un club de Hyde Park"], [28, "Belle Vue"], [10, "Sala de control"], [27, "La consulta de Burke"], [76, "El laboratorio"], [69, "Bajo la ciudad"], [90, "Dentro de LINC"]] as const;
 const FAQ = [
   "¿Está el juego entero?|Sí, desde la introducción hasta los créditos. Un recorrido automático juega la historia completa y comprueba que se puede terminar.",
   "¿Es legal?|Sí. Revolution Software publicó el juego como gratuito en 2003, y su licencia permite distribuir versiones modificadas si son gratis y se avisa de que lo son. Esta lo es: el juego es suyo; el motor y la adaptación web son míos.",
@@ -20,39 +23,28 @@ const FAQ = [
 export default function Page() {
   return (
     <>
-      <header className={own.hero}>
-        <WalkScene />
-        <div className={own.heroText}>
-          <p className={own.kicker}>Beneath a Steel Sky · Revolution Software, 1994</p>
-          <h1>Una aventura de 1994, entera en tu navegador</h1>
-          <p className={own.lead}>Con sus voces, en siete idiomas y también en el móvil. Sin instalar nada. Pulsa en la pasarela: ya estás jugando.</p>
-          <div className={own.actions}>
-            <Button label="Jugar gratis" size="lg" href={PLAY} glyph="▶" glyphPosition="start" />
-            <a className={own.link} href="#por-dentro">Ver cómo está hecho</a>
-          </div>
-        </div>
-      </header>
+      {/* Scroll con inercia, como en las demos de Trama: las secciones fijadas llevan el relato al ritmo de la rueda. */}
+      <SmoothScroll feel="cinematic" syncGsap={false} />
+      <ScrollProgress placement="top" size="sm" label="Cuánto llevas de la página" />
+      <Hero play={PLAY} code={CODE} />
 
       <main>
-        <section id="por-dentro" className={own.section}>
+        <section id="por-dentro" className={`${own.section} ${own.intro}`}>
           <Reveal className={own.head}>
-            <h2>Una sala, por dentro</h2>
-            <p>El original es de los tiempos de MS-DOS. Abrí sus archivos, leí sus guiones y convertí cada sala en piezas que un navegador entiende. Esta es una de las 75, con sus datos reales.</p>
+            <h2>Cómo está hecho, pieza a pieza</h2>
+            <p>El original es de los tiempos de MS-DOS. Abrí sus archivos, leí sus guiones y convertí cada sala en piezas que un navegador entiende. Baja despacio: aquí se desmontan una sala, un personaje y una descarga, y todo se puede tocar.</p>
           </Reveal>
-          <XRay />
         </section>
-
+        <RoomStory />
         <section className={own.section}>
           <Reveal className={own.head}>
-            <h2>De 1.298 descargas a 38</h2>
-            <p>La primera versión pedía más de mil archivos para enseñar una sala. En un móvil eso son segundos mirando una pantalla negra. Ahora pide 38. Cada punto es una descarga.</p>
+            <h2>Ahora, otras tres salas</h2>
+            <p>Son sus datos reales, sin retocar. Sepáralas en capas, quita los primeros planos y manda a Foster a donde quieras.</p>
           </Reveal>
-          <div className={own.dots}>
-            <figure><div data-before /><figcaption><strong>6,3 s</strong> Antes, 1.298 descargas</figcaption></figure>
-            <figure><div data-after /><figcaption><strong>2,5 s</strong> Ahora, 38 descargas</figcaption></figure>
-          </div>
-          <p className={own.note}>Tiempo hasta ver la misma sala en una primera visita, medido con una conexión 4G simulada.</p>
+          <RoomLab />
         </section>
+        <SpriteStory />
+        <Downloads />
 
         <section className={own.section}>
           <div className={own.phone}>
@@ -70,12 +62,15 @@ export default function Page() {
             <h2>Siete idiomas y 3.466 voces</h2>
             <p>El disco de 1994 guardaba siete traducciones y las voces en inglés. Aquí el idioma se cambia a mitad de partida, y cada texto dura lo que dura su voz.</p>
           </Reveal>
-          <Languages />
+          <Voices />
         </section>
 
-        <section className={own.rooms} aria-label="Otras salas del juego" tabIndex={0}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {ROOMS.map(([id, name]) => <figure key={id}><img alt="" src={`/assets/landing/bass/room-${id}.webp`} width={320} height={192} loading="lazy" /><figcaption>{name}</figcaption></figure>)}
+        <section className={own.section} aria-label="Otras salas del juego">
+          <Reveal className={own.head}>
+            <h2>Setenta y cinco salas, todas así</h2>
+            <p>Recorre la galería: la sala que señales se abre y Foster y Joey van hasta ella. Cada una está montada con las mismas cinco capas.</p>
+          </Reveal>
+          <Rooms />
         </section>
 
         <section className={own.section}>

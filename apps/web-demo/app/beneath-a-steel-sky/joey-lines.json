@@ -1,0 +1,62 @@
+[
+ {
+  "id": 4336,
+  "text": {
+   "es": "¡Estamos a CIENTO VEINTE METROS por encima del SUELO!",
+   "en": "We’re ONE-TWENTY METRES above the GROUND!",
+   "fr": "Nous sommes à CENT-VINGT METRES au-dessus du SOL!",
+   "de": "Wir befinden uns EINUNDZWANZIG METER über dem ERDBODEN!",
+   "it": "Siamo una ventina di metri sopra il livello del suolo!",
+   "pt": "Estamos CENTO E VINTE METROS acima do SOLO!",
+   "sv": "Vi befinner oss ETTHUNDRATJUGO meter ovanför MARKEN!"
+  }
+ },
+ {
+  "id": 4359,
+  "text": {
+   "es": "...de que ya no estamos en KANSAS!",
+   "en": "...we’re not in KANSAS any more!",
+   "fr": "... que nous ne sommes plus dans le KANSAS!",
+   "de": "...wir nicht mehr in KANSAS sind!",
+   "it": "... che non siamo più nel KANSAS!",
+   "pt": "...de que já não estamos no KANSAS!",
+   "sv": "...att vi inte är i KANSAS längre!"
+  }
+ },
+ {
+  "id": 4376,
+  "text": {
+   "es": "No te rindes ¿verdad?",
+   "en": "You don’t give up, DO you?",
+   "fr": "Tu n’abandonnes pas facilement, HEIN?",
+   "de": "Du gibst auch nie auf, was?",
+   "it": "Non rinunci proprio, vero?",
+   "pt": "Não desistes, pois NÃO?",
+   "sv": "Du ger dig aldrig, va?"
+  }
+ },
+ {
+  "id": 4438,
+  "text": {
+   "es": "¡Me has convertido en una ASPIRADORA!",
+   "en": "You’ve turned me into a VACUUM CLEANER!",
+   "fr": "Tu m’as transformé en ASPIRATEUR!",
+   "de": "Du degradierst mich zu einem STAUBSAUGER!",
+   "it": "Mi hai trasformato in un ASPIRAPOLVERE!",
+   "pt": "Transformaste-me num ASPIRADOR!",
+   "sv": "Du har förvandlat mig till en DAMMSUGARE!"
+  }
+ },
+ {
+  "id": 4414,
+  "text": {
+   "es": "Sólo soy un ANDROIDE de LIMPIEZA, ¿recuerdas?",
+   "en": "I’m just a CLEANING DROID, remember?",
+   "fr": "Je ne suis qu’un ROBOT DE MENAGE, tu as déjà oublié?",
+   "de": "Ich bin doch nur ein PUTZROBOTER, schon vergessen?",
+   "it": "Sono solo un ANDROIDE ADDETTO ALLE PULIZIE,  ricordi?",
+   "pt": "Não te esqueças que sou apenas um ROBOT de LIMPEZA!",
+   "sv": "Jag är ju bara en STÄDROBOT, som du kanske minns."
+  }
+ }
+]

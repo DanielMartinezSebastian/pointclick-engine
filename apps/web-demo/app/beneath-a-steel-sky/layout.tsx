@@ -19,5 +19,11 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <div className={`${own.root} ${display.variable}`}>{children}</div>;
+  // La demo fija el `body` y desplaza dentro; aquí lo suelta para que la página se desplace entera, como pide el scroll fijado.
+  return (
+    <div className={`${own.root} ${display.variable}`}>
+      <style>{"html, body { overflow: visible !important; height: auto !important; }"}</style>
+      {children}
+    </div>
+  );
 }
