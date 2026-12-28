@@ -11,11 +11,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
 import { act, DEFAULT_SCENE_CAMERA, characterHeightAt, evaluateCondition, getConditionContext, sceneProjection, getGameRuntime, getDialogueState, getInputLockState, systemClock, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
-import { DROP_HIT_SCALE, registerSpeechSkip, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
+import { DROP_HIT_SCALE, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
-import { speak } from "./lang";
 import { useBassPreferences } from "./bassSettings";
 import { loadBassFont, renderBassText, renderChooserLine, type BassFont } from "./bassText";
 import { SPEECH_COLORS } from "./characters";
@@ -177,45 +176,24 @@ const feetWorld = new Vector3();
  * Sustituto de `SpeechBubble` (prop `speechBubble`): no pinta nada en 3D. Publica la línea y, cada fotograma, dónde
  * caen en pantalla los pies de quien habla; la capa HTML la dibuja. La línea sale entera (sin tecleo).
  */
-export function BassSpeech({ text, visible, trigger, onDismiss, persistent, onTypingDone, anchorPosition }: SpeechBubbleProps) {
+export function BassSpeech(props: SpeechBubbleProps) {
+  const { text, visible, trigger, anchorPosition } = props;
   const ref = useRef<Group>(null);
   const { camera } = useThree();
-  const callbacks = useRef({ onDismiss, onTypingDone, persistent });
-  useEffect(() => { callbacks.current = { onDismiss, onTypingDone, persistent }; }, [onDismiss, onTypingDone, persistent]);
   const line = text.trim();
 
   useEffect(() => {
     if (!visible || !line) return;
     set({ speech: { id: trigger, text: line, npc: anchorPosition !== undefined, feet: null } });
-    callbacks.current.onTypingDone?.(trigger);
-    let closed = false;
-    const close = () => {
-      if (closed || callbacks.current.persistent) return;
-      closed = true;
-      callbacks.current.onDismiss?.();
-    };
-    // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
-    const byLength = () => (getGameRuntime()?.getClock() ?? systemClock).setTimeout(close, ([...line].length + 7) * CYCLE_MS);
-    // Con voz, la frase dura lo que la voz (y si no llega a sonar, lo que su texto).
-    const voice = speak(useDialogStore.getState().key ?? null, {
-      onStart: () => { if (state.speech?.id === trigger) set({ speech: { ...state.speech, voiced: true } }); },
-      onEnd: close, onFail: () => { if (!closed) cancel = byLength(); },
-    });
-    let cancel = voice ? () => undefined : byLength();
-    // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
-    const off = registerSpeechSkip(() => {
-      const speaker = useDialogStore.getState().speaker;
-      if (speaker && speaker !== "player" && !getInputLockState().inputLocked && !getDialogueState().activeDialogueId) return false;
-      close();
-    });
-    return () => {
-      closed = true;
-      cancel();
-      voice?.();
-      off();
-      if (state.speech?.id === trigger) set({ speech: null });
-    };
+    return () => { if (state.speech?.id === trigger) set({ speech: null }); };
   }, [visible, line, trigger, anchorPosition]);
+  const { voiced } = useSpokenLine(props, {
+    // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
+    duration: (said) => ([...said].length + 7) * CYCLE_MS,
+    // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
+    skippable: () => { const { speaker } = useDialogStore.getState(); return !speaker || speaker === "player" || getInputLockState().inputLocked || !!getDialogueState().activeDialogueId; },
+  });
+  useEffect(() => { if (voiced && state.speech?.id === trigger) set({ speech: { ...state.speech, voiced: true } }); }, [voiced, trigger]);
 
   useFrame(() => {
     const speech = state.speech;

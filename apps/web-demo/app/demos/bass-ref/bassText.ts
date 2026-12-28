@@ -2,7 +2,14 @@
 // y máscara (el borde va en negro), partido de líneas por el último espacio y líneas centradas o a la izquierda.
 // La fuente (anchos, glifos y colores) la genera el extractor en `font.json`, junto a los demás assets.
 
-export interface BassFont {
+import { type BitmapFont, type BitmapGlyph } from "@pointclick-engine/engine-core";
+import { renderBitmapText } from "@pointclick-engine/engine-renderer-r3f";
+
+export interface BassFont extends BitmapFont {
+  colors: { foster: string; pointer: string; edge: string };
+}
+/** Como la escribe el extractor. */
+interface StoredFont {
   height: number;
   widths: number[];
   /** Por glifo, 12 filas de [dato, máscara] de 16 bits (bit 15 = columna 0). */
@@ -12,7 +19,7 @@ export interface BassFont {
 
 let fontPromise: Promise<BassFont> | null = null;
 export function loadBassFont(url = "/assets/demos/bass-ref/font.json"): Promise<BassFont> {
-  fontPromise ??= fetch(url).then((r) => r.json() as Promise<BassFont>);
+  fontPromise ??= fetch(url).then(async (r) => fontOf((await r.json()) as StoredFont));
   return fontPromise;
 }
 
@@ -37,6 +44,15 @@ function glyphIndex(ch: string): number {
   return plain !== ch && plain.length === 1 ? glyphIndex(plain) : 0;
 }
 
+/** La letra del juego para el motor. makeGameCharacter pinta una columna más de lo que avanza: el borde pisa la letra siguiente. */
+function fontOf({ height, widths, glyphs, colors }: StoredFont): BassFont {
+  const all = glyphs.map((rows, i): BitmapGlyph => {
+    const seen = ~(0xffff >> (widths[i]! + 1));
+    return { advance: widths[i]!, ink: rows.map(([data, mask]) => data & mask & seen), edge: rows.map(([data, mask]) => ~data & mask & seen) };
+  });
+  return { lineHeight: height, colors, glyph: (character) => all[glyphIndex(character)]! };
+}
+
 export interface BassTextBlock {
   canvas: HTMLCanvasElement;
   /** Ancho del bloque (el `pixelWidth` del juego) y alto (12 por línea), en píxeles nativos. */
@@ -44,32 +60,6 @@ export interface BassTextBlock {
   height: number;
   /** Ancho real de la línea más larga (lo que usa el juego para el texto bajo el cursor). */
   textWidth: number;
-}
-
-/**
- * Parte `text` en líneas de `pixelWidth` como el juego: suma `ancho` por letra y, al llegar al límite, corta en
- * el último espacio. Devuelve las líneas (índices de glifo) y el ancho de cada una sin el espacio final.
- */
-function wrap(font: BassFont, text: string, pixelWidth: number): { line: number[]; width: number }[] {
-  const glyphs = [...text].map(glyphIndex);
-  const lines: { line: number[]; width: number }[] = [];
-  let start = 0;
-  while (start < glyphs.length) {
-    let width = 0, lastSpace = -1, widthAtSpace = 0, end = start;
-    for (; end < glyphs.length; end++) {
-      const g = glyphs[end]!;
-      if (g === 0) { lastSpace = end; widthAtSpace = width; }
-      width += font.widths[g] ?? 0;
-      if (width >= pixelWidth && lastSpace > start) break;
-    }
-    if (end >= glyphs.length) {
-      lines.push({ line: glyphs.slice(start), width });
-      break;
-    }
-    lines.push({ line: glyphs.slice(start, lastSpace), width: widthAtSpace });
-    start = lastSpace + 1;
-  }
-  return lines;
 }
 
 /**
@@ -90,30 +80,8 @@ export function renderChooserLine(font: BassFont, text: string, color: string, s
   return block;
 }
 
-/** Pinta `text` a resolución nativa (1 píxel = 1 píxel del juego), con transparencia fuera de las letras. */
+/** Pinta `text` a resolución nativa, en un bloque de `pixelWidth` (Text::displayText corta al llegar al ancho: la línea se queda un píxel por debajo). */
 export function renderBassText(font: BassFont, text: string, pixelWidth: number, color: string, align: "center" | "left"): BassTextBlock {
-  const lines = wrap(font, text, pixelWidth);
-  const height = font.height * lines.length;
-  const canvas = document.createElement("canvas");
-  canvas.width = pixelWidth;
-  canvas.height = Math.max(1, height);
-  const ctx = canvas.getContext("2d")!;
-  lines.forEach(({ line, width }, row) => {
-    let x = align === "center" ? (pixelWidth - width) >> 1 : 0;
-    for (const g of line) {
-      const charWidth = (font.widths[g] ?? 0) + 1;
-      const rows = font.glyphs[g] ?? [];
-      for (let y = 0; y < font.height; y++) {
-        const [data, mask] = rows[y] ?? [0, 0];
-        for (let i = 0; i < charWidth; i++) {
-          if (!((mask << i) & 0x8000)) continue;
-          ctx.fillStyle = (data << i) & 0x8000 ? color : font.colors.edge;
-          ctx.fillRect(x + i, row * font.height + y, 1, 1);
-        }
-      }
-      // makeGameCharacter avanza ancho + 1 - 1: el borde de una letra pisa el de la siguiente.
-      x += charWidth - 1;
-    }
-  });
-  return { canvas, width: pixelWidth, height, textWidth: Math.max(0, ...lines.map((l) => l.width)) };
+  // Lo que no tiene letra es un espacio, y por ahí también se corta.
+  return renderBitmapText(font, [...text].map((character) => (glyphIndex(character) === 0 ? " " : character)).join(""), { max: pixelWidth - 1, width: pixelWidth, color, edge: font.colors.edge, align });
 }

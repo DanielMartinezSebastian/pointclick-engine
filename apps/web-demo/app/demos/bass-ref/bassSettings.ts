@@ -1,12 +1,12 @@
 // Preferencias de quien juega (sonido, subtítulos y tamaño del texto), comunes a las demos de BASS. Viven en este
 // navegador y aparte de las partidas: cargar una no las cambia.
 import { useSyncExternalStore } from "react";
-import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, createPreferences, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "@pointclick-engine/engine-core";
+import { usePreferences } from "@pointclick-engine/engine-renderer-r3f";
 import { frameOf, SIMPLE, type FrameId } from "../../components/monitor/monitors";
 import { NO_SCREEN, screenChoice, type ScreenChoice } from "../../components/screen-effect/screens";
 import { localStorageAdapter } from "../../lib/platform-web";
 
-const KEY = "pointclick-bass:settings";
 /** La pantalla antigua (`ScreenChoice`) también es una preferencia. */
 export interface BassPreferences extends ScreenChoice {
   /** Idioma elegido; null: el del navegador. */
@@ -26,35 +26,31 @@ const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: tru
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
-let preferences = DEFAULTS;
-const listeners = new Set<() => void>();
-const save = () => {
-  const { masterMuted, masterVolume, musicVolume, sfxVolume, voiceVolume } = bassAudioSettings.getState();
-  try { localStorageAdapter.setItem(KEY, JSON.stringify({ ...preferences, audio: { masterMuted, masterVolume, musicVolume, sfxVolume, voiceVolume } })); } catch { /* Sin sitio: valen para esta visita. */ }
-};
-
 const number = (value: unknown, fallback: number) => (typeof value === "number" && value >= 0 && value <= 1 ? value : fallback);
-let loaded = false;
-/** Lee lo guardado, una vez y ya en el navegador (al montar, para no diferir del HTML del servidor). */
+type Volumes = Pick<AudioSettings, "masterMuted" | "masterVolume" | "musicVolume" | "sfxVolume"> & { voiceVolume: number };
+const volumes = (from: Partial<AudioSettings>): Volumes => ({
+  masterMuted: from.masterMuted === true, masterVolume: number(from.masterVolume, AUDIO.masterVolume), musicVolume: number(from.musicVolume, AUDIO.musicVolume),
+  sfxVolume: number(from.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(from.voiceVolume, 1),
+});
+/** Los volúmenes los lleva su almacén; aquí solo se guardan. */
+const store = createPreferences<BassPreferences & { audio: Volumes }>(localStorageAdapter, {
+  key: "pointclick-bass:settings", defaults: { ...DEFAULTS, audio: volumes({}) },
+  read: {
+    language: (value) => (typeof value === "string" ? value : undefined), frame: (value) => frameOf(value as FrameId),
+    screen: (value) => screenChoice({ screen: value as string }).screen, tint: (value) => screenChoice({ tint: value as string }).tint, strength: (value) => screenChoice({ strength: value as number }).strength,
+    audio: (value) => volumes((value ?? {}) as Partial<AudioSettings>),
+  },
+});
+let bound = false;
+/** Recupera los volúmenes, una vez y ya en el navegador, y los guarda al cambiarlos. */
 export function loadBassSettings() {
-  if (loaded) return;
-  loaded = true;
-  try {
-    const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
-    const audio = stored.audio ?? {};
-    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true, frame: frameOf(stored.frame), ...screenChoice(stored) };
-    bassAudioSettings.hydrate({
-      masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
-      sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),
-    });
-  } catch { /* Ilegible: los valores por defecto. */ }
-  listeners.forEach((l) => l());
-  bassAudioSettings.subscribe(save);
+  if (bound) return;
+  bound = true;
+  bassAudioSettings.hydrate(store.get().audio);
+  bassAudioSettings.subscribe((audio) => store.set({ audio: volumes(audio) }));
 }
-export function setBassPreferences(next: Partial<BassPreferences>) { preferences = { ...preferences, ...next }; save(); listeners.forEach((l) => l()); }
-export function resetBassSettings() { bassAudioSettings.hydrate(AUDIO); setBassPreferences({ ...DEFAULTS, language: preferences.language }); }
-export const getBassPreferences = () => preferences;
-export const subscribeBassPreferences = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-
-export const useBassPreferences = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => preferences, () => DEFAULTS);
+export const setBassPreferences = (next: Partial<BassPreferences>) => store.set(next);
+export function resetBassSettings() { bassAudioSettings.hydrate(AUDIO); store.reset(["language"]); }
+export const getBassPreferences = (): BassPreferences => store.get(), subscribeBassPreferences = store.subscribe;
+export const useBassPreferences = (): BassPreferences => usePreferences(store);
 export const useBassAudio = () => useSyncExternalStore((l) => bassAudioSettings.subscribe(l), bassAudioSettings.getState, () => AUDIO);

@@ -5,7 +5,7 @@ import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, 
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
 import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
-import { webStorage } from "@pointclick-engine/engine-renderer-r3f";
+import { useFullscreen, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { placeName } from "../../../demo-content/queen/places";
 import { SAVE_FORMAT, type Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
@@ -15,10 +15,9 @@ import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { QueenCursor } from "./QueenCursor";
 import { TitleScene } from "./TitleScene";
-import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { chooseLang, currentLang, onLang } from "./language";
-import { onPreferences, prefer, preferences, serverPreferences, useFill } from "./preferences";
-import { audio, rememberVolumes, voices } from "./sound";
+import { prefer, useQueenPreferences, useFill } from "./preferences";
+import { audio, rememberVolumes, voice } from "./sound";
 import { LANGS, strings, type Lang } from "./strings";
 import own from "./queen.module.css";
 
@@ -34,7 +33,7 @@ export default function Queen() {
   const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(listed);
-  const [fill, setFill] = useFill(), { frame, bare, subtitles, textSpeed, screen: shown, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
+  const [fill, setFill] = useFill(), { frame, bare, subtitles, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
@@ -42,7 +41,7 @@ export default function Queen() {
   const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
   useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
-  const begin = (start: Game | null, intro = false) => { voices.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
+  const begin = (start: Game | null, intro = false) => { voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
     const actions = [{ label: t.withIntro, primary: true, run: () => begin(null, true) }, { label: t.straight, run: () => begin(null) }];
     setQuestion({ title: t.newGame, text: auto ? t.lose : t.english, actions });
@@ -93,7 +92,7 @@ export default function Queen() {
       {menu.includes("settings") && layer("settings", (
         <MenuPanel title={t.settings} size="medium" onClose={back} closeLabel={t.back}>
           <MenuChoice label={t.language} options={LANGS} value={lang} onChange={chooseLang} />
-          {screen.can && <MenuToggle label={t.full} value={screen.on} onChange={() => void toggleFullscreen()} />}
+          {screen.can && <MenuToggle label={t.full} value={screen.on} onChange={() => void screen.toggle()} />}
           <div className={own.viewChoice}><MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => setFill(id === "fill")} /></div>
           <div className={own.mouseOnly}>
             <MenuSelect reveals label={frames.label} options={frames.options} value={frameOf(frame)} onChange={(id) => prefer({ frame: id, ...(id === "simple" ? {} : { fill: false, bare: false }) })} />

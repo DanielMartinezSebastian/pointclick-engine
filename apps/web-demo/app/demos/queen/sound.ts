@@ -1,7 +1,7 @@
 "use client";
 // Voces, efectos y música. El juego los pide por número de «canción»: unas son melodías que se encadenan y otras, un efecto.
 import { createAudioSettingsStore, usePauseStore } from "@pointclick-engine/engine-core";
-import { bindAudioPersistence, createVoiceBank, createVoicePlayer, webStorage } from "@pointclick-engine/engine-renderer-r3f";
+import { bindAudioPersistence, createSpeechVoice, createVoiceBank, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { ASSETS, VOICES } from "../../../demo-content/queen";
 import table from "../../../demo-content/queen/songs.json";
 
@@ -13,14 +13,14 @@ export function rememberVolumes(): void { if (!bound) { bound = true; bindAudioP
 const VOICE_ID = new Map(VOICES.map((name, i) => [name, i]));
 let bank: ReturnType<typeof createVoiceBank> | null = null;
 /** Una grabación por su nombre en el juego, o `null` si no existe. */
-export async function recording(name: string): Promise<Blob | null> {
+async function recording(name: string): Promise<Blob | null> {
   const id = VOICE_ID.get(name);
   if (id === undefined) return null;
   bank ??= createVoiceBank(`${ASSETS}/voice/index.json`);
   await bank.ready;
   return bank.line(id);
 }
-export const voices = createVoicePlayer(audio);
+export const voice = createSpeechVoice(audio, recording);
 
 // ── Melodías ──
 const JUNGLE = 3, JUNGLE_LIST = [15, 16, 17, 18, 7, 8, 9, 10, 11, 12, 13, 14], OTHER_LIST = 1000, PREVIOUS = 2000, RANDOM = 0, REPEAT = 1, MUSIC = new Set(table.music);

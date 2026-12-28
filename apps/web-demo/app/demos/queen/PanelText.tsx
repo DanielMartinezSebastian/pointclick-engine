@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { read, type Words } from "../../../demo-content/queen/words";
-import { GameText, ROW, useFont, wrap } from "./GameText";
+import { wrapBitmapText } from "@pointclick-engine/engine-core";
+import { GameText, ROW, useFont } from "./GameText";
 import own from "./queen.module.css";
 
 /** El píxel del juego es más alto que ancho. */
@@ -41,7 +42,7 @@ function useLetter(ref: RefObject<HTMLElement | null>, texts: string[]): { colum
   let across = largest, columns = 0, down = 0;
   for (; ; across--) {
     columns = Math.floor((width * dpr) / across) - BORDER;
-    const rows = texts.reduce((sum, text) => sum + wrap(font, text, columns).length * ROW + BORDER + GAP, 0), fits = (tall: number) => (rows * tall) / dpr <= height;
+    const rows = texts.reduce((sum, text) => sum + wrapBitmapText(font, text, columns).length * ROW + BORDER + GAP, 0), fits = (tall: number) => (rows * tall) / dpr <= height;
     down = Math.max(1, Math.round(across * TALL));
     // Antes que achicar la letra, un poco más baja.
     if (!fits(down) && fits(across)) down = across;

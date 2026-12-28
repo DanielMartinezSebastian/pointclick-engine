@@ -5,7 +5,7 @@ import { ASSETS } from "../../../demo-content/queen";
 import { TEXTS } from "../../../demo-content/queen/logic/world";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { fit, GameText } from "./GameText";
-import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
+import { prefer, useQueenPreferences } from "./preferences";
 import { audio } from "./sound";
 import type { Strings } from "./strings";
 import own from "./journal.module.css";
@@ -53,7 +53,7 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
   onWrite: (index: number, name: string) => boolean; onRead: (index: number) => void; onClose: () => void; onGiveUp: () => void;
 }) {
   const [page, setPage] = useState(0), [row, setRow] = useState(0), [asking, setAsking] = useState<"read" | "write" | "giveUp" | null>(null), [name, setName] = useState(""), [info, setInfo] = useState(false), [failed, setFailed] = useState(false);
-  const sound = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState), { subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  const sound = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState), { subtitles, textSpeed } = useQueenPreferences();
   const index = page * PER_PAGE + row, entry = entries[index] ?? null, say = (n: number) => read(words, TEXTS.joe[n - 1]!), typing = asking === "write", voiced = !sound.voiceMuted;
   const go = (to: number) => { if (asking || info || to < 0 || to >= PAGES * PER_PAGE) return; setPage(Math.floor(to / PER_PAGE)); setRow(to % PER_PAGE); };
   const ask = (what: typeof asking) => { setFailed(false); setName(fit(entry?.readable ? entry.text : suggestion, NAME_WIDTH)); setAsking(what); };

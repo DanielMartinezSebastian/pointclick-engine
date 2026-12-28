@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createGameRuntime, getPauseState, resetGameState, registerRule, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneAnimationStore, useSceneStore, useNpcMotionStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
-import { GameViewportView, useGameViewportController, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
+import { GameViewportView, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import {
@@ -15,7 +15,7 @@ import {
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
-import { useStrings } from "./lang";
+import { bassVoice, useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
 import { doneHelp } from "./helpTips";
 import { BassLabel } from "./BassLabel";
@@ -97,7 +97,7 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
     // El canvas se pinta a 1600x1152 exactos, y la ventana lo amplía entero.
-    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} voice={bassVoice()} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
@@ -111,17 +111,6 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
 }
 
 /** `matchMedia` como estado (falso en el servidor). */
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const update = () => setMatches(list.matches);
-    update();
-    list.addEventListener("change", update);
-    return () => list.removeEventListener("change", update);
-  }, [query]);
-  return matches;
-}
 
 /** Botón del kit: placa con su símbolo, ámbar cuando está activo; en la barra de escritorio, también con `text`. */
 function KitButton({ icon, label, text, pressed, onClick, minor }: { /** De uso ocasional: en el móvil, más pequeño. */ minor?: boolean; icon?: string; label: string; text: string; pressed?: boolean; onClick: () => void }) {
@@ -190,10 +179,11 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   useEffect(loadBassSettings, []);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
-  const mobile = useMedia("(pointer: coarse)");
+  const mobile = useMediaQuery(TOUCH_SCREEN);
   const cover = mobile || fillView;
   const pageRef = useRef<HTMLElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
+  // La página entera: el juego y sus controles.
+  const { can: canFullscreen, on: fullscreen, toggle: toggleFullscreen } = useFullscreen(fullscreenRef ?? pageRef);
   // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
   // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
   const { magnifier, menuOpen, held } = useBassButtons();
@@ -234,11 +224,6 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     setBassLayout((mobile ? MOBILE_TEXT_SCALE : 1) * (largeText ? LARGE_TEXT : 1));
   }, [mobile, largeText]);
 
-  useEffect(() => {
-    const onFullscreen = () => setFullscreen(document.fullscreenElement !== null);
-    document.addEventListener("fullscreenchange", onFullscreen);
-    return () => document.removeEventListener("fullscreenchange", onFullscreen);
-  }, []);
   useEffect(() => { if (pxPerNative[0] > 0) setBassPixel(pxPerNative); }, [pxPerNative]);
   useEffect(() => () => setBassPixel(null), []);
 
@@ -258,11 +243,6 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const framed = !mobile && !bareView && !fillView;
   // Un monitor antiguo, en vez de nuestro marco. Solo en la aventura: la referencia lleva una cabecera encima.
   const chosen = useMonitor(frame), monitor = framed && onMenu ? chosen : null;
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    // La página entera: el juego y sus controles.
-    else void (fullscreenRef ?? pageRef).current?.requestFullscreen();
-  };
 
   // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
   useEffect(() => {
@@ -308,7 +288,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     <KitButton icon={muted ? "sound-off" : "sound-on"} label={muted ? t.soundOn : t.soundOff} text={t.sound} minor onClick={toggleMuted} />
     {onMenu && <KitButton icon="pause" label={t.pause} text={t.pause} minor onClick={onMenu} />}
   </>);
-  const fullscreenButton = <KitButton icon="fullscreen" label={fullscreen ? t.exitFullscreen : t.fullscreen} text={t.fullscreen} minor onClick={toggleFullscreen} />;
+  const fullscreenButton = canFullscreen && <KitButton icon="fullscreen" label={fullscreen ? t.exitFullscreen : t.fullscreen} text={t.fullscreen} minor onClick={() => void toggleFullscreen()} />;
   const desktopButtons = (<>
     <KitButton label={fillView ? t.seeWhole : t.fillLabel} text={fillView ? t.wholeRoom : t.fill} onClick={() => setBassPreferences({ fillView: !fillView })} />
     <KitButton label={t.hideLabel} text={t.hide} onClick={toggleBareView} />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, getCurtainState, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { GameViewportView, loadImagePacks, preloadImages, useGameViewportController, usePixelStage, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { GameViewportView, hasSpeechSkip, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
@@ -13,16 +13,15 @@ import { bits, TEXTS, VERB, VERB_NAMES, type QueenVerb } from "../../../demo-con
 import { CREDITS } from "../../../demo-content/queen/troupe";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { Control } from "./Controls";
-import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { GameText } from "./GameText";
 import { Answers, Command } from "./PanelText";
-import { onPreferences, prefer, preferences, serverPreferences, useFill } from "./preferences";
-import { audio, isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
+import { prefer, preferences, useQueenPreferences, useFill } from "./preferences";
+import { audio, isMusic, playNoise, playSong, resumeMusic, silence, voice } from "./sound";
 import type { Strings } from "./strings";
 import own from "./queen.module.css";
 
 // ── Lo que se dice: cada frase, lo que dura su voz ──
-let line: Line | null = null, skipLine: (() => void) | null = null, speech: Line | null = null;
+let line: Line | null = null, speech: Line | null = null;
 /** Las columnas de la sala que se ven ahora, y la primera fila: el texto no se sale de ellas. */
 let visible: [number, number] = [0, VIEW[0]], firstRow = 0;
 /** Lo que crece la letra sobre la sala para que sus trazos salgan iguales (`GameText`). */
@@ -31,19 +30,13 @@ let stretch: [number, number] = [1, 1];
 const mute = () => audio.getEffectiveVolume("voice") === 0;
 const listeners = new Set<() => void>();
 const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
-function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }: SpeechBubbleProps) {
-  const callbacks = useRef({ onDismiss, onTypingDone });
-  useEffect(() => { callbacks.current = { onDismiss, onTypingDone }; }, [onDismiss, onTypingDone]);
+function QueenSpeech(props: SpeechBubbleProps) {
+  const { text, visible: shown, trigger } = props;
+  useSpokenLine(props, { duration: (said) => (900 + said.length * 55) * 2 ** (1 - 2 * preferences().textSpeed) });
   useEffect(() => {
     if (!shown || !text || !line) return;
-    let stop = () => {};
-    const over = () => { skipLine = null; callbacks.current.onDismiss?.(); };
-    const byLength = () => { const timer = setTimeout(over, (900 + text.length * 55) * 2 ** (1 - 2 * preferences().textSpeed)); stop = () => clearTimeout(timer); };
-    callbacks.current.onTypingDone?.(trigger);
     setSpeech(line);
-    if (mute()) byLength(); else stop = voices.say(recording(line.voice), { onEnd: over, onFail: byLength });
-    skipLine = () => { stop(); over(); };
-    return () => { skipLine = null; stop(); setSpeech(null); };
+    return () => setSpeech(null);
   }, [shown, text, trigger]);
   // El motor espera algo que vivir dentro de la escena.
   useFrame(() => undefined);
@@ -51,14 +44,14 @@ function QueenSpeech({ text, visible: shown, trigger, onDismiss, onTypingDone }:
 }
 function Speech({ words }: { words: Words | null }) {
   // También se repinta cuando la cámara se mueve.
-  const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useQueenPreferences();
   useEffect(() => { const update = () => { setNow(speech); moved(); }; listeners.add(update); return () => { listeners.delete(update); }; }, []);
   return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} pinned={now.pinned} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
 function Viewport({ runtime, first, coat, curtain }: { runtime: GameRuntime; first: string; coat: number; /** Tapa también los textos y los créditos. */ curtain: RefObject<HTMLElement | null> }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first, curtain });
-  return <GameViewportView controller={controller} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
+  return <GameViewportView controller={controller} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
@@ -160,7 +153,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
 
   // ── Cámara ──
   const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), curtainRef = useRef<HTMLDivElement>(null);
-  const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useQueenPreferences();
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
   const { fitRef, roomRef, roomStyle, camera, press: holding } = usePixelStage({
@@ -201,13 +194,13 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * columns, ((e.clientY - r.top) / r.height) * rows]; };
   const press = (x: number, y: number, right: boolean) => {
     if (!director || paused) return;
-    if (skipLine) { skipLine(); return; }
+    if (skipSpeech()) return;
     const n = director.under(x, y);
     setOver(pointed(director, n));
     if (!director.free()) return;
     if (n) pick(n, right); else { choose(VERB.NONE); void director.walkTo(Math.round(x), Math.round(y)); }
   };
-  const unlock = () => { voices.unlock(); resumeMusic(); };
+  const unlock = () => { voice.player.unlock(); resumeMusic(); };
   const [notice, setNotice] = useState<"bare" | "help" | null>(null), idle = now !== null && !now.busy;
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(null), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
   const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next ? "bare" : null); }, []);
@@ -219,16 +212,16 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
       if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else if (director.busy()) onMenu(); else onJournal(); }
-      else if ((e.key === " " || e.key === ".") && skipLine) { e.preventDefault(); skipLine(); }
+      else if ((e.key === " " || e.key === ".") && hasSpeechSkip()) { e.preventDefault(); skipSpeech(); }
       else if (e.key.toLowerCase() === "h") strip(!bare);
-      else if (e.key.toLowerCase() === "f") void toggleFullscreen();
+      else if (e.key.toLowerCase() === "f") void screen.toggle();
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
       else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
       else if (KEYS[e.key.toLowerCase()] && director.free()) choose(KEYS[e.key.toLowerCase()]!);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [director, paused, question, onMenu, onJournal, bare, strip]);
+  }, [director, paused, question, onMenu, onJournal, bare, strip, screen]);
   useEffect(() => { if (!names.length) return; const timer = setTimeout(() => setNames([]), NAMES_MS); return () => clearTimeout(timer); }, [names]);
   /** Los nombres de lo que se puede tocar, encima de cada cosa. */
   const showNames = () => {
@@ -284,7 +277,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           <Control icon={fill ? "shrink" : "extend"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => setFill(!fill)} />
           <Control icon="hide" label={t.bare} onClick={() => strip(true)} />
         </span>
-        {screen.can && <Control icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} aria-pressed={screen.on} data-testid="queen-full" onClick={() => void toggleFullscreen()} />}
+        {screen.can && <Control icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} aria-pressed={screen.on} data-testid="queen-full" onClick={() => void screen.toggle()} />}
         <Control icon="menu" label={t.settings} data-testid="queen-menu" onClick={onMenu} />
       </div>
     </div>

@@ -95,7 +95,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
         const [x0, y0, x1] = n > 0 ? boxOf(n) : [0, 40, VIEW[0]];
         ui.line({ text: beat.text, voice: beat.voice, at: voice?.at ?? (troupe.speaker(n) ? troupe.headOf(n) : [(x0 + x1) / 2, y0]), ink, ...(voice?.pinned ? { pinned: voice.pinned } : {}) });
         registerRule({ key: LINE, phrases: [beat.text] });
-        await show(act.say(LINE, n === JOE && !voice ? undefined : "someone"));
+        await show(act.say(LINE, n === JOE && !voice ? undefined : "someone", { voice: beat.voice }));
       };
       if (voice) { if (beat.text) await troupe.during(say()); continue; }
       if (beat.text || /^\d/.test(beat.cue)) await troupe.gesture(n, state, beat.text ? say : null, beat.text !== "");

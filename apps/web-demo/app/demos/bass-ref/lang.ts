@@ -2,7 +2,7 @@
 // en el contenido y los demás se piden al elegirlos. Solo los usa la aventura completa: las otras demos siguen en español.
 import { useSyncExternalStore } from "react";
 import type { GameRuleConfig } from "@pointclick-engine/engine-core";
-import { createVoiceBank, createVoicePlayer, type VoiceBank, type VoicePlayer } from "@pointclick-engine/engine-renderer-r3f";
+import { createSpeechVoice, createVoiceBank, type SpeechVoice, type VoiceBank } from "@pointclick-engine/engine-renderer-r3f";
 import { bassAudioSettings, getBassPreferences, subscribeBassPreferences } from "./bassSettings";
 import { LANGUAGES, STRINGS, type Lang } from "./strings";
 
@@ -47,18 +47,14 @@ export async function translateRules(rules: GameRuleConfig[], lang: Lang): Promi
 }
 
 // ── Voces ─────────────────────────────────────────────────────────────────────────────────────────────────────
-let bank: VoiceBank | null = null, player: VoicePlayer | null = null;
+let bank: VoiceBank | null = null, voice: SpeechVoice | null = null;
 const voicesOn = () => active && getBassPreferences().voices;
 const getBank = () => (bank ??= createVoiceBank(`${ASSETS}/voices/index.json`));
-const getPlayer = () => (player ??= createVoicePlayer(bassAudioSettings));
+/** Las voces del juego, para el motor: la frase `t.<número>` tiene la grabación de ese número. */
+export const bassVoice = () => (voice ??= createSpeechVoice(bassAudioSettings, (key) => { const id = lineOf(key); return id === null ? null : getBank().line(id); }));
 /** Al pulsar para jugar: pide el índice y deja la voz lista para sonar. */
-export function readyVoices() { if (voicesOn()) { getBank(); getPlayer().unlock(); } }
-const lineOf = (key: string | null) => { const id = /^t\.(\d+)$/.exec(key ?? "")?.[1]; return id && voicesOn() && getBank().has(Number(id)) ? Number(id) : null; };
+export function readyVoices() { if (voicesOn()) { getBank(); bassVoice().player.unlock(); } }
+const lineOf = (key: string) => { const id = /^t\.(\d+)$/.exec(key)?.[1]; return id && voicesOn() && getBank().has(Number(id)) ? Number(id) : null; };
 
-/** Dice la frase `key`, si tiene voz y está activada; null si no. */
-export function speak(key: string | null, callbacks: Parameters<VoicePlayer["say"]>[1]): (() => void) | null {
-  const id = lineOf(key);
-  return id === null || bassAudioSettings.getEffectiveVolume("voice") <= 0 ? null : getPlayer().say(getBank().line(id), callbacks);
-}
 /** Bloques de voz que conviene adelantar para esas frases, como mucho `max`. */
 export const voiceUrls = (ids: readonly number[], max = 8) => (voicesOn() ? getBank().urls(ids).slice(0, max) : []);
