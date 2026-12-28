@@ -17,10 +17,6 @@ export interface DirectorUi {
   song?(id: number): void;
   /** Un efecto suelto, por su número. */
   noise?(id: number): void;
-  /** Una escena va a pasar a otra sala: `cut`, de golpe; si no, funde a negro. Se cumple cuando se puede cambiar. */
-  leave?(cut: boolean): Promise<void>;
-  /** Se cumple cuando la sala nueva ya se ve entera. */
-  arrive?(): Promise<void>;
   /** Los créditos que corren sobre una escena. */
   credits?(name: string | null): void;
   /** Se cumple cuando han pasado enteros. */
@@ -44,6 +40,8 @@ export function beatsOf(text: string, recording: string): { text: string; cue: s
   return beats.filter((beat) => beat.text || beat.cue);
 }
 const NEAR = 3, PAUSE_TICKS = 10, JOE = 0, ROOM_FADE = -1, JOE_INK = "#ffff30", PERSON_JOE = -1, GAME_OVER = 14, /** Un rótulo de una escena, centrado y sin voz. */ CAPTION = -4;
+/** Lo que dura el fundido del juego, en cada sentido: dieciséis pasos de su paleta. */
+const SCENE_FADE_MS = 340;
 /** Las salas de la presentación, entre las que el juego no funde: corta de un plano a otro. */
 const CUTS: [number, number][] = [[90, 94], [115, 125]], sharp = (room: number) => CUTS.some(([from, to]) => room >= from && room <= to);
 export type Saved = [string, number][];
@@ -151,13 +149,13 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const { room: id, song } = scene.steps[i]!, now = actOf(name)?.steps[i];
       if (song && !hurry) ui.song?.(song);
       if (!id || id === shown() || !roomOf(id) || hurry) return;
-      if (ui.leave) await troupe.during(ui.leave(sharp(shown()) && sharp(id)));
+      await troupe.during(show(act.cover(sharp(shown()) && sharp(id) ? "cut" : "fade", SCENE_FADE_MS)));
       dress(id);
       await show(act.changeScene(sceneOf(id), placeOf(id).at(...((now?.at ?? [160, 140]) as [number, number]))));
       dress(id);
       cast(id, now?.people ?? [], now?.at, id === scene.final);
       ui.changed();
-      if (ui.arrive) await troupe.during(ui.arrive());
+      await troupe.during(show(act.uncover()));
     },
     async special(n) {
       if (n === GAME_OVER && !hurry) { rush = () => ui.credits?.(null); await troupe.during(ui.creditsOver?.() ?? Promise.resolve()); rush = null; }

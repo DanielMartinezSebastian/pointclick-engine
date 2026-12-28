@@ -34,7 +34,9 @@ export type Action =
   | { removeItem: string }
   | { placeItem: PlacedSceneItem }
   | { removePlacedItem: string }
-  | { changeScene: string; spawnPosition?: GameVec3 }
+  | { changeScene: string; spawnPosition?: GameVec3; transition?: "cut" | "fade"; ms?: number }
+  | { cover: "cut" | "fade"; ms?: number } // cierra el telon y espera
+  | { uncover: true } // abre cuando la escena esta entera, y espera
   | { walkTo: GameVec3 } // espera al fin o al aborto de la caminata
   | { wait: number } // ms, via ClockPort
   | { playSfx: string }
@@ -51,6 +53,8 @@ export type Branch = { when?: Condition; do: Script };
 Un **guion** es una lista de acciones que se ejecutan **en orden**, una a la vez. Constructores `act.*` (uno por acción) y, para ramas, `branch(when, ...acciones)` y `otherwise(...acciones)` (rama sin condición, siempre la última).
 
 `act.focus({ background?, foreground?, sprites?, ms })` anima el foco por capas de la escena (`camera.effects.focus`, ver [01](01-scenes-and-hotspots.md)) desde el vigente hasta esos radios en `ms`. Los radios que no se pasan no cambian, y la acción espera a que termine. Vale para la escena actual: al cambiar de escena vuelve el foco que declara la nueva. Ejemplo, pasar el foco del fondo a David: `act.focus({ background: 6, sprites: 0, ms: 400 })`.
+
+`act.changeScene(id, sitio, { transition: "fade" })` pasa por negro y el guion sigue cuando la sala nueva ya se ve; con `"cut"`, corta de golpe. Para preparar la sala antes de enseñarla: `act.cover("fade")`, `act.changeScene(id)`, lo que haga falta, `act.uncover()`. Si el guion se cancela con el telón cerrado, se abre solo.
 
 Un guion lo ejecuta el secuenciador: cola FIFO, cancelable, con `ClockPort` inyectado. Desde fuera: `runtime.runScript(script, { interrupt? })` o el comando `script:run` (`interrupt` cancela el actual y vacía la cola); `script:cancelAll` los cancela todos. Eventos: `script:started`, `script:finished` (`result: "finished" | "cancelled"`).
 

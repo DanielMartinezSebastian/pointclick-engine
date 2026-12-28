@@ -2,7 +2,7 @@
 
 ## Entrega A: la ventana del juego
 - [x] [01 — `usePixelStage`](tasks/01-pixel-stage.md)
-- [ ] 02 — Corte o fundido en `act.changeScene`
+- [x] 02 — Corte o fundido entre salas: `act.changeScene` con `transition`, `act.cover` y `act.uncover`
 - [ ] 03 — `useFullscreen` y política de vista llena o entera
 
 ## Entrega B: la letra

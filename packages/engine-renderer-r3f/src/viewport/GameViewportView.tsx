@@ -391,7 +391,7 @@ export function GameViewportView({
 
       {/* Cortina de transición: siempre en DOM, opacidad 0 en reposo.
           Se activa/desactiva via ref para evitar el batching de React. */}
-      <div
+      {fadeOverlayRef && <div
         ref={fadeOverlayRef}
         data-curtain=""
         style={{
@@ -404,7 +404,7 @@ export function GameViewportView({
           opacity: 1,
           pointerEvents: "all",
         }}
-      />
+      />}
     </div>
   );
 }

@@ -207,5 +207,5 @@ export { bindAudioPersistence, WebAudioAdapter } from "./audio/webAudioAdapter";
 export { webStorage } from "./adapters/webStorage";
 export { audioSource, preloadAudio } from "./audio/preloadAudio";
 export { preloadScene, useScenePreloader, type SceneAhead, type ScenePreloaderOptions } from "./viewport/useScenePreloader";
-export { captureGameImage, copyGameFrame, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";
+export { captureGameImage, type CaptureGameImageOptions } from "./viewport/GameCanvasControl";
 export { CutscenePlayer, type CutscenePlayerProps, type CutsceneVolumes } from "./cutscene/CutscenePlayer";

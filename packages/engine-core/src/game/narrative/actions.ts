@@ -1,5 +1,6 @@
 import type { FocusRadii, GameVec3, NpcFacing, PlacedSceneItem } from "../types";
 import type { FlagValue } from "../state/worldStateStore";
+import type { SceneTransitionKind } from "../state/curtainStore";
 import type { Condition } from "./conditions";
 
 /**
@@ -14,7 +15,9 @@ export type Action =
   | { removeItem: string }
   | { placeItem: PlacedSceneItem }
   | { removePlacedItem: string }
-  | { changeScene: string; spawnPosition?: GameVec3 }
+  | { changeScene: string; spawnPosition?: GameVec3; transition?: SceneTransitionKind; ms?: number } // con `transition`, espera a que la nueva se vea
+  | { cover: SceneTransitionKind; ms?: number } // cierra el telon y espera a que tape
+  | { uncover: true } // espera a que la escena este entera y abre el telon
   | { walkTo: GameVec3; through?: boolean } // espera al fin o al aborto de la caminata; con `through`, llega aunque el destino esté fuera de la zona transitable
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
@@ -81,8 +84,16 @@ export const act = {
   removeItem: (id: string): Action => ({ removeItem: id }),
   placeItem: (item: PlacedSceneItem): Action => ({ placeItem: item }),
   removePlacedItem: (id: string): Action => ({ removePlacedItem: id }),
-  changeScene: (sceneId: string, spawnPosition?: GameVec3): Action =>
-    spawnPosition === undefined ? { changeScene: sceneId } : { changeScene: sceneId, spawnPosition },
+  /**
+   * Cambia de escena. Con `transition`, el guion sigue cuando la nueva ya se ve: `cut` corta de golpe (el último fotograma aguanta hasta que
+   * está entera) y `fade` pasa por negro, `ms` en cada sentido. Sin él, el telón de siempre y sin esperar.
+   */
+  changeScene: (sceneId: string, spawnPosition?: GameVec3, options: { transition?: SceneTransitionKind; ms?: number } = {}): Action =>
+    ({ changeScene: sceneId, ...(spawnPosition === undefined ? {} : { spawnPosition }), ...options }),
+  /** Tapa la escena (de golpe o fundiendo) y espera. Lo que siga ocurre detrás del telón, hasta `uncover`: vestir la sala, colocar a los demás. */
+  cover: (kind: SceneTransitionKind, ms?: number): Action => (ms === undefined ? { cover: kind } : { cover: kind, ms }),
+  /** Destapa como se tapó, cuando la escena está entera, y espera a que se vea. */
+  uncover: (): Action => ({ uncover: true }),
   walkTo: (position: GameVec3, options: { through?: boolean } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   wait: (ms: number): Action => ({ wait: ms }),

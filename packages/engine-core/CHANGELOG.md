@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `act.changeScene(id, at, { transition: "cut" | "fade", ms })`: the script goes on once the new scene is on screen. `act.cover` and
+  `act.uncover` do it in two steps, to dress the scene behind the curtain. Without a renderer they never wait.
 - `getSceneAnimationState().setPoses`: place any image by hand, instant by instant (the player, a scene sprite or a new one),
   for cutscenes with their own animation. `clearPoses`, `SpritePose`.
 - `depthScale.zones`: floor areas with their own character scale; `characterHeightAt` and `depthRatioAt` accept the feet's `x`.

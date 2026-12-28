@@ -1,6 +1,6 @@
 import { EventBus } from "../../events";
 import { CommandHandler } from "../commands/CommandHandler";
-import { getPauseState, setSceneStoreEmitter, useSceneStore, useWorldStateStore } from "../state";
+import { getCurtainState, getPauseState, setSceneStoreEmitter, useSceneStore, useWorldStateStore } from "../state";
 import type { GameEvent, GameEventType, GameEventHandler } from "../events/types";
 import type {
   GameRuntime,
@@ -134,6 +134,8 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   // seguir en la escena nueva (p. ej. un `say` de David tras el del NPC). Un `changeScene` de
   // un guion no emite `transition:triggered`, asi que ese guion sigue en la escena nueva.
   const offTransitionTriggered = bus.on("transition:triggered", () => sequencer.cancelAll(""));
+  // Un guion cancelado con el telon cerrado no dejara el juego a oscuras.
+  const offCurtain = bus.on("script:finished", () => { const { abandoned, open } = getCurtainState(); if (abandoned?.()) open(); });
   const emitEvent = (event: GameEvent) => bus.emit(event.type, event);
   registerHotspotCommands(commands, { emit: emitEvent, runScript: (s) => sequencer.run(s) });
   const dialogueEngine = registerDialogueCommands(commands, {
@@ -182,6 +184,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
       unwireWorldState();
       unregisterExecutors();
       offTransitionTriggered();
+      offCurtain();
       bus.clear();
       commands.clear();
       setSceneStoreEmitter(null);

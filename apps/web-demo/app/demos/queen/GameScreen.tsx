@@ -1,9 +1,9 @@
 "use client";
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { createGameRuntime, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { copyGameFrame, GameViewportView, loadImagePacks, preloadImages, useGameViewportController, usePixelStage, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { createGameRuntime, getCurtainState, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { GameViewportView, loadImagePacks, preloadImages, useGameViewportController, usePixelStage, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
@@ -56,41 +56,8 @@ function Speech({ words }: { words: Words | null }) {
   return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} pinned={now.pinned} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
-// ── Entre plano y plano de una escena ──
-/** Lo que dura el fundido del juego: dieciséis pasos de su paleta. */
-const FADE_MS = 340, ARRIVAL_MS = 4000, SETTLE_FRAMES = 3;
-/** Lo que tapa el cambio de sala, encima de todo lo de la sala: el último fotograma o el negro. */
-let veil: { cut: boolean; since: number } | null = null;
-const after = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
-function veils(el: () => HTMLCanvasElement | null) {
-  return {
-    async leave(cut: boolean) {
-      const cover = el(), view = cover?.parentElement?.getBoundingClientRect(), canvas = cover?.parentElement?.querySelector("canvas:not([data-veil])")?.getBoundingClientRect();
-      veil = { cut, since: performance.now() };
-      if (!cover || !view || !canvas) return;
-      const ctx = cover.getContext("2d")!, whole = document.createElement("canvas"), dpr = window.devicePixelRatio || 1;
-      cover.width = Math.round(view.width * dpr); cover.height = Math.round(view.height * dpr);
-      ctx.fillRect(0, 0, cover.width, cover.height);
-      if (cut && copyGameFrame(whole)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(whole, (canvas.x - view.x) * dpr, (canvas.y - view.y) * dpr, canvas.width * dpr, canvas.height * dpr); }
-      cover.style.transition = cut ? "none" : `opacity ${FADE_MS}ms linear`; cover.style.opacity = "1";
-      if (!cut) await after(FADE_MS);
-    },
-    async arrive() {
-      const cover = el(), curtain = () => document.querySelector<HTMLElement>("[data-curtain]"), from = performance.now();
-      // La cortina del motor se levanta cuando la sala está entera; el lienzo, además, tiene que haber tomado su tamaño y haberse pintado.
-      const fits = () => { const canvas = document.querySelector<HTMLCanvasElement>("[data-queen-room] canvas"), room = canvas?.closest("[data-queen-room]"); return canvas && room ? Math.abs(canvas.clientWidth - room.clientWidth) < 2 && Math.abs(canvas.clientHeight - room.clientHeight) < 2 : true; };
-      while ((curtain()?.style.opacity !== "0" || !fits()) && performance.now() - from < ARRIVAL_MS) await new Promise(requestAnimationFrame);
-      for (let i = 0; i < SETTLE_FRAMES; i++) await new Promise(requestAnimationFrame);
-      const cut = veil?.cut;
-      veil = null;
-      if (cover) { cover.style.transition = cut ? "none" : `opacity ${FADE_MS}ms linear`; cover.style.opacity = "0"; }
-      if (!cut) await after(FADE_MS);
-    },
-  };
-}
-
-function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: first, holdFrame: () => veil !== null });
+function Viewport({ runtime, first, coat, curtain }: { runtime: GameRuntime; first: string; coat: number; /** Tapa también los textos y los créditos. */ curtain: RefObject<HTMLElement | null> }) {
+  const controller = useGameViewportController({ runtime, initialSceneId: first, curtain });
   return <GameViewportView controller={controller} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
@@ -177,7 +144,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       changed: () => { setNow(photograph(directing)); if (!directing.busy()) handlers.current.onSettled(); },
       choose: (options) => new Promise((answer) => setQuestion({ options, answer: (index) => { setQuestion(null); answer(index); } })),
       song: (id) => { playSong(id); if (isMusic(id)) directing.world.remember("song", id); },
-      ...veils(() => veilRef.current),
       noise: playNoise, credits: (name) => { setCredits(name); rolling.current = name; if (!name) rolled.current?.(); }, creditsOver: () => (rolling.current ? new Promise((done) => { rolled.current = done; }) : Promise.resolve()),
       effect: (what) => { if (what === "dark" || what === "light") setDark(what === "dark"); else { setEffect(what); setTimeout(() => setEffect(null), what === "flash" ? FLASH_MS : 250); } },
     });
@@ -192,7 +158,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   }, []);
 
   // ── Cámara ──
-  const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
+  const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), curtainRef = useRef<HTMLDivElement>(null);
   const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
@@ -210,7 +176,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     follow: (_, view) => {
       const { room, x, framing } = director!.view();
       if (!full && !scene.current.acting) zoom.current = camera.zoom;
-      const close = view !== null && (view.rows < rows - 1 || view.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null, jump = room!.id !== scene.current.where || veil !== null || framing?.exact === true;
+      const close = view !== null && (view.rows < rows - 1 || view.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null, jump = room!.id !== scene.current.where || getCurtainState().phase !== "open" || framing?.exact === true;
       scene.current.where = room!.id;
       return { target: (framing ? null : talking) ?? [x, close && !director!.inScene() ? director!.joeAt().y - WAIST : rows / 2], jump, urgent: talking !== null };
     },
@@ -278,7 +244,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
       <div ref={fitRef} className={own.view} data-effect={effect ?? undefined} data-acting={(inScene && !question) || undefined}>
         <div ref={roomRef} className={own.room} data-queen-room="" style={{ ...roomStyle, "--px": `${SCALE[0]}px`, "--py": `${SCALE[1]}px` } as CSSProperties}>
-          {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
+          {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} curtain={curtainRef} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} stretch={stretch} />)}
@@ -288,7 +254,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
             onPointerMove={(e) => { if (!director?.free()) return; const n = director.under(...pixel(e)); if (n !== over.n) setOver(pointed(director, n)); }}
             onPointerUp={(e) => { if ((e.button === 0 || e.button === RIGHT) && e.pointerType !== "touch") press(...pixel(e), e.button === RIGHT); }} onPointerLeave={() => setOver(NOWHERE)} />
         </div>
-        <canvas ref={veilRef} data-veil="" className={own.veil} />
+        <div ref={curtainRef} data-curtain="" className={own.curtain} />
         {effect === "flash" && <div className={own.flash} />}
         {credits && <Credits key={credits} name={credits} room={now?.room ?? 0} words={words} onOver={() => rolled.current?.()} />}
         {notice && !(notice === "help" && !idle) && <p role="status" className={own.notice}>{notice === "bare" ? t.bareNow : matchMedia("(pointer: coarse)").matches ? t.helpTouch : t.helpMouse}</p>}

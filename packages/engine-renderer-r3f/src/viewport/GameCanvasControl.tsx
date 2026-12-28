@@ -32,6 +32,14 @@ export function GameCanvasControl() {
   return null;
 }
 
+/** El lienzo ya mide lo que su hueco: al cambiar de tamaño la sala tarda unos fotogramas. Sin lienzo o sin hueco, sí. */
+export function gameCanvasFits(): boolean {
+  const canvas = current?.gl.domElement, space = canvas?.parentElement?.parentElement;
+  return !canvas || !space?.clientWidth || (Math.abs(canvas.clientWidth - space.clientWidth) < 2 && Math.abs(canvas.clientHeight - space.clientHeight) < 2);
+}
+/** Lo que ocupa el lienzo en pantalla. */
+export const gameCanvasRect = () => current?.gl.domElement.getBoundingClientRect() ?? null;
+
 /** Copia lo que se ve ahora en `target` (con su tamaño real). Devuelve si ha podido. */
 export function copyGameFrame(target: HTMLCanvasElement): boolean {
   if (!current) return false;

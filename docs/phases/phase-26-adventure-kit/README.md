@@ -1,6 +1,6 @@
 # Fase 26: lo que comparten las aventuras, al motor
 
-**Estado**: active (pedido del owner, 28-12-2026); hecha la tarea 01
+**Estado**: active (pedido del owner, 28-12-2026); hechas las tareas 01 y 02
 **Objetivo**: que una tercera aventura clásica se haga con contenido y aspecto propios, sin volver a escribir pantalla, zoom, menús, guardado ni textos.
 **Owner**: Daniel Martínez Sebastián
 **Duración estimada**: por entregas, cada una útil y publicable por separado
@@ -19,7 +19,7 @@ aspecto.
 | # | Qué | En BASS | En Queen | Destino |
 |---|---|---|---|---|
 | 1 | **Ventana de pixel art**: lienzo fijo ampliado de una pieza, zoom, arrastre, rueda, seguir a quien habla | `BassRef.tsx` | `GameScreen.tsx` | **hecho**: `usePixelStage` |
-| 2 | **Paso entre salas**: corte seco o fundido, tapando también los textos | `holdFrame` | `veils()`, propio | renderer: corte o fundido en `act.changeScene` |
+| 2 | **Paso entre salas**: corte seco o fundido, tapando también los textos | `holdFrame` | `veils()`, propio | **hecho**: `act.changeScene` con `transition`; el telón es estado del core |
 | 3 | **La letra del juego**: glifos, partir líneas, borde, no salirse de la vista, píxeles enteros | `bassText.ts`, `BassLabel.tsx` | `GameText.tsx`, `PanelText.tsx` | renderer: `<BitmapText>`; el formato, core |
 | 4 | **Guardado**: ranuras, automático, partida rota o de otra versión | `createSaveSlots` | `saves.ts`, propio | core: que `createSaveSlots` sirva también a Queen |
 | 5 | **Preferencias**: leer, validar, guardar y avisar | `bassSettings.ts` | `preferences.ts` | core: `createPreferences(esquema, almacén)` |

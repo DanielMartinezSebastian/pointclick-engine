@@ -19,7 +19,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   darker than the sprites on them.
 - `usePixelStage`: the window of a pixel-art room in one hook — fits it, follows someone, drags, pinches and zooms with the
   wheel. The canvas never changes size while zooming, so the picture does not flash or jump.
-- `holdFrame` also accepts a function that decides on each scene change. `copyGameFrame` is public.
+- Scripts can cut or fade between scenes and wait until the new one is on screen (`act.changeScene` with `transition`,
+  `act.cover`, `act.uncover`). The `curtain` option lets the host cover its own texts too.
 - The camera no longer slides into place when a scene of another size resizes the canvas.
 - `act.placePlayer` right after `act.changeScene` is no longer lost while the new scene mounts.
 - Player placement, scene sprite animations, pixel-art rendering, native-resolution windows and transparent-pixel depth handling.

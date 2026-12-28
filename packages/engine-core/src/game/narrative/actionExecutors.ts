@@ -10,6 +10,7 @@ import {
   usePlacedItemsStateStore,
 } from "../state";
 import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
+import { getCurtainState, useCurtainStore, type CurtainStoreState, type SceneTransitionKind } from "../state/curtainStore";
 import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAnimationStore";
 import type { FocusRadii, GameVec3, NpcFacing } from "../types";
 import type { Action, Script } from "./actions";
@@ -275,6 +276,20 @@ function faceExecutor(action: Action): void {
   getSceneAnimationState().facePlayer(field<NpcFacing>(action, "face"));
 }
 
+/** Espera a que el telón llegue a `phase`. */
+const curtainAt = (ctx: ActionContext, phase: CurtainStoreState["phase"]) => ctx.wait((resolve) => {
+  if (getCurtainState().phase === phase) { resolve(); return noop; }
+  return useCurtainStore.subscribe((s) => { if (s.phase === phase) resolve(); });
+});
+function coverExecutor(action: Action, ctx: ActionContext): Promise<void> {
+  getCurtainState().close(field<SceneTransitionKind>(action, "cover"), field<number | undefined>(action, "ms"), ctx.isCancelled);
+  return curtainAt(ctx, "closed");
+}
+function uncoverExecutor(_action: Action, ctx: ActionContext): Promise<void> {
+  getCurtainState().open();
+  return curtainAt(ctx, "open");
+}
+
 async function loopExecutor(action: Action, ctx: ActionContext): Promise<void> {
   const label = field<string | undefined>(action, "label");
   const condition = field<Condition | undefined>(action, "while");
@@ -335,6 +350,8 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["animate", animateExecutor],
     ["npcWalkTo", npcWalkToExecutor],
     ["face", faceExecutor],
+    ["cover", coverExecutor],
+    ["uncover", uncoverExecutor],
     [
       "setFlag",
       (a, ctx) =>
@@ -347,6 +364,8 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     [
       "changeScene",
       (a, ctx) => {
+        const { transition, ms, ...plain } = a as Extract<Action, { changeScene: string }>;
+        if (transition) return ctx.runInline([{ cover: transition, ...(ms === undefined ? {} : { ms }) }, plain, { uncover: true }]);
         const spawnPosition = field<GameVec3 | undefined>(a, "spawnPosition");
         ctx.env.execute({
           type: "scene:set",

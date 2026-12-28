@@ -34,8 +34,8 @@
 .dark { position: absolute; inset: 0; z-index: 4; background: #000c; }
 .credits { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .credits span { position: absolute; }
-/* Tapa la sala y sus textos al cambiar de plano; debajo quedan nuestros mandos. */
-.veil { position: absolute; inset: 0; z-index: 7; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+/* El telón entre salas (lo maneja el motor): tapa la sala, sus textos y los créditos; debajo quedan nuestros mandos. */
+.curtain { position: absolute; inset: 0; z-index: 7; overflow: hidden; background: #000; }
 .flash { position: absolute; inset: 0; z-index: 8; background: #fff; }
 .view[data-effect="shake"] { transform: translateY(calc(var(--py) * 3)); }
 .command { display: grid; place-items: center; height: calc(var(--py) * 12); margin: 0; background: #000; }
