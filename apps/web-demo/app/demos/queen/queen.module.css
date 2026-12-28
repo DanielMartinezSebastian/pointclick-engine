@@ -92,6 +92,7 @@
 .page[data-fill] .game[data-full] { --w: min(100vw, calc(100dvh * 320 / 240)); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2); }
 .game[data-fill] { display: flex; flex-direction: column; align-items: center; width: 100vw; height: 100dvh; }
 .game[data-fill] .view { flex: 1; min-height: 0; }
+.game[data-fill] .view[data-boxed] { --high: calc(100dvh - var(--py) * 52); flex: none; width: min(100vw, calc(var(--high) * 320 / 180)); height: min(var(--high), calc(100vw * 180 / 320)); margin: auto; }
 .game[data-fill] :is(.command, .panel, .answers) { flex: none; width: 100vw; }
 .game[data-fill] .answers { padding-inline: max(12px, calc((100vw - 1200px) / 2)); }
 /* Sin mandos: solo el juego original. */

@@ -219,7 +219,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     /** Salta la escena hasta el final o la próxima pregunta. */
     skip() { if (!current || !staged) return; hurry = true; rush?.(); runtime.executeCommand({ type: "dialog:dismiss" }); },
     /** Lo que se ve: su sala y la columna que la cámara debe tener en el centro. */
-    view: () => ({ room: roomOf(shown()), x: troupe.camera() }),
+    view: () => ({ room: roomOf(shown()), x: troupe.camera(), framing: troupe.framing() }),
     do: (verb: QueenVerb, a: Subject, b: Subject = 0) => perform(async () => { partner = b > 0 ? b : a; await game.do(verb, a, b); }),
     walkTo: (x: number, y: number) => perform(() => game.walkTo({ x, y })),
     /** Lo que hay bajo un punto de la sala, o 0. Unos suelos cuentan como el objeto que tienen debajo. */

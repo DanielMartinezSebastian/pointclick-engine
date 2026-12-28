@@ -113,3 +113,27 @@ Qué se subiría al motor con este segundo caso: menús, letra de mapa de bits, 
 - **Jugando bien, es menos y no está medido**: no hay un recorrido humano comparable. Cifra solo orientativa; si hace falta
   una real, habría que reproducir un walkthrough con `world.inventory().length` en cada turno.
 - Para el motor: un inventario de Queen necesita **lista desplazable de ≥30 objetos**, no una rejilla fija de 4.
+
+## Revisión de la intro (28-12-2026)
+
+Intro = `CLOGO.CUT` → `CDINT.CUT` (salas 115-125, la mayoría de 640 de ancho) → `CRED.CUT`. Vista en navegador, fotograma a fotograma.
+
+- **Vista normal (4:3): la intro se ve entera y las panorámicas del reloj → Joe y Rita funcionan.** Comparado con `asmPanRightToJoeAndRita`
+  y `asmPanRightToHugh` de ScummVM, los desplazamientos de las figuras coinciden.
+- **Con «Llenar ventana» la intro se ve mal**: el encuadre sale descentrado (negro a la izquierda) y recorta (Hugh se corta por
+  la derecha). Causa probable: en `GameScreen.tsx` (bucle de la cámara) en modo `fill` el zoom sube y la cámara sigue a
+  `speech.at` / `[x, rows/2]`, pensado para Joe en una sala, no para escenas con la cámara en `scroll` del `troupe`.
+  Las escenas (`director.inScene()`) deberían ir a zoom 1 y centradas, o seguir `troupe.camera()`.
+- **Diferencia con el original, movimiento especial 39 (bomba, `troupe.ts`)**: ScummVM itera mientras `scroll > 0 || bomba.x < 136` y
+  mueve la bomba solo si `scroll < 272`; nuestro `pan(0, 5)` termina al llegar el scroll a 0 y la bomba puede quedarse corta.
+- Sin resolver: el rectángulo de la cabeza de Hugh (sala 120) se ve con borde duro frente al cuerpo; no he podido compararlo con el original.
+
+**Resuelto el mismo día:**
+
+- **Cabeza de Hugh**: no era un borde duro, sino que le faltaba el cuerpo. Los movimientos escritos en código desplazan también piezas
+  fijas del decorado, y `numbered` (`troupe.ts`) no las encontraba nunca: se quedaban donde estaban. Ahora son figuras con número
+  negativo. Afectaba a las salas 115 (el poste que cruza por delante del reloj), 120 (Hugh y sus dos matones) y 122. Hay una prueba.
+- **Bomba (39)**: mismo bucle que el original. Las panorámicas rápidas van sin suavizar, a la par con sus piezas.
+- **Ventana llena**: con la versión actual la intro se ve igual en las dos vistas, columna a columna; el recorte era de antes de
+  `b3068eed`. Además, las escenas empiezan sin zoom y lo devuelven al acabar, y si llevan la cámara por una sala ancha solo se enseña
+  la pantalla de 320 columnas del original (`framing`).

@@ -22,7 +22,7 @@ export const actOf = (scene: string): Act | undefined => ACTS[scene];
 
 /** Un paso del juego. */
 export const TICK_MS = 100;
-const LANE = "queen.troupe", BAM_LANE = "queen.bam", OIL = 594, OIL_BEAT = 60, CABIN = 108, JOE = 0, ROOM_BANK = 0, JOE_BANK_SLOT = 13, FAST_MS = 20;
+const LANE = "queen.troupe", BAM_LANE = "queen.bam", OIL = 594, OIL_BEAT = 60, CABIN = 108, JOE = 0, SCENERY = -1000, FIRST_STILL = 20, BOMB_AT = 136, BOMB_FROM = 272, ROOM_BANK = 0, JOE_BANK_SLOT = 13, FAST_MS = 20;
 /** Joe tiene un dibujo de pie y gestos propios de lado, de frente y de espaldas. */
 const SIDE: Record<NpcFacing, { dir: number; body: number }> = { east: { dir: 1, body: 1 }, west: { dir: 1, body: 1 }, south: { dir: 3, body: 3 }, north: { dir: 4, body: 5 } };
 /** Coger algo a media altura o del suelo: de lado, de frente y de espaldas. Arriba, siempre de espaldas. */
@@ -60,7 +60,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   const figures = new Map<number, Figure>();
   let room = 0, drawn: string[] = [];
   /** A quién sigue la cámara (una figura), o la columna en la que se ha quedado. */
-  let camera: { figure: number } | { scroll: number } = { figure: JOE };
+  let camera: { figure: number } | { scroll: number; /** Va a la par con piezas del decorado: sin suavizar. */ exact?: boolean } = { figure: JOE };
   /** La animación de fondo de la sala, si la tiene en marcha: sigue sola, también mientras se juega. */
   let bam: { run: BamBeat[]; i: number; stopping: boolean; done: (() => void) | null } | null = null, acting = 0;
   /** En la cabina del zepelín Joe es una cabeza grande, con sus propios gestos. */
@@ -70,6 +70,8 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   const sprites = () => roomOf(room)?.sprites ?? [], name = () => roomOf(room)?.name ?? "";
   /** El actor que hace de un objeto; si hay varios, el que se ve ahora. */
   let casting: (candidates: RoomSprite[]) => RoomSprite | undefined = (all) => all[0];
+  /** Las piezas fijas del decorado también se mueven en algunas escenas. Son figuras con número negativo: su sitio en la lista de dibujos. */
+  const scenery = (n: number) => (n <= SCENERY ? sprites()[SCENERY - n] : undefined);
   const actor = (n: number) => casting(sprites().filter((s) => s.person && s.object === n));
 
   /** Cuánto se encoge alguien en un punto del suelo (en tanto por ciento). */
@@ -86,7 +88,8 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     if (known) return known;
     const blank = { flip: false, shown: true, loop: null, going: null, scale: 100 }, played = n ? actor(n) : undefined;
     const spots = SPOTS[n] ?? {}, spot = spots[lookOf(n)] ?? Object.values(spots)[0] ?? [0, 0];
-    const made: Figure = n === JOE ? { ...blank, ...joe.at(), scale: joeScale(joe.at()), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
+    const piece = scenery(n);
+    const made: Figure = piece ? { ...blank, x: 0, y: piece.foot!, bank: "", chain: null } : n === JOE ? { ...blank, ...joe.at(), scale: joeScale(joe.at()), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
       : played ? { ...blank, x: played.at![0]!, y: played.at![1]!, scale: played.scale!, flip: TABLES.objects[n - 1]![7] === -3, bank: played.bank!, chain: `${played.stands}` }
         : { ...blank, x: spot[0], y: spot[1], bank: `${name()}.BBK`, chain: null };
     figures.set(n, made);
@@ -100,6 +103,13 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     // Los colores de la ropa de Joe son los mismos en todos sus dibujos: cambian con el suelo que pisa él.
     const lit = figures.get(JOE) ?? joe.at(), tones = TONES[room], tone = tones && toneAt(tones, lit.x, lit.y);
     for (const [n, f] of figures) {
+      const piece = scenery(n);
+      if (piece) {
+        // Lo que se guarda de ella es cuánto se ha corrido.
+        const [image, , x, y, w, h] = piece.draws[0]!;
+        poses[piece.id] = f.shown ? { image: `${ASSETS}/r${room}/${image}.png`, rect: [(x + f.x) / columns, y / rows, w / columns, h / rows], baseZ: placeOf(room).depthOf(f.y + BEHIND) } : null;
+        continue;
+      }
       const played = n ? actor(n) : undefined, id = n === JOE ? "player" : played?.id ?? `figure-${n}`, size = f.chain ? FRAMES[frameKey(room, f.bank, f.chain)] : undefined;
       if (n && !played) for (const s of sprites()) if (s.object === n) poses[s.id] = null;
       if (!f.shown) { poses[id] = null; continue; }
@@ -209,6 +219,8 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   /** Las figuras tienen número: 1 a 3, las personas; desde 5, lo que se mueve; desde 20, lo quieto. Es como las nombra el código del juego. */
   const numbered = (wanted: number): Figure | null => {
     const start = TABLES.roomStart[room - 1]! + 1, end = TABLES.roomStart[room] ?? TABLES.objects.length, all = sprites().filter((s) => !s.object && s.foot !== undefined);
+    const fixed = all.filter((s) => s.draws.length === 1)[wanted - FIRST_STILL];
+    if (fixed) return figure(SCENERY - sprites().indexOf(fixed));
     let person = 0, moving = 4 + all.filter((s) => s.draws.length > 1).length, still = 19 + all.filter((s) => s.draws.length === 1).length;
     for (let n = start; n <= end; n++) {
       const image = TABLES.objects[n - 1]![7]!, drawing = image <= -10 ? -(image + 10) : image > 0 ? image % 5000 : 0;
@@ -220,8 +232,8 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   /** Lleva la cámara a una columna, sin seguir a nadie. `each` mueve a la vez lo que haga falta. */
   const pan = async (to: number, speed: number, ms = TICK_MS, each: () => void = () => {}) => {
     let at = Math.min(Math.max(0, api.camera() - VIEW[0] / 2), (roomOf(room)?.size[0] ?? VIEW[0]) - VIEW[0]);
-    while (at !== to) { at = at < to ? Math.min(to, at + speed) : Math.max(to, at - speed); camera = { scroll: at }; each(); await wait(1, ms); }
-    camera = { scroll: to };
+    while (at !== to) { at = at < to ? Math.min(to, at + speed) : Math.max(to, at - speed); camera = { scroll: at, exact: ms === FAST_MS }; each(); await wait(1, ms); }
+    camera = { scroll: to, exact: ms === FAST_MS };
   };
   const grow = async (f: Figure | null, from: number, to: number, by: number, rise = 0) => { if (f) for (let k = from; by > 0 ? k <= to : k >= to; k += by) { f.scale = k; f.y -= rise; f.shown = true; await wait(1); } };
   /** Pone en marcha (o para) la animación de fondo de la sala. */
@@ -264,7 +276,16 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     } else if (n === 38) {
       const box = numbered(20), beam = numbered(21), crate = numbered(22), clock = numbered(23), hands = numbered(24); if (box) box.x += 560; if (beam) beam.x += 30; if (crate) crate.x += 540;
       await pan(290, 1, FAST_MS, () => { for (const [f, by] of [[box, 2], [beam, 1], [crate, 3], [clock, 2], [hands, 2]] as const) if (f) f.x -= by; });
-    } else if (n === 39) { const bomb = numbered(21), other = numbered(22); await pan(0, 5, FAST_MS, () => { if (bomb && bomb.x < 136) bomb.x += 2; if (other) other.x += 5; }); }
+    } else if (n === 39) { const bomb = numbered(21), other = numbered(22); 
+      // La bomba aparece cuando la cámara ya ha empezado, y sigue hasta su sitio aunque la cámara haya llegado.
+      let scroll = Math.max(0, api.camera() - VIEW[0] / 2);
+      while (scroll > 0 || (bomb && bomb.x < BOMB_AT)) {
+        scroll = Math.max(0, scroll - 5); camera = { scroll, exact: true };
+        if (bomb && scroll < BOMB_FROM && bomb.x < BOMB_AT) bomb.x += 2;
+        if (other) other.x += 5;
+        await wait(1, FAST_MS);
+      }
+    }
     else if (n === 28) {
       // El rayo que derriba el avión.
       const plane = numbered(5), bolt = numbered(20), fire = numbered(6); if (!plane) return;
@@ -302,6 +323,8 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     /** Todos vuelven a lo suyo. */
     dismiss() { figures.clear(); camera = { figure: JOE }; draw(); },
     special, setBam,
+    /** La escena lleva la cámara: se ve la pantalla de 320 columnas que mostraba el original, y `exact`, sin suavizarla. */
+    framing: () => ("scroll" in camera ? { exact: camera.exact === true } : null),
     /** La columna que debe quedar en el centro de la vista. */
     camera() {
       if ("scroll" in camera) return camera.scroll + VIEW[0] / 2;

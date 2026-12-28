@@ -111,6 +111,16 @@ it("una partida guardada con Joe fuera del suelo lo devuelve a él", async () =>
   expect(director.joeAt()).toEqual({ x: 150, y: 130 });
 });
 
+it("cuando la cámara pasa a Hugh, su cuerpo y su cabeza van juntos", async () => {
+  const { director, wait } = await open(), ROOM = 120, BODY = "f660", HEAD = "a135", from = Object.fromEntries(roomOf(ROOM)!.sprites.map((s) => [s.id, s.draws[0]![2]])), at: Record<string, number> = {};
+  const stop = useSceneAnimationStore.subscribe(({ poses }) => { if (director.view().room?.id === ROOM) for (const id of [BODY, HEAD]) if (poses[id]) at[id] = poses[id]!.rect[0] * roomOf(ROOM)!.size[0]; });
+  await wait(director.play("CDINT.CUT"));
+  stop();
+  // El original los deja 160 columnas a la izquierda.
+  expect(Math.round(at[BODY]! - from[BODY]!)).toBe(-160);
+  expect(Math.abs(at[HEAD]! - at[BODY]!)).toBeLessThan(5);
+}, 60000);
+
 it("Joe habla con la luz del sitio donde está", async () => {
   const { director, wait } = await open(), CAVE = 48, seen = new Set<string>();
   await wait(director.visit(CAVE));

@@ -170,18 +170,22 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   useEffect(() => {
     const fit = fitRef.current, room = roomRef.current;
     if (!fit || !room || !director) return;
-    let frame = 0, painted = "", where = -1;
+    let frame = 0, painted = "", where = -1, acting = false;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      const box = fit.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { room: shown, x } = director.view();
+      const box = fit.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { room: shown, x, framing } = director.view();
       if (!shown || shown.size[0] !== columns || shown.size[1] !== rows) return; // React aún no ha cambiado de sala
+      // Las escenas se ven a su tamaño, y el zoom elegido vuelve al acabar. Si la escena lleva la cámara por una sala ancha, solo se enseña la pantalla del original: fuera de ella hay piezas esperando.
+      if (director.inScene() !== acting) { acting = !acting; camera.setZoom(acting || full ? 1 : zoom.current); }
+      const boxed = framing !== null && acting && columns > VIEW[0];
+      if (boxed !== (fit.dataset.boxed !== undefined)) { if (boxed) fit.dataset.boxed = ""; else delete fit.dataset.boxed; }
       camera.resize([columns * SCALE[0], rows * SCALE[1]], [box.width, box.height], dpr);
       // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
       const turn = wheel.current;
       if (turn.left) { const step = Math.abs(turn.left) < 0.002 ? turn.left : turn.left * WHEEL_EASE; turn.left -= step; camera.pinch({ scale: Math.exp(step), x: turn.x, y: turn.y, dx: 0, dy: 0 }, now); }
-      if (!full) zoom.current = camera.zoom;
+      if (!full && !acting) zoom.current = camera.zoom;
       const before = camera.view(), close = before !== null && (before.rows < rows - 1 || before.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null;
-      camera.update(now, { target: talking ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where, urgent: talking !== null });
+      camera.update(now, { target: (framing ? null : talking) ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where || framing?.exact === true, urgent: talking !== null });
       where = shown.id;
       const seen = camera.view();
       if (!seen) return;
