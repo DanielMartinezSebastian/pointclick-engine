@@ -87,6 +87,10 @@ const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(w
 const NAMES_MS = 4000, NOTICE_MS = 3500;
 /** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
 const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
+/** La rueda acerca y aleja: cuánto por píxel de giro (el pellizco de un touchpad llega como rueda con Ctrl y gira mucho menos), y qué parte de lo pendiente se hace en cada fotograma. */
+const WHEEL = 0.0016, WHEEL_PINCH = 0.01, WHEEL_EASE = 0.3, WHEEL_LINE_PX = 33;
+/** Sobre la sala, la letra crece con el zoom solo hasta lo que mediría con la sala entera a lo ancho; en pantallas pequeñas, hasta esto (px CSS por columna). */
+const LETTER_PX = 2.2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
 const WAIST = 30;
 
@@ -140,11 +144,25 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   }, []);
 
   // ── Cámara ──
-  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null);
   const { fill, bare } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
-  const screen = useFullscreen();
+  const screen = useFullscreen(), zoom = useRef(1), wheel = useRef({ left: 0, x: 0, y: 0 });
+  // El zoom elegido sigue al cambiar de sala; al cambiar de vista se empieza de nuevo.
+  useEffect(() => { zoom.current = 1; }, [fill]);
+  useEffect(() => { camera.setZoom(full ? 1 : zoom.current); }, [camera, full, fill]);
+  useEffect(() => {
+    const fit = fitRef.current;
+    if (!fit || !fill || full) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault(); // tampoco el zoom de la página
+      const box = fit.getBoundingClientRect(), turned = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : 1);
+      wheel.current = { left: wheel.current.left - turned * (e.ctrlKey ? WHEEL_PINCH : WHEEL), x: e.clientX - box.left, y: e.clientY - box.top };
+    };
+    fit.addEventListener("wheel", onWheel, { passive: false });
+    return () => { fit.removeEventListener("wheel", onWheel); wheel.current.left = 0; };
+  }, [fill, full]);
   const onDrag = useCallback((dx: number, dy: number) => camera.drag(dx, dy, performance.now()), [camera]);
   const onPinch = useCallback((step: PinchStep) => { const box = fitRef.current!.getBoundingClientRect(); camera.pinch({ ...step, x: step.x - box.left, y: step.y - box.top }, performance.now()); }, [camera]);
   const shelf = useRef<HTMLDivElement>(null), holding = useTouchMouseButtons(touchRef, { ...TOUCH, onDrag, onPinch, mouse: fill && !full }).press;
@@ -159,16 +177,21 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       if (!shown || shown.size[0] !== columns || shown.size[1] !== rows) return; // React aún no ha cambiado de sala
       camera.resize([columns * SCALE[0], rows * SCALE[1]], [box.width, box.height], dpr);
       // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
+      const turn = wheel.current;
+      if (turn.left) { const step = Math.abs(turn.left) < 0.002 ? turn.left : turn.left * WHEEL_EASE; turn.left -= step; camera.pinch({ scale: Math.exp(step), x: turn.x, y: turn.y, dx: 0, dy: 0 }, now); }
+      if (!full) zoom.current = camera.zoom;
       const before = camera.view(), close = before !== null && (before.rows < rows - 1 || before.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null;
       camera.update(now, { target: talking ?? [x, close && !director.inScene() ? director.joeAt().y - WAIST : rows / 2], jump: shown.id !== where, urgent: talking !== null });
       where = shown.id;
       const seen = camera.view();
       if (!seen) return;
-      const [px, py] = seen.pixel, letter = Math.max(1, Math.round(px * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
-      const moved = sharp[0] !== stretch[0] || seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || seen.y !== firstRow;
-      visible = [seen.x, seen.x + seen.columns]; firstRow = seen.y; stretch = sharp;
+      const [px, py] = seen.pixel, largest = Math.max(LETTER_PX, box.width / VIEW[0]), letter = Math.max(1, Math.round(Math.min(px, largest) * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
+      // Lo que se dice no se mete debajo de nuestros mandos, si están sobre la sala.
+      const bar = barRef.current?.getBoundingClientRect(), covered = bar && bar.height && bar.top < box.bottom && bar.left < box.right ? bar.bottom - box.top + 4 : 0, clearRow = seen.y + covered / py;
+      const moved = sharp[0] !== stretch[0] || seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || clearRow !== firstRow;
+      visible = [seen.x, seen.x + seen.columns]; firstRow = clearRow; stretch = sharp;
       if (moved && speech) listeners.forEach((l) => l());
-      const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round(seen.x * seen.pixel[0] * dpr) / dpr, Math.round(seen.y * seen.pixel[1] * dpr) / dpr].join();
+      const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round((seen.x * seen.pixel[0] - (box.width - seen.width) / 2) * dpr) / dpr, Math.round((seen.y * seen.pixel[1] - (box.height - seen.height) / 2) * dpr) / dpr].join(); // más pequeña que el hueco, va en el centro
       if (next === painted) return;
       painted = next;
       const [w, h, left, top] = next.split(",").map(Number) as [number, number, number, number];
@@ -177,7 +200,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [camera, columns, rows, director]);
+  }, [camera, columns, rows, director, full]);
 
   /** Señala algo: completa la orden que haya. Sin ella, como en el original, el izquierdo va (o mira, en la mochila) y el derecho hace lo propio de esa cosa. */
   const pick = (n: number, right: boolean) => {
@@ -238,7 +261,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
-          {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} />)}
+          {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} stretch={stretch} />)}
           {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); y reenvían los toques como clics de ratón: un dedo suelto no cuenta. */}
           <div ref={touchRef} className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
             onContextMenu={(e) => e.preventDefault()}
@@ -265,7 +288,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           ))}</div>
         </div>
       )}
-      <div className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
+      <div ref={barRef} className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
         <span className={own.mouseOnly}>
