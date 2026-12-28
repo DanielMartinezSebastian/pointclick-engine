@@ -11,7 +11,8 @@ interface Gesture { state: number; dir: number; body: number; bf: number; rf: nu
 type ActFrame = [number, number, number, number, number, number, number, number, number, number?];
 export interface ActStep { to?: number[]; at?: number[]; scale?: number; type?: number; special?: number; ink?: string; people?: number[]; frames?: ActFrame[] }
 interface Act { banks: string[]; steps: ActStep[] }
-const ACTS = data.scenes as unknown as Record<string, Act>, FRAMES = data.frames as unknown as Record<string, [number, number, number, number]>, SPEECH = data.speech as unknown as Record<string, Gesture[]>;
+const ACTS = data.scenes as unknown as Record<string, Act>, /** Tamaño y punto de apoyo de cada dibujo. Si sus colores se mueven solos: cuántos pasos tardan en repetirse y cada cuántos cambian. */
+  FRAMES = data.frames as unknown as Record<string, [number, number, number, number, number?, number?]>, SPEECH = data.speech as unknown as Record<string, Gesture[]>;
 /** Dónde va cada objeto según el aspecto que tenga. */
 const SPOTS = data.spots as unknown as Record<string, Record<string, [number, number]>>, WALKS = data.walks as unknown as Record<string, number[]>;
 /** Tres figuras por instante [x, y, dibujo], y un sonido. La persecución y la pelea final. */
@@ -41,7 +42,9 @@ function frameKey(room: number, bank: string, chain: string): string {
   const key = `r${room}/${file}-${chain}`;
   return FRAMES[key] ? key : `r1/${file}-${chain}`;
 }
-const urlOf = (key: string) => `${ASSETS}/frames/${key}.png`;
+/** El dibujo, con los colores que le tocan en ese paso del juego. */
+const urlOf = (key: string, tick = 0) => { const [, , , , period = 1, every = 1] = FRAMES[key]!, turn = Math.floor((tick % period) / every) * every; return `${ASSETS}/frames/${key}${turn ? `_${turn}` : ""}.png`; };
+const urlsOf = (key: string) => { const [, , , , period = 1, every = 1] = FRAMES[key]!; return Array.from({ length: Math.ceil(period / every) }, (_, i) => urlOf(key, i * every)); };
 
 /** El gesto `state` de alguien; si no lo tiene, el de hablar normal. */
 const find = (name: string, state: number, dir: number) => { const all = SPEECH[name] ?? []; return all.find((g) => g.state === state && g.dir === dir) ?? all.find((g) => g.state === 0 && g.dir === dir); };
@@ -58,7 +61,7 @@ export function gestureOf(name: string, state: number, dir: number) {
 
 export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe, /** El aspecto que tiene ahora un objeto. */ lookOf: (n: number) => number) {
   const figures = new Map<number, Figure>();
-  let room = 0, drawn: string[] = [];
+  let room = 0, drawn: string[] = [], ticks = 0;
   /** A quién sigue la cámara (una figura), o la columna en la que se ha quedado. */
   let camera: { figure: number } | { scroll: number; /** Va a la par con piezas del decorado: sin suavizar. */ exact?: boolean } = { figure: JOE };
   /** La animación de fondo de la sala, si la tiene en marcha: sigue sola, también mientras se juega. */
@@ -115,7 +118,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
       if (!f.shown) { poses[id] = null; continue; }
       if (!size) continue;
       const [w, h, hx, hy] = size, k = f.scale / 100;
-      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!)), rect: [Math.round(f.x - (f.flip ? w - hx : hx) * k) / columns, Math.round(f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y + (n === JOE ? 0 : BEHIND)), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
+      poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!), ticks), rect: [Math.round(f.x - (f.flip ? w - hx : hx) * k) / columns, Math.round(f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y + (n === JOE ? 0 : BEHIND)), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
     }
     drawn = Object.keys(poses).filter((id) => poses[id] !== undefined);
     getSceneAnimationState().setPoses(poses);
@@ -133,6 +136,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   };
   /** Un paso: avanza bucles y recorridos. */
   const advance = () => {
+    ticks++;
     bamStep();
     for (const f of figures.values()) {
       if (f.loop && --f.loop.left <= 0) { f.loop.i = (f.loop.i + 1) % f.loop.frames.length; [f.chain, f.loop.left] = f.loop.frames[f.loop.i]!; }
@@ -203,7 +207,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     const f = figure(n), bank = f.bank = n === JOE ? joeBank() : actor(n)!.bank!, chains = [...plan.anim, plan.rest, ...plan.heads, ...plan.others, ...(plan.close ? [plan.close] : [])];
     f.loop = null; f.shown = true;
     if (n === JOE) f.flip = joe.facing() === "west";
-    await ui.preload(chains.map((chain) => frameKey(room, bank, chain)).filter((key) => FRAMES[key]).map(urlOf));
+    await ui.preload(chains.map((chain) => frameKey(room, bank, chain)).filter((key) => FRAMES[key]).flatMap(urlsOf));
     f.chain = plan.anim[0] ?? plan.rest;
     // La cabeza cambia cada dos pasos y, una de cada dos veces, a las alternas.
     const pose = (tick: number) => {
@@ -219,9 +223,9 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   /** Las figuras tienen número: 1 a 3, las personas; desde 5, lo que se mueve; desde 20, lo quieto. Es como las nombra el código del juego. */
   const numbered = (wanted: number): Figure | null => {
     const start = TABLES.roomStart[room - 1]! + 1, end = TABLES.roomStart[room] ?? TABLES.objects.length, all = sprites().filter((s) => !s.object && s.foot !== undefined);
-    const fixed = all.filter((s) => s.draws.length === 1)[wanted - FIRST_STILL];
+    const quiet = (s: RoomSprite) => s.still || s.draws.length === 1, fixed = all.filter(quiet)[wanted - FIRST_STILL];
     if (fixed) return figure(SCENERY - sprites().indexOf(fixed));
-    let person = 0, moving = 4 + all.filter((s) => s.draws.length > 1).length, still = 19 + all.filter((s) => s.draws.length === 1).length;
+    let person = 0, moving = 4 + all.filter((s) => !quiet(s)).length, still = 19 + all.filter(quiet).length;
     for (let n = start; n <= end; n++) {
       const image = TABLES.objects[n - 1]![7]!, drawing = image <= -10 ? -(image + 10) : image > 0 ? image % 5000 : 0;
       const number = image === -3 || image === -4 ? ++person : image === -1 || (drawing && TABLES.still[drawing - 1]) ? ++still : image === -2 || drawing ? ++moving : 0;
@@ -337,7 +341,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     /** Los dibujos de una escena en esta sala. */
     preload(scene: string, upTo: { room?: number }[]) {
       const scripted = ACTS[scene], urls = new Set<string>(); let where = room;
-      scripted?.steps.forEach((s, i) => { where = upTo[i]?.room || where; for (const [, n, , b] of s.frames ?? []) { const key = frameKey(where, b === ROOM_BANK ? `${roomOf(where)!.name}.BBK` : b === JOE_BANK_SLOT ? joeBank() : scripted.banks[b - 1] ?? "", `${Math.abs(n)}`); if (n && FRAMES[key]) urls.add(urlOf(key)); } });
+      scripted?.steps.forEach((s, i) => { where = upTo[i]?.room || where; for (const [, n, , b] of s.frames ?? []) { const key = frameKey(where, b === ROOM_BANK ? `${roomOf(where)!.name}.BBK` : b === JOE_BANK_SLOT ? joeBank() : scripted.banks[b - 1] ?? "", `${Math.abs(n)}`); if (n && FRAMES[key]) for (const url of urlsOf(key)) urls.add(url); } });
       return ui.preload([...urls]);
     },
   };

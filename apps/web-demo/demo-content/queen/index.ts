@@ -18,7 +18,7 @@ const JOE_HEIGHT = 59;
 export const ASSETS = "/assets/demos/queen";
 
 /** `person`, `bank`, `stands`, `at`, `scale` e `ink`: quién es, de qué dibujos sale, el de estar de pie, su sitio, su tamaño y el color de su letra. */
-export interface RoomSprite { id: string; foot?: number; /** [dibujo, pasos que dura, x, y, ancho, alto]. */ draws: [string, number, number, number, number, number][]; object?: number; look?: number; person?: string; bank?: string; stands?: number; at?: number[]; scale?: number; ink?: string; state?: number[] }
+export interface RoomSprite { id: string; foot?: number; /** No se mueve: solo le cambian los colores. */ still?: boolean; /** [dibujo, pasos que dura, x, y, ancho, alto]. */ draws: [string, number, number, number, number, number][]; object?: number; look?: number; person?: string; bank?: string; stands?: number; at?: number[]; scale?: number; ink?: string; state?: number[] }
 /** `backstage`: solo sale en escenas, no se puede ir a ella. `map`: se elige adónde ir, sin Joe. */
 export interface QueenRoom { id: number; name: string; backstage?: boolean; map?: boolean; size: [number, number]; outline: number[][]; holes?: number[][][]; scales: number[][]; sprites: RoomSprite[] }
 export const ROOMS = data.rooms as unknown as QueenRoom[];
