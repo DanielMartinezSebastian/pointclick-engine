@@ -30,7 +30,7 @@ function Inventory() {
   );
 }
 
-export function Game({ start, paused, names, onMenu }: { start: Saved | null; paused: boolean; names: boolean; onMenu: () => void }) {
+export function Game({ start, paused, names, textScale, onMenu }: { start: Saved | null; paused: boolean; names: boolean; textScale: number; onMenu: () => void }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Game({ start, paused, names, onMenu }: { start: Saved | null; pa
   if (!runtime) return null;
   return (
     <GameViewport
-      runtime={runtime} initialSceneId={FIRST_SCENE} accessible revealHotspots={names} voice={voice} audio={{ port: settings.port, settingsStore: settings.volumes, ...AUDIO_SILENT }}
+      runtime={runtime} initialSceneId={FIRST_SCENE} accessible revealHotspots={names} textScale={textScale} voice={voice} audio={{ port: settings.port, settingsStore: settings.volumes, ...AUDIO_SILENT }}
       overlay={<><Inventory /><button type="button" className="menu-button" onClick={onMenu}>Menu</button></>}
     />
   );

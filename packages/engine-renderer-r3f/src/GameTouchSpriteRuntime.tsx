@@ -53,6 +53,7 @@ import { RuntimeLightHalos } from "./lighting/RuntimeLightHalos";
 import { FRAME_PHASE } from "./lighting/framePhases";
 import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./lighting/playerLight";
 import { actorRenderOrder } from "./scene/cameraFollow";
+import { gamepadWalk } from "./adapters/useGamepad";
 import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
 import { useWalkInto } from "./hooks/useWalkInto";
 
@@ -792,7 +793,7 @@ export function GameTouchSpriteRuntime({
     const { moveLeft, moveRight, moveUp, moveDown } = keyboardMovement;
     const anyKeyPressed = keyboardMovement.anyKeyPressed && !inputLocked;
 
-    const rawJoystick = getMobileInput();
+    const pad = gamepadWalk(), rawJoystick = pad.active ? pad : getMobileInput();
     const joystick = inputLocked ? { ...rawJoystick, active: false } : rawJoystick;
     // Block input during walk animation
     const inputBlocked = isWalking;

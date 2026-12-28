@@ -38,4 +38,24 @@ para hablar ni andar, y no corre al cargar una partida.
   sigue con las flechas), y un lector de pantalla lee su nombre (`label` del hotspot) y lo que se dice. Solo se ve el que tiene el foco.
 - `revealHotspots`: los nombres de todo lo que se puede tocar, para la clásica tecla de «qué hay aquí».
 - El ratón y el dedo siguen igual: los botones no los interceptan.
+- `textScale`: letra mayor (1.5, 2…) en el bocadillo, los verbos, las respuestas y los nombres. Un bocadillo propio la lee con `useTextScale`.
 - El `label` lo lee una persona: que sea un nombre («Palanca»), no la descripción.
+
+## Con mando
+
+```tsx
+useGamepad({ onReveal: setEnseñar }); // una vez, en la página del juego; el visor, con `accessible`
+```
+
+| | En el juego | En un menú |
+|---|---|---|
+| Palanca | Andar | Moverse |
+| Cruceta | Ir a lo que hay en esa dirección, también al inventario | Moverse; a los lados, cambia un volumen |
+| A | Usarlo, o pasar la frase | Elegir |
+| B | Pasar la frase | Volver |
+| Y | `onReveal`: enseñar qué se puede tocar | |
+| Start | Escape: que esa tecla abra tu menú | Volver |
+
+- Vale para los menús de `engine-ui` y para cualquiera propio con `role="dialog"` y `aria-modal`, que se mueva con las flechas.
+- Hace falta un mando con el reparto estándar del navegador (los de Xbox y PlayStation lo tienen). El navegador no lo enseña hasta que se
+  pulsa un botón, y un botón del mando no basta para que deje sonar el audio: ahí hace falta un clic o una tecla.

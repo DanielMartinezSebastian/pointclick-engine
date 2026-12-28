@@ -129,6 +129,10 @@ export { useActionClip } from "./sprite/useActionClip";
 export { BitmapText, renderBitmapText, useBitmapText, type BitmapTextImage, type BitmapTextStyle } from "./components/BitmapText";
 export { LYING_PHONE, TOUCH_SCREEN, useFullscreen, useMediaQuery, usePreferences, type Fullscreen } from "./hooks/useScreen";
 
+// Mando y tamaño de letra
+export { useGamepad, type GamepadOptions } from "./adapters/useGamepad";
+export { useTextScale } from "./speech/textScale";
+
 // Hotspots y verbos
 export { VerbMenu, type VerbMenuProps } from "./components/VerbMenu";
 export {

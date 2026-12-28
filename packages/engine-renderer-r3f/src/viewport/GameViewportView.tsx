@@ -23,6 +23,7 @@ import { WeatherOverlay } from "../lighting/WeatherOverlay";
 import { PhysicsContext, type PhysicsBackend } from "../physics/backend";
 import { planarPhysics } from "../physics/planarPhysics";
 import { SpeechVoiceContext, type SpeechVoice } from "../speech/spokenLine";
+import { TextScaleContext } from "../speech/textScale";
 import { skipSpeech } from "../speechSkip";
 import type { SpeechBubbleProps } from "../SpeechBubble";
 import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
@@ -109,6 +110,11 @@ export type GameViewportViewProps = {
   accessible?: boolean;
   /** Enseña el nombre de todo lo que se puede tocar, para una tecla o un botón del juego. */
   revealHotspots?: boolean;
+  /**
+   * Tamaño de la letra del juego, para quien la necesita mayor: 1 (por defecto), 1.5… Cambia el bocadillo, los verbos, las respuestas y
+   * los nombres; el `overlay` la hereda si mide en `em`. Un bocadillo propio la lee con `useTextScale`.
+   */
+  textScale?: number;
   /** Menu de verbos de los hotspots con varios verbos. Por defecto, `VerbMenu` del paquete. */
   verbMenu?: ComponentType<VerbMenuProps>;
   /** Clave de i18n de la frase de `hotspot:noAction`. Por defecto, una clave del motor. */
@@ -179,6 +185,7 @@ export function GameViewportView({
   canPickupItems = true,
   accessible = false,
   revealHotspots = false,
+  textScale = 1,
   canvasChildren,
   children,
   overlay,
@@ -293,7 +300,8 @@ export function GameViewportView({
   }, []);
 
   return (
-    <div style={{ position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
+    <TextScaleContext.Provider value={textScale}>
+    <div style={{ fontSize: textScale === 1 ? undefined : `${textScale}em`, position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
@@ -339,7 +347,7 @@ export function GameViewportView({
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
         {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
-        <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><physics.World>
+        <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><TextScaleContext.Provider value={textScale}><physics.World>
           <Suspense fallback={null}>
             {showPlayer && <GameTouchSpriteRuntime
               showDebugGround={false}
@@ -410,7 +418,7 @@ export function GameViewportView({
             debug={debug}
             onTransitionTriggered={handleTransitionTriggered}
           />
-        </physics.World></SpeechVoiceContext.Provider></PhysicsContext.Provider>
+        </physics.World></TextScaleContext.Provider></SpeechVoiceContext.Provider></PhysicsContext.Provider>
       </Canvas>
 
       {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} />}
@@ -449,5 +457,6 @@ export function GameViewportView({
         }}
       />}
     </div>
+    </TextScaleContext.Provider>
   );
 }

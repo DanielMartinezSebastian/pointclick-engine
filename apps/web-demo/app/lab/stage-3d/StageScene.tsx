@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { createGameRuntime, getGameRuntime, getI18nStore, getSceneState, getWorldState, registerDictionary, resetGameState, useDialogStore, usePartyStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { GameViewport, modelCharacter, PLACEHOLDER_CHARACTER, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
+import { GameViewport, modelCharacter, useGamepad, PLACEHOLDER_CHARACTER, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { PLAYERS, STAGE, TEXTS, VERBS } from "../../../lab-content/stage-3d/scene";
 import styles from "./stage.module.css";
 import { FollowCamera, Porter, StageSet, Walker } from "./StageSet";
 
-export type StageOptions = { model: boolean; barrels: boolean; names: boolean; debug: boolean };
+export type StageOptions = { model: boolean; barrels: boolean; names: boolean; large: boolean; debug: boolean };
 
 const WALKER = modelCharacter("walker", Walker), PORTER = modelCharacter("porter", Porter);
 /** El sprite de siempre, a la altura del muñeco. */
@@ -15,8 +15,9 @@ const FLAT: CharacterDefinition = { ...PLACEHOLDER_CHARACTER, size: [1.05, 1.05]
 
 const SOLID = { walker: WALKER, porter: PORTER }, MIXED = { walker: FLAT, porter: PORTER };
 
-export default function StageScene({ model, barrels, names, debug }: StageOptions) {
-  const playing = usePartyStore((s) => s.active);
+export default function StageScene({ model, barrels, names, large, debug }: StageOptions) {
+  const playing = usePartyStore((s) => s.active), [shown, setShown] = useState(false);
+  useGamepad({ onReveal: setShown });
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   // Rapier solo se descarga si se piden los barriles.
   const [heavy, setHeavy] = useState<typeof import("./Barrels") | null>(null);
@@ -36,7 +37,7 @@ export default function StageScene({ model, barrels, names, debug }: StageOption
   if (!runtime || (barrels && !heavy)) return null;
   const physics = barrels ? heavy!.rapierPhysics : undefined;
   return (
-    <GameViewport key={barrels ? "heavy" : "plain"} runtime={runtime} initialSceneId={STAGE.id} layout="container" characters={model ? SOLID : MIXED} accessible revealHotspots={names}
+    <GameViewport key={barrels ? "heavy" : "plain"} runtime={runtime} initialSceneId={STAGE.id} layout="container" characters={model ? SOLID : MIXED} accessible revealHotspots={names || shown} textScale={large ? 1.6 : 1}
       overlay={<button type="button" className={styles.swap} onClick={() => runtime.executeCommand({ type: "player:switch", playerId: playing === "porter" ? "walker" : "porter" })}>{playing === "porter" ? "Manejar al paseante" : "Manejar al mozo"}</button>}
       camera={<FollowCamera />} shadows physics={physics} debug={debug} spriteRuntimeProps={{ showDebugGround: debug }}>
       <StageSet />

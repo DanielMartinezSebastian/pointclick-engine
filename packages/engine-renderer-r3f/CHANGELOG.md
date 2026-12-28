@@ -27,6 +27,9 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   names and lines. `revealHotspots` shows all the names.
 - **Voices**: `voice={createSpeechVoice(settings, voiceFiles("/voices"))}` on the viewport. A line lasts as long as its recording, or as its text asks
   if there is none or it cannot be heard; a click cuts both. `useSpokenLine` gives the same to a bubble of your own.
+- **Gamepad**: `useGamepad()` once in the page, with `accessible`. Stick to walk, D-pad from one thing to the next, A to use it or skip a line,
+  B to go back, Start for the menu. Menus, verbs and dialogue choices too.
+- **Text size**: `textScale` on the viewport; `useTextScale` for a bubble of your own.
 - `useFullscreen`, `useMediaQuery`, `usePreferences`, `<BitmapText>` and `renderBitmapText`.
 - **Scenes with volume.** `camera` replaces the fixed one (a perspective camera, for instance), `shadows` turns three's on and
   `modelCharacter` makes a character out of meshes, for the player or an NPC. Everything else works the same.

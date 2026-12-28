@@ -25,6 +25,6 @@ The character is a stand-in drawn by the engine. Pass your own to `<GameViewport
 ## Good to know
 
 - Positions are pixels of the background. `at.standAt(x, y)` is where feet go; `at.boxOver(left, top, right, bottom, floorRow)`, a clickable box.
-- Hold **H** to see what can be touched. The game can also be played with Tab and Enter, and a screen reader.
+- Hold **H** to see what can be touched. The game can also be played with Tab and Enter, a screen reader or a gamepad (`useGamepad`).
 - Guides: scenes, dialogues, saving, 3D scenes, porting a classic… in the engine's
   [docs/authoring](https://github.com/DanielMartinezSebastian/pointclick-engine/tree/main/docs/authoring).

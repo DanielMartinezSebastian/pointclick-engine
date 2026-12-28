@@ -8,9 +8,10 @@ import { ShapeGeometry, type Group, type Mesh } from "three";
 import { getDialogState, getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/engine-core";
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
-import { DEFAULT_SPEECH_LAYOUT, layoutSpeechText } from "./speech/speechLayout";
+import { layoutSpeechText } from "./speech/speechLayout";
 import { speechFont, useSpeechMeasure } from "./speech/speechMeasure";
 import { SpeechVoiceContext } from "./speech/spokenLine";
+import { scaledSpeechLayout, useTextScale } from "./speech/textScale";
 import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
@@ -114,16 +115,16 @@ export default function SpeechBubble({
 
   // ── Maquetacion: una vez por linea, con la fuente real. El tamano es el final desde la
   // primera letra y el texto ya va partido (Troika no lo vuelve a partir). ─────────────
-  const measure = useSpeechMeasure(speechFont());
+  const measure = useSpeechMeasure(speechFont()), textScale = useTextScale(), fontSize = FONT_SIZE * textScale;
   const { wrappedText, bubbleWidth, bubbleHeight } = useMemo(() => {
     if (!measure || normalizedText.length === 0) return { wrappedText: "", bubbleWidth: 0, bubbleHeight: 0 };
-    const layout = layoutSpeechText(normalizedText, measure, DEFAULT_SPEECH_LAYOUT);
+    const layout = layoutSpeechText(normalizedText, measure, scaledSpeechLayout(textScale));
     return {
       wrappedText: layout.lines.join("\n"),
-      bubbleWidth: Math.max(MIN_WIDTH, layout.widthEm * FONT_SIZE + PAD_X * 2),
-      bubbleHeight: layout.lines.length * FONT_SIZE * LINE_HEIGHT + PAD_Y * 2,
+      bubbleWidth: Math.max(MIN_WIDTH, layout.widthEm * fontSize + PAD_X * 2),
+      bubbleHeight: layout.lines.length * fontSize * LINE_HEIGHT + PAD_Y * 2,
     };
-  }, [measure, normalizedText]);
+  }, [fontSize, measure, normalizedText, textScale]);
 
   // ── Efecto de tipeo ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -357,7 +358,7 @@ export default function SpeechBubble({
             anchorY="top"
             whiteSpace="nowrap"
             lineHeight={LINE_HEIGHT}
-            fontSize={FONT_SIZE}
+            fontSize={fontSize}
             textAlign="left"
             renderOrder={BUBBLE_RENDER_ORDER + 3}
             material-depthTest={false}

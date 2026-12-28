@@ -13,6 +13,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("response", (r) => { if (r.url().endsWith(".js")) scripts.push(r); });
+  // Un mando de mentira: `window.pad.buttons[n]` y `window.pad.axes`.
+  await page.addInitScript(() => {
+    window.pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    navigator.getGamepads = () => [window.pad];
+  });
   await page.goto(`${BASE}/lab/stage-3d`);
   await page.waitForFunction(() => window.stage?.at() && document.querySelector("[data-curtain]")?.style.opacity === "0", null, { timeout: 30000 });
   const at = () => page.evaluate(() => window.stage.at()), flags = () => page.evaluate(() => window.stage.flags());
@@ -121,6 +126,35 @@ try {
   await page.waitForFunction(() => /palanca/i.test(document.querySelector("[aria-live]")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
   check("con Intro se usa, y lo que dice lo lee un lector de pantalla", /verja/.test(await page.locator("[data-hotspot-buttons] [aria-live]").textContent() ?? ""), await page.locator("[data-hotspot-buttons] [aria-live]").textContent());
   await page.waitForTimeout(4500);
+
+  const button = async (n) => { for (const on of [true, false]) { await page.evaluate(([i, v]) => { window.pad.buttons[i].pressed = v; }, [n, on]); await page.waitForTimeout(90); } };
+  const focused = () => page.evaluate(() => document.activeElement?.textContent);
+  await run([{ walkTo: [0, 0.95, 3] }]);
+  await page.evaluate(() => { document.activeElement?.blur(); window.pad.axes = [-1, 0, 0, 0]; });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { window.pad.axes = [0, 0, 0, 0]; });
+  await page.waitForTimeout(200);
+  const [padX] = await at();
+  await page.waitForTimeout(300);
+  check("la palanca del mando anda, y al soltarla se para", padX < -1 && Math.abs((await at())[0] - padX) < 0.05, String(await at()));
+  await page.getByText("Letra grande").click();
+  await run([{ walkTo: [-2, 0.95, 0] }]);
+  await page.waitForTimeout(1200);
+  for (const way of [14, 15, 12, 13, 14, 12]) if ((await focused()) !== "Palanca") await button(way);
+  check("la cruceta llega a la palanca", (await focused()) === "Palanca", await focused());
+  await button(0);
+  check("A abre sus verbos", await page.getByRole("menu").isVisible(), "");
+  await shot("5d-letra-grande");
+  await button(13);
+  await button(0);
+  await page.waitForFunction(() => /verja/.test(document.querySelector("[data-hotspot-buttons] [aria-live]")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
+  check("y elige el segundo sin echar a andar", /verja/.test(await page.locator("[data-hotspot-buttons] [aria-live]").textContent() ?? ""), String(await at()));
+  await page.waitForTimeout(600);
+  await shot("5e-bocadillo-grande");
+  await button(0);
+  await button(0);
+  check("A pasa la frase", await page.waitForFunction(() => document.querySelector("[data-hotspot-buttons] [aria-live]")?.textContent === "", null, { timeout: 1500 }).then(() => true, () => false));
+  await page.getByText("Letra grande").click();
 
   const rapier = async () => (await Promise.all(scripts.map((r) => r.text().catch(() => "")))).some((t) => t.includes("RigidBodySet"));
   check("sin barriles no se descarga Rapier", !(await rapier()));

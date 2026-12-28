@@ -43,9 +43,24 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("favicon.ico")) errors.push(`${r.status()} ${r.url()}`); });
   const shots = process.env.SHOTS, shot = async (name) => { if (shots) await page.screenshot({ path: path.join(root, shots, `${name}.png`) }); };
+  await page.addInitScript(() => {
+    window.pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    navigator.getGamepads = () => [window.pad];
+  });
+  const pad = async (n) => { for (const on of [true, false]) { await page.evaluate(([i, v]) => { window.pad.buttons[i].pressed = v; }, [n, on]); await page.waitForTimeout(90); } };
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForTimeout(500);
   await shot("title");
+  // Con mando: a los ajustes, letra más grande con la cruceta y vuelta.
+  await pad(13);
+  await pad(0);
+  const size = page.getByRole("button", { name: "Large" });
+  for (let i = 0; i < 9 && !(await size.evaluate((e) => e === document.activeElement)); i++) await pad(13);
+  await pad(0);
+  assert.equal(await size.getAttribute("aria-pressed"), "true", "la letra se elige con el mando");
+  await shot("settings");
+  await pad(1);
+  assert.equal(await size.count(), 0, "B cierra los ajustes");
   await page.getByRole("button", { name: "New game" }).click();
   const thing = (name) => page.getByRole("button", { name, exact: true }), said = page.locator("[aria-live]");
   const hears = (text) => page.waitForFunction((t) => document.querySelector("[aria-live]")?.textContent?.includes(t), text, { timeout: 15000 });
@@ -65,6 +80,9 @@ try {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.waitForTimeout(300);
   await shot("menu");
+  await pad(9);
+  assert.equal(await page.getByRole("button", { name: "Quit to title" }).count(), 0, "Start cierra el menú");
+  await pad(9);
   await page.getByRole("button", { name: "Quit to title" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Continue" }).click();

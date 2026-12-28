@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { GameSceneHotspot, Verb } from "@pointclick-engine/engine-core";
 
 import { clampMenuPosition } from "../scene/hotspotLogic";
+import { useTextScale } from "../speech/textScale";
 
 export interface VerbMenuProps {
   hotspot: GameSceneHotspot;
@@ -21,7 +22,8 @@ const MENU_WIDTH = 150;
 
 /** Menu de verbos por defecto: HTML sin estilos de la demo, accesible por teclado. */
 export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }: VerbMenuProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState<Verb | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null), textScale = useTextScale(), width = MENU_WIDTH * textScale, itemHeight = ITEM_HEIGHT * textScale;
 
   useEffect(() => {
     menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -60,7 +62,7 @@ export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }
       : { width: window.innerWidth, height: window.innerHeight };
   const { x, y } = clampMenuPosition(
     position,
-    { width: MENU_WIDTH, height: verbs.length * ITEM_HEIGHT },
+    { width, height: verbs.length * itemHeight },
     viewport,
   );
 
@@ -75,7 +77,7 @@ export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }
         position: "fixed",
         left: x,
         top: y,
-        width: MENU_WIDTH,
+        width,
         zIndex: 400,
         display: "flex",
         flexDirection: "column",
@@ -92,9 +94,13 @@ export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }
           role="menuitem"
           data-verb={verb}
           onClick={() => onSelect(verb)}
+          onFocus={() => setFocused(verb)}
+          onPointerEnter={(e) => e.currentTarget.focus()}
           style={{
-            height: ITEM_HEIGHT,
-            background: "transparent",
+            height: itemHeight,
+            background: focused === verb ? "#22324f" : "transparent",
+            outline: "none",
+            borderRadius: 4,
             color: "#e8f1ff",
             border: 0,
             textAlign: "left",
