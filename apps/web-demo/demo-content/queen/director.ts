@@ -243,6 +243,13 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const object = found ?? TABLES.areas[world.room() - 1]?.find(([, x0, y0, x1, y1]) => x >= x0! && x <= x1! && y >= y0! && y <= y1!)?.[5] ?? 0;
       return object && world.visible(object) ? object : 0;
     },
+    /** Lo que se puede tocar ahora en la sala y dónde (izquierda, arriba, derecha, abajo), en el orden en que lo busca `under`. */
+    touchable: () => [
+      ...world.objectsOf(world.room()).filter((n) => world.get(n, "name") !== 0).map((n) => [n, ...boxOf(n)] as const),
+      ...(TABLES.areas[world.room() - 1] ?? []).map(([, x0, y0, x1, y1, n]) => [n!, x0!, y0!, x1!, y1!] as const),
+    ].filter(([n]) => n > 0 && world.visible(n)),
+    /** Las salas a las que se puede ir desde esta, también por puertas aún cerradas: para tenerlas listas. */
+    nearby: () => [...new Set(world.objectsOf(world.room()).map((n) => Math.abs(world.get(n, "entry"))).filter((door) => door > 0).map((door) => world.get(door, "room")))].filter((room) => room !== world.room() && roomOf(room)),
     /** Lo que se hace con algo si no se elige otra cosa. */
     defaultVerb: (n: Subject): QueenVerb => bits.verb(n > 0 ? world.get(n, "state") : world.item(-n, "state")) || (n > 0 && world.get(n, "entry") ? VERB.WALK : VERB.LOOK),
     /** Entra en una sala sin andar hasta ella (para las pruebas). */

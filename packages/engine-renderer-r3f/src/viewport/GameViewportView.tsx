@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
@@ -29,6 +29,7 @@ import type { SpeechBubbleProps } from "../SpeechBubble";
 import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
+import { HotspotAim, type FindHotspot } from "../scene/HotspotAim";
 import { SceneHotspots } from "../scene/SceneHotspots";
 import { SceneNpcs, useVisibleNpcs } from "../scene/SceneNpcs";
 import { resolveSpeakingNpcId } from "../scene/visibleNpcs";
@@ -284,10 +285,18 @@ export function GameViewportView({
   const swallowGestureRef = useRef(false);
   const voiceRef = useRef(voice), unlockedRef = useRef<SpeechVoice | null>(null);
   voiceRef.current = voice;
-  const handleCanvasPointerDown = useCallback((e: { stopPropagation: () => void }) => {
+  const findHotspot = useRef<FindHotspot | null>(null), activateRef = useRef(hotspotUi.activate), draggingRef = useRef(false);
+  activateRef.current = hotspotUi.activate;
+  draggingRef.current = draggedPayload !== null;
+  const handleCanvasPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     useInventoryUiStore.getState().close();
     if (voiceRef.current && unlockedRef.current !== voiceRef.current) { unlockedRef.current = voiceRef.current; voiceRef.current.player.unlock(); }
     swallowGestureRef.current = skipSpeech();
+    // Un dedo no acierta en algo pequeño: tocar cerca es tocarlo. Justo encima, sigue el camino de siempre.
+    if (!swallowGestureRef.current && e.pointerType === "touch" && e.isPrimary && !draggingRef.current) {
+      const near = findHotspot.current?.(e.clientX, e.clientY);
+      if (near && (near.x !== e.clientX || near.y !== e.clientY)) { swallowGestureRef.current = true; activateRef.current(near.hotspot, { x: near.x, y: near.y }); }
+    }
     if (swallowGestureRef.current) e.stopPropagation();
   }, []);
   const handleCanvasPointerUp = useCallback((e: { stopPropagation: () => void }) => {
@@ -346,6 +355,7 @@ export function GameViewportView({
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
+        <HotspotAim hotspots={hotspotUi.hotspots} find={findHotspot} />
         {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
         <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><TextScaleContext.Provider value={textScale}><physics.World>
           <Suspense fallback={null}>

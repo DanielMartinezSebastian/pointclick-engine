@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS, type MouseButton, type TouchButtonsConfig } from "./touchButtons";
+import { aimAtScene, type TouchAim } from "./touchAim";
 
 /** Toque en curso, para pintar su indicador (anillo de pulsación larga). Coordenadas de cliente. */
 export interface TouchPress {
@@ -48,6 +49,8 @@ interface Gesture {
 }
 
 const MOUSE_SLOP_PX = 5;
+/** Al convertirse en botón derecho, el móvil lo hace notar (ms). */
+const BUZZ_MS = 12;
 
 /** Ignora los toques sintéticos que este mismo hook reenvía. */
 const isOwn = (e: Event) => !e.isTrusted;
@@ -79,9 +82,16 @@ export function useTouchMouseButtons(
     onPinch?: (step: PinchStep) => void;
     /** También arrastra el botón izquierdo del ratón: el clic se envía al soltar, si no se movió. El derecho no cambia. */
     mouse?: boolean;
+    /**
+     * A qué se apuntaba con el dedo: devuelve el punto corregido, o `null` si está bien donde está. Por defecto, los hotspots del visor
+     * (`aimAtScene`): un toque que cae cerca de uno cuenta como en él. Un juego con sus propias zonas da la suya, con `aimAt`.
+     */
+    aim?: TouchAim;
   } = {},
 ): TouchMouseButtons {
-  const { enabled = true, onDrag, onPinch, hover = false, mouse: mouseDrag = false, ...partial } = options;
+  const { enabled = true, onDrag, onPinch, hover = false, mouse: mouseDrag = false, aim = aimAtScene, ...partial } = options;
+  const aimRef = useRef(aim);
+  aimRef.current = aim;
   const onPinchRef = useRef(onPinch);
   onPinchRef.current = onPinch;
   const hoverRef = useRef(hover);
@@ -121,7 +131,8 @@ export function useTouchMouseButtons(
       g.target.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, init) : new MouseEvent(type, init));
     };
     /** Lupa: `pointermove` de ratón en (x, y), sobre lo que haya bajo el dedo. */
-    const point = (g: Gesture, x: number, y: number) => {
+    const point = (g: Gesture, fingerX: number, fingerY: number) => {
+      const { x, y } = aimRef.current(fingerX, fingerY, g.target) ?? { x: fingerX, y: fingerY };
       const target = document.elementFromPoint(x, y) ?? g.target;
       const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: 0, pointerId: g.id, pointerType: "mouse", isPrimary: true };
       target.dispatchEvent(new PointerEvent("pointermove", init));
@@ -132,6 +143,11 @@ export function useTouchMouseButtons(
       g.timer = null;
       setPress(null);
       if (latchedRef.current) setLatched(false);
+      if (!g.mouse) {
+        const aimed = aimRef.current(g.x, g.y, g.target);
+        if (aimed) { g.x = aimed.x; g.y = aimed.y; }
+        if (button === 2) navigator.vibrate?.(BUZZ_MS);
+      }
       mouse("pointermove", g, 0);
       mouse("pointerdown", g, button);
       mouse("pointerup", g, button);
@@ -172,7 +188,8 @@ export function useTouchMouseButtons(
       const longPressMs = config.current.longPressMs;
       g.timer = setTimeout(() => {
         g.timer = null;
-        if (gesture === g && !g.fired && isSecondaryNow(gestureOf(g), config.current)) fire(g, 2);
+        // El tiempo ya ha pasado: no se vuelve a medir, que un reloj redondeado (Safari) podría decir una milésima menos y no haría nada.
+        if (gesture === g && !g.fired && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, 2);
       }, longPressMs);
       gesture = g;
       setPress({ x: g.x, y: g.y, startedAt: g.startedAt, longPressMs });
@@ -242,6 +259,9 @@ export function useTouchMouseButtons(
       if (gesture !== null || performance.now() - lastTouchEnd < 800) swallow(e);
     };
 
+    // Mantener el dedo no selecciona ni abre el menú del sistema (en iOS cortaría el gesto).
+    const style = ref.current?.style;
+    if (style) { style.userSelect = "none"; style.setProperty("-webkit-user-select", "none"); style.setProperty("-webkit-touch-callout", "none"); }
     const opts = { capture: true, passive: false } as const;
     window.addEventListener("pointerdown", onDown, opts);
     window.addEventListener("pointermove", onMove, opts);

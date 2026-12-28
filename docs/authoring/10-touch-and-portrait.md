@@ -3,6 +3,19 @@
 Dos piezas del renderer (`@pointclick-engine/engine-renderer-r3f`) para llevar a móvil un juego pensado para ratón
 sin cambiar su lógica. La demo de referencia es `apps/web-demo/app/demos/bass-ref/BassRef.tsx`.
 
+## Los dedos no son un ratón: qué hace el motor solo
+
+| Problema | Qué hace por defecto |
+|---|---|
+| El dedo tapa lo que toca y cae al lado | Tocar junto a un hotspot cuenta como tocarlo: lo que mide menos de 72 px CSS (`TOUCH_TARGET_PX`) recibe hasta 24 de margen a cada lado; lo grande, nada, para poder tocar el suelo de al lado. Si hay algo justo debajo, gana eso |
+| El pulgar tiembla al mantenerlo | La pulsación larga aguanta 16 px de movimiento, dura 400 ms y el móvil vibra un instante |
+| El joystick se empuja torcido | Andando contra el borde del suelo se resbala, también por un suelo escalonado (`stepInsideWalkable`) |
+| iOS selecciona texto o abre su menú | Desactivado en la zona de juego |
+
+Con ratón no cambia nada. Vale para el visor tal cual y para `useTouchMouseButtons`. Un juego con **sus propias zonas** le pasa `aim`, con la función
+`aimAt(punto, rectángulos)` (Queen lo hace así); uno que pinta algo encima de la sala lo apaga mientras tanto (BASS, con su barra de objetos).
+`npm run smoke:touch` lo prueba con toques desviados. **Prueba siempre fuera del centro**: con un clic exacto todo parece ir bien.
+
 ## Clic derecho en táctil: `useTouchMouseButtons`
 
 Las aventuras de dos botones (BASS: izquierdo mira y derecho usa; SCUMM: el derecho lanza el verbo por defecto)
@@ -12,10 +25,10 @@ entiende:
 | Gesto | Botón |
 |-------|-------|
 | Toque corto | izquierdo (`click`) |
-| Pulsación larga (450 ms) sin moverse | derecho (`contextmenu`) |
+| Pulsación larga (400 ms) sin moverse | derecho (`contextmenu`) |
 | Segundo dedo durante el toque | derecho |
 | Toque con «derecho fijado» | derecho (y se suelta solo) |
-| El dedo se desplaza más de 12 px | ningún clic: `onDrag(dx, dy, phase)` (mover la vista) |
+| El dedo se desplaza más de 16 px | ningún clic: `onDrag(dx, dy, phase)` (mover la vista) |
 
 ```tsx
 const fitRef = useRef<HTMLDivElement>(null);
@@ -95,3 +108,5 @@ ocupa toda la pantalla, de ancho y de alto: se recorta lo que no cabe, sin estir
 
 El joystick de la demo escribe en `useMobileInputStore`. Para que el motor lo lea, hay que pasar
 `spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}` al `GameViewportView`.
+
+No tapa lo que tiene debajo: un toque suelto sobre él, con algo de la escena ahí, es tocar eso.

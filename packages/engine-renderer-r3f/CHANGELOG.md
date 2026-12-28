@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Fingers are not a mouse.** A touch that lands beside a hotspot counts as on it, with no setup: anything narrower or shorter than 72 CSS px gets a margin of up to 24, in the viewport and in
+  `useTouchMouseButtons` (`aim`; `aimAt` for a game with zones of its own). A long press takes 400 ms, forgives 16 px of shaking and buzzes.
+
 ### Changed
 
 - **Breaking: a smaller API.** The root exports 51 names and every type; the parts of the viewport are in `/advanced`, which may change in any minor

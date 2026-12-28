@@ -9,13 +9,13 @@
 export interface TouchButtonsConfig {
   /** Tiempo de pulsación que la convierte en botón derecho. */
   longPressMs: number;
-  /** Desplazamiento máximo (px de pantalla) para que siga contando como toque. */
+  /** Desplazamiento máximo (px de pantalla) para que siga contando como toque: un pulgar apoyado rueda y tiembla. */
   slopPx: number;
   /** Un segundo dedo durante el toque lo hace botón derecho. */
   twoFingerSecondary: boolean;
 }
 
-export const TOUCH_BUTTONS_DEFAULTS: TouchButtonsConfig = { longPressMs: 450, slopPx: 12, twoFingerSecondary: true };
+export const TOUCH_BUTTONS_DEFAULTS: TouchButtonsConfig = { longPressMs: 400, slopPx: 16, twoFingerSecondary: true };
 
 export type MouseButton = 0 | 2;
 

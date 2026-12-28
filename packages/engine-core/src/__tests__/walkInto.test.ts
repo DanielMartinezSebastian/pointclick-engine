@@ -112,7 +112,14 @@ describe("stepInsideWalkable", () => {
   it("dobla una esquina que le corta el paso por poco, no una lejana", () => {
     const corner: GameVec2[] = [[-5, -5], [0, -5], [0, 0], [5, 0], [5, 5], [-5, 5]];
     expect(step([-0.1, -0.5], [0.1, 0], [0, 0], corner)).toEqual([0, 0.1]);
-    expect(step([-0.1, -3], [0.1, 0], [0, 0], corner)).toEqual([0, 0]);
+    expect(step([-0.1, -4.9], [0.1, 0], [0, 0], corner)).toEqual([0, 0]);
+  });
+
+  it("con el joystick torcido hacia la pared baja el escalón y sigue, sin quedarse clavado", () => {
+    const stairs: GameVec2[] = [[-5, 3], [0, 3], [0, 0], [5, 0], [5, 8], [-5, 8]];
+    let at: GameVec2 = [2, 0.05];
+    for (let i = 0; i < 120; i++) { const [x, z] = step(at, [-0.1, -0.15], [0, 0], stairs); at = [at[0] + x, at[1] + z]; }
+    expect(at[0]).toBeLessThan(-3);
   });
 
   it("fuera del suelo deja volver, no alejarse", () => {

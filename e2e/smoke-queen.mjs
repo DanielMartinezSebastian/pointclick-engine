@@ -34,6 +34,10 @@ try {
   const room = () => page.evaluate(() => window.queen.world.room());
   check("y sigue donde estaba", (await room()) === new Map(JUNGLE).get("q.room"), `sala ${await room()}`);
 
+  // Las salas vecinas se adelantan: al llegar a ellas no hay que esperar.
+  const early = await page.evaluate(() => ({ rooms: window.queen.nearby(), seen: performance.getEntriesByType("resource").map((r) => r.name) }));
+  check("las salas de al lado se descargan de fondo", early.rooms.length > 0 && early.rooms.every((n) => early.seen.some((url) => url.includes(`/r${n}/back`))), `vecinas ${early.rooms}`);
+
   // La orden: verbo, y con «dar», dos cosas.
   const verb = (name) => page.getByRole("button", { name, exact: true }), pressed = (name) => verb(name).getAttribute("aria-pressed");
   const order = () => page.locator("canvas, svg, [aria-label]").evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")).filter(Boolean).join(" | "));

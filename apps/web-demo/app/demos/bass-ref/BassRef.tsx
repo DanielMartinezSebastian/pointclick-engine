@@ -9,7 +9,7 @@ import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-
 import { GameViewportView, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
-import {
+import { bassAim,
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
@@ -193,7 +193,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   // mientras habla alguien, a quien habla; arrastrar y pellizcar mueven la vista, y a los pocos segundos vuelve.
   const { fitRef, windowRef, roomRef: screenRef, camera, pixel: pxPerNative, press } = usePixelStage({
     grid: [NATIVE_W, ROOM_ROWS], pixel: [5, 6], zoom: cover ? 1 : 0, wheel: fillView && !mobile && !wholeView,
-    touch: { enabled: cover, pinch: mobile, mouse: !mobile, hover: mobile && magnifier }, onMove: moved,
+    touch: { enabled: cover, pinch: mobile, mouse: !mobile, hover: mobile && magnifier, aim: bassAim }, onMove: moved,
     follow: () => {
       // Mientras carga la sala nueva se ve quieta la anterior: la cámara la espera donde estaba.
       const waiting = seen.current && screenRef.current?.querySelector<HTMLElement>("[data-curtain]")?.style.opacity === "1";

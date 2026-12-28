@@ -94,8 +94,12 @@ export function clampToWalkable(point: GameVec2, walkable: GameSceneWalkable, in
 /** Separación del borde por defecto: el colisionador del jugador (0,55 x 0,18) y un poco más. */
 export const WALKABLE_CLEARANCE: GameVec2 = [0.65, 0.28];
 
-/** Lo que se aparta de lado, en x y en z, para doblar una esquina que le corta el paso por poco. */
-const CORNER: GameVec2 = [0.7, 1.2];
+/** Lo que se aparta de lado, en x y en z, para doblar una esquina que le corta el paso: un escalón de un suelo dibujado a cuadros. */
+const CORNER: GameVec2 = [0.7, 4];
+/** Empujando más torcido que esto, no se aparta en contra de lo que empuja. */
+const AGAINST = 0.75;
+/** Con la perspectiva del suelo, un paso en z se ve bastante más corto que uno en x. */
+const DEPTH_WEIGHT = 0.2;
 const AROUND: readonly GameVec2[] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /**
@@ -110,11 +114,8 @@ export function stepInsideWalkable(position: GameVec2, step: GameVec2, walkable:
   const free = fits(position);
   const inside = free || isInsideWalkable(position, walkable);
   const distance = inside ? 0 : distanceToWalkableEdge(position, walkable);
-  const allowed = ([x, z]: GameVec2) => {
-    const next: GameVec2 = [position[0] + x, position[1] + z];
-    if (free) return fits(next);
-    return isInsideWalkable(next, walkable) || (!inside && distanceToWalkableEdge(next, walkable) <= distance);
-  };
+  const stands = (next: GameVec2) => (free ? fits(next) : isInsideWalkable(next, walkable) || (!inside && distanceToWalkableEdge(next, walkable) <= distance));
+  const allowed = ([x, z]: GameVec2) => stands([position[0] + x, position[1] + z]);
   if (allowed(step)) return step;
 
   const slides: GameVec2[] = [[step[0], 0], [0, step[1]]];
@@ -126,22 +127,26 @@ export function stepInsideWalkable(position: GameVec2, step: GameVec2, walkable:
     slides.push([dx * along, dz * along]);
   }
   const progress = ([x, z]: GameVec2) => x * step[0] + z * step[1];
-  const slide = slides.filter((s) => progress(s) > 0).sort((a, b) => progress(b) - progress(a)).find(allowed);
+  const ways = slides.filter((s) => progress(s) > 0).sort((a, b) => progress(b) - progress(a));
+  // A la vista, lo que más empuja (en z se ve bastante menos). Se resbala por donde avance hacia ahí.
+  const main = Math.abs(step[0]) >= Math.abs(step[1]) * DEPTH_WEIGHT ? 0 : 1;
+  const slide = ways.find((s) => s[main] !== 0 && allowed(s));
   if (slide) return slide;
-  if (!free) return [0, 0];
+  const aside = () => ways.find(allowed) ?? ([0, 0] as GameVec2);
 
-  // Empuja de frente contra una esquina: si apartándose un poco cabe, se aparta.
-  const length = Math.hypot(step[0], step[1]);
-  const side: GameVec2 = Math.abs(step[0]) > Math.abs(step[1]) ? [0, length] : [length, 0];
-  const reach = Math.ceil((side[0] ? CORNER[0] : CORNER[1]) / length);
-  let open = [1, -1];
+  // Empuja contra una esquina o un escalón del borde: si apartándose un poco cabe, se aparta. Antes que irse de lado: un joystick torcido
+  // empuja también hacia la pared, y ahí se quedaría.
+  const length = Math.hypot(step[0], step[1]), other = main ? 0 : 1, forward: GameVec2 = main ? [0, step[1]] : [step[0], 0];
+  const tilt = (Math.abs(step[other]) * (main ? 1 : DEPTH_WEIGHT)) / (Math.abs(step[main]) * (main ? DEPTH_WEIGHT : 1));
+  const reach = Math.ceil(CORNER[other]! / length);
+  const shifted = (distance: number): GameVec2 => (main ? [position[0] + distance, position[1]] : [position[0], position[1] + distance]);
+  let open = [1, -1].filter((sign) => tilt <= AGAINST || sign * step[other]! >= 0);
   for (let i = 1; i <= reach && open.length > 0; i += 1) {
-    const shifted = (sign: number): GameVec2 => [position[0] + side[0] * sign * i, position[1] + side[1] * sign * i];
-    open = open.filter((sign) => fits(shifted(sign)));
+    open = open.filter((sign) => stands(shifted(length * sign * i)));
     for (const sign of open) {
-      const [x, z] = shifted(sign);
-      if (fits([x + step[0], z + step[1]])) return [side[0] * sign, side[1] * sign];
+      const [x, z] = shifted(length * sign * i);
+      if (stands([x + forward[0], z + forward[1]])) return main ? [length * sign, 0] : [0, length * sign];
     }
   }
-  return [0, 0];
+  return aside();
 }

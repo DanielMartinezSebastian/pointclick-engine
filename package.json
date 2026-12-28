@@ -19,6 +19,7 @@
     "smoke": "node e2e/smoke.mjs && node e2e/smoke-minimal.mjs && node e2e/smoke-adventure.mjs",
     "smoke:pixel-stage": "node e2e/smoke-pixel-stage.mjs",
     "smoke:create": "node e2e/smoke-create.mjs",
+    "smoke:touch": "node e2e/smoke-touch.mjs",
     "smoke:queen": "node e2e/smoke-queen.mjs",
     "smoke:stage-3d": "node e2e/smoke-stage-3d.mjs",
     "smoke:lighting": "node e2e/smoke-lighting.mjs",

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseE
 import { Vector3, type Group } from "three";
 import { act, evaluateCondition, getGameRuntime, getDialogueState, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA, characterHeightAt, getConditionContext, sceneProjection, systemClock } from "@pointclick-engine/engine-core/advanced";
-import { useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
+import { aimAtScene, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type TouchAim, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { DROP_HIT_SCALE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -128,6 +128,8 @@ export const setBassPixel = (pixel: [number, number] | null) => set({ pixel });
 export const useBassPixel = () => useUi().pixel;
 export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
 export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, menuPinned: !state.menuOpen, pointer: null });
+/** Con el dedo, lo de cerca cuenta como tocado; salvo con la barra de objetos abierta, que va encima de la sala. */
+export const bassAim: TouchAim = (x, y, target) => (state.menuOpen ? null : aimAtScene(x, y, target));
 /** Suelta el objeto de la mano (vuelve a la barra). */
 export const releaseBassItem = () => set({ held: null });
 /** Estado de los botones del móvil: lupa, barra abierta y el objeto que se lleva en la mano. */

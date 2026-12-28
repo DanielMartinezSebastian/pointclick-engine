@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { browserEnvironmentAdapter } from "../lib/platform-web";
 import FloatingJoystick from "./FloatingJoystick";
+import { aimAtScene } from "@pointclick-engine/engine-renderer-r3f";
 import { useMobileInputStore } from "../store/mobileInputStore";
 
 type JoystickMoveEvent = {
@@ -18,6 +19,38 @@ type JoystickManager = {
   on: (eventName: string, handler: (event: JoystickMoveEvent) => void) => void;
   destroy: () => void;
 };
+
+/** Un toque que no mueve el joystick: lo más que dura el dedo quieto antes de ser una pulsación larga, y lo que puede temblar. */
+const HOLD_MS = 400, STILL_PX = 10;
+
+/**
+ * El joystick no tapa lo que tiene debajo: tocarlo sin moverlo, con algo de la escena ahí, es tocar eso. Mantenido, el botón derecho.
+ */
+function useTouchThrough(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    let press: { id: number; x: number; y: number; at: number; still: boolean } | null = null;
+    const onDown = (e: PointerEvent) => { if (e.pointerType === "touch" && !press && ref.current?.contains(e.target as Node)) press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), still: true }; };
+    const onMove = (e: PointerEvent) => { if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > STILL_PX) press.still = false; };
+    const onUp = (e: PointerEvent) => {
+      if (press?.id !== e.pointerId) return;
+      const { x, y, at, still } = press, canvas = document.elementsFromPoint(x, y).find((element) => element instanceof HTMLCanvasElement), aimed = canvas ? aimAtScene(x, y, canvas) : null;
+      press = null;
+      if (!still || !canvas || !aimed || e.type === "pointercancel") return;
+      const button = performance.now() - at >= HOLD_MS ? 2 : 0;
+      const init = { bubbles: true, cancelable: true, composed: true, clientX: aimed.x, clientY: aimed.y, pointerId: e.pointerId, pointerType: "mouse", isPrimary: true };
+      canvas.dispatchEvent(new PointerEvent("pointermove", init));
+      canvas.dispatchEvent(new PointerEvent("pointerdown", { ...init, button, buttons: button || 1 }));
+      canvas.dispatchEvent(new PointerEvent("pointerup", { ...init, button }));
+      canvas.dispatchEvent(new MouseEvent(button ? "contextmenu" : "click", { ...init, button }));
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
+    return () => { window.removeEventListener("pointerdown", onDown, true); window.removeEventListener("pointermove", onMove, true); window.removeEventListener("pointerup", onUp, true); window.removeEventListener("pointercancel", onUp, true); };
+  }, [ref, enabled]);
+}
 
 /**
  * Joystick virtual estático usando nipplejs (importado dinámicamente para
@@ -46,6 +79,8 @@ export default function Joystick({ floating = true, centered = false }: {
   const [isTouchDevice] = useState(
     () => browserEnvironmentAdapter.matchMedia("(pointer: coarse)").matches,
   );
+
+  useTouchThrough(containerRef, isTouchDevice);
 
   useEffect(() => {
     if (!isTouchDevice) return;

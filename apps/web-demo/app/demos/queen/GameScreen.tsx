@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncE
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getCurtainState } from "@pointclick-engine/engine-core/advanced";
-import { GameViewportView, hasSpeechSkip, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { aimAt, GameViewportView, hasSpeechSkip, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps, type TouchAim } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
@@ -50,9 +50,11 @@ function Speech({ words }: { words: Words | null }) {
   return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} pinned={now.pinned} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
-function Viewport({ runtime, first, coat, curtain }: { runtime: GameRuntime; first: string; coat: number; /** Tapa también los textos y los créditos. */ curtain: RefObject<HTMLElement | null> }) {
+function Viewport({ runtime, director, first, coat, curtain }: { runtime: GameRuntime; director: Director | null; first: string; coat: number; /** Tapa también los textos y los créditos. */ curtain: RefObject<HTMLElement | null> }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first, curtain });
-  return <GameViewportView controller={controller} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice}
+  // Las puertas están en las tablas del juego: el motor no las ve en la escena.
+  const sceneAhead = useCallback(() => ({ scenes: director?.nearby().map(sceneOf) ?? [] }), [director]);
+  return <GameViewportView controller={controller} sceneAhead={sceneAhead} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
@@ -89,6 +91,9 @@ const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
 const LETTER_PX = 2.2;
 /** De los pies de Joe al centro de su cuerpo, en filas. */
 const WAIST = 30;
+
+/** En la mochila los botones ya son grandes. */
+const SHELF = { ...TOUCH, aim: (() => null) as TouchAim };
 
 /** Las filas del juego que se ven: una escena entera, o la sala con la orden y el panel. */
 const VIEW_ROWS = { full: 200, room: 202 };
@@ -157,8 +162,23 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useQueenPreferences();
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
+  /** Un dedo que cae cerca de algo lo señala: sus zonas son del juego, no del motor. */
+  const aim = useCallback<TouchAim>((x, y) => {
+    const box = touchRef.current?.getBoundingClientRect();
+    if (!director || !box) return null;
+    const sx = box.width / columns, sy = box.height / rows;
+    let near = director.touchable().map(([n, x0, y0, x1, y1]) => ({ n, left: box.left + x0 * sx, top: box.top + y0 * sy, right: box.left + x1 * sx, bottom: box.top + y1 * sy }));
+    for (;;) {
+      const hit = aimAt([x, y], near);
+      if (!hit) return null;
+      const [ax, ay] = hit.at;
+      // Otra cosa, quizá oculta, puede tapar ese punto: entonces, la siguiente.
+      if (director.under((ax - box.left) / sx, (ay - box.top) / sy) === near[hit.index]!.n) return { x: ax, y: ay };
+      near = near.filter((_, index) => index !== hit.index);
+    }
+  }, [director, columns, rows]);
   const { fitRef, roomRef, roomStyle, camera, press: holding } = usePixelStage({
-    grid: [columns, rows], pixel: SCALE, deadZone: 0, smoothing: 0.12, wheel: fill && !full, touchRef, touch: { ...TOUCH, mouse: fill && !full },
+    grid: [columns, rows], pixel: SCALE, deadZone: 0, smoothing: 0.12, wheel: fill && !full, touchRef, touch: { ...TOUCH, aim, mouse: fill && !full },
     before: () => {
       const shown = director?.view(), room = shown?.room, fit = fitRef.current;
       if (!director || !shown || !fit || !room || room.size[0] !== columns || room.size[1] !== rows) return false; // React aún no ha cambiado de sala
@@ -181,7 +201,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   useEffect(() => { zoom.current = 1; }, [fill]);
   useEffect(() => { camera.setZoom(full ? 1 : zoom.current); }, [camera, full, fill]);
   const shelf = useRef<HTMLDivElement>(null);
-  useTouchMouseButtons(shelf, TOUCH);
+  useTouchMouseButtons(shelf, SHELF);
 
   /** Señala algo: completa la orden que haya. Sin ella, como en el original, el izquierdo va (o mira, en la mochila) y el derecho hace lo propio de esa cosa. */
   const pick = (n: number, right: boolean) => {
@@ -239,7 +259,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
       <div ref={fitRef} className={own.view} data-effect={effect ?? undefined} data-acting={(inScene && !question) || undefined}>
         <div ref={roomRef} className={own.room} data-queen-room="" style={{ ...roomStyle, "--px": `${SCALE[0]}px`, "--py": `${SCALE[1]}px` } as CSSProperties}>
-          {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} curtain={curtainRef} coat={now.coat} />}
+          {runtime && now && <Viewport runtime={runtime} director={director} first={sceneOf(now.room)} curtain={curtainRef} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} stretch={stretch} />)}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pushing at an angle along a stepped floor edge no longer pins the player there: they step aside and go on.
+
 ### Changed
 
 - **Breaking: a smaller API.** The root exports the 65 names a game needs, and every type. The rest is in `/advanced`, which may change in any
