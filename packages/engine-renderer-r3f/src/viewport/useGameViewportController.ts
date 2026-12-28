@@ -84,9 +84,9 @@ export type GameViewportControllerOptions = {
   startPersistence?: () => void | (() => void);
   /**
    * Al cambiar de escena, en vez de un fundido con el color de la cortina, se queda a la vista el último fotograma de la
-   * que se deja hasta que la nueva esté entera, y se corta a ella.
+   * que se deja hasta que la nueva esté entera, y se corta a ella. Como función, decide en cada cambio.
    */
-  holdFrame?: boolean;
+  holdFrame?: boolean | (() => boolean);
   /** Registra los eventos de runtime en consola. */
   debug?: boolean;
 };
@@ -169,7 +169,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     if (!el || el.style.opacity !== "1") return;
     // Force layout flush so the transition triggers on the next style change.
     el.getBoundingClientRect();
-    el.style.transition = holdFrameRef.current && el.querySelector("canvas:not([hidden])") ? "none" : "opacity 0.45s ease";
+    el.style.transition = el.querySelector("canvas:not([hidden])") ? "none" : "opacity 0.45s ease";
     el.style.opacity = "0";
     el.style.pointerEvents = "none";
   }, []);
@@ -186,7 +186,9 @@ export function useGameViewportController(options: GameViewportControllerOptions
     const el = fadeOverlayRef.current;
     if (!el) return;
     // Con `holdFrame`, la cortina es la sala que se deja, quieta; si ya estaba bajada, conserva la que tuviera.
-    if (holdFrameRef.current && el.style.opacity !== "1") {
+    const hold = typeof holdFrameRef.current === "function" ? holdFrameRef.current() : holdFrameRef.current;
+    if (!hold) for (const old of el.querySelectorAll("canvas")) old.remove();
+    if (hold && el.style.opacity !== "1") {
       const still = el.querySelector("canvas") ?? el.appendChild(document.createElement("canvas"));
       still.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
       still.hidden = !copyGameFrame(still);

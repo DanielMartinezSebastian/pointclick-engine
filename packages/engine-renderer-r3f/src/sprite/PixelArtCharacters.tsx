@@ -1,8 +1,8 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
-import { Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
+import { useLayoutEffect, useRef } from "react";
+import { NoToneMapping, Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
 import { depthRatioAt, useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
 
 /** Prioridad de `useFrame`: tras todas las fases del motor (la última, −0,5) y sin tomar el render. */
@@ -27,6 +27,14 @@ export function PixelArtCharacters() {
 function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
   const { scene, camera, size } = useThree();
   const entries = useRef(new Map<Mesh, Entry>());
+  // Cada color, como se pintó: la corrección de tono es para escenas iluminadas. Si solo la llevara el fondo, un dibujo con un trozo
+  // de fondo pegado enseñaría sus bordes.
+  const gl = useThree((s) => s.gl);
+  useLayoutEffect(() => {
+    const before = gl.toneMapping;
+    gl.toneMapping = NoToneMapping;
+    return () => { gl.toneMapping = before; };
+  }, [gl]);
 
   useFrame(() => {
     const [frameW, frameH] = pixelArt.frame;

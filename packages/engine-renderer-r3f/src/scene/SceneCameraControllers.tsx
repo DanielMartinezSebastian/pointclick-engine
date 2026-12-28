@@ -19,6 +19,7 @@ import { setCameraFollowOffset, viewToWorld, worldToView } from "./cameraFollow"
 export function CameraController() {
   const groundCenterXRef = useRef<number>(0);
   const prevSceneIdRef = useRef<string>("");
+  const halfViewWRef = useRef<number>(0);
   const sceneId = useSceneStore((s) => s.sceneId);
 
   useEffect(() => {
@@ -81,11 +82,13 @@ export function CameraController() {
     const clampedX =
       minCamX <= maxCamX ? MathUtils.clamp(targetX, minCamX, maxCamX) : groundCenterX;
 
-    // Snap camera position when scene changes, lerp for normal movement within scene
+    // Snap camera position when scene changes, lerp for normal movement within scene. A canvas that takes
+    // the new scene's size a few frames later changes the limits: that is not movement either.
     const isSceneTransition = prevSceneIdRef.current !== sceneId;
-    if (isSceneTransition) {
+    if (isSceneTransition || halfViewWRef.current !== halfViewW) {
       camera.position.setX(clampedX);
       prevSceneIdRef.current = sceneId;
+      halfViewWRef.current = halfViewW;
     } else {
       camera.position.setX(MathUtils.lerp(camera.position.x, clampedX, 0.1));
     }

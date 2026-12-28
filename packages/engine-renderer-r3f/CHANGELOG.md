@@ -15,6 +15,10 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 - Directional standing/speaking, character action clips, animated idle and weighted random idle gestures.
 - Companion path navigation and parking, scripted NPC playback, arrival facing, and interactive NPCs drawn by alternative scene sprites.
+- Pixel-art scenes (`pixelArt`) are drawn without tone mapping: every colour comes out as painted. Backgrounds used to be
+  darker than the sprites on them.
+- `holdFrame` also accepts a function that decides on each scene change. `copyGameFrame` is public.
+- The camera no longer slides into place when a scene of another size resizes the canvas.
 - `act.placePlayer` right after `act.changeScene` is no longer lost while the new scene mounts.
 - Player placement, scene sprite animations, pixel-art rendering, native-resolution windows and transparent-pixel depth handling.
 - Layered 2.5D composition, masks/parallax, lighting/normal maps, sprite and plane shadows, atmosphere/weather and camera effects.
