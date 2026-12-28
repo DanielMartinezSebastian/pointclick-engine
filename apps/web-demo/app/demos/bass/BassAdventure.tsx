@@ -29,6 +29,7 @@ import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
+import { frameChoices } from "../../components/monitor/monitors";
 import { BassCursor } from "../bass-ref/BassCursor";
 import { resetHelp } from "../bass-ref/helpTips";
 import { activateLang, readyVoices, strings, translateRules, useLang, useStrings, voiceUrls } from "../bass-ref/lang";
@@ -363,7 +364,7 @@ function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }
 function Options({ onBack }: { onBack: () => void }) {
   const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView } = useBassPreferences();
+  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView, frame } = useBassPreferences(), frames = frameChoices(lang);
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
@@ -385,6 +386,7 @@ function Options({ onBack }: { onBack: () => void }) {
           <MenuToggle label={t.subtitles} value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
           <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
           {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
+          {desktop && <MenuSelect label={frames.label} options={frames.options} value={frame} onChange={(id) => setBassPreferences({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
           {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
           <p className={theme.lead}>{t.kept}</p>
         </MenuSection>

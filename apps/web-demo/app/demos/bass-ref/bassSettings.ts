@@ -2,6 +2,7 @@
 // navegador y aparte de las partidas: cargar una no las cambia.
 import { useSyncExternalStore } from "react";
 import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "@pointclick-engine/engine-core";
+import { frameOf, SIMPLE, type FrameId } from "../../components/monitor/monitors";
 import { localStorageAdapter } from "../../lib/platform-web";
 
 const KEY = "pointclick-bass:settings";
@@ -16,8 +17,10 @@ export interface BassPreferences {
   bareView: boolean;
   /** Escritorio: el juego llena la ventana y la cámara sigue a Foster, en vez de verse la sala entera. */
   fillView: boolean;
+  /** Escritorio: el marco de la sala entera, el nuestro o un monitor antiguo. */
+  frame: FrameId;
 }
-const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: true, largeText: false, bareView: false, fillView: false };
+const DEFAULTS: BassPreferences = { language: null, voices: true, subtitles: true, largeText: false, bareView: false, fillView: false, frame: SIMPLE };
 const AUDIO: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 };
 
 export const bassAudioSettings = createAudioSettingsStore(AUDIO);
@@ -37,7 +40,7 @@ export function loadBassSettings() {
   try {
     const stored = JSON.parse(localStorageAdapter.getItem(KEY) ?? "{}") as Partial<BassPreferences> & { audio?: Partial<AudioSettings> };
     const audio = stored.audio ?? {};
-    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true };
+    preferences = { language: typeof stored.language === "string" ? stored.language : null, voices: stored.voices !== false, subtitles: stored.subtitles !== false, largeText: stored.largeText === true, bareView: stored.bareView === true, fillView: stored.fillView === true, frame: frameOf(stored.frame) };
     bassAudioSettings.hydrate({
       masterMuted: audio.masterMuted === true, masterVolume: number(audio.masterVolume, AUDIO.masterVolume), musicVolume: number(audio.musicVolume, AUDIO.musicVolume),
       sfxVolume: number(audio.sfxVolume, AUDIO.sfxVolume), voiceVolume: number(audio.voiceVolume, 1),

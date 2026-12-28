@@ -4,6 +4,8 @@ import { webStorage } from "@pointclick-engine/engine-renderer-r3f";
 export interface Preferences {
   /** La sala ocupa la ventana entera, en vez de verse entera como en el original. */
   fill: boolean;
+  /** El marco de la vista original: el sencillo o un monitor antiguo. */
+  frame: string;
   /** Sin nada que no sea del juego original (solo con ratón). */
   bare: boolean;
   /** Lo que se dice, también por escrito. Sin voces, se escribe siempre. */
@@ -13,7 +15,7 @@ export interface Preferences {
   /** Ya se le ha explicado cómo se juega. */
   helped: boolean;
 }
-const KEY = "queen:view", DEFAULTS: Preferences = { fill: false, bare: false, subtitles: true, textSpeed: 0.5, helped: false }, listeners = new Set<() => void>();
+const KEY = "queen:view", DEFAULTS: Preferences = { fill: false, frame: "simple", bare: false, subtitles: true, textSpeed: 0.5, helped: false }, listeners = new Set<() => void>();
 let known: Preferences | null = null;
 
 function stored(): Partial<Preferences> {

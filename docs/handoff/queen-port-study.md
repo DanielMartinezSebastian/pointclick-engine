@@ -80,6 +80,9 @@ Con `?test`, `queenAsk([{ index, text }])` enseña cualquier pregunta.
 **Acabado de los menús.** Piedra violácea y dorado para lo elegido, con los materiales de `docs/design/queen-game-menu/asset-kit/`
 reducidos en `public/assets/demos/queen-menu/`. El menú compartido admite el tema entero por variables CSS; sin ellas, el de BASS.
 
+**Monitores antiguos.** El marco de la vista original puede ser una habitación con un monitor (`app/components/monitor`), compartida
+con BASS. Solo con ratón y en ventanas de 1000 x 600 o más. Para añadir uno: su dibujo y el rectángulo de la pantalla en `monitors.ts`.
+
 **Lo que tapa a Joe** sale de los datos: en la habitación del hotel, la parte izquierda de la cama está pintada en el fondo y el suelo
 llega por encima de la sábana, así que en el original también la pisa.
 

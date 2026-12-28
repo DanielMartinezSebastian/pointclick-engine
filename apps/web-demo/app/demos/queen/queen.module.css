@@ -84,6 +84,11 @@
 .cursor { position: fixed; z-index: 1000; width: calc(var(--px) * 14); height: calc(var(--py) * 14); min-width: 28px; min-height: 34px; margin: calc(var(--py) * -1) 0 0 calc(var(--px) * -1); visibility: hidden; pointer-events: none; background: url(/assets/demos/queen/ui/cursor.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 @media (pointer: fine) { .page, .page * { cursor: none !important; } }
 
+/* Dentro de un monitor antiguo (components/monitor): el juego ocupa su pantalla, y los mandos van sobre la mesa. */
+.page[data-monitor] { --bar: 0px; --edge: 0px; --w: min(var(--screen-w), calc(var(--screen-h) * 320 / (202 * 1.2))); --journal-w: min(var(--screen-w), calc(var(--screen-h) * 320 / 240)); }
+.page[data-monitor] .game::before { display: none; }
+.page[data-monitor] .bar { position: fixed; z-index: 10; right: 14px; top: auto; bottom: 12px; }
+
 /* Llenar la ventana: el panel va bajo y de lado a lado, con la mochila más larga; el resto es para la sala, y los mandos, encima. */
 .page[data-fill] { --bar: 0px; --edge: 0px; --w: min(100vw, 92dvh); }
 .page[data-fill] .game::before { display: none; }

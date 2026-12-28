@@ -30,6 +30,9 @@
   background: #151417 url(/assets/demos/bass/ui/desktop-backdrop.webp) center / cover;
 }
 .page[data-framed] .bar { margin: 0; padding: 8px 16px; background: #171719; }
+/* Dentro de un monitor antiguo (components/monitor): el hueco es su pantalla, en el centro de la ventana. */
+.page[data-monitor] { position: relative; }
+.page[data-monitor] .fit { padding: calc((100dvh - var(--screen-h)) / 2) calc((100vw - var(--screen-w)) / 2); box-sizing: border-box; background: none; }
 .window { position: relative; }
 .chrome {
   position: absolute; inset: calc(-1 * (var(--title) + var(--edge))) calc(-1 * var(--edge)) calc(-1 * (var(--dock) + var(--edge))); container-type: size;

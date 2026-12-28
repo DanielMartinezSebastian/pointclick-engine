@@ -1,7 +1,9 @@
 "use client";
 // *Flight of the Amazon Queen*: portada, partida y menús.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSlider, menuStyles, MenuToggle, SlotsPanel, type MenuQuestion } from "../../components/game-menu/GameMenu";
+import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, type MenuQuestion } from "../../components/game-menu/GameMenu";
+import { MonitorScene } from "../../components/monitor/MonitorScene";
+import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { placeName } from "../../../demo-content/queen/places";
 import type { Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
@@ -23,10 +25,10 @@ export default function Queen() {
   const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(() => slots.list());
-  const { fill, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
+  const { fill, frame, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
-  const screen = useFullscreen();
+  const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang);
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
   useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(autosave.load()); setList(slots.list()); }); }, []);
@@ -55,7 +57,8 @@ export default function Queen() {
   const top = menu.at(-1), texts = useMemo(() => t.slots, [t]);
   const layer = (name: Menu | "title", children: React.ReactNode, label: string) => <MenuLayer key={name} label={label} active={(name === "title" ? !top : top === name) && !question} onBack={name === "title" ? undefined : back} dim={name !== "title"}>{children}</MenuLayer>;
   return (
-    <main className={own.page} data-fill={fill || undefined} data-bare={bare || undefined}>
+    <main className={own.page} data-fill={fill || undefined} data-bare={bare || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor) : undefined}>
+      {monitor && <MonitorScene monitor={monitor} />}
       {session && <GameScreen key={session.key} start={session.start} intro={session.intro} t={t} words={lang === "es" ? spanish : null} onReady={ready} onSettled={settled} onMenu={open} onJournal={openJournal} onEnd={() => setEnded(true)} paused={menu.length > 0 || question !== null} />}
       {!session && layer("title", (
         <div className={own.title}>
@@ -80,6 +83,7 @@ export default function Queen() {
           {screen.can && <MenuToggle label={t.full} value={screen.on} onChange={() => void toggleFullscreen()} />}
           <div className={own.mouseOnly}>
             <MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => prefer({ fill: id === "fill" })} />
+            <MenuSelect label={frames.label} options={frames.options} value={frameOf(frame)} onChange={(id) => prefer({ frame: id, ...(id === "simple" ? {} : { fill: false, bare: false }) })} />
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
           </div>
           <MenuSlider label={t.voice} value={volumes.voiceMuted ? 0 : volumes.voiceVolume ?? 1} onChange={(v) => { audio.setVoiceMuted(false); audio.setVoiceVolume(v); }} />

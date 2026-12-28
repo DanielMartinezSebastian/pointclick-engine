@@ -1,6 +1,6 @@
 /* El diario mide 320 x 200 píxeles del juego y se ve entero, como en el original. */
 .journal {
-  --w: min(100vw, calc(100dvh * 320 / 240)); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2);
+  --w: var(--journal-w, min(100vw, calc(100dvh * 320 / 240))); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2);
   position: relative; width: var(--w); height: calc(var(--py) * 200); overflow: hidden; background: url(/assets/demos/queen/journal/back.png) 0 0 / 100% 100%; image-rendering: pixelated;
 }
 .journal img { display: block; max-width: none; image-rendering: pixelated; pointer-events: none; }

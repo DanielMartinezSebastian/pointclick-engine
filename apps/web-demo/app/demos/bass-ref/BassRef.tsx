@@ -12,6 +12,8 @@ import {
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
+import { MonitorScene } from "../../components/monitor/MonitorScene";
+import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
 import { doneHelp } from "./helpTips";
@@ -181,7 +183,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const t = useStrings();
   const muted = useBassAudio().masterMuted;
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
-  const { largeText, bareView, fillView } = useBassPreferences();
+  const { largeText, bareView, fillView, frame } = useBassPreferences();
   useEffect(loadBassSettings, []);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
@@ -265,6 +267,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   }, [mobile, toggleBareView]);
   // El marco es para la sala entera; llenando la ventana, los controles van sueltos sobre el juego.
   const framed = !mobile && !bareView && !fillView;
+  // Un monitor antiguo, en vez de nuestro marco. Solo en la aventura: la referencia lleva una cabecera encima.
+  const chosen = useMonitor(frame), monitor = framed && onMenu ? chosen : null;
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     // La página entera: el juego y sus controles.
@@ -368,7 +372,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   );
 
   return (
-    <main ref={pageRef} className={own.page} data-mobile={mobile || undefined} data-framed={framed || undefined}>
+    <main ref={pageRef} className={own.page} data-mobile={mobile || undefined} data-framed={(framed && !monitor) || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor) : undefined}>
+      {monitor && <MonitorScene monitor={monitor} />}
       {!mobile && !bareView && !onMenu && (
         <header className={own.bar}>
           <a href="/demos">← Demos</a>
@@ -380,7 +385,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
         <div ref={fitRef} className={own.fit}>
           {/* La ventana mide lo que el juego; el marco y la barra salen de ella hacia fuera, sin tapar nada. */}
           <div ref={windowRef} className={own.window}>
-          {framed && (
+          {framed && !monitor && (
             <div className={own.chrome} data-testid="bass-chrome">
               <p className={own.chromeTitle}>Beneath a Steel Sky</p>
               <div className={own.dock} role="toolbar" aria-label={t.controls}>
@@ -400,7 +405,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
           </div>
           </div>
         </div>
-        {fillView && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
+        {(fillView || monitor) && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
         {mobile && <BassHelp top={menuOpen ? Math.round(26 * pxPerNative[1]) : 0} />}
         {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text={t.tapNames} /></p>}
         {/* Móvil, abajo a la izquierda (el joystick va a la derecha): objetos y lupa, los que más se usan, al alcance del
