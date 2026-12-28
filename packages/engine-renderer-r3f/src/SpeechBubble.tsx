@@ -2,21 +2,23 @@
 
 import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ShapeGeometry, type Group, type Mesh } from "three";
 
-import { getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/engine-core";
+import { getDialogState, getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/engine-core";
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { DEFAULT_SPEECH_LAYOUT, layoutSpeechText } from "./speech/speechLayout";
 import { speechFont, useSpeechMeasure } from "./speech/speechMeasure";
+import { SpeechVoiceContext } from "./speech/spokenLine";
 import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
 /**
  * Contrato del bocadillo. Un host puede dar el suyo (`speechBubble` de `GameViewportView`): se monta dentro
  * del grupo de quien habla, debe llamar a `onTypingDone(trigger)` al mostrar la linea completa y a
- * `onDismiss` al cerrarla (salvo `persistent`), y registrar su salto con `registerSpeechSkip`.
+ * `onDismiss` al cerrarla (salvo `persistent`), y registrar su salto con `registerSpeechSkip`. Todo eso, con la voz, lo hace
+ * `useSpokenLine` si el suyo enseña la frase entera.
  */
 export type SpeechBubbleProps = {
   text: string;
@@ -63,6 +65,8 @@ const BUBBLE_HEADROOM = -1;
 const MS_PER_WORD_READ = 286;
 const MIN_READ_MS = 2080;
 const MAX_READ_MS = 10400;
+/** Si la voz acaba antes que el texto, lo que aguanta la frase ya escrita. */
+const AFTER_VOICE_MS = 500;
 
 const BUBBLE_RENDER_ORDER = 20000;
 
@@ -94,6 +98,8 @@ export default function SpeechBubble({
   const normalizedText = useMemo(() => text.trim(), [text]);
   const [displayedText, setDisplayedText] = useState("");
   const [typed, setTyped] = useState(false);
+  const voices = useContext(SpeechVoiceContext), voicesRef = useRef(voices);
+  voicesRef.current = voices;
   /** Cancela el cierre pendiente. */
   const dismissTimerRef = useRef<(() => void) | null>(null);
   const skipTypingRef = useRef<(() => void) | null>(null);
@@ -160,17 +166,29 @@ export default function SpeechBubble({
     const close = () => {
       if (closed || !onDismiss || persistentRef.current) return;
       closed = true;
+      silence?.();
       dismissTimerRef.current?.();
       dismissTimerRef.current = null;
       onDismiss();
     };
 
+    // Con voz, la frase dura lo que la grabación; el texto se escribe a la vez.
+    const { voice: voiceId, ms } = getDialogState(), recording = voiceId === undefined ? null : voicesRef.current?.find(voiceId) ?? null;
+    let speaking = recording !== null, heard = false, written = false;
+    const silence = recording === null ? null : voicesRef.current!.player.say(recording, {
+      onEnd: () => { speaking = false; heard = true; if (written) waitToRead(); },
+      onFail: () => { speaking = false; if (written) waitToRead(); },
+    });
     const startDismissTimer = () => {
       setTyped(true);
+      written = true;
       onTypingDoneRef.current?.(trigger);
+      if (!speaking) waitToRead();
+    };
+    const waitToRead = () => {
       if (onDismiss && !persistentRef.current) {
         const wordCount = normalizedText.trim().split(/\s+/).filter(Boolean).length;
-        const readMs = clamp(wordCount * MS_PER_WORD_READ, MIN_READ_MS, MAX_READ_MS);
+        const readMs = heard ? AFTER_VOICE_MS : ms ?? clamp(wordCount * MS_PER_WORD_READ, MIN_READ_MS, MAX_READ_MS);
         dismissTimerRef.current = clock.setTimeout(close, readMs);
       }
     };
@@ -212,6 +230,8 @@ export default function SpeechBubble({
     timerHolder.current = clock.setTimeout(reveal, msPerChar);
 
     return () => {
+      closed = true;
+      silence?.();
       offSkip();
       skipRef.current = null;
       timerHolder.current?.();

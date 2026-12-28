@@ -269,6 +269,7 @@ describe("dialog / inventory commands", () => {
       text: "hola",
       dialogKey: "rt.dlg",
       source: "command",
+      voice: "rt.dlg",
     });
   });
 

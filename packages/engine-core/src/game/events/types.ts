@@ -51,7 +51,7 @@ export type GameEvent =
   | { type: "item:removed"; itemId: string }
   | { type: "inventory:full"; itemId: string }
   // Dialog
-  | { type: "dialog:triggered"; text: string; dialogKey?: string; source: string; speaker?: string }
+  | { type: "dialog:triggered"; text: string; dialogKey?: string; source: string; speaker?: string; voice?: string }
   | { type: "dialog:dismissed"; dialogKey?: string }
   // Transitions
   | { type: "transition:triggered"; transitionId: string; targetSceneId: string }

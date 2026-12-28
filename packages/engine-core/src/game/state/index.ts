@@ -105,6 +105,7 @@ export {
   type SnapshotMigration,
 } from "./saveGame";
 export { createSaveSlots, type SaveFormat, type SavedGame, type SaveSlotId, type SaveSlot, type SaveSlotInfo, type SaveSlotResult, type SaveSlots, type SaveSlotsOptions } from "./saveSlots";
+export { createPreferences, type Preferences, type PreferencesOptions } from "./preferences";
 export { createSaveGuard, type SaveGuard, type SaveGuardRuntime } from "./saveGuard";
 export { migrateLegacySave, LEGACY_SCENE_ID_STORAGE_KEY } from "./saveGameLegacy";
 export { useNpcMotionStore, npcMotionKey, type NpcMotionState } from "./npcMotionStore";

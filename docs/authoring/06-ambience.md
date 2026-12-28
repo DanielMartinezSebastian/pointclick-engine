@@ -371,3 +371,19 @@ imagen como si fuera de día.
   de huecos y lectura táctil. Usa `validateContent` y el recorrido de tu aventura
   ([guardado y tests](05-saving-and-testing.md)). Mide en el hardware objetivo;
   la [tabla de fps](../perf/README.md) de SwiftShader no representa una GPU móvil.
+
+## Voces de los personajes
+
+```tsx
+const settings = createAudioSettingsStore();
+// Un archivo por frase, con el nombre de su clave: /voces/guard.hello.mp3. `known` evita pedir las que no existen.
+const voice = createSpeechVoice(settings, voiceFiles("/voces", { known: new Set(["guard.hello"]) }));
+<GameViewport voice={voice} … />
+```
+
+- La frase dura lo que su grabación. Si no la tiene, no llega a sonar o la voz está sin volumen, dura lo que pide su texto. Un clic corta las
+  dos, y la pausa las detiene.
+- Otro nombre para la grabación: `act.say("hello", "guard", { voice: "G01" })`, `voice` en un nodo de diálogo, o `voices` en una regla con varias
+  frases, en su mismo orden. `ms` fija lo que dura sin voz.
+- Miles de frases: `packVoices` y `createVoiceBank` las juntan en bloques; `createSpeechVoice(settings, (id) => bank.line(numero(id)))`.
+- Un bocadillo propio (`speechBubble`) que enseñe la frase entera usa `useSpokenLine(props, { duration })` y solo tiene que dibujar.

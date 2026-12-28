@@ -104,23 +104,22 @@ export function registerRuntimeExecutors(
   let activeDialogKey: string | undefined;
 
   commands.register("dialog:trigger", (cmd) => {
-    const phrases = ruleRegistry.get(cmd.dialogKey)?.phrases ?? [];
-    const text =
-      phrases.length > 0
-        ? phrases[Math.floor(Math.random() * phrases.length)]!
-        : cmd.dialogKey;
+    const rule = ruleRegistry.get(cmd.dialogKey), phrases = rule?.phrases ?? [];
+    const chosen = Math.floor(Math.random() * phrases.length);
+    const text = phrases[chosen] ?? cmd.dialogKey;
+    const voice = rule?.voices?.[chosen] ?? cmd.voice ?? cmd.dialogKey;
     activeDialogKey = cmd.dialogKey;
     const speaker = cmd.speaker;
     if (config.dialogAdapter) {
       if (speaker !== undefined) config.dialogAdapter.show(text, cmd.dialogKey, speaker);
       else config.dialogAdapter.show(text, cmd.dialogKey);
-    } else if (speaker !== undefined) useDialogStore.getState().show(text, cmd.dialogKey, speaker);
-    else useDialogStore.getState().show(text, cmd.dialogKey);
+    } else useDialogStore.getState().show(text, cmd.dialogKey, speaker, { voice, ms: cmd.ms });
     bus.emit("dialog:triggered", {
       type: "dialog:triggered",
       text,
       dialogKey: cmd.dialogKey,
       source: "command",
+      voice,
       ...(speaker !== undefined ? { speaker } : {}),
     });
   });

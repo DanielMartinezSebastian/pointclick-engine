@@ -22,6 +22,8 @@ export interface DialogueNode {
   speaker?: string;
   /** Clave de i18n; sin linea, el nodo solo ejecuta `do`. */
   line?: string;
+  /** Grabación de la línea; sin ella, la de su clave. */
+  voice?: string;
   /** Efectos al entrar en el nodo (se esperan antes de seguir). */
   do?: Script;
   /** Sin opciones visibles, avanza a `next`. */

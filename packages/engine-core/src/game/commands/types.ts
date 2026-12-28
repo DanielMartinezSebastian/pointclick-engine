@@ -34,7 +34,7 @@ export type GameCommand =
   /** Un verbo sobre un ítem del inventario (`verbs` del ítem; `use` es `inventory:use`). */
   | { type: "inventory:interact"; itemId: string; verb: Verb }
   // Dialog
-  | { type: "dialog:trigger"; dialogKey: string; speaker?: string }
+  | { type: "dialog:trigger"; dialogKey: string; speaker?: string; voice?: string; ms?: number }
   | { type: "dialog:dismiss" }
   // Transitions
   | { type: "transition:activate"; transitionId: string }

@@ -9,7 +9,7 @@ import type { Condition } from "./conditions";
  */
 export type Action =
   | { branch: Branch[] }
-  | { say: string; speaker?: string } // clave de dialogo; espera al cierre
+  | { say: string; speaker?: string; voice?: string; ms?: number } // clave de dialogo; espera al cierre
   | { setFlag: string; value?: FlagValue } // por defecto true
   | { giveItem: string }
   | { removeItem: string }
@@ -76,8 +76,12 @@ export const act = {
    */
   loop: (script: Script, options: { while?: Condition; label?: string } = {}): Action => ({ loop: script, ...options }),
   leave: (label: string | true = true, options: { again?: boolean } = {}): Action => ({ leave: label, ...options }),
-  say: (key: string, speaker?: string): Action =>
-    speaker === undefined ? { say: key } : { say: key, speaker },
+  /**
+   * Dice una frase y espera a que acabe: con voz, lo que dure la grabación (`voice`, o la de su clave); sin ella, `ms` o lo que pida
+   * su texto.
+   */
+  say: (key: string, speaker?: string, line: { voice?: string; ms?: number } = {}): Action =>
+    speaker === undefined ? { say: key, ...line } : { say: key, speaker, ...line },
   setFlag: (name: string, value?: FlagValue): Action =>
     value === undefined ? { setFlag: name } : { setFlag: name, value },
   giveItem: (id: string): Action => ({ giveItem: id }),

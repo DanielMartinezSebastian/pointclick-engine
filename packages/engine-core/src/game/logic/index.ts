@@ -27,3 +27,4 @@ export * from "./planarBody";
 export * from "./groundAreas";
 export * from "./planWalk";
 export * from "./walkBoxes";
+export * from "./bitmapFont";

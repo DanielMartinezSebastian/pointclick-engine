@@ -9,9 +9,12 @@ export interface VoiceLineCallbacks {
   onFail: () => void;
 }
 
+/** Una grabación: su dirección, o lo descargado (`null`, no la hay). */
+export type VoiceRecording = string | Promise<Blob | null>;
+
 export interface VoicePlayer {
   /** Dice una frase; la anterior se corta. Devuelve cómo pararla. */
-  say(recording: Promise<Blob | null>, callbacks: VoiceLineCallbacks): () => void;
+  say(recording: VoiceRecording, callbacks: VoiceLineCallbacks): () => void;
   /** Llamar dentro de un gesto (empezar a jugar): Safari en iOS solo deja sonar a elementos que ya sonaron en uno. */
   unlock(): void;
 }
@@ -39,7 +42,7 @@ export function createVoicePlayer(settings: AudioSettingsStore): VoicePlayer {
     },
     say(recording, { onStart, onEnd, onFail }) {
       current?.stop();
-      let over = false, url = "";
+      let over = false, url = "", owned = false;
       const el = audio();
       const line = { stop: () => finish() };
       const finish = (after?: () => void) => {
@@ -49,7 +52,7 @@ export function createVoicePlayer(settings: AudioSettingsStore): VoicePlayer {
         el.removeEventListener("ended", ended);
         el.removeEventListener("error", failed);
         if (current === line) { current = null; el.pause(); }
-        if (url) URL.revokeObjectURL(url);
+        if (owned) URL.revokeObjectURL(url);
         after?.();
       };
       const ended = () => finish(onEnd), failed = () => finish(onFail);
@@ -59,10 +62,11 @@ export function createVoicePlayer(settings: AudioSettingsStore): VoicePlayer {
         if (paused) el.pause(); else void play().catch(failed);
       });
       current = line;
-      void recording.then((blob) => {
+      void Promise.resolve(recording).then((blob) => {
         if (over) return;
         if (!blob || volume() <= 0) { failed(); return; }
-        url = URL.createObjectURL(blob);
+        owned = typeof blob !== "string";
+        url = typeof blob === "string" ? blob : URL.createObjectURL(blob);
         el.addEventListener("ended", ended);
         el.addEventListener("error", failed);
         el.src = url;

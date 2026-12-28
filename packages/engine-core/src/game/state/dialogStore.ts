@@ -11,10 +11,14 @@ export type DialogStoreState = {
   key: string | undefined;
   /** Quien habla (opcional; solo lo fija el secuenciador de guiones). */
   speaker?: string;
+  /** Nombre de su grabación (el renderer la busca en sus voces). */
+  voice?: string;
+  /** Lo que dura si no se oye (ms); sin él, según su texto. */
+  ms?: number;
   visible: boolean;
   /** Incrementado en cada `show()` para forzar re-animación del speech bubble. */
   triggerCount: number;
-  show: (text: string, key?: string, speaker?: string) => void;
+  show: (text: string, key?: string, speaker?: string, line?: { voice?: string; ms?: number }) => void;
   dismiss: () => void;
 };
 
@@ -23,11 +27,13 @@ export const useDialogStore = create<DialogStoreState>((set) => ({
   key: undefined,
   visible: false,
   triggerCount: 0,
-  show: (text, key, speaker) =>
+  show: (text, key, speaker, line) =>
     set((s) => ({
       text,
       key,
       speaker,
+      voice: line?.voice,
+      ms: line?.ms,
       visible: true,
       triggerCount: s.triggerCount + 1,
     })),

@@ -118,6 +118,7 @@ export function registerDialogueCommands(
       ctx.env.execute({
         type: "dialog:trigger",
         dialogKey: node.line!,
+        ...(node.voice !== undefined ? { voice: node.voice } : {}),
         ...(node.speaker !== undefined ? { speaker: node.speaker } : {}),
       });
     };

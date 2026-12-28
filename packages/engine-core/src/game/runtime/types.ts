@@ -127,6 +127,8 @@ export type GameItemConfig = {
 export type GameRuleConfig = {
   key: string;
   phrases: string[];
+  /** La grabación de cada frase, en el mismo orden. Sin ella, la que diga `act.say` o, si no, la clave. */
+  voices?: string[];
 };
 
 /** Eventos de runtime (legacy — mantenidos por backwards compat). */

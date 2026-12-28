@@ -21,6 +21,7 @@ import { SceneParticleField } from "../lighting/SceneParticleField";
 import { WeatherOverlay } from "../lighting/WeatherOverlay";
 import { PhysicsContext, type PhysicsBackend } from "../physics/backend";
 import { planarPhysics } from "../physics/planarPhysics";
+import { SpeechVoiceContext, type SpeechVoice } from "../speech/spokenLine";
 import { skipSpeech } from "../speechSkip";
 import type { SpeechBubbleProps } from "../SpeechBubble";
 import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
@@ -112,6 +113,11 @@ export type GameViewportViewProps = {
    */
   speechBubble?: ComponentType<SpeechBubbleProps>;
   /**
+   * Voces de los personajes (`createSpeechVoice`): cada frase dura lo que su grabación, se calla al saltarla y se detiene en la
+   * pausa. El primer toque en el juego las deja sonar donde el navegador lo exige.
+   */
+  voice?: SpeechVoice | null;
+  /**
    * Calidad de la luz y de los efectos de camara (ADR-0012). Luces: `low` 2, `medium` 4, `high` 8.
    * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Sin
    * ella, automatica (`autoLightingQuality`): `low` con un renderer de software o en un
@@ -173,6 +179,7 @@ export function GameViewportView({
   noActionDialogKey,
   dialogueChoices: DialogueChoicesComponent = DialogueChoices,
   speechBubble,
+  voice = null,
   lightingQuality: hostQuality,
   layout = "fullscreen",
   showPlayer = true,
@@ -255,8 +262,11 @@ export function GameViewportView({
   // Con un bocadillo abierto, un click o un toque en el juego lo salta (completa la linea o
   // la cierra) y no llega a la escena: ni anda ni activa nada. Se traga el gesto entero.
   const swallowGestureRef = useRef(false);
+  const voiceRef = useRef(voice), unlockedRef = useRef<SpeechVoice | null>(null);
+  voiceRef.current = voice;
   const handleCanvasPointerDown = useCallback((e: { stopPropagation: () => void }) => {
     useInventoryUiStore.getState().close();
+    if (voiceRef.current && unlockedRef.current !== voiceRef.current) { unlockedRef.current = voiceRef.current; voiceRef.current.player.unlock(); }
     swallowGestureRef.current = skipSpeech();
     if (swallowGestureRef.current) e.stopPropagation();
   }, []);
@@ -315,7 +325,7 @@ export function GameViewportView({
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
-        <PhysicsContext.Provider value={physics}><physics.World>
+        <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><physics.World>
           <Suspense fallback={null}>
             {showPlayer && <GameTouchSpriteRuntime
               showDebugGround={false}
@@ -386,7 +396,7 @@ export function GameViewportView({
             debug={debug}
             onTransitionTriggered={handleTransitionTriggered}
           />
-        </physics.World></PhysicsContext.Provider>
+        </physics.World></SpeechVoiceContext.Provider></PhysicsContext.Provider>
       </Canvas>
 
       {overlay}

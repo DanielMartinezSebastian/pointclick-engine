@@ -119,10 +119,15 @@ export { GameTouchSpriteRuntime } from "./GameTouchSpriteRuntime";
 export { HeldItem, heldItemGrip, heldItemLocal } from "./sprite/HeldItem";
 export type { HeldItemConfig, HeldItemView, HeldItemHand, HeldItemFrameAnchors } from "./sprite/HeldItem";
 export { default as SpeechBubble, type SpeechBubbleProps } from "./SpeechBubble";
-export { registerSpeechSkip } from "./speechSkip";
+export { hasSpeechSkip, registerSpeechSkip, skipSpeech } from "./speechSkip";
+export { createSpeechVoice, speakLine, SpeechVoiceContext, useSpokenLine, voiceFiles, type SpeechVoice, type SpokenLineOptions } from "./speech/spokenLine";
 export { SceneSpriteMeshes } from "./scene/SceneSprites";
 export { PixelArtCharacters } from "./sprite/PixelArtCharacters";
 export { useActionClip } from "./sprite/useActionClip";
+
+// Letra de mapa de bits, preferencias y pantalla
+export { BitmapText, renderBitmapText, useBitmapText, type BitmapTextImage, type BitmapTextStyle } from "./components/BitmapText";
+export { LYING_PHONE, TOUCH_SCREEN, useFullscreen, useMediaQuery, usePreferences, type Fullscreen } from "./hooks/useScreen";
 
 // Hotspots y verbos
 export { VerbMenu, type VerbMenuProps } from "./components/VerbMenu";
@@ -206,7 +211,7 @@ export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom
 export { loadImagePacks, registerImagePacks, type ImagePack, type ImagePackManifest } from "./scene/imagePacks";
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds, preloadImages } from "./scene/scenePreload";
 export { createVoiceBank, type VoiceBank, type VoiceBankIndex } from "./audio/voiceBank";
-export { createVoicePlayer, type VoiceLineCallbacks, type VoicePlayer } from "./audio/voicePlayer";
+export { createVoicePlayer, type VoiceLineCallbacks, type VoicePlayer, type VoiceRecording } from "./audio/voicePlayer";
 export { bindAudioPersistence, WebAudioAdapter } from "./audio/webAudioAdapter";
 export { webStorage } from "./adapters/webStorage";
 export { audioSource, preloadAudio } from "./audio/preloadAudio";

@@ -71,7 +71,7 @@ function field<T>(action: Action, key: string): T {
 }
 
 function sayExecutor(action: Action, ctx: ActionContext): Promise<void> {
-  const speaker = field<string | undefined>(action, "speaker");
+  const speaker = field<string | undefined>(action, "speaker"), voice = field<string | undefined>(action, "voice"), ms = field<number | undefined>(action, "ms");
   return ctx.wait((resolve) => {
     // Suscribir antes de despachar: el cierre podria ser sincrono.
     const off = ctx.env.on("dialog:dismissed", () => resolve());
@@ -79,6 +79,8 @@ function sayExecutor(action: Action, ctx: ActionContext): Promise<void> {
       type: "dialog:trigger",
       dialogKey: field<string>(action, "say"),
       ...(speaker !== undefined ? { speaker } : {}),
+      ...(voice !== undefined ? { voice } : {}),
+      ...(ms !== undefined ? { ms } : {}),
     });
     return off;
   });

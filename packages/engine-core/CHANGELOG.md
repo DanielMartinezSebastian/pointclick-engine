@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Voice is part of `say`**: `act.say(key, speaker, { voice, ms })`, `voice` on dialogue nodes and `voices` on rules (one per phrase). Without a
+  name, the recording is that of the key. `dialog:triggered` and the dialog store carry it.
+- `createPreferences`: validated player settings that survive broken or unavailable storage.
+- Bitmap fonts: `BitmapFont`, `wrapBitmapText`, `layoutBitmapText`, `plotBitmapText`, `fitBitmapText`, `outlineBitmap`.
 - **Bridges**: a `ground.areas` entry with `bridge: true` is another storey; people walk over it and under it, and routes find the way up.
   `on` puts a trap or a fence on a bridge. Drops higher than a step stop the player and the routes. `planWalk`, `stepOnGround`.
 - `walkBoxes`: floors made of linked boxes, as many classics stored them.
