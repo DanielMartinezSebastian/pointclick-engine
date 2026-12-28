@@ -30,7 +30,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeWalls, findPath, stepInsideWalkable, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, activeWalkable, activeWalls, findPath, getGameRuntime, groundRiseAt, stepInsideWalkable, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -286,8 +286,8 @@ export function GameTouchSpriteRuntime({
     const goal = autoGoalRef.current, body = characterBodyRef.current;
     if (!body) return;
     const p = body.translation(), v = body.linvel();
-    const { walkable } = useSceneStore.getState().scene.ground;
-    if (manualRef.current && walkable) {
+    const walkable = manualRef.current ? activeWalkable(useSceneStore.getState().scene.ground) : undefined;
+    if (walkable) {
       const [x, z] = stepInsideWalkable([p.x, p.z], [v.x * dt, v.z * dt], walkable);
       body.setLinvel({ x: x / dt, y: v.y, z: z / dt });
       // Lo que ha frenado el borde no es un muro para el deslizamiento del fotograma siguiente.
@@ -491,7 +491,7 @@ export function GameTouchSpriteRuntime({
       // Solo los muros que existen ahora (`when`): la puerta reparada abre su hueco.
       walls: [...activeWalls(scene.walls, getConditionContext())],
       interactions: scene.interactions,
-      walkable: scene.ground.walkable,
+      walkable: activeWalkable(scene.ground),
     });
 
     if (route && route.length > 0) {
@@ -732,6 +732,9 @@ export function GameTouchSpriteRuntime({
     };
   }, [cancelTarget, clearPressedKeys, sceneId, respawnSignal, setPlayerPosition]);
 
+  // Pisar una zona con guion corta el paseo que se había pedido con un clic.
+  useEffect(() => getGameRuntime()?.on("ground:areaEntered", ({ interrupts }) => { if (interrupts) cancelTarget(); }), [cancelTarget]);
+
   useEffect(() => {
     window.addEventListener("pointerup", stopWallInteraction);
     return () => {
@@ -752,8 +755,9 @@ export function GameTouchSpriteRuntime({
     // aventura sigue siendo un plano 2.5D: mantener el mínimo del centro del cuerpo
     // que usa sceneAuthoring, sin alterar posiciones elevadas.
     const bodyPosition = body.translation();
-    if (bodyPosition.y < ground.y + 1.1) {
-      body.setTranslation({ x: bodyPosition.x, y: ground.y + 1.15, z: bodyPosition.z });
+    const floorY = ground.y + groundRiseAt(activeGroundAreas(ground), bodyPosition.x, bodyPosition.z);
+    if (bodyPosition.y < floorY + 1.1) {
+      body.setTranslation({ x: bodyPosition.x, y: floorY + 1.15, z: bodyPosition.z });
       const velocity = body.linvel();
       body.setLinvel({ x: velocity.x, y: Math.max(0, velocity.y), z: velocity.z });
     }
@@ -791,7 +795,7 @@ export function GameTouchSpriteRuntime({
     const manualDirection = joystick.active
       ? { x: applyDeadzone(joystick.x, MOVEMENT_INPUT_DEADZONE), z: applyDeadzone(joystick.z, MOVEMENT_INPUT_DEADZONE) }
       : { x: Number(moveRight) - Number(moveLeft), z: Number(moveDown) - Number(moveUp) };
-    const crossing = !inputLocked && !inputBlocked && stepWalkInto(frameStartPos, manualDirection, { ...playableBounds, walkable: ground.walkable });
+    const crossing = !inputLocked && !inputBlocked && stepWalkInto(frameStartPos, manualDirection, { ...playableBounds, walkable: activeWalkable(ground) });
     const manualInputActive = (anyKeyPressed || joystick.active) && !inputBlocked && !crossing;
     const nextInputMode: "auto" | "keyboard" | "joystick" = joystick.active
       ? "joystick"

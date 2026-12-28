@@ -1,6 +1,6 @@
 import type { EventBus } from "../../events";
 import type { CommandHandler } from "../commands/CommandHandler";
-import { activeWalls, findPath, isStraightWalk } from "../logic";
+import { activeGroundAreas, activeWalkable, activeWalls, findPath, isStraightWalk, liftPath } from "../logic";
 import { getConditionContext } from "../narrative/conditions";
 import {
   useSceneStore,
@@ -61,7 +61,7 @@ export function registerRuntimeExecutors(
       state.playerPosition[2],
     ];
     // Un paseo de guion corto junto a un borde va recto: el margen de la ruta lo obligaría a dar un rodeo.
-    const { walkable } = state.scene.ground;
+    const walkable = activeWalkable(state.scene.ground);
     const straight = cmd.through && walkable && !state.scene.walls.length && !state.scene.interactions.length && isStraightWalk([from[0], from[2]], [cmd.position[0], cmd.position[2]], walkable);
     const pathResult = straight ? [{ x: cmd.position[0], z: cmd.position[2] }] : findPath({
       start: { x: from[0], z: from[2] },
@@ -75,19 +75,19 @@ export function registerRuntimeExecutors(
       // Solo los muros que existen ahora (`when`).
       walls: [...activeWalls(state.scene.walls, getConditionContext())],
       interactions: state.scene.interactions,
-      walkable: state.scene.ground.walkable,
+      walkable,
     });
 
     // Con `through`, el paseo termina en su destino aunque esté fuera de la zona transitable.
     const goal = { x: cmd.position[0], z: cmd.position[2] }, last = pathResult?.at(-1) ?? { x: from[0], z: from[2] };
     const route = cmd.through && Math.hypot(last.x - goal.x, last.z - goal.z) > 1e-3 ? [...(pathResult ?? []), goal] : pathResult;
     if (route && route.length > 0) {
-      // Siempre incluye el punto de partida para garantizar ≥2 puntos. La caminata es
-      // plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
+      // Siempre incluye el punto de partida para garantizar ≥2 puntos. Sin relieve la caminata
+      // es plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
       // `y` del suelo el renderer hundia el cuerpo en el suelo al terminar.
       const pathPoints: GameVec3[] = [
         from,
-        ...route.map((p) => [p.x, from[1], p.z] as GameVec3),
+        ...liftPath(from, route.map((p) => [p.x, from[1], p.z] as GameVec3), activeGroundAreas(state.scene.ground)),
       ];
       state.setPlayerWalkingState({
         targetPosition: cmd.position,

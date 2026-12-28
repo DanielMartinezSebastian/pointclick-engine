@@ -22,6 +22,30 @@ export interface GameSceneGround {
    * respeta y el renderer pone colisión en sus bordes. Sin ella, todo el rectángulo.
    */
   walkable?: GameSceneWalkable;
+  /** Partes del suelo con algo suyo: cerradas a ratos, con un guion al pisarlas, o más altas. */
+  areas?: GroundArea[];
+}
+
+/** Una zona del suelo (ADR-0025). Cada propiedad es independiente; pueden solaparse. */
+export interface GroundArea {
+  id: string;
+  /** Contorno en (x, z) de mundo. */
+  outline: GameVec2[];
+  /** Solo existe mientras se cumple. */
+  when?: Condition;
+  /** No se puede pisar: las rutas la rodean y quien va con teclado se para en su borde. */
+  blocked?: boolean;
+  /** Lo que sube (o baja) sobre `ground.y`: una tarima, un foso o una cuesta. Si se solapan, manda la última. */
+  height?: number | GroundSlope;
+  /** Guion al entrar andando. Corta lo que se estuviera haciendo; aparecer dentro no cuenta. */
+  onEnter?: Branch[];
+}
+
+/** Una cuesta o una escalera: sube de `heights[0]` en `from` a `heights[1]` en `to`. */
+export interface GroundSlope {
+  from: GameVec2;
+  to: GameVec2;
+  heights: [number, number];
 }
 
 /** Opciones de `ScenePlane.castShadow` (ADR-0017). */

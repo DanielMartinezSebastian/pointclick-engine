@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
-import { stepPlanarBody, useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, groundRiseAt, stepPlanarBody, useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import type { PhysicsActorProps, PhysicsBackend, PhysicsBody, PhysicsBox, PhysicsSolidProps } from "./backend";
@@ -52,7 +52,8 @@ function World({ children }: { children: ReactNode }) {
     if (world.actors.size === 0) return;
     pending.current += Math.min(Math.max(delta, 0), LONGEST_FRAME);
     if (pending.current >= TIMESTEP) {
-      const solids = readSolids(world), restY = () => useSceneStore.getState().scene.ground.y + REST_HEIGHT;
+      const { ground } = useSceneStore.getState().scene, areas = activeGroundAreas(ground), solids = readSolids(world);
+      const restY = (x: number, z: number) => ground.y + groundRiseAt(areas, x, z) + REST_HEIGHT;
       while (pending.current >= TIMESTEP) {
         for (const { body, previous } of world.actors) Object.assign(previous, body.position);
         for (const step of world.beforeStep) step.current(TIMESTEP);

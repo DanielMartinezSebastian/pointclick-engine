@@ -25,6 +25,7 @@ import { createSequencer } from "../narrative/sequencer";
 import { createNpcMotionController } from "../narrative/npcMotion";
 import { registerCombineCommands } from "../narrative/combine";
 import { registerHotspotCommands } from "../narrative/hotspots";
+import { wireGroundAreas } from "../narrative/groundTriggers";
 import { DEFAULT_VERBS, getVerbState } from "../state/verbStore";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
@@ -152,6 +153,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     getItem: (id) => itemRegistry.get(id),
   });
   registerInventoryCommands(commands, emitEvent);
+  const unwireGroundAreas = wireGroundAreas(emitEvent, (s) => { sequencer.run(s, { interrupt: true }); });
 
   const runtime: GameRuntime = {
     getScenes: () => Object.fromEntries(sceneRegistry),
@@ -185,6 +187,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
       sequencer.dispose();
       npcMotion.dispose();
       unwireWorldState();
+      unwireGroundAreas();
       unregisterExecutors();
       offTransitionTriggered();
       offCurtain();

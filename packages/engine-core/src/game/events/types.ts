@@ -111,6 +111,10 @@ export type GameEvent =
     }
   | { type: "item:interacted"; itemId: string; verb: Verb }
   | { type: "item:noAction"; itemId: string; verb: Verb; reason: "missing-item" | "no-rule" | "fallback" }
+  // Zonas del suelo (`ground.areas`)
+  /** `interrupts`: su guion corta lo que se estuviera haciendo. */
+  | { type: "ground:areaEntered"; areaId: string; interrupts: boolean }
+  | { type: "ground:areaLeft"; areaId: string }
   // Dialogue trees
   | { type: "dialogue:started"; dialogueId: string }
   | { type: "dialogue:nodeEntered"; dialogueId: string; nodeId: string }

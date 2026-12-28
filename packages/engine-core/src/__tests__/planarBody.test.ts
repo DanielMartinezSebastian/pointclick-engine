@@ -56,5 +56,8 @@ describe("cuerpo plano", () => {
     b.velocity.x = 3;
     stepPlanarBody(b, [], { dt: 1, restY: (x) => 1.15 + x / 3 });
     expect(b.position).toMatchObject({ x: expect.closeTo(3), y: expect.closeTo(2.15) });
+    b.velocity.x = -3;
+    stepPlanarBody(b, [], { dt: 1 / 2, restY: (x) => 1.15 + x / 3 });
+    expect(b.position.y).toBeCloseTo(1.65);
   });
 });

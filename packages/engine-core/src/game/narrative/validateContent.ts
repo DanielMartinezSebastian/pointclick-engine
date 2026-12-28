@@ -3,6 +3,7 @@ import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
 import { validateScenePlanes } from "./validatePlanes";
 import { validateSceneWeather } from "./validateWeather";
+import { activeWalkable } from "../logic/groundAreas";
 import { isInsideWalkable } from "../logic/walkable";
 import { DEFAULT_VERBS } from "../state/verbStore";
 import {
@@ -172,7 +173,16 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
  * escenas dentro de ella (si no, el jugador aparecería encerrado fuera de los bordes).
  */
 function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
-  const walkable = scene.ground.walkable;
+  const areas = scene.ground.areas ?? [];
+  checkDuplicates(ctx, "zona del suelo", `${base} > ground.areas`, areas.map((area) => area.id));
+  for (const area of areas) {
+    const where = `${base} > ground.area:${area.id}`;
+    if (area.outline.length < 3 || area.outline.flat().some((n) => !Number.isFinite(n))) report(ctx, "error", "invalid-ground-area", where, "el contorno necesita al menos 3 puntos (x, z) finitos");
+    scanCondition(ctx, area.when, `${where} > when`, { sceneId: scene.id });
+    scanBranches(ctx, area.onEnter, `${where} > onEnter`, { sceneId: scene.id });
+  }
+  // Las que se abren a ratos pueden tener el punto de aparición dentro: solo cuentan las cerradas siempre.
+  const walkable = activeWalkable({ ...scene.ground, areas: areas.filter((area) => area.when === undefined) });
   if (!walkable) return;
   const at = `${base} > ground.walkable`;
   const rings = [walkable.outline, ...(walkable.holes ?? [])];

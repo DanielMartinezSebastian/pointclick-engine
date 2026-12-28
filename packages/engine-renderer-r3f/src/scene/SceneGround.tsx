@@ -1,9 +1,11 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
+import { DoubleSide } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 
+import { useGroundAreas } from "./useGroundAreas";
 import { usePhysics, type PhysicsBox } from "../physics/backend";
 
 const checkerVertexShader = /* glsl */`
@@ -71,6 +73,8 @@ export function SceneGround({
     ];
   }, [width, depth]);
 
+  const areas = useGroundAreas();
+
   const cells = Math.max(segX, segZ);
   const checkerUniforms = useMemo(() => ({ uCells: { value: cells } }), [cells]);
 
@@ -111,6 +115,22 @@ export function SceneGround({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
+
+      {/* Lo que está a otra altura recoge el clic donde se ve; en debug, todas las zonas se dibujan. */}
+      {areas.map(({ area, geometry }) => (area.height !== undefined || debug) && (
+        <mesh
+          key={area.id}
+          geometry={geometry}
+          position={[0, ground.y + 0.03, 0]}
+          raycast={area.height === undefined ? () => null : undefined}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onClickWorld(e.point.x, e.point.z);
+          }}
+        >
+          <meshBasicMaterial color={area.blocked ? "#ff3b3b" : area.onEnter ? "#ffd23b" : "#3bb8ff"} side={DoubleSide} transparent opacity={debug ? 0.35 : 0} depthWrite={false} />
+        </mesh>
+      ))}
 
       {debug && (
         <>

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { stepNpcMotion } from "../sprite/npcMotion";
 
-test("avanza a velocidad constante sin cambiar la altura", () => {
-  expect(stepNpcMotion([0, 2, 0], [10, 9, 0], 0.05, 4, 2, "south")).toEqual({
-    position: [0.2, 2, 0], moving: true, facing: "east", arrived: false,
+test("avanza a velocidad constante y sube con su ruta", () => {
+  expect(stepNpcMotion([0, 2, 0], [10, 7, 0], 0.05, 4, 2, "south")).toEqual({
+    position: [0.2, 2.1, 0], moving: true, facing: "east", arrived: false,
   });
 });
 test.each([[1, 0, "east"], [-1, 0, "west"], [0, -1, "north"], [0, 1, "south"]] as const)(
