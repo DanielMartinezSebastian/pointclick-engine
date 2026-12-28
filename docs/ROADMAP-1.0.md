@@ -99,10 +99,15 @@ Aseprite, empaquetar para escritorio.
 
 ### Hecho (28-12-2026, sin publicar)
 
-- **1, verbos libres**, con «dar X a Y», respuesta por defecto y preferido por objeto. Falta que Queen los use.
-- **2, suelo por zonas** (`ground.areas`): cerradas, con altura o con guion ([ADR-0025](decisions/0025-floor-areas-and-volume.md)). Falta que Queen borre `logic/walk.ts`.
+- **1, verbos libres**, con «dar X a Y», respuesta por defecto y preferido por objeto. Queen los declara y lleva con ellos su orden; las 866 órdenes siguen en
+  su tabla, que es su contenido.
+- **2, suelo por zonas** (`ground.areas`): cerradas, con altura, con guion o puentes ([ADR-0025](decisions/0025-floor-areas-and-volume.md)). El suelo de Queen es de cajas
+  enlazadas: su `logic/walk.ts` es ahora `walkBoxes`, del motor.
+- **5, en parte**: `createSaveSlots` admite cualquier partida y lleva el guardado automático; borrado el `saves.ts` de Queen.
 - **6, física opcional** ([ADR-0024](decisions/0024-swappable-physics.md)): BASS baja de 1.550 a 732 KB; Queen, de 1.942 a 1.124.
 - **Fuera del plano**: cámara propia, personajes de mallas, escaleras y sombras ([guía](authoring/15-floor-areas-and-volume.md), `/lab/stage-3d`).
+
+- [Guía para pasar a la 0.7](releases/migration-0.7.md).
 
 ## 6. Riesgos
 
