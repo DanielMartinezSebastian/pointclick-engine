@@ -13,11 +13,11 @@
 - [x] 06 — `createPreferences` y `usePreferences`
 
 ## Entrega D: interfaz
-- [ ] 07 — Paquete `engine-ui`: menús
-- [ ] 08 — Marcos, pantallas antiguas y puntero
+- [x] 07 — Paquete `engine-ui`: menús, con un tema neutro para empezar
+- [x] 08 — Pantallas antiguas y puntero en `engine-ui`; los marcos son dibujos de la demo y se quedan en ella
 
 ## Entrega E: sueltas
-- [ ] 09 — Rutina de paseo para la portada
+- [x] 09 — Rutina de paseo para la portada: comparada, se queda en cada juego ([ADR-0026](../../decisions/0026-directed-scenes-stay-in-games.md))
 
 ## Entrega F: escenas dirigidas
-- [ ] 10 — Comparar `sky/runtime` con `director` y `troupe`, y decidir
+- [x] 10 — Comparar `sky/runtime` con `director` y `troupe`: se quedan en cada juego (mismo ADR)

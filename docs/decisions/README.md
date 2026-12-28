@@ -56,6 +56,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0020 — Sombras de sprites y máscara de luces](0020-sprite-shadows-and-light-masks.md) — dureza, `castShadows` y `affects` por luz; personajes e ítems proyectan sombra
 - [0021 — Movimiento y salidas independientes de los fps](0021-frame-rate-independent-movement.md) — salida por el paso entero, física sin pasarse, atasco por tiempo, reintento con orden nueva
 - [0022 — Cinemáticas y luz en el mundo](0022-cinematics-and-world-lighting.md) — ruta y planos con evaluación absoluta, luces del host, `lighting.space: "world"`, viewport sin jugador
+- [0026 — Las escenas dirigidas se quedan en cada juego](0026-directed-scenes-stay-in-games.md) — comparación de BASS y Queen, y por qué no hay un director común
 - [0025 — Zonas del suelo y escenas con volumen](0025-floor-areas-and-volume.md) — `ground.areas` (cerradas, con altura o con guion), cámara propia y personajes de mallas
 - [0024 — Física intercambiable](0024-swappable-physics.md) — una plana de serie, sin dependencias, y Rapier aparte para escenas con volumen
 - [0023 — Clima de pantalla](0023-screen-weather.md) — bruma que deriva, lluvia, nieve, ceniza, haces y relámpagos en un quad (`scene.weather`)

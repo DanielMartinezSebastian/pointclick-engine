@@ -23,10 +23,11 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 | Ver un trozo de la sala, con zoom | `createPixelCamera` | A quién sigue |
 | Carga rápida | `packImages` + `loadImagePacks`, `preloadScene`, `sceneAhead` | Qué salas y sonidos lanza cada rutina |
 | Sonido | `WebAudioAdapter`, `preloadAudio`, música por estado | Conversión a formatos web |
-| Voces | `packVoices` + `createVoiceBank`, `createVoicePlayer` | Número de frase → grabación |
+| Voces | `packVoices`, `createVoiceBank`, `createSpeechVoice` y `voice` en `act.say` | Número de frase → grabación |
 | Idiomas | `registerRule` cambia las frases en marcha; las claves no cambian | Textos por idioma, con la misma clave |
 | Partidas y pausa | `createSaveSlots` (con `format` si la partida es tuya), `createSaveGuard`, `webStorage`, `runtime.pause()` | Apuntar las rutinas antes de guardar |
-| Menús y letra original | — | En la demo: `components/game-menu` y `bassText.ts` sirven de plantilla |
+| Menús, pantalla antigua y puntero | `@pointclick-engine/engine-ui` | El tema: fuentes, marcos y colores en variables CSS |
+| Letra original | `BitmapFont`, `<BitmapText>` | Pasar su letra a `BitmapFont` (`bassText.ts` y `GameText.tsx` son dos ejemplos) |
 
 ## Orden que ha funcionado
 

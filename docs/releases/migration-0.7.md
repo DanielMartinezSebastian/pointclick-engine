@@ -39,6 +39,8 @@ Quien monte piezas sueltas del renderer (`SceneWalls`, `NpcSprite`…) sin `Game
 - `hotspot:noAction` puede traer `reason: "fallback"`: solo si declaras verbos con `fallback`.
 - `Verb` es ahora cualquier texto. Un `Record<Verb, …>` propio con solo tres claves sigue valiendo si lo escribes `Record<BuiltInVerb, …>`.
 
+- **Una frase sin regla** (`rules`) se busca ahora en el diccionario de idiomas antes de enseñar su clave: los textos pueden ir todos ahí.
+
 ## Sin cambios
 
 Las partidas guardadas, los guiones, los diálogos y las escenas son compatibles. Para las demás novedades, el

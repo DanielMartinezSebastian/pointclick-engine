@@ -1,6 +1,6 @@
 # Fase 26: lo que comparten las aventuras, al motor
 
-**Estado**: active (pedido del owner, 28-12-2026); hechas las tareas 01 y 02
+**Estado**: completed (28-12-2026)
 **Objetivo**: que una tercera aventura clásica se haga con contenido y aspecto propios, sin volver a escribir pantalla, zoom, menús, guardado ni textos.
 **Owner**: Daniel Martínez Sebastián
 **Duración estimada**: por entregas, cada una útil y publicable por separado
