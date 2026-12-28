@@ -55,13 +55,13 @@ export function Command({ text, color }: { text: string; color: string }) {
   return <p ref={ref} className={own.command} data-testid="queen-command" aria-label={text}>{letter && <span style={letter.style}><GameText text={text} color={color} max={letter.columns} /></span>}</p>;
 }
 
-/** Las respuestas ocupan también la línea de la orden, como en el original, y se reparten el alto. */
-export function Answers({ options, words, color, onAnswer }: { options: Option[]; words: Words | null; color: string; onAnswer: (index: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null), said = options.map(({ text }) => read(words, text.split("*")[0]!)), letter = useLetter(ref, said);
+/** Las respuestas ocupan también la línea de la orden, como en el original, y se reparten el alto. La señalada se enciende con el color de Joe. */
+export function Answers({ options, words, ink, onAnswer }: { options: Option[]; words: Words | null; ink: { answer: string; pointed: string }; onAnswer: (index: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null), said = options.map(({ text }) => read(words, text.split("*")[0]!)), letter = useLetter(ref, said), [pointed, setPointed] = useState(-1);
   return (
-    <div ref={ref} className={own.answers}>
+    <div ref={ref} className={own.answers} onPointerLeave={() => setPointed(-1)}>
       <ul data-testid="queen-answers" style={letter?.style}>
-        {options.map(({ index }, i) => <li key={index}><button type="button" aria-label={said[i]} onClick={() => onAnswer(index)}>{letter && <GameText text={said[i]!} color={color} max={letter.columns} left />}</button></li>)}
+        {options.map(({ index }, i) => <li key={index}><button type="button" aria-label={said[i]} onPointerEnter={() => setPointed(i)} onPointerDown={() => setPointed(i)} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setPointed(i); }} onClick={() => onAnswer(index)}>{letter && <GameText text={said[i]!} color={i === pointed ? ink.pointed : ink.answer} max={letter.columns} left />}</button></li>)}
       </ul>
     </div>
   );

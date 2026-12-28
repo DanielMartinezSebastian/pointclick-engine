@@ -67,7 +67,7 @@
 .answers ul { display: flex; flex-direction: column; justify-content: safe center; height: 100%; margin: 0; padding: 0; list-style: none; }
 .answers li { display: flex; flex: 0 1 var(--answer, 60px); min-height: fit-content; }
 .answers button { display: grid; align-items: center; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
-.answers button:is(:hover, :focus-visible) { background: #3c3d63; outline: none; }
+.answers button:focus-visible { outline: none; }
 
 /* Portada */
 .title { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; gap: 10px; padding: 3vh 16px 12px; background: linear-gradient(#0006, #000a), url(/assets/demos/queen/r11/back.png) center / cover; image-rendering: pixelated; overflow-y: auto; text-align: center; }

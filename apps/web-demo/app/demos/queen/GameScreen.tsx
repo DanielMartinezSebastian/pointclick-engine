@@ -81,7 +81,7 @@ const PANEL: QueenVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.LO
 const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.MOVE, g: VERB.GIVE, l: VERB.LOOK, p: VERB.PICK_UP, t: VERB.TALK, u: VERB.USE };
 /** El verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
 interface Order { verb: QueenVerb; first: number; name: string }
-const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#ffff30", names: "#9ff0a0" };
+const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#bbbbbb", pointed: "#ffff30", names: "#9ff0a0" };
 const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
 const NAMES_MS = 4000, NOTICE_MS = 3500;
 /** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
@@ -249,7 +249,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       </div>
       {!question && <Command text={command} color={order.verb ? INK.chosen : INK.hint} />}
       {question ? (
-        <Answers options={question.options} words={words} color={INK.answer} onAnswer={question.answer} />
+        <Answers options={question.options} words={words} ink={INK} onAnswer={question.answer} />
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
           <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v }); }} />)}</div>
