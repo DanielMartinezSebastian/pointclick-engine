@@ -7,7 +7,7 @@ import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const shots = process.env.EFFECTS_SHOTS;
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

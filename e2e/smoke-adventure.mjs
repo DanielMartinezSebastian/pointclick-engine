@@ -105,7 +105,7 @@ const check = async (name, ok, detail = "") => {
 
 const browser = await chromium.launch({
   headless: true,
-  args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
+  args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
 });
 // El smoke corre en español.
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "es-ES" });

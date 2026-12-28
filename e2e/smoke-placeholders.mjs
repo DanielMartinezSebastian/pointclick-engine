@@ -7,7 +7,7 @@ import sharp from "sharp";
 const base = process.argv[2] ?? "http://localhost:3000", output = ".playwright-mcp/placeholders";
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 const floorZ = (row) => Math.round((25 + ((540 - row) * 19.28 / 1080 - (-2.3 - 5.4) * Math.cos(.24)) / -Math.sin(.24)) * 100) / 100;
 

@@ -16,7 +16,7 @@ assert.equal(pixel(near, 50, 30)[3], 255, "damero opaco");
 for (const [x, y] of [[350, 280], [1250, 100], [800, 300]]) assert.deepEqual(pixel(near, x, y), pixel(original, x, y), "arquitectura original intacta");
 console.log("PASS alfa de cielo, damero protegido y píxeles originales en arquitectura");
 
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errors = [];
 async function open(position, flags = {}, viewport = { width: 1280, height: 720 }, waypoints = [], inventory = []) {
   const context = await browser.newContext({ viewport, locale: "es-ES", reducedMotion: "reduce", isMobile: viewport.width < 900, hasTouch: viewport.width < 900 });

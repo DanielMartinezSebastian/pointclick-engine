@@ -10,7 +10,7 @@ const artifacts = ".playwright-mcp/planes";
 await mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({
   headless: true,
-  args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const errors = [];
 

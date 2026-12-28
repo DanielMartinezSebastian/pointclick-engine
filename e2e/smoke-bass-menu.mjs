@@ -5,7 +5,7 @@ import { chromium, devices } from "playwright";
 
 const url = `${process.argv[2] ?? "http://localhost:3000"}/demos/bass`;
 const PREFIX = "pointclick-bass:v1:slot-";
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 
 async function open(options) {
   const context = await browser.newContext({ locale: "es-ES", ...options }), page = await context.newPage(), errors = [];

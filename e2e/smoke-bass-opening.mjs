@@ -8,7 +8,7 @@ const full = process.env.BASS_FULL === "1";
 const fullTexts = JSON.parse(readFileSync(new URL("../apps/web-demo/demo-content/bass-full/texts.json", import.meta.url), "utf8"));
 const projection = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
 
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ locale: "es-ES",  viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));

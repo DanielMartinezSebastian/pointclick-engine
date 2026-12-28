@@ -8,7 +8,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const output = ".playwright-mcp/depth";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true,
-  args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 function observe(page) {
   page.on("pageerror", (error) => errors.push(error.message));

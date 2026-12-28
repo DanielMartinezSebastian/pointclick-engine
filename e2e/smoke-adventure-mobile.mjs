@@ -9,7 +9,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const output = ".playwright-mcp/adventure-mobile";
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("adventure:pointclick-save") ?? "null"));
 const player = (page) => page.getByTestId("adventure-player").getAttribute("data-player").then((v) => v?.split(",").map(Number));

@@ -11,7 +11,7 @@ import { expect } from "@playwright/test";
 const base = process.argv[2] ?? "http://localhost:3000";
 const ROOM = new URL("../apps/web-demo/adventure-content/layout/adv-room.json", import.meta.url);
 const original = readFileSync(ROOM, "utf8");
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 let passed = 0, failed = 0;
 const check = async (name, fn) => {

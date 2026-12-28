@@ -10,7 +10,7 @@ const bench = process.argv.includes("--bench");
 const output = ".playwright-mcp/c012";
 await mkdir(output, { recursive: true });
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errors = [], rows = [];
 const stage = (page) => page.getByTestId("flashlight-stage");
 const number = async (page, attr) => +(await stage(page).getAttribute(`data-${attr}`));

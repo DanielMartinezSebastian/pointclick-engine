@@ -33,7 +33,7 @@ const renderer = (page) => page.evaluate(() => {
   return { vendor: gl.getParameter(ext?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR), renderer: gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) };
 });
 async function probe(args) {
-  const browser = await chromium.launch({ headless: true, args });
+  const browser = await chromium.launch({ headless: true, args: ["--mute-audio", ...args] });
   try { const page = await browser.newPage(); return { ...await renderer(page), chrome: browser.version() }; }
   finally { await browser.close(); }
 }
@@ -115,7 +115,7 @@ console.log(`Renderer forzado: ${software.renderer}`);
 const modes = [{ name: "software", args: softwareArgs }, ...(physical ? [{ name: "native", args: [] }] : [])];
 await mkdir("output/perf", { recursive: true });
 for (const mode of modes) {
-  const browser = await chromium.launch({ headless: true, args: [...mode.args, "--autoplay-policy=no-user-gesture-required"] });
+  const browser = await chromium.launch({ headless: true, args: ["--mute-audio", ...mode.args, "--autoplay-policy=no-user-gesture-required"] });
   try {
     for (const profile of profiles) for (const scenario of routes) {
       const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.mobile, hasTouch: profile.mobile, deviceScaleFactor: 1, locale: "es-ES", reducedMotion: "no-preference" });

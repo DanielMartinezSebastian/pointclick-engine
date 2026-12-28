@@ -9,7 +9,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const output = ".playwright-mcp/offline-font";
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const external = [], errors = [], fonts = [];
 const isExternal = (url) => /^https?:/.test(url) && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 // Primer bocadillo del Programador, sobre la franja superior de la habitación.

@@ -8,7 +8,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 const output = ".playwright-mcp/magma";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 function observe(page) {
   page.on("pageerror", (e) => errors.push(e.message));

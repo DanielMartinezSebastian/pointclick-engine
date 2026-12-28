@@ -8,7 +8,7 @@ import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const shots = process.env.CITY_SHOTS;
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errors = [];
 let page = null;
 /** Una pestaña nueva por carga: con WebGL por software, salir de una página que pinta sin parar se atasca. */

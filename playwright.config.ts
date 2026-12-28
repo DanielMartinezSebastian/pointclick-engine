@@ -12,6 +12,7 @@ export default defineConfig({
     screenshot: "on",
     launchOptions: {
       args: [
+        "--mute-audio",
         // Evitar que Chrome pause requestAnimationFrame en tabs de fondo o tras inactividad.
         // Esto permite que el loop de Three.js/Rapier siga corriendo durante los waits del test.
         "--disable-background-timer-throttling",

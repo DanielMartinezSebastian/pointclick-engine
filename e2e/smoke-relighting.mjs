@@ -8,7 +8,7 @@ import sharp from "sharp";
 const base = process.argv[2] ?? "http://localhost:3000";
 const artifacts = ".playwright-mcp/relighting";
 await mkdir(artifacts, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

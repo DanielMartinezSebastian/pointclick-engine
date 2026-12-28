@@ -7,7 +7,7 @@ import { smokeUrl } from "./smoke-timing.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const KEY = "pointclick.lighting.published.v1.adv-room";
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 const observe = (page) => {
   page.on("pageerror", (e) => errors.push(e.message));

@@ -5,7 +5,7 @@ import sharp from "sharp";
 const base = process.argv[2] ?? "http://localhost:3000";
 const output = "output/state-overlays";
 await fs.mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 async function open(sceneId, flags, reducedMotion = "no-preference") {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "es-ES", reducedMotion });

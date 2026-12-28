@@ -8,7 +8,7 @@ import { assertLayerVisibility } from "./foreground-visibility.mjs";
 const base = process.argv[2] ?? "http://localhost:3000", output = ".playwright-mcp/engine-foreground";
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 async function diff(a, b, region) {
   const { width, height } = await sharp(a).metadata();
