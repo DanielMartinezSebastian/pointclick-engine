@@ -1,12 +1,22 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { frameChoices, frameOf, MONITORS, SCENE, SIMPLE } from "./monitors";
+import { forWindow, frameChoices, frameOf, MONITORS, SCENE, SIMPLE, type Monitor } from "./monitors";
 
 it("cada monitor tiene su dibujo y la pantalla dentro de él", () => {
-  for (const [id, { image, screen: [x, y, w, h] }] of Object.entries(MONITORS)) {
-    expect([id, existsSync(path.join(process.cwd(), "public", image)), x > 0 && y > 0 && x + w < SCENE[0] && y + h < SCENE[1]]).toEqual([id, true, true]);
+  for (const [id, monitor] of Object.entries(MONITORS as Record<string, Monitor>)) for (const { image, size = SCENE, screen: [x, y, w, h] } of [monitor, ...(monitor.wide ? [monitor.wide] : [])]) {
+    expect([id, existsSync(path.join(process.cwd(), "public", image)), x > 0 && y > 0 && x + w < size[0] && y + h < size[1]]).toEqual([id, true, true]);
   }
+});
+
+it("los dos juegos llenan la pantalla de cada monitor, salvo un cinco por ciento", () => {
+  const GAMES = [320 / (202 * 1.2), 320 / (192 * 1.2)];
+  for (const [id, { screen: [, , w, h] }] of Object.entries(MONITORS)) for (const game of GAMES) expect([id, Math.min(w / h / game, game / (w / h)) > 0.945]).toEqual([id, true]);
+});
+
+it("en una ventana muy ancha entra el dibujo con más habitación, si lo hay", () => {
+  const temple: Monitor = MONITORS["queen-temple-pixel"], plain: Monitor = MONITORS["day-pixel"];
+  expect([forWindow(temple, 16 / 9).image === temple.image, forWindow(temple, 21 / 9).image === temple.wide!.image, forWindow(plain, 32 / 9) === plain]).toEqual([true, true, true]);
 });
 
 it("un marco guardado que ya no existe vuelve al sencillo", () => {

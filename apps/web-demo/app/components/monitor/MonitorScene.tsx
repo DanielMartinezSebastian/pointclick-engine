@@ -8,8 +8,10 @@ import own from "./monitor.module.css";
 export function MonitorScene({ monitor, picture }: { monitor: Monitor; /** Una captura en la pantalla, si no hay un juego que poner encima. */ picture?: string }) {
   return (
     <div className={own.scene} aria-hidden="true" data-testid="monitor">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable @next/next/no-img-element */}
+      <img alt="" className={own.beyond} src={monitor.image} />
       <img alt="" src={monitor.image} data-pixel={monitor.pixel || undefined} />
+      {/* eslint-enable @next/next/no-img-element */}
       <i style={picture ? { backgroundImage: `url(${picture})` } : undefined} />
     </div>
   );

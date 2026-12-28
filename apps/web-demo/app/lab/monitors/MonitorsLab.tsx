@@ -2,7 +2,7 @@
 // Los monitores antiguos con una captura de cada juego: cuánta habitación se ve y cómo quedaría una pantalla de tubo.
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
-import { MONITORS, monitorStyle, SCENE, type Monitor, type MonitorId } from "../../components/monitor/monitors";
+import { forWindow, MONITORS, monitorStyle, SCENE, type Monitor, type MonitorId } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { NO_SCREEN, screenTexts, type ScreenChoice } from "../../components/screen-effect/screens";
 import { loadBassSettings, setBassPreferences } from "../../demos/bass-ref/bassSettings";
@@ -16,9 +16,11 @@ const GAMES = {
   bass: { name: "Beneath a Steel Sky", image: "/assets/lab/monitors/bass.webp", href: "/demos/bass", rows: 192 },
 } as const;
 type GameId = keyof typeof GAMES;
+/** Proporciones de ventana para probar. */
+const WINDOWS: [name: string, ratio: number][] = [["4:3", 4 / 3], ["16:9", 16 / 9], ["21:9", 21 / 9], ["32:9", 32 / 9]];
 const GROUPS: { theme?: GameId; name: string }[] = [{ name: "Generales" }, { theme: "queen", name: GAMES.queen.name }, { theme: "bass", name: GAMES.bass.name }];
 /** Lo que se ve alrededor de la pantalla, en píxeles del dibujo: con el 0 % (como en los juegos), solo la carcasa; con el 100 %, el dibujo entero. */
-const NEAR = { x: 60, y: 55 }, farOf = ({ screen: [, , w, h] }: Monitor) => ({ x: (SCENE[0] - w) / 2, y: (SCENE[1] - h) / 2 }), INSIDE: [string, string] = ["100cqw", "100cqh"];
+const NEAR = { x: 60, y: 55 }, farOf = ({ size = SCENE, screen: [, , w, h] }: Monitor) => ({ x: (size[0] - w) / 2, y: (size[1] - h) / 2 }), INSIDE: [string, string] = ["100cqw", "100cqh"];
 /** El encaje se guarda en este navegador, uno por monitor y juego. */
 const KEY = "lab:monitors:fit", ZOOM: [number, number] = [0.8, 1.6], SHIFT = 0.2, FINE = 0.001;
 const FITS: { key: "zoom" | "x" | "y"; label: string; min: number; max: number }[] = [{ key: "zoom", label: "Tamaño", min: ZOOM[0], max: ZOOM[1] }, { key: "x", label: "Horizontal", min: -SHIFT, max: SHIFT }, { key: "y", label: "Vertical", min: -SHIFT, max: SHIFT }];
@@ -27,9 +29,9 @@ const percent = (value: number) => `${(value * 100).toFixed(1).replace(".", ",")
 const TEXTS = screenTexts("es");
 
 export default function MonitorsLab() {
-  const [id, setId] = useState<MonitorId>("night-pixel"), [game, setGame] = useState<GameId>("queen"), [room, setRoom] = useState(0), [choice, setChoice] = useState<ScreenChoice>(NO_SCREEN), [curve, setCurve] = useState(0);
-  const canvas = useRef<HTMLCanvasElement>(null), monitor: Monitor = MONITORS[id], far = farOf(monitor), { image, rows } = GAMES[game], screen = monitor.screen[2] / monitor.screen[3];
-  const [fits, setFits] = useState<Record<string, Fit>>({}), [copied, setCopied] = useState(false), which = `${id}/${game}`, chosen = fits[which] ?? WHOLE, dragging = useRef<{ x: number; y: number; fit: Fit } | null>(null);
+  const [id, setId] = useState<MonitorId>("night-pixel"), [game, setGame] = useState<GameId>("queen"), [room, setRoom] = useState(0), [ratio, setRatio] = useState(16 / 9), [choice, setChoice] = useState<ScreenChoice>(NO_SCREEN), [curve, setCurve] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null), chosenMonitor: Monitor = MONITORS[id], monitor = forWindow(chosenMonitor, ratio), far = farOf(monitor), { image, rows } = GAMES[game], screen = monitor.screen[2] / monitor.screen[3];
+  const [fits, setFits] = useState<Record<string, Fit>>({}), [copied, setCopied] = useState(false), which = `${id}${chosenMonitor.size ? ":fit" : ""}/${game}`, chosen = fits[which] ?? WHOLE, dragging = useRef<{ x: number; y: number; fit: Fit } | null>(null);
   useEffect(() => { queueMicrotask(() => { try { setFits(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Fit>); } catch { /* ilegible: todo entero */ } }); }, []);
   const adjust = (change: (now: Fit) => Partial<Fit>) => { setCopied(false); setFits((all) => {
     const now = all[which] ?? WHOLE, next = { ...now, ...change(now) }, made = { ...all, [which]: { fill: next.fill === true, zoom: within(next.zoom, ...ZOOM), x: within(next.x, -SHIFT, SHIFT), y: within(next.y, -SHIFT, SHIFT) } };
@@ -68,7 +70,7 @@ export default function MonitorsLab() {
       <header><div><p>Point & Click / Laboratorio de presentación</p><h1>Dentro del monitor.</h1></div><nav><a href="/lab">Todos los labs ↗</a><a href="/demos">Demos ↗</a></nav></header>
       <div className={styles.workspace}>
         <section>
-          <div className={styles.stage} data-testid="monitors-stage">
+          <div className={styles.stage} style={{ aspectRatio: ratio }} data-testid="monitors-stage">
             <div className={styles.view} data-monitor="" style={monitorStyle(monitor, { bezel: { x: mix(NEAR.x, far.x), y: mix(NEAR.y, far.y) }, room: INSIDE })}>
               <MonitorScene monitor={monitor} />
               <canvas ref={canvas} className={styles.screen} onWheel={wheel} onPointerDown={(e) => { dragging.current = { x: e.clientX, y: e.clientY, fit }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={drag} onPointerUp={() => { dragging.current = null; }} onPointerCancel={() => { dragging.current = null; }} role="img" aria-label={`${GAMES[game].name} en el monitor`} />
@@ -102,6 +104,8 @@ export default function MonitorsLab() {
           <p className={styles.note}>También puedes arrastrar la imagen, y ampliarla con Mayúsculas y la rueda. «Sin negro» la amplía lo justo para tapar bandas y esquinas, y se reajusta con la curvatura. Se guarda por monitor y juego.</p>
           <h2>La habitación</h2>
           <label className={styles.range} htmlFor="monitors-room"><span>Cuánta se ve<output>{room} %</output></span><input id="monitors-room" type="range" min={0} max={100} step={1} value={room} onChange={(e) => setRoom(Number(e.target.value))} /></label>
+          <div className={styles.buttons} role="group" aria-label="Ventana">{WINDOWS.map(([name, value]) => <button key={name} type="button" aria-pressed={value === ratio} onClick={() => setRatio(value)}>{name}</button>)}</div>
+          <p className={styles.note}>La ventana de quien juega puede ser más ancha: algunos ambientes tienen un dibujo ampliado, y en los demás el fondo sigue desenfocado.</p>
           <p className={styles.note}>Los juegos usan el 0 %: cuanta más habitación, más pequeño se ve el juego.</p>
           <h2>Pantalla antigua</h2>
           <div className={styles.buttons} role="group" aria-label={TEXTS.screen}>{TEXTS.screens.map(({ id: key, label }) => <button key={key} type="button" aria-pressed={key === choice.screen} onClick={() => setChoice((now) => ({ ...now, screen: key }))}>{label}</button>)}</div>
