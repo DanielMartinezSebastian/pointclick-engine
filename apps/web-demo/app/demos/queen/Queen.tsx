@@ -12,6 +12,7 @@ import { Journal, type Entry } from "./Journal";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { QueenCursor } from "./QueenCursor";
+import { TitleScene } from "./TitleScene";
 import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { chooseLang, currentLang, onLang } from "./language";
 import { onPreferences, prefer, preferences, serverPreferences, useFill } from "./preferences";
@@ -65,14 +66,17 @@ export default function Queen() {
       {!session && top === "settings" && <MonitorPreview frame={frameOf(frame)} picture="/assets/lab/monitors/queen.webp" />}
       {!session && layer("title", (
         <div className={own.title}>
-          <h1><span>Flight of the Amazon Queen</span></h1>
-          <p>{t.tagline}</p>
-          <div className={menuStyles.stack}>
-            {auto && <MenuButton primary detail={`${t.slots.place(auto.place)} · ${t.slots.duration(auto.playedMs)}`} data-testid="queen-continue" onClick={() => begin(auto)}>{t.continue}</MenuButton>}
-            <MenuButton primary={!auto} data-testid="queen-new" onClick={newGame}>{t.newGame}</MenuButton>
-            <MenuButton onClick={() => push("slots")}>{t.load}</MenuButton>
-            <MenuButton onClick={() => push("settings")}>{t.settings}</MenuButton>
-            <MenuButton onClick={() => push("about")}>{t.about}</MenuButton>
+          <TitleScene />
+          <div className={own.front}>
+            <h1><span>Flight of the Amazon Queen</span></h1>
+            <p>{t.tagline}</p>
+            <div className={menuStyles.stack}>
+              {auto && <MenuButton primary detail={`${t.slots.place(auto.place)} · ${t.slots.duration(auto.playedMs)}`} data-testid="queen-continue" onClick={() => begin(auto)}>{t.continue}</MenuButton>}
+              <MenuButton primary={!auto} data-testid="queen-new" onClick={newGame}>{t.newGame}</MenuButton>
+              <MenuButton onClick={() => push("slots")}>{t.load}</MenuButton>
+              <MenuButton onClick={() => push("settings")}>{t.settings}</MenuButton>
+              <MenuButton onClick={() => push("about")}>{t.about}</MenuButton>
+            </div>
           </div>
           <footer>© John Passfield &amp; Steven Stamatiadis. {t.modified} <a href="/demos">{t.exit}</a></footer>
         </div>
