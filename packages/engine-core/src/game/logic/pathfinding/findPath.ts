@@ -21,6 +21,7 @@ type MovementBounds = Pick<
   walkablePadding?: number;
   /** Al recortar esquinas, lo que se puede pisar fuera de `walkable`: los bordes trazados con una rejilla van a escalones. */
   slack?: number;
+  riseAt?: (x: number, z: number) => number;
 };
 
 /** A 2D opening hole within an obstacle (wall-local space). */
@@ -90,11 +91,15 @@ type FindPathOptions = {
   depthWeight?: number;
   /** Media anchura del jugador al recortar esquinas. Por defecto 0.28; casi nada si el suelo trae su `clearance`. */
   halfWidth?: number;
+  /** Altura del suelo en un punto: entre dos puntos seguidos con más desnivel que un escalón (`MAX_STEP`) no se pasa. */
+  riseAt?: (x: number, z: number) => number;
 };
 
 // Finer than the historical 0.9 so narrow passages between walls are
 // represented by at least one open cell and A* can route through them.
 const DEFAULT_CELL_SIZE = 0.5;
+/** Lo mismo que `MAX_FLOOR_STEP`. */
+const MAX_STEP = 0.6;
 /** Medio escalón de la rejilla de suelo más gruesa que se usa. */
 const STEP_SLACK = 0.35;
 /** Con el suelo trazado para los pies: cabe una celda en sus pasos más estrechos. */
@@ -146,8 +151,9 @@ export function findPath({
   walkablePadding = walkable?.clearance ? Math.min(...walkable.clearance) : DEFAULT_WALKABLE_PADDING,
   depthWeight = walkable?.clearance ? 0.3 : 1,
   halfWidth = walkable?.clearance ? 0.02 : PLAYER_PATH_HALF_WIDTH,
+  riseAt,
 }: FindPathOptions): MovementPoint[] | null {
-  const bounds: MovementBounds = walkable ? { ...rectBounds, walkable, walkablePadding } : rectBounds;
+  const bounds: MovementBounds = { ...rectBounds, ...(walkable ? { walkable, walkablePadding } : {}), ...(riseAt ? { riseAt } : {}) };
   // Un clic fuera de la zona (sobre una pared pintada) lleva al pie de esa pared.
   const goal = walkable ? toPoint(clampToWalkable([requestedGoal.x, requestedGoal.z], walkable, walkablePadding)) : requestedGoal;
 
@@ -239,6 +245,12 @@ export function findPath({
     return [goal];
   }
 
+  const rises = riseAt ? new Float64Array(cellCount).fill(NaN) : null;
+  const riseOf = (index: number) => {
+    if (Number.isNaN(rises![index]!)) { const cell = indexToGrid(index, width), p = gridToPoint(cell.x, cell.z, bounds, cellSize); rises![index] = riseAt!(p.x, p.z); }
+    return rises![index]!;
+  };
+
   const gScore = new Float64Array(cellCount).fill(Number.POSITIVE_INFINITY);
   const cameFrom = new Int32Array(cellCount).fill(-1);
   const closed = new Uint8Array(cellCount);
@@ -312,6 +324,8 @@ export function findPath({
           continue;
         }
       }
+
+      if (rises && Math.abs(riseOf(neighborIndex) - riseOf(currentIndex)) > MAX_STEP) continue;
 
       const tentativeGScore =
         gScore[currentIndex] + step(offsetX, offsetZ);
@@ -655,6 +669,7 @@ function isSegmentClear(
 ) {
   const distance = Math.hypot(goal.x - start.x, goal.z - start.z);
   const samples = Math.max(1, Math.ceil(distance / segmentSampleStep));
+  let rise = bounds.riseAt?.(start.x, start.z) ?? 0;
 
   for (let index = 0; index <= samples; index += 1) {
     const t = index / samples;
@@ -665,6 +680,11 @@ function isSegmentClear(
 
     if (isPointBlocked(point, bounds, obstacles)) {
       return false;
+    }
+    if (bounds.riseAt) {
+      const next = bounds.riseAt(point.x, point.z);
+      if (Math.abs(next - rise) > MAX_STEP) return false;
+      rise = next;
     }
   }
 

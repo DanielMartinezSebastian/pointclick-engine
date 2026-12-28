@@ -4,10 +4,12 @@ const box = (x0: number, z0: number, x1: number, z1: number): GameVec2[] => [[x0
 
 /** El suelo pintado queda 0,2 por encima de `ground.y`: así las mallas del decorado cuentan desde y = 0. */
 const FLOOR_Y = -0.2;
-export const DOCK = { x0: 2, x1: 9, z0: -5, z1: -0.5, height: 1.6 };
+export const DOCK = { x0: 2, x1: 9, z0: -5, z1: -0.5, height: 2.4 };
 /** La escalera sube hacia el fondo; la rampa, hacia la derecha. */
 export const STAIRS = { x0: 4, x1: 6.4, z0: -0.5, z1: 2.7, steps: 8 };
 export const RAMP = { x0: -2.6, x1: 2, z0: -4.6, z1: -2.4 };
+/** Una pasarela del muelle al otro lado de la verja: se pasa por encima y por debajo. */
+export const BRIDGE = { x0: -8.4, x1: DOCK.x0, z0: -1.9, z1: -0.7 };
 export const GATE = { x: -4.2, z0: -5, z1: 5 };
 export const LEVER = [-3.4, 1.1, -4.6] as const;
 export const PLATE = { x: 7.4, z: -2.8, half: 0.8 };
@@ -16,13 +18,7 @@ const AREAS: GroundArea[] = [
   { id: "ramp", outline: box(RAMP.x0, RAMP.z0, RAMP.x1, RAMP.z1), height: { from: [RAMP.x0, 0], to: [RAMP.x1, 0], heights: [0, DOCK.height] } },
   { id: "stairs", outline: box(STAIRS.x0, STAIRS.z0, STAIRS.x1, STAIRS.z1), height: { from: [0, STAIRS.z1], to: [0, STAIRS.z0], heights: [0, DOCK.height] } },
   { id: "dock", outline: box(DOCK.x0, DOCK.z0, DOCK.x1, DOCK.z1), height: DOCK.height },
-  // Los bordes del muelle: se sube por la rampa o por la escalera, no de un salto.
-  { id: "dock-front", outline: box(DOCK.x0, DOCK.z1 - 0.1, STAIRS.x0, DOCK.z1 + 0.2), blocked: true },
-  { id: "dock-front-right", outline: box(STAIRS.x1, DOCK.z1 - 0.1, DOCK.x1, DOCK.z1 + 0.2), blocked: true },
-  { id: "dock-side", outline: box(DOCK.x0 - 0.1, RAMP.z1, DOCK.x0 + 0.1, DOCK.z1), blocked: true },
-  { id: "ramp-side", outline: box(RAMP.x0 + 1, RAMP.z1, RAMP.x1, RAMP.z1 + 0.2), blocked: true },
-  { id: "stairs-left", outline: box(STAIRS.x0 - 0.2, STAIRS.z0, STAIRS.x0, STAIRS.z1 - 0.8), blocked: true },
-  { id: "stairs-right", outline: box(STAIRS.x1, STAIRS.z0, STAIRS.x1 + 0.2, STAIRS.z1 - 0.8), blocked: true },
+  { id: "bridge", outline: box(BRIDGE.x0, BRIDGE.z0, BRIDGE.x1, BRIDGE.z1), height: DOCK.height, bridge: true },
   { id: "gate", outline: box(GATE.x - 0.2, GATE.z0, GATE.x + 0.2, GATE.z1), blocked: true, when: { not: { flag: "gate.open" } } },
   { id: "plate", outline: box(PLATE.x - PLATE.half, PLATE.z - PLATE.half, PLATE.x + PLATE.half, PLATE.z + PLATE.half), onEnter: [
     { when: { not: { flag: "lamp.on" } }, do: [act.setFlag("lamp.on"), act.say("stage.plate")] },

@@ -20,8 +20,8 @@ export type PlanarBody = {
 export type PlanarStep = {
   /** Segundos. */
   dt: number;
-  /** Altura de `position` cuando descansa en el suelo, en ese punto. */
-  restY: (x: number, z: number) => number;
+  /** Altura de `position` cuando descansa en el suelo, en ese punto. `y` es la que tiene ahora: donde hay dos pisos, dice en cuál está. */
+  restY: (x: number, z: number, y: number) => number;
   gravity?: number;
   damping?: number;
 };
@@ -35,6 +35,8 @@ const SKIN = 1e-4;
 const STEP_HEIGHT = 0.1;
 /** Bajando una cuesta, los pies no se despegan si el suelo queda a menos de esto. */
 const STICK = 0.6;
+/** A esto del suelo ya lo pisa: la posición que se guarda va redondeada. */
+const FOOTING = 0.05;
 /** Lo más que avanza de una vez: más, y podría atravesar un muro fino. */
 const MAX_ADVANCE = 0.1;
 
@@ -66,7 +68,7 @@ export function stepPlanarBody(body: PlanarBody, solids: readonly PlanarSolid[],
   velocity.z *= brake;
   velocity.y = (velocity.y - gravity * dt) * brake;
 
-  const grounded = position.y <= restY(position.x, position.z) + SKIN;
+  const grounded = position.y <= restY(position.x, position.z, position.y) + FOOTING;
   let moveX = velocity.x * dt, moveZ = velocity.z * dt;
   if (moveX !== 0 || moveZ !== 0) {
     const free: PlanarSolid[] = [];
@@ -91,6 +93,6 @@ export function stepPlanarBody(body: PlanarBody, solids: readonly PlanarSolid[],
   }
 
   position.y += velocity.y * dt;
-  const rest = restY(position.x, position.z);
+  const rest = restY(position.x, position.z, position.y);
   if (position.y <= rest || (grounded && position.y - rest < STICK)) { position.y = rest; velocity.y = Math.max(0, velocity.y); }
 }

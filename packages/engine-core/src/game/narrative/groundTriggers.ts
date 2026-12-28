@@ -1,5 +1,5 @@
 import type { GameEvent } from "../events/types";
-import { activeGroundAreas, isInGroundArea } from "../logic/groundAreas";
+import { activeGroundAreas, BODY_REST_HEIGHT, floorAt, isInGroundArea } from "../logic/groundAreas";
 import { getInputLockState } from "../state/inputLockStore";
 import { useSceneStore } from "../state/sceneStore";
 import type { Script } from "./actions";
@@ -13,8 +13,9 @@ import { getConditionContext } from "./conditions";
 export function wireGroundAreas(emit: (event: GameEvent) => void, interrupt: (script: Script) => void): () => void {
   let inside = new Set<string>();
   const areasAt = (state: ReturnType<typeof useSceneStore.getState>) => {
-    const [x, , z] = state.playerPosition;
-    return activeGroundAreas(state.scene.ground).filter((area) => isInGroundArea(area, x, z));
+    const [x, y, z] = state.playerPosition, { ground } = state.scene, areas = activeGroundAreas(ground), floor = floorAt(areas, x, z, y - ground.y - BODY_REST_HEIGHT);
+    // En un puente, él mismo y lo que hay en él; en el suelo, lo demás.
+    return areas.filter((area) => (area.bridge ? area === floor : area.on === floor?.id) && isInGroundArea(area, x, z));
   };
   const seat = (state: ReturnType<typeof useSceneStore.getState>) => { inside = new Set(areasAt(state).map((area) => area.id)); };
   seat(useSceneStore.getState());

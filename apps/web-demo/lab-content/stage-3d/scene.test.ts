@@ -16,7 +16,7 @@ test("se resuelve sin pantalla: palanca, placa y mozo", async () => {
   await game.interact("talk", "porter");
   expect(game.state().flags).toMatchObject({ "gate.open": true });
   expect(game.state().flags["porter.down"]).toBeUndefined();
-  game.runtime.executeCommand({ type: "player:move", position: [7.4, 2.55, -2.8] });
+  game.runtime.executeCommand({ type: "player:move", position: [7.4, 3.35, -2.8] });
   await game.settle();
   await game.interact("talk", "porter");
   expect(game.state().flags).toMatchObject({ "lamp.on": true, "porter.down": true });

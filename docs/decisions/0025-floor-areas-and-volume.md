@@ -13,8 +13,10 @@ cámara que no fuera la fija ni un personaje que no fuera un sprite.
 
 1. **`ground.areas`**: zonas con contorno, `when` y tres propiedades independientes: `blocked`, `height` (fija o en cuesta)
    y `onEnter`. Una sola pieza en lugar de tres.
-2. **El camino sigue siendo en planta**: se busca en (x, z) y después se sube al relieve (`liftPath`). Vale para el jugador,
-   los guiones y los personajes. No hay puentes: dos pisos en el mismo (x, z) no caben.
+2. **El camino sigue siendo en planta**: se busca en (x, z) y después se sube al relieve (`planWalk`). Vale para el jugador,
+   los guiones y los personajes. Entre dos puntos con más de un escalón de desnivel (0,6) no se pasa.
+   **Un puente (`bridge`) es otro piso**: se busca camino en cada uno, y de uno a otro por donde sus bordes quedan a la misma altura.
+   En qué piso está alguien no se guarda: es el más cercano a sus pies.
 3. **Entrar dispara; aparecer, no.** `onEnter` corta lo que se estuviera haciendo y no salta mientras un guion bloquea la
    entrada: una cinemática no se tropieza con las trampas de la sala.
 4. **Escena con volumen = piezas que se cambian, no un modo aparte**: `camera` (la del juego), `children` (el decorado),
@@ -30,5 +32,5 @@ cámara que no fuera la fija ni un personaje que no fuera un sprite.
 
 ## Alternatives considered
 
-- **Malla de navegación**: permite puentes, pero obliga a generar y mantener la malla; una aventura no lo pide.
+- **Malla de navegación**: resuelve pisos y cuestas de golpe, pero obliga a generar y mantener la malla. Con zonas y puentes basta.
 - **Un renderer 3D aparte**: duplicaría visor, controles y guardado.

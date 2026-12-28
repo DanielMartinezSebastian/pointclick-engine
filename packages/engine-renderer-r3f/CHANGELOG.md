@@ -19,6 +19,7 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
   `usePhysics().Solid` gives a game solid objects (doors) that work with either; `PhysicsBackend` lets it bring its own.
 - **Breaking:** `<RigidBody>` children need `physics={rapierPhysics}`. `SceneCollisionSphere` moved to `/physics`, and the
   `collisionSphere` prop is gone: render the component as a child of the viewport.
+  See `docs/releases/migration-0.7.md` in the repository.
 
 ### Added and improved
 

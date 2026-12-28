@@ -6,7 +6,7 @@ import { PerspectiveCamera } from "@react-three/drei";
 import { MathUtils, Vector3, type Group, type PerspectiveCamera as Camera } from "three";
 import { useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
 import type { CharacterModelProps } from "@pointclick-engine/engine-renderer-r3f";
-import { DOCK, GATE, LEVER, PLATE, RAMP, STAIRS } from "../../../lab-content/stage-3d/scene";
+import { BRIDGE, DOCK, GATE, LEVER, PLATE, RAMP, STAIRS } from "../../../lab-content/stage-3d/scene";
 
 type Vec = [number, number, number];
 const FLOOR = "#3a3f55", WOOD = "#8a5f3c", METAL = "#6d7690", AMBER = "#ffb52e";
@@ -49,6 +49,8 @@ export function StageSet() {
         <Block key={i} at={[(STAIRS.x0 + STAIRS.x1) / 2, ((i + 1) * rise) / 2, STAIRS.z1 - (i + 0.5) * depth]} size={[STAIRS.x1 - STAIRS.x0, (i + 1) * rise, depth]} color="#7a81a0" />
       ))}
       <Block at={[(RAMP.x0 + RAMP.x1) / 2, height / 2 - 0.08, (RAMP.z0 + RAMP.z1) / 2]} size={[Math.hypot(RAMP.x1 - RAMP.x0, height), 0.16, RAMP.z1 - RAMP.z0]} rotation={[0, 0, slope]} color={WOOD} />
+      <Block at={[(BRIDGE.x0 + BRIDGE.x1) / 2, height - 0.06, (BRIDGE.z0 + BRIDGE.z1) / 2]} size={[BRIDGE.x1 - BRIDGE.x0, 0.12, BRIDGE.z1 - BRIDGE.z0]} color={WOOD} />
+      {[BRIDGE.z0, BRIDGE.z1].flatMap((z) => [-8.2, -5.6, -2.8, 0].map((x) => <Block key={`${x},${z}`} at={[x, height / 2 - 0.06, z]} size={[0.12, height - 0.12, 0.12]} color={METAL} />))}
       <group ref={gate}>{Array.from({ length: 11 }, (_, i) => <Block key={i} at={[GATE.x, 1.1, GATE.z0 + 0.4 + i * 0.92]} size={[0.12, 2.2, 0.12]} color={METAL} />)}
         <Block at={[GATE.x, 2.1, 0]} size={[0.16, 0.16, 10]} color={METAL} /></group>
       <Block at={[LEVER[0], 0.4, LEVER[2]]} size={[0.6, 0.8, 0.5]} color={METAL} />

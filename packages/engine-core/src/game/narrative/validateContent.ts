@@ -178,6 +178,8 @@ function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: stri
   for (const area of areas) {
     const where = `${base} > ground.area:${area.id}`;
     if (area.outline.length < 3 || area.outline.flat().some((n) => !Number.isFinite(n))) report(ctx, "error", "invalid-ground-area", where, "el contorno necesita al menos 3 puntos (x, z) finitos");
+    if (area.bridge && area.height === undefined) report(ctx, "error", "invalid-ground-area", where, "un puente necesita `height`");
+    if (area.on !== undefined && !areas.some((other) => other.bridge && other.id === area.on)) report(ctx, "error", "invalid-ground-area", `${where} > on`, `no hay ningún puente "${area.on}"`);
     scanCondition(ctx, area.when, `${where} > when`, { sceneId: scene.id });
     scanBranches(ctx, area.onEnter, `${where} > onEnter`, { sceneId: scene.id });
   }

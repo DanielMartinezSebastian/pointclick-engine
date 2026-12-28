@@ -31,7 +31,7 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeGroundAreas, activeWalkable, activeWalls, findPath, getGameRuntime, groundRiseAt, stepInsideWalkable, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, getGameRuntime, groundRiseAt, planWalk, stepOnGround, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -293,9 +293,9 @@ export function GameTouchSpriteRuntime({
     const goal = autoGoalRef.current, body = characterBodyRef.current;
     if (!body) return;
     const p = body.translation(), v = body.linvel();
-    const walkable = manualRef.current ? activeWalkable(useSceneStore.getState().scene.ground) : undefined;
-    if (walkable) {
-      const [x, z] = stepInsideWalkable([p.x, p.z], [v.x * dt, v.z * dt], walkable);
+    const { ground } = useSceneStore.getState().scene;
+    if (manualRef.current && (ground.walkable || ground.areas?.length)) {
+      const [x, z] = stepOnGround(ground, [p.x, p.y, p.z], [v.x * dt, v.z * dt]);
       body.setLinvel({ x: x / dt, y: v.y, z: z / dt });
       // Lo que ha frenado el borde no es un muro para el deslizamiento del fotograma siguiente.
       prevBodyVelSetRef.current = { vx: x / dt, vz: z / dt };
@@ -416,7 +416,8 @@ export function GameTouchSpriteRuntime({
     };
   }, [playableBounds.maxX, playableBounds.maxZ, playableBounds.minX, playableBounds.minZ]);
 
-  const handleClickWorld = useCallback((x: number, z: number) => {
+  /** `y`: a qué altura se ha pulsado, para saber en qué piso. */
+  const handleClickWorld = useCallback((x: number, z: number, y: number) => {
     if (wallInteractionRef.current) return;
     // Un guion con lockInput activo bloquea el click-to-move (no la herramienta de muros de debug).
     if (getInputLockState().inputLocked && !(debug && wallToolMode === "points")) return;
@@ -469,7 +470,7 @@ export function GameTouchSpriteRuntime({
     const clamped = clampToPlayableArea(x, z);
     const body = characterBodyRef.current;
     const scene = useSceneStore.getState().scene;
-    const startPosition = body?.translation() ?? { x: playerSpawn[0], z: playerSpawn[2] };
+    const startPosition = body?.translation() ?? { x: playerSpawn[0], y: playerSpawn[1], z: playerSpawn[2] };
 
     // Check if clicked on a transition collider zone
     const transitionMatch = resolveTransitionFromClickOnCollider(scene, clamped.x, clamped.z);
@@ -487,22 +488,19 @@ export function GameTouchSpriteRuntime({
     );
     const effectiveGoal = redirected ?? clickGoal;
 
-    // findPath returns a route to the goal, or — when the goal is unreachable —
+    // planWalk returns a route to the goal, or — when the goal is unreachable —
     // a partial route toward the closest reachable point (so the character
     // always makes progress and never freezes against an obstacle). It only
     // returns null when the player is truly trapped with nowhere to move.
-    const route = findPath({
-      start: { x: startPosition.x, z: startPosition.z },
-      goal: effectiveGoal,
+    const route = planWalk({
+      ground: scene.ground, from: [startPosition.x, startPosition.y, startPosition.z], to: [effectiveGoal.x, y + 0.95, effectiveGoal.z],
       bounds: playableBounds,
       // Solo los muros que existen ahora (`when`): la puerta reparada abre su hueco.
-      walls: [...activeWalls(scene.walls, getConditionContext())],
-      interactions: scene.interactions,
-      walkable: activeWalkable(scene.ground),
+      walls: activeWalls(scene.walls, getConditionContext()), interactions: scene.interactions,
     });
 
     if (route && route.length > 0) {
-      setRoute(route);
+      setRoute(route.map(([px, , pz]) => ({ x: px, z: pz })));
       bumpMoveCommand();
       return;
     }
@@ -762,7 +760,7 @@ export function GameTouchSpriteRuntime({
     // aventura sigue siendo un plano 2.5D: mantener el mínimo del centro del cuerpo
     // que usa sceneAuthoring, sin alterar posiciones elevadas.
     const bodyPosition = body.translation();
-    const floorY = ground.y + groundRiseAt(activeGroundAreas(ground), bodyPosition.x, bodyPosition.z);
+    const floorY = ground.y + groundRiseAt(activeGroundAreas(ground), bodyPosition.x, bodyPosition.z, bodyPosition.y - ground.y - BODY_REST_HEIGHT);
     if (bodyPosition.y < floorY + 1.1) {
       body.setTranslation({ x: bodyPosition.x, y: floorY + 1.15, z: bodyPosition.z });
       const velocity = body.linvel();

@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
-import { activeGroundAreas, groundRiseAt, stepPlanarBody, useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, BODY_REST_HEIGHT, groundRiseAt, stepPlanarBody, useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import type { PhysicsActorProps, PhysicsBackend, PhysicsBody, PhysicsBox, PhysicsSolidProps } from "./backend";
@@ -13,8 +13,6 @@ const TIMESTEP = 1 / 60;
 const LONGEST_FRAME = 0.5;
 const GRAVITY = 24;
 const DAMPING = 7;
-/** Del suelo al centro del cuerpo cuando descansa. */
-const REST_HEIGHT = 1.15;
 /** Más lejos que esto no se anda en un paso: se le ha llevado, y no se dibuja a medio camino. */
 const JUMP = 1;
 
@@ -53,7 +51,7 @@ function World({ children }: { children: ReactNode }) {
     pending.current += Math.min(Math.max(delta, 0), LONGEST_FRAME);
     if (pending.current >= TIMESTEP) {
       const { ground } = useSceneStore.getState().scene, areas = activeGroundAreas(ground), solids = readSolids(world);
-      const restY = (x: number, z: number) => ground.y + groundRiseAt(areas, x, z) + REST_HEIGHT;
+      const rest = ground.y + BODY_REST_HEIGHT, restY = (x: number, z: number, y: number) => rest + groundRiseAt(areas, x, z, y - rest);
       while (pending.current >= TIMESTEP) {
         for (const { body, previous } of world.actors) Object.assign(previous, body.position);
         for (const step of world.beforeStep) step.current(TIMESTEP);

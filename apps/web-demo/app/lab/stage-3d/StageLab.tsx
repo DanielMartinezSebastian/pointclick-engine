@@ -21,8 +21,8 @@ export default function StageLab() {
         <section className={styles.stage} aria-label="Muelle en tres dimensiones"><StageScene {...options} /></section>
         <aside>
           <h2>Un muelle con volumen</h2>
-          <p>El mismo motor sin fondo pintado: cámara en perspectiva, escalera, rampa y sombras reales. Haz clic para andar o usa las flechas.</p>
-          <ol><li>Tira de la palanca para bajar la verja.</li><li>Sube al muelle por la rampa o la escalera.</li><li>Pisa la placa del fondo.</li><li>Habla con el mozo.</li></ol>
+          <p>El mismo motor sin fondo pintado: cámara en perspectiva, escalera, rampa, una pasarela por la que se pasa por encima y por debajo, y sombras reales. Haz clic para andar o usa las flechas.</p>
+          <ol><li>Tira de la palanca para bajar la verja.</li><li>Sube al muelle por la rampa o la escalera, y cruza la pasarela sobre la verja.</li><li>Pisa la placa del fondo.</li><li>Habla con el mozo.</li></ol>
           {TOGGLES.map(({ key, title, note }) => (
             <label key={key} className={styles.toggle}><input type="checkbox" checked={options[key]} onChange={(e) => setOptions({ ...options, [key]: e.target.checked })} /><span><b>{title}</b>{note}</span></label>
           ))}

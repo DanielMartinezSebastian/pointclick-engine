@@ -44,7 +44,7 @@ export function SceneGround({
   depthNearZ,
   depthFarZ,
 }: {
-  onClickWorld: (x: number, z: number) => void;
+  onClickWorld: (x: number, z: number, y: number) => void;
   onHoverWorld?: (x: number, z: number) => void;
   debug: boolean;
   depthNearZ: number;
@@ -91,7 +91,7 @@ export function SceneGround({
           rotation={[-Math.PI / 2, 0, 0]}
           onPointerDown={(e) => {
             e.stopPropagation();
-            onClickWorld(e.point.x, e.point.z);
+            onClickWorld(e.point.x, e.point.z, e.point.y);
           }}
           onPointerMove={(e) => {
             if (!onHoverWorld) return;
@@ -111,7 +111,7 @@ export function SceneGround({
           rotation={[-Math.PI / 2, 0, 0]}
           onPointerDown={(e) => {
             e.stopPropagation();
-            onClickWorld(e.point.x, e.point.z);
+            onClickWorld(e.point.x, e.point.z, e.point.y);
           }}
         >
           <planeGeometry args={[width, CLICK_CATCHER_DEPTH]} />
@@ -128,7 +128,7 @@ export function SceneGround({
           raycast={area.height === undefined ? () => null : undefined}
           onPointerDown={(e) => {
             e.stopPropagation();
-            onClickWorld(e.point.x, e.point.z);
+            onClickWorld(e.point.x, e.point.z, e.point.y);
           }}
         >
           <meshBasicMaterial color={area.blocked ? "#ff3b3b" : area.onEnter ? "#ffd23b" : "#3bb8ff"} side={DoubleSide} transparent opacity={debug ? 0.35 : 0} depthWrite={false} />

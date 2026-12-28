@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Bridges**: a `ground.areas` entry with `bridge: true` is another storey; people walk over it and under it, and routes find the way up.
+  `on` puts a trap or a fence on a bridge. Drops higher than a step stop the player and the routes. `planWalk`, `stepOnGround`.
+- `walkBoxes`: floors made of linked boxes, as many classics stored them.
+- `createSaveSlots` takes any saved game (`format`, with `upgrade` for older layouts), an `"auto"` slot and `open`, which returns the game with its details.
 - `ground.areas`: parts of the floor with a condition, closed (`blocked`), at another `height` (flat or sloped) or with a script when
   walked into (`onEnter`). Routes go around the closed ones and climb ramps and stairs, for the player and the NPCs alike.
   `ground:areaEntered`, `ground:areaLeft`. `ground.walkSpeed`.

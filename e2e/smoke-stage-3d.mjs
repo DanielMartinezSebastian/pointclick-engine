@@ -33,28 +33,38 @@ try {
   await shot("1-inicio");
 
   const canvas = await page.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
-  await page.mouse.click(canvas[0] + canvas[2] * 0.73, canvas[1] + canvas[3] * 0.33);
+  await page.mouse.click(canvas[0] + canvas[2] * 0.73, canvas[1] + canvas[3] * 0.24);
   await page.waitForTimeout(3500);
-  check("un clic arriba lo lleva por la escalera o la rampa", (await at())[1] > 2.4, String(await at()));
+  check("un clic arriba lo lleva por la escalera o la rampa", (await at())[1] > 3.2, String(await at()));
   await run([{ walkTo: [0, 0.95, 3] }, { walkTo: [5.2, 0.95, -2] }]);
   await page.waitForTimeout(300);
-  check("un guion sube la escalera", near(await at(), [5.2, 2.55, -2]), String(await at()));
+  check("un guion sube la escalera", near(await at(), [5.2, 3.35, -2]), String(await at()));
   await shot("2-escalera");
   const heights = [];
   check("con el teclado la baja sin despegarse", await hold("ArrowDown", ([, y, z]) => { heights.push([z, y]); return z > 3; }), String(await at()));
-  const ramp = heights.filter(([z]) => z > 0.2 && z < 2.2), off = Math.max(0, ...ramp.map(([z, y]) => Math.abs(y - 0.95 - (1.6 * (2.7 - z)) / 3.2)));
-  check("sus pies siguen los peldaños", ramp.length > 3 && off < 0.12, `${ramp.length} muestras, desvío ${off.toFixed(3)}`);
+  const ramp = heights.filter(([z]) => z > 0.2 && z < 2.2), off = Math.max(0, ...ramp.map(([z, y]) => Math.abs(y - 0.95 - (2.4 * (2.7 - z)) / 3.2)));
+  check("sus pies siguen los peldaños", ramp.length > 3 && off < 0.16, `${ramp.length} muestras, desvío ${off.toFixed(3)}`);
 
   await run([{ walkTo: [3, 0.95, 2] }]);
   await hold("ArrowUp", ([, , z]) => z < -1, 2000);
   check("no se sube al muelle por el borde", (await at())[1] < 1.1, String(await at()));
   await run([{ walkTo: [-3.4, 0.95, -3.5] }]);
   await hold("ArrowRight", ([x]) => x > 3, 4000);
-  check("la rampa lleva arriba", (await at())[1] > 2.4, String(await at()));
+  check("la rampa lleva arriba", (await at())[1] > 3.2, String(await at()));
 
   await run([{ walkTo: [-3.4, 0.95, 0] }]);
   await hold("ArrowLeft", ([x]) => x < -5, 1500);
   check("la verja cerrada no deja pasar", (await at())[0] > -4.3, String(await at()));
+  // La pasarela: por encima de la verja cerrada, y por debajo.
+  await run([{ walkTo: [-7, 3.35, -1.3] }]);
+  check("la pasarela pasa por encima de la verja cerrada", near(await at(), [-7, 3.35, -1.3]), String(await at()));
+  await page.waitForTimeout(900);
+  await shot("2b-pasarela");
+  await hold("ArrowDown", ([, , z]) => z > 0, 1200);
+  check("andando no se cae de ella", (await at())[1] > 3.2, String(await at()));
+  await run([{ walkTo: [-3.3, 0.95, 1.5] }]);
+  check("y se vuelve al suelo por donde se subió", near(await at(), [-3.3, 0.95, 1.5]), String(await at()));
+  check("por debajo se pasa andando", await hold("ArrowUp", ([, , z]) => z < -2.2, 4000) && (await at())[1] < 1.1, String(await at()));
   // La palanca, con un clic: el verbo propio («tirar») es el primero del menú.
   const lever = canvas;
   await run([{ walkTo: [-2, 0.95, 0] }]);
@@ -102,7 +112,7 @@ try {
   await shot("7-barriles");
   await run([{ walkTo: [5.2, 0.95, -2] }]);
   await page.waitForTimeout(600);
-  check("con Rapier también se sube", (await at())[1] > 2.3, String(await at()));
+  check("con Rapier también se sube", (await at())[1] > 3.1, String(await at()));
   await page.getByText("Personaje en 3D").click();
   await page.waitForTimeout(700);
   await shot("8-sprite");

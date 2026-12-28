@@ -59,5 +59,9 @@ describe("cuerpo plano", () => {
     b.velocity.x = -3;
     stepPlanarBody(b, [], { dt: 1 / 2, restY: (x) => 1.15 + x / 3 });
     expect(b.position.y).toBeCloseTo(1.65);
+    // Un redondeo no lo despega.
+    b.position.y += 0.005;
+    stepPlanarBody(b, [], { dt: 1 / 60, restY: (x) => 1.15 + x / 3, gravity: 24 });
+    expect(b.position.y).toBeCloseTo(1.15 + b.position.x / 3);
   });
 });

@@ -18,12 +18,16 @@ ground: {
     // Una tarima y la escalera que sube a ella.
     { id: "dock", outline: [/* … */], height: 1.6 },
     { id: "stairs", outline: [/* … */], height: { from: [0, 3], to: [0, 0], heights: [0, 1.6] } },
+    // Una pasarela: por debajo se sigue pasando. Se sube por donde su borde queda a la altura de algo (aquí, la tarima).
+    { id: "catwalk", outline: [/* … */], height: 1.6, bridge: true },
+    { id: "plank", outline: [/* … */], on: "catwalk", onEnter: [/* cruje, solo para quien va por arriba */] },
   ],
 }
 ```
 
-- `height` va sobre `ground.y`; si dos zonas se solapan, manda la última. Un desnivel no frena por sí solo: cierra sus bordes
-  con zonas `blocked` finas (0,2 de ancho).
+- `height` va sobre `ground.y`; si dos zonas se solapan, manda la última. Un desnivel de más de 0,6 frena: ni se sube ni se cae.
+- `bridge` necesita `height`, y puede ser una cuesta. En un punto con dos pisos, el destino de `act.walkTo` se distingue por su `y`; el de un clic, por
+  dónde se pulsa.
 - `onEnter` corta lo que se estuviera haciendo. No salta al aparecer dentro ni mientras un guion bloquea la entrada.
 - Eventos: `ground:areaEntered` y `ground:areaLeft`. En depuración se ven: azul, a otra altura; rojo, cerrada; amarillo, con guion.
 
@@ -53,4 +57,3 @@ const HERO = modelCharacter("hero", ({ moving, facing, speaking, action, scale }
 - Los pies quedan 0,2 por encima de `ground.y`. Con `y: -0.2`, tu decorado cuenta desde 0. La `y` de un punto de guion es la del
   centro del cuerpo: pies + 0,95.
 - Una puerta sólida: `const { Solid } = usePhysics()` y `<Solid position={…} boxes={[{ halfSize: [1, 1, 0.1] }]} />`. Vale con las dos físicas.
-- No hay dos pisos en el mismo sitio (puentes): el camino se busca en planta.

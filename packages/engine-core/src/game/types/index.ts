@@ -42,6 +42,13 @@ export interface GroundArea {
   blocked?: boolean;
   /** Lo que sube (o baja) sobre `ground.y`: una tarima, un foso o una cuesta. Si se solapan, manda la última. */
   height?: number | GroundSlope;
+  /**
+   * Un puente: es otro piso, y por debajo se sigue pasando. Se sube por donde su borde queda a la altura del suelo (una
+   * rampa, una tarima) o de otro puente.
+   */
+  bridge?: boolean;
+  /** El puente (su `id`) en el que está esta zona: una trampa o una valla ahí arriba no cuentan para quien pasa por debajo. */
+  on?: string;
   /** Guion al entrar andando. Corta lo que se estuviera haciendo; aparecer dentro no cuenta. */
   onEnter?: Branch[];
 }

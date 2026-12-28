@@ -96,7 +96,7 @@ export {
 } from "./inventory/SceneDropTargets";
 
 // Física: la de serie es plana; `rapierPhysics` está en la entrada `/physics`.
-export { usePhysics, type PhysicsActorProps, type PhysicsBackend, type PhysicsBody, type PhysicsBox, type PhysicsSolidProps } from "./physics/backend";
+export { PhysicsContext, usePhysics, type PhysicsActorProps, type PhysicsBackend, type PhysicsBody, type PhysicsBox, type PhysicsSolidProps } from "./physics/backend";
 export { planarPhysics } from "./physics/planarPhysics";
 
 // Viewport (juego jugable completo)
