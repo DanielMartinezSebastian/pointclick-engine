@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createWalkIntoTracker, findWalkedInto, stepInsideWalkable, type GameSceneHotspot, type GameVec2, type GameVec3, type WalkIntoArea } from "../index";
+import { createWalkIntoTracker, findWalkedInto, stepInsideWalkable } from "../advanced";
+import { type GameSceneHotspot, type GameVec2, type GameVec3, type WalkIntoArea } from "../index";
 
 const outline: GameVec2[] = [[-5, -5], [5, -5], [5, 5], [-5, 5]];
 const area: WalkIntoArea = { minX: -5, maxX: 5, minZ: -5, maxZ: 5, walkable: { outline } };

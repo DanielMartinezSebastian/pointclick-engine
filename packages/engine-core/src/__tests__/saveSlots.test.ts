@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createSaveSlots, SAVE_FORMAT_VERSION, type GameSnapshot, type KeyValueStoragePort } from "../index";
+import { createSaveSlots, type GameSnapshot, type KeyValueStoragePort } from "../index";
+import { SAVE_FORMAT_VERSION } from "../advanced";
 
 /** Almacén con un tope de caracteres, que lanza al pasarse como `localStorage`. */
 function limited(limit = Infinity) {

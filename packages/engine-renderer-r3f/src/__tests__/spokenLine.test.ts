@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, HeadlessClock } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore } from "@pointclick-engine/engine-core";
+import { DEFAULT_AUDIO_SETTINGS, HeadlessClock } from "@pointclick-engine/engine-core/advanced";
 
 import { createSpeechVoice, speakLine, voiceFiles } from "../speech/spokenLine";
 

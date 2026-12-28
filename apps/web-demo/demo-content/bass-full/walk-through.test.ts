@@ -1,6 +1,7 @@
 // Con el teclado: empujando desde cerca hacia cada puerta se cruza, sin tener que atinar con el paso del marco.
 import { expect, it } from "vitest";
-import { clampToWalkable, findWalkedInto, isInsideWalkable, stepInsideWalkable, type GameSceneHotspot, type GameVec2 } from "@pointclick-engine/engine-core";
+import { type GameSceneHotspot, type GameVec2 } from "@pointclick-engine/engine-core";
+import { clampToWalkable, findWalkedInto, isInsideWalkable, stepInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { BASS_FULL_CONTENT } from "./index";
 import { at } from "./room";
 

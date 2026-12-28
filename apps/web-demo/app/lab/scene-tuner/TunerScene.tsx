@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { cond, createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, useWorldStateStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, GameViewportView, readLightingFrame, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { cond, createGameRuntime, resetGameState, useDialogStore, useSceneStore, useWorldStateStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { CAMERA_POSITION, readLightingFrame } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ADVENTURE_CHARACTERS, adventureItems } from "../../../adventure-content";
 import { adventureCharacter } from "../../../adventure-content/lighting";
 import { flashlightHeld } from "../../../adventure-content/flashlight";

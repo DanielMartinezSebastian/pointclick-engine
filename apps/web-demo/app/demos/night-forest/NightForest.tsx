@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { adventureCharacter } from "../../../adventure-content/lighting";

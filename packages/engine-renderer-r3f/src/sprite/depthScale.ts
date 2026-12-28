@@ -1,5 +1,6 @@
 import { MathUtils } from "three";
-import { characterHeightAt, type SceneDepthScale } from "@pointclick-engine/engine-core";
+import { type SceneDepthScale } from "@pointclick-engine/engine-core";
+import { characterHeightAt } from "@pointclick-engine/engine-core/advanced";
 
 import { DEFAULT_CHARACTER_SIZE } from "./character";
 

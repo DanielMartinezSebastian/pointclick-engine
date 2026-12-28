@@ -7,7 +7,8 @@ import type {
   SoundCategory,
 } from "@pointclick-engine/engine-core";
 
-import { loadAudioSettings, saveAudioSettings, type AudioSettingsStore, type KeyValueStoragePort } from "@pointclick-engine/engine-core";
+import { type AudioSettingsStore, type KeyValueStoragePort } from "@pointclick-engine/engine-core";
+import { loadAudioSettings, saveAudioSettings } from "@pointclick-engine/engine-core/advanced";
 
 import { audioSource, preloadAudio } from "./preloadAudio";
 

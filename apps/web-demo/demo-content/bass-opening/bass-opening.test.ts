@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { characterHeightAt, cutsceneAssets, DEFAULT_SCENE_CAMERA, getInputLockState, isInsideWalkable, sceneProjection, validateContent, validateCutscene, type CutsceneSequence } from "@pointclick-engine/engine-core";
+import { getInputLockState, validateContent, validateCutscene, type CutsceneSequence } from "@pointclick-engine/engine-core";
+import { characterHeightAt, cutsceneAssets, DEFAULT_SCENE_CAMERA, isInsideWalkable, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_DEATH, OPENING_END, OPENING_RULES, S0_HIGH, S0_LOW, S1, S2 } from "./index";
 import intro from "./intro.json";

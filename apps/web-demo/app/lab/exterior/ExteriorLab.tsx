@@ -1,7 +1,8 @@
 "use client";
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { GameSceneConfig, SceneAtmosphere, SceneLight } from "@pointclick-engine/engine-core";
-import { QUALITY_LIGHT_COUNT, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { QUALITY_LIGHT_COUNT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { draftKey, exportJSON, exportTypeScript, groupsOf, initialDraft, LABELS, newLight, parseDraft, PRESETS, withPreset, type Draft, type Preview } from "../../../lab-content/exterior/model";
 import ExteriorScene from "./ExteriorScene";
 import styles from "./exterior.module.css";

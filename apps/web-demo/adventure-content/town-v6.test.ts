@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findPath, followViewHeight, isInsideWalkable, planeParallaxShift, type GameVec3 } from "@pointclick-engine/engine-core";
+import { findPath, type GameVec3 } from "@pointclick-engine/engine-core";
+import { followViewHeight, isInsideWalkable, planeParallaxShift } from "@pointclick-engine/engine-core/advanced";
 import { adventureScenes } from "./scenes";
 
 const town = adventureScenes.find((scene) => scene.id === "adv-town")!;

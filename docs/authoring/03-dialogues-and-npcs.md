@@ -135,7 +135,8 @@ Para que el bocadillo salga sobre el NPC, el `speaker` de la línea (`node.speak
 `toRuntimeScene` añade cada NPC a `scene.hotspots` con `npcToHotspot`, para que `hotspot:interact` los encuentre. Un host que **sobrescriba `resolveScene`** con sus propias escenas debe proyectar él los NPC. Así lo hace la demo (`apps/web-demo/app/lib/engine/runtime/demoViewportOptions.ts`):
 
 ```ts
-import { npcToHotspot, type GameScene } from "@pointclick-engine/engine-core";
+import type { GameScene } from "@pointclick-engine/engine-core";
+import { npcToHotspot } from "@pointclick-engine/engine-core/advanced";
 
 function resolveDemoScene(id: string): GameScene | null {
   const scene = SCENES[id];

@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
-import { activeGroundAreas, BODY_REST_HEIGHT, groundRiseAt, stepPlanarBody, useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
+import { useSceneStore, type GameVec3, type PlanarBody, type PlanarSolid } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, BODY_REST_HEIGHT, groundRiseAt, stepPlanarBody } from "@pointclick-engine/engine-core/advanced";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import type { PhysicsActorProps, PhysicsBackend, PhysicsBody, PhysicsBox, PhysicsSolidProps } from "./backend";

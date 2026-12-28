@@ -1,3 +1,4 @@
+import { type GameVec3, type SceneDepthScale, type SceneLight } from "@pointclick-engine/engine-core";
 import {
   characterHeightAt,
   DEFAULT_AREA_SOFTNESS,
@@ -6,10 +7,7 @@ import {
   lightAffects,
   lightGroupMask,
   parseHexColor,
-  type GameVec3,
-  type SceneDepthScale,
-  type SceneLight,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 
 import { DEFAULT_CHARACTER_SIZE } from "../sprite/character";
 import { spriteScaleAtDepth } from "../sprite/depthScale";

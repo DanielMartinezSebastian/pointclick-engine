@@ -3,7 +3,8 @@
 import { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { GameVec3, PlayerWalkingState, SceneDepthScale, ScenePixelArt } from "@pointclick-engine/engine-core";
-import { DEFAULT_SCENE_CAMERA, depthRatioAt, sceneProjection, useSceneStore, getGameRuntime } from "@pointclick-engine/engine-core";
+import { useSceneStore, getGameRuntime } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, depthRatioAt, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { decideWalkEvent } from "./walkEventTransition";
 
 /** World units per second at which the character walks. */

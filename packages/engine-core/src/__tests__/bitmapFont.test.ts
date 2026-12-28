@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { fitBitmapText, layoutBitmapText, outlineBitmap, plotBitmapText, wrapBitmapText, type BitmapFont } from "../index";
+import { fitBitmapText, layoutBitmapText, outlineBitmap, plotBitmapText, wrapBitmapText } from "../advanced";
+import { type BitmapFont } from "../index";
 
 /** Cada letra, un punto con su borde; avanza 3, y el espacio 2. */
 const DOT = [0, 1 << 14, 0], FONT: BitmapFont = { lineHeight: 4, margin: 1, edgesFirst: true, glyph: (c) => (c === " " ? { advance: 2, ink: [] } : { advance: 3, ink: DOT, edge: outlineBitmap(DOT) }) };

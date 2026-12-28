@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  createInventoryRuleContext,
-  emitRuntimeEvent,
-  getDeclaredScene,
   getGameRuntime,
-  getSceneRuleContext,
   getRandomPhrase as engineGetRandomPhrase,
   useDialogStore,
   useInventoryStateStore,
-  resolveEnterScript,
   useInventoryUiStore,
   usePlacedItemsStateStore,
   type GameSceneInteractionFull,
@@ -16,6 +11,13 @@ import {
   type PlacedSceneItem,
   type RuntimeEventHandler,
 } from "@pointclick-engine/engine-core";
+import {
+  createInventoryRuleContext,
+  emitRuntimeEvent,
+  getDeclaredScene,
+  getSceneRuleContext,
+  resolveEnterScript,
+} from "@pointclick-engine/engine-core/advanced";
 
 import {
   applyDropHit,

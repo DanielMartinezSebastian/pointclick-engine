@@ -1,12 +1,11 @@
 import {
-  getAvailableVerbs,
   getVerbState,
-  isHotspotVisible,
   type ConditionContext,
   type GameSceneHotspot,
   type GameVerb,
   type Verb,
 } from "@pointclick-engine/engine-core";
+import { getAvailableVerbs, isHotspotVisible } from "@pointclick-engine/engine-core/advanced";
 
 type Vec3 = readonly [number, number, number];
 

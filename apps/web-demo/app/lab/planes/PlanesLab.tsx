@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { DEFAULT_SCENE_CAMERA, type GameVec3 } from "@pointclick-engine/engine-core";
+import { type GameVec3 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
 import { PLANES_SETTINGS, postShadowMarks, SPOTS, TUNNEL, wallShadowMarks, type PlanesSettings } from "./planesModel";
 

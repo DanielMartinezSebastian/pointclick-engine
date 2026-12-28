@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import {
-  resetI18nStore,
-  type I18nConfig,
-} from "@pointclick-engine/engine-core";
+import { type I18nConfig } from "@pointclick-engine/engine-core";
+import { resetI18nStore } from "@pointclick-engine/engine-core/advanced";
 
 export interface I18nProviderProps {
   config: I18nConfig;

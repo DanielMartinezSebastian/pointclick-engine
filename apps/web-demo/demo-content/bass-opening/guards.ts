@@ -1,5 +1,6 @@
 // Guiones 39, 4107–4109, 4112–4113: subida inicial, conversación, vigilancia y huida.
-import { act, cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { act, cond, sceneAuthoring, type Action, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import rooms from "./rooms.json";
 import { GUARD_HEIGHTS } from "./visuals";
 import { JOEY_BOARD, OPENING_DEATH, S0_HIGH, S1 } from "./ids";

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AddEquation, Color, CustomBlending, Matrix4, Mesh, OneFactor, Quaternion, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor, type MeshBasicMaterial } from "three";
-import { DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS, type SceneLight } from "@pointclick-engine/engine-core";
+import { type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS } from "@pointclick-engine/engine-core/advanced";
 import type { SharedLightingUniforms } from "./lightingMaterial";
 
 /** Oclusores de la escena para recortar el halo píxel a píxel: sus uniformes y cuáles tapan esta luz. */

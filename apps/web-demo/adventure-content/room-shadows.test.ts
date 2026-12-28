@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { castShadowOptions, compileShadowWalls, lightTransmission, pointInPolygon, receiverAt, type ShadowOccluder, type ShadowView } from "@pointclick-engine/engine-core";
+import { type ShadowOccluder, type ShadowView } from "@pointclick-engine/engine-core";
+import { castShadowOptions, compileShadowWalls, lightTransmission, pointInPolygon, receiverAt } from "@pointclick-engine/engine-core/advanced";
 import { adventureScenes } from "./scenes";
 import { UNIT } from "./layout";
 

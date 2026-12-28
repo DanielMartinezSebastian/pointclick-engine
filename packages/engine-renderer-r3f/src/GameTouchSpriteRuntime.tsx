@@ -31,7 +31,8 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, getGameRuntime, groundRiseAt, planWalk, stepOnGround, type GameVec3, evaluateCondition, getConditionContext, getInputLockState, useSceneStore, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { getGameRuntime, type GameVec3, evaluateCondition, getInputLockState, useSceneStore, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {

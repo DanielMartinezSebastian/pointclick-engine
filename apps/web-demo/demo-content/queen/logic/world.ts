@@ -1,6 +1,7 @@
 // El estado de *Flight of the Amazon Queen*: las tablas del juego y lo que ha cambiado en ellas. Solo se guarda lo que ya no
 // está como al principio, en marcas numéricas del motor (`q.*`), así que una partida guardada lo trae sin hacer nada más.
-import { onWalkBoxes, walkBoxes, type BoxWalk, type GameVerb, type WalkBox, type WalkBoxPoint } from "@pointclick-engine/engine-core";
+import { type BoxWalk, type GameVerb, type WalkBox, type WalkBoxPoint } from "@pointclick-engine/engine-core";
+import { onWalkBoxes, walkBoxes } from "@pointclick-engine/engine-core/advanced";
 import rawTables from "./tables.json";
 import rawTexts from "./texts.json";
 

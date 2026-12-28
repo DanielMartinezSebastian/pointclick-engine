@@ -1,4 +1,5 @@
-import { sceneProjection, type GameSceneConfig, type GameVec3, type SceneLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import { type GameSceneConfig, type GameVec3, type SceneLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import { sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { floorZ } from "../../adventure-content/layout";
 import { initialRig, type LightingRig } from "../../adventure-content/lighting-rig";
 

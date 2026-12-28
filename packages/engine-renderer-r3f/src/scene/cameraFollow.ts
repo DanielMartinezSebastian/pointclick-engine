@@ -1,8 +1,5 @@
 import { Euler, Vector3 } from "three";
 import {
-  planeEmittedLights,
-  planeParallaxShift,
-  visiblePlanes,
   type ConditionContext,
   type GameScene,
   type GameVec2,
@@ -10,6 +7,7 @@ import {
   type SceneLight,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
+import { planeEmittedLights, planeParallaxShift, visiblePlanes } from "@pointclick-engine/engine-core/advanced";
 
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 

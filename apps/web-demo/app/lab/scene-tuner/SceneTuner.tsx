@@ -2,7 +2,8 @@
 
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GameSceneConfig, GameVec3, LightProfile, PlayerLight, SceneLight, SceneLighting, SceneParticleEmitter, ScenePlane } from "@pointclick-engine/engine-core";
-import { QUALITY_LIGHT_COUNT, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { QUALITY_LIGHT_COUNT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ADVENTURE_CONTENT } from "../../../adventure-content";
 import { evaluateCondition } from "@pointclick-engine/engine-core";
 import { FLASHLIGHT_FLAG, FLASHLIGHT_PREVIEW_SCENES } from "../../../adventure-content/flashlight";

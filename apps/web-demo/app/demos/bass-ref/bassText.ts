@@ -3,7 +3,7 @@
 // La fuente (anchos, glifos y colores) la genera el extractor en `font.json`, junto a los demás assets.
 
 import { type BitmapFont, type BitmapGlyph } from "@pointclick-engine/engine-core";
-import { renderBitmapText } from "@pointclick-engine/engine-renderer-r3f";
+import { renderBitmapText } from "@pointclick-engine/engine-renderer-r3f/advanced";
 
 export interface BassFont extends BitmapFont {
   colors: { foster: string; pointer: string; edge: string };

@@ -10,6 +10,14 @@ Este documento define qué superficie está soportada oficialmente para consumid
 
 ## 2. Soportado oficialmente (v1)
 
+**Desde la 0.9** ([ADR-0027](decisions/0027-public-and-advanced-api.md)) lo estable es exactamente lo que exporta la raíz de cada paquete, y lo
+guarda una prueba. Lo que esté en `/advanced` puede cambiar. Donde el historial de más abajo nombre algo que no está en estas listas, se
+importa de `/advanced` o ya no se exporta.
+
+- `engine-core` (65): `ACTIVE_PLAYER_FLAG`, `DEFAULT_AUDIO_SETTINGS`, `DEFAULT_VERBS`, `VERSION`, `act`, `applySnapshot`, `branch`, `captureSnapshot`, `clearSave`, `cond`, `createAudioSettingsStore`, `createGameRuntime`, `createPreferences`, `createSaveGuard`, `createSaveSlots`, `dialogue`, `evaluateCondition`, `findPath`, `getDialogState`, `getDialogueState`, `getGameActions`, `getGameRuntime`, `getGameState`, `getI18nStore`, `getInputLockState`, `getInventoryState`, `getInventoryUiState`, `getPartyState`, `getPauseState`, `getPlacedItemsState`, `getRandomPhrase`, `getSceneState`, `getVerbState`, `getWorldState`, `loadGame`, `matchLocale`, `otherwise`, `registerDictionaries`, `registerDictionary`, `registerItem`, `registerRule`, `registerScene`, `resetGameState`, `saveGame`, `sceneAuthoring`, `sceneSpace`, `sceneTransitionOnCollision`, `sceneTransitionOnItemConsume`, `sceneTransitionOnItemDrop`, `sceneTransitionOnItemInteraction`, `subscribeI18n`, `translate`, `useDialogStore`, `useDialogueStore`, `useInputLockStore`, `useInventoryStateStore`, `useInventoryUiStore`, `usePartyStore`, `usePauseStore`, `usePlacedItemsStateStore`, `useSceneStore`, `useVerbStore`, `useWorldStateStore`, `validateContent`, `validateCutscene`.
+- `engine-renderer-r3f` (51): `BitmapText`, `CharacterSprite`, `CutscenePlayer`, `DialogueChoices`, `ENGINE_VERB_LABEL_KEYS`, `GameViewport`, `GameViewportView`, `I18nProvider`, `LYING_PHONE`, `LocaleSwitcher`, `PLACEHOLDER_CHARACTER`, `RENDERER_VERSION`, `SpeechBubble`, `TOUCH_SCREEN`, `VerbMenu`, `WebAudioAdapter`, `bindAudioPersistence`, `buildFrameUrls`, `captureGameImage`, `createSpeechVoice`, `createVoiceBank`, `hasSpeechSkip`, `loadImagePacks`, `modelCharacter`, `preloadAudio`, `preloadImages`, `preloadScene`, `registerImagePacks`, `registerSpeechSkip`, `setSpeechFont`, `skipSpeech`, `useActionClip`, `useDialogue`, `useFullscreen`, `useGameActions`, `useGameState`, `useGameViewportController`, `useGamepad`, `useHotspotInteractions`, `useI18n`, `useLocaleDetection`, `useMediaQuery`, `usePhysics`, `usePixelStage`, `usePreferences`, `useSpokenLine`, `useTextScale`, `useTouchMouseButtons`, `useVisibleHotspots`, `voiceFiles`, `webStorage`.
+- Entradas: `engine-core/advanced`, `engine-core/testing`, `engine-renderer-r3f/advanced`, `/physics`, `/stores` y `/tools`. Los tipos, en la raíz.
+
 ### 2.1 Engine public API
 
 Archivos fuente:

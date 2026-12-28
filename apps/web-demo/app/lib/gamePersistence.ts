@@ -18,10 +18,8 @@ import {
   clearSave,
   getGameRuntime,
   loadGame,
-  migrateLegacySave,
   resetGameState,
   saveGame,
-  SAVE_STORAGE_KEY,
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useSceneStore,
@@ -29,6 +27,7 @@ import {
   type GameSnapshot,
   type InventorySlotsState,
 } from "@pointclick-engine/engine-core";
+import { migrateLegacySave, SAVE_STORAGE_KEY } from "@pointclick-engine/engine-core/advanced";
 
 import { DEFAULT_SCENE_ID } from "../../demo-content/scenes/scenes";
 import { useDoorStore } from "../store/doorStore";

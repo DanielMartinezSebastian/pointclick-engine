@@ -5,16 +5,18 @@ import { useFrame } from "@react-three/fiber";
 import { Matrix3, type Color, type Material, type Matrix4 } from "three";
 import { hasSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume } from "./spriteVolume";
 import {
-  averageTransmission,
-  evaluateLight,
-  lightAffects,
-  getConditionContext,
   useSceneStore,
   type ConditionContext,
   type GameVec3,
   type SceneLight,
   type SceneLighting,
 } from "@pointclick-engine/engine-core";
+import {
+  averageTransmission,
+  evaluateLight,
+  lightAffects,
+  getConditionContext,
+} from "@pointclick-engine/engine-core/advanced";
 
 import type { LightingQuality } from "./backgroundLights";
 import { getCameraFollowOffset } from "../scene/cameraFollow";

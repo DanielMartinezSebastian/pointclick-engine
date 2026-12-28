@@ -3,9 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Mesh, Vector3 } from "three";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, useWorldStateStore,
-  type GameRuntime, type GameVec3, type NpcFacing, type PlayerLight } from "@pointclick-engine/engine-core";
-import { GameViewportView, readLightingFrame, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import {
+  createGameRuntime,
+  resetGameState,
+  useDialogStore,
+  useSceneStore,
+  useWorldStateStore,
+  type GameRuntime,
+  type GameVec3,
+  type NpcFacing,
+  type PlayerLight,
+} from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { readLightingFrame } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { buildScene, DEFAULTS, initialLights, rigCharacter, rigHeldItem, rigPlayerLight, SCENES, sourceScene, TORCH_FLAG, type RigLight, type SceneId, type Settings } from "./model";
 
 export type Telemetry = {

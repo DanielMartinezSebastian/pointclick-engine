@@ -12,7 +12,8 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import { evaluateCondition, getConditionContext, type Condition, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { evaluateCondition, type Condition, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { getConditionContext } from "@pointclick-engine/engine-core/advanced";
 
 import { PackedTextureLoader } from "../scene/imagePacks";
 import { setHeldItemPose } from "../lighting/playerLight";

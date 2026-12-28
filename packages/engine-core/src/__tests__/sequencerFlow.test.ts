@@ -1,18 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import {
-  act,
-  branch,
-  cond,
-  createGameRuntime,
-  getConditionContext,
-  getWorldState,
-  otherwise,
-  pickBranch,
-  type Branch,
-  type ConditionContext,
-  type GameRuntime,
-  useDialogStore,
-} from "../index";
+import { act, branch, cond, createGameRuntime, getWorldState, otherwise, type Branch, type ConditionContext, type GameRuntime, useDialogStore } from "../index";
+import { getConditionContext, pickBranch } from "../advanced";
 import { HeadlessClock } from "../ports/headlessClock";
 import {
   dismissDialog,

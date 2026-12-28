@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, TextureLoader, Vector2, Vector3, Vector4 } from "three";
-import { DEFAULT_SCENE_CAMERA, getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
+import { getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { advanceDust, DUST_CAPACITY, DUST_MOTION_GLSL, dustAt, dustCount, dustIllumination, dustSeeds, dustTorchAxis, type DustEmitter } from "../../../lab-content/flashlight/dust";
 import { PANEL_RAY_GLSL } from "../../../lab-content/flashlight/shadows";
 import { PANEL, type Settings } from "../../../lab-content/flashlight/scene";

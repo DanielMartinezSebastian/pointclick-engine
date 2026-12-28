@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, type CSSProperties } from "react";
-import { layoutBitmapText, plotBitmapText, type BitmapFont, type BitmapTextOptions } from "@pointclick-engine/engine-core";
+import { type BitmapFont, type BitmapTextOptions } from "@pointclick-engine/engine-core";
+import { layoutBitmapText, plotBitmapText } from "@pointclick-engine/engine-core/advanced";
 
 export interface BitmapTextImage { canvas: HTMLCanvasElement; width: number; height: number; textWidth: number }
 export interface BitmapTextStyle extends BitmapTextOptions {

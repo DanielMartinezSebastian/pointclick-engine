@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stepTouchesZone } from "../index";
+import { stepTouchesZone } from "../advanced";
 
 describe("salidas independientes de los fps (stepTouchesZone)", () => {
   const center: [number, number] = [0, 0], half: [number, number] = [1, 0.75];

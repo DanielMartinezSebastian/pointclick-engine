@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it, vi } from "vitest";
-import { evaluateCondition, getConditionContext, getDialogueState, getInputLockState, getSceneState, getWorldState } from "@pointclick-engine/engine-core";
+import { evaluateCondition, getDialogueState, getInputLockState, getSceneState, getWorldState } from "@pointclick-engine/engine-core";
+import { getConditionContext } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BASS_FULL_CONTENT } from "../index";
 import { at } from "../room";

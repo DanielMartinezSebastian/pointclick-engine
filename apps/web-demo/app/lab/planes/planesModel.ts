@@ -1,7 +1,21 @@
 import {
-  act, compileShadowWalls, frameToWallReceiver, lightTransmission, otherwise, pointInPolygon, worldToFrame,
-  type GameSceneConfig, type GameVec2, type GameVec3, type LivingLayer, type ScenePlane, type ShadowView, type ShadowWall,
+  act,
+  otherwise,
+  type GameSceneConfig,
+  type GameVec2,
+  type GameVec3,
+  type LivingLayer,
+  type ScenePlane,
+  type ShadowView,
+  type ShadowWall,
 } from "@pointclick-engine/engine-core";
+import {
+  compileShadowWalls,
+  frameToWallReceiver,
+  lightTransmission,
+  pointInPolygon,
+  worldToFrame,
+} from "@pointclick-engine/engine-core/advanced";
 import { adventureScenes } from "../../../adventure-content";
 import { boxOver, floorBlock, floorZ, groundBehind, lightAt, standAt } from "../../../adventure-content/layout";
 

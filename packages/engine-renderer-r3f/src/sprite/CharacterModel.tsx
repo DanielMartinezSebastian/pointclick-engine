@@ -1,6 +1,6 @@
 "use client";
 
-import { useSceneAnimationStore } from "@pointclick-engine/engine-core";
+import { useSceneAnimationStore } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterDefinition, CharacterModelProps } from "./character";
 
 /** Un personaje en 3D con su acción en curso. `target` es "player" o el id del NPC. */

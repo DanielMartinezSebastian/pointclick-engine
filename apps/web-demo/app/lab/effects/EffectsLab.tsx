@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createGameRuntime, resetGameState, toRuntimeScene, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
-import { GameViewportView, QUALITY_LIGHT_COUNT, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { createGameRuntime, resetGameState, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { QUALITY_LIGHT_COUNT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { CITY_SCENES, CITY_SEQUENCE } from "../../../demo-content/city-cinematic";
 import { DEFAULT_SETTINGS, WEATHER_PRESETS, sceneKey, sceneWith, type EffectsSettings, type Precipitation, type WeatherPresetId } from "../../../lab-content/effects/model";
 import { CinematicCar, nowSeconds, timeOf, type CarLightOptions, type CinematicClock } from "../../demos/city-cinematic/CinematicCar";

@@ -1,7 +1,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Group } from "three";
-import { faceToward, getConditionContext, getDialogState, getSceneAnimationState, npcMotionKey, pickParkSpot, shouldRepark, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { getDialogState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { faceToward, getConditionContext, getSceneAnimationState, npcMotionKey, pickParkSpot, shouldRepark, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { stepNpcMotion } from "./npcMotion";

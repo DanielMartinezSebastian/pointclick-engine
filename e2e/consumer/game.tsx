@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { act, createAudioSettingsStore, createGameRuntime, createSaveGuard, createSaveSlots, otherwise, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
-import { bindAudioPersistence, createPixelCamera, createVoiceBank, createVoicePlayer, GameViewport, loadImagePacks, preloadScene, WebAudioAdapter, webStorage, type SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
+import { bindAudioPersistence, createVoiceBank, GameViewport, loadImagePacks, preloadScene, WebAudioAdapter, webStorage, type SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
+import { createPixelCamera, createVoicePlayer } from "@pointclick-engine/engine-renderer-r3f/advanced";
 
 const TOWN: GameSceneConfig = {
   id: "town", label: "Town", background: "/room.png", playerSpawn: [0, 0, 10],

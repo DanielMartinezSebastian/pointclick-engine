@@ -5,9 +5,12 @@ import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import {
   Box3, DoubleSide, type Group, type Material, Matrix3, type Mesh, type Object3D, PlaneGeometry, ShaderMaterial, Texture,
 } from "three";
+import { useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
 import {
-  getConditionContext, spriteShadowCasts, SPRITE_SHADOW_DEFAULTS, useSceneStore, type GameVec3,
-} from "@pointclick-engine/engine-core";
+  getConditionContext,
+  spriteShadowCasts,
+  SPRITE_SHADOW_DEFAULTS,
+} from "@pointclick-engine/engine-core/advanced";
 
 import type { LightingQuality } from "./backgroundLights";
 import { lightsForFrame } from "./frameLights";

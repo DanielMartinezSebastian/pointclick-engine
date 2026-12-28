@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Color, type IUniform, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace } from "three";
+import { useSceneStore, type LightColor, type WeatherState } from "@pointclick-engine/engine-core";
 import {
   activeWeather,
   blendWeather,
@@ -10,11 +11,8 @@ import {
   getConditionContext,
   hasWeather,
   lightningFlash,
-  useSceneStore,
   weatherState,
-  type LightColor,
-  type WeatherState,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
 import { WEATHER_FRAGMENT, WEATHER_VERTEX } from "./weatherShader";

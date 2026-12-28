@@ -1,4 +1,5 @@
-import { npcToHotspot, useDialogStore } from "@pointclick-engine/engine-core";
+import { useDialogStore } from "@pointclick-engine/engine-core";
+import { npcToHotspot } from "@pointclick-engine/engine-core/advanced";
 import type {
   DialogUIAdapter,
   GameRuntimeConfig,

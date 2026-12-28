@@ -1,8 +1,9 @@
 "use client";
 // La letra del juego: 8x8, una fila por byte, con borde negro.
 import { useEffect, useState } from "react";
-import { fitBitmapText, outlineBitmap, type BitmapFont, type BitmapGlyph } from "@pointclick-engine/engine-core";
-import { useBitmapText } from "@pointclick-engine/engine-renderer-r3f";
+import { type BitmapFont, type BitmapGlyph } from "@pointclick-engine/engine-core";
+import { fitBitmapText, outlineBitmap } from "@pointclick-engine/engine-core/advanced";
+import { useBitmapText } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ASSETS } from "../../../demo-content/queen";
 import own from "./queen.module.css";
 

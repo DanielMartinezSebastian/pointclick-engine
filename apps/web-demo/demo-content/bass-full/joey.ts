@@ -1,5 +1,6 @@
 // JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
-import { act, branch, cond, dialogue, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { BAR } from "../bass-opening";
 import { BULB, CARD, JOEY_MISSION, LOADER_ALIVE, PUTTY, SANDWICH, SHADES, SPANNER } from "./ids";
 import { REPAIR_LOADER } from "./machine";

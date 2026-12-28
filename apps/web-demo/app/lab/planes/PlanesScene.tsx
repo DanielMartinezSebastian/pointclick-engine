@@ -4,10 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Mesh, type MeshBasicMaterial, type Object3D } from "three";
 import {
-  createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore,
-  type GameRuntime, type GameVec3,
+  createGameRuntime,
+  resetGameState,
+  useDialogStore,
+  useSceneStore,
+  type GameRuntime,
+  type GameVec3,
 } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
+import { CAMERA_POSITION } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { DAVID } from "../../../demo-content/characters/david";
 import { buildPlanesScene, PLANES_SETTINGS, type PlanesSettings } from "./planesModel";

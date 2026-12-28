@@ -3,10 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  act, createGameRuntime, currentFocus, resetGameState, toRuntimeScene,
-  useCameraFocusStore, useDialogStore, useSceneStore,
-  type GameRuntime, type NpcFacing, type PlayerLight, type ResolvedFocus,
+  act,
+  createGameRuntime,
+  resetGameState,
+  useDialogStore,
+  useSceneStore,
+  type GameRuntime,
+  type NpcFacing,
+  type PlayerLight,
+  type ResolvedFocus,
 } from "@pointclick-engine/engine-core";
+import { currentFocus, toRuntimeScene, useCameraFocusStore } from "@pointclick-engine/engine-core/advanced";
 import {
   GameViewportView, useGameViewportController, type LightingQuality,
 } from "@pointclick-engine/engine-renderer-r3f";

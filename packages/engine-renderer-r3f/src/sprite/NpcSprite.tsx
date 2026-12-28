@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
-import { evaluateCondition, getConditionContext, npcMotionKey, useWorldStateStore, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
+import { evaluateCondition, useWorldStateStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
+import { getConditionContext, npcMotionKey, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";

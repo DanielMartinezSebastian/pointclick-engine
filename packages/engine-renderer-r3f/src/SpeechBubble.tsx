@@ -5,7 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ShapeGeometry, type Group, type Mesh } from "three";
 
-import { getDialogState, getGameRuntime, systemClock, useSceneStore } from "@pointclick-engine/engine-core";
+import { getDialogState, getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
+import { systemClock } from "@pointclick-engine/engine-core/advanced";
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { layoutSpeechText } from "./speech/speechLayout";

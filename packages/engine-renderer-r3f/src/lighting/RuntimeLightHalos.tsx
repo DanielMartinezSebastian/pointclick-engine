@@ -3,7 +3,8 @@
 import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh, Vector3 } from "three";
-import { getConditionContext, getGameRuntime, lightTransmission, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
+import { getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
+import { getConditionContext, lightTransmission } from "@pointclick-engine/engine-core/advanced";
 import { MAX_SHADER_LIGHTS, radiusDepthFactor, type LightingQuality } from "./backgroundLights";
 import { lightsForFrame } from "./frameLights";
 import { getActivePlayerLights, getHeldItemPose, bodyHidesHeldLight } from "./playerLight";

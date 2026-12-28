@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lightAffects, lightContribution, lightGroupMask, lightTransmission, spriteShadowCasts, unlitGroupBit, validateContent, type GameSceneConfig, type SceneLight } from "../index";
+import { lightAffects, lightContribution, lightGroupMask, lightTransmission, spriteShadowCasts, unlitGroupBit } from "../advanced";
+import { validateContent, type GameSceneConfig, type SceneLight } from "../index";
 
 const lamp = (over: Partial<SceneLight> = {}): SceneLight => ({ id: "l", kind: "point", position: [0, 4, 0], color: "#fff", intensity: 1, radius: 10, ...over });
 const ambient = { color: "#ffffff", intensity: 0.3 };

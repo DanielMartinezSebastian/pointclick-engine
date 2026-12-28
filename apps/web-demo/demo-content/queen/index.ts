@@ -1,6 +1,7 @@
 // *Flight of the Amazon Queen* (freeware, © John Passfield y Steven Stamatiadis): las 126 salas del juego. Salen de
 // `rooms.json`, que escribe el extractor a partir de los datos originales; la lógica está en `logic/`.
-import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, sceneProjection, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite, type SceneToneMap } from "@pointclick-engine/engine-core";
+import { cond, sceneAuthoring, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite, type SceneToneMap } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import data from "./rooms.json";
 import tones from "./tones.json";

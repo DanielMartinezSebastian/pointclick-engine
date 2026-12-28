@@ -1,4 +1,4 @@
-import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f";
+import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { CROUCHED_PLAYER_CHARACTERS, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../bass-opening/visuals";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "./machineVisuals";
 import { SKY_CHARACTERS, SKY_PLAYER_SETS } from "./sky";

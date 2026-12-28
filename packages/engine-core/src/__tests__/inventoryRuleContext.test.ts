@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  createInventoryRuleContext,
-  resolveInventoryDropHitDecision,
-  resolvePickupPlacedItemDecision,
-  type GameItemConfig,
-  type GameItemRule,
-} from "../index";
+import { createInventoryRuleContext, resolveInventoryDropHitDecision, resolvePickupPlacedItemDecision } from "../advanced";
+import { type GameItemConfig, type GameItemRule } from "../index";
 
 function makeItem(extra: Partial<GameItemConfig> = {}): GameItemConfig {
   return {

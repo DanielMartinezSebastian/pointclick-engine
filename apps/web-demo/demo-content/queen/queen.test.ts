@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { characterHeightAt, depthRatioAt, getSceneAnimationState, getSceneState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
+import { getSceneState, validateContent } from "@pointclick-engine/engine-core";
+import { characterHeightAt, depthRatioAt, getSceneAnimationState, useSceneAnimationStore } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
-import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f";
+import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { afterEach, expect, it } from "vitest";
 import { beatsOf, createDirector, type Director, type Line, type Saved } from "./director";
 import JUNGLE from "./jungle.json";

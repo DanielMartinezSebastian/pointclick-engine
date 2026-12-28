@@ -10,11 +10,14 @@ const h = vi.hoisted(() => ({
 vi.mock("react", () => ({ useRef: (current: unknown) => ({ current }), useEffect: (effect: () => void) => { effect(); }, useState: (value: unknown) => [value, vi.fn()] }));
 vi.mock("@react-three/fiber", () => ({ useFrame: (frame: typeof h.frame) => { h.frame = frame; } }));
 vi.mock("@pointclick-engine/engine-core", () => ({
-  getConditionContext: () => ({}), getDialogState: () => ({ visible: false }),
+  getDialogState: () => ({ visible: false }),
+  useSceneStore: Object.assign((select: (state: typeof h.state) => unknown) => select(h.state), { getState: () => h.state }),
+}));
+vi.mock("@pointclick-engine/engine-core/advanced", () => ({
+  getConditionContext: () => ({}),
   getSceneAnimationState: () => ({ walks: h.walks, arrive: h.arrive }),
   npcMotionKey: (sceneId: string, id: string) => JSON.stringify([sceneId, id]),
   useNpcMotionStore: { getState: () => ({ actors: h.actors }) },
-  useSceneStore: Object.assign((select: (state: typeof h.state) => unknown) => select(h.state), { getState: () => h.state }),
 }));
 vi.mock("../sprite/npcPath", () => ({ planNpcPath: h.plan, throughTo: (path: GameVec3[]) => path }));
 import { useNpcFollow } from "../sprite/useNpcFollow";

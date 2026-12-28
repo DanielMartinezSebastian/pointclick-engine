@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { characterHeightAt, useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
+import { useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
+import { characterHeightAt } from "@pointclick-engine/engine-core/advanced";
 import { UNIT } from "../../../adventure-content/layout";
 import { INITIAL_SETTINGS, type ForegroundSettings } from "../../../lab-content/foreground/mine";
 import ForegroundScene from "./ForegroundScene";

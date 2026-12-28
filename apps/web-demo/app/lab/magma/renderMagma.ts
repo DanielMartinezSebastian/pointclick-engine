@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { evaluateLight } from "@pointclick-engine/engine-core";
+import { evaluateLight } from "@pointclick-engine/engine-core/advanced";
 import { background, emittedLights, glyphPosition, glyphs, mask, nearestRiver } from "../../../lab-content/magma/model";
 
 export type Settings = { flow: number; density: number; speed: number; light: number; actor: number };

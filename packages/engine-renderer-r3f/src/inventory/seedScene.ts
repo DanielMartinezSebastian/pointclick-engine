@@ -1,10 +1,5 @@
-import {
-  getDeclaredScene,
-  getPlacedItemsState,
-  getSceneRuleContext,
-  resolveInitialItems,
-  type PlacedSceneItem,
-} from "@pointclick-engine/engine-core";
+import { getPlacedItemsState, type PlacedSceneItem } from "@pointclick-engine/engine-core";
+import { getDeclaredScene, getSceneRuleContext, resolveInitialItems } from "@pointclick-engine/engine-core/advanced";
 
 /**
  * Callback de siembra por escena. Devuelve los items a anadir (puede ser `[]`:

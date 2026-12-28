@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, activeGroundAreas, activeWalkable, findPath, getConditionContext, getSceneState, getWorldState, groundRiseAt, isInsideWalkable, liftPath, otherwise, planNpcPath, registerScene, validateContent, type GameScene, type GameSceneConfig, type GameSceneGround, type GameVec2, type GroundArea } from "../index";
+import { act, findPath, getSceneState, getWorldState, otherwise, registerScene, validateContent, type GameScene, type GameSceneConfig, type GameSceneGround, type GameVec2, type GroundArea } from "../index";
+import { activeGroundAreas, activeWalkable, getConditionContext, groundRiseAt, isInsideWalkable, planNpcPath } from "../advanced";
+import { liftPath } from "../game/logic";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
 const box = (x0: number, z0: number, x1: number, z1: number): GameVec2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];

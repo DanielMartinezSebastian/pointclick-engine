@@ -2,9 +2,18 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
-  cond, createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, usePlacedItemsStateStore, useSceneStore, useWorldStateStore,
-  type GameRuntime, type GameSceneConfig, type PlayerLight,
+  cond,
+  createGameRuntime,
+  resetGameState,
+  useDialogStore,
+  usePlacedItemsStateStore,
+  useSceneStore,
+  useWorldStateStore,
+  type GameRuntime,
+  type GameSceneConfig,
+  type PlayerLight,
 } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { ADVENTURE_CHARACTERS, adventureItems } from "../../adventure-content";
 import { flashlightHeld } from "../../adventure-content/flashlight";

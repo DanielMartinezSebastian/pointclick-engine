@@ -11,12 +11,8 @@
 import { type GameSceneInteractionFull } from "@pointclick-engine/engine-core";
 
 // Re-exports from renderer (stable public API)
-export {
-  useR3FGameLoop,
-  WebKeyboardInput,
-  useGameState,
-  useGameActions,
-} from "@pointclick-engine/engine-renderer-r3f";
+export { useGameState, useGameActions } from "@pointclick-engine/engine-renderer-r3f";
+export { useR3FGameLoop, WebKeyboardInput } from "@pointclick-engine/engine-renderer-r3f/advanced";
 
 // i18n public surface (Phase 13) — additions only
 
@@ -32,25 +28,22 @@ export type {
 } from "@pointclick-engine/engine-core";
 
 export {
-  // Registry
   registerDictionary,
   registerDictionaries,
-  getDictionary,
-  // Translator
   translate,
   getRandomPhrase,
   matchLocale,
-  // Store
-  createI18nStore,
   getI18nStore,
-  resetI18nStore,
   subscribeI18n,
-  setI18nStoreEmitter,
-  // Headless port (tests / SSR)
-  HeadlessI18nAdapter,
-  // Executors for the CommandHandler
-  registerI18nExecutors,
 } from "@pointclick-engine/engine-core";
+export {
+  getDictionary,
+  createI18nStore,
+  resetI18nStore,
+  setI18nStoreEmitter,
+  HeadlessI18nAdapter,
+  registerI18nExecutors,
+} from "@pointclick-engine/engine-core/advanced";
 
 export {
   useI18n,

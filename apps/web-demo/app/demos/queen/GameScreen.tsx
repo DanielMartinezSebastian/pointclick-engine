@@ -2,7 +2,8 @@
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { createGameRuntime, getCurtainState, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { getCurtainState } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, hasSpeechSkip, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";

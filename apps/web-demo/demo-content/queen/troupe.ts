@@ -1,6 +1,7 @@
 // Los actores de las escenas y de las conversaciones. El juego original mueve «figuras» a diez pasos por segundo: cada una
 // tiene un fotograma, un sitio y a veces un bucle o un destino. Aquí se calculan igual y el motor las dibuja con `setPoses`.
-import { act, depthRatioAt, getSceneAnimationState, getSceneState, toneAt, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
+import { act, getSceneState, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
+import { depthRatioAt, getSceneAnimationState, toneAt } from "@pointclick-engine/engine-core/advanced";
 import data from "./acting.json";
 import { ASSETS, BEHIND, COATS, placeOf, roomOf, TONES, VIEW, type RoomSprite } from "./index";
 import { TABLES } from "./logic/world";

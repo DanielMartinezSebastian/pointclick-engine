@@ -93,19 +93,18 @@ in the demo and [ADR-0014](../../docs/decisions/0014-layer-depth-laboratory.md) 
 
 `useI18n`, `useLocaleDetection`, `I18nProvider` and `LocaleSwitcher` are exported from the root entry point. Dictionaries are registered with `registerDictionary` from `engine-core`. Next.js recipes: [`docs/integrations/nextjs-i18n.md`](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/integrations/nextjs-i18n.md).
 
-## Subpath exports
+## Entry points
 
-```ts
-// Port adapters (implement engine-core interfaces for R3F / browser)
-import { useR3FGameLoop, WebKeyboardInput } from "@pointclick-engine/engine-renderer-r3f/adapters";
-
-// React components (canvas, sprites, a subset of scene primitives)
-import { GameCanvasCore, CharacterSprite, SceneGround } from "@pointclick-engine/engine-renderer-r3f/components";
-```
-
-`GameViewport`, the hooks and the i18n components are only in the root entry point.
+| Import from | What |
+|---|---|
+| `@pointclick-engine/engine-renderer-r3f` | The viewport, what a game puts in it and what it needs in a browser, and every type. **Stable** |
+| `…/engine-renderer-r3f/physics` | `rapierPhysics`, for scenes with real volume |
+| `…/engine-renderer-r3f/tools` | `packImages`, `packVoices` (Node) |
+| `…/engine-renderer-r3f/advanced` | The parts the viewport is made of, for another viewport or an editor. **May change in any minor version** |
 
 ## What this package provides
+
+Names below that the root does not export are in `/advanced`.
 
 ### Viewport
 
@@ -149,7 +148,6 @@ lights; this component does not collect every occluder in a game scene.
 | Export | Description |
 |--------|-------------|
 | `CharacterSprite` | Billboarded sprite driven by a `CharacterDefinition` (clips per direction, optional speaking clip) |
-| `DavidSprite` | **Deprecated** — use `CharacterSprite` (also the `clips.ts` exports) |
 | `SpeechBubble` | In-world speech bubble |
 
 ### Hooks

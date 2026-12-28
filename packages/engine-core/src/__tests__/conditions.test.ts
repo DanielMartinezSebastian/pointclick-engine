@@ -1,16 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  cond,
-  evaluateCondition as ev,
-  getConditionContext,
-  getWorldState,
-  getInventoryState,
-  getPlacedItemsState,
-  useSceneStore,
-  type Condition,
-  type ConditionContext,
-  type PlacedSceneItem,
-} from "../index";
+import { cond, evaluateCondition as ev, getWorldState, getInventoryState, getPlacedItemsState, useSceneStore, type Condition, type ConditionContext, type PlacedSceneItem } from "../index";
+import { getConditionContext } from "../advanced";
 
 const stack = (id: string, quantity: number) => ({ id, name: id, spriteUrl: "", quantity });
 const placed = (itemId: string, sceneId: string | undefined, interactionId: string): PlacedSceneItem => ({

@@ -4,17 +4,19 @@ import { useFrame } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide, LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
 import {
-  getSceneAnimationState,
   useInventoryStateStore,
   usePlacedItemsStateStore,
-  useSceneAnimationStore,
   useSceneStore,
   useWorldStateStore,
-  visibleSprites,
   type ScenePlane,
   type SceneSprite,
   type SpritePose,
 } from "@pointclick-engine/engine-core";
+import {
+  getSceneAnimationState,
+  useSceneAnimationStore,
+  visibleSprites,
+} from "@pointclick-engine/engine-core/advanced";
 
 import { setSpriteTone } from "../lighting/spriteTone";
 import { PackedTextureLoader } from "./imagePacks";

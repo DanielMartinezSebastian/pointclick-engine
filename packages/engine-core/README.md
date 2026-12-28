@@ -86,31 +86,13 @@ translate("greeting.hello", { locale: "es" });      // first phrase of the entry
 getRandomPhrase("greeting.hello", { locale: "en" }); // random pick
 ```
 
-## Subpath exports
+## Entry points
 
-Import only what you need:
-
-```ts
-import type { GameCommand }  from "@pointclick-engine/engine-core/commands";
-import type { GameEvent }    from "@pointclick-engine/engine-core/events";
-import type { GameLoopPort } from "@pointclick-engine/engine-core/ports";
-import type { GameVec3 }     from "@pointclick-engine/engine-core/types";
-import { useSceneStore }     from "@pointclick-engine/engine-core/state";
-import { createPlaythrough } from "@pointclick-engine/engine-core/testing"; // headless playthroughs (included in the 0.7.0 candidate)
-```
-
-## What's inside
-
-| Module        | Key exports |
-|---------------|-------------|
-| `(root)`      | Re-exports all modules below, plus the runtime and `EventBus` |
-| `/commands`   | `CommandHandler`, `GameCommand` union |
-| `/events`     | `GameEvent` union, `GameEventHandler`, legacy adapters |
-| `/ports`      | `GameLoopPort`, `InputPort`, `ViewportPort`, `AudioPort`, `I18nPort` and headless adapters |
-| `/types`      | `GameVec3`, `GameScene`, `GameSceneWall`, `GameSceneInteraction`, `GameSceneTransition`, `PlacedSceneItem`, `ItemDefinition`, `SoundDefinition`, `SceneMusicConfig`, `AudioSettings`, `Locale`, `DialogEntry`, `I18nConfig`, `I18nState` |
-| `/state`      | `useSceneStore`, `useDialogStore`, `useInventoryUiStore`, `useInventoryStateStore`, `usePlacedItemsStateStore`, `createAudioSettingsStore`, `createI18nStore`, persistence helpers (`loadInventorySlotsState`, `savePlacedItemsState`, ...) |
-| `/testing`    | `createPlaythrough`: runs an adventure without a renderer (included in the 0.7.0 candidate) |
-| `(root only)` | `createGameRuntime`, `getGameRuntime`, `registerScene`, `registerItem`, `registerRule`, `getGameState`, `getGameActions`, `toRuntimeScene`, `createInventoryRuleContext`, `EventBus`, `findPath`, `sceneTransitionOnCollision`, `resolveAudioEvents`, `registerDictionary`, `translate`, `getRandomPhrase`, `matchLocale`, `registerI18nExecutors` |
+| Import from | What |
+|---|---|
+| `@pointclick-engine/engine-core` | Everything a game needs, and every type. **Stable** |
+| `…/engine-core/testing` | `createPlaythrough`: plays an adventure without a screen |
+| `…/engine-core/advanced` | Parts for writing a renderer, an editor or a port: floors, lights, bitmap fonts, headless ports, `EventBus`… **May change in any minor version** |
 
 The runtime registries (scenes, items, rules) are module-global: one game per page.
 

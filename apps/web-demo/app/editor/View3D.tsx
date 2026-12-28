@@ -7,8 +7,9 @@ import {
   BufferGeometry, CameraHelper, Color, DoubleSide, Float32BufferAttribute, type Group, LineBasicMaterial, OrthographicCamera,
   ShapeUtils, SRGBColorSpace, Vector2, type Texture,
 } from "three";
-import { characterHeightAt, type GameSceneConfig, type GameVec3, type ScenePlane } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, CAMERA_ROTATION } from "@pointclick-engine/engine-renderer-r3f";
+import { type GameSceneConfig, type GameVec3, type ScenePlane } from "@pointclick-engine/engine-core";
+import { characterHeightAt } from "@pointclick-engine/engine-core/advanced";
+import { CAMERA_POSITION, CAMERA_ROTATION } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import type { EntityRef } from "../../editor-model/commands";
 import { placements, type Placement } from "../../editor-model/placement";
 import type { SceneDoc } from "../../editor-model/sceneDoc";

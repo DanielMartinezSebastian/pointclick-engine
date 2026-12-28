@@ -2,7 +2,8 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { stepTouchesZone, useSceneStore } from "@pointclick-engine/engine-core";
+import { useSceneStore } from "@pointclick-engine/engine-core";
+import { stepTouchesZone } from "@pointclick-engine/engine-core/advanced";
 import type {
   GameSceneTransition,
   GameSceneTransitionOnCollision,

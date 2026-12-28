@@ -1,9 +1,5 @@
-import {
-  getDictionary,
-  registerDictionary,
-  type DialogDictionary,
-  type BuiltInVerb,
-} from "@pointclick-engine/engine-core";
+import { registerDictionary, type DialogDictionary, type BuiltInVerb } from "@pointclick-engine/engine-core";
+import { getDictionary } from "@pointclick-engine/engine-core/advanced";
 
 /** Claves de i18n propias del motor (renderer). El host puede sobrescribirlas registrando las suyas. */
 export const ENGINE_VERB_LABEL_KEYS: Record<BuiltInVerb, string> = {

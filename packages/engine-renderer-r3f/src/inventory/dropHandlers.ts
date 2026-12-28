@@ -1,12 +1,11 @@
+import { getInventoryState, getPlacedItemsState } from "@pointclick-engine/engine-core";
 import {
   emitRuntimeEvent,
-  getInventoryState,
-  getPlacedItemsState,
   removeOneFromSlot,
   resolveInventoryDropHitDecision,
   resolveInventoryDropMissDialogKey,
   resolveInventoryDropOnPlayerMessage,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 
 import type {
   DraggedInventoryPayload,

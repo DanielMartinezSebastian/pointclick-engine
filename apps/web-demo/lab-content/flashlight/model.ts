@@ -1,4 +1,5 @@
-import { characterHeightAt, facingToDirection, type GameVec3, type NpcFacing, type SceneDepthScale } from "@pointclick-engine/engine-core";
+import { type GameVec3, type NpcFacing, type SceneDepthScale } from "@pointclick-engine/engine-core";
+import { characterHeightAt, facingToDirection } from "@pointclick-engine/engine-core/advanced";
 
 export type Quality = "low" | "medium" | "high";
 export type Point = readonly [number, number];

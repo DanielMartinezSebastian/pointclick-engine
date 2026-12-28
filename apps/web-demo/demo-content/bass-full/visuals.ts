@@ -1,4 +1,5 @@
-import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Condition, type SceneSprite } from "@pointclick-engine/engine-core";
+import { cond, sceneAuthoring, type Condition, type SceneSprite } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../bass-opening/visuals";
 import assets from "./actors.json";

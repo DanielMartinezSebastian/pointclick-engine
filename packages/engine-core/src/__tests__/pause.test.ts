@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  act, createGameRuntime, createPausableClock, getPauseState, getWorldState, HeadlessClock, npcMotionKey, resetGameState, useNpcMotionStore,
-  type GameRuntime, type GameSceneConfig,
-} from "../index";
+import { act, createGameRuntime, getPauseState, getWorldState, resetGameState, type GameRuntime, type GameSceneConfig } from "../index";
+import { createPausableClock, HeadlessClock, npcMotionKey, useNpcMotionStore } from "../advanced";
 
 describe("createPausableClock", () => {
   it("parado no avanza ni dispara, y al seguir queda lo que faltaba", () => {

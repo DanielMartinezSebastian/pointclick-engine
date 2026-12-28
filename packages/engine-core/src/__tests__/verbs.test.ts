@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { act, createGameRuntime, DEFAULT_VERBS, getAvailableVerbs, getConditionContext, getDefaultVerb, getVerbState, otherwise, validateContent, type GameContent, type GameItemConfig, type GameSceneConfig, type GameVerb } from "../index";
+import { act, createGameRuntime, DEFAULT_VERBS, getVerbState, otherwise, validateContent, type GameContent, type GameItemConfig, type GameSceneConfig, type GameVerb } from "../index";
+import { getAvailableVerbs, getConditionContext, getDefaultVerb } from "../advanced";
 import { createPlaythrough, type Playthrough } from "../testing";
 
 const VERBS: GameVerb[] = [

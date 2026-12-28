@@ -1,26 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  SAVE_FORMAT_VERSION,
-  SAVE_STORAGE_KEY,
-  applySaveMigrations,
-  applySnapshot,
-  captureSnapshot,
-  clearSave,
-  createGameRuntime,
-  getInventoryState,
-  getPlacedItemsState,
-  getWorldState,
-  loadGame,
-  migrateLegacySave,
-  saveGame,
-  useInventoryStateStore,
-  usePlacedItemsStateStore,
-  useSceneStore,
-  type GameRuntime,
-  type GameSceneConfig,
-  type GameSnapshot,
-  type KeyValueStoragePort,
-} from "../index";
+import { SAVE_FORMAT_VERSION, SAVE_STORAGE_KEY, migrateLegacySave } from "../advanced";
+import { applySaveMigrations } from "../game/state";
+import { applySnapshot, captureSnapshot, clearSave, createGameRuntime, getInventoryState, getPlacedItemsState, getWorldState, loadGame, saveGame, useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, type GameRuntime, type GameSceneConfig, type GameSnapshot, type KeyValueStoragePort } from "../index";
 
 function makeScene(id: string, spawn: [number, number, number] = [0, 0, 0]): GameSceneConfig {
   return {

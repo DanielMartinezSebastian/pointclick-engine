@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime, type NpcFacing } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type NpcFacing } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "../../../demo-content/characters/david";
 import { buildScene, playerLamp, SPOTS, type Settings, type Source, type Spot } from "../../../lab-content/flashlight/scene";

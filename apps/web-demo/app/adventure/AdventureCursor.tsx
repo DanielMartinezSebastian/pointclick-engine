@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Box3, Matrix4, Ray, Vector3 } from "three";
 
-import { setRayFromCamera, useVisibleHotspots } from "@pointclick-engine/engine-renderer-r3f";
+import { useVisibleHotspots } from "@pointclick-engine/engine-renderer-r3f";
+import { setRayFromCamera } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
 
 type CursorName = "hand" | "look";

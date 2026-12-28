@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { planarOverlap, stepPlanarBody, type PlanarBody, type PlanarSolid } from "../index";
+import { planarOverlap } from "../game/logic";
+import { stepPlanarBody } from "../advanced";
+import { type PlanarBody, type PlanarSolid } from "../index";
 
 const body = (x: number, z: number, vx = 0, vz = 0): PlanarBody => ({ position: { x, y: 1.15, z }, velocity: { x: vx, y: 0, z: vz }, halfX: 0.55, halfY: 1, halfZ: 0.18, offsetY: 0.05 });
 const wall = (x: number, z: number, halfX: number, halfZ: number, rotationY = 0): PlanarSolid => ({ x, y: 2, z, halfX, halfY: 2, halfZ, rotationY });

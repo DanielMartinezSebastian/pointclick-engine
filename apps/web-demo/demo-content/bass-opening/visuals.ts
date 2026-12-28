@@ -1,4 +1,5 @@
-import { cond, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Condition, type SceneSprite, type SceneSpriteFrame } from "@pointclick-engine/engine-core";
+import { cond, sceneAuthoring, type Condition, type SceneSprite, type SceneSpriteFrame } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import assets from "./actors.json";
 

@@ -1,12 +1,10 @@
+import { getInventoryState, getPlacedItemsState, type PlacedSceneItem } from "@pointclick-engine/engine-core";
 import {
   addOneToInventory,
   emitRuntimeEvent,
-  getInventoryState,
-  getPlacedItemsState,
   inventoryRuleMessages,
   resolvePickupPlacedItemDecision,
-  type PlacedSceneItem,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 
 import type { InventoryHandlerEnv } from "./inventoryRuntimeTypes";
 

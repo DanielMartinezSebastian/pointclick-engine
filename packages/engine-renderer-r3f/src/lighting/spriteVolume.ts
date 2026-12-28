@@ -1,5 +1,6 @@
 import { Color, DataTexture, Matrix3, MeshBasicMaterial, NoColorSpace, Vector2, Vector3, Vector4, type Material, type Texture } from "three";
-import { DEFAULT_AREA_SOFTNESS, DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS, type SceneAmbientLight, type SceneLight } from "@pointclick-engine/engine-core";
+import { type SceneAmbientLight, type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_AREA_SOFTNESS, DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS } from "@pointclick-engine/engine-core/advanced";
 import { MAX_SHADER_LIGHTS } from "./backgroundLights";
 import type { SpriteRimLight } from "../sprite/character";
 

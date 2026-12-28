@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { Euler, Vector3 } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "@pointclick-engine/engine-renderer-r3f";
+import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 
 /** Unidades de mundo por pixel del fondo (1920x1080 cubre la vista en reposo). */
 const UNIT = WORLD_VIEW_HEIGHT / 1080;

@@ -1,21 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  createGameRuntime,
-  HeadlessClock,
-  systemClock,
-  getGameRuntime,
-  getGameState,
-  getGameActions,
-  registerScene,
-  registerItem,
-  registerRule,
-  toRuntimeScene,
-  useSceneStore,
-  type GameRuntime,
-  type GameSceneConfig,
-  type GameItemConfig,
-  type GameRuleConfig,
-} from "../index";
+import { createGameRuntime, getGameRuntime, getGameState, getGameActions, registerScene, registerItem, registerRule, useSceneStore, type GameRuntime, type GameSceneConfig, type GameItemConfig, type GameRuleConfig } from "../index";
+import { HeadlessClock, systemClock, toRuntimeScene } from "../advanced";
 
 function makeScene(id: string, extra: Partial<GameSceneConfig> = {}): GameSceneConfig {
   return {

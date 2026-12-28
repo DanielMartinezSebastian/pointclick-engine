@@ -1,5 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
-import { act, currentFocus, focusAt, sceneFocus, useCameraFocusStore, type CameraFocusAnimation } from "../index";
+import { act, type CameraFocusAnimation } from "../index";
+import { currentFocus, useCameraFocusStore } from "../advanced";
+import { focusAt, sceneFocus } from "../game/state";
 import { ACTION_KINDS } from "../game/narrative/validateWalkers";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 

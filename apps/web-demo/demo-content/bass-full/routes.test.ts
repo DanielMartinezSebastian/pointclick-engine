@@ -1,6 +1,7 @@
 // Las rutas a las salidas van derechas: pocas esquinas y sin rodeos para ahorrarse profundidad.
 import { expect, it } from "vitest";
-import { findPath, isInsideWalkable } from "@pointclick-engine/engine-core";
+import { findPath } from "@pointclick-engine/engine-core";
+import { isInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { BASS_FULL_CONTENT } from "./index";
 
 it("a cada salida se va casi en línea recta", () => {

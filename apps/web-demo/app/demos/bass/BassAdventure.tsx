@@ -2,9 +2,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Jersey_15 } from "next/font/google";
 import {
-  captureSnapshot, createSaveSlots, cutsceneAssets, getSceneState, SAVE_STORAGE_KEY, toRuntimeScene,
-  type CutsceneSequence, type GameRuntime, type GameSnapshot, type SaveSlot,
+  captureSnapshot,
+  createSaveSlots,
+  getSceneState,
+  type CutsceneSequence,
+  type GameRuntime,
+  type GameSnapshot,
+  type SaveSlot,
 } from "@pointclick-engine/engine-core";
+import { cutsceneAssets, SAVE_STORAGE_KEY, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { captureGameImage, CutscenePlayer, loadImagePacks, preloadAudio, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";

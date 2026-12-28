@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: a smaller API.** The root exports 51 names and every type; the parts of the viewport are in `/advanced`, which may change in any minor
+  version. `/adapters` and `/components` are gone, and so are `DavidSprite` and the `DAVE_*` sprites. See `docs/releases/migration-0.9.md`.
+
 ## [0.7.0] — Unreleased (local candidate)
 
 Requires `@pointclick-engine/engine-core` ^0.7.0.

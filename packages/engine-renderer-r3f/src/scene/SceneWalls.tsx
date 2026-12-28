@@ -9,8 +9,8 @@ import {
   usePlacedItemsStateStore,
   useSceneStore,
   useWorldStateStore,
-  walkableEdges,
 } from "@pointclick-engine/engine-core";
+import { walkableEdges } from "@pointclick-engine/engine-core/advanced";
 import { usePhysics } from "../physics/backend";
 import { SceneWallPlane } from "./SceneWallPlane";
 import { computeWallSegments } from "./wallSegments";

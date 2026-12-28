@@ -10,6 +10,10 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./advanced": {
+      "import": "./dist/advanced.js",
+      "types": "./dist/advanced.d.ts"
+    },
     "./stores": {
       "import": "./dist/bindStores.js",
       "types": "./dist/bindStores.d.ts"
@@ -18,20 +22,18 @@
       "import": "./dist/tools/pack.js",
       "types": "./dist/tools/pack.d.ts"
     },
-    "./adapters": {
-      "import": "./dist/adapters/index.js",
-      "types": "./dist/adapters/index.d.ts"
-    },
     "./physics": {
       "import": "./dist/physics/index.js",
       "types": "./dist/physics/index.d.ts"
-    },
-    "./components": {
-      "import": "./dist/components/index.js",
-      "types": "./dist/components/index.d.ts"
     }
   },
-  "sideEffects": ["**/*.css", "./dist/bindStores.js", "./dist/index.js", "./dist/adapters/index.js", "./dist/components/index.js", "./dist/physics/index.js"],
+  "sideEffects": [
+    "**/*.css",
+    "./dist/bindStores.js",
+    "./dist/index.js",
+    "./dist/physics/index.js",
+    "./dist/advanced.js"
+  ],
   "files": [
     "dist",
     "src",

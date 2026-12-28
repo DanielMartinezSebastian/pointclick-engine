@@ -4,8 +4,9 @@ import { Component, Suspense, useLayoutEffect, useMemo, useRef, useState, type R
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html, Line, OrbitControls, TransformControls, useTexture } from "@react-three/drei";
 import { BufferGeometry, CameraHelper, Color, ConeGeometry, LineBasicMaterial, DoubleSide, Float32BufferAttribute, type Group, OrthographicCamera, Quaternion, ShapeUtils, SRGBColorSpace, Vector2, Vector3, type Texture } from "three";
-import { characterHeightAt, type GameSceneConfig, type GameVec3, type SceneLight, type ScenePlane } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, CAMERA_ROTATION } from "@pointclick-engine/engine-renderer-r3f";
+import { type GameSceneConfig, type GameVec3, type SceneLight, type ScenePlane } from "@pointclick-engine/engine-core";
+import { characterHeightAt } from "@pointclick-engine/engine-core/advanced";
+import { CAMERA_POSITION, CAMERA_ROTATION } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import type { Draft, Pixel } from "../../../lab-content/scene-tuner/model";
 import { backdropQuads, backZ, FEET_Y, frontZ, planeCard, planeOutline, planeZ, VIEW_SIZE, type Vertex } from "../../../lab-content/scene-tuner/view3d";
 import styles from "./scene-tuner.module.css";

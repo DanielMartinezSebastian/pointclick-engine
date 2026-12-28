@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime, type GameVec3 } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameVec3 } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "../../../demo-content/characters/david";
 import { INITIAL_SETTINGS, type ForegroundSettings } from "../../../lab-content/foreground/mine";

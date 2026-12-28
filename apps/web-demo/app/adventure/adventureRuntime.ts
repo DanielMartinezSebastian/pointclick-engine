@@ -12,7 +12,6 @@ import {
   loadGame,
   registerDictionaries,
   resetGameState,
-  toRuntimeScene,
   useDialogStore,
   useInventoryStateStore,
   usePlacedItemsStateStore,
@@ -26,6 +25,7 @@ import {
   type GameSnapshot,
   type ItemDefinition,
 } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import type { GameViewportControllerOptions } from "@pointclick-engine/engine-renderer-r3f";
 
 import {

@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
-  HeadlessAudioAdapter,
   createAudioSettingsStore,
   useSceneStore,
   useWorldStateStore,
@@ -8,6 +7,7 @@ import {
   type GameScene,
   type ItemDefinition,
 } from "@pointclick-engine/engine-core";
+import { HeadlessAudioAdapter } from "@pointclick-engine/engine-core/advanced";
 import { attachAudioSystem } from "../hooks/attachAudioSystem";
 
 class SimpleEventEmitter {

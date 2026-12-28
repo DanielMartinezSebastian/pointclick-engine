@@ -4,14 +4,13 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   evaluateCondition,
-  facingToDirection,
-  getConditionContext,
   getGameRuntime,
   useSceneStore,
   type ClockPort,
   type GameVec3,
   type NpcFacing,
 } from "@pointclick-engine/engine-core";
+import { facingToDirection, getConditionContext } from "@pointclick-engine/engine-core/advanced";
 
 import {
   directionAngle,

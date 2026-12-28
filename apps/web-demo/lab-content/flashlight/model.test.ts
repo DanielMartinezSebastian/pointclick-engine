@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { facingToDirection } from "@pointclick-engine/engine-core";
+import { facingToDirection } from "@pointclick-engine/engine-core/advanced";
 import { aperture, coverage, fadeVisibility, flareStrength, frameVisibility, ghosts, handPose, textureAlpha, transmission } from "./model";
 import { DEPTH, SPOTS } from "./scene";
 

@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { GameVec3, LightProfile, NpcFacing, SceneLight } from "@pointclick-engine/engine-core";
-import { QUALITY_LIGHT_COUNT, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { QUALITY_LIGHT_COUNT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import RelightingScene, { type Telemetry } from "./RelightingScene";
 import { DEFAULTS, exportRig, initialLights, newLight, SCENES, type RigLight, type SceneId, type Settings } from "./model";
 import styles from "./relighting.module.css";

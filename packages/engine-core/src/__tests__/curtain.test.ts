@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, getCurtainState, getSceneState, registerScene, type Action } from "../index";
+import { act, getSceneState, registerScene, type Action } from "../index";
+import { getCurtainState } from "../advanced";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
 const ROOM = "sala-nueva";

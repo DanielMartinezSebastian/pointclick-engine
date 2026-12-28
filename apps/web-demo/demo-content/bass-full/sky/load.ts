@@ -1,6 +1,7 @@
 // Convierte los bloques generados desde los guiones originales (industry.json, ...) en escenas, diálogos y personajes del motor.
 // Los datos vienen en píxeles de pantalla del juego; aquí pasan a coordenadas de mundo.
-import { act, branch, cond, otherwise, type Action, type Branch, type Condition, type DialogueDefinition, type GameRuleConfig, type GameSceneConfig, type GameSceneHotspot, type GameSceneNpc, type GameVec3, type SceneMusicConfig, type SceneSprite, WALK_INTO_REACH } from "@pointclick-engine/engine-core";
+import { act, branch, cond, otherwise, type Action, type Branch, type Condition, type DialogueDefinition, type GameRuleConfig, type GameSceneConfig, type GameSceneHotspot, type GameSceneNpc, type GameVec3, type SceneMusicConfig, type SceneSprite } from "@pointclick-engine/engine-core";
+import { WALK_INTO_REACH } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../../bass-opening/visuals";
 import { BASS_HOVER } from "../../bass-ref";

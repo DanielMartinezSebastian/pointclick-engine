@@ -1,10 +1,6 @@
 import { useEffect } from "react";
-import {
-  getGameRuntime,
-  toRuntimeScene,
-  useSceneStore,
-  type GameScene,
-} from "@pointclick-engine/engine-core";
+import { getGameRuntime, useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 
 /**
  * Puerto de persistencia del progreso. Hoy solo la escena; un paso posterior

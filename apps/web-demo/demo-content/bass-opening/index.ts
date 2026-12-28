@@ -2,7 +2,6 @@ import {
   act,
   branch,
   cond,
-  DEFAULT_SCENE_CAMERA,
   otherwise,
   sceneAuthoring,
   type Action,
@@ -15,6 +14,7 @@ import {
   type NpcFacing,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 
 import { BASS_HOVER } from "../bass-ref";
 import rooms from "./rooms.json";

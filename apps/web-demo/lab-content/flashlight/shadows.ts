@@ -1,4 +1,5 @@
-import { DEFAULT_SCENE_CAMERA, type GameVec3 } from "@pointclick-engine/engine-core";
+import { type GameVec3 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { floorZ } from "../../adventure-content/layout";
 export const PANEL_RECT = [0.57, 0.36, 0.12, 0.5] as const;
 export const PANEL_Z = floorZ(910);

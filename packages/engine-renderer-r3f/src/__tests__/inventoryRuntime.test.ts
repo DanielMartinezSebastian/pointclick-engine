@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createInventoryRuleContext,
-  getInventoryState,
-  getPlacedItemsState,
-  type PlacedSceneItem,
-} from "@pointclick-engine/engine-core";
+import { getInventoryState, getPlacedItemsState, type PlacedSceneItem } from "@pointclick-engine/engine-core";
+import { createInventoryRuleContext } from "@pointclick-engine/engine-core/advanced";
 
 import { seedSceneItems } from "../inventory/seedScene";
 import { applyPickup, releaseStaleLocks } from "../inventory/pickupHandlers";

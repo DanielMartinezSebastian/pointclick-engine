@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { getDialogState, getGameRuntime, systemClock, type AudioSettingsStore, type ClockPort } from "@pointclick-engine/engine-core";
+import { getDialogState, getGameRuntime, type AudioSettingsStore, type ClockPort } from "@pointclick-engine/engine-core";
+import { systemClock } from "@pointclick-engine/engine-core/advanced";
 
 import { createVoicePlayer, type VoicePlayer, type VoiceRecording } from "../audio/voicePlayer";
 import type { SpeechBubbleProps } from "../SpeechBubble";

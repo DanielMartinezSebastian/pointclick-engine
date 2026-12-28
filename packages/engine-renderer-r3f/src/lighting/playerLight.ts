@@ -1,10 +1,5 @@
 import {
-  applyLightProfile,
-  facingToDirection,
-  flickerFactor,
   getGameRuntime,
-  selectActiveLights,
-  systemClock,
   type ClockPort,
   type ConditionContext,
   type GameVec3,
@@ -13,6 +8,13 @@ import {
   type SceneLight,
   type SceneLighting,
 } from "@pointclick-engine/engine-core";
+import {
+  applyLightProfile,
+  facingToDirection,
+  flickerFactor,
+  selectActiveLights,
+  systemClock,
+} from "@pointclick-engine/engine-core/advanced";
 
 import { selectLightsForQuality, type LightingQuality } from "./backgroundLights";
 

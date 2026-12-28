@@ -1,5 +1,6 @@
 // Lo que los guiones generados piden al juego: rutinas de cada personaje en su cola, avisos entre ellos, sonidos y bloqueo del ratón.
-import { act, cond, getInventoryState, getSceneState, getWorldState, npcMotionKey, useNpcMotionStore, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
+import { act, cond, getInventoryState, getSceneState, getWorldState, type GameRuntime, type GameVec3, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
+import { npcMotionKey, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import { OPENING_DEATH } from "../../bass-opening";
 import { at } from "../room";
 import { sceneId, toActions as convert, type Self, type Sky } from "./load";

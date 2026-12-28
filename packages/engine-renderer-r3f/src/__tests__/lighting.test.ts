@@ -2,10 +2,12 @@ import { afterEach, describe, it, expect } from "vitest";
 import { getActivePlayerLights, getHeldItemPose, ownLightFactor, playerLightToSceneLight, setActivePlayerLight, setHeldItemPose } from "../lighting/playerLight";
 import { frameFacing, heldItemGrip, heldItemLocal } from "../sprite/HeldItem";
 import { DataUtils } from "three";
-import { compileShadowWalls, frameToReceiver, frameToWallReceiver, type ShadowView } from "@pointclick-engine/engine-core";
+import { type ShadowView } from "@pointclick-engine/engine-core";
+import { compileShadowWalls, frameToReceiver, frameToWallReceiver } from "@pointclick-engine/engine-core/advanced";
 import { bakeReceiverMap, RECEIVER_MAP_SIZE } from "../lighting/planeShadows";
 import { lensFlareStrength } from "../lighting/LensFlare";
-import { evaluateLight, type SceneLight } from "@pointclick-engine/engine-core";
+import { type SceneLight } from "@pointclick-engine/engine-core";
+import { evaluateLight } from "@pointclick-engine/engine-core/advanced";
 import { shadowCount } from "../lighting/planeShadows";
 import {
   createLightUniformData,

@@ -4,7 +4,7 @@ import type { LightingQuality } from "./backgroundLights";
 import { collectLights } from "./playerLight";
 import { sceneEmittedLights } from "../scene/cameraFollow";
 import { particleLights, sampleSceneParticles } from "./particleSimulation";
-import { applyLightProfile } from "@pointclick-engine/engine-core";
+import { applyLightProfile } from "@pointclick-engine/engine-core/advanced";
 import { selectLightsForQuality } from "./backgroundLights";
 import { getRuntimeLights } from "./runtimeLights";
 

@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   type InstancedMesh,
 } from "three";
+import { type LivingFlow, type ScenePlane } from "@pointclick-engine/engine-core";
 import {
   DEFAULT_GLYPH_CHARSET,
   DEFAULT_GLYPH_COLOR,
@@ -22,9 +23,7 @@ import {
   parseHexColor,
   planeParallaxShift,
   pointInPolygon,
-  type LivingFlow,
-  type ScenePlane,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 
 import { getCameraFollowOffset } from "./cameraFollow";
 import { getLivingTime } from "./livingClock";

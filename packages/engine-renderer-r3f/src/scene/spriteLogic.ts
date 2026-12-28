@@ -1,4 +1,5 @@
-import { getConditionContext, getSceneAnimationState, getSceneState, visibleSprites } from "@pointclick-engine/engine-core";
+import { getSceneState } from "@pointclick-engine/engine-core";
+import { getConditionContext, getSceneAnimationState, visibleSprites } from "@pointclick-engine/engine-core/advanced";
 
 /**
  * Peticiones de animación pendientes de sprites de escena que no se dibujan (ocultos por `when` o de otra sala):

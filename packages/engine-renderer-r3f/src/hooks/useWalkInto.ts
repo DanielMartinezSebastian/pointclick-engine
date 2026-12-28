@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { createWalkIntoTracker, getConditionContext, getGameRuntime, getSceneState, isHotspotVisible, type GameSceneHotspot, type WalkIntoArea } from "@pointclick-engine/engine-core";
+import { getGameRuntime, getSceneState, type GameSceneHotspot, type WalkIntoArea } from "@pointclick-engine/engine-core";
+import { createWalkIntoTracker, getConditionContext, isHotspotVisible } from "@pointclick-engine/engine-core/advanced";
 
 const NONE: GameSceneHotspot[] = [];
 

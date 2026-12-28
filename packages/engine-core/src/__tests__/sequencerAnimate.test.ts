@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
-import { act, getSceneAnimationState, getWorldState, validateContent, type GameRuntime } from "../index";
+import { act, getWorldState, validateContent, type GameRuntime } from "../index";
+import { getSceneAnimationState } from "../advanced";
 import { flush, makeScene, resetStores, setup, type Harness } from "./sequencerHarness";
 
 let h: Harness;

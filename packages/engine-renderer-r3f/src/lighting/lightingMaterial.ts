@@ -1,5 +1,6 @@
 import { DataTexture, DoubleSide, SRGBColorSpace, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform, type Texture } from "three";
-import { DEFAULT_SCENE_CAMERA, parseHexColor, type SceneLighting } from "@pointclick-engine/engine-core";
+import { type SceneLighting } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, parseHexColor } from "@pointclick-engine/engine-core/advanced";
 
 import { MAX_SHADER_LIGHTS, type LightUniformData } from "./backgroundLights";
 import { MAX_BLUR_TAPS } from "./cameraEffects";

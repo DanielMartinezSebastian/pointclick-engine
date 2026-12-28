@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from "three";
-import { activeGroundAreas, areaHeightAt, useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, useWorldStateStore, type GroundArea } from "@pointclick-engine/engine-core";
+import { useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, useWorldStateStore, type GroundArea } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, areaHeightAt } from "@pointclick-engine/engine-core/advanced";
 
 /** La superficie de una zona, a su altura sobre `ground.y`. */
 export function groundAreaGeometry(area: GroundArea): BufferGeometry {

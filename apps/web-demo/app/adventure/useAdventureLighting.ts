@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { registerScene, toRuntimeScene, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { registerScene, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { ADVENTURE_CONTENT } from "../../adventure-content";
 import { flashlightPlayerLight } from "../../adventure-content/flashlight";
 import { adventureCharacter, ADVENTURE_SURFACE } from "../../adventure-content/lighting";

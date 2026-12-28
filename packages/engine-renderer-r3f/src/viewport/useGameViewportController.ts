@@ -3,11 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   getGameRuntime,
-  legacyRuntimeEventToGameEvent,
   useDialogStore,
   useDialogueStore,
-  getCurtainState,
-  useCurtainStore,
   useSceneStore,
   type GameScene,
   type GameSceneTransition,
@@ -16,6 +13,11 @@ import {
   type RuntimeEvent,
   type RuntimeEventHandler,
 } from "@pointclick-engine/engine-core";
+import {
+  legacyRuntimeEventToGameEvent,
+  getCurtainState,
+  useCurtainStore,
+} from "@pointclick-engine/engine-core/advanced";
 
 import { resolveSpeechDismiss, shouldHoldBubble, shouldShowChoices } from "../hooks/dialogueLogic";
 import { useDialogue } from "../hooks/useDialogue";

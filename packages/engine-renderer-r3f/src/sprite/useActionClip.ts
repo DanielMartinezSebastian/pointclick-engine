@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
-import { getGameRuntime, getSceneAnimationState, systemClock, useSceneAnimationStore } from "@pointclick-engine/engine-core";
+import { getGameRuntime } from "@pointclick-engine/engine-core";
+import { getSceneAnimationState, systemClock, useSceneAnimationStore } from "@pointclick-engine/engine-core/advanced";
 
 import { toSpriteAnimation, type CharacterDefinition, type ResolvedSpriteAnimation } from "./character";
 

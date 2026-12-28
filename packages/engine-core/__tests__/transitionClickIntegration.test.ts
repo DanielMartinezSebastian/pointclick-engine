@@ -3,7 +3,7 @@ import {
   sceneTransitionOnCollision,
   findPath,
   resolveTransitionFromClickOnCollider,
-} from "../src";
+} from "../src/game/logic";
 import type { GameScene, GameSceneGround } from "../src/game/types";
 
 describe("Transition click integration", () => {

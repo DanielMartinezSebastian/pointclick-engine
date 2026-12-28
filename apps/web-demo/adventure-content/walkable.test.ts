@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { distanceToWalkableEdge, findPath, isInsideWalkable, validateContent } from "@pointclick-engine/engine-core";
+import { findPath, validateContent } from "@pointclick-engine/engine-core";
+import { distanceToWalkableEdge, isInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { ADVENTURE_CONTENT } from "./index";
 import { standAt, type BgPoint } from "./layout";
 

@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  currentFocus,
-  getSceneState,
-  useCameraFocusStore,
-  useSceneStore,
-  type ResolvedFocus,
-} from "@pointclick-engine/engine-core";
+import { getSceneState, useSceneStore, type ResolvedFocus } from "@pointclick-engine/engine-core";
+import { currentFocus, useCameraFocusStore } from "@pointclick-engine/engine-core/advanced";
 
 /**
  * Si la escena usa el foco por capas: lo declara en `camera.effects.focus` o un guion lo ha

@@ -1,7 +1,8 @@
 "use client";
 
 import { Component, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { LayeredScene, type DepthLayerState, type LayeredSceneTelemetry, type LayerViewSettings } from "@pointclick-engine/engine-renderer-r3f";
+import { type DepthLayerState, type LayeredSceneTelemetry, type LayerViewSettings } from "@pointclick-engine/engine-renderer-r3f";
+import { LayeredScene } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { DEFAULT_VIEW, DEPTH_LAYERS, depthPreset, initialLayerStates } from "./depthModel";
 import styles from "./depth.module.css";
 

@@ -1,17 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  useInventoryStateStore,
-  getInventoryState,
-  usePlacedItemsStateStore,
-  getPlacedItemsState,
-  selectPlacedItemsForScene,
-  loadInventorySlotsState,
-  saveInventorySlotsState,
-  loadPlacedItemsState,
-  savePlacedItemsState,
-  type KeyValueStoragePort,
-  type PlacedSceneItem,
-} from "../index";
+import { useInventoryStateStore, getInventoryState, usePlacedItemsStateStore, getPlacedItemsState, type KeyValueStoragePort, type PlacedSceneItem } from "../index";
+import { selectPlacedItemsForScene, loadInventorySlotsState, saveInventorySlotsState, loadPlacedItemsState, savePlacedItemsState } from "../game/state";
 
 function memStorage(initial: Record<string, string> = {}): KeyValueStoragePort & {
   data: Record<string, string>;

@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "vitest";
-import { act, ACTIVE_PLAYER_FLAG, getPartyState, getSceneState, npcMotionKey, otherwise, useNpcMotionStore, validateContent, type GameContent, type GameItemConfig, type GameSceneConfig, type GameVec3 } from "../index";
+import { act, ACTIVE_PLAYER_FLAG, getPartyState, getSceneState, otherwise, validateContent, type GameContent, type GameItemConfig, type GameSceneConfig, type GameVec3 } from "../index";
+import { npcMotionKey, useNpcMotionStore } from "../advanced";
 import { createPlaythrough, type Playthrough } from "../testing";
 
 const item = (id: string): GameItemConfig => ({ id, name: id, spriteUrl: "", interactionRules: {}, defaultRule: { outcome: "return" } });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAudioSettingsStore, DEFAULT_AUDIO_SETTINGS, usePauseStore } from "@pointclick-engine/engine-core";
+import { createAudioSettingsStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { DEFAULT_AUDIO_SETTINGS } from "@pointclick-engine/engine-core/advanced";
 
 import { createVoiceBank } from "../audio/voiceBank";
 import { createVoicePlayer } from "../audio/voicePlayer";

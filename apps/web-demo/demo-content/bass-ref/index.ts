@@ -2,7 +2,6 @@ import {
   act,
   branch,
   cond,
-  DEFAULT_SCENE_CAMERA,
   dialogue,
   otherwise,
   sceneAuthoring,
@@ -18,6 +17,7 @@ import {
   type ScenePlane,
   type SceneSprite,
 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 
 import actors from "./actors.json";
 import layers from "./layers.json";

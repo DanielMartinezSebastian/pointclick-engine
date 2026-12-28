@@ -108,6 +108,7 @@ Aseprite, empaquetar para escritorio.
   Los datos guardados siguen en mundo ([ADR-0019](decisions/0019-pixel-author-space.md)).
 - **5, fase 26**: letra de mapa de bits, preferencias, pantalla completa, guardado con formato propio y `engine-ui` (menús, pantallas antiguas,
   puntero). Las escenas dirigidas y la portada se quedan en cada juego ([ADR-0026](decisions/0026-directed-scenes-stay-in-games.md)).
+- **7, API recortada** a 116 nombres estables; lo demás, en `/advanced` ([ADR-0027](decisions/0027-public-and-advanced-api.md), [guía](releases/migration-0.9.md)).
 - **9, `create-pointclick-game`**: una aventura corta que se termina, con menús, guardado, teclado y su prueba. `npm run smoke:create` la crea y la juega.
 - **10, accesibilidad**: `accessible`, `revealHotspots`, mando (`useGamepad`) y tamaño de letra (`textScale`) ([guía](authoring/16-players-and-accessibility.md)).
 - **11, `onLeave` y varios personajes jugables** (`players`, `act.playAs`).
@@ -116,7 +117,7 @@ Aseprite, empaquetar para escritorio.
 
 - [Guía para pasar a la 0.7](releases/migration-0.7.md).
 
-**Quedan** el 7 (recortar la API) y el 8 (varios juegos en una página). Rompen código ajeno: esperan a la decisión 2 de la sección 7.
+**Queda** el 8 (varios juegos en una página).
 
 ## 6. Riesgos
 
@@ -128,5 +129,5 @@ Aseprite, empaquetar para escritorio.
 ## 7. Decisiones del owner
 
 1. **¿Publicar la 0.7.0 ya?** Recomendado. Llevar a npm lo que hay no compromete la 1.0, y la versión visible es la 0.4.0.
-2. **¿Se acepta romper la API en la 0.9** para tener instancias y física opcional? Recomendado: después de la 1.0 costaría una 2.0.
+2. **¿Se acepta romper la API en la 0.9** para tener instancias y física opcional? **Sí** (28-12-2026). Era lo recomendado: después de la 1.0 costaría una 2.0.
 3. **¿Qué tercer juego?** Recomendado: uno propio, corto, que además pueda enseñarse y venderse sin depender de personajes de otros.

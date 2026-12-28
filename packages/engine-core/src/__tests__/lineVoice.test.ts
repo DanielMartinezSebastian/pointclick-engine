@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, dialogue, getDialogState, getI18nStore, registerDialogue, registerDictionary, registerRule } from "../index";
+import { act, dialogue, getDialogState, getI18nStore, registerDictionary, registerRule } from "../index";
+import { registerDialogue } from "../advanced";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
 let h: Harness;

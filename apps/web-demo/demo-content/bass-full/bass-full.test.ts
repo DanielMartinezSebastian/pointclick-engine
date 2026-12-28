@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, parkAllowed, useNpcMotionStore, validateContent, type GameRuntime } from "@pointclick-engine/engine-core";
+import { getDialogueState, getInputLockState, validateContent, type GameRuntime } from "@pointclick-engine/engine-core";
+import { isInsideWalkable, npcMotionKey, parkAllowed, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, OPENING_CONTENT, OPENING_END, S0_LOW, S2 } from "../bass-opening";
 import { JOEY } from "../../app/demos/bass-ref/characters";

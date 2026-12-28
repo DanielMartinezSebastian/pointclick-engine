@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getSceneAnimationState, getSceneState, getWorldState } from "@pointclick-engine/engine-core";
+import { getSceneState, getWorldState } from "@pointclick-engine/engine-core";
+import { getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
 import { orphanedSpriteRequests, releaseHiddenSprites } from "../scene/spriteLogic";
 
 describe("orphanedSpriteRequests", () => {

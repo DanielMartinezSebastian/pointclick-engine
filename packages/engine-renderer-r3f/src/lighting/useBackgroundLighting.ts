@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Texture } from "three";
-import { castShadowOptions, getConditionContext, planeGroups, shadowCasters, useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { useSceneStore, type SceneLighting } from "@pointclick-engine/engine-core";
+import { castShadowOptions, getConditionContext, planeGroups, shadowCasters } from "@pointclick-engine/engine-core/advanced";
 import { PackedTextureLoader } from "../scene/imagePacks";
 import { cpuOccluders, ensureReceiverMap, sceneShadowView, setFrameShadows, shadowCount, useOccluderTextures, writeShadowUniforms } from "./planeShadows";
 

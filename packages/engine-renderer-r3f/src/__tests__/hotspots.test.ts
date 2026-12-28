@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from "vitest";
 import {
-  clearRegistry,
   registerDictionary,
   translate,
   type ConditionContext,
   type GameSceneHotspot,
 } from "@pointclick-engine/engine-core";
+import { clearRegistry } from "@pointclick-engine/engine-core/advanced";
 import {
   buildVerbLabels,
   clampMenuPosition,

@@ -83,7 +83,7 @@ mkdir -p packages/engine-renderer-canvas2d/src
 
 ```ts
 // src/adapters/CanvasGameLoop.ts
-import type { IGameLoopPort } from "@pointclick-engine/engine-core/ports";
+import type { IGameLoopPort } from "@pointclick-engine/engine-core";
 
 export class CanvasGameLoop implements IGameLoopPort {
   private listeners = new Set<(dt: number) => void>();
@@ -121,7 +121,7 @@ export class CanvasGameLoop implements IGameLoopPort {
 
 ```ts
 // src/adapters/CanvasKeyboardInput.ts
-import type { IInputPort } from "@pointclick-engine/engine-core/ports";
+import type { IInputPort } from "@pointclick-engine/engine-core";
 
 export class CanvasKeyboardInput implements IInputPort {
   onKeyDown(handler: (key: string) => void): () => void {
@@ -142,7 +142,7 @@ export class CanvasKeyboardInput implements IInputPort {
 
 ```ts
 // src/CanvasRenderer.ts
-import { useSceneStore } from "@pointclick-engine/engine-core/state";
+import { useSceneStore } from "@pointclick-engine/engine-core";
 import type { CanvasGameLoop } from "./adapters/CanvasGameLoop";
 
 export function createCanvasRenderer(
@@ -182,8 +182,8 @@ export function createCanvasRenderer(
 
 ```ts
 // src/index.ts
-import { useSceneStore } from "@pointclick-engine/engine-core/state";
-import type { GameScene } from "@pointclick-engine/engine-core/types";
+import { useSceneStore } from "@pointclick-engine/engine-core";
+import type { GameScene } from "@pointclick-engine/engine-core";
 import { CanvasGameLoop } from "./adapters/CanvasGameLoop";
 import { CanvasKeyboardInput } from "./adapters/CanvasKeyboardInput";
 import { createCanvasRenderer } from "./CanvasRenderer";

@@ -3,7 +3,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { NoToneMapping, Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
-import { depthRatioAt, useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
+import { useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
+import { depthRatioAt } from "@pointclick-engine/engine-core/advanced";
 
 /** Prioridad de `useFrame`: tras todas las fases del motor (la última, −0,5) y sin tomar el render. */
 const AFTER_ENGINE = -0.25;

@@ -1,24 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import {
-  act,
-  branch,
-  cond,
-  createGameRuntime,
-  getAvailableVerbs,
-  getConditionContext,
-  getDefaultVerb,
-  getInventoryState,
-  getSceneState,
-  getWorldState,
-  otherwise,
-  toRuntimeScene,
-  useDialogStore,
-  type GameEvent,
-  type GameEventType,
-  type GameRuntime,
-  type GameSceneConfig,
-  type GameSceneHotspot,
-} from "../index";
+import { act, branch, cond, createGameRuntime, getInventoryState, getSceneState, getWorldState, otherwise, useDialogStore, type GameEvent, type GameEventType, type GameRuntime, type GameSceneConfig, type GameSceneHotspot } from "../index";
+import { getAvailableVerbs, getConditionContext, getDefaultVerb, toRuntimeScene } from "../advanced";
 import { HeadlessClock } from "../ports/headlessClock";
 import { flush, makeItem, makeScene, resetStores } from "./sequencerHarness";
 

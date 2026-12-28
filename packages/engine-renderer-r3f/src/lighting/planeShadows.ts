@@ -3,13 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, type Texture } from "three";
 import {
-  castShadowOptions,
-  compileShadowWalls,
-  pointInPolygon,
-  wallBaseRow,
-  shadowCasters,
   useSceneStore,
-  visiblePlanes,
   type ConditionContext,
   type GameScene,
   type GameVec2,
@@ -21,6 +15,14 @@ import {
   type ShadowView,
   type ShadowWall,
 } from "@pointclick-engine/engine-core";
+import {
+  castShadowOptions,
+  compileShadowWalls,
+  pointInPolygon,
+  wallBaseRow,
+  shadowCasters,
+  visiblePlanes,
+} from "@pointclick-engine/engine-core/advanced";
 
 import { PackedTextureLoader } from "../scene/imagePacks";
 import type { LightingQuality } from "./backgroundLights";

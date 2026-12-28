@@ -4,6 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import {
+  useInventoryStateStore,
+  usePlacedItemsStateStore,
+  useSceneStore,
+  useWorldStateStore,
+  type AtmosphereState,
+  type PlaneMask,
+  type ScenePlane,
+} from "@pointclick-engine/engine-core";
+import {
   activeAtmospheres,
   atmosphereState,
   blendAtmosphere,
@@ -14,15 +23,8 @@ import {
   planeGroups,
   planeParallaxShift,
   shadowCasters,
-  useInventoryStateStore,
-  usePlacedItemsStateStore,
-  useSceneStore,
-  useWorldStateStore,
   visiblePlanes,
-  type AtmosphereState,
-  type PlaneMask,
-  type ScenePlane,
-} from "@pointclick-engine/engine-core";
+} from "@pointclick-engine/engine-core/advanced";
 
 import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";

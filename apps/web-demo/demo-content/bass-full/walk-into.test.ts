@@ -1,6 +1,7 @@
 // Todas las salidas de BASS se pueden cruzar con teclado o joystick, y ninguna se cruza sin querer al llegar a una sala.
 import { expect, it } from "vitest";
-import { findWalkedInto, isInsideWalkable, type GameSceneConfig, type GameVec3 } from "@pointclick-engine/engine-core";
+import { type GameSceneConfig, type GameVec3 } from "@pointclick-engine/engine-core";
+import { findWalkedInto, isInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { GRID_CLEARANCE } from "../bass-opening/ids";
 import { BASS_FULL_CONTENT } from "./index";
 import { at } from "./room";

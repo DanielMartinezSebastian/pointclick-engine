@@ -1,11 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import {
-  HeadlessClock,
-  applyLightProfile,
-  flickerFactor,
-  type PlayerLight,
-  type SceneLighting,
-} from "@pointclick-engine/engine-core";
+import { type PlayerLight, type SceneLighting } from "@pointclick-engine/engine-core";
+import { HeadlessClock, applyLightProfile, flickerFactor } from "@pointclick-engine/engine-core/advanced";
 import {
   collectLights,
   directionAngle,

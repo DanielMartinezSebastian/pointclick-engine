@@ -3,7 +3,8 @@
 import type { RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type IUniform, type Material } from "three";
-import { DEFAULT_SCENE_CAMERA, sceneProjection, toneAt, useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
+import { useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, sceneProjection, toneAt } from "@pointclick-engine/engine-core/advanced";
 
 const DECLARATIONS = /* glsl */ `
 uniform vec3 uSpriteTone;

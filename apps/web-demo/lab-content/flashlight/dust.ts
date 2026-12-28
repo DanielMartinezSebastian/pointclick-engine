@@ -1,4 +1,5 @@
-import { DEFAULT_SCENE_CAMERA, lightContribution, type GameVec3, type SceneLight } from "@pointclick-engine/engine-core";
+import { type GameVec3, type SceneLight } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, lightContribution } from "@pointclick-engine/engine-core/advanced";
 import type { Quality } from "./model";
 import { fixedSource } from "./scene";
 

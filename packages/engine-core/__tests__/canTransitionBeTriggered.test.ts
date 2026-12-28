@@ -5,7 +5,7 @@ import {
   sceneTransitionOnItemConsume,
   sceneTransitionOnItemInteraction,
   canTransitionBeTriggered,
-} from "../src";
+} from "../src/game/logic";
 import type { InventoryStackState, PlacedSceneItem } from "../src/game/types";
 
 describe("canTransitionBeTriggered", () => {

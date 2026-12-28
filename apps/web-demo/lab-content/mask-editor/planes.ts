@@ -1,4 +1,5 @@
-import { sceneProjection, type ScenePlane } from "@pointclick-engine/engine-core";
+import { type ScenePlane } from "@pointclick-engine/engine-core";
+import { sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { floorZ, UNIT } from "../../adventure-content/layout";
 import type { Point, Shape } from "./geometry";
 

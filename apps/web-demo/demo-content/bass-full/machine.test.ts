@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { activeMusicTrack, getConditionContext, getDialogueState, getInputLockState, isInsideWalkable, npcMotionKey, useNpcMotionStore, validateContent } from "@pointclick-engine/engine-core";
+import { getDialogueState, getInputLockState, validateContent } from "@pointclick-engine/engine-core";
+import { activeMusicTrack, getConditionContext, isInsideWalkable, npcMotionKey, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough, type Playthrough } from "@pointclick-engine/engine-core/testing";
 import { BAR, JOEY_BOARD, S0_LOW, S2 } from "../bass-opening";
 import { installBassAlarm } from "./alarm";

@@ -1,5 +1,6 @@
 // Piezas comunes de las salas importadas de la ampliación (rooms.json): escala, suelo, máscaras y objetos.
-import { act, cond, otherwise, DEFAULT_SCENE_CAMERA, sceneAuthoring, type Action, type Branch, type Condition, type GameSceneConfig, type GameSceneHotspot, type NpcFacing } from "@pointclick-engine/engine-core";
+import { act, cond, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameSceneConfig, type GameSceneHotspot, type NpcFacing } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { BASS_HOVER } from "../bass-ref";
 import { GRID_CLEARANCE } from "../bass-opening/ids";
 import rooms from "./rooms.json";

@@ -2,7 +2,8 @@
 
 import { Suspense, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { CharacterSprite, SpriteLightHalo, toSpriteAnimation, type SpriteVolumeLighting } from "@pointclick-engine/engine-renderer-r3f";
+import { CharacterSprite, type SpriteVolumeLighting } from "@pointclick-engine/engine-renderer-r3f";
+import { SpriteLightHalo, toSpriteAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import type { SceneLight } from "@pointclick-engine/engine-core";
 import type { Mesh } from "three";
 import { DAVID_WITH_NORMALS } from "../../../demo-content/characters/david-volume";

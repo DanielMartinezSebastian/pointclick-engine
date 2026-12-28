@@ -1,4 +1,4 @@
-import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 
 // La cámara fija sale del core (`DEFAULT_SCENE_CAMERA`, 21.00a): estos nombres se mantienen por la API pública.
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: a smaller API.** The root exports the 65 names a game needs, and every type. The rest is in `/advanced`, which may change in any
+  minor version, or is no longer exported. `/state`, `/types`, `/ports`, `/commands` and `/events` are gone. See `docs/releases/migration-0.9.md`.
+
 ## [0.7.0] — Unreleased (local candidate)
 
 ### Added

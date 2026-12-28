@@ -1,8 +1,4 @@
 import {
-  activeMusicTrack,
-  getConditionContext,
-  resolveAudioEvents,
-  sceneMusicEvent,
   useSceneStore,
   type AudioDefaultsConfig,
   type AudioRulesContext,
@@ -14,6 +10,12 @@ import {
   type GameSceneTransition,
   type SceneMusicConfig,
 } from "@pointclick-engine/engine-core";
+import {
+  activeMusicTrack,
+  getConditionContext,
+  resolveAudioEvents,
+  sceneMusicEvent,
+} from "@pointclick-engine/engine-core/advanced";
 
 export interface MinimalRuntime {
   on(type: GameEvent["type"], handler: (e: GameEvent) => void): () => void;

@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from "vitest";
 import type { PlayerWalkingState } from "@pointclick-engine/engine-core";
 import type { GameVec3 } from "@pointclick-engine/engine-core";
-import { DEFAULT_SCENE_CAMERA, sceneAuthoring } from "@pointclick-engine/engine-core";
+import { sceneAuthoring } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { buildCumulativeDistances, buildPixelDistances, samplePathPosition } from "../hooks/usePlayerWalkAnimation";
 
 describe("usePlayerWalkAnimation", () => {

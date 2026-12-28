@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { createGameRuntime, resetGameState, toRuntimeScene, useDialogStore, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
-import { CAMERA_POSITION, GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
+import { CAMERA_POSITION } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { DAVID } from "../../../demo-content/characters/david";
 import { buildScene, type Draft, type Preview } from "../../../lab-content/exterior/model";

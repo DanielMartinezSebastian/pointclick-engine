@@ -11,13 +11,14 @@ Resumen:
 | Paquete | Contenido |
 |---------|-----------|
 | `@pointclick-engine/engine-core` | `createGameRuntime`, `getGameRuntime`, `registerScene/Item/Rule`, `getGameState`, `getGameActions`, tipos `Game*Config`, `GameRuntime`, `GameState`, `GameActions`, `GameCommand`, `GameEvent` |
-| `@pointclick-engine/engine-renderer-r3f` | `GameViewport`, `GameViewportView`, `useGameViewportController`, `useGameState`, `useGameActions`, `CharacterSprite`, `attachAudioSystem` |
+| `@pointclick-engine/engine-renderer-r3f` | `GameViewport`, `GameViewportView`, `useGameViewportController`, `useGameState`, `useGameActions`, `CharacterSprite`, `modelCharacter`, `createSpeechVoice`, `usePixelStage` |
+| `…/advanced` de cada uno | Piezas para renderers, editores y ports. **Puede cambiar** ([ADR-0027](../decisions/0027-public-and-advanced-api.md)) |
 
 Cómo se usa, paso a paso: [`../LIBRARY_CONSUMPTION_GUIDE.md`](../LIBRARY_CONSUMPTION_GUIDE.md).
 
 ## i18n (v0.4.0+, Phase 13)
 
-Core (`@pointclick-engine/engine-core`): `registerDictionary`, `registerDictionaries`, `getDictionary`, `translate`, `getRandomPhrase`, `matchLocale`, `createI18nStore`, `getI18nStore`, `resetI18nStore`, `subscribeI18n`, `setI18nStoreEmitter`, `HeadlessI18nAdapter`, `registerI18nExecutors`; tipos `Locale`, `DialogEntry`, `DialogDictionary`, `LocaleDictionaries`, `I18nConfig`, `I18nState`, `I18nPort`, `I18nStore`.
+Core (`@pointclick-engine/engine-core`): `registerDictionary`, `registerDictionaries`, `translate`, `getRandomPhrase`, `matchLocale`, `getI18nStore`, `subscribeI18n`; en `/advanced`, `getDictionary`, `createI18nStore`, `resetI18nStore`, `setI18nStoreEmitter`, `HeadlessI18nAdapter` y `registerI18nExecutors`; tipos `Locale`, `DialogEntry`, `DialogDictionary`, `LocaleDictionaries`, `I18nConfig`, `I18nState`, `I18nPort`, `I18nStore`.
 
 Renderer (`@pointclick-engine/engine-renderer-r3f`): `useI18n`, `useLocaleDetection`, `I18nProvider`, `LocaleSwitcher`; tipos `UseI18nResult`, `UseLocaleDetectionOptions`, `LocaleSwitcherProps`, `LocaleSwitcherRenderOption`, `I18nProviderProps`.
 

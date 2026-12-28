@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setStoreHook, useSceneStore } from "../index";
+import { setStoreHook } from "../advanced";
+import { useSceneStore } from "../index";
 
 afterEach(() => setStoreHook(null));
 

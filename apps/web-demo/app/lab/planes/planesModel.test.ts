@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pointInPolygon, validateContent } from "@pointclick-engine/engine-core";
+import { validateContent } from "@pointclick-engine/engine-core";
+import { pointInPolygon } from "@pointclick-engine/engine-core/advanced";
 import { adventureScenes } from "../../../adventure-content";
 import { buildPlanesScene, DOOR, labPlanes, PLANES_SETTINGS, SPOTS, WALL_Z } from "./planesModel";
 

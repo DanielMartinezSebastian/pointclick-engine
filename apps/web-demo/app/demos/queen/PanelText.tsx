@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { read, type Words } from "../../../demo-content/queen/words";
-import { wrapBitmapText } from "@pointclick-engine/engine-core";
+import { wrapBitmapText } from "@pointclick-engine/engine-core/advanced";
 import { GameText, ROW, useFont } from "./GameText";
 import own from "./queen.module.css";
 

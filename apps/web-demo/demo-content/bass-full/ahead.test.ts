@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { toRuntimeScene } from "@pointclick-engine/engine-core";
-import { reachableSceneIds } from "@pointclick-engine/engine-renderer-r3f";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { reachableSceneIds } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { expect, it } from "vitest";
 import { bassAhead } from "./ahead";
 import { BASS_FULL_CONTENT } from "./index";
