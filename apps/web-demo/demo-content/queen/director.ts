@@ -9,7 +9,8 @@ import { actOf, createTroupe } from "./troupe";
 
 export const LINE = "queen.line";
 /** Una frase en pantalla: lo que se lee, su grabación, sobre qué cabeza y de qué color. */
-export interface Line { text: string; voice: string; at: [number, number]; ink: string }
+/** `pinned`: un letrero, que empieza en `at` ("left") o va centrado en la pantalla desde esa fila ("middle"). Lo que dice alguien va encima de `at`. */
+export interface Line { text: string; voice: string; at: [number, number]; ink: string; pinned?: "left" | "middle" }
 export interface DirectorUi {
   line(line: Line): void; choose(options: Option[]): Promise<number>; changed(): void; preload(urls: string[]): Promise<void>;
   /** Una melodía o un efecto del juego. */
@@ -42,7 +43,7 @@ export function beatsOf(text: string, recording: string): { text: string; cue: s
   for (let i = 0; i < parts.length; i += 2) beats.push({ text: parts[i]!.replaceAll("^_", "").trim(), cue: parts[i + 1] ?? "", voice: recording + (i / 2 + 1).toString(16).toUpperCase() });
   return beats.filter((beat) => beat.text || beat.cue);
 }
-const NEAR = 3, PAUSE_TICKS = 10, JOE = 0, ROOM_FADE = -1, JOE_INK = "#ffff30", PERSON_JOE = -1, GAME_OVER = 14;
+const NEAR = 3, PAUSE_TICKS = 10, JOE = 0, ROOM_FADE = -1, JOE_INK = "#ffff30", PERSON_JOE = -1, GAME_OVER = 14, /** Un rótulo de una escena, centrado y sin voz. */ CAPTION = -4;
 /** Las salas de la presentación, entre las que el juego no funde: corta de un plano a otro. */
 const CUTS: [number, number][] = [[90, 94], [115, 125]], sharp = (room: number) => CUTS.some(([from, to]) => room >= from && room <= to);
 export type Saved = [string, number][];
@@ -82,13 +83,13 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   const turnTo = (from: { x: number; y: number }, to: { x: number; y: number }) => { const dx = to.x - from.x, dy = to.y - from.y; if (dx || dy) facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "west" : "east") : dy < 0 ? "north" : "south"; };
 
   /** Alguien dice algo con sus gestos. `voice` es una voz sin cuerpo, en un sitio de la pantalla. */
-  const speak = async (n: number, text: string, recording: string, voice?: { at: [number, number]; ink: string }) => {
+  const speak = async (n: number, text: string, recording: string, voice?: Pick<Line, "at" | "ink" | "pinned">) => {
     const ink = voice?.ink ?? (n === JOE ? JOE_INK : roomOf(shown())?.sprites.find((s) => s.person && s.object === n)?.ink ?? "#ffffff");
     for (const beat of beatsOf(text, recording)) {
       const state = /^\d/.test(beat.cue) ? Number(beat.cue) : 0, say = async () => {
         if (hurry) return;
         const [x0, y0, x1] = n > 0 ? boxOf(n) : [0, 40, VIEW[0]];
-        ui.line({ text: beat.text, voice: beat.voice, at: voice?.at ?? (troupe.speaker(n) ? troupe.headOf(n) : [(x0 + x1) / 2, y0]), ink });
+        ui.line({ text: beat.text, voice: beat.voice, at: voice?.at ?? (troupe.speaker(n) ? troupe.headOf(n) : [(x0 + x1) / 2, y0]), ink, ...(voice?.pinned ? { pinned: voice.pinned } : {}) });
         registerRule({ key: LINE, phrases: [beat.text] });
         await show(act.say(LINE, n === JOE && !voice ? undefined : "someone"));
       };
@@ -171,7 +172,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       if (hurry) { if (n === JOE && now?.to) await joeWalks(now.to); return; }
       if (now?.frames) return troupe.step(name, i, (id) => ui.song?.(id));
       if (from) return troupe.drop(n);
-      if (n < JOE) { if (text) await speak(n, text, recording, { at: (now?.at ?? [160, 60]) as [number, number], ink: now?.ink ?? "#ffffff" }); return; }
+      if (n < JOE) { if (text) await speak(n, text, recording, { at: (now?.at ?? [160, 60]) as [number, number], ink: now?.ink ?? "#ffffff", pinned: n === CAPTION ? "middle" : "left" }); return; }
       if (text?.startsWith("#")) { ui.credits?.(text.slice(1).replace(/\..*/, "").toUpperCase()); return; }
       if (n > JOE && !troupe.speaker(n)) { if (text) await speak(n, text, recording); return; }
       if (n > JOE && now?.at) troupe.stand(n, now.at);

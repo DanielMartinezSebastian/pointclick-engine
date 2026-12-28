@@ -50,12 +50,14 @@ function textImage(letters: Font, text: string, color: string, max: number, cent
 }
 
 const NONE = [1, 1] as const;
-/** Texto en píxeles del juego. Con `at`, encima de ese punto y dentro de `bounds` (las columnas de la sala que se ven) y de `top` (la primera fila). `flat`, sin borde.
+/** Lo más ancho de un letrero que empieza en un punto: cabe en una viñeta. */
+const PINNED_MAX = 120;
+/** Texto en píxeles del juego. Con `at`, encima de ese punto y dentro de `bounds` (las columnas de la sala que se ven) y de `top` (la primera fila). Con `pinned`, desde ese punto hacia abajo, o centrado en la vista. `flat`, sin borde.
  * `stretch` es lo que crece la letra respecto al píxel de la sala, para que sus trazos caigan en píxeles enteros de la pantalla. */
-export function GameText({ text, color, at, bounds = [0, 320], top = 0, max = 300, left = false, flat = false, stretch = NONE }: { text: string; color: string; at?: [number, number]; bounds?: [number, number]; top?: number; max?: number; left?: boolean; flat?: boolean; stretch?: readonly [number, number] }) {
-  const letters = useFont(), [sx, sy] = stretch, room = Math.floor((at ? Math.min(max, bounds[1] - bounds[0] - 8) : max) / sx), image = useMemo(() => (letters && text ? textImage(letters, text, color, room, !left, flat) : null), [letters, text, color, room, left, flat]);
+export function GameText({ text, color, at, bounds = [0, 320], top = 0, max = 300, left = false, flat = false, stretch = NONE, pinned }: { text: string; color: string; at?: [number, number]; bounds?: [number, number]; top?: number; max?: number; left?: boolean; flat?: boolean; stretch?: readonly [number, number]; pinned?: "left" | "middle" }) {
+  const letters = useFont(), [sx, sy] = stretch, room = Math.floor((at ? Math.min(pinned === "left" ? PINNED_MAX : max, bounds[1] - bounds[0] - 8) : max) / sx), image = useMemo(() => (letters && text ? textImage(letters, text, color, room, !left, flat) : null), [letters, text, color, room, left, flat]);
   if (!image) return null;
-  const x = at ? Math.max(bounds[0], Math.min(at[0] - (image.w * sx) / 2, bounds[1] - image.w * sx)) : 0, y = at ? Math.max(top, at[1] - image.h * sy - 2) : 0;
+  const x = at ? Math.max(bounds[0], Math.min(pinned === "left" ? at[0] : (pinned ? (bounds[0] + bounds[1]) / 2 : at[0]) - (image.w * sx) / 2, bounds[1] - image.w * sx)) : 0, y = at ? Math.max(top, pinned ? at[1] : at[1] - image.h * sy - 2) : 0;
   const size = { width: `calc(var(--px) * ${image.w * sx})`, height: `calc(var(--py) * ${image.h * sy})` };
   // eslint-disable-next-line @next/next/no-img-element
   return <img alt={text} src={image.src} className={at ? own.speech : undefined} style={{ ...size, ...(at ? { left: `calc(var(--px) * ${Math.round(x)})`, top: `calc(var(--py) * ${Math.round(y)})` } : {}) }} />;

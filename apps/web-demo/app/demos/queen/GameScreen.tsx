@@ -51,7 +51,7 @@ function Speech({ words }: { words: Words | null }) {
   // También se repinta cuando la cámara se mueve.
   const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   useEffect(() => { const update = () => { setNow(speech); moved(); }; listeners.add(update); return () => { listeners.delete(update); }; }, []);
-  return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
+  return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} pinned={now.pinned} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
 // ── Entre plano y plano de una escena ──

@@ -29,7 +29,7 @@ const SIDE: Record<NpcFacing, { dir: number; body: number }> = { east: { dir: 1,
 /** Coger algo a media altura o del suelo: de lado, de frente y de espaldas. Arriba, siempre de espaldas. */
 const GRAB: Record<"up" | "mid" | "down", Record<number, number[]>> = { up: { 1: [5, 7, 7], 3: [5, 7, 7], 4: [5, 7, 7] }, mid: { 1: [2, 2], 3: [4, 4], 4: [6, 6] }, down: { 1: [8, 8, 8], 3: [8, 8, 8], 4: [9, 9, 9] } };
 
-interface Figure { x: number; y: number; scale: number; flip: boolean; bank: string; chain: string | null; shown: boolean; loop: { frames: [string, number][]; i: number; left: number } | null; going: { x: number; y: number; speed: number; done: () => void } | null }
+interface Figure { x: number; y: number; /** Dónde estaba al empezar: sin fotograma propio se ve su dibujo de siempre, corrido desde aquí. */ from: [number, number]; scale: number; flip: boolean; bank: string; chain: string | null; shown: boolean; loop: { frames: [string, number][]; i: number; left: number } | null; going: { x: number; y: number; speed: number; done: () => void } | null }
 export type Troupe = ReturnType<typeof createTroupe>;
 export interface TroupeUi { /** Descarga dibujos por adelantado. */ preload(urls: string[]): Promise<void>; /** Se está saltando la escena. */ hurry(): boolean; song(id: number): void; /** Un efecto por su número. */ noise(id: number): void; shake(): void }
 export interface TroupeJoe { at(): { x: number; y: number }; facing(): NpcFacing; /** Qué ropa lleva. */ coat(): number; place(x: number, y: number): Promise<void> }
@@ -92,13 +92,22 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     const blank = { flip: false, shown: true, loop: null, going: null, scale: 100 }, played = n ? actor(n) : undefined;
     const spots = SPOTS[n] ?? {}, spot = spots[lookOf(n)] ?? Object.values(spots)[0] ?? [0, 0];
     const piece = scenery(n);
-    const made: Figure = piece ? { ...blank, x: 0, y: piece.foot!, bank: "", chain: null } : n === JOE ? { ...blank, ...joe.at(), scale: joeScale(joe.at()), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
-      : played ? { ...blank, x: played.at![0]!, y: played.at![1]!, scale: played.scale!, flip: TABLES.objects[n - 1]![7] === -3, bank: played.bank!, chain: `${played.stands}` }
-        : { ...blank, x: spot[0], y: spot[1], bank: `${name()}.BBK`, chain: null };
+    const made: Figure = piece ? { ...blank, from: [0, 0], x: 0, y: piece.foot!, bank: "", chain: null } : n === JOE ? { ...blank, from: [0, 0], ...joe.at(), scale: joeScale(joe.at()), flip: joe.facing() === "west", bank: joeBank(), chain: joeStands() }
+      : played ? { ...blank, from: [0, 0], x: played.at![0]!, y: played.at![1]!, scale: played.scale!, flip: TABLES.objects[n - 1]![7] === -3, bank: played.bank!, chain: `${played.stands}` }
+        : { ...blank, from: [...spot], x: spot[0], y: spot[1], bank: `${name()}.BBK`, chain: null };
     figures.set(n, made);
     return made;
   };
 
+  /** Un objeto que una escena mueve sin darle otro dibujo: el suyo, con su animación. */
+  const drawUsual = (n: number, f: Figure, poses: Record<string, SpritePose | null | undefined>) => {
+    const usual = sprites().find((s) => s.object === n && s.look === lookOf(n));
+    if (!usual) return;
+    const [columns, rows] = roomOf(room)?.size ?? VIEW, k = f.scale / 100, [fromX, fromY] = f.from;
+    let left = ticks % usual.draws.reduce((sum, [, hold]) => sum + hold, 0);
+    const [image, , x, y, w, h] = usual.draws.find(([, hold]) => (left -= hold) < 0)!;
+    poses[usual.id] = { image: `${ASSETS}/r${room}/${image}.png`, rect: [(f.x + (x - fromX) * k) / columns, (f.y + (y - fromY) * k) / rows, (w * k) / columns, (h * k) / rows], ...(usual.foot === undefined ? {} : { baseZ: placeOf(room).depthOf(f.y + BEHIND) }) };
+  };
   /** Lleva las figuras a la pantalla. Una sustituye al jugador o a los dibujos de su objeto. */
   const draw = () => {
     const poses: Record<string, SpritePose | null | undefined> = Object.fromEntries(drawn.map((id) => [id, undefined]));
@@ -116,7 +125,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
       const played = n ? actor(n) : undefined, id = n === JOE ? "player" : played?.id ?? `figure-${n}`, size = f.chain ? FRAMES[frameKey(room, f.bank, f.chain)] : undefined;
       if (n && !played) for (const s of sprites()) if (s.object === n) poses[s.id] = null;
       if (!f.shown) { poses[id] = null; continue; }
-      if (!size) continue;
+      if (!size) { if (n && !played && !f.chain) drawUsual(n, f, poses); continue; }
       const [w, h, hx, hy] = size, k = f.scale / 100;
       poses[id] = { image: urlOf(frameKey(room, f.bank, f.chain!), ticks), rect: [Math.round(f.x - (f.flip ? w - hx : hx) * k) / columns, Math.round(f.y - hy * k) / rows, (w * k) / columns, (h * k) / rows], baseZ: placeOf(room).depthOf(f.y + (n === JOE ? 0 : BEHIND)), ...(f.flip ? { flip: true } : {}), ...(tone && JOE_FILE.test(f.bank.split(".")[0]!.toLowerCase()) ? { tone } : {}) };
     }

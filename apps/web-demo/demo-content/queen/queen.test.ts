@@ -122,6 +122,16 @@ it("cuando la cámara pasa a Hugh, su cuerpo y su cabeza van juntos", async () =
   expect(Math.abs(at[HEAD]! - at[BODY]!)).toBeLessThan(5);
 }, 60000);
 
+it("en el beso del final, los dos van con la cámara hasta el otro lado", async () => {
+  const { director, wait } = await open(), ROOM = 109, COUPLE = ["o753-630", "o754-631"], seen: number[][] = [];
+  const stop = useSceneAnimationStore.subscribe(({ poses }) => { if (director.view().room?.id === ROOM && COUPLE.some((id) => id in poses)) seen.push(COUPLE.map((id) => poses[id]?.rect[0] ?? NaN)); });
+  await wait(director.play("C69G.CUT"));
+  stop();
+  expect(seen.length).toBeGreaterThan(30);
+  expect(seen.flat().every(Number.isFinite)).toBe(true);
+  expect(seen.at(-1)![0]! - seen[0]![0]!).toBeGreaterThan(0.4);
+}, 60000);
+
 it("Joe habla con la luz del sitio donde está", async () => {
   const { director, wait } = await open(), CAVE = 48, seen = new Set<string>();
   await wait(director.visit(CAVE));

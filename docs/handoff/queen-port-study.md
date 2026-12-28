@@ -197,3 +197,14 @@ Se grabó entera a 60 fotogramas por segundo y se midió fotograma a fotograma. 
 5. **El fogonazo** duraba 250 ms; ahora, 80.
 
 Sobre las escenas ya no se ve el puntero, como en el original. En la sala 124 el ritmo del resplandor es fijo; el original lo varía al azar.
+
+## Las demás escenas (28-12-2026, resuelto)
+
+Con el mismo método se grabaron las 21 escenas con más cambios de sala, incluidas las del final. Los cambios de plano salen limpios.
+Aparecieron dos fallos:
+- **En el beso del final, Joe y Azura desaparecían** al empezar la panorámica. Un objeto que una escena mueve sin darle otro dibujo se
+  quedaba sin ninguno; ahora lleva el suyo (`drawUsual` en `troupe.ts`).
+- **Rótulos y viñetas del cómic, mal colocados.** Sus coordenadas son la esquina superior izquierda del texto (figuras −2 y −3) o una fila,
+  centrado en la pantalla (−4). Se trataban como la cabeza de alguien, con el texto encima (`pinned` en `Line`).
+
+C62A y C19A no se cuelgan al reproducirlas sueltas: acaban en una conversación y esperan respuesta.
