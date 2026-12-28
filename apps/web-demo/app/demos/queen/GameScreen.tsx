@@ -91,7 +91,7 @@ function veils(el: () => HTMLCanvasElement | null) {
 
 function Viewport({ runtime, first, coat }: { runtime: GameRuntime; first: string; coat: number }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first, holdFrame: () => veil !== null });
-  return <GameViewportView controller={controller} layout="container" curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
+  return <GameViewportView controller={controller} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
@@ -236,12 +236,13 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       const moved = sharp[0] !== stretch[0] || seen.x !== visible[0] || seen.x + seen.columns !== visible[1] || clearRow !== firstRow;
       visible = [seen.x, seen.x + seen.columns]; firstRow = clearRow; stretch = sharp;
       if (moved && speech) listeners.forEach((l) => l());
-      const next = [columns * seen.pixel[0], rows * seen.pixel[1], Math.round((seen.x * seen.pixel[0] - (box.width - seen.width) / 2) * dpr) / dpr, Math.round((seen.y * seen.pixel[1] - (box.height - seen.height) / 2) * dpr) / dpr].join(); // más pequeña que el hueco, va en el centro
+      // La sala mide siempre lo que su dibujo, y se amplía de una pieza: si el lienzo cambiara de tamaño con el zoom, se borraría y se
+      // repintaría un fotograma tarde, y la imagen daría saltos.
+      const next = [seen.scale, Math.round((seen.x * seen.pixel[0] - (box.width - seen.width) / 2) * dpr) / dpr, Math.round((seen.y * seen.pixel[1] - (box.height - seen.height) / 2) * dpr) / dpr].join(); // más pequeña que el hueco, va en el centro
       if (next === painted) return;
       painted = next;
-      const [w, h, left, top] = next.split(",").map(Number) as [number, number, number, number];
-      room.style.width = `${w}px`; room.style.height = `${h}px`; room.style.transform = `translate(${-left}px, ${-top}px)`;
-      room.style.setProperty("--px", `${seen.pixel[0]}px`); room.style.setProperty("--py", `${seen.pixel[1]}px`);
+      const [scale, left, top] = next.split(",").map(Number) as [number, number, number];
+      room.style.transform = `translate(${-left}px, ${-top}px) scale(${scale})`;
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -302,7 +303,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   return (
     <div className={own.game} data-full={full || undefined} data-fill={(fill && !full) || undefined} onPointerDownCapture={unlock}>
       <div ref={fitRef} className={own.view} data-effect={effect ?? undefined} data-acting={(inScene && !question) || undefined}>
-        <div ref={roomRef} className={own.room} data-queen-room="">
+        <div ref={roomRef} className={own.room} data-queen-room="" style={{ width: columns * SCALE[0], height: rows * SCALE[1], "--px": `${SCALE[0]}px`, "--py": `${SCALE[1]}px` } as CSSProperties}>
           {runtime && now && <Viewport runtime={runtime} first={sceneOf(now.room)} coat={now.coat} />}
           {dark && <div className={own.dark} />}
           <Speech words={words} />
