@@ -15,7 +15,6 @@
   background:
     linear-gradient(90deg, #f33 33.4%, #3f3 0 66.7%, #33f 0) 0 0 / calc(var(--dot) * 6) calc(var(--line) * 2),
     #fff;
-  -webkit-mask: none;
 }
 .mask[data-screen-layer="lcd"] { background: repeating-linear-gradient(90deg, #fff 0 calc(var(--line) - var(--dot)), #555 calc(var(--line) - var(--dot)) var(--line)); }
 
@@ -25,13 +24,13 @@
 .shade { background: radial-gradient(ellipse 75% 75% at center, #0000 55%, #000 130%); box-shadow: inset 0 0 6vmin #000; }
 .gloss { background: radial-gradient(ellipse 60% 45% at 28% 12%, #ffffff2e, #fff0 70%), linear-gradient(115deg, #ffffff14 0 24%, #fff0 24.5%); }
 /* La banda que baja despacio en un televisor mal sincronizado. */
-.roll { overflow: hidden; }
+.roll { clip-path: inset(0); }
 .roll::before { content: ""; position: absolute; left: 0; right: 0; height: 28%; background: linear-gradient(#fff0, #ffffff12 60%, #fff0); animation: roll 9s linear infinite; }
 @keyframes roll { from { transform: translateY(-110%); } to { transform: translateY(400%); } }
 @media (prefers-reduced-motion: reduce) { .roll { display: none; } }
 
 /* El cristal tiene las esquinas redondas: lo de fuera es negro. */
-.corners { overflow: hidden; }
+.corners { clip-path: inset(0); }
 .corners i { position: absolute; inset: 0; box-shadow: 0 0 0 100vmax #000, inset 0 0 1.2vmin #000; }
 
 .sample { position: relative; isolation: isolate; overflow: hidden; height: 130px; margin: 6px 0; background: #000 50% 38% / 760px auto no-repeat; }

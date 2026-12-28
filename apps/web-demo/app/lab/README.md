@@ -12,8 +12,8 @@ las páginas existentes y comprueba recursos, filtros y scroll móvil.
 `/lab/monitors` enseña los diez monitores de `app/components/monitor` (cuatro generales y tres con el tema de cada juego) con una captura de cada juego
 (`public/assets/lab/monitors`). «Jugar con este monitor» lo deja elegido en los ajustes de ese juego. La pantalla antigua (tipo, color e
 intensidad) es `app/components/screen-effect`, la misma de los juegos; la curvatura solo existe en esta muestra. «Dentro de la pantalla»
-ajusta el tamaño y el sitio de la imagen en pasos de 0,1 %, uno por monitor y juego, y «Copiar valores» da el JSON. La pantalla
-de tubo (`tube.ts`) se calcula sobre la captura: es una muestra, los juegos no la tienen.
+ajusta el tamaño y el sitio de la imagen en pasos de 0,1 %, uno por monitor y juego, y «Copiar valores» da el JSON. La curvatura
+(`tube.ts`) se calcula sobre la captura.
 
 ## Iluminación integrada
 
