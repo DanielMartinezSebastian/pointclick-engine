@@ -41,6 +41,7 @@ import { bassAudioSettings, loadBassSettings, resetBassSettings, setBassPreferen
 import { loadBassFont, type BassFont } from "../bass-ref/bassText";
 import { SPEECH_COLORS } from "../bass-ref/characters";
 import LincTerminal from "./LincTerminal";
+import { TitleBackdrop } from "./TitleBackdrop";
 import theme from "./bass.module.css";
 
 const display = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-bass-display" });
@@ -269,7 +270,7 @@ export default function BassAdventure() {
           <ScreenEffect choice={preferences} />
         </div></div>
       )}
-      {(stage === "title" || stage === "death") && <Backdrop />}
+      {(stage === "title" || stage === "death") && <TitleBackdrop still={stage === "death"} />}
       {stage === "title" && panels.at(-1) === "options" && <MonitorPreview frame={preferences.frame} picture="/assets/lab/monitors/bass.webp" />}
       {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
       {stage === "title" && (
@@ -337,19 +338,6 @@ export default function BassAdventure() {
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.cancel} onCancel={() => setQuestion(null)} /></MenuLayer>}
       <BassCursor />
     </div>
-  );
-}
-
-/** Fondo del inicio: la pasarela original, con Foster y Joey en su sitio y a su escala. */
-function Backdrop() {
-  return (
-    <div className={theme.backdrop} aria-hidden="true"><div>
-      {/* eslint-disable @next/next/no-img-element */}
-      <img alt="" src="/assets/demos/bass-opening/rooms/s0.png" />
-      <img alt="" className={theme.foster} src="/assets/demos/bass-ref/foster/foster_0001.png" />
-      <img alt="" className={theme.joey} src="/assets/demos/bass-ref/actors/joey/down_001.png" />
-      {/* eslint-enable @next/next/no-img-element */}
-    </div></div>
   );
 }
 
