@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { Physics } from "@react-three/rapier";
 import { useInventoryUiStore, usePauseStore } from "@pointclick-engine/engine-core";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
@@ -18,9 +17,10 @@ import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
-import { FRAME_PHASE } from "../lighting/framePhases";
 import { SceneParticleField } from "../lighting/SceneParticleField";
 import { WeatherOverlay } from "../lighting/WeatherOverlay";
+import { PhysicsContext, type PhysicsBackend } from "../physics/backend";
+import { planarPhysics } from "../physics/planarPhysics";
 import { skipSpeech } from "../speechSkip";
 import type { SpeechBubbleProps } from "../SpeechBubble";
 import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
@@ -83,9 +83,9 @@ export type GameViewportViewProps = {
    * (inventario cerrado y sin bocadillo visible). Por defecto `true`.
    */
   canPickupItems?: boolean;
-  /** Contenido extra del Canvas fuera de `<Physics>` (p. ej. una camara libre). */
+  /** Contenido extra del Canvas fuera de la física (p. ej. una camara libre). */
   canvasChildren?: ReactNode;
-  /** Contenido extra DENTRO de `<Physics>` (p. ej. puertas). */
+  /** Contenido extra DENTRO de la física: puertas y otros sólidos (`usePhysics`), objetos 3D, cuerpos de Rapier. */
   children?: ReactNode;
   /** HTML por encima del canvas y por debajo de la cortina de fundido. */
   overlay?: ReactNode;
@@ -122,6 +122,11 @@ export type GameViewportViewProps = {
    * a dos tercios y el escalado descuadraría los píxeles.
    */
   dpr?: number | [number, number];
+  /**
+   * Con qué anda y choca. Por defecto `planarPhysics`, que no descarga nada; `rapierPhysics` (entrada `/physics`) para
+   * escenas con cuerpos que caen y se empujan. No se cambia con el visor montado.
+   */
+  physics?: PhysicsBackend;
   /** Color de la cortina mientras carga una escena. Por defecto, azul casi negro. */
   curtainColor?: string;
 };
@@ -162,6 +167,7 @@ export function GameViewportView({
   lightingQuality: hostQuality,
   layout = "fullscreen",
   showPlayer = true,
+  physics = planarPhysics,
   curtainColor = "#070d1f",
 }: GameViewportViewProps) {
   // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
@@ -299,7 +305,7 @@ export function GameViewportView({
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
-        <Physics gravity={[0, -20, 0]} updatePriority={FRAME_PHASE.physics}>
+        <PhysicsContext.Provider value={physics}><physics.World>
           <Suspense fallback={null}>
             {showPlayer && <GameTouchSpriteRuntime
               showDebugGround={false}
@@ -369,7 +375,7 @@ export function GameViewportView({
             debug={debug}
             onTransitionTriggered={handleTransitionTriggered}
           />
-        </Physics>
+        </physics.World></PhysicsContext.Provider>
       </Canvas>
 
       {overlay}

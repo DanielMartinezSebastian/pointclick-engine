@@ -22,7 +22,7 @@ El código específico de BASS y sus importadores no forman parte del contrato d
 
 - `packages/engine-core`: tipos, estado Zustand, algoritmos y ejecución de la aventura; sin código
   de DOM, Next, Three o R3F. Los puertos permiten sustituir reloj, audio, entrada y plataforma.
-- `packages/engine-renderer-r3f`: representación e interacción mediante React/Three/R3F/Rapier.
+- `packages/engine-renderer-r3f`: representación e interacción mediante React/Three/R3F (y Rapier, si el juego lo pide).
 - `apps/web-demo`: aplicación Next, contenido, interfaz, adaptadores web concretos y herramientas.
 - `docs`: contrato, autoría, decisiones, seguimiento histórico y documentación de actualización.
 

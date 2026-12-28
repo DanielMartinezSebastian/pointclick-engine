@@ -21,7 +21,7 @@ export type WallSegment = {
  *         and emit only the non-hole Y intervals.
  *
  * Callers use the segments to:
- *   - Create one CuboidCollider per segment → physics has real holes.
+ *   - One solid box per segment → physics has real holes.
  *   - Render one mesh per segment → wireframe shows actual geometry.
  */
 export function computeWallSegments(

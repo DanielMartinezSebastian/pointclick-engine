@@ -2,12 +2,12 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group, Mesh } from "three";
 import { evaluateCondition, getConditionContext, npcMotionKey, useWorldStateStore, useNpcMotionStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
+import { usePhysics, type PhysicsBox } from "../physics/backend";
 import { actorRenderOrder } from "../scene/cameraFollow";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import { SpriteShadows } from "../lighting/SpriteShadows";
@@ -104,12 +104,12 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   });
 
   const centerY = scale - 0.95;
+  const { Solid } = usePhysics();
+  const boxes = useMemo<PhysicsBox[]>(() => [{ halfSize: [0.45, scale, 0.18], position: [0, centerY, 0] }], [scale, centerY]);
   return (
     <group ref={groupRef} position={npc.follow ? undefined : npc.position}>
       {npc.hasCollision && (
-        <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[0.45, scale, 0.18]} position={[0, centerY, 0]} />
-        </RigidBody>
+        <Solid boxes={boxes} />
       )}
       {animation && drawn ? (
         <group position={[0, centerY, 0]}>

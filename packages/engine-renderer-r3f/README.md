@@ -23,8 +23,10 @@ npm install @pointclick-engine/engine-renderer-r3f @pointclick-engine/engine-cor
 Peer dependencies (install in your app):
 
 ```bash
-npm install react react-dom three @react-three/fiber @react-three/drei @react-three/rapier zustand postprocessing
+npm install react react-dom three @react-three/fiber @react-three/drei zustand postprocessing
 ```
+
+`@react-three/rapier` is optional: install it only for scenes with real volume, and pass `physics={rapierPhysics}` (from `@pointclick-engine/engine-renderer-r3f/physics`) to the viewport.
 
 Supported ranges: React 18/19 · Three ≥0.150 · R3F 8/9 · Drei 9/10 · Rapier 1/2 · Zustand 4/5 · postprocessing ^6.36.0.
 

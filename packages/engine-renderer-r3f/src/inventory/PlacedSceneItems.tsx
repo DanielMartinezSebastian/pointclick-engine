@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Texture, type Sprite } from "three";
 import { useSceneStore, type GameVec3, type PlacedSceneItem } from "@pointclick-engine/engine-core";
 
+import { usePhysics } from "../physics/backend";
 import { PackedTextureLoader } from "../scene/imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { actorRenderOrder } from "../scene/cameraFollow";
@@ -13,6 +13,8 @@ import { PlaneAnchor } from "../scene/PlaneAnchor";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import { SpriteShadows } from "../lighting/SpriteShadows";
+
+const DEFAULT_COLLISION: GameVec3 = [0.34, 0.34, 0.34];
 
 function PlacedSceneItemMesh({
   item,
@@ -40,7 +42,8 @@ function PlacedSceneItemMesh({
 
   const [texture, setTexture] = useState<Texture | null>(null);
   const [spriteAspectRatio, setSpriteAspectRatio] = useState(1);
-  const collisionHalfSize = item.collisionHalfSize ?? [0.34, 0.34, 0.34];
+  const { Solid } = usePhysics();
+  const boxes = useMemo(() => (item.hasCollision ? [{ halfSize: item.collisionHalfSize ?? DEFAULT_COLLISION }] : []), [item.hasCollision, item.collisionHalfSize]);
 
   useEffect(() => {
     let mounted = true;
@@ -77,8 +80,7 @@ function PlacedSceneItemMesh({
   }, [item.spriteUrl]);
 
   return (
-    <RigidBody type="fixed" colliders={false} position={item.worldPosition}>
-      {item.hasCollision && <CuboidCollider args={collisionHalfSize} />}
+    <Solid position={item.worldPosition} boxes={boxes}>
       {/* Un item de un plano sigue a su imagen: sprite y caja de clic se desplazan con el. */}
       <PlaneAnchor plane={item.plane}>
       <mesh
@@ -101,7 +103,7 @@ function PlacedSceneItemMesh({
       )}
       {texture && <SpriteShadows meshRef={spriteRef as never} getFeet={getPoint} enabled={item.castShadow === true} quality={lightingQuality} target="items" />}
       </PlaneAnchor>
-    </RigidBody>
+    </Solid>
   );
 }
 

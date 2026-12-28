@@ -20,7 +20,7 @@ try {
   writeFileSync(path.join(dir, "index.html"), "<!doctype html><style>html,body,#root{margin:0;height:100%}</style><div id=root></div><script src=out.js></script>");
   await sharp({ create: { width: 1600, height: 900, channels: 3, background: "#6b7f8f" } }).png().toFile(path.join(dir, "room.png"));
   const packs = readdirSync(dir).filter((file) => file.endsWith(".tgz")).map((file) => `./${file}`).join(" ");
-  run(`npm i --no-audit --no-fund ${packs} react@19 react-dom@19 three@0.184 @react-three/fiber@9 @react-three/drei@10 @react-three/rapier@2 zustand@5 postprocessing@6 typescript@5 @types/react@19 @types/react-dom@19 @types/three@0.184 @types/node@20 esbuild`);
+  run(`npm i --no-audit --no-fund ${packs} react@19 react-dom@19 three@0.184 @react-three/fiber@9 @react-three/drei@10 zustand@5 postprocessing@6 typescript@5 @types/react@19 @types/react-dom@19 @types/three@0.184 @types/node@20 esbuild`);
   console.log(run("node node.mjs").trim());
   for (const [resolution, module] of [["bundler", "esnext"], ["nodenext", "nodenext"]]) {
     run(`npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --target es2022 --lib es2022,dom,dom.iterable --moduleResolution ${resolution} --module ${module} game.tsx`);
@@ -36,7 +36,7 @@ try {
   });
   await new Promise((resolve) => server.listen(0, resolve));
   const base = `http://localhost:${server.address().port}/`;
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ["--mute-audio"] });
   const page = await browser.newPage({ viewport: { width: 1000, height: 600 }, locale: "es-ES" }), errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });

@@ -23,3 +23,4 @@ export * from "./weather";
 export * from "./idleScheduler";
 export * from "./npcPath";
 export * from "./followPark";
+export * from "./planarBody";

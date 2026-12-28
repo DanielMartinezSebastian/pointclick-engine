@@ -53,7 +53,6 @@ export type { WallResizeHandle } from "./scene/SceneWalls";
 export { SceneWallPlane } from "./scene/SceneWallPlane";
 export { computeWallSegments } from "./scene/wallSegments";
 export type { WallSegment } from "./scene/wallSegments";
-export { SceneCollisionSphere } from "./scene/SceneCollisionSphere";
 export { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 export { SceneNpcs, useVisibleNpcs, type SceneNpcsProps } from "./scene/SceneNpcs";
 export { filterVisibleNpcs, resolveSpeakingNpcId } from "./scene/visibleNpcs";
@@ -94,6 +93,10 @@ export {
   type SceneDropTargetInteraction,
   type DraggedInventoryPayload,
 } from "./inventory/SceneDropTargets";
+
+// Física: la de serie es plana; `rapierPhysics` está en la entrada `/physics`.
+export { usePhysics, type PhysicsActorProps, type PhysicsBackend, type PhysicsBody, type PhysicsBox, type PhysicsSolidProps } from "./physics/backend";
+export { planarPhysics } from "./physics/planarPhysics";
 
 // Viewport (juego jugable completo)
 export { GameViewport, type GameViewportProps } from "./viewport/GameViewport";

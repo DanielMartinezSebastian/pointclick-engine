@@ -2,9 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
-import type { Collider as RapierCollider } from "@dimforge/rapier3d-compat";
-import { MathUtils, Mesh, Vector2, Vector3 } from "three";
+import { MathUtils, Mesh, Vector2 } from "three";
 
 import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
 import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "./hooks/wallSlide";
@@ -27,7 +25,7 @@ import {
 } from "./sprite/clips";
 import { buildSpeakingAnimation } from "./sprite/speakingAnimation";
 import { DEPTH_FAR_Z, DEPTH_NEAR_Z, sceneSpriteScale } from "./sprite/depthScale";
-import { SceneCollisionSphere } from "./scene/SceneCollisionSphere";
+import { usePhysics, type PhysicsBody } from "./physics/backend";
 import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
@@ -148,7 +146,6 @@ function projectDistance(originX: number, originZ: number, pointX: number, point
 export function GameTouchSpriteRuntime({
   activeCharacter,
   character,
-  collisionSphere = null,
   debug,
   showDebugGround,
   showDebugWalls,
@@ -186,15 +183,10 @@ export function GameTouchSpriteRuntime({
    * selected by `activeCharacter` is used (legacy behaviour).
    */
   character?: CharacterDefinition;
-  /**
-   * Esfera física suelta para probar colisiones. No se pinta por defecto; el
-   * host puede activarla y darle una textura propia.
-   */
-  collisionSphere?: { textureUrl?: string } | null;
   debug: boolean;
   showDebugGround: boolean;
   showDebugWalls: boolean;
-  /** Draws a wireframe over the player's CuboidCollider for inspection. */
+  /** Draws a wireframe over the player's collision box for inspection. */
   showPlayerCollider?: boolean;
   /** Render mode for debug walls. `wireframe` (default) o `opaque` (sólidos). */
   wallOpacityMode?: "wireframe" | "opaque";
@@ -282,34 +274,30 @@ export function GameTouchSpriteRuntime({
 }) {
   const spriteRef = useRef<CharacterSpriteHandle | null>(null);
   const meshRef = useRef<Mesh>(null);
-  const characterBodyRef = useRef<RapierRigidBody>(null);
+  const characterBodyRef = useRef<PhysicsBody>(null);
   // El punto al que va el avance automático (el siguiente de la ruta). Antes de cada paso de la física (1/60 s,
   // fijo) la velocidad se limita para no pasarlo: con fotogramas largos (pocos fps) la velocidad de un fotograma se
   // integra en varios pasos y David se pasaba del destino, volvía y cruzaba salidas que no pisaba (M1).
   const autoGoalRef = useRef<{ x: number; z: number } | null>(null);
   // Con teclado o joystick, cada paso de la física se queda en el suelo transitable.
   const manualRef = useRef(false);
-  useBeforePhysicsStep((world) => {
+  const { Actor, useBeforeStep } = usePhysics();
+  useBeforeStep((dt) => {
     const goal = autoGoalRef.current, body = characterBodyRef.current;
     if (!body) return;
     const p = body.translation(), v = body.linvel();
     const { walkable } = useSceneStore.getState().scene.ground;
     if (manualRef.current && walkable) {
-      const dt = world.timestep;
       const [x, z] = stepInsideWalkable([p.x, p.z], [v.x * dt, v.z * dt], walkable);
-      body.setLinvel({ x: x / dt, y: v.y, z: z / dt }, true);
+      body.setLinvel({ x: x / dt, y: v.y, z: z / dt });
       // Lo que ha frenado el borde no es un muro para el deslizamiento del fotograma siguiente.
       prevBodyVelSetRef.current = { vx: x / dt, vz: z / dt };
     }
     if (!goal) return;
-    const limited = clampVelocityToRemaining({ x: v.x, z: v.z }, { x: goal.x - p.x, z: goal.z - p.z }, world.timestep);
-    if (limited.x !== v.x || limited.z !== v.z) body.setLinvel({ x: limited.x, y: v.y, z: limited.z }, true);
+    const limited = clampVelocityToRemaining({ x: v.x, z: v.z }, { x: goal.x - p.x, z: goal.z - p.z }, dt);
+    if (limited.x !== v.x || limited.z !== v.z) body.setLinvel({ x: limited.x, y: v.y, z: limited.z });
   });
-  const characterColliderRef = useRef<RapierCollider | null>(null);
   const colliderWireframeRef = useRef<Mesh>(null);
-  // Reusable vectors for per-frame collider mutation (avoids allocation in useFrame).
-  const colliderHalfExtentsRef = useRef(new Vector3(0.55, 0.95, 0.18));
-  const colliderTranslationRef = useRef(new Vector3(0, 0, 0));
   const currentActionRef = useRef<MovementAction>("idle");
   // Hacia donde miraba por última vez: el objeto en la mano se dibuja con esa vista y, en reposo,
   // el personaje se queda en el primer fotograma de esa dirección (la mano de la pose quieta no
@@ -373,7 +361,7 @@ export function GameTouchSpriteRuntime({
     const body = characterBodyRef.current;
     if (!ws || !body) return;
     const end = ws.pathPoints[ws.pathPoints.length - 1] ?? ws.targetPosition;
-    body.setTranslation({ x: end[0], y: end[1], z: end[2] }, true);
+    body.setTranslation({ x: end[0], y: end[1], z: end[2] });
   }, []);
 
   // Use walk animation if active, otherwise use current player position
@@ -729,8 +717,8 @@ export function GameTouchSpriteRuntime({
       return;
     }
 
-    body.setTranslation({ x: spawn[0], y: spawn[1], z: spawn[2] }, true);
-    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    body.setTranslation({ x: spawn[0], y: spawn[1], z: spawn[2] });
+    body.setLinvel({ x: 0, y: 0, z: 0 });
     cancelTarget();
     clearPressedKeys();
     setPlayerPosition([spawn[0], spawn[1], spawn[2]]);
@@ -765,9 +753,9 @@ export function GameTouchSpriteRuntime({
     // que usa sceneAuthoring, sin alterar posiciones elevadas.
     const bodyPosition = body.translation();
     if (bodyPosition.y < ground.y + 1.1) {
-      body.setTranslation({ x: bodyPosition.x, y: ground.y + 1.15, z: bodyPosition.z }, true);
+      body.setTranslation({ x: bodyPosition.x, y: ground.y + 1.15, z: bodyPosition.z });
       const velocity = body.linvel();
-      body.setLinvel({ x: velocity.x, y: Math.max(0, velocity.y), z: velocity.z }, true);
+      body.setLinvel({ x: velocity.x, y: Math.max(0, velocity.y), z: velocity.z });
     }
 
     // Wall-slide detection: compare last frame's intended velocity against the
@@ -868,7 +856,6 @@ export function GameTouchSpriteRuntime({
               y: currentPosition.y,
               z: autoMove.snapToTarget.z,
             },
-            true,
           );
         }
       }
@@ -930,12 +917,12 @@ export function GameTouchSpriteRuntime({
     }
 
     if (horizontal === 0 && vertical === 0) {
-      body.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
+      body.setLinvel({ x: 0, y: currentVelocity.y, z: 0 });
     } else {
       const planar = autoMoveRemaining
         ? clampVelocityToRemaining(targetVelocity, autoMoveRemaining, delta)
         : targetVelocity;
-      body.setLinvel({ x: planar.x, y: targetVelocity.y, z: planar.z }, true);
+      body.setLinvel({ x: planar.x, y: targetVelocity.y, z: planar.z });
     }
 
     const currentPosition = body.translation();
@@ -945,7 +932,7 @@ export function GameTouchSpriteRuntime({
     const wasClampedX = clampedPosition.x !== currentPosition.x;
     const wasClampedZ = clampedPosition.z !== currentPosition.z;
     if (wasClampedX || wasClampedZ) {
-      body.setTranslation({ x: clampedPosition.x, y: currentPosition.y, z: clampedPosition.z }, true);
+      body.setTranslation({ x: clampedPosition.x, y: currentPosition.y, z: clampedPosition.z });
       const vel = body.linvel();
       body.setLinvel(
         {
@@ -957,7 +944,6 @@ export function GameTouchSpriteRuntime({
             ? (currentPosition.z > clampedPosition.z ? Math.min(0, vel.z) : Math.max(0, vel.z))
             : vel.z,
         },
-        true,
       );
 
       const now = performance.now();
@@ -982,7 +968,7 @@ export function GameTouchSpriteRuntime({
 
     if (stuck) {
       const vel = body.linvel();
-      body.setLinvel({ x: 0, y: vel.y, z: 0 }, true);
+      body.setLinvel({ x: 0, y: vel.y, z: 0 });
       // Cancel the route so the character doesn't keep trying to reach an
       // unreachable destination (e.g. blocked by a wall with no valid path).
       cancelTarget();
@@ -1031,13 +1017,7 @@ export function GameTouchSpriteRuntime({
     //   top    (local Y) =  2 * spriteScale - 0.95
     //   halfY  = spriteScale
     //   center = spriteScale - 0.95
-    const collider = characterColliderRef.current;
-    if (collider) {
-      colliderHalfExtentsRef.current.set(0.55, spriteScale, 0.18);
-      collider.setHalfExtents(colliderHalfExtentsRef.current);
-      colliderTranslationRef.current.set(0, spriteScale - 0.95, 0);
-      collider.setTranslationWrtParent(colliderTranslationRef.current);
-    }
+    body.setBox({ halfSize: [0.55, spriteScale, 0.18], position: [0, spriteScale - 0.95, 0] });
     if (colliderWireframeRef.current) {
       colliderWireframeRef.current.scale.set(1, spriteScale, 1);
       colliderWireframeRef.current.position.y = spriteScale - 0.95;
@@ -1051,6 +1031,7 @@ export function GameTouchSpriteRuntime({
     prevBodyPositionRef.current = { x: safePosition.x, z: safePosition.z };
   }, FRAME_PHASE.movement);
 
+  const renderScale = sceneSpriteScale(depthScale, renderPosition[2], characterSize, renderPosition[0]);
   const wallPointPreview =
     debug && wallToolMode === "points" && wallPointPreviewState?.resetSignal === wallPointResetSignal
       ? wallPointPreviewState
@@ -1084,25 +1065,7 @@ export function GameTouchSpriteRuntime({
       {debug && wallToolMode === "points" && (
         <SceneWallPointPreview preview={wallPointPreview} groundY={ground.y} />
       )}
-      {collisionSphere ? <SceneCollisionSphere textureUrl={collisionSphere.textureUrl} /> : null}
-      <RigidBody
-        ref={characterBodyRef}
-        type="dynamic"
-        colliders={false}
-        position={renderPosition}
-        gravityScale={1.2}
-        linearDamping={7}
-        angularDamping={20}
-        ccd
-        enabledRotations={[false, false, false]}
-      >
-        <CuboidCollider
-          ref={characterColliderRef}
-          args={[0.55, sceneSpriteScale(depthScale, renderPosition[2], characterSize, renderPosition[0]), 0.18]}
-          position={[0, sceneSpriteScale(depthScale, renderPosition[2], characterSize, renderPosition[0]) - 0.95, 0]}
-          friction={0.05}
-          restitution={0}
-        />
+      <Actor bodyRef={characterBodyRef} position={renderPosition} box={{ halfSize: [0.55, renderScale, 0.18], position: [0, renderScale - 0.95, 0] }}>
         {debug && showPlayerCollider && (
           // box base height = 2; the useFrame above scales Y to `spriteScale`
           // and offsets Y position so the wireframe exactly mirrors the
@@ -1147,7 +1110,7 @@ export function GameTouchSpriteRuntime({
             onTypingDone={onSpeechTypingDone}
           />
         </Suspense>
-      </RigidBody>
+      </Actor>
     </>
   );
 }

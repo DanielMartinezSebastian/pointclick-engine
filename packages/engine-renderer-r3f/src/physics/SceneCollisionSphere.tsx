@@ -5,7 +5,7 @@ import { BallCollider, RigidBody } from "@react-three/rapier";
 import { type Texture } from "three";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
-import { PackedTextureLoader } from "./imagePacks";
+import { PackedTextureLoader } from "../scene/imagePacks";
 
 export type SceneCollisionSphereProps = {
   /** Textura opcional de la esfera. Sin ella se pinta con un material liso. */
@@ -42,7 +42,7 @@ function TexturedSphere({ textureUrl }: { textureUrl: string }) {
 
 /**
  * Esfera física suelta para probar colisiones. El paquete no trae ningún asset:
- * la textura, si se quiere, la aporta el host.
+ * la textura, si se quiere, la aporta el host. Va dentro del visor (`children`), con `physics={rapierPhysics}`.
  */
 export function SceneCollisionSphere({ textureUrl }: SceneCollisionSphereProps = {}) {
   return textureUrl ? <TexturedSphere textureUrl={textureUrl} /> : <SphereBody />;

@@ -7,6 +7,7 @@ import {
   GameViewportView,
   useGameViewportController,
 } from "@pointclick-engine/engine-renderer-r3f";
+import { rapierPhysics, SceneCollisionSphere } from "@pointclick-engine/engine-renderer-r3f/physics";
 import { getGameRuntime, useSceneStore, type RuntimeEvent } from "@pointclick-engine/engine-core";
 
 import { PixelLoader } from "./PixelLoader";
@@ -209,8 +210,6 @@ export default function GameTouchCanvas({
       canPickupItems={!disableClickToMove}
       onSceneReady={handleSceneReady}
       spriteRuntimeProps={{
-        // Bola de pruebas de colisión, con un asset de la demo.
-        collisionSphere: { textureUrl: "/globe.svg" },
         showDebugGround: debugPanel.isDebugGroundVisible,
         showDebugWalls: debugPanel.isDebugWallsVisible,
         showPlayerCollider,
@@ -230,7 +229,10 @@ export default function GameTouchCanvas({
       }}
       canvasChildren={<FreeCameraController />}
       overlay={overlay}
+      physics={rapierPhysics}
     >
+      {/* Bola de pruebas de colisión, con un asset de la demo. */}
+      <SceneCollisionSphere textureUrl="/globe.svg" />
       <SceneDoors doors={currentScene?.doors ?? []} />
     </GameViewportView>
   );

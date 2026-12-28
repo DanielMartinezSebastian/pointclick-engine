@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { useEffect, useMemo, useRef } from "react";
 
+import { usePhysics } from "../physics/backend";
 import type {
   GameSceneInteractionFull,
   InventoryStackState,
@@ -46,17 +46,13 @@ function SceneDropTarget({
   onInspect?: (interaction: SceneInteraction) => void;
   markDropHandled: () => void;
 }) {
+  const { Solid } = usePhysics();
+  const boxes = useMemo(() => (interaction.hasCollision ? [{ halfSize: interaction.halfSize }] : []), [interaction.hasCollision, interaction.halfSize]);
   const acceptsDraggedItem =
     !draggedStack || !interaction.acceptsItemIds || interaction.acceptsItemIds.includes(draggedStack.stack.id);
 
   return (
-    <RigidBody
-      type="fixed"
-      colliders={false}
-      position={interaction.position}
-      rotation={[0, interaction.rotationY ?? 0, 0]}
-    >
-      {interaction.hasCollision && <CuboidCollider args={interaction.halfSize} />}
+    <Solid position={interaction.position} rotation={[0, interaction.rotationY ?? 0, 0]} boxes={boxes}>
       <mesh
         position={[0, 0, 0]}
         onPointerUp={(event) => {
@@ -92,7 +88,7 @@ function SceneDropTarget({
           </mesh>
         </group>
       )}
-    </RigidBody>
+    </Solid>
   );
 }
 

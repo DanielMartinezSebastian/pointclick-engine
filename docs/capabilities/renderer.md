@@ -2,7 +2,8 @@
 
 Paquete `@pointclick-engine/engine-renderer-r3f`. Snapshot: [estado general](README.md).
 Contrato exportado: [src/index.ts](../../packages/engine-renderer-r3f/src/index.ts).
-Necesita React/ReactDOM, Three, R3F, Drei, Rapier, Zustand y postprocessing según sus peer dependencies.
+Necesita React/ReactDOM, Three, R3F, Drei, Zustand y postprocessing según sus peer dependencies. Rapier es
+opcional ([ADR-0024](../decisions/0024-swappable-physics.md)): `physics={rapierPhysics}`, de la entrada `/physics`.
 
 ## Viewport e integración
 

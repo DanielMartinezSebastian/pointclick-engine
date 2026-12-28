@@ -1,9 +1,10 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
+
+import { usePhysics, type PhysicsBox } from "../physics/backend";
 
 const checkerVertexShader = /* glsl */`
   varying vec2 vUv;
@@ -27,6 +28,9 @@ const checkerFragmentShader = /* glsl */`
 
 /** Fondo del plano que recoge clics detras del suelo: llega a la fila de arriba del encuadre. */
 const CLICK_CATCHER_DEPTH = 80;
+
+const BORDER_HALF_HEIGHT = 3;
+const BORDER_HALF_THICKNESS = 0.35;
 
 export function SceneGround({
   onClickWorld,
@@ -53,9 +57,19 @@ export function SceneGround({
 
   const gy = ground.y + 0.02;
   const t = 0.05;
-  const borderWallHalfHeight = 3;
-  const borderWallHalfThickness = 0.35;
-  const borderWallCenterY = ground.y + borderWallHalfHeight;
+
+  const { Solid } = usePhysics();
+  // El suelo y las cuatro paredes que lo rodean, respecto a su centro.
+  const boxes = useMemo<PhysicsBox[]>(() => {
+    const halfWidth = width / 2 + BORDER_HALF_THICKNESS, halfDepth = depth / 2 + BORDER_HALF_THICKNESS;
+    return [
+      { halfSize: [width / 2, 0.2, depth / 2] },
+      ...[-1, 1].flatMap((side): PhysicsBox[] => [
+        { halfSize: [halfWidth, BORDER_HALF_HEIGHT, BORDER_HALF_THICKNESS], position: [0, BORDER_HALF_HEIGHT, side * halfDepth] },
+        { halfSize: [BORDER_HALF_THICKNESS, BORDER_HALF_HEIGHT, halfDepth], position: [side * halfWidth, BORDER_HALF_HEIGHT, 0] },
+      ]),
+    ];
+  }, [width, depth]);
 
   const cells = Math.max(segX, segZ);
   const checkerUniforms = useMemo(() => ({ uCells: { value: cells } }), [cells]);
@@ -65,8 +79,7 @@ export function SceneGround({
 
   return (
     <Fragment key={groundKey}>
-      <RigidBody type="fixed" position={[centerX, ground.y, centerZ]}>
-        <CuboidCollider args={[width / 2, 0.2, depth / 2]} friction={2.8} restitution={0} />
+      <Solid position={[centerX, ground.y, centerZ]} boxes={boxes} friction={2.8}>
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           onPointerDown={(e) => {
@@ -81,7 +94,7 @@ export function SceneGround({
           <planeGeometry args={[width, depth]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-      </RigidBody>
+      </Solid>
 
       {/* Con zona transitable (20.12), un clic sobre lo pintado detras del suelo (paredes, casas)
           tambien cuenta: la ruta lo lleva al pie de eso. Solo recoge el clic, sin colision. */}
@@ -98,19 +111,6 @@ export function SceneGround({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
-
-      <RigidBody type="fixed" position={[centerX, borderWallCenterY, ground.minZ - borderWallHalfThickness]}>
-        <CuboidCollider args={[width / 2 + borderWallHalfThickness, borderWallHalfHeight, borderWallHalfThickness]} />
-      </RigidBody>
-      <RigidBody type="fixed" position={[centerX, borderWallCenterY, ground.maxZ + borderWallHalfThickness]}>
-        <CuboidCollider args={[width / 2 + borderWallHalfThickness, borderWallHalfHeight, borderWallHalfThickness]} />
-      </RigidBody>
-      <RigidBody type="fixed" position={[ground.minX - borderWallHalfThickness, borderWallCenterY, centerZ]}>
-        <CuboidCollider args={[borderWallHalfThickness, borderWallHalfHeight, depth / 2 + borderWallHalfThickness]} />
-      </RigidBody>
-      <RigidBody type="fixed" position={[ground.maxX + borderWallHalfThickness, borderWallCenterY, centerZ]}>
-        <CuboidCollider args={[borderWallHalfThickness, borderWallHalfHeight, depth / 2 + borderWallHalfThickness]} />
-      </RigidBody>
 
       {debug && (
         <>

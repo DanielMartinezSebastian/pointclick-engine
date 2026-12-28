@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { useEffect, useMemo, useRef } from "react";
+import { usePhysics } from "@pointclick-engine/engine-renderer-r3f";
 
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import type {
@@ -27,9 +27,8 @@ import { useEditorModeStore } from "../../store/editorModeStore";
  *    entry matching `openingId` is removed so the core pathfinder treats
  *    the wall as fully solid. When open, the original entry is restored.
  *
- * 3. **Physics collider** — a `<RigidBody type="fixed">` with a single
- *    CuboidCollider is mounted only while closed, plugging the wall opening
- *    so Rapier-driven movement (keyboard / joystick) also fails to cross.
+ * 3. **Collision** — a `Solid` of the viewport's physics is mounted only
+ *    while closed, plugging the wall opening so direct movement (keyboard / joystick) also fails to cross.
  *
  * Clicking the invisible mesh that covers the door's footprint toggles it.
  * The click mesh only mounts while the door is closed — once open the
@@ -39,7 +38,7 @@ import { useEditorModeStore } from "../../store/editorModeStore";
  * Door state lives in `doorStore` (keyed by door id) and survives scene
  * changes — open/closed persists until you call `reset()`.
  *
- * MUST be a child of `<Physics>` so the `<RigidBody>` mounts a Rapier body.
+ * MUST be a child of the viewport (`usePhysics`).
  */
 export function SceneDoors({ doors }: { doors: readonly SceneDoor[] }) {
   if (doors.length === 0) return null;
@@ -53,6 +52,8 @@ export function SceneDoors({ doors }: { doors: readonly SceneDoor[] }) {
 }
 
 function SceneDoorEntry({ door }: { door: SceneDoor }) {
+  const { Solid } = usePhysics();
+  const boxes = useMemo(() => [{ halfSize: door.halfSize }], [door.halfSize]);
   const setOpen = useDoorStore((s) => s.setOpen);
   const isOpen = useDoorStore((s) => s.isOpen(door.id));
   const toggle = useDoorStore((s) => s.toggle);
@@ -152,13 +153,7 @@ function SceneDoorEntry({ door }: { door: SceneDoor }) {
   if (isOpen) return null;
 
   return (
-    <RigidBody
-      type="fixed"
-      colliders={false}
-      position={door.position}
-      rotation={[0, door.rotationY ?? 0, 0]}
-    >
-      <CuboidCollider args={door.halfSize} />
+    <Solid position={door.position} rotation={[0, door.rotationY ?? 0, 0]} boxes={boxes}>
       {/* Click area only mounted in edit mode — gameplay opens the door via
           the engine's item-drop pipeline. */}
       {allowDebugClickToggle && (
@@ -174,6 +169,6 @@ function SceneDoorEntry({ door }: { door: SceneDoor }) {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
-    </RigidBody>
+    </Solid>
   );
 }
