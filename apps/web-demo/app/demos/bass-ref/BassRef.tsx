@@ -3,13 +3,13 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createGameRuntime, getPauseState, resetGameState, registerRule, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getDialogueState, getInputLockState, getPauseState, resetGameState, registerRule, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import { useSceneAnimationStore, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
 import { GameViewportView, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
-import { bassAim,
+import { bassAim, fosterTalks,
   BassChoices, BassOverlay, BassSpeech, BassVerbs, clearBassPointer, playerNative, playerNativeHeight, setBassLayout, setBassMagnifier, setBassTouch, setBassView,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
@@ -200,7 +200,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       const { sceneId } = useSceneStore.getState(), speaker = speakerFocus(), jump = sceneId !== seen.current;
       if (waiting || (wholeRef.current && !jump)) return undefined;
       seen.current = sceneId;
-      return { target: speaker ?? playerNative(), jump, urgent: speaker !== null };
+      const conversation = getDialogueState().activeDialogueId !== null ? "waiting" as const : getInputLockState().inputLocked;
+      return { target: playerNative(), jump, speaker: speaker ?? (conversation && fosterTalks() ? playerNative() : null), conversation };
     },
     onView: (view) => setBassView([view.x, view.y, view.columns, view.rows]),
   });

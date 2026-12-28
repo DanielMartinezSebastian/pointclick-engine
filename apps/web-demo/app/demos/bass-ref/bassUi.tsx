@@ -173,6 +173,9 @@ export const speakerFocus = (): [number, number] | null => {
   return [speech.feet[0], speech.feet[1] - speakerHeight(speaker) / 2];
 };
 
+/** Lo que se oye ahora lo dice Foster: en una conversación, la cámara vuelve con él. */
+export const fosterTalks = () => state.speech !== null && !state.speech.npc;
+
 // ── Texto hablado ─────────────────────────────────────────────────────────────────────────────────────────────
 const feetWorld = new Vector3();
 

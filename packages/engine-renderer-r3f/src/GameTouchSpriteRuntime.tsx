@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
-import { MathUtils, Mesh, Vector2 } from "three";
+import { MathUtils, Mesh, Vector2, type Group } from "three";
 
 import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
 import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "./hooks/wallSlide";
@@ -31,8 +31,8 @@ import { SceneGround } from "./scene/SceneGround";
 import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
-import { getGameRuntime, type GameVec3, evaluateCondition, getInputLockState, useSceneStore, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
-import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
+import { getGameRuntime, type GameVec3, evaluateCondition, getInputLockState, useDialogStore, useSceneStore, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
+import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, getSceneAnimationState, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -47,6 +47,7 @@ import { usePlayerTone } from "./lighting/spriteTone";
 import { useSpriteLightTint } from "./lighting/spriteTint";
 import { SpriteShadows } from "./lighting/SpriteShadows";
 import { bumpMoveCommand } from "./scene/moveCommands";
+import { posedAway } from "./scene/poseRelay";
 import { usePlayerLight } from "./lighting/usePlayerLight";
 import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
 import { LensFlare } from "./lighting/LensFlare";
@@ -96,17 +97,23 @@ function logRuntimeState(event: string, payload: Record<string, unknown>) {
 
 /** Distancia (mundo) al destino por debajo de la cual el paseo ya no cambia de dirección. */
 const ARRIVAL_KEEP_DIRECTION = 0.25;
+/** Con la perspectiva del suelo, un paso en z se ve bastante más corto que uno en x. */
+const DEPTH_WEIGHT = 0.2;
 
 function applyDeadzone(value: number, threshold: number) {
   return Math.abs(value) < threshold ? 0 : value;
 }
 
-/** Lo que falta hasta el próximo punto de `path` estando en `position`, que va sobre uno de sus tramos. */
+/**
+ * Lo que falta hasta el próximo punto de `path` estando en `position`, que va sobre uno de sus tramos. Los de un par de píxeles (un rodeo mínimo,
+ * al salir o en una esquina) no cuentan: se giraría un instante para volver a girarse.
+ */
 export function walkHeading(path: readonly GameVec3[], position: GameVec3): [number, number] {
+  const tiny = (a: GameVec3, b: GameVec3) => Math.hypot(b[0] - a[0], (b[2] - a[2]) * DEPTH_WEIGHT) < ARRIVAL_KEEP_DIRECTION, allTiny = path.every((point, i) => i === 0 || tiny(path[i - 1]!, point));
   let best: [number, number] = [0, 0], bestDistance = Infinity;
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]!, b = path[i]!, dx = b[0] - a[0], dz = b[2] - a[2], length = dx * dx + dz * dz;
-    if (length < 1e-8) continue;
+    if (length < 1e-8 || (!allTiny && tiny(a, b))) continue;
     const t = Math.max(0, Math.min(1, ((position[0] - a[0]) * dx + (position[2] - a[2]) * dz) / length));
     const distance = Math.hypot(position[0] - a[0] - dx * t, position[2] - a[2] - dz * t);
     // En la juntura de dos tramos, el siguiente.
@@ -316,7 +323,8 @@ export function GameTouchSpriteRuntime({
   // Se aplica al renderizar (antes de elegir el clip de reposo), una vez por orden.
   const faceOrder = useSceneAnimationStore((s) => s.face);
   /** Una escena lo dibuja a mano (`setPoses`). */
-  const posed = useSceneAnimationStore((s) => s.poses.player !== undefined);
+  const drawnRef = useRef<Group>(null);
+  useFrame(() => { if (drawnRef.current) drawnRef.current.visible = !posedAway("player", getSceneAnimationState().poses); });
   const faceSeqRef = useRef(0);
   if (faceOrder && faceSeqRef.current !== faceOrder.seq) {
     faceSeqRef.current = faceOrder.seq;
@@ -632,6 +640,8 @@ export function GameTouchSpriteRuntime({
     (facing: NpcFacing) => (holdingRef.current ? heldRestClip(characterClips, facing) : standClips[facing] ?? characterClips.idle),
     [characterClips, standClips],
   );
+  // `speechVisible` llega desde fuera del lienzo, un fotograma tarde: al callarse se vería aún la pose de hablar.
+  const talking = useDialogStore((s) => s.visible) && speechVisible;
   // `act.animate("player", ...)`: el clip de acción manda mientras suena.
   const actionClip = useActionClip("player", character);
   const actionClipRef = useRef(actionClip);
@@ -649,7 +659,8 @@ export function GameTouchSpriteRuntime({
     () =>
       actionClip
         ? actionClip
-        : speechVisible && action === "idle"
+        // Quien no tiene pose de hablar sigue como estaba, mirando a donde miraba.
+        : talking && action === "idle" && !(standClips[lastFacingRef.current] && !character?.speaking && !character?.speakingByDirection?.[lastFacingRef.current])
         ? (() => {
             const { frames, surface } = speakingFor(lastFacingRef.current);
             return buildSpeakingAnimation(speechTrigger, speechCharsPerSecond, frames, surface);
@@ -659,7 +670,7 @@ export function GameTouchSpriteRuntime({
           : characterClips[action],
     // `holding` y `faceOrder` vuelven a elegir el reposo (restClip lo lee de su ref).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [actionClip, speechVisible, action, holding, faceOrder, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
+    [actionClip, talking, action, standClips, character, holding, faceOrder, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
   );
 
   // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
@@ -893,8 +904,9 @@ export function GameTouchSpriteRuntime({
       const [dx, dz] = walkHeading(playerWalkingState.pathPoints, animatedPosition);
       // Al llegar, el cuerpo se pasa un poco del objetivo y el residuo cambiaría la dirección en el último
       // fotograma (y con ella hacia dónde se queda mirando): cerca del destino se mantiene la que traía.
+      // Tampoco se gira si se le manda a donde ya está: se vería un instante mirando a otro lado.
       const { targetPosition } = playerWalkingState;
-      const arriving = Math.hypot(targetPosition[0] - animatedPosition[0], targetPosition[2] - animatedPosition[2]) < ARRIVAL_KEEP_DIRECTION && currentActionRef.current !== "idle";
+      const arriving = Math.hypot(targetPosition[0] - animatedPosition[0], (targetPosition[2] - animatedPosition[2]) * DEPTH_WEIGHT) < ARRIVAL_KEEP_DIRECTION;
       nextAction = arriving ? currentActionRef.current : resolveAction(dx, dz);
     } else {
       nextAction = intendedAction;
@@ -1085,10 +1097,10 @@ export function GameTouchSpriteRuntime({
             <meshBasicMaterial color="#00ffff" wireframe transparent opacity={0.85} />
           </mesh>
         )}
-        <group visible={!posed}>
+        <group ref={drawnRef}>
           {character?.model ? (
             <group position={[0, -0.95, 0]}>
-              <CharacterModel character={character} target="player" moving={action !== "idle"} facing={lastFacingRef.current} speaking={speechVisible} scale={renderScale} />
+              <CharacterModel character={character} target="player" moving={action !== "idle"} facing={lastFacingRef.current} speaking={talking} scale={renderScale} />
             </group>
           ) : (
             <CharacterSprite

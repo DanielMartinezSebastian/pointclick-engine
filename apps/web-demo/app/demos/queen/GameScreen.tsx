@@ -193,7 +193,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       if (!full && !scene.current.acting) zoom.current = camera.zoom;
       const close = view !== null && (view.rows < rows - 1 || view.columns < VIEW[0] - 1), talking = close && speech ? speech.at : null, jump = room!.id !== scene.current.where || getCurtainState().phase !== "open" || framing?.exact === true;
       scene.current.where = room!.id;
-      return { target: (framing ? null : talking) ?? [x, close && !director!.inScene() ? director!.joeAt().y - WAIST : rows / 2], jump, urgent: talking !== null };
+      return { target: [x, close && !director!.inScene() ? director!.joeAt().y - WAIST : rows / 2], jump, speaker: framing ? null : talking, conversation: framing ? false : question ? "waiting" : close && director!.busy() };
     },
     onView: (view, space) => placeSpeech(view, space, fitRef.current!, barRef.current),
   });

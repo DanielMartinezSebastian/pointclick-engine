@@ -88,7 +88,8 @@ ocupa toda la pantalla, de ancho y de alto: se recorta lo que no cabe, sin estir
   - sigue a Foster en los dos ejes y se desplaza en píxeles nativos **enteros**, para que la rejilla no se
     descuadre;
   - al cambiar de sala salta a su sitio;
-  - mientras habla otro personaje, va a él (`speakerFocus`) y al acabar vuelve a Foster.
+  - mientras habla otro personaje, va a él. `follow` devuelve `speaker` (dónde está quien habla) y `conversation` (si aquello sigue, o `"waiting"`
+    si hay que elegir), y el motor se queda con él entre frase y frase; vuelve a Foster al acabar, si habla otro o si Foster echa a andar.
 - **Arrastre**: arrastrar con un dedo (`onDrag`) mueve la vista para mirar lo que no entra; a los 3 s vuelve a
   Foster.
 - **Interfaz del original, dentro de lo visible**:

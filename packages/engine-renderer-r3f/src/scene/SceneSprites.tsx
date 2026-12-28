@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide, LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
 import {
   useInventoryStateStore,
@@ -21,6 +21,7 @@ import {
 import { setSpriteTone } from "../lighting/spriteTone";
 import { PackedTextureLoader } from "./imagePacks";
 import { planeRenderOrder } from "./cameraFollow";
+import { posedAway, poseGone, poseShown } from "./poseRelay";
 import { releaseHiddenSprites } from "./spriteLogic";
 
 const NO_SPRITES: SceneSprite[] = [];
@@ -122,7 +123,9 @@ function PosedMesh({ id, pose, index, load, width, height }: { id: string; pose:
   const meshRef = useRef<Mesh>(null);
   const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: DoubleSide }), []);
   useEffect(() => () => material.dispose(), [material]);
-  useEffect(() => {
+  // Antes de pintar: con la imagen ya cargada, el relevo es en el mismo fotograma.
+  useLayoutEffect(() => () => poseGone(id), [id]);
+  useLayoutEffect(() => {
     let current = true;
     // Sitio e imagen cambian a la vez: mientras no llega la nueva, sigue la anterior donde estaba.
     load(pose.image, (tex) => {
@@ -135,6 +138,7 @@ function PosedMesh({ id, pose, index, load, width, height }: { id: string; pose:
       mesh.position.set((x + w / 2 - 0.5) * width, (0.5 - y - h / 2) * height, 0.02 + index * 0.001);
       mesh.renderOrder = planeRenderOrder({ id, depth: 0, baseZ: pose.baseZ } as ScenePlane, index);
       mesh.visible = true;
+      poseShown(id);
     });
     return () => { current = false; };
   }, [id, pose, index, load, material, width, height]);
@@ -152,7 +156,6 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), []);
   useEffect(() => () => material.dispose(), [material]);
   const request = useSceneAnimationStore((s) => s.requests[sprite.id]);
-  const posed = useSceneAnimationStore((s) => s.poses[sprite.id] !== undefined);
   /** Animación en curso, cuándo empezó y la petición que la lanzó (para marcarla al acabar). */
   const playing = useRef({ name: sprite.animation, start: -1, seq: -1 });
 
@@ -199,7 +202,7 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
     }
     const frame = animation.frames[frameIndex]!;
     const texture = textures[frame.image];
-    mesh.visible = texture !== undefined && !posed;
+    mesh.visible = texture !== undefined && !posedAway(sprite.id, getSceneAnimationState().poses);
     if (!texture) return;
     if (material.map !== texture) {
       material.map = texture;

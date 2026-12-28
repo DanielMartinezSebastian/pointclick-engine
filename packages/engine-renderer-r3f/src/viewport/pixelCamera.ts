@@ -17,8 +17,15 @@ export interface PixelCameraTarget {
   target: [number, number];
   /** Va a su sitio sin transición: otra sala, o el principio. */
   jump?: boolean;
-  /** No espera a que acabe la pausa tras el arrastre (alguien habla fuera de la vista). */
+  /** No espera a que acabe la pausa tras el arrastre. */
   urgent?: boolean;
+  /**
+   * Dónde está quien habla ahora: la cámara va con él. Entre una frase suya y la siguiente no vuelve a `target`, mientras dure
+   * `conversation`: volvería solo para irse otra vez.
+   */
+  speaker?: [number, number] | null;
+  /** La conversación o la escena sigue. `"waiting"`: espera a que quien juega elija, y ahí se queda lo que haga falta. */
+  conversation?: boolean | "waiting";
 }
 
 /** Lo que hay que pintar, todo del mismo instante: tamaño y posición nunca van por separado. */
@@ -42,6 +49,8 @@ export interface PixelCameraView {
 const SNAP_SECONDS = 0.15;
 /** Sin pasos de pellizco durante este rato, el zoom ha terminado (ms). */
 const SETTLE_MS = 150;
+/** Lo que espera con quien acaba de hablar por si sigue (ms), y lo que puede moverse mientras tanto a quien se sigue de normal (píxeles del juego). */
+const LINGER_MS = 2500, LINGER_STEP = 8;
 
 /**
  * Cámara de una ventana de pixel art (pura, sin React ni DOM): sigue a alguien, se arrastra y se acerca con dos dedos.
@@ -56,6 +65,14 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
   /** 0: posición libre; 1: en la rejilla del juego. */
   let snap = 1;
   let heldUntil = 0, pinchedAt = -Infinity, last = 0;
+
+  /** Con quien se está en una conversación: dónde, desde cuándo no habla y dónde estaba entonces a quien se sigue de normal. */
+  let talk: { at: [number, number]; since: number; home: [number, number] } | null = null;
+  const attend = (now: number, { target, jump, speaker, conversation }: PixelCameraTarget): [number, number] => {
+    if (speaker) talk = { at: speaker, since: now, home: target };
+    else if (talk && (jump || !conversation || (conversation !== "waiting" && now - talk.since > LINGER_MS) || Math.hypot(target[0] - talk.home[0], target[1] - talk.home[1]) > LINGER_STEP)) talk = null;
+    return talk?.at ?? target;
+  };
 
   const measure = (factor: number) => {
     const { scale, viewWidth, viewHeight } = pixelWindowZoom(frame, space, factor);
@@ -107,15 +124,15 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
       if (!ready()) return;
       const v = measure(zoom);
       if (follow) {
-        const jump = follow.jump || x < 0;
-        if (jump || follow.urgent || now >= heldUntil) {
-          const goalX = pixelWindowOffset(follow.target[0], v.columns, columns, Math.max(0, x), v.columns * deadZone);
-          const goalY = pixelWindowOffset(follow.target[1], v.rows, rows, Math.max(0, y), v.rows * deadZone);
+        const jump = follow.jump || x < 0, urgent = follow.urgent || Boolean(follow.speaker), target = attend(now, follow);
+        if (jump || urgent || now >= heldUntil) {
+          const goalX = pixelWindowOffset(target[0], v.columns, columns, Math.max(0, x), v.columns * deadZone);
+          const goalY = pixelWindowOffset(target[1], v.rows, rows, Math.max(0, y), v.rows * deadZone);
           const k = jump ? 1 : 1 - Math.exp(-dt / smoothing);
           x = jump ? goalX : x + (goalX - x) * k;
           y = jump ? goalY : y + (goalY - y) * k;
           snap = jump ? 1 : Math.min(1, snap + dt / SNAP_SECONDS);
-          if (jump || follow.urgent) heldUntil = 0;
+          if (jump || urgent) heldUntil = 0;
         }
       }
       x = clampPixelWindow(x, v.columns, columns);

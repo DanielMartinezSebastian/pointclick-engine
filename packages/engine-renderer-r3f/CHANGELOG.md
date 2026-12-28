@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fingers are not a mouse.** A touch that lands beside a hotspot counts as on it, with no setup: anything narrower or shorter than 72 CSS px gets a margin of up to 24, in the viewport and in
   `useTouchMouseButtons` (`aim`; `aimAt` for a game with zones of its own). A long press takes 400 ms, forgives 16 px of shaking and buzzes.
 
+### Fixed
+
+- Nobody blinks when a scene takes over (`setPoses`) or lets go: the usual drawing stays until the other one is on screen. A character no longer shows
+  the speaking pose for a frame after falling silent, nor turns when sent to where they already are.
+- **The camera stays with whoever is speaking** between their lines (`usePixelStage`: `speaker` and `conversation` in `follow`). It used to set off back
+  to the player and be pulled in again.
+
 ### Changed
 
 - **Breaking: a smaller API.** The root exports 51 names and every type; the parts of the viewport are in `/advanced`, which may change in any minor

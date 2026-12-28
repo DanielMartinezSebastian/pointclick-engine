@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
-import { evaluateCondition, useWorldStateStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
+import { evaluateCondition, useDialogStore, useWorldStateStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 import { getConditionContext, npcMotionKey, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
@@ -66,7 +66,8 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   const size = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const scale = npc.height !== undefined ? npc.height / 2 : sceneSpriteScale(depthScale, npc.position[2], size, npc.position[0]);
-  const speaking = speech !== undefined;
+  // `speech` llega desde fuera del lienzo, un fotograma tarde: al callarse se vería aún la pose de hablar.
+  const speaking = useDialogStore((s) => s.visible) && speech !== undefined;
   // Acompañante (`follow`): el grupo se mueve solo; anda con su clip de dirección y se para mirando hacia allí.
   const groupRef = useRef<Group | null>(null);
   const motion = useNpcFollow(npc, groupRef);

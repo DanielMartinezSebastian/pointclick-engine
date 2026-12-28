@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { createPixelCamera, type PixelCamera } from "../viewport/pixelCamera";
 
@@ -75,4 +75,42 @@ it("sin medir el hueco no hay nada que pintar", () => {
   camera.update(0, { target: [1, 1] });
   camera.drag(5, 5, 0);
   expect(camera.view()).toBeNull();
+});
+
+describe("la cámara en una conversación", () => {
+  const JOE: [number, number] = [40, 100], ANA: [number, number] = [280, 100];
+  /** Pasa \`ms\` con lo mismo y dice qué columna queda en el centro. */
+  const film = () => {
+    const camera = createPixelCamera({ grid: [320, 200], deadZone: 0 });
+    camera.resize([1600, 1200], [400, 800]);
+    let now = 1000;
+    camera.update(now, { target: JOE, jump: true });
+    return (ms: number, follow: Partial<Parameters<typeof camera.update>[1]> = {}) => {
+      for (const end = now + ms; now < end;) camera.update((now += 16), { target: JOE, ...follow });
+      const { x, columns } = camera.view()!;
+      return Math.round(x + columns / 2);
+    };
+  };
+
+  it("entre dos frases de la misma persona no se mueve; al acabar, vuelve", () => {
+    const pass = film(), start = pass(500), talking = pass(2000, { speaker: ANA, conversation: true });
+    expect(talking).toBeGreaterThan(start + 100);
+    for (let i = 0; i < 40; i++) expect(pass(16, { conversation: true })).toBe(talking);
+    expect(pass(1000, { speaker: ANA, conversation: true })).toBe(talking);
+    expect(pass(2000, { conversation: false })).toBe(start);
+  });
+
+  it("si habla otro, va con él; si quien juega ha de elegir, espera", () => {
+    const pass = film(), start = pass(500), ana = pass(2000, { speaker: ANA, conversation: true });
+    expect(pass(9000, { conversation: "waiting" })).toBe(ana);
+    expect(pass(2000, { speaker: JOE, conversation: true })).toBe(start);
+  });
+
+  it("una escena que sigue sin que nadie hable, o en la que el protagonista echa a andar, la suelta", () => {
+    const pass = film(), start = pass(500);
+    pass(2000, { speaker: ANA, conversation: true });
+    expect(pass(6000, { conversation: true })).toBe(start);
+    pass(2000, { speaker: ANA, conversation: true });
+    expect(pass(1500, { target: [60, 100], conversation: true })).toBeLessThan(120);
+  });
 });
