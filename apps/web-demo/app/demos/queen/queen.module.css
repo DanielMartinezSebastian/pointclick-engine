@@ -1,16 +1,16 @@
 /* El juego mide 320 x 200 píxeles suyos, que no son cuadrados: cada uno es 5 de ancho por 6 de alto. */
 .page {
   position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: #000; color: #dfe3ee; font: 400 16px/1.45 var(--font-geist-sans), system-ui, sans-serif;
-  /* El menú, con la piedra del panel del juego. */
+  /* El menú, de piedra violácea y con lo elegido en dorado (docs/design/queen-game-menu). */
   /* Lo que mide el juego, y la franja de nuestros mandos bajo él. Las variables son de toda la página: también miden el puntero. */
   --bar: 60px; --edge: 16px; --w: min(calc(100vw - 2 * var(--edge)), calc((100dvh - var(--bar) - 2 * var(--edge)) * 320 / (202 * 1.2))); --px: calc(var(--w) / 320); --py: calc(var(--px) * 1.2);
   padding-bottom: var(--bar); box-sizing: border-box;
   --menu-font: var(--font-pixel), monospace; --menu-display: var(--font-pixel), monospace;
   --menu-bg: #15151b; --menu-panel: #24242e; --menu-text: #eceef7; --menu-soft: #a9adc6; --menu-accent: #ffb52e; --menu-danger: #a64733; --menu-line: #6e6f8d;
-  --menu-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M10 0h130l10 10v130l-10 10H10L0 140V10z'/%3E%3Cpath fill='%23bdbdbd' d='M12 6h126l6 6v126l-6 6H12l-6-6V12z'/%3E%3Cpath fill='%236a6a6a' d='M144 12v126l-6 6H12l-4-4h128V8h4z'/%3E%3Cpath fill='%23949494' d='M12 12h126v126H12z'/%3E%3Cpath fill='%23000' d='M42 42h66v66H42z'/%3E%3Cpath fill='%23757575' d='M22 18h14v6H22zm78 4h20v4h-20zm-76 98h10v8H24zm92 2h12v6h-12zM18 60h8v14h-8zm108 26h8v16h-8z'/%3E%3C/svg%3E");
-  --menu-button: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 0h52l4 4v52l-4 4H4l-4-4V4z'/%3E%3Cpath fill='%23b5b5b5' d='M4 4h52v52H4z'/%3E%3Cpath fill='%23555' d='M56 4v52H4l4-4h44V8z'/%3E%3Cpath fill='%236e6f8d' d='M8 8h44v44H8z'/%3E%3C/svg%3E");
-  --menu-button-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 0h52l4 4v52l-4 4H4l-4-4V4z'/%3E%3Cpath fill='%23ffd27a' d='M4 4h52v52H4z'/%3E%3Cpath fill='%23a5641a' d='M56 4v52H4l4-4h44V8z'/%3E%3Cpath fill='%233c3d63' d='M8 8h44v44H8z'/%3E%3C/svg%3E");
-  --menu-button-press: var(--menu-button-on); --menu-button-off: var(--menu-button);
+  --menu-frame: url(/assets/demos/queen-menu/frame.png); --menu-frame-slice: 40;
+  --menu-button: url(/assets/demos/queen-menu/button.png); --menu-button-on: url(/assets/demos/queen-menu/button-on.png); --menu-button-press: var(--menu-button-on); --menu-button-off: var(--menu-button); --menu-button-slice: 28 45 fill; --menu-button-edge: 9px 14px; --menu-slot-focus: var(--menu-button);
+  --menu-case: none; --menu-lamps: none; --menu-on-text: #fff8e0; --menu-glow: none; --menu-press: brightness(0.82); --menu-off-look: saturate(0.35) opacity(0.6);
+  --menu-head: #30304a; --menu-foot: #26263a; --menu-well: #1d1d2b; --menu-well-line: #55546f; --menu-well-head: #30304a; --menu-field: #12121b;
   --menu-thumb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='32' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h24v32H0z'/%3E%3Cpath fill='%23ffd27a' d='M3 3h18v26H3z'/%3E%3Cpath fill='%23a5641a' d='M18 3h3v26H3v-3h15z'/%3E%3C/svg%3E");
   --menu-toggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h72v36H0z'/%3E%3Cpath fill='%2344455c' d='M4 4h64v28H4z'/%3E%3Cpath fill='%23a0a0a0' d='M6 6h28v24H6z'/%3E%3C/svg%3E");
   --menu-toggle-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h72v36H0z'/%3E%3Cpath fill='%23a5641a' d='M4 4h64v28H4z'/%3E%3Cpath fill='%23ffd27a' d='M38 6h28v24H38z'/%3E%3C/svg%3E");
@@ -23,7 +23,7 @@
 .room { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
 .room canvas { image-rendering: pixelated; }
 /* El marco rodea la sala, la orden y el panel. */
-.game::before { content: ""; position: absolute; inset: calc(var(--edge) * -1); border: var(--edge) solid transparent; border-image: var(--menu-frame) 42 / var(--edge) stretch; pointer-events: none; }
+.game::before { content: ""; position: absolute; inset: calc(var(--edge) * -1); border: var(--edge) solid transparent; border-image: var(--menu-frame) var(--menu-frame-slice) / calc(var(--edge) * 1.23) stretch; pointer-events: none; }
 /* Escenas y mapas ocupan las 200 filas. */
 .game[data-full] .view { height: calc(var(--py) * 200); }
 .game[data-full] :is(.panel, .answers, .command) { display: none; }
@@ -40,9 +40,9 @@
 /* Nuestros mandos: siempre en su franja, abajo a la derecha. */
 .bar { position: absolute; right: 0; top: calc(100% + var(--edge) + 6px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .mouseOnly { display: contents; }
-.control { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 46px; padding: 0 4px; box-sizing: border-box; border: 10px solid transparent; border-width: 6px 8px; border-image: var(--menu-button) 17 fill / 10px stretch; background: none; color: #eceef7; font: 400 22px/1 var(--menu-font); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.control { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 46px; padding: 0 4px; box-sizing: border-box; border: 10px solid transparent; border-width: 6px 8px; border-image: var(--menu-button) var(--menu-button-slice) / 7px 11px stretch; background: none; color: #eceef7; font: 400 22px/1 var(--menu-font); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .control svg { width: 24px; height: 24px; fill: currentColor; }
-.control:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) { border-image-source: var(--menu-button-on); color: #ffc45f; outline: none; }
+.control:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) { border-image-source: var(--menu-button-on); color: var(--menu-on-text); outline: none; }
 .control:disabled { color: #a9adc6; opacity: 0.6; cursor: default; }
 /* Lo que falta para que un toque cuente como pulsación larga. */
 .holding { position: fixed; z-index: 11; width: 64px; height: 64px; margin: -32px 0 0 -32px; box-sizing: border-box; border: 4px solid #ffb52e; border-radius: 50%; pointer-events: none; animation: hold linear both; }

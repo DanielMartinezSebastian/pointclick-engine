@@ -77,6 +77,9 @@ lo propio de cada cosa. Mientras Joe habla o corre una escena no se señala nada
 Las respuestas ocupan el panel y la línea de la orden, como en 1995, con la mayor letra que quepa en píxeles enteros (`PanelText.tsx`).
 Con `?test`, `queenAsk([{ index, text }])` enseña cualquier pregunta.
 
+**Acabado de los menús.** Piedra violácea y dorado para lo elegido, con los materiales de `docs/design/queen-game-menu/asset-kit/`
+reducidos en `public/assets/demos/queen-menu/`. El menú compartido admite el tema entero por variables CSS; sin ellas, el de BASS.
+
 **Lo que tapa a Joe** sale de los datos: en la habitación del hotel, la parte izquierda de la cama está pintada en el fondo y el suelo
 llega por encima de la sábana, así que en el original también la pisa.
 
