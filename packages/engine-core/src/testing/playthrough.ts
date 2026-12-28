@@ -2,6 +2,7 @@ import { setSceneStoreLogger } from "../game/state";
 import { useDialogStore } from "../game/state/dialogStore";
 import { getDialogueState, useDialogueStore } from "../game/state/dialogueStore";
 import { useInputLockStore } from "../game/state/inputLockStore";
+import { DEFAULT_VERBS, getVerbState } from "../game/state/verbStore";
 import { DEFAULT_INVENTORY_SLOT_COUNT, getInventoryState } from "../game/state/inventoryStore";
 import { getPlacedItemsState } from "../game/state/placedItemsReactiveStore";
 import { applySnapshot, captureSnapshot, type GameSnapshot } from "../game/state/saveGame";
@@ -65,6 +66,10 @@ export interface Playthrough {
   use(id: string): Promise<void>;
   /** Habla con el hotspot / NPC `id` (verbo `talk`). Se detiene en la primera eleccion pendiente. */
   talk(id: string): Promise<void>;
+  /** Cualquier verbo del juego sobre el hotspot / NPC `id`; con `itemId`, hecho con ese ítem («dar X a Y»). */
+  interact(verb: Verb, id: string, itemId?: string): Promise<void>;
+  /** Un verbo sobre un ítem del inventario. */
+  interactItem(verb: Verb, itemId: string): Promise<void>;
   /** Usa el item `itemId` del inventario sobre el hotspot / NPC `id`. */
   useItemOn(itemId: string, id: string): Promise<void>;
   /** Combina dos items del inventario. */
@@ -114,6 +119,7 @@ function resetGlobalState(): void {
   dialogueRegistry.clear();
   useDialogStore.setState({ text: "", key: undefined, speaker: undefined, visible: false, triggerCount: 0 });
   useDialogueStore.getState().clear();
+  getVerbState().setVerbs(DEFAULT_VERBS);
   useInputLockStore.setState({ inputLocked: false });
   getInventoryState().reset(DEFAULT_INVENTORY_SLOT_COUNT);
   getPlacedItemsState().reset();
@@ -157,6 +163,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       items: content.items,
       ...(content.dialogues ? { dialogues: content.dialogues } : {}),
       ...(content.dialogKeys ? { dialogKeys: content.dialogKeys } : {}),
+      ...(content.verbs ? { verbs: content.verbs } : {}),
       ...(handlerNames ? { handlerNames } : {}),
       storage: memoryStorage(),
       clock,
@@ -224,7 +231,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     );
   }
 
-  async function interact(verb: Verb | "useItem", id: string, itemId?: string): Promise<void> {
+  async function interact(verb: Verb, id: string, itemId?: string): Promise<void> {
     runtime.executeCommand({
       type: "hotspot:interact",
       hotspotId: id,
@@ -259,6 +266,11 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     look: (id) => interact("look", id),
     use: (id) => interact("use", id),
     talk: (id) => interact("talk", id),
+    interact,
+    async interactItem(verb, itemId) {
+      runtime.executeCommand({ type: "inventory:interact", verb, itemId });
+      await settle();
+    },
     useItemOn: (itemId, id) => interact("useItem", id, itemId),
     async combine(a, b) {
       runtime.executeCommand({ type: "inventory:combine", itemId: a, withItemId: b });

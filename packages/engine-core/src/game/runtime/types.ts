@@ -18,6 +18,8 @@ import type {
   ScenePixelArt,
   SceneSprite,
   PlayerLight,
+  GameVerb,
+  Verb,
 } from "../types";
 import type {
   GameEvent,
@@ -117,6 +119,8 @@ export type GameItemConfig = {
   combine?: Record<string, Branch[]>;
   /** Ramas al usar el ítem desde el inventario (`inventory:use`). */
   use?: Branch[];
+  /** Otros verbos sobre el ítem en el inventario (`inventory:interact`): mirarlo, abrirlo. */
+  verbs?: Partial<Record<Verb, Branch[]>>;
 };
 
 /** Regla de texto/diálogo registrable via API pública. */
@@ -206,6 +210,8 @@ export type GameRuntimeConfig = {
   rules?: GameRuleConfig[];
   /** Arboles de dialogo (conversaciones); se registran igual que escenas e items. */
   dialogues?: DialogueDefinition[];
+  /** Los verbos del juego, por preferencia. Por defecto, hablar, usar y mirar (`DEFAULT_VERBS`). */
+  verbs?: readonly GameVerb[];
   /** Adapter de UI para inventory. Si no se pasa, inventory:toggle usa el store del core (useInventoryUiStore). */
   inventoryAdapter?: InventoryUIAdapter;
   /** Adapter de UI para diálogos. Si no se pasa, dialog:trigger/dismiss usan el store del core (useDialogStore) y emiten el evento. */

@@ -25,6 +25,7 @@ import { createSequencer } from "../narrative/sequencer";
 import { createNpcMotionController } from "../narrative/npcMotion";
 import { registerCombineCommands } from "../narrative/combine";
 import { registerHotspotCommands } from "../narrative/hotspots";
+import { DEFAULT_VERBS, getVerbState } from "../state/verbStore";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
 import { systemClock } from "../../ports/clock";
@@ -47,6 +48,7 @@ function runContentValidation(config: GameRuntimeConfig): void {
     items: config.items ?? [],
     ...(config.dialogues ? { dialogues: config.dialogues } : {}),
     ...(config.dialogKeys ? { dialogKeys: config.dialogKeys } : {}),
+    ...(config.verbs ? { verbs: config.verbs } : {}),
     ...(config.handlerNames ? { handlers: config.handlerNames } : {}),
     ...(config.playerLight ? { playerLight: config.playerLight } : {}),
   });
@@ -105,6 +107,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   for (const item of config.items ?? []) registerItem(item);
   for (const rule of config.rules ?? []) registerRule(rule);
   for (const dlg of config.dialogues ?? []) registerDialogue(dlg);
+  getVerbState().setVerbs(config.verbs ?? DEFAULT_VERBS);
 
   const bus = new EventBus();
   const commands = new CommandHandler();

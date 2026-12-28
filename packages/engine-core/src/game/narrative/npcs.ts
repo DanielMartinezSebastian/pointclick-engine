@@ -33,6 +33,8 @@ export function npcToHotspot(npc: GameSceneNpc): GameSceneHotspot {
     ...(npc.approach !== undefined ? { approach: npc.approach } : {}),
     ...(npc.approachFacing !== undefined ? { approachFacing: npc.approachFacing } : {}),
     ...(verbs !== undefined ? { verbs } : {}),
+    ...(npc.defaultVerb !== undefined ? { defaultVerb: npc.defaultVerb } : {}),
+    ...(npc.withItem !== undefined ? { withItem: npc.withItem } : {}),
     ...(npc.useItem !== undefined ? { useItem: npc.useItem } : {}),
     ...(npc.useItemDefault !== undefined ? { useItemDefault: npc.useItemDefault } : {}),
   };

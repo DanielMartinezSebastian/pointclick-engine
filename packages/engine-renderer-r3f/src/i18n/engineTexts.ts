@@ -2,11 +2,11 @@ import {
   getDictionary,
   registerDictionary,
   type DialogDictionary,
-  type Verb,
+  type BuiltInVerb,
 } from "@pointclick-engine/engine-core";
 
 /** Claves de i18n propias del motor (renderer). El host puede sobrescribirlas registrando las suyas. */
-export const ENGINE_VERB_LABEL_KEYS: Record<Verb, string> = {
+export const ENGINE_VERB_LABEL_KEYS: Record<BuiltInVerb, string> = {
   look: "engine.verb.look",
   use: "engine.verb.use",
   talk: "engine.verb.talk",

@@ -1,12 +1,12 @@
 import {
   getAvailableVerbs,
+  getVerbState,
   isHotspotVisible,
   type ConditionContext,
   type GameSceneHotspot,
+  type GameVerb,
   type Verb,
 } from "@pointclick-engine/engine-core";
-
-import { ENGINE_VERB_LABEL_KEYS } from "../i18n/engineTexts";
 
 type Vec3 = readonly [number, number, number];
 
@@ -24,22 +24,19 @@ export type HotspotClickPlan =
   | { kind: "menu"; verbs: Verb[] };
 
 /**
- * Con un solo verbo aplicable (o ninguno) se ejecuta directo; sin verbos se pide `look`,
- * que el core responde con `hotspot:noAction` (frase generica). Con varios, menu.
+ * Con un solo verbo aplicable (o ninguno) se ejecuta directo; sin verbos se pide `look` (o el último del
+ * juego, si no lo tiene), que el core responde con `hotspot:noAction` (frase generica). Con varios, menu.
  */
 export function planHotspotClick(hotspot: GameSceneHotspot, ctx: ConditionContext): HotspotClickPlan {
   const verbs = getAvailableVerbs(hotspot, ctx);
   if (verbs.length > 1) return { kind: "menu", verbs };
-  return { kind: "verb", verb: verbs[0] ?? "look" };
+  const { verbs: known } = getVerbState();
+  return { kind: "verb", verb: verbs[0] ?? (known.some(({ id }) => id === "look") ? "look" : known.at(-1)?.id ?? "look") };
 }
 
-/** Etiquetas de los verbos ya traducidas con `t` (clave del motor, sobrescribible por el host). */
-export function buildVerbLabels(t: (key: string) => string): Record<Verb, string> {
-  return {
-    look: t(ENGINE_VERB_LABEL_KEYS.look),
-    use: t(ENGINE_VERB_LABEL_KEYS.use),
-    talk: t(ENGINE_VERB_LABEL_KEYS.talk),
-  };
+/** Etiquetas de los verbos del juego, ya traducidas con `t` (su `label` o la clave del motor, sobrescribible por el host). */
+export function buildVerbLabels(t: (key: string) => string, verbs: readonly GameVerb[] = getVerbState().verbs): Record<string, string> {
+  return Object.fromEntries(verbs.map(({ id, label }) => [id, t(label ?? `engine.verb.${id}`)]));
 }
 
 /** Volumen que usa una diana de arrastre para detectar la suelta (caja de 2.2 x halfSize). */

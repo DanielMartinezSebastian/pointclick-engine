@@ -4,6 +4,7 @@ import { validateDialogue } from "./validateDialogues";
 import { validateScenePlanes } from "./validatePlanes";
 import { validateSceneWeather } from "./validateWeather";
 import { isInsideWalkable } from "../logic/walkable";
+import { DEFAULT_VERBS } from "../state/verbStore";
 import {
   validatePlayerLight,
   validateSceneCamera,
@@ -31,27 +32,39 @@ import {
 
 export type { ContentIssue, GameContent } from "./validateTypes";
 
-const VERBS = ["look", "use", "talk"];
-
 type Scope = { sceneId: string };
 
 type Interactive = {
   verbs?: Partial<Record<string, Branch[]>>;
+  defaultVerb?: string;
+  withItem?: Partial<Record<string, Record<string, Branch[]>>>;
   useItem?: Record<string, Branch[]>;
   useItemDefault?: Branch[];
   visibleWhen?: unknown;
   clickableWhen?: unknown;
 };
 
-/** `verbs`, `useItem`, `useItemDefault` y `visibleWhen` son iguales en hotspots y NPCs. */
+function checkVerb(ctx: ValidationCtx, verb: string, where: string): void {
+  const known = (ctx.content.verbs ?? DEFAULT_VERBS).map(({ id }) => id as string);
+  if (!known.includes(verb)) report(ctx, "error", "unknown-verb", where, `verbo desconocido: "${verb}" (validos: ${known.join(", ")})`);
+}
+
+/** `verbs`, `withItem`, `useItem`, `useItemDefault` y `visibleWhen` son iguales en hotspots y NPCs. */
 function validateInteractive(ctx: ValidationCtx, at: string, e: Interactive, scope: Scope): void {
   scanCondition(ctx, e.visibleWhen, `${at} > visibleWhen`, scope);
   scanCondition(ctx, e.clickableWhen, `${at} > clickableWhen`, scope);
   for (const [verb, branches] of Object.entries(e.verbs ?? {})) {
-    if (!VERBS.includes(verb)) {
-      report(ctx, "error", "unknown-verb", `${at} > verbs.${verb}`, `verbo desconocido: "${verb}" (validos: ${VERBS.join(", ")})`);
-    }
+    checkVerb(ctx, verb, `${at} > verbs.${verb}`);
     scanBranches(ctx, branches, `${at} > verbs.${verb}`, scope);
+  }
+  if (e.defaultVerb !== undefined) checkVerb(ctx, e.defaultVerb, `${at} > defaultVerb`);
+  for (const [verb, items] of Object.entries(e.withItem ?? {})) {
+    checkVerb(ctx, verb, `${at} > withItem.${verb}`);
+    for (const [itemId, branches] of Object.entries(items ?? {})) {
+      const where = `${at} > withItem.${verb}.${itemId}`;
+      if (itemId !== "*") refItem(ctx, itemId, where, "withItem");
+      scanBranches(ctx, branches, where, scope);
+    }
   }
   for (const [itemId, branches] of Object.entries(e.useItem ?? {})) {
     refItem(ctx, itemId, `${at} > useItem.${itemId}`, "useItem");
@@ -187,6 +200,10 @@ function validateItem(ctx: ValidationCtx, item: GameItemConfig): void {
     scanBranches(ctx, branches, at);
   }
   if (item.use) scanBranches(ctx, item.use, `item:${item.id} > use`);
+  for (const [verb, branches] of Object.entries(item.verbs ?? {})) {
+    checkVerb(ctx, verb, `item:${item.id} > verbs.${verb}`);
+    scanBranches(ctx, branches, `item:${item.id} > verbs.${verb}`);
+  }
 }
 
 function reachableScenes(ctx: ValidationCtx, first: string): Set<string> {
@@ -257,6 +274,8 @@ export function validateContent(content: GameContent): ContentIssue[] {
   for (const scene of scenes) validateScene(ctx, scene);
   for (const dlg of dialogues) validateDialogue(ctx, dlg);
   for (const item of items) validateItem(ctx, item);
+  checkDuplicates(ctx, "verbo", "verbs", (content.verbs ?? []).map((v) => v.id));
+  for (const verb of content.verbs ?? []) scanBranches(ctx, verb.fallback, `verb:${verb.id} > fallback`);
   validatePlayerLight(ctx, content.playerLight);
   globalWarnings(ctx);
   return ctx.issues;

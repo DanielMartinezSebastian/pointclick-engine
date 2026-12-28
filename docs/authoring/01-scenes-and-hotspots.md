@@ -7,7 +7,7 @@ Una escena es un objeto `GameSceneConfig` (`packages/engine-core/src/game/runtim
 Un hotspot es una caja clicable con reglas por **verbo**. Tipos reales (`packages/engine-core/src/game/types/index.ts`):
 
 ```ts
-export type Verb = "look" | "use" | "talk";
+export type Verb = "look" | "use" | "talk" | (string & {}); // los de fábrica o los del juego
 
 export interface GameSceneHotspot {
   id: string;
@@ -21,6 +21,10 @@ export interface GameSceneHotspot {
   /** Punto al que camina el jugador antes de actuar. Sin el, actua desde donde esta. */
   approach?: GameVec3;
   verbs?: Partial<Record<Verb, Branch[]>>;
+  /** El verbo de un clic, si tiene algo que hacer. */
+  defaultVerb?: Verb;
+  /** Verbos con un ítem: `{ give: { banana: [...], "*": [...] } }`. */
+  withItem?: Partial<Record<Verb, Record<string, Branch[]>>>;
   /** Ramas por itemId al usar un item del inventario sobre el hotspot. */
   useItem?: Record<string, Branch[]>;
   /** Ramas para un item sin regla propia en `useItem`. */
@@ -29,7 +33,7 @@ export interface GameSceneHotspot {
 ```
 
 - Cada verbo (y cada `useItem[itemId]`) es una lista de **ramas** `{ when?, do }`: gana la primera cuyo `when` se cumple (sin `when` se cumple siempre). Ver [02](02-conditions-and-actions.md).
-- Un verbo sin rama aplicable no aparece en el menú. Orden de preferencia del verbo por defecto: `talk`, `use`, `look` (`getDefaultVerb`, `packages/engine-core/src/game/narrative/hotspots.ts`).
+- Un verbo sin rama aplicable no aparece en el menú. Orden de preferencia: el `defaultVerb` del hotspot y luego el de la lista del juego (de fábrica, `talk`, `use`, `look`; `getDefaultVerb`, `packages/engine-core/src/game/narrative/hotspots.ts`).
 - Si solo hay un verbo aplicable, el click lo ejecuta; si hay varios, el renderer muestra `VerbMenu`.
 - `approach`: el jugador camina ahí antes del guion (se antepone un `walkTo`).
 - `walkInto`: puertas y salidas que también se usan andando. Al llegar al umbral con teclado o joystick y empujar hacia
@@ -40,7 +44,27 @@ export interface GameSceneHotspot {
 - `visibleWhen`: oculta el hotspot mientras no se cumpla.
 - Soltar un ítem del inventario sobre el hotspot equivale al verbo `useItem` (`hotspot:interact` con `verb: "useItem"`).
 
-Si no hay regla aplicable, el comando emite `hotspot:noAction` (`reason`: `"not-found" | "hidden" | "missing-item" | "no-rule"`) y el renderer dice la frase `engine.hotspot.noAction`.
+Si no hay regla aplicable, el comando emite `hotspot:noAction` (`reason`: `"not-found" | "hidden" | "missing-item" | "no-rule" | "fallback"`) y el renderer dice la frase `engine.hotspot.noAction`, salvo con `fallback`: ahí ya ha respondido el verbo.
+
+### Los verbos del juego
+
+```ts
+createGameRuntime({
+  // Por preferencia: el primero que tenga algo que hacer es el de un clic, y es el orden del menú.
+  verbs: [
+    { id: "talk" }, { id: "use" }, { id: "look" },
+    { id: "open", label: "verb.open", fallback: [otherwise(act.say("cant-open"))] },
+    { id: "give", label: "verb.give", fallback: [otherwise(act.say("not-interested"))] },
+  ],
+  scenes: [/* hotspots: [{ …, verbs: { open: [...] }, withItem: { give: { banana: [...], "*": [...] } } }] */],
+});
+```
+
+- Declararlos sustituye a los de fábrica: repite los que quieras conservar. `validateContent` avisa de un verbo que no está en la lista.
+- «Dar X a Y» y «usar X con Y» son la misma orden con un ítem: `hotspot:interact` con `verb` e `itemId`. `useItem` es `withItem.use`.
+- Sobre lo que se lleva encima, `inventory:interact` con las `verbs` del ítem (mirarlo, abrirlo).
+- **Panel de verbos**: `getVerbState().select("give", "banana")` deja la orden a medio decir y el siguiente clic en un hotspot la termina.
+  `useVerbStore` dice qué pintar («Dar plátano a…»).
 
 ## Ejemplo: el cofre y el mapa de "El faro"
 

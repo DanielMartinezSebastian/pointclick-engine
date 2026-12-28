@@ -31,6 +31,8 @@ export type GameCommand =
     }
   | { type: "inventory:combine"; itemId: string; withItemId: string }
   | { type: "inventory:use"; itemId: string }
+  /** Un verbo sobre un ítem del inventario (`verbs` del ítem; `use` es `inventory:use`). */
+  | { type: "inventory:interact"; itemId: string; verb: Verb }
   // Dialog
   | { type: "dialog:trigger"; dialogKey: string; speaker?: string }
   | { type: "dialog:dismiss" }
@@ -55,7 +57,8 @@ export type GameCommand =
   | { type: "script:run"; script: Script; interrupt?: boolean; lane?: string }
   | { type: "script:cancelAll"; lane?: string }
   // Hotspots
-  | { type: "hotspot:interact"; hotspotId: string; verb: Verb | "useItem"; itemId?: string }
+  /** Con `itemId`, el verbo se hace con ese ítem («dar X a Y»). `useItem` equivale a `use` con ítem. */
+  | { type: "hotspot:interact"; hotspotId: string; verb: Verb; itemId?: string }
   // Dialogue trees (conversaciones; `dialog:*` es el bocadillo de una frase)
   | { type: "dialogue:start"; dialogueId: string }
   | { type: "dialogue:choose"; index: number }

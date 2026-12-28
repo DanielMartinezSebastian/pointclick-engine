@@ -151,6 +151,8 @@ export type ItemDefinition = {
   combine?: Record<string, Branch[]>;
   /** Ramas al usar el ítem desde el inventario (`inventory:use`): encender una linterna, leer una nota. */
   use?: Branch[];
+  /** Otros verbos sobre el ítem en el inventario (`inventory:interact`): mirarlo, abrirlo. */
+  verbs?: Partial<Record<Verb, Branch[]>>;
 };
 
 // Inventory state
@@ -266,7 +268,21 @@ export interface PlayerWalkingState {
 }
 
 // Hotspots (verbos narrativos; ver narrative/hotspots.ts)
-export type Verb = "look" | "use" | "talk";
+export type BuiltInVerb = "look" | "use" | "talk";
+/** Un verbo: los de fábrica o los que declare el juego (`GameRuntimeConfig.verbs`). */
+export type Verb = BuiltInVerb | (string & {});
+
+/** Un verbo del juego. El orden de la lista es el de preferencia y el del menú. */
+export interface GameVerb {
+  id: Verb;
+  /** Clave de i18n de su nombre. Por defecto, `engine.verb.<id>`. */
+  label?: string;
+  /** Lo que pasa si aquello a lo que se aplica no dice nada («No puedo abrir eso»). Sin ello, `hotspot:noAction`. */
+  fallback?: Branch[];
+}
+
+/** Ramas por ítem de un verbo con dos cosas («dar X a Y»); `"*"`, cualquier otro ítem. */
+export type ItemBranches = Record<string, Branch[]>;
 
 /** Cómo se cruza un hotspot andando (`GameSceneHotspot.walkInto`). */
 export interface HotspotWalkInto {
@@ -301,7 +317,11 @@ export interface GameSceneHotspot {
    */
   walkInto?: boolean | HotspotWalkInto;
   verbs?: Partial<Record<Verb, Branch[]>>;
-  /** Ramas por itemId al usar un item del inventario sobre el hotspot. */
+  /** El verbo de un clic, si tiene algo que hacer; por defecto, el primero de la lista del juego que lo tenga. */
+  defaultVerb?: Verb;
+  /** Verbos con un ítem: `{ give: { banana: [...], "*": [...] } }`. */
+  withItem?: Partial<Record<Verb, ItemBranches>>;
+  /** Ramas por itemId al usar un item del inventario sobre el hotspot: lo mismo que `withItem.use`. */
   useItem?: Record<string, Branch[]>;
   /** Ramas para un item sin regla propia en `useItem`. */
   useItemDefault?: Branch[];
@@ -351,6 +371,8 @@ export interface GameSceneNpc {
   receivesLight?: boolean;
   /** Verbos e ítems, igual que un hotspot. `verbs.talk` explícito gana sobre `dialogueId`. */
   verbs?: Partial<Record<Verb, Branch[]>>;
+  defaultVerb?: Verb;
+  withItem?: Partial<Record<Verb, ItemBranches>>;
   useItem?: Record<string, Branch[]>;
   /** Ramas para un item sin regla propia en `useItem`, igual que en un hotspot. */
   useItemDefault?: Branch[];

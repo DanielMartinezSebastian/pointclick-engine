@@ -1,21 +1,21 @@
 import type { CommandHandler } from "../commands/CommandHandler";
 import type { GameEvent } from "../events/types";
-import type { ScriptRun, Script } from "./actions";
+import type { Branch, ScriptRun, Script } from "./actions";
 import { getInventoryState } from "../state/inventoryStore";
 import { getSceneState } from "../state/sceneStore";
-import type { GameSceneHotspot, Verb } from "../types";
+import { getVerbState } from "../state/verbStore";
+import type { GameSceneHotspot, GameVerb, Verb } from "../types";
 import { pickBranch } from "./branches";
 import { evaluateCondition, getConditionContext, type ConditionContext } from "./conditions";
 
-/** Orden de preferencia del verbo por defecto (y del menu de verbos). */
-const VERB_ORDER: readonly Verb[] = ["talk", "use", "look"];
-
-/** Verbos del hotspot que tienen una rama aplicable en este contexto, en orden talk, use, look. */
-export function getAvailableVerbs(hotspot: GameSceneHotspot, ctx: ConditionContext): Verb[] {
-  return VERB_ORDER.filter((verb) => pickBranch(hotspot.verbs?.[verb], ctx) !== null);
+/** Verbos del hotspot que tienen una rama aplicable en este contexto: su `defaultVerb` y luego en el orden del juego. */
+export function getAvailableVerbs(hotspot: GameSceneHotspot, ctx: ConditionContext, verbs: readonly GameVerb[] = getVerbState().verbs): Verb[] {
+  const available = verbs.map(({ id }) => id).filter((verb) => pickBranch(hotspot.verbs?.[verb], ctx) !== null);
+  const first = hotspot.defaultVerb;
+  return first !== undefined && available.includes(first) ? [first, ...available.filter((verb) => verb !== first)] : available;
 }
 
-/** Entre los verbos con una rama aplicable: talk, luego use, luego look; `null` si ninguno. */
+/** El primero de los disponibles: el de un clic. `null` si ninguno. */
 export function getDefaultVerb(hotspot: GameSceneHotspot, ctx: ConditionContext): Verb | null {
   return getAvailableVerbs(hotspot, ctx)[0] ?? null;
 }
@@ -27,6 +27,19 @@ export function isHotspotVisible(hotspot: GameSceneHotspot, ctx: ConditionContex
 
 function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+/** Ramas de un verbo hecho con un ítem; `useItem` y `useItemDefault` son las de `use`. */
+function itemBranches(hotspot: GameSceneHotspot, verb: Verb, itemId: string): Branch[] | undefined {
+  const own = hotspot.withItem?.[verb];
+  const find = (branches: Record<string, Branch[]> | undefined, key: string) => (branches && hasOwn(branches, key) ? branches[key] : undefined);
+  if (verb !== "use") return find(own, itemId) ?? find(own, "*");
+  return find(hotspot.useItem, itemId) ?? find(own, itemId) ?? hotspot.useItemDefault ?? find(own, "*");
+}
+
+/** Lo que responde un verbo cuando aquello a lo que se aplica no dice nada; `null` si tampoco él. */
+export function verbFallback(verb: Verb, ctx: ConditionContext): Script | null {
+  return pickBranch(getVerbState().verbs.find(({ id }) => id === verb)?.fallback, ctx);
 }
 
 /** Lo que necesitan los comandos de hotspot (inyectado desde createGameRuntime). */
@@ -45,7 +58,7 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     const { hotspotId, verb } = cmd;
     const itemId = cmd.itemId;
     const base = { hotspotId, verb, ...(itemId !== undefined ? { itemId } : {}) };
-    const noAction = (reason: "not-found" | "hidden" | "missing-item" | "no-rule") =>
+    const noAction = (reason: "not-found" | "hidden" | "missing-item" | "no-rule" | "fallback") =>
       deps.emit({ type: "hotspot:noAction", ...base, reason });
 
     const hotspot = getSceneState().scene.hotspots?.find((h) => h.id === hotspotId);
@@ -56,21 +69,17 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     const ctx = getConditionContext();
     if (!isHotspotVisible(hotspot, ctx)) return noAction("hidden");
 
-    let branches;
-    if (verb === "useItem") {
-      if (itemId === undefined || !getInventoryState().slots.some((s) => s?.id === itemId)) {
-        return noAction("missing-item");
-      }
-      branches =
-        hotspot.useItem && hasOwn(hotspot.useItem, itemId)
-          ? hotspot.useItem[itemId]
-          : hotspot.useItemDefault;
-    } else {
-      branches = hotspot.verbs?.[verb];
-    }
+    // `useItem` es `use` con un ítem, y sin él no es nada.
+    const asked = verb === "useItem" ? "use" : verb;
+    if (itemId !== undefined ? !getInventoryState().slots.some((s) => s?.id === itemId) : verb === "useItem") return noAction("missing-item");
+    const branches = itemId === undefined ? hotspot.verbs?.[asked] : itemBranches(hotspot, asked, itemId);
 
-    const body = pickBranch(branches, ctx);
-    if (body === null) return noAction("no-rule");
+    if (pickBranch(branches, ctx) === null) {
+      const fallback = verbFallback(asked, ctx);
+      noAction(fallback === null ? "no-rule" : "fallback");
+      if (fallback !== null) deps.runScript(fallback);
+      return;
+    }
 
     deps.emit({ type: "hotspot:interacted", ...base });
     // Llega a `approach` y, con `approachFacing`, se gira hacia allí antes de actuar (como en el juego original).

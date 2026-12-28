@@ -100,14 +100,17 @@ export type GameEvent =
   | { type: "input:lockChanged"; locked: boolean }
   | { type: "custom"; name: string; payload?: unknown }
   // Hotspots
-  | { type: "hotspot:interacted"; hotspotId: string; verb: Verb | "useItem"; itemId?: string }
+  | { type: "hotspot:interacted"; hotspotId: string; verb: Verb; itemId?: string }
   | {
       type: "hotspot:noAction";
       hotspotId: string;
-      verb: Verb | "useItem";
+      verb: Verb;
       itemId?: string;
-      reason: "not-found" | "hidden" | "missing-item" | "no-rule";
+      /** `fallback`: no tenía nada para ese verbo y ha respondido el del propio verbo. */
+      reason: "not-found" | "hidden" | "missing-item" | "no-rule" | "fallback";
     }
+  | { type: "item:interacted"; itemId: string; verb: Verb }
+  | { type: "item:noAction"; itemId: string; verb: Verb; reason: "missing-item" | "no-rule" | "fallback" }
   // Dialogue trees
   | { type: "dialogue:started"; dialogueId: string }
   | { type: "dialogue:nodeEntered"; dialogueId: string; nodeId: string }

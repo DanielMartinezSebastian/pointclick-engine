@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Your own verbs.** `createGameRuntime({ verbs: [{ id: "open" }, { id: "give", fallback: [...] }, …] })` declares them in order of
+  preference; without it, talk, use and look as before. Hotspots, NPCs and items accept any of them.
+- `withItem`: verbs with two things ("give X to Y"), one branch per item and `"*"` for any other. `useItem` is `withItem.use`.
+- `defaultVerb` picks the verb of a click; a verb's `fallback` answers when nothing else does (`reason: "fallback"`).
+- `inventory:interact`, `item:interacted` and `item:noAction`: any verb on something in the inventory (`verbs` on the item).
+- `useVerbStore`: the order being given ("give banana to…"), for verb panels. `Playthrough.interact` and `interactItem`.
+- `stepPlanarBody` and `planarOverlap`: a body that walks on a floor, collides with boxes and slides along them, without a
+  physics engine.
 - `act.changeScene(id, at, { transition: "cut" | "fade", ms })`: the script goes on once the new scene is on screen. `act.cover` and
   `act.uncover` do it in two steps, to dress the scene behind the curtain. Without a renderer they never wait.
 - `getSceneAnimationState().setPoses`: place any image by hand, instant by instant (the player, a scene sprite or a new one),

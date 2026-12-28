@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getGameRuntime,
   getInputLockState,
+  getVerbState,
   useInputLockStore,
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useSceneStore,
+  useVerbStore,
   useWorldStateStore,
   type ConditionContext,
   type GameSceneHotspot,
@@ -79,7 +81,8 @@ export function useHotspotInteractions({
     if (!hasHotspots) return;
     const runtime = getGameRuntime();
     if (!runtime) return;
-    return runtime.on("hotspot:noAction", () => {
+    return runtime.on("hotspot:noAction", ({ reason }) => {
+      if (reason === "fallback") return; // ya responde el verbo
       const { showSpeechBubble: show, getPhrase: phrase, noActionDialogKey: key } = latestRef.current;
       show(phrase(key), { dialogKey: key });
     });
@@ -95,7 +98,7 @@ export function useHotspotInteractions({
     [],
   );
 
-  const run = useCallback((hotspotId: string, verb: Verb | "useItem", itemId?: string) => {
+  const run = useCallback((hotspotId: string, verb: Verb, itemId?: string) => {
     getGameRuntime()?.executeCommand({
       type: "hotspot:interact",
       hotspotId,
@@ -108,6 +111,13 @@ export function useHotspotInteractions({
   const activate = useCallback(
     (hotspot: GameSceneHotspot, position: { x: number; y: number }) => {
       if (getInputLockState().inputLocked) return;
+      // Con una orden a medio decir (un panel de verbos), el clic la termina.
+      const { selected, itemId, select } = getVerbState();
+      if (selected !== null) {
+        select(null);
+        run(hotspot.id, selected, itemId ?? undefined);
+        return;
+      }
       const world = useWorldStateStore.getState();
       const ctx: ConditionContext = {
         flags: world.flags,
@@ -128,7 +138,9 @@ export function useHotspotInteractions({
     (hotspot: GameSceneHotspot, itemId: string) => {
       clearDrag();
       if (getInputLockState().inputLocked) return;
-      run(hotspot.id, "useItem", itemId);
+      const { selected, select } = getVerbState();
+      select(null);
+      run(hotspot.id, selected ?? "useItem", itemId);
     },
     [clearDrag, run],
   );
@@ -143,10 +155,11 @@ export function useHotspotInteractions({
   const closeMenu = useCallback(() => setMenu(null), []);
   // Los textos del motor se registran antes de traducir: en el primer render el efecto de
   // arriba aun no ha corrido y las etiquetas saldrian como claves crudas.
+  const verbs = useVerbStore((s) => s.verbs);
   const labels = useMemo(() => {
     ensureEngineTexts();
-    return buildVerbLabels(t);
-  }, [t]);
+    return buildVerbLabels(t, verbs);
+  }, [t, verbs]);
 
   return { hotspots, menu, labels, activate, dropItem, select, closeMenu };
 }

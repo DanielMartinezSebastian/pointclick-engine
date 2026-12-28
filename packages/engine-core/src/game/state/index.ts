@@ -34,6 +34,7 @@ export {
 } from "./dialogueStore";
 export { usePauseStore, getPauseState, type PauseStoreState } from "./pauseStore";
 export { FADE_MS, useCurtainStore, getCurtainState, type CurtainStoreState, type SceneTransitionKind } from "./curtainStore";
+export { DEFAULT_VERBS, useVerbStore, getVerbState, type VerbStoreState } from "./verbStore";
 export { useInputLockStore, getInputLockState, type InputLockStoreState } from "./inputLockStore";
 export {
   useSceneAnimationStore,

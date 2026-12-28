@@ -97,6 +97,7 @@ API de `Playthrough` (`packages/engine-core/src/testing/playthrough.ts`):
 
 | Método | Qué hace |
 |--------|----------|
+| `interact(verbo, id, ítem?)`, `interactItem(verbo, ítem)` | Cualquier verbo del juego sobre un hotspot o NPC (con un ítem, «dar X a Y») o sobre lo que se lleva encima |
 | `look(id)`, `use(id)`, `talk(id)` | Verbo sobre el hotspot o NPC `id`; `talk` se detiene en la primera elección pendiente |
 | `useItemOn(itemId, id)` | Usa un ítem del inventario sobre el hotspot o NPC |
 | `combine(a, b)` | Combina dos ítems del inventario |

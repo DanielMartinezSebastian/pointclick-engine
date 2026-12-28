@@ -11,7 +11,7 @@ export interface VerbMenuProps {
   /** Pixeles de pantalla. */
   position: { x: number; y: number };
   /** Etiquetas ya traducidas. */
-  labels: Record<Verb, string>;
+  labels: Record<string, string>;
   onSelect(verb: Verb): void;
   onClose(): void;
 }

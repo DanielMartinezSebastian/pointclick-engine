@@ -1,12 +1,14 @@
 import type { CommandHandler } from "../commands/CommandHandler";
 import type { GameEvent } from "../events/types";
 import { getInventoryState } from "../state/inventoryStore";
+import type { Verb } from "../types";
 import type { Branch, Script, ScriptRun } from "./actions";
 import { pickBranch } from "./branches";
 import { getConditionContext, type ConditionContext } from "./conditions";
+import { verbFallback } from "./hotspots";
 
 /** Lo minimo que `resolveCombine` necesita de un item (`ItemDefinition` y `GameItemConfig` lo cumplen). */
-export type CombinableItem = { id: string; combine?: Record<string, Branch[]>; use?: Branch[] };
+export type CombinableItem = { id: string; combine?: Record<string, Branch[]>; use?: Branch[]; verbs?: Partial<Record<Verb, Branch[]>> };
 
 function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
@@ -71,5 +73,16 @@ export function registerCombineCommands(commands: CommandHandler, deps: CombineC
     if (script === null || script === undefined) return fail();
     deps.emit({ type: "item:used", itemId });
     deps.runScript(script);
+  });
+
+  // Cualquier otro verbo sobre un ítem del inventario; `use` sin rama propia es el de arriba.
+  commands.register("inventory:interact", ({ itemId, verb }) => {
+    const base = { itemId, verb };
+    if (!getInventoryState().slots.some((slot) => slot?.id === itemId)) return deps.emit({ type: "item:noAction", ...base, reason: "missing-item" });
+    const item = deps.getItem(itemId), ctx = getConditionContext();
+    const script = pickBranch(item?.verbs?.[verb], ctx) ?? (verb === "use" ? pickBranch(item?.use, ctx) : null);
+    const answer = script ?? verbFallback(verb, ctx);
+    deps.emit(script ? { type: "item:interacted", ...base } : { type: "item:noAction", ...base, reason: answer ? "fallback" : "no-rule" });
+    if (answer) deps.runScript(answer);
   });
 }

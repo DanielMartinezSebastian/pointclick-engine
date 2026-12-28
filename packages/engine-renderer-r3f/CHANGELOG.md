@@ -11,8 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Requires `@pointclick-engine/engine-core` ^0.7.0.
 
+### Changed
+
+- **Rapier is optional.** The viewport walks and collides with `planarPhysics`, which has no dependencies and saves about 800 KB
+  of compressed JavaScript. For scenes with real volume (bodies that fall, roll and push each other) pass
+  `physics={rapierPhysics}` from `@pointclick-engine/engine-renderer-r3f/physics` and install `@react-three/rapier`.
+  `usePhysics().Solid` gives a game solid objects (doors) that work with either; `PhysicsBackend` lets it bring its own.
+- **Breaking:** `<RigidBody>` children need `physics={rapierPhysics}`. `SceneCollisionSphere` moved to `/physics`, and the
+  `collisionSphere` prop is gone: render the component as a child of the viewport.
+
 ### Added and improved
 
+- Verb menu and labels follow the game's own verbs (`label`, or the key `engine.verb.<id>`). With a verb chosen in `useVerbStore`,
+  the next click on a hotspot carries it out instead of opening the menu.
 - Directional standing/speaking, character action clips, animated idle and weighted random idle gestures.
 - Companion path navigation and parking, scripted NPC playback, arrival facing, and interactive NPCs drawn by alternative scene sprites.
 - Pixel-art scenes (`pixelArt`) are drawn without tone mapping: every colour comes out as painted. Backgrounds used to be
