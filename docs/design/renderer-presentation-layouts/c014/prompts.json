@@ -1,0 +1,98 @@
+{
+  "task": "C-014",
+  "tool": "image_gen.imagegen",
+  "date": "2026-12-28",
+  "note": "Raw PNG outputs preserved. Exact fit136 delivery is separately assembled through the frame-in-pieces method explicitly requested by task step 4, not claimed as pixel-exact imagegen output.",
+  "records": [
+    {
+      "id": "bass-foundry-real-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=433, y=105, width=806, height=593 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../bass-foundry-real.png",
+      "output": "raw/bass-foundry-real-a136-v1.png"
+    },
+    {
+      "id": "bass-foundry-real-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 778px wide and591px tall. WIDEN the black rectangle by only26px total (13px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1672x941. Final black rectangle left434,top106,width804,height591; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/bass-foundry-real-a136-v1.png",
+      "output": "raw/bass-foundry-real-a136-v2.png"
+    },
+    {
+      "id": "bass-workshop-pixel-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=405, y=106, width=862, height=634 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../bass-workshop-pixel.png",
+      "output": "raw/bass-workshop-pixel-a136-v1.png"
+    },
+    {
+      "id": "bass-workshop-pixel-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 886px wide and634px tall. NARROW the black rectangle by only24px total (12px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1672x941. Final black rectangle left405,top106,width862,height634; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/bass-workshop-pixel-a136-v1.png",
+      "output": "raw/bass-workshop-pixel-a136-v2.png"
+    },
+    {
+      "id": "bass-skyline-pixel-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=403, y=117, width=866, height=637 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../bass-skyline-pixel.png",
+      "output": "raw/bass-skyline-pixel-a136-v1.png"
+    },
+    {
+      "id": "bass-skyline-pixel-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 806px wide and638px tall. WIDEN the black rectangle by only62px total (31px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1672x941. Final black rectangle left402,top117,width868,height638; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/bass-skyline-pixel-a136-v1.png",
+      "output": "raw/bass-skyline-pixel-a136-v2.png"
+    },
+    {
+      "id": "queen-expedition-real-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=453, y=95, width=766, height=563 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../queen-expedition-real.png",
+      "output": "raw/queen-expedition-real-a136-v1.png"
+    },
+    {
+      "id": "queen-expedition-real-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 715px wide and546px tall. WIDEN the black rectangle by only28px total (14px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1671x941. Final black rectangle left464,top106,width743,height546; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/queen-expedition-real-a136-v1.png",
+      "output": "raw/queen-expedition-real-a136-v2.png"
+    },
+    {
+      "id": "queen-temple-pixel-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=386, y=132, width=900, height=662 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../queen-temple-pixel.png",
+      "output": "raw/queen-temple-pixel-a136-v1.png"
+    },
+    {
+      "id": "queen-temple-pixel-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 795px wide and655px tall. WIDEN the black rectangle by only96px total (48px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1672x941. Final black rectangle left391,top140,width891,height655; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/queen-temple-pixel-a136-v1.png",
+      "output": "raw/queen-temple-pixel-a136-v2.png"
+    },
+    {
+      "id": "queen-cockpit-real-a136-v1",
+      "prompt": "EDIT THIS EXISTING PRESENTATION FRAME, not a new design. Keep the same monitor/frame, materials, tools, lighting, room, art style and all individual decorative objects. Change ONLY aperture width and adjacent bezel geometry to make the black display noticeably narrower and physically nearly square 4:3. Deliver same landscape canvas1672x941. Exact inner flat black screen target: x=362, y=98, width=948, height=697 pixels. Width divided by height must be1.36:1, NOT widescreen and not16:9. Preserve aperture HEIGHT and vertical location; reduce its WIDTH symmetrically about x836. Move left and right bezel inward equally, continue the existing background naturally into exposed strips. Keep outer composition otherwise unchanged. A screen width only36% greater than its height. ALL FOUR aperture edges straight, no curvature, no perspective; pure opaque black #000000, no reflections/glass/images/text/logos/glyphs. At least60px of casing left/right and55px top/bottom around aperture. Entire image opaque, not transparent. Do not retain the old wide black rectangle or cover it with a second smaller monitor. The one same monitor has a narrower opening.",
+      "reference": "../queen-cockpit-real.png",
+      "output": "raw/queen-cockpit-real-a136-v1.png"
+    },
+    {
+      "id": "queen-cockpit-real-a136-v2",
+      "prompt": "Precise small EDIT of supplied frame. Keep the ENTIRE image and its objects as they are, except the black aperture and thin adjacent inner border. The current black aperture is 854px wide and699px tall. WIDEN the black rectangle by only97px total (48.5px on each side). Do not change its HEIGHT, TOP EDGE, material, outer monitor, room, lighting or any objects. Final image1671x941. Final black rectangle left360,top97,width951,height699; width/height1.36. Two perfectly vertical sides; pure black interior with exactly horizontal top/bottom. Do not make it square and do not overcorrect. This is a VERY SMALL width adjustment of existing display, not a new composition. No reflections, text, glyphs, logos or changed props. All opaque. Preserve style and every other part of reference.",
+      "reference": "raw/queen-cockpit-real-a136-v1.png",
+      "output": "raw/queen-cockpit-real-a136-v2.png"
+    },
+    {
+      "id": "bass-foundry-real-wide-v1",
+      "prompt": "OUTPAINT the supplied original frame horizontally to a21:9 ultra-wide plate. Target canvas2196x941. Preserve the existing1672x941 center strip unchanged, shifted262px right, and add ONLY262px of new matching environment to each side. Same object, same aperture, same lighting, same pixel style or realism as reference. DO NOT widen the black screen or create another monitor. Central black display stays width916 height593, top y105, left x641, centered relative to whole canvas. Its offset from scene center must remain unchanged. Extend background naturally: continue scenery and surfaces on left/right, keep props subtle; no repeated/mirrored objects obvious. All opaque. Screen remains pure black, flat rectangular, no glass/reflections/text/logo/image. Need a genuine wider room21:9, not16:9 art with black bars or stretching. No new lettering, people or original game art. Keep the central monitor exactly as in reference.",
+      "reference": "../bass-foundry-real.png",
+      "output": "raw/bass-foundry-real-wide-v1.png"
+    },
+    {
+      "id": "queen-temple-pixel-wide-v1",
+      "prompt": "OUTPAINT the supplied original frame horizontally to a21:9 ultra-wide plate. Target canvas2196x941. Preserve the existing1672x941 center strip unchanged, shifted262px right, and add ONLY262px of new matching environment to each side. Same object, same aperture, same lighting, same pixel style or realism as reference. DO NOT widen the black screen or create another monitor. Central black display stays width932 height662, top y132, left x631, centered relative to whole canvas. Its offset from scene center must remain unchanged. Extend background naturally: continue scenery and surfaces on left/right, keep props subtle; no repeated/mirrored objects obvious. All opaque. Screen remains pure black, flat rectangular, no glass/reflections/text/logo/image. Need a genuine wider room21:9, not16:9 art with black bars or stretching. No new lettering, people or original game art. Keep the central monitor exactly as in reference.",
+      "reference": "../queen-temple-pixel.png",
+      "output": "raw/queen-temple-pixel-wide-v1.png"
+    },
+    {
+      "id": "modular-background",
+      "prompt": "Generate an ORIGINAL background-only layer for a modular pixel-art jungle-temple game presentation. LANDSCAPE16:9. Handcrafted deliberate crisp1990s pixel adventure artwork, deep emerald foliage, muted blue-green jungle shadows, very subtle amber practical glow at extreme bottom corners. Central70% remains dark quiet jungle vegetation/stone ambience with low contrast for a foreground frame. NO monitor, frame, black display rectangle, pillars or temple arch in the center. No text, logos, people, animals, symbols, original game art or GUI. Subtle leafy room environment that can be cropped to any browser window, opaque. Keep same rich dark green/stone-purple palette as supplied reference but REMOVE the entire central monitor/frame idea; this is only the environment layer behind a separate modular frame.",
+      "reference": "../queen-temple-pixel.png",
+      "output": "raw/modular-background.png"
+    }
+  ]
+}

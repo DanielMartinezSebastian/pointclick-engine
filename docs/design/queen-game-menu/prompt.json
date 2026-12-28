@@ -1,0 +1,12 @@
+{
+  "tool": "image_gen.imagegen",
+  "date": "2026-12-27",
+  "use": "conceptual UI mockup only; not production assets or a screenshot",
+  "prompt": "Create a polished UI DESIGN PROPOSAL BOARD, landscape, four large readable panels, for a browser port of Flight of the Amazon Queen. This is a conceptual mockup, not a screenshot. Label top \"QUEEN · PROPUESTA DE INTERFAZ\". Use supplied images only as visual references: first original game icon panel slate-violet/grey beveled stone, second original game logo gold on blue, third original jungle scene. Preserve their visual identity; do not invent game dialogue or new characters. New supplemental menu aesthetic: restrained slate-violet pixel art bevels, dark navy, warm amber selection, ivory labels. Crisp deliberate pixels, no photorealistic metal or BASS industrial style, no leather journal imitation. Four labeled panels: 1 \"INICIO\": original logo treatment above modern menu Continuar, Nueva partida, Cargar partida, Opciones, Créditos on subdued jungle background. 2 \"GUARDAR / CARGAR\": paused overlay with six manual slots numbered 01 to 06, separate Autoguardado strip, empty slots labelled Vacía, buttons Guardar, Cargar, Volver; clearly modern supplementary UI not original journal. 3 \"OPCIONES\": Español / English, Voz, Música, Efectos sliders; display Original / Llenar ventana; \"Ocultar interfaz · H\". 4 \"MÓVIL\": portrait framed area using supplied jungle scene, preserve original verb/inventory panel below room using reference first image as a visual representation, auxiliary controls small matching bevel buttons at bottom RIGHT in their own safe strip below native panel, menu and ? only. A thin caption \"Pellizcar: zoom · Arrastrar: cámara\". Include small discreet footer \"Diario original: pendiente de portar · Diseño conceptual\". Keep all text Spanish exact accents. No invented custom cursor; no game dialogue replacement; logo reference is reference only do not include copyright warning portion in title logo. Good spacing, high contrast, large legible menu labels. Do not depict this as tested running game.",
+  "references": [
+    "apps/web-demo/public/assets/demos/queen/ui/panel.png",
+    "apps/web-demo/public/assets/demos/queen/r95/back.png",
+    "apps/web-demo/public/assets/demos/queen/r11/back.png"
+  ],
+  "output": "proposal.png"
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15151b">
+<title>Monitores y acabado Queen · Pointclick Engine</title>
+<style>
+:root{color-scheme:dark;--text:#eceef7;--soft:#b8bad0;--accent:#ffb52e}*{box-sizing:border-box}body{margin:0;background:#15151b;color:var(--text);font:17px/1.6 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:clamp(18px,4vw,60px)}h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2rem,5vw,4.2rem);max-width:950px;margin:12px 0 24px}h2{font-size:clamp(1.7rem,3vw,2.4rem)}p{max-width:900px}.muted{color:var(--soft)}.eyebrow{color:var(--accent);font-size:.875rem;letter-spacing:.1em;text-transform:uppercase}a{color:var(--accent);text-underline-offset:.2em}button,.upload{font:inherit;cursor:pointer;background:#323247;border:2px solid #6e6f8d;border-radius:4px;padding:10px 15px;color:var(--text)}button[aria-pressed=true]{border-color:#ffb52e;background:#594118;color:#fff4d8}button:hover,.upload:hover{border-color:#ffb52e}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff0ae;outline-offset:3px}.choices,.tools{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.tools{align-items:center}.tools input{max-width:100%;font:inherit}section{margin-top:42px}.scene{position:relative;width:100%;aspect-ratio:1672/941;background:#000;isolation:isolate;overflow:hidden}.scene>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.screen{position:absolute;background:#000;display:grid;place-items:center;overflow:hidden;z-index:1}.screen>img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.screen>img[hidden]{display:none}.testcard{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:5px;color:#d4e4dc;background-color:#080d13;background-image:linear-gradient(#59748b30 1px,transparent 1px),linear-gradient(90deg,#59748b30 1px,transparent 1px);background-size:8% 10%;font-size:clamp(.65rem,1.3vw,1.2rem)}.testcard strong{font-family:Georgia,serif;font-size:clamp(.8rem,2.5vw,2.3rem);color:#f3e5b3}.testcard small{font-size:.8em}.caption{font-size:.9rem;color:var(--soft)}.columns{display:grid;grid-template-columns:1fr 1fr;gap:28px}.queen-panel{border:24px solid transparent;border-image:url(../queen-game-menu/asset-kit/frame-violet.png) 160 / 24px stretch;background:#24242e padding-box;padding:12px 18px}.queen-panel h3{margin:0 0 18px;font:700 1.7rem Georgia,serif;text-align:center}.material-button{display:block;width:100%;min-height:54px;margin:10px 0;border:solid transparent;border-width:7px 14px;border-image:url(../queen-game-menu/asset-kit/button-violet.png) 112 180 112 180 fill / 7px 14px stretch;background:none;border-radius:0;color:#eceef7;font:700 clamp(1.05rem,2vw,1.4rem)/1.2 Georgia,serif;padding:5px 12px;text-shadow:0 1px #000}.material-button:is(:hover,:focus-visible,.selected){border-image-source:url(../queen-game-menu/asset-kit/button-gold.png);color:#fff4d8}.material-button:active:not(:disabled),.material-button.pressed{border-image-source:url(../queen-game-menu/asset-kit/button-gold.png);filter:brightness(.82);transform:translateY(1px)}.material-button:disabled{filter:saturate(.35);opacity:.5;cursor:default}.single-row{display:flex;flex-wrap:nowrap;gap:6px;max-width:360px}.single-row .material-button{width:50px;min-width:44px;min-height:44px;margin:0;padding:2px;border-width:6px 8px;border-image-width:6px 8px}.single-row svg{width:20px;height:20px;fill:currentColor;display:block;margin:auto}.artlinks{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}li{margin:10px 0}footer{margin-top:50px;padding-top:20px;border-top:1px solid #6e6f8d;color:var(--soft);font-size:.9rem}@media(max-width:720px){.columns{grid-template-columns:1fr}.choices button{flex:1 1 43%;padding:8px;font-size:.95rem}.queen-panel{padding:10px}.tools{display:block}.tools>*{margin-bottom:10px}}@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">BASS + Queen · Propuestas del 28-12-2026</div><h1>Tu aventura, dentro de otro tiempo.</h1><p class="muted">Diez ambientes para el modo normal, incluidos seis nuevos inspirados en BASS y Queen. Elige un monitor y prueba cómo encajaría una captura de tu juego. Debajo puedes ver los materiales nuevos para los menús de Queen.</p><p><a href="../queen-game-menu/proposal.png">Ver mockup aprobado de Queen</a> · <a href="#queen">Ver acabado de Queen</a></p><p><a href="c014/review.html">C-014 · Comparar aberturas y pantallas anchas</a></p></header>
+<section aria-labelledby="layouts-title"><h2 id="layouts-title">Elige un ambiente</h2><p>No cambia el juego: cambia el escritorio que lo rodea. La ventana central es una prueba de composición, no una partida en marcha.</p>
+<div class="choices" role="group" aria-label="Ambiente del monitor">
+<button type="button" data-theme="monitor-day-realistic" aria-pressed="false">Clásico · realista</button>
+<button type="button" data-theme="monitor-night-realistic" aria-pressed="false">Noche · realista</button>
+<button type="button" data-theme="monitor-day-pixel" aria-pressed="false">Clásico · pixel art</button>
+<button type="button" data-theme="monitor-night-pixel" aria-pressed="true">Noche · pixel art</button>
+</div>
+<h3>Temáticos de BASS</h3><div class="choices" role="group" aria-label="bass"><button type="button" data-theme="bass-foundry-real" aria-pressed="false">Terminal industrial</button><button type="button" data-theme="bass-workshop-pixel" aria-pressed="false">Taller de reciclaje</button><button type="button" data-theme="bass-skyline-pixel" aria-pressed="false">Ciudad elevada</button></div>
+<h3>Temáticos de Queen</h3><div class="choices" role="group" aria-label="queen"><button type="button" data-theme="queen-expedition-real" aria-pressed="false">Mesa de expedición</button><button type="button" data-theme="queen-temple-pixel" aria-pressed="false">Templo en la selva</button><button type="button" data-theme="queen-cockpit-real" aria-pressed="false">Cabina del aviador</button></div>
+<div class="scene" id="scene"><img id="ambient" src="monitor-night-pixel.png" width="1672" height="941" alt="Escritorio nocturno en pixel art con monitor retro."><div class="screen" id="screen" style="left:26.3158%;top:11.1583%;width:47.3684%;height:61.2115%"><div class="testcard" id="testcard"><strong>Tu juego aquí</strong><span>BASS · Queen · Tu aventura</span><small>Imagen completa · Sin efectos CRT</small></div><img id="sample" alt="Captura local elegida para probar el marco" hidden></div></div>
+<p class="caption" id="theme-caption" role="status">Noche de los 80 · pixel art</p>
+<div class="choices" role="group" aria-label="Captura de ejemplo"><button type="button" data-sample="bass" aria-pressed="false">Ver con BASS</button><button type="button" data-sample="queen" aria-pressed="false">Ver con Queen</button></div><div class="tools"><label for="capture">Probar con una captura:</label><input id="capture" type="file" accept="image/*"><button type="button" id="clear">Quitar captura</button></div><p class="caption">Puedes usar las capturas del lab o elegir una propia. Tu captura se abre solo en tu navegador. No se sube ni se guarda en el site. Se ajusta entera, con bandas si hacen falta, sin deformarla.</p>
+<p><a id="raw" href="monitor-night-pixel.png" target="_blank" rel="noopener">Abrir el fondo original</a> · <a href="layouts.json" download>Descargar medidas de las ventanas</a></p>
+</section>
+<section id="queen" aria-labelledby="queen-title"><h2 id="queen-title">Queen: piedra violácea y dorado</h2><p>Estos materiales sustituyen el gris plano de la capa moderna. Los iconos, textos, diario y panel nativos se conservan; también la fila única de acciones en móvil acordada con Claude.</p>
+<div class="columns"><div class="queen-panel"><h3>Opciones</h3><button class="material-button selected" type="button">Selección dorada</button><button class="material-button" type="button">Botón normal</button><button class="material-button pressed" type="button">Material pulsado</button><button class="material-button" disabled type="button">Desactivado</button><p class="caption">Muestra de materiales interactiva. No abre los ajustes del juego.</p></div><div><h3>Acciones compactas</h3><p>El mismo material puede aplicarse sin ampliar la barra ni introducir otra fila. Estos símbolos son una muestra; la demo conservará sus iconos actuales.</p><div class="single-row" role="group" aria-label="Muestra de acabado para controles compactos"><button class="material-button" type="button" aria-label="Ayuda"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6v2H3zm5 2h2v3H8zM5 5h4v2H5zm0 2h2v1H5zm0 3h2v2H5z"/></svg></button><button class="material-button" type="button" aria-label="Ampliar"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v1H2v3H1zm6 0h4v4h-1V2H7zM1 7h1v3h3v1H1zm9 0h1v4H7v-1h3z"/></svg></button><button class="material-button" type="button" aria-label="Opciones"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 2h10v1H1zm0 4h10v1H1zm0 4h10v1H1z"/></svg></button></div><div class="artlinks"><a href="../queen-game-menu/asset-kit/frame-violet.png" target="_blank" rel="noopener">Marco</a><a href="../queen-game-menu/asset-kit/button-violet.png" target="_blank" rel="noopener">Botón violeta</a><a href="../queen-game-menu/asset-kit/button-gold.png" target="_blank" rel="noopener">Botón dorado</a><a href="../queen-game-menu/asset-kit/buttons-states.png" target="_blank" rel="noopener">Estados</a></div><p class="caption">Recursos generados con imagegen, sin texto incrustado. Falta integrar el tema en la demo y comprobarlo en sus tamaños finales. Esta muestra usa tipografía del navegador solo para valorar el acabado.</p></div></div>
+</section>
+<section><h2>Después: curvatura y CRT</h2><p>La presentación 2D puede evolucionar hacia un monitor de Three.js con curvatura, scanlines y glow opcionales. Esa fase requiere alinear la imagen, el cursor y las zonas de interacción, además de resolver cómo componer los textos y paneles que ahora están en HTML.</p><p class="muted">Mantendríamos disponibles el marco sencillo, la experiencia nativa y la imagen sin filtros. En móvil prima el espacio de juego; estos ambientes se proponen para escritorio.</p></section>
+<footer><p>Estudio de diseño de Pointclick Engine · Daniel Martínez Sebastián. Las cuatro presentaciones son propuestas pendientes de aprobación e integración. No son capturas de las demos.</p><p>Capturas de demos modificadas: BASS ? Revolution Software ? Queen ? John Passfield y Steve Stamatiadis. <a href="samples/bass-readme.txt">Readme BASS</a> ? <a href="samples/queen-readme.txt">Readme Queen</a>.</p></footer>
+</main>
+<script>
+const themes={
+  "monitor-day-realistic": {
+    "name": "Monitor clásico · realista",
+    "rect": [
+      462,
+      104,
+      744,
+      564
+    ]
+  },
+  "monitor-night-realistic": {
+    "name": "Noche de los 80 · realista",
+    "rect": [
+      455,
+      106,
+      762,
+      559
+    ]
+  },
+  "monitor-day-pixel": {
+    "name": "Monitor clásico · pixel art",
+    "rect": [
+      458,
+      95,
+      755,
+      551
+    ]
+  },
+  "monitor-night-pixel": {
+    "name": "Noche de los 80 · pixel art",
+    "rect": [
+      440,
+      105,
+      792,
+      576
+    ]
+  },
+  "bass-foundry-real": {
+    "name": "BASS · Terminal industrial",
+    "rect": [
+      385,
+      111,
+      904,
+      581
+    ]
+  },
+  "bass-workshop-pixel": {
+    "name": "BASS · Taller de reciclaje",
+    "rect": [
+      328,
+      112,
+      1017,
+      622
+    ]
+  },
+  "bass-skyline-pixel": {
+    "name": "BASS · Ciudad elevada",
+    "rect": [
+      322,
+      123,
+      1028,
+      625
+    ]
+  },
+  "queen-expedition-real": {
+    "name": "Queen · Mesa de expedición",
+    "rect": [
+      393,
+      101,
+      883,
+      551
+    ]
+  },
+  "queen-temple-pixel": {
+    "name": "Queen · Templo en la selva",
+    "rect": [
+      375,
+      138,
+      920,
+      650
+    ]
+  },
+  "queen-cockpit-real": {
+    "name": "Queen · Cabina del aviador",
+    "rect": [
+      298,
+      104,
+      1075,
+      685
+    ]
+  }
+};
+const ambient=document.getElementById('ambient'),screen=document.getElementById('screen'),caption=document.getElementById('theme-caption'),raw=document.getElementById('raw');
+document.querySelectorAll('[data-theme]').forEach(button=>button.addEventListener('click',()=>{
+ const id=button.dataset.theme,t=themes[id],[x,y,w,h]=t.rect;
+ ambient.src=id+'.png';ambient.alt=t.name;ambient.style.imageRendering=id.endsWith('pixel')?'pixelated':'auto';
+ Object.assign(screen.style,{left:x/1672*100+'%',top:y/941*100+'%',width:w/1672*100+'%',height:h/941*100+'%'});
+ caption.textContent=t.name;raw.href=id+'.png';document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+}));
+const capture=document.getElementById('capture'),sample=document.getElementById('sample'),card=document.getElementById('testcard');let localUrl=null;
+function clearCapture(){if(localUrl)URL.revokeObjectURL(localUrl);localUrl=null;sample.removeAttribute('src');sample.hidden=true;card.hidden=false;card.style.display='';capture.value='';document.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed','false'));}
+capture.addEventListener('change',()=>{const file=capture.files[0];if(!file)return;if(!file.type.startsWith('image/')){clearCapture();caption.textContent='Elige un archivo de imagen.';return;}document.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed','false'));sample.alt='Captura local elegida para probar el marco';if(localUrl)URL.revokeObjectURL(localUrl);localUrl=URL.createObjectURL(file);sample.src=localUrl;sample.hidden=false;card.style.display='none';});
+sample.addEventListener('error',()=>{clearCapture();caption.textContent='No se ha podido abrir esa imagen. Prueba con PNG o JPEG.';});
+document.querySelectorAll('[data-sample]').forEach(button=>button.addEventListener('click',()=>{clearCapture();sample.src='samples/'+button.dataset.sample+'.webp';sample.alt='Captura de la demo de '+button.dataset.sample;sample.hidden=false;card.style.display='none';button.setAttribute('aria-pressed','true');}));
+document.getElementById('clear').addEventListener('click',clearCapture);
+window.addEventListener('pagehide',()=>{if(localUrl)URL.revokeObjectURL(localUrl);});
+ambient.style.imageRendering='pixelated';
+</script>
+</body></html>

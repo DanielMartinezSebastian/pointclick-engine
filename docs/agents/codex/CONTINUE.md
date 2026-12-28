@@ -1,4 +1,33 @@
-﻿# Traspaso actual — Q-039 y C-013 terminadas (2026-12-15)
+# Traspaso actual — C-014 terminada, pendiente de revisión (2026-12-28)
+
+## Último trabajo: proporciones de los marcos
+
+C-014 [x]. [Informe con fuentes, medidas y decisiones](reports/C-014.md).
+Entrega en `docs/design/renderer-presentation-layouts/c014/`: seis ajustes precisos
+1,36:1, seis ensayos IA medidos, dos ambientes 21:9 y un prototipo modular. Quince
+WebP entre 101.008 y 139.990 bytes; piezas y fondo modular, 105.530 bytes en total.
+
+Galería privada publicada:
+https://queen-menus-review-20261227.dualacorn64.chatgpt.site/renderer-presentation-layouts/c014/review.html
+
+Los ensayos IA no todos clavan la geometría: la entrega precisa usa la alternativa
+de piezas de la ficha. Conserva íntegros los laterales y ajusta solo los tramos
+centrales superior/inferior. Revisar rejillas, ornamentos y juntas. Las seis
+aberturas precisas dejan menos del 3 % de bandas totales en ambos juegos.
+
+Claude: integrar primero `referenceSize` por variante; el `SCENE` global actual
+deformaría estos archivos. No cambiar IDs ni preferencias existentes. Recalcular
+también el encuadre lejano del lab según las dimensiones de cada dibujo. Los dos
+ambientes anchos cubren 21:9 en los casos probados; para 32:9 se recomienda fondo
+lateral discreto antes de multiplicar ilustraciones. Ver el informe antes de integrar.
+
+Verificador propio: 15 variantes, 810 combinaciones de encaje y 3.911.737 píxeles
+laterales intactos, exit 0. Typecheck global exit 0. Lint global exit 1 por un
+`prefer-const` en `queen/zz-probe.test.ts:17`, archivo de trabajo concurrente ajeno;
+no tocado. Sin smokes ni validación de navegador en esta entrega de docs/assets.
+Sin cambios de código en demos, lab o paquetes; sin commit/push ni reinicios.
+
+El contenido del 15-12 que sigue es histórico; no describe la última tarea.
 
 ## Último trabajo: cielo nocturno y laboratorio de exterior
 

@@ -1,0 +1,94 @@
+{
+  "status": "passed",
+  "variants": 15,
+  "layouts": 810,
+  "unchangedSidePixels": 3911737,
+  "paths": 5,
+  "modularResources": 105530,
+  "coverage": [
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 2.3333333333333335,
+      "chrome": 0,
+      "baseGap": 0,
+      "wideGap": 0
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 2.3333333333333335,
+      "chrome": 100,
+      "baseGap": 0.07821652539452839,
+      "wideGap": 0
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 2.388888888888889,
+      "chrome": 0,
+      "baseGap": 0,
+      "wideGap": 0
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 2.388888888888889,
+      "chrome": 100,
+      "baseGap": 0.09965335038535328,
+      "wideGap": 0
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 3.5555555555555554,
+      "chrome": 0,
+      "baseGap": 0.319464544138929,
+      "wideGap": 0.158447265625
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "viewport": 3.5555555555555554,
+      "chrome": 100,
+      "baseGap": 0.3950795947901592,
+      "wideGap": 0.251953125
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 2.3333333333333335,
+      "chrome": 0,
+      "baseGap": 0.05714285714285727,
+      "wideGap": 0
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 2.3333333333333335,
+      "chrome": 100,
+      "baseGap": 0.16190476190476188,
+      "wideGap": 0
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 2.388888888888889,
+      "chrome": 0,
+      "baseGap": 0.07906976744186045,
+      "wideGap": 0
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 2.388888888888889,
+      "chrome": 100,
+      "baseGap": 0.1813953488372093,
+      "wideGap": 0
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 3.5555555555555554,
+      "chrome": 0,
+      "baseGap": 0.38125,
+      "wideGap": 0.1973267511177348
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "viewport": 3.5555555555555554,
+      "chrome": 100,
+      "baseGap": 0.44999999999999996,
+      "wideGap": 0.28651266766020866
+    }
+  ]
+}

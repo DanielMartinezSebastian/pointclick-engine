@@ -25,6 +25,10 @@ del canvas; el cursor original lo sustituye sobre marco, franjas y menús, inclu
 arrastre, seguimiento de Foster y enfoque de diálogos del móvil. El encuadre Original/Llenar
 es independiente de mostrar/ocultar nuestra UI y de fullscreen. Detalles en la misma tarea.
 
+**Último ajuste móvil:** mover nuestros controles superiores a la zona inferior alineada a la
+derecha para liberar los diálogos. No duplicarlos ni superponerlos al joystick/objeto en mano.
+Ver [bass-mobile-toolbar-bottom-right-2026-12-26.md](bass-mobile-toolbar-bottom-right-2026-12-26.md).
+
 ## Encargo anterior: menús y controles móviles
 
 El usuario ha aprobado el diseño y pide que **Claude lo implemente cuando termine su iteración

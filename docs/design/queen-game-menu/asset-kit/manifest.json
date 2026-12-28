@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "status": "artwork prepared; integration and visual QA pending",
+  "frame": {
+    "file": "frame-violet.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "slice": 160,
+    "fill": false,
+    "centerAlpha": 0,
+    "suggestedBorderPx": 24
+  },
+  "buttons": {
+    "normal": {
+      "file": "button-violet.png",
+      "size": [
+        2172,
+        724
+      ],
+      "slice": [
+        112,
+        180,
+        112,
+        180
+      ]
+    },
+    "selected": {
+      "file": "button-gold.png",
+      "size": [
+        2172,
+        724
+      ],
+      "slice": [
+        112,
+        180,
+        112,
+        180
+      ]
+    },
+    "pressed": {
+      "deriveFrom": "selected",
+      "brightness": 0.82,
+      "translateYPx": 1
+    },
+    "disabled": {
+      "deriveFrom": "normal",
+      "opacity": 0.5,
+      "saturation": 0.35
+    }
+  },
+  "stateStudy": {
+    "file": "buttons-states.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "purpose": "material/state reference; not a direct replacement for border-image-source",
+    "solidRowBands": [
+      [
+        65,
+        302
+      ],
+      [
+        362,
+        597
+      ],
+      [
+        659,
+        892
+      ],
+      [
+        953,
+        1189
+      ]
+    ]
+  },
+  "tokens": {
+    "background": "#15151b",
+    "panel": "#24242e",
+    "text": "#eceef7",
+    "secondary": "#a9adc6",
+    "accent": "#ffb52e",
+    "line": "#6e6f8d",
+    "focus": "#fff0ae"
+  },
+  "preserve": [
+    "native game cursor",
+    "native text font",
+    "native verb panel and inventory",
+    "single row of mobile actions",
+    "original Journal"
+  ],
+  "exclude": [
+    "BASS lamps",
+    "BASS glowing side markers",
+    "brown industrial shared-menu fills"
+  ]
+}

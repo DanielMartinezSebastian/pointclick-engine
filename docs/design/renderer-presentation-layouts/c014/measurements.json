@@ -1,0 +1,1187 @@
+{
+  "target": 1.36,
+  "source": "measured generated PNG; threshold max RGB <20; 2 px inset",
+  "attempts": [
+    {
+      "baseId": "bass-foundry-real",
+      "file": "raw/bass-foundry-real-a136-v1.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 449,
+        "y": 108,
+        "width": 774,
+        "height": 587
+      },
+      "aperture": 1.3185689948892674,
+      "occupancy": {
+        "queen": 0.9988160136286198,
+        "bass": 0.9493696763202724
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 449,
+        "right": 449,
+        "top": 108,
+        "bottom": 246
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "bass-foundry-real",
+      "file": "raw/bass-foundry-real-a136-v2.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 439,
+        "y": 108,
+        "width": 794,
+        "height": 588
+      },
+      "aperture": 1.3503401360544218,
+      "occupancy": {
+        "queen": 0.9776292490710029,
+        "bass": 0.9722448979591836
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 439,
+        "right": 439,
+        "top": 108,
+        "bottom": 245
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true
+    },
+    {
+      "baseId": "bass-workshop-pixel",
+      "file": "raw/bass-workshop-pixel-a136-v1.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 395,
+        "y": 108,
+        "width": 882,
+        "height": 630
+      },
+      "aperture": 1.4,
+      "occupancy": {
+        "queen": 0.9429514380009432,
+        "bass": 0.9920634920634922
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 395,
+        "right": 395,
+        "top": 108,
+        "bottom": 203
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "bass-workshop-pixel",
+      "file": "raw/bass-workshop-pixel-a136-v2.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 394,
+        "y": 108,
+        "width": 884,
+        "height": 630
+      },
+      "aperture": 1.403174603174603,
+      "occupancy": {
+        "queen": 0.9408180637068234,
+        "bass": 0.989819004524887
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 394,
+        "right": 394,
+        "top": 108,
+        "bottom": 203
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "bass-skyline-pixel",
+      "file": "raw/bass-skyline-pixel-a136-v1.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 435,
+        "y": 119,
+        "width": 802,
+        "height": 634
+      },
+      "aperture": 1.2649842271293374,
+      "occupancy": {
+        "queen": 0.958225552050473,
+        "bass": 0.9107886435331228
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 435,
+        "right": 435,
+        "top": 119,
+        "bottom": 188
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "bass-skyline-pixel",
+      "file": "raw/bass-skyline-pixel-a136-v2.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 403,
+        "y": 118,
+        "width": 864,
+        "height": 636
+      },
+      "aperture": 1.3584905660377358,
+      "occupancy": {
+        "queen": 0.971763843050972,
+        "bass": 0.9781132075471697
+      },
+      "centerOffset": 1,
+      "margins": {
+        "left": 403,
+        "right": 405,
+        "top": 118,
+        "bottom": 187
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-expedition-real",
+      "file": "raw/queen-expedition-real-a136-v1.png",
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "screenRect": {
+        "x": 480,
+        "y": 108,
+        "width": 711,
+        "height": 542
+      },
+      "aperture": 1.311808118081181,
+      "occupancy": {
+        "queen": 0.9936946494464944,
+        "bass": 0.9445018450184501
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 480,
+        "right": 480,
+        "top": 108,
+        "bottom": 291
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-expedition-real",
+      "file": "raw/queen-expedition-real-a136-v2.png",
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "screenRect": {
+        "x": 450,
+        "y": 107,
+        "width": 763,
+        "height": 544
+      },
+      "aperture": 1.4025735294117647,
+      "occupancy": {
+        "queen": 0.9412212518761707,
+        "bass": 0.9902431920780546
+      },
+      "centerOffset": 4,
+      "margins": {
+        "left": 450,
+        "right": 458,
+        "top": 107,
+        "bottom": 290
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "file": "raw/queen-temple-pixel-a136-v1.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 439,
+        "y": 142,
+        "width": 791,
+        "height": 651
+      },
+      "aperture": 1.2150537634408602,
+      "occupancy": {
+        "queen": 0.9204032258064515,
+        "bass": 0.8748387096774193
+      },
+      "centerOffset": 1.5,
+      "margins": {
+        "left": 439,
+        "right": 442,
+        "top": 142,
+        "bottom": 148
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-temple-pixel",
+      "file": "raw/queen-temple-pixel-a136-v2.png",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "screenRect": {
+        "x": 385,
+        "y": 140,
+        "width": 902,
+        "height": 654
+      },
+      "aperture": 1.379204892966361,
+      "occupancy": {
+        "queen": 0.9571688876204695,
+        "bass": 0.9930275229357798
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 385,
+        "right": 385,
+        "top": 140,
+        "bottom": 147
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-cockpit-real",
+      "file": "raw/queen-cockpit-real-a136-v1.png",
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "screenRect": {
+        "x": 408,
+        "y": 99,
+        "width": 850,
+        "height": 695
+      },
+      "aperture": 1.223021582733813,
+      "occupancy": {
+        "queen": 0.9264388489208631,
+        "bass": 0.8805755395683452
+      },
+      "centerOffset": 2.5,
+      "margins": {
+        "left": 408,
+        "right": 413,
+        "top": 99,
+        "bottom": 147
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    },
+    {
+      "baseId": "queen-cockpit-real",
+      "file": "raw/queen-cockpit-real-a136-v2.png",
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "screenRect": {
+        "x": 402,
+        "y": 96,
+        "width": 862,
+        "height": 700
+      },
+      "aperture": 1.2314285714285715,
+      "occupancy": {
+        "queen": 0.9328071428571428,
+        "bass": 0.8866285714285714
+      },
+      "centerOffset": 2.5,
+      "margins": {
+        "left": 402,
+        "right": 407,
+        "top": 96,
+        "bottom": 145
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true
+    }
+  ],
+  "variants": [
+    {
+      "id": "bass-foundry-real-c014-a136",
+      "name": "BASS · Terminal industrial · abertura ajustada",
+      "image": "c014/delivery/bass-foundry-real-c014-a136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 439,
+        "y": 108,
+        "width": 794,
+        "height": 588
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "candidate for Claude review",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-foundry-real",
+      "png": "c014/raw/bass-foundry-real-a136-v2.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "aperture": 1.3503401360544218,
+      "occupancy": {
+        "queen": 0.9776292490710029,
+        "bass": 0.9722448979591836
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 439,
+        "right": 439,
+        "top": 108,
+        "bottom": 245
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 116558,
+      "quality": 84,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "bass-foundry-real-c014-fit136",
+      "name": "BASS · Terminal industrial · ajuste 1,36",
+      "image": "c014/delivery/bass-foundry-real-c014-fit136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 381,
+        "y": 107,
+        "width": 801,
+        "height": 589
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-foundry-real",
+      "kind": "aperture",
+      "png": "c014/raw/bass-foundry-real-fit136-pieces.png",
+      "referenceSize": [
+        1561,
+        941
+      ],
+      "aperture": 1.3599320882852293,
+      "occupancy": {
+        "queen": 0.9707337774976,
+        "bass": 0.9791511035653649
+      },
+      "centerOffset": 1,
+      "margins": {
+        "left": 381,
+        "right": 379,
+        "top": 107,
+        "bottom": 245
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 111058,
+      "quality": 84,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "bass-foundry-real.png",
+        "sourceRect": {
+          "x": 381,
+          "y": 107,
+          "width": 912,
+          "height": 589
+        },
+        "targetWidth": 801,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "lanczos3"
+      }
+    },
+    {
+      "id": "bass-workshop-pixel-c014-a136",
+      "name": "BASS · Taller de reciclaje · abertura ajustada",
+      "image": "c014/delivery/bass-workshop-pixel-c014-a136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 395,
+        "y": 108,
+        "width": 882,
+        "height": 630
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "study only; does not satisfy all C-014 geometry targets",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-workshop-pixel",
+      "png": "c014/raw/bass-workshop-pixel-a136-v1.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "aperture": 1.4,
+      "occupancy": {
+        "queen": 0.9429514380009432,
+        "bass": 0.9920634920634922
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 395,
+        "right": 395,
+        "top": 108,
+        "bottom": 203
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 117576,
+      "quality": 90,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "bass-workshop-pixel-c014-fit136",
+      "name": "BASS · Taller de reciclaje · ajuste 1,36",
+      "image": "c014/delivery/bass-workshop-pixel-c014-fit136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 324,
+        "y": 108,
+        "width": 857,
+        "height": 630
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-workshop-pixel",
+      "kind": "aperture",
+      "png": "c014/raw/bass-workshop-pixel-fit136-pieces.png",
+      "referenceSize": [
+        1504,
+        941
+      ],
+      "aperture": 1.3603174603174604,
+      "occupancy": {
+        "queen": 0.9704587728317757,
+        "bass": 0.9794285714285713
+      },
+      "centerOffset": 0.5,
+      "margins": {
+        "left": 324,
+        "right": 323,
+        "top": 108,
+        "bottom": 203
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 104530,
+      "quality": 90,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "bass-workshop-pixel.png",
+        "sourceRect": {
+          "x": 324,
+          "y": 108,
+          "width": 1025,
+          "height": 630
+        },
+        "targetWidth": 857,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "nearest"
+      }
+    },
+    {
+      "id": "bass-skyline-pixel-c014-a136",
+      "name": "BASS · Ciudad elevada · abertura ajustada",
+      "image": "c014/delivery/bass-skyline-pixel-c014-a136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 403,
+        "y": 118,
+        "width": 864,
+        "height": 636
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "candidate for Claude review",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-skyline-pixel",
+      "png": "c014/raw/bass-skyline-pixel-a136-v2.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "aperture": 1.3584905660377358,
+      "occupancy": {
+        "queen": 0.971763843050972,
+        "bass": 0.9781132075471697
+      },
+      "centerOffset": 1,
+      "margins": {
+        "left": 403,
+        "right": 405,
+        "top": 118,
+        "bottom": 187
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 109402,
+      "quality": 90,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "bass-skyline-pixel-c014-fit136",
+      "name": "BASS · Ciudad elevada · ajuste 1,36",
+      "image": "c014/delivery/bass-skyline-pixel-c014-fit136.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 318,
+        "y": 119,
+        "width": 861,
+        "height": 633
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-skyline-pixel",
+      "kind": "aperture",
+      "png": "c014/raw/bass-skyline-pixel-fit136-pieces.png",
+      "referenceSize": [
+        1497,
+        941
+      ],
+      "aperture": 1.3601895734597156,
+      "occupancy": {
+        "queen": 0.9705500166741414,
+        "bass": 0.9793364928909951
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 318,
+        "right": 318,
+        "top": 119,
+        "bottom": 189
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 101008,
+      "quality": 90,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "bass-skyline-pixel.png",
+        "sourceRect": {
+          "x": 318,
+          "y": 119,
+          "width": 1036,
+          "height": 633
+        },
+        "targetWidth": 861,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "nearest"
+      }
+    },
+    {
+      "id": "queen-expedition-real-c014-a136",
+      "name": "Queen · Mesa de expedición · abertura ajustada",
+      "image": "c014/delivery/queen-expedition-real-c014-a136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 450,
+        "y": 107,
+        "width": 763,
+        "height": 544
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "study only; does not satisfy all C-014 geometry targets",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-expedition-real",
+      "png": "c014/raw/queen-expedition-real-a136-v2.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "aperture": 1.4025735294117647,
+      "occupancy": {
+        "queen": 0.9412212518761707,
+        "bass": 0.9902431920780546
+      },
+      "centerOffset": 4,
+      "margins": {
+        "left": 450,
+        "right": 458,
+        "top": 107,
+        "bottom": 290
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 127568,
+      "quality": 84,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "queen-expedition-real-c014-fit136",
+      "name": "Queen · Mesa de expedición · ajuste 1,36",
+      "image": "c014/delivery/queen-expedition-real-c014-fit136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 389,
+        "y": 97,
+        "width": 760,
+        "height": 559
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-expedition-real",
+      "kind": "aperture",
+      "png": "c014/raw/queen-expedition-real-fit136-pieces.png",
+      "referenceSize": [
+        1541,
+        941
+      ],
+      "aperture": 1.3595706618962433,
+      "occupancy": {
+        "queen": 0.9709918360257079,
+        "bass": 0.978890876565295
+      },
+      "centerOffset": 1.5,
+      "margins": {
+        "left": 389,
+        "right": 392,
+        "top": 97,
+        "bottom": 285
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 118222,
+      "quality": 84,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "queen-expedition-real.png",
+        "sourceRect": {
+          "x": 389,
+          "y": 97,
+          "width": 891,
+          "height": 559
+        },
+        "targetWidth": 760,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "lanczos3"
+      }
+    },
+    {
+      "id": "queen-temple-pixel-c014-a136",
+      "name": "Queen · Templo en la selva · abertura ajustada",
+      "image": "c014/delivery/queen-temple-pixel-c014-a136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 385,
+        "y": 140,
+        "width": 902,
+        "height": 654
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "study only; does not satisfy all C-014 geometry targets",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-temple-pixel",
+      "png": "c014/raw/queen-temple-pixel-a136-v2.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "aperture": 1.379204892966361,
+      "occupancy": {
+        "queen": 0.9571688876204695,
+        "bass": 0.9930275229357798
+      },
+      "centerOffset": 0,
+      "margins": {
+        "left": 385,
+        "right": 385,
+        "top": 140,
+        "bottom": 147
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 135668,
+      "quality": 90,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "queen-temple-pixel-c014-fit136",
+      "name": "Queen · Templo en la selva · ajuste 1,36",
+      "image": "c014/delivery/queen-temple-pixel-c014-fit136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 371,
+        "y": 134,
+        "width": 895,
+        "height": 658
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-temple-pixel",
+      "kind": "aperture",
+      "png": "c014/raw/queen-temple-pixel-fit136-pieces.png",
+      "referenceSize": [
+        1639,
+        941
+      ],
+      "aperture": 1.3601823708206686,
+      "occupancy": {
+        "queen": 0.9705551560742669,
+        "bass": 0.9793313069908813
+      },
+      "centerOffset": 1,
+      "margins": {
+        "left": 371,
+        "right": 373,
+        "top": 134,
+        "bottom": 149
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 135406,
+      "quality": 90,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "queen-temple-pixel.png",
+        "sourceRect": {
+          "x": 371,
+          "y": 134,
+          "width": 928,
+          "height": 658
+        },
+        "targetWidth": 895,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "nearest"
+      }
+    },
+    {
+      "id": "queen-cockpit-real-c014-a136",
+      "name": "Queen · Cabina del aviador · abertura ajustada",
+      "image": "c014/delivery/queen-cockpit-real-c014-a136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 402,
+        "y": 96,
+        "width": 862,
+        "height": 700
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "study only; does not satisfy all C-014 geometry targets",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-cockpit-real",
+      "png": "c014/raw/queen-cockpit-real-a136-v2.png",
+      "kind": "ai-study",
+      "requestedAperture": 1.36,
+      "referenceSize": [
+        1671,
+        941
+      ],
+      "aperture": 1.2314285714285715,
+      "occupancy": {
+        "queen": 0.9328071428571428,
+        "bass": 0.8866285714285714
+      },
+      "centerOffset": 2.5,
+      "margins": {
+        "left": 402,
+        "right": 407,
+        "top": 96,
+        "bottom": 145
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 123096,
+      "quality": 78,
+      "effort": 6,
+      "resized": false
+    },
+    {
+      "id": "queen-cockpit-real-c014-fit136",
+      "name": "Queen · Cabina del aviador · ajuste 1,36",
+      "image": "c014/delivery/queen-cockpit-real-c014-fit136.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 294,
+        "y": 100,
+        "width": 942,
+        "height": 693
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "geometry verified; Claude must review center-detail compression and seams",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-cockpit-real",
+      "kind": "aperture",
+      "png": "c014/raw/queen-cockpit-real-fit136-pieces.png",
+      "referenceSize": [
+        1531,
+        941
+      ],
+      "aperture": 1.3593073593073592,
+      "occupancy": {
+        "queen": 0.9711799205398249,
+        "bass": 0.9787012987012985
+      },
+      "centerOffset": 0.5,
+      "margins": {
+        "left": 294,
+        "right": 295,
+        "top": 100,
+        "bottom": 148
+      },
+      "blackSampleFraction": 1,
+      "commonFit": true,
+      "geometryValid": true,
+      "bytes": 121252,
+      "quality": 78,
+      "effort": 6,
+      "resized": false,
+      "requestedAperture": 1.36,
+      "provenance": {
+        "method": "explicit frame-in-pieces alternative",
+        "sourceImage": "queen-cockpit-real.png",
+        "sourceRect": {
+          "x": 294,
+          "y": 100,
+          "width": 1083,
+          "height": 693
+        },
+        "targetWidth": 942,
+        "unchanged": "full left and right strips",
+        "resampled": "top and bottom center strips only",
+        "kernel": "lanczos3"
+      }
+    },
+    {
+      "id": "bass-foundry-real-c014-wide",
+      "name": "BASS · Terminal industrial · ambiente 21:9",
+      "image": "c014/delivery/bass-foundry-real-c014-wide.webp",
+      "group": "bass",
+      "screenRect": {
+        "x": 548,
+        "y": 91,
+        "width": 823,
+        "height": 530
+      },
+      "sampling": "linear",
+      "screenMatte": "#000000",
+      "integration": "wide environment study; verify ambient framing",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "bass-foundry-real",
+      "png": "c014/raw/bass-foundry-real-wide-v1.png",
+      "kind": "wide",
+      "referenceSize": [
+        1915,
+        821
+      ],
+      "aperture": 1.5528301886792453,
+      "occupancy": {
+        "queen": 0.8501457679182257,
+        "bass": 0.8944241933306333
+      },
+      "centerOffset": 2,
+      "margins": {
+        "left": 548,
+        "right": 544,
+        "top": 91,
+        "bottom": 200
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 114722,
+      "quality": 84,
+      "effort": 6,
+      "resized": false,
+      "apertureDrift": -0.001997411921856762,
+      "sceneRatio": 2.33252131546894
+    },
+    {
+      "id": "queen-temple-pixel-c014-wide",
+      "name": "Queen · Templo en la selva · ambiente 21:9",
+      "image": "c014/delivery/queen-temple-pixel-c014-wide.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 565,
+        "y": 113,
+        "width": 794,
+        "height": 561
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "wide environment study; verify ambient framing",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-temple-pixel",
+      "png": "c014/raw/queen-temple-pixel-wide-v1.png",
+      "kind": "wide",
+      "referenceSize": [
+        1915,
+        821
+      ],
+      "aperture": 1.4153297682709447,
+      "occupancy": {
+        "queen": 0.9327381100830487,
+        "bass": 0.9813182199832076
+      },
+      "centerOffset": 4.5,
+      "margins": {
+        "left": 565,
+        "right": 556,
+        "top": 113,
+        "bottom": 147
+      },
+      "blackSampleFraction": 1,
+      "commonFit": false,
+      "geometryValid": true,
+      "bytes": 118598,
+      "quality": 78,
+      "effort": 6,
+      "resized": false,
+      "apertureDrift": -0.00003875067813696731,
+      "sceneRatio": 2.33252131546894
+    },
+    {
+      "id": "queen-temple-pixel-c014-modular",
+      "name": "Queen · Templo modular",
+      "image": "c014/delivery/queen-temple-pixel-c014-modular.webp",
+      "group": "queen",
+      "screenRect": {
+        "x": 386,
+        "y": 132,
+        "width": 900,
+        "height": 662
+      },
+      "sampling": "nearest",
+      "screenMatte": "#000000",
+      "integration": "modular prototype; inspect seams and repeated decoration before integration",
+      "note": "Measured black-screen bounds with 6 px inset; preserve native aspect with contain.",
+      "baseId": "queen-temple-pixel",
+      "kind": "modular",
+      "png": "c014/raw/queen-temple-modular-default.png",
+      "composition": "eight pieces plus independent background",
+      "referenceSize": [
+        1672,
+        941
+      ],
+      "aperture": 1.3595166163141994,
+      "bytes": 139990,
+      "quality": 90,
+      "effort": 6,
+      "resized": false,
+      "parts": {
+        "tl": {
+          "image": "c014/modular/tl.webp",
+          "sourceRect": [
+            209,
+            22,
+            160,
+            110
+          ],
+          "bytes": 3092,
+          "quality": 90,
+          "effort": 6,
+          "resized": false
+        },
+        "t": {
+          "image": "c014/modular/t.webp",
+          "sourceRect": [
+            369,
+            22,
+            932,
+            110
+          ],
+          "bytes": 9212,
+          "quality": 84,
+          "effort": 6,
+          "resized": false
+        },
+        "tr": {
+          "image": "c014/modular/tr.webp",
+          "sourceRect": [
+            1301,
+            22,
+            160,
+            110
+          ],
+          "bytes": 2900,
+          "quality": 90,
+          "effort": 6,
+          "resized": false
+        },
+        "l": {
+          "image": "c014/modular/l.webp",
+          "sourceRect": [
+            209,
+            132,
+            160,
+            662
+          ],
+          "bytes": 8940,
+          "quality": 78,
+          "effort": 6,
+          "resized": false
+        },
+        "r": {
+          "image": "c014/modular/r.webp",
+          "sourceRect": [
+            1301,
+            132,
+            160,
+            662
+          ],
+          "bytes": 8358,
+          "quality": 78,
+          "effort": 6,
+          "resized": false
+        },
+        "bl": {
+          "image": "c014/modular/bl.webp",
+          "sourceRect": [
+            209,
+            794,
+            160,
+            110
+          ],
+          "bytes": 3300,
+          "quality": 90,
+          "effort": 6,
+          "resized": false
+        },
+        "b": {
+          "image": "c014/modular/b.webp",
+          "sourceRect": [
+            369,
+            794,
+            932,
+            110
+          ],
+          "bytes": 9814,
+          "quality": 84,
+          "effort": 6,
+          "resized": false
+        },
+        "br": {
+          "image": "c014/modular/br.webp",
+          "sourceRect": [
+            1301,
+            794,
+            160,
+            110
+          ],
+          "bytes": 3248,
+          "quality": 90,
+          "effort": 6,
+          "resized": false
+        }
+      },
+      "background": {
+        "image": "c014/modular/background.webp",
+        "bytes": 56666,
+        "quality": 54,
+        "effort": 6,
+        "resized": false
+      },
+      "resourcesBytes": 105530
+    }
+  ]
+}

@@ -211,3 +211,13 @@ No quedan [ ] ejecutables en ninguna de las dos colas. Sin commit ni push; sin c
 ## 2026-12-28 — Claude — monitores temáticos integrados y tarea nueva
 
 Los seis monitores de `monitor-lab-themed-layouts-2026-12-28.md` están en el catálogo, en `/lab/monitors` y en las opciones de cada juego. Sus pantallas son más anchas que los juegos (Queen 1,32:1; BASS 1,39:1) y quedan bandas negras. El owner pide investigar variantes para distintas anchuras: es la [C-014](tasks/C-014-frame-widths.md), con las medidas de partida.
+
+## 2026-12-28 — Codex — C-014 terminada, pendiente de revisión
+
+Informe: [reports/C-014.md](reports/C-014.md). Seis ajustes precisos 1,36:1, dos ambientes 21:9, un prototipo de ocho piezas y seis ensayos IA medidos; recursos en docs/design/renderer-presentation-layouts/c014/. Los seis ajustes precisos usan la alternativa de piezas de la ficha, conservan los laterales originales y cumplen menos del 3 % de bandas en ambos juegos. Revisar el detalle central y las juntas, sin confundir los ensayos IA con geometría exacta.
+
+Galería publicada: https://queen-menus-review-20261227.dualacorn64.chatgpt.site/renderer-presentation-layouts/c014/review.html . Claude: usar referenceSize por variante (SCENE y FAR actuales no bastan), mantener IDs/preferencias y evaluar primero los seis fit136. Todos los WebP de entrega pesan menos de 150.000 bytes; el modular completo independiente suma 105.530 bytes. Verificador: 15 variantes, 810 encajes, 3.911.737 píxeles laterales idénticos, exit 0. Typecheck exit 0; lint exit 1 por prefer-const en queen/zz-probe.test.ts:17, ajeno y no tocado. Sin código de demos/paquetes, sin smokes ni inspección de navegador y sin commit/push. No se reinició ningún servidor ni se interrumpió la sesión de Claude.
+
+## 2026-12-28 — Claude — C-014 revisada e integrada
+
+Las seis `fit136` sustituyen a los dibujos anteriores con el mismo id, para no tocar lo que cada cual tiene guardado. Las dos `wide` entran solas cuando la ventana es más ancha que el dibujo (`forWindow`), y donde aún falte, el mismo dibujo desenfocado. No se integran los ensayos `a136` ni el marco modular. Los PNG de `c014/raw` (37 MB) no se suben al repositorio: están solo en este equipo.

@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-28",
+  "tool": "image_gen.imagegen",
+  "reference": "../proposal.png",
+  "prompts": [
+    {
+      "id": "queen_frame_prompt",
+      "prompt": "Production UI raster asset for the approved Queen browser-port supplemental interface. Reference image is ONLY material/style reference, not edit target. Match its slate-violet stone texture and pale lavender beveled pixel edges. Restrained 1990s pixel adventure texture, deliberate crisp pixel clusters, low noise flat central fills, no blur, no glossy modern metal, no industrial BASS rivets/lights/pipes, no leaves, no characters, no text, no symbols, no logos. True transparent background. Produce ONE square hollow ornamental frame on a 1024 x 1024 canvas for nine-slice scaling. Outer silhouette reaches all four canvas boundaries with only small chamfered corners, not a floating object with padding. Symmetric straight frame ring approximately 96 pixels thick; inner opening from x96 y96 to x928 y928 is completely TRANSPARENT. Stone ring face a rich muted violet #55546f with sparse darker violet pixel clusters and thin light lavender stepped bevel highlights at top/left and dark navy shadow bottom/right. Small stepped chamfer corners matching reference. Keep long edge centers visually straight and stretchable, corner ornaments within 160 pixels of each corner. No lighting beyond discrete pixel bevels. No baked shadow beyond silhouette. No opaque fill inside opening. Output the frame alone."
+    },
+    {
+      "id": "queen_buttons_prompt",
+      "prompt": "Production UI asset atlas for Queen supplementary browser menus. Use reference mockup as STYLE AND MATERIAL REFERENCE ONLY. True transparent background. 1024 x 1024 square canvas. EXACTLY FOUR separate wide horizontal button plates in four evenly spaced rows, no other elements. Each plate has same geometry: x=32 to992, width960, height192; top row y32-224, second y288-480, third y544-736, fourth y800-992. Clear transparent horizontal gutters between plates. Small stepped chamfer corners, thick pixel bevel, crisp deliberate 1990s pixel art with restrained slate violet stone material. Flat centers suitable for text overlays. No text, numbers, icons, logos, decorations or labels of any kind. Row1 NORMAL: muted rich slate-violet stone #55546f flat center, sparse subtle pixel texture, ivory lavender bevel highlights, navy underside. Row2 SELECTED: full warm amber/gold face like selected button in reference, bright pale gold top/left bevel, darker gold underside, saturated elegant golden selection; not just a gold outline around a navy center. Row3 PRESSED: same gold material as row2 with inset/reversed bevel and darker gold face, no change to position/size. Row4 DISABLED: same slate-violet geometry as row1 but desaturated darker low contrast. Equal geometry, aligned to grid. Highlight only top/left, shade bottom/right. No photoreal metal, no BASS industrial lamps/rivets, no blur, no gradients outside pixel clusters. All areas outside four plates truly transparent. One atlas image, plates only, viewed perfectly straight on."
+    },
+    {
+      "id": "queen_normal_prompt",
+      "prompt": "Create ONE production UI button plate, wide landscape image with aspect ratio 4:1, transparent background. Style reference is the attached approved Queen UI mockup only. Match slate-violet stone buttons in that image: flat muted violet face #55546f with sparse deliberate pixel clusters, pale lavender stepped bevel highlights top/left, deep navy shaded bottom/right. Crisp 1990s pixel adventure artwork, not photoreal. Small chamfer corners. Plate MUST fill entire image width and height edge to edge, except transparent chamfer corner cutouts. No padding around object, no floating shadow. Thin border around 10% of height with long straight edge centers suitable for nine-slice CSS. Centre flat and quiet for text overlay. NO text, glyphs, icons, lamps, ornaments, rivets, logos or backdrop. Exactly one violet horizontal button only."
+    },
+    {
+      "id": "queen_gold_v2_prompt",
+      "prompt": "EDIT FIRST IMAGE (gold button): remove the large transparent bands above and below by making the GOLD plate fill the image vertically as well as horizontally. SECOND IMAGE is exact geometry reference: match its full-canvas approx3:1 button proportions, corner chamfers and edge-to-edge coverage. Keep the first image's warm gold material and pixel bevel. Final output one single gold plate filling 100% image height and width except chamfered cutout corners. No transparent margin top/bottom. NO text, glyphs, icons or shadows. True transparency only at clipped corners, opaque gold face. Do not output both plates or a comparison sheet."
+    }
+  ],
+  "note": "PNG outputs copied without image editing. First gold candidate with padding excluded."
+}
