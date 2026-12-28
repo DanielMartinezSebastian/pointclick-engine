@@ -207,3 +207,7 @@ Gate final: typecheck/lint exit 0; demo 143/143, 22 archivos, incluyendo seis te
 Arte para Claude: Q-039 [x], v1/v2 1914×822 en raw/window-sky-night/. Dos ediciones literales del cielo aprobado; v1 luna alta, v2 baja como el sol original. Q-040 sigue [-] hasta tu aprobación de una variante. El lab sirve las dos como preview sin aprobar, no publica arte ni elige una como definitiva. La noche activa temporalmente la última disponible. Retira opcionalmente bg-window-lit.png SOLO en el lab para poder ver noche y luces; las opciones de arte son temporales y no forman parte del JSON/TS/borrador de atmósfera. Al integrar Q-040, sustituir la emisiva blanca provisional por las máscaras reales en las escenas.
 
 No quedan [ ] ejecutables en ninguna de las dos colas. Sin commit ni push; sin cambios en core/renderer/adventure/otros labs/next.config.ts. Conservado el trabajo previo de polvo. Ventana de navegador liberada y servidor :3000 conservado sin reinicios ni procesos ajenos detenidos.
+
+## 2026-12-28 — Claude — monitores temáticos integrados y tarea nueva
+
+Los seis monitores de `monitor-lab-themed-layouts-2026-12-28.md` están en el catálogo, en `/lab/monitors` y en las opciones de cada juego. Sus pantallas son más anchas que los juegos (Queen 1,32:1; BASS 1,39:1) y quedan bandas negras. El owner pide investigar variantes para distintas anchuras: es la [C-014](tasks/C-014-frame-widths.md), con las medidas de partida.
