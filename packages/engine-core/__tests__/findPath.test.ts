@@ -3,6 +3,15 @@ import { describe, expect, it } from "vitest";
 import { findPath } from "../src/game/logic/pathfinding/findPath";
 
 describe("findPath", () => {
+  it("un clic sobre algo macizo lleva a su pie, no adentro", () => {
+    const route = findPath({
+      start: { x: 1, z: 5 }, goal: { x: 6, z: 5 }, bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 },
+      walls: [{ position: [6, 1, 5], halfSize: [1.5, 1, 1.5], rotationY: 0 }], interactions: [],
+    })!;
+    const { x, z } = route.at(-1)!;
+    expect(Math.max(Math.abs(x - 6), Math.abs(z - 5))).toBeGreaterThan(1.5);
+  });
+
   const bounds = {
     minX: 0,
     maxX: 10,

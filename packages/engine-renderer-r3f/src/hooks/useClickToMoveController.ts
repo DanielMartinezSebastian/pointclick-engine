@@ -9,11 +9,17 @@ import type { MovementPoint } from "@pointclick-engine/engine-core";
 // pressing into it. At SLIDE_SWITCH_MS the nudge flips to the opposite side.
 const SLIDE_TRIGGER_MS = 150;
 const SLIDE_SWITCH_MS = 350;
+// Tiempo sin acercarse al punto al que va (aunque se mueva: resbala por un muro que se lo tapa) para darse por atascado.
+const NO_CLOSER_MS = 1200;
 
 type ClickProgressState = {
   x: number;
   z: number;
   stuckMs: number;
+  /** Lo más cerca que ha estado del punto al que va, y cuánto hace que no se acerca más. */
+  target: MovementPoint;
+  nearest: number;
+  idleMs: number;
   /** Which side of the obstacle to nudge toward while sliding. */
   slideSign: 1 | -1;
 };
@@ -181,10 +187,17 @@ export function useClickToMoveController(
         return { stuck: false };
       }
 
-      const prev = progressRef.current;
-      if (!prev) {
-        progressRef.current = { x: currentX, z: currentZ, stuckMs: 0, slideSign: 1 };
+      const prev = progressRef.current, target = routeRef.current[0] ?? targetRef.current;
+      const left = Math.hypot(target.x - currentX, target.z - currentZ);
+      if (!prev || prev.target !== target) {
+        progressRef.current = { x: currentX, z: currentZ, target, nearest: left, idleMs: 0, stuckMs: prev?.stuckMs ?? 0, slideSign: prev?.slideSign ?? 1 };
         return { stuck: false };
+      }
+      if (left < prev.nearest - 0.05) { prev.nearest = left; prev.idleMs = 0; }
+      else prev.idleMs += delta * 1000;
+      if (prev.idleMs > NO_CLOSER_MS) {
+        cancelTarget();
+        return { stuck: true };
       }
 
       const moved = Math.sqrt((currentX - prev.x) ** 2 + (currentZ - prev.z) ** 2);

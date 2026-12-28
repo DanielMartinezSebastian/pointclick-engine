@@ -106,6 +106,8 @@ const DEFAULT_OBSTACLE_PADDING = 0.6;
 // same clearance as walls. 0.3 keeps the player just clear of the surface
 // while leaving narrow corridors navigable.
 const DEFAULT_INTERACTION_PADDING = 0.3;
+/** Un destino a menos de esto de un obstáculo está dentro de él. */
+const TOUCH_PADDING = 0.15;
 const DEFAULT_SEGMENT_SAMPLE_STEP = 0.25;
 const DEFAULT_WALKABLE_PADDING = 0.7;
 // Half-width of the player collider used when vetting line-of-sight shortcuts
@@ -369,10 +371,12 @@ function buildRoute(
   halfWidth: number,
 ): MovementPoint[] {
   const gridPath = reconstructPath(cameFrom, endIndex, width);
+  // Un clic sobre algo macizo lleva a su pie: con el punto pulsado al final, se quedaría empujándolo.
+  const solid = gridPath.length > 0 && obstacles.some((obstacle) => isPointInsideObstacle(goal, { ...obstacle, padding: Math.min(obstacle.padding, TOUCH_PADDING) }));
   const rawPoints = [
     start,
     ...gridPath.map((cell) => gridToPoint(cell.x, cell.z, bounds, cellSize)),
-    goal,
+    ...(solid ? [] : [goal]),
   ];
   return smoothPath(rawPoints, bounds.walkable?.clearance ? { ...bounds, slack: STEP_SLACK } : bounds, obstacles, segmentSampleStep, halfWidth);
 }
