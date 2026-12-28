@@ -24,6 +24,11 @@ export interface GameSceneGround {
   walkable?: GameSceneWalkable;
   /** Partes del suelo con algo suyo: cerradas a ratos, con un guion al pisarlas, o más altas. */
   areas?: GroundArea[];
+  /**
+   * Unidades por segundo del jugador en x y en z. Por defecto `[7, 21]`: con la cámara fija, inclinada, el fondo se ve
+   * aplastado y en z hay que andar más. Con una cámara propia, lo natural es la misma en los dos.
+   */
+  walkSpeed?: GameVec2;
 }
 
 /** Una zona del suelo (ADR-0025). Cada propiedad es independiente; pueden solaparse. */

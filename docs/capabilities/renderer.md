@@ -7,6 +7,8 @@ opcional ([ADR-0024](../decisions/0024-swappable-physics.md)): `physics={rapierP
 
 ## Viewport e integración
 
+- Escenas con volumen ([guía](../authoring/15-floor-areas-and-volume.md)): cámara propia, decorado y personajes de mallas, sombras,
+  escaleras y rampas, y física intercambiable. Se mezclan con sprites.
 - `GameViewport` integra el juego; `useGameViewportController` y `GameViewportView` permiten
   separar controlador y presentación. `GameCanvasCore` ofrece una composición de nivel inferior.
 - Runtime recibido del host, registro de personajes, escena inicial, configuración de audio,

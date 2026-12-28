@@ -95,7 +95,14 @@ editor), sino ser *la librería para meter una aventura en cualquier web, probad
 **Después de la 1.0**, porque suman sin romper nada: servidor MCP, editor visual como producto, renderer 2D sin Three.js, importar de
 Aseprite, empaquetar para escritorio.
 
-**No haremos**: multijugador, 3D libre, ni nuestro propio lenguaje de guiones: TypeScript con `act.*` ya se autocompleta y se valida.
+**No haremos**: multijugador, mundos 3D abiertos (hay escenas con volumen, no un motor 3D), ni nuestro propio lenguaje de guiones: TypeScript con `act.*` ya se autocompleta y se valida.
+
+### Hecho (28-12-2026, sin publicar)
+
+- **1, verbos libres**, con «dar X a Y», respuesta por defecto y preferido por objeto. Falta que Queen los use.
+- **2, suelo por zonas** (`ground.areas`): cerradas, con altura o con guion ([ADR-0025](decisions/0025-floor-areas-and-volume.md)). Falta que Queen borre `logic/walk.ts`.
+- **6, física opcional** ([ADR-0024](decisions/0024-swappable-physics.md)): BASS baja de 1.550 a 732 KB; Queen, de 1.942 a 1.124.
+- **Fuera del plano**: cámara propia, personajes de mallas, escaleras y sombras ([guía](authoring/15-floor-areas-and-volume.md), `/lab/stage-3d`).
 
 ## 6. Riesgos
 

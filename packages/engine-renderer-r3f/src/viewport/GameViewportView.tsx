@@ -76,6 +76,13 @@ export type GameViewportViewProps = {
    * otro valor (p. ej. `"free"`) no, y el host aporta la suya por `canvasChildren`.
    */
   cameraMode?: "fixed" | (string & {});
+  /**
+   * Una cámara propia en lugar de la fija del motor (por ejemplo, `<PerspectiveCamera makeDefault>` de drei, quieta o
+   * que siga a alguien): para escenas con volumen, sin fondo pintado (`background: ""`). El decorado va en `children`.
+   */
+  camera?: ReactNode;
+  /** Sombras de three para las mallas de una escena con volumen (`castShadow`, `receiveShadow`). Por defecto no. */
+  shadows?: boolean;
   /** Props de editor/depuracion/entrada para `GameTouchSpriteRuntime`. */
   spriteRuntimeProps?: GameViewportSpriteRuntimeProps;
   /**
@@ -152,6 +159,8 @@ export function GameViewportView({
   sceneAhead,
   debug = controller.debug,
   cameraMode = "fixed",
+  camera,
+  shadows = false,
   spriteRuntimeProps,
   canPickupItems = true,
   canvasChildren,
@@ -265,6 +274,7 @@ export function GameViewportView({
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
+        shadows={shadows}
         // En pausa no corre ningún fotograma: ni física, ni paseos, ni animaciones. Queda pintado el último.
         frameloop={paused ? "never" : "always"}
         // Tamaño por offsetWidth/Height: dentro de un contenedor escalado con CSS (el zoom del editor de escenas)
@@ -293,12 +303,12 @@ export function GameViewportView({
       >
         {/* Ortografica: el plano cercano negativo no cambia la imagen, pero deja ver al jugador
             por delante de la camara (z > 25) hasta el borde inferior de la vista. */}
-        <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />
-        {cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
+        {camera ?? <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />}
+        {!camera && cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
         <ambientLight intensity={1.1} color="#8bc2ff" />
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
-        {cameraMode === "fixed" && <CameraController />}
+        {!camera && cameraMode === "fixed" && <CameraController />}
         <CameraEffects quality={lightingQuality} />
         <PixelArtCharacters />
         <GameCanvasControl />
@@ -313,6 +323,7 @@ export function GameViewportView({
               wallToolMode="manual"
               wallPointResetSignal={0}
               speechCharsPerSecond={28}
+              boundToView={!camera}
               {...spriteRuntimeProps}
               activeCharacter="Dave"
               character={character}

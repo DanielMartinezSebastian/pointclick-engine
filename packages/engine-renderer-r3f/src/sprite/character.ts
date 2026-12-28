@@ -5,6 +5,8 @@
  * backwards compatibility.
  */
 
+import type { ComponentType } from "react";
+
 export type CharacterDirection = "idle" | "north" | "south" | "west" | "east";
 
 /** Stylized back-scattering on the alpha silhouette, independent of painted color. */
@@ -29,8 +31,26 @@ export interface CharacterClip {
   mirror?: boolean;
 }
 
+/** Lo que recibe un personaje en 3D en cada momento. */
+export interface CharacterModelProps {
+  /** `idle` parado; si no, hacia dónde anda. */
+  moving: boolean;
+  /** Hacia dónde mira: la última dirección en la que anduvo. */
+  facing: Exclude<CharacterDirection, "idle">;
+  speaking: boolean;
+  /** Acción en curso (`act.animate`), si es una de `actions`. */
+  action: string | null;
+  /** Escala por la profundidad (`size`). */
+  scale: number;
+}
+
 export interface CharacterDefinition {
   id: string;
+  /**
+   * Personaje con volumen: un componente (un GLTF, unas mallas) con el origen entre los pies y mirando hacia +z, que
+   * sustituye al sprite. Se crea con `modelCharacter`. Las luces y sombras propias de los sprites no se le aplican.
+   */
+  model?: ComponentType<CharacterModelProps>;
   clips: Record<CharacterDirection, CharacterClip>;
   /** Clip played while the character speaks and stands idle. */
   speaking?: CharacterClip;

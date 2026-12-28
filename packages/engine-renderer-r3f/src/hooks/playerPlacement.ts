@@ -58,13 +58,13 @@ export function maxVisibleGroundZ(groundY: number): number {
 
 /**
  * Zona en la que puede estar el centro del jugador: el suelo menos un margen, y por delante
- * nunca mas alla del borde inferior de la vista. Pura, sin React.
+ * nunca mas alla del borde inferior de la vista fija (`inView`). Pura, sin React.
  */
-export function computePlayableBounds(ground: GameScene["ground"]) {
+export function computePlayableBounds(ground: GameScene["ground"], inView = true) {
   const minX = ground.minX + PLAYER_BOUND_MARGIN;
   const maxX = ground.maxX - PLAYER_BOUND_MARGIN;
   const minZ = ground.minZ + PLAYER_BOUND_MARGIN;
-  const maxZ = Math.min(ground.maxZ - PLAYER_BOUND_MARGIN, maxVisibleGroundZ(ground.y));
+  const maxZ = Math.min(ground.maxZ - PLAYER_BOUND_MARGIN, inView ? maxVisibleGroundZ(ground.y) : Infinity);
 
   return {
     minX: Math.min(minX, maxX),

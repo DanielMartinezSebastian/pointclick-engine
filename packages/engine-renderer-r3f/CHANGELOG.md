@@ -22,6 +22,10 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 ### Added and improved
 
+- **Scenes with volume.** `camera` replaces the fixed one (a perspective camera, for instance), `shadows` turns three's on and
+  `modelCharacter` makes a character out of meshes, for the player or an NPC. Everything else works the same.
+- The player no longer shakes for ever against something in the way: with no progress towards its goal, it stops.
+- The verb menu follows a language change.
 - Verb menu and labels follow the game's own verbs (`label`, or the key `engine.verb.<id>`). With a verb chosen in `useVerbStore`,
   the next click on a hotspot carries it out instead of opening the menu.
 - Directional standing/speaking, character action clips, animated idle and weighted random idle gestures.

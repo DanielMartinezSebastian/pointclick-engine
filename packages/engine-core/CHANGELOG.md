@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ground.areas`: parts of the floor with a condition, closed (`blocked`), at another `height` (flat or sloped) or with a script when
+  walked into (`onEnter`). Routes go around the closed ones and climb ramps and stairs, for the player and the NPCs alike.
+  `ground:areaEntered`, `ground:areaLeft`. `ground.walkSpeed`.
+- A route to a point inside something solid ends at its foot, not inside it.
 - **Your own verbs.** `createGameRuntime({ verbs: [{ id: "open" }, { id: "give", fallback: [...] }, …] })` declares them in order of
   preference; without it, talk, use and look as before. Hotspots, NPCs and items accept any of them.
 - `withItem`: verbs with two things ("give X to Y"), one branch per item and `"*"` for any other. `useItem` is `withItem.use`.

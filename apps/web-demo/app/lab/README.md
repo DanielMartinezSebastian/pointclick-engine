@@ -1,11 +1,17 @@
 # Laboratorios
 
-El índice `/lab` reúne las catorce rutas existentes, incluida `/lab/foreground/masks`.
+El índice `/lab` reúne las quince rutas existentes, incluida `/lab/foreground/masks`.
 `catalog.ts` mantiene título, tema, descripción y ruta; las miniaturas son capturas
 reales en `public/assets/lab/index`, sin ejecutar escenas WebGL en el índice.
 `thumbnails.ts` importa las imágenes estáticamente: Next genera URLs con huella de
 contenido para invalidar la caché cuando cambian. `e2e/smoke-lab-index.mjs` compara el catálogo con
 las páginas existentes y comprueba recursos, filtros y scroll móvil.
+
+## Escena con volumen
+
+`/lab/stage-3d`: un muelle sin fondo pintado, con cámara en perspectiva, escalera, rampa, verja, verbo propio («tirar»), placa con
+guion y personaje de mallas o sprite. «Barriles con peso» descarga Rapier en ese momento. Contenido en
+`lab-content/stage-3d/scene.ts`; prueba, `npm run smoke:stage-3d`.
 
 ## Monitores antiguos
 

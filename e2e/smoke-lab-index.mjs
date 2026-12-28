@@ -11,7 +11,7 @@ async function pages(dir = root, prefix = "") {
   }
   return found;
 }
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ["--mute-audio"] });
 const base = process.argv[2] ?? "http://localhost:3000";
 try {
   const errors = [], page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -34,9 +34,9 @@ try {
   await page.getByRole("button", { name: "Efectos", exact: true }).click();
   await expect(cards).toHaveCount(2);
   await page.getByRole("button", { name: "Todos", exact: true }).click();
-  await expect(cards).toHaveCount(14);
+  await expect(cards).toHaveCount(15);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("link", { name: /Explorar los 14 labs/ }).click();
+  await page.getByRole("link", { name: /Explorar los 15 labs/ }).click();
   await expect(page.getByRole("heading", { name: "Todos los bancos de pruebas" })).toBeInViewport();
   await expect.poll(() => page.getByRole("main").evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   await cards.last().scrollIntoViewIfNeeded();

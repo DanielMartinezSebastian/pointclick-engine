@@ -12,6 +12,7 @@ import { actorRenderOrder } from "../scene/cameraFollow";
 import { useSpriteLightTint } from "../lighting/spriteTint";
 import { SpriteShadows } from "../lighting/SpriteShadows";
 import SpeechBubble, { type SpeechBubbleProps } from "../SpeechBubble";
+import { CharacterModel } from "./CharacterModel";
 import CharacterSprite from "./CharacterSprite";
 import { DEFAULT_CHARACTER_SIZE, listCharacterAnimations, toSpriteAnimation, type CharacterDefinition } from "./character";
 import { sceneSpriteScale } from "./depthScale";
@@ -111,7 +112,11 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
       {npc.hasCollision && (
         <Solid boxes={boxes} />
       )}
-      {animation && drawn ? (
+      {character?.model && drawn ? (
+        <group position={[0, -0.95, 0]}>
+          <CharacterModel character={character} target={npc.id} moving={motion.moving} facing={motion.facing} speaking={speaking} scale={scale} />
+        </group>
+      ) : animation && drawn ? (
         <group position={[0, centerY, 0]}>
           <CharacterSprite
             meshRef={meshRef}

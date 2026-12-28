@@ -38,3 +38,8 @@ export const PLACEHOLDER_CHARACTER: CharacterDefinition = {
   speaking: talk("front"),
   size: [1.4, 2.94],
 };
+
+/** Un personaje en 3D (ver `CharacterDefinition.model`), a escala 1 en toda la escena salvo que `more.size` diga otra cosa. */
+export function modelCharacter(id: string, model: NonNullable<CharacterDefinition["model"]>, more: Partial<Omit<CharacterDefinition, "id" | "model">> = {}): CharacterDefinition {
+  return { ...PLACEHOLDER_CHARACTER, size: [1, 1], ...more, id, model };
+}

@@ -18,6 +18,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "smoke": "node e2e/smoke.mjs && node e2e/smoke-minimal.mjs && node e2e/smoke-adventure.mjs",
     "smoke:pixel-stage": "node e2e/smoke-pixel-stage.mjs",
+    "smoke:stage-3d": "node e2e/smoke-stage-3d.mjs",
     "smoke:lighting": "node e2e/smoke-lighting.mjs",
     "smoke:magma": "node e2e/smoke-magma.mjs",
     "smoke:mask-editor": "node e2e/smoke-mask-editor.mjs",

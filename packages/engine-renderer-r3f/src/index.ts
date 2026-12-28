@@ -30,6 +30,7 @@ export type {
   CharacterClip,
   CharacterDefinition,
   CharacterDirection,
+  CharacterModelProps,
 } from "./sprite/character";
 export {
   buildFrameUrls,
@@ -39,7 +40,7 @@ export {
   toSpriteAnimation,
 } from "./sprite/character";
 export { setSpeechFont } from "./speech/speechMeasure";
-export { PLACEHOLDER_CHARACTER } from "./sprite/placeholder";
+export { modelCharacter, PLACEHOLDER_CHARACTER } from "./sprite/placeholder";
 export * from "./sprite/clips";
 export { buildSpeakingAnimation } from "./sprite/speakingAnimation";
 export { NpcSprite, type NpcSpriteProps, type NpcSpeech } from "./sprite/NpcSprite";

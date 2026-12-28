@@ -31,6 +31,9 @@ const checkerFragmentShader = /* glsl */`
 /** Fondo del plano que recoge clics detras del suelo: llega a la fila de arriba del encuadre. */
 const CLICK_CATCHER_DEPTH = 80;
 
+/** A lo que quedan los pies sobre `ground.y` (y un pelo más, para que se vea en debug). */
+const FEET_HEIGHT = 0.22;
+
 const BORDER_HALF_HEIGHT = 3;
 const BORDER_HALF_THICKNESS = 0.35;
 
@@ -121,7 +124,7 @@ export function SceneGround({
         <mesh
           key={area.id}
           geometry={geometry}
-          position={[0, ground.y + 0.03, 0]}
+          position={[0, ground.y + FEET_HEIGHT, 0]}
           raycast={area.height === undefined ? () => null : undefined}
           onPointerDown={(e) => {
             e.stopPropagation();

@@ -22,6 +22,7 @@ Cómo escribir una aventura con el motor (candidato local 0.7.0): escenas, puzzl
 
 13. [`13-runtime-scripts-and-npcs.md`](13-runtime-scripts-and-npcs.md) — Carriles, bucles, pausas, NPCs fuera de pantalla, compañeros, animación y música por estado.
 14. [`14-porting-a-classic.md`](14-porting-a-classic.md) — portar una aventura clásica: qué pone el motor, qué escribe el port y en qué orden.
+15. [`15-floor-areas-and-volume.md`](15-floor-areas-and-volume.md) — zonas del suelo (cerradas, con altura o con guion) y escenas en 3D.
 
 ## Ejemplos que se ejecutan
 

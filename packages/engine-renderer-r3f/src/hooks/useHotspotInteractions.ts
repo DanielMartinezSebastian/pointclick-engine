@@ -63,7 +63,7 @@ export function useHotspotInteractions({
 }: UseHotspotInteractionsOptions) {
   const hotspots = useVisibleHotspots();
   const sceneId = useSceneStore((s) => s.sceneId);
-  const { t, getPhrase } = useI18n();
+  const { t, getPhrase, locale } = useI18n();
   const [menu, setMenu] = useState<HotspotMenuState | null>(null);
   const hasHotspots = hotspots.length > 0;
 
@@ -159,7 +159,7 @@ export function useHotspotInteractions({
   const labels = useMemo(() => {
     ensureEngineTexts();
     return buildVerbLabels(t, verbs);
-  }, [t, verbs]);
+  }, [t, verbs, locale]); // `t` es siempre la misma: el idioma, aparte
 
   return { hotspots, menu, labels, activate, dropItem, select, closeMenu };
 }

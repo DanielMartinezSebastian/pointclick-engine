@@ -6,6 +6,7 @@ import lighting from "../../public/assets/lab/index/lighting.webp";
 import depth from "../../public/assets/lab/index/depth.webp";
 import planes from "../../public/assets/lab/index/planes.webp";
 import foreground from "../../public/assets/lab/index/foreground.webp";
+import stage3d from "../../public/assets/lab/index/stage-3d.webp";
 import exterior from "../../public/assets/lab/index/exterior.webp";
 import tuner from "../../public/assets/lab/index/scene-tuner.webp";
 import masks from "../../public/assets/lab/index/mask-editor.webp";
@@ -14,6 +15,6 @@ import magma from "../../public/assets/lab/index/magma.webp";
 import monitors from "../../public/assets/lab/index/monitors.webp";
 import effects from "../../public/assets/lab/index/effects.webp";
 
-const images: Record<string, StaticImageData> = { relighting, volume, flashlight, lighting, depth, planes, foreground, exterior,
+const images: Record<string, StaticImageData> = { relighting, volume, flashlight, lighting, depth, planes, foreground, exterior, "stage-3d": stage3d,
   "scene-tuner": tuner, "mask-editor": masks, "foreground/masks": foregroundMasks, magma, monitors, effects };
 export const thumbnail = (slug: string) => images[slug];

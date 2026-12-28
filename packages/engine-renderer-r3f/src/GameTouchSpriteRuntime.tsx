@@ -6,6 +6,7 @@ import { MathUtils, Mesh, Vector2 } from "three";
 
 import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
 import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "./hooks/wallSlide";
+import { CharacterModel } from "./sprite/CharacterModel";
 import CharacterSprite, { type CharacterSpriteHandle } from "./sprite/CharacterSprite";
 import { useActionClip } from "./sprite/useActionClip";
 import {
@@ -143,9 +144,13 @@ function projectDistance(originX: number, originZ: number, pointX: number, point
   return (pointX - originX) * axis.x + (pointZ - originZ) * axis.y;
 }
 
+/** Unidades por segundo en x y en z (`ground.walkSpeed`). */
+const WALK_SPEED: readonly [number, number] = [7, 21];
+
 export function GameTouchSpriteRuntime({
   activeCharacter,
   character,
+  boundToView = true,
   debug,
   showDebugGround,
   showDebugWalls,
@@ -183,6 +188,8 @@ export function GameTouchSpriteRuntime({
    * selected by `activeCharacter` is used (legacy behaviour).
    */
   character?: CharacterDefinition;
+  /** No deja al jugador salirse por abajo de la vista fija. `false` con una cámara propia. */
+  boundToView?: boolean;
   debug: boolean;
   showDebugGround: boolean;
   showDebugWalls: boolean;
@@ -398,8 +405,8 @@ export function GameTouchSpriteRuntime({
   usePlayerLight(getPlayerBody, getPlayerAction);
 
   const playableBounds = useMemo(
-    () => computePlayableBounds(ground),
-    [ground],
+    () => computePlayableBounds(ground, boundToView),
+    [ground, boundToView],
   );
 
   const clampToPlayableArea = useCallback((x: number, z: number) => {
@@ -905,18 +912,17 @@ export function GameTouchSpriteRuntime({
       setAction(nextAction);
     }
 
-    const speed = 7;
+    const [speed, depthSpeed] = ground.walkSpeed ?? WALK_SPEED;
     const currentVelocity = body.linvel();
-    const verticalSpeed = vertical !== 0 ? speed * 3 : speed;
     const targetVelocity = {
       x: horizontal * speed,
       y: currentVelocity.y,
-      z: vertical * verticalSpeed,
+      z: vertical * depthSpeed,
     };
     // Siguiendo una ruta, en línea recta hasta su próximo punto: con una velocidad por eje llegaría antes en uno que en
     // otro y trazaría un codo.
     if (autoMoveRemaining && !slideBlockX && !slideBlockZ) {
-      const seconds = Math.max(Math.abs(autoMoveRemaining.x) / speed, Math.abs(autoMoveRemaining.z) / (speed * 3));
+      const seconds = Math.max(Math.abs(autoMoveRemaining.x) / speed, Math.abs(autoMoveRemaining.z) / depthSpeed);
       if (seconds > 0) { targetVelocity.x = autoMoveRemaining.x / seconds; targetVelocity.z = autoMoveRemaining.z / seconds; }
     }
 
@@ -1080,14 +1086,20 @@ export function GameTouchSpriteRuntime({
           </mesh>
         )}
         <group visible={!posed}>
-          <CharacterSprite
-            ref={spriteRef}
-            meshRef={meshRef}
-            animation={activeAnimation}
-            preloadAnimations={characterAnimations}
-            scale={[spriteMinScale, spriteMinScale, 1]}
-            isPaused={false}
-          />
+          {character?.model ? (
+            <group position={[0, -0.95, 0]}>
+              <CharacterModel character={character} target="player" moving={action !== "idle"} facing={lastFacingRef.current} speaking={speechVisible} scale={renderScale} />
+            </group>
+          ) : (
+            <CharacterSprite
+              ref={spriteRef}
+              meshRef={meshRef}
+              animation={activeAnimation}
+              preloadAnimations={characterAnimations}
+              scale={[spriteMinScale, spriteMinScale, 1]}
+              isPaused={false}
+            />
+          )}
         </group>
         {heldItem && (
           <Suspense fallback={null}>

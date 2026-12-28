@@ -11,6 +11,7 @@ export const LABS: { slug: string; title: string; group: Exclude<LabGroup, "Todo
   { slug: "foreground", title: "Primeros planos", group: "Escena", description: "Revisa las capas cercanas de cada escenario y cómo enmarcan el movimiento de David." },
   { slug: "exterior", title: "Exteriores y ventanas", group: "Escena", description: "Compara cielos, clima y horas del día a través de las ventanas y en el exterior." },
   { slug: "monitors", title: "Monitores antiguos", group: "Escena", description: "Mete BASS o Amazon Queen en cuatro monitores de época y prueba una pantalla de tubo: curvatura, líneas y resplandor." },
+  { slug: "stage-3d", title: "Escena con volumen", group: "Escena", description: "Un muelle en tres dimensiones con cámara en perspectiva, escalera, rampa, personaje de mallas y física opcional." },
   { slug: "scene-tuner", title: "Ajuste de escenas", group: "Herramientas", description: "Afina las capas oscuras y emisivas de los escenarios antes de llevarlas a la aventura." },
   { slug: "mask-editor", title: "Editor de máscaras", group: "Herramientas", description: "Dibuja y exporta recortes para separar elementos de los fondos." },
   { slug: "foreground/masks", title: "Máscaras de primer plano", group: "Herramientas", description: "Edita los recortes de la galería de primeros planos y vuelve a comprobarlos en escena." },

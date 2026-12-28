@@ -126,7 +126,7 @@ export function usePlayerWalkAnimation(
     const walkId = `${pathPoints[0]?.join(",")}->${targetPosition.join(",")}`;
     if (pathCacheRef.current?.walkId !== walkId) {
       elapsedRef.current = 0;
-      const { pixelArt, depthScale } = live.scene;
+      const { pixelArt, depthScale, ground } = live.scene;
       const distances = pixelArt?.walkSpeed ? buildPixelDistances(pathPoints, pixelArt, depthScale) : buildCumulativeDistances(pathPoints);
       const total = distances[distances.length - 1];
       pathCacheRef.current = {
@@ -134,7 +134,7 @@ export function usePlayerWalkAnimation(
         distances,
         total,
         // Guard against zero-length paths to avoid division by zero.
-        durationMs: total > 0 ? (total / (pixelArt?.walkSpeed ?? WALK_SPEED)) * 1000 : 300,
+        durationMs: total > 0 ? (total / (pixelArt?.walkSpeed ?? ground?.walkSpeed?.[0] ?? WALK_SPEED)) * 1000 : 300,
       };
     }
 
