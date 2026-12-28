@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { characterHeightAt, depthRatioAt, getSceneAnimationState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
+import { characterHeightAt, depthRatioAt, getSceneAnimationState, getSceneState, useSceneAnimationStore, validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
 import { collectImageUrls } from "@pointclick-engine/engine-renderer-r3f";
 import { afterEach, expect, it } from "vitest";
@@ -8,7 +8,8 @@ import { beatsOf, createDirector, type Director, type Line, type Saved } from ".
 import JUNGLE from "./jungle.json";
 import { ASSETS, JOES, placeOf, QUEEN_CONTENT, roomOf, ROOMS, sceneOf, TONES, VIEW, VOICES } from "./index";
 import { SCENES } from "./logic/game";
-import { VERB } from "./logic/world";
+import { onFloor, walk } from "./logic/walk";
+import { TABLES, VERB } from "./logic/world";
 
 const J3 = 10, J4 = 11, scenes = QUEEN_CONTENT.scenes;
 let game: ReturnType<typeof createPlaythrough> | null = null;
@@ -128,4 +129,56 @@ it("Joe habla con la luz del sitio donde está", async () => {
   await wait(director.do(VERB.LOOK, world.objectsOf(CAVE).find((n) => world.visible(n) && !world.get(n, "entry"))!));
   stop();
   expect([...seen]).toEqual(["-56,-56,-16"]);
+});
+
+/** Cuánto se ha metido un punto en suelo cerrado, en píxeles: 0 si también pisa suelo abierto. */
+function trespass({ world }: Director, room: number, { x, y }: { x: number; y: number }) {
+  const inside = TABLES.areas[room - 1]!.flatMap(([, x0, y0, x1, y1], i) => (x >= x0! && x <= x1! && y >= y0! && y <= y1! ? [{ open: world.open(room, i + 1), deep: Math.min(x - x0!, x1! - x, y - y0!, y1! - y) }] : []));
+  return inside.some(({ open }) => open) ? 0 : Math.max(0, ...inside.map(({ deep }) => deep));
+}
+/** Rozar el borde al cruzar una esquina no es entrar. */
+const GRAZE = 2;
+
+it("andando no se pisa el suelo cerrado en ninguna sala", async () => {
+  const { director, playthrough } = await open(), { world } = director, wrong: string[] = [], checked: number[] = [];
+  for (const { id, map, backstage } of ROOMS) {
+    const areas = TABLES.areas[id - 1] ?? [];
+    if (map || backstage || areas.every((_, i) => world.open(id, i + 1))) continue;
+    checked.push(id);
+    world.setRoom(id); playthrough.runtime.executeCommand({ type: "scene:set", sceneId: sceneOf(id) });
+    const place = placeOf(id), middles = areas.map(([, x0, y0, x1, y1]) => ({ x: (x0! + x1!) >> 1, y: (y0! + y1!) >> 1 }));
+    for (const from of middles.filter((_, i) => world.open(id, i + 1))) for (const to of middles) {
+      const start = onFloor(world, from);
+      world.placeJoe(start.x, start.y);
+      const way = walk(world, to);
+      if (!way?.via.length) continue;
+      getSceneState().placePlayer(place.at(start.x, start.y));
+      playthrough.runtime.executeCommand({ type: "player:walkTo", position: place.at(way.to.x, way.to.y), through: true });
+      const path = getSceneState().playerWalkingState?.pathPoints ?? [];
+      const deepest = Math.max(0, ...path.slice(1).flatMap((b, i) => Array.from({ length: 21 }, (_, k) => { const a = path[i]!, t = k / 20; return trespass(director, id, place.footAt([a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t])); })));
+      if (deepest > GRAZE) wrong.push(`${id}: ${start.x},${start.y} → ${to.x},${to.y} (${deepest} px)`);
+    }
+  }
+  expect(checked).toContain(71);
+  expect(wrong).toEqual([]);
+});
+
+it("en el sótano del hotel solo se llega a lo alto con la escalera puesta", async () => {
+  const CELLAR = 71, SHELF = 9, [AWAY, READY] = [550, 562], HIGH = [553, 556, 557, 558], { director, wait } = await open(), { world } = director;
+  await wait(director.visit(CELLAR));
+  const safe = () => expect(trespass(director, CELLAR, director.joeAt())).toBeLessThanOrEqual(GRAZE);
+  const carried = world.inventory().length;
+  for (const n of HIGH) for (const verb of [VERB.PICK_UP, VERB.LOOK, VERB.WALK, VERB.MOVE, VERB.USE]) { await wait(director.do(verb, n)); safe(); }
+  expect(world.inventory()).toHaveLength(carried);
+  await wait(director.do(VERB.MOVE, AWAY));
+  expect(world.open(CELLAR, SHELF)).toBe(true);
+  await wait(director.do(VERB.WALK, HIGH[0]!));
+  expect(director.joeAt().y).toBeLessThan(110);
+  // Quitarla estando arriba: antes baja.
+  await wait(director.do(VERB.WALK, HIGH[2]!));
+  await wait(director.do(VERB.MOVE, READY));
+  expect(world.open(CELLAR, SHELF)).toBe(false);
+  safe();
+  for (const n of HIGH) { await wait(director.walkTo(230, 142)); safe(); await wait(director.do(VERB.PICK_UP, n)); safe(); }
+  expect(world.inventory()).toHaveLength(carried);
 });

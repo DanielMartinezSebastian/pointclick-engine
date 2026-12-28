@@ -143,3 +143,57 @@ Intro = `CLOGO.CUT` → `CDINT.CUT` (salas 115-125, la mayoría de 640 de ancho)
 - **Ventana llena**: con la versión actual la intro se ve igual en las dos vistas, columna a columna; el recorte era de antes de
   `b3068eed`. Además, las escenas empiezan sin zoom y lo devuelven al acabar, y si llevan la cámara por una sala ancha solo se enseña
   la pantalla de 320 columnas del original (`framing`).
+
+## Regla: lo que hay que mover para llegar, no se alcanza sin moverlo (28-12-2026, pedido del owner)
+
+**Requisito.** Cuando algo se desplaza para abrir un camino (la escalera/pértiga del sótano del hotel, sala 71), Joe **no debe poder
+subir ni llegar** a lo que alcanza sin haberlo movido antes. El owner dice que hoy ha podido caminar hasta esa posición sin la
+escalera. **Cuando se arregle, hay que revisar todos los casos parecidos** (lista abajo) y no solo este.
+
+**Cómo lo hace el original.** Cada sala tiene rectángulos de suelo (`TABLES.areas`); uno con el primer campo negativo empieza
+**cerrado**. Una orden con `areas: [[n, sala]]` lo abre (n>0) o lo cierra (n<0). Si Joe se topa con uno cerrado se para en el borde y,
+en ciertas salas, ocurre algo (`handleSpecialArea` en ScummVM; en nuestro `game.ts`, la tabla `CLOSED`). En la sala 71 es la frase 21
+(«I can't quite reach it...»). Mover la escoba/pértiga (objetos 550↔562, órdenes 175/176) abre/cierra el área 9 `[149,77–179,136]`,
+que es donde están la caja de espadas (553), la palanca (556), las herramientas (557) y la foto (558).
+
+**Lo comprobado (sin navegador, con el motor y `walk.ts`):**
+- Con el área 9 cerrada, `walk()` devuelve `closed: 9` y Joe se queda en `(164,136)`, el pie de la franja. Coger, mirar o ir a esos
+  objetos termina con «I can't quite reach it...» y no entra nada en el inventario.
+- **Ninguna** área cerrada al empezar se solapa con una abierta en ninguna sala (así que no hay forma de pisarlas por geometría).
+- Por tanto, si en el navegador se llega, el fallo está en otro sitio: **por reproducir**. Sospechas: clic directo sobre el hueco
+  (`onFloor` en `director.ts` / el clic de `GameScreen.tsx`), un guardado antiguo con el área ya abierta (`q.a71.9`), o que el pie
+  de la franja (y=136) ya le parezca «la posición» y falte impedir que Joe *suba* (animación/figura sobre la escalera).
+  Pedir al owner el paso exacto.
+
+**Casos parecidos para revisar** (áreas cerradas al empezar; `abre` = órdenes que las abren): 4.4 (liana, abre 2), 16.1 (abre 2),
+22.10 (abre 2), 26.2, 41.3 (obj 296), 53.3, 54.5 (obj 404), 55.8 (abre 4), 56.3 y 56.4 (abre 2 cada una), 70.5 (ventana: abre 2, cierra 2),
+71.9 (la escalera). Sin ninguna orden que las abra (se abren por código o no se abren): 6.6, 14.9, 16.3, 19.1, 21.5, 32.1, 40.9, 50.6,
+69.4, 69.5, 72.5, 72.6, 101.5, 103.3, 103.7.
+
+**Revisado (28-12-2026): no se reproduce.** Con el código actual, sin escalera Joe se para al pie (`164,136`), dice la frase 21 y no coge
+nada; con ella sube, y al quitarla estando arriba baja antes. Probado en el navegador en la sala 71 con clics en el hueco, órdenes sobre lo
+de arriba, 25 clics seguidos cambiando de idea y quitando la escalera desde arriba. En las demás salas de la lista, recorriendo todos sus
+suelos y objetos. Resultado:
+- Andando nunca se entra en suelo cerrado; como mucho se roza su borde uno o dos píxeles (21, 71, 72 y 103).
+- En 16, 19 y 56 la puerta está dentro de un suelo cerrado: el atajo de pruebas `visit()` deja allí a Joe, y no puede salir andando.
+- La tabla `CLOSED` reacciona en las mismas salas que `handleSpecialArea`. En las que faltan (19, 21, 40, 41, 54, 56, 69, 70 y 72), Joe se
+  para sin decir nada también en el original.
+- Dos pruebas nuevas en `queen.test.ts` lo vigilan: las rutas del motor en todas las salas, y el sótano entero.
+
+Si vuelve a pasar, hace falta la partida guardada o los pasos exactos. El arreglo de las 00:19 (`9202c4c1`) cambió cómo se cargan las
+partidas y dónde se coloca a Joe: quizá se vio con la versión anterior.
+
+## La intro: cortes raros y recuadros (28-12-2026, resuelto)
+
+Se grabó entera a 60 fotogramas por segundo y se midió fotograma a fotograma. Había cinco causas:
+1. **Telón negro en cada corte** (unos 0,3 s, con los textos encima). El original no funde entre las salas 90–94 y 115–125: corta en seco.
+   Ahora el último fotograma aguanta hasta que la sala nueva está entera; en las demás, funde a negro y vuelve, textos incluidos.
+2. **Recuadros en la bañera y la explosión.** El motor aplicaba corrección de tono al fondo y no a los dibujos: el fondo salía más oscuro en
+   todo el juego. Con `pixelArt` ya no se aplica: cada color sale como se pintó.
+3. **La cámara se deslizaba al entrar en una sala ancha** (se veía una franja vacía en el plano 122): el lienzo cambiaba de tamaño después
+   que la sala. Ahora se coloca de golpe.
+4. **Colores que se mueven solos** (`palCustomScroll`): faltaban en todo el juego. Son el resplandor del fuego en la intro, el agua, los
+   letreros y la carretera de la persecución (25 salas). Los escribe `export-game.mjs` como dibujos con sufijo `_paso` y piezas `c0`, `c1`…
+5. **El fogonazo** duraba 250 ms; ahora, 80.
+
+Sobre las escenas ya no se ve el puntero, como en el original. En la sala 124 el ritmo del resplandor es fijo; el original lo varía al azar.
