@@ -40,17 +40,21 @@ The runtime comes from `engine-core`; the viewport from this package. Create the
 import { useEffect, useState } from "react";
 import {
   createGameRuntime,
+  sceneAuthoring,
   type GameRuntime,
   type GameSceneConfig,
 } from "@pointclick-engine/engine-core";
 import { GameViewport } from "@pointclick-engine/engine-renderer-r3f";
 
+/** Every position is in pixels of the background, drawn at 1920x1080. */
+const at = sceneAuthoring();
+
 const TOWN: GameSceneConfig = {
   id: "town",
   label: "Town",
   background: "/assets/background/town.jpg",
-  playerSpawn: [0, 0, 10],
-  ground: { minX: -15, maxX: 15, minZ: -10, maxZ: 30, y: -3 },
+  playerSpawn: at.standAt(960, 860), // where the feet go
+  ground: at.groundWalk([[120, 700], [1800, 700], [1800, 1060], [120, 1060]]), // the floor, as a polygon
   walls: [],
   interactions: [],
 };

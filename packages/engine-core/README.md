@@ -32,16 +32,20 @@ Register content, send commands and listen to events. It works with bundlers and
 ```ts
 import {
   createGameRuntime,
+  sceneAuthoring,
   type GameItemConfig,
   type GameSceneConfig,
 } from "@pointclick-engine/engine-core";
+
+/** Every position is in pixels of the background, drawn at 1920x1080. */
+const at = sceneAuthoring();
 
 const town: GameSceneConfig = {
   id: "town",
   label: "Town",
   background: "/assets/background/town.jpg",
-  playerSpawn: [0, 0, 10],
-  ground: { minX: -15, maxX: 15, minZ: -10, maxZ: 30, y: -3 },
+  playerSpawn: at.standAt(960, 860), // where the feet go
+  ground: at.groundWalk([[120, 700], [1800, 700], [1800, 1060], [120, 1060]]), // the floor, as a polygon
   walls: [],
   interactions: [],
 };

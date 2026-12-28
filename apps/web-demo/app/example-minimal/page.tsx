@@ -10,6 +10,7 @@ import {
   useDialogStore,
   act,
   otherwise,
+  sceneAuthoring,
   type GameRuntime,
   type GameSceneConfig,
   type GameItemConfig,
@@ -18,19 +19,17 @@ import {
 import { GameViewport } from "@pointclick-engine/engine-renderer-r3f";
 import { isFastTestMode } from "../lib/fastTestMode";
 
+/** Todas las posiciones son píxeles del fondo (1920x1080): `standAt` es donde van los pies; `boxOver`, una caja que se puede tocar. */
+const at = sceneAuthoring();
+
 /** Escena A: Town-like background con dos spawn points */
 const SCENE_A: GameSceneConfig = {
   id: "minimal-a",
   label: "Minimal Scene A",
   background: "/assets/background/town.jpg",
-  playerSpawn: [3.08, 1.05, 13.44],
-  ground: {
-    minX: -12,
-    maxX: 17,
-    minZ: -15,
-    maxZ: 30,
-    y: -3.25,
-  },
+  playerSpawn: at.standAt(992, 846),
+  // El suelo, trazado sobre el dibujo: por donde pueden ir los pies.
+  ground: at.groundWalk([[400, 760], [1200, 700], [1240, 660], [1440, 660], [1500, 740], [1800, 800], [1800, 1060], [400, 1060]]),
   walls: [],
   interactions: [],
   // Hotspot declarado en la propia escena: con un solo verbo (`look`), un click lo ejecuta
@@ -39,8 +38,8 @@ const SCENE_A: GameSceneConfig = {
     {
       id: "notice",
       label: "notice.label",
-      position: [6.0, 2.6, 13.4],
-      halfSize: [0.7, 1.2, 0.5],
+      // De izquierda a derecha y de arriba abajo; al final, la fila del suelo que tiene debajo.
+      ...at.boxOver(1118, 300, 1236, 575, 700),
       verbs: {
         look: [otherwise(act.setFlag("notice.seen"), act.say("notice.look"))],
       },
@@ -55,7 +54,7 @@ const SCENE_A: GameSceneConfig = {
         interactionId: "trophy-pickup-zone",
         name: "Trophy",
         spriteUrl: "/assets/trophy/trophy.png",
-        worldPosition: [6.5, -2.4, 13.4],
+        worldPosition: at.itemAt(1184, 810),
         canPickup: true,
       },
     },
@@ -64,10 +63,10 @@ const SCENE_A: GameSceneConfig = {
     sceneTransitionOnCollision({
       id: "transition-a-to-b",
       targetSceneId: "minimal-b",
-      position: [2, -1, -12],
-      halfSize: [6, 4, 2],
-      spawnPosition: [0, -1.1, 20],
-      targetPosition: [0, -1.1, 10],
+      ...at.floorZone(1150, 655, 1450, 715),
+      // En la escena B: aparece en el primero y anda hasta el segundo.
+      spawnPosition: at.standAt(960, 928),
+      targetPosition: at.standAt(960, 795),
     }),
   ],
 };
@@ -77,24 +76,17 @@ const SCENE_B: GameSceneConfig = {
   id: "minimal-b",
   label: "Minimal Scene B",
   background: "/assets/background/mazmorra.jpg",
-  playerSpawn: [0, -1.1, 13.44],
-  ground: {
-    minX: -14.4,
-    maxX: 15.8,
-    minZ: -20.6,
-    maxZ: 60.6,
-    y: -3.15,
-  },
+  playerSpawn: at.standAt(960, 840),
+  ground: at.groundWalk([[620, 760], [760, 720], [1480, 720], [1560, 900], [1560, 1060], [500, 1060]]),
   walls: [],
   interactions: [],
   transitions: [
     sceneTransitionOnCollision({
       id: "transition-b-to-a",
       targetSceneId: "minimal-a",
-      position: [0, -2.2, -9],
-      halfSize: [1, 1, 1],
-      spawnPosition: [3.08, 1.05, 13.44],
-      targetPosition: [1.60, -2.10, 14.93],
+      ...at.floorZone(1290, 705, 1480, 740),
+      spawnPosition: at.standAt(992, 846),
+      targetPosition: at.standAt(1050, 900),
     }),
   ],
 };

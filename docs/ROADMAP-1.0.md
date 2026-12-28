@@ -104,18 +104,19 @@ Aseprite, empaquetar para escritorio.
 - **2, suelo por zonas** (`ground.areas`): cerradas, con altura, con guion o puentes ([ADR-0025](decisions/0025-floor-areas-and-volume.md)). El suelo de Queen es de cajas
   enlazadas: su `logic/walk.ts` es ahora `walkBoxes`, del motor.
 - **3, `say` completo**: la voz es parte de la frase, y manda sobre lo que dura. Los tres bocadillos usan lo mismo.
+- **4, escribir en píxeles**: es lo que enseñan la guía, los README, el ejemplo mínimo y la plantilla; `sceneSpace` convierte lo que ya estaba en mundo.
+  Los datos guardados siguen en mundo ([ADR-0019](decisions/0019-pixel-author-space.md)).
 - **5, fase 26**: letra de mapa de bits, preferencias, pantalla completa, guardado con formato propio y `engine-ui` (menús, pantallas antiguas,
   puntero). Las escenas dirigidas y la portada se quedan en cada juego ([ADR-0026](decisions/0026-directed-scenes-stay-in-games.md)).
 - **9, `create-pointclick-game`**: una aventura corta que se termina, con menús, guardado, teclado y su prueba. `npm run smoke:create` la crea y la juega.
-- **10, accesibilidad**: `accessible` y `revealHotspots` ([guía](authoring/16-players-and-accessibility.md)). Falta mando y tamaño de letra.
+- **10, accesibilidad**: `accessible`, `revealHotspots`, mando (`useGamepad`) y tamaño de letra (`textScale`) ([guía](authoring/16-players-and-accessibility.md)).
 - **11, `onLeave` y varios personajes jugables** (`players`, `act.playAs`).
 - **6, física opcional** ([ADR-0024](decisions/0024-swappable-physics.md)): BASS baja de 1.550 a 732 KB; Queen, de 1.942 a 1.124.
 - **Fuera del plano**: cámara propia, personajes de mallas, escaleras y sombras ([guía](authoring/15-floor-areas-and-volume.md), `/lab/stage-3d`).
 
 - [Guía para pasar a la 0.7](releases/migration-0.7.md).
 
-**Quedan** el 4 (escribir solo en píxeles: la plantilla ya lo hace con `sceneAuthoring`, falta que sea lo normal), el 7 (recortar la API) y el 8 (varios
-juegos en una página). El 7 y el 8 rompen código ajeno: esperan a la decisión 2 de la sección 7.
+**Quedan** el 7 (recortar la API) y el 8 (varios juegos en una página). Rompen código ajeno: esperan a la decisión 2 de la sección 7.
 
 ## 6. Riesgos
 

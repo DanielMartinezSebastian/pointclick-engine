@@ -38,22 +38,25 @@ Los fragmentos de la guía están copiados de código que corre:
 Tomado de `example-minimal/page.tsx`. Una escena con un hotspot `notice` cuyo verbo `look` pone un flag y dice una frase:
 
 ```ts
-import { act, otherwise, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { act, otherwise, sceneAuthoring, type GameSceneConfig } from "@pointclick-engine/engine-core";
+
+/** Todas las posiciones son píxeles del fondo (1920x1080): `standAt` es donde van los pies; `boxOver`, una caja que se puede tocar. */
+const at = sceneAuthoring();
 
 const SCENE_A: GameSceneConfig = {
   id: "minimal-a",
   label: "Minimal Scene A",
   background: "/assets/background/town.jpg",
-  playerSpawn: [3.08, 1.05, 13.44],
-  ground: { minX: -12, maxX: 17, minZ: -15, maxZ: 30, y: -3.25 },
+  playerSpawn: at.standAt(992, 846),
+  // El suelo, trazado sobre el dibujo: por donde pueden ir los pies.
+  ground: at.groundWalk([[400, 760], [1200, 700], [1240, 660], [1440, 660], [1500, 740], [1800, 800], [1800, 1060], [400, 1060]]),
   walls: [],
   interactions: [],
   hotspots: [
     {
       id: "notice",
       label: "notice.label",
-      position: [6.0, 2.6, 13.4],
-      halfSize: [0.7, 1.2, 0.5],
+      ...at.boxOver(1118, 300, 1236, 575, 700),
       verbs: {
         look: [otherwise(act.setFlag("notice.seen"), act.say("notice.look"))],
       },

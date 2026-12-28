@@ -2,6 +2,36 @@
 
 Una escena es un objeto `GameSceneConfig` (`packages/engine-core/src/game/runtime/types.ts`). Esta guía cubre lo que añade la 0.6.0: `hotspots`, `npcs` (ver [03](03-dialogues-and-npcs.md)), `initialItems` y `onEnter` (ver [02](02-conditions-and-actions.md) y [04](04-items-and-combining.md)) y las condiciones de las transiciones.
 
+## Coordenadas: escribe en píxeles del fondo
+
+Las posiciones se miden sobre el dibujo (1920×1080), con cualquier programa de imagen. `sceneAuthoring()` las pasa al mundo del motor:
+
+```ts
+const at = sceneAuthoring();
+const HALL: GameSceneConfig = {
+  id: "hall", label: "Hall", background: "/hall.webp",
+  playerSpawn: at.standAt(900, 900),                                               // donde van los pies
+  ground: at.groundWalk([[60, 780], [1860, 780], [1860, 1040], [60, 1040]]),       // el suelo; un segundo argumento, sus agujeros
+  depthScale: at.depthScaleRows({ by: 780, px: 360 }, { by: 1040, px: 470 }),      // lo que mide el personaje al fondo y delante
+  hotspots: [{ id: "door", label: "door", ...at.boxOver(1320, 300, 1600, 780, 785), approach: at.standAt(1460, 830) }],
+  walls: [], interactions: [],
+};
+```
+
+| Para | Función |
+|---|---|
+| Jugador, NPC, `approach`, `walkTo` | `standAt(x, y)`; subido a algo, `standOn(x, y, fila)` |
+| Un hotspot | `boxOver(izquierda, arriba, derecha, abajo, fila)`, con la fila del suelo que tiene debajo |
+| Una salida, un obstáculo | `floorZone(…)`, `floorBlock(…)` |
+| Un ítem en el suelo, una luz | `itemAt(x, y)`, `lightAt(x, y, fila)` y `areaSize(ancho, alto)` |
+| Suelo, máscaras y siluetas | `groundWalk`, `walkArea`, `bgPolygon` |
+
+- Las posiciones guardadas son de mundo: los tipos dicen `GameVec3` y los ejemplos sin fondo (la mini-aventura de las pruebas) lo usan a pelo.
+  Escribe números de mundo solo en una escena con volumen y cámara propia ([15](15-floor-areas-and-volume.md)).
+- **Contenido antiguo en mundo**: `sceneSpace().toPixels(posición, "body" | "item" | "point")` da su píxel, y `toWorld` vuelve
+  ([ADR-0019](../decisions/0019-pixel-author-space.md)). `floor` es la fila del suelo y solo sale si el punto no está apoyado ahí.
+- Con otra cámara o altura del suelo, `sceneAuthoring({ camera, groundY })`. La cámara es una sola (`sceneProjection`): no copies sus números.
+
 ## Hotspots
 
 Un hotspot es una caja clicable con reglas por **verbo**. Tipos reales (`packages/engine-core/src/game/types/index.ts`):
@@ -306,14 +336,6 @@ living: {
 - `glyphs`: caracteres de `charset` (hexadecimal por defecto) que avanzan por `path` a `speed` (unidades normalizadas por segundo), separados `spacing`, cada uno en su carril dentro del ancho. Sin `size`, crecen hacia abajo (perspectiva).
 - `emit`: `count` luces puntuales (hasta 8) que recorren la ruta de `glyphs` (o la de `flow`) y laten un poco. Están a la profundidad del plano (`baseZ`, o el fondo del suelo), así que iluminan la pared y tiñen a los personajes que se acercan. Admiten `profile`, como cualquier luz. Solo se ven si la escena tiene `lighting`, y cuentan para el tope de luces de la calidad, justo después de la del jugador.
 - Con movimiento reducido (`prefers-reduced-motion`) o con la pestaña oculta, todo queda quieto, luces incluidas.
-
-## Coordenadas: escribe en píxeles del fondo
-
-Coloca las cosas mirando el fondo de referencia (1920×1080). El core convierte a mundo con la cámara de la escena:
-
-- `sceneAuthoring()` (21.00b): `standAt(x, y)` pies en un píxel, `standOn(x, y, fila)` subido a algo, `itemAt`, `lightAt(x, y, fila)`, `areaSize`, `walkArea`, `floorZone`, `boxOver`, `depthScaleRows`, `bgPolygon`. Los pies están 0.2 sobre el suelo; jugador y NPCs se guardan por el centro del cuerpo (+0.95).
-- `sceneSpace()` (21.00c, [ADR-0019](../decisions/0019-pixel-author-space.md)): `{ px: [x, y], floor? }` ↔ mundo en las dos direcciones. `floor` es la fila del suelo bajo el punto y solo hace falta si no está apoyado en el suelo en ese píxel.
-- La cámara es una sola (`sceneProjection`, 21.00a): no copies sus números.
 
 ## Colocación en JSON y lógica en TS
 
