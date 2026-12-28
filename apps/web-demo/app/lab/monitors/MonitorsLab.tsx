@@ -2,7 +2,7 @@
 // Los monitores antiguos con una captura de cada juego: cuánta habitación se ve y cómo quedaría una pantalla de tubo.
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
-import { MONITORS, monitorStyle, type MonitorId } from "../../components/monitor/monitors";
+import { MONITORS, monitorStyle, SCENE, type Monitor, type MonitorId } from "../../components/monitor/monitors";
 import { loadBassSettings, setBassPreferences } from "../../demos/bass-ref/bassSettings";
 import { prefer } from "../../demos/queen/preferences";
 import { drawTube, fillZoom, NO_TUBE, SOFT_TUBE, STRONG_TUBE, WHOLE, type Fit, type Tube } from "./tube";
@@ -14,8 +14,9 @@ const GAMES = {
   bass: { name: "Beneath a Steel Sky", image: "/assets/lab/monitors/bass.webp", href: "/demos/bass", rows: 192 },
 } as const;
 type GameId = keyof typeof GAMES;
+const GROUPS: { theme?: GameId; name: string }[] = [{ name: "Generales" }, { theme: "queen", name: GAMES.queen.name }, { theme: "bass", name: GAMES.bass.name }];
 /** Lo que se ve alrededor de la pantalla, en píxeles del dibujo: con el 0 % (como en los juegos), solo la carcasa; con el 100 %, el dibujo entero. */
-const NEAR = { x: 60, y: 55 }, FAR = { x: 455, y: 193 }, INSIDE: [string, string] = ["100cqw", "100cqh"];
+const NEAR = { x: 60, y: 55 }, farOf = ({ screen: [, , w, h] }: Monitor) => ({ x: (SCENE[0] - w) / 2, y: (SCENE[1] - h) / 2 }), INSIDE: [string, string] = ["100cqw", "100cqh"];
 /** El encaje se guarda en este navegador, uno por monitor y juego. */
 const KEY = "lab:monitors:fit", ZOOM: [number, number] = [0.8, 1.6], SHIFT = 0.2, FINE = 0.001;
 const FITS: { key: "zoom" | "x" | "y"; label: string; min: number; max: number }[] = [{ key: "zoom", label: "Tamaño", min: ZOOM[0], max: ZOOM[1] }, { key: "x", label: "Horizontal", min: -SHIFT, max: SHIFT }, { key: "y", label: "Vertical", min: -SHIFT, max: SHIFT }];
@@ -25,7 +26,7 @@ const SLIDERS: [keyof Tube, string][] = [["curve", "Curvatura"], ["lines", "Lín
 
 export default function MonitorsLab() {
   const [id, setId] = useState<MonitorId>("night-pixel"), [game, setGame] = useState<GameId>("queen"), [room, setRoom] = useState(0), [tube, setTube] = useState<Tube>(NO_TUBE);
-  const canvas = useRef<HTMLCanvasElement>(null), monitor = MONITORS[id], { image, rows } = GAMES[game], screen = monitor.screen[2] / monitor.screen[3];
+  const canvas = useRef<HTMLCanvasElement>(null), monitor: Monitor = MONITORS[id], far = farOf(monitor), { image, rows } = GAMES[game], screen = monitor.screen[2] / monitor.screen[3];
   const [fits, setFits] = useState<Record<string, Fit>>({}), [copied, setCopied] = useState(false), which = `${id}/${game}`, chosen = fits[which] ?? WHOLE, dragging = useRef<{ x: number; y: number; fit: Fit } | null>(null);
   useEffect(() => { queueMicrotask(() => { try { setFits(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Fit>); } catch { /* ilegible: todo entero */ } }); }, []);
   const adjust = (change: (now: Fit) => Partial<Fit>) => { setCopied(false); setFits((all) => {
@@ -66,19 +67,22 @@ export default function MonitorsLab() {
       <div className={styles.workspace}>
         <section>
           <div className={styles.stage} data-testid="monitors-stage">
-            <div className={styles.view} style={monitorStyle(monitor, { bezel: { x: mix(NEAR.x, FAR.x), y: mix(NEAR.y, FAR.y) }, room: INSIDE })}>
+            <div className={styles.view} style={monitorStyle(monitor, { bezel: { x: mix(NEAR.x, far.x), y: mix(NEAR.y, far.y) }, room: INSIDE })}>
               <MonitorScene monitor={monitor} />
               <canvas ref={canvas} className={styles.screen} onWheel={wheel} onPointerDown={(e) => { dragging.current = { x: e.clientX, y: e.clientY, fit }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={drag} onPointerUp={() => { dragging.current = null; }} onPointerCancel={() => { dragging.current = null; }} role="img" aria-label={`${GAMES[game].name} en el monitor`} />
             </div>
           </div>
-          <div className={styles.picks} role="group" aria-label="Monitor">
-            {(Object.keys(MONITORS) as MonitorId[]).map((key) => (
-              <button key={key} type="button" aria-pressed={key === id} onClick={() => setId(key)}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img alt="" src={MONITORS[key].image} /><span>{MONITORS[key].names.es}</span>
-              </button>
-            ))}
-          </div>
+          {GROUPS.map(({ theme, name }) => (
+            <div key={name} className={styles.picks} role="group" aria-label={`Monitores: ${name}`}>
+              <h2>{name}</h2>
+              {(Object.entries(MONITORS) as [MonitorId, Monitor][]).filter(([, made]) => made.theme === theme).map(([key, { image, names }]) => (
+                <button key={key} type="button" aria-pressed={key === id} onClick={() => setId(key)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img alt="" src={image} loading="lazy" /><span>{names.es}</span>
+                </button>
+              ))}
+            </div>
+          ))}
         </section>
         <aside aria-label="Controles del monitor">
           <h2>El juego</h2>

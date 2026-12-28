@@ -28,7 +28,7 @@ export default function Queen() {
   const { fill, frame, bare, subtitles, textSpeed } = useSyncExternalStore(onPreferences, preferences, serverPreferences), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
-  const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang);
+  const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
   useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(autosave.load()); setList(slots.list()); }); }, []);

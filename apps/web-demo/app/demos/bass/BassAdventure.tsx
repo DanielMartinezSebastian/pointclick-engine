@@ -364,7 +364,7 @@ function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }
 function Options({ onBack }: { onBack: () => void }) {
   const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView, frame } = useBassPreferences(), frames = frameChoices(lang);
+  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView, frame } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (

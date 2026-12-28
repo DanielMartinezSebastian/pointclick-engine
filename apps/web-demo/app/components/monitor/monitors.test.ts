@@ -14,6 +14,15 @@ it("un marco guardado que ya no existe vuelve al sencillo", () => {
 });
 
 it("los marcos tienen nombre en todos los idiomas de los juegos", () => {
-  const ENGLISH = frameChoices("en").options.map(({ label }) => label);
-  for (const lang of ["es", "fr", "de", "it", "pt", "sv"]) expect([lang, frameChoices(lang).options.filter(({ label }) => ENGLISH.includes(label)).length <= 1]).toEqual([lang, true]);
+  for (const game of ["bass", "queen"] as const) {
+    const ENGLISH = frameChoices("en", game).options.map(({ label }) => label);
+    for (const lang of ["es", "fr", "de", "it", "pt", "sv"]) expect([lang, frameChoices(lang, game).options.filter(({ label }) => ENGLISH.includes(label)).length <= 1]).toEqual([lang, true]);
+  }
+});
+
+it("cada juego ofrece los marcos generales y los suyos, y el elegido aunque sea del otro", () => {
+  const ids = (...args: Parameters<typeof frameChoices>) => frameChoices(...args).options.map(({ id }) => id);
+  expect(ids("es", "queen")).toContain("queen-temple-pixel");
+  expect(ids("es", "queen")).not.toContain("bass-foundry-real");
+  expect(ids("es", "queen", "bass-foundry-real")).toContain("bass-foundry-real");
 });
