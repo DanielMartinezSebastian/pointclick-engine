@@ -14,6 +14,15 @@
   color: var(--menu-text); font: 400 20px/1.15 var(--menu-font); touch-action: manipulation; user-select: none;
 }
 .dim { background: #0b0b0dc7; }
+/* Apartado para enseñar lo de detrás: queda entera la opción que lo ha cambiado, y lo demás, apenas insinuado, se puede tocar. */
+.layer, .layer .panel, .layer .panel * { transition: opacity 0.18s, background-color 0.18s; }
+.layer[data-peek] { background-color: #0000; }
+.layer:has(~ .layer[data-peek]) { visibility: hidden; }
+.layer[data-peek] .panel { border-image-source: linear-gradient(#0000, #0000); background: none; filter: none; }
+.layer[data-peek] .section { border-color: #0000; background: none; }
+.layer[data-peek] .panel > :not(:has([data-peeking])), .layer[data-peek] .panel :has([data-peeking]) > :not([data-peeking], :has([data-peeking])) { opacity: 0.16; }
+.layer[data-peek] [data-peeking] { padding: 0 14px; background: var(--menu-panel); box-shadow: 0 0 0 2px var(--menu-accent), 0 6px 20px #000c; }
+@media (prefers-reduced-motion: reduce) { .layer, .layer .panel, .layer .panel * { transition: none; } }
 /* Lo elegido se enciende con las piezas del tema; el marco y el destello del navegador no salen nunca. */
 .layer, .layer * { -webkit-tap-highlight-color: transparent; }
 .layer *:focus { outline: none; }

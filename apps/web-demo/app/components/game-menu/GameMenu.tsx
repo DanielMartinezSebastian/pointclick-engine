@@ -1,11 +1,14 @@
 "use client";
 // Piezas de un menú de juego: capas con foco y teclado, marco, botones, ranuras de guardado, ajustes y avisos.
 // No saben de ningún juego: los textos llegan por props y el aspecto, por variables CSS (ver gameMenu.module.css).
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { SaveSlot } from "@pointclick-engine/engine-core";
 import own from "./gameMenu.module.css";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)";
+
+/** Aparta la capa para que se vea lo que hay detrás, o la vuelve a poner delante. */
+const PeekContext = createContext<(on: boolean) => void>(() => undefined);
 
 /**
  * Una capa del menú. La de arriba (`active`) se queda el teclado: Escape vuelve, las flechas mueven el foco y ninguna
@@ -14,7 +17,7 @@ const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:
 export function MenuLayer({ label, active, onBack, dim = true, className = "", children }: {
   label: string; active: boolean; onBack?: () => void; dim?: boolean; className?: string; children: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), [peek, setPeek] = useState(false);
   const back = useRef(onBack);
   useEffect(() => { back.current = onBack; }, [onBack]);
   useEffect(() => {
@@ -39,9 +42,11 @@ export function MenuLayer({ label, active, onBack, dim = true, className = "", c
     // Mientras se escribe el nombre de la partida, el ratón no se lleva el foco.
     if (el && el !== document.activeElement && !document.activeElement?.matches("input:not([type=range])")) el.focus({ preventScroll: true });
   };
+  // Tocar cualquier otra cosa devuelve el menú; lo que ha enseñado el fondo sigue a mano.
+  const settle = (e: { target: EventTarget }) => { if (peek && !(e.target as Element).closest("[data-peeking]")) setPeek(false); };
   return (
-    <div ref={ref} onPointerOver={point} className={`${own.layer} ${dim ? own.dim : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} inert={!active}>
-      {children}
+    <div ref={ref} onPointerOver={point} onPointerDownCapture={settle} onClickCapture={settle} onChangeCapture={settle} data-peek={(peek && active) || undefined} className={`${own.layer} ${dim ? own.dim : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} inert={!active}>
+      <PeekContext value={setPeek}>{children}</PeekContext>
     </div>
   );
 }
@@ -164,13 +169,13 @@ export function MenuSlider({ label, value, onChange, disabled }: { label: string
 export function MenuToggle({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (value: boolean) => void }) {
   return <div className={own.row}><span>{label}{note && <small>{note}</small>}</span><button type="button" role="switch" aria-checked={value} aria-label={label} className={own.toggle} onClick={() => onChange(!value)} /></div>;
 }
-/** Una opción entre muchas: se enseña la elegida, y dos flechas (o las del teclado) pasan a las demás. */
-export function MenuSelect<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (value: T) => void }) {
-  const at = options.findIndex((o) => o.id === value);
-  const move = (step: number) => onChange(options[(at + step + options.length) % options.length]!.id);
+/** Una opción entre muchas: se enseña la elegida, y dos flechas (o las del teclado) pasan a las demás. `reveals`: cambia algo de detrás del menú, que se aparta para verlo. */
+export function MenuSelect<T extends string>({ label, options, value, onChange, reveals = false }: { label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (value: T) => void; reveals?: boolean }) {
+  const at = options.findIndex((o) => o.id === value), peek = useContext(PeekContext);
+  const move = (step: number) => { peek(reveals); onChange(options[(at + step + options.length) % options.length]!.id); };
   const onKeyDown = (e: ReactKeyboardEvent) => { if (e.key === "ArrowLeft") move(-1); else if (e.key === "ArrowRight") move(1); };
   return (
-    <div className={own.row} role="group" aria-label={label}><span>{label}</span>
+    <div className={own.row} role="group" aria-label={label} data-peeking={reveals || undefined}><span>{label}</span>
       <span className={own.choice} onKeyDown={onKeyDown}>
         <button type="button" aria-label={`${label}: ${options.at(at - 1)!.label}`} onClick={() => move(-1)}>&lt;</button>
         <b role="status">{options[at]?.label}</b>

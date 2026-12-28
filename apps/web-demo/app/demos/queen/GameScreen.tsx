@@ -16,7 +16,7 @@ import { Control } from "./Controls";
 import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { GameText } from "./GameText";
 import { Answers, Command } from "./PanelText";
-import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
+import { onPreferences, prefer, preferences, serverPreferences, useFill } from "./preferences";
 import { audio, isMusic, playNoise, playSong, recording, resumeMusic, silence, voices } from "./sound";
 import type { Strings } from "./strings";
 import own from "./queen.module.css";
@@ -186,7 +186,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
 
   // ── Cámara ──
   const fitRef = useRef<HTMLDivElement>(null), roomRef = useRef<HTMLDivElement>(null), touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), veilRef = useRef<HTMLCanvasElement>(null);
-  const { fill, bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
+  const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences);
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], deadZone: 0, smoothing: 0.12 }), [columns, rows]);
   const screen = useFullscreen(), zoom = useRef(1), wheel = useRef({ left: 0, x: 0, y: 0 });
@@ -339,7 +339,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}
         <span className={own.mouseOnly}>
-          <Control icon={fill ? "shrink" : "extend"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => prefer({ fill: !fill })} />
+          <Control icon={fill ? "shrink" : "extend"} label={fill ? t.original : t.fill} aria-pressed={fill} onClick={() => setFill(!fill)} />
           <Control icon="hide" label={t.bare} onClick={() => strip(true)} />
         </span>
         {screen.can && <Control icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} aria-pressed={screen.on} data-testid="queen-full" onClick={() => void toggleFullscreen()} />}

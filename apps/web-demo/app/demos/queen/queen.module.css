@@ -112,11 +112,24 @@
   .page[data-bare] .game::before, .page[data-bare] .bar { display: none; }
 }
 @media (pointer: coarse) { .mouseOnly, .cursor { display: none; } }
-/* Un móvil tumbado: los mandos, en la columna que sobra a la derecha. */
+@media (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (min-height: 501px) { .viewChoice { display: none; } }
+/* Un móvil tumbado con la sala entera: los mandos, en la columna que sobra a la derecha. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .page, .page[data-fill] { --bar: 0px; --edge: 0px; --w: min(calc(100vw - 2 * (124px + env(safe-area-inset-right))), calc(100dvh * 320 / (202 * 1.2))); }
+  .page:not([data-fill]) { --bar: 0px; --edge: 0px; --w: min(calc(100vw - 2 * (124px + env(safe-area-inset-right))), calc(100dvh * 320 / (202 * 1.2))); }
   .game::before { display: none; }
-  .page .bar, .page[data-fill] .bar { position: fixed; right: calc(6px + env(safe-area-inset-right)); top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); width: 112px; }
+  .page:not([data-fill]) .bar { position: fixed; right: calc(6px + env(safe-area-inset-right)); top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); width: 112px; }
+}
+
+/* Y llenándolo, que es lo normal (`useFill`): un panel bajo con los verbos separados para el dedo, y la orden escrita sobre la sala. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .page[data-fill] { --w: 108dvh; }
+  .page[data-fill] .bar { right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
+  .game[data-fill] .command { position: relative; z-index: 8; margin-top: calc(var(--py) * -13); background: none; pointer-events: none; }
+  .game[data-fill] .panel { box-sizing: border-box; grid-template-columns: calc(46px * 8) auto minmax(0, 1fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .game[data-fill] .verbs { background: #2a2b38; }
+  .game[data-fill] .verbs button { justify-self: center; width: calc(var(--px) * 20); }
+  .game[data-fill] .arrows { display: none; }
+  .game[data-fill] .items button { flex-basis: 56px; }
 }
 
 /* En un móvil en vertical sobra alto: la sala crece y sigue a Joe, y los verbos y objetos tienen el tamaño de un dedo. */

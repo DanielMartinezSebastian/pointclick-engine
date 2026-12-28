@@ -29,6 +29,7 @@ import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
+import { MonitorPreview } from "../../components/monitor/MonitorScene";
 import { frameChoices } from "../../components/monitor/monitors";
 import { ScreenEffect, ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { BassCursor } from "../bass-ref/BassCursor";
@@ -269,6 +270,7 @@ export default function BassAdventure() {
         </div></div>
       )}
       {(stage === "title" || stage === "death") && <Backdrop />}
+      {stage === "title" && panels.at(-1) === "options" && <MonitorPreview frame={preferences.frame} picture="/assets/lab/monitors/bass.webp" />}
       {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
       {stage === "title" && (
         <MenuLayer key={String(saved !== null)} label={t.mainMenu} active={!top} dim={false} className={theme.title}>
@@ -388,7 +390,7 @@ function Options({ onBack }: { onBack: () => void }) {
           <MenuToggle label={t.subtitles} value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
           <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
           {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
-          {desktop && <MenuSelect label={frames.label} options={frames.options} value={frame} onChange={(id) => setBassPreferences({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
+          {desktop && <MenuSelect reveals label={frames.label} options={frames.options} value={frame} onChange={(id) => setBassPreferences({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
           <ScreenSettings lang={lang} choice={{ screen, tint, strength }} sample="/assets/lab/monitors/bass.webp" onChange={setBassPreferences} />
           {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
           <p className={theme.lead}>{t.kept}</p>
