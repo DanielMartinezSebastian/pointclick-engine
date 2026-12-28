@@ -26,6 +26,11 @@ import { createNpcMotionController } from "../narrative/npcMotion";
 import { registerCombineCommands } from "../narrative/combine";
 import { registerHotspotCommands } from "../narrative/hotspots";
 import { wireGroundAreas } from "../narrative/groundTriggers";
+import { registerPlayerSwitch } from "../narrative/playerSwitch";
+import { pickBranch } from "../narrative/branches";
+import { getConditionContext } from "../narrative/conditions";
+import { getPartyState } from "../state/partyStore";
+import { isRestoringSnapshot } from "../state/saveGame";
 import { DEFAULT_VERBS, getVerbState } from "../state/verbStore";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
@@ -50,6 +55,7 @@ function runContentValidation(config: GameRuntimeConfig): void {
     ...(config.dialogues ? { dialogues: config.dialogues } : {}),
     ...(config.dialogKeys ? { dialogKeys: config.dialogKeys } : {}),
     ...(config.verbs ? { verbs: config.verbs } : {}),
+    ...(config.players ? { players: config.players } : {}),
     ...(config.handlerNames ? { handlers: config.handlerNames } : {}),
     ...(config.playerLight ? { playerLight: config.playerLight } : {}),
   });
@@ -153,6 +159,17 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     getItem: (id) => itemRegistry.get(id),
   });
   registerInventoryCommands(commands, emitEvent);
+  getPartyState().reset(config.players?.[0]?.id ?? null);
+  registerPlayerSwitch(commands, { players: config.players ?? [], getItem: (id) => itemRegistry.get(id), emit: emitEvent });
+  // `onLeave` de la escena que se deja, en su propio carril: no espera a la entrada de la nueva ni la retrasa.
+  let shownScene = useSceneStore.getState().sceneId;
+  const offLeave = bus.on<{ sceneId: string }>("scene:changed", ({ sceneId }) => {
+    const left = shownScene;
+    shownScene = sceneId;
+    if (!left || left === sceneId || isRestoringSnapshot()) return;
+    const script = pickBranch(sceneRegistry.get(left)?.onLeave, { ...getConditionContext(), sceneId: left });
+    if (script) sequencer.run(script, { lane: `leave:${left}` });
+  });
   const unwireGroundAreas = wireGroundAreas(emitEvent, (s) => { sequencer.run(s, { interrupt: true }); });
 
   const runtime: GameRuntime = {
@@ -188,6 +205,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
       npcMotion.dispose();
       unwireWorldState();
       unwireGroundAreas();
+      offLeave();
       unregisterExecutors();
       offTransitionTriggered();
       offCurtain();

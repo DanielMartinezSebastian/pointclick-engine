@@ -98,6 +98,30 @@ try {
   check("el mozo, también de mallas, baja la escalera", near(porter ?? [0, 0, 0], [6.5, 0.95, 3.6]), String(porter));
   await shot("5b-mozo");
 
+  // Dos personajes, y sin ratón.
+  await page.waitForTimeout(3500);
+  await page.getByRole("button", { name: "Manejar al mozo" }).click();
+  await page.waitForTimeout(700);
+  check("se pasa a manejar al mozo, donde estaba", near(await at(), [6.5, 0.95, 3.6], 0.2), String(await at()));
+  check("y el otro espera donde se quedó", near(await page.evaluate(() => window.stage.npc("walker")) ?? [0, 0, 0], [4.4, 3.35, -4], 0.3), String(await page.evaluate(() => window.stage.npc("walker"))));
+  await page.getByText("Qué se puede tocar").click();
+  await page.waitForTimeout(300);
+  await shot("5c-nombres");
+  await page.getByText("Qué se puede tocar").click();
+  await page.getByRole("button", { name: "Manejar al paseante" }).click();
+  await page.waitForTimeout(500);
+  await run([{ walkTo: [-2, 0.95, 0] }]);
+  await page.locator("header a").last().focus();
+  await page.keyboard.press("Tab");
+  check("con Tab se llega a las cosas de la escena", (await page.evaluate(() => document.activeElement?.textContent)) === "Palanca", await page.evaluate(() => document.activeElement?.textContent));
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => /palanca/i.test(document.querySelector("[aria-live]")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
+  check("con Intro se usa, y lo que dice lo lee un lector de pantalla", /verja/.test(await page.locator("[data-hotspot-buttons] [aria-live]").textContent() ?? ""), await page.locator("[data-hotspot-buttons] [aria-live]").textContent());
+  await page.waitForTimeout(4500);
+
   const rapier = async () => (await Promise.all(scripts.map((r) => r.text().catch(() => "")))).some((t) => t.includes("RigidBodySet"));
   check("sin barriles no se descarga Rapier", !(await rapier()));
   await page.getByText("Ver las zonas").click();

@@ -1,4 +1,4 @@
-import { act, otherwise, type DialogDictionary, type GameSceneConfig, type GameVec2, type GameVerb, type GroundArea } from "@pointclick-engine/engine-core";
+import { act, otherwise, type DialogDictionary, type GamePlayerConfig, type GameSceneConfig, type GameVec2, type GameVerb, type GroundArea } from "@pointclick-engine/engine-core";
 
 const box = (x0: number, z0: number, x1: number, z1: number): GameVec2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
@@ -31,13 +31,19 @@ export const VERBS: GameVerb[] = [
   { id: "look" },
 ];
 
+/** Se puede manejar a los dos; el que no, espera donde se le dejó. */
+export const PLAYERS: GamePlayerConfig[] = [{ id: "walker" }, { id: "porter", position: [3, DOCK.height + 0.95, -4] }];
+
 export const TEXTS: Record<string, DialogDictionary> = {
   es: {
     "stage.verb.pull": { phrases: ["Tirar"] },
     "stage.cant": { phrases: ["De eso no se puede tirar."] },
+    "stage.lever.name": { phrases: ["Palanca"] },
     "stage.lever": { phrases: ["Una palanca. Seguro que mueve la verja."] },
     "stage.pull": { phrases: ["¡La verja se abre!"] },
     "stage.pulled": { phrases: ["Ya está abierta."] },
+    "stage.walker": { phrases: ["Paseante"] },
+    "stage.walker.hi": { phrases: ["Aquí te espero."] },
     "stage.porter": { phrases: ["Mozo"] },
     "stage.porter.dark": { phrases: ["Con esta oscuridad no bajo ni loco."] },
     "stage.porter.thanks": { phrases: ["¡Luz! Ya puedo bajar."] },
@@ -47,9 +53,12 @@ export const TEXTS: Record<string, DialogDictionary> = {
   en: {
     "stage.verb.pull": { phrases: ["Pull"] },
     "stage.cant": { phrases: ["I can't pull that."] },
+    "stage.lever.name": { phrases: ["Lever"] },
     "stage.lever": { phrases: ["A lever. It must move the gate."] },
     "stage.pull": { phrases: ["The gate is opening!"] },
     "stage.pulled": { phrases: ["It's already open."] },
+    "stage.walker": { phrases: ["Walker"] },
+    "stage.walker.hi": { phrases: ["I'll wait here."] },
     "stage.porter": { phrases: ["Porter"] },
     "stage.porter.dark": { phrases: ["I'm not going down in the dark."] },
     "stage.porter.thanks": { phrases: ["Light! Now I can go down."] },
@@ -65,13 +74,13 @@ export const STAGE: GameSceneConfig = {
   ground: { minX: -9.6, maxX: 9.6, minZ: -6.5, maxZ: 6.5, y: FLOOR_Y, walkSpeed: [4.5, 4.5], walkable: { outline: box(-9, -5, 9, 5), clearance: [0.35, 0.35] }, areas: AREAS },
   walls: [], interactions: [],
   hotspots: [{
-    id: "lever", label: "stage.lever", position: [LEVER[0], LEVER[1], LEVER[2]], halfSize: [0.5, 0.8, 0.4], approach: [LEVER[0], 0.95, LEVER[2] + 1], approachFacing: "north", defaultVerb: "pull",
+    id: "lever", label: "stage.lever.name", position: [LEVER[0], LEVER[1], LEVER[2]], halfSize: [0.5, 0.8, 0.4], approach: [LEVER[0], 0.95, LEVER[2] + 1], approachFacing: "north", defaultVerb: "pull",
     verbs: {
       pull: [{ when: { flag: "gate.open" }, do: [act.say("stage.pulled")] }, otherwise(act.setFlag("gate.open"), act.say("stage.pull"))],
       look: [otherwise(act.say("stage.lever"))],
     },
   }],
-  npcs: [{
+  npcs: [{ id: "walker", name: "stage.walker", characterId: "walker", position: [0, 0.95, 3], height: 2, verbs: { talk: [otherwise(act.say("stage.walker.hi", "walker"))] } }, {
     id: "porter", name: "stage.porter", characterId: "porter", position: [3, DOCK.height + 0.95, -4], facing: "south", moveSpeed: 3, height: 2, approach: [4.4, DOCK.height + 0.95, -4], approachFacing: "west",
     verbs: { talk: [
       { when: { not: { flag: "lamp.on" } }, do: [act.say("stage.porter.dark", "porter")] },

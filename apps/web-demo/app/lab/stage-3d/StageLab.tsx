@@ -9,11 +9,12 @@ const StageScene = dynamic(() => import("./StageScene"), { ssr: false });
 const TOGGLES: { key: keyof StageOptions; title: string; note: string }[] = [
   { key: "model", title: "Personaje en 3D", note: "Un componente en lugar del sprite: anda, se gira y habla." },
   { key: "barrels", title: "Barriles con peso", note: "Descarga Rapier y cambia la física del juego. Empújalos." },
+  { key: "names", title: "Qué se puede tocar", note: "Los nombres, encima de cada cosa. También se juega con Tab e Intro." },
   { key: "debug", title: "Ver las zonas", note: "Azul: a otra altura. Rojo: cerrada. Amarillo: con guion." },
 ];
 
 export default function StageLab() {
-  const [options, setOptions] = useState<StageOptions>({ model: true, barrels: false, debug: false });
+  const [options, setOptions] = useState<StageOptions>({ model: true, barrels: false, names: false, debug: false });
   return (
     <main className={styles.lab}>
       <header><div><p>Point & Click / Laboratorio de escena</p><h1>Fuera del plano.</h1></div><nav><a href="/lab">Todos los labs ↗</a><a href="/demos">Demos ↗</a></nav></header>

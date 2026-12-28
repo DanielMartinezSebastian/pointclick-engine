@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createGameRuntime, getGameRuntime, getI18nStore, getSceneState, getWorldState, registerDictionary, resetGameState, useDialogStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getGameRuntime, getI18nStore, getSceneState, getWorldState, registerDictionary, resetGameState, useDialogStore, usePartyStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { GameViewport, modelCharacter, PLACEHOLDER_CHARACTER, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
-import { STAGE, TEXTS, VERBS } from "../../../lab-content/stage-3d/scene";
+import { PLAYERS, STAGE, TEXTS, VERBS } from "../../../lab-content/stage-3d/scene";
+import styles from "./stage.module.css";
 import { FollowCamera, Porter, StageSet, Walker } from "./StageSet";
 
-export type StageOptions = { model: boolean; barrels: boolean; debug: boolean };
+export type StageOptions = { model: boolean; barrels: boolean; names: boolean; debug: boolean };
 
-const WALKER = modelCharacter("walker", Walker), CHARACTERS = { porter: modelCharacter("porter", Porter) };
+const WALKER = modelCharacter("walker", Walker), PORTER = modelCharacter("porter", Porter);
 /** El sprite de siempre, a la altura del muñeco. */
 const FLAT: CharacterDefinition = { ...PLACEHOLDER_CHARACTER, size: [1.05, 1.05] };
 
-export default function StageScene({ model, barrels, debug }: StageOptions) {
+const SOLID = { walker: WALKER, porter: PORTER }, MIXED = { walker: FLAT, porter: PORTER };
+
+export default function StageScene({ model, barrels, names, debug }: StageOptions) {
+  const playing = usePartyStore((s) => s.active);
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   // Rapier solo se descarga si se piden los barriles.
   const [heavy, setHeavy] = useState<typeof import("./Barrels") | null>(null);
@@ -22,7 +26,7 @@ export default function StageScene({ model, barrels, debug }: StageOptions) {
     useDialogStore.getState().dismiss();
     for (const [locale, texts] of Object.entries(TEXTS)) registerDictionary(locale, texts);
     getI18nStore().hydrate({ locale: "es", availableLocales: ["es"] }); // como el resto de la página
-    const created = createGameRuntime({ scenes: [STAGE], verbs: VERBS, rules: Object.entries(TEXTS.es!).map(([key, { phrases }]) => ({ key, phrases })) });
+    const created = createGameRuntime({ scenes: [STAGE], verbs: VERBS, players: PLAYERS, rules: Object.entries(TEXTS.es!).map(([key, { phrases }]) => ({ key, phrases })) });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el viewport solo monta con el runtime creado
     setRuntime(created);
     // Para las pruebas en navegador.
@@ -32,7 +36,8 @@ export default function StageScene({ model, barrels, debug }: StageOptions) {
   if (!runtime || (barrels && !heavy)) return null;
   const physics = barrels ? heavy!.rapierPhysics : undefined;
   return (
-    <GameViewport key={barrels ? "heavy" : "plain"} runtime={runtime} initialSceneId={STAGE.id} layout="container" character={model ? WALKER : FLAT} characters={CHARACTERS}
+    <GameViewport key={barrels ? "heavy" : "plain"} runtime={runtime} initialSceneId={STAGE.id} layout="container" characters={model ? SOLID : MIXED} accessible revealHotspots={names}
+      overlay={<button type="button" className={styles.swap} onClick={() => runtime.executeCommand({ type: "player:switch", playerId: playing === "porter" ? "walker" : "porter" })}>{playing === "porter" ? "Manejar al paseante" : "Manejar al mozo"}</button>}
       camera={<FollowCamera />} shadows physics={physics} debug={debug} spriteRuntimeProps={{ showDebugGround: debug }}>
       <StageSet />
       {barrels && heavy && <heavy.Barrels />}

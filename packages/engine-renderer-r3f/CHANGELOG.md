@@ -23,6 +23,8 @@ Requires `@pointclick-engine/engine-core` ^0.7.0.
 
 ### Added and improved
 
+- **Playing without a mouse**: `accessible` puts a real button on everything that can be touched (Tab and Enter), and screen readers read
+  names and lines. `revealHotspots` shows all the names.
 - **Voices**: `voice={createSpeechVoice(settings, voiceFiles("/voices"))}` on the viewport. A line lasts as long as its recording, or as its text asks
   if there is none or it cannot be heard; a click cuts both. `useSpokenLine` gives the same to a bubble of your own.
 - `useFullscreen`, `useMediaQuery`, `usePreferences`, `<BitmapText>` and `renderBitmapText`.

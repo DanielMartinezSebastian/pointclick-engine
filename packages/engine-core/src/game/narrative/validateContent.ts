@@ -155,6 +155,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
     // `interactionId` de un item colocado es una etiqueta libre (p. ej. la de su recogida): no se valida.
   });
   scanBranches(ctx, scene.onEnter, `${base} > onEnter`, scope);
+  scanBranches(ctx, scene.onLeave, `${base} > onLeave`, scope);
   validateOverlays(ctx, scene, base);
   // Muros que se abren con el estado (`when`): su condición se valida como las demás.
   (scene.walls ?? []).forEach((wall, i) => scanCondition(ctx, wall.when, `${base} > walls[${i}].when`, scope));
@@ -287,6 +288,11 @@ export function validateContent(content: GameContent): ContentIssue[] {
   for (const dlg of dialogues) validateDialogue(ctx, dlg);
   for (const item of items) validateItem(ctx, item);
   checkDuplicates(ctx, "verbo", "verbs", (content.verbs ?? []).map((v) => v.id));
+  checkDuplicates(ctx, "personaje jugable", "players", (content.players ?? []).map((p) => p.id));
+  for (const { id, sceneId, items: carried } of content.players ?? []) {
+    if (sceneId !== undefined) refScene(ctx, sceneId, `player:${id}`, "sceneId");
+    for (const itemId of carried ?? []) { refItem(ctx, itemId, `player:${id} > items`, "items"); ctx.provided.add(itemId); }
+  }
   for (const verb of content.verbs ?? []) scanBranches(ctx, verb.fallback, `verb:${verb.id} > fallback`);
   validatePlayerLight(ctx, content.playerLight);
   globalWarnings(ctx);

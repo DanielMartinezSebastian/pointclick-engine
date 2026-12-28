@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Several playable characters**: `players`, `act.playAs` and `player:switch`. Each keeps their scene, place and inventory; the ones not being
+  played stand where they were left. Saved with the game.
+- `onLeave` on scenes.
 - **Voice is part of `say`**: `act.say(key, speaker, { voice, ms })`, `voice` on dialogue nodes and `voices` on rules (one per phrase). Without a
   name, the recording is that of the key. `dialog:triggered` and the dialog store carry it.
 - `createPreferences`: validated player settings that survive broken or unavailable storage.

@@ -1,5 +1,5 @@
 import type { DialogueDefinition } from "./dialogueTypes";
-import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
+import type { GameItemConfig, GamePlayerConfig, GameSceneConfig } from "../runtime/types";
 import type { GameVerb, PlayerLight } from "../types";
 
 /** Una incidencia del contenido: un error rompe el juego, un aviso huele mal. */
@@ -17,6 +17,8 @@ export interface GameContent {
   scenes: GameSceneConfig[];
   items: GameItemConfig[];
   dialogues?: DialogueDefinition[];
+  /** Los personajes jugables (`GameRuntimeConfig.players`). */
+  players?: readonly GamePlayerConfig[];
   /** Los verbos del juego (`GameRuntimeConfig.verbs`). Por defecto, hablar, usar y mirar. */
   verbs?: readonly GameVerb[];
   /** Claves de dialogo conocidas; si se pasa, se validan las claves de `say`, `label`, `line` y `text`. */

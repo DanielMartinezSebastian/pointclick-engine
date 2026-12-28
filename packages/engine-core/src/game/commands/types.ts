@@ -16,6 +16,8 @@ export type GameCommand =
   | { type: "player:move"; position: GameVec3 }
   | { type: "player:place"; position: GameVec3 } // lo coloca alli sin andar
   | { type: "player:stop" }
+  /** Pasa a manejar a otro personaje (`GameRuntimeConfig.players`). */
+  | { type: "player:switch"; playerId: string }
   | { type: "player:walkTo"; position: GameVec3; through?: boolean }
   // Inventory
   | { type: "inventory:toggle" }

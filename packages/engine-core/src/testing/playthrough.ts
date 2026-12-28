@@ -164,6 +164,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       ...(content.dialogues ? { dialogues: content.dialogues } : {}),
       ...(content.dialogKeys ? { dialogKeys: content.dialogKeys } : {}),
       ...(content.verbs ? { verbs: content.verbs } : {}),
+      ...(content.players ? { players: content.players } : {}),
       ...(handlerNames ? { handlerNames } : {}),
       storage: memoryStorage(),
       clock,

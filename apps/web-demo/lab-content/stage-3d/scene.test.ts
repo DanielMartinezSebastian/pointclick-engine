@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
-import { STAGE, TEXTS, VERBS } from "./scene";
+import { PLAYERS, STAGE, TEXTS, VERBS } from "./scene";
 
-const CONTENT = { scenes: [STAGE], items: [], verbs: VERBS, dialogKeys: new Set(Object.keys(TEXTS.es!)) };
+const CONTENT = { scenes: [STAGE], items: [], verbs: VERBS, players: PLAYERS, dialogKeys: new Set(Object.keys(TEXTS.es!)) };
 
 test("el muelle es válido, y sus textos están en los dos idiomas", () => {
   expect(validateContent(CONTENT)).toEqual([]);

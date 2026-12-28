@@ -6,6 +6,7 @@
 .lab a { color: #ffc45f; text-decoration: none; }
 .workspace { max-width: 1680px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .stage { position: relative; aspect-ratio: 16 / 9; background: #0f0f10; overflow: hidden; border: 1px solid #55546f; touch-action: none; }
+.swap { position: absolute; left: 12px; bottom: 12px; z-index: 3; min-height: 40px; padding: 8px 14px; border: 1px solid #ffb52e; border-radius: 4px; background: #2a2640; color: #fff8e0; font: inherit; cursor: pointer; }
 .lab aside { padding: 22px; background: #2a2640; border: 1px solid #55546f; }
 .lab h2 { margin: 0 0 12px; font: 26px/1.1 var(--font-pixel), monospace; }
 .lab aside p { margin: 0 0 12px; }
@@ -14,6 +15,6 @@
 .toggle input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #ffb52e; }
 .toggle b { display: block; }
 .toggle span { color: #cfc6e2; font-size: 13px; }
-.lab :is(a, input):focus-visible { outline: 2px solid #ffc45f; outline-offset: 3px; }
+.lab :is(a, input, button):focus-visible { outline: 2px solid #ffc45f; outline-offset: 3px; }
 @media (max-width: 1000px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .stage { aspect-ratio: 4 / 5; } }

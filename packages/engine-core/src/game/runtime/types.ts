@@ -52,6 +52,11 @@ export type GameSceneConfig = {
   initialItems?: SceneInitialItem[];
   /** Ramas de entrada declarativas (se conservan al registrar la escena). */
   onEnter?: Branch[];
+  /**
+   * Ramas al salir hacia otra escena: poner marcas, recoger algo. Corre a la vez que se entra en la nueva, así que no es sitio para hablar
+   * ni andar. No corre al cargar una partida.
+   */
+  onLeave?: Branch[];
   /** Capas condicionales sobre el fondo (se conservan al registrar la escena). */
   overlays?: SceneOverlay[];
   /** Luz de la escena (se conserva al registrar la escena). */
@@ -103,6 +108,15 @@ export type GameItemRule = {
   pickupSuccessDialogKey?: string;
   pickupBlockedDialogKey?: string;
   dropSoundUrl?: string;
+};
+
+/** Un personaje jugable: quién es y, la primera vez que se le maneja, dónde está y qué lleva. */
+export type GamePlayerConfig = {
+  /** Su aspecto es el de `characters[id]` en el visor. */
+  id: string;
+  sceneId?: string;
+  position?: GameVec3;
+  items?: string[];
 };
 
 /** Configuración de ítem registrable via API pública. */
@@ -212,6 +226,8 @@ export type GameRuntimeConfig = {
   rules?: GameRuleConfig[];
   /** Arboles de dialogo (conversaciones); se registran igual que escenas e items. */
   dialogues?: DialogueDefinition[];
+  /** Los personajes jugables, si hay más de uno (`act.playAs`). Se empieza con el primero. */
+  players?: readonly GamePlayerConfig[];
   /** Los verbos del juego, por preferencia. Por defecto, hablar, usar y mirar (`DEFAULT_VERBS`). */
   verbs?: readonly GameVerb[];
   /** Adapter de UI para inventory. Si no se pasa, inventory:toggle usa el store del core (useInventoryUiStore). */

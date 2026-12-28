@@ -40,6 +40,7 @@ export type Action =
   // Con `sceneId`, `facing` lo deja mirando hacia allí al llegar (fnTurnTo tras un getTo en BASS).
   | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing }
   | { placePlayer: GameVec3 } // coloca al jugador sin andar (tras una animacion que lo ha desplazado)
+  | { playAs: string } // pasa a manejar a otro personaje
   // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
   | { face: NpcFacing };
 
@@ -100,6 +101,11 @@ export const act = {
   uncover: (): Action => ({ uncover: true }),
   walkTo: (position: GameVec3, options: { through?: boolean } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
+  /**
+   * Pasa a manejar a otro de los `players`, donde se quedó y con lo suyo. Si está en otra escena, cambia a ella (entre `act.cover` y
+   * `act.uncover`, si se quiere un fundido).
+   */
+  playAs: (playerId: string): Action => ({ playAs: playerId }),
   wait: (ms: number): Action => ({ wait: ms }),
   playSfx: (url: string): Action => ({ playSfx: url }),
   lockInput: (locked: boolean): Action => ({ lockInput: locked }),

@@ -1,3 +1,4 @@
+import { usePartyStore, type PartyMember } from "./partyStore";
 import type { GameVec3, InventorySlotsState, PlacedSceneItem } from "../types";
 import { sceneRegistry, toRuntimeScene } from "../runtime/registry";
 import type { KeyValueStoragePort } from "./gameStatePersistence";
@@ -30,6 +31,8 @@ export interface GameSnapshot {
   seededSceneIds: string[];
   flags: Record<string, FlagValue>;
   visitedSceneIds: string[];
+  /** Los personajes jugables, si hay más de uno. */
+  party?: { active: string; members: Record<string, PartyMember> };
   /** Estado propio del host (p. ej. puertas de la demo). Opaco para el core. */
   extra?: Record<string, unknown>;
 }
@@ -55,6 +58,8 @@ export function captureSnapshot(extra?: Record<string, unknown>): GameSnapshot {
     flags: { ...world.flags },
     visitedSceneIds: [...world.visitedSceneIds],
   };
+  const { active, members } = usePartyStore.getState();
+  if (active !== null) snapshot.party = cloneJson({ active, members });
   if (extra) snapshot.extra = extra;
   return snapshot;
 }
@@ -67,6 +72,15 @@ export function captureSnapshot(extra?: Record<string, unknown>): GameSnapshot {
  * (el resto del estado ya queda restaurado).
  */
 export function applySnapshot(snapshot: GameSnapshot): boolean {
+  restoring = true;
+  try { return restore(snapshot); } finally { restoring = false; }
+}
+
+let restoring = false;
+/** Se está poniendo una partida guardada: cambiar de escena no es salir de la anterior. */
+export const isRestoringSnapshot = () => restoring;
+
+function restore(snapshot: GameSnapshot): boolean {
   // Se comprueba la escena antes de tocar nada: una instantánea que no se puede
   // aplicar entera no se aplica a medias.
   const sceneConfig = sceneRegistry.get(snapshot.sceneId);
@@ -79,6 +93,9 @@ export function applySnapshot(snapshot: GameSnapshot): boolean {
   // evalúan al entrar en ella lo vean ya restaurado.
   const slots = cloneJson(snapshot.inventory);
   useInventoryStateStore.setState({ slots, slotCount: slots.length });
+
+  if (snapshot.party) usePartyStore.getState().setParty(snapshot.party.active, cloneJson(snapshot.party.members));
+  else usePartyStore.getState().reset();
 
   const placed = usePlacedItemsStateStore.getState();
   placed.setItems(cloneJson(snapshot.placedItems));
@@ -155,6 +172,7 @@ function isValidSnapshot(v: Record<string, unknown>): boolean {
     isStrArr(v.visitedSceneIds) &&
     (pos === undefined ||
       (Array.isArray(pos) && pos.length === 3 && pos.every((n) => typeof n === "number"))) &&
+    (v.party === undefined || (isObj(v.party) && typeof v.party.active === "string" && isObj(v.party.members))) &&
     (v.extra === undefined || isObj(v.extra))
   );
 }
@@ -196,4 +214,5 @@ export function resetGameState(): void {
   usePlacedItemsStateStore.getState().reset();
   useWorldStateStore.getState().reset();
   useSceneAnimationStore.getState().reset();
+  usePartyStore.getState().reset();
 }

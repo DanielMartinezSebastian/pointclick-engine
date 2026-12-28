@@ -1,11 +1,12 @@
-import { evaluateCondition, type ConditionContext, type GameSceneNpc } from "@pointclick-engine/engine-core";
+import { evaluateCondition, getPartyState, type ConditionContext, type GameSceneNpc } from "@pointclick-engine/engine-core";
 
-/** NPCs cuyo `visibleWhen` se cumple en `ctx` (sin `visibleWhen`, siempre). Puro. */
+/** NPCs cuyo `visibleWhen` se cumple en `ctx` (sin `visibleWhen`, siempre), menos el personaje jugable que se maneja. */
 export function filterVisibleNpcs(
   npcs: readonly GameSceneNpc[] | undefined,
   ctx: ConditionContext,
 ): GameSceneNpc[] {
-  return (npcs ?? []).filter((npc) => evaluateCondition(npc.visibleWhen, ctx));
+  const { active } = getPartyState();
+  return (npcs ?? []).filter((npc) => npc.id !== active && evaluateCondition(npc.visibleWhen, ctx));
 }
 
 /**

@@ -3,9 +3,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { useInventoryUiStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
+import { HotspotButtons, HotspotProjector } from "../components/HotspotButtons";
 import { VerbMenu, type VerbMenuProps } from "../components/VerbMenu";
 import { GameTouchSpriteRuntime } from "../GameTouchSpriteRuntime";
 import { useHotspotInteractions } from "../hooks/useHotspotInteractions";
@@ -101,6 +102,13 @@ export type GameViewportViewProps = {
   onSceneReady?: () => void;
   /** Se llama cada vez que termina de cargar la imagen del fondo activo. */
   onBackgroundReady?: () => void;
+  /**
+   * Jugar sin ratón: cada cosa que se puede tocar tiene su botón (Tab e Intro), y un lector de pantalla lee los nombres y lo que se dice.
+   * No cambia nada para el ratón ni el dedo. Por defecto no.
+   */
+  accessible?: boolean;
+  /** Enseña el nombre de todo lo que se puede tocar, para una tecla o un botón del juego. */
+  revealHotspots?: boolean;
   /** Menu de verbos de los hotspots con varios verbos. Por defecto, `VerbMenu` del paquete. */
   verbMenu?: ComponentType<VerbMenuProps>;
   /** Clave de i18n de la frase de `hotspot:noAction`. Por defecto, una clave del motor. */
@@ -159,7 +167,7 @@ const noop = () => {};
 /** Vista presentacional del juego: Canvas, escena, personaje, items y cortina de fundido. */
 export function GameViewportView({
   controller,
-  character = PLACEHOLDER_CHARACTER,
+  character: hostCharacter = PLACEHOLDER_CHARACTER,
   characters,
   playerVariants,
   sceneAhead,
@@ -169,6 +177,8 @@ export function GameViewportView({
   shadows = false,
   spriteRuntimeProps,
   canPickupItems = true,
+  accessible = false,
+  revealHotspots = false,
   canvasChildren,
   children,
   overlay,
@@ -190,6 +200,9 @@ export function GameViewportView({
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
   const lightingQuality = hostQuality ?? autoQuality;
   const paused = usePauseStore((s) => s.paused);
+  // Con varios personajes jugables, el que se maneja (`act.playAs`).
+  const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
+  const hotspotElements = useRef(new Map<string, HTMLElement>()), inputLocked = useInputLockStore((s) => s.inputLocked), talking = useDialogueStore((s) => s.activeDialogueId !== null);
   const {
     sceneBackground,
     sceneInteractions,
@@ -325,6 +338,7 @@ export function GameViewportView({
         <SceneParticleField quality={lightingQuality} />
         <WeatherOverlay quality={lightingQuality} />
         {canvasChildren}
+        {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
         <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><physics.World>
           <Suspense fallback={null}>
             {showPlayer && <GameTouchSpriteRuntime
@@ -398,6 +412,8 @@ export function GameViewportView({
           />
         </physics.World></SpeechVoiceContext.Provider></PhysicsContext.Provider>
       </Canvas>
+
+      {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} />}
 
       {overlay}
 

@@ -21,6 +21,7 @@ export const ACTION_KINDS = [
   "changeScene",
   "walkTo",
   "placePlayer",
+  "playAs",
   "wait",
   "playSfx",
   "startDialogue",

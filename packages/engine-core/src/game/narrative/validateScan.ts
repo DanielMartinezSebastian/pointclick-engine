@@ -1,3 +1,4 @@
+import { ACTIVE_PLAYER_FLAG } from "../state/partyStore";
 import { report, type ValidationCtx } from "./validateTypes";
 import { walkBranches, walkCondition, walkScript, type WalkVisitor } from "./validateWalkers";
 
@@ -87,6 +88,10 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
         case "npcWalkTo":
         case "animate":
           if (a.sceneId !== undefined) refScene(ctx, a.sceneId, at, kind);
+          break;
+        case "playAs":
+          if (!ctx.content.players?.some(({ id }) => id === a.playAs)) report(ctx, "error", "unknown-player", at, `personaje jugable desconocido: "${String(a.playAs)}"`);
+          noteFlag(ctx.flagsWritten, ACTIVE_PLAYER_FLAG, at);
           break;
         case "say":
           refDialogKey(ctx, a.say, at);

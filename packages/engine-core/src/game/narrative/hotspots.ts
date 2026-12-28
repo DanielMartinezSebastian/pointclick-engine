@@ -3,6 +3,7 @@ import type { GameEvent } from "../events/types";
 import type { Branch, ScriptRun, Script } from "./actions";
 import { getInventoryState } from "../state/inventoryStore";
 import { getSceneState } from "../state/sceneStore";
+import { getPartyState } from "../state/partyStore";
 import { getVerbState } from "../state/verbStore";
 import type { GameSceneHotspot, GameVerb, Verb } from "../types";
 import { pickBranch } from "./branches";
@@ -22,7 +23,8 @@ export function getDefaultVerb(hotspot: GameSceneHotspot, ctx: ConditionContext)
 
 /** true si el hotspot es visible (sin `visibleWhen` siempre lo es). */
 export function isHotspotVisible(hotspot: GameSceneHotspot, ctx: ConditionContext): boolean {
-  return evaluateCondition(hotspot.visibleWhen, ctx);
+  // Quien se está manejando no es, además, un NPC.
+  return hotspot.id !== getPartyState().active && evaluateCondition(hotspot.visibleWhen, ctx);
 }
 
 function hasOwn(obj: object, key: string): boolean {
