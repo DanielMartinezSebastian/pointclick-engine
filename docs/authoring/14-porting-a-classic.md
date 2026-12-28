@@ -13,6 +13,8 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 | Necesidad | Motor | Lo escribe el port |
 |---|---|---|
 | Sala, suelo, máscaras, escala por profundidad | `sceneAuthoring`, `pixelArt`, `walkable.clearance`, `hotspotPick: "listOrder"` | Extractor: imágenes, contornos y cajas |
+| Suelo por cajas enlazadas (SCUMM, Queen) | `walkBoxes`, `onWalkBoxes` | Extractor: rectángulos y enlaces; qué pasa al toparse con una cerrada |
+| Verbos propios y «dar X a Y» | `verbs`, `withItem`, `useVerbStore` (la orden a medio decir) | Su panel y sus respuestas |
 | Personajes y sprites | `CharacterDefinition`, sprites de escena, `playerVariants` | Extractor de fotogramas |
 | Guiones y conversaciones | Acciones, ramas, bucles, colas (`lane`), `runScript` | Traductor del lenguaje de guiones original |
 | Rutinas de personajes fuera de pantalla | `npcWalkTo` con `sceneId`, `position()` de un guion | Quién hace qué y cómo se retoma al cargar |
@@ -23,7 +25,7 @@ avisas a la vista de que es una versión modificada. Los datos originales y los 
 | Sonido | `WebAudioAdapter`, `preloadAudio`, música por estado | Conversión a formatos web |
 | Voces | `packVoices` + `createVoiceBank`, `createVoicePlayer` | Número de frase → grabación |
 | Idiomas | `registerRule` cambia las frases en marcha; las claves no cambian | Textos por idioma, con la misma clave |
-| Partidas y pausa | `createSaveSlots`, `createSaveGuard`, `webStorage`, `runtime.pause()` | Apuntar las rutinas antes de guardar |
+| Partidas y pausa | `createSaveSlots` (con `format` si la partida es tuya), `createSaveGuard`, `webStorage`, `runtime.pause()` | Apuntar las rutinas antes de guardar |
 | Menús y letra original | — | En la demo: `components/game-menu` y `bassText.ts` sirven de plantilla |
 
 ## Orden que ha funcionado

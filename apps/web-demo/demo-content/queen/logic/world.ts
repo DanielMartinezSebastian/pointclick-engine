@@ -1,15 +1,24 @@
 // El estado de *Flight of the Amazon Queen*: las tablas del juego y lo que ha cambiado en ellas. Solo se guarda lo que ya no
 // está como al principio, en marcas numéricas del motor (`q.*`), así que una partida guardada lo trae sin hacer nada más.
+import { onWalkBoxes, walkBoxes, type BoxWalk, type GameVerb, type WalkBox, type WalkBoxPoint } from "@pointclick-engine/engine-core";
 import rawTables from "./tables.json";
 import rawTexts from "./texts.json";
 
-export interface Command { id: number; verb: number; a: number; b: number; song?: number; image?: number; special?: number; states?: number[][]; areas?: number[][]; objects?: number[][]; items?: number[][] }
+export interface Command { id: number; verb: QueenVerb; a: number; b: number; song?: number; image?: number; special?: number; states?: number[][]; areas?: number[][]; objects?: number[][]; items?: number[][] }
 interface Tables { rooms: string[]; roomStart: number[]; start: number; objects: number[][]; boxes: number[][]; items: number[][]; frames: number[]; still: number[]; areas: number[][][]; walkOffs: number[][]; sayings: number[][]; actors: number[][]; commands: Command[] }
-export const TABLES = rawTables as Tables;
 export const TEXTS = rawTexts;
 
-export const VERB = { NONE: 0, OPEN: 1, CLOSE: 2, MOVE: 3, GIVE: 5, USE: 6, PICK_UP: 7, TALK: 8, LOOK: 9, WALK: 10 } as const;
+export const VERB = { NONE: "", OPEN: "open", CLOSE: "close", MOVE: "move", GIVE: "give", USE: "use", PICK_UP: "pick-up", TALK: "talk", LOOK: "look", WALK: "walk" } as const;
 export type QueenVerb = (typeof VERB)[keyof typeof VERB];
+/** El número de cada verbo en las tablas del juego. */
+const NUMBERED: Record<number, QueenVerb> = { 1: VERB.OPEN, 2: VERB.CLOSE, 3: VERB.MOVE, 5: VERB.GIVE, 6: VERB.USE, 7: VERB.PICK_UP, 8: VERB.TALK, 9: VERB.LOOK, 10: VERB.WALK };
+/** Los verbos que declara el juego, en el orden del panel, y sus nombres. */
+export const VERBS: GameVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.LOOK, VERB.PICK_UP, VERB.TALK, VERB.USE, VERB.WALK].map((id) => ({ id }));
+export const VERB_NAMES = Object.fromEntries(Object.entries(NUMBERED).map(([n, id]) => [id, TEXTS.verbs[Number(n) - 1]!])) as Record<QueenVerb, string>;
+const { commands, ...tables } = rawTables;
+export const TABLES = { ...tables, commands: commands.map((c) => ({ ...c, verb: NUMBERED[c.verb] ?? VERB.NONE })) } as unknown as Tables;
+/** El suelo de cada sala. El primer número de un rectángulo dice con cuáles se toca: un bit por cada uno, desde el último. */
+const FLOORS: WalkBox[][] = TABLES.areas.map((areas) => areas.map(([map, x0, y0, x1, y1]) => ({ area: [x0!, y0!, x1!, y1!], links: areas.flatMap((_, i) => (Math.abs(map!) & (1 << (areas.length - 1 - i)) ? [i] : [])) })));
 export type Facing = "north" | "east" | "west" | "south";
 /** Dónde se guarda: en el juego, las marcas del motor. */
 export interface Store { get(key: string): number | undefined; set(key: string, value: number): void }
@@ -73,6 +82,13 @@ export function createWorld(store: Store) {
     open: (room: number, area: number) => read(`q.a${room}.${area}`, areaOpen(room, area)) === 1,
     /** Una escena (`C47A`) abre un suelo que no existe: no cuenta. */
     setOpen: (room: number, area: number, open: boolean) => void (TABLES.areas[room - 1]![area - 1] && write(`q.a${room}.${area}`, open ? 1 : 0, areaOpen(room, area))),
+    /** El camino de Joe hasta un punto, o `null` si no lo hay. `closed` es el suelo cerrado (desde 1) en el que se para. */
+    walk(target: WalkBoxPoint): BoxWalk | null {
+      const room = world.room(), way = walkBoxes(FLOORS[room - 1]!, world.joe(), target, (box) => world.open(room, box + 1));
+      return way?.closed === undefined ? way : { ...way, closed: way.closed + 1 };
+    },
+    /** El punto más cercano del suelo abierto, desde donde Joe puede echar a andar: el mismo, si ya lo es. */
+    onFloor: (at: WalkBoxPoint) => onWalkBoxes(FLOORS[world.room() - 1]!, at, (box) => world.open(world.room(), box + 1)),
     /** Por dónde sale Joe de la sala si la salida `n` lo lleva más allá de donde se la mira. */
     walkOff(n: number) {
       const i = TABLES.walkOffs.findIndex(([entry], k) => read(`q.w${k}`, entry!) === n);

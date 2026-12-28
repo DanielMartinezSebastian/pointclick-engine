@@ -5,7 +5,7 @@ import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engi
 import data from "./rooms.json";
 import tones from "./tones.json";
 import voices from "./voices.json";
-import { objectKey, TABLES, TEXTS } from "./logic/world";
+import { objectKey, TABLES, TEXTS, VERBS } from "./logic/world";
 
 /** Píxeles del fondo por píxel del juego: 320x200 en una pantalla 4:3. */
 export const SCALE: [number, number] = [5, 6];
@@ -95,7 +95,7 @@ const scenes = ROOMS.map((room): GameSceneConfig => {
     pixelArt: { frame, scale: SCALE, depthScaled: true, walkSpeed: 60, playerTones: TONES[room.id] }, depthScale: depthScale(room), walls: [], interactions: [], sprites: room.sprites.map((s) => sprite(room, s)),
   };
 });
-export const QUEEN_CONTENT: GameContent = { scenes, items: [] };
+export const QUEEN_CONTENT: GameContent = { scenes, items: [], verbs: VERBS };
 
 /** La zona del ratón de cada objeto, que no cambia aunque el objeto sea otro. */
 export const boxOf = (object: number) => TABLES.boxes[object - 1] as [number, number, number, number];

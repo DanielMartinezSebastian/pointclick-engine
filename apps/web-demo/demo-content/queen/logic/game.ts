@@ -1,7 +1,7 @@
 // Las 866 órdenes del juego («abrir puerta», «dar flor a princesa»), con sus efectos en el mismo orden que el original.
 import rawScenes from "./scenes.json";
+import type { WalkBoxPoint as Point } from "@pointclick-engine/engine-core";
 import { converse, type TalkStage } from "./talk";
-import { walk, type Point } from "./walk";
 import { bits, isPerson, TABLES, TEXTS, VERB, type Command, type Facing, type QueenVerb, type World } from "./world";
 
 export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; song?: number }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
@@ -144,7 +144,7 @@ export function createGame(world: World, stage: Stage) {
   /** Joe va a un punto. `false` si no llega: no hay camino, o algo se lo impide. */
   const go = async (target: Point, facing: Facing | null): Promise<boolean> => {
     if (world.room() === PINNACLE) return true; // desde lo alto solo se elige adónde ir
-    const way = walk(world, target);
+    const way = world.walk(target);
     if (!way) { destination = 0; await reply(4); return false; }
     await stage.walk(way.via, way.closed ? null : facing);
     world.placeJoe(way.to.x, way.to.y);

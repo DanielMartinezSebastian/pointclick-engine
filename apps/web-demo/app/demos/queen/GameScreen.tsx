@@ -2,14 +2,14 @@
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { createGameRuntime, getCurtainState, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getCurtainState, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { GameViewportView, loadImagePacks, preloadImages, useGameViewportController, usePixelStage, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
 import type { Option } from "../../../demo-content/queen/logic/talk";
-import { bits, TEXTS, VERB, type QueenVerb } from "../../../demo-content/queen/logic/world";
+import { bits, TEXTS, VERB, VERB_NAMES, type QueenVerb } from "../../../demo-content/queen/logic/world";
 import { CREDITS } from "../../../demo-content/queen/troupe";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { Control } from "./Controls";
@@ -82,10 +82,10 @@ function Credits({ name, room, words, onOver }: { name: string; room: number; wo
 /** Los dibujos del panel original, de izquierda a derecha. */
 const PANEL: QueenVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.LOOK, VERB.PICK_UP, VERB.TALK, VERB.USE];
 const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.MOVE, g: VERB.GIVE, l: VERB.LOOK, p: VERB.PICK_UP, t: VERB.TALK, u: VERB.USE };
-/** El verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
-interface Order { verb: QueenVerb; first: number; name: string }
-const NOTHING: Order = { verb: VERB.NONE, first: 0, name: "" }, WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#bbbbbb", pointed: "#ffff30", names: "#9ff0a0" };
-const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, TEXTS.verbs[verb - 1]!); return name[0]!.toUpperCase() + name.slice(1); };
+/** La orden a medio decir la lleva el motor: el verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
+const choose = (verb: QueenVerb, first = 0) => getVerbState().select(verb || null, first ? String(first) : null);
+const WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#bbbbbb", pointed: "#ffff30", names: "#9ff0a0" };
+const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, VERB_NAMES[verb]); return name[0]!.toUpperCase() + name.slice(1); };
 /** El fogonazo de la explosión: en el juego, apenas un paso de paleta. */
 const FLASH_MS = 80;
 const NAMES_MS = 4000, NOTICE_MS = 3500;
@@ -130,7 +130,8 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   words: Words | null; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onJournal: () => void; onEnd: () => void; paused: boolean;
 }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
-  const [order, setOrder] = useState(NOTHING), [over, setOver] = useState(NOWHERE), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
+  const order = { verb: useVerbStore((s) => (s.selected ?? VERB.NONE) as QueenVerb), first: useVerbStore((s) => Number(s.itemId ?? 0)) };
+  const [over, setOver] = useState(NOWHERE), [question, setQuestion] = useState<{ options: Option[]; answer: (index: number) => void } | null>(null);
   const [credits, setCredits] = useState<string | null>(null), [now, setNow] = useState<Snapshot | null>(null), [dark, setDark] = useState(false), [effect, setEffect] = useState<"flash" | "shake" | null>(null), [names, setNames] = useState<{ text: string; at: [number, number] }[]>([]);
   const handlers = useRef({ onSettled, onEnd, onJournal }), rolled = useRef<(() => void) | null>(null), rolling = useRef<string | null>(null);
   useEffect(() => { handlers.current = { onSettled, onEnd, onJournal }; }, [onSettled, onEnd, onJournal]);
@@ -193,8 +194,8 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     if (!director?.free()) return;
     const { world } = director;
     const verb = order.verb || (right ? director.defaultVerb(n) : n > 0 ? VERB.WALK : VERB.LOOK), state = n > 0 ? world.get(n, "state") : world.item(-n, "state");
-    if (!order.first && (verb === VERB.GIVE || (verb === VERB.USE && bits.needsOther(state) && !(n > 0 && world.get(n, "entry"))))) { setOrder({ verb, first: n, name: nameFor(director, n) }); return; }
-    setOrder(NOTHING);
+    if (!order.first && (verb === VERB.GIVE || (verb === VERB.USE && bits.needsOther(state) && !(n > 0 && world.get(n, "entry"))))) { choose(verb, n); return; }
+    choose(VERB.NONE);
     void (order.first ? director.do(verb, order.first, n) : director.do(verb, n));
   };
   const pixel = (e: PointerEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * columns, ((e.clientY - r.top) / r.height) * rows]; };
@@ -204,7 +205,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     const n = director.under(x, y);
     setOver(pointed(director, n));
     if (!director.free()) return;
-    if (n) pick(n, right); else { setOrder(NOTHING); void director.walkTo(Math.round(x), Math.round(y)); }
+    if (n) pick(n, right); else { choose(VERB.NONE); void director.walkTo(Math.round(x), Math.round(y)); }
   };
   const unlock = () => { voices.unlock(); resumeMusic(); };
   const [notice, setNotice] = useState<"bare" | "help" | null>(null), idle = now !== null && !now.busy;
@@ -223,7 +224,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       else if (e.key.toLowerCase() === "f") void toggleFullscreen();
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
       else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
-      else if (KEYS[e.key.toLowerCase()] && director.free()) setOrder({ ...NOTHING, verb: KEYS[e.key.toLowerCase()]! });
+      else if (KEYS[e.key.toLowerCase()] && director.free()) choose(KEYS[e.key.toLowerCase()]!);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -237,7 +238,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   };
 
   const verb = order.verb || over.verb, busy = now?.busy ?? true;
-  const command = busy && !over.n && !order.verb ? "" : [verbName(words, verb), ...(order.first ? [read(words, order.name), read(words, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]!)] : []), over.n !== order.first ? read(words, over.name) : ""].filter(Boolean).join(" ");
+  const command = busy && !over.n && !order.verb ? "" : [verbName(words, verb), ...(order.first && director ? [read(words, nameFor(director, order.first)), read(words, TEXTS.verbs[(order.verb === VERB.GIVE ? TO : WITH) - 1]!)] : []), over.n !== order.first ? read(words, over.name) : ""].filter(Boolean).join(" ");
   const slide = (way: number) => shelf.current?.scrollBy({ left: way * shelf.current.clientWidth, behavior: "smooth" });
   const inScene = now?.inScene ?? false, items = now?.items ?? [];
   return (
@@ -265,7 +266,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
         <Answers options={question.options} words={words} ink={INK} onAnswer={question.answer} />
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
-          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) setOrder(order.verb === v ? NOTHING : { ...NOTHING, verb: v }); }} />)}</div>
+          <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) choose(order.verb === v ? VERB.NONE : v); }} />)}</div>
           <div className={own.arrows}><button type="button" aria-label={t.less} onClick={() => slide(-1)} /><button type="button" aria-label={t.more} onClick={() => slide(1)} /></div>
           <div ref={shelf} className={own.items} data-testid="queen-items">{items.map(({ n, name, icon }) => (
             <button key={n} type="button" aria-label={read(words, name)} title={read(words, name)} aria-pressed={order.first === -n} onPointerEnter={() => { if (director?.free()) setOver(pointed(director, -n)); }} onPointerLeave={() => setOver(NOWHERE)} onClick={() => pick(-n, false)} onContextMenu={(e) => { e.preventDefault(); pick(-n, true); }}>

@@ -9,7 +9,7 @@
 - [ ] 04 — `<BitmapText>` y formato de letra
 
 ## Entrega C: guardado y preferencias
-- [ ] 05 — Queen sobre `createSaveSlots`
+- [x] 05 — Queen sobre `createSaveSlots`: formato propio, ranura automática y lectura de las partidas de antes
 - [ ] 06 — `createPreferences`
 
 ## Entrega D: interfaz

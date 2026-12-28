@@ -1,10 +1,10 @@
 // Pone en escena la lógica del juego: cada paso de `logic/` se convierte en acciones del motor. No sabe de React ni del navegador.
-import { act, getSceneState, getWorldState, registerRule, type GameRuntime, type NpcFacing, type Script } from "@pointclick-engine/engine-core";
+import { act, getSceneState, getWorldState, registerRule, type GameRuntime, type NpcFacing, type SaveFormat, type Script } from "@pointclick-engine/engine-core";
 import { boxOf, placeOf, roomOf, sceneOf, VIEW, watchedBy } from "./index";
 import { createGame, type Stage, type Subject } from "./logic/game";
 import type { Option } from "./logic/talk";
-import { onFloor } from "./logic/walk";
 import { bits, createWorld, objectKey, TABLES, VERB, type QueenVerb } from "./logic/world";
+import { placeName } from "./places";
 import { actOf, createTroupe } from "./troupe";
 
 export const LINE = "queen.line";
@@ -45,6 +45,12 @@ const SCENE_FADE_MS = 340;
 /** Las salas de la presentación, entre las que el juego no funde: corta de un plano a otro. */
 const CUTS: [number, number][] = [[90, 94], [115, 125]], sharp = (room: number) => CUTS.some(([from, to]) => room >= from && room <= to);
 export type Saved = [string, number][];
+/** La partida: la lista de lo que ha cambiado en el juego. Antes de usar las ranuras del motor, su ficha iba suelta al lado. */
+export const SAVE_FORMAT: SaveFormat<Saved> = {
+  parse: (value) => (value === "incompatible" ? value : Array.isArray(value) && value.some((entry) => Array.isArray(entry) && entry[0] === "q.room") ? value as Saved : null),
+  sceneId: (saved) => placeName(new Map(saved).get("q.room")!),
+  upgrade: ({ version, saved, ...info }) => ({ info, snapshot: version === 1 ? saved : "incompatible" }),
+};
 
 export type Director = ReturnType<typeof createDirector>;
 export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
@@ -138,7 +144,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       await troupe.releaseJoe();
       if (to) turnTo(via.at(-2) ?? joeAt(), to);
       // Una escena puede dejarlo fuera del suelo, y desde ahí el motor no encuentra camino.
-      const from = joeAt(), start = onFloor(world, from);
+      const from = joeAt(), start = world.onFloor(from);
       if (to && (start.x !== from.x || start.y !== from.y)) await show(act.placePlayer(place().at(start.x, start.y)));
       await stroll(...(to ? [act.walkTo(place().at(to.x, to.y), { through: true })] : []), ...(face ? [act.face(face)] : []));
       facing = face ?? facing;
@@ -252,7 +258,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       await perform(async () => {
         for (const [key] of Object.entries(flags())) if (key.startsWith("q.")) runtime.executeCommand({ type: "state:clearFlag", name: key });
         for (const [key, value] of saved) store.set(key, value);
-        const { x, y } = joeless(world.room()) ? world.joe() : onFloor(world, world.joe());
+        const { x, y } = joeless(world.room()) ? world.joe() : world.onFloor(world.joe());
         world.placeJoe(x, y);
         await stage.room(world.room());
         await show(act.placePlayer(place().at(x, y)));

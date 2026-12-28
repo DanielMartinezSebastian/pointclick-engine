@@ -8,7 +8,6 @@ import { beatsOf, createDirector, type Director, type Line, type Saved } from ".
 import JUNGLE from "./jungle.json";
 import { ASSETS, JOES, placeOf, QUEEN_CONTENT, roomOf, ROOMS, sceneOf, TONES, VIEW, VOICES } from "./index";
 import { SCENES } from "./logic/game";
-import { onFloor, walk } from "./logic/walk";
 import { TABLES, VERB } from "./logic/world";
 
 const J3 = 10, J4 = 11, scenes = QUEEN_CONTENT.scenes;
@@ -176,9 +175,9 @@ it("andando no se pisa el suelo cerrado en ninguna sala", async () => {
     world.setRoom(id); playthrough.runtime.executeCommand({ type: "scene:set", sceneId: sceneOf(id) });
     const place = placeOf(id), middles = areas.map(([, x0, y0, x1, y1]) => ({ x: (x0! + x1!) >> 1, y: (y0! + y1!) >> 1 }));
     for (const from of middles.filter((_, i) => world.open(id, i + 1))) for (const to of middles) {
-      const start = onFloor(world, from);
+      const start = world.onFloor(from);
       world.placeJoe(start.x, start.y);
-      const way = walk(world, to);
+      const way = world.walk(to);
       if (!way?.via.length) continue;
       getSceneState().placePlayer(place.at(start.x, start.y));
       playthrough.runtime.executeCommand({ type: "player:walkTo", position: place.at(way.to.x, way.to.y), through: true });

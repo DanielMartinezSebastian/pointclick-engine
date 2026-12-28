@@ -6,11 +6,12 @@ import { TEXTS } from "../../../demo-content/queen/logic/world";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { fit, GameText } from "./GameText";
 import { onPreferences, prefer, preferences, serverPreferences } from "./preferences";
-import { PAGES, PER_PAGE } from "./saves";
 import { audio } from "./sound";
 import type { Strings } from "./strings";
 import own from "./journal.module.css";
 
+/** Diez páginas de diez anotaciones. */
+export const PAGES = 10, PER_PAGE = 10;
 const INK = "#000000", MIDDLE = 64, ROW = 13, NAME_WIDTH = 146, NAME_LENGTH = 31, LETTERS = "ABCDEFGHIJ";
 /** Los textos del diario, por su número en el juego. */
 const SAYS = { close: 30, giveUp: 31, write: 32, read: 33, yes: 34, no: 35 };

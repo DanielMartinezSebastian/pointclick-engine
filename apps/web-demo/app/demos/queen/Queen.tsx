@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, type MenuQuestion } from "../../components/game-menu/GameMenu";
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
 import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
+import { webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { placeName } from "../../../demo-content/queen/places";
-import type { Saved } from "../../../demo-content/queen/director";
+import { SAVE_FORMAT, type Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
 import { GameScreen, type GameHandle } from "./GameScreen";
-import { Journal, type Entry } from "./Journal";
+import { Journal, PAGES, PER_PAGE, type Entry } from "./Journal";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { QueenCursor } from "./QueenCursor";
@@ -17,26 +19,30 @@ import { toggleFullscreen, useFullscreen } from "./fullscreen";
 import { chooseLang, currentLang, onLang } from "./language";
 import { onPreferences, prefer, preferences, serverPreferences, useFill } from "./preferences";
 import { audio, rememberVolumes, voices } from "./sound";
-import { autosave, slots, type Game } from "./saves";
 import { LANGS, strings, type Lang } from "./strings";
 import own from "./queen.module.css";
 
+type Game = SavedGame<Saved>;
+/** Una automática, que se guarda sola, y las cien anotaciones del diario; las seis primeras son las ranuras del menú. */
+const slots = createSaveSlots(webStorage, { gameId: "pointclick-queen:v1", count: PAGES * PER_PAGE, format: SAVE_FORMAT }), SLOTS = 6;
+/** Las del menú: seis, y las que hagan falta para llegar a la última que se escribió en el diario. */
+const listed = () => { const all = slots.list(); return all.slice(0, Math.max(SLOTS, all.findLastIndex(({ status }) => status !== "empty") + 1)); };
 type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
 
 export default function Queen() {
   const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
-  const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(() => slots.list());
+  const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(listed);
   const [fill, setFill] = useFill(), { frame, bare, subtitles, textSpeed, screen: shown, tint, strength } = useSyncExternalStore(onPreferences, preferences, serverPreferences), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
-  useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(autosave.load()); setList(slots.list()); }); }, []);
+  useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
-  const begin = (start: Game | null, intro = false) => { voices.unlock(); played.current = start?.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.saved ?? null, intro })); };
+  const begin = (start: Game | null, intro = false) => { voices.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
     const actions = [{ label: t.withIntro, primary: true, run: () => begin(null, true) }, { label: t.straight, run: () => begin(null) }];
     setQuestion({ title: t.newGame, text: auto ? t.lose : t.english, actions });
@@ -44,19 +50,19 @@ export default function Queen() {
   const current = useCallback((name = ""): Game | null => {
     const now = game.current?.director;
     if (!now || now.busy()) return null;
-    return { version: 1, saved: now.save(), name, place: placeName(now.world.room()), savedAt: Date.now(), playedMs: played.current + (performance.now() - since.current) };
+    return { snapshot: now.save(), info: { name, sceneId: placeName(now.world.room()), savedAt: Date.now(), playedMs: played.current + (performance.now() - since.current) } };
   }, []);
-  const settled = useCallback(() => { const now = current(); if (now) { autosave.save(now); setAuto(now); } }, [current]);
+  const settled = useCallback(() => { const now = current(); if (now) { slots.save("auto", now.snapshot, now.info); setAuto(now); } }, [current]);
   const open = useCallback(() => { game.current?.runtime.pause(); setMenu(["settings"]); }, []);
   const openJournal = useCallback(() => {
     game.current?.runtime.pause();
-    setEntries(slots.all().map((slot) => (slot.status === "empty" ? null : slot.status === "saved" ? { text: slot.info.name || t.slots.place(slot.info.sceneId), readable: true } : { text: t.slots[slot.status], readable: false })));
+    setEntries(slots.list().map((slot) => (slot.status === "empty" ? null : slot.status === "saved" ? { text: slot.info.name || t.slots.place(slot.info.sceneId), readable: true } : { text: t.slots[slot.status], readable: false })));
     setMenu(["journal"]);
   }, [t]);
   const ready = useCallback((handle: GameHandle | null) => { game.current = handle; }, []);
   const back = () => { setMenu((m) => { const next = m.slice(0, -1); if (!next.length) game.current?.runtime.resume(); return next; }); };
   const quit = () => { setMenu([]); setQuestion(null); setSession(null); };
-  const push = (next: Menu) => { setList(slots.list()); setMenu((m) => [...m, next]); };
+  const push = (next: Menu) => { setList(listed()); setMenu((m) => [...m, next]); };
   const top = menu.at(-1), texts = useMemo(() => t.slots, [t]);
   const layer = (name: Menu | "title", children: React.ReactNode, label: string) => <MenuLayer key={name} label={label} active={(name === "title" ? !top : top === name) && !question} onBack={name === "title" ? undefined : back} dim={name !== "title"}>{children}</MenuLayer>;
   return (
@@ -71,7 +77,7 @@ export default function Queen() {
             <h1><span>Flight of the Amazon Queen</span></h1>
             <p>{t.tagline}</p>
             <div className={menuStyles.stack}>
-              {auto && <MenuButton primary detail={`${t.slots.place(auto.place)} · ${t.slots.duration(auto.playedMs)}`} data-testid="queen-continue" onClick={() => begin(auto)}>{t.continue}</MenuButton>}
+              {auto && <MenuButton primary detail={`${t.slots.place(auto.info.sceneId)} · ${t.slots.duration(auto.info.playedMs)}`} data-testid="queen-continue" onClick={() => begin(auto)}>{t.continue}</MenuButton>}
               <MenuButton primary={!auto} data-testid="queen-new" onClick={newGame}>{t.newGame}</MenuButton>
               <MenuButton onClick={() => push("slots")}>{t.load}</MenuButton>
               <MenuButton onClick={() => push("settings")}>{t.settings}</MenuButton>
@@ -81,9 +87,9 @@ export default function Queen() {
           <footer>© John Passfield &amp; Steven Stamatiadis. {t.modified} <a href="/demos">{t.exit}</a></footer>
         </div>
       ), "Flight of the Amazon Queen")}
-      {menu.includes("journal") && layer("journal", <Journal entries={entries} suggestion={auto ? t.slots.place(auto.place) : ""} t={t} words={lang === "es" ? spanish : null} onClose={back} onGiveUp={quit}
-        onWrite={(index, name) => { const now = current(name); return now !== null && slots.save(index, now); }} onRead={(index) => { const found = slots.load(index); if (found) begin(found); }} />, t.journal)}
-      {menu.includes("slots") && layer("slots", <SlotsPanel slots={list} mode="load" canSave suggestion="" onSave={() => undefined} onLoad={(index) => { const found = slots.load(index); if (found) begin(found); }} onBack={back} texts={texts} />, t.slots.title)}
+      {menu.includes("journal") && layer("journal", <Journal entries={entries} suggestion={auto ? t.slots.place(auto.info.sceneId) : ""} t={t} words={lang === "es" ? spanish : null} onClose={back} onGiveUp={quit}
+        onWrite={(index, name) => { const now = current(name); return now !== null && slots.save(index, now.snapshot, now.info).ok; }} onRead={(index) => { const found = slots.open(index); if (found) begin(found); }} />, t.journal)}
+      {menu.includes("slots") && layer("slots", <SlotsPanel slots={list} mode="load" canSave suggestion="" onSave={() => undefined} onLoad={(index) => { const found = slots.open(index); if (found) begin(found); }} onBack={back} texts={texts} />, t.slots.title)}
       {menu.includes("settings") && layer("settings", (
         <MenuPanel title={t.settings} size="medium" onClose={back} closeLabel={t.back}>
           <MenuChoice label={t.language} options={LANGS} value={lang} onChange={chooseLang} />

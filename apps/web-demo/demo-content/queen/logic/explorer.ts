@@ -27,13 +27,13 @@ export async function explore(seed: number, maxTurns: number, until = 0) {
   for (; turns < maxTurns && !ended && !rooms.has(until); turns++) {
     const room = world.room(); acted.add(room);
     const here = world.objectsOf(room).filter(world.visible), can = (s: number) => !s || (s < 0 ? world.has(-s) : here.includes(s));
-    const moves = new Map<string, [number, number, number]>(TABLES.commands.filter(({ a, b }) => can(a) && can(b)).map(({ verb, a, b }) => [`${verb},${a},${b}`, [verb, a, b]]));
+    const moves = new Map<string, [QueenVerb, number, number]>(TABLES.commands.filter(({ a, b }) => can(a) && can(b)).map(({ verb, a, b }) => [`${verb},${a},${b}`, [verb, a, b]]));
     for (const n of here) if (world.get(n, "entry") > 0) moves.set(`${VERB.WALK},${n},0`, [VERB.WALK, n, 0]);
     // Lo que no sirvió en una sala puede servir en otra: a ratos cuenta solo lo probado aquí.
     const where = next() < LOCAL ? `${room}:` : "", times = (key: string) => tried.get(where + key) ?? 0, least = Math.min(...[...moves.keys()].map(times)), limit = least + (next() < REPEAT ? 3 : 0);
     const [key, [verb, a, b]] = pick([...moves].filter(([k]) => times(k) <= limit));
     for (const k of [key, `${room}:${key}`]) tried.set(k, (tried.get(k) ?? 0) + 1);
-    await game.do(verb as QueenVerb, a, b);
+    await game.do(verb, a, b);
   }
   return { ended, arrived: rooms.has(until), turns, rooms, acted, scenes, world, store };
 }
