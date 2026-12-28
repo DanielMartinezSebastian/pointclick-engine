@@ -11,8 +11,9 @@ import tuner from "../../public/assets/lab/index/scene-tuner.webp";
 import masks from "../../public/assets/lab/index/mask-editor.webp";
 import foregroundMasks from "../../public/assets/lab/index/foreground-masks.webp";
 import magma from "../../public/assets/lab/index/magma.webp";
+import monitors from "../../public/assets/lab/index/monitors.webp";
 import effects from "../../public/assets/lab/index/effects.webp";
 
 const images: Record<string, StaticImageData> = { relighting, volume, flashlight, lighting, depth, planes, foreground, exterior,
-  "scene-tuner": tuner, "mask-editor": masks, "foreground/masks": foregroundMasks, magma, effects };
+  "scene-tuner": tuner, "mask-editor": masks, "foreground/masks": foregroundMasks, magma, monitors, effects };
 export const thumbnail = (slug: string) => images[slug];

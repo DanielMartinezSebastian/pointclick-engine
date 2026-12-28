@@ -5,7 +5,7 @@ import { useSyncExternalStore, type CSSProperties } from "react";
 /** Lo que mide cada dibujo. */
 export const SCENE: [number, number] = [1672, 941];
 /** Lo que se ve de carcasa a los lados y por arriba y abajo de la pantalla: el resto de la habitación asoma si cabe. */
-const BEZEL = { x: 60, y: 55 };
+const BEZEL = { x: 60, y: 55 }, WINDOW: [string, string] = ["100vw", "100dvh"];
 
 export interface Monitor {
   image: string;
@@ -40,11 +40,12 @@ export function frameChoices(lang: string): { label: string; options: { id: Fram
 
 /**
  * Medidas para la hoja de estilos: `--unit` es lo que mide un píxel del dibujo, y `--screen-w` y `--screen-h`, la pantalla. El dibujo se
- * acerca hasta que la carcasa llena la ventana, con la pantalla en el centro.
+ * acerca hasta que la carcasa llena la ventana, con la pantalla en el centro. `bezel` cambia cuánto se ve alrededor, y `room`, el hueco
+ * que ocupa, si no es la ventana.
  */
-export function monitorStyle({ screen: [x, y, w, h] }: Monitor): CSSProperties {
+export function monitorStyle({ screen: [x, y, w, h] }: Monitor, { bezel = BEZEL, room = WINDOW }: { bezel?: { x: number; y: number }; room?: [string, string] } = {}): CSSProperties {
   return {
-    "--unit": `min(100vw / ${w + 2 * BEZEL.x}, 100dvh / ${h + 2 * BEZEL.y})`, "--screen-w": `calc(var(--unit) * ${w})`, "--screen-h": `calc(var(--unit) * ${h})`,
+    "--unit": `min(${room[0]} / ${w + 2 * bezel.x}, ${room[1]} / ${h + 2 * bezel.y})`, "--screen-w": `calc(var(--unit) * ${w})`, "--screen-h": `calc(var(--unit) * ${h})`,
     "--scene-x": `calc(var(--unit) * ${-(x + w / 2)})`, "--scene-y": `calc(var(--unit) * ${-(y + h / 2)})`, "--scene-w": `calc(var(--unit) * ${SCENE[0]})`, "--scene-h": `calc(var(--unit) * ${SCENE[1]})`,
   } as CSSProperties;
 }

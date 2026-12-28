@@ -1,11 +1,17 @@
 # Laboratorios
 
-El índice `/lab` reúne las trece rutas existentes, incluida `/lab/foreground/masks`.
+El índice `/lab` reúne las catorce rutas existentes, incluida `/lab/foreground/masks`.
 `catalog.ts` mantiene título, tema, descripción y ruta; las miniaturas son capturas
 reales en `public/assets/lab/index`, sin ejecutar escenas WebGL en el índice.
 `thumbnails.ts` importa las imágenes estáticamente: Next genera URLs con huella de
 contenido para invalidar la caché cuando cambian. `e2e/smoke-lab-index.mjs` compara el catálogo con
 las páginas existentes y comprueba recursos, filtros y scroll móvil.
+
+## Monitores antiguos
+
+`/lab/monitors` enseña los cuatro monitores de `app/components/monitor` con una captura de cada juego
+(`public/assets/lab/monitors`). «Jugar con este monitor» lo deja elegido en los ajustes de ese juego. La pantalla
+de tubo (`tube.ts`) se calcula sobre la captura: es una muestra, los juegos no la tienen.
 
 ## Iluminación integrada
 
