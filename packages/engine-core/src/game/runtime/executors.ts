@@ -13,6 +13,7 @@ import {
   resetGameState,
   saveGame,
 } from "../state";
+import { getRandomPhrase } from "../i18n/translator";
 import type { GameVec3 } from "../types";
 import type { GameRuntimeConfig } from "./types";
 import { ruleRegistry, sceneRegistry, toRuntimeScene } from "./registry";
@@ -106,7 +107,8 @@ export function registerRuntimeExecutors(
   commands.register("dialog:trigger", (cmd) => {
     const rule = ruleRegistry.get(cmd.dialogKey), phrases = rule?.phrases ?? [];
     const chosen = Math.floor(Math.random() * phrases.length);
-    const text = phrases[chosen] ?? cmd.dialogKey;
+    // Sin regla, el texto es el del diccionario en el idioma de ahora; sin él, la clave.
+    const text = phrases[chosen] ?? getRandomPhrase(cmd.dialogKey);
     const voice = rule?.voices?.[chosen] ?? cmd.voice ?? cmd.dialogKey;
     activeDialogKey = cmd.dialogKey;
     const speaker = cmd.speaker;

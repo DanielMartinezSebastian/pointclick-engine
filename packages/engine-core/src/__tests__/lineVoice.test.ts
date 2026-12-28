@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, dialogue, getDialogState, registerDialogue, registerRule } from "../index";
+import { act, dialogue, getDialogState, getI18nStore, registerDialogue, registerDictionary, registerRule } from "../index";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
 let h: Harness;
@@ -17,6 +17,15 @@ it("la grabación es la que diga el guion y, si no, la de su clave", async () =>
   expect(await said(act.say("hi"))).toEqual(["Hola", "hi", undefined]);
   expect(await said(act.say("hi", "guard", { voice: "G01", ms: 900 }))).toEqual(["Hola", "G01", 900]);
   expect(getDialogState().speaker).toBe("guard");
+});
+
+it("sin regla, el texto sale del diccionario en el idioma de ahora", async () => {
+  registerDictionary("en", { bye: { phrases: ["Bye"] } });
+  registerDictionary("es", { bye: { phrases: ["Adiós"] } });
+  getI18nStore().hydrate({ locale: "es", availableLocales: ["en", "es"], fallbackLocale: "en" });
+  expect((await said(act.say("bye")))[0]).toBe("Adiós");
+  getI18nStore().setLocale("en");
+  expect([(await said(act.say("bye")))[0], (await said(act.say("nope")))[0]]).toEqual(["Bye", "nope"]);
 });
 
 it("con varias frases, cada una trae la suya", async () => {

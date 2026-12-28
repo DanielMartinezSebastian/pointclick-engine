@@ -1,0 +1,38 @@
+{
+  "name": "create-pointclick-game",
+  "version": "0.7.0",
+  "description": "Start a point and click adventure with Point & Click Game Engine: npm create pointclick-game",
+  "type": "module",
+  "bin": {
+    "create-pointclick-game": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "game",
+    "point-and-click",
+    "adventure",
+    "template"
+  ],
+  "author": "Daniel Martínez Sebastián",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanielMartinezSebastian/pointclick-engine.git",
+    "directory": "packages/create-pointclick-game"
+  },
+  "bugs": {
+    "url": "https://github.com/DanielMartinezSebastian/pointclick-engine/issues"
+  },
+  "homepage": "https://github.com/DanielMartinezSebastian/pointclick-engine#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

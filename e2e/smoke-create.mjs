@@ -1,0 +1,91 @@
+// La plantilla como la recibe quien empieza: se crea un juego con los paquetes empaquetados, pasan sus pruebas, se compila y se juega en
+// el navegador hasta el final. Uso: npm run smoke:create (necesita red para instalar las dependencias).
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const root = process.cwd(), dir = mkdtempSync(path.join(tmpdir(), "pointclick-create-")), game = path.join(dir, "My Game");
+const run = (command, cwd = game) => execSync(command, { cwd, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
+let server, browser;
+try {
+  run(`npm pack -w packages/engine-core -w packages/engine-renderer-r3f -w packages/engine-ui -w packages/create-pointclick-game --pack-destination "${dir}"`, root);
+  const packs = readdirSync(dir).filter((f) => f.endsWith(".tgz")), pack = (name) => path.join(dir, packs.find((f) => f.includes(name)));
+  // La plantilla, sacada de su paquete: si falta un archivo al publicarlo, aquí se nota.
+  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "x", private: true }));
+  run(`npm i --no-audit --no-fund "${pack("create-pointclick-game")}"`, dir);
+  run('node node_modules/create-pointclick-game/index.mjs "My Game"', dir);
+  const manifest = JSON.parse(readFileSync(path.join(game, "package.json"), "utf8"));
+  assert.equal(manifest.name, "my-game");
+  assert.ok(existsSync(path.join(game, ".gitignore")));
+  const local = Object.fromEntries(["engine-core", "engine-renderer-r3f", "engine-ui"].map((name) => [`@pointclick-engine/${name}`, `file:${pack(name).replaceAll("\\", "/")}`]));
+  writeFileSync(path.join(game, "package.json"), JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, ...local }, overrides: { "@pointclick-engine/engine-core": local["@pointclick-engine/engine-core"] } }));
+  run("npm i --no-audit --no-fund");
+  assert.ok(!existsSync(path.join(game, "node_modules/@react-three/rapier")), "no instala la física pesada");
+  run("npm test");
+  console.log("pruebas de la plantilla: se termina sin pantalla");
+  run("npm run build");
+  const dist = path.join(game, "dist"), js = readdirSync(path.join(dist, "assets")).filter((f) => f.endsWith(".js"));
+  console.log(`compilada: ${Math.round(js.reduce((n, f) => n + readFileSync(path.join(dist, "assets", f)).length, 0) / 1024)} KB de JavaScript sin comprimir`);
+
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+  server = http.createServer((request, response) => {
+    const file = path.join(dist, request.url === "/" ? "index.html" : decodeURIComponent(request.url));
+    if (!existsSync(file)) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("favicon.ico")) errors.push(`${r.status()} ${r.url()}`); });
+  const shots = process.env.SHOTS, shot = async (name) => { if (shots) await page.screenshot({ path: path.join(root, shots, `${name}.png`) }); };
+  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.waitForTimeout(500);
+  await shot("title");
+  await page.getByRole("button", { name: "New game" }).click();
+  const thing = (name) => page.getByRole("button", { name, exact: true }), said = page.locator("[aria-live]");
+  const hears = (text) => page.waitForFunction((t) => document.querySelector("[aria-live]")?.textContent?.includes(t), text, { timeout: 15000 });
+  const quiet = () => page.waitForFunction(() => document.querySelector("[aria-live]")?.textContent === "" && !document.querySelector("[data-hotspot]")?.disabled, null, { timeout: 20000 });
+  // Solo con el teclado: foco, Intro y el menú de verbos.
+  const act = async (name, verb) => { await thing(name).focus(); await page.keyboard.press("Enter"); if (verb) await page.getByRole("menuitem", { name: verb }).click(); };
+  await thing("Door").waitFor({ state: "attached", timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector("[data-curtain]")?.style.opacity === "0", null, { timeout: 15000 });
+  await page.keyboard.down("h");
+  await page.waitForTimeout(400);
+  await shot("hall");
+  await page.keyboard.up("h");
+  await act("Crate", "Use");
+  await hears("key");
+  await quiet();
+  // Se sale y se sigue: la partida se ha guardado sola.
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.waitForTimeout(300);
+  await shot("menu");
+  await page.getByRole("button", { name: "Quit to title" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await thing("Door").waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector("[data-curtain]")?.style.opacity === "0", null, { timeout: 15000 });
+  await page.getByRole("button", { name: "Key" }).click();
+  await act("Door");
+  await hears("turns");
+  await quiet();
+  await shot("open");
+  await act("Door", "Use");
+  await thing("Fountain").waitFor({ state: "attached", timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await shot("garden");
+  await act("Fountain");
+  await hears("the end");
+  assert.ok(await said.count());
+  assert.deepEqual(errors, []);
+  console.log("jugada hasta el final en el navegador, solo con teclado y menús, y retomada tras cerrar");
+} finally {
+  await browser?.close();
+  server?.close();
+  rmSync(dir, { recursive: true, force: true });
+}

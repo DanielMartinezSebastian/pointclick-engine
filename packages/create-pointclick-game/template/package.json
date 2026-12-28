@@ -1,0 +1,33 @@
+{
+  "name": "my-adventure",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pointclick-engine/engine-core": "^0.7.0",
+    "@pointclick-engine/engine-renderer-r3f": "^0.7.0",
+    "@pointclick-engine/engine-ui": "^0.7.0",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "postprocessing": "^6.39.6",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "three": "^0.184.0",
+    "zustand": "^5.0.13"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.184.1",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^5",
+    "vite": "^8.0.0",
+    "vitest": "^3.2.4"
+  }
+}
