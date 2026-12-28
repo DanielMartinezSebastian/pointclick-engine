@@ -10,7 +10,8 @@ las páginas existentes y comprueba recursos, filtros y scroll móvil.
 ## Monitores antiguos
 
 `/lab/monitors` enseña los cuatro monitores de `app/components/monitor` con una captura de cada juego
-(`public/assets/lab/monitors`). «Jugar con este monitor» lo deja elegido en los ajustes de ese juego. La pantalla
+(`public/assets/lab/monitors`). «Jugar con este monitor» lo deja elegido en los ajustes de ese juego. «Dentro de la pantalla»
+ajusta el tamaño y el sitio de la imagen en pasos de 0,1 %, uno por monitor y juego, y «Copiar valores» da el JSON. La pantalla
 de tubo (`tube.ts`) se calcula sobre la captura: es una muestra, los juegos no la tienen.
 
 ## Iluminación integrada

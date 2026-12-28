@@ -11,7 +11,8 @@
 /* La pantalla va en el centro mientras el dibujo cubra el hueco; de lejos, sube para no dejar una franja vacía arriba. */
 .view { position: absolute; inset: 0; transform: translateY(calc(-1 * max(0px, 50cqh + var(--scene-y)))); }
 .view > div { overflow: visible; }
-.screen { position: absolute; left: 50%; top: 50%; max-width: var(--screen-w); max-height: var(--screen-h); width: var(--screen-w); height: var(--screen-h); object-fit: contain; transform: translate(-50%, -50%); }
+.screen { position: absolute; left: 50%; top: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); cursor: grab; touch-action: none; }
+.screen:active { cursor: grabbing; }
 .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .picks button { display: grid; gap: 6px; padding: 6px; text-align: center; }
 .picks img { display: block; width: 100%; height: auto; aspect-ratio: 1672 / 941; object-fit: cover; }
@@ -19,7 +20,8 @@
 .lab h2 { margin: 26px 0 12px; font: 26px/1.1 var(--font-pixel), monospace; }
 .lab h2:first-child { margin-top: 0; }
 .range { display: grid; gap: 4px; margin: 12px 0; }
-.range span { display: flex; justify-content: space-between; gap: 8px; }
+.range :is(span, label) { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lab .range button { flex: none; width: 34px; min-height: 34px; padding: 0; font: 18px/1 var(--font-geist-mono), monospace; }
 .range output { color: #ffc45f; font-family: var(--font-geist-mono), monospace; }
 .range input { width: 100%; min-height: 24px; accent-color: #ffb52e; }
 .note { margin: 8px 0 0; color: #b3a8cc; font-size: 13px; }

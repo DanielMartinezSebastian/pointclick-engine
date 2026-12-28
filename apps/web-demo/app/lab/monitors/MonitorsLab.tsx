@@ -1,11 +1,11 @@
 "use client";
 // Los monitores antiguos con una captura de cada juego: cuánta habitación se ve y cómo quedaría una pantalla de tubo.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { MONITORS, monitorStyle, type MonitorId } from "../../components/monitor/monitors";
 import { loadBassSettings, setBassPreferences } from "../../demos/bass-ref/bassSettings";
 import { prefer } from "../../demos/queen/preferences";
-import { drawTube, NO_TUBE, SOFT_TUBE, STRONG_TUBE, type Tube } from "./tube";
+import { drawTube, fillZoom, NO_TUBE, SOFT_TUBE, STRONG_TUBE, WHOLE, type Fit, type Tube } from "./tube";
 import styles from "./monitors.module.css";
 
 const GAMES = {
@@ -16,11 +16,23 @@ const GAMES = {
 type GameId = keyof typeof GAMES;
 /** Lo que se ve alrededor de la pantalla, en píxeles del dibujo: con el 0 % (como en los juegos), solo la carcasa; con el 100 %, el dibujo entero. */
 const NEAR = { x: 60, y: 55 }, FAR = { x: 455, y: 193 }, INSIDE: [string, string] = ["100cqw", "100cqh"];
+/** El encaje se guarda en este navegador, uno por monitor y juego. */
+const KEY = "lab:monitors:fit", ZOOM: [number, number] = [0.8, 1.6], SHIFT = 0.2, FINE = 0.001;
+const FITS: { key: keyof Fit; label: string; min: number; max: number }[] = [{ key: "zoom", label: "Tamaño", min: ZOOM[0], max: ZOOM[1] }, { key: "x", label: "Horizontal", min: -SHIFT, max: SHIFT }, { key: "y", label: "Vertical", min: -SHIFT, max: SHIFT }];
+const within = (value: number, min: number, max: number) => Number(Math.min(max, Math.max(min, value)).toFixed(3));
+const percent = (value: number) => `${(value * 100).toFixed(1).replace(".", ",")} %`;
 const SLIDERS: [keyof Tube, string][] = [["curve", "Curvatura"], ["lines", "Líneas"], ["shade", "Bordes oscuros"], ["glow", "Resplandor"]];
 
 export default function MonitorsLab() {
   const [id, setId] = useState<MonitorId>("night-pixel"), [game, setGame] = useState<GameId>("queen"), [room, setRoom] = useState(0), [tube, setTube] = useState<Tube>(NO_TUBE);
-  const canvas = useRef<HTMLCanvasElement>(null), monitor = MONITORS[id], { image, rows } = GAMES[game];
+  const canvas = useRef<HTMLCanvasElement>(null), monitor = MONITORS[id], { image, rows } = GAMES[game], screen = monitor.screen[2] / monitor.screen[3];
+  const [fits, setFits] = useState<Record<string, Fit>>({}), [copied, setCopied] = useState(false), which = `${id}/${game}`, fit = fits[which] ?? WHOLE, dragging = useRef<{ x: number; y: number; fit: Fit } | null>(null);
+  useEffect(() => { queueMicrotask(() => { try { setFits(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Fit>); } catch { /* ilegible: todo entero */ } }); }, []);
+  const adjust = (change: (now: Fit) => Partial<Fit>) => { setCopied(false); setFits((all) => {
+    const now = all[which] ?? WHOLE, next = { ...now, ...change(now) }, made = { ...all, [which]: { zoom: within(next.zoom, ...ZOOM), x: within(next.x, -SHIFT, SHIFT), y: within(next.y, -SHIFT, SHIFT) } };
+    try { localStorage.setItem(KEY, JSON.stringify(made)); } catch { /* sin sitio: vale para esta visita */ }
+    return made;
+  }); };
   const [picture, setPicture] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     let current = true;
@@ -29,7 +41,15 @@ export default function MonitorsLab() {
     loading.src = image;
     return () => { current = false; };
   }, [image]);
-  useEffect(() => { if (canvas.current && picture) drawTube(canvas.current, picture, rows, tube); }, [picture, rows, tube]);
+  useEffect(() => { if (canvas.current && picture) drawTube(canvas.current, picture, screen, rows, fit, tube); }, [picture, screen, rows, fit, tube]);
+  // Sobre la pantalla, arrastrar mueve la imagen; con Mayúsculas, la rueda la amplía (sola, desplaza la página).
+  const drag = (e: PointerEvent<HTMLCanvasElement>) => {
+    const from = dragging.current, box = e.currentTarget.getBoundingClientRect();
+    if (!from) return;
+    adjust(() => ({ x: from.fit.x + (e.clientX - from.x) / box.width, y: from.fit.y + (e.clientY - from.y) / box.height }));
+  };
+  const wheel = (e: WheelEvent) => { if (e.shiftKey) adjust((now) => ({ zoom: now.zoom - Math.sign(e.deltaY || e.deltaX) * 0.005 })); };
+  const copy = () => { void navigator.clipboard.writeText(JSON.stringify({ monitor: id, game, room: room / 100, fit, tube })).then(() => setCopied(true), () => undefined); };
   const mix = (near: number, far: number) => near + ((far - near) * room) / 100;
   /** Deja el monitor elegido en los ajustes del juego y lo abre. */
   const play = () => {
@@ -45,7 +65,7 @@ export default function MonitorsLab() {
           <div className={styles.stage} data-testid="monitors-stage">
             <div className={styles.view} style={monitorStyle(monitor, { bezel: { x: mix(NEAR.x, FAR.x), y: mix(NEAR.y, FAR.y) }, room: INSIDE })}>
               <MonitorScene monitor={monitor} />
-              <canvas ref={canvas} className={styles.screen} role="img" aria-label={`${GAMES[game].name} en el monitor`} />
+              <canvas ref={canvas} className={styles.screen} onWheel={wheel} onPointerDown={(e) => { dragging.current = { x: e.clientX, y: e.clientY, fit }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={drag} onPointerUp={() => { dragging.current = null; }} onPointerCancel={() => { dragging.current = null; }} role="img" aria-label={`${GAMES[game].name} en el monitor`} />
             </div>
           </div>
           <div className={styles.picks} role="group" aria-label="Monitor">
@@ -61,8 +81,17 @@ export default function MonitorsLab() {
           <h2>El juego</h2>
           <div className={styles.buttons} role="group" aria-label="Juego">{(Object.keys(GAMES) as GameId[]).map((key) => <button key={key} type="button" aria-pressed={key === game} onClick={() => setGame(key)}>{GAMES[key].name}</button>)}</div>
           <button type="button" className={styles.play} onClick={play}>Jugar con este monitor</button>
+          <h2>Dentro de la pantalla</h2>
+          {FITS.map(({ key, label, min, max }) => (
+            <div key={key} className={styles.range}><label htmlFor={`monitors-fit-${key}`}>{label}<output>{percent(fit[key])}</output></label>
+              <span><button type="button" aria-label={`${label}: un poco menos`} onClick={() => adjust((now) => ({ [key]: now[key] - FINE }))}>−</button>
+                <input id={`monitors-fit-${key}`} type="range" min={min} max={max} step={FINE} value={fit[key]} onChange={(e) => adjust(() => ({ [key]: Number(e.target.value) }))} />
+                <button type="button" aria-label={`${label}: un poco más`} onClick={() => adjust((now) => ({ [key]: now[key] + FINE }))}>+</button></span></div>
+          ))}
+          <div className={styles.buttons}><button type="button" onClick={() => adjust(() => WHOLE)}>Entero</button><button type="button" disabled={!picture} onClick={() => picture && adjust(() => ({ zoom: fillZoom(picture, screen), x: 0, y: 0 }))}>Sin bandas</button><button type="button" onClick={copy}>{copied ? "Copiado" : "Copiar valores"}</button></div>
+          <p className={styles.note}>También puedes arrastrar la imagen, y ampliarla con Mayúsculas y la rueda. Se guarda por monitor y juego.</p>
           <h2>La habitación</h2>
-          <label className={styles.range} htmlFor="monitors-room"><span>Cuánta se ve<output>{room} %</output></span><input id="monitors-room" type="range" min={0} max={100} step={5} value={room} onChange={(e) => setRoom(Number(e.target.value))} /></label>
+          <label className={styles.range} htmlFor="monitors-room"><span>Cuánta se ve<output>{room} %</output></span><input id="monitors-room" type="range" min={0} max={100} step={1} value={room} onChange={(e) => setRoom(Number(e.target.value))} /></label>
           <p className={styles.note}>Los juegos usan el 0 %: cuanta más habitación, más pequeño se ve el juego.</p>
           <h2>Pantalla de tubo</h2>
           <div className={styles.buttons}><button type="button" onClick={() => setTube(NO_TUBE)}>Sin efecto</button><button type="button" onClick={() => setTube(SOFT_TUBE)}>Suave</button><button type="button" onClick={() => setTube(STRONG_TUBE)}>Fuerte</button></div>
