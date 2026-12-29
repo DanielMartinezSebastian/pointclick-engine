@@ -189,10 +189,26 @@ async function withoutSpecks(data) {
   return pack(image);
 }
 /** Furniture painted for its room, in the colours of that room: [width of the canvas, its height, width of the thing, room]. */
-const PAINTED = { radio: [64, 64, 58, "engine-room"], stool: [32, 32, 27, "engine-room"], "stair-rail": [64, 64, 40, "engine-room"], "hatch-rail": [64, 64, 54, "lantern-room"], telescope: [64, 64, 46, "lantern-room"], "keeper-desk": [64, 64, 44, "lantern-room"], bell: [32, 32, 16, "lantern-room"] };
+const PAINTED = { radio: [64, 64, 58, "engine-room"], stool: [32, 32, 27, "engine-room"], bell: [32, 32, 16, "lantern-room"] };
 if (wanted("painted")) for (const [id, [w, h, width, room]] of Object.entries(PAINTED)) {
   const [piece] = await pieces(id), tall = Math.round(width * piece.height / piece.width), own = (await coloursOf([room])).slice(0, 60).join(" ");
   const { data } = await drawCut(id, await compose(w, h, [{ piece, x: (w - width) / 2, y: h - 1 - tall, width }]), w, h, own, "#241a1a"); await report(id, await sharp(await withoutSpecks(data)).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
+}
+/**
+ * The front of the railing of the hatch, that whoever comes up walks behind: it is made of the pixels of its back, so that it is the same piece. The handrail is born on the post that
+ * the painting has at the left, on the front edge, and that post is also the one in the middle and the one at the end. In pixels of the room.
+ */
+const RAIL = { left: 17, top: 137, width: 60, height: 29, from: [22, 131], post: { x: 15, y: 147, width: 5, height: 16 }, posts: [44, 71] };
+if (wanted("hatch-rail") || wanted("layers")) {
+  const room = await raw(readFileSync(`${OUT}/lantern-room.png`)), { left, top, width, height, from: [fx, fy], post, posts } = RAIL, p = Buffer.alloc(width * height * 4);
+  const put = (x, y, sx, sy) => { if (x >= left && x < left + width && y >= top && y < top + height) room.p.copy(p, ((y - top) * width + x - left) * 4, (sy * room.w + sx) * 4, (sy * room.w + sx) * 4 + 4); };
+  const end = posts.at(-1) + post.width;
+  // The handrail, four rows, round at its end; and the posts, from under it to the front edge.
+  for (const at of posts) for (let y = top + 3; y < top + height; y++) for (let k = 0; k < post.width; k++) put(at + k, y, post.x + k, post.y + ((y - top) % post.height));
+  for (let row = 0; row < 4; row++) for (let x = left; x < end - [2, 1, 0, 0][row]; x++) put(x, top + row, fx + ((x - left) % 22), fy + row);
+  // Each post stands on a foot of the same metal as the edge.
+  for (const at of posts) for (let k = -1; k <= post.width; k++) put(at + k, top + height - 1, 30, 167);
+  await report("hatch-rail", await pack({ p, w: width, h: height }));
 }
 /** The barrel leans away from the blow, comes back and trembles. Its rows slide and its columns rise, whole pixels at a time: turned, its edges would blur. */
 const HIT = [[5, 3, 1], [4, 2, 2], [1, 0, 3], [-2, 0, 3], [-1, 0, 3], [1, 0, 3], [0, 0, 3]];

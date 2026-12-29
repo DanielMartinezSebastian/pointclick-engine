@@ -235,7 +235,7 @@ const engineRoom: GameSceneConfig = {
     { id: "mist-step", image: image("mist-near"), rect: hall.rect(-60, 128, LONG, 40), depth: -0.14, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
     front("engine-room"),
     near(hall, "near-engine", 0.42),
-    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]), thing(hall, "stair-rail", "stair-rail", 272, 146, [40, 48]),
+    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
   ],
   onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(50, 145), "east")],
   hotspots: [
@@ -336,7 +336,7 @@ const lever: SceneOverlay[] = [0, 1, 2, 3, 4].map((n) => ({ id: `lever-${n}`, im
 const lanternRoom: GameSceneConfig = {
   overlays: lever,
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
-  ground: { ...top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]), areas: [{ id: "telescope", outline: top.area(276, 138, 316, 147.5), blocked: true }] },
+  ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
   lighting: { ambient: { color: "#94a9d0", intensity: 0.42 }, spriteShadows: SHADOWS, lights: [
     bolt(top.light(250, 40, 146), 0.42, 40, 0.16),
     { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.72, radius: 24, affects: { scenery: false }, when: cond.not(lit) },
@@ -354,8 +354,8 @@ const lanternRoom: GameSceneConfig = {
   planes: [
     ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
-    // The rail goes before whoever comes up; the rest is against the wall, and he walks before it.
-    thing(top, "hatch-rail", "hatch-rail", 34.5, 153, [54, 18]), thing(top, "desk", "keeper-desk", 103, 138, [44, 31]), thing(top, "telescope", "telescope", 298, 144, [46, 51]), thing(top, "bell", "bell", 93.6, 54.5, [16, 28], 138),
+    // The front of the railing goes before whoever comes up.
+    { id: "hatch-rail", image: image("hatch-rail"), rect: top.rect(17, 137, 60, 29), depth: 0, baseZ: top.kit.floorZ(166) }, thing(top, "bell", "bell", 93.6, 54.5, [16, 28], 138),
   ],
   onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(250), pose("standing"), robot("climb-out"), act.walkTo(top.at(122, 151), { through: true }), act.face("north"), act.wait(300), say("top.enter")))],
   hotspots: [
@@ -371,9 +371,9 @@ const lanternRoom: GameSceneConfig = {
     top.spot({ id: "bed", name: "name.bed", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.flag("story.done"), use: [otherwise(...scripted(
       act.face("south"), say("top.sleep"), act.walkTo(TOP_STAIRS, { straight: true, through: true, pace: 0.8 }), act.face("west"), act.animate("player", "climb-down"), act.wait(900), act.emit(END), act.wait(620), pose("below"), act.wait(4000),
     ))] }),
-    top.spot({ id: "desk", name: "name.desk", box: [84, 108, 124, 138], foot: 139, stand: [104, 149], facing: "north", use: [otherwise(act.wait(400), say("top.desk"))] }),
     top.spot({ id: "bell", name: "name.bell", box: [85, 28, 103, 55], foot: 139, stand: [97, 149], facing: "north", use: [otherwise(...scripted(...punch("north", sound("bell"))), act.face("south"), say("top.bell"))] }),
-    top.spot({ id: "telescope", name: "name.telescope", box: [277, 97, 320, 144], foot: 146, stand: [272, 151], facing: "east", use: [
+    // The one that is close to the camera.
+    top.spot({ id: "telescope", name: "name.telescope", box: [250, 149, 320, 180], foot: 178, stand: [240, 160], facing: "east", use: [
       branch(cond.flag("story.done"), act.wait(500), say("top.far")), otherwise(act.wait(500), say("top.near")),
     ] }),
     { id: "window", label: "name.window", ...top.kit.boxOver(204 * top.scale, 18 * top.scale, 318 * top.scale, 96 * top.scale, 132 * top.scale), verbs: { use: [

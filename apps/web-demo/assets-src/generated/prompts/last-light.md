@@ -124,6 +124,8 @@ Style for all of them: clean, flat, hand-painted animation background look, big 
 
 ## Railings, telescope, desk and bell
 
+Only the bell is in the game; the railing of the hatch is made by the script with the pixels of the painted one.
+
 ```text
 Use the imagegen skill (built-in image_gen mode) to make FIVE loose props, one picture each. Do not touch any other file of the repository, do not run builds or tests, do not commit.
 
