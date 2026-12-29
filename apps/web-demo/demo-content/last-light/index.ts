@@ -187,6 +187,8 @@ export const MOONS: Record<string, Moon> = {
 const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] / hall.scale, 139), MOON_TO = hall.at(MOON.floor[0] / hall.scale, MOON.floor[1] / hall.scale);
 /** The door of the fuse box swings through `box`, from 0 to 5. */
 const BOX_OPEN = cond.flag("box", { equals: 5 });
+/** Before the first tread of the spiral stairs, in pixels of the room. */
+const STAIRS: [number, number] = [320, 172];
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
@@ -203,11 +205,12 @@ const engineRoom: GameSceneConfig = {
   planes: [
     // One sky for the door and another one for the window, with its moon.
     ...night(hall, [130, 60], 127, [50, 70]).filter(({ id }) => id !== "clouds-near" && !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
-    // The mist of the pier comes up to the door.
-    { id: "mist-door", image: image("mist-near"), rect: hall.rect(-60, 92, LONG, 40), depth: -0.5, group: OUTSIDE, receivesLight: false, drift: [0.006, 0] }, { id: "mist-step", image: image("mist-pier"), rect: hall.rect(-60, 114, LONG, 58), depth: -0.25, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
+    // What is left of the pier out there, with the mist that comes up to the door before and behind it.
+    { id: "mist-door", image: image("mist-near"), rect: hall.rect(-60, 92, LONG, 40), depth: -0.5, group: OUTSIDE, receivesLight: false, drift: [0.006, 0] }, { id: "doorway", image: image("doorway"), rect: hall.rect(-33, 44, 96, 128), depth: -0.16, group: OUTSIDE },
+    { id: "mist-step", image: image("mist-near"), rect: hall.rect(-60, 128, LONG, 40), depth: -0.14, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
     front("engine-room"),
     near(hall, "near-engine", 0.42),
-    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [56, 47], 139), thing(hall, "stool", "stool", 265, 156, [24, 24]),
+    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
   ],
   onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN)))],
   hotspots: [
@@ -222,8 +225,8 @@ const engineRoom: GameSceneConfig = {
       otherwise(...scripted(act.wait(200), act.changeScene(FUSE_BOX, BESIDE, { transition: "fade", ms: 280 }))),
     ] }),
     hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
-    hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [278, 146], facing: "north", use: [
-      branch(cond.flag("power"), ...scripted(act.animate("player", "climb-up"), act.wait(620), pose("below"), act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
+    hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [262, 148], facing: "east", use: [
+      branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
     hall.spot({ id: "outside", name: "name.outside", box: [2, 36, 54, 142], foot: 143, stand: [24, 146], facing: "south", use: [otherwise(say("room.outside"))] }),
   ],
@@ -241,13 +244,18 @@ const openBox: Action[] = [sound("click"), act.wait(220), sound("creak"), ...[1,
 const fuseBox: GameSceneConfig = {
   ...detail.base, camera: undefined, id: FUSE_BOX, label: "scene.fuse-box", background: image("fuse-box"), playerSpawn: BESIDE,
   ground: detail.floor([[20, 160], [300, 160], [300, 178], [20, 178]]),
-  lighting: { ambient: { color: "#a9c0dc", intensity: 0.72 }, lights: [{ id: "spark", kind: "point", position: detail.light(...CLIPS, 170), color: "#d8f0ff", intensity: 1.6, radius: 9, when: cond.flag("fuse.spark") }] },
-  overlays: [0, 1, 2, 3, 4].map((n) => ({ id: `box-${n}`, image: image(`box/${n}`), rect: detail.rect(0, 0, 320, 180), when: n ? cond.flag("box", { equals: n }) : cond.not(cond.any(...[1, 2, 3, 4, 5].map((k) => cond.flag("box", { equals: k })))) })),
+  lighting: { ambient: { color: "#93a9c8", intensity: 0.4 }, lights: [
+    // The bulb of the room.
+    { id: "bulb", kind: "point", position: detail.light(60, 10, 170), color: "#ffdcae", intensity: 0.62, radius: 60, hardness: 0.5, castShadows: false, when: cond.flag("power") },
+    { id: "spark", kind: "point", position: detail.light(...CLIPS, 170), color: "#d8f0ff", intensity: 1.6, radius: 9, when: cond.flag("fuse.spark") }] },
+  overlays: [0, 1, 2, 3, 4].map((n) => ({ id: `box-${n}`, image: image(`box/${n}`), rect: detail.rect(0, 0, 320, 180), when: n ? cond.flag("box", { equals: n }) : cond.not(cond.any(...[1, 2, 3, 4, 5].map((k) => cond.flag("box", { equals: k })))) })).concat([
+    // In its place it is part of the room, and takes its light.
+    { id: "fuse-placed", image: image("fuse-lit"), rect: fuseAt(0).rect, when: cond.flag("fused") }, { id: "clips-over", image: image("clips-lit"), rect: detail.rect(126, 71, 53, 20), when: cond.flag("fused") },
+  ]),
   sprites: [
     { id: "fuse", animation: "out", animations: { out: { frames: [] }, in: { fps: 14, next: "placed", frames: [fuseAt(46, 6), fuseAt(34, 5), fuseAt(24, 3), fuseAt(15, 2), fuseAt(8, 1), fuseAt(3), fuseAt(-2), fuseAt(-1), fuseAt(0)] }, placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.not(cond.flag("fused")) },
-    { id: "fuse-placed", animation: "placed", animations: { placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.flag("fused") },
     // The front of the clips, that holds it.
-    { id: "clips", animation: "still", animations: { still: { loop: true, frames: [{ image: image("fuse-clips"), rect: detail.rect(126, 71, 53, 20) }] } }, when: BOX_OPEN },
+    { id: "clips", animation: "still", animations: { still: { loop: true, frames: [{ image: image("fuse-clips"), rect: detail.rect(126, 71, 53, 20) }] } }, when: cond.all(BOX_OPEN, cond.not(cond.flag("fused"))) },
   ],
   onEnter: [
     branch(cond.flag("fused"), act.wait(300), say("room.fused")), branch(cond.not(BOX_OPEN), act.wait(300), say("box.shut")), branch(cond.hasItem("fuse"), act.wait(300), say("box.here")),
@@ -292,8 +300,8 @@ const eastwards = afloat(top, "near-east", ...SHIP_AT, SHIP);
 const turning: SceneSpriteAnimation = { fps: 2.5, loop: false, next: "east", frames: Array.from({ length: TURN }, (_, i) => ({ image: image(`ship/near-turn-${i}`), rect: top.on(...SHIP_AT, SHIP) })) };
 const leaving: SceneSpriteAnimation = { fps: 7, loop: false, frames: Array.from({ length: AWAY }, (_, i) => { const { image: drawn, rect: [x, y, w, h] } = eastwards.frames[i % eastwards.frames.length]!; return { image: drawn, rect: [x + (i * 3) / top.size[0], y, w, h] }; }) };
 const lit = cond.flag("lens");
-/** The lever leans more in each of its five positions. It is pulled, and it stays or it springs back. */
-const LEVER: [number, number, number, number] = [229, 90, 31, 28], leaning = (n: number) => cond.flag("lever", { equals: n }), lean = (...positions: number[]): Action[] => positions.flatMap((n) => [act.setFlag("lever", n), act.wait(45)]);
+/** The handle of the telegraph goes from one side of its dial to the other in five positions. It is rung, and it stays or it springs back. */
+const LEVER: [number, number, number, number] = [224, 91, 43, 32], leaning = (n: number) => cond.flag("lever", { equals: n }), lean = (...positions: number[]): Action[] => positions.flatMap((n) => [act.setFlag("lever", n), act.wait(45)]);
 const PULL = lean(1, 2, 3, 4), RELEASE = lean(3, 1, 0);
 const lever: SceneOverlay[] = [0, 1, 2, 3, 4].map((n) => ({ id: `lever-${n}`, image: image(`lever/${n}`), rect: top.rect(...LEVER), when: n ? leaning(n) : cond.not(cond.any(...[1, 2, 3, 4].map(leaning))) }));
 const lanternRoom: GameSceneConfig = {
@@ -316,7 +324,7 @@ const lanternRoom: GameSceneConfig = {
     ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
   ],
-  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), act.wait(350), pose("standing"), robot("climb-out"), act.walkTo(top.at(48, 158), { straight: true, through: true }), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
+  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(450), pose("standing"), robot("climb-out"), act.walkTo(top.at(48, 158), { straight: true, through: true }), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
   hotspots: [
     top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [224, 149], facing: "north", when: cond.not(lit), use: [otherwise(...scripted(
       ...punch("north", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(180), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),

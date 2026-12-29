@@ -1,23 +1,25 @@
 // The art of `/demos/last-light`, made by the lab `/lab/pixel-character`: painted backgrounds and 3D models go in, exact pixels come out. The same input always gives the
 // same files. It drives the page as a person would, so it needs a server.
-// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|barrel|can|doors|lens|fuse-box|ship|robot...]
+// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|robot...]
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { inWater, mist } from "./last-light-water.mjs";
-import { LEANS, LEVER_BOX, LIPS, SWINGS, swung, withClips, withLever, withoutLever } from "./last-light-parts.mjs";
+import { LEANS, LEVER_BOX, LIPS, SWINGS, swung, withClips, withLever } from "./last-light-parts.mjs";
 import { RIM, turned } from "./last-light-wheel.mjs";
 import { unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
 const [url = "http://localhost:3000", models = "C:/COMPARTIDO/lab-models/last-light", ...only] = process.argv.slice(2), wanted = (what) => !only.length || only.includes(what);
 const RAW = "apps/web-demo/assets-src/generated/raw/last-light", OUT = "apps/web-demo/public/assets/demos/last-light"; mkdirSync(`${OUT}/ship`, { recursive: true });
 /** Which of the painted variants is used. */
-const BACKGROUNDS = { pier: "v1", "engine-room": "v1", "lantern-room": "v1" };
+const BACKGROUNDS = { pier: "v3", "engine-room": "v3", "lantern-room": "v3" };
+/** Of a later edit, only the piece that was asked for, in parts of the picture: the rest stays as it was. */
+const EDITED = { "engine-room": { x: .795, y: 0, w: .205, h: .83 }, "lantern-room": { x: .565, y: .455, w: .185, h: .375 } };
 /** `size` is the canvas: the drawing measures some six pixels less on its longest side. */
 const PROPS = {
-  crate: { model: "wooden_crate_01", size: 48, angle: 25, elevation: 20 }, barrel: { model: "wine_barrel_01", size: 48, angle: 0, elevation: 12 }, radio: { model: "vintage_radio_transceiver", size: 64, angle: 0, elevation: 12, light: 150, thin: true },
+  crate: { model: "wooden_crate_01", size: 48, angle: 25, elevation: 20 }, barrel: { model: "wine_barrel_01", size: 48, angle: 0, elevation: 12 },
   oil: { model: "small_oil_can_01", size: 24, angle: 300, elevation: 10, light: 160, thin: true }, "oil-item": { model: "small_oil_can_01", size: 48, angle: 300, elevation: 10, light: 160 },
-  stool: { model: "wooden_stool_01", size: 32, angle: 20, elevation: 15 }, lamp: { model: "hanging_industrial_lamp", size: 48, angle: 0, elevation: 0, light: 120, thin: true },
+  lamp: { model: "hanging_industrial_lamp", size: 48, angle: 0, elevation: 0, light: 120, thin: true },
   "fuse-item": { model: "fuse", size: 48, angle: 35, elevation: 25 },
 };
 /**
@@ -48,7 +50,12 @@ const choose = (label, value) => page.getByLabel(label, { exact: true }).selectO
 const slide = (label, value) => page.getByRole("slider", { name: label, exact: true }).evaluate((input, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, String(v)); input.dispatchEvent(new Event("input", { bubbles: true })); }, value);
 const open = async (files) => { await settled(() => page.getByLabel("Archivos del modelo").setInputFiles(files)); await page.waitForTimeout(300); await page.locator("aside details").evaluateAll((all) => all.forEach((d) => { d.open = true; })); };
 /** The painter works at 1672 x 941: a hair off 16:9, which would leave a row without a picture. */
-const paintingOf = (id, variant) => sharp(`${RAW}/${id}/${variant}.png`).resize(1600, 900, { fit: "cover" }).png().toBuffer(), openPicture = (id, buffer) => open([{ name: `${id}.png`, mimeType: "image/png", buffer }]);
+const fitted = (file) => sharp(file).resize(1600, 900, { fit: "cover" }).png().toBuffer();
+async function paintingOf(id, variant) {
+  const whole = await fitted(`${RAW}/${id}/${variant}.png`), piece = variant === "v3" && EDITED[id]; if (!piece) return whole;
+  const box = { left: Math.round(piece.x * 1600), top: Math.round(piece.y * 900), width: Math.round(piece.w * 1600), height: Math.round(piece.h * 900) }; return sharp(await fitted(`${RAW}/${id}/v1.png`)).composite([{ input: await sharp(whole).extract(box).png().toBuffer(), left: box.left, top: box.top }]).png().toBuffer();
+}
+const openPicture = (id, buffer) => open([{ name: `${id}.png`, mimeType: "image/png", buffer }]);
 const save = async (button) => { const [file] = await Promise.all([page.waitForEvent("download", { timeout: 300000 }), page.getByRole("button", { name: button, exact: true }).click()]); await page.getByRole("button", { name: button, exact: true }).and(page.locator(":enabled")).waitFor(); return readFileSync(await file.path()); };
 const start = async () => { await page.goto(`${url}/lab/pixel-character`); await page.waitForSelector("[data-cycle]", { timeout: 60000 }); };
 const report = async (name, data) => { const { width, height } = await sharp(data).metadata(); writeFileSync(`${OUT}/${name}.png`, data); console.log(name, width, height, data.length); };
@@ -102,13 +109,16 @@ async function gameStyle() {
   await page.getByLabel("Colores HEX").fill(chosen.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click()); await choose("Contorno", "none"); await page.waitForTimeout(500);
 }
 
-/** The lantern room without its lever, and the lever apart in each of its positions: only the pixels in which it is another picture. */
+/** The lantern room without the handle of its telegraph, and the handle apart in each of its positions: only the pixels in which it is another picture. */
 async function lanternRoom() {
-  const [w, h] = [352, 198], fit = (image) => sharp(image).resize(1600, 900, { fit: "cover" }).png().toBuffer(), base = await withoutLever(await paintingOf("lantern-room", BACKGROUNDS["lantern-room"]), await cutOut(await fit(`${RAW}/lantern-front/v1.png`)));
-  const over = ({ painting, holes }) => sharp(painting).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer(), { data, colours } = await drawCut("lantern-room", await over(base), w, h, 32), still = await raw(data); await report("lantern-room", data);
+  const [w, h] = [352, 198], painting = await paintingOf("lantern-room", BACKGROUNDS["lantern-room"]), cut = await raw(await cutOut(await fitted(`${RAW}/lantern-front/v1.png`))), seen = await raw(painting);
+  // Around the dial, what is glass is told by its colour: the holes were cut when something else stood there.
+  for (let y = 410; y < 528; y++) for (let x = 990; x < 1225; x++) { const i = (y * cut.w + x) * 4, [red, green, blue] = seen.p.subarray(i, i + 3), sea = blue > red + 18 && blue > green + 4 && green < 130; cut.p[i + 3] = sea ? 0 : 255; }
+  const base = { painting, holes: await pack(cut) }, handle = await cutOut(await sharp(`${RAW}/telegraph-handle/v1.png`).resize(760, 760).png().toBuffer());
+  const over = ({ painting: picture, holes }) => sharp(picture).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer(), { data, colours } = await drawCut("lantern-room", await over(base), w, h, 32), still = await raw(data); await report("lantern-room", data);
   const k = w / 1600, box = { left: Math.floor(LEVER_BOX.x0 * k), top: Math.floor(LEVER_BOX.y0 * k), width: Math.ceil((LEVER_BOX.x1 - LEVER_BOX.x0) * k), height: Math.ceil((LEVER_BOX.y1 - LEVER_BOX.y0) * k) }; mkdirSync(`${OUT}/lever`, { recursive: true });
   for (const [i, lean] of LEANS.entries()) {
-    const image = await raw((await drawCut("lantern-room", await over(await withLever(base, lean)), w, h, colours)).data); for (let p = 0; p < image.p.length; p += 4) if (!image.p[p + 3] || (still.p[p + 3] && [0, 1, 2].every((c) => image.p[p + c] === still.p[p + c]))) image.p.fill(0, p, p + 4);
+    const image = await raw((await drawCut("lantern-room", await over(await withLever(base, handle, lean)), w, h, colours)).data); for (let p = 0; p < image.p.length; p += 4) if (!image.p[p + 3] || (still.p[p + 3] && [0, 1, 2].every((c) => image.p[p + c] === still.p[p + c]))) image.p.fill(0, p, p + 4);
     await report(`lever/${i}`, await sharp(await pack(image)).extract(box).png().toBuffer());
   }
   console.log("lever at", box);
@@ -165,7 +175,13 @@ if (wanted("rocks")) {
   }
 }
 /** What the light of a room leaves of each channel. A plane gets it from the engine, and a drawing that moves does not: it carries it painted. The colour of its ambient light by its strength, taken to the scale of the pictures. */
-const PIER_LIGHT = [0.715, 0.752, 0.812], BOX_LIGHT = [0.727, 0.771, 0.815], dimmed = async (data, light) => { const image = await raw(data); for (let i = 0; i < image.p.length; i += 4) for (let k = 0; k < 3; k++) image.p[i + k] = Math.round(image.p[i + k] * light[k]); return pack(image); };
+const PIER_LIGHT = [0.715, 0.752, 0.812], BOX_LIGHT = [0.515, 0.55, 0.598], dimmed = async (data, light) => { const image = await raw(data); for (let i = 0; i < image.p.length; i += 4) for (let k = 0; k < 3; k++) image.p[i + k] = Math.round(image.p[i + k] * light[k]); return pack(image); };
+/** Furniture painted for its room, in the colours of that room: [width of the canvas, its height, width of the thing]. */
+const PAINTED = { radio: [64, 64, 58], stool: [32, 32, 27] };
+if (wanted("painted")) for (const [id, [w, h, width]] of Object.entries(PAINTED)) {
+  const [piece] = await pieces(id), tall = Math.round(width * piece.height / piece.width), own = (await coloursOf(["engine-room"])).slice(0, 60).join(" ");
+  const { data } = await drawCut(id, await compose(w, h, [{ piece, x: (w - width) / 2, y: h - 1 - tall, width }]), w, h, own, "#241a1a"); await report(id, await sharp(data).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
+}
 /** The barrel leans away from the blow, comes back and trembles. Its rows slide and its columns rise, whole pixels at a time: turned, its edges would blur. */
 const HIT = [[5, 3, 1], [4, 2, 2], [1, 0, 3], [-2, 0, 3], [-1, 0, 3], [1, 0, 3], [0, 0, 3]];
 if (wanted("barrel")) {
@@ -180,8 +196,18 @@ if (wanted("doors")) {
     const file = `${OUT}/robot/${from}-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), top = height - h - at(i / (STEPS - 1)), shown = Math.min(h, height - top);
     const base = sharp({ create: { width: w, height, channels: 4, background: empty } }), image = shown > 0 ? base.composite([{ input: await sharp(file).extract({ left: 0, top: 0, width: w, height: shown }).png().toBuffer(), left: 0, top }]) : base; await image.png({ compressionLevel: 9 }).toFile(`${OUT}/robot/${to}-${i}${suffix}.png`);
   } };
-  await move("walking-south", "climbout-south", 66, (t) => Math.round(-62 * (1 - t))); await move("walking-north", "climbup-north", 96, (t) => Math.round(30 * t));
-  // The iron door swings inwards on the hinges of its right side: the leaf gets narrower, darker and, at its free edge, shorter; behind it, the dark of the hall and a bit of floor.
+  await move("walking-south", "climbout-south", 66, (t) => Math.round(-62 * (1 - t))); 
+  // Up the spiral stairs: a tread at a time, to the right and up, in a canvas with room for all of it and his feet still on its lower edge at the start.
+  const TREADS = [[0, 0], [9, 9], [17, 21], [23, 33], [28, 45]], UP = 16; for (let i = 0; i < UP; i++) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
+    const file = `${OUT}/robot/walking-east-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), W = w + 60, H = h + 48, at = i / (UP - 1) * (TREADS.length - 1), n = Math.min(TREADS.length - 2, Math.floor(at)), t = at - n, [x0, y0] = TREADS[n], [x1, y1] = TREADS[n + 1];
+    // The leg goes up first, and the body follows.
+    const dx = Math.round(x0 + (x1 - x0) * t), dy = Math.round(y0 + (y1 - y0) * Math.min(1, t * 1.8)); await sharp({ create: { width: W, height: H, channels: 4, background: empty } }).composite([{ input: file, left: (W - w) / 2 + dx, top: H - h - dy }]).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/climbup-east-${i}${suffix}.png`);
+  }
+  // Through it, the engine room as it is from the doorstep: its window, with the moon coming in, the table and the floor, almost in the dark.
+  const IN = { left: 812, top: 118, width: 392, height: 784 }, looked = await sharp(await sharp(await paintingOf("engine-room", BACKGROUNDS["engine-room"])).extract({ ...IN, height: Math.min(IN.height, 900 - IN.top) }).png().toBuffer()).resize(384, 768, { fit: "fill" }).modulate({ brightness: .46, saturation: .8 })
+    .composite([{ input: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="384" height="768"><path d="M262 214L396 214L262 640L60 640Z" fill="#9cc7dc" opacity=".20"/><path d="M296 214L364 214L214 640L110 640Z" fill="#bfe0ee" opacity=".22"/><ellipse cx="160" cy="642" rx="104" ry="24" fill="#a9d3e4" opacity=".34"/><circle cx="329" cy="190" r="74" fill="#9cc7dc" opacity=".30"/></svg>') }]).png().toBuffer();
+  const inside = await raw((await draw("inside", looked, 48, 96, 16)).data), within = (x, y) => [...inside.p.subarray((Math.min(95, Math.max(0, y - 52)) * 48 + Math.min(47, Math.max(0, x - 315))) * 4, (Math.min(95, Math.max(0, y - 52)) * 48 + Math.min(47, Math.max(0, x - 315))) * 4 + 3)];
+  // The iron door swings inwards on the hinges of its right side: the leaf gets narrower, darker and, at its free edge, shorter.
   const pier = await raw(readFileSync(`${OUT}/pier.png`)), box = { left: 312, top: 58, width: 56, height: 90 }, seen = new Set(), queue = [[340, 100]], colour = (h) => h.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16)), HINGE = 361, LEAF = 44, MIDDLE = 104; mkdirSync(`${OUT}/door`, { recursive: true });
   while (queue.length) { const [x, y] = queue.pop(), key = y * 1000 + x; if (seen.has(key) || x < box.left || y < box.top || x >= box.left + box.width || y > 145) continue; const i = (y * pier.w + x) * 4; if (.3 * pier.p[i] + .59 * pier.p[i + 1] + .11 * pier.p[i + 2] > 104) continue; seen.add(key); queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   for (const [n, turn] of [18, 38, 57, 72, 82].entries()) {
@@ -189,7 +215,7 @@ if (wanted("doors")) {
     for (const key of seen) {
       const x = key % 1000, y = Math.floor(key / 1000), rim = [[1, 0], [-1, 0], [0, -1]].some(([u, v]) => !seen.has((y + v) * 1000 + x + u)), u = (HINGE - x) / (LEAF * c), sx = Math.round(HINGE - u * LEAF), sy = Math.round(MIDDLE + (y - MIDDLE) / (1 - .13 * s * Math.min(1, Math.max(0, u)))), from = (sy * pier.w + sx) * 4;
       const leaf = u <= 1 && (x > HINGE || (seen.has(sy * 1000 + sx) && sx > box.left + 5)), edge = u > 1 && u <= 1 + 2 / (LEAF * c) && Math.abs(y - MIDDLE) < 41;
-      const tone = x > HINGE ? [...pier.p.subarray((y * pier.w + x) * 4, (y * pier.w + x) * 4 + 3)] : leaf ? [...pier.p.subarray(from, from + 3)].map((v) => Math.round(v * (.5 + .5 * c))) : colour(rim ? "#120d10" : edge ? "#1c1213" : y > 139 ? "#22343d" : y > 118 ? "#0e1d28" : "#0a141d"); open.set([...tone, 255], ((y - box.top) * box.width + x - box.left) * 4);
+      const tone = x > HINGE ? [...pier.p.subarray((y * pier.w + x) * 4, (y * pier.w + x) * 4 + 3)] : leaf ? [...pier.p.subarray(from, from + 3)].map((v) => Math.round(v * (.5 + .5 * c))) : rim ? colour("#120d10") : edge ? colour("#1c1213") : within(x, y); open.set([...tone, 255], ((y - box.top) * box.width + x - box.left) * 4);
     }
     await report(`door/${n + 1}`, await pack({ p: open, w: box.width, h: box.height }));
   }
@@ -198,6 +224,12 @@ if (wanted("doors")) {
 if (wanted("lens")) {
   const image = await raw(readFileSync(`${OUT}/lantern-room.png`)), p = Buffer.alloc(image.p.length); for (let i = 0; i < p.length; i += 4) { const [r, g, b, a] = image.p.subarray(i, i + 4); if (a && (r > b + 10 || .3 * r + .59 * g + .11 * b < 38)) p.set([255, 255, 255, 255], i); }
   await report("lens-frame", await pack({ ...image, p }));
+}
+/** What is seen through the door of the engine room: the pier that goes away, without its sky or its sea, that are those of the scene. */
+if (wanted("doorway")) {
+  const w = 96, h = 128, cut = await cutOut(await sharp(`${RAW}/doorway/v1.png`).resize(w * 8, h * 8, { fit: "cover", position: "south" }).png().toBuffer());
+  // In the colours of the pier itself: it is the same wood.
+  await report("doorway", (await drawCut("doorway", await sharp(cut).modulate({ saturation: .62, brightness: .92 }).png().toBuffer(), w, h, (await coloursOf(["pier"])).slice(0, 40).join(" "), "#160f12")).data);
 }
 /** The oil can falls off the barrel, turns in the air, hits the deck twice and rocks until it stands. [x, y] of its middle in the room, and how much it has turned. */
 const FALL = [[284, 110, 0], [282, 102, -35], [279, 97, -80], [276, 96, -130], [273, 100, -185], [271, 110, -235], [269, 124, -290], [268, 141, -335], [267, 156, -382], [266, 150, -430], [265, 146, -480], [264, 147, -530], [263, 153, -590], [262, 157, -632], [262, 154, -672], [262, 153, -700], [262, 153, -737], [262, 153, -708], [262, 153, -726], [262, 153, -717], [262, 153, -720]];
@@ -236,7 +268,7 @@ if (wanted("fuse-box")) {
   await report("box/room", await sharp(await apart(closed, asIs)).extract({ left: 196, top: 68, width: 54, height: 58 }).png().toBuffer());
   const [l, t, r, b] = [Math.min(...LIPS.map((o) => o[0])), Math.min(...LIPS.map((o) => o[1])), Math.max(...LIPS.map((o) => o[2])), Math.max(...LIPS.map((o) => o[3]))], lips = await raw(await sharp(data).extract({ left: l, top: t, width: r - l, height: b - t }).png().toBuffer());
   for (let y = 0; y < lips.h; y++) for (let x = 0; x < lips.w; x++) if (!LIPS.some(([x0, y0, x1, y1]) => x + l >= x0 && x + l < x1 && y + t >= y0 && y + t < y1)) lips.p.fill(0, (y * lips.w + x) * 4, (y * lips.w + x) * 4 + 4);
-  await report("fuse-clips", await dimmed(await pack(lips), BOX_LIGHT)); console.log("clips at", l, t);
+  await report("clips-lit", await pack(lips)); await report("fuse-clips", await dimmed(await pack(lips), BOX_LIGHT)); console.log("clips at", l, t);
   // The fuse, drawn row by row: brass caps with their light on top, glass with a glint, and its wire inside.
   const W0 = 56, H0 = 18, CAP = 13, shades = (list) => list.map((c) => c.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16))), brass = shades(["#4a3420", "#7d5a2e", "#a97c40", "#d9b066", "#f0d39a"]), glass = shades(["#2c474d", "#5d8287", "#86abad", "#b4d0cf", "#e9f5f0"]), big = Buffer.alloc(W0 * H0 * 4);
   const ROWS = [1, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0], PANE = [0, 1, 2, 4, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0];
@@ -245,7 +277,7 @@ if (wanted("fuse-box")) {
     let c = cap ? brass[edge === 0 ? Math.max(0, ROWS[y] - 1) : edge === CAP - 1 ? Math.max(0, ROWS[y] - 2) : edge === CAP - 3 ? Math.max(0, ROWS[y] - 1) : ROWS[y]] : glass[PANE[y - 1]];
     if (!cap && y === 9 + Math.round(Math.sin(x / 4.2))) c = brass[1]; if (!cap && y === 4 && (x < CAP + 3 || (x > CAP + 17 && x < CAP + 20))) c = glass[2]; big.set([...c, 255], (y * W0 + x) * 4);
   }
-  await report("fuse-close", await dimmed(await pack({ p: big, w: W0, h: H0 }), BOX_LIGHT));
+  await report("fuse-lit", await pack({ p: big, w: W0, h: H0 })); await report("fuse-close", await dimmed(await pack({ p: big, w: W0, h: H0 }), BOX_LIGHT));
   // In the room, from far away: two caps and the glass.
   const small = [["#5d4a2c", "#b98a4a", "#8a6636"], ["#4d6f73", "#a9cfd0", "#6f9a9d"]].map((c) => c.map((h) => h.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16)))), W = 11, H = 4, p = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.set([...small[x < 3 || x > 7 ? 0 : 1][[2, 1, 2, 0][y]], 255], (y * W + x) * 4); await report("fuse-in", await pack({ p, w: W, h: H }));
 }

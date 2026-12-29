@@ -17,7 +17,7 @@ const rest = four((way) => clip("idle", way, 3, { loop: true })), walking = four
 const actions: CharacterDefinition["actions"] = {
   "stand-up": clip("standing", "south", 10), "sit-down": clip("sitting", "south", 10), wave: clip("wave", "south", 7), "wave-east": clip("wave", "east", 7), yes: clip("yes", "south", 8), no: clip("no", "south", 8),
   "thumbs-up": clip("thumbsup", "south", 7), hop: clip("jump", "south", 11), dance: clip("dance", "south", 9, { count: 16 }), "punch-north": clip("punch", "north", 12), "punch-west": clip("punch", "west", 12),
-  "climb-out": clip("climbout", "south", 11, { count: 12 }), "climb-up": clip("climbup", "north", 11, { count: 12 }),
+  "climb-out": clip("climbout", "south", 11, { count: 12 }), "climb-up": clip("climbup", "east", 11, { count: 16 }),
   "jump-east": clip("walkjump", "east", 10), "jump-west": clip("walkjump", "west", 10),
 };
 export const ROBOT: CharacterDefinition = { id: "robot", clips: { idle: rest.south, ...walking }, stand: rest, actions, idleLoop: true };

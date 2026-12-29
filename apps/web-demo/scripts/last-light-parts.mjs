@@ -1,32 +1,20 @@
-// Two pieces of the paintings of "The Last Light" drawn again, in pixels of the painting at 1600 x 900: the lever of the lamp, that has to move, and the clips of the fuse box,
-// that have to hold a fuse lying across them.
+// Two pieces of the paintings of "The Last Light" drawn again, in pixels of the painting at 1600 x 900: the telegraph of the lamp, whose handle
+// has to move, the door of the fuse box, that has to open, and its clips, that have to hold a fuse lying across them.
 import sharp from "sharp";
 
 const svg = (body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900">${body}</svg>`);
 const INK = "#15100e";
 
-// ── The lever ──
-/** Where it turns, how long it is, and how far it leans, in degrees, from at rest to pulled. */
-const PIVOT = [1117, 526], LONG = 97; export const LEANS = [25, 11, -4, -18, -31];
-/** The box, in the room, where the lever is seen at any moment. */
-export const LEVER_BOX = { x0: 1044, y0: 410, x1: 1182, y1: 536 };
-const REST = `<g transform="rotate(${LEANS[0]} ${PIVOT.join(" ")})"><path d="M${PIVOT[0] - 13} ${PIVOT[1] + 8}V${PIVOT[1] - LONG + 6}H${PIVOT[0] + 13}V${PIVOT[1] + 8}Z"/><circle cx="${PIVOT[0]}" cy="${PIVOT[1] - LONG}" r="20"/></g>`;
-/** What was behind it: the upright of the window, the top of the box, and its slot. */
-const BEHIND = `<path d="M1137 410H1145.500V505H1137Z" fill="#40272f"/><path d="M1145.500 410H1150V505H1145.500Z" fill="#10131b"/>
-  <path d="M1096 493H1119Q1133 494 1146 501L1136 509Q1120 501 1096 503Z" fill="#bb8742"/><path d="M1096 493.5H1119Q1133 494.5 1146 501.5" fill="none" stroke="#dca253" stroke-width="3"/><path d="M1119 491.5Q1134 492.5 1147 499.5" fill="none" stroke="${INK}" stroke-width="2.5"/>
-  <path d="M1104 502Q1120 498 1137 507L1141 536H1100Z" fill="#7d5729"/><path d="M1102 502.500Q1120 498.500 1136 506" fill="none" stroke="${INK}" stroke-width="3"/><path d="M1102 507Q1118 503 1134 509" fill="none" stroke="#c99549" stroke-width="3"/>
-  <path d="M1098 534A22 16 0 0 1 1142 534Z" fill="#101217"/>`;
-const lever = (lean) => `<clipPath id="slot"><path d="M1000 380H1220V534H1000Z"/></clipPath><g clip-path="url(#slot)"><g transform="rotate(${lean} ${PIVOT.join(" ")})"><path d="M${PIVOT[0] - 8} ${PIVOT[1] + 2}V${PIVOT[1] - LONG + 8}H${PIVOT[0] + 8}V${PIVOT[1] + 2}Q${PIVOT[0]} ${PIVOT[1] + 9} ${PIVOT[0] - 8} ${PIVOT[1] + 2}Z" fill="#855a2a" stroke="${INK}" stroke-width="2.5"/><path d="M${PIVOT[0] - 5} ${PIVOT[1]}V${PIVOT[1] - LONG + 12}" stroke="#dca557" stroke-width="5"/></g></g>`;
-/** The light falls on the knob from the same side however far it leans. */
-const knob = (lean) => { const a = lean * Math.PI / 180, x = PIVOT[0] + Math.sin(a) * LONG, y = PIVOT[1] - Math.cos(a) * LONG; return `<circle cx="${x}" cy="${y}" r="15.500" fill="#7d5729" stroke="${INK}" stroke-width="2.5"/><circle cx="${x - 3}" cy="${y - 3}" r="11.500" fill="#c08c46"/><circle cx="${x - 5}" cy="${y - 6.500}" r="4.500" fill="#ecc483"/>`; };
-
-/** The painting and its cut-out, without the lever. */
-export async function withoutLever(painting, holes) {
-  const cut = await sharp(holes).ensureAlpha().composite([{ input: svg(REST), blend: "dest-out" }]).png().toBuffer();
-  return { painting: await sharp(painting).composite([{ input: svg(BEHIND) }]).png().toBuffer(), holes: await sharp(cut).composite([{ input: svg(BEHIND) }]).png().toBuffer() };
+// ── The telegraph of the lamp ──
+/** The middle of its dial, how large the picture of its handle is, and how far that leans in each of its positions, in degrees. */
+const HUB = [1117, 513], HANDLE = 190; export const LEANS = [-58, -29, 0, 29, 58];
+/** The box, in the room, where the handle is seen at any moment. */
+export const LEVER_BOX = { x0: 1022, y0: 418, x1: 1214, y1: 560 };
+/** With its handle, that is painted upright and with its hub in the very middle of its picture, leaning so many degrees. */
+export async function withLever({ painting, holes }, handle, lean) {
+  const small = await sharp(handle).resize(HANDLE, HANDLE).png().toBuffer(), turned = await sharp(small).rotate(lean, { background: "#0000" }).png().toBuffer(), { width } = await sharp(turned).metadata(), at = { input: turned, left: Math.round(HUB[0] - width / 2), top: Math.round(HUB[1] - width / 2) };
+  return { painting: await sharp(painting).composite([at]).png().toBuffer(), holes: await sharp(holes).composite([at]).png().toBuffer() };
 }
-/** With the lever leaning so many degrees. */
-export async function withLever({ painting, holes }, lean) { const input = svg(lever(lean) + knob(lean)); return { painting: await sharp(painting).composite([{ input }]).png().toBuffer(), holes: await sharp(holes).composite([{ input }]).png().toBuffer() }; }
 
 // ── The door of the fuse box ──
 /** The leaf in the painting with the box closed, its hinges at the right, and how far the camera is, in widths of the leaf. */

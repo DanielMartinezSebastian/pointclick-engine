@@ -64,7 +64,7 @@ const TEXTS = {
   // Names of what can be touched
   "name.crate": ["Caja", "Crate"], "name.gap": ["Saltar el hueco", "Jump the gap"], "name.boat": ["Barco", "Ship"], "name.barrel": ["Barril", "Barrel"], "name.door": ["Puerta del faro", "Lighthouse door"],
   "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.clips": ["Portafusibles", "Fuse holder"], "name.back": ["Volver", "Back"], "name.latch": ["Abrir el cuadro", "Open the box"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
-  "name.hatch": ["Escalera", "Stairs"], "name.lens": ["Lente", "Lens"], "name.lever": ["Palanca", "Lever"], "name.window": ["Mar", "Sea"],
+  "name.hatch": ["Escalera", "Stairs"], "name.lens": ["Lente", "Lens"], "name.lever": ["Telégrafo", "Telegraph"], "name.window": ["Mar", "Sea"],
   "name.oil": ["Aceitera", "Oil can"], "name.fuse": ["Fusible", "Fuse"],
   "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.fuse-box": ["El cuadro de fusibles", "The fuse box"], "scene.lantern-room": ["La linterna", "The lantern room"],
 } as const satisfies Record<string, readonly [string, string]>;
