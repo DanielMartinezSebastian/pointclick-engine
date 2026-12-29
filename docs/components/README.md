@@ -18,7 +18,7 @@ Pendiente documentar (crear conforme se tocan):
 
 ### Renderer (R3F)
 - [ ] `GameTouchCanvas` — Canvas + Physics + Camera setup
-- [ ] `GameTouchSpriteRuntime` — useFrame loop principal
+- [ ] `PlayerRuntime` — useFrame loop principal
 - [ ] `DavidSprite` — Sprite del personaje con animaciones
 - [ ] `SceneBackgroundPlane` — Fondo 2.5D
 - [ ] `SceneWalls` — Muros con colisión

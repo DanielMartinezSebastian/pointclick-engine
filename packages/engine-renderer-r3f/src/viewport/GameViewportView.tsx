@@ -9,7 +9,7 @@ import { useEffect, claimEvents, GameContext, hasKeyboard, useGameScope, useLayo
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
 import { HotspotButtons, HotspotProjector } from "../components/HotspotButtons";
 import { VerbMenu, type VerbMenuProps } from "../components/VerbMenu";
-import { GameTouchSpriteRuntime } from "../GameTouchSpriteRuntime";
+import { PlayerRuntime } from "../sprite/PlayerRuntime";
 import { useHotspotInteractions } from "../hooks/useHotspotInteractions";
 import type { DraggedInventoryPayload } from "../inventory/inventoryRuntimeTypes";
 import { PlacedSceneItems } from "../inventory/PlacedSceneItems";
@@ -42,12 +42,12 @@ import { PLACEHOLDER_CHARACTER } from "../sprite/placeholder";
 import { useScenePreloader, type SceneAhead } from "./useScenePreloader";
 
 /**
- * Editor / debug / input props that the host passes to `GameTouchSpriteRuntime`. Those the viewport controls (character, bubble, events) cannot be
+ * Editor / debug / input props that the host passes to `PlayerRuntime`. Those the viewport controls (character, bubble, events) cannot be
  * overridden.
  */
 export type GameViewportSpriteRuntimeProps = Partial<
   Omit<
-    ComponentProps<typeof GameTouchSpriteRuntime>,
+    ComponentProps<typeof PlayerRuntime>,
     | "activeCharacter"
     | "character"
     | "debug"
@@ -88,7 +88,7 @@ export type GameViewportViewProps = {
   camera?: ReactNode;
   /** Three's shadows for the meshes of a scene with volume (`castShadow`, `receiveShadow`). Off by default. */
   shadows?: boolean;
-  /** Editor/debug/input props for `GameTouchSpriteRuntime`. */
+  /** Editor/debug/input props for `PlayerRuntime`. */
   spriteRuntimeProps?: GameViewportSpriteRuntimeProps;
   /** An extra condition of the host for picking items up. It joins the generic ones (inventory closed and no visible bubble). `true` by default. */
   canPickupItems?: boolean;
@@ -379,7 +379,7 @@ export function GameViewportView({
         {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
         <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><TextScaleContext.Provider value={textScale}><physics.World>
           <Suspense fallback={null}>
-            {showPlayer && <GameTouchSpriteRuntime
+            {showPlayer && <PlayerRuntime
               showDebugGround={false}
               showDebugWalls={false}
               wallToolMode="manual"

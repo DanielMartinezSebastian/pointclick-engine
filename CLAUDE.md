@@ -4,7 +4,9 @@
 
 Librería agnóstica al framework para juegos point-and-click 2D/2.5D, con primera implementación en R3F. La demo R3F vive en `apps/web-demo/` dentro del monorepo para evaluar engine y demo en paralelo.
 
-Estado auditado y alcance de esta actualización: [docs/capabilities/README.md](docs/capabilities/README.md). Validación y publicación pendiente: [docs/releases/0.7.0.md](docs/releases/0.7.0.md).
+**Antes de tocar nada, lee [AGENTS.md](AGENTS.md)**: mapa, comandos y reglas de la casa, al día. Cómo se usa el motor: [docs/guide](docs/guide), que es también la web `/docs`. Qué está bien y qué falta en la arquitectura: [docs/architecture/07-assessment.md](docs/architecture/07-assessment.md).
+
+El código, los comentarios, los tests, los commits y la documentación pública van **en inglés**; las respuestas al owner, en español.
 
 ---
 
@@ -66,7 +68,7 @@ Vive en los paquetes: runtime en `packages/engine-core/src/game/runtime/`, viewp
 - `engine-renderer-r3f` exporta: `GameViewport`, `useGameViewportController`, `GameViewportView`, `useGameState`, `useGameActions`.
 - El handle de `createGameRuntime` trae `executeCommand`, `on`, `emit`, `dispose`.
 
-Lista completa: `docs/LIBRARY_API_CONTRACT_V1.md`.
+Lista completa: `docs/LIBRARY_API_CONTRACT_V1.md`, y con firmas en la web, `/docs/reference`.
 
 **Detalles**: `docs/architecture/02-public-api.md`
 
@@ -133,11 +135,13 @@ Ver: `docs/workflow/pre-commit-checklist.md`
 │       ├── app/
 │       └── public/
 ├── packages/
-│   ├── engine-core/                   # Librería agnóstica (Fase 2)
-│   ├── engine-renderer-r3f/           # R3F adapter (Fase 3)
-│   └── engine-types/                  # Tipos compartidos
+│   ├── engine-core/                   # El juego sin pantalla
+│   ├── engine-renderer-r3f/           # El juego en pantalla
+│   ├── engine-ui/                     # Menús, partidas, ajustes y pantallas antiguas
+│   └── create-pointclick-game/        # La plantilla para empezar
 └── docs/
     ├── README.md                      # Índice maestro
+    ├── guide/                         # Guía de uso en inglés: de aquí sale la web /docs
     ├── architecture/                  # Diseño (estable)
     ├── workflow/                      # Cómo trabajar (estable)
     ├── phases/                        # Fases en curso (activo)

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The messages of `validateContent`, the warnings and the errors are in English. Codes have not changed: compare those, not the text.
+
 ### Added
 
 - `act.walkTo(…, { straight: true })`: a straight step that ignores the floor, for walking inside a doorway or behind a wall.

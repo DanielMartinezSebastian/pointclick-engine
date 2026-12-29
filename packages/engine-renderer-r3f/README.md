@@ -114,7 +114,7 @@ Names below that the root does not export are in `/advanced`.
 | `useGameViewportController` | Hook (no JSX) that runs the generic game hooks and returns what the view and your UI need |
 | `GameViewportView` | Presentational view: Canvas, scene, character, items, fade curtain. Extend with `children`, `canvasChildren`, `overlay` |
 | `GameCanvasCore` | Minimal R3F `Canvas` shell |
-| `GameTouchSpriteRuntime` | Player movement runtime: click-to-move, touch, keyboard |
+| `PlayerRuntime` | Player movement runtime: click-to-move, touch, keyboard |
 
 ### Scene primitives
 

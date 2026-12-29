@@ -36,7 +36,7 @@ export { SceneDropTargets } from "./inventory/SceneDropTargets";
 export { PhysicsContext } from "./physics/backend";
 export { planarPhysics } from "./physics/planarPhysics";
 export { QUALITY_LIGHT_COUNT } from "./lighting/backgroundLights";
-export { GameTouchSpriteRuntime } from "./GameTouchSpriteRuntime";
+export { PlayerRuntime } from "./sprite/PlayerRuntime";
 export { HeldItem, heldItemGrip, heldItemLocal } from "./sprite/HeldItem";
 export { speakLine, SpeechVoiceContext } from "./speech/spokenLine";
 export { SceneSpriteMeshes } from "./scene/SceneSprites";

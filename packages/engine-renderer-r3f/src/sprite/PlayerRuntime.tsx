@@ -3,11 +3,11 @@
 import { Suspense, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { MathUtils, Mesh, Vector2, type Group } from "three";
 
-import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
-import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "./hooks/wallSlide";
-import { CharacterModel } from "./sprite/CharacterModel";
-import CharacterSprite, { type CharacterSpriteHandle } from "./sprite/CharacterSprite";
-import { useActionClip } from "./sprite/useActionClip";
+import SpeechBubble, { type SpeechBubbleProps } from "../SpeechBubble";
+import { detectSlideBlock, NO_SLIDE_BLOCK, type SlideBlock } from "../hooks/wallSlide";
+import { CharacterModel } from "./CharacterModel";
+import CharacterSprite, { type CharacterSpriteHandle } from "./CharacterSprite";
+import { useActionClip } from "./useActionClip";
 import {
   DEFAULT_CHARACTER_SIZE,
   listCharacterAnimations,
@@ -16,48 +16,48 @@ import {
   speakingBaseFrames,
   toSpriteAnimation,
   type CharacterDefinition,
-} from "./sprite/character";
+} from "./character";
 import {
   DAVE_IDLE_SPEAKING,
   GAME_CHARACTER_SPRITES,
   type GameCharacterName,
   type GameDirection,
-} from "./sprite/clips";
-import { buildSpeakingAnimation } from "./sprite/speakingAnimation";
-import { DEPTH_FAR_Z, DEPTH_NEAR_Z, sceneSpriteScale } from "./sprite/depthScale";
-import { usePhysics, type PhysicsBody } from "./physics/backend";
-import { SceneGround } from "./scene/SceneGround";
-import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
-import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
+} from "./clips";
+import { buildSpeakingAnimation } from "./speakingAnimation";
+import { DEPTH_FAR_Z, DEPTH_NEAR_Z, sceneSpriteScale } from "./depthScale";
+import { usePhysics, type PhysicsBody } from "../physics/backend";
+import { SceneGround } from "../scene/SceneGround";
+import { SceneWallPointPreview } from "../scene/SceneWallPointPreview";
+import { SceneWalls, type WallResizeHandle } from "../scene/SceneWalls";
 
 import { getGameRuntime, type GameVec3, evaluateCondition, getInputLockState, useDialogStore, useSceneStore, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
 import { scoped, activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, getSceneAnimationState, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
-import { useEffect, useFrame } from "./game";
-import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
-import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
+import { useEffect, useFrame } from "../game";
+import { usePlayerWalkAnimation } from "../hooks/usePlayerWalkAnimation";
+import { clampVelocityToRemaining, useClickToMoveController } from "../hooks/useClickToMoveController";
 import {
   computePlayableBounds,
   resolvePlayerResetPosition,
   resolvePlayerResetReason,
   type PlayerResetMark,
-} from "./hooks/playerPlacement";
-import type { LightingQuality } from "./lighting/backgroundLights";
-import { useSpriteFocusBlur } from "./lighting/spriteBlur";
-import { usePlayerTone } from "./lighting/spriteTone";
-import { useSpriteLightTint } from "./lighting/spriteTint";
-import { SpriteShadows } from "./lighting/SpriteShadows";
-import { bumpMoveCommand } from "./scene/moveCommands";
-import { posedAway } from "./scene/poseRelay";
-import { usePlayerLight } from "./lighting/usePlayerLight";
-import { HeldItem, type HeldItemConfig } from "./sprite/HeldItem";
-import { LensFlare } from "./lighting/LensFlare";
-import { RuntimeLightHalos } from "./lighting/RuntimeLightHalos";
-import { FRAME_PHASE } from "./lighting/framePhases";
-import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "./lighting/playerLight";
-import { actorRenderOrder } from "./scene/cameraFollow";
-import { gamepadWalk } from "./adapters/useGamepad";
-import { useKeyboardMovementInput } from "./adapters/useKeyboardMovementInput";
-import { useWalkInto } from "./hooks/useWalkInto";
+} from "../hooks/playerPlacement";
+import type { LightingQuality } from "../lighting/backgroundLights";
+import { useSpriteFocusBlur } from "../lighting/spriteBlur";
+import { usePlayerTone } from "../lighting/spriteTone";
+import { useSpriteLightTint } from "../lighting/spriteTint";
+import { SpriteShadows } from "../lighting/SpriteShadows";
+import { bumpMoveCommand } from "../scene/moveCommands";
+import { posedAway } from "../scene/poseRelay";
+import { usePlayerLight } from "../lighting/usePlayerLight";
+import { HeldItem, type HeldItemConfig } from "./HeldItem";
+import { LensFlare } from "../lighting/LensFlare";
+import { RuntimeLightHalos } from "../lighting/RuntimeLightHalos";
+import { FRAME_PHASE } from "../lighting/framePhases";
+import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "../lighting/playerLight";
+import { actorRenderOrder } from "../scene/cameraFollow";
+import { gamepadWalk } from "../adapters/useGamepad";
+import { useKeyboardMovementInput } from "../adapters/useKeyboardMovementInput";
+import { useWalkInto } from "../hooks/useWalkInto";
 
 // ── Main runtime component ───────────────────────────────────────────────────
 
@@ -155,7 +155,7 @@ function projectDistance(originX: number, originZ: number, pointX: number, point
 /** Units per second in x and in z (`ground.walkSpeed`). */
 const WALK_SPEED: readonly [number, number] = [7, 21];
 
-export function GameTouchSpriteRuntime({
+export function PlayerRuntime({
   activeCharacter,
   character,
   boundToView = true,
@@ -358,7 +358,7 @@ export function GameTouchSpriteRuntime({
   const playerPosition = useSceneStore((s) => s.playerPosition);
   const playerWalkingState = useSceneStore((s) => s.playerWalkingState);
   // if (playerWalkingState?.isActive) {
-  //   console.log(`[GameTouchSpriteRuntime] walk state active, points=${playerWalkingState.pathPoints.length}`);
+  //   console.log(`[PlayerRuntime] walk state active, points=${playerWalkingState.pathPoints.length}`);
   // }
   const sceneId = useSceneStore((s) => s.sceneId);
   const ground = useSceneStore((s) => s.scene.ground);

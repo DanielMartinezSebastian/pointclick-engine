@@ -246,7 +246,7 @@ See [`architecture/03-rules-core-vs-render.md`](03-rules-core-vs-render.md) for 
 |------|--------------|
 | `src/adapters/gameLoopR3F.ts` | `IGameLoopPort` via `useFrame` |
 | `src/adapters/keyboardInput.ts` | `IInputPort` via DOM `keydown` / `keyup` |
-| `src/GameTouchSpriteRuntime.tsx` | Movement controller wired to ports + `sceneStore` |
+| `src/PlayerRuntime.tsx` | Movement controller wired to ports + `sceneStore` |
 | `src/scene/SceneGround.tsx` | R3F scene primitive |
 | `src/scene/SceneWalls.tsx` | Collision mesh from `sceneStore.scene.walls` |
 

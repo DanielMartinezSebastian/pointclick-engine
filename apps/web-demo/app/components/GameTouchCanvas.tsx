@@ -140,7 +140,7 @@ export default function GameTouchCanvas({
   const cameraMode = useEditorModeStore((s) => s.cameraMode);
   const showPlayerCollider = useEditorModeStore((s) => s.showPlayerCollider);
 
-  // DI props for renderer-r3f's GameTouchSpriteRuntime
+  // DI props for renderer-r3f's PlayerRuntime
   const addWallWithData = useSceneEditorStore((s) => s.addWallWithData);
   const selectedWallIndex = useSceneEditorStore((s) => s.selectedWallIndex);
   const onSelectWall = useSceneEditorStore((s) => s.selectWall);

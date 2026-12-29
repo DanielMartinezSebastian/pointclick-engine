@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/advanced`: `GameTouchSpriteRuntime` is now `PlayerRuntime`.
+- Messages, warnings and the default hint for skipping a cutscene are in English.
+
 ### Added
 
 - `/advanced`: `createJukebox` (playlists, effects, volumes and pause) and `PixelAnimation` (a pixel art canvas behind a menu), out of the two ported adventures.

@@ -1,5 +1,5 @@
 // David, the demo's playable character. Pass it to the runtime:
-//   <GameTouchSpriteRuntime character={DAVID} ... />
+//   <PlayerRuntime character={DAVID} ... />
 // Demo content: NOT part of the engine packages.
 import {
   buildFrameUrls,

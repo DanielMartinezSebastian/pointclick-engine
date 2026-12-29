@@ -16,7 +16,8 @@ A monorepo with an engine for point and click adventures and the games that prov
 | `docs/decisions` | Why things are the way they are, one page each |
 | `docs/phases`, `docs/handoff`, `docs/_archive` | History, in Spanish. Do not take it for the current state |
 
-[How it works](docs/guide/11-how-it-works.md) follows a click from the pointer to the store and back.
+[How it works](docs/guide/11-how-it-works.md) follows a click from the pointer to the store and back, and [the assessment](docs/architecture/07-assessment.md) says what is still
+harder than it should be.
 
 ## Where a change goes
 

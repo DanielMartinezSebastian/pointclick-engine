@@ -40,7 +40,7 @@
 
 **Ejemplos**:
 - `GameTouchCanvas.tsx`
-- `GameTouchSpriteRuntime.tsx`
+- `PlayerRuntime.tsx`
 - `DavidSprite.tsx`
 - `SceneBackgroundPlane.tsx`
 
