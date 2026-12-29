@@ -34,6 +34,32 @@ A picture stands in the lab as a card, so styles, palettes, patterns, added move
 
 For a whole background, raise «Lienzo» to 320 px: a 16:9 picture comes out at 320 × 180.
 
+## A whole scene
+
+«Escenario» puts the drawings in a set, to see whether they fit, or to build a scene and take it to the engine.
+
+1. Choose one of the six sets, or open your own: a picture, or a 3D model. The set is drawn apart from the figure, with its own palette, light and camera.
+2. Drag the drawing, or move it with the arrows (Shift, eight pixels). In a set with volume it goes behind what stands in front of it, with nothing else to do.
+3. **Con su cámara y su luz**, **Con sus colores** and **Alto en píxeles** make the model match the set. The size is always reached by drawing it again, never by stretching it.
+4. **Dejarlo en la escena** leaves it there. Open another model or picture, and go on.
+5. **Jugar la escena** shows it in the real engine, with someone who walks around: the model on the table, if it is «Personaje que anda», or the explorer.
+6. **Descargar la escena** saves a ZIP that can be opened here again. What has been left in the scene keeps its pixels: to draw it in another way, open its model again.
+
+| File of the scene | What it is |
+|---|---|
+| `background.png` | the set, without the drawings |
+| `front-*.png` | what stands in a set with volume, in slices by where it touches the floor, so that someone can walk behind it |
+| `glow.png`, `front-*-glow.png` | what shines by itself, if anything does |
+| `pieces/` | the drawings |
+| `preview.png` | all of it together |
+| `name.ts` | a `GameSceneConfig` with its floor, its obstacles, its lamps and what goes in front of what |
+| `scene.lab.json`, `source/` | what the lab needs to open it again |
+
+- **A picture has no depth**: say on which row its floor begins. What is painted on it covers nobody.
+- A picture between 160 × 100 and 480 × 300 is taken as pixel art and is not redrawn.
+- «Altura» is for what is on top of something: how many pixels there are down to the floor.
+- The lamps of the sets only light the scene when it is played.
+
 ## What "exact" means here
 
 The four marks under the drawing are worked out on the picture that is going to be saved, not on the settings:
@@ -70,11 +96,13 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 ## The files
 
 `settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js), `loadModel.ts`, `picture.ts` (pure and
-tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `kit.ts`, and the screen.
+tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `kit.ts`, and the screen. The scenes: `compose.ts` and `sceneKit.ts` (pure and
+tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
 
 ```bash
 npx vitest run app/lab/pixel-character                       # in apps/web-demo
 npm run smoke:pixel-character -- http://localhost:3000 [your models...]
+npm run smoke:pixel-scene -- http://localhost:3000
 ```
 
-The second one opens the saved files and checks every pixel. The models and their licences are in `public/assets/lab/pixel-character/README.md`.
+The second one opens the saved files and checks every pixel, and the third one builds, plays, saves and opens a scene. The models and their licences are in `public/assets/lab/pixel-character/README.md`.

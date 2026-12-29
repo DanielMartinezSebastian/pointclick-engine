@@ -56,14 +56,14 @@ export function environment(settings: Settings): Picture {
 }
 
 function characterCode(name: string, job: Job, roles: { rest: string; walk: string }, lit: boolean) {
-  const count = (clip: string) => job.sheet.cells.filter((c) => c.clip === clip && c.direction === "south").length, id = slug(name), variable = id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()).replace(/^\d/, "_$&");
+  const foot = (job.sheet.cells[0]!.cut.height - job.sheet.pivot.y) * job.scale, count = (clip: string) => job.sheet.cells.filter((c) => c.clip === clip && c.direction === "south").length, id = slug(name), variable = id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()).replace(/^\d/, "_$&");
   return `import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 
 // Copy the folder "frames" to public/sprites/${id}, or change this path.
 const ROOT = "/sprites/${id}";
 const clip = (name: string, count: number): CharacterClip => {
   const files = Array.from({ length: count }, (_, i) => \`\${ROOT}/\${name}_\${String(i + 1).padStart(4, "0")}\`);
-  return { frames: files.map((f) => \`\${f}.png\`), ${lit ? "" : "normalFrames: files.map((f) => `${f}_normal.png`), "}fps: ${job.settings.fps} };
+  return { frames: files.map((f) => \`\${f}.png\`), ${lit ? "" : "normalFrames: files.map((f) => `${f}_normal.png`), "}fps: ${job.settings.fps}${foot > 0 ? `, foot: ${foot}` : ""} };
 };
 const all = (name: string, count: number) => ({ north: clip(\`\${name}-north\`, count), south: clip(\`\${name}-south\`, count), west: clip(\`\${name}-west\`, count), east: clip(\`\${name}-east\`, count) });
 const rest = all("${slug(roles.rest)}", ${count(roles.rest)});

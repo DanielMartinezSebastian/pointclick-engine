@@ -17,6 +17,9 @@ import { goesOn, MOST_COLUMNS, MOST_ROWS, ROW_ORDERS, rowsOfWays, type Box, type
 import type { Bitmap } from "./picture";
 import SheetView from "./SheetView";
 import OrbitViewer from "./OrbitViewer";
+import SceneStage from "./SceneStage";
+import StagePanel from "./StagePanel";
+import { drawingOf, useStage, type Playing } from "./useStage";
 import { VIEW_FIELDS, VIEW_LIMITS, wrapAngle, type ChangeView } from "./view";
 import styles from "./studio.module.css";
 
@@ -43,6 +46,7 @@ export default function PixelCharacterLab() {
   const [directions, setDirections] = useState<1 | 4 | 8>(1), [chosen, setChosen] = useState<string[]>([]), [trim, setTrim] = useState<Trim>("set"), [scale, setScale] = useState(1);
   const [layers, setLayers] = useState<Layer[]>(["final", "albedo", "normal", "emissive", "depth", "material"]), [roles, setRoles] = useState({ rest: "idle", walk: "walk" }), [kind, setKind] = useState<"object" | "character">("object"), [lit, setLit] = useState(false), [dropping, setDropping] = useState(false);
   const studio = useRef<PixelStudio | null>(null), cycle = useRef<Frame[]>([]), current = useRef(0), mounted = useRef(false), taken = useRef(""), /** The canvas a small drawing was given, which is not for the next one. */ given = useRef(0);
+  const stageTool = useStage(setStatus), { on: staged, setLive, reopen } = stageTool, [played, setPlayed] = useState<Playing | null>(null);
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
 
   const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const next = { ...s, [key]: value }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
@@ -84,11 +88,12 @@ export default function PixelCharacterLab() {
       cycle.current = done; const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
       if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
       setMeasure(audit(sheet, trim, scale));
+      if (staged) setLive(drawingOf(shots, studio.current.foot(settings), settings.fps), source.name, source.credit);
       if (beside === "engine") { const cells = layOut(shots, "pivot", studio.current.foot(settings)).cells; setEngine({ width: cells[0]!.cut.width, height: cells[0]!.cut.height, fps: settings.fps, frames: cells.map((c) => toCanvas(paintCell(c, "albedo")).toDataURL()), normals: cells.map((c) => toCanvas(paintCell(c, "normal")).toDataURL()) }); }
       setCycleReady((n) => n + 1);
     };
     let timer = window.setTimeout(next, 180); return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [ready, busy, settings, revision, draw, layer, trim, scale, beside]);
+  }, [ready, busy, settings, revision, draw, layer, trim, scale, beside, staged, setLive, source]);
 
   useEffect(() => {
     if (!ready || !playing || busy) return;
@@ -109,6 +114,7 @@ export default function PixelCharacterLab() {
     if (!files.length || !studio.current) return;
     setBusy(true); setPlaying(false); setStatus(`Abriendo ${files[0]!.name}…`); await new Promise((r) => setTimeout(r, 30));
     try {
+      if (await reopen(files)) return;
       const opened = await studio.current.load(files); if (!mounted.current || !opened) return;
       if (opened.pictures) { showPicture(Object.assign(opened.pictures, { rows: sample?.rows }), sample); return; }
       const names = opened.clips.length ? opened.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = opened.clips.length > 0;
@@ -237,6 +243,31 @@ export default function PixelCharacterLab() {
     finally { if (mounted.current) { setBusy(false); setRevision((n) => n + 1); } }
   }
 
+  // ── In the scene ──
+  /** Draws the model with pixels of `unit`, on the smallest canvas where it fits. */
+  function drawnAt(base: Settings, unit: number) {
+    const room = studio.current!.fit(base, DIRECTIONS[directions].map((d) => base.angle + d.angle)), size = SIZES.find((n) => n >= room.span / unit) ?? SIZES.at(-1)!; return { ...base, size, targetY: room.targetY, span: size * unit };
+  }
+  function drawTall(pixels: number) { const tall = stageTool.live?.drawing.height; if (tall && studio.current) setSettings((s) => drawnAt(s, s.span / s.size * tall / pixels)); }
+  // The figure of the lab is a person: in a set, as tall as one.
+  const asPerson = useRef(""), tallNow = useRef(drawTall); useEffect(() => { tallNow.current = drawTall; });
+  useEffect(() => { const key = `${stageTool.look.set} ${stageTool.person}`; if (source.name !== "Explorador" || !stageTool.person || !stageTool.live || asPerson.current === key) return; asPerson.current = key; tallNow.current(stageTool.person); }, [stageTool.look.set, stageTool.person, stageTool.live, source]);
+  /** Seen and lit like the set, at the size it had. */
+  function matchStage() {
+    const { settings: set, set: id } = stageTool.look; if (!studio.current) return; const seen = set.shading === "flat" ? {} : { elevation: set.elevation, light: set.light, lightHeight: set.lightHeight, keyLight: set.keyLight, keyColor: set.keyColor, fillLight: set.fillLight, fillColor: set.fillColor };
+    if (flat || !Object.keys(seen).length) { setStatus(flat ? "Una imagen ya trae su luz pintada: solo cambian la cámara y la luz de un modelo." : "Este fondo es una imagen: no se sabe cómo es su cámara. Prueba con sus colores."); return; }
+    setSettings((s) => drawnAt({ ...s, ...seen }, s.span / s.size)); setStatus(`Visto e iluminado como ${id === "own" ? "tu escenario" : "el escenario"}.`);
+  }
+  function wearStagePalette() { const list = [...paletteColors(stageTool.look.settings)]; if (!list.length) { setStatus("El escenario usa los colores del render. Elige antes una paleta para él."); return; } setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); setPaletteDraft(list.join(" ")); setStatus("El dibujo usa ahora los colores del escenario."); }
+  async function playScene() {
+    setBusy(true); setStatus("Preparando la escena para el motor…"); await new Promise((r) => setTimeout(r, 40)); const hero = !flat && kind === "character" && clips.length > 1 && !stageTool.place.hidden && studio.current ? { tool: studio.current, settings, roles } : null;
+    try { setPlayed(await stageTool.play(hero)); setStatus(hero ? `Anda ${source.name}, el modelo de la mesa.` : "Anda el Explorador. Para que ande tu modelo, elige «Personaje que anda» en «Exportar»."); } catch (error) { setStatus(error instanceof Error ? error.message : "No se pudo jugar la escena."); } finally { if (mounted.current) setBusy(false); }
+  }
+  async function saveScene() {
+    setBusy(true); setStatus("Guardando la escena…"); await new Promise((r) => setTimeout(r, 40));
+    try { const { name, data } = await stageTool.save(); save(data, name, "application/zip"); setStatus("Escena guardada: fondo, piezas, código para el motor, y lista para volver a abrirla aquí."); } catch (error) { setStatus(error instanceof Error ? error.message : "No se pudo guardar la escena."); } finally { if (mounted.current) setBusy(false); }
+  }
+
   // ── Controls ──
   const range = (key: NumberKey, label: string, min: number, max: number, step = 1, unit = "") => <label key={key}>{label} <output aria-live="off">{Math.round(settings[key] * 100) / 100}{unit}</output><input type="range" aria-label={label} min={min} max={max} step={step} value={settings[key]} onChange={(e) => patch(key, Number(e.target.value))} /></label>;
   const check = (key: FlagKey, label: string) => <label className={styles.check}><input type="checkbox" checked={settings[key]} onChange={(e) => patch(key, e.target.checked)} /> {label}</label>;
@@ -255,6 +286,7 @@ export default function PixelCharacterLab() {
       <div className={styles.workspace}>
         <section className={styles.workbench} aria-label="Mesa de trabajo">
           <div className={styles.presets} role="group" aria-label="Estilos">{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
+          {staged && <SceneStage stage={stageTool} moving={playing} playing={played} onPlay={() => void playScene()} onStop={() => setPlayed(null)} busy={!ready || busy || stageTool.working} />}
           <div className={styles.comparison}>
             <figure className={styles.preview}>
               <figcaption><span role="group" aria-label="Qué se compara" className={styles.tabs}><button aria-pressed={beside === "model"} onClick={() => setBeside("model")}>{flat ? "Imagen" : "Modelo"}</button><button aria-pressed={beside === "engine"} onClick={() => setBeside("engine")}>En el motor</button></span><small>{beside === "engine" ? "mueve la luz con el puntero" : "sin tocar"}</small></figcaption>
@@ -296,6 +328,7 @@ export default function PixelCharacterLab() {
             </>}
             {([["Modelos de prueba", SAMPLES], ["Hojas de sprites de prueba", SHEET_SAMPLES]] as const).map(([label, samples]) => <label key={label}>{label}<select aria-label={label} value="" onChange={(e) => { const s = samples.find((x) => x.id === e.target.value); if (s) void openSample(s); }}><option value="">Elige {samples === SAMPLES ? "uno" : "una"}…</option>{samples.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
           </>)}
+          {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
           {section("Movimiento", true, <>
             <label>Animación<select aria-label="Animación" value={settings.clip} onChange={(e) => { const clip = e.target.value; setSettings((s) => ({ ...s, clip, ...(flat && counts[clip] ? { frames: counts[clip] } : {}) })); if (flat && (counts[clip] ?? 1) > 1) setPlaying(true); current.current = 0; setFrame(0); }}>{clips.map((c) => <option value={c} key={c}>{clipName(c)}</option>)}</select></label>
             <label>Movimiento añadido<select aria-label="Movimiento añadido" value={settings.motion} onChange={(e) => setSettings((s) => ({ ...s, motion: e.target.value as Settings["motion"], frames: e.target.value !== "none" && s.frames < 6 ? 12 : s.frames }))}>{Object.entries(MOTIONS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>

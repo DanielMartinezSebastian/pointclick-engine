@@ -5,6 +5,7 @@ import { Materials } from "./materials";
 import { cuts, detect, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
 import { finish, type Frame, type Passes } from "./pixels";
 import type { Layer, Settings } from "./settings";
+import type { Space } from "./compose";
 
 const TALL = 2.6, ALL = ["final", "albedo", "normal", "emissive", "depth", "material", "id"] as const;
 
@@ -63,12 +64,15 @@ export class PixelStudio {
   private tall = TALL;
   private dead = false;
   private turn = 0;
+  /** Height of the picture for each unit of its width: a drawing is square, a scene is not. */
+  ratio = 1;
 
-  constructor() {
+  /** `reach`: how far from the middle there are shadows. */
+  constructor(private reach = 3.4) {
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
     this.renderer.setPixelRatio(1); this.renderer.setClearColor(0, 0); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -.002; this.key.shadow.normalBias = .03;
-    Object.assign(this.key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: .5, far: 20 });
+    this.key.shadow.mapSize.setScalar(reach > 4 ? 2048 : 1024); this.key.shadow.bias = -.002; this.key.shadow.normalBias = .03;
+    Object.assign(this.key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: .5, far: reach * 6 });
     this.key.target.position.set(0, TALL / 2, 0); this.scene.add(this.fill, this.key, this.key.target, this.pivot); this.pivot.add(this.model); this.materials.adopt(this.model);
   }
 
@@ -79,6 +83,9 @@ export class PixelStudio {
   }
 
   reset() { this.turn++; this.clearModel(); this.demo = makeExplorer(); this.model = this.demo.root; this.loaded = null; this.tall = TALL; this.pivot.add(this.model); this.materials.adopt(this.model); }
+
+  /** Takes something already built, as it is and where it is. */
+  show(object: THREE.Object3D) { this.turn++; this.clearModel(); this.loaded = null; this.model = object; this.tall = Math.max(.2, new THREE.Box3().setFromObject(object).max.y); this.pivot.add(object); this.materials.adopt(object); }
 
   /** Opens a model and returns the names of its movements, or `null` if another one was opened meanwhile. */
   async load(files: readonly File[]): Promise<{ clips: string[]; name: string; credit?: string; triangles: number; pictures?: Pictures } | null> {
@@ -138,36 +145,44 @@ export class PixelStudio {
     this.pivot.rotation.y = -THREE.MathUtils.degToRad(angle) + (motion === "spin" ? phase : 0); this.pivot.updateMatrixWorld(true);
     this.materials.setShape(settings.grid ? this.tall / (settings.grid * 2) : 0, THREE.MathUtils.degToRad(settings.twist), sway, settings.stretch / 100 * squash, this.tall);
     const tilt = THREE.MathUtils.degToRad(settings.elevation), half = settings.span / 2;
-    Object.assign(this.camera, { left: -half, right: half, top: half, bottom: -half });
+    Object.assign(this.camera, { left: -half, right: half, top: half * this.ratio, bottom: -half * this.ratio });
     this.camera.position.set(0, settings.targetY + Math.sin(tilt) * 20, Math.cos(tilt) * 20); this.camera.lookAt(0, settings.targetY, 0); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     const side = THREE.MathUtils.degToRad(settings.light), up = THREE.MathUtils.degToRad(settings.lightHeight);
-    this.key.position.set(Math.sin(side) * Math.cos(up) * 8, TALL / 2 + Math.sin(up) * 8, Math.cos(side) * Math.cos(up) * 8);
+    const away = this.reach * 2.4; this.key.position.set(Math.sin(side) * Math.cos(up) * away, TALL / 2 + Math.sin(up) * away, Math.cos(side) * Math.cos(up) * away);
     this.key.color.set(settings.keyColor); this.key.intensity = settings.keyLight / 100 * 3; this.key.castShadow = settings.castShadows;
     this.fill.color.set(settings.fillColor); this.fill.groundColor.set(settings.fillColor).multiplyScalar(.45); this.fill.intensity = settings.fillLight / 100 * 3;
     this.materials.setLight(settings, this.key);
   }
 
-  private shoot(layer: Layer | "id", settings: Settings, side: number): Uint8ClampedArray {
+  private shoot(layer: Layer | "id", settings: Settings, width: number, height = width): Uint8ClampedArray {
     this.materials.use(layer, settings); this.renderer.render(this.scene, this.camera);
-    const gl = this.renderer.getContext(), raw = new Uint8ClampedArray(side * side * 4), out = new Uint8ClampedArray(raw.length), row = side * 4;
-    gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(raw.buffer));
-    for (let y = 0; y < side; y++) out.set(raw.subarray(y * row, y * row + row), (side - 1 - y) * row);
+    const gl = this.renderer.getContext(), raw = new Uint8ClampedArray(width * height * 4), out = new Uint8ClampedArray(raw.length), row = width * 4;
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(raw.buffer));
+    for (let y = 0; y < height; y++) out.set(raw.subarray(y * row, y * row + row), (height - 1 - y) * row);
     return out;
   }
 
   /** Every layer of a frame, `samples` times larger than it will be. */
   private passes(index: number, settings: Settings, angle: number): Passes {
-    const side = settings.size * settings.samples; this.pose(index, settings, angle); this.renderer.setSize(side, side, false);
-    return { width: side, height: side, ...Object.fromEntries(ALL.map((layer) => [layer, this.shoot(layer, settings, side)])) } as Passes;
+    const width = settings.size * settings.samples, height = Math.round(settings.size * this.ratio) * settings.samples; this.pose(index, settings, angle); this.renderer.setSize(width, height, false);
+    return { width, height, ...Object.fromEntries(ALL.map((layer) => [layer, this.shoot(layer, settings, width, height)])) } as Passes;
   }
 
   frame(index: number, settings: Settings, angle = settings.angle, previous?: Frame): Frame { return finish(this.passes(index, settings, angle), settings, previous); }
 
   /** The model as it is, smooth and large, to compare. */
-  preview(canvas: HTMLCanvasElement, index: number, settings: Settings) {
-    const side = 480; this.pose(index, settings, settings.angle); this.renderer.setSize(side, side, false); this.materials.use("final", { ...settings, shading: this.pictures ? "flat" : "pbr" });
-    this.renderer.render(this.scene, this.camera); canvas.width = canvas.height = side; canvas.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
+  preview(canvas: HTMLCanvasElement, index: number, settings: Settings, width = 480) {
+    const height = Math.round(width * this.ratio); this.pose(index, settings, settings.angle); this.renderer.setSize(width, height, false); this.materials.use("final", { ...settings, shading: this.pictures ? "flat" : "pbr" });
+    this.renderer.render(this.scene, this.camera); canvas.width = width; canvas.height = height; canvas.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
   }
+
+  /** The view in which an opaque picture fills a scene from edge to edge, or any other thing is seen whole. */
+  whole(settings: Settings): Pick<Settings, "span" | "targetY"> {
+    const card = this.stand(settings), { ratio } = this; if (card?.opaque) { const k = TALL / Math.max(...card.size); return { span: Math.min(card.size[0] * k, card.size[1] * k / ratio), targetY: card.tall / 2 }; }
+    this.ratio = 1; try { const { span, targetY } = this.fit(settings, [settings.angle]); return { span: Math.min(14, span / Math.min(1, ratio)), targetY }; } finally { this.ratio = ratio; }
+  }
+  /** How a scene is being looked at, to know what is in front of what. */
+  space({ span, size, elevation, targetY }: Settings): Space { return { unit: span / size, tilt: THREE.MathUtils.degToRad(elevation), targetY, width: size, height: Math.round(size * this.ratio) }; }
 
   /** The tightest view in which nothing is cut, in any of these directions, at any moment. */
   fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetY"> {
@@ -192,7 +207,7 @@ export class PixelStudio {
   }
 
   /** Where the point between the feet falls in a frame, in pixels. */
-  foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size) }; }
+  foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size * this.ratio) }; }
   private pivotPoint(settings: Settings) { this.pose(0, { ...settings, motion: "none" }, settings.angle); return new THREE.Vector3(0, 0, 0).project(this.camera); }
 
   dispose() { this.dead = true; this.turn++; this.clearModel(); this.materials.dispose(); this.key.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
