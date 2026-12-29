@@ -1,4 +1,4 @@
-// Recorrido táctil real (CDP), con partidas aisladas para diálogo y final.
+// A real touch run (CDP), with separate games for the dialogue and the ending.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -15,7 +15,7 @@ const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("adve
 const player = (page) => page.getByTestId("adventure-player").getAttribute("data-player").then((v) => v?.split(",").map(Number));
 async function quiet(page) {
   await expect(page.getByTestId("adventure-status")).toHaveAttribute("data-speech", "off", { timeout: 60000 });
-  // La segunda línea de la intro puede comenzar tras cerrar la primera.
+  // The second line of the intro may start after closing the first.
   await expect.poll(async () => { await page.waitForTimeout(300); return page.getByTestId("adventure-status").getAttribute("data-speech"); }, { timeout: 60000 }).toBe("off");
 }
 async function settled(page) {
@@ -27,22 +27,21 @@ async function settled(page) {
   }, { timeout: 30000, intervals: [200] }).toBeGreaterThanOrEqual(4);
 }
 /**
- * Punto de pantalla de un píxel del fondo con la cámara real (`__advBgToScreen`, modo de test).
- * El juego ocupa toda la pantalla y la cámara sigue a David: en vertical solo se ve una franja
- * del fondo, así que si el punto queda fuera, David anda hacia él y se vuelve a medir.
+ * Point of the screen of a pixel of the background with the real camera (`__advBgToScreen`, test mode). The game takes the whole screen and the
+ * camera follows David: held upright only a strip of the background is seen, so if the point is outside, David walks towards it and it is measured
+ * again.
  */
 async function point(page, [x, y]) {
   const { width: W, height: H } = page.viewportSize();
   for (let i = 0; i < 10; i++) {
     const [sx, sy] = await page.evaluate(([x, y]) => window.__advBgToScreen(x, y), [x, y]);
-    // Dentro de la vista y fuera de las esquinas de la mochila y del joystick fijo.
-    // Un objeto que asoma por el borde (a menos de 80 px) se toca por su parte visible, como haría
-    // el jugador.
+    // Inside the view and away from the corners of the backpack and the fixed joystick. An object that peeps in at the edge (less than 80 px) is
+    // touched by its visible part, as the player would.
     const cx = Math.min(W - 30, Math.max(30, sx));
     const underUi = sy > H - 160 && (cx < 160 || cx > W - 160);
     if (Math.abs(cx - sx) < 80 && sy > 60 && sy < H - 12 && !underUi) return [cx, sy];
-    // Anda hacia ese lado por la franja baja del suelo (más arriba hay paredes con hotspots); si el
-    // punto queda por debajo de la vista, más abajo, lejos de la mochila y del joystick fijo.
+    // He walks that way along the low strip of the floor (further up there are walls with hotspots); if the point is below the view, lower down, away
+    // from the backpack and the fixed joystick.
     const below = sy > H - 12;
     const ty = below ? H * .88 : H * .8;
     const margin = below ? 170 : W * .2;
@@ -85,8 +84,8 @@ async function touchDrag(page, from, to, hold = false) {
     const send = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
     await send("touchStart", ...from);
     for (let i = 1; i <= 20; i++) await send("touchMove", from[0] + (to[0] - from[0]) * i / 20, from[1] + (to[1] - from[1]) * i / 20);
-    if (hold) await page.waitForTimeout(650); // Mantener el joystick inclinado es el gesto que se prueba.
-    else await page.waitForTimeout(300); // Pausa deliberada antes de soltar el ítem sobre la diana.
+    if (hold) await page.waitForTimeout(650); // Holding the joystick to one side is the gesture being tested.
+    else await page.waitForTimeout(300); // A deliberate pause before dropping the item on the target.
     await send("touchEnd", ...to);
   } finally { await cdp.detach(); }
 }
@@ -107,14 +106,14 @@ try {
       await page.getByRole("button", { name: "EMPEZAR", exact: true }).tap(); await ready(page);
       await page.screenshot({ path: `${output}/${name}-after-speech.png` });
       await quiet(page);
-      // El juego ocupa toda la pantalla en cualquier orientación (la cámara sigue a David).
+      // The game takes the whole screen either way it is held (the camera follows David).
       const b = await page.getByTestId("adventure-stage").boundingBox();
       assert(Math.abs(b.width - width) < 1 && Math.abs(b.height - height) < 1, JSON.stringify(b));
       const initial = await player(page);
       await tap(page, [1200, 1000]);
       await expect.poll(async () => Math.abs((await player(page))[0] - initial[0]), { timeout: 20000 }).toBeGreaterThan(.3);
       await settled(page);
-      const still = await player(page); await page.waitForTimeout(900); // Ventana para detectar temblor estando en reposo.
+      const still = await player(page); await page.waitForTimeout(900); // A window to notice trembling at rest.
       assert((await player(page)).every((n, i) => Math.abs(n - still[i]) < .01), "Temblor de posición tras el paseo");
       const joystick = page.locator(".joystick .back"); await expect(joystick).toBeVisible();
       await targets(joystick);
@@ -123,24 +122,24 @@ try {
       await touchDrag(page, center, [center[0] - 25, center[1]], true);
       await expect.poll(async () => Math.abs((await player(page))[0] - beforeStick[0]), { timeout: 15000 }).toBeGreaterThan(.1);
       await settled(page);
-      // Joystick flotante: una pulsación larga sobre el juego lo saca bajo el dedo y mueve a David.
+      // Floating joystick: a long press on the game brings it up under the finger, and it moves David.
       const beforeFloat = await player(page);
       {
         const cdp = await page.context().newCDPSession(page);
         const send = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
         const [fx, fy] = [width * .45, height * .5];
         await send("touchStart", fx, fy);
-        await page.waitForTimeout(550); // Más que la pulsación larga (350 ms).
+        await page.waitForTimeout(550); // Longer than the long press (350 ms).
         await expect(page.getByTestId("floating-joystick")).toHaveCount(1);
         for (let i = 1; i <= 5; i++) await send("touchMove", fx - 12 * i, fy);
-        await page.waitForTimeout(900); // Mantener el mando inclinado es el gesto que se prueba.
+        await page.waitForTimeout(900); // Holding the stick to one side is the gesture being tested.
         await send("touchEnd", 0, 0);
         await cdp.detach();
       }
       await expect(page.getByTestId("floating-joystick")).toHaveCount(0);
       await expect.poll(async () => beforeFloat[0] - (await player(page))[0], { timeout: 15000 }).toBeGreaterThan(.3);
       await settled(page);
-      // David sigue en pantalla tras moverse (la cámara lo sigue).
+      // David is still on the screen after moving (the camera follows him).
       const feet = await player(page);
       const [px, py] = await page.evaluate((p) => window.__advWorldToScreen(p[0], p[1], p[2]), feet);
       assert(px > 0 && px < width && py > 0 && py < height, `David fuera de pantalla: ${px},${py}`);
@@ -151,11 +150,11 @@ try {
       await tap(page, [1650, 630]);
       await expect.poll(async () => (await save(page)).inventory.filter(Boolean).map((s) => s.id), { timeout: 30000 }).toContain("semicolon");
       await quiet(page);
-      // Antes de abrir la mochila, el ordenador a la vista (en vertical David tiene que acercarse).
+      // Before opening the backpack, the computer in sight (held upright, David has to get closer).
       await point(page, [280, 455]);
       await page.getByRole("button", { name: "Abrir mochila", exact: true }).tap();
       const slot = page.getByRole("button", { name: /Slot.*Punto y coma/i }); await expect(slot).toBeVisible();
-      // El panel se desplaza para alcanzar todos los controles y slots en apaisado.
+      // The panel scrolls to reach every control and slot lying down.
       await slot.scrollIntoViewIfNeeded();
       await targets(page.getByRole("button", { name: /Slot/ }));
       await slot.scrollIntoViewIfNeeded();

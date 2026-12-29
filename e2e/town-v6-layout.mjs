@@ -1,4 +1,4 @@
-// Proyección de la plaza v6 para smokes: píxeles nativos, cámara nativa y suelo compartido.
+// Projection of the square for smoke tests: native pixels, native camera and shared floor.
 const unit = 19.28 / 1080;
 export const townBg = (x, y) => [x * 1920 / 1672, y * 1080 / 941];
 export const townPosition = (x, y) => {

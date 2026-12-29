@@ -1,14 +1,14 @@
-// Smoke headless de /example-minimal: un juego que solo importa de los paquetes.
-// Uso: node e2e/smoke-minimal.mjs [baseUrl]   (requiere el servidor de la demo en marcha)
-// SMOKE_PATH cambia la ruta de la página (por defecto /example-minimal); sirve para
-// probar el mismo ejemplo servido desde un proyecto externo al monorepo.
+// Headless smoke test of /example-minimal: a game that only imports from the packages.
+// Use: node e2e/smoke-minimal.mjs [baseUrl]   (it needs the demo's server running)
+// SMOKE_PATH changes the path of the page (/example-minimal by default); it is for trying the same example served from a project outside the
+// monorepo.
 import { chromium } from "playwright";
 import { fastMode, smokeUrl, waitForSpeechOff, reportDuration } from "./smoke-timing.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const PAGE_PATH = process.env.SMOKE_PATH ?? "/example-minimal";
-const TROPHY = [789, 540]; // viewport 1280x720, escena minimal-a
-const NOTICE = [770, 340]; // hotspot `notice` (cartel de la pared), mismo viewport
+const TROPHY = [789, 540]; // 1280x720 viewport, scene minimal-a
+const NOTICE = [770, 340]; // hotspot `notice` (the sign on the wall), same viewport
 const checks = [];
 const check = (name, ok, detail = "") => {
   checks.push(Boolean(ok));
@@ -45,11 +45,11 @@ try {
   await page.mouse.click(...NOTICE);
   check("mirar el hotspot (un solo verbo, sin menú) ejecuta su guion", await waitForStatus(/cartel: visto/, 8000), await status());
   check("el hotspot con un solo verbo no abre menú", (await page.getByRole("menu").count()) === 0);
-  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // el bocadillo del hotspot se cierra solo
+  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // the bubble of the hotspot closes by itself
 
   await page.mouse.click(...TROPHY);
   check("recoger el ítem con un click lo mete en el inventario", await waitForStatus(/inventario: 1 \| en escena: 0/, 15000), await status());
-  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // el bocadillo de recogida se cierra solo
+  await (fastMode ? waitForSpeechOff(page, "minimal-status") : page.waitForTimeout(9000)); // the bubble of picking up closes by itself
 
   await page.keyboard.down("w");
   const changed = await waitForStatus(/escena: minimal-b/, 20000);

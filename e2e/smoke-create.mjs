@@ -1,5 +1,5 @@
-// La plantilla como la recibe quien empieza: se crea un juego con los paquetes empaquetados, pasan sus pruebas, se compila y se juega en
-// el navegador hasta el final. Uso: npm run smoke:create (necesita red para instalar las dependencias).
+// The template as whoever starts gets it: a game is created with the packed packages, its tests pass, it is built, and it is played in the browser to
+// the end. Use: npm run smoke:create (it needs the network to install the dependencies).
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ let server, browser;
 try {
   run(`npm pack -w packages/engine-core -w packages/engine-renderer-r3f -w packages/engine-ui -w packages/create-pointclick-game --pack-destination "${dir}"`, root);
   const packs = readdirSync(dir).filter((f) => f.endsWith(".tgz")), pack = (name) => path.join(dir, packs.find((f) => f.includes(name)));
-  // La plantilla, sacada de su paquete: si falta un archivo al publicarlo, aquí se nota.
+  // The template, taken out of its package: if a file is missing on publishing it, it shows here.
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "x", private: true }));
   run(`npm i --no-audit --no-fund "${pack("create-pointclick-game")}"`, dir);
   run('node node_modules/create-pointclick-game/index.mjs "My Game"', dir);
@@ -51,7 +51,7 @@ try {
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForTimeout(500);
   await shot("title");
-  // Con mando: a los ajustes, letra más grande con la cruceta y vuelta.
+  // With a gamepad: to the settings, bigger text with the D-pad, and back.
   await pad(13);
   await pad(0);
   const size = page.getByRole("button", { name: "Large" });
@@ -65,7 +65,7 @@ try {
   const thing = (name) => page.getByRole("button", { name, exact: true }), said = page.locator("[aria-live]");
   const hears = (text) => page.waitForFunction((t) => document.querySelector("[aria-live]")?.textContent?.includes(t), text, { timeout: 15000 });
   const quiet = () => page.waitForFunction(() => document.querySelector("[aria-live]")?.textContent === "" && !document.querySelector("[data-hotspot]")?.disabled, null, { timeout: 20000 });
-  // Solo con el teclado: foco, Intro y el menú de verbos.
+  // Only with the keyboard: focus, Enter and the verb menu.
   const act = async (name, verb) => { await thing(name).focus(); await page.keyboard.press("Enter"); if (verb) await page.getByRole("menuitem", { name: verb }).click(); };
   await thing("Door").waitFor({ state: "attached", timeout: 20000 });
   await page.waitForFunction(() => document.querySelector("[data-curtain]")?.style.opacity === "0", null, { timeout: 15000 });
@@ -76,7 +76,7 @@ try {
   await act("Crate", "Use");
   await hears("key");
   await quiet();
-  // Se sale y se sigue: la partida se ha guardado sola.
+  // Leaving and going on: the game has saved itself.
   await page.getByRole("button", { name: "Menu" }).click();
   await page.waitForTimeout(300);
   await shot("menu");

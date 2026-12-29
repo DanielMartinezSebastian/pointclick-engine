@@ -53,7 +53,7 @@ try {
   assert.deepEqual(json.shapes.map((s) => s.points.length), [4, 3]);
   assert.equal(json.shapes[1].widths[2], .09);
   await page.getByRole("button", { name: "Copiar JSON", exact: true }).click();
-  // Windows puede convertir LF a CRLF al pasar por el portapapeles.
+  // Windows may turn LF into CRLF on going through the clipboard.
   assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), json);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar JSON", exact: true }).click()]);
   await download.saveAs(`${output}/exported.json`);

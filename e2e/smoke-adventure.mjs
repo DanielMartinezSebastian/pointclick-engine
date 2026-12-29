@@ -1,20 +1,19 @@
-// Smoke headless de /adventure: recorre el camino principal de la aventura, de la intro a los
-// créditos, y comprueba la partida guardada (flags e inventario) tras cada puzzle.
-// Uso: node e2e/smoke-adventure.mjs [baseUrl] [captura.png]   (requiere el servidor de la demo en marcha)
-// ADVENTURE_SHOTS=<carpeta> guarda además una captura por hito.
-// ADVENTURE_QS=?lighting=medium fuerza calidad media; sin la variable usa la calidad automática.
+// Headless smoke test of /adventure: it goes along the main path of the adventure, from the intro to the credits, and checks the saved game (flags
+// and inventory) after each puzzle.
+// Use: node e2e/smoke-adventure.mjs [baseUrl] [screenshot.png]   (it needs the demo's server running)
+// ADVENTURE_SHOTS=<folder> also stores a screenshot per milestone.
+// ADVENTURE_QS=?lighting=medium forces medium quality; without the variable it uses the automatic one.
 // PowerShell: $env:ADVENTURE_QS="?lighting=medium"; node e2e/smoke-adventure.mjs
 // Bash: ADVENTURE_QS='?lighting=medium' node e2e/smoke-adventure.mjs
-// Sale con código 1 si alguna comprobación falla.
+// It exits with code 1 if any check fails.
 import { chromium } from "playwright";
 import { smokeUrl, reportDuration } from "./smoke-timing.mjs";
 import sharp from "sharp";
 import { TOWN_FOLLOW, townPoints } from "./town-v6-layout.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
-// La habitación sigue a David con la cámara (20.07, `camera.follow` x 0.8, y 0.3): la vista se
-// acerca a 18.38 unidades de alto y se desplaza hasta esos topes, así que sus clics se recalculan
-// con la posición de David (`room`). Réplica de `followTarget` y `followViewHeight` del core.
+// In the room the camera follows David (`camera.follow` x 0.8, y 0.3): the view comes closer, to 18.38 units tall, and moves up to those limits, so
+// its clicks are worked out again from David's position (`room`). The same as `followTarget` and `followViewHeight` in the core.
 const UNIT = 19.28 / 1080;
 const FOLLOW_PPU = 720 / Math.min(19.28 - 0.6, (19.28 * 16 / 9 - 1.6) / (16 / 9));
 const ROOM_SPAWN_Z = 15.31; // standAt(960, 830)
@@ -22,41 +21,39 @@ const clampTo = (n, limit) => Math.max(-limit, Math.min(limit, n));
 const roomOffset = (p) => [clampTo(p[0], 0.8), clampTo((ROOM_SPAWN_Z - p[2]) * Math.sin(0.24), 0.3)];
 const roomScreen = (bx, by, [ox, oy]) => [640 + ((bx - 960) * UNIT - ox) * FOLLOW_PPU, 360 + ((by - 540) * UNIT + oy) * FOLLOW_PPU];
 const screenRect = (x0, y0, x1, y1) => {
-  // David a la izquierda y al fondo: la cámara en su tope (x −0.8, y +0.3).
+  // David on the left and at the back: the camera at its limit (x −0.8, y +0.3).
   const [a, b] = roomScreen(x0, y0, [-0.8, 0.3]);
   const [c, d] = roomScreen(x1, y1, [-0.8, 0.3]);
   return { left: Math.round(a), top: Math.round(b), width: Math.round(c - a), height: Math.round(d - b) };
 };
-// Franja de la jamba izquierda pegada al hueco: ahí asomaría David si se pintara encima.
+// A strip of the left jamb next to the gap: David would show there if he were painted on top.
 const DOOR_JAMB = screenRect(848, 380, 863, 470);
-const DOOR_HOLE = screenRect(880, 380, 940, 470); // dentro del hueco, donde está David
-const ROOM_WALL_Z = 2.92; // floorZ(665): la línea de suelo del muro
-// Escenas con seguimiento de cámara (20.16-20.18): topes y z del punto de aparición (el reposo
-// de la cámara). Réplica de followTarget y followViewHeight del core.
+const DOOR_HOLE = screenRect(880, 380, 940, 470); // inside the gap, where David is
+const ROOM_WALL_Z = 2.92; // floorZ(665): the floor line of the wall
+// Scenes with camera following: limits, and z of the spawn (the camera's rest). The same as followTarget and followViewHeight in the core.
 const FOLLOW = {
   "adv-town": TOWN_FOLLOW,
   "adv-engine": { x: 0.6, y: 0.15, spawnZ: 20.57 }, // standAt(960, 900)
 };
 const followPpu = (f) => 720 / Math.min(19.28 - 2 * f.y, (19.28 * 16 / 9 - 2 * f.x) / (16 / 9));
 const followOffset = (f, p) => [clampTo(p[0], f.x), clampTo((f.spawnZ - p[2]) * Math.sin(0.24), f.y)];
-/** Punto de pantalla del píxel (bx, by) del fondo con la cámara desplazada `offset`. */
+/** Point of the screen of the pixel (bx, by) of the background with the camera shifted by `offset`. */
 const followScreen = (f, bx, by, [ox, oy]) => [640 + ((bx - 960) * UNIT - ox) * followPpu(f), 360 + ((by - 540) * UNIT + oy) * followPpu(f)];
 /**
- * Un `POS` (pantalla sin seguimiento: fondo × 2/3) en la escena actual: si sigue a David, con la
- * cámara donde él la deja (ya quieto).
+ * A `POS` (screen without following: background × 2/3) in the current scene: if it follows David, with the camera where he leaves it (once still).
  */
 const followed = async ([sx, sy]) => {
   const id = await sceneAt(), f = FOLLOW[id];
   if (!f) return [sx, sy];
-  // La plaza se recorre: acerca la cámara con clics de suelo hasta ver la diana.
+  // The square is walked: the camera comes closer with clicks on the floor until the target is seen.
   if (id === "adv-town") {
     for (let step = 0; step < 14; step++) {
       await page.waitForTimeout(1200);
       const screen = followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, await playerAt()));
       if (screen[0] > 100 && screen[0] < 1180 && screen[1] > 90 && screen[1] < 690) return screen.map(Math.round);
-      // Un paso en línea recta hacia la diana desde los pies (el seguimiento los deja hacia (640, 630)), como mucho
-      // 380 px: recortar el clic al borde de la pantalla lo mandaba a la puerta de la casa (la salida al fondo de la
-      // plaza) y David volvía a la habitación. Desde M1 las salidas se detectan con el paso entero y no se escapan.
+      // A step in a straight line towards the target from the feet (the following leaves them near (640, 630)), 380 px at most: cutting the click at
+      // the edge of the screen sent it to the door of the house (the exit at the back of the square), and David went back to the room. Exits are now
+      // noticed with the whole step, and are not missed.
       const feet = [640, 630], d = [screen[0] - feet[0], screen[1] - feet[1]], len = Math.hypot(d[0], d[1]) || 1, k = Math.min(1, 380 / len);
       await page.mouse.click(Math.max(160, Math.min(1120, Math.round(feet[0] + d[0] * k))), Math.max(180, Math.min(680, Math.round(feet[1] + d[1] * k))));
       await waitForArrival();
@@ -64,11 +61,11 @@ const followed = async ([sx, sy]) => {
     }
     throw new Error(`Diana fuera de cámara: ${sx},${sy} ${await where()}`);
   }
-  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.4 s).
+  await page.waitForTimeout(1200); // The camera settles (0.4 s of smoothing).
   const p = (await playerAt()) ?? [0, 0, f.spawnZ];
   return followScreen(f, sx * 1.5, sy * 1.5, followOffset(f, p)).map(Math.round);
 };
-/** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
+/** Average difference (0-255) between two PNG screenshots in a region of the screen. */
 async function regionDiff(a, b, region) {
   const [ra, rb] = await Promise.all([a, b].map((png) => sharp(png).extract(region).removeAlpha().raw().toBuffer()));
   let sum = 0;
@@ -76,9 +73,8 @@ async function regionDiff(a, b, region) {
   return sum / ra.length;
 }
 const SHOTS = process.env.ADVENTURE_SHOTS ?? "";
-// Coordenadas para viewport 1280x720: píxel del fondo (1920x1080) × 2/3, ver `screenOf` en
-// adventure-content/layout.ts. Las zonas de salida y los objetos están en scenes.ts en píxeles.
-// Los de la habitación, con cámara que sigue a David, se clican a través de `room`.
+// Coordinates for a 1280x720 viewport: pixel of the background (1920x1080) × 2/3, see `screenOf` in adventure-content/layout.ts. The exits and the
+// objects are in scenes.ts in pixels. Those of the room, whose camera follows David, are clicked through `room`.
 const POS = {
   backpack: [82, 640],
   // adv-room
@@ -93,7 +89,7 @@ const POS = {
   // adv-heap
   leak: [1083, 293], heapWest: [213, 453],
 };
-// adv-mine, en px del fondo (se clican con `mine`, la cámara sigue a David).
+// adv-mine, in px of the background (clicked with `mine`: the camera follows David).
 const MINE_POS = { back: [960, 600], south: [960, 1050] };
 
 const checks = [];
@@ -107,7 +103,7 @@ const browser = await chromium.launch({
   headless: true,
   args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
 });
-// El smoke corre en español.
+// The smoke test runs in Spanish.
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "es-ES" });
 const page = await context.newPage();
 const errors = [];
@@ -116,10 +112,10 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice
 page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url().slice(0, 120)}`); });
 
 const SAVE_KEY = "adventure:pointclick-save";
-const DEMO_SAVE_KEY = "pointclick-save"; // la partida de `/`: la aventura no debe tocarla
+const DEMO_SAVE_KEY = "pointclick-save"; // the saved game of `/`: the adventure must not touch it
 const state = () => page.evaluate((saveKey) => {
   let save = null;
-  try { save = JSON.parse(localStorage.getItem(saveKey) ?? "null"); } catch { /* sin partida */ }
+  try { save = JSON.parse(localStorage.getItem(saveKey) ?? "null"); } catch { /* no saved game */ }
   return {
     scene: save?.sceneId ?? null,
     inventory: (save?.inventory ?? []).filter(Boolean).map((s) => s.id),
@@ -134,34 +130,33 @@ const waitFor = async (predicate, timeoutMs) => {
   while (Date.now() - start < timeoutMs) {
     const s = await state();
     if (predicate(s)) return s;
-    await page.waitForTimeout(200); // Intervalo de sondeo, no espera de una animación.
+    await page.waitForTimeout(200); // Polling interval, not a wait for an animation.
   }
   return state();
 };
-// Espera a que el bocadillo lleve un rato cerrado (los guiones encadenan varios `say`).
+// Waits until the bubble has been closed for a while (scripts chain several `say`).
 const waitForSpeechOff = async (timeoutMs = 60000) => {
   const start = Date.now();
   let calm = 0;
   while (Date.now() - start < timeoutMs && calm < 6) {
     const speech = await page.locator('[data-testid="adventure-status"]').getAttribute("data-speech").catch(() => "on");
     calm = speech === "off" ? calm + 1 : 0;
-    await page.waitForTimeout(200); // Sondeo de cierre sostenido entre frases encadenadas.
+    await page.waitForTimeout(200); // Polls until it stays closed between chained phrases.
   }
 };
 const quiet = waitForSpeechOff;
 const playerAt = () => page.getByTestId("adventure-player").getAttribute("data-player")
   .then((v) => v ? v.split(",").map(Number) : null, () => null);
-/** Punto de pantalla de un `POS` de la habitación con la cámara donde la deja David (ya quieto). */
+/** Point of the screen of a `POS` of the room, with the camera where David leaves it (once still). */
 const room = async ([sx, sy]) => {
-  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.4 s).
+  await page.waitForTimeout(1200); // The camera settles (0.4 s of smoothing).
   const p = (await playerAt()) ?? [0, 0, ROOM_SPAWN_Z];
   return roomScreen(sx * 1.5, sy * 1.5, roomOffset(p)).map(Math.round);
 };
-// La mina (20.13) también sigue a David (x 0.8, y 0.15) y se ve con el mismo acercamiento. Sus
-// puntos van en px del fondo.
+// The mine follows David too (x 0.8, y 0.15), and is seen just as close. Its points are in px of the background.
 const MINE_SPAWN_Z = 22.82; // ARRIVE.mineEntry: standAt(960, 930)
 const mine = async ([bx, by]) => {
-  await page.waitForTimeout(1200); // La cámara termina de asentarse (suavizado de 0.35 s).
+  await page.waitForTimeout(1200); // The camera settles (0.35 s of smoothing).
   const p = (await playerAt()) ?? [0, 0, MINE_SPAWN_Z];
   return roomScreen(bx, by, [clampTo(p[0], 0.8), clampTo((MINE_SPAWN_Z - p[2]) * Math.sin(0.24), 0.15)]).map(Math.round);
 };
@@ -169,15 +164,14 @@ const sceneAt = () => page.getByTestId("adventure-status").getAttribute("data-sc
 const waitForScene = (id, timeoutMs = 20000) => waitFor((s) => s.scene === id, timeoutMs);
 const waitForArrival = async (timeoutMs = 20000) => {
   const start = Date.now(), scene = await sceneAt();
-  // El colisionador de la plaza puede oscilar centésimas al detenerse. Se exige reposo
-  // sostenido (600 ms), admitiendo hasta ~2 px con su cámara cercana.
+  // The collider in the square may swing by hundredths on stopping. It has to stay at rest (600 ms), allowing up to ~2 px with its close camera.
   const tolerance = scene === "adv-town" ? .03 : .005;
   let previous = await playerAt(), stableSince = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
+    await page.waitForTimeout(200); // Samples the position until it settles.
     if (await sceneAt() !== scene) return;
     const position = await playerAt();
-    // Con el paseo aún activo (p. ej. sin arrancar por un fotograma lento) no cuenta como reposo.
+    // With the walk still active (not started because of a slow frame, for example) it does not count as rest.
     const walking = await page.getByTestId("adventure-player").getAttribute("data-walking").catch(() => null) === "true";
     const stable = !walking && position && previous && position.every((v, i) => Math.abs(v - previous[i]) < tolerance);
     if (!stable) stableSince = Date.now();
@@ -192,7 +186,7 @@ const has = (s, ...ids) => ids.every((id) => s.inventory.includes(id));
 const lacks = (s, ...ids) => ids.every((id) => !s.inventory.includes(id));
 const flagsSet = (s, ...names) => names.every((n) => s.flags[n] === true);
 
-// ADVENTURE_QS=?debug habilita el panel del servidor; los fallos siempre leen la posición del DOM.
+// ADVENTURE_QS=?debug switches the server's panel on; failures always read the position from the DOM.
 const QS = process.env.ADVENTURE_QS ?? "";
 const where = async () => `scene=${await sceneAt()} player=${(await playerAt())?.join(",") ?? "no disponible"} speech=${await page.getByTestId("adventure-status").getAttribute("data-speech").catch(() => "no disponible")}`;
 const enterGame = async (clickLabel = /EMPEZAR|CONTINUAR/) => {
@@ -202,7 +196,7 @@ const enterGame = async (clickLabel = /EMPEZAR|CONTINUAR/) => {
     .waitForFunction(() => document.querySelector("canvas") && !document.querySelector('[aria-label="Cargando…"]'), null, { timeout: 40000 })
     .then(() => true, () => false);
 };
-// Clic en un hotspot con varios verbos: abre el menú y elige uno.
+// A click on a hotspot with several verbs: it opens the menu and picks one.
 const verb = async (target, name) => {
   await page.mouse.click(...target);
   await waitForMenu();
@@ -210,7 +204,7 @@ const verb = async (target, name) => {
   await page.getByRole("menuitem", { name }).click();
   return items;
 };
-// Abre la mochila y arrastra el ítem cuyo slot contiene `label` hasta `target`.
+// Opens the backpack and drags the item whose slot contains `label` to `target`.
 const dragFromInventory = async (label, target) => {
   await page.mouse.click(...POS.backpack);
   await page.getByRole("button", { name: label }).first().waitFor({ state: "visible", timeout: 20000 });
@@ -219,11 +213,11 @@ const dragFromInventory = async (label, target) => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(target[0], target[1], { steps: 25 });
-  await page.waitForTimeout(300); // Pausa deliberada con el puntero sobre la diana antes de soltar.
+  await page.waitForTimeout(300); // A deliberate pause with the pointer over the target before dropping.
   await page.mouse.up();
   return true;
 };
-// Arrastra el ítem del slot `from` y lo suelta sobre el slot `to` (combinar).
+// Drags the item of the slot `from` and drops it on the slot `to` (combine).
 const dragSlotOntoSlot = async (from, to, shotName = "") => {
   await page.mouse.click(...POS.backpack);
   await page.getByRole("button", { name: from }).first().waitFor({ state: "visible", timeout: 20000 });
@@ -234,27 +228,27 @@ const dragSlotOntoSlot = async (from, to, shotName = "") => {
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 20 });
-  await page.waitForTimeout(300); // Pausa deliberada sobre el slot destino durante el arrastre.
+  await page.waitForTimeout(300); // A deliberate pause over the destination slot during the drag.
   if (shotName) await shot(shotName);
   await page.mouse.up();
   return true;
 };
-// Camina hasta `spot` con un clic en el suelo y empuja con la tecla `key` (las transiciones son zonas).
+// Walks to `spot` with a click on the floor and pushes with the key `key` (exits are zones).
 const walkThrough = async (spot, key, timeoutMs = 20000) => {
   const before = await sceneAt();
   await page.mouse.click(...spot);
   await waitForArrival(timeoutMs);
   if (QS) console.log("  walk: en el umbral", await where());
-  // Si el propio paseo ya ha cruzado la zona (venía de dentro de ella), no hay nada que empujar.
+  // If the walk itself has already crossed the zone (it came from inside), there is nothing to push.
   if (await sceneAt() !== before) return;
   await page.keyboard.down(key);
   try {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
       if (await sceneAt() !== before) break;
-      // Una salida bloqueada responde con una frase: seguir empujando no la abre.
+      // A blocked exit answers with a phrase: pushing on does not open it.
       if (await page.getByTestId("adventure-status").getAttribute("data-speech") === "on") break;
-      await page.waitForTimeout(200); // Sondeo mientras la tecla permanece pulsada.
+      await page.waitForTimeout(200); // Polling while the key is held down.
     }
   } finally { await page.keyboard.up(key); }
   if (QS) console.log("  walk: tras empujar", await where());
@@ -276,8 +270,8 @@ try {
   await quiet();
   await shot("01b-room-clean");
 
-  // 0b. Un clic en el suelo pegado al borde inferior mueve a David (18.14: ese suelo queda por
-  // delante del plano de la cámara y el rayo de three no lo tocaba).
+  // 0b. A click on the floor next to the lower edge moves David (that floor is in front of the plane of the camera, and three's ray did not touch
+  // it).
   const before = await playerAt();
   await page.mouse.click(...await room(POS.roomBottom));
   await waitForArrival();
@@ -286,14 +280,13 @@ try {
     before && after && after[2] > 26.9 && after[2] - before[2] > 3,
     `z ${before?.[2]} -> ${after?.[2]}`);
 
-  // 1. Habitación: pico, puerta bloqueada, ordenador, cama, punto y coma.
+  // 1. Room: beak, blocked door, computer, bed, semicolon.
   await waitForSpeechOff();
   await page.mouse.click(...await room(POS.duckBeak));
   s = await waitFor((x) => has(x, "duck-beak"), 15000);
   await check("recoger el pico del suelo lo mete en el inventario", has(s, "duck-beak"), s.inventory.join());
   await quiet();
-  // Sin reparar, el hueco está cerrado (un muro con `when`): la puerta pintada es un hotspot que
-  // responde con su frase (20.07).
+  // Until it is repaired, the gap is closed (a wall with `when`): the painted door is a hotspot that answers with its phrase.
   const verbsDoor = await verb(await room(POS.roomDoor), /Mirar/);
   const doorSpeech = await page.getByTestId("adventure-status").getAttribute("data-speech");
   s = await state();
@@ -315,13 +308,13 @@ try {
   await check("el punto y coma sobre el ordenador repara la puerta", flagsSet(s, "door.fixed") && lacks(s, "semicolon"), `${JSON.stringify(s.flags)} inv=${s.inventory.join()}`);
   await check("la partida conserva solo el pico", s.inventory.join() === "duck-beak", s.inventory.join());
   await quiet();
-  // La puerta reparada se abre al pasillo (20.07): al cruzar el umbral, la jamba tapa a David.
-  // Referencia y prueba con la cámara en el mismo tope del seguimiento (x −0.8, y +0.3).
+  // The repaired door opens onto the corridor: on crossing the threshold, the jamb covers David. Reference and test with the camera at the same limit
+  // of the following (x −0.8, y +0.3).
   await page.mouse.click(...await room([400, 507]));
   await waitForArrival();
   const jambRef = await page.screenshot();
-  // Fila 651 del fondo: detrás de la línea del muro (665) pero a 30 filas de la salida (600-620). A 20 filas, un
-  // descuadre mínimo de la cámara (el seguimiento) dejaba el clic en el borde de la salida y David pasaba al pueblo.
+  // Row 651 of the background: behind the line of the wall (665) but 30 rows from the exit (600-620). At 20 rows, the slightest shift of the camera
+  // (the following) left the click at the edge of the exit, and David went on to the town.
   await page.mouse.click(...await room([600, 434]));
   await waitForArrival();
   const behind = await playerAt();
@@ -337,9 +330,9 @@ try {
   await check("la puerta reparada lleva al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await shot("03-town");
   await waitForArrival();
-  // La plaza v6 tiene otras siluetas; su oclusión y parallax se prueban en smoke-town-v6.mjs.
+  // The square has other silhouettes; its occlusion and parallax are tested in smoke-town-v6.mjs.
 
-  // 2. Pueblo: el glitch en bucle y el pico de pato.
+  // 2. Town: the looping glitch and the duck's beak.
   await page.mouse.click(...await followed(POS.mug));
   s = await waitFor((x) => has(x, "empty-mug"), 15000);
   await check("recoger la taza del pueblo", has(s, "empty-mug"), s.inventory.join());
@@ -350,7 +343,7 @@ try {
   await shot("04-glitch-duck");
   await quiet();
 
-  // 3. Pergamino del ordenador y puerta de la mina.
+  // 3. Scroll from the computer, and door of the mine.
   await walkThrough(await followed(POS.townSouth), "w");
   s = await waitForScene("adv-room");
   await check("la casa al noreste del pueblo lleva a la habitación", s.scene === "adv-room", `scene=${s.scene}`);
@@ -376,14 +369,14 @@ try {
   await check("la mina abierta lleva al túnel de la mina", s.scene === "adv-mine", `scene=${s.scene} ${await where()}`);
   await waitForArrival();
   await shot("05b-mine");
-  // Al fondo del túnel, el brillo violeta lleva al backlog.
+  // At the far end of the tunnel, the violet glow leads to the backlog.
   await walkThrough(await mine(MINE_POS.back), "w");
   s = await waitForScene("adv-backlog");
   await check("el fondo de la mina lleva al backlog", s.scene === "adv-backlog", `scene=${s.scene} ${await where()}`);
   await shot("06-backlog");
   await waitForArrival();
 
-  // 4. Backlog: café, cubo, Helix y los punteros.
+  // 4. Backlog: coffee, bucket, Helix and the pointers.
   await page.mouse.click(...POS.beans);
   s = await waitFor((x) => has(x, "coffee-beans"), 15000);
   await check("recoger el saco de café", has(s, "coffee-beans"), s.inventory.join());
@@ -423,7 +416,7 @@ try {
   await check("la boca de la mina vuelve al pueblo", s.scene === "adv-town", `scene=${s.scene}`);
   await waitForArrival();
 
-  // 5. Pueblo: el break libera al glitch; café.
+  // 5. Town: the break frees the glitch; coffee.
   await walkThrough(await followed(POS.stairs), "a");
   s = await state();
   await check("el portón WIP no deja pasar mientras el glitch está en bucle", s.scene === "adv-town" && !s.flags["glitch.fixed"], `scene=${s.scene}`);
@@ -443,7 +436,7 @@ try {
   await shot("12-engine");
   await waitForArrival();
 
-  // 6. Sala de máquinas: consola, interfono, heap.
+  // 6. Engine room: console, intercom, heap.
   await verb(await followed(POS.console), /Usar/);
   await quiet();
   s = await state();
@@ -469,7 +462,7 @@ try {
   await waitForArrival();
   await shot("14c-engine-ok");
 
-  // 7. Final: compila y créditos.
+  // 7. Ending: it compiles, and the credits.
   await verb(await followed(POS.console), /Usar/);
   s = await waitFor((x) => flagsSet(x, "game.finished"), 15000);
   await check("la consola con los dos errores resueltos compila (game.finished)", flagsSet(s, "game.finished"), JSON.stringify(s.flags));
@@ -479,7 +472,7 @@ try {
   await check("los créditos explican el origen del arte", /image_gen/.test(creditsText) && /assets-src\/generated/.test(creditsText) && !/Jeremy Gooch|DeMoNiCaTeD|CC0/.test(creditsText), creditsText.slice(0, 160));
   await shot("15-credits");
 
-  // 8. Claves de localStorage: la aventura solo escribe las suyas, con prefijo.
+  // 8. localStorage keys: the adventure only writes its own, with a prefix.
   s = await state();
   const ownKeys = s.keys.filter((k) => k !== DEMO_SAVE_KEY);
   await check("la aventura solo escribe claves con prefijo adventure:", ownKeys.length > 0 && ownKeys.every((k) => k.startsWith("adventure:")), ownKeys.join());
@@ -487,7 +480,7 @@ try {
   await check("la partida de `/` (pointclick-save) queda intacta", demoSave === "sentinel-demo-save", String(demoSave));
   await check("las claves antiguas y de ajustes de `/` no aparecen", !s.keys.some((k) => ["i18n-locale", "audio-settings", "inventory-slots", "current-scene-id", "door-states", "placed-items-state"].includes(k)), s.keys.join());
 
-  // 9. Seguir explorando, recargar con la partida guardada y nueva partida.
+  // 9. Exploring further, reloading with the saved game, and a new game.
   await page.getByRole("button", { name: /Seguir explorando/ }).click();
   await check("«seguir explorando» cierra los créditos", (await credits.count()) === 0);
   await check("tras recargar, la intro ofrece continuar y se vuelve a entrar", await enterGame(/CONTINUAR/));
@@ -510,7 +503,7 @@ try {
   s = await waitFor((x) => x.scene === "adv-room" && x.placed.includes("duck-beak@adv-room"), 20000);
   await check("la partida nueva arranca en la habitación sin inventario", s.scene === "adv-room" && s.inventory.length === 0 && !s.flags["door.fixed"], `scene=${s.scene} inv=${s.inventory.join()}`);
 
-  // 10. Inglés: mismo mecanismo de idioma, con su propia clave.
+  // 10. English: the same language mechanism, with a key of its own.
   await page.goto(smokeUrl(`${BASE}/adventure`), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "English" }).click();
   await check("el selector de la intro cambia a inglés", await page.getByRole("heading", { name: /It's not a bug, it's a feature/ }).count() === 1);

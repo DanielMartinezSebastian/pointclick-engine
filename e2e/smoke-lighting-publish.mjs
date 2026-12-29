@@ -1,5 +1,5 @@
-// Aplicar un ajuste del afinador a la aventura: llega a una partida abierta en otra pestaña sin
-// moverla de sitio, y al retirarlo vuelve el ajuste del código. Uso: node e2e/smoke-lighting-publish.mjs [base]
+// Applying settings of the tuner to the adventure: they reach a game open in another tab without moving it from its place, and removing them brings
+// back those in the code. Use: node e2e/smoke-lighting-publish.mjs [base]
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { expect } from "@playwright/test";
@@ -46,7 +46,7 @@ try {
   await expect.poll(async () => (await game(play))?.ambient, { timeout: 20000 }).toBe(.77);
   console.log("PASS la aventura arranca con el ajuste aplicado");
 
-  await play.waitForTimeout(1500); // Deja terminar la entrada de la escena antes de fijar la posición.
+  await play.waitForTimeout(1500); // Lets the entrance to the scene end before setting the position.
   const before = await game(play);
   await range(tuner, "Intensidad ambiental", .33);
   await tuner.getByRole("button", { name: "Aplicar a la aventura", exact: true }).click();

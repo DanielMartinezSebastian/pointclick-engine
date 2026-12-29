@@ -1,4 +1,4 @@
-// Laboratorio aislado. --bench mide SOLO esta ruta, low/medium y escritorio/móvil.
+// A lab on its own. --bench measures ONLY this route, low/medium and desktop/phone.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -32,7 +32,7 @@ async function pattern(shadow, clear, off) {
   let blocked = 0, passing = 0;
   for (let y = 2; y < a.info.height - 2; y += 2) for (let x = 2; x < a.info.width - 2; x += 2) {
     const u = x / a.info.width, v = y / a.info.height;
-    if (u > .55 && u < .73 && v > .39) continue; // Panel y personaje: aquí solo se mide el escenario receptor.
+    if (u > .55 && u < .73 && v > .39) continue; // Panel and character: only the receiving stage is measured here.
     const i = (y * a.info.width + x) * 3;
     const gain = (b[i] + b[i + 1] + b[i + 2] - c[i] - c[i + 1] - c[i + 2]) / 3;
     const lit = (a.data[i] + a.data[i + 1] + a.data[i + 2] - c[i] - c[i + 1] - c[i + 2]) / 3;

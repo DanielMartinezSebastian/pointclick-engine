@@ -1,4 +1,4 @@
-// Prueba la oclusión real por píxeles, usando los planos nativos y el sprite de David.
+// Tests real occlusion by pixels, using the native planes and David's sprite.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -30,7 +30,7 @@ try {
   const saves = await page.evaluate(() => JSON.stringify(localStorage));
   const occlusion = page.getByRole("checkbox", { name: "Oclusión de primer plano" });
   const grab = async (name) => {
-    // Espera de presentación: las posiciones ya se comprobaron mediante el estado del motor.
+    // Waiting for it to be painted: positions have already been checked through the engine's state.
     await page.waitForTimeout(500);
     return stage.screenshot({ path: `${output}/${name}.png` });
   };
@@ -56,7 +56,7 @@ try {
   await expect.poll(() => stage.getAttribute("data-player")).toBe("-15,26.58");
   const walkingBox = await stage.boundingBox();
   await page.mouse.click(walkingBox.x + walkingBox.width * 0.0625, walkingBox.y + walkingBox.height * 0.98);
-  // El límite visible del viewport detiene los pies en z≈30.75, ya pasada la antigua línea.
+  // The visible limit of the viewport stops the feet at z≈30.75, already past the old line.
   await expect.poll(async () => Number((await stage.getAttribute("data-player"))?.split(",")[1]), { timeout: 15000 }).toBeGreaterThan(30.5);
   let lastPosition, stable = 0;
   await expect.poll(async () => {

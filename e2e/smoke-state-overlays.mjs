@@ -1,4 +1,4 @@
-// Estados visuales sin recorrer dialogos; cada caso usa una partida aislada.
+// Visual states without going through dialogues; each case uses a game of its own.
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
 import sharp from "sharp";

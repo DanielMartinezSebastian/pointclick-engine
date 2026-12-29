@@ -1,6 +1,6 @@
-// Los paquetes como los recibe quien los instala: se empaquetan, se instalan en un proyecto vacío, y se comprueban en
-// Node, con los tipos y jugando en un navegador. Nada de la demo está ahí: si el motor necesita un archivo suyo, falla.
-// Uso: npm run smoke:consumer (necesita red para instalar las dependencias).
+// The packages as whoever installs them gets them: they are packed, installed in an empty project, and checked in Node, with the types, and playing
+// in a browser. There is nothing of the demo there: if the engine needs a file of its, it fails.
+// Use: npm run smoke:consumer (it needs the network to install the dependencies).
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ try {
   await page.waitForFunction(() => window.ready?.() === true && document.querySelector("canvas"), null, { timeout: 30000 });
   await page.waitForTimeout(3000);
   const before = await page.screenshot();
-  // Un clic en el cartel: dice su frase, se ve el bocadillo y, al cerrarse, la partida sigue.
+  // A click on the sign: it says its phrase, the bubble is seen and, once it closes, the game goes on.
   await page.mouse.click(700, 200);
   await page.waitForFunction(() => window.ready() === false, null, { timeout: 10000 });
   await page.waitForTimeout(900);

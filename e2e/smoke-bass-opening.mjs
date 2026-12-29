@@ -1,4 +1,4 @@
-// Prueba funcional sin capturas. Requiere npm run dev; no compara con el original.
+// A functional test without screenshots. It needs npm run dev; it does not compare with the original.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const page = await browser.newPage({ locale: "es-ES",  viewport: { width: 1280, 
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
-// Músicas que el navegador reproduce de verdad, en orden: "1-2" es la pista 2 del banco 1.
+// Tracks the browser really plays, in order: "1-2" is track 2 of bank 1.
 await page.addInitScript(() => {
   window.__music = [];
   const play = HTMLMediaElement.prototype.play;
@@ -55,7 +55,7 @@ async function settle(timeout = 120000) {
   }
   throw new Error(`No termina el paseo: ${await scene()} ${await position()} npc=${await status.getAttribute("data-npc-walks")} positions=${await player.getAttribute("data-npcs")} walking=${await player.getAttribute("data-walking")} speech=${await status.getAttribute("data-speech")} locked=${await status.getAttribute("data-locked")} animating=${await status.getAttribute("data-animating")} requests=${await player.getAttribute("data-requests")} scripts=${await player.getAttribute("data-scripts")} events=${await player.getAttribute("data-events")}`);
 }
-// Joey se recoloca de vez en cuando cerca de Foster (lógica 44): si el clic llega cuando ya se ha ido, se repite.
+// Joey moves near Foster now and then (logic 44): if the click arrives when he has already gone, it is repeated.
 async function clickJoey() {
   for (let attempt = 0; attempt < 6; attempt++) {
     const { joey } = JSON.parse(await player.getAttribute("data-npcs"));
@@ -70,8 +70,8 @@ async function clickJoey() {
   }
   throw new Error("No se acierta a Joey en seis clics");
 }
-// Pies de Hobbins en píxeles nativos. Su posición guiada por el reloj se conserva entre salas; `data-npcs` se vacía
-// al cambiar de sala hasta que se mueve. Sin ninguna de las dos sigue en su posición inicial (192, 120).
+// Hobbins's feet in native pixels. His position, driven by the clock, is kept between rooms; `data-npcs` is emptied on changing room until he moves.
+// Without either, he is still at his first position (192, 120).
 async function jobsFeet() {
   const motion = JSON.parse(await player.getAttribute("data-npc-motion"))['["bass-s4","jobsworth"]'];
   const at = motion?.position ?? JSON.parse(await player.getAttribute("data-npcs")).jobsworth;
@@ -79,13 +79,13 @@ async function jobsFeet() {
   const [x, y] = projection.worldToPixel([at[0], at[1] - 0.95, at[2]]);
   return [x / 5, y / 6];
 }
-// Hobbins hace su ronda: se hace clic donde está ahora.
+// Hobbins goes on his round: the click goes where he is now.
 async function clickJobsworth() {
   const [x, y] = await jobsFeet();
   await click(x, y - 28);
 }
-// Los personajes van primero en la lista de ratón: un jugador espera a que no tapen el objeto antes de pulsarlo.
-// Devuelve false si en `timeout` no se ha despejado (Joey solo se recoloca de vez en cuando).
+// Characters come first in the mouse list: a player waits until they do not cover the object before clicking it. Returns false if it has not cleared
+// within `timeout` (Joey only moves now and then).
 async function clickClear(x, y, { button = "right", timeout = 60000 } = {}) {
   const deadline = Date.now() + timeout;
   do {
@@ -100,7 +100,7 @@ async function clickClear(x, y, { button = "right", timeout = 60000 } = {}) {
       const fresh = before.length ? after.slice(after.lastIndexOf(before.at(-1)) + 1) : after;
       const goodbye = fresh.some((e) => e.includes('"hotspotId":"jobsworth"')) ? 4312 : fresh.some((e) => e.includes('"hotspotId":"joey"')) ? 4555 : null;
       if (goodbye === null) return true;
-      // Un personaje se ha cruzado justo al pulsar: despedirse y volver a intentarlo.
+      // A character has got in the way right on clicking: say goodbye and try again.
       await waitChoices(); await choose(goodbye, true);
     }
     await page.waitForTimeout(200);
@@ -122,7 +122,7 @@ async function choose(id, last = false) {
 }
 try {
   await page.goto(`${process.argv[2] ?? "http://localhost:3000"}/demos/${full ? "bass" : "bass-opening"}`, { timeout: 60000 });
-  // Ejecuta todos los pasos y decodifica el audio real, acelerando solo esta introducción.
+  // Runs every step and decodes the real audio, only speeding this introduction up.
   const skipIntro = process.env.BASS_OPENING_SKIP_INTRO === "1";
   await page.evaluate(() => {
     const timeout = window.setTimeout, interval = window.setInterval;
@@ -149,7 +149,7 @@ try {
   if (!skipIntro) assert.ok(voicesEnded > 70, `Solo terminaron ${voicesEnded} voces`);
   console.log(skipIntro ? "introducción saltada" : `introducción completa: ${voicesEnded} voces decodificadas`);
   await page.waitForFunction(() => document.querySelector('[data-testid="bass-status"]')?.dataset.locked === "true");
-  await pick(0); // La placa no se puede seleccionar mientras el guion inicial tiene el control.
+  await pick(0); // The board cannot be selected while the first script has control.
   const recordLines = () => page.evaluate(() => {
     window.__guardLines ??= [];
     const element = document.querySelector('[data-testid="bass-status"]');
@@ -186,7 +186,7 @@ try {
   const escapeLines = await page.evaluate(() => window.__guardLines.map((l) => l.key));
   for (const id of [4310, 4311, 4278, 4279, 4178]) assert.ok(escapeLines.includes(`t.${id}`), `Falta línea de persecución ${id}`);
   console.log("persecución: aviso, búsqueda en la cornisa y huida de Foster");
-  // La puerta quedó cerrada: el primer clic la abre y el segundo la cruza.
+  // The door was closed: the first click opens it and the second goes through it.
   await click(66, 75);
   await settle();
   assert.equal(await scene(), "bass-s1");
@@ -201,7 +201,7 @@ try {
   assert.equal(await status.getAttribute("data-character"), "opening-mini");
   assert.ok(Math.abs(Number(await player.getAttribute("data-height")) - 28) < 0.1);
   const [lowX, lowY] = (await position()).split(",").map(Number);
-  // La gravedad asienta el cuerpo hasta dos píxeles por debajo del centro inicial.
+  // Gravity settles the body up to two pixels below its first centre.
   assert.ok(Math.abs(lowX - 64) < 1 && Math.abs(lowY - 174.8) < 3, `La aparición inferior se desplazó: ${lowX},${lowY}`);
   if (process.env.BASS_OPENING_SHOT) await page.screenshot({ path: process.env.BASS_OPENING_SHOT });
   await click(72, 176);
@@ -235,7 +235,7 @@ try {
     await page.waitForTimeout(2000);
     const after = JSON.parse(await player.getAttribute("data-npcs")).joey;
     assert.ok(Math.hypot(after[0] - before[0], after[2] - before[2]) > 1, "Joey no ha seguido a Foster");
-    // Lógica 44: a ±32 px en x y ±16 px en y de Foster, o cerca de sí mismo si ese sitio está prohibido.
+    // Logic 44: within ±32 px in x and ±16 px in y of Foster, or near himself if that spot is forbidden.
     const [fx, fy] = (await position()).split(",").map(Number);
     const [jx, jy] = projection.worldToPixel([after[0], after[1] - 0.95, after[2]]);
     console.log(`Joey junto a Foster: dx=${(jx / 5 - fx).toFixed(0)} dy=${(jy / 6 - fy).toFixed(0)} px`);
@@ -265,7 +265,7 @@ try {
     await clickClear(176, 57); await settle();
     assert.equal(await status.getAttribute("data-locked"), "false");
     console.log("taller: armario vigilado, palanca, botones y regreso sin repetir la bienvenida");
-    // Como en el original, la ventana es corta: se coge lo que da tiempo y, si falta algo, se provoca otra alarma.
+    // As in the original, there is little time: take what there is time for and, if something is missing, set off another alarm.
     const flagsNow = async () => JSON.parse(await player.getAttribute("data-flags"));
     const owned = async () => JSON.parse(await player.getAttribute("data-inventory"));
     let alarms = 0;
@@ -289,7 +289,7 @@ try {
     assert.equal(flags["alarm.active"], false);
     assert.equal(flags["workshop.cupboardOpen"], false);
     console.log(`alarma (${alarms}): Hobbins sale, Foster recoge llave y bocadillo, el NPC vuelve y cierra el armario`);
-    // JOBS_S4: la ronda es aleatoria; en un minuto recorre puestos y hace al menos una tarea.
+    // JOBS_S4: the round is random; in a minute he goes through posts and does at least one task.
     const seen = new Set(), spots = new Set(), states = new Set();
     for (let t = 0; t < 60000 && (seen.size < 2 || spots.size < 3); t += 250) {
       const motion = JSON.parse(await player.getAttribute("data-npc-motion"))['["bass-s4","jobsworth"]'];
@@ -302,7 +302,7 @@ try {
     assert.ok(seen.size >= 1 && spots.size >= 2, `Hobbins no hace su ronda: ${[...seen]} / ${spots.size} posiciones`);
     assert.equal(await status.getAttribute("data-locked"), "false");
     console.log(`ronda de Hobbins: ${[...seen].join(", ")}; ${[...states].join(" | ")}`);
-    // ── Bloque 2: reparar el transportador, bajar por el foso y salir del horno ──
+    // ── Block 2: repairing the transporter, going down the pit and leaving the furnace ──
     const shot = async (name) => { if (process.env.SHOTS) await page.getByTestId("bass-ref").screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
     const flagIs = (name, value, timeout) => page.waitForFunction(([n, v]) => JSON.parse(document.querySelector('[data-testid="bass-player"]').dataset.flags)[n] === v, [name, value], { timeout });
     const spoken = (...ids) => page.evaluate((keys) => keys.every((key) => window.__guardLines.some((l) => l.key === key)), ids.map((id) => `t.${id}`));
@@ -317,7 +317,7 @@ try {
     assert.equal((await flagsNow())["loader.alive"], true);
     await shot("loader-alive");
     await flagIs("loader.phase", 5, 90000); await page.waitForTimeout(4500); await shot("loader-full");
-    await click(215, 150, "left"); // cerca del foso, para llegar mientras el ascensor está abajo
+    await click(215, 150, "left"); // near the pit, to get there while the lift is down
     for (let tries = 0; await scene() === "bass-s2"; tries++) {
       assert.ok(tries < 3, "No se ha podido saltar al foso en tres ciclos");
       await flagIs("lift.moving", true, 120000);
@@ -348,7 +348,7 @@ try {
     await clickJoey(); await settle();
     assert.ok(await spoken(4419, 4499), "Joey no se ha despertado");
     console.log("horno: Joey fuerza la ranura, LINC mata a Reich y Foster se lleva su tarjeta y sus gafas");
-    // ── Del horno, hecho a mano, a las salas generadas; el resto de la historia lo recorre sky/playthrough.test.ts ──
+    // ── From the furnace, made by hand, to the generated rooms; sky/playthrough.test.ts goes through the rest of the story ──
     await click(278, 115); await settle();
     assert.equal(await scene(), "bass-s6");
     assert.ok(await spoken(511, 512), "Foster no comenta la altura al salir");

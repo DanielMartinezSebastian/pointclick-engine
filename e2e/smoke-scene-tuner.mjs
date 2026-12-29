@@ -40,19 +40,19 @@ try {
   await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await expect(page.getByLabel("Escena", { exact: true }).locator("option")).toHaveCount(6);
   const gameKeys = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => !k.startsWith("pointclick.scene-tuner.")));
-  // La escena trae sus propias luces (20.04): las cuentas son relativas a ellas.
+  // The scene brings its own lights: the counts are relative to them.
   const sceneLights = (await data(page)).lights?.length ?? 0;
-  // Vista 3D: el fondo proyectado, los planos y un marcador por luz, que sigue al borrador.
+  // 3D view: the projected background, the planes and a marker per light, that follows the draft.
   const view3d = page.getByTestId("tuner-3d");
   await expect(view3d).toHaveAttribute("data-lights", String(sceneLights));
-  await page.waitForTimeout(1500); // Texturas del fondo cargadas en el segundo canvas.
+  await page.waitForTimeout(1500); // Textures of the background loaded in the second canvas.
   const lit3d = await mean(page, await view3d.screenshot({ path: `${output}/view-3d.png` }));
   assert(lit3d > 25, `la vista 3D pinta el escenario (${lit3d.toFixed(1)})`);
   await page.getByLabel("Vista 3D del escenario").uncheck(); await expect(view3d).toHaveCount(0);
   await page.getByLabel("Vista 3D del escenario").check(); await expect(view3d).toHaveCount(1);
   console.log(`PASS vista 3D del escenario (${lit3d.toFixed(1)}) y su interruptor`);
   if (sceneLights > 0) {
-    // Flechas de la luz seleccionada: el centro del gizmo la mueve en el plano de la vista.
+    // Arrows of the selected light: the middle of the gizmo moves it on the plane of the view.
     await view3d.scrollIntoViewIfNeeded();
     await expect.poll(() => view3d.getAttribute("data-selected-screen"), { timeout: 10000 }).toMatch(/^-?\d+,-?\d+$/);
     const [sx, sy] = (await view3d.getAttribute("data-selected-screen")).split(",").map(Number), frame = await view3d.boundingBox();
@@ -65,7 +65,7 @@ try {
     console.log(`PASS flechas 3D: ${start.join(",")} -> ${moved.join(",")}`);
     await page.getByRole("button", { name: "Cargar iluminación de la escena", exact: true }).click();
   }
-  // Partículas: se colocan como las luces, arrastrando su marcador (mantiene z) o con las flechas 3D.
+  // Particles: placed like the lights, by dragging their marker (it keeps z) or with the 3D arrows.
   await page.getByRole("button", { name: "Añadir partículas", exact: true }).click();
   const emitter = async () => (await data(page)).particles.at(-1);
   const e0 = await emitter(), emitterMark = page.getByTestId(`emitter-${e0.id}`);
@@ -87,8 +87,8 @@ try {
   await page.getByRole("button", { name: "Eliminar emisor", exact: true }).last().click();
   await page.getByRole("button", { name: "Añadir luz", exact: true }).click();
   await expect(view3d).toHaveAttribute("data-lights", String(sceneLights + 1));
-  // Límite de luces: en calidad baja (8 plazas) la linterna ocupa 2; con 3 luces de la habitación y
-  // 4 nuevas, la última queda fuera, y subiéndola de prioridad vuelve a pintarse.
+  // Limit of lights: at low quality (8 places) the flashlight takes 2; with 3 lights of the room and 4 new ones, the last one is left out, and
+  // raising its priority paints it again.
   const list = page.locator('[aria-label="Luces de la escena"] button'), pick = (id) => list.filter({ hasText: id }).click();
   await expect(page.getByLabel("Encendida en la vista previa")).not.toBeChecked();
   await page.getByLabel("Calidad", { exact: true }).selectOption("low");
@@ -166,7 +166,7 @@ try {
   console.log("PASS móvil 390×844 y controles táctiles sin desbordamientos");
   assert.deepEqual(errors, []); console.log("PASS sin errores de consola, página ni HTTP");
   await mobile.close();
-  // El fallo deliberado de recurso se observa aparte de los casos normales.
+  // The deliberate failure of an asset is watched apart from the normal cases.
   const failed = await browser.newPage();
   await failed.route("**/assets/adventure/background/bg-room.jpg", (route) => route.fulfill({ status: 404, body: "missing test asset" }));
   await failed.goto(`${base}/lab/scene-tuner`);

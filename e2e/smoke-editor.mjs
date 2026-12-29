@@ -1,6 +1,6 @@
-// Armazón del editor de escenas (21.05): carga, jerarquía, inspector con deshacer, guardado al repo, atajos,
-// paneles redimensionables y sin desbordes a 1440×900 y 1920×1080. Restaura el JSON que guarda.
-// Uso: node e2e/smoke-editor.mjs [base]   (con `next dev`: la ruta de guardado solo existe en desarrollo)
+// The frame of the scene editor: loading, hierarchy, inspector with undo, saving to the repo, shortcuts, resizable panels, and nothing overflowing at
+// 1440×900 and 1920×1080. It restores the JSON it saves.
+// Use: node e2e/smoke-editor.mjs [base]   (with `next dev`: the saving route only exists in development)
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +31,7 @@ const shot = async (page, name) => {
 
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  // Empieza con los paneles y la escena por defecto (solo en la primera carga: la recarga comprueba lo recordado).
+  // It starts with the default panels and scene (only on the first load: reloading checks what was remembered).
   await context.addInitScript(() => {
     try {
       if (sessionStorage.getItem("smoke-editor")) return;
@@ -165,11 +165,11 @@ try {
     await expect(page.getByTestId("outliner-light:light-point-2")).toBeVisible();
     await page.keyboard.press("Control+d");
     await expect(page.getByTestId("outliner-light:light-point-3")).toBeVisible();
-    // Recuadro alrededor de las dos luces nuevas (en el centro del encuadre).
+    // A box around the two new lights (in the middle of the frame).
     const frame = await page.getByTestId("editor-game").boundingBox();
     const a = await page.getByTestId("marker-light:light-point-2").boundingBox();
     await page.keyboard.press("Escape");
-    // Un recuadro pequeño sobre el punto donde están las dos (el duplicado queda en el sitio del original).
+    // A small box over the point where both are (the duplicate stays in the place of the original).
     await page.mouse.move(a.x + 4, a.y + 4);
     await page.mouse.down();
     await page.mouse.move(a.x + a.width - 4, a.y + a.height - 4, { steps: 5 });
@@ -177,7 +177,7 @@ try {
     await expect(page.getByTestId("outliner-light:light-point-2")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("outliner-light:light-point-3")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("outliner-light:desk-lamp")).toHaveAttribute("aria-selected", "false");
-    // Arrastrar una mueve las dos: un paso.
+    // Dragging one moves both: one step.
     const before = await page.getByTestId("marker-light:light-point-3").boundingBox();
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();
@@ -186,7 +186,7 @@ try {
     const after = await page.getByTestId("marker-light:light-point-3").boundingBox();
     assert.ok(after.x - before.x > 30, `la otra luz se movió ${after.x - before.x}px`);
     await expect(page.getByTestId("editor-undo")).toHaveText(/Mover [2-9] elementos/);
-    // Con algo con lógica en la selección (el hotspot de la puerta cae en el recuadro), borrar está bloqueado.
+    // With something with logic in the selection (the hotspot of the door falls in the box), deleting is blocked.
     if (await page.getByTestId("outliner-hotspot:room-door").getAttribute("aria-selected") === "true") {
       await expect(page.getByTestId("outliner-delete")).toBeDisabled();
     }
@@ -359,7 +359,7 @@ try {
     await x.blur();
     await expect(page.getByTestId("editor-save")).toBeEnabled();
     await page.keyboard.press("Control+s");
-    // El primer guardado valida todo el contenido en `next dev` y recompila el JSON: puede tardar.
+    // The first save validates all the content in `next dev` and compiles the JSON again: it may take a while.
     await expect(status).toHaveText("✓", { timeout: 30000 });
     assert.match(readFileSync(ROOM, "utf8"), /"position": ?\[-8\.5,/);
     await expect(page.getByTestId("editor-save")).toBeDisabled();

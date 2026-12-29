@@ -1,8 +1,7 @@
-// Smoke de la linterna en la aventura (20.21): se coge de las cajas TODO de la mina, se enciende y
-// se apaga desde el inventario, y la partida guarda su estado. Arranca con una partida preparada
-// en la mina (no depende del recorrido por el pueblo).
-// Uso: node e2e/smoke-flashlight-adventure.mjs [baseUrl]   (requiere el servidor de la demo)
-// FLASHLIGHT_SHOTS=<carpeta> guarda capturas de David con la linterna en 4 direcciones, apagada y encendida.
+// Smoke test of the flashlight in the adventure: it is taken from the TODO crates in the mine, goes on and off from the inventory, and the game saves
+// its state. It starts with a game prepared in the mine (it does not depend on the way through the town).
+// Use: node e2e/smoke-flashlight-adventure.mjs [baseUrl]   (it needs the demo's server)
+// FLASHLIGHT_SHOTS=<folder> stores screenshots of David with the flashlight in 4 directions, off and on.
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { smokeUrl } from "./smoke-timing.mjs";
@@ -33,7 +32,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice
 
 const save = () => page.evaluate((key) => {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* sin partida */ }
+  try { s = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* no saved game */ }
   return { scene: s?.sceneId ?? null, inventory: (s?.inventory ?? []).filter(Boolean).map((x) => x.id), flags: s?.flags ?? {} };
 }, SAVE_KEY);
 const waitFor = async (predicate, timeoutMs = 20000) => {
@@ -41,67 +40,67 @@ const waitFor = async (predicate, timeoutMs = 20000) => {
   while (Date.now() - start < timeoutMs) {
     const s = await save();
     if (predicate(s)) return s;
-    await page.waitForTimeout(200); // Sondeo del guardado automático.
+    await page.waitForTimeout(200); // Polling the automatic save.
   }
   return save();
 };
 const playerAt = () => page.getByTestId("adventure-player").getAttribute("data-player")
   .then((v) => v?.split(",").map(Number) ?? null, () => null);
-// Punto de pantalla de un píxel del fondo de la mina con la cámara donde la deja David.
+// Point of the screen of a pixel of the mine's background, with the camera where David leaves it.
 const mine = async ([bx, by]) => {
-  await page.waitForTimeout(1200); // La cámara termina de asentarse.
+  await page.waitForTimeout(1200); // The camera settles.
   const p = (await playerAt()) ?? [0, 0, MINE_SPAWN_Z];
   const [ox, oy] = [clampTo(p[0], 0.8), clampTo((MINE_SPAWN_Z - p[2]) * Math.sin(0.24), 0.15)];
   return [640 + ((bx - 960) * UNIT - ox) * FOLLOW_PPU, 360 + ((by - 540) * UNIT + oy) * FOLLOW_PPU].map(Math.round);
 };
 const shot = (name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => {}) : Promise.resolve());
-/** Diferencia media (0-255) entre dos capturas PNG en una región de la pantalla. */
+/** Average difference (0-255) between two PNG screenshots in a region of the screen. */
 async function regionDiff(a, b, region) {
   const [ra, rb] = await Promise.all([a, b].map((png) => sharp(png).extract(region).removeAlpha().raw().toBuffer()));
   let sum = 0;
   for (let i = 0; i < ra.length; i++) sum += Math.abs(ra[i] - rb[i]);
   return sum / ra.length;
 }
-/** Centro (x, px) de los píxeles que cumplen `test(r, g, b)` en una región de una captura PNG. */
+/** Centre (x, px) of the pixels that pass `test(r, g, b)` in a region of a PNG screenshot. */
 async function centroidX(png, region, test) {
   const { data, info } = await sharp(png).extract(region).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   let sum = 0, n = 0;
   for (let i = 0; i < info.width * info.height; i++) if (test(data[i * 3], data[i * 3 + 1], data[i * 3 + 2])) { sum += i % info.width; n++; }
   return n > 20 ? sum / n + region.left : null;
 }
-// Espera a que David se detenga (posición estable) tras un clic.
+// Waits for David to stop (a stable position) after a click.
 async function arrived(timeoutMs = 20000) {
   const start = Date.now();
   const from = await playerAt();
   let previous = from, since = Date.now(), moved = false;
   while (Date.now() - start < timeoutMs) {
-    await page.waitForTimeout(200); // Muestrea la posición hasta que se estabiliza.
+    await page.waitForTimeout(200); // Samples the position until it settles.
     const now = await playerAt();
     if (!moved && now && from && now.some((v, i) => Math.abs(v - from[i]) > 0.05)) moved = true;
     if (!(now && previous && now.every((v, i) => Math.abs(v - previous[i]) < 0.01))) since = Date.now();
-    // Con el software de render el paseo tarda en arrancar: si aún no se ha movido, se espera hasta 3 s.
+    // With software rendering the walk takes a while to start: if he has not moved yet, wait up to 3 s.
     if (Date.now() - since >= 1500 && (moved || Date.now() - start > 3000)) return now;
     previous = now;
   }
   return playerAt();
 }
-// z del suelo en la fila `by` del fondo (réplica de floorZ de adventure-content/layout.ts).
+// z of the floor on row `by` of the background (the same as floorZ in adventure-content/layout.ts).
 const floorZ = (by) => 25 + ((((1080 / 2 - by) * UNIT)) - (-2.3 - 5.4) * Math.cos(-0.24)) / Math.sin(-0.24);
-/** Clic en un punto del fondo (px 1920x1080) y espera a que David llegue a él (o se quede parado: no se llega). */
+/** Clicks a point of the background (px 1920x1080) and waits for David to reach it (or to stay still: it is out of reach). */
 async function walkTo(bx, by, tolerance = 0.8) {
   await page.mouse.click(...await mine([bx, by]));
   const goal = [(bx - 960) * UNIT, floorZ(by)];
   const start = Date.now();
   let previous = await playerAt(), since = Date.now();
   while (Date.now() - start < 40000) {
-    await page.waitForTimeout(250); // Con el render por software el paseo es lento: se muestrea la posición.
+    await page.waitForTimeout(250); // With software rendering the walk is slow: the position is sampled.
     const now = await playerAt();
     if (Math.hypot(now[0] - goal[0], now[2] - goal[1]) < tolerance) break;
     if (!now.every((v, i) => Math.abs(v - previous[i]) < 0.01)) since = Date.now();
     if (Date.now() - since > 9000) break;
     previous = now;
   }
-  await page.waitForTimeout(1200); // La cámara y el sprite terminan de asentarse.
+  await page.waitForTimeout(1200); // The camera and the sprite settle.
   return playerAt();
 }
 const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
@@ -114,17 +113,17 @@ const dropOnOwnSlot = async (label) => {
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 6 });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
-  await page.waitForTimeout(300); // Pausa deliberada sobre el mismo slot antes de soltar.
+  await page.waitForTimeout(300); // A deliberate pause over the same slot before dropping.
   await page.mouse.up();
 };
 const enter = async () => {
   await page.getByRole("button", { name: /CONTINUAR/ }).first().click();
   await page.waitForFunction(() => document.querySelector("canvas") && !document.querySelector('[aria-label="Cargando…"]'), null, { timeout: 40000 });
-  await page.waitForTimeout(1500); // La escena siembra sus ítems.
+  await page.waitForTimeout(1500); // The scene adds its own items.
 };
 
 try {
-  // Partida preparada: en la mina, sin la linterna.
+  // A prepared game: in the mine, without the flashlight.
   await page.goto(smokeUrl(`${BASE}/adventure?lighting=medium`), { waitUntil: "networkidle" });
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({
     version: 1, sceneId: "adv-mine", inventory: Array(9).fill(null), placedItems: [], seededSceneIds: [],
@@ -138,18 +137,17 @@ try {
   check("la partida preparada arranca en la mina sin linterna", s.scene === "adv-mine" && !s.inventory.includes("flashlight"), `${s.scene} ${s.inventory}`);
 
   await page.mouse.click(...await mine([282, 480]));
-  await page.waitForTimeout(3000); // David camina hasta las cajas.
+  await page.waitForTimeout(3000); // David walks to the crates.
   await shot("00b-after-click");
   s = await waitFor((x) => x.inventory.includes("flashlight"));
   check("recoger la linterna de las cajas la mete en el inventario", s.inventory.includes("flashlight"), s.inventory.join());
   check("la linterna empieza apagada", !s.flags["flashlight.on"]);
-  await page.waitForTimeout(2500); // La frase de la oscuridad se cierra sola (modo rápido).
+  await page.waitForTimeout(2500); // The phrase about the dark closes by itself (fast mode).
   await shot("01-picked-off");
 
-  // Los postes (20.23): David detrás del segundo poste de la derecha queda tapado; delante, no. Un clic
-  // sobre la imagen de una pieza lleva a su pie, así que a «detrás del poste» se llega andando: un clic en el
-  // suelo junto a él y pasos con la tecla. La cámara está en el tope del seguimiento en las tres
-  // posiciones, así que las capturas son comparables.
+  // The posts: David is covered behind the second post on the right; in front, he is not. A click on the image of a piece leads to its foot, so
+  // "behind the post" is reached by walking: a click on the floor next to it, and steps with the key. The camera is at the limit of the following in
+  // all three positions, so the screenshots can be compared.
   await walkTo(1280, 640);
   let behind = await playerAt();
   for (let step = 0; step < 8 && behind[0] < 7.5; step++) {
@@ -163,15 +161,15 @@ try {
   const side = await walkTo(1200, 650);
   const sideShot = await page.screenshot();
   await shot("06b-front-of-post");
-  // Tapado: donde estaba David detrás del poste, la captura es la misma que con David a un lado (se ve
-  // el poste). Visible: donde está David a un lado, sin poste delante, sí se le ve.
+  // Covered: where David was behind the post, the screenshot is the same as with David to one side (the post is seen). Visible: where David is to one
+  // side, with no post in front, he is seen.
   const [torsoX] = await mine([behindBx, 640]);
   const [sideX] = await mine([side[0] / UNIT + 960, 650]);
   const hidden = await regionDiff(behindShot, sideShot, { left: torsoX - 14, top: 300, width: 28, height: 110 });
   const seen = await regionDiff(behindShot, sideShot, { left: sideX - 14, top: 300, width: 28, height: 110 });
-  // La luz del farol parpadea entre capturas: «tapado» se mide contra «visible», no contra cero.
+  // The light of the lamp flickers between screenshots: "covered" is measured against "visible", not against zero.
   check("detrás del poste cercano David queda tapado (píxeles)", behind[2] < floorZ(689) - 3 && hidden < 10 && seen > hidden * 1.5 + 4, `zdetrás=${behind[2]} zpie=${floorZ(689).toFixed(1)} tapado=${hidden.toFixed(1)} visible=${seen.toFixed(1)}`);
-  // Parallax (20.20): el tramo lejano (brillo violeta) se mueve menos que el fondo (el damero rosa).
+  // Parallax: the far stretch (violet glow) moves less than the background (the pink checkerboard).
   await walkTo(520, 800);
   const leftShot = await page.screenshot();
   await shot("07-camera-left");
@@ -200,11 +198,11 @@ try {
   // Cuatro direcciones, encendida.
   for (const [key, name] of [["d", "east"], ["a", "west"], ["w", "north"], ["s", "south"]]) {
     await hold(key, 350);
-    await page.waitForTimeout(500); // Reposo: David se queda mirando hacia allí.
+    await page.waitForTimeout(500); // At rest: David stays looking that way.
     await shot(`03-on-${name}`);
   }
 
-  // Se apaga, y las cuatro direcciones sin luz.
+  // It goes off, and the four directions without light.
   await dropOnOwnSlot(/Linterna/i);
   s = await waitFor((x) => x.flags["flashlight.on"] === false, 8000);
   check("«usar» otra vez la apaga", s.flags["flashlight.on"] === false, JSON.stringify(s.flags));
@@ -216,17 +214,17 @@ try {
   }
   check("la linterna sigue en el inventario tras apagarla", (await save()).inventory.includes("flashlight"));
 
-  // La tecla F también la enciende y la apaga.
+  // The F key switches it on and off too.
   await page.keyboard.press("f");
   await page.waitForTimeout(500);
-  await shot("03b-speaking-on"); // Habla ("Luz. Mucho mejor.") con la linterna en la mano.
+  await shot("03b-speaking-on"); // He speaks ("Luz. Mucho mejor.") with the flashlight in his hand.
   s = await waitFor((x) => x.flags["flashlight.on"] === true, 8000);
   check("la tecla F enciende la linterna", s.flags["flashlight.on"] === true, JSON.stringify(s.flags));
   await page.keyboard.press("f");
   s = await waitFor((x) => x.flags["flashlight.on"] === false, 8000);
   check("la tecla F la apaga", s.flags["flashlight.on"] === false, JSON.stringify(s.flags));
 
-  // Persistencia: se enciende, se recarga y sigue encendida.
+  // Persistence: it goes on, the page is reloaded, and it is still on.
   await dropOnOwnSlot(/Linterna/i);
   await waitFor((x) => x.flags["flashlight.on"] === true, 8000);
   await page.reload({ waitUntil: "networkidle" });
@@ -234,7 +232,7 @@ try {
   s = await save();
   check("tras recargar, la linterna sigue encendida", s.flags["flashlight.on"] === true && s.inventory.includes("flashlight"), JSON.stringify(s.flags));
   await shot("05-reloaded-on");
-  // La sombra de los postes con la linterna encendida: David junto al segundo poste de la derecha, mirando a él.
+  // The shadow of the posts with the flashlight on: David next to the second post on the right, looking at it.
   await page.mouse.click(...await mine([1250, 700]));
   await arrived();
   await hold("d", 300);

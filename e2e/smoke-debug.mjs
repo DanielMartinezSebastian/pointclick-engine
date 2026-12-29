@@ -1,5 +1,6 @@
-// El menú oculto de BASS y Queen (`?debug`): no sale sin pedirlo, salta de sala, copia el informe y no toca las partidas de quien juega.
-// Uso: node e2e/smoke-debug.mjs [url] [all]   (`all` abre todas las salas)
+// The hidden menu of BASS and Queen (`?debug`): it does not come out unless asked for, jumps to another room, copies the report and leaves the
+// player's saved games alone.
+// Use: node e2e/smoke-debug.mjs [url] [all]   (`all` opens every room)
 import { chromium, devices } from "playwright";
 
 const BASE = process.argv[2] ?? "http://localhost:3000", ALL = process.argv[3] === "all";

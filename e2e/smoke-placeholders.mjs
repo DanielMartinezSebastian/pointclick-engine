@@ -43,7 +43,7 @@ try {
     }, { timeout: 15000, intervals: [250] }).toBeGreaterThanOrEqual(3);
   };
   const grab = async (name) => { await page.waitForTimeout(500); return stage.screenshot({ path: `${output}/${name}.png` }); };
-  // Tres cajas distintas: dos SVG compartidos con suelo limpio, huella y orden propios.
+  // Three different boxes: two shared SVGs with their own clean floor, footprint and order.
   for (const test of [
     { scene: "adv-town", tag: "town", button: "Detrás del placeholder", center: "Volver al inicio", toggle: "Mostrar objetos", id: "town-placeholder", row: 600, x: -6.43, wallBack: 625, wallFront: 715, escape: "d", escapeX: -2.3 },
     { scene: "mine", tag: "mine-grey", button: "Detrás del placeholder", center: "Volver al centro", toggle: "Ver cajas transparentes", id: "mine-placeholder", row: 610, x: -6.69, wallBack: 635, wallFront: 710, escape: "d", escapeX: -2.3 },
@@ -85,7 +85,7 @@ try {
     const stopped = await position();
     assert(stopped[1] < floorZ(test.wallBack) - .05, `${test.tag}: el personaje no debe atravesar la huella (${stopped})`);
     await grab(`${test.tag}-collision`);
-    // Rodear el costado y alcanzar el frente: el collider no encierra al personaje.
+    // Going around the side to reach the front: the collider does not lock the character in.
     await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.down(test.escape);
     try { await expect.poll(async () => { const x = (await position())[0]; return test.escape === "d" ? x > test.escapeX : x < test.escapeX; }, { timeout: 10000 }).toBe(true); }
@@ -103,7 +103,7 @@ try {
     await expect.poll(async () => Math.abs(Number(await stage.getAttribute("data-player-height")) - expected)).toBeLessThan(2);
     await grounded();
     const height = Number(await stage.getAttribute("data-player-height"));
-    // Aberturas aproximadas trazadas sobre los marcos pintados, en el diseño de 1080 px.
+    // Rough openings drawn over the painted frames, in the 1080 px design.
     assert(height / opening > .5 && height / opening < .65);
     await grab(`scale-${label.replaceAll(" ", "-")}`);
     console.log(`PASS ${label}: David ${height.toFixed(1)} px, ${(height / opening * 100).toFixed(0)} % del hueco de referencia`);

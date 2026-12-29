@@ -1,5 +1,5 @@
-// La escena con volumen de /lab/stage-3d: subir por la escalera y la rampa, la verja cerrada, la placa y la física opcional.
-// Uso: node e2e/smoke-stage-3d.mjs [base]
+// The scene with volume of /lab/stage-3d: climbing by the stairs and the ramp, the closed gate, the plate and the optional physics.
+// Use: node e2e/smoke-stage-3d.mjs [base]
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
@@ -13,7 +13,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("response", (r) => { if (r.url().endsWith(".js")) scripts.push(r); });
-  // Un mando de mentira: `window.pad.buttons[n]` y `window.pad.axes`.
+  // A pretend gamepad: `window.pad.buttons[n]` and `window.pad.axes`.
   await page.addInitScript(() => {
     window.pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
     navigator.getGamepads = () => [window.pad];
@@ -23,7 +23,7 @@ try {
   const at = () => page.evaluate(() => window.stage.at()), flags = () => page.evaluate(() => window.stage.flags());
   const run = (script) => page.evaluate((s) => window.stage.run(s).done, script);
   const near = ([x, y, z], [a, b, c], e = 0.15) => Math.abs(x - a) < e && Math.abs(y - b) < e && Math.abs(z - c) < e;
-  /** Pulsa una tecla hasta que se cumpla, y dice si se cumplió. */
+  /** Presses a key until it holds, and says whether it did. */
   const hold = async (key, until, ms = 6000) => {
     await page.keyboard.down(key);
     let done = false;
@@ -60,7 +60,7 @@ try {
   await run([{ walkTo: [-3.4, 0.95, 0] }]);
   await hold("ArrowLeft", ([x]) => x < -5, 1500);
   check("la verja cerrada no deja pasar", (await at())[0] > -4.3, String(await at()));
-  // La pasarela: por encima de la verja cerrada, y por debajo.
+  // The walkway: over the closed gate, and under it.
   await run([{ walkTo: [-7, 3.35, -1.3] }]);
   check("la pasarela pasa por encima de la verja cerrada", near(await at(), [-7, 3.35, -1.3]), String(await at()));
   await page.waitForTimeout(900);
@@ -70,7 +70,7 @@ try {
   await run([{ walkTo: [-3.3, 0.95, 1.5] }]);
   check("y se vuelve al suelo por donde se subió", near(await at(), [-3.3, 0.95, 1.5]), String(await at()));
   check("por debajo se pasa andando", await hold("ArrowUp", ([, , z]) => z < -2.2, 4000) && (await at())[1] < 1.1, String(await at()));
-  // La palanca, con un clic: el verbo propio («tirar») es el primero del menú.
+  // The lever, with a click: its own verb («tirar») is the first of the menu.
   const lever = canvas;
   await run([{ walkTo: [-2, 0.95, 0] }]);
   await page.waitForTimeout(1500);
@@ -103,7 +103,7 @@ try {
   check("el mozo, también de mallas, baja la escalera", near(porter ?? [0, 0, 0], [6.5, 0.95, 3.6]), String(porter));
   await shot("5b-mozo");
 
-  // Dos personajes, y sin ratón.
+  // Two characters, and without a mouse.
   await page.waitForTimeout(3500);
   await page.getByRole("button", { name: "Manejar al mozo" }).click();
   await page.waitForTimeout(700);

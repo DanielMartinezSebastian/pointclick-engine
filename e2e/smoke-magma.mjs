@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { expect } from "@playwright/test";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-// La captura del río solo contiene WebGL; no depende de fuentes del documento.
+// The screenshot of the river only has WebGL; it does not depend on the document's fonts.
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 const output = ".playwright-mcp/magma";
 await mkdir(output, { recursive: true });
@@ -20,7 +20,7 @@ const pixels = (page, region) => page.locator("canvas").evaluate((canvas, region
   const x = Math.floor(region[0] * canvas.width), y = Math.floor((1 - region[3]) * canvas.height);
   const w = Math.floor((region[2] - region[0]) * canvas.width), h = Math.floor((region[3] - region[1]) * canvas.height);
   const data = new Uint8Array(w * h * 4); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
-  // Muestreo uniforme: evita transferir millones de números por el protocolo.
+  // Even sampling: it avoids sending millions of numbers through the protocol.
   const stride = Math.max(4, Math.ceil(data.length / 20000 / 4) * 4), sample = [];
   for (let i = 0; i < data.length; i += stride) sample.push(data[i], data[i + 1], data[i + 2], data[i + 3]);
   return sample;

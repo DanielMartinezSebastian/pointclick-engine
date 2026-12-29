@@ -43,7 +43,7 @@ try {
   await pixels("david-left");
   await page.getByRole("button", { name: "Derecha", exact: true }).click();
   await pixels("david-right");
-  // Ejercitar las secuencias reales y la sustitución del antiguo proxy.
+  // Exercise the real sequences and the replacement of the old proxy.
   for (const pose of ["north", "south", "east", "west", "speaking"]) {
     await page.getByLabel("Animación", { exact: true }).selectOption(pose);
     await expect(stage).toHaveAttribute("data-pose", pose);

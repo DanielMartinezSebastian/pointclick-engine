@@ -1,4 +1,4 @@
-// Requiere la demo arrancada. Uso: npm run smoke:lighting -- http://localhost:3000
+// It needs the demo running. Use: npm run smoke:lighting -- http://localhost:3000
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -22,8 +22,8 @@ const observe = (page) => {
 const settle = (page) => page.evaluate(() => new Promise((resolve) =>
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
 
-// Decodifica la captura en el navegador; mide píxeles reales, sin depender de un
-// PNG esperado ni confundir un cambio de controles con un cambio de iluminación.
+// Decodes the screenshot in the browser; it measures real pixels, without depending on an expected PNG or mistaking a change in the controls for a
+// change of light.
 async function pixelStats(page, stage, name, region = [0, 0, 1, 1]) {
   await settle(page);
   const png = await stage.screenshot({ path: `${artifacts}/${name}.png` });
@@ -88,7 +88,7 @@ try {
   assert(ambient > dark + 10, "La luz ambiental debe iluminar el fondo");
   console.log("PASS luz ambiental, puntual, linterna y comparación (píxeles reales)");
 
-  // Perfiles (ADR-0015): una llama cambia los píxeles de un instante a otro; una luz estable no.
+  // Profiles (ADR-0015): a flame changes the pixels from one instant to the next; a steady light does not.
   await page.getByRole("button", { name: "Restablecer prueba" }).click();
   await page.getByLabel("Linterna encendida").uncheck();
   await page.locator("#ambient").focus();
@@ -135,7 +135,7 @@ try {
   await expect(stage).toHaveAttribute("data-facing", "north");
   await page.getByRole("button", { name: "Paso al este" }).click();
   await expect(stage).toHaveAttribute("data-facing", "east");
-  // Repetir la misma orden después de caminar debe volver a orientar la linterna.
+  // Repeating the same order after walking has to turn the flashlight again.
   await stage.focus();
   await page.keyboard.down("w");
   await expect(stage).toHaveAttribute("data-facing", "north");
@@ -153,7 +153,7 @@ try {
   await expect(stage).toHaveAttribute("data-focus-background", "0.00");
   const backgroundRegion = [0.02, 0.05, 0.36, 0.55];
   const spriteRegion = [0.46, 0.48, 0.54, 0.79];
-  // El overlay de la habitación es la cama vacía (bed-empty); la puerta pasó a plano en la 20.07.
+  // The room's overlay is the empty bed (bed-empty); the door is a plane.
   const overlayRegion = [0.75, 0.42, 0.94, 0.58];
   const sharpBackground = await pixelStats(page, stage, "sharp-background", backgroundRegion);
   const sharpSprites = await pixelStats(page, stage, "sharp-sprites", spriteRegion);

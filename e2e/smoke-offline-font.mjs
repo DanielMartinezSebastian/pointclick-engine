@@ -1,4 +1,4 @@
-// El servidor local está disponible; toda salida de red a otros hosts se bloquea.
+// The local server is available; anything going out to other hosts is blocked.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -12,8 +12,8 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const external = [], errors = [], fonts = [];
 const isExternal = (url) => /^https?:/.test(url) && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
-// Primer bocadillo del Programador, sobre la franja superior de la habitación.
-// Busca su mayor región clara (el papel crema del bocadillo) y cuenta tinta oscura dentro de ella.
+// The Programmer's first bubble, on the upper strip of the room. It looks for its largest light region (the cream paper of the bubble) and counts the
+// dark ink inside.
 async function bubbleInk(page) {
   const png = await page.screenshot({ clip: { x: 650, y: 0, width: 600, height: 240 } });
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });

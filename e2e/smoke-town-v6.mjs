@@ -1,4 +1,4 @@
-// Plaza v6: assets alineados, parallax, luz, oclusión y accesos con cámara cercana.
+// The square: aligned assets, parallax, light, occlusion and ways in with a close camera.
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -34,8 +34,8 @@ async function open(position, flags = {}, viewport = { width: 1280, height: 720 
   await page.getByTestId("adventure-status").waitFor({ state: "attached", timeout: 60000 });
   await page.waitForFunction(() => document.querySelector("canvas") && !document.querySelector('[aria-label="Cargando…"]'), null, { timeout: 60000 });
   await page.waitForTimeout(3000);
-  // La hidratación de la aventura restaura escena/flags, pero no playerPosition.
-  // Se llega a cada punto con controles reales desde el spawn, sin teletransporte.
+  // Loading the adventure restores scene/flags, but not playerPosition. Each point is reached with the real controls from the spawn, without
+  // teleporting.
   const player = async () => (await page.getByTestId("adventure-player").getAttribute("data-player")).split(",").map(Number);
   for (const point of [...waypoints, position]) {
   const desired = townPosition(...point);
@@ -48,10 +48,10 @@ async function open(position, flags = {}, viewport = { width: 1280, height: 720 
     const height = Math.min(19.28 - 2 * TOWN_FOLLOW.y, (19.28 * 16 / 9 - 2 * TOWN_FOLLOW.x) / aspect);
     const ppu = box.height / height, clamp = (v, max) => Math.max(-max, Math.min(max, v));
     const ox = clamp(current[0], TOWN_FOLLOW.x), oy = clamp((TOWN_FOLLOW.spawnZ - current[2]) * Math.sin(.24), TOWN_FOLLOW.y);
-    // Los clics intersectan el plano y=-2.5, no la parte superior del colisionador (-2.3).
+    // The clicks cross the plane y=-2.5, not the upper side of the collider (-2.3).
     const viewY = (-2.5 - 5.4) * Math.cos(-.24) + (goal[2] - 25) * Math.sin(-.24);
     const x = box.width / 2 + (goal[0] - ox) * ppu, y = box.height / 2 - (viewY - oy) * ppu;
-    // x≥160 evita la mochila de la esquina, también cuando el destino aún queda fuera de cámara.
+    // x≥160 avoids the backpack in the corner, also when the destination is still off camera.
     await page.mouse.click(box.x + Math.max(160, Math.min(box.width - 100, x)), box.y + Math.max(90, Math.min(box.height - 30, y)));
     let previous = await player(), stable = 0;
     for (let n = 0; n < 100 && stable < 4; n++) {
@@ -171,6 +171,6 @@ try {
   await context.close();
   assert.deepEqual(errors, []);
   console.log("PASS móvil horizontal sin desbordes, assets sin 404 y sin errores de consola/página");
-  await readFile(`${assets}/manifest.json`); // El paquete publicado incluye su procedencia y dimensiones reales.
+  await readFile(`${assets}/manifest.json`); // The published package includes its provenance and real dimensions.
   }
 } finally { await browser.close(); }

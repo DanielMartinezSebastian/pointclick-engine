@@ -1,4 +1,5 @@
-// node scripts/esm-extensions.mjs <dist>: completa los imports relativos que emite tsc («./x» → «./x.js» o «./x/index.js»), que Node no resuelve solo.
+// node scripts/esm-extensions.mjs <dist>: completes the relative imports tsc emits («./x» → «./x.js» or «./x/index.js»), which Node does not resolve
+// by itself.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 

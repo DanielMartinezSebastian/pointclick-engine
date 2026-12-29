@@ -1,5 +1,5 @@
-// Dos juegos en una página (/lab/several-games): cada uno con su estado, su conversación, su pausa y el teclado para el último tocado.
-// Uso: node e2e/smoke-several-games.mjs [base]
+// Two games on a page (/lab/several-games): each with its state, its conversation, its pause, and the keyboard for the last one touched.
+// Use: node e2e/smoke-several-games.mjs [base]
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
@@ -23,14 +23,14 @@ try {
   const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
   await shot("1-inicio");
 
-  // Andar en uno no mueve al otro.
+  // Walking in one does not move the other.
   const before = await xs(), left = await canvas(0);
   await page.mouse.click(left.x + left.width * 0.8, left.y + left.height * 0.9);
   await page.waitForTimeout(2500);
   const after = await xs();
   check("un clic en uno mueve solo al suyo", after[0] > before[0] + 1 && after[1] === before[1], `${before} → ${after}`);
 
-  // La misma cosa, con las mismas marcas, en los dos.
+  // The same thing, with the same flags, in both.
   await games[0].getByRole("button", { name: "Carteles" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll("[data-hotspot-buttons] [aria-live]")[0].textContent !== "", null, { timeout: 8000 }).catch(() => {});
@@ -38,7 +38,7 @@ try {
   check("habla uno y el otro calla", lines[0] !== "" && lines[1] === "", JSON.stringify(lines));
   check("las marcas no se comparten", (await uses()).join() === "1,0", (await uses()).join());
 
-  // Dos conversaciones abiertas a la vez.
+  // Two conversations open at once.
   await games[1].getByRole("button", { name: "Luz" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll("[role=listbox]").length === 2, null, { timeout: 15000 }).catch(() => {});
@@ -54,7 +54,7 @@ try {
   await games[0].getByRole("option", { name: /Hasta luego/ }).click();
   await page.waitForTimeout(5000);
 
-  // El teclado es del último que se ha tocado.
+  // The keyboard belongs to the last one touched.
   const right = await canvas(1);
   await page.mouse.click(right.x + right.width * 0.5, right.y + right.height * 0.92);
   await page.waitForTimeout(1800);
@@ -66,7 +66,7 @@ try {
   const end = await xs();
   check("las flechas mueven solo al último tocado", end[1] > start[1] + 0.5 && Math.abs(end[0] - start[0]) < 0.05, `${start} → ${end}`);
 
-  // Parar uno deja seguir al otro.
+  // Stopping one lets the other go on.
   await games[0].getByRole("button", { name: "Parar" }).click();
   check("se para uno", (await games[0].getByRole("button", { name: "Seguir" }).count()) === 1 && (await games[1].getByRole("button", { name: "Parar" }).count()) === 1);
   const still = await xs();

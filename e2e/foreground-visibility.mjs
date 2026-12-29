@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
 
-/** Proyecta el alfa del asset sobre el canvas y comprueba huecos y estructura por separado. */
+/** Projects the alpha of the asset on the canvas, and checks gaps and structure apart. */
 export async function assertLayerVisibility(withPlayer, empty, inFront, rect, asset) {
   const [a, b, c] = await Promise.all([withPlayer, empty, inFront].map((image) => sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
   const { width, height, channels } = a.info;

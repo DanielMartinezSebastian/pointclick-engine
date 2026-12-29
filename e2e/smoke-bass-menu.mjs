@@ -1,5 +1,5 @@
-// Menús de BASS: inicio, pausa real, seis partidas, ajustes y controles táctiles. Requiere el servidor en marcha.
-// Uso: node e2e/smoke-bass-menu.mjs [http://localhost:3000]
+// Menus of BASS: start, real pause, six saved games, settings and touch controls. It needs the server running.
+// Use: node e2e/smoke-bass-menu.mjs [http://localhost:3000]
 import assert from "node:assert/strict";
 import { chromium, devices } from "playwright";
 
@@ -31,7 +31,7 @@ async function open(options) {
     await page.keyboard.press("Escape");
     await status.waitFor({ state: "attached", timeout: 60000 });
   };
-  /** Todo lo que se mueve en la partida, para comprobar que en pausa no cambia nada. */
+  /** Everything that moves in the game, to check that nothing changes while paused. */
   const world = () => player.evaluate((el) => JSON.stringify({ ...el.dataset }));
   return { context, page, errors, status, player, button, flags, native, click, settle, start, world };
 }
@@ -58,7 +58,7 @@ try {
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   console.log("inicio, opciones y créditos");
 
-  // Pausa a mitad de la escena inicial: la conversación y sus guiones se quedan donde estaban.
+  // A pause halfway through the first scene: the conversation and its scripts stay where they were.
   await start();
   await page.waitForFunction(() => document.querySelector('[data-testid="bass-status"]')?.dataset.speech === "on", null, { timeout: 180000 });
   await page.keyboard.press("Escape");
@@ -74,7 +74,7 @@ try {
   await settle(skip);
   console.log("pausa real y reanudación");
 
-  // Pausa a mitad de un paseo.
+  // A pause halfway through a walk.
   await click(200, 78, "left"); await page.waitForTimeout(700);
   await button("Pausa").click();
   const walking = await player.getAttribute("data-player");
@@ -83,7 +83,7 @@ try {
   await button("Reanudar").click();
   await settle(skip);
 
-  // Guardar, con nombre que contiene teclas de movimiento; sobrescribir pide permiso y se puede cancelar.
+  // Saving, with a name that contains movement keys; overwriting asks for permission and can be cancelled.
   const saveAs = async (n, name) => { await slot(n).click(); await page.getByLabel("Nombre de la partida").fill(""); await page.getByLabel("Nombre de la partida").pressSequentially(name); await button(`Guardar en 0${n + 1}`).click(); };
   await page.keyboard.press("p");
   await button("Guardar partida").click();
@@ -96,7 +96,7 @@ try {
   await saveAs(1, "Otra"); await page.getByRole("dialog", { name: /Sobrescribir/ }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal((await stored())[`${PREFIX}1`], first, "cancelar conserva la partida");
-  // Sin sitio: avisa y conserva lo anterior.
+  // No room: it warns and keeps what there was.
   await page.evaluate(() => { window.__setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("lleno", "QuotaExceededError"); }; });
   await button("Guardar en 02").click(); await button("Sobrescribir").click();
   await page.getByText(/No se ha podido guardar/).waitFor();
@@ -105,28 +105,28 @@ try {
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   console.log(`guardado (${Math.round(first.length / 1024)} KB), sobrescritura y falta de sitio`);
 
-  // Otra posición en otra ranura, con «Guardar y volver».
+  // Another position in another slot, with "Save and go back".
   const place = await player.getAttribute("data-player");
   await click(100, 78, "left"); await settle(skip);
   const second = await player.getAttribute("data-player");
   assert.notEqual(second, place);
   await page.keyboard.press("Escape"); await button("Menú principal").click();
   await page.getByRole("dialog", { name: /menú principal/ }).waitFor();
-  await page.keyboard.press("Escape"); // cancela el aviso, no la pausa
+  await page.keyboard.press("Escape"); // it cancels the notice, not the pause
   assert.ok(await button("Reanudar").isVisible());
   await button("Menú principal").click(); await button("Guardar y volver").click();
-  await page.keyboard.press("Escape"); // salir de las ranuras no sale de la partida
+  await page.keyboard.press("Escape"); // leaving the slots does not leave the game
   assert.ok(await button("Reanudar").isVisible());
   await button("Menú principal").click(); await button("Guardar y volver").click();
   await saveAs(2, "Segunda");
   await page.getByRole("button", { name: /^Continuar/ }).waitFor();
-  // Un solo elemento encendido, el que se pulsaría con Intro, y sin el marco del navegador.
+  // A single element lit, the one Enter would press, and without the browser's outline.
   const chosen = () => page.evaluate(() => [document.activeElement.textContent, getComputedStyle(document.activeElement).outlineStyle]);
   assert.match((await chosen())[0], /^Continuar/, "empieza elegido Continuar");
   await button("Opciones").hover();
   assert.deepEqual(await chosen(), ["Opciones", "none"], "el ratón enciende lo que señala");
 
-  // Tras recargar la página: continuar abre la última; cargar, la otra; los ajustes son los elegidos.
+  // After reloading the page: continue opens the last one; load, the other; the settings are the chosen ones.
   await page.evaluate((p) => { localStorage.setItem(`${p}4`, "{roto"); localStorage.setItem(`${p}5`, JSON.stringify({ info: {}, snapshot: { version: 99 } })); }, PREFIX);
   await page.reload();
   await page.getByRole("button", { name: /^Continuar/ }).click();
@@ -149,7 +149,7 @@ try {
   assert.equal(await page.getByRole("slider", { name: "Música" }).inputValue(), "60");
   console.log("continuar, cargar tras recargar, partidas ilegibles y ajustes");
 
-  // Escritorio: marco fuera del juego, proporción, sin banda negra, un solo cursor en toda la página y H para quitar lo nuestro.
+  // Desktop: frame outside the game, proportions, no black bar, a single cursor all over the page, and H to remove what is ours.
   await button("Listo").click(); await button("Reanudar").click();
   const box = (id) => page.getByTestId(id).boundingBox();
   const chrome = page.getByTestId("bass-chrome"), pageCursor = page.getByTestId("page-cursor");
@@ -179,16 +179,16 @@ try {
   assert.ok((await box("bass-ref")).width > framed.width, "sin marco, el juego crece");
   assert.equal(await session(), kept, "ocultar no toca la partida");
   await page.keyboard.press("Escape"); await button("Guardar partida").click();
-  await page.getByLabel("Nombre de la partida").pressSequentially("h"); // escribir no es el atajo
+  await page.getByLabel("Nombre de la partida").pressSequentially("h"); // typing is not the shortcut
   await page.keyboard.press("Escape"); await button("Reanudar").click();
   assert.equal(await chrome.count(), 0);
-  await click(150, 78, "left"); await settle(skip); // el puntero sigue alineado tras cambiar el hueco
-  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 150) < 2, `clic sin marco: ${await player.getAttribute("data-player")}`); // la fila la limita la pasarela
+  await click(150, 78, "left"); await settle(skip); // the pointer is still aligned after the space changes
+  assert.ok(Math.abs(Number((await player.getAttribute("data-player")).split(",")[0]) - 150) < 2, `clic sin marco: ${await player.getAttribute("data-player")}`); // the walkway limits the row
   await page.keyboard.press("h"); await chrome.waitFor();
   await button("Ocultar la interfaz (H la recupera)").click(); await page.waitForTimeout(200);
   assert.equal(await chrome.count(), 0);
   await page.keyboard.press("h"); await chrome.waitFor();
-  // Llenar la ventana: cubre todo, se arrastra sin hacer clic y el puntero sigue alineado.
+  // Filling the window: it covers everything, can be dragged without clicking, and the pointer is still aligned.
   await button("Llenar la ventana: la cámara sigue a Foster y se arrastra con el ratón").click(); await page.waitForTimeout(800);
   const seen = () => page.evaluate(() => { const r = document.querySelector("[data-game-cursor]").parentElement.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
   assert.deepEqual(await seen(), [0, 0, 1280, 860]);
@@ -199,7 +199,7 @@ try {
   await page.waitForTimeout(600);
   assert.equal(await session(), still, "arrastrar no anda ni usa nada");
   assert.equal(await player.getAttribute("data-events"), events);
-  // A los tres segundos de arrastrar, la cámara vuelve sola a Foster: se pulsa cuando ya se ha parado.
+  // Three seconds after dragging, the camera goes back to Foster by itself: it is clicked once it has stopped.
   await page.waitForTimeout(3500);
   for (let last = -1, now; (now = (await box("bass-ref")).x) !== last; last = now) await page.waitForTimeout(300);
   await click(110, 78, "left"); await settle(skip);
@@ -210,7 +210,7 @@ try {
   await page.keyboard.press("h"); await button("Ver la sala entera").click(); await chrome.waitFor();
   console.log("marco, tamaños, cursor único, modo sin interfaz y llenar la ventana");
 
-  // Muerte: reintentar vuelve a la sala con el control.
+  // Death: trying again goes back to the room with control.
   await click(56, 73);
   await button("Reintentar").waitFor({ timeout: 40000 });
   await button("Reintentar").click();
@@ -221,7 +221,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("muerte, reintento y vuelta sin guardar");
 
-  // ── Móvil, vertical y apaisado ──
+  // ── Phone, upright and lying down ──
   for (const device of ["Pixel 7", "Pixel 7 landscape"]) {
     const m = await open({ ...devices[device] });
     await m.page.goto(url); await m.start();
@@ -229,13 +229,13 @@ try {
     const view = m.page.viewportSize(), touchSkip = () => m.page.touchscreen.tap(view.width / 2, view.height / 2);
     await m.settle(touchSkip);
     for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) { const b = await m.button(name).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44 && b.x >= 0 && b.x + b.width <= view.width, name); }
-    // Ayuda: sale al tener el control, no estorba a los toques, se va al hacer lo que dice y no vuelve.
+    // Help: it comes out on getting control, does not get in the way of the touches, goes away on doing what it says, and does not come back.
     const help = (id) => m.page.locator(`[data-testid="bass-help"][data-help="${id}"]`);
     const seen = async () => JSON.parse(await m.page.evaluate(() => localStorage.getItem("pointclick-bass:help") ?? "[]"));
     await help("touch").waitFor({ timeout: 10000 });
     assert.equal(await m.page.getByTestId("bass-help").getByRole("img").count(), 1, "con la letra del juego");
     const [ax, ay] = (await m.player.getAttribute("data-player")).split(",").map(Number);
-    await tap(ax + 30, ay + 8); // lejos de la escalera, que está vigilada
+    await tap(ax + 30, ay + 8); // away from the stairs, which are watched
     await help("touch").waitFor({ state: "detached" }); await m.settle(touchSkip);
     assert.ok((await seen()).includes("touch"));
     await help("use").waitFor({ timeout: 10000 }); await m.page.getByRole("button", { name: "Cerrar la ayuda" }).tap();
@@ -243,20 +243,20 @@ try {
     await m.button("Objetos").tap(); await help("bag").waitFor(); await m.button("Objetos").tap(); await help("bag").waitFor({ state: "detached" });
     await m.button("Pausa").tap(); await m.button("Cómo se juega").tap(); await m.button("Repetir avisos").tap();
     await help("touch").waitFor({ timeout: 10000 }); await m.page.getByRole("button", { name: "Cerrar la ayuda" }).tap();
-    // La lupa apunta sin actuar.
+    // The magnifier points without acting.
     const explore = m.button("Explorar: tocar solo para ver nombres");
     await explore.tap(); await m.page.getByRole("img", { name: "Toca para ver nombres" }).waitFor();
     const before = await m.player.getAttribute("data-events"), feet = (await m.player.getAttribute("data-player")).split(",").map(Number);
     await tap(feet[0] + 20, feet[1] - 20); await m.page.waitForTimeout(800);
     assert.equal(await m.player.getAttribute("data-events"), before, "la lupa no actúa");
     await explore.tap();
-    // Los controles van abajo a la izquierda sin pisar el joystick.
+    // The controls go at the bottom left without treading on the joystick.
     const stick = await m.page.locator(".back").boundingBox();
     for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) {
       const b = await m.button(name).boundingBox();
       assert.ok(b.y > view.height / 2 && b.x + b.width < Math.min(stick.x, view.width / 2), `${name} lejos del joystick`);
     }
-    // Pellizco: acerca sin mirar, usar ni andar, y la vista general sigue al alcance.
+    // Pinch: it zooms in without looking, using or walking, and the general view is still within reach.
     const cdp = await m.context.newCDPSession(m.page), mx = view.width / 2, my = view.height / 3;
     const pinch = async (from, to) => {
       const at = (d) => [{ x: mx - d, y: my, id: 1 }, { x: mx + d, y: my, id: 2 }];
@@ -274,7 +274,7 @@ try {
     assert.ok(await wide() <= Math.max(view.width, view.height * 1600 / 1152) + 2 && await wide() < w1, "aleja hasta la sala entera");
     assert.equal(await m.player.getAttribute("data-events"), quietEvents, "pellizcar no actúa");
     await pinch(40, 70);
-    // Pausa con el dedo: nada llega al juego por debajo del menú.
+    // Pause with a finger: nothing reaches the game under the menu.
     await m.button("Pausa").tap(); await m.page.getByRole("dialog", { name: "Pausa" }).waitFor();
     const still = await m.world();
     await m.page.touchscreen.tap(8, view.height / 2); await m.page.waitForTimeout(1500);
@@ -285,7 +285,7 @@ try {
       assert.ok(wide <= 0, `${name} se sale ${wide} px`);
       if (name === "Opciones") await m.button("Listo").tap(); else { await m.button("Guardar en 01").tap(); await m.page.getByText("Partida 01 guardada.").waitFor(); await m.button("Volver").last().tap(); }
     }
-    // Girar el móvil en pausa vuelve a pintar el fotograma detenido.
+    // Turning the phone while paused paints the stopped frame again.
     await m.page.setViewportSize({ width: view.height, height: view.width }); await m.page.waitForTimeout(500);
     await m.button("Reanudar").tap(); await m.settle(touchSkip);
     assert.equal(await m.player.getAttribute("data-walking"), "false", "cerrar el menú no mueve a Foster");

@@ -1,5 +1,5 @@
-// Las conversaciones se pasan con el espacio, como con un clic, en cualquier juego; y en BASS el puntero de las puertas apunta con la punta.
-// Uso: node e2e/smoke-talk.mjs [url]
+// Conversations are passed with space, as with a click, in any game; and in BASS the pointer of the doors points with its tip.
+// Use: node e2e/smoke-talk.mjs [url]
 import { chromium } from "playwright";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
@@ -12,13 +12,13 @@ const open = async (path) => { const page = await browser.newPage({ viewport: { 
   const page = await open("/demos/bass?debug=12,150,130"), status = page.getByTestId("bass-status"), options = page.locator("img[role=button]"), said = () => status.evaluate((e) => (e.dataset.speech === "on" ? e.dataset.speechKey : ""));
   await status.waitFor({ state: "attached", timeout: 60000 }); await page.waitForTimeout(3500);
   const room = await page.getByTestId("bass-ref").boundingBox(), at = (x, y) => [room.x + ((x + 0.5) * room.width) / 320, room.y + ((y + 0.5) * room.height) / 192];
-  // La flecha de la salida: su punta, la primera columna del dibujo, en el sitio que señala.
+  // The arrow of the exit: its tip, the first column of the drawing, at the place it points at.
   await page.mouse.move(...at(56, 90)); await page.mouse.move(...at(52, 90)); await page.waitForTimeout(300);
   const cursor = page.getByTestId("bass-cursor"), box = await cursor.boundingBox(), [px, py] = at(52, 90), cell = room.width / 320;
   check("BASS: la flecha de la puerta apunta con la punta", Math.abs(box.x - px) <= cell && Math.abs(box.y + 5 * (room.height / 192) - py) <= room.height / 192, `${Math.round(box.x - px)}, ${Math.round(box.y - py)}`);
   check("BASS: el puntero no depende de la red", await cursor.evaluate((img) => img.complete && img.naturalWidth > 0));
 
-  // Joey anda por ahí: se le busca donde esté.
+  // Joey wanders about: he is looked for wherever he is.
   for (let i = 0; i < 12 && !(await options.count()); i++) {
     const where = await page.getByTestId("bass-player").evaluate((e) => JSON.parse(e.dataset.npcs).joey);
     if (where) { const spot = at(where[0] / 0.0837 + 160, (where[2] - 12.12) / 0.4225 + 140 - 4); await page.mouse.move(...spot); await page.mouse.click(...spot, { button: "right" }); }
@@ -27,7 +27,7 @@ const open = async (path) => { const page = await browser.newPage({ viewport: { 
   check("BASS: Joey ofrece qué decir", (await options.count()) > 0);
   await page.waitForTimeout(400); await page.keyboard.press("e");
   const lines = [], from = Date.now(); let last = Date.now();
-  // Sin el espacio, cada frase dura varios segundos. Se acaba al volver las respuestas o cuando ya nadie habla.
+  // Without space, each phrase lasts several seconds. It ends when the answers come back or nobody is speaking any more.
   while (Date.now() - from < 15000 && Date.now() - last < 1500 && (lines.length === 0 || !(await options.count()))) { const now = await said(); if (now) { last = Date.now(); if (lines.at(-1)?.key !== now) lines.push({ key: now, ms: 0, at: last }); lines.at(-1).ms = last - lines.at(-1).at; await page.keyboard.press("Space"); } await page.waitForTimeout(100); }
   check("BASS: el espacio pasa las frases", lines.length >= 1 && lines.every(({ ms }) => ms < 700), lines.map(({ key, ms }) => `${key} ${ms} ms`).join(", "));
   check("BASS: sin errores", page.errors.length === 0, page.errors.join(" | "));

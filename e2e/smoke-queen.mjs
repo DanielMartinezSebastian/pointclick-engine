@@ -1,5 +1,5 @@
-// Queen en el navegador: partidas de antes de las ranuras del motor, la orden que se monta (verbos y dos cosas) y el diario.
-// Uso: node e2e/smoke-queen.mjs [base]
+// Queen in the browser: games saved before the slots of the engine, the order being put together (verbs and two things) and the journal.
+// Use: node e2e/smoke-queen.mjs [base]
 import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -14,10 +14,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-GB" }), page = await context.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  // Como las guardaba la versión anterior: la ficha suelta, al lado de la partida.
+  // As the previous version saved them: the card loose, next to the saved game.
   await page.addInitScript(([key, saved]) => {
     if (localStorage.getItem(`${key}auto`)) return;
-    // Y los ajustes, cada uno con su clave.
+    // And the settings, each with its key.
     localStorage.setItem("queen:lang", "es"); localStorage.setItem("queen:view", JSON.stringify({ helped: true, subtitles: true, textSpeed: 0.8 })); localStorage.setItem("queen:audio-settings", JSON.stringify({ masterMuted: false, musicMuted: true, musicVolume: 0.35, sfxVolume: 0.25, voiceVolume: 0.5 }));
     const old = (name) => JSON.stringify({ version: 1, saved, name, place: "Jungle", savedAt: 1700000000000, playedMs: 125000 });
     localStorage.setItem(`${key}auto`, old("")); localStorage.setItem(`${key}slot-2`, old("La cascada")); localStorage.setItem(`${key}slot-11`, "{roto");
@@ -36,15 +36,15 @@ try {
   const room = () => page.evaluate(() => window.queen.world.room());
   check("y sigue donde estaba", (await room()) === new Map(JUNGLE).get("q.room"), `sala ${await room()}`);
 
-  // Lo que había ajustado sigue: el idioma elegido (con el navegador en otro), los silencios y los volúmenes.
+  // What had been set is still there: the chosen language (with the browser in another), what was muted and the volumes.
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("queen:view")));
   check("los ajustes de antes se conservan", kept.language === "es" && kept.textSpeed === 0.8 && kept.audio.musicMuted === true && kept.audio.musicVolume === 0.35 && kept.audio.sfxVolume === 0.25 && kept.audio.voiceVolume === 0.5, JSON.stringify(kept));
 
-  // Las salas vecinas se adelantan: al llegar a ellas no hay que esperar.
+  // The neighbouring rooms are loaded ahead: there is no wait on reaching them.
   const early = await page.evaluate(() => ({ rooms: window.queen.nearby(), seen: performance.getEntriesByType("resource").map((r) => r.name) }));
   check("las salas de al lado se descargan de fondo", early.rooms.length > 0 && early.rooms.every((n) => early.seen.some((url) => url.includes(`/r${n}/back`))), `vecinas ${early.rooms}`);
 
-  // La orden: verbo, y con «dar», dos cosas.
+  // The order: a verb and, with "give", two things.
   const verb = (name) => page.getByRole("button", { name, exact: true }), pressed = (name) => verb(name).getAttribute("aria-pressed");
   const order = () => page.locator("canvas, svg, [aria-label]").evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")).filter(Boolean).join(" | "));
   await verb("Abrir").click();
@@ -69,7 +69,7 @@ try {
   check("y con ella se hace y se suelta", (await pressed("Usar")) === "false");
   await page.waitForFunction(() => !window.queen.busy(), null, { timeout: 20000 });
 
-  // El diario escribe y lee en el formato del motor.
+  // The journal writes and reads in the engine's format.
   await page.keyboard.press("j");
   await page.getByTestId("queen-journal").waitFor();
   await page.getByTestId("journal-4").click();

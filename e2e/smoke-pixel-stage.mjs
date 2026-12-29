@@ -1,10 +1,10 @@
-// La ventana de las salas de pixel art (`usePixelStage`), en los dos juegos: acercar con dos dedos y con la rueda no cambia el tamaño del
-// lienzo, no lo descuadra y no mueve lo que hay entre los dedos o bajo el puntero.
-// Uso: node e2e/smoke-pixel-stage.mjs [url]   (con la demo servida)
+// The window of pixel art rooms (`usePixelStage`), in both games: zooming with two fingers and with the wheel does not change the size of the canvas,
+// does not put it out of place, and does not move what is between the fingers or under the pointer.
+// Use: node e2e/smoke-pixel-stage.mjs [url]   (with the demo being served)
 import { chromium } from "playwright";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
-/** Un píxel del juego. */
+/** A pixel of the game. */
 const SLACK = 1;
 const PHONES = { vertical: { width: 390, height: 844 }, horizontal: { width: 844, height: 390 } };
 const results = [];
@@ -30,7 +30,7 @@ const GAMES = {
   },
 };
 
-/** Apunta en cada fotograma dónde está la sala, y los cambios de tamaño del lienzo. */
+/** Writes down on every frame where the room is, and the changes of size of the canvas. */
 const watch = (page, { room, canvas }) => page.evaluate(({ room, canvas }) => {
   const c = document.querySelector(canvas), r = document.querySelector(room);
   window.stage = { resized: 0, off: 0, frames: 0, rect: null };
@@ -44,7 +44,7 @@ const watch = (page, { room, canvas }) => page.evaluate(({ room, canvas }) => {
   tick();
 }, { room, canvas });
 const seen = (page) => page.evaluate(() => window.stage);
-/** La columna y la fila (en columnas) de la sala que hay en un punto de la pantalla. */
+/** The column and the row (in columns) of the room at a point of the screen. */
 const under = ({ rect: [x, y, width] }, columns, point) => [((point.x - x) / width) * columns, ((point.y - y) / width) * columns];
 const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 

@@ -1,7 +1,7 @@
-// Smoke headless de /lab/effects: abre el laboratorio de efectos, prueba climas, el espacio de la luz y las luces del
-// coche, y comprueba que cada cambio cambia la imagen y que no hay errores.
-// Uso: node e2e/smoke-lab-effects.mjs [baseUrl]   (requiere el servidor de la demo en marcha)
-// EFFECTS_SHOTS=<carpeta> guarda una captura por paso.
+// Headless smoke test of /lab/effects: it opens the effects lab, tries weathers, the light space and the lights of the car, and checks that each
+// change changes the picture and that there are no errors.
+// Use: node e2e/smoke-lab-effects.mjs [baseUrl]   (it needs the demo's server running)
+// EFFECTS_SHOTS=<folder> stores a screenshot per step.
 import { chromium } from "playwright";
 import sharp from "sharp";
 
@@ -19,16 +19,16 @@ const check = (name, ok, detail = "") => {
 };
 const stage = () => page.getByTestId("effects-stage");
 
-/** Captura del escenario tras asentarse; con WebGL por software los fotogramas tardan. */
+/** Screenshot of the stage once settled; with software WebGL the frames take a while. */
 async function capture(name) {
-  // Los controles hacen scroll del laboratorio: el escenario vuelve a la vista antes de capturarlo.
+  // The controls scroll the lab: the stage comes back into view before it is captured.
   await stage().scrollIntoViewIfNeeded();
   await page.waitForTimeout(2200);
   if (process.env.EFFECTS_DEBUG) console.log(`  ${name}: t=${await stage().getAttribute("data-time")} plano=${await stage().getAttribute("data-shot")}`);
   const clip = await stage().boundingBox();
   return page.screenshot({ clip, timeout: 120000, ...(shots ? { path: `${shots}/${name}.png` } : {}) });
 }
-/** Diferencia media por canal (0–255) entre dos capturas. */
+/** Average difference per channel (0–255) between two screenshots. */
 async function difference(a, b) {
   const [x, y] = await Promise.all([a, b].map((png) => sharp(png).resize(320, 180).removeAlpha().raw().toBuffer()));
   let sum = 0;

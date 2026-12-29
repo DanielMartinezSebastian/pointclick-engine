@@ -1,4 +1,4 @@
-// Medición secuencial de cadencia del navegador; no equivale a fps de GPU ni a un móvil físico.
+// A sequential measure of the browser's frame rate; it is neither the fps of a GPU nor of a real phone.
 import { chromium } from "playwright";
 import { expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -43,7 +43,7 @@ async function prepare(page, scenario, level = "default") {
   console.log(`Preparando ${scenario.label}${suffix}`);
   await page.goto(`${base}${route}${suffix}`, { waitUntil: "networkidle", timeout: 60000 });
   if (route === "/") {
-    // Empieza y salta la escritura; repite si el primer clic llegó antes de hidratar.
+    // Starts and skips the typing; it tries again if the first click came before hydration.
     await expect.poll(async () => {
       if (await page.getByRole("button", { name: /continu/i }).isVisible()) return true;
       await page.getByAltText("David", { exact: true }).locator("../..").click({ position: { x: 10, y: 200 } });
@@ -74,9 +74,9 @@ async function prepare(page, scenario, level = "default") {
     await page.getByLabel("Lámpara fija", { exact: true }).check();
     await page.getByLabel("Linterna encendida", { exact: true }).check();
     await page.getByLabel("Carácter de la linterna", { exact: true }).selectOption("flame");
-    // Centra el escenario: los controles quedan fuera de la ventana móvil durante la medida.
+    // Centres the stage: the controls are outside the phone's window while measuring.
   }
-  // El loader del personaje puede terminar antes que las texturas de fondo y planos.
+  // The character's loader may finish before the textures of the background and the planes.
   await page.waitForLoadState("networkidle", { timeout: 60000 });
   await page.locator("canvas").scrollIntoViewIfNeeded();
 }
@@ -124,7 +124,7 @@ for (const mode of modes) {
           localStorage.setItem("adventure:pointclick-save", JSON.stringify({
             version: 1, sceneId, flags: { "intro.done": true, ...flags },
             inventory: Array(9).fill(null), placedItems: [],
-            // La habitación conserva la siembra inicial del pico, como tras su intro normal.
+            // The room keeps its initial beak, as after its normal intro.
             seededSceneIds: sceneId === "adv-room" ? [] : ["adv-room", "adv-town", "adv-backlog", "adv-engine", "adv-heap"],
             visitedSceneIds: [sceneId],
           }));

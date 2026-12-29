@@ -1,4 +1,4 @@
-// Solo el laboratorio exterior; no recorre ni modifica partidas de la aventura.
+// Only the exterior lab; it neither goes through nor changes games of the adventure.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -23,7 +23,7 @@ async function slider(page, label, value) {
   }, value);
 }
 async function ready(page) { await expect(stage(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 }); }
-// Los fundidos nativos duran ~1 s. Se mide después de estabilizarlos, no durante su transición.
+// Native blends last ~1 s. They are measured once settled, not while changing.
 async function settle(page) { await page.waitForTimeout(1700); }
 async function difference(a, b, rect) {
   const { width, height } = await sharp(a).metadata();
