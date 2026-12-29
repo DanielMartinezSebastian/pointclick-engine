@@ -25,6 +25,14 @@ describe("telling a sprite sheet", () => {
     const b = blank(211, 90); [[3, 4, 20, 34], [31, 6, 26, 32], [70, 2, 18, 36], [101, 5, 22, 33], [5, 50, 21, 33], [40, 52, 24, 31]].forEach(([x, y, width, height]) => fill(b, { x: x!, y: y!, width: width!, height: height! })); fill(b, { x: 180, y: 20, width: 3, height: 3 });
     const found = detectSheet(b); expect(found.sheet).toBe("pieces"); const cuts = cutsOf(b, found); expect(cuts.map((r) => r.length)).toEqual([4, 2]); expect(cuts[0]![1]).toEqual({ x: 31, y: 6, width: 26, height: 32 });
   });
+  it("puts up with a margin, a gap and a sword that crosses into the next cell", () => {
+    const b = blank(8 * 16, 7 * 16); [[0, 6], [1, 6], [2, 6], [3, 6], [4, 3]].forEach(([r, n]) => { for (let c = 0; c < n!; c++) if (r !== 2 || c !== 4) fill(b, { x: 18 + c * 16, y: 17 + r! * 16, width: 11, height: 14 }); }); fill(b, { x: 29, y: 70, width: 5, height: 2 });
+    const found = detectSheet(b); expect(found).toEqual({ sheet: "grid", columns: 8, rows: 7 }); expect(cutsOf(b, found).map((r) => r.length)).toEqual([6, 6, 5, 6, 3]);
+  });
+  it("something that falls apart is still an animation", () => {
+    const b = blank(9 * 32, 32); for (let c = 0; c < 9; c++) for (let k = 0; k < (c < 4 ? 1 : 5); k++) fill(b, c < 4 ? { x: c * 32 + 8, y: 6, width: 16, height: 24 } : { x: c * 32 + 4 + k * 5 % 22, y: 4 + k * 7 % 24, width: 10 - c, height: 10 - c });
+    expect(detectSheet(b)).toEqual({ sheet: "grid", columns: 9, rows: 1 });
+  });
   it("works on a plain background once it is removed", () => {
     const b = walkers([5, 5]); for (let i = 0; i < b.data.length; i += 4) if (!b.data[i + 3]) b.data.set([255, 0, 255, 255], i);
     expect(detectSheet(b).sheet).toBe("none"); expect(detectSheet(removeBackground(b, 12))).toEqual({ sheet: "grid", columns: 5, rows: 2 });

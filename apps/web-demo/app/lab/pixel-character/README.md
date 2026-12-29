@@ -6,7 +6,7 @@ the browser, gives the same result every time, and uses no generative AI. The in
 ## In two minutes
 
 1. **Abrir modelo o imagen…**, or drop the file on the page. GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ and VOX, alone, with their textures beside them, or in a ZIP.
-   Draco, Meshopt and KTX2 are supported, up to 400 MB. Twelve free models are included.
+   Draco, Meshopt and KTX2 are supported, up to 400 MB. Twelve free models and nine sprite sheets are included.
    Pictures too: PNG, JPG, WebP, GIF, AVIF, BMP and SVG. They can also be pasted.
 2. Choose a style. It changes how it is drawn, never the model, its movement or the camera.
 3. **En el motor** shows the drawing as a game will: move the lamp with the pointer.

@@ -10,7 +10,7 @@ import type { Frame } from "./pixels";
 import { ACCEPT, FORMATS } from "./loadModel";
 import { DIRECTIONS, buildKit, describe, png, slug, toCanvas, type Job } from "./kit";
 import { extractPalette } from "./pixels";
-import { SAMPLES, type Sample } from "./samples";
+import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import { DEFAULTS, LAYERS, MOTIONS, PALETTE_NAMES, PATTERNS, SHEETS, SIZES, STYLES, forModel, forPicture, paletteColors, parsePalette, withStyle, type Layer, type Settings } from "./settings";
 import { TRIMS, audit, encodeGif, enlarge, layOut, paintCell, paintSheet, type Audit, type Shot, type Trim } from "./sheet";
 import { goesOn, MOST_COLUMNS, MOST_ROWS, type Box } from "./spriteSheet";
@@ -110,7 +110,7 @@ export default function PixelCharacterLab() {
     setBusy(true); setPlaying(false); setStatus(`Abriendo ${files[0]!.name}…`); await new Promise((r) => setTimeout(r, 30));
     try {
       const opened = await studio.current.load(files); if (!mounted.current || !opened) return;
-      if (opened.pictures) { showPicture(opened.pictures); return; }
+      if (opened.pictures) { showPicture(Object.assign(opened.pictures, { rows: sample?.rows }), sample); return; }
       const names = opened.clips.length ? opened.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = opened.clips.length > 0;
       const before = flat ? forModel(settings) : settings, base: Settings = { ...before, elevation: sample ? DEFAULTS.elevation : before.elevation, angle: 0, motion: "none", clip: first, frames: animated ? 12 : 1, ...sample?.settings }; if (base.motion !== "none" && base.frames === 1) base.frames = 12;
       const next = { ...base, ...studio.current.fit(base, DIRECTIONS[animated ? directions : 1].map((d) => base.angle + d.angle)) };
@@ -124,22 +124,22 @@ export default function PixelCharacterLab() {
   }
 
   /** A picture, or an animation made of several, takes the place of the model. */
-  function showPicture({ name, frames, whole, fps, size, plain, vivid }: Pictures) {
+  function showPicture({ name, frames, whole, fps, size, plain, vivid }: Pictures, sample?: Sample) {
     const tool = studio.current!, count = frames.length, before = { ...(flat ? settings : forModel(settings)), angle: 0, elevation: 0, stretch: 100, twist: 0, motion: "none" as const, clip: "static", frames: count, ...(count > 1 ? { fps: Math.min(24, Math.max(2, Math.round(fps))) } : {}), cutout: plain, cutoutInside: vivid, sheet: "none" as const, size: settings.size === given.current ? DEFAULTS.size : settings.size };
-    const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}) }, true);
+    const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}), ...sample?.settings }, true, sample?.clip);
     if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
     setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object");
-    setSettings(next); setSource({ name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setStatus(sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
   }
 
   const describeCuts = (list: { id: string; count: number }[]) => list.length > 1 ? `${list.length - 1} filas y ${list.at(-1)!.count} fotogramas` : `${list[0]!.count} fotogramas`;
 
   /** Cuts the picture as the settings say, and leaves its animations ready to be chosen. */
-  function arrange(wanted: Settings, fresh = false) {
+  function arrange(wanted: Settings, fresh = false, clip?: string) {
     const tool = studio.current!, list = tool.animations(wanted), found = tool.cuts(wanted), same = !fresh && list.find((a) => a.id === wanted.clip && a.count === counts[a.id]);
     // A last row that is not full is the end of a single animation, not another one.
-    const first = same || (found && goesOn(found.rows) ? list.at(-1)! : list[0]!), longest = tool.native(wanted), opaque = tool.opaque(wanted), small = longest + (opaque ? 0 : 2) <= DEFAULTS.size;
+    const first = same || list.find((a) => clipName(a.id) === clip) || (found && goesOn(found.rows) ? list.at(-1)! : list[0]!), longest = tool.native(wanted), opaque = tool.opaque(wanted), small = longest + (opaque ? 0 : 2) <= DEFAULTS.size;
     const base = forPicture({ ...wanted, clip: first.id, frames: same ? wanted.frames : first.count }, opaque);
     // What already is pixel art is respected: its own size, and no cleaning or line that it did not ask for.
     if (small && fresh) { base.size = SIZES.find((n) => n >= longest + (opaque ? 0 : 2))!; Object.assign(base, { outline: "none", orphans: false, islands: 0 }); given.current = base.size; }
@@ -164,7 +164,7 @@ export default function PixelCharacterLab() {
 
   async function openSample(sample: Sample) {
     setStatus(`Abriendo ${sample.name}…`);
-    try { const response = await fetch(sample.file); if (!response.ok) throw new Error(); await load([new File([await response.blob()], sample.file.split("/").pop()!)], sample); } catch { if (mounted.current) setStatus("No se pudo descargar el modelo de prueba. Recarga la página y vuelve a intentarlo."); }
+    try { const response = await fetch(sample.file); if (!response.ok) throw new Error(); await load([new File([await response.blob()], sample.file.split("/").pop()!)], sample); } catch { if (mounted.current) setStatus("No se pudo descargar la prueba. Recarga la página y vuelve a intentarlo."); }
   }
 
   function resetModel() {
@@ -286,7 +286,7 @@ export default function PixelCharacterLab() {
               </>}
               {range("relief", "Relieve para la luz del motor", 0, 100, 5, " %")}
             </>}
-            <label>Modelos de prueba<select aria-label="Modelos de prueba" value="" onChange={(e) => { const s = SAMPLES.find((x) => x.id === e.target.value); if (s) void openSample(s); }}><option value="">Elige uno…</option>{SAMPLES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            {([["Modelos de prueba", SAMPLES], ["Hojas de sprites de prueba", SHEET_SAMPLES]] as const).map(([label, samples]) => <label key={label}>{label}<select aria-label={label} value="" onChange={(e) => { const s = samples.find((x) => x.id === e.target.value); if (s) void openSample(s); }}><option value="">Elige {samples === SAMPLES ? "uno" : "una"}…</option>{samples.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
           </>)}
           {section("Movimiento", true, <>
             <label>Animación<select aria-label="Animación" value={settings.clip} onChange={(e) => { const clip = e.target.value; setSettings((s) => ({ ...s, clip, ...(flat && counts[clip] ? { frames: counts[clip] } : {}) })); if (flat && (counts[clip] ?? 1) > 1) setPlaying(true); current.current = 0; setFrame(0); }}>{clips.map((c) => <option value={c} key={c}>{clipName(c)}</option>)}</select></label>
@@ -353,7 +353,7 @@ export default function PixelCharacterLab() {
           </>)}
         </aside>
       </div>
-      <footer className={styles.footer}><p>Todo se calcula en tu navegador, siempre igual y sin IA generativa. Los modelos de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p><Link href="/lab">Volver al taller ↗</Link></footer>
+      <footer className={styles.footer}><p>Todo se calcula en tu navegador, siempre igual y sin IA generativa. Los modelos y las hojas de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p><Link href="/lab">Volver al taller ↗</Link></footer>
     </div>
   </main>;
 }

@@ -8,7 +8,11 @@ export const MOST_COLUMNS = 32, MOST_ROWS = 32;
 /** Smaller than this, a cell is not a drawing. */
 const LEAST_SIDE = 8;
 /** How much of the line between two cells the drawings can cross: a sword that sticks out a little. */
-const CROSSED = .01;
+const CROSSED = .03;
+/** The share of empty cells there can be between the first and the last drawing of the rows. */
+const GAPS = .1;
+/** So many cells filled one by one are a sheet even if their drawings are not alike: something that bursts or falls apart. */
+const MANY = 6, NARROWEST = 1 / 3;
 /** Drawings of the same animation are about as tall and as wide as each other. */
 const LIKE_TALL = .4, LIKE_WIDE = .65, LIKE_SHARE = .7;
 /** A piece much smaller than the rest is a spark or a speck, not a frame. */
@@ -24,12 +28,11 @@ export function drawnIn(picture: Bitmap, box: Box): Box | null {
   return right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-/** The cells of each row. The empty ones at the end of a row are not frames, and neither are empty rows. */
+/** The cells of each row. The empty ones are not frames, and neither are empty rows. */
 function gridCells(picture: Bitmap, columns: number, rows: number): Box[][] {
   const edge = (i: number, n: number, length: number) => Math.round(i * length / n), out: Box[][] = [];
   for (let r = 0; r < rows; r++) {
-    const y = edge(r, rows, picture.height), row = Array.from({ length: columns }, (_, c): Box => { const x = edge(c, columns, picture.width); return { x, y, width: edge(c + 1, columns, picture.width) - x, height: edge(r + 1, rows, picture.height) - y }; }).filter((b) => b.width && b.height);
-    while (row.length && !drawnIn(picture, row.at(-1)!)) row.pop();
+    const y = edge(r, rows, picture.height), row = Array.from({ length: columns }, (_, c): Box => { const x = edge(c, columns, picture.width); return { x, y, width: edge(c + 1, columns, picture.width) - x, height: edge(r + 1, rows, picture.height) - y }; }).filter((b) => b.width && b.height && drawnIn(picture, b));
     if (row.length) out.push(row);
   }
   return out;
@@ -56,7 +59,7 @@ function alike(boxes: Box[]): boolean {
   return Math.min(tall, wide) >= LEAST_SIDE / 2 && boxes.filter((b) => Math.abs(b.height - tall) <= tall * LIKE_TALL && Math.abs(b.width - wide) <= wide * LIKE_WIDE).length >= boxes.length * LIKE_SHARE;
 }
 
-/** The finest grid whose lines do not cut any drawing and that leaves no gap before the last frame of a row. */
+/** The finest grid whose lines hardly cut any drawing and that leaves hardly any gap inside the rows. There can be an empty margin around them. */
 function findGrid(picture: Bitmap): Cutting | null {
   const { width, height } = picture, solid = solidAt(picture);
   const clean = (n: number, length: number, across: number, crossed: (at: number, i: number) => boolean) => {
@@ -71,8 +74,12 @@ function findGrid(picture: Bitmap): Cutting | null {
   const columns = from(MOST_COLUMNS).filter((n) => clean(n, width, height, (x, y) => solid(x - 1, y) && solid(x, y))), rows = from(MOST_ROWS).filter((n) => clean(n, height, width, (y, x) => solid(x, y - 1) && solid(x, y)));
   for (const [c, r] of rows.flatMap((r) => columns.map((c) => [c, r] as const)).sort((a, b) => b[0] * b[1] - a[0] * a[1])) {
     const w = width / c, h = height / r, drawn = (x: number, y: number) => at((x + 1) * w, (y + 1) * h) - at(x * w, (y + 1) * h) - at((x + 1) * w, y * h) + at(x * w, y * h) > 0;
-    const lengths = Array.from({ length: r }, (_, y) => { let n = 0; while (n < c && drawn(n, y)) n++; for (let x = n; x < c; x++) if (drawn(x, y)) return 0; return n; });
-    if (lengths.every(Boolean) && Math.max(...lengths) === c && alike(gridCells(picture, c, r).flatMap((row) => row.map((b) => drawnIn(picture, b)!)))) return { sheet: "grid", columns: c, rows: r };
+    const filled = Array.from({ length: r }, (_, y) => Array.from({ length: c }, (_, x) => x).filter((x) => drawn(x, y))).filter((row) => row.length), cells = filled.flat().length; if (!cells) continue;
+    const first = Math.min(...filled.map((row) => row[0]!)), room = filled.reduce((n, row) => n + row.at(-1)! + 1 - first, 0);
+    if (room - cells > room * GAPS || Math.min(w, h) / Math.max(w, h) < NARROWEST) continue;
+    // A margin is as wide as a whole number of cells, and never as much as the drawings: otherwise they are cells of half a drawing.
+    if (first > 1 || (r - filled.length) * 2 > r) continue;
+    if (cells >= MANY || alike(gridCells(picture, c, r).flat().map((b) => drawnIn(picture, b)!))) return { sheet: "grid", columns: c, rows: r };
   }
   return null;
 }

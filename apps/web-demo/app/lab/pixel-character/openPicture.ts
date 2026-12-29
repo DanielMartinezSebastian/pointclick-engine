@@ -10,7 +10,7 @@ const LARGEST = 1024, LARGEST_SHEET = 4096, LARGEST_MOVING = 512, MOST_FRAMES = 
 /** The slopes are smooth: they do not need more. */
 const RELIEF_SIDE = 256;
 
-export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
+export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; /** What each row of a sheet does, if it is known. */ rows?: readonly string[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
 
 const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 export const isPicture = (file: File) => (PICTURES as readonly string[]).includes(extension(file.name)) || (!file.name.includes(".") && file.type.startsWith("image/"));
@@ -92,7 +92,7 @@ function animations(pictures: Pictures, settings: Background & Cutting): Map<str
   const sheet = cuts(pictures, settings);
   if (!sheet?.rows.length) return new Map([["static", settings.cutout ? pictures.frames.map((f) => removeBackground(f, settings.cutoutTolerance, settings.cutoutInside)) : pictures.frames]]);
   const rows = slice(sheet.picture, sheet.rows); if (rows.length === 1) return new Map([["0:Animación", rows[0]!]]);
-  return new Map([...rows.map((frames, i): [string, Bitmap[]] => [`${i}:Fila ${i + 1}`, frames]), [`${rows.length}:Todas las filas`, rows.flat()]]);
+  return new Map([...rows.map((frames, i): [string, Bitmap[]] => [`${i}:${pictures.rows?.length === rows.length ? pictures.rows[i] : `Fila ${i + 1}`}`, frames]), [`${rows.length}:Todas las filas`, rows.flat()]]);
 }
 
 /** The pictures as a card standing on the floor, with its longest side of `long`. */
