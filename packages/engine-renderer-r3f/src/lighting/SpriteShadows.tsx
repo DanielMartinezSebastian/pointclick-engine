@@ -55,13 +55,13 @@ function contactMaterial(): ShaderMaterial {
     depthWrite: false,
     depthTest: false,
     side: DoubleSide,
-    uniforms: { uOpacity: { value: 0 } },
+    uniforms: { uOpacity: { value: 0 }, uSoftness: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
-      uniform float uOpacity; varying vec2 vUv;
+      uniform float uOpacity; uniform float uSoftness; varying vec2 vUv;
       void main() {
         float r = clamp(length(vUv * 2.0 - 1.0), 0.0, 1.0);
-        gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity * pow(1.0 - r, 0.6));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity * mix(pow(1.0 - r, 0.6), pow(1.0 - r * r, 2.0), uSoftness));
       }`,
   });
 }
@@ -116,9 +116,11 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
       contact.current.visible = contactOpacity > 0;
       contact.current.position.set(feet[0], floorY, feet[2]);
       // The camera looks almost from the front: the floor looks very squashed, so the spot is almost round in the world.
-      contact.current.scale.set(width * 0.9, width * 1.1, 1);
+      const size = width * (settings.contactSize ?? 1);
+      contact.current.scale.set(size * 0.9, size * 1.1, 1);
       contact.current.renderOrder = order;
       contactShader.uniforms.uOpacity!.value = contactOpacity;
+      contactShader.uniforms.uSoftness!.value = settings.contactSoftness ?? 0;
     }
 
     const playerLights = getActivePlayerLights();

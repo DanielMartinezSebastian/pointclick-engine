@@ -13,7 +13,7 @@ export interface SpriteShadowCast {
 }
 
 export const SPRITE_SHADOW_DEFAULTS: Required<SpriteShadowSettings> = {
-  strength: 0.75, length: 1, softness: 0.5, contact: 0.6, maxLights: 2,
+  strength: 0.75, length: 1, softness: 0.5, contact: 0.6, contactSize: 1, contactSoftness: 0, maxLights: 2,
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

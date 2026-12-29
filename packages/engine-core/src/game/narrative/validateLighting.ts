@@ -137,10 +137,10 @@ export function validateSceneLighting(ctx: ValidationCtx, scene: GameSceneConfig
   const shadows = lighting.spriteShadows;
   if (shadows) {
     const unit = (v: unknown) => v === undefined || (isNum(v) && v >= 0 && v <= 1);
-    if (!unit(shadows.strength) || !unit(shadows.softness) || !unit(shadows.contact)
-      || (shadows.length !== undefined && (!isNum(shadows.length) || shadows.length <= 0))
+    if (!unit(shadows.strength) || !unit(shadows.softness) || !unit(shadows.contact) || !unit(shadows.contactSoftness)
+      || [shadows.length, shadows.contactSize].some((v) => v !== undefined && (!isNum(v) || v <= 0))
       || (shadows.maxLights !== undefined && (!Number.isInteger(shadows.maxLights) || shadows.maxLights < 1 || shadows.maxLights > 3))) {
-      report(ctx, "error", "invalid-light", `${at} > spriteShadows`, "spriteShadows: strength, softness and contact in [0, 1], length > 0 and maxLights 1..3");
+      report(ctx, "error", "invalid-light", `${at} > spriteShadows`, "spriteShadows: strength, softness, contact and contactSoftness in [0, 1], length and contactSize > 0, and maxLights 1..3");
     }
   }
   const particles = lighting.particles ?? [];

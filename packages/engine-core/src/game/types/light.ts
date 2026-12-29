@@ -139,6 +139,10 @@ export interface SpriteShadowSettings {
   softness?: number;
   /** In [0, 1]: the contact shadow under the feet (0, none). 0.6 by default. */
   contact?: number;
+  /** > 0. Multiplies the size of the contact shadow. 1 by default. */
+  contactSize?: number;
+  /** In [0, 1]: how softly the contact shadow fades away. 0 by default, a spot with a visible edge; 1 has none. */
+  contactSoftness?: number;
   /** How many lights cast a shadow of each sprite (those that give the most), 1 to 3. 2 by default. */
   maxLights?: number;
 }
