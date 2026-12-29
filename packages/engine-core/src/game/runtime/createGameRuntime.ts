@@ -62,7 +62,7 @@ function runContentValidation(config: GameRuntimeConfig): void {
   });
   if (issues.length === 0) return;
   const errors = issues.filter((i) => i.severity === "error");
-  const text = `[validateContent] ${errors.length} error(es), ${issues.length - errors.length} aviso(s):\n${issues.map(formatIssue).join("\n")}`;
+  const text = `[validateContent] ${errors.length} error(es), ${issues.length - errors.length} warning(s):\n${issues.map(formatIssue).join("\n")}`;
   if (mode === "throw" && errors.length > 0) throw new Error(text);
   console.warn(text);
 }

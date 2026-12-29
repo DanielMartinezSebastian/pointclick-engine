@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { cleanSilhouette, drawLines, extractPalette, finish, innerEdges, quantize, reduce, removeOrphans, type Frame, type Passes } from "./pixels";
 import { DEFAULTS, PATTERNS, STYLES, paletteColors, parsePalette, withStyle, type Settings } from "./settings";
@@ -15,6 +14,23 @@ const passes = (width: number, height: number, colour: (x: number, y: number) =>
 const settings = (over: Partial<Settings> = {}): Settings => ({ ...DEFAULTS, samples: 1, islands: 0, orphans: false, outline: "none", ...over });
 const at = (data: Uint8ClampedArray, width: number, x: number, y: number) => [...data.slice((y * width + x) * 4, (y * width + x) * 4 + 4)];
 const gradient = (x: number, y: number): Rgba => [x * 8, y * 16, (x + y) * 5, x === 15 ? 0 : 255];
+
+/** A plain GIF reader, written from the format and not from the writer. */
+function readGif(b: Uint8Array): Uint8ClampedArray[] {
+  const width = b[6]! | b[7]! << 8, height = b[8]! | b[9]! << 8, size = 2 << (b[10]! & 7), colours = b.subarray(13, 13 + size * 3), frames: Uint8ClampedArray[] = []; let at = 13 + size * 3, clear = -1;
+  while (b[at] !== 0x3b) {
+    if (b[at] === 0x21) { if (b[at + 1] === 0xf9) clear = b[at + 3]! & 1 ? b[at + 6]! : -1; at += 2; while (b[at]) at += b[at]! + 1; at++; continue; }
+    at += 10; const bits = b[at++]!, bytes: number[] = []; while (b[at]) { bytes.push(...b.subarray(at + 1, at + 1 + b[at]!)); at += b[at]! + 1; } at++;
+    const start = 1 << bits, fresh = () => Array.from({ length: start + 2 }, (_, i) => i < start ? [i] : []), out: number[] = []; let table = fresh(), length = bits + 1, position = 0, last: number[] | null = null;
+    for (;;) {
+      let code = 0; for (let i = 0; i < length; i++, position++) code |= (bytes[position >> 3]! >> (position & 7) & 1) << i;
+      if (code === start + 1) break; if (code === start) { table = fresh(); length = bits + 1; last = null; continue; }
+      const entry: number[] = table[code] ?? [...last!, last![0]!]; out.push(...entry); if (last && table.length < 4096) table.push([...last, entry[0]!]); if (table.length === 1 << length && length < 12) length++; last = entry;
+    }
+    const data = new Uint8ClampedArray(width * height * 4); out.forEach((c, p) => { if (c !== clear) data.set([colours[c * 3]!, colours[c * 3 + 1]!, colours[c * 3 + 2]!, 255], p * 4); }); frames.push(data);
+  }
+  return frames;
+}
 
 describe("palettes", () => {
   it("takes HEX lists, and rejects what is not one", () => {
@@ -123,12 +139,10 @@ describe("what is saved", () => {
     for (let y = 0; y < small.height; y++) for (let x = 0; x < small.width; x++) expect(at(big.data, big.width, x * 4 + 3, y * 4 + 2)).toEqual(at(small.data, small.width, x, y));
   });
 
-  it("the GIF opens elsewhere with the same pixels", async () => {
-    const pictures = layOut(shots, "set", foot).cells.map((c) => paintCell(c, "final")), gif = encodeGif(pictures, 10)!, read = await sharp(Buffer.from(gif), { animated: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    expect([read.info.width, read.info.height]).toEqual([pictures[0]!.width, pictures[0]!.height * 3]);
-    pictures.forEach((p, f) => { for (let i = 0; i < p.data.length; i += 4) { const o = f * p.data.length + i; expect(read.data[o + 3]).toBe(p.data[i + 3]); if (p.data[i + 3]) expect([...read.data.subarray(o, o + 3)]).toEqual([...p.data.slice(i, i + 3)]); } });
+  it("the GIF holds the same pixels, frame by frame", () => {
+    const pictures = layOut(shots, "set", foot).cells.map((c) => paintCell(c, "final")), read = readGif(encodeGif(pictures, 10)!); expect(read).toHaveLength(3); pictures.forEach((p, i) => expect(read[i]).toEqual(p.data));
     const noisy = picture(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256, 255]); expect(encodeGif([{ width: 64, height: 64, data: noisy }], 10)).toBeNull();
     // Enough different runs to fill the table of the format and start it again.
-    const busy = picture(160, 160, (x, y) => solid(((x * 7919) ^ (y * 104729) ^ (x * y)) % 200)), again = await sharp(Buffer.from(encodeGif([{ width: 160, height: 160, data: busy }], 10)!)).ensureAlpha().raw().toBuffer(); expect(again.equals(Buffer.from(busy))).toBe(true);
+    const busy = picture(160, 160, (x, y) => solid(((x * 7919) ^ (y * 104729) ^ (x * y)) % 200)); expect(readGif(encodeGif([{ width: 160, height: 160, data: busy }], 10)!)[0]).toEqual(busy);
   });
 });
