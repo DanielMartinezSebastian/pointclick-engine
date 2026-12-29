@@ -2,59 +2,59 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./demos.module.css";
 
-export const metadata: Metadata = { title: "Demos del motor" };
+export const metadata: Metadata = { title: "Demos · Point & Click Engine" };
 
 const DEMOS = [
   {
     href: "/demos/bass",
-    title: "Beneath a Steel Sky · Aventura",
-    text: "La aventura completa, de la introducción a los créditos: fábrica, Belle Vue, Hyde Park, metro y espacio de LINC.",
-    tags: ["aventura", "completa", "freeware"],
+    title: "Beneath a Steel Sky",
+    text: "The whole adventure, from the introduction to the credits: factory, Belle Vue, Hyde Park, the underground and LINC-space. In seven languages.",
+    tags: ["adventure", "complete", "freeware"],
   },
   {
     href: "/demos/queen",
-    title: "Flight of the Amazon Queen · Aventura",
-    text: "Otra aventura clásica entera sobre el motor: 77 salas, panel de verbos y diario originales, voces en inglés y textos en español.",
-    tags: ["aventura", "completa", "freeware"],
+    title: "Flight of the Amazon Queen",
+    text: "Another complete classic: hotel, jungle and zeppelin, with its verb panel, its journal and its voices. In English and Spanish.",
+    tags: ["adventure", "complete", "freeware"],
   },
   {
     href: "/demos/bass-opening",
-    title: "Beneath a Steel Sky · Comienzo",
-    text: "La introducción del CD y las primeras tres pantallas: recoge la barra, abre la puerta y devuelve la vida a Joey.",
-    tags: ["aventura", "cinemática", "freeware"],
+    title: "Beneath a Steel Sky · Opening",
+    text: "The CD introduction and the first three screens: take the bar, open the door and bring Joey back to life. In Spanish.",
+    tags: ["adventure", "cinematic", "freeware"],
   },
   {
     href: "/demos/bass-ref",
-    title: "Referencia · Beneath a Steel Sky",
-    text: "Dos salas del freeware original, con Foster, Joey, sus diálogos y su música, para comparar el motor con una aventura real.",
-    tags: ["referencia", "freeware", "pixel art"],
+    title: "Beneath a Steel Sky · Reference",
+    text: "Two rooms of the original, with Foster, Joey, their conversations and their music, to compare the engine with a real adventure. In Spanish.",
+    tags: ["reference", "freeware", "pixel art"],
   },
   {
     href: "/demos/observatory",
-    title: "El observatorio apagado",
-    text: "Aventura clásica original: inventario, combinar objetos, diálogos con opciones y una verja que solo se abre con un café.",
-    tags: ["aventura", "puzzles", "diálogos"],
+    title: "The Observatory in the Dark",
+    text: "A small original adventure: inventory, combining things, conversations with choices and a gate that only opens for coffee. In Spanish.",
+    tags: ["adventure", "puzzles", "conversations"],
   },
   {
     href: "/demos/night-forest",
-    title: "Bosque nocturno",
-    text: "Once planos de parallax, un castillo que se descubre entre los árboles, farol de mano, luciérnagas, bruma y haces de luna.",
-    tags: ["parallax", "luz", "clima"],
+    title: "Night Forest",
+    text: "Eleven planes of parallax, a castle that shows up between the trees, a hand lantern, fireflies, haze and moonbeams.",
+    tags: ["parallax", "light", "weather"],
   },
   {
     href: "/demos/city-cinematic",
-    title: "Mini ciudad · cinemática 2.5D",
-    text: "Un coche con dos faros reales del motor: las columnas y las farolas tapan su luz y la proyectan en sombra.",
-    tags: ["cinemática", "sombras", "sprites"],
+    title: "Small City · 2.5D cinematic",
+    text: "A car with two real headlights: columns and street lamps cover their light and cast it as shadow.",
+    tags: ["cinematic", "shadows", "sprites"],
   },
 ] as const;
 
 export default function Page() {
   return (
-    <main className={styles.page}>
+    <main className={styles.page} lang="en">
       <header className={styles.header}>
-        <h1>Demos del motor</h1>
-        <p>Escenas independientes para ver lo que hace el motor. Funcionan también desde el móvil.</p>
+        <h1>Demos</h1>
+        <p>What the engine does, to be played. All of them work on a phone too.</p>
       </header>
       <ul className={styles.list}>
         {DEMOS.map((demo) => (
@@ -67,7 +67,7 @@ export default function Page() {
           </li>
         ))}
       </ul>
-      <p className={styles.back}><Link href="/">← Inicio</Link></p>
+      <p className={styles.back}><Link href="/docs">Documentation</Link> · <Link href="/lab">Labs</Link> · <Link href="/">Home</Link></p>
     </main>
   );
 }

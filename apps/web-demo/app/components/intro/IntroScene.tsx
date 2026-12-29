@@ -12,7 +12,7 @@ const SPEAKING_FRAMES = Array.from(
 );
 const IDLE_FRAME = "/assets/sprites/david/david_idle.png";
 
-const NPM_PACKAGE_URL = "https://www.npmjs.com/package/@pointclick-engine/engine-core";
+const DOCS_URL = "/docs";
 
 const CHARS_PER_SECOND = 30;
 const SPRITE_FPS = 8;
@@ -191,17 +191,17 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
       style={containerStyle(!started || !typingDone)}
       aria-label={t("intro.aria-label")}
     >
-      {/* Header: title, npm link and authorship credit. */}
+      {/* Header: title, link to the documentation and authorship credit. */}
       <header style={headerStyle}>
         <div style={headerTitleRowStyle}>
           <span style={titleStyle}>POINT &amp; CLICK ENGINE</span>
           <a
-            href={NPM_PACKAGE_URL}
+            href={DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t("intro.npm-link")}
-            title={t("intro.npm-link")}
-            style={npmLinkStyle}
+            aria-label={t("intro.docs-link")}
+            title={t("intro.docs-link")}
+            style={docsLinkStyle}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
           >
@@ -340,7 +340,7 @@ function containerStyle(awaitingStart: boolean): CSSProperties {
   return baseStyle;
 }
 
-// Header — title row + npm link + author credit. Stacks vertically.
+// Header — title row + docs link + author credit. Stacks vertically.
 const headerStyle: CSSProperties = {
   display: "flex",
   flexDirection: "column",
@@ -351,7 +351,7 @@ const headerStyle: CSSProperties = {
   textShadow: "0 0 24px rgba(132,230,255,0.55), 0 0 48px rgba(132,230,255,0.18)",
 };
 
-// Row: big title + npm icon side-by-side.
+// Row: big title + docs icon side-by-side.
 const headerTitleRowStyle: CSSProperties = {
   display: "flex",
   alignItems: "center",
@@ -380,7 +380,7 @@ const authorNameStyle: CSSProperties = {
   cursor: "pointer",
 };
 
-const npmLinkStyle: CSSProperties = {
+const docsLinkStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",

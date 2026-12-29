@@ -261,7 +261,7 @@ export const demoDictionaries: LocaleDictionaries = {
     "intro.start-hint": { phrases: ["PULSA EN CUALQUIER LUGAR PARA EMPEZAR"] },
     "intro.continue": { phrases: ["CONTINUAR CON LA DEMO"] },
     "intro.aria-label": { phrases: ["Introducción"] },
-    "intro.npm-link": { phrases: ["Ver paquete en npm"] },
+    "intro.docs-link": { phrases: ["Documentación"] },
     "intro.author.prefix": { phrases: ["Creado por"] },
     // --- UI labels ---
     "ui.inventory": { phrases: ["Inventario"] },
@@ -529,7 +529,7 @@ export const demoDictionaries: LocaleDictionaries = {
     "intro.start-hint": { phrases: ["CLICK ANYWHERE TO START"] },
     "intro.continue": { phrases: ["CONTINUE TO DEMO"] },
     "intro.aria-label": { phrases: ["Introduction"] },
-    "intro.npm-link": { phrases: ["View package on npm"] },
+    "intro.docs-link": { phrases: ["Documentation"] },
     "intro.author.prefix": { phrases: ["Created by"] },
     // --- UI labels ---
     "ui.inventory": { phrases: ["Inventory"] },
