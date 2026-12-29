@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `i18n:setLocale` and `i18n:registerDictionary` work in every game: `createGameRuntime` did not connect them, and they only warned that nobody was listening.
+
 ### Changed
 
 - The messages of `validateContent`, the warnings and the errors are in English. Codes have not changed: compare those, not the text.

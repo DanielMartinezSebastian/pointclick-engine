@@ -35,6 +35,7 @@ import { isRestoringSnapshot } from "../state/saveGame";
 import { DEFAULT_VERBS, getVerbState } from "../state/verbStore";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
+import { registerI18nExecutors } from "../i18n/executors";
 import { systemClock } from "../../ports/clock";
 import { createPausableClock } from "../../ports/pausableClock";
 import { validateContent, type ContentIssue } from "../narrative/validateContent";
@@ -174,6 +175,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
     getItem: (id) => itemRegistry.get(id),
   });
   registerInventoryCommands(commands, emitEvent);
+  registerI18nExecutors(commands, emitEvent);
   getPartyState().reset(config.players?.[0]?.id ?? null);
   registerPlayerSwitch(commands, { players: config.players ?? [], getItem: (id) => itemRegistry.get(id), emit: emitEvent });
   // `onLeave` of the scene left behind, in its own lane: it neither waits for the entrance to the new one nor delays it.
