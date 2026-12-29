@@ -163,7 +163,7 @@ try {
   await recordLines();
   await settle();
   assert.equal(await page.locator('img[src*="joey-board-held"]').count(), 0);
-  assert.equal(await page.locator('img[src$="/mouse/normal.png"]').count(), 1);
+  assert.equal(await page.getByTestId("bass-cursor").count(), 1);
   const introduction = await page.evaluate(() => window.__guardLines);
   assert.deepEqual(introduction.slice(0, 14).map((l) => l.key), Array.from({ length: 14 }, (_, i) => `t.${4296 + i}`));
   assert.equal(introduction[0].speaker, "jobsworth");

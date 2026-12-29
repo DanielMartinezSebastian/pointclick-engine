@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Space (and `.`) goes past a line, like a click; `skipKeys` changes it. Choices wait an instant before taking a key.
 - `useChoiceKeys`: the keyboard for dialogue choices you draw yourself. The built-in ones also take W, S and E.
 - `useGameSettings` and `webLanguages`, for `createGameSettings`.
 

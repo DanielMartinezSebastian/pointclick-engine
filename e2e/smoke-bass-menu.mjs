@@ -153,7 +153,7 @@ try {
   await button("Listo").click(); await button("Reanudar").click();
   const box = (id) => page.getByTestId(id).boundingBox();
   const chrome = page.getByTestId("bass-chrome"), pageCursor = page.getByTestId("page-cursor");
-  const gameCursor = () => page.locator('[data-game-cursor] img[src$="/mouse/normal.png"], [data-game-cursor] img[src$="/mouse/cross.png"], [data-game-cursor] img[src*="/mouse/"]').count();
+  const gameCursor = () => page.locator('[data-game-cursor] [data-testid="bass-cursor"]').count();
   const session = () => player.evaluate((el) => JSON.stringify([el.dataset.player, el.dataset.flags, el.dataset.inventory]));
   for (const [width, height] of [[1366, 768], [1920, 1080], [3440, 1440], [900, 520], [1280, 860]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(500);

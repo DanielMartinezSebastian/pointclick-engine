@@ -1,17 +1,17 @@
 "use client";
-// Fondo del inicio: la primera sala, con Foster y Joey entretenidos en la pasarela mientras se decide qué hacer.
+// Fondo del inicio: la calle de Seguridad (sala 6), con la ciudad detrás, y Foster y Joey entretenidos en la pasarela mientras se decide qué hacer.
 import { useEffect, useRef } from "react";
 import { createPair, TITLE, TITLE_FPS, TITLE_SIZE, type TitleActor } from "../../../demo-content/bass-opening/title";
 import theme from "./bass.module.css";
 
-const ROOMS = "/assets/demos/bass-opening/rooms", PEOPLE = "/assets/demos/bass/title";
-/** El primer plano de la sala (la tubería, el techo) y la fila donde empieza cada pieza. */
-const FRONT: [file: string, row: number][] = [["s0-mask-1", 0], ["s0-mask-2", 8]];
+const ROOM = "/assets/demos/bass-full/s6", PEOPLE = "/assets/demos/bass/title";
+/** El primer plano de la sala (la escalera, la barandilla) y la fila donde empieza. */
+const FRONT: [file: string, row: number][] = [["mask-2", 40]];
 const SCALE: [number, number] = [5, 6];
 /** Lo que se apartan del borde de lo que se ve, en columnas. */
 const MARGIN = 16;
 /** Filas entre las que se les ve. */
-const HEADS = 42, FEET = 92;
+const HEADS = 66, FEET = 128;
 const load = (url: string) => new Promise<HTMLImageElement>((done, failed) => { const image = new Image(); image.onload = () => done(image); image.onerror = failed; image.src = url; });
 
 /** `still`: sin moverse, detrás de otro aviso. */
@@ -28,7 +28,7 @@ export function TitleBackdrop({ still = false }: { still?: boolean }) {
       pair.see(Math.max(0, column(0)) + MARGIN, Math.min(columns, column(window.innerWidth)) - MARGIN, over.map((box) => [column(box.left) - MARGIN, column(box.right) + MARGIN]));
     };
     const watch = new ResizeObserver(look);
-    void Promise.all([`${ROOMS}/s0.png`, ...FRONT.map(([file]) => `${ROOMS}/${file}.png`), `${PEOPLE}/foster.png`, `${PEOPLE}/joey.png`].map(load)).then(([back, ...rest]) => {
+    void Promise.all([`${ROOM}.png`, ...FRONT.map(([file]) => `${ROOM}-${file}.png`), `${PEOPLE}/foster.png`, `${PEOPLE}/joey.png`].map(load)).then(([back, ...rest]) => {
       if (gone) return;
       const joeySheet = rest.pop()!, fosterSheet = rest.pop()!;
       watch.observe(canvas);

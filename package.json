@@ -23,6 +23,7 @@
     "smoke:touch": "node e2e/smoke-touch.mjs",
     "smoke:queen": "node e2e/smoke-queen.mjs",
     "smoke:debug": "node e2e/smoke-debug.mjs",
+    "smoke:talk": "node e2e/smoke-talk.mjs",
     "smoke:stage-3d": "node e2e/smoke-stage-3d.mjs",
     "smoke:lighting": "node e2e/smoke-lighting.mjs",
     "smoke:magma": "node e2e/smoke-magma.mjs",

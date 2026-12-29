@@ -19,7 +19,7 @@ it("Foster y Joey pasean, charlan y siguen en la pasarela, con dibujos que exist
     if (!TITLE.foster.frames.includes(foster.frame)) missing.add(`foster ${foster.frame}`);
     if (!TITLE.joey.frames.includes(joey.frame)) missing.add(`joey ${joey.frame}`);
     seen.add(foster.frame.split("-")[0]!).add(`joey ${joey.frame.split("-")[0]}`);
-    for (const { x, y } of [foster, joey]) expect(x > 0 && x < TITLE_SIZE[0] && y > 75 && y < 104).toBe(true);
+    for (const { x, y } of [foster, joey]) expect(x > 0 && x < TITLE_SIZE[0] && y > 116 && y < 132).toBe(true);
     if (Math.abs(foster.x - joey.x) > 110) apart++;
   }
   expect([...missing]).toEqual([]);
@@ -29,10 +29,10 @@ it("Foster y Joey pasean, charlan y siguen en la pasarela, con dibujos que exist
 
 it("en un móvil en vertical no se va de lo que se ve, ni se para detrás del menú si puede evitarlo", () => {
   const phone = createPair(dice(4)), xs: number[] = [];
-  phone.see(30, 92);
+  phone.see(90, 146);
   for (let i = 0; i < TICKS; i++) xs.push(phone.tick().foster.x);
   // Agachado, el dibujo va corrido.
-  expect([Math.min(...xs) >= 30, Math.max(...xs) <= 92 + 12]).toEqual([true, true]);
+  expect([Math.min(...xs) >= 90, Math.max(...xs) <= 146 + 12]).toEqual([true, true]);
   const wide = createPair(dice(4)), MENU: [number, number] = [190, 320], stops = new Set<number>();
   wide.see(0, 320, [MENU]);
   for (let i = 0; i < TICKS; i++) { const { foster } = wide.tick(); if (!foster.frame.startsWith("walk")) stops.add(foster.x); }

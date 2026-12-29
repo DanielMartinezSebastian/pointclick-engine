@@ -1,4 +1,6 @@
 .debug { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: calc(env(safe-area-inset-left) + 8px); z-index: 2000; width: max-content; max-width: calc(100vw - 16px); font: 14px/1.35 system-ui, sans-serif; color: #fff; }
+/* The games hide the system pointer and draw their own underneath: here, the system one. */
+@media (pointer: fine) { .debug.debug, .debug.debug * { cursor: default !important; } .debug.debug :is(button, select) { cursor: pointer !important; } }
 .debug button, .debug select, .debug textarea { font: inherit; color: inherit; border: 1px solid #ffffff55; border-radius: 6px; background: #26313f; }
 .debug button { min-height: 40px; padding: 0 12px; }
 .debug button:disabled { opacity: 0.45; }

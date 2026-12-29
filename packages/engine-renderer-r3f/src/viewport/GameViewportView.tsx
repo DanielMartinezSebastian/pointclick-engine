@@ -3,8 +3,8 @@
 import { Suspense, useCallback, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
-import { useEffect, claimEvents, GameContext, useGameScope, useLayoutEffect } from "../game";
+import { getPauseState, useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { useEffect, claimEvents, GameContext, hasKeyboard, useGameScope, useLayoutEffect } from "../game";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
 import { HotspotButtons, HotspotProjector } from "../components/HotspotButtons";
@@ -25,7 +25,7 @@ import { PhysicsContext, type PhysicsBackend } from "../physics/backend";
 import { planarPhysics } from "../physics/planarPhysics";
 import { SpeechVoiceContext, type SpeechVoice } from "../speech/spokenLine";
 import { TextScaleContext } from "../speech/textScale";
-import { skipSpeech } from "../speechSkip";
+import { hasSpeechSkip, skipSpeech } from "../speechSkip";
 import type { SpeechBubbleProps } from "../SpeechBubble";
 import { PixelArtCharacters } from "../sprite/PixelArtCharacters";
 import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
@@ -156,6 +156,8 @@ export type GameViewportViewProps = {
    * escenas con cuerpos que caen y se empujan. No se cambia con el visor montado.
    */
   physics?: PhysicsBackend;
+  /** Teclas que pasan la frase, como un clic. Por defecto, espacio y punto; `[]`, ninguna. */
+  skipKeys?: readonly string[];
   /** Color de la cortina mientras carga una escena. Por defecto, azul casi negro. */
   curtainColor?: string;
 };
@@ -171,6 +173,7 @@ function SceneReadyReporter({ onReady }: { onReady: () => void }) {
 }
 
 const noop = () => {};
+const SKIP_KEYS: readonly string[] = [" ", "."];
 
 /** Vista presentacional del juego: Canvas, escena, personaje, items y cortina de fundido. */
 export function GameViewportView({
@@ -204,6 +207,7 @@ export function GameViewportView({
   showPlayer = true,
   physics = planarPhysics,
   curtainColor = "#070d1f",
+  skipKeys = SKIP_KEYS,
 }: GameViewportViewProps) {
   // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
@@ -311,6 +315,21 @@ export function GameViewportView({
 
   const scope = useGameScope(), rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => claimEvents(rootRef.current!, scope), [scope]);
+  // Con respuestas a la vista, esas teclas eligen (`useChoiceKeys`).
+  const skipKeysRef = useRef(skipKeys);
+  skipKeysRef.current = dialogueChoicesVisible ? [] : skipKeys;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !skipKeysRef.current.includes(e.key) || getPauseState().paused || !hasKeyboard(scope)) return;
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (!hasSpeechSkip()) return;
+      // La tecla mantenida no se come la charla entera, ni pulsa el botón que tenga el foco.
+      e.preventDefault();
+      if (!e.repeat) skipSpeech();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [scope]);
 
   return (
     <TextScaleContext.Provider value={textScale}>

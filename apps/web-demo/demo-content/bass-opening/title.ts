@@ -3,15 +3,15 @@
 import data from "./title.json";
 
 export const TITLE = data as { foster: { size: number[]; frames: string[] }; joey: { size: number[]; frames: string[] } };
-/** La primera sala: columnas y filas. */
+/** La sala 6, junto a Seguridad: columnas y filas. */
 export const TITLE_SIZE: [number, number] = [320, 192];
 /** El juego va a doce dibujos y medio por segundo. */
 export const TITLE_FPS = 12.5;
 
-/** Los sitios de la pasarela donde se para, de punta a punta; a partir de `PIPE` pasa por detrás de la tubería. */
-const SPOTS: [number, number][] = [[44, 97], [62, 88], [82, 96], [104, 84], [126, 95], [148, 86], [170, 94], [244, 90]];
-/** La tubería: ahí detrás no se queda nadie. */
-const PIPE: [number, number] = [186, 234];
+/** Los sitios de la pasarela donde se para, de punta a punta; a la derecha de `LADDER`. */
+const SPOTS: [number, number][] = [[88, 124], [102, 119], [118, 127], [134, 121], [150, 126], [170, 120], [194, 127], [222, 120], [250, 126], [284, 121]];
+/** La escalera de mano del primer plano: ahí detrás no se queda nadie. */
+const LADDER: [number, number] = [18, 68];
 const PACE = 3.6, JOEY_PACE = 4.2, GAP = 32, STEPS = { foster: 10, joey: 8 };
 /** Lo que se aparta de la pasarela Joey, en filas: va un poco más cerca de quien mira. */
 const JOEY_LOWER = 3;
@@ -41,7 +41,7 @@ export type Span = [number, number];
 export interface TitleActor { frame: string; x: number; y: number; flip: boolean }
 /** `random`: de 0 a 1. */
 export function createPair(random: () => number = Math.random) {
-  const foster = { x: 126, y: 95, side: "right" as Side }, joey = { x: 92, y: 98, side: "right" as Side };
+  const foster = { x: 134, y: 121, side: "right" as Side }, joey = { x: 102, y: 124, side: "right" as Side };
   let goal: [number, number] | null = null, step = 0, last = "", from = 0, to = TITLE_SIZE[0], covered: readonly Span[] = [];
   const free = ([x]: [number, number]) => covered.every(([a, b]) => x < a || x > b);
   let deed: (Deed & { i: number; left: number }) | null = null;
@@ -61,8 +61,8 @@ export function createPair(random: () => number = Math.random) {
   start("waits");
   const walkJoey = (): TitleActor => {
     const away = foster.x - joey.x, side: Side = away < 0 ? "left" : "right", wanted = foster.y + JOEY_LOWER;
-    // Quieto mira a Foster; si se aleja, va detrás hasta alcanzarlo. No se queda detrás de la tubería.
-    const hidden = joey.x > PIPE[0] - 14 && joey.x < PIPE[1] + 14 && !(foster.x > PIPE[0] - 14 && foster.x < PIPE[1] + 14);
+    // Quieto mira a Foster; si se aleja, va detrás hasta alcanzarlo. No se queda detrás de la escalera.
+    const hidden = joey.x > LADDER[0] - 14 && joey.x < LADDER[1] + 8 && !(foster.x > LADDER[0] - 14 && foster.x < LADDER[1] + 8);
     joey.side = side;
     if (Math.abs(away) > GAP + 2 || hidden) {
       const pace = Math.min(JOEY_PACE, Math.max(1, hidden ? JOEY_PACE : Math.abs(away) - GAP));

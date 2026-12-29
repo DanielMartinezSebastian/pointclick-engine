@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type CSSPropertie
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getCurtainState } from "@pointclick-engine/engine-core/advanced";
-import { aimAt, GameViewportView, hasSpeechSkip, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps, type TouchAim } from "@pointclick-engine/engine-renderer-r3f";
+import { aimAt, GameViewportView, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps, type TouchAim } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
@@ -236,7 +236,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
       if (e.key === "Escape") { if (director.inScene() && !question) director.skip(); else if (director.busy()) onMenu(); else onJournal(); }
-      else if ((e.key === " " || e.key === ".") && hasSpeechSkip()) { e.preventDefault(); skipSpeech(); }
       else if (e.key.toLowerCase() === "h") strip(!bare);
       else if (e.key.toLowerCase() === "f") void screen.toggle();
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }

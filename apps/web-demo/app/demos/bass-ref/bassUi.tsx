@@ -18,6 +18,7 @@ import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../..
 import actors from "../../../demo-content/bass-ref/actors.json";
 import texts from "../../../demo-content/bass-ref/texts.json";
 import { useBassPreferences } from "./bassSettings";
+import { CURSORS } from "./cursors";
 import { loadBassFont, renderBassText, renderChooserLine, type BassFont } from "./bassText";
 import { SPEECH_COLORS } from "./characters";
 
@@ -28,15 +29,6 @@ const SPEAKER_HEIGHT: Record<string, number> = Object.fromEntries(
   Object.entries(actors.actors).map(([id, a]) => [id === "foster" ? "player" : id, a.size[1]]),
 );
 const CYCLE_MS = 80;
-const MOUSE = "/assets/demos/bass-ref/mouse";
-const CURSORS: Record<"normal" | "cross" | NonNullable<BassHover["exit"]>, { src: string; hot: [number, number] }> = {
-  normal: { src: `${MOUSE}/normal.png`, hot: [0, 0] },
-  cross: { src: `${MOUSE}/cross.png`, hot: [11, 11] },
-  left: { src: `${MOUSE}/left.png`, hot: [11, 11] },
-  right: { src: `${MOUSE}/right.png`, hot: [11, 11] },
-  up: { src: `${MOUSE}/up.png`, hot: [11, 11] },
-  down: { src: `${MOUSE}/down.png`, hot: [11, 11] },
-};
 
 // ── Barra de objetos ──────────────────────────────────────────────────────────────────────────────────────────
 const MENU = "/assets/demos/bass-ref/menu";
@@ -334,9 +326,9 @@ export function useBassPointer() {
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const pixelated = { position: "absolute", imageRendering: "pixelated", pointerEvents: "none" } as const;
 
-function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w: number; h: number }) {
+function NativeImage({ id, src, x, y, w, h }: { id?: string; src: string; x: number; y: number; w: number; h: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img alt="" src={src} style={{ ...pixelated, left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(h, H) }} />;
+  return <img alt="" data-testid={id && `bass-${id}`} src={src} style={{ ...pixelated, left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(h, H) }} />;
 }
 
 /** Texto hablado, nombre bajo el cursor y cursor, en píxeles nativos. Va en la prop `overlay` del viewport. */
@@ -424,9 +416,9 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
         <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
       {/* Eligiendo qué decir también hay puntero, aunque el guion tenga el control. */}
-      {pointer && !touch && (!locked || choosing) && !paused && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {pointer && !touch && (!locked || choosing) && !paused && <NativeImage id="cursor" src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
       {/* Lupa: la mira del juego donde apunta el dedo. */}
-      {pointer && touch && magnifier && <NativeImage src={CURSORS.cross.src} x={pointer[0] - 11} y={pointer[1] - 11} w={22} h={22} />}
+      {pointer && touch && magnifier && <NativeImage id="cursor" src={CURSORS.cross.src} x={pointer[0] - CURSORS.cross.hot[0]} y={pointer[1] - CURSORS.cross.hot[1]} w={22} h={22} />}
     </div>
   );
 }
