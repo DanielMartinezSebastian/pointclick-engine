@@ -10,6 +10,6 @@ Everything here comes out of `scripts/last-light-art.mjs`, which drives the lab 
 | `pier`, `engine-room`, `lantern-room`, `sky`, `sea`, `waves`, `clouds-*`, `rocks/`, `near-*`, `fuse-box`, `fuse-clips`, `lever/` | paintings generated with AI for this demo (Codex), from the prompts in `assets-src/generated/prompts/last-light.md` | made for this project |
 | `wheel-*` | the flywheel of that painting, drawn again as it turns (`scripts/last-light-wheel.mjs`) | made for this project |
 | `fuse-item`, `fuse-close`, `fuse-in`, `mist-*` | modelled or drawn by the script itself |
-| `barrel/`, and the water of `ship/` and `rocks/` | the same drawings, moved by the script (`scripts/last-light-water.mjs`) | made for this project |
+| `barrel/`, `can/`, and the water of `ship/` and `rocks/` | the same drawings, moved by the script (`scripts/last-light-water.mjs`) | made for this project |
 
 The sounds are synthesised in the browser: there are no recordings.

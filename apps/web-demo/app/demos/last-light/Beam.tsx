@@ -4,10 +4,11 @@
 // textures or noise: it costs less than a sprite sheet.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Mesh, PlaneGeometry, type MeshBasicMaterial, type Object3D, ShaderMaterial, Vector2 } from "three";
-import { getPauseState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
-import { LANTERN_ROOM, LENS } from "../../../demo-content/last-light";
-import { onScreen } from "./screen";
+import { AdditiveBlending, Mesh, NearestFilter, PlaneGeometry, TextureLoader, type MeshBasicMaterial, type Object3D, ShaderMaterial, Vector2 } from "three";
+import { getPauseState, getWorldState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
+import { LANTERN_ROOM, LENS, ROOMS } from "../../../demo-content/last-light";
+import { ROOT } from "../../../demo-content/last-light/robot";
+import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. Each beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
 const TURN = 13, ORDER = 15000, /** How long the lamp takes to reach its full light. */ WARM_UP = 1.6, /** Times a second that it moves. */ PACE = 12;
@@ -19,7 +20,9 @@ const LIT = [["scene-sprite:ship", 0.98, 0.2], ["scene-sprite:rocks", -0.98, 0.2
 const STEPS = 6;
 
 const FRAGMENT = /* glsl */ `
-uniform vec2 uLens, uSize;
+uniform vec2 uLens, uSize, uCorner, uRoom;
+/** The brass in front of the glass. */
+uniform sampler2D uFrame;
 uniform float uAngle, uPower;
 
 /** The order in which the pixels of a 4 x 4 cell light up, from 0 to 1: between two steps of light there is a pattern, not a third colour. */
@@ -42,12 +45,13 @@ float beam(vec2 d, float across, float towards) {
 float glare(vec2 p, float across, float towards) {
   float g = smoothstep(0.86, 0.995, towards); if (g <= 0.0) return 0.0;
   vec2 d = p - floor(uLens + vec2(across * 24.0, 0.0)); float r = length(d), light = r < 15.0 ? 1.2 : 0.95 * exp(-(r - 15.0) / 26.0), size = 34.0 + 62.0 * g;
+  // Downwards they are cut short: under the lens there is a floor, not a sky.
+  float fall = d.y > 0.0 ? size * 0.4 : size;
   // Eight rays: four long ones, straight and on the diagonal, one pixel wide at the tip.
   vec2 e = abs(d), t = abs(vec2(d.x - d.y, d.x + d.y)) * 0.7071; float straight = min(e.x, e.y), diagonal = min(t.x, t.y);
-  if (e.x > e.y && straight < 2.2 * (1.0 - r / (size * 1.5)) + 0.4 && r < size * 1.5) light = max(light, 0.95 - 0.55 * r / (size * 1.5)); if (e.y >= e.x && straight < 1.8 * (1.0 - r / size) + 0.4 && r < size) light = max(light, 0.85 - 0.55 * r / size); if (diagonal < 1.8 * (1.0 - r / size) + 0.3 && r < size) light = max(light, 0.75 - 0.5 * r / size);
+  if (e.x > e.y && straight < 2.2 * (1.0 - r / (size * 1.5)) + 0.4 && r < size * 1.5) light = max(light, 0.95 - 0.55 * r / (size * 1.5)); if (e.y >= e.x && straight < 1.8 * (1.0 - r / fall) + 0.4 && r < fall) light = max(light, 0.85 - 0.55 * r / fall); if (diagonal < 1.8 * (1.0 - r / fall) + 0.3 && r < fall) light = max(light, 0.75 - 0.5 * r / fall);
   if (e.y < 0.9) light = max(light, 0.62 - 0.4 * e.x / 240.0);
-  // And the whole picture pales a step, all at once.
-  return max(light * g, g > 0.75 ? 0.2 : 0.0);
+  return light * g;
 }
 /** A reflection in the lens of the camera: a ring and every other pixel inside. */
 vec3 ghost(vec2 p, vec2 at, float radius, vec3 tint) { float r = length(p - floor(at)); return r > radius ? vec3(0.0) : r > radius - 1.3 ? tint : mod(p.x - 0.5 + p.y - 0.5, 2.0) < 0.5 ? tint * 0.55 : vec3(0.0); }
@@ -57,16 +61,22 @@ vec3 ghosts(vec2 p, float across, float towards) {
 }
 
 /** The glass itself: its rings catch the light where the lamp is turning. */
-float prisms(vec2 d, float across) {
+float prisms(vec2 d, float across, float towards) {
+  // Each lamp has its back in the housing that turns them: it is seen when it looks this way, coming out from behind its edge.
+  float open = smoothstep(0.0, 0.6, towards); if (open <= 0.0) return length(d / vec2(40.0, 58.0)) > 0.95 ? 0.0 : 0.08;
   if (length(d / vec2(40.0, 58.0)) > 0.95) return 0.0; float ring = step(0.0, cos(length(d * vec2(1.0, 0.86)) * 0.95)), spot = exp(-pow((d.x - across * 20.0) / 15.0, 2.0) - pow(d.y / 34.0, 2.0));
-  return 0.10 + spot * (0.22 + 0.34 * ring) + (length(d - vec2(across * 14.0, 0.0)) < 6.5 ? 0.7 : 0.0);
+  float lamp = length(d - vec2(across * 14.0, 0.0)) < 6.5 && (d.x - across * 14.0) * sign(across) > 6.5 * (1.0 - 2.0 * open) ? 0.7 : 0.0;
+  return 0.08 + spot * (0.22 + 0.34 * ring) * open + lamp;
 }
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), d = p - uLens; float across = cos(uAngle), towards = sin(uAngle);
-  float light = max(max(beam(d, across, towards), beam(d, -across, -towards)), max(max(prisms(d, across), prisms(d, -across) * 0.7), max(glare(p, across, towards), glare(p, -across, -towards))));
-  // The floor and the low wall brighten where the beam that comes goes by.
-  float side = towards > 0.0 ? across : -across, near = abs(towards); if (p.y > 118.0) light = max(light, 0.24 * near * exp(-pow((d.x - side * 170.0) / (46.0 + 60.0 * near), 2.0)) * smoothstep(112.0, 150.0, p.y));
+  // The lamp is inside: its brass stands before it, dark against the light, and the beam comes out through the glass.
+  float brass = texture2D(uFrame, vec2((p.x + uCorner.x) / uRoom.x, 1.0 - (p.y + uCorner.y) / uRoom.y)).a; bool within = length(d / vec2(41.0, 60.0)) < 1.0;
+  float beams = max(beam(d, across, towards), beam(d, -across, -towards)), lamp = max(prisms(d, across, towards), prisms(d, -across, -towards)), dazzle = max(glare(p, across, towards), glare(p, -across, -towards)), light = max(max(beams, lamp), dazzle);
+  // Of the beam that goes away, nothing is seen until it is past the housing.
+  if (within && abs(d.x) < 20.0) light = max(lamp, dazzle);
+  if (within && brass > 0.5) light = max(light * (dazzle > 0.9 ? 0.55 : 0.22), 0.0);
   gl_FragColor = vec4(ramp(floor(min(light * uPower, 1.0) * 5.0 + order(p) * 0.92)) + (ghosts(p, across, towards) + ghosts(p, -across, -towards)) * uPower, 1.0);
 }`;
 
@@ -80,20 +90,22 @@ function Light({ still }: { still: boolean }) {
   const { geometry, material } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
     material: new ShaderMaterial({
-      uniforms: { uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 } },
+      uniforms: { uFrame: { value: new TextureLoader().load(`${ROOT}/lens-frame.png`, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 } },
       vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAGMENT, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false,
     }),
   }), []);
-  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  useEffect(() => () => { geometry.dispose(); material.uniforms.uFrame!.value.dispose(); material.dispose(); }, [geometry, material]);
   const lit = useRef(new Map<string, Object3D>());
   useEffect(() => { const all = lit.current; return () => { for (const one of all.values()) ((one as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); all.clear(); }; }, []);
   useFrame(({ gl, scene }, delta) => {
     if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
     const { uniforms } = mesh.current!.material as ShaderMaterial, t = time.current;
-    gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uLens!.value.set(...onScreen(LENS));
+    gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uLens!.value.set(...onScreen(LENS)); uniforms.uCorner!.value.set(...corner());
     // It starts across the picture, and comes round.
     uniforms.uAngle!.value = still ? 0.12 : 0.25 + (Math.floor(t * PACE) / PACE / TURN) * Math.PI * 2; uniforms.uPower!.value = Math.min(1, t / WARM_UP) ** 2 * (still ? 0.75 : 1);
     const angle = uniforms.uAngle!.value as number;
+    // How much of a beam goes by the robot, who is on this side of the lens: the lights of the engine do the rest.
+    { const lens = uniforms.uLens!.value as Vector2, [x, y] = feet(), dx = (x - lens.x) / 110, dy = Math.max(0.15, (y - lens.y - 60) / 34), far = Math.hypot(dx, dy), facing = Math.abs(Math.cos(angle) * dx + Math.sin(angle) * dy) / far, level = still ? 1 : Math.round(Math.min(1, Math.max(0, (facing - 0.6) / 0.36)) * 3); if (getWorldState().flags.beam !== level) getWorldState().setFlag("beam", level); }
     for (const [name, across, towards] of LIT) {
       let one = lit.current.get(name); if (!one?.parent) { one = scene.getObjectByName(name); if (!one) continue; lit.current.set(name, one); }
       // Two beams, one on each side: whichever points closer to it.

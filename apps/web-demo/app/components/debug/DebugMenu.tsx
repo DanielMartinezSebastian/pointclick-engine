@@ -18,6 +18,9 @@ export interface DebugMenuProps {
   /** Those carried now. */
   held: () => readonly string[];
   give: (id: string) => void;
+  /** Points of the story to begin from, with everything ready; `?debug=<id>` opens one directly. */
+  moments?: readonly { id: string; label: string }[];
+  begin?: (moment: string) => void;
   /** What helps to repeat the bug: `brief`, in one line; `save`, the whole saved game. */
   state: () => { brief: Record<string, unknown>; save: unknown };
 }
@@ -30,7 +33,7 @@ export function DebugMenu(props: DebugMenuProps) {
   return value === null ? null : <Panel {...props} asked={value} />;
 }
 
-function Panel({ game, rooms, where, go, items, held, give, state, asked: value }: DebugMenuProps & { asked: string }) {
+function Panel({ game, rooms, where, go, items, held, give, moments, begin, state, asked: value }: DebugMenuProps & { asked: string }) {
   const [open, setOpen] = useState(false), [here, setHere] = useState<DebugSpot | null>(null), [note, setNote] = useState(""), [text, setText] = useState("");
   const [carried, setCarried] = useState<readonly string[]>([]), [item, setItem] = useState(""), floor = useDebugFloorStore();
   const latest = useRef({ where, go, held });
@@ -41,9 +44,11 @@ function Panel({ game, rooms, where, go, items, held, give, state, asked: value 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    // A point of the story is the business of the game, that starts there.
+    if (moments?.some(({ id }) => id === value)) return;
     const spot = parseDebug(value);
     if (spot && rooms.some(({ id }) => id === spot.room)) queueMicrotask(() => latest.current.go(spot.room, spot.at));
-  }, [value, rooms]);
+  }, [value, rooms, moments]);
 
   const index = rooms.findIndex(({ id }) => id === here?.room), label = rooms[index]?.label;
   const jump = (id: string | undefined) => { if (id) { setNote(""); setText(""); go(id); } };
@@ -58,6 +63,12 @@ function Panel({ game, rooms, where, go, items, held, give, state, asked: value 
       <button type="button" className={own.tab} aria-expanded={open} onClick={() => setOpen(!open)}>DEBUG {here ? `· ${here.room} · ${here.x}, ${here.y}` : ""}</button>
       {open && (
         <div className={own.panel}>
+          {moments && begin && <label>Momento
+            <select value="" onChange={(e) => { if (e.target.value) { setNote(`Partida nueva: ${moments.find(({ id }) => id === e.target.value)!.label}`); setText(""); begin(e.target.value); } }}>
+              <option value="">Empezar desde…</option>
+              {moments.map(({ id, label: name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>}
           <label>Sala
             <select value={here?.room ?? ""} onChange={(e) => jump(e.target.value)}>
               {index < 0 && <option value={here?.room ?? ""}>{here ? here.room : "Elige una"}</option>}

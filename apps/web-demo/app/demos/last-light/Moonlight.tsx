@@ -1,0 +1,99 @@
+"use client";
+// The moon. Through the round window of the engine room, a shaft of light with the shadow of the bars, down to the floor, in flat steps and with some dust in it. On the pier, wide
+// rays, a pool of light on the deck and glints on the sea. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
+// says how much there is, from 0 to 3).
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { AdditiveBlending, Mesh, NearestFilter, PlaneGeometry, ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
+import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
+import { getCameraFollowOffset, getLivingTime } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
+import { corner, roomNow } from "./screen";
+
+/** Over the room and under whoever is in it: it comes from behind them. */
+const ORDER = -90, /** Times a second that the clouds are looked at. */ LOOKS = 4;
+
+const FRAGMENT = /* glsl */ `
+uniform vec2 uSize, uCorner, uWindow, uFloor;
+uniform float uLight, uTime, uHole;
+/** On the pier there is no window: the moon itself. */
+uniform bool uOpen;
+/** The drawing of the pier, and the first and last rows of the top of its deck. */
+uniform sampler2D uSolid;
+uniform vec2 uRoom, uDeck;
+vec3 ramp(float n) { return n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.060, 0.095, 0.115) : n < 2.5 ? vec3(0.125, 0.185, 0.215) : n < 3.5 ? vec3(0.200, 0.280, 0.310) : vec3(0.320, 0.410, 0.430); }
+/** Whether a line that goes through a point crosses the oval on the floor, with the point before it or inside. */
+bool meets(vec2 q, vec2 dir, float size) { vec2 r = vec2(31.0, 8.0) * size, p = (q - uFloor) / r, w = dir / r; float a = dot(w, w), b = dot(p, w), c = dot(p, p) - 1.0; return c < 0.0 || (b < 0.0 && b * b >= a * c); }
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+/** Out in the open. It asks whether the pier is there. */
+vec3 outside(vec2 q, bool solid) {
+  float dies = 1.0 - 0.85 * smoothstep(110.0, 330.0, q.x);
+  // On the deck, only on top of its planks: nothing on their edge, on the posts or under them.
+  if (solid) { if (q.y < uDeck.x || q.y > uDeck.y) return vec3(0.0); vec2 e = (q - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
+  // The rays come from beyond the upper corner, so that where they are born is never seen, and are gone before the water is reached.
+  vec2 d = q - vec2(-46.0, -58.0); float at = atan(d.y, d.x), lit = (at > 0.44 && at < 0.56) || (at > 0.66 && at < 0.86) || (at > 0.95 && at < 1.05) || (at > 1.14 && at < 1.30) ? 1.0 : 0.0;
+  vec3 light = ramp(lit) * 0.85 * (1.0 - smoothstep(70.0, 146.0, q.y));
+  // Glints that come and go under the moon, a stroke of a few pixels each.
+  if (q.y > 126.0 && q.y < 150.0) { float row = floor(q.y / 3.0), cell = floor(q.x / 7.0), n = hash(row * 57.0 + cell); if (mod(floor(q.y), 3.0) < 1.0 && abs(q.x - uWindow.x) < 14.0 + (q.y - 126.0) * 1.3 && sin(uTime * (0.8 + n) + n * 40.0) > 0.72) light = max(light, ramp(3.0)); }
+  return light * dies;
+}
+void main() {
+  if (uOpen) { vec2 at = floor(vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) + uCorner); gl_FragColor = vec4(outside(at, texture2D(uSolid, vec2(at.x + 0.5, uRoom.y - at.y - 0.5) / uRoom).a > 0.5) * uLight * 0.5, 1.0); return; }
+  vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), q = p + uCorner, way = uFloor - uWindow, d = q - uWindow; float len = length(way), s = dot(d, way) / (len * len), side = (d.x * way.y - d.y * way.x) / len;
+  // A cone that goes from the round opening to the oval it draws on the floor, with its heart and the shadow of its bars: beam and floor are the same light.
+  float wide = length(vec2(31.0 * way.y, 8.0 * way.x)) / len, half_ = mix(uHole, wide, clamp(s, 0.0, 1.0)), light = 0.0; vec2 dir = normalize(q - (uWindow - way * uHole / (wide - uHole))), f = (q - uFloor) / vec2(31.0, 8.0);
+  // It is born on the curve of the opening: inside, there is only the night.
+  bool shaft = s > 0.0 && length(d) > uHole && meets(q, dir, 1.0); float on = dot(f, f);
+  if (shaft) light = meets(q, dir, 0.55) && (on >= 1.0 || on < 0.3025) ? 0.52 : 0.28;
+  if (shaft && (abs(side) < 1.1 || (on < 1.0 && abs(q.y - uFloor.y) < 0.8))) light = on < 1.0 ? 0.28 : 0.0;
+  // Specks of dust, that only shine inside.
+  if (shaft && on >= 1.0) for (float i = 0.0; i < 9.0; i += 1.0) { float life = uTime * (0.035 + 0.02 * hash(i)) + hash(i + 9.0), at = fract(life), off = (hash(i + 20.0) - 0.5) * 1.6; vec2 speck = uWindow + way * (0.22 + 0.73 * at) + vec2(way.y, -way.x) / len * half_ * (off + 0.08 * sin(uTime * 0.7 + i * 2.0)); if (floor(q) == floor(speck) && sin(uTime * 1.3 + i * 4.0) > -0.3) light = 1.0; }
+  gl_FragColor = vec4(ramp(floor(light * 4.0 + 0.5)) * uLight, 1.0);
+}`;
+
+export function Moonlight() { const room = useSceneStore((s) => s.sceneId), moon = MOONS[room]; return moon ? <Light key={room} moon={moon} size={ROOMS[room]!.size} /> : null; }
+
+type Sheet = { width: number; height: number; solid: Uint8Array };
+/** Which pixels of a drawing are there. */
+async function solidOf(url: string): Promise<Sheet> {
+  const image = new Image(); image.src = url; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d")!; context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height); return { width: canvas.width, height: canvas.height, solid: Uint8Array.from({ length: data.length / 4 }, (_, i) => (data[i * 4 + 3]! > 127 ? 1 : 0)) };
+}
+
+/** How much of the moon that is seen is behind the clouds, from 0 to 1: the same clouds, where they are now. */
+function covered({ window: hole, clouds, moon }: Moon, sheets: readonly Sheet[]): number {
+  const { at: [wx, wy], radius } = hole ?? moon, { kit } = roomNow(), [right, up] = getCameraFollowOffset(), t = getLivingTime() / 1000;
+  // A layer that far moves with the camera, and with the wind.
+  const shift = (depth: number): [number, number] => [Math.round(-depth * right / kit.UNIT), Math.round(depth * up / kit.UNIT)], [mx, my] = shift(moon.depth);
+  const belts = sheets.map((sheet, i) => { const { at, depth, drift } = clouds[i]!, [cx, cy] = shift(depth); return { ...sheet, left: at[0] + cx + Math.round(drift * t * sheet.width), top: at[1] + cy }; });
+  let seen = 0, hidden = 0;
+  for (let y = wy - radius; y <= wy + radius; y++) for (let x = wx - radius; x <= wx + radius; x++) {
+    if ((x - wx) ** 2 + (y - wy) ** 2 > radius ** 2 || (x - moon.at[0] - mx) ** 2 + (y - moon.at[1] - my) ** 2 > moon.radius ** 2) continue; seen++;
+    if (belts.some(({ width, height, solid, left, top }) => { const row = y - top; return row >= 0 && row < height && solid[row * width + ((x - left) % width + width) % width] === 1; })) hidden++;
+  }
+  return seen ? hidden / seen : 0;
+}
+
+function solidTexture(url: string): Texture { return new TextureLoader().load(url, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }); }
+
+function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
+  const mesh = useRef<Mesh>(null), sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
+  const { geometry, material } = useMemo(() => ({
+    geometry: new PlaneGeometry(2, 2),
+    material: new ShaderMaterial({ uniforms: { uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } },
+      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAGMENT, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }),
+  }), [moon, size]);
+  useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; geometry.dispose(); (material.uniforms.uSolid!.value as Texture | null)?.dispose(); material.dispose(); }; }, [geometry, material, moon]);
+  useFrame(({ gl }, delta) => {
+    const now = state.current, { uniforms } = mesh.current!.material as ShaderMaterial; now.since += delta;
+    // Half a moon behind a cloud is already a dark room: what is left is the glow around it.
+    if (sheets.current && now.since > 1 / LOOKS) { now.since = 0; now.wanted = Math.max(0.12, 1 - covered(moon, sheets.current) * 1.7); }
+    now.light += (now.wanted - now.light) * Math.min(1, delta * 0.55);
+    // A bulb drowns the moon, and not all at once either.
+    now.room += ((moon.window && getWorldState().flags.power ? 0.2 : 1) - now.room) * Math.min(1, delta * 2.5);
+    gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uCorner!.value.set(...corner()); uniforms.uTime!.value = Math.floor(getLivingTime() / 1000 * 8) / 8;
+    uniforms.uLight!.value = now.light * now.room;
+    const level = Math.round(now.light * 3); if (getWorldState().flags.moon !== level) getWorldState().setFlag("moon", level);
+  });
+  return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={ORDER} frustumCulled={false} raycast={() => null} />;
+}

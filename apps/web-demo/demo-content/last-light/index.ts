@@ -2,7 +2,7 @@
 // bigger, and the camera goes with the robot over them, with the sky, the clouds, the sea and what is close by each at its own pace.
 //
 // Pier: jump the gap, get the oil, open the door -> engine room: the only fuse left is the one of the radio -> lantern room: light it.
-import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneOverlay, type ScenePlane, type SceneSprite, type SceneSpriteAnimation } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneLight, type SceneOverlay, type ScenePlane, type SceneSprite, type SceneSpriteAnimation } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { ROOT } from "./robot";
 import type { TextKey } from "./texts";
@@ -85,7 +85,7 @@ const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, c
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
 // ── The pier ──
-const quay = room(384, 216), { at } = quay, HALL_DOOR = room(384, 216).at(24, 146), TOP_STAIRS = room(352, 198).at(92, 152);
+const quay = room(384, 216), { at } = quay, /** On the very threshold; and down in the hatch, at its front edge. */ HALL_DOOR = room(384, 216).at(21, 140), TOP_STAIRS = room(352, 198).at(47.5, 147.5);
 /** Where the planks are whole under both feet: they splinter some way before the gap. */
 const DECK = 131, WEST_EDGE = 112, EAST_EDGE = 213, RUN_UP = 54;
 /** He takes a run, jumps, and lands on the other side. */
@@ -100,6 +100,9 @@ const BARREL_AT: [number, number] = [244, 129], PUSH = 3, barrel: SceneSprite = 
   const still = (pushed: number): SceneSpriteAnimation => ({ loop: true, frames: [{ image: image("barrel/still"), rect: place(pushed) }] }), hit = (pushed: number): SceneSpriteAnimation => ({ fps: 13, next: `pushed-${pushed + 1}`, frames: Array.from({ length: 7 }, (_, i) => ({ image: image(`barrel/hit-${i}`), rect: place(pushed) })) });
   return { id: "barrel", animation: "pushed-0", baseZ: quay.kit.floorZ(BARREL_AT[1] * quay.scale), animations: { "pushed-0": still(0), "hit-1": hit(0), "pushed-1": still(1), "hit-2": hit(1), "pushed-2": still(2) } };
 })();
+/** The oil can that comes off it: where its drawings go, from the script. */
+const FALL: [number, number][] = [[273, 99], [271, 91], [268, 86], [265, 85], [262, 89], [260, 99], [258, 113], [257, 130], [256, 145], [255, 139], [254, 135], [253, 136], [252, 142], [251, 146], [251, 143], [251, 142], [251, 142], [251, 142], [251, 142], [251, 142], [251, 142]];
+const can: SceneSprite = { id: "can", animation: "hidden", baseZ: quay.kit.floorZ(134 * quay.scale), animations: { hidden: { frames: [] }, fall: { fps: 16, frames: FALL.map(([x, y], i) => ({ image: image(`can/${i}`), rect: quay.rect(x, y, 23, 23) })) } }, when: cond.not(cond.flag("oil.fallen")) };
 const pier: GameSceneConfig = {
   ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(34, 133),
   ground: { ...quay.floor([[8, 125], [308, 125], [308, 135], [8, 135]]), areas: [
@@ -107,13 +110,20 @@ const pier: GameSceneConfig = {
     // Each side on its own: a click on the other one leaves him at the edge instead of nowhere.
     { id: "east", outline: quay.area(EAST_EDGE - 2, 118, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 118, WEST_EDGE + 2, 142), blocked: true, when: cond.flag("pier.east") },
   ] },
-  lighting: { ambient: { color: "#c3d4f2", intensity: 0.92 }, spriteShadows: SHADOWS, lights: [{ id: "moon", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.55, radius: 34, affects: { scenery: false } }] },
-  atmosphere: [HAZE],
-  weather: [{ mist: { color: "#9dbccb", density: 0.13, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.3 }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
+  lighting: { ambient: { color: "#a9bde0", intensity: 0.7 }, spriteShadows: SHADOWS, lights: [
+    { id: "night", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.3, radius: 34, affects: { scenery: false } },
+    // The moon is behind him, on the left: it draws his edge, less and less the closer he is to the lighthouse, while no cloud covers it.
+    ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "point", position: quay.light(40, 10, 112), color: "#b9d2f2", intensity: 0.3, radius: 36, affects: { scenery: false }, when: cond.flag("moon", { gte: n }) })),
+    // And a little of it on his body, on what looks that way.
+    ...[2, 3].map((n): SceneLight => ({ id: `moon-side-${n}`, kind: "point", position: quay.light(-12, 78, 137), color: "#c4d8f4", intensity: 0.26, radius: 21, castShadows: false, affects: { scenery: false }, when: cond.flag("moon", { gte: n }) })),
+  ] },
+  overlays: [1, 2, 3, 4, 5].map((n) => ({ id: `door-${n}`, image: image(`door/${n}`), rect: quay.rect(312, 58, 56, 90), when: cond.flag("door", { equals: n }) })),
+  atmosphere: [{ ...HAZE, exposure: 0.8, saturation: 0.82 }],
+  weather: [{ mist: { color: "#7f9fb2", density: 0.12, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.3 }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
   sprites: [
     rocks(quay, "rocks", 0, 152, 98, 4), rocks(quay, "rocks-small", 1, 100, 95, 3),
     { id: "boat", animation: "afloat", depth: -0.61, animations: { afloat: afloat(quay, "far-west", 203, 94, [38, 29]) } },
-    barrel,
+    barrel, can,
   ],
   planes: [
     ...night(quay, [62, 34], 105, [22, 48]),
@@ -129,10 +139,12 @@ const pier: GameSceneConfig = {
   hotspots: [
     quay.spot({ id: "barrel", name: "name.barrel", box: [224, 86, 262, 131], foot: 129, stand: [271, 131], facing: "west", when: cond.flag("pier.east"), use: [
       branch(cond.flag("oil.taken"), say("pier.dent")),
-      otherwise(...scripted(say("pier.barrel"), ...punch("west", sound("clank"), act.animate("barrel", "hit-1")), act.wait(150), ...punch("west", sound("clank"), act.animate("barrel", "hit-2"), act.setFlag("oil.fallen")), act.wait(450), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
+      otherwise(...scripted(say("pier.barrel"), ...punch("west", sound("clank"), act.animate("barrel", "hit-1")), act.wait(150), ...punch("west", sound("clank"), act.animate("barrel", "hit-2"), act.animate("can", "fall")),
+        // It hits the deck half a second later, and again.
+        act.wait(120), sound("clank"), act.wait(310), sound("click"), act.wait(560), act.setFlag("oil.fallen"), act.wait(250), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
     ] }),
     quay.spot({ id: "door", name: "name.door", box: [262, 52, 304, 121], foot: 122, stand: [283, 126], facing: "north", when: cond.flag("pier.east"), use: [
-      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), ...punch("north", sound("creak")), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
+      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), ...punch("north", sound("creak")), ...[1, 2, 3, 4, 5].flatMap((n) => [act.setFlag("door", n), act.wait(110)]), act.wait(200), act.walkTo(at(283, 119), { straight: true, through: true, pace: 0.7 }), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
       otherwise(...scripted(...punch("north", sound("clank")), act.wait(150), ...punch("north", sound("clank")), act.face("south"), robot("no"), say("pier.rusty"))),
     ] }),
     quay.spot({ id: "gap-east", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [WEST_EDGE, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
@@ -154,22 +166,39 @@ const TURNING = [0, 1, 2, 3, 4, 5].map((i) => image(`wheel-${i}`));
 const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id, image: TURNING[0]!, rect: hall.rect(...WHEEL), animation: { frames: TURNING, fps }, when });
 /** The fuse in its place, as small as it is seen from the room. */
 const FUSE_IN: [number, number, number, number] = [209, 98, 11, 4];
+/** A moon, where its light falls and the clouds that go by it. `window`: the hole it comes in by; without one, it is out in the open. In pixels of the room. */
+export type Moon = { window?: { at: [number, number]; radius: number }; /** Out in the open: the drawing it falls on, and the rows of it that are lit. */ deck?: { image: string; rows: [number, number] }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
+const MOON = { window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [262, 64], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
+export const MOONS: Record<string, Moon> = {
+  [ENGINE_ROOM]: MOON,
+  [PIER]: { deck: { image: image("pier"), rows: [145, 167] }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
+};
+const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] / hall.scale, 139), MOON_TO = hall.at(MOON.floor[0] / hall.scale, MOON.floor[1] / hall.scale);
+/** The door of the fuse box swings through `box`, from 0 to 5. */
+const BOX_OPEN = cond.flag("box", { equals: 5 });
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
-  lighting: { ambient: { color: "#a9c0dc", intensity: 0.78 }, spriteShadows: SHADOWS, lights: [
+  lighting: { ambient: { color: "#93a9c8", intensity: 0.5 }, spriteShadows: SHADOWS, lights: [
     { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.7, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
+    // It comes from behind him: it only draws his edge (`rimLight`), and sends his shadow forwards.
+    ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.42, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
+    // With the bulb, the whole room comes back.
+    { id: "warmth", kind: "point", position: hall.light(161, 74, 160), color: "#ffcf9a", intensity: 0.42, radius: 34, hardness: 0.6, castShadows: false, when: cond.flag("power") },
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
   atmosphere: [HAZE],
-  overlays: [{ id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
+  overlays: [{ id: "box-shut", image: image("box/room"), rect: hall.rect(196, 68, 54, 58), when: cond.not(BOX_OPEN) }, { id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
   planes: [
     // One sky for the door and another one for the window, with its moon.
     ...night(hall, [130, 60], 127, [50, 70]).filter(({ id }) => id !== "clouds-near" && !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
-    front("engine-room"), near(hall, "near-engine", 0.42),
+    // The mist of the pier comes up to the door.
+    { id: "mist-door", image: image("mist-near"), rect: hall.rect(-60, 92, LONG, 40), depth: -0.5, group: OUTSIDE, receivesLight: false, drift: [0.006, 0] }, { id: "mist-step", image: image("mist-pier"), rect: hall.rect(-60, 114, LONG, 58), depth: -0.25, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
+    front("engine-room"),
+    near(hall, "near-engine", 0.42),
     thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [56, 47], 139), thing(hall, "stool", "stool", 265, 156, [24, 24]),
   ],
-  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN)))],
+  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN)))],
   hotspots: [
     hall.spot({ id: "stool", name: "name.stool", box: [250, 128, 280, 157], foot: 156, stand: [244, 156], facing: "east", use: [otherwise(say("room.stool"))] }),
     hall.spot({ id: "generator", name: "name.generator", box: [58, 58, 162, 138], foot: 139, stand: [118, 145], facing: "north", use: [
@@ -182,8 +211,8 @@ const engineRoom: GameSceneConfig = {
       otherwise(...scripted(act.wait(200), act.changeScene(FUSE_BOX, BESIDE, { transition: "fade", ms: 280 }))),
     ] }),
     hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
-    hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [292, 147], facing: "north", use: [
-      branch(cond.flag("power"), ...scripted(act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
+    hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [278, 146], facing: "north", use: [
+      branch(cond.flag("power"), ...scripted(act.animate("player", "climb-up"), act.wait(620), pose("below"), act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
     hall.spot({ id: "outside", name: "name.outside", box: [2, 36, 54, 142], foot: 143, stand: [24, 146], facing: "south", use: [otherwise(say("room.outside"))] }),
   ],
@@ -195,28 +224,32 @@ const CLIPS: [number, number] = [153, 81], FUSE: [number, number] = [56, 18];
 const fuseAt = (up: number, aside = 0): SceneSpriteAnimation["frames"][number] => ({ image: image("fuse-close"), rect: detail.rect(CLIPS[0] - FUSE[0] / 2 + aside, CLIPS[1] - FUSE[1] / 2 - up, ...FUSE) });
 const back = (...more: Action[]): Action[] => [act.changeScene(ENGINE_ROOM, AT_THE_BOX, { transition: "fade", ms: 280 }), ...more];
 /** Something that is used from where one looks: nobody walks to it. */
-const seen = (id: string, name: TextKey, [x0, y0, x1, y1]: Spot["box"], use: Branch[]): GameSceneHotspot => ({ id, label: name, ...detail.kit.boxOver(x0, y0, x1, y1, 170), verbs: { use } });
+const seen = (id: string, name: TextKey, [x0, y0, x1, y1]: Spot["box"], use: Branch[], when?: Condition): GameSceneHotspot => ({ id, label: name, ...detail.kit.boxOver(x0, y0, x1, y1, 170), verbs: { use }, ...(when ? { visibleWhen: when } : {}) });
+/** The latch, the creak, and the door out of the way. */
+const openBox: Action[] = [sound("click"), act.wait(220), sound("creak"), ...[1, 2, 3, 4, 5].flatMap((n) => [act.setFlag("box", n), act.wait(n === 1 ? 170 : 95)]), act.wait(250)];
 const fuseBox: GameSceneConfig = {
   ...detail.base, camera: undefined, id: FUSE_BOX, label: "scene.fuse-box", background: image("fuse-box"), playerSpawn: BESIDE,
   ground: detail.floor([[20, 160], [300, 160], [300, 178], [20, 178]]),
-  lighting: { ambient: { color: "#a9c0dc", intensity: 0.86 }, lights: [{ id: "spark", kind: "point", position: detail.light(...CLIPS, 170), color: "#d8f0ff", intensity: 1.6, radius: 9, when: cond.flag("fuse.spark") }] },
+  lighting: { ambient: { color: "#a9c0dc", intensity: 0.72 }, lights: [{ id: "spark", kind: "point", position: detail.light(...CLIPS, 170), color: "#d8f0ff", intensity: 1.6, radius: 9, when: cond.flag("fuse.spark") }] },
+  overlays: [0, 1, 2, 3, 4].map((n) => ({ id: `box-${n}`, image: image(`box/${n}`), rect: detail.rect(0, 0, 320, 180), when: n ? cond.flag("box", { equals: n }) : cond.not(cond.any(...[1, 2, 3, 4, 5].map((k) => cond.flag("box", { equals: k })))) })),
   sprites: [
     { id: "fuse", animation: "out", animations: { out: { frames: [] }, in: { fps: 14, next: "placed", frames: [fuseAt(46, 6), fuseAt(34, 5), fuseAt(24, 3), fuseAt(15, 2), fuseAt(8, 1), fuseAt(3), fuseAt(-2), fuseAt(-1), fuseAt(0)] }, placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.not(cond.flag("fused")) },
     { id: "fuse-placed", animation: "placed", animations: { placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.flag("fused") },
     // The front of the clips, that holds it.
-    { id: "clips", animation: "still", animations: { still: { loop: true, frames: [{ image: image("fuse-clips"), rect: detail.rect(126, 71, 53, 20) }] } } },
+    { id: "clips", animation: "still", animations: { still: { loop: true, frames: [{ image: image("fuse-clips"), rect: detail.rect(126, 71, 53, 20) }] } }, when: BOX_OPEN },
   ],
   onEnter: [
-    branch(cond.flag("fused"), act.wait(300), say("room.fused")), branch(cond.hasItem("fuse"), act.wait(300), say("box.here")),
+    branch(cond.flag("fused"), act.wait(300), say("room.fused")), branch(cond.not(BOX_OPEN), act.wait(300), say("box.shut")), branch(cond.hasItem("fuse"), act.wait(300), say("box.here")),
     otherwise(act.wait(300), act.setFlag("fuse.needed"), say("room.fuse")),
   ],
   hotspots: [
+    seen("latch", "name.latch", [74, 4, 228, 160], [branch(cond.hasItem("fuse"), ...scripted(...openBox, say("box.here"))), otherwise(...scripted(...openBox, act.setFlag("fuse.needed"), say("room.fuse")))], cond.not(BOX_OPEN)),
     seen("clips", "name.clips", [108, 38, 198, 128], [
       branch(cond.flag("fused"), say("room.fused")),
       branch(cond.hasItem("fuse"), ...scripted(act.removeItem("fuse"), act.animate("fuse", "in", { wait: true }), sound("click"), act.wait(120), act.setFlag("fused"), sound("zap"), act.setFlag("fuse.spark"), act.wait(90), act.setFlag("fuse.spark", false), act.wait(90), act.setFlag("fuse.spark"), act.wait(60), act.setFlag("fuse.spark", false), act.wait(500), say("room.fits"),
         ...back(act.wait(400), act.face("south"), robot("thumbs-up")))),
       otherwise(say("room.fuse")),
-    ]),
+    ], BOX_OPEN),
     seen("back", "name.back", [0, 0, 320, 180], [otherwise(...scripted(...back()))]),
   ],
 };
@@ -242,11 +275,11 @@ function from(start: string): typeof CAPTAIN_NODES {
 const captain = ["call", "again", "only"].map((start) => dialogue.define(`captain.${start}`, start, ...from(start)));
 
 // ── The lantern room ──
-const top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, AWAY = 44;
+const top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, /** Until the last of her stern is out of the picture. */ AWAY = 46;
 const eastwards = afloat(top, "near-east", ...SHIP_AT, SHIP);
 /** On seeing the light she comes about, and then goes out to sea. */
 const turning: SceneSpriteAnimation = { fps: 2.5, loop: false, next: "east", frames: Array.from({ length: TURN }, (_, i) => ({ image: image(`ship/near-turn-${i}`), rect: top.on(...SHIP_AT, SHIP) })) };
-const leaving: SceneSpriteAnimation = { fps: 5, loop: false, frames: Array.from({ length: AWAY }, (_, i) => { const { image: drawn, rect: [x, y, w, h] } = eastwards.frames[i % eastwards.frames.length]!; return { image: drawn, rect: [x + (i * 3) / top.size[0], y, w, h] }; }) };
+const leaving: SceneSpriteAnimation = { fps: 7, loop: false, frames: Array.from({ length: AWAY }, (_, i) => { const { image: drawn, rect: [x, y, w, h] } = eastwards.frames[i % eastwards.frames.length]!; return { image: drawn, rect: [x + (i * 3) / top.size[0], y, w, h] }; }) };
 const lit = cond.flag("lens");
 /** The lever leans more in each of its five positions. It is pulled, and it stays or it springs back. */
 const LEVER: [number, number, number, number] = [229, 90, 31, 28], leaning = (n: number) => cond.flag("lever", { equals: n }), lean = (...positions: number[]): Action[] => positions.flatMap((n) => [act.setFlag("lever", n), act.wait(45)]);
@@ -258,7 +291,9 @@ const lanternRoom: GameSceneConfig = {
   ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
   lighting: { ambient: { color: "#b3c4e2", intensity: 0.8 }, spriteShadows: SHADOWS, lights: [
     { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.6, radius: 22, affects: { scenery: false }, when: cond.not(lit) },
-    { id: "lens", kind: "point", position: top.light(161, 78, 150), color: "#ffe2a0", intensity: 0.6, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
+    { id: "lens", kind: "point", position: top.light(161, 78, 142), color: "#ffe2a0", intensity: 0.4, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
+    // A beam that goes by him: from behind, only on his edge; from the side, on what looks that way.
+    ...[1, 2, 3].map((n): SceneLight => ({ id: `beam-${n}`, kind: "point", position: top.light(161, 84, 142), color: "#ffe2a4", intensity: 0.3, radius: 24, affects: { scenery: false }, when: cond.flag("beam", { gte: n }) })),
     { id: "flicker", kind: "point", position: top.light(161, 78, 150), color: "#ffcf80", intensity: 0.6, radius: 10, when: cond.all(cond.flag("lens.trying"), cond.not(lit)) },
   ] },
   atmosphere: [HAZE],
@@ -270,13 +305,13 @@ const lanternRoom: GameSceneConfig = {
     ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
   ],
-  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
+  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), act.wait(350), pose("standing"), robot("climb-out"), act.walkTo(top.at(48, 158), { straight: true, through: true }), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
   hotspots: [
     top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [224, 149], facing: "north", when: cond.not(lit), use: [otherwise(...scripted(
       ...punch("north", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(180), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
       act.face("north"), ...punch("north", ...PULL, sound("clank"), act.setFlag("lens.trying")), act.wait(120), act.setFlag("lens.trying", false), ...RELEASE, say("top.now"), ...punch("north", ...PULL, sound("clank")), act.wait(100), sound("zap"), act.setFlag("lens"), sound("success"), act.wait(900),
       act.face("south"), robot("hop"), say("top.light"), act.walkTo(top.at(262, 158)), act.face("north"), act.wait(1200), act.animate("ship", "turning"), say("top.turns"), sound("horn"), act.wait(1500), act.setFlag("ship.signals"), sound("blink"), act.wait(1600), say("top.signals"), act.wait(1600), act.setFlag("ship.signals", false), say("top.thanks"),
-      act.animate("ship", "leaving"), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(1800), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), robot("sit-down"), pose("sitting"), act.wait(900), act.emit(END),
+      act.animate("ship", "leaving"), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(900), robot("wave-east"), act.wait(2600), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), robot("sit-down"), pose("sitting"), act.wait(900), act.emit(END),
     ))] }),
     top.spot({ id: "lens", name: "name.lens", box: [120, 8, 202, 142], foot: 142, stand: [161, 149], facing: "north", use: [otherwise(say("top.lens"))] }),
     top.spot({ id: "hatch", name: "name.hatch", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", use: [otherwise(act.face("south"), say("top.hatch"))] }),

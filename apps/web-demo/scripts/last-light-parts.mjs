@@ -28,6 +28,21 @@ export async function withoutLever(painting, holes) {
 /** With the lever leaning so many degrees. */
 export async function withLever({ painting, holes }, lean) { const input = svg(lever(lean) + knob(lean)); return { painting: await sharp(painting).composite([{ input }]).png().toBuffer(), holes: await sharp(holes).composite([{ input }]).png().toBuffer() }; }
 
+// ── The door of the fuse box ──
+/** The leaf in the painting with the box closed, its hinges at the right, and how far the camera is, in widths of the leaf. */
+const LEAF = { x0: 407, y0: 62, x1: 1104, y1: 738 }, NEAR = .17; export const SWINGS = [24, 48, 70, 87];
+/** The box half open: `open` is the painting of the box open and `closed` that of the box closed. The leaf comes towards the viewer, taller at its free edge, and shows what is behind. */
+export async function swung(open, closed, angle) {
+  const read = async (image) => (await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true })), a = (await read(open)).data, { data: b, info: { width, height } } = await read(closed), out = Buffer.from(a), turn = angle * Math.PI / 180, c = Math.cos(turn), s = Math.sin(turn), wide = LEAF.x1 - LEAF.x0, middle = (LEAF.y0 + LEAF.y1) / 2, dark = .62 + .38 * c;
+  // To the right of the box, the wall without the open door.
+  for (let y = 0; y < height; y++) for (let x = 1146; x < width; x++) b.copy(out, (y * width + x) * 3, (y * width + x) * 3, (y * width + x) * 3 + 3);
+  for (let y = 0; y < height; y++) for (let x = 0; x <= LEAF.x1; x++) {
+    const away = (LEAF.x1 - x) / wide, u = away / (c + away * NEAR * s); if (u < 0 || u > 1) continue; const grown = 1 / (1 - NEAR * u * s), sy = Math.round(middle + (y - middle) / grown), sx = Math.round(LEAF.x1 - u * wide); if (sy < LEAF.y0 || sy > LEAF.y1) continue;
+    const i = (y * width + x) * 3, j = (sy * width + sx) * 3, rim = u > 1 - .012 / Math.max(.12, c); for (let k = 0; k < 3; k++) out[i + k] = rim ? [16, 28, 33][k] : Math.round(b[j + k] * dark);
+  }
+  return sharp(out, { raw: { width, height, channels: 3 } }).png().toBuffer();
+}
+
 // ── The clips ──
 /** The middle of each clip, that of the fuse, and how much of it they take. */
 const CLIPS = [656, 871], MIDDLE = 403, REACH = 47, HALF = 21;
