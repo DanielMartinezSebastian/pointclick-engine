@@ -9,6 +9,7 @@ export { readLightingFrame, RuntimeLightHalos, sceneHaloOcclusion } from "./ligh
 export { setRuntimeLights, getRuntimeLights } from "./lighting/runtimeLights";
 export { useSpriteLightTint } from "./lighting/spriteTint";
 export { actorRenderOrder, getCameraFollowOffset } from "./scene/cameraFollow";
+export { getLivingTime } from "./scene/livingClock";
 export { selectClip, resolveCharacterSprites, listCharacterAnimations, toSpriteAnimation } from "./sprite/character";
 export { buildSpeakingAnimation } from "./sprite/speakingAnimation";
 export { NpcSprite } from "./sprite/NpcSprite";

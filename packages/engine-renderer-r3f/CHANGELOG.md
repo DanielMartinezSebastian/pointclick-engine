@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Using something while still walking to an earlier click no longer sends the player back to that click afterwards.
 - Going between two scenes with the same background image no longer waits for the curtain's limit of six seconds.
 
 ### Added
 
+- `/advanced`: `getLivingTime`, the clock of what drifts and flows, to go with it.
 - Scene sprites have a name in the Three.js scene (`scene-sprite:<id>`), for effects of your own on them.
 - `CharacterClip.foot`: how many pixels of the image are below the feet, in pixel art. Characters drawn from above stand on their shadow.
 - `spriteShadows.contactSize` and `contactSoftness`: a smaller contact shadow, and one without a visible edge.

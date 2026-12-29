@@ -747,6 +747,8 @@ export function PlayerRuntime({
     });
   }, [cancelTarget, clearPressedKeys, sceneId, respawnSignal, setPlayerPosition]);
 
+  // So does a walk of a script: otherwise, once over, they would go back to where the last click sent them.
+  useEffect(() => { if (playerWalkingState?.isActive) cancelTarget(); }, [playerWalkingState, cancelTarget]);
   // Treading on an area with a script cuts the walk that a click had asked for.
   useEffect(() => getGameRuntime()?.on("ground:areaEntered", ({ interrupts }) => { if (interrupts) cancelTarget(); }), [cancelTarget]);
 
