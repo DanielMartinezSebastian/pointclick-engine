@@ -19,7 +19,9 @@ async function read(limit = 90000) {
   }
   throw new Error(`it does not end: ${JSON.stringify(await status())}`);
 }
-const touch = async (x, y) => { const r = await page.getByTestId("last-light").boundingBox(); await page.mouse.click(r.x + x / 320 * r.width, r.y + y / 180 * r.height); await page.waitForTimeout(500); };
+/** Places are those of the paintings, at 320 x 180; the rooms are bigger, and the camera moves over them. */
+const SCALE = { pier: 1.2, "engine-room": 1.2, "lantern-room": 1.1 }, spotOf = async (x, y) => { const r = await page.getByTestId("last-light").boundingBox(), k = SCALE[(await status()).scene], [left, top] = await page.evaluate(() => window.lastLightCorner()); return [r.x + Math.min(318, Math.max(2, x * k - left)) / 320 * r.width, r.y + Math.min(178, Math.max(2, y * k - top)) / 180 * r.height]; };
+const touch = async (x, y) => { await page.mouse.click(...await spotOf(x, y)); await page.waitForTimeout(500); };
 /** Uses something, and waits for him to get there and finish. */
 async function use(x, y) { await touch(x, y); for (let i = 0; i < 80; i++) { const s = await status(); if (s.speech === "on" || s.locked === "true" || s.walking !== "true") break; await page.waitForTimeout(120); } await page.waitForTimeout(300); return read(); }
 /** The page is drawn before it listens. */
@@ -42,8 +44,8 @@ try {
   await page.getByRole("button", { name: "Otra vez" }).click(); await page.waitForTimeout(1500); assert.equal((await status()).scene, "pier"); pass("it can be played again"); await page.close();
 
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB" }); page = await phone.newPage(); watch(page); await page.goto(`${base}/demos/last-light?test`); await begin("Start"); await page.waitForTimeout(2500); assert((await read()).some((l) => /coming/.test(l)));
-  const r = await page.getByTestId("last-light").boundingBox(), spot = [r.x + 90 / 320 * r.width, r.y + 131 / 180 * r.height]; assert(spot[0] > 0 && spot[0] < page.viewportSize().width); await page.touchscreen.tap(...spot); await page.waitForTimeout(2500); await shot("phone");
-  const tap = async (x, y) => { const r = await page.getByTestId("last-light").boundingBox(); await page.touchscreen.tap(r.x + x / 320 * r.width, r.y + y / 180 * r.height); }, inside = async (what) => { const b = await what.boundingBox(), v = page.viewportSize(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + 1 && b.y + b.height <= v.height + 1; };
+  const spot = await spotOf(90, 131); assert(spot[0] > 0 && spot[0] < page.viewportSize().width); await page.touchscreen.tap(...spot); await page.waitForTimeout(2500); await shot("phone");
+  const tap = async (x, y) => page.touchscreen.tap(...await spotOf(x, y)), inside = async (what) => { const b = await what.boundingBox(), v = page.viewportSize(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + 1 && b.y + b.height <= v.height + 1; };
   await tap(140, 124); await page.locator("[class*=speech]").waitFor(); await page.waitForTimeout(500); assert(await inside(page.locator("[class*=speech]"))); await shot("phone-speech"); await read(); assert.equal((await status()).flags["pier.east"], true); pass("with a finger, the jump");
   await page.evaluate(() => { void window.lastLight.runScript([{ setFlag: "room.seen" }, { changeScene: "engine-room" }, { wait: 1500 }, { startDialogue: "captain.call" }], { lane: "test" }); }); await page.getByRole("option").first().waitFor(); await page.waitForTimeout(900);
   for (const one of await page.getByRole("option").all()) assert(await inside(one)); assert(await inside(page.locator("[class*=speech]"))); await shot("phone-radio"); await page.getByRole("option").first().tap(); await page.waitForTimeout(500); await page.getByRole("option").last().tap(); await read();

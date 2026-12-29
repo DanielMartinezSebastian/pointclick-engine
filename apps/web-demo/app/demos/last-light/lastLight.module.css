@@ -7,7 +7,7 @@
 .room { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #050b14; isolation: isolate; }
 .room canvas { image-rendering: pixelated; touch-action: none; }
 .room[data-pointing] { cursor: pointer; }
-.poster { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
+.poster { position: absolute; inset: 0; background-position: center; background-size: 1536px 864px, 1792px 1008px; image-rendering: pixelated; }
 
 /* Sizes in CSS pixels of the room: four for each pixel of the game. */
 .speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: 40px; line-height: 38px; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
@@ -15,7 +15,7 @@
 .pointed, .name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: 32px; line-height: 32px; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
 .name { transform: translate(-50%, -50%); padding: 2px 10px; background: #0a1420d9; text-shadow: none; }
 /* The lamp of the ship: short, long. */
-.signal { position: absolute; z-index: 400; left: 1092px; top: 300px; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
+.signal { position: absolute; z-index: 400; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
 @keyframes signal { 0%, 14%, 40%, 54% { opacity: 1; } 8%, 34%, 48%, 88% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
 

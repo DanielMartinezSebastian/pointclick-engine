@@ -25,3 +25,22 @@ Output: `raw/last-light/<id>/v1.png` and `v2.png`.
 ## lantern-room
 
 > The lantern room at the top of the lighthouse: a round glass room at night, with tall window panes in thin dark iron frames all around, a low cream-stone wall under them and a domed iron ceiling. Through the glass, a dark sea with a flat horizon at 42 percent of the picture height, storm clouds opening, and black jagged rocks at the lower left. The sea to the right of the centre is empty and simple. In the middle of the room, between 38 and 60 percent of the width, a great Fresnel lens taller than a person, with concentric glass prisms like a beehive in a brass frame, switched off, on a round brass pedestal that stands on the floor at 72 percent of the height. Next to it, between 65 and 71 percent of the width, a waist-high brass control box with one big lever, standing on the floor. At the left, between 7 and 18 percent of the width, the opening in the floor with the iron handrail of the spiral staircase that comes up. The floor is dark riveted metal, from 70 percent of the height to the bottom edge, empty in front of the lens from side to side.
+
+# The Last Light: layers for the parallax
+
+Made from the approved paintings (`raw/last-light/pier/v1.png`, `engine-room/v1.png`, `lantern-room/v1.png`). One variant of each. The magenta is `#ff00ff`, flat, without
+gradients or shadows on it; no other thing in the picture is magenta or pink. Same style block as above for the new ones. Landscape 16:9.
+
+## Edits: the same picture, pixel for pixel in the same place, with something replaced by flat magenta
+
+- `pier-front` (edit of the pier): replace the whole sky, clouds, moon, sea and distant rocks, also what is seen through the gap and under the deck, with flat magenta. The pier, its posts, the lighthouse and the rocky islet at the right stay exactly as they are.
+- `engine-front` (edit of the engine room): replace what is seen through the open doorway and through the panes of the round window with flat magenta. Everything else stays exactly as it is, also the cross bars of the window.
+- `lantern-front` (edit of the lantern room): replace what is seen through all the glass panes (sky, moon, clouds, sea, rocks) with flat magenta. Iron bars, roof, wall, lens, control box, stairs and floor stay exactly as they are.
+- `pier-far` (edit of the pier): remove the pier, the posts, the lighthouse, the islet, the rocks and every cloud. Only a clear night sky with its big pale moon in the same place, and the open sea with its long low waves from the same horizon down to the bottom edge.
+
+## New: loose pieces on flat magenta
+
+- `clouds`: five long, torn storm clouds seen from the side, one below another with plenty of magenta between them, each one between 50 and 80 percent of the picture width, flat teal and ink-blue tones with a pale edge lit by the moon from the upper left. Nothing else.
+- `sea-rocks`: three groups of black jagged rocks sticking out of the sea, with a thin line of pale foam at their base, side by side with plenty of magenta between them. Flat bottom edge. Nothing else.
+- `near-pier`: four things for the foreground, very dark, almost silhouettes with a thin cold rim light from the upper left, side by side without touching: a thick mooring post with rope wound around it, a heap of jagged wet rocks with a few blades of grass, a hanging fishing net with two glass floats, a tilted post with a chain.
+- `near-inside`: four things for the foreground, very dark, almost silhouettes with a thin warm rim light, side by side without touching: a thick vertical pipe with a big valve wheel, two hanging chains with a hook, the back of an old wooden chair with a coat, a brass telescope on its tripod.

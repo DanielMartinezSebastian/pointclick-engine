@@ -21,9 +21,9 @@ it("every text is in both languages, and they are not the same", () => {
 
 it("every drawing exists, and goes at its size: a pixel of the picture is one of the game", () => {
   for (const scene of LAST_LIGHT.scenes!) {
-    expect(sizeOf(scene.background)).toEqual(FRAME);
-    const drawn = [...(scene.planes ?? []).map(({ image, rect }) => ({ image: image!, rect: rect! })), ...(scene.sprites ?? []).flatMap(({ animations }) => Object.values(animations).flatMap(({ frames }) => frames.map(({ image, rect }) => ({ image, rect: rect! }))))];
-    for (const { image, rect: [x, y, w, h] } of drawn) { expect([Math.round(w * FRAME[0]), Math.round(h * FRAME[1])], image).toEqual(sizeOf(image)); for (const n of [x * FRAME[0], y * FRAME[1]]) expect(Math.abs(n - Math.round(n)), image).toBeLessThan(1e-6); }
+    const [width, height] = scene.pixelArt!.frame; expect(sizeOf(scene.background)[0]! / sizeOf(scene.background)[1]!).toBeCloseTo(width / height); expect(width >= FRAME[0] && height >= FRAME[1]).toBe(true);
+    const drawn = [...(scene.overlays ?? []).flatMap(({ image, animation, rect }) => [image, ...(animation?.frames ?? [])].map((one) => ({ image: one, rect: rect! }))), ...(scene.planes ?? []).map(({ image, rect = [0, 0, 1, 1] }) => ({ image: image!, rect })), ...(scene.sprites ?? []).flatMap(({ animations }) => Object.values(animations).flatMap(({ frames }) => frames.map(({ image, rect }) => ({ image, rect: rect! }))))];
+    for (const { image, rect: [x, y, w, h] } of drawn) { expect([Math.round(w * width), Math.round(h * height)], image).toEqual(sizeOf(image)); for (const n of [x * width, y * height]) expect(Math.abs(n - Math.round(n)), image).toBeLessThan(1e-6); }
   }
   for (const image of robotImages()) expect(existsSync(file(image)), image).toBe(true);
 });

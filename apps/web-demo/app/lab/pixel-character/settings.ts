@@ -31,7 +31,7 @@ export const PATTERNS = {
 } as const;
 
 export const SHEETS = { none: "No: es un solo dibujo", grid: "En cuadrícula", pieces: "Dibujos sueltos" } as const;
-export const SIZES = [16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 320];
+export const SIZES = [16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 320, 352, 384, 448];
 
 export const MOTIONS = {
   none: "Ninguno", spin: "Girar sobre sí mismo", sway: "Mecerse", bounce: "Botar", float: "Flotar", shake: "Temblar",
