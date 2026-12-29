@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Scene sprites have a name in the Three.js scene (`scene-sprite:<id>`), for effects of your own on them.
 - `CharacterClip.foot`: how many pixels of the image are below the feet, in pixel art. Characters drawn from above stand on their shadow.
 - `spriteShadows.contactSize` and `contactSoftness`: a smaller contact shadow, and one without a visible edge.
 - Planes that drift (`ScenePlane.drift`) and scene sprites in far layers (`SceneSprite.depth`).

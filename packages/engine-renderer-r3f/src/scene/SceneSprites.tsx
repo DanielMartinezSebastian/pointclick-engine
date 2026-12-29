@@ -218,5 +218,5 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   // The same axis of order as the planes: with `baseZ`, right before an actor at that z.
   const planes = useSceneStore((s) => s.scene.planes);
   const renderOrder = spriteRenderOrder(sprite, index, planes);
-  return <mesh ref={meshRef} geometry={UNIT_PLANE} material={material} renderOrder={renderOrder} frustumCulled={false} raycast={() => null} visible={false} />;
+  return <mesh ref={meshRef} name={`scene-sprite:${sprite.id}`} geometry={UNIT_PLANE} material={material} renderOrder={renderOrder} frustumCulled={false} raycast={() => null} visible={false} />;
 }
