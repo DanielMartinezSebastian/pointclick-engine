@@ -4,6 +4,7 @@ import { Jersey_15 } from "next/font/google";
 import {
   captureSnapshot,
   createSaveSlots,
+  getInputLockState,
   getSceneState,
   type CutsceneSequence,
   type GameRuntime,
@@ -20,6 +21,7 @@ import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../de
 import { bassAhead } from "../../../demo-content/bass-full/ahead";
 import { installBassAlarm } from "../../../demo-content/bass-full/alarm";
 import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
+import { bassAt, bassRooms, pixelOf, roomNumber } from "../../../demo-content/bass-full/debug";
 import { installBassFurnace } from "../../../demo-content/bass-full/furnace";
 import { installBassMachine } from "../../../demo-content/bass-full/machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "../../../demo-content/bass-full/machineVisuals";
@@ -31,6 +33,7 @@ import { musicUrl } from "../../../demo-content/bass-full/sky/load";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
 import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
+import { DebugMenu } from "../../components/debug/DebugMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
@@ -230,6 +233,13 @@ export default function BassAdventure() {
       ] });
   };
 
+  const debugRooms = useMemo(() => bassRooms(t.place), [t]);
+  const debugGo = (room: string, at?: [number, number]) => {
+    const runtime = stage === "game" ? runtimeRef.current : null;
+    runtime?.emit({ type: "custom", name: SKY_SAVE });
+    const snapshot = bassAt(room, at, runtime ? captureSnapshot() : null);
+    if (snapshot) begin(new Map([[SAVE_STORAGE_KEY, JSON.stringify(snapshot)]]), true, played());
+  };
   const content = useMemo(() => {
     const memory = session?.memory ?? new Map<string, string>();
     return { ...GAME.content, storage: { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); }, removeItem: (key: string) => { memory.delete(key); } } };
@@ -341,6 +351,9 @@ export default function BassAdventure() {
         </MenuLayer>
       ))}
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.cancel} onCancel={() => setQuestion(null)} /></MenuLayer>}
+      <DebugMenu game="BASS" rooms={debugRooms} go={debugGo}
+        where={() => (stage === "game" && runtimeRef.current ? { room: roomNumber(getSceneState().sceneId), ...pixelOf(getSceneState().playerPosition) } : null)}
+        state={() => ({ brief: { idioma: lang, bloqueado: getInputLockState().inputLocked, pausa: paused, vista: preferences.fillView ? "llena" : "entera" }, save: stage === "game" && runtimeRef.current ? captureSnapshot() : null })} />
       <BassCursor />
     </div>
   );

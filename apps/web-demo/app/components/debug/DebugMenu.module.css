@@ -1,0 +1,12 @@
+.debug { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: calc(env(safe-area-inset-left) + 8px); z-index: 2000; width: max-content; max-width: calc(100vw - 16px); font: 14px/1.35 system-ui, sans-serif; color: #fff; }
+.debug button, .debug select, .debug textarea { font: inherit; color: inherit; border: 1px solid #ffffff55; border-radius: 6px; background: #26313f; }
+.debug button { min-height: 40px; padding: 0 12px; }
+.debug button:disabled { opacity: 0.45; }
+.debug .tab { display: block; min-height: 32px; background: #b3261ee6; font-weight: 700; white-space: nowrap; }
+.panel { display: grid; gap: 8px; width: 330px; max-width: 100%; margin-top: 4px; padding: 12px; border-radius: 8px; background: #10151cf2; }
+.panel label { display: grid; gap: 4px; }
+/* 16 px: con menos, iOS amplía la página al tocarlo. */
+.panel select { width: 100%; min-height: 40px; font-size: 16px; }
+.panel textarea { width: 100%; user-select: text; }
+.panel p { margin: 0; color: #cfd8e3; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

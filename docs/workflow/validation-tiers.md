@@ -59,3 +59,9 @@ estas ejecuciones; valores exactos y logs en [C-011](../agents/codex/reports/C-0
 
 La última pasada de C-011 fue `smoke-adventure.mjs` en modo normal (62/62).
 `smoke-offline-font.mjs` también pasó con escritura normal y red externa bloqueada.
+
+## Contar un fallo de BASS o Queen
+
+Con `?debug` en la dirección (`/demos/bass?debug`, `/demos/queen?debug`) sale un botón con la sala y el sitio del protagonista. Abierto, salta a cualquier sala
+y copia un informe con un enlace que vuelve al mismo punto (`?debug=18,150,136`); «Copiar con la partida» añade todo lo hecho hasta ahí. No toca las
+partidas guardadas. Lo comprueba `npm run smoke:debug` (con `<url> all`, abre todas las salas).

@@ -2,11 +2,13 @@
 // *Flight of the Amazon Queen*: portada, partida y menús.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion } from "../../components/game-menu/GameMenu";
+import { DebugMenu } from "../../components/debug/DebugMenu";
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
 import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
 import { useFullscreen, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { placeName } from "../../../demo-content/queen/places";
+import { ROOMS } from "../../../demo-content/queen";
 import { SAVE_FORMAT, type Saved } from "../../../demo-content/queen/director";
 import { loadWords, type Words } from "../../../demo-content/queen/words";
 import { GameScreen, type GameHandle } from "./GameScreen";
@@ -39,7 +41,9 @@ export default function Queen() {
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   useEffect(() => { queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
-  const begin = (start: Game | null, intro = false) => { voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
+  /** Tras saltar de sala con el menú de depuración, la partida automática no se toca. */
+  const jumped = useRef(false);
+  const begin = (start: Game | null, intro = false, jump = false) => { jumped.current = jump; voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
     const actions = [{ label: t.withIntro, primary: true, run: () => begin(null, true) }, { label: t.straight, run: () => begin(null) }];
     setQuestion({ title: t.newGame, text: auto ? t.lose : t.english, actions });
@@ -49,7 +53,12 @@ export default function Queen() {
     if (!now || now.busy()) return null;
     return { snapshot: now.save(), info: { name, sceneId: placeName(now.world.room()), savedAt: Date.now(), playedMs: played.current + (performance.now() - since.current) } };
   }, []);
-  const settled = useCallback(() => { const now = current(); if (now) { slots.save("auto", now.snapshot, now.info); setAuto(now); } }, [current]);
+  const settled = useCallback(() => { const now = jumped.current ? null : current(); if (now) { slots.save("auto", now.snapshot, now.info); setAuto(now); } }, [current]);
+  const debugRooms = useMemo(() => ROOMS.filter(({ backstage }) => !backstage).map(({ id }) => ({ id: String(id), label: `${id} · ${placeName(id, lang)}` })), [lang]);
+  const debugGo = (room: string, [x, y] = [160, 140]) => {
+    const kept = (session && game.current?.director.save()) || [], moved = ["q.room", "q.joe.x", "q.joe.y"];
+    begin({ snapshot: [...kept.filter(([key]) => !moved.includes(key)), ["q.room", Number(room)], ["q.joe.x", x], ["q.joe.y", y]], info: { name: "", sceneId: placeName(Number(room)), savedAt: Date.now(), playedMs: 0 } }, false, true);
+  };
   const open = useCallback(() => { game.current?.runtime.pause(); setMenu(["settings"]); }, []);
   const openJournal = useCallback(() => {
     game.current?.runtime.pause();
@@ -115,6 +124,9 @@ export default function Queen() {
       ), t.about)}
       {ended && <MenuLayer label={t.end} active><MenuPanel title={t.end}><p className={own.about}>{t.endText}</p><MenuButton primary onClick={quit}>{t.quit}</MenuButton></MenuPanel></MenuLayer>}
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.back} onCancel={() => setQuestion(null)} /></MenuLayer>}
+      <DebugMenu game="Queen" rooms={debugRooms} go={debugGo}
+        where={() => { const now = session && game.current?.director; return now ? { room: String(now.view().room?.id ?? 0), ...now.joeAt() } : null; }}
+        state={() => { const now = session && game.current?.director; return { brief: { idioma: lang, ocupado: now ? now.busy() : null, escena: now ? now.inScene() : null, vista: fill ? "llena" : "original" }, save: now ? now.save() : null }; }} />
       <QueenCursor />
     </main>
   );
