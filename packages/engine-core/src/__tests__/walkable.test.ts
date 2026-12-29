@@ -74,3 +74,8 @@ describe("isStraightWalk", () => {
     expect(isStraightWalk([1, 5], [7, 5], corner)).toBe(true);
   });
 });
+
+it("a click off the floor beside a closed area that reaches beyond it still lands on the floor", () => {
+  const pier: GameSceneWalkable = { outline: [[0, 0], [20, 0], [20, 4], [0, 4]], holes: [[[8, -2], [14, -2], [14, 6], [8, 6]]] };
+  for (const [x, z] of [[10, 9], [12.5, 9], [11, -5]] as const) { const at = clampToWalkable([x, z], pier, 0.05); expect(isInsideWalkable(at, pier)).toBe(true); }
+});

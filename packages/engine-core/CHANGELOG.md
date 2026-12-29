@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A click outside the floor, next to a closed area that reaches beyond it, no longer takes the player off the floor.
 - `i18n:setLocale` and `i18n:registerDictionary` work in every game: `createGameRuntime` did not connect them, and they only warned that nobody was listening.
 
 ### Changed

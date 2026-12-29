@@ -21,6 +21,9 @@ export function isInsideWalkable(point: GameVec2, walkable: GameSceneWalkable): 
   return !(walkable.holes ?? []).some((hole) => pointInPolygon(point, hole));
 }
 
+/** How often an edge is looked at when its closest point will not do, and how far inside. */
+const EDGE_STEP = 0.2, EDGE_NUDGE = 1e-3;
+
 function closestOnSegment(point: GameVec2, { a, b }: WalkableEdge): GameVec2 {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
@@ -86,7 +89,17 @@ export function clampToWalkable(point: GameVec2, walkable: GameSceneWalkable, in
       }
     }
   }
-  return best ?? fallback;
+  if (best) return best;
+  if (fallbackDistance < Number.POSITIVE_INFINITY) return fallback;
+  // The closest point of every edge is shut (a closed area that reaches further than the floor): any other stretch of them will do, but never out of it.
+  for (const { a, b } of edges) {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, steps = Math.ceil(length / EDGE_STEP), gap = inset || EDGE_NUDGE, nx = -(b[1] - a[1]) / length, nz = (b[0] - a[0]) / length;
+    for (let i = 0; i <= steps; i += 1) for (const sign of [1, -1]) {
+      const candidate: GameVec2 = [a[0] + ((b[0] - a[0]) * i) / steps + nx * sign * gap, a[1] + ((b[1] - a[1]) * i) / steps + nz * sign * gap], distance = Math.hypot(point[0] - candidate[0], point[1] - candidate[1]);
+      if (distance < fallbackDistance && isInsideWalkable(candidate, walkable)) { fallback = candidate; fallbackDistance = distance; }
+    }
+  }
+  return fallback;
 }
 
 /** Default distance from the edge: the player's collider (0.55 x 0.18) and a little more. */
