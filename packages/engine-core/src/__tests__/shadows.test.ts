@@ -99,6 +99,8 @@ describe("castShadow in the data", () => {
     });
     const codes = (planes: unknown[]) => validateContent({ scenes: [scene(planes)], items: [] }).map((i) => `${i.code}:${i.where.split(" > ").slice(-1)[0]}`);
     expect(codes([{ id: "ok", image: "/p.png", baseZ: 3, depth: 0, castShadow: { strength: 0.7 } }])).toEqual([]);
+    expect(codes([{ id: "c", image: "/p.png", depth: -0.5, drift: [0.1] as never }])).toContain("invalid-plane:drift");
+    expect(codes([{ id: "c", image: "/p.png", depth: -0.5, drift: [0.1, 0] }])).not.toContain("invalid-plane:drift");
     expect(codes([{ id: "a", image: "/p.png", depth: 0, castShadow: true }])).toContain("invalid-plane:castShadow");
     expect(codes([{ id: "b", image: "/p.png", baseZ: 3, depth: 0, castShadow: { strength: 3 } }])).toContain("invalid-plane:castShadow.strength");
     const many = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, image: "/p.png", baseZ: 3, depth: 0, castShadow: true }));

@@ -29,6 +29,11 @@ export interface SceneSprite {
   animation: string;
   /** World z of its feet: it is painted in order with the characters (like `ScenePlane.baseZ`). Without it, right over the background. */
   baseZ?: number;
+  /**
+   * A distance, like that of a plane (`ScenePlane.depth`): it shifts with the camera like the planes of that depth, and is painted right after them. For a
+   * ship on the horizon. Without it, it stays with the background.
+   */
+  depth?: number;
   /** Without `when`, always visible. */
   when?: Condition;
 }

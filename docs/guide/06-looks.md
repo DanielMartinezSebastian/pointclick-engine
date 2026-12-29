@@ -47,6 +47,24 @@ Try them in the [labs](/lab): rain, fog, parallax, depth of field, magma. The ma
 `scale`, how much each of its pixels was enlarged. `usePixelStage` fits the room in its place in whole pixels, follows the player on a phone, and
 moves with fingers and the wheel.
 
+## Depth
+
+A scene can be a stack of `planes`, each one with a `depth`: 0 is the room, `-0.9` almost the sky, `0.5` something close to the camera. With `camera.follow`, the camera
+goes with the player and each plane moves at its own pace. `drift` makes one go by on its own, like clouds, and a scene sprite with `depth` sails between two of them.
+
+```ts
+import type { ScenePlane } from "@pointclick-engine/engine-core";
+
+export const planes: ScenePlane[] = [
+  { id: "sky", image: "/art/sky.png", depth: -0.94 },
+  { id: "clouds", image: "/art/clouds.png", depth: -0.8, drift: [-0.01, 0] },
+  { id: "room", image: "/art/room.png", depth: 0 },
+  { id: "chains", image: "/art/chains.png", depth: 0.4, receivesLight: false },
+];
+```
+
+[The last light](/demos/last-light) is built this way.
+
 ## Old screens
 
 `engine-ui` has a CRT monitor, a television, a video tape, a film projector and a tired laptop, over the whole game and its menus:

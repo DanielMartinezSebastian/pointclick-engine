@@ -6,8 +6,11 @@ import { CAMERA_POSITION, CAMERA_ROTATION } from "../scene/cameraConstants";
 import {
   actorRenderOrder,
   CAMERA_UP,
+  pixelStep,
   planeRenderOrder,
   planeWorldOffset,
+  spriteRenderOrder,
+  toPixels,
   viewToWorld,
   worldToView,
 } from "../scene/cameraFollow";
@@ -66,5 +69,35 @@ describe("painting order by the feet", () => {
     expect(hall).toBeLessThan(-99);
     expect(hall).toBeLessThan(actorRenderOrder(scene, -40));
     expect(planeRenderOrder(planes[2]!, 2)).toBeGreaterThan(actorRenderOrder(scene, 1000));
+  });
+});
+
+describe("pixel art", () => {
+  const step = pixelStep({ frame: [384, 216], scale: [1, 1] }, 21.6);
+  it("a pixel of the game, in units of the world", () => {
+    expect(step![0]).toBeCloseTo(0.1);
+    expect(pixelStep({ frame: [1600, 1200], scale: [5, 6] }, 12)).toEqual([0.05, 0.06]);
+    expect(pixelStep(undefined, 12)).toBeNull();
+  });
+  it("nothing moves by halves; without pixel art, as it is", () => {
+    const [x, y] = toPixels([0.26, -0.04], step);
+    expect(x).toBeCloseTo(0.3);
+    expect(y).toBeCloseTo(0);
+    expect(toPixels([0.26, -0.04], null)).toEqual([0.26, -0.04]);
+  });
+});
+
+describe("order of a scene sprite", () => {
+  const layers: ScenePlane[] = [{ id: "sky", depth: -0.9 }, { id: "sea", depth: -0.7 }, { id: "rocks", depth: -0.5 }, { id: "room", depth: 0 }, { id: "chair", depth: 0, baseZ: 3 }];
+  const order = (id: string) => planeRenderOrder(layers.find((p) => p.id === id)!, layers.findIndex((p) => p.id === id));
+  it("with a depth, it goes between the planes that are further and those that are closer", () => {
+    const ship = spriteRenderOrder({ id: "ship", depth: -0.6 }, 0, layers);
+    expect(ship).toBeGreaterThan(order("sea"));
+    expect(ship).toBeLessThan(order("rocks"));
+    expect(spriteRenderOrder({ id: "star", depth: -0.95 }, 0, layers)).toBeLessThan(order("sky"));
+  });
+  it("without one, or with a floor line, like a plane", () => {
+    expect(spriteRenderOrder({ id: "cat", baseZ: 4 }, 2, layers)).toBe(planeRenderOrder({ id: "cat", depth: 0, baseZ: 4 }, 2));
+    expect(spriteRenderOrder({ id: "clock" }, 2, layers)).toBe(planeRenderOrder({ id: "clock", depth: 0 }, 2));
   });
 });

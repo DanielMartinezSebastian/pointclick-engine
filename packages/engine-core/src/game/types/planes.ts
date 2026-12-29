@@ -115,6 +115,11 @@ export interface ScenePlane {
   baseZ?: number;
   /** Artistic correction of the automatic focus, in px at 1080p (it is added). */
   focus?: number;
+  /**
+   * It goes by on its own, across and down, in widths and heights of its image per second: clouds, a sea, banks of haze. What leaves on one side comes
+   * back on the other, so the image has to join its own edge. It stops with reduced motion.
+   */
+  drift?: GameVec2;
   /** Living layer: flow, glyphs and emitted light (ADR-0015, point 4). */
   living?: LivingLayer;
   /**

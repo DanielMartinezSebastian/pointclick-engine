@@ -13,7 +13,7 @@ import {
 } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
-import { setCameraFollowOffset, viewToWorld, worldToView } from "./cameraFollow";
+import { pixelStep, setCameraFollowOffset, toPixels, viewToWorld, worldToView } from "./cameraFollow";
 
 export function CameraController() {
   const groundCenterXRef = useRef<number>(0);
@@ -32,7 +32,7 @@ export function CameraController() {
   useFrame(({ camera, size }, delta) => {
     const {
       playerPosition,
-      scene: { ground, camera: sceneCamera, playerSpawn },
+      scene: { ground, camera: sceneCamera, playerSpawn, pixelArt },
     } = useSceneStore.getState();
 
     // Following (ADR-0015): the camera slides on its plane towards the player, within the limits of `camera.follow`. The background stays fixed in
@@ -51,15 +51,15 @@ export function CameraController() {
       followRef.current = isSceneTransition
         ? target
         : followStep(followRef.current, target, delta * 1000, follow.smoothing);
-      const [ox, oy] = followRef.current;
-      const world = viewToWorld([ox, oy]);
+      const offset = toPixels(followRef.current, pixelStep(pixelArt, WORLD_VIEW_HEIGHT));
+      const world = viewToWorld(offset);
       camera.position.set(
         CAMERA_POSITION[0] + centerX + world[0],
         CAMERA_POSITION[1] + world[1],
         CAMERA_POSITION[2] + world[2],
       );
       // The planes only shift by depth within the margin of `follow`; the rest of the way is a flat pan.
-      setCameraFollowOffset(followParallaxOffset(follow, followRef.current));
+      setCameraFollowOffset(followParallaxOffset(follow, offset));
       return;
     }
     if (followRef.current[0] !== 0 || followRef.current[1] !== 0) {

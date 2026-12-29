@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { DoubleSide, MeshBasicMaterial, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
+import { DoubleSide, MeshBasicMaterial, NearestFilter, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 
 import {
   useInventoryStateStore,
@@ -66,6 +66,7 @@ export function SceneOverlayPlanes({
   lightingQuality?: LightingQuality;
 }) {
   const allOverlays = useSceneStore((s) => s.scene.overlays);
+  const sharp = useSceneStore((s) => s.scene.pixelArt !== undefined);
   const visible = useVisibleOverlays();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -95,6 +96,10 @@ export function SceneOverlayPlanes({
             return;
           }
           tex.colorSpace = SRGBColorSpace;
+          if (sharp) {
+            tex.magFilter = tex.minFilter = NearestFilter;
+            tex.generateMipmaps = false;
+          }
           loaded.push(tex);
           setTextures((prev) => ({ ...prev, [image]: tex }));
         },
@@ -107,7 +112,7 @@ export function SceneOverlayPlanes({
       for (const tex of loaded) tex.dispose();
       setTextures({});
     };
-  }, [imageKey]);
+  }, [imageKey, sharp]);
 
   // Layered focus: a background layer uses the radius `background`; one in the foreground, `foreground`.
   const focusActive = useFocusActive();

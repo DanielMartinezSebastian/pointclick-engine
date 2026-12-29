@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ScenePlane.drift`: a plane that goes by on its own and joins its own edge, for clouds, seas and haze.
+- `SceneSprite.depth`: an animated object in a far layer, with its parallax and its place among the planes.
 - `act.walkTo(…, { pace: 2 })`: a scripted walk faster or slower than usual, to run or to limp.
 - `act.walkTo(…, { straight: true })`: a straight step that ignores the floor, for walking inside a doorway or behind a wall.
 - `createGameSettings`: volumes, language (chosen, or the one the player understands), subtitles and the game's own settings, kept together and validated.

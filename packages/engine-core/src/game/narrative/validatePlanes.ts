@@ -156,6 +156,9 @@ export function validateScenePlanes(ctx: ValidationCtx, scene: GameSceneConfig, 
         report(ctx, "error", "invalid-plane-mask", `${pat} > mask`, "mask needs >= 3 points [x, y] in [0, 1]");
       }
     }
+    if (plane.drift !== undefined && !(Array.isArray(plane.drift) && plane.drift.length === 2 && plane.drift.every(isNum))) {
+      report(ctx, "error", "invalid-plane", `${pat} > drift`, "drift must be [across, down], in images per second");
+    }
     if (plane.living) validateLiving(ctx, plane.living, `${pat} > living`);
     scanCondition(ctx, plane.when, `${pat} > when`, { sceneId: scene.id });
   }

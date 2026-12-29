@@ -81,6 +81,7 @@ const fragmentShader = /* glsl */ `
   uniform float uLayerOpacity;
   uniform vec4 uRegion;
   uniform vec2 uContentShift;
+  uniform vec2 uDrift;
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
   uniform sampler2D uDepthMap;
@@ -238,7 +239,13 @@ const fragmentShader = /* glsl */ `
   #else
     vec2 uv = vUv - uContentShift;
   #endif
+  #ifdef HAS_DRIFT
+    // It goes round: there is always something inside.
+    uv = fract(uv - uDrift);
+    float inside = 1.0;
+  #else
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  #endif
     // The cut-out is in coordinates of the frame (uRegion takes the plane to its place in it).
     vec2 frameUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
   #ifdef HAS_MASK
@@ -460,6 +467,7 @@ export function lightingDefines(layers: {
   darkFromFrame?: boolean;
   emissiveFromFrame?: boolean;
   blur?: boolean;
+  drift?: boolean;
 }): Record<string, string> {
   const defines: Record<string, string> = { LIGHT_COUNT: "0" };
   if (layers.dark) defines.HAS_DARK = "";
@@ -476,6 +484,7 @@ export function lightingDefines(layers: {
   }
   if (layers.atmosphere && layers.night) defines.HAS_NIGHT_IMAGE = "";
   if (layers.blur) defines.USE_BLUR = "";
+  if (layers.drift) defines.HAS_DRIFT = "";
   return defines;
 }
 
@@ -512,6 +521,8 @@ export function createLightingMaterial(
     emissiveFromFrame?: boolean;
     /** Compiles the blur of the layered focus (`uBlur`). Without it, each texture is read once. Only needed while the layered focus is active. */
     blur?: boolean;
+    /** The image goes round and round (`ScenePlane.drift`). */
+    drift?: boolean;
     /** Floor line of the plane (`ScenePlane.baseZ`): with light in the world, it is lit as an upright surface on it. */
     baseZ?: number;
   },
@@ -534,6 +545,7 @@ export function createLightingMaterial(
       // A scene plane's own (ADR-0015): offset of the content and of the cut-out, in UV.
       uContentShift: { value: new Vector2(0, 0) },
       uClipShift: { value: new Vector2(0, 0) },
+      uDrift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
       uDepthMap: { value: layers.depthMap ?? black() },
       // Group and atmosphere (ADR-0016); neutral by default. The plane sets them on every frame.

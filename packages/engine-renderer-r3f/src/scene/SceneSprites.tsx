@@ -13,6 +13,7 @@ import {
 } from "@pointclick-engine/engine-core";
 import {
   getSceneAnimationState,
+  planeParallaxShift,
   useSceneAnimationStore,
   visibleSprites,
 } from "@pointclick-engine/engine-core/advanced";
@@ -20,11 +21,12 @@ import { useEffect, useFrame, useLayoutEffect } from "../game";
 
 import { setSpriteTone } from "../lighting/spriteTone";
 import { PackedTextureLoader } from "./imagePacks";
-import { planeRenderOrder } from "./cameraFollow";
+import { getCameraFollowOffset, pixelStep, planeRenderOrder, spriteRenderOrder, toPixels } from "./cameraFollow";
 import { posedAway, poseGone, poseShown } from "./poseRelay";
 import { releaseHiddenSprites } from "./spriteLogic";
 
 const NO_SPRITES: SceneSprite[] = [];
+const NOWHERE = [0, 0] as const;
 const UNIT_PLANE = new PlaneGeometry(1, 1);
 
 /** Visible scene sprites of the active scene; worked out again when the state changes. */
@@ -209,10 +211,12 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
     }
     const [fx, fy, fw, fh] = frame.rect;
     mesh.scale.set(fw * width, fh * height, 1);
-    mesh.position.set((fx + fw / 2 - 0.5) * width, (0.5 - fy - fh / 2) * height, 0.02 + index * 0.001);
+    const [sx, sy] = sprite.depth === undefined ? NOWHERE : toPixels(planeParallaxShift(sprite.depth, getCameraFollowOffset()), pixelStep(useSceneStore.getState().scene.pixelArt, height));
+    mesh.position.set((fx + fw / 2 - 0.5) * width + sx, (0.5 - fy - fh / 2) * height + sy, 0.02 + index * 0.001);
   });
 
   // The same axis of order as the planes: with `baseZ`, right before an actor at that z.
-  const renderOrder = planeRenderOrder({ id: sprite.id, depth: 0, baseZ: sprite.baseZ } as ScenePlane, index);
+  const planes = useSceneStore((s) => s.scene.planes);
+  const renderOrder = spriteRenderOrder(sprite, index, planes);
   return <mesh ref={meshRef} geometry={UNIT_PLANE} material={material} renderOrder={renderOrder} frustumCulled={false} raycast={() => null} visible={false} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
+import { CanvasTexture, NearestFilter, PlaneGeometry, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import {
   useInventoryStateStore,
   usePlacedItemsStateStore,
@@ -33,7 +33,7 @@ import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } f
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { useShadowCount } from "../lighting/planeShadows";
 import { lightingClock } from "../lighting/playerLight";
-import { getCameraFollowOffset, planeRenderOrder } from "./cameraFollow";
+import { getCameraFollowOffset, pixelStep, planeRenderOrder, toPixels } from "./cameraFollow";
 import { advanceLivingTime, usePrefersReducedMotion } from "./livingClock";
 import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
@@ -150,8 +150,11 @@ export function ScenePlaneMeshes({
   lightingQuality?: LightingQuality;
 }) {
   const allPlanes = useSceneStore((s) => s.scene.planes) ?? NO_PLANES;
+  const pixelArt = useSceneStore((s) => s.scene.pixelArt);
   const visible = useVisiblePlanes();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
+  // Pixel art, without smoothing: like the background.
+  const sharp = pixelArt !== undefined;
 
   // Image, dark version, emissive mask and depth map of each plane (the emissive one and the map are data: no sRGB).
   const imageKey = allPlanes.flatMap((p) => [p.image, p.dark, p.nightImage].filter((u): u is string => !!u)).join("\n");
@@ -168,6 +171,10 @@ export function ScenePlaneMeshes({
         (tex) => {
           if (!mounted) return tex.dispose();
           if (colorImages.has(image)) tex.colorSpace = SRGBColorSpace;
+          if (sharp) {
+            tex.magFilter = tex.minFilter = NearestFilter;
+            tex.generateMipmaps = false;
+          }
           loaded.push(tex);
           setTextures((prev) => ({ ...prev, [image]: tex }));
         },
@@ -180,7 +187,7 @@ export function ScenePlaneMeshes({
       for (const tex of loaded) tex.dispose();
       setTextures({});
     };
-  }, [imageKey, emissiveKey]);
+  }, [imageKey, emissiveKey, sharp]);
 
   const masks = useMemo(() => {
     const out: Record<string, Texture> = {};
@@ -276,6 +283,7 @@ export function ScenePlaneMeshes({
         shadows: plane.depth <= 0 ? shadows : 0,
         shadowSkip: casters.indexOf(plane.id),
         blur: focusActive,
+        drift: plane.drift !== undefined,
         baseZ: plane.baseZ,
       });
     }
@@ -303,14 +311,19 @@ export function ScenePlaneMeshes({
     const offset = getCameraFollowOffset();
     const focus = focusActive ? readFocus() : null;
     const blur = BLUR_QUALITY[lightingQuality];
+    const step = pixelStep(pixelArt, height);
     for (const plane of visible) {
       const material = materials[plane.id];
       if (!material) continue;
       syncLightCount(material);
-      const [sx, sy] = planeParallaxShift(plane.depth, offset);
+      const [sx, sy] = toPixels(planeParallaxShift(plane.depth, offset), step);
       // The content shifts in UV of its mesh (which measures `rect`); the cut-out, in UV of the frame.
       const [, , rw, rh] = plane.rect ?? FULL_FRAME;
       material.uniforms.uContentShift.value.set(sx / (width * rw), sy / (height * rh));
+      if (plane.drift) {
+        const [dx, dy] = toPixels([plane.drift[0] * t * width * rw, plane.drift[1] * t * height * rh], step);
+        material.uniforms.uDrift.value.set((dx / (width * rw)) % 1, (-dy / (height * rh)) % 1);
+      }
       // A plane behind is seen through a gap in the background: the cut-out does not move with it.
       if (plane.depth < 0) material.uniforms.uClipShift.value.set(0, 0);
       else material.uniforms.uClipShift.value.set(sx / width, sy / height);

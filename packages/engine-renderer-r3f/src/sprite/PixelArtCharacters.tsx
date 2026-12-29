@@ -1,6 +1,7 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
+import { WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import { useRef } from "react";
 import { NoToneMapping, Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
 import { useSceneStore, type ScenePixelArt } from "@pointclick-engine/engine-core";
@@ -42,7 +43,9 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
     const [frameW, frameH] = pixelArt.frame;
     const [sx, sy] = pixelArt.scale;
     // Canvas pixels per pixel of the background (the camera fits the height) and origin of the background on the canvas.
-    const k = size.height / frameH;
+    // While the camera follows someone, it comes closer than the whole background (`followViewHeight`).
+    const following = useSceneStore.getState().scene.camera?.follow !== undefined;
+    const k = following ? (camera.zoom * WORLD_VIEW_HEIGHT) / frameH : size.height / frameH;
     const originX = (size.width - frameW * k) / 2;
     const cellX = sx * k, cellY = sy * k;
 

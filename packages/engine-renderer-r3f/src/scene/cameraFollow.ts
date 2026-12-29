@@ -5,7 +5,9 @@ import {
   type GameVec2,
   type GameVec3,
   type SceneLight,
+  type ScenePixelArt,
   type ScenePlane,
+  type SceneSprite,
 } from "@pointclick-engine/engine-core";
 import { scoped, planeEmittedLights, planeParallaxShift, visiblePlanes } from "@pointclick-engine/engine-core/advanced";
 
@@ -28,6 +30,13 @@ export function getCameraFollowOffset(): GameVec2 {
 export function setCameraFollowOffset(offset: GameVec2): void {
   followOffset.set(offset);
 }
+
+/** What a pixel of the game measures in the world, across and up; `null` if the scene is not pixel art. `height` is that of the background. Pure. */
+export const pixelStep = (pixelArt: ScenePixelArt | undefined, height: number): GameVec2 | null =>
+  pixelArt ? [(height / pixelArt.frame[1]) * pixelArt.scale[0], (height / pixelArt.frame[1]) * pixelArt.scale[1]] : null;
+
+/** A shift in whole pixels of the game: in pixel art nothing moves by halves. Without a step, as it is. Pure. */
+export const toPixels = (shift: GameVec2, step: GameVec2 | null): GameVec2 => (step ? [Math.round(shift[0] / step[0]) * step[0], Math.round(shift[1] / step[1]) * step[1]] : shift);
 
 /** An offset in the view (right, up) taken to the world. Pure. */
 export function viewToWorld(shift: GameVec2): GameVec3 {
@@ -128,4 +137,14 @@ const FRONT_ORDER = 10000;
 export function planeRenderOrder(plane: ScenePlane, index: number): number {
   if (plane.baseZ !== undefined) return plane.baseZ - 0.001;
   return plane.depth > 0 ? FRONT_ORDER + index : BEHIND_ORDER + index / 1000;
+}
+
+/**
+ * Painting order of a scene sprite: that of a plane at the same place. With a `depth` it goes right after the planes that are as far as it is, or
+ * further, and before the closer ones. Pure.
+ */
+export function spriteRenderOrder(sprite: Pick<SceneSprite, "id" | "baseZ" | "depth">, index: number, planes: readonly ScenePlane[] = []): number {
+  if (sprite.depth === undefined || sprite.baseZ !== undefined || sprite.depth > 0) return planeRenderOrder({ id: sprite.id, depth: sprite.depth ?? 0, baseZ: sprite.baseZ } as ScenePlane, index);
+  const last = planes.reduce((found, plane, i) => (plane.baseZ === undefined && plane.depth <= sprite.depth! ? i : found), -1);
+  return BEHIND_ORDER + (last + 0.5 + index / 1000) / 1000;
 }
