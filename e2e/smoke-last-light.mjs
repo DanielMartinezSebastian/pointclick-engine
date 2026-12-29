@@ -47,6 +47,11 @@ try {
   await touch(40, 130); await page.getByText("Fin", { exact: true }).waitFor({ timeout: 30000 }); await page.waitForTimeout(1600); await shot("end"); assert.equal(await page.locator("[class*=night]").count(), 0); assert.equal(await page.evaluate(() => localStorage.getItem("last-light.lit")), "1"); pass("he goes down to sleep, it gets dark, and the title has its lighthouse lit");
   await page.getByRole("button", { name: "Otra vez" }).click(); await page.waitForTimeout(1500); assert.equal((await status()).scene, "pier"); pass("it can be played again"); await page.close();
 
+  // What stands on the deck is not walked through: he goes round it.
+  page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "es-ES" }); watch(page); await page.goto(`${base}/demos/last-light?test&debug=awake`); await page.getByTestId("last-light-status").waitFor({ state: "attached" }); await page.waitForTimeout(3000);
+  const trodden = async () => (await page.getByTestId("debug-menu").innerText()).match(/· (d+), (d+)/).slice(1).map((n) => n / 1.2), rows = []; await page.keyboard.down("ArrowLeft"); for (let i = 0; i < 24; i++) { await page.waitForTimeout(100); rows.push(await trodden()); } await page.keyboard.up("ArrowLeft");
+  assert(rows.every(([x, y]) => x > 58 || y > 131 || y < 125.5), JSON.stringify(rows)); pass("he goes round the crate"); await page.close();
+
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB" }); page = await phone.newPage(); watch(page); await page.goto(`${base}/demos/last-light?test`); await begin("Start"); await page.waitForTimeout(2500); assert((await read()).some((l) => /coming/.test(l)));
   const spot = await spotOf(66, 131); assert(spot[0] > 0 && spot[0] < page.viewportSize().width); await page.touchscreen.tap(...spot); await page.waitForTimeout(2500); await shot("phone");
   const tap = async (x, y) => page.touchscreen.tap(...await spotOf(x, y)), inside = async (what) => { const b = await what.boundingBox(), v = page.viewportSize(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + 1 && b.y + b.height <= v.height + 1; };

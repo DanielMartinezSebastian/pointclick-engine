@@ -62,7 +62,7 @@
 .titleRain canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .robotStandIn { background: url(/assets/demos/last-light/title/robot.webp) 0 0 / 1600% 400%; image-rendering: pixelated; }
 .titleRobot[data-ready] .robotStandIn { visibility: hidden; }
-.titleMenu { grid-template-columns: minmax(0, .95fr) minmax(300px, .75fr) minmax(0, .15fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px; padding: 5vh 6vw 20px; background: linear-gradient(90deg, #03101a1a 20%, #06121b70 53%, #06121ba6 75%, #07131d33); }
+.page .titleMenu { grid-template-columns: minmax(0, .95fr) minmax(300px, .75fr) minmax(0, .15fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px; padding: 5vh 6vw 20px; background: linear-gradient(90deg, #03101a1a 20%, #06121b70 53%, #06121ba6 75%, #07131d33); }
 .titleCopy { grid-column: 2; width: 100%; max-width: 460px; justify-self: center; align-self: center; }
 .titleEyebrow { font-size: clamp(13px, 1.1vw, 17px); letter-spacing: .13em; margin: 0 0 14px; color: #9ec7cf; }
 .titleCopy h1 { margin: 0; max-width: 9ch; font-size: clamp(58px, 7.5vw, 116px); font-weight: 400; line-height: .8; color: #ffd27a; text-shadow: 0 4px #695039; }
@@ -82,8 +82,8 @@
 .page[data-monitor] .titleRobot canvas, .page[data-monitor] .robotStandIn { width: min(calc(var(--screen-h) * 1.1), calc(var(--screen-w) * .8)); }
 .page[data-monitor] .titleCredits small { font-size: 13px; }
 @media (max-width: 760px) {
-  .titleMenu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(180px, 1fr) auto auto; padding: 20px 22px 14px; gap: 12px; overflow-y: auto; }
-  .titleMenu { background: linear-gradient(180deg, #07131d00 0%, #07131d25 24%, #07131de6 48%, #07131df2); }
+  .page .titleMenu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(180px, 1fr) auto auto; padding: 20px 22px 14px; gap: 12px; overflow-y: auto; }
+  .page .titleMenu { background: linear-gradient(180deg, #07131d00 0%, #07131d25 24%, #07131de6 48%, #07131df2); }
   .titleRobot { inset: 0 0 34% -22%; align-items: start; }
   .titleRobot canvas, .robotStandIn { width: min(72vh, 110vw); }
   .titleCopy { grid-column: 1; grid-row: 2; max-width: 430px; position: relative; }
@@ -98,7 +98,7 @@
   .titleCredits > a { font-size: 15px; }
 }
 @container last-light (max-height: 620px) and (min-width: 700px) {
-  .titleMenu { padding: 12px 4%; gap: 8px; }
+  .page .titleMenu { padding: 12px 4%; gap: 8px; }
   .titleCopy h1 { font-size: 58px !important; }
   .titleCopy .titleLead { font-size: 21px; margin: 10px 0; }
   .titleCopy button { min-height: 38px; font-size: 23px; }
@@ -107,7 +107,7 @@
   .titleCredits { padding-top: 8px; }
 }
 @media (max-height: 600px) and (min-width: 761px) {
-  .titleMenu { padding: 18px 4vw 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(260px, 36%); }
+  .page .titleMenu { padding: 18px 4vw 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(260px, 36%); }
   .titleCopy h1 { font-size: 58px; }
   .titleLead { font-size: 21px; margin: 12px 0; }
   .titleEyebrow { margin-bottom: 8px; }
@@ -120,7 +120,7 @@
 @keyframes night { from { opacity: 0; } to { opacity: 1; } }
 /* A phone lying down: the name, and what can be done. The credits have their own page. */
 @media (max-height: 460px) and (orientation: landscape) {
-  .titleMenu { grid-template-rows: minmax(0, 1fr); padding: 10px calc(env(safe-area-inset-right) + 3vw) 10px calc(env(safe-area-inset-left) + 3vw); grid-template-columns: minmax(0, 1fr) minmax(320px, 44%); }
+  .page .titleMenu { grid-template-rows: minmax(0, 1fr); padding: 10px calc(env(safe-area-inset-right) + 3vw) 10px calc(env(safe-area-inset-left) + 3vw); grid-template-columns: minmax(0, 1fr) minmax(320px, 44%); }
   .titleEyebrow, .titleCredits { display: none; }
   .titleCopy h1 { max-width: none; font-size: 50px !important; white-space: nowrap; }
   .titleBack { margin-top: 6px; }

@@ -123,10 +123,12 @@ const LANDS: PrecipitationSplash[] = [
 ];
 const pier: GameSceneConfig = {
   ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(80, 131),
-  ground: { ...quay.floor([[8, 125], [308, 125], [308, 135], [8, 135]]), areas: [
+  ground: { ...quay.floor([[8, 122.6], [136, 122.6], [136, 125], [308, 125], [308, 135], [8, 135]]), areas: [
     { id: "gap", outline: quay.area(WEST_EDGE + 2, 118, EAST_EDGE - 2, 142), blocked: true },
     // The planks closest to the camera are the shortest ones.
     { id: "splinters", outline: quay.area(EAST_EDGE - 4, 132.4, 200, 142), blocked: true },
+    // What stands on the deck: there is room to go behind the crate, and not behind the barrel, which ends up a little further to the left.
+    { id: "crate", outline: quay.area(0, 124.6, 60, 131.6), blocked: true }, { id: "barrel", outline: quay.area(210, 118, 270, 130.5), blocked: true },
     // Each side on its own: a click on the other one leaves him at the edge instead of nowhere.
     { id: "east", outline: quay.area(EAST_EDGE - 2, 118, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 118, WEST_EDGE + 2, 142), blocked: true, when: cond.flag("pier.east") },
   ] },
