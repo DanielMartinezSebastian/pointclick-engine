@@ -1,14 +1,14 @@
 import { registerDictionary, type DialogDictionary, type BuiltInVerb } from "@pointclick-engine/engine-core";
 import { getDictionary } from "@pointclick-engine/engine-core/advanced";
 
-/** Claves de i18n propias del motor (renderer). El host puede sobrescribirlas registrando las suyas. */
+/** i18n keys of the engine's own (renderer). The host can override them by registering its own. */
 export const ENGINE_VERB_LABEL_KEYS: Record<BuiltInVerb, string> = {
   look: "engine.verb.look",
   use: "engine.verb.use",
   talk: "engine.verb.talk",
 };
 
-/** Frase generica cuando un hotspot no tiene accion para lo pedido. */
+/** Generic phrase for a hotspot with no action for what was asked. */
 export const ENGINE_NO_ACTION_KEY = "engine.hotspot.noAction";
 
 const DEFAULTS: Record<string, DialogDictionary> = {
@@ -27,8 +27,8 @@ const DEFAULTS: Record<string, DialogDictionary> = {
 };
 
 /**
- * Registra los textos por defecto (es, en) solo para las claves que el host no haya
- * definido ya. Idempotente; se llama al montar la capa de hotspots, no al importar.
+ * Registers the default texts (es, en) only for the keys the host has not defined yet. Idempotent; called when the hotspot layer mounts, not on
+ * import.
  */
 export function ensureEngineTexts(): void {
   for (const [locale, defaults] of Object.entries(DEFAULTS)) {

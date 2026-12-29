@@ -18,7 +18,7 @@ import type { GameVec3 } from "../types";
 import type { GameRuntimeConfig } from "./types";
 import { ruleRegistry, sceneRegistry, toRuntimeScene } from "./registry";
 
-/** Registra en `commands` todos los executors del runtime. Devuelve la función que suelta sus oyentes del bus. */
+/** Registers every executor of the runtime in `commands`. Returns the function that drops its listeners of the bus. */
 export function registerRuntimeExecutors(
   commands: CommandHandler,
   bus: EventBus,
@@ -61,22 +61,22 @@ export function registerRuntimeExecutors(
       state.playerPosition[1],
       state.playerPosition[2],
     ];
-    // Un paseo de guion corto junto a un borde va recto: el margen de la ruta lo obligaría a dar un rodeo.
+    // A short scripted walk along an edge goes straight: the margin of the route would send it the long way round.
     const walkable = activeWalkable(state.scene.ground);
     const straight = cmd.straight || cmd.through && walkable && !hasRelief(activeGroundAreas(state.scene.ground)) && !state.scene.walls.length && !state.scene.interactions.length && isStraightWalk([from[0], from[2]], [cmd.position[0], cmd.position[2]], walkable);
-    // Sin relieve la caminata es plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
-    // `y` del suelo el renderer hundia el cuerpo en el suelo al terminar.
+    // On flat ground the walk is flat: it keeps the `y` of the player (the middle of the body, like `playerSpawn`). With the `y` of the floor, the
+    // renderer sank the body into it at the end.
     const pathResult: GameVec3[] | null = straight ? [[cmd.position[0], from[1], cmd.position[2]]] : planWalk({
       ground: state.scene.ground, from, to: cmd.position,
-      // Solo los muros que existen ahora (`when`).
+      // Only the walls that exist now (`when`).
       walls: activeWalls(state.scene.walls, getConditionContext()), interactions: state.scene.interactions,
     });
 
-    // Con `through`, el paseo termina en su destino aunque esté fuera de la zona transitable.
+    // With `through`, the walk ends where it was told to, even outside the walkable area.
     const last = pathResult?.at(-1) ?? from, goal: GameVec3 = [cmd.position[0], last[1], cmd.position[2]];
     const route = cmd.through && Math.hypot(last[0] - goal[0], last[2] - goal[2]) > 1e-3 ? [...(pathResult ?? []), goal] : pathResult;
     if (route && route.length > 0) {
-      // Siempre incluye el punto de partida para garantizar ≥2 puntos.
+      // It always includes the starting point, so that there are at least 2 points.
       const pathPoints: GameVec3[] = [from, ...route];
       state.setPlayerWalkingState({
         targetPosition: cmd.position,
@@ -101,13 +101,13 @@ export function registerRuntimeExecutors(
     else useInventoryUiStore.getState().toggle();
   });
 
-  // Clave del diálogo activo para que dialog:dismiss la incluya en el evento.
+  // Key of the active line, so that dialog:dismiss puts it in the event.
   let activeDialogKey: string | undefined;
 
   commands.register("dialog:trigger", (cmd) => {
     const rule = ruleRegistry.get(cmd.dialogKey), phrases = rule?.phrases ?? [];
     const chosen = Math.floor(Math.random() * phrases.length);
-    // Sin regla, el texto es el del diccionario en el idioma de ahora; sin él, la clave.
+    // Without a rule, the text is the one in the dictionary, in the current language; without that, the key.
     const text = phrases[chosen] ?? getRandomPhrase(cmd.dialogKey);
     const voice = rule?.voices?.[chosen] ?? cmd.voice ?? cmd.dialogKey;
     activeDialogKey = cmd.dialogKey;
@@ -135,11 +135,9 @@ export function registerRuntimeExecutors(
   };
   commands.register("dialog:dismiss", dismissDialog);
 
-  // Un bocadillo no sobrevive al cambio de escena: sin cerrarlo, la frase de un NPC de la
-  // escena anterior salia sobre el jugador (su NPC ya no esta) y volvia a escribirse al
-  // montarse la escena nueva. Se cierra con `dialog:dismissed`, asi que un `say` que lo
-  // esperaba sigue su guion. Es de los primeros oyentes del bus: un guion de entrada que
-  // hable despues no se ve afectado.
+  // A bubble does not outlive the change of scene: left open, the line of an NPC of the last scene came out over the player and was typed again in
+  // the new one. It closes with `dialog:dismissed`, so a `say` that was waiting for it goes on. It is one of the first listeners of the bus: an
+  // entrance script that speaks afterwards is not affected.
   const offSceneChanged = bus.on("scene:changed", () => {
     const open = activeDialogKey !== undefined || (!config.dialogAdapter && useDialogStore.getState().visible);
     if (open) dismissDialog();

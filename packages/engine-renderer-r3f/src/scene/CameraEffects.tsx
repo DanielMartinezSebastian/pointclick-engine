@@ -26,9 +26,8 @@ import {
 } from "../lighting/cameraEffects";
 
 /**
- * Efectos de pantalla de `camera.effects` (viñeta, grano y aberracion cromatica). Sin ninguno
- * encendido no monta nada: R3F pinta como siempre, sin pases extra. El foco por capas no va aqui,
- * sino en el material de cada capa.
+ * Screen effects of `camera.effects` (vignette, grain and chromatic aberration). With none on it mounts nothing: R3F paints as usual, without extra
+ * passes. The layered focus does not go here, but in the material of each layer.
  */
 export function CameraEffects({ quality = "medium" }: { quality?: LightingQuality }) {
   const effects = useSceneStore((s) => s.scene.camera?.effects);
@@ -44,8 +43,8 @@ function ScreenEffectComposer({ effects }: { effects: ScreenEffects }) {
   const composer = useMemo(() => {
     const c = new EffectComposer(gl, { frameBufferType: HalfFloatType });
     c.addPass(new RenderPass(scene, camera));
-    // Al pintar a un render target three no aplica el tone mapping: se repite aqui el de R3F
-    // (ACES Filmic) para que la escena no cambie de color al encender un efecto.
+    // When painting to a render target, three does not apply tone mapping: that of R3F (ACES Filmic) is repeated here so that the scene does not
+    // change colour when an effect is switched on.
     const list: Effect[] = [new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })];
     if (vignette > 0) list.push(new VignetteEffect({ offset: 0.35, darkness: vignette }));
     if (grain > 0) {
@@ -70,7 +69,7 @@ function ScreenEffectComposer({ effects }: { effects: ScreenEffects }) {
   useEffect(() => () => composer.dispose(), [composer]);
   useEffect(() => composer.setSize(size.width, size.height), [composer, size.width, size.height]);
 
-  // Prioridad positiva: R3F deja de pintar por su cuenta y pinta el composer.
+  // Positive priority: R3F stops painting by itself and the composer does it.
   useFrame((_, delta) => composer.render(delta), 1);
   return null;
 }

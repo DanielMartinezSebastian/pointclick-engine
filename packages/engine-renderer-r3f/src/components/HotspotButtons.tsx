@@ -8,12 +8,12 @@ import { useFrame } from "../game";
 
 import { useI18n } from "../hooks/useI18n";
 
-/** Los botones de los hotspots, por id: `HotspotProjector` los coloca. */
+/** The buttons of the hotspots, by id: `HotspotProjector` places them. */
 export type HotspotElements = RefObject<Map<string, HTMLElement>>;
 
 const point = new Vector3();
 
-/** Dentro del Canvas: cada fotograma lleva cada botón sobre su hotspot. */
+/** Inside the Canvas: on every frame it takes each button over its hotspot. */
 export function HotspotProjector({ elements, hotspots }: { elements: HotspotElements; hotspots: readonly GameSceneHotspot[] }) {
   const { camera, size } = useThree();
   useFrame(() => {
@@ -32,14 +32,14 @@ const LABEL: CSSProperties = {
   position: "absolute", transform: "translate(-50%, -50%)", maxWidth: "40%", padding: "4px 10px", border: "2px solid #ffc45f", borderRadius: 6,
   background: "rgba(16, 24, 38, 0.92)", color: "#fff", font: "inherit", whiteSpace: "nowrap", pointerEvents: "none",
 };
-/** Fuera de la vista, pero no de un lector de pantalla ni del teclado. */
+/** Out of sight, but not for a screen reader or the keyboard. */
 const UNSEEN: CSSProperties = { opacity: 0 };
 const SPOKEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" };
 
 /**
- * Jugar sin ratón: un botón de verdad por cada cosa que se puede tocar, sobre ella. Se recorren con Tab y se pulsan con Intro, y los lee
- * un lector de pantalla, igual que lo que se dice. Solo se ve el que tiene el foco, o todos con `reveal` (la tecla de «qué se puede
- * tocar»). No estorban al ratón.
+ * Playing without a mouse: a real button for each thing that can be touched, over it. Tab goes through them and Enter presses them, and a screen
+ * reader reads them, like whatever is said. Only the focused one is seen, or all of them with `reveal` (the key for "what can be touched"). They do
+ * not get in the way of the mouse.
  */
 export function HotspotButtons({ hotspots, elements, reveal, disabled, onActivate }: {
   hotspots: readonly GameSceneHotspot[]; elements: HotspotElements; reveal: boolean; disabled: boolean;

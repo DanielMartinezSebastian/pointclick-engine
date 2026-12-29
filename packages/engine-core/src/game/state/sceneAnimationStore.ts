@@ -3,12 +3,11 @@ import { create } from "./createStore";
 import type { NpcFacing } from "../types";
 
 /**
- * sceneAnimationStore — animaciones pedidas por los guiones (`act.animate`).
+ * sceneAnimationStore: animations asked for by the scripts (`act.animate`).
  *
- * El secuenciador anota aquí, por objetivo (`"player"`, el id de un NPC o el de un sprite de escena), qué
- * animación debe reproducir; el renderer la reproduce y la marca como terminada (`finish`), que es lo que
- * espera `act.animate(..., { wait: true })`. Cada petición lleva un `seq` para no confundir una con la
- * siguiente del mismo objetivo. No se guarda en la partida: es estado de presentación.
+ * The sequencer writes down here, by target (`"player"`, the id of an NPC or that of a scene sprite), which animation it should play; the renderer
+ * plays it and marks it as finished (`finish`), which is what `act.animate(..., { wait: true })` waits for. Each request carries a `seq`, so as not
+ * to take one for the next one of the same target. It is not saved with the game: it is only how things look.
  */
 export interface SceneAnimationRequest {
   animation: string;
@@ -16,48 +15,48 @@ export interface SceneAnimationRequest {
   done: boolean;
 }
 
-/** Destino de un NPC (`act.npcWalkTo`): `position` null vuelve a seguir al jugador. */
+/** Destination of an NPC (`act.npcWalkTo`): a null `position` goes back to following the player. */
 export interface NpcWalkRequest {
   position: [number, number, number] | null;
   seq: number;
   done: boolean;
 }
 
-/** Un dibujo puesto a mano: qué imagen, dónde y a qué profundidad. */
+/** A drawing placed by hand: which image, where and at what depth. */
 export interface SpritePose {
   image: string;
-  /** [x, y, ancho, alto] normalizados al encuadre del fondo, como en un sprite de escena. */
+  /** [x, y, width, height] normalised to the frame of the background, as in a scene sprite. */
   rect: [number, number, number, number];
-  /** Reflejado en horizontal. */
+  /** Mirrored left to right. */
   flip?: boolean;
-  /** z de mundo de sus pies, como `SceneSprite.baseZ`. */
+  /** World z of its feet, like `SceneSprite.baseZ`. */
   baseZ?: number;
-  /** Lo que se suma a cada canal de color, de -255 a 255 (ver `toneAt`). */
+  /** What is added to each colour channel, from -255 to 255 (see `toneAt`). */
   tone?: [number, number, number] | null;
 }
 
 export type SceneAnimationStoreState = {
   requests: Record<string, SceneAnimationRequest>;
   walks: Record<string, NpcWalkRequest>;
-  /** Dibujos que el juego coloca instante a instante, por objetivo (`setPoses`). */
+  /** Drawings that the game places instant by instant, by target (`setPoses`). */
   poses: Record<string, SpritePose | null>;
-  /** Última orden de girar al jugador (`act.face`): el renderer lo deja de pie mirando a `facing`. */
+  /** Last order to turn the player (`act.face`): the renderer leaves them standing, looking at `facing`. */
   face: { facing: NpcFacing; seq: number } | null;
   facePlayer: (facing: NpcFacing) => void;
-  /** Manda al NPC `id` a `position` (o a seguir al jugador con null) y devuelve su `seq`. */
+  /** Sends the NPC `id` to `position` (or to follow the player, with null) and returns its `seq`. */
   walkNpc: (id: string, position: [number, number, number] | null) => number;
-  /** Marca llegado el destino `seq` de `id` (si sigue siendo el vigente). */
+  /** Marks the destination `seq` of `id` as reached (if it is still the current one). */
   arrive: (id: string, seq: number) => void;
-  /** Pide `animation` a `target` y devuelve su `seq`. */
+  /** Asks `target` for `animation` and returns its `seq`. */
   play: (target: string, animation: string) => number;
-  /** Marca terminada la petición `seq` de `target` (si sigue siendo la vigente). */
+  /** Marks the request `seq` of `target` as finished (if it is still the current one). */
   finish: (target: string, seq: number) => void;
   /**
-   * Coloca dibujos a mano: el de `"player"`, el de un sprite de la escena o uno nuevo con cualquier otro id. Sustituyen a lo
-   * que el motor dibujaría; `null` lo esconde y `undefined` se lo devuelve al motor. Para escenas con animación propia.
+   * Places drawings by hand: that of `"player"`, that of a sprite of the scene or a new one with any other id. They replace what the engine would
+   * draw; `null` hides it and `undefined` gives it back to the engine. For scenes with an animation of their own.
    */
   setPoses: (poses: Record<string, SpritePose | null | undefined>) => void;
-  /** Devuelve al motor todos los dibujos. */
+  /** Gives every drawing back to the engine. */
   clearPoses: () => void;
   reset: () => void;
 };

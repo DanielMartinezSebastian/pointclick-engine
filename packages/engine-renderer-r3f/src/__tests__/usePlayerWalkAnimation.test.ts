@@ -391,18 +391,18 @@ describe("samplePathPosition", () => {
   });
 });
 
-describe("paso en píxeles del juego", () => {
+describe("pace in pixels of the game", () => {
   const pixelArt = { frame: [1600, 900] as [number, number], scale: [5, 6] as [number, number] };
   const { floorZ, standAt } = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: pixelArt.frame } });
   const at = (x: number, y: number) => standAt(x * 5, y * 6);
 
-  test("subir por la pantalla cuenta lo mismo que cruzarla", () => {
+  test("going up the screen counts the same as crossing it", () => {
     const [, across, up] = buildPixelDistances([at(100, 140), at(160, 140), at(160, 80)], pixelArt);
     expect(across).toBeCloseTo(60, 0);
     expect(up! - across!).toBeCloseTo(60, 0);
   });
 
-  test("quien se ve a la mitad da pasos la mitad de largos", () => {
+  test("whoever looks half as big takes steps half as long", () => {
     const depthScale = { far: { z: floorZ(60 * 6), height: 2 }, near: { z: floorZ(140 * 6), height: 4 } };
     const [, far] = buildPixelDistances([at(100, 60), at(140, 60)], { ...pixelArt, depthScaled: true }, depthScale);
     expect(far).toBeCloseTo(80, 0);

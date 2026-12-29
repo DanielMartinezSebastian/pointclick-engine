@@ -25,21 +25,21 @@ function make(): { seq: Sequencer; clock: HeadlessClock; events: GameEvent[]; lo
 const log = (s: string) => ({ call: "log", args: s });
 
 describe("ActionContext.runInline", () => {
-  it("ejecuta el sub-guion en orden dentro de la accion", async () => {
+  it("runs the sub-script in order inside the action", async () => {
     const { seq, log: out } = make();
     seq.registerExecutor("startDialogue", async (_a, ctx) => {
-      out.push("antes");
+      out.push("before");
       await ctx.runInline([log("a"), log("b")]);
-      out.push("despues");
+      out.push("after");
     });
     const run = seq.run([log("0"), { startDialogue: "x" }, log("z")]);
     expect(await run.done).toBe("finished");
-    expect(out).toEqual(["0", "antes", "a", "b", "despues", "z"]);
+    expect(out).toEqual(["0", "before", "a", "b", "after", "z"]);
   });
 
-  it("no emite script:started/finished extra ni usa la cola (sin interbloqueo)", async () => {
+  it("emits no extra script:started/finished and does not use the queue (no deadlock)", async () => {
     const { seq, events } = make();
-    seq.registerExecutor("startDialogue", (_a, ctx) => ctx.runInline([{ emit: "dentro" }]));
+    seq.registerExecutor("startDialogue", (_a, ctx) => ctx.runInline([{ emit: "inside" }]));
     const run = seq.run([{ startDialogue: "x" }]);
     await run.done;
     const types = events.map((e) => e.type);
@@ -48,21 +48,21 @@ describe("ActionContext.runInline", () => {
     expect(types).toContain("custom");
   });
 
-  it("espera las acciones asincronas del sub-guion", async () => {
+  it("waits for the asynchronous actions of the sub-script", async () => {
     const { seq, clock, log: out } = make();
     seq.registerExecutor("startDialogue", async (_a, ctx) => {
-      await ctx.runInline([{ wait: 50 }, log("tras-espera")]);
-      out.push("fin");
+      await ctx.runInline([{ wait: 50 }, log("after-wait")]);
+      out.push("end");
     });
     const run = seq.run([{ startDialogue: "x" }]);
     await flush();
     expect(out).toEqual([]);
     clock.advance(50);
     await run.done;
-    expect(out).toEqual(["tras-espera", "fin"]);
+    expect(out).toEqual(["after-wait", "end"]);
   });
 
-  it("la cancelacion a mitad corta el sub-guion y el guion", async () => {
+  it("cancelling halfway cuts the sub-script and the script", async () => {
     const { seq, clock, log: out } = make();
     let inlineReturned = false;
     seq.registerExecutor("startDialogue", async (_a, ctx) => {
@@ -79,7 +79,7 @@ describe("ActionContext.runInline", () => {
     expect(out).toEqual(["1"]);
   });
 
-  it("un script no valido se trata como vacio", async () => {
+  it("an invalid script is treated as empty", async () => {
     const { seq } = make();
     seq.registerExecutor("startDialogue", (_a, ctx) =>
       ctx.runInline(undefined as unknown as never[]),

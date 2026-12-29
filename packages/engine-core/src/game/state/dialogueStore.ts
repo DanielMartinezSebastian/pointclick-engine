@@ -1,15 +1,14 @@
 import { create } from "./createStore";
 
 /**
- * dialogueStore — estado de la conversacion (arbol de dialogo) activa.
+ * dialogueStore: state of the active conversation (dialogue tree).
  *
- * No confundir con dialogStore (bocadillo de una frase). Las escrituras las hace
- * el motor de dialogo (narrative/dialogue.ts); el store no contiene logica.
+ * Not to be confused with dialogStore (the bubble of a single line). The dialogue engine (narrative/dialogue.ts) writes it; the store has no logic.
  */
 export type DialogueChoiceView = {
-  /** Posicion ORIGINAL en `node.choices` (estable aunque se oculten otras). */
+  /** ORIGINAL position in `node.choices` (stable even if others are hidden). */
   index: number;
-  /** Clave de i18n del texto. */
+  /** i18n key of the text. */
   textKey: string;
 };
 
@@ -18,7 +17,7 @@ export type DialogueStoreState = {
   nodeId: string | null;
   speaker?: string;
   lineKey?: string;
-  /** Opciones visibles (ya filtradas por `when` y `once`). */
+  /** Visible choices (already filtered by `when` and `once`). */
   choices: DialogueChoiceView[];
   enterNode: (dialogueId: string, nodeId: string, speaker?: string, lineKey?: string) => void;
   setChoices: (choices: DialogueChoiceView[]) => void;
@@ -42,7 +41,7 @@ export const useDialogueStore = create<DialogueStoreState>((set) => ({
     }),
 }));
 
-/** Lee el estado de la conversacion sin React. */
+/** Reads the state of the conversation without React. */
 export function getDialogueState() {
   return useDialogueStore.getState();
 }

@@ -138,7 +138,7 @@ describe("shader patch composition", () => {
     ensureSpriteVolume(material); ensureSpriteBlur(material);
     expect(material.customProgramCacheKey()).toBe(key);
     material.dispose();
-    // Three permite volver a subir un material descartado: no duplicar declaraciones GLSL.
+    // Three lets a disposed material be uploaded again: do not duplicate GLSL declarations.
     ensureSpriteVolume(material); ensureSpriteBlur(material);
     expect(material.customProgramCacheKey()).toBe(key);
   });

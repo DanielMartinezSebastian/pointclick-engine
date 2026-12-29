@@ -15,8 +15,8 @@ import { SpriteLightHalo, type HaloSceneOcclusion } from "./SpriteLightHalo";
 import { getRuntimeLights } from "./runtimeLights";
 
 /**
- * Recorte píxel a píxel de un halo con las piezas con sombra de la escena que tapan su luz (el marco de una puerta,
- * una columna delante de un faro). Para los halos propios del host (ADR-0022), igual que los de la escena.
+ * Clips a halo pixel by pixel with the pieces of the scene that cast a shadow and cover its light (a door frame, a column in front of a headlight).
+ * For halos of the host's own (ADR-0022), like those of the scene.
  */
 export function sceneHaloOcclusion(light: SceneLight): HaloSceneOcclusion | null {
   const shadows = getFrameShadows();
@@ -25,7 +25,7 @@ export function sceneHaloOcclusion(light: SceneLight): HaloSceneOcclusion | null
   return { uniforms: shadows.uniforms, mask: [on(0), on(1), on(2), on(3)] };
 }
 
-/** Snapshot compartido por el laboratorio y el renderer; no añade luces ni toca la partida. */
+/** Snapshot shared by the lab and the renderer; it adds no lights and does not touch the game. */
 export function readLightingFrame(quality: LightingQuality) {
   const { scene } = useSceneStore.getState();
   const lights = scene.lighting ? lightsForFrame(scene.lighting, scene, getConditionContext(), quality,
@@ -33,7 +33,7 @@ export function readLightingFrame(quality: LightingQuality) {
   return { lights, playerLights: getActivePlayerLights(), held: getHeldItemPose(), occluders: getFrameShadows()?.occluders.length ?? 0 };
 }
 
-/** Las mismas luces seleccionadas/perfiladas del fondo, con oclusión del jugador y de los planos. */
+/** The same lights, chosen and profiled, as the background's, covered by the player and the planes. */
 export function RuntimeLightHalos({ meshRef, quality }: { meshRef: RefObject<Mesh | null>; quality: LightingQuality }) {
   const lighting = useSceneStore((s) => s.scene.lighting);
   const sources = useRef<SceneLight[]>([]);
@@ -49,12 +49,12 @@ export function RuntimeLightHalos({ meshRef, quality }: { meshRef: RefObject<Mes
       light.position[2] + toward.z * 200], shadows.occluders, shadows.view) : 1;
   };
   const sceneOcclusion = sceneHaloOcclusion;
-  // La luz del jugador (y su rebote) solo la tapa su cuerpo cuando lleva el objeto detrás (de espaldas).
+  // The player's light (and its bounce) is only covered by their body when they carry the object behind it (seen from behind).
   const byActor = (light: SceneLight) => {
     const own = getActivePlayerLights().some((l) => l.id === light.id);
     return !own || bodyHidesHeldLight(getHeldItemPose());
   };
-  // Las luces del jugador viajan con él: su halo va a su escala (las de la escena se ajustan donde están).
+  // The player's lights travel with them: their halo goes at their scale (those of the scene fit where they are).
   const byDepth = (light: SceneLight) => getActivePlayerLights().some((l) => l.id === light.id)
     ? radiusDepthFactor(light.position[2], useSceneStore.getState().scene.depthScale) : 1;
   const configured = lighting && (lighting.lights?.some((light) => light.halo) || getGameRuntime()?.getPlayerLight()?.halo

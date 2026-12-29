@@ -15,7 +15,7 @@ import { usePhysics } from "../physics/backend";
 import { SceneWallPlane } from "./SceneWallPlane";
 import { computeWallSegments } from "./wallSegments";
 
-/** Grosor con el que se dibuja en debug cada borde de `ground.walkable`. */
+/** Thickness with which each edge of `ground.walkable` is drawn in debug. */
 const WALKABLE_EDGE_THICKNESS = 0.2;
 
 export type WallResizeHandle = "x+" | "x-" | "z+" | "z-";
@@ -30,7 +30,7 @@ export function SceneWalls({
   onSelectWall,
 }: {
   debug: boolean;
-  /** `wireframe` (default) o `opaque` (sólidos translúcidos). */
+  /** `wireframe` (default) or `opaque` (translucent solids). */
   opacityMode?: "wireframe" | "opaque";
   /**
    * When false, all wall meshes ignore pointer events — used while the
@@ -49,8 +49,8 @@ export function SceneWalls({
   const isOpaque = opacityMode === "opaque";
   const walls = useSceneStore((s) => s.scene.walls);
   const ground = useSceneStore((s) => s.scene.ground);
-  // Bordes de la zona transitable (20.12), solo para verlos en debug: al joystick y al teclado los
-  // frena `stepInsideWalkable`. Giro de three: el eje x local sigue el borde.
+  // Edges of the walkable area, only to see them in debug: `stepInsideWalkable` is what stops the joystick and the keyboard. Three's turn: the local
+  // x axis follows the edge.
   const walkableBounds = useMemo(
     () => (ground.walkable ? walkableEdges(ground.walkable) : []).map(({ a, b }) => {
       const dx = b[0] - a[0];
@@ -63,8 +63,8 @@ export function SceneWalls({
     }),
     [ground],
   );
-  // Un muro con `when` solo tiene colisión mientras se cumple. Se conserva el índice (el editor
-  // de muros lo usa), así que los inactivos se saltan en vez de filtrarse.
+  // A wall with `when` only collides while it holds. The index is kept (the wall editor uses it), so the inactive ones are skipped instead of
+  // filtered out.
   const sceneId = useSceneStore((s) => s.sceneId);
   const flags = useWorldStateStore((s) => s.flags);
   const visitedSceneIds = useWorldStateStore((s) => s.visitedSceneIds);

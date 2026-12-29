@@ -17,32 +17,30 @@ import { registerSpeechSkip } from "./speechSkip";
 import { sceneSpriteScale } from "./sprite/depthScale";
 
 /**
- * Contrato del bocadillo. Un host puede dar el suyo (`speechBubble` de `GameViewportView`): se monta dentro
- * del grupo de quien habla, debe llamar a `onTypingDone(trigger)` al mostrar la linea completa y a
- * `onDismiss` al cerrarla (salvo `persistent`), y registrar su salto con `registerSpeechSkip`. Todo eso, con la voz, lo hace
- * `useSpokenLine` si el suyo enseña la frase entera.
+ * Contract of the bubble. A host can bring its own (`speechBubble` of `GameViewportView`): it is mounted inside the group of whoever speaks, has to
+ * call `onTypingDone(trigger)` when it shows the whole line and `onDismiss` when it closes it (unless `persistent`), and register its skip with
+ * `registerSpeechSkip`. All of that, with the voice, is what `useSpokenLine` does if yours shows the whole phrase at once.
  */
 export type SpeechBubbleProps = {
   text: string;
   visible: boolean;
   trigger: number;
-  /** Infinity presenta la línea completa y la cierra tras dibujarla, para pruebas del host. */
+  /** Infinity shows the whole line and closes it once drawn, for the host's tests. */
   charsPerSecond?: number;
   onDismiss?: () => void;
   onLetterRevealed?: () => void;
   /**
-   * Posicion de quien habla, para el lado y la escala del bocadillo. Sin ella,
-   * la del jugador (comportamiento de siempre). El bocadillo se coloca en el
-   * origen de su padre: el llamador lo monta dentro del grupo del que habla.
+   * Position of whoever speaks, for the side and the scale of the bubble. Without it, that of the player. The bubble sits at the origin of its
+   * parent: the caller mounts it inside the group of the speaker.
    */
   anchorPosition?: readonly [number, number, number];
-  /** Con `true` el bocadillo no se descarta solo al terminar de leerse (p. ej. nodo con opciones). */
+  /** With `true` the bubble does not go away by itself after being read (a node with choices, for example). */
   persistent?: boolean;
-  /** Se llama (con `trigger`) cuando la linea termina de escribirse, sola o saltada con un click. */
+  /** Called (with `trigger`) when the line has been typed whole, by itself or skipped with a click. */
   onTypingDone?: (trigger: number) => void;
 };
 
-// ── Estilo (unidades de mundo) ───────────────────────────────────────────────
+// ── Style (world units) ─────────────────────────────────────────────────────
 const FONT_SIZE = 0.27;
 const LINE_HEIGHT = 1.28;
 const PAD_X = 0.26;
@@ -56,7 +54,7 @@ const COLORS = { paper: "#fff8e7", ink: "#2b2233", shadow: "#000000" };
 const SHADOW_OPACITY = 0.3;
 const POP_SECONDS = 0.16;
 
-// ── Colocacion junto a quien habla ───────────────────────────────────────────
+// ── Placing it next to whoever speaks ───────────────────────────────────────
 const SPRITE_HALF_WIDTH_WORLD = 0.62;
 const BUBBLE_GAP_WORLD = 0.26;
 const SPRITE_HALF_WIDTH_FACTOR = 0.36;
@@ -67,7 +65,7 @@ const BUBBLE_HEADROOM = -1;
 const MS_PER_WORD_READ = 286;
 const MIN_READ_MS = 2080;
 const MAX_READ_MS = 10400;
-/** Si la voz acaba antes que el texto, lo que aguanta la frase ya escrita. */
+/** If the voice ends before the text, how long the finished phrase holds. */
 const AFTER_VOICE_MS = 500;
 
 const BUBBLE_RENDER_ORDER = 20000;
@@ -76,7 +74,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-/** Rebote suave de la aparicion (easeOutBack). */
+/** A gentle bounce on appearing (easeOutBack). */
 function popScale(t: number) {
   const k = 1.7;
   const x = clamp(t, 0, 1) - 1;
@@ -102,10 +100,10 @@ export default function SpeechBubble({
   const [typed, setTyped] = useState(false);
   const voices = useContext(SpeechVoiceContext), voicesRef = useRef(voices);
   voicesRef.current = voices;
-  /** Cancela el cierre pendiente. */
+  /** Cancels the pending close. */
   const dismissTimerRef = useRef<(() => void) | null>(null);
   const skipTypingRef = useRef<(() => void) | null>(null);
-  /** Salto de un click: completa la linea si se esta escribiendo; si no, la cierra. */
+  /** The skip of a click: it completes the line if it is being typed; if not, it closes it. */
   const skipRef = useRef<(() => void) | null>(null);
   const fastSyncedRef = useRef<(() => void) | null>(null);
   const instant = charsPerSecond === Number.POSITIVE_INFINITY;
@@ -114,8 +112,8 @@ export default function SpeechBubble({
   const onTypingDoneRef = useRef(onTypingDone);
   onTypingDoneRef.current = onTypingDone;
 
-  // ── Maquetacion: una vez por linea, con la fuente real. El tamano es el final desde la
-  // primera letra y el texto ya va partido (Troika no lo vuelve a partir). ─────────────
+  // ── Layout: once per line, with the real font. The size is the final one from the first letter, and the text comes already broken (Troika does not
+  // break it again). ──
   const measure = useSpeechMeasure(speechFont()), textScale = useTextScale(), fontSize = FONT_SIZE * textScale;
   const { wrappedText, bubbleWidth, bubbleHeight } = useMemo(() => {
     if (!measure || normalizedText.length === 0) return { wrappedText: "", bubbleWidth: 0, bubbleHeight: 0 };
@@ -127,15 +125,15 @@ export default function SpeechBubble({
     };
   }, [fontSize, measure, normalizedText, textScale]);
 
-  // ── Efecto de tipeo ────────────────────────────────────────────────────────
+  // ── Typing ─────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!visible || wrappedText.length === 0) return;
 
     if (instant) {
       let frame: number | null = null;
       let finished = false;
-      // Troika termina de preparar los glifos antes de cerrar. Dos frames dejan
-      // dibujar la línea completa incluso con render por software, sin pausa de lectura.
+      // Troika finishes preparing the glyphs before closing. Two frames are enough to draw the whole line even with software rendering, without a
+      // pause for reading.
       fastSyncedRef.current = () => {
         if (finished) return;
         finished = true;
@@ -157,13 +155,13 @@ export default function SpeechBubble({
     let charsSinceLastSound = 0;
     const msPerChar = Math.max(14, Math.floor(1000 / Math.max(1, charsPerSecond)));
     const charsPerSound = Math.max(1, Math.round(charsPerSecond / 8));
-    // Reloj de la partida: en pausa, ni se escribe ni se cierra.
+    // The clock of the game: while paused, nothing is typed or closed.
     const clock = getGameRuntime()?.getClock() ?? systemClock;
-    /** Cancela la letra siguiente. */
+    /** Cancels the next letter. */
     const timerHolder: { current: (() => void) | null } = { current: null };
     setTyped(false);
 
-    // Cierre unico: por el tiempo de lectura o por un click, nunca los dos.
+    // A single close: by reading time or by a click, never both.
     let closed = false;
     const close = () => {
       if (closed || !onDismiss || persistentRef.current) return;
@@ -174,7 +172,7 @@ export default function SpeechBubble({
       onDismiss();
     };
 
-    // Con voz, la frase dura lo que la grabación; el texto se escribe a la vez.
+    // With a voice, the phrase lasts as long as the recording; the text is typed at the same time.
     const { voice: voiceId, ms } = getDialogState(), recording = voiceId === undefined ? null : voicesRef.current?.find(voiceId) ?? null;
     let speaking = recording !== null, heard = false, written = false;
     const silence = recording === null ? null : voicesRef.current!.player.say(recording, {
@@ -258,7 +256,7 @@ export default function SpeechBubble({
     return sceneSpriteScale(depthScale, playerPosition[2], undefined, playerPosition[0]);
   }, [depthScale, playerPosition]);
 
-  // ── Silueta: relleno, borde y sombra con el mismo trazo ────────────────────
+  // ── Silhouette: fill, outline and shadow with the same path ────────────────
   const geometries = useMemo(() => {
     if (bubbleWidth === 0) return null;
     const halfH = bubbleHeight / 2;
@@ -266,7 +264,7 @@ export default function SpeechBubble({
       width: bubbleWidth,
       height: bubbleHeight,
       radius: RADIUS,
-      // La cola sale del lado de quien habla (el bocadillo va al otro lado).
+      // The tail comes out on the side of whoever speaks (the bubble goes on the other).
       tailSide: shouldShowLeft ? "right" : "left",
       tailY: Math.max(-halfH + RADIUS + TAIL.halfBase, halfH - TAIL.fromTop),
       tailHalfBase: TAIL.halfBase,
@@ -286,7 +284,7 @@ export default function SpeechBubble({
     [geometries],
   );
 
-  // ── Aparicion con rebote e indicador de "clic para seguir" ─────────────────
+  // ── Bounce on appearing, and the "click to go on" mark ─────────────────────
   const popRef = useRef<Group | null>(null);
   const cueRef = useRef<Mesh | null>(null);
   const ageRef = useRef(0);
@@ -297,8 +295,8 @@ export default function SpeechBubble({
     if (cueRef.current) cueRef.current.position.y = -bubbleHeight / 2 + PAD_Y * 0.55 + Math.sin(now * 6) * 0.025;
   });
 
-  // El bocadillo siempre se lee, aunque una pared pintada lo tape: todas sus mallas, al final y
-  // sin prueba de profundidad (drei no siempre propaga esas banderas por JSX).
+  // The bubble can always be read, even if a painted wall covers it: all its meshes go last and without a depth test (drei does not always pass those
+  // flags on through JSX).
   const bubbleGroupRef = useRef<Group | null>(null);
   useEffect(() => {
     if (!visible) return;
@@ -337,7 +335,7 @@ export default function SpeechBubble({
         skipRef.current?.();
       }}
     >
-      {/* La aparicion escala desde quien habla. */}
+      {/* It grows from whoever speaks. */}
       <group ref={popRef}>
         <group position={[bubbleCenterX, -bubbleHeight / 2, 0.03]}>
           <mesh geometry={geometries.border} position={[SHADOW_OFFSET[0], SHADOW_OFFSET[1], -0.004]} renderOrder={BUBBLE_RENDER_ORDER}>
@@ -367,7 +365,7 @@ export default function SpeechBubble({
             {renderedText}
           </Text>
           {showCue && (
-            // Triangulo hacia abajo en la esquina: la linea espera un clic (o se cierra sola).
+            // A triangle pointing down at the corner: the line waits for a click (or closes by itself).
             <mesh
               ref={cueRef}
               position={[bubbleWidth / 2 - PAD_X * 0.75, -bubbleHeight / 2 + PAD_Y * 0.55, 0.014]}

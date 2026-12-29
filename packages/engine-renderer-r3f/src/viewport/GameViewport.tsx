@@ -9,23 +9,21 @@ import {
 import { GameContext, useGameScope } from "../game";
 import { GameViewportView, type GameViewportViewProps } from "./GameViewportView";
 
-/** Props del punto de integracion GameViewport (opciones del controlador + props de la vista). */
+/** Props of GameViewport (options of the controller + props of the view). */
 export type GameViewportProps = Omit<GameViewportControllerOptions, "onRuntimeEvent"> &
   Omit<GameViewportViewProps, "controller"> & {
-    /** Activa la depuracion del viewport. */
+    /** Switches on the debugging of the viewport. */
     debug?: boolean;
     /**
-     * Callback de eventos de runtime (contrato v1). Acepta el tipo publico
-     * (`GameRuntimeEventHandler`) y el que el motor emite realmente (`RuntimeEventHandler`).
+     * Callback of runtime events (contract v1). It takes the public type (`GameRuntimeEventHandler`) and the one the engine really emits
+     * (`RuntimeEventHandler`).
      */
     onRuntimeEvent?: GameRuntimeEventHandler | RuntimeEventHandler;
   };
 
 /**
- * Juego jugable en un solo componente. Con los valores por defecto usa el runtime
- * activo (`getGameRuntime()`), sin persistencia ni audio y con el personaje incluido.
- * Si el host necesita el controlador para su propia UI, usa `useGameViewportController`
- * y `GameViewportView` por separado.
+ * A playable game in a single component. With the defaults it uses the active runtime (`getGameRuntime()`), without persistence or audio and with the
+ * placeholder character. If the host needs the controller for its own UI, it uses `useGameViewportController` and `GameViewportView` apart.
  */
 export function GameViewport(props: GameViewportProps) {
   const outer = useGameScope();

@@ -79,7 +79,7 @@ function fillState() {
 }
 
 describe("captureSnapshot / applySnapshot", () => {
-  it("version es el primer campo y vale SAVE_FORMAT_VERSION", () => {
+  it("version is the first field and equals SAVE_FORMAT_VERSION", () => {
     boot();
     rt!.executeCommand({ type: "scene:set", sceneId: "hall" });
     const snap = captureSnapshot();
@@ -90,7 +90,7 @@ describe("captureSnapshot / applySnapshot", () => {
     expect(snap.extra).toBeUndefined();
   });
 
-  it("ida y vuelta completa", () => {
+  it("there and back", () => {
     boot();
     rt!.executeCommand({ type: "scene:set", sceneId: "kitchen", spawnPosition: [3, 0, -2] });
     fillState();
@@ -107,7 +107,7 @@ describe("captureSnapshot / applySnapshot", () => {
     expect(getWorldState().visitedSceneIds).toContain("hall");
   });
 
-  it("restaura el estado ANTES de fijar la escena", () => {
+  it("restores the state BEFORE setting the scene", () => {
     boot();
     const snap: GameSnapshot = {
       version: 1,
@@ -130,7 +130,7 @@ describe("captureSnapshot / applySnapshot", () => {
     expect(seen).toEqual([{ flags: { f: 1 }, inv: 1, items: 1 }]);
   });
 
-  it("sin playerPosition usa el spawn por defecto de la escena", () => {
+  it("without playerPosition it uses the default spawn of the scene", () => {
     boot();
     applySnapshot({
       version: 1,
@@ -144,7 +144,7 @@ describe("captureSnapshot / applySnapshot", () => {
     expect(useSceneStore.getState().playerPosition).toEqual([2, 0, 2]);
   });
 
-  it("escena no registrada: no cambia de escena, avisa y devuelve false", () => {
+  it("unregistered scene: it does not change scene, warns and returns false", () => {
     boot();
     rt!.executeCommand({ type: "scene:set", sceneId: "hall" });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -160,13 +160,13 @@ describe("captureSnapshot / applySnapshot", () => {
     expect(ok).toBe(false);
     expect(warn).toHaveBeenCalled();
     expect(useSceneStore.getState().sceneId).toBe("hall");
-    // No se aplica a medias: el resto del estado tampoco cambia.
+    // It is not applied halfway: the rest of the state does not change either.
     expect(getWorldState().flags).toEqual({});
   });
 });
 
 describe("saveGame / loadGame / clearSave", () => {
-  it("guarda JSON con version primero bajo pointclick-save", () => {
+  it("stores JSON with version first under pointclick-save", () => {
     boot();
     rt!.executeCommand({ type: "scene:set", sceneId: "hall" });
     const st = memStorage();
@@ -176,7 +176,7 @@ describe("saveGame / loadGame / clearSave", () => {
     expect(loadGame(st)!.extra).toEqual({ k: 1 });
   });
 
-  it("clave personalizada", () => {
+  it("custom key", () => {
     const st = memStorage();
     saveGame(st, { key: "slot2" });
     expect(Object.keys(st.data)).toEqual(["slot2"]);
@@ -184,7 +184,7 @@ describe("saveGame / loadGame / clearSave", () => {
     expect(loadGame(st, { key: "slot2" })).not.toBeNull();
   });
 
-  it("loadGame: sin clave, JSON corrupto, no objeto y forma inesperada dan null sin lanzar", () => {
+  it("loadGame: no key, corrupt JSON, not an object and an unexpected shape give null without throwing", () => {
     expect(loadGame(memStorage())).toBeNull();
     expect(loadGame(memStorage({ [SAVE_STORAGE_KEY]: "{no json" }))).toBeNull();
     expect(loadGame(memStorage({ [SAVE_STORAGE_KEY]: "[1,2]" }))).toBeNull();
@@ -192,12 +192,12 @@ describe("saveGame / loadGame / clearSave", () => {
     expect(loadGame(memStorage({ [SAVE_STORAGE_KEY]: '{"sceneId":"a"}' }))).toBeNull();
   });
 
-  it("loadGame: versión futura da null", () => {
+  it("loadGame: a future version gives null", () => {
     const snap = { ...captureSnapshot(), version: SAVE_FORMAT_VERSION + 1 };
     expect(loadGame(memStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(snap) }))).toBeNull();
   });
 
-  it("loadGame: getItem que lanza da null", () => {
+  it("loadGame: a getItem that throws gives null", () => {
     const st: KeyValueStoragePort = {
       getItem: () => {
         throw new Error("boom");
@@ -207,14 +207,14 @@ describe("saveGame / loadGame / clearSave", () => {
     expect(loadGame(st)).toBeNull();
   });
 
-  it("clearSave borra solo su clave y nunca llama a clear()", () => {
+  it("clearSave deletes only its key and never calls clear()", () => {
     const st = memStorage({ other: "x", [SAVE_STORAGE_KEY]: "{}" });
     clearSave(st);
     expect(st.data).toEqual({ other: "x" });
     expect(st.clear).not.toHaveBeenCalled();
   });
 
-  it("clearSave sin removeItem vacía la clave y loadGame da null", () => {
+  it("clearSave without removeItem empties the key and loadGame gives null", () => {
     const data: Record<string, string> = {};
     const st: KeyValueStoragePort = {
       getItem: (k) => data[k] ?? null,
@@ -228,13 +228,13 @@ describe("saveGame / loadGame / clearSave", () => {
   });
 });
 
-describe("tabla de migraciones", () => {
-  it("la tabla real está vacía y la v1 pasa tal cual", () => {
+describe("table of migrations", () => {
+  it("the real table is empty and v1 goes through as it is", () => {
     const raw = { version: 1, a: 1 };
     expect(applySaveMigrations(raw)).toEqual(raw);
   });
 
-  it("encadena migraciones inyectadas hasta el objetivo", () => {
+  it("chains injected migrations up to the target", () => {
     const out = applySaveMigrations({ version: 1, n: 0 }, 3, {
       1: (s) => ({ ...s, n: (s.n as number) + 1, a: true }),
       2: (s) => ({ ...s, n: (s.n as number) + 10 }),
@@ -242,7 +242,7 @@ describe("tabla de migraciones", () => {
     expect(out).toEqual({ version: 3, n: 11, a: true });
   });
 
-  it("falta un eslabón, versión inválida o superior: null", () => {
+  it("a missing link, an invalid version or one above: null", () => {
     expect(applySaveMigrations({ version: 1 }, 3, { 1: (s) => s })).toBeNull();
     expect(applySaveMigrations({ version: 0 }, 1)).toBeNull();
     expect(applySaveMigrations({ version: "1" }, 1)).toBeNull();
@@ -255,14 +255,14 @@ describe("migrateLegacySave", () => {
     '{"state":{"items":[{"id":"trophy-ground","itemId":"trophy","interactionId":"trophy-ground-pickup","name":"Trophy","spriteUrl":"/t.png","worldPosition":[5.5,-1.3,22],"canPickup":true,"sceneId":"kitchen"}],"initialItemsCreated":true},"version":0}';
   const legacySlots = '[{"id":"gameboy","name":"Gameboy","spriteUrl":"/gb.png","quantity":1},null,null]';
 
-  it("sin ninguna clave antigua: null (las extraKeys no cuentan)", () => {
+  it("without any old key: null (extraKeys do not count)", () => {
     const st = memStorage({ "door-states": "{}" });
     expect(
       migrateLegacySave(st, { defaultSceneId: "hall", extraKeys: ["door-states"] }),
     ).toBeNull();
   });
 
-  it("lee las tres claves antiguas, texto plano de escena, y no escribe ni borra nada", () => {
+  it("reads the three old keys, the scene as plain text, and neither writes nor deletes anything", () => {
     boot();
     const st = memStorage({
       "inventory-slots": legacySlots,
@@ -289,7 +289,7 @@ describe("migrateLegacySave", () => {
     expect(st.removeItem).not.toHaveBeenCalled();
   });
 
-  it("claves ausentes: valores neutros; escena no registrada: sin playerPosition", () => {
+  it("missing keys: neutral values; unregistered scene: no playerPosition", () => {
     const st = memStorage({ "inventory-slots": legacySlots });
     const snap = migrateLegacySave(st, { defaultSceneId: "unknownScene" })!;
     expect(snap.sceneId).toBe("unknownScene");
@@ -304,7 +304,7 @@ describe("migrateLegacySave", () => {
     expect(only.inventory.every((s) => s === null)).toBe(true);
   });
 
-  it("contenido ilegible se trata como ausente", () => {
+  it("unreadable content is treated as missing", () => {
     const st = memStorage({ "inventory-slots": "{bad", "placed-items-state": "[]" });
     const snap = migrateLegacySave(st, { defaultSceneId: "hall" })!;
     expect(snap.sceneId).toBe("hall");
@@ -312,7 +312,7 @@ describe("migrateLegacySave", () => {
     expect(snap.placedItems).toEqual([]);
   });
 
-  it("extraKeys: JSON parseado, texto si no es JSON, ausentes ignoradas", () => {
+  it("extraKeys: parsed JSON, text if it is not JSON, missing ones ignored", () => {
     const st = memStorage({
       "current-scene-id": "hall",
       "door-states": '{"state":{"doors":{"d1":true}},"version":0}',
@@ -328,7 +328,7 @@ describe("migrateLegacySave", () => {
     });
   });
 
-  it("la instantánea migrada se puede guardar, cargar y aplicar", () => {
+  it("the migrated snapshot can be saved, loaded and applied", () => {
     boot();
     const st = memStorage({ "current-scene-id": "kitchen", "inventory-slots": legacySlots });
     const snap = migrateLegacySave(st, { defaultSceneId: "hall" })!;
@@ -339,8 +339,8 @@ describe("migrateLegacySave", () => {
   });
 });
 
-describe("comandos y eventos", () => {
-  it("game:save y game:load sin storage: avisan y no hacen nada", () => {
+describe("commands and events", () => {
+  it("game:save and game:load without storage: they warn and do nothing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     boot();
     const loaded = vi.fn();
@@ -354,7 +354,7 @@ describe("comandos y eventos", () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
-  it("game:save emite game:saved y escribe; game:load restaura y emite game:loaded con extra", () => {
+  it("game:save emits game:saved and writes; game:load restores and emits game:loaded with extra", () => {
     const st = memStorage();
     boot(st);
     rt!.executeCommand({ type: "scene:set", sceneId: "kitchen", spawnPosition: [4, 0, 4] });
@@ -380,7 +380,7 @@ describe("comandos y eventos", () => {
     expect(getWorldState().flags).toEqual({ metGuard: true, coins: 3 });
   });
 
-  it("game:load sin partida emite found:false y no cambia nada", () => {
+  it("game:load without a saved game emits found:false and changes nothing", () => {
     boot(memStorage());
     rt!.executeCommand({ type: "scene:set", sceneId: "hall" });
     const loaded = vi.fn();
@@ -390,7 +390,7 @@ describe("comandos y eventos", () => {
     expect(useSceneStore.getState().sceneId).toBe("hall");
   });
 
-  it("game:load con escena guardada no registrada: found true, applied false", () => {
+  it("game:load with an unregistered saved scene: found true, applied false", () => {
     const st = memStorage({
       [SAVE_STORAGE_KEY]: JSON.stringify({ ...captureSnapshot(), sceneId: "ghost" }),
     });
@@ -402,7 +402,7 @@ describe("comandos y eventos", () => {
     expect(loaded).toHaveBeenCalledWith({ type: "game:loaded", found: true, applied: false });
   });
 
-  it("game:reset vacía los stores, borra solo la clave de guardado y no cambia de escena", () => {
+  it("game:reset empties the stores, deletes only the save key and does not change scene", () => {
     const st = memStorage({ other: "keep" });
     boot(st);
     rt!.executeCommand({ type: "scene:set", sceneId: "kitchen" });
@@ -422,14 +422,14 @@ describe("comandos y eventos", () => {
     expect(useSceneStore.getState().sceneId).toBe("kitchen");
   });
 
-  it("game:reset sin storage resetea los stores sin fallar", () => {
+  it("game:reset without storage resets the stores without failing", () => {
     boot();
     fillState();
     rt!.executeCommand({ type: "game:reset" });
     expect(getWorldState().flags).toEqual({});
   });
 
-  it("saveKey de la config se usa en save/load/reset", () => {
+  it("saveKey of the config is used in save/load/reset", () => {
     const st = memStorage();
     rt = createGameRuntime({ scenes: [makeScene("hall")], storage: st, saveKey: "mine" });
     rt.executeCommand({ type: "game:save" });

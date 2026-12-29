@@ -13,7 +13,7 @@ function World({ children }: { children: ReactNode }) {
 }
 
 function Solid({ position, rotation, boxes, friction, children }: PhysicsSolidProps) {
-  // `colliders={false}`: sin él, Rapier haría sólida cada malla hija (los dibujos de depuración, las zonas de clic).
+  // `colliders={false}`: without it, Rapier would make every child mesh solid (the debug drawings, the click zones).
   return (
     <RigidBody type="fixed" colliders={false} position={position} rotation={rotation}>
       {boxes.map((box, i) => <CuboidCollider key={i} args={box.halfSize} position={box.position} {...(friction === undefined ? {} : { friction, restitution: 0 })} />)}
@@ -47,7 +47,7 @@ function useBeforeStep(step: (dt: number) => void) {
 }
 
 /**
- * Física con volumen (Rapier): cuerpos que caen, ruedan y se empujan. Se pasa al visor con `physics={rapierPhysics}`, y
- * dentro valen también `<RigidBody>` y compañía. Pide instalar `@react-three/rapier`.
+ * Physics with volume (Rapier): bodies that fall, roll and push each other. It is passed to the viewport with `physics={rapierPhysics}`, and
+ * `<RigidBody>` and company work inside too. It needs `@react-three/rapier` installed.
  */
 export const rapierPhysics: PhysicsBackend = { World, Solid, Actor, useBeforeStep };

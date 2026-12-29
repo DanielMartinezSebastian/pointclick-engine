@@ -1,10 +1,10 @@
 "use client";
 
-// De qué juego es cada componente. Con un solo juego en la página todo es del ámbito común y esto no hace nada; con varios
-// (`createGameRuntime({ isolated: true })`), cada efecto, fotograma y evento se sitúa en el suyo antes de leer estado.
+// Which game each component belongs to. With a single game on the page everything is in the common scope and this does nothing; with several
+// (`createGameRuntime({ isolated: true })`), each effect, frame and event steps into its own before reading state.
 //
-// Los componentes del renderer usan estos `useEffect`, `useLayoutEffect` y `useFrame` en vez de los originales. Lo que se da a un temporizador,
-// una promesa o un oyente propio va con `bindGame`.
+// The components of the renderer use these `useEffect`, `useLayoutEffect` and `useFrame` instead of the originals. Whatever is handed to a timer, a
+// promise or a listener of your own goes through `bindGame`.
 import { createContext, useContext, useEffect as reactEffect, useLayoutEffect as reactLayoutEffect, type DependencyList, type EffectCallback, type ReactNode } from "react";
 import { useFrame as fiberFrame, type RenderCallback } from "@react-three/fiber";
 import type { GameRuntime, GameScope } from "@pointclick-engine/engine-core";
@@ -12,12 +12,12 @@ import { holdGame, inGame, sharedGame } from "@pointclick-engine/engine-core/adv
 
 export const GameContext = createContext<GameScope | null>(null);
 
-/** El juego de este componente. */
+/** The game of this component. */
 export const useGameScope = (): GameScope => useContext(GameContext) ?? sharedGame();
 
 /**
- * Los componentes de dentro son de este juego: sus almacenes (`useWorldStateStore`…) son los suyos. El visor ya lo hace para lo que lleva dentro;
- * hace falta para lo de fuera (un inventario al lado, un menú) y para quien usa `useGameViewportController`.
+ * The components inside belong to this game: their stores (`useWorldStateStore`…) are its own. The viewport already does it for what it holds; it is
+ * needed for what is outside (an inventory next to it, a menu) and for whoever uses `useGameViewportController`.
  */
 export function GameProvider({ runtime, children }: { runtime: Pick<GameRuntime, "scope">; children: ReactNode }) {
   return <GameContext.Provider value={runtime.scope}>{children}</GameContext.Provider>;
@@ -30,13 +30,13 @@ const within = (scope: GameScope, effect: EffectCallback): EffectCallback => () 
 
 export function useEffect(effect: EffectCallback, deps?: DependencyList): void {
   const scope = useGameScope();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- las dependencias son de quien llama; el ámbito de un componente no cambia
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the dependencies are the caller's; the scope of a component does not change
   reactEffect(within(scope, effect), deps);
 }
 
 export function useLayoutEffect(effect: EffectCallback, deps?: DependencyList): void {
   const scope = useGameScope();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- igual que `useEffect`
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as in `useEffect`
   reactLayoutEffect(within(scope, effect), deps);
 }
 
@@ -45,7 +45,7 @@ export function useFrame(callback: RenderCallback, priority?: number): void {
   fiberFrame((state, delta, frame) => inGame(scope, () => callback(state, delta, frame)), priority);
 }
 
-/** La misma función, siempre en su juego. La envoltura de cada una es siempre la misma: no rompe la memoria de React. */
+/** The same function, always in its game. The wrapper of each one is always the same: it does not break React's memoisation. */
 const wrapped = new WeakMap<GameScope, WeakMap<object, unknown>>();
 export function boundTo<T extends object>(scope: GameScope, api: T): T {
   if (scope === sharedGame()) return api;
@@ -60,9 +60,9 @@ export function boundTo<T extends object>(scope: GameScope, api: T): T {
 }
 
 // ── Eventos ──
-/** Los visores montados: a qué juego pertenece cada trozo de la página. */
+/** The mounted viewports: which game each piece of the page belongs to. */
 const mounted = new Map<HTMLElement, GameScope>();
-/** El último juego que se ha tocado: suyo es el teclado. */
+/** The last game that was touched: the keyboard is its own. */
 let focused: GameScope | null = null;
 const TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerover", "pointerout", "click", "contextmenu", "dblclick", "wheel", "keydown", "keyup", "focusin", "focusout", "input", "change"] as const;
 
@@ -70,23 +70,23 @@ const ownerOf = (target: EventTarget | null): GameScope | null => {
   for (let node = target instanceof Node ? target : null; node; node = node.parentNode) { const scope = mounted.get(node as HTMLElement); if (scope) return scope; }
   return null;
 };
-/** Antes que nadie: mientras se reparte un evento, el ámbito en curso es el del juego donde ha ocurrido. */
+/** Before anyone else: while an event is handed out, the current scope is that of the game where it happened. */
 const route = (event: Event) => {
   const owner = ownerOf(event.target);
   if (event.type === "pointerdown" && owner) focused = owner;
   const scope = owner ?? (event.type.startsWith("key") ? keyboardGame() : null);
   if (scope) holdGame(scope);
 };
-/** El juego que recibe el teclado: el último tocado o, si no se ha tocado ninguno, el primero. */
+/** The game that gets the keyboard: the last one touched or, if none has been, the first. */
 const keyboardGame = (): GameScope | null => (focused && [...mounted.values()].includes(focused) ? focused : [...mounted.values()][0] ?? null);
 
-/** El visor de ese juego. */
+/** The viewport of that game. */
 export const keyboardRoot = (): { element: HTMLElement; scope: GameScope } | null => { const scope = keyboardGame(); for (const [element, owner] of mounted) if (owner === scope) return { element, scope: owner }; return null; };
 
-/** Si las teclas (o el mando) son para este juego. Con uno solo, siempre. */
+/** Whether the keys (or the gamepad) are for this game. With only one, always. */
 export const hasKeyboard = (scope: GameScope): boolean => new Set(mounted.values()).size < 2 || keyboardGame() === scope;
 
-/** Declara que `element` es de un juego, mientras esté montado. */
+/** Says that `element` belongs to a game, while it is mounted. */
 export function claimEvents(element: HTMLElement, scope: GameScope): () => void {
   if (mounted.size === 0) for (const type of TYPES) window.addEventListener(type, route, true);
   mounted.set(element, scope);

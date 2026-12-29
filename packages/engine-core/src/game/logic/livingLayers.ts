@@ -1,33 +1,33 @@
 import type { GameVec2, GameVec3, LivingGlyphs, Polyline, SceneLight, ScenePlane } from "../types";
 
-// Lógica pura de las capas vivas (ADR-0015, punto 4). Viene del prototipo de /lab/magma
-// (apps/web-demo/lab-content/magma/model.ts): mismas fórmulas, con rutas de `[x, y]` y semilla.
+// Pure logic of living layers (ADR-0015, point 4). It comes from the prototype in /lab/magma (apps/web-demo/lab-content/magma/model.ts): the same
+// formulas, with routes of `[x, y]` and a seed.
 
-/** Caracteres por defecto de `glyphs`: hexadecimal. */
+/** Default characters of `glyphs`: hexadecimal. */
 export const DEFAULT_GLYPH_CHARSET = "0123456789ABCDEF";
-/** Color por defecto de los glifos. */
+/** Default colour of the glyphs. */
 export const DEFAULT_GLYPH_COLOR = "#ffc940";
-/** Tope de glifos por plano (instancias). */
+/** Most glyphs per plane (instances). */
 export const MAX_GLYPHS = 256;
-/** Tope de luces emitidas por plano. */
+/** Most lights a plane can emit. */
 export const MAX_EMITTED_LIGHTS = 8;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const dist = (a: GameVec2, b: GameVec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-/** Pseudoaleatorio determinista en [0, 1) del prototipo: fract(sin(n * 127.1 + 311.7) * 43758.5453). */
+/** The deterministic pseudorandom of the prototype, in [0, 1): fract(sin(n * 127.1 + 311.7) * 43758.5453). */
 const random = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
 
-/** Longitud de una ruta (suma de sus segmentos); 0 sin puntos. */
+/** Length of a route (the sum of its segments); 0 without points. */
 export function polylineLength(points: readonly GameVec2[]): number {
   let sum = 0;
   for (let i = 1; i < points.length; i++) sum += dist(points[i - 1]!, points[i]!);
   return sum;
 }
 
-/** Punto de una ruta a una distancia del inicio, con su ancho y su tangente (unitaria). */
+/** Point of a route at a distance from the start, with its width and its tangent (a unit vector). */
 export interface PolylineSample {
   point: GameVec2;
   width: number;
@@ -35,12 +35,12 @@ export interface PolylineSample {
 }
 
 /**
- * Punto, ancho y tangente a `distance` del inicio, con la distancia limitada a [0, longitud].
- * Salta los segmentos de longitud 0 sin producir NaN. Lanza con una ruta vacía.
+ * Point, width and tangent at `distance` from the start, limited to [0, length]. Skips segments of length 0 without producing NaN. Throws with an
+ * empty route.
  */
 export function samplePolyline(line: Polyline, distance: number): PolylineSample {
   const { points } = line;
-  if (!points.length) throw new Error("La ruta necesita al menos un punto");
+  if (!points.length) throw new Error("The route needs at least one point");
   const widthAt = (i: number) => line.widths?.[i] ?? 0;
   let remaining = Math.min(polylineLength(points), Math.max(0, distance));
   for (let i = 1; i < points.length; i++) {
@@ -62,7 +62,7 @@ export function samplePolyline(line: Polyline, distance: number): PolylineSample
   return { point: [points[last]![0], points[last]![1]], width: widthAt(last), tangent: [1, 0] };
 }
 
-/** Lo más cercano de la ruta a `point`: distancia, ancho del cauce allí y tangente. */
+/** What is closest to `point` on the route: distance, width of the channel there and tangent. */
 export function nearestOnPolyline(line: Polyline, point: GameVec2): { distance: number; width: number; tangent: GameVec2 } {
   const { points } = line;
   const widthAt = (i: number) => line.widths?.[i] ?? 0;
@@ -81,34 +81,34 @@ export function nearestOnPolyline(line: Polyline, point: GameVec2): { distance: 
   return best;
 }
 
-/** Cuántos glifos caben en la ruta (longitud / spacing), entre 0 y `MAX_GLYPHS`. */
+/** How many glyphs fit in the route (length / spacing), between 0 and `MAX_GLYPHS`. */
 export function glyphCount(glyphs: LivingGlyphs): number {
   if (!(glyphs.spacing > 0)) return 0;
   return Math.min(MAX_GLYPHS, Math.floor(polylineLength(glyphs.path.points) / glyphs.spacing));
 }
 
-/** Un glifo de la corriente en un instante. */
+/** A glyph of the stream at an instant. */
 export interface GlyphSample extends PolylineSample {
-  /** Desplazamiento lateral dentro del cauce, en fracciones del ancho (en ±0.325). */
+  /** Sideways offset in the channel, in fractions of the width (within ±0.325). */
   lane: number;
-  /** Índice del carácter en `charset`. */
+  /** Index of the character in `charset`. */
   cell: number;
-  /** Alto (fracción del alto del plano). */
+  /** Height (a fraction of the height of the plane). */
   size: number;
   /** Brillo en [0.65, 1]. */
   brightness: number;
 }
 
 /**
- * Glifo `index` en `timeMs` (determinista). Fórmula del prototipo, con s = seed * 1013:
+ * Glyph `index` at `timeMs` (deterministic). Formula of the prototype, with s = seed * 1013:
  *
- *   d       = (index * spacing + t / 1000 * speed) mod longitud      (envuelve)
- *   punto   = samplePolyline(path, d), desplazado lane * ancho sobre la normal
- *   lane    = (random(index + 1 + s) - 0.5) * 0.65
- *   cell    = floor(random(index + 17 + s) * |charset|)
- *   size    = glyphs.size ?? 0.006 + y * 0.024                        (más grandes abajo)
- *   brillo  = 0.65 + random(index + 51 + s) * 0.35
- *   random(n) = fract(sin(n * 127.1 + 311.7) * 43758.5453)
+ * d       = (index * spacing + t / 1000 * speed) mod length          (it wraps)
+ * point   = samplePolyline(path, d), shifted lane * width along the normal
+ * lane    = (random(index + 1 + s) - 0.5) * 0.65
+ * cell    = floor(random(index + 17 + s) * |charset|)
+ * size    = glyphs.size ?? 0.006 + y * 0.024                          (bigger towards the bottom)
+ * bright  = 0.65 + random(index + 51 + s) * 0.35
+ * random(n) = fract(sin(n * 127.1 + 311.7) * 43758.5453)
  */
 export function glyphAt(glyphs: LivingGlyphs, index: number, timeMs: number): GlyphSample {
   const total = polylineLength(glyphs.path.points);
@@ -130,17 +130,16 @@ export function glyphAt(glyphs: LivingGlyphs, index: number, timeMs: number): Gl
 }
 
 /**
- * Luces que emite un plano vivo en `timeMs`: `emit.count` luces repartidas por la ruta de
- * `glyphs` (o la de `flow`), que avanzan con ella y laten un poco:
+ * Lights that a living plane emits at `timeMs`: `emit.count` lights spread along the route of `glyphs` (or that of `flow`), that move with it and
+ * beat a little:
  *
- *   d_i        = (i * longitud / count + t / 1000 * v) mod longitud
- *                (v = glyphs.speed; con la ruta de flow, flow.speed * 0.04)
- *   posición_i = mapToWorld(samplePolyline(ruta, d_i).point)
- *   intensidad = emit.intensity * (1 + 0.15 * sin(t / 800 + i))
+ * d_i        = (i * length / count + t / 1000 * v) mod length
+ * (v = glyphs.speed; with the route of flow, flow.speed * 0.04)
+ * position_i = mapToWorld(samplePolyline(route, d_i).point)
+ * intensity  = emit.intensity * (1 + 0.15 * sin(t / 800 + i))
  *
- * `mapToWorld` lleva un punto normalizado del plano a mundo (el renderer sabe dónde está el plano).
- * Sin `emit` o sin ruta, ninguna. Cada luz se llama `${plane.id}:emit-${i}` y lleva el `profile`
- * de `emit` (lo aplica `applyLightProfile`, como el de cualquier luz).
+ * `mapToWorld` takes a normalised point of the plane to the world (the renderer knows where the plane is). Without `emit` or a route, none. Each
+ * light is called `${plane.id}:emit-${i}` and carries the `profile` of `emit` (`applyLightProfile` applies it, as to any light).
  */
 export function planeEmittedLights(
   plane: ScenePlane,
@@ -163,7 +162,7 @@ export function planeEmittedLights(
       intensity: Math.max(0, emit.intensity * (1 + 0.15 * Math.sin(timeMs / 800 + i))),
       radius: emit.radius,
       ...(emit.profile ? { profile: emit.profile } : {}),
-      // Un plano con grupo (ADR-0016) se ilumina a si mismo y al interior, como sin grupo.
+      // A plane with a group (ADR-0016) lights itself and indoors, as it would without a group.
       ...(plane.group ? { groups: ["background", plane.group] } : {}),
     };
   });

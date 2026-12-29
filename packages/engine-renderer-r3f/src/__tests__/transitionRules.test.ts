@@ -4,27 +4,27 @@ import { decideLeaveScene, resolveUsedTransition } from "../hooks/transitionRule
 const t = { transitionId: "t1", fromSceneId: "a", targetSceneId: "b" };
 
 describe("decideLeaveScene", () => {
-  it("permite salir sin regla", () => {
+  it("allows leaving without a rule", () => {
     expect(decideLeaveScene(undefined, t)).toEqual({ allowed: true });
   });
-  it("permite salir si la regla devuelve true", () => {
+  it("allows leaving if the rule returns true", () => {
     expect(decideLeaveScene(() => true, t)).toEqual({ allowed: true });
   });
-  it("bloquea con texto y clave", () => {
+  it("blocks with a text and a key", () => {
     expect(decideLeaveScene(() => ({ text: "no", dialogKey: "k" }), t)).toEqual({
       allowed: false,
       text: "no",
       dialogKey: "k",
     });
   });
-  it("bloquea sin clave", () => {
+  it("blocks without a key", () => {
     expect(decideLeaveScene(() => ({ text: "no" }), t)).toEqual({
       allowed: false,
       text: "no",
       dialogKey: undefined,
     });
   });
-  it("pasa la transicion a la regla", () => {
+  it("passes the exit to the rule", () => {
     const rule = vi.fn(() => true as const);
     decideLeaveScene(rule, t);
     expect(rule).toHaveBeenCalledWith(t);
@@ -38,19 +38,19 @@ describe("resolveUsedTransition", () => {
       { id: "y" },
     ],
   } as never;
-  it("devuelve spawn y destino de caminata", () => {
+  it("returns the spawn and where to walk", () => {
     expect(resolveUsedTransition(scene, "x")).toEqual({
       spawnPosition: [1, 0, 2],
       walkTarget: [3, 0, 4],
     });
   });
-  it("transicion sin datos opcionales", () => {
+  it("an exit without optional data", () => {
     expect(resolveUsedTransition(scene, "y")).toEqual({
       spawnPosition: undefined,
       walkTarget: undefined,
     });
   });
-  it("transicion inexistente o escena sin transiciones", () => {
+  it("a missing exit, or a scene without exits", () => {
     expect(resolveUsedTransition(scene, "z").walkTarget).toBeUndefined();
     expect(resolveUsedTransition({} as never, "x").spawnPosition).toBeUndefined();
   });

@@ -8,13 +8,10 @@ export type LeaveSceneTransition = {
 
 export type LeaveSceneBlock = { text: string; dialogKey?: string };
 
-/** Regla opcional del juego: `true` deja salir; un objeto bloquea y muestra ese dialogo. */
+/** Optional rule of the game: `true` lets them leave; an object blocks and shows that line. */
 export type CanLeaveScene = (transition: LeaveSceneTransition) => true | LeaveSceneBlock;
 
-/**
- * Decide si la transicion puede continuar. Pura, sin React.
- * Sin regla -> se puede salir.
- */
+/** Decides whether the exit can go on. Pure, without React. Without a rule they can leave. */
 export function decideLeaveScene(
   canLeaveScene: CanLeaveScene | undefined,
   transition: LeaveSceneTransition,
@@ -24,10 +21,7 @@ export function decideLeaveScene(
   return { allowed: false, text: result.text, dialogKey: result.dialogKey };
 }
 
-/**
- * Resuelve spawn y destino de caminata de la transicion usada, a partir de la
- * escena de origen. Pura, sin React.
- */
+/** Works out the spawn and where to walk for the exit that was used, from the scene it belongs to. Pure, without React. */
 export function resolveUsedTransition(
   fromScene: Pick<GameScene, "transitions">,
   transitionId: string,

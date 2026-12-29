@@ -7,14 +7,14 @@ import { pickBranch } from "./branches";
 import { getConditionContext } from "./conditions";
 
 /**
- * Avisa al entrar y salir de las zonas del suelo y corre su `onEnter`, que corta lo que se estuviera haciendo (andar
- * hacia un objeto, por ejemplo). Aparecer dentro no es entrar, y mientras un guion bloquea la entrada no se dispara.
+ * Tells when someone enters or leaves the areas of the floor and runs their `onEnter`, which cuts whatever was being done (walking to an object, for
+ * example). Appearing inside is not entering, and it does not fire while a script locks the input.
  */
 export function wireGroundAreas(emit: (event: GameEvent) => void, interrupt: (script: Script) => void): () => void {
   let inside = new Set<string>();
   const areasAt = (state: ReturnType<typeof useSceneStore.getState>) => {
     const [x, y, z] = state.playerPosition, { ground } = state.scene, areas = activeGroundAreas(ground), floor = floorAt(areas, x, z, y - ground.y - BODY_REST_HEIGHT);
-    // En un puente, él mismo y lo que hay en él; en el suelo, lo demás.
+    // On a bridge, the bridge itself and whatever is on it; on the floor, everything else.
     return areas.filter((area) => (area.bridge ? area === floor : area.on === floor?.id) && isInGroundArea(area, x, z));
   };
   const seat = (state: ReturnType<typeof useSceneStore.getState>) => { inside = new Set(areasAt(state).map((area) => area.id)); };

@@ -18,10 +18,7 @@ type StoreEmitter = (event: GameEvent) => void;
 
 const emitters = scoped<StoreEmitter | null>(() => null);
 
-/**
- * Inyecta el emisor de eventos del runtime. Llamado por `createGameRuntime`
- * al inicializar el bus. Si no se llama, el store funciona en zero-event mode.
- */
+/** Injects the event emitter of the runtime. `createGameRuntime` calls it when it starts the bus. Without it, the store emits nothing. */
 export function setSceneStoreEmitter(emitter: StoreEmitter | null): void {
   emitters.set(emitter);
 }
@@ -37,9 +34,8 @@ type SceneStoreLogger = (event: string, payload: Record<string, unknown>) => voi
 let _logger: SceneStoreLogger | null = null;
 
 /**
- * Inyecta un logger custom para debug de scene-store (p.ej. window.__gameTrace en browser).
- * Si no se llama, el store usa console.info en desarrollo.
- * Pasar null para deshabilitar el logger completamente.
+ * Injects a custom logger to debug the scene store (window.__gameTrace in the browser, for example). Without it, the store uses console.info in
+ * development. null switches the logger off.
  */
 export function setSceneStoreLogger(logger: SceneStoreLogger | null): void {
   _logger = logger;
@@ -102,24 +98,23 @@ function cloneScene(scene: GameScene): GameScene {
 }
 
 /**
- * sceneStore – estado runtime de la escena activa.
+ * sceneStore: run-time state of the active scene.
  *
- * Invariantes de ownership:
- * - Propietario de: sceneId, scene (datos runtime), playerPosition, respawnSignal.
- * - NO gestiona estado de editor (selección de muros, etc). Ver sceneEditorStore.
- * - appendWall / removeWall / updateWall son helpers de mutación que el editor
- *   puede invocar vía sceneEditorStore sin acoplar stores en sentido contrario.
+ * Who owns what:
+ * - It owns sceneId, scene (run-time data), playerPosition, respawnSignal.
+ * - It does NOT handle the state of the editor (selected walls and so on). See sceneEditorStore.
+ * - appendWall / removeWall / updateWall are helpers the editor can call through sceneEditorStore, without tying the stores the other way round.
  */
 type SceneStore = {
   // Runtime state
   sceneId: string;
   scene: GameScene;
   playerPosition: GameVec3;
-  /** Posiciones de NPC móviles de esta sala; no modifica las definiciones de contenido. */
+  /** Positions of the NPCs that move in this room; it does not change the content. */
   npcPositions: Record<string, GameVec3>;
   setNpcPosition: (id: string, position: GameVec3) => void;
   respawnSignal: number;
-  /** Donde colocar al jugador en la ultima senal: `null`, en el `playerSpawn` de la escena. */
+  /** Where to place the player on the last signal: `null`, at the `playerSpawn` of the scene. */
   placement: GameVec3 | null;
   transitionStates: Record<string, TransitionState>;
   playerWalkingState: PlayerWalkingState | null;
@@ -133,7 +128,7 @@ type SceneStore = {
   resetInteractionsFromSceneConfig: () => void;
   setPlayerPosition: (position: GameVec3) => void;
   requestRespawn: () => void;
-  /** Coloca al jugador en `position` sin andar (el renderer lo aplica con `respawnSignal`). */
+  /** Places the player at `position` without walking (the renderer applies it with `respawnSignal`). */
   placePlayer: (position: GameVec3) => void;
   setTransitionAvailable: (id: string, available: boolean) => void;
   setTransitionItemOccupying: (id: string, itemId: string | undefined) => void;
@@ -192,9 +187,9 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       toSceneId: id,
       spawn: finalSpawnPosition,
     });
-    // Un paseo en curso se descarta: su destino y su ruta son de la sala anterior, y seguirlo en la nueva deja al
-    // jugador andando hacia un punto sin sentido (y trabado contra un borde). Quien quiera que siga andando al
-    // entrar lanza un `walkTo` nuevo tras el cambio.
+    // A walk under way is dropped: its destination and its route belong to the previous room, and following it in the new one leaves the player
+    // walking towards a meaningless point (and stuck against an edge). Whoever wants them to keep walking on entering launches a new `walkTo` after
+    // the change.
     set({
       sceneId: id,
       scene: clonedScene,

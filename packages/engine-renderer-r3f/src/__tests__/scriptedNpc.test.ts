@@ -28,7 +28,7 @@ beforeEach(() => {
   h.plan.mockImplementation((_scene, _context, _from, target) => [target]);
   h.arrive.mockImplementation((id, seq) => { if (h.walks[id]?.seq === seq) h.walks[id]!.done = true; });
 });
-it("un NPC controlado por el reloj dibuja su posición viva sin ejecutar otra caminata en el renderer", () => {
+it("an NPC driven by the clock draws its live position without running another walk in the renderer", () => {
   const set = vi.fn();
   useNpcFollow(npc, { current: { position: { set } } } as never);
   h.actors[JSON.stringify(["s", "guard"])] = { position: [4, 2, 7], moving: true, facing: "north" };
@@ -38,14 +38,14 @@ it("un NPC controlado por el reloj dibuja su posición viva sin ejecutar otra ca
   expect(h.plan).not.toHaveBeenCalled();
   expect(h.arrive).not.toHaveBeenCalled();
 });
-it("un NPC sin follow permanece quieto hasta recibir una orden; no busca al jugador", () => {
+it("an NPC without follow stays still until it gets an order; it does not look for the player", () => {
   const set = vi.fn();
   useNpcFollow(npc, { current: { position: { set } } } as never);
   h.frame!({}, 1);
   expect(set).toHaveBeenLastCalledWith(0, 0, 0);
   expect(h.plan).not.toHaveBeenCalled();
 });
-it("camina por guion, notifica llegada y queda allí sin convertirse en acompañante", () => {
+it("walks by script, tells its arrival and stays there without becoming a companion", () => {
   const set = vi.fn();
   useNpcFollow(npc, { current: { position: { set } } } as never);
   h.walks.guard = { position: [10, 0, 0], seq: 1, done: false };

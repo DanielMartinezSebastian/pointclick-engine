@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useSyncExternalStore, type RefObject } from "react";
 import type { AudioSettings, CommonSettings, GameSettings, Preferences } from "@pointclick-engine/engine-core";
 
-/** Las preferencias de `createPreferences`; en el servidor y al hidratar, los valores por defecto. */
+/** The preferences of `createPreferences`; on the server and while hydrating, the defaults. */
 export function usePreferences<T extends object>(preferences: Preferences<T>): Readonly<T> {
   return useSyncExternalStore(preferences.subscribe, preferences.get, () => preferences.defaults);
 }
 
-/** Los idiomas de quien juega, de más a menos: para `preferred` de `createGameSettings`. */
+/** The player's languages, from most to least preferred: for `preferred` of `createGameSettings`. */
 export const webLanguages = (): readonly string[] => (typeof navigator === "undefined" ? [] : navigator.languages);
 
 /**
- * Los ajustes de `createGameSettings`, al día: los valores, el idioma y los volúmenes. Al montarse recupera lo guardado. En el servidor y al
- * hidratar, los valores por defecto y el primer idioma.
+ * The settings of `createGameSettings`, up to date: the values, the language and the volumes. On mounting it brings back what was stored. On the
+ * server and while hydrating, the defaults and the first language.
  */
 export function useGameSettings<T extends object, L extends string>(settings: GameSettings<T, L>): Readonly<Omit<T & CommonSettings, "language">> & { language: L; volumes: AudioSettings } {
   const values = useSyncExternalStore(settings.subscribe, settings.get, () => settings.defaults);
@@ -23,7 +23,7 @@ export function useGameSettings<T extends object, L extends string>(settings: Ga
   return { ...values, language, volumes };
 }
 
-/** Si se cumple una consulta de CSS, y sigue los cambios. En el servidor, no. */
+/** Whether a CSS query matches, following its changes. Not on the server. */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback((changed: () => void) => {
     const media = matchMedia(query);
@@ -33,9 +33,9 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, () => matchMedia(query).matches, () => false);
 }
 
-/** Un dispositivo que se maneja con el dedo. */
+/** A device handled with a finger. */
 export const TOUCH_SCREEN = "(pointer: coarse)";
-/** Un móvil tumbado: sobra ancho y falta alto, así que lo normal es llenar la pantalla en vez de ver la sala entera. */
+/** A phone lying down: there is width to spare and height is missing, so the usual thing is to fill the screen instead of seeing the whole room. */
 export const LYING_PHONE = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
 
 const onFullscreen = (changed: () => void) => { document.addEventListener("fullscreenchange", changed); return () => document.removeEventListener("fullscreenchange", changed); };
@@ -43,16 +43,16 @@ const never = () => () => {};
 type KeyboardLock = { keyboard?: { lock?: (keys: string[]) => Promise<void>; unlock?: () => void } };
 
 export interface Fullscreen {
-  /** El navegador deja (en un iPhone, no: ahí no se ofrece). */
+  /** The browser allows it (not on an iPhone: it is not offered there). */
   can: boolean;
   on: boolean;
-  /** Entra o sale. Si el navegador no quiere, se queda como estaba. */
+  /** Enters or leaves. If the browser does not want to, it stays as it was. */
   toggle: () => Promise<void>;
 }
 
 /**
- * Pantalla completa de un elemento, que ha de tener dentro también los menús y el puntero; sin `target`, el `<main>` de la página.
- * Donde se puede, Escape sigue siendo del juego (menú, saltar escena) y para salir se mantiene pulsada.
+ * Full screen of an element, which has to hold the menus and the pointer too; without `target`, the `<main>` of the page. Where possible, Escape
+ * still belongs to the game (menu, skipping a scene), and holding it down leaves.
  */
 export function useFullscreen(target?: RefObject<HTMLElement | null>): Fullscreen {
   const on = useSyncExternalStore(onFullscreen, () => document.fullscreenElement !== null, () => false), can = useSyncExternalStore(never, () => Boolean(document.fullscreenEnabled), () => false);
@@ -62,7 +62,7 @@ export function useFullscreen(target?: RefObject<HTMLElement | null>): Fullscree
       if (document.fullscreenElement) { keyboard?.unlock?.(); await document.exitFullscreen(); return; }
       await (target?.current ?? document.querySelector("main") ?? document.documentElement).requestFullscreen({ navigationUI: "hide" });
       await keyboard?.lock?.(["Escape"]);
-    } catch { /* el navegador no quiere */ }
+    } catch { /* the browser does not want to */ }
   }, [target]);
   return { can, on, toggle };
 }

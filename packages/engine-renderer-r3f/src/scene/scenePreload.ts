@@ -4,12 +4,12 @@ import type { GameScene } from "@pointclick-engine/engine-core";
 import { unpackImage } from "./imagePacks";
 import { listCharacterAnimations, type CharacterDefinition } from "../sprite/character";
 
-/** Rutas de imagen que conoce el motor (fondos, planos, sprites, fotogramas). */
+/** Image paths the engine knows (backgrounds, planes, sprites, frames). */
 const IMAGE_URL = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i;
 
 /**
- * Todas las rutas de imagen que aparecen en `value` (recorre objetos y listas). Así la precarga no depende de cada
- * tipo de capa: fondo, versiones de luz, planos, máscaras, overlays, sprites de escena…
+ * Every image path that appears in `value` (it goes through objects and lists). That way loading ahead does not depend on each kind of layer:
+ * background, light versions, planes, masks, overlays, scene sprites…
  */
 export function collectImageUrls(value: unknown, out: Set<string> = new Set(), seen: Set<object> = new Set()): Set<string> {
   if (typeof value === "string") {
@@ -21,7 +21,7 @@ export function collectImageUrls(value: unknown, out: Set<string> = new Set(), s
   return out;
 }
 
-/** Imágenes de una escena y de los personajes de sus NPCs (y del jugador, si se pasa). */
+/** Images of a scene and of the characters of its NPCs (and of the player, if given). */
 export function sceneAssetUrls(
   scene: GameScene,
   characters: Record<string, CharacterDefinition> = {},
@@ -37,8 +37,8 @@ export function sceneAssetUrls(
 }
 
 /**
- * Escenas a las que se puede ir desde `scene`: destinos de sus transiciones y de cualquier `changeScene` de sus
- * guiones (hotspots, NPCs, `onEnter`…). Son las que conviene precargar mientras se juega en esta.
+ * Scenes one can go to from `scene`: destinations of its exits and of any `changeScene` of its scripts (hotspots, NPCs, `onEnter`…). They are the
+ * ones worth loading while this one is being played.
  */
 export function reachableSceneIds(scene: GameScene): string[] {
   const ids = new Set<string>();
@@ -59,9 +59,8 @@ export function reachableSceneIds(scene: GameScene): string[] {
 const pending = new Map<string, Promise<void>>();
 
 /**
- * Descarga y decodifica `urls` una vez (las siguientes llamadas reutilizan la misma promesa). Activa la caché de
- * imágenes de three.js: los `TextureLoader` de la escena reciben después la imagen ya decodificada, sin volver a
- * pedirla. Nunca rechaza: una imagen que falla no bloquea la escena.
+ * Downloads and decodes `urls` once (later calls reuse the same promise). It switches on the image cache of three.js: the `TextureLoader`s of the
+ * scene then get the image already decoded, without asking for it again. Never rejects: an image that fails does not block the scene.
  */
 export function preloadImages(urls: readonly string[]): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();

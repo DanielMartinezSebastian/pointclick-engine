@@ -9,8 +9,7 @@ import {
   type ItemInteractionRule,
 } from "../game/logic/rules/inventoryRules";
 
-// Paridad con la version de la demo (referencia de comportamiento): los
-// fallbacks de dialogKey usan `??` (solo null/undefined), nunca `||`.
+// The fallbacks of dialogKey use `??` (only null/undefined), never `||`.
 
 const items: Record<string, ItemDefinition> = {
   key: {
@@ -41,8 +40,8 @@ const payload = { stack: { id: "key", name: "Llave", spriteUrl: "/key.png" }, fr
 const base = { position: [0, 0, 0] as [number, number, number], halfSize: [1, 1, 1] as [number, number, number] };
 const dialogKeys = { hit: "scene.hit", miss: "scene.miss" };
 
-describe("inventoryRules paridad con la demo", () => {
-  it("consume: hitDialogKey vacio se respeta (no cae a la escena)", () => {
+describe("inventoryRules: empty keys are respected", () => {
+  it("consume: an empty hitDialogKey is respected (it does not fall back to the scene)", () => {
     const d = resolveInventoryDropHitDecision(ctx, {
       interaction: { ...base, id: "empty", dialogKeys } as never,
       payload,
@@ -51,7 +50,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(d).toEqual({ kind: "consume", fromSlotIndex: 2, dialogKey: "" });
   });
 
-  it("place: hitDialogKey vacio se respeta", () => {
+  it("place: an empty hitDialogKey is respected", () => {
     const d = resolveInventoryDropHitDecision(ctx, {
       interaction: { ...base, id: "empty-place", dialogKeys } as never,
       payload,
@@ -62,7 +61,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(d.dialogKey).toBe("");
   });
 
-  it("return: hitDialogKey vacio se respeta (no cae a missDialogKey)", () => {
+  it("return: an empty hitDialogKey is respected (it does not fall back to missDialogKey)", () => {
     const d = resolveInventoryDropHitDecision(ctx, {
       interaction: { ...base, id: "empty-return", dialogKeys } as never,
       payload,
@@ -71,7 +70,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(d).toEqual({ kind: "return", dialogKey: "" });
   });
 
-  it("rule-miss: dialogKeys.miss vacio de la escena se respeta", () => {
+  it("rule-miss: an empty dialogKeys.miss of the scene is respected", () => {
     const d = resolveInventoryDropHitDecision(
       { ...ctx, resolveItemRule: () => null },
       { interaction: { ...base, id: "x", dialogKeys: { hit: "h", miss: "" } } as never, payload, now: 1 },
@@ -79,7 +78,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(d).toEqual({ kind: "rule-miss", dialogKey: "" });
   });
 
-  it("drop miss: missDialogKey vacio de la regla se respeta", () => {
+  it("drop miss: an empty missDialogKey of the rule is respected", () => {
     const key = resolveInventoryDropMissDialogKey(ctx, {
       payload,
       interaction: { ...base, id: "empty-miss", dialogKeys } as never,
@@ -88,7 +87,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(key).toBe("");
   });
 
-  it("drop miss: orden regla > interaction > primer drop-target > default", () => {
+  it("drop miss: rule > interaction > first drop target > default", () => {
     const targets = [{ ...base, kind: "drop-target", dialogKeys: { hit: "h", miss: "first.miss" } }] as never;
     expect(
       resolveInventoryDropMissDialogKey(ctx, {
@@ -109,7 +108,7 @@ describe("inventoryRules paridad con la demo", () => {
     ).toBe("first.miss");
   });
 
-  it("pickup: dialogKeys vacios en el item colocado se respetan", () => {
+  it("pickup: empty dialogKeys in the placed item are respected", () => {
     const blocked = resolvePickupPlacedItemDecision(ctx, {
       placedItem: {
         id: "p", itemId: "key", interactionId: "door", name: "Llave", spriteUrl: "/k.png",
@@ -126,7 +125,7 @@ describe("inventoryRules paridad con la demo", () => {
     expect(allowed.kind === "allow" && allowed.successDialogKey).toBe("");
   });
 
-  it("pickup: claves por defecto item.<id>.pickup.<tipo>", () => {
+  it("pickup: default keys item.<id>.pickup.<type>", () => {
     const placedItem = {
       id: "p", itemId: "key", interactionId: "door", name: "Llave", spriteUrl: "/k.png",
       worldPosition: [0, 0, 0] as [number, number, number],
@@ -139,14 +138,14 @@ describe("inventoryRules paridad con la demo", () => {
       .toEqual({ kind: "ignore" });
   });
 
-  it("drop sobre player: item desconocido y item sin descriptionDialogKey", () => {
+  it("drop on the player: an unknown item, and an item without descriptionDialogKey", () => {
     expect(
       resolveInventoryDropOnPlayerMessage(ctx, { payload: { ...payload, stack: { ...payload.stack, id: "zz" } } }),
-    ).toEqual({ kind: "text", text: "No conozco este item todavía." });
+    ).toEqual({ kind: "text", text: "I don't know this item yet." });
     expect(resolveInventoryDropOnPlayerMessage(ctx, { payload })).toEqual({ kind: "text", text: "Es Llave." });
   });
 
-  it("drop hit: item desconocido -> unknown-item", () => {
+  it("drop hit: unknown item -> unknown-item", () => {
     const d = resolveInventoryDropHitDecision(ctx, {
       interaction: { ...base, id: "door", dialogKeys } as never,
       payload: { ...payload, stack: { ...payload.stack, id: "zz" } },

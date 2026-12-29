@@ -1,7 +1,6 @@
-// Shader del clima de pantalla (ADR-0023): un quad a pantalla completa, sin texturas ni buffers.
-// Bruma (ruido fractal que deriva), lluvia (trazos por celdas inclinados por el viento), nieve y
-// ceniza (motas por celdas que se mecen), haces de luz y relampago. Las capas se componen en
-// alfa premultiplicado: la bruma y la precipitacion tapan, los haces y el relampago suman luz.
+// Shader of the screen weather (ADR-0023): a full-screen quad, without textures or buffers. Haze (drifting fractal noise), rain (strokes in cells
+// slanted by the wind), snow and ash (specks in cells that sway), beams of light and lightning. The layers are composed in premultiplied alpha: haze
+// and precipitation cover, beams and lightning add light.
 
 export const WEATHER_VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -17,15 +16,15 @@ uniform float uAspect;
 uniform float uWind;
 uniform int uOctaves;
 uniform int uLayers;
-uniform vec4 uMist;        // rgb, densidad
-uniform vec3 uMistParams;  // escala, altura, 0
-uniform vec3 uPrecip;      // lluvia, nieve, ceniza
+uniform vec4 uMist;        // rgb, density
+uniform vec3 uMistParams;  // scale, height, 0
+uniform vec3 uPrecip;      // rain, snow, ash
 uniform float uPrecipSpeed;
 uniform vec3 uPrecipColor;
-uniform vec4 uShafts;      // rgb, fuerza
-uniform float uShaftAngle; // radianes
-uniform vec4 uLightning;   // rgb, brillo (ya con fuerza)
-uniform vec4 uGloom;       // rgb, opacidad
+uniform vec4 uShafts;      // rgb, strength
+uniform float uShaftAngle; // radians
+uniform vec4 uLightning;   // rgb, brightness (strength included)
+uniform vec4 uGloom;       // rgb, opacity
 
 float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -49,7 +48,7 @@ float fbm(vec2 p) {
   return sum / norm;
 }
 
-// Banco de bruma: dos capas a distinta escala y velocidad (paralaje), empujadas por el viento.
+// Bank of haze: two layers at different scales and speeds (parallax), pushed by the wind.
 float mistField(vec2 uv) {
   float scale = uMistParams.x;
   float drift = 0.012 + uWind * 0.07;
@@ -63,9 +62,9 @@ float mistField(vec2 uv) {
   return body * mask;
 }
 
-// Lluvia: columnas de celdas sheared por el viento; cada celda puede llevar un trazo que cae.
+// Rain: columns of cells sheared by the wind; each cell can hold a falling stroke.
 float rainLayer(vec2 uv, float layer, float amount) {
-  float depth = layer / max(1.0, float(uLayers) - 1.0);       // 0 cerca, 1 lejos
+  float depth = layer / max(1.0, float(uLayers) - 1.0);       // 0 near, 1 far
   float cols = mix(46.0, 110.0, depth);
   float rows = mix(5.0, 10.0, depth);
   float slant = 0.08 + uWind * 0.45;
@@ -85,7 +84,7 @@ float rainLayer(vec2 uv, float layer, float amount) {
   return present * across * along * mix(0.5, 0.28, depth);
 }
 
-// Nieve y ceniza: motas en una cuadricula que caen, derivan con el viento y se mecen.
+// Snow and ash: specks on a grid that fall, drift with the wind and sway.
 float flakeLayer(vec2 uv, float layer, float amount, float cells, float fall, float sway, float radius) {
   float depth = layer / max(1.0, float(uLayers) - 1.0);
   float n = cells * mix(1.0, 1.9, depth);
@@ -96,7 +95,7 @@ float flakeLayer(vec2 uv, float layer, float amount, float cells, float fall, fl
   vec2 id = floor(p);
   vec2 f = fract(p);
   float r = hash21(id);
-  // Celdas pequeñas (copos de unos 9 px a 1080p en la capa cercana): pocas ocupadas para la misma densidad.
+  // Small cells (flakes of some 9 px at 1080p in the near layer): few of them taken, for the same density.
   float present = step(hash21(id + 11.0), amount * 0.32);
   float phase = r * 6.2831 + uTime * (0.6 + r);
   vec2 centre = vec2(0.5) + (vec2(hash21(id + 3.0), hash21(id + 7.0)) - 0.5) * 0.45
@@ -106,7 +105,7 @@ float flakeLayer(vec2 uv, float layer, float amount, float cells, float fall, fl
   return present * (1.0 - smoothstep(rad * 0.45, rad, d)) * mix(0.95, 0.55, depth);
 }
 
-// Haces: bandas inclinadas que nacen arriba, con un parpadeo lento.
+// Beams: slanted bands that start at the top, with a slow flicker.
 float shaftField(vec2 uv) {
   float a = uShaftAngle;
   float u = (uv.x * uAspect) * cos(a) + uv.y * sin(a);
@@ -121,19 +120,19 @@ void main() {
   vec3 rgb = vec3(0.0);
   float alpha = 0.0;
 
-  // Velo plomizo del cielo (debajo de todo).
+  // Leaden veil of the sky (under everything).
   float gloomA = uGloom.a;
   rgb = uGloom.rgb * gloomA;
   alpha = gloomA;
 
-  // Bruma.
+  // Haze.
   if (uMist.a > 0.002) {
     float a = clamp(mistField(uv) * uMist.a, 0.0, 1.0);
     rgb = rgb * (1.0 - a) + uMist.rgb * a;
     alpha = alpha + a * (1.0 - alpha);
   }
 
-  // Precipitacion: por capas, de la lejana a la cercana.
+  // Precipitation: in layers, from the far one to the near one.
   float precipA = 0.0;
   for (int i = 0; i < 3; i++) {
     if (i >= uLayers) break;
@@ -146,7 +145,7 @@ void main() {
   rgb = rgb * (1.0 - precipA) + uPrecipColor * precipA;
   alpha = alpha + precipA * (1.0 - alpha);
 
-  // Luz que suma: haces y relampago (alfa intacto: aclaran sin tapar).
+  // Light that adds up: beams and lightning (alpha untouched: they brighten without covering).
   if (uShafts.a > 0.002) rgb += uShafts.rgb * shaftField(uv) * uShafts.a * 0.55;
   rgb += uLightning.rgb * uLightning.a * 0.75;
   alpha = clamp(alpha, 0.0, 1.0);

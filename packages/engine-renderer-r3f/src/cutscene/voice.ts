@@ -1,4 +1,4 @@
-/** Instala las esperas antes de reproducir: un error o un bloqueo de autoplay también termina la voz. */
+/** Sets the waits up before playing: an error, or autoplay being blocked, also ends the voice. */
 export function playCutsceneVoice(el: HTMLAudioElement, onEnd: () => void) {
   let finished = false;
   let resolveDone = () => {};

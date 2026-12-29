@@ -13,11 +13,10 @@ import { createInventoryRuleContext } from "./inventoryRuleContext";
 import { itemRegistry } from "./registry";
 
 /**
- * Comandos `inventory:pickup` e `inventory:drop` sobre los stores del core.
+ * The commands `inventory:pickup` and `inventory:drop`, over the stores of the core.
  *
- * Diferencia con el renderer: aqui solo cambian estado y se emiten eventos; NO se
- * muestran dialogos (el renderer enseña las claves `hitDialogKey`, `pickup*DialogKey`...).
- * Un guion que quiera texto lo declara con `say` (p. ej. via `hotspot:interact`).
+ * Unlike the renderer, here they only change state and emit events: they do NOT show lines (the renderer shows the keys `hitDialogKey`,
+ * `pickup*DialogKey`...). A script that wants text says so with `say`.
  */
 export function registerInventoryCommands(
   commands: CommandHandler,

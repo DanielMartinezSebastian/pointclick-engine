@@ -19,7 +19,7 @@ const start = (id: string | undefined, settings = createAudioSettingsStore(DEFAU
   return { clock, onEnd, onStart, stop: speakLine({ voice, id, ms: 1000, clock, onStart, onEnd }) };
 };
 
-it("con voz dura lo que la grabación, no lo que el texto", async () => {
+it("with a voice it lasts as long as the recording, not the text", async () => {
   const { clock, onEnd, onStart } = start("hola que tal");
   await settle();
   expect([FakeAudio.last.src, onStart.mock.calls.length]).toEqual(["/voces/hola%20que%20tal.mp3", 1]);
@@ -29,7 +29,7 @@ it("con voz dura lo que la grabación, no lo que el texto", async () => {
   expect(onEnd).toHaveBeenCalledTimes(1);
 });
 
-it.each([["sin grabación", "otra"], ["sin nombre", undefined]])("%s, dura su tiempo", (_, id) => {
+it.each([["without a recording", "otra"], ["without a name", undefined]])("%s, it lasts its time", (_, id) => {
   const { clock, onEnd, onStart } = start(id);
   clock.advance(999);
   expect(onEnd).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ it.each([["sin grabación", "otra"], ["sin nombre", undefined]])("%s, dura su ti
   expect([onEnd.mock.calls.length, onStart.mock.calls.length]).toEqual([1, 0]);
 });
 
-it("si no llega a sonar, cae a su tiempo; y sin volumen ni se pide", async () => {
+it("if it does not get to play, it falls back to its time; and without volume it is not even asked for", async () => {
   const broken = start("hola que tal");
   await settle();
   FakeAudio.last.dispatchEvent(new Event("error"));
@@ -50,7 +50,7 @@ it("si no llega a sonar, cae a su tiempo; y sin volumen ni se pide", async () =>
   expect(muted.onEnd).toHaveBeenCalledTimes(1);
 });
 
-it("callarla no avisa, ni por la voz ni por el tiempo", async () => {
+it("silencing it does not tell, neither by the voice nor by the time", async () => {
   for (const id of ["hola que tal", "otra"]) {
     const { clock, onEnd, stop } = start(id);
     await settle();

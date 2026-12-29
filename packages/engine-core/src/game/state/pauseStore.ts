@@ -1,10 +1,9 @@
 import { create } from "./createStore";
 
 /**
- * pauseStore — la partida está detenida (menú de pausa).
+ * pauseStore: the game is stopped (pause menu).
  *
- * Lo escribe el runtime (`runtime.pause()` / `runtime.resume()`) y lo lee el renderer para
- * dejar de avanzar la escena.
+ * The runtime writes it (`runtime.pause()` / `runtime.resume()`) and the renderer reads it to stop moving the scene.
  */
 export type PauseStoreState = {
   paused: boolean;
@@ -16,7 +15,7 @@ export const usePauseStore = create<PauseStoreState>((set) => ({
   setPaused: (paused) => set({ paused }),
 }));
 
-/** Lee la pausa sin React. */
+/** Reads the pause without React. */
 export function getPauseState() {
   return usePauseStore.getState();
 }

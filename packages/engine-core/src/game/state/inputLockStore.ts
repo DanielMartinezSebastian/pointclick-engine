@@ -1,11 +1,10 @@
 import { create } from "./createStore";
 
 /**
- * inputLockStore — bloqueo de entrada del jugador mientras corre un guion.
+ * inputLockStore: the player's input is locked while a script runs.
  *
- * Lo escribe el secuenciador (acción `lockInput`) y lo lee el renderer para
- * ignorar clics/joystick. El secuenciador lo libera siempre que termina o se
- * cancela el guion que lo activó.
+ * The sequencer writes it (action `lockInput`) and the renderer reads it to ignore clicks and joystick. The sequencer always releases it when the
+ * script that locked it ends or is cancelled.
  */
 export type InputLockStoreState = {
   inputLocked: boolean;
@@ -17,7 +16,7 @@ export const useInputLockStore = create<InputLockStoreState>((set) => ({
   setInputLocked: (locked) => set({ inputLocked: locked }),
 }));
 
-/** Lee el bloqueo de entrada sin React. */
+/** Reads the input lock without React. */
 export function getInputLockState() {
   return useInputLockStore.getState();
 }

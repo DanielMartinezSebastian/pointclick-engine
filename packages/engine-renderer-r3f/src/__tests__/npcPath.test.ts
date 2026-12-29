@@ -9,7 +9,7 @@ const scene: GameScene = {
   ground: { minX: -10, maxX: 10, minZ: -10, maxZ: 10, y: 0 },
   walls: [{ position: [0, 0, 0], halfSize: [1, 2, 3], rotationY: 0 }], interactions: [],
 };
-test("un personaje de otra planta usa su suelo sin quedar limitado por el del jugador", () => {
+test("a character on another storey uses its own floor without being limited by the player's", () => {
   const ground = { minX: -10, maxX: 10, minZ: 30, maxZ: 50, y: 0,
     walkable: { outline: [[-9, 31], [9, 31], [9, 49], [-9, 49]] as [number, number][] } };
   const route = planNpcPath(scene, context, [-6, 1, 40], [6, 1, 40], 0, ground);
@@ -17,7 +17,7 @@ test("un personaje de otra planta usa su suelo sin quedar limitado por el del ju
   expect(route.at(-1)).toEqual([6, 1, 40]);
   expect(route.every(([, , z]) => z >= 31 && z <= 49)).toBe(true);
 });
-test("seguir y caminar por guion rodean el muro en cada paso", () => {
+test("following and walking by script go around the wall at every step", () => {
   for (const radius of [0.08, 2.5]) {
     const path = planNpcPath(scene, context, [-6, 1, 0], [6, 1, 0], radius);
     expect(path.length).toBeGreaterThan(1);
@@ -33,12 +33,12 @@ test("seguir y caminar por guion rodean el muro en cada paso", () => {
     expect(Math.hypot(position[0] - 6, position[2])).toBeCloseTo(radius);
   }
 });
-test("los muros condicionales se abren al cambiar su condición", () => {
+test("conditional walls open when their condition changes", () => {
   const door = { ...scene, walls: [{ ...scene.walls[0], when: { flag: "closed" } }] };
   expect(planNpcPath(door, context, [-6, 1, 0], [6, 1, 0], 0)).toEqual([[6, 1, 0]]);
   expect(planNpcPath(door, { ...context, flags: { closed: true } }, [-6, 1, 0], [6, 1, 0], 0).length).toBeGreaterThan(1);
 });
-test("no cruza los agujeros del walkmesh ni inventa rutas si está aislado", () => {
+test("does not cross the holes of the walkable area or make up routes if it is cut off", () => {
   const polygon = { ...scene, walls: [], ground: { ...scene.ground, walkable: {
     outline: [[-9, -9], [9, -9], [9, 9], [-9, 9]] as [number, number][],
     holes: [[[-2, -3], [2, -3], [2, 3], [-2, 3]]] as [number, number][][],

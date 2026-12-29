@@ -7,7 +7,7 @@ import { useFrame } from "../game";
 import { MAX_BLUR_TAPS, spriteBlurUv } from "./cameraEffects";
 import { readFocus, useFocusActive } from "./useCameraFocus";
 
-/** Lectura del `map` con desenfoque de disco (espiral aurea); con `uSpriteBlur` a 0, la de siempre. */
+/** Reads `map` with a disc blur (a golden spiral); with `uSpriteBlur` at 0, the usual reading. */
 const BLURRED_MAP_FRAGMENT = /* glsl */ `
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv );
@@ -28,8 +28,8 @@ const BLURRED_MAP_FRAGMENT = /* glsl */ `
 const patched = new WeakMap<Material, IUniform<Vector2>>();
 
 /**
- * Prepara el material de un sprite (`MeshBasicMaterial` o `SpriteMaterial`) para desenfocarse y
- * devuelve su uniforme de radio (UV). Solo se parchea una vez, y solo cuando hace falta.
+ * Prepares the material of a sprite (`MeshBasicMaterial` or `SpriteMaterial`) to be blurred, and returns its radius uniform (UV). It is patched only
+ * once, and only when needed.
  */
 export function ensureSpriteBlur(material: Material): IUniform<Vector2> {
   const existing = patched.get(material);
@@ -50,7 +50,7 @@ export function ensureSpriteBlur(material: Material): IUniform<Vector2> {
   return uniform;
 }
 
-/** Malla o `Sprite`: su geometria (plano de `width` x `height`, o 1 x 1) y su escala. */
+/** A mesh or a `Sprite`: its geometry (a plane of `width` x `height`, or 1 x 1) and its scale. */
 type Blurrable = { material: unknown; scale: { x: number; y: number }; geometry?: unknown };
 
 function planeSize(geometry: unknown): { width: number; height: number } {
@@ -58,7 +58,7 @@ function planeSize(geometry: unknown): { width: number; height: number } {
   return { width: p?.width ?? 1, height: p?.height ?? 1 };
 }
 
-/** Desenfoca cada frame el sprite de `objRef` con el radio `sprites` del foco por capas. */
+/** Blurs the sprite of `objRef` on every frame with the radius `sprites` of the layered focus. */
 export function useSpriteFocusBlur(objRef: RefObject<Blurrable | null>): void {
   const focusActive = useFocusActive();
   useFrame(() => {

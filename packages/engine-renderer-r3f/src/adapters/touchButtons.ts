@@ -1,17 +1,17 @@
 /**
- * Botones del ratón desde gestos táctiles (puro, sin DOM). Las aventuras clásicas usan dos botones (BASS: izquierdo
- * mira y derecho usa; SCUMM: derecho, el verbo por defecto). En táctil se traducen así, sin cambiar el juego:
- *  - toque corto: botón izquierdo (0);
- *  - pulsación larga sin moverse, o un segundo dedo durante el toque: botón derecho (2);
- *  - con el «derecho fijado» (un botón de la interfaz), el siguiente toque corto es el derecho;
- *  - si el dedo se desplaza más de `slopPx`, no es un clic (arrastre o gesto del sistema): nada.
+ * Mouse buttons from touch gestures (pure, without the DOM). Classic adventures use two buttons (BASS: left looks and right uses; SCUMM: right, the
+ * default verb). On touch screens they come out like this, without changing the game:
+ * - a short tap: left button (0);
+ * - a long press without moving, or a second finger during the tap: right button (2);
+ * - with the "right button held" (a button of the interface), the next short tap is the right one;
+ * - if the finger moves more than `slopPx`, it is not a click (a drag or a system gesture): nothing.
  */
 export interface TouchButtonsConfig {
-  /** Tiempo de pulsación que la convierte en botón derecho. */
+  /** How long a press has to be to become the right button. */
   longPressMs: number;
-  /** Desplazamiento máximo (px de pantalla) para que siga contando como toque: un pulgar apoyado rueda y tiembla. */
+  /** The furthest it can move (screen px) and still count as a tap: a resting thumb rolls and trembles. */
   slopPx: number;
-  /** Un segundo dedo durante el toque lo hace botón derecho. */
+  /** A second finger during the tap makes it the right button. */
   twoFingerSecondary: boolean;
 }
 
@@ -20,23 +20,23 @@ export const TOUCH_BUTTONS_DEFAULTS: TouchButtonsConfig = { longPressMs: 400, sl
 export type MouseButton = 0 | 2;
 
 export interface TouchGesture {
-  /** Tiempo que lleva (o llevó) el dedo apoyado. */
+  /** How long the finger has been (or was) down. */
   heldMs: number;
-  /** Mayor distancia al punto de apoyo. */
+  /** Greatest distance from where it landed. */
   movedPx: number;
-  /** Dedos que llegaron a apoyarse a la vez. */
+  /** Fingers that were down at once. */
   fingers: number;
-  /** El derecho estaba fijado para el siguiente toque. */
+  /** The right button was held for the next tap. */
   latched: boolean;
 }
 
-/** ¿Ya se sabe que es el botón derecho, sin esperar a soltar? (pulsación larga o segundo dedo). */
+/** Is it already known to be the right button, without waiting for the release? (A long press or a second finger.) */
 export function isSecondaryNow(g: TouchGesture, config: TouchButtonsConfig = TOUCH_BUTTONS_DEFAULTS): boolean {
   if (g.movedPx > config.slopPx) return false;
   return g.heldMs >= config.longPressMs || (config.twoFingerSecondary && g.fingers >= 2);
 }
 
-/** Botón de un gesto al soltar, o null si no fue un clic. */
+/** The button of a gesture on release, or null if it was not a click. */
 export function touchGestureButton(g: TouchGesture, config: TouchButtonsConfig = TOUCH_BUTTONS_DEFAULTS): MouseButton | null {
   if (g.movedPx > config.slopPx) return null;
   if (isSecondaryNow(g, config) || g.latched) return 2;

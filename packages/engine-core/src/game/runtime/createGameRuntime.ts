@@ -45,7 +45,7 @@ const isDevelopment = (): boolean =>
 const formatIssue = (i: ContentIssue): string =>
   `  [${i.severity}] ${i.code} @ ${i.where}: ${i.message}`;
 
-/** Valida el contenido de `config` segun `config.validate` (ver `GameRuntimeConfig.validate`). */
+/** Validates the content of `config` as `config.validate` says (see `GameRuntimeConfig.validate`). */
 function runContentValidation(config: GameRuntimeConfig): void {
   const mode = config.validate ?? (isDevelopment() ? true : false);
   if (mode === false) return;
@@ -68,11 +68,11 @@ function runContentValidation(config: GameRuntimeConfig): void {
 }
 
 /**
- * Cablea el estado de mundo con el bus (los stores no se conocen entre sí ni al bus):
- *  - suscripción al store de mundo -> emite `state:flagChanged` por diff de flags
- *    (cubre comandos y llamadas directas a `getWorldState().setFlag`).
- *  - `scene:changed` del bus -> `markSceneVisited` (incluida la escena ya activa).
- * Devuelve la función que suelta ambas suscripciones.
+ * Wires the state of the world to the bus (the stores do not know each other, or the bus):
+ * - a subscription to the world store emits `state:flagChanged` for each flag that differs, whether it changed by a command or by calling
+ *   `getWorldState().setFlag`;
+ * - `scene:changed` calls `markSceneVisited`, for the active scene too.
+ * Returns the function that drops both.
  */
 function wireWorldState(bus: EventBus): () => void {
   const unsubStore = useWorldStateStore.subscribe((state, prev) => {
@@ -101,22 +101,21 @@ function wireWorldState(bus: EventBus): () => void {
   };
 }
 
-/** El runtime activo de cada ámbito. Accesible vía getGameRuntime(). */
+/** The active runtime of each scope, for getGameRuntime(). */
 const runtimeHandle = scoped<GameRuntime | null>(() => null);
 
 /**
- * Inicializa el runtime con las escenas, ítems y reglas proporcionadas.
- * Crea EventBus y CommandHandler, cablea store → bus y devuelve el handle
- * (`executeCommand`, `on`, `emit`, `dispose`), guardado como el del juego en curso.
+ * Starts the runtime with the given scenes, items and rules: creates the EventBus and the CommandHandler, wires stores to bus and returns the handle
+ * (`executeCommand`, `on`, `emit`, `dispose`), kept as the one of the current game.
  *
- * Con `isolated`, el juego tiene su propio estado y convive con otros en la página (ver `gameScope.ts`).
+ * With `isolated`, the game has its own state and lives with others on the page (see `gameScope.ts`).
  */
 export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   const scope = config.isolated ? createGameScope() : sharedGame();
   return inGame(scope, () => buildRuntime(config, scope));
 }
 
-/** El mismo objeto, con cada función llamada siempre en su ámbito. */
+/** The same object, with every function always called in its scope. */
 function boundTo<T extends object>(scope: GameScope, target: T): T {
   return Object.fromEntries(Object.entries(target).map(([name, value]) => [name, typeof value === "function" ? (...args: unknown[]) => inGame(scope, () => value(...args)) : value])) as T;
 }
@@ -140,7 +139,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
   const unregisterExecutors = registerRuntimeExecutors(commands, bus, config, () => { sequencer.cancelAll(); npcMotion.reset(); });
   const unwireWorldState = wireWorldState(bus);
 
-  // Secuenciador narrativo: despacha comandos por el handle y espera eventos del bus.
+  // Narrative sequencer: it sends commands through the handle and waits for events of the bus.
   const npcMotion = createNpcMotionController(clock, (id) => sceneRegistry.get(id));
   const sequencer = createSequencer({
     npcMotion,
@@ -157,11 +156,10 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
     sequencer.run(cmd.script, { interrupt: cmd.interrupt, lane: cmd.lane });
   });
   commands.register("script:cancelAll", (cmd) => sequencer.cancelAll(cmd.lane));
-  // Al cruzar una salida, los guiones de la escena que se deja se cortan: sus frases no deben
-  // seguir en la escena nueva (p. ej. un `say` de David tras el del NPC). Un `changeScene` de
-  // un guion no emite `transition:triggered`, asi que ese guion sigue en la escena nueva.
+  // Going through an exit cuts the scripts of the scene left behind: their lines must not go on in the new one (a `say` of the player after the
+  // NPC's, for example). A `changeScene` of a script does not emit `transition:triggered`, so that script goes on in the new scene.
   const offTransitionTriggered = bus.on("transition:triggered", () => sequencer.cancelAll(""));
-  // Un guion cancelado con el telon cerrado no dejara el juego a oscuras.
+  // A script cancelled with the curtain closed must not leave the game in the dark.
   const offCurtain = bus.on("script:finished", () => { const { abandoned, open } = getCurtainState(); if (abandoned?.()) open(); });
   const emitEvent = (event: GameEvent) => bus.emit(event.type, event);
   registerHotspotCommands(commands, { emit: emitEvent, runScript: (s) => sequencer.run(s) });
@@ -178,7 +176,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
   registerInventoryCommands(commands, emitEvent);
   getPartyState().reset(config.players?.[0]?.id ?? null);
   registerPlayerSwitch(commands, { players: config.players ?? [], getItem: (id) => itemRegistry.get(id), emit: emitEvent });
-  // `onLeave` de la escena que se deja, en su propio carril: no espera a la entrada de la nueva ni la retrasa.
+  // `onLeave` of the scene left behind, in its own lane: it neither waits for the entrance to the new one nor delays it.
   let shownScene = useSceneStore.getState().sceneId;
   const offLeave = bus.on<{ sceneId: string }>("scene:changed", ({ sceneId }) => {
     const left = shownScene;
@@ -239,12 +237,12 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
   return runtime;
 }
 
-/** Handle del runtime activo, o `null` si no hay o tras `dispose()`. */
+/** Handle of the active runtime, or `null` if there is none or after `dispose()`. */
 export function getGameRuntime(): GameRuntime | null {
   return runtimeHandle.get();
 }
 
-/** Proyección pública del estado del store (reutilizable por hooks). */
+/** The public view of the state of the store, for hooks too. */
 export function toGameState(state: SceneStoreSnapshot): GameState {
   return {
     sceneId: state.sceneId,
@@ -254,7 +252,7 @@ export function toGameState(state: SceneStoreSnapshot): GameState {
   };
 }
 
-/** Construye las acciones públicas a partir de un snapshot del store. */
+/** Builds the public actions from a snapshot of the store. */
 export function toGameActions(state: SceneStoreSnapshot): GameActions {
   return {
     setScene: (id: string) => {
@@ -270,12 +268,12 @@ export function toGameActions(state: SceneStoreSnapshot): GameActions {
   };
 }
 
-/** Lee snapshot del estado público sin hooks. */
+/** Reads the public state without hooks. */
 export function getGameState(): GameState {
   return toGameState(useSceneStore.getState());
 }
 
-/** Lee acciones públicas sin hooks. */
+/** Reads the public actions without hooks. */
 export function getGameActions(): GameActions {
   return toGameActions(useSceneStore.getState());
 }

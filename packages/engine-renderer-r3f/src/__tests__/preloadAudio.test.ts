@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-it("descarga de dos en dos, en orden, y después se toca la copia", async () => {
+it("downloads two at a time, in order, and then the copy is played", async () => {
   const { audioSource, preloadAudio } = await import("../audio/preloadAudio");
   const done = preloadAudio(["/a.ogg", "/b.ogg", "/c.ogg", "/a.ogg"]);
   expect(asked).toEqual(["/a.ogg", "/b.ogg"]);
@@ -31,7 +31,7 @@ it("descarga de dos en dos, en orden, y después se toca la copia", async () => 
   expect(asked).toHaveLength(3);
 });
 
-it("al cortar no empieza ninguno más, y lo que falla se toca de su ruta y se puede volver a pedir", async () => {
+it("once aborted no more are started, and what fails is played from its path and can be asked for again", async () => {
   const { audioSource, preloadAudio } = await import("../audio/preloadAudio");
   const stop = new AbortController(), done = preloadAudio(["/rota.ogg", "/b.ogg", "/c.ogg"], stop.signal);
   stop.abort();

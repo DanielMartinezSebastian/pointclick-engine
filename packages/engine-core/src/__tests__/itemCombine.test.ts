@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("inventory:combine", () => {
-  it("combina dos ítems y ejecuta el guion del primero", async () => {
+  it("combines two items and runs the script of the first", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -73,7 +73,7 @@ describe("inventory:combine", () => {
     expect(getInventoryState().slots.some((s) => s?.id === "hook")).toBe(false);
   });
 
-  it("combina ítems cuando la regla está en el segundo ítem (simetría)", async () => {
+  it("combines items when the rule is in the second one (symmetry)", async () => {
     const rope = makeItem("rope");
     const hook = {
       ...makeItem("hook"),
@@ -89,7 +89,7 @@ describe("inventory:combine", () => {
     expect(ofType("item:combined")).toHaveLength(1);
   });
 
-  it("emite item:combined al combinar con éxito", async () => {
+  it("emits item:combined on success", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -106,7 +106,7 @@ describe("inventory:combine", () => {
     ]);
   });
 
-  it("emite item:combineFailed si no hay regla aplicable", async () => {
+  it("emits item:combineFailed if no rule applies", async () => {
     const rope = makeItem("rope");
     const hook = makeItem("hook");
     start([rope, hook]);
@@ -119,7 +119,7 @@ describe("inventory:combine", () => {
     expect(ofType("item:combined")).toHaveLength(0);
   });
 
-  it("emite item:combineFailed si falta uno de los ítems en el inventario", async () => {
+  it("emits item:combineFailed if one of the items is missing from the inventory", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -136,7 +136,7 @@ describe("inventory:combine", () => {
     ]);
   });
 
-  it("emite item:combineFailed si el primer ítem no está en el inventario", async () => {
+  it("emits item:combineFailed if the first item is not in the inventory", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -151,7 +151,7 @@ describe("inventory:combine", () => {
     expect(ofType("item:combineFailed")).toHaveLength(1);
   });
 
-  it("emite item:combineFailed si se intenta combinar un ítem consigo mismo", async () => {
+  it("emits item:combineFailed on combining an item with itself", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -167,7 +167,7 @@ describe("inventory:combine", () => {
     expect(customNames()).toEqual([]);
   });
 
-  it("usa rama condicionada que se cumple", async () => {
+  it("uses a conditional branch that holds", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -192,7 +192,7 @@ describe("inventory:combine", () => {
     expect(customNames()).toEqual(["knotted"]);
   });
 
-  it("usa rama condicionada que NO se cumple", async () => {
+  it("uses a conditional branch that does NOT hold", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -208,7 +208,7 @@ describe("inventory:combine", () => {
     expect(customNames()).toEqual([]);
   });
 
-  it("el guion consigue usar acciones complejas: removeItem, giveItem, setFlag", async () => {
+  it("the script can use complex actions: removeItem, giveItem, setFlag", async () => {
     const sword = {
       ...makeItem("sword"),
       combine: {
@@ -236,7 +236,7 @@ describe("inventory:combine", () => {
     expect(getInventoryState().slots.some((s) => s?.id === "stone")).toBe(false);
   });
 
-  it("no ejecuta guion si falta algún ítem, incluso si hay regla", async () => {
+  it("runs no script if an item is missing, even if there is a rule", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {
@@ -246,13 +246,13 @@ describe("inventory:combine", () => {
     const hook = makeItem("hook");
     start([rope, hook]);
     addItem("rope");
-    // Falta hook
+    // The hook is missing
     await combine("rope", "hook");
     expect(getWorldState().flags.combined).toBeUndefined();
     expect(ofType("item:combineFailed")).toHaveLength(1);
   });
 
-  it("en orden inverso (hook + rope)", async () => {
+  it("in reverse order (hook + rope)", async () => {
     const rope = {
       ...makeItem("rope"),
       combine: {

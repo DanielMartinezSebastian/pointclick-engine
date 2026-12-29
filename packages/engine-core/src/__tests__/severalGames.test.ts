@@ -11,15 +11,15 @@ const room = (id: string): GameSceneConfig => ({
 const games: GameRuntime[] = [];
 const game = (id: string, isolated = true) => {
   const clock = new HeadlessClock();
-  const runtime = createGameRuntime({ isolated, clock, instantWalk: true, scenes: [room(id)], items: [{ id: "coin", name: `Moneda de ${id}`, spriteUrl: "", interactionRules: {}, defaultRule: { outcome: "return" } }], dialogues: [{ id: "chat", start: "a", nodes: [{ id: "a", line: "hi", choices: [{ text: "sí", do: [act.setFlag("said", id)] }] }] }] });
+  const runtime = createGameRuntime({ isolated, clock, instantWalk: true, scenes: [room(id)], items: [{ id: "coin", name: `Coin of ${id}`, spriteUrl: "", interactionRules: {}, defaultRule: { outcome: "return" } }], dialogues: [{ id: "chat", start: "a", nodes: [{ id: "a", line: "hi", choices: [{ text: "yes", do: [act.setFlag("said", id)] }] }] }] });
   runtime.executeCommand({ type: "scene:set", sceneId: id });
   games.push(runtime);
   return { runtime, clock, flags: () => useWorldStateStore.in(runtime.scope).getState().flags, scene: () => useSceneStore.in(runtime.scope).getState().sceneId };
 };
 afterEach(() => { for (const runtime of games.splice(0)) runtime.dispose(); getWorldState().reset(); });
 
-describe("varios juegos en una página", () => {
-  it("cada uno tiene su escena, sus marcas y su inventario; el común no se entera", async () => {
+describe("several games on a page", () => {
+  it("each has its scene, its flags and its inventory; the common one does not notice", async () => {
     const a = game("cellar"), b = game("attic");
     a.runtime.executeCommand({ type: "hotspot:interact", hotspotId: "door", verb: "use" });
     expect([a.scene(), b.scene()]).toEqual(["cellar", "attic"]);
@@ -27,12 +27,12 @@ describe("varios juegos en una página", () => {
     a.runtime.runScript([act.giveItem("coin")]);
     await turn();
     const names = (r: GameRuntime) => useInventoryStateStore.in(r.scope).getState().slots.flatMap((s) => (s ? [s.name] : []));
-    expect([names(a.runtime), names(b.runtime)]).toEqual([["Moneda de cellar"], []]);
+    expect([names(a.runtime), names(b.runtime)]).toEqual([["Coin of cellar"], []]);
     expect(Object.keys(b.runtime.getScenes())).toEqual(["attic"]);
     expect([getGameRuntime(), getWorldState().flags]).toEqual([null, {}]);
   });
 
-  it("guiones a la vez, con esperas entrelazadas, bucles y manejadores: cada marca cae en su juego", async () => {
+  it("scripts at once, with interleaved waits, loops and handlers: each flag lands in its game", async () => {
     const a = game("cellar"), b = game("attic"), main = game("hall", false), all = [a, b, main];
     const script = (id: string): Script => [act.setFlag("start", id), act.wait(100), act.loop([act.addFlag("beats", 1), act.wait(50)], { while: cond.flag("beats", { lte: 4 }) }), act.setFlag("end", id)];
     all.forEach((g, i) => void g.runtime.runScript(script(["cellar", "attic", "hall"][i]!)));
@@ -40,7 +40,7 @@ describe("varios juegos en una página", () => {
     expect(all.map((g) => g.flags())).toEqual(["cellar", "attic", "hall"].map((id) => ({ start: id, beats: 5, end: id })));
   });
 
-  it("dos conversaciones abiertas a la vez no se mezclan", async () => {
+  it("two conversations open at once do not mix", async () => {
     const a = game("cellar"), b = game("attic");
     for (const g of [a, b]) g.runtime.executeCommand({ type: "dialogue:start", dialogueId: "chat" });
     await turn();
@@ -52,16 +52,16 @@ describe("varios juegos en una página", () => {
     expect([a.flags().said, b.flags().said]).toEqual(["cellar", "attic"]);
   });
 
-  it("los textos: los propios y, si faltan, los comunes", () => {
-    registerDictionary("en", { "both.one": { phrases: ["común"] }, "both.two": { phrases: ["común"] } });
+  it("the texts: its own and, if missing, the common ones", () => {
+    registerDictionary("en", { "both.one": { phrases: ["common"] }, "both.two": { phrases: ["common"] } });
     const a = game("cellar");
-    a.runtime.inside(() => registerDictionary("en", { "both.two": { phrases: ["del sótano"] } }));
+    a.runtime.inside(() => registerDictionary("en", { "both.two": { phrases: ["from the cellar"] } }));
     const read = (key: string) => getRandomPhrase(key, { locale: "en" });
-    expect(a.runtime.inside(() => [read("both.one"), read("both.two")])).toEqual(["común", "del sótano"]);
-    expect(read("both.two")).toBe("común");
+    expect(a.runtime.inside(() => [read("both.one"), read("both.two")])).toEqual(["common", "from the cellar"]);
+    expect(read("both.two")).toBe("common");
   });
 
-  it("lo que se da a un temporizador vuelve al juego en que se creó, y al acabar se vuelve al común", async () => {
+  it("what is handed to a timer goes back to the game where it was created, and afterwards to the common one", async () => {
     const a = game("cellar");
     const mark = a.runtime.inside(() => bindGame(() => getWorldState().setFlag("late", true)));
     await Promise.resolve();

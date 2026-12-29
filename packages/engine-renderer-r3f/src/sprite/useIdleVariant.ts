@@ -3,7 +3,7 @@ import { createIdleScheduler } from "@pointclick-engine/engine-core/advanced";
 import { useFrame } from "../game";
 import { toSpriteAnimation, type CharacterDefinition } from "./character";
 
-/** El reloj del motor decide el gesto; React solo cambia de clip en cada transición. */
+/** The clock of the engine decides the gesture; React only changes clip on each change. */
 export function useIdleVariant(character: CharacterDefinition | undefined, active: boolean) {
   const scheduler = useMemo(() => createIdleScheduler(
     (character?.idleVariants ?? []).map(({ clip, weight }) => ({ weight, durationMs: clip.frames.length * 1000 / Math.max(1, clip.fps) })),

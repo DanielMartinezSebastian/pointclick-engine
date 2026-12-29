@@ -16,14 +16,14 @@ let h: Harness;
 beforeEach(() => { resetStores(); h = setup(); });
 afterEach(() => { h.rt.dispose(); resetStores(); });
 
-describe("zonas del suelo", () => {
-  it("altura: plana, en rampa, y la última manda donde se solapan", () => {
+describe("areas of the floor", () => {
+  it("height: flat, on a ramp, and the last one wins where they overlap", () => {
     const rise = (x: number) => groundRiseAt([RAMP, TOP], x, 0);
     expect([rise(0), rise(3), rise(4), rise(8)]).toEqual([0, 0.5, 1, 2]);
     expect(groundRiseAt([TOP, { id: "pit", outline: box(7, -1, 9, 1), height: -1 }], 8, 0)).toBe(-1);
   });
 
-  it("una ruta sigue el relieve sin moverse de su trazado; sin relieve es la misma", () => {
+  it("a route follows the relief without leaving its course; without relief it is the same", () => {
     const path = liftPath([0, 1.15, 0], [[8, 1.15, 0]], [RAMP, TOP]);
     expect(path.at(-1)).toEqual([8, 3.15, 0]);
     expect(path.find(([x]) => x === 4)?.[1]).toBeCloseTo(2.15);
@@ -33,7 +33,7 @@ describe("zonas del suelo", () => {
     expect(down.at(-1)![1]).toBeCloseTo(1.15);
   });
 
-  it("una zona cerrada corta el paso solo mientras se cumple su condición", () => {
+  it("a closed area blocks the way only while its condition holds", () => {
     const g = ground(FENCE), shut = activeWalkable(g, getConditionContext());
     expect(isInsideWalkable([0, 0], shut!)).toBe(false);
     expect(activeWalkable({ ...g }, getConditionContext())).toBe(shut);
@@ -44,12 +44,12 @@ describe("zonas del suelo", () => {
     expect(activeGroundAreas(g)).toEqual([]);
   });
 
-  it("los personajes la rodean y suben por la rampa", () => {
+  it("characters go around it and climb by the ramp", () => {
     const at = { ...scene("npc", RAMP, TOP), hotspots: [] } as unknown as GameScene;
     expect(planNpcPath(at, getConditionContext(), [0, 1.15, 0], [8, 1.15, 0], 0).at(-1)![1]).toBeCloseTo(3.15);
   });
 
-  it("al pisarla avisa, corta el paseo y corre su guion una vez por entrada", async () => {
+  it("treading on it tells, cuts the walk and runs its script once per entrance", async () => {
     registerScene(scene("room", TRAP));
     h.rt.executeCommand({ type: "scene:set", sceneId: "room" });
     const seen: string[] = [];
@@ -66,7 +66,7 @@ describe("zonas del suelo", () => {
     expect(seen).toEqual(["trap true", "-trap", "trap false"]);
   });
 
-  it("aparecer dentro o con la entrada bloqueada no la dispara", async () => {
+  it("appearing inside or with the input locked does not set it off", async () => {
     registerScene({ ...scene("room", TRAP), playerSpawn: [-5, 1.15, 0] });
     h.rt.executeCommand({ type: "scene:set", sceneId: "room" });
     getSceneState().setPlayerPosition([-4.9, 1.15, 0]);
@@ -80,7 +80,7 @@ describe("zonas del suelo", () => {
     expect(getWorldState().flags.sprung).toBeUndefined();
   });
 
-  it("se valida: contorno, ids repetidos, guion y aparición", () => {
+  it("it is validated: outline, repeated ids, script and spawn", () => {
     const bad: GameSceneConfig = { ...scene("bad", { id: "a", outline: [[0, 0], [1, 1]] }, { id: "a", outline: box(-9, -1, -7, 1), blocked: true, onEnter: [otherwise(act.giveItem("nope"))] }) };
     const codes = validateContent({ scenes: [bad], items: [] }).map((i) => i.code);
     expect(codes).toEqual(expect.arrayContaining(["invalid-ground-area", "duplicate-id", "unknown-item", "spawn-outside-walkable"]));

@@ -28,10 +28,10 @@ const checkerFragmentShader = /* glsl */`
   }
 `;
 
-/** Fondo del plano que recoge clics detras del suelo: llega a la fila de arriba del encuadre. */
+/** Depth of the plane that takes the clicks behind the floor: it reaches the top row of the frame. */
 const CLICK_CATCHER_DEPTH = 80;
 
-/** A lo que quedan los pies sobre `ground.y` (y un pelo más, para que se vea en debug). */
+/** How far above `ground.y` the feet are (and a hair more, so that it shows in debug). */
 const FEET_HEIGHT = 0.22;
 
 const BORDER_HALF_HEIGHT = 3;
@@ -64,7 +64,7 @@ export function SceneGround({
   const t = 0.05;
 
   const { Solid } = usePhysics();
-  // El suelo y las cuatro paredes que lo rodean, respecto a su centro.
+  // The floor and the four walls around it, relative to its centre.
   const boxes = useMemo<PhysicsBox[]>(() => {
     const halfWidth = width / 2 + BORDER_HALF_THICKNESS, halfDepth = depth / 2 + BORDER_HALF_THICKNESS;
     return [
@@ -81,7 +81,7 @@ export function SceneGround({
   const cells = Math.max(segX, segZ);
   const checkerUniforms = useMemo(() => ({ uCells: { value: cells } }), [cells]);
 
-  // Cada suelo monta sus colisionadores: si se reutilizan al cambiar de escena, puede quedar activa la pared de la anterior.
+  // Each floor mounts its own colliders: if they are reused on changing scene, the wall of the previous one can stay active.
   const groundKey = [ground.minX, ground.maxX, ground.minZ, ground.maxZ, ground.y].join();
 
   return (
@@ -103,8 +103,10 @@ export function SceneGround({
         </mesh>
       </Solid>
 
-      {/* Con zona transitable (20.12), un clic sobre lo pintado detras del suelo (paredes, casas)
-          tambien cuenta: la ruta lo lleva al pie de eso. Solo recoge el clic, sin colision. */}
+      {/*
+       * With a walkable area, a click on what is painted behind the floor (walls, houses) counts too: the route leads to the foot of it. It only
+       * takes the click, without colliding.
+       */}
       {ground.walkable && (
         <mesh
           position={[centerX, ground.y, ground.minZ - CLICK_CATCHER_DEPTH / 2]}
@@ -119,7 +121,7 @@ export function SceneGround({
         </mesh>
       )}
 
-      {/* Lo que está a otra altura recoge el clic donde se ve; en debug, todas las zonas se dibujan. */}
+      {/* Whatever is at another height takes the click where it is seen; in debug, every area is drawn. */}
       {areas.map(({ area, geometry }) => (area.height !== undefined || debug) && (
         <mesh
           key={area.id}

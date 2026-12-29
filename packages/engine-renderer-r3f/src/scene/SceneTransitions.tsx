@@ -24,20 +24,20 @@ function CollisionZone({
   debug: boolean;
 }) {
   const insideRef = useRef(false);
-  // La orden de movimiento con la que se intentó por última vez: dentro de la zona, una orden nueva la reintenta.
+  // The movement order it was last tried with: inside the zone, a new order tries again.
   const commandRef = useRef(-1);
-  // Dónde estaba el jugador en el fotograma anterior (y con qué reaparición): la salida se comprueba con el paso
-  // entero, no con el punto final, para que no dependa de los fps (`stepTouchesZone`).
+  // Where the player was on the previous frame (and with which respawn): the exit is checked with the whole step, not with its end, so that it does
+  // not depend on the fps (`stepTouchesZone`).
   const previousRef = useRef<{ x: number; z: number; respawn: number } | null>(null);
 
   useFrame(() => {
     const { playerPosition, scene, respawnSignal } = useSceneStore.getState();
     const [px, , pz] = playerPosition;
     const previous = previousRef.current;
-    // Al entrar en la escena o al reaparecer, el jugador salta: ese salto no es un paso y solo cuenta dónde cae.
+    // On entering the scene or respawning, the player jumps: that jump is not a step, and only where it lands counts.
     const from: [number, number] = previous && previous.respawn === respawnSignal ? [previous.x, previous.z] : [px, pz];
     previousRef.current = { x: px, z: pz, respawn: respawnSignal };
-    // Una zona de un plano se desplaza con el (`planeWorldOffset`).
+    // A zone of a plane shifts with it (`planeWorldOffset`).
     const [ox, , oz] = planeWorldOffset(scene.planes, transition.plane, getCameraFollowOffset());
     const tx = transition.position[0] + ox;
     const tz = transition.position[2] + oz;
@@ -46,7 +46,7 @@ function CollisionZone({
     const inside = stepTouchesZone(from, [px, pz], [tx, tz], [hx, hz]);
 
     const command = getMoveCommand();
-    // Al entrar, o ya dentro con una orden nueva (estaba cerrada y se ha abierto desde el umbral).
+    // On entering, or already inside with a new order (it was closed, and has been opened from the threshold).
     if (inside && (!insideRef.current || command !== commandRef.current)) {
       insideRef.current = true;
       commandRef.current = command;

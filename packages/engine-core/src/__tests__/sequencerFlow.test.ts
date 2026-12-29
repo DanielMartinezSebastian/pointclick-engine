@@ -32,8 +32,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("secuenciador: cola e interrupcion", () => {
-  it("guion vacio termina y emite started/finished", async () => {
+describe("sequencer: queue and interruption", () => {
+  it("an empty script ends and emits started/finished", async () => {
     start({ record: ["script:started", "script:finished"] });
     const run = rt.runScript([]);
     expect(await run.done).toBe("finished");
@@ -43,7 +43,7 @@ describe("secuenciador: cola e interrupcion", () => {
     ]);
   });
 
-  it("los ids son incrementales", async () => {
+  it("ids go up one by one", async () => {
     start({ record: ["script:started"] });
     await rt.runScript([]).done;
     await rt.runScript([]).done;
@@ -53,7 +53,7 @@ describe("secuenciador: cola e interrupcion", () => {
     ]);
   });
 
-  it("un segundo guion espera en cola (FIFO)", async () => {
+  it("a second script waits in the queue (FIFO)", async () => {
     start({ record: ["custom", "script:started"] });
     const a = rt.runScript([act.wait(10), act.emit("a")]);
     const b = rt.runScript([act.emit("b")]);
@@ -67,7 +67,7 @@ describe("secuenciador: cola e interrupcion", () => {
     expect(await Promise.all([a.done, b.done, c.done])).toEqual(["finished", "finished", "finished"]);
   });
 
-  it("interrupt cancela el actual y vacia la cola", async () => {
+  it("interrupt cancels the current one and empties the queue", async () => {
     start({ record: ["custom"] });
     const a = rt.runScript([act.wait(10), act.emit("a")]);
     const queued = rt.runScript([act.emit("queued")]);
@@ -81,14 +81,14 @@ describe("secuenciador: cola e interrupcion", () => {
     expect(names()).toEqual(["urgent"]);
   });
 
-  it("interrupt sin nada en curso se comporta como un run normal", async () => {
+  it("interrupt with nothing under way behaves like a normal run", async () => {
     start();
     const run = rt.runScript([act.setFlag("x")], { interrupt: true });
     expect(await run.done).toBe("finished");
     expect(getWorldState().flags.x).toBe(true);
   });
 
-  it("script:run despacha el guion; interrupt viaja en el comando", async () => {
+  it("script:run dispatches the script; interrupt travels in the command", async () => {
     start({ record: ["custom"] });
     rt.executeCommand({ type: "script:run", script: [act.wait(5), act.emit("slow")] });
     rt.executeCommand({ type: "script:run", script: [act.emit("fast")], interrupt: true });
@@ -99,8 +99,8 @@ describe("secuenciador: cola e interrupcion", () => {
   });
 });
 
-describe("secuenciador: cancelacion", () => {
-  it("cancel() a mitad de say suelta la suscripcion y resuelve cancelled", async () => {
+describe("sequencer: cancelling", () => {
+  it("cancel() halfway through say drops the subscription and resolves cancelled", async () => {
     start({ record: ["custom"] });
     const run = rt.runScript([act.say("k"), act.emit("after")]);
     await flush();
@@ -111,7 +111,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual([]);
   });
 
-  it("cruzar una salida corta el guion en curso y el cambio de escena cierra su bocadillo", async () => {
+  it("going through an exit cuts the current script, and the change of scene closes its bubble", async () => {
     start({ record: ["custom"] });
     const run = rt.runScript([act.say("npc.line", "npc"), act.say("david.line"), act.emit("after")]);
     await flush();
@@ -124,7 +124,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual([]);
   });
 
-  it("un changeScene del propio guion no lo corta: sigue en la escena nueva", async () => {
+  it("a changeScene of the script itself does not cut it: it goes on in the new scene", async () => {
     start({ record: ["custom"] });
     const run = rt.runScript([act.changeScene("seq-b"), act.say("arrived"), act.emit("after")]);
     await flush();
@@ -134,7 +134,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual(["after"]);
   });
 
-  it("cancel() a mitad de wait cancela el temporizador", async () => {
+  it("cancel() halfway through wait cancels the timer", async () => {
     start({ record: ["custom"] });
     const run = rt.runScript([act.wait(50), act.emit("after")]);
     await flush();
@@ -147,7 +147,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual([]);
   });
 
-  it("cancel() a mitad de walkTo ignora el walkCompleted posterior", async () => {
+  it("cancel() halfway through walkTo ignores the walkCompleted that follows", async () => {
     start({ instantWalk: false, record: ["custom"] });
     const run = rt.runScript([act.walkTo([3, 0, 3]), act.emit("after")]);
     await flush();
@@ -158,7 +158,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual([]);
   });
 
-  it("cancel() es idempotente y no afecta a guiones ya terminados", async () => {
+  it("cancel() is idempotent and does not affect scripts that have ended", async () => {
     start({ record: ["script:finished"] });
     const run = rt.runScript([]);
     await run.done;
@@ -168,7 +168,7 @@ describe("secuenciador: cancelacion", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("cancel() de un guion en cola lo saca de la cola sin ejecutarlo", async () => {
+  it("cancel() of a queued script takes it out of the queue without running it", async () => {
     start({ record: ["custom", "script:started", "script:finished"] });
     rt.runScript([act.wait(10)]);
     const queued = rt.runScript([act.emit("queued")]);
@@ -177,11 +177,11 @@ describe("secuenciador: cancelacion", () => {
     clock.advance(10);
     await flush();
     expect(names()).toEqual([]);
-    // El cancelado en cola nunca arranco: no hay started/finished suyos.
+    // The one cancelled in the queue never started: it has no started/finished.
     expect(h.events.filter((e) => e.type === "script:started")).toHaveLength(1);
   });
 
-  it("script:cancelAll cancela el actual y la cola", async () => {
+  it("script:cancelAll cancels the current one and the queue", async () => {
     start({ record: ["custom"] });
     const a = rt.runScript([act.wait(10), act.emit("a")]);
     const b = rt.runScript([act.emit("b")]);
@@ -193,7 +193,7 @@ describe("secuenciador: cancelacion", () => {
     expect(names()).toEqual([]);
   });
 
-  it("tras cancelAll se puede lanzar otro guion", async () => {
+  it("after cancelAll another script can be launched", async () => {
     start();
     rt.runScript([act.wait(10)]);
     rt.executeCommand({ type: "script:cancelAll" });
@@ -203,8 +203,8 @@ describe("secuenciador: cancelacion", () => {
   });
 });
 
-describe("secuenciador: bloqueo de entrada", () => {
-  it("se libera al terminar aunque el guion no lo libere", async () => {
+describe("sequencer: input lock", () => {
+  it("released at the end even if the script does not release it", async () => {
     start({ record: ["input:lockChanged"] });
     const run = rt.runScript([act.lockInput(true), act.wait(5)]);
     await flush();
@@ -219,7 +219,7 @@ describe("secuenciador: bloqueo de entrada", () => {
     ]);
   });
 
-  it("se libera al cancelar", async () => {
+  it("released on cancelling", async () => {
     start({ record: ["input:lockChanged"] });
     const run = rt.runScript([act.lockInput(true), act.say("k")]);
     await flush();
@@ -230,7 +230,7 @@ describe("secuenciador: bloqueo de entrada", () => {
     expect(h.events.at(-1)).toEqual({ type: "input:lockChanged", locked: false });
   });
 
-  it("se libera al interrumpir con otro guion", async () => {
+  it("released on interrupting with another script", async () => {
     start();
     rt.runScript([act.lockInput(true), act.wait(100)]);
     await flush();
@@ -240,8 +240,8 @@ describe("secuenciador: bloqueo de entrada", () => {
   });
 });
 
-describe("secuenciador: acciones desconocidas", () => {
-  it("avisa una vez por forma, la salta y continua", async () => {
+describe("sequencer: unknown actions", () => {
+  it("warns once per shape, skips it and goes on", async () => {
     start();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const bad = { teleport: 1 } as never;
@@ -252,7 +252,7 @@ describe("secuenciador: acciones desconocidas", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("null, numeros y guion no-array no lanzan", async () => {
+  it("null, numbers and a script that is not an array do not throw", async () => {
     start();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await rt.runScript([null as never, 5 as never, act.setFlag("ok")]).done).toBe("finished");
@@ -261,7 +261,7 @@ describe("secuenciador: acciones desconocidas", () => {
   });
 });
 
-describe("pickBranch y constructores", () => {
+describe("pickBranch and constructors", () => {
   const ctx = (flags: Record<string, boolean> = {}): ConditionContext => ({
     flags,
     inventory: [],
@@ -270,7 +270,7 @@ describe("pickBranch y constructores", () => {
     visitedSceneIds: [],
   });
 
-  it("devuelve la primera rama que cumple", () => {
+  it("returns the first branch that holds", () => {
     const branches: Branch[] = [
       branch(cond.flag("a"), act.emit("A")),
       branch(cond.flag("b"), act.emit("B")),
@@ -281,17 +281,17 @@ describe("pickBranch y constructores", () => {
     expect(pickBranch(branches, ctx())).toEqual([act.emit("D")]);
   });
 
-  it("sin when se cumple siempre", () => {
+  it("without when it always holds", () => {
     expect(pickBranch([{ do: [act.wait(1)] }], ctx())).toEqual([act.wait(1)]);
   });
 
-  it("undefined, vacio o ninguna rama -> null", () => {
+  it("undefined, empty or no branch -> null", () => {
     expect(pickBranch(undefined, ctx())).toBeNull();
     expect(pickBranch([], ctx())).toBeNull();
     expect(pickBranch([branch(cond.flag("a"), act.wait(1))], ctx())).toBeNull();
   });
 
-  it("funciona con getConditionContext y el resultado se puede ejecutar", async () => {
+  it("works with getConditionContext, and the result can be run", async () => {
     start();
     getWorldState().setFlag("door", true);
     const script = pickBranch([branch(cond.flag("door"), act.setFlag("opened"))], getConditionContext());
@@ -300,7 +300,7 @@ describe("pickBranch y constructores", () => {
     expect(getWorldState().flags.opened).toBe(true);
   });
 
-  it("los constructores producen objetos planos serializables", () => {
+  it("the constructors make plain, serialisable objects", () => {
     const script = [
       act.say("k", "Ana"),
       act.setFlag("f", 2),
@@ -316,8 +316,8 @@ describe("pickBranch y constructores", () => {
   });
 });
 
-describe("secuenciador: ciclo de vida del runtime", () => {
-  it("dispose con un guion en curso lo cancela, libera el bloqueo y emite finished", async () => {
+describe("sequencer: life cycle of the runtime", () => {
+  it("dispose with a script under way cancels it, releases the lock and emits finished", async () => {
     start({ record: ["script:finished"] });
     const run = rt.runScript([act.lockInput(true), act.wait(100)]);
     const queued = rt.runScript([act.setFlag("never")]);
@@ -333,14 +333,14 @@ describe("secuenciador: ciclo de vida del runtime", () => {
     expect(getWorldState().flags.never).toBeUndefined();
   });
 
-  it("runScript tras dispose resuelve cancelled sin ejecutar", async () => {
+  it("runScript after dispose resolves cancelled without running", async () => {
     start();
     rt.dispose();
     expect(await rt.runScript([act.setFlag("x")]).done).toBe("cancelled");
     expect(getWorldState().flags.x).toBeUndefined();
   });
 
-  it("dos runtimes consecutivos no dejan suscripciones", async () => {
+  it("two runtimes in a row leave no subscriptions", async () => {
     const tracker = trackBusSubscriptions();
     for (let i = 0; i < 2; i++) {
       const clk = new HeadlessClock();
@@ -363,7 +363,7 @@ describe("secuenciador: ciclo de vida del runtime", () => {
     expect(tracker.active()).toBe(0);
   });
 
-  it("el guion del runtime anterior no se mezcla con el del siguiente", async () => {
+  it("the script of the previous runtime does not mix with that of the next", async () => {
     start();
     rt.runScript([act.say("old"), act.setFlag("old-after")]);
     await flush();
@@ -377,10 +377,9 @@ describe("secuenciador: ciclo de vida del runtime", () => {
     expect(getWorldState().flags["old-after"]).toBeUndefined();
   });
 
-  it("registerExecutor permite sustituir startDialogue sin tocar el bucle", async () => {
+  it("registerExecutor lets startDialogue be replaced without touching the loop", async () => {
     start();
-    // Punto de extension interno: se ejercita via createSequencer en el test de la tarea 07;
-    // aqui se comprueba el contrato con un secuenciador independiente.
+    // Internal extension point: the contract is checked here with an independent sequencer.
     const { createSequencer } = await import("../game/narrative/sequencer");
     const emitted: unknown[] = [];
     const seq = createSequencer({

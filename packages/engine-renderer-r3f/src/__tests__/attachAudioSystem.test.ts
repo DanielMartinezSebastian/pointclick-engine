@@ -84,7 +84,7 @@ describe("attachAudioSystem", () => {
     const sfxCall = adapter.calls.find((c) => c.type === "playSound");
     expect(sfxCall).toBeDefined();
   });
-  it("act.playSfx llega una sola vez al puerto y se desconecta al limpiar", () => {
+  it("act.playSfx reaches the port only once, and is disconnected on cleaning up", () => {
     const detach = attachAudioSystem(base());
     adapter.reset();
     const event: GameEvent = { type: "audio:sfxRequested", soundUrl: "/weld.wav", category: "sfx", volume: 0.4 };
@@ -132,7 +132,7 @@ describe("attachAudioSystem", () => {
     );
   });
 
-  it("atiende las peticiones directas de música", () => {
+  it("serves direct requests for music", () => {
     attachAudioSystem(base());
     adapter.reset();
     runtime.emit({ type: "audio:musicRequested", trackUrl: "/danger.ogg", loop: false, fadeMs: 0 });
@@ -140,7 +140,7 @@ describe("attachAudioSystem", () => {
     expect(adapter.calls).toMatchObject([{ type: "playMusic", def: { url: "/danger.ogg", loop: false } }, { type: "stopMusic" }]);
   });
 
-  it("cambia de pista cuando el estado cambia la variante, y solo entonces", () => {
+  it("changes track when the state changes the variant, and only then", () => {
     const scene = { ...townScene, music: { trackUrl: "/base.ogg", variants: [{ when: { flag: "danger" }, trackUrl: "/danger.ogg", loop: false }] } } as GameScene;
     const previous = useSceneStore.getState();
     useSceneStore.setState({ sceneId: "town", scene });
@@ -174,7 +174,7 @@ describe("attachAudioSystem", () => {
     adapter.reset();
     settingsStore.setMusicVolume(0.5);
 
-    // applySettings re-sincroniza todos los targets (master primero): buscar el de music.
+    // applySettings syncs every target again (master first): look for that of music.
     const volCall = adapter.calls.find(
       (c) => c.type === "setVolume" && c.target === "music",
     );

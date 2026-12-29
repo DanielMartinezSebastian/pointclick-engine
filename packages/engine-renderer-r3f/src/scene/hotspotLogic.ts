@@ -9,7 +9,7 @@ import { getAvailableVerbs, isHotspotVisible } from "@pointclick-engine/engine-c
 
 type Vec3 = readonly [number, number, number];
 
-/** Hotspots cuyo `visibleWhen` se cumple en `ctx`. Puro. */
+/** Hotspots whose `visibleWhen` holds in `ctx`. Pure. */
 export function filterVisibleHotspots(
   hotspots: readonly GameSceneHotspot[] | undefined,
   ctx: ConditionContext,
@@ -17,14 +17,14 @@ export function filterVisibleHotspots(
   return (hotspots ?? []).filter((h) => isHotspotVisible(h, ctx));
 }
 
-/** Que hacer al hacer click: ejecutar un verbo, o abrir el menu si hay varios. */
+/** What to do on a click: run a verb, or open the menu if there are several. */
 export type HotspotClickPlan =
   | { kind: "verb"; verb: Verb }
   | { kind: "menu"; verbs: Verb[] };
 
 /**
- * Con un solo verbo aplicable (o ninguno) se ejecuta directo; sin verbos se pide `look` (o el último del
- * juego, si no lo tiene), que el core responde con `hotspot:noAction` (frase generica). Con varios, menu.
+ * With a single verb that applies (or none) it runs directly; without verbs, `look` is asked for (or the last one of the game, if it does not have
+ * it), and the core answers with `hotspot:noAction` (a generic phrase). With several, a menu.
  */
 export function planHotspotClick(hotspot: GameSceneHotspot, ctx: ConditionContext): HotspotClickPlan {
   const verbs = getAvailableVerbs(hotspot, ctx);
@@ -33,17 +33,17 @@ export function planHotspotClick(hotspot: GameSceneHotspot, ctx: ConditionContex
   return { kind: "verb", verb: verbs[0] ?? (known.some(({ id }) => id === "look") ? "look" : known.at(-1)?.id ?? "look") };
 }
 
-/** Etiquetas de los verbos del juego, ya traducidas con `t` (su `label` o la clave del motor, sobrescribible por el host). */
+/** Labels of the verbs of the game, already translated with `t` (their `label`, or the engine's key, which the host can override). */
 export function buildVerbLabels(t: (key: string) => string, verbs: readonly GameVerb[] = getVerbState().verbs): Record<string, string> {
   return Object.fromEntries(verbs.map(({ id, label }) => [id, t(label ?? `engine.verb.${id}`)]));
 }
 
-/** Volumen que usa una diana de arrastre para detectar la suelta (caja de 2.2 x halfSize). */
+/** Volume a drop target uses to notice the drop (a box of 2.2 x halfSize). */
 export const DROP_HIT_SCALE = 1.1;
 
 export type VolumeLike = { position: Vec3; halfSize: Vec3; rotationY?: number };
 
-/** true si `point` cae dentro de la caja del volumen (rotada en Y), con `scale` sobre `halfSize`. */
+/** true if `point` falls inside the box of the volume (turned in Y), with `scale` over `halfSize`. */
 export function pointInVolume(point: Vec3, volume: VolumeLike, scale = DROP_HIT_SCALE): boolean {
   const dx = point[0] - volume.position[0];
   const dy = point[1] - volume.position[1];
@@ -58,23 +58,20 @@ export function pointInVolume(point: Vec3, volume: VolumeLike, scale = DROP_HIT_
   );
 }
 
-/**
- * Conflicto al soltar un item: si el punto cae sobre alguna diana de `SceneDropTargets`
- * gana la diana (comportamiento de 0.5.0); si no, es del hotspot.
- */
+/** When an item is dropped where both are: if the point falls on a target of `SceneDropTargets`, the target wins; if not, it is the hotspot's. */
 export function resolveDropOwner(point: Vec3, dropTargets: readonly VolumeLike[]): "target" | "hotspot" {
   return dropTargets.some((t) => pointInVolume(point, t)) ? "target" : "hotspot";
 }
 
 /**
- * Con `hotspotPick: "listOrder"`: ¿hay bajo el puntero un hotspot anterior en la lista? Entonces el de `index`
- * cede el clic. `hits` son las intersecciones del rayo; cada volumen de hotspot lleva su posición en `userData`.
+ * With `hotspotPick: "listOrder"`: is there a hotspot under the pointer, earlier in the list? Then the one at `index` gives the click up. `hits` are
+ * the intersections of the ray; each hotspot volume carries its position in `userData`.
  */
 export function yieldsToEarlierHotspot(hits: readonly { object: { userData: Record<string, unknown> } }[], index: number): boolean {
   return hits.some(({ object }) => typeof object.userData.hotspotIndex === "number" && object.userData.hotspotIndex < index);
 }
 
-/** Coloca un menu de `size` junto a `pos` sin salirse de la ventana. */
+/** Places a menu of `size` next to `pos` without leaving the window. */
 export function clampMenuPosition(
   pos: { x: number; y: number },
   size: { width: number; height: number },

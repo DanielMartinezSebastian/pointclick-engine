@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createPixelCamera, type PixelCamera } from "../viewport/pixelCamera";
 
-// Un juego de 320x192 pintado a 1600x1152, en un móvil vertical.
+// A 320x192 game painted at 1600x1152, on a phone held upright.
 const SPACE: [number, number] = [400, 800];
 const mounted = () => {
   const camera = createPixelCamera({ grid: [320, 192] });
@@ -10,39 +10,39 @@ const mounted = () => {
   camera.update(0, { target: [160, 96], jump: true });
   return camera;
 };
-/** Punto del juego que se ve en (x, y) de la pantalla, según lo pintado. */
+/** The point of the game seen at (x, y) of the screen, given what was painted. */
 const under = (camera: PixelCamera, x: number, y: number) => {
   const { transform, scale, width, height } = camera.view()!;
   const [left, top] = transform.match(/-?[\d.]+(?=px)/g)!.map(Number);
   return [(x - (SPACE[0] - width) / 2 - left!) / (5 * scale), (y - (SPACE[1] - height) / 2 - top!) / (6 * scale)] as const;
 };
 
-it("al pellizcar, lo que hay entre los dedos no se mueve en ningún paso", () => {
+it("on pinching, what is between the fingers does not move at any step", () => {
   const camera = mounted();
-  // Desde la primera toma: la cámara parte de lo que se ve.
+  // From the first hold: the camera starts from what is seen.
   const [x0, y0] = under(camera, 220, 380);
   for (let i = 0; i < 60; i++) {
     camera.pinch({ scale: 1.012 + 0.01 * Math.sin(i), x: 220, y: 380, dx: 0, dy: 0 }, i * 16);
     camera.update(i * 16, { target: [20, 20] });
     const [x, y] = under(camera, 220, 380), { pixel } = camera.view()!;
-    // Como mucho, el redondeo a un píxel de pantalla.
+    // At most, the rounding to a pixel of the screen.
     expect(Math.abs(x - x0) * pixel[0]).toBeLessThanOrEqual(0.51);
     expect(Math.abs(y - y0) * pixel[1]).toBeLessThanOrEqual(0.51);
   }
   expect(camera.zoom).toBeGreaterThan(1.9);
 });
 
-it("los dos dedos pueden avisar por separado: el resultado es el mismo", () => {
+it("the two fingers can tell separately: the result is the same", () => {
   const [one, two] = [mounted(), mounted()];
   one.pinch({ scale: 1.21, x: 200, y: 400, dx: 0, dy: 0 }, 0);
   two.pinch({ scale: 1.1, x: 205, y: 400, dx: 5, dy: 0 }, 0);
   two.pinch({ scale: 1.1, x: 200, y: 400, dx: -5, dy: 0 }, 1);
   expect(two.view()!.scale).toBeCloseTo(one.view()!.scale, 6);
-  // El centro fue y volvió: solo queda lo que el zoom lo separó entre medias.
+  // The middle went and came back: only what the zoom moved it apart in between is left.
   expect(Math.abs(two.view()!.x - one.view()!.x) * one.view()!.pixel[0]).toBeLessThan(1);
 });
 
-it("tras soltarla se queda quieta un rato; al seguir vuelve a la rejilla sin saltos", () => {
+it("after being let go it stays still for a while; on following again it goes back to the grid without jumps", () => {
   const camera = mounted();
   camera.drag(33.3, 0, 1000);
   const held = camera.view()!.x;
@@ -59,7 +59,7 @@ it("tras soltarla se queda quieta un rato; al seguir vuelve a la rejilla sin sal
   expect(before).toBeGreaterThan(held + 10);
 });
 
-it("no se aleja más allá del fotograma entero ni se acerca sin límite, y desde el entero se puede volver a acercar", () => {
+it("it does not zoom out beyond the whole frame or in without a limit, and from the whole one it can zoom in again", () => {
   const camera = mounted();
   camera.pinch({ scale: 0.01, x: 200, y: 400, dx: 0, dy: 0 }, 0);
   expect(camera.view()).toMatchObject({ x: 0, y: 0, columns: 320, rows: 192 });
@@ -70,16 +70,16 @@ it("no se aleja más allá del fotograma entero ni se acerca sin límite, y desd
   expect(camera.zoom).toBe(3);
 });
 
-it("sin medir el hueco no hay nada que pintar", () => {
+it("without measuring the space there is nothing to paint", () => {
   const camera = createPixelCamera({ grid: [320, 192] });
   camera.update(0, { target: [1, 1] });
   camera.drag(5, 5, 0);
   expect(camera.view()).toBeNull();
 });
 
-describe("la cámara en una conversación", () => {
+describe("the camera in a conversation", () => {
   const JOE: [number, number] = [40, 100], ANA: [number, number] = [280, 100];
-  /** Pasa \`ms\` con lo mismo y dice qué columna queda en el centro. */
+  /** Lets \`ms\` go by with the same input, and says which column ends up in the middle. */
   const film = () => {
     const camera = createPixelCamera({ grid: [320, 200], deadZone: 0 });
     camera.resize([1600, 1200], [400, 800]);
@@ -92,7 +92,7 @@ describe("la cámara en una conversación", () => {
     };
   };
 
-  it("entre dos frases de la misma persona no se mueve; al acabar, vuelve", () => {
+  it("between two phrases of the same person it does not move; at the end, it goes back", () => {
     const pass = film(), start = pass(500), talking = pass(2000, { speaker: ANA, conversation: true });
     expect(talking).toBeGreaterThan(start + 100);
     for (let i = 0; i < 40; i++) expect(pass(16, { conversation: true })).toBe(talking);
@@ -100,13 +100,13 @@ describe("la cámara en una conversación", () => {
     expect(pass(2000, { conversation: false })).toBe(start);
   });
 
-  it("si habla otro, va con él; si quien juega ha de elegir, espera", () => {
+  it("if someone else speaks, it goes with them; if the player has to choose, it waits", () => {
     const pass = film(), start = pass(500), ana = pass(2000, { speaker: ANA, conversation: true });
     expect(pass(9000, { conversation: "waiting" })).toBe(ana);
     expect(pass(2000, { speaker: JOE, conversation: true })).toBe(start);
   });
 
-  it("una escena que sigue sin que nadie hable, o en la que el protagonista echa a andar, la suelta", () => {
+  it("a scene that goes on without anyone speaking, or in which the main character starts walking, lets it go", () => {
     const pass = film(), start = pass(500);
     pass(2000, { speaker: ANA, conversation: true });
     expect(pass(6000, { conversation: true })).toBe(start);

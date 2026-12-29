@@ -4,7 +4,7 @@ import { Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGe
 import { CAMERA_POSITION, CAMERA_ROTATION } from "../scene/cameraConstants";
 import { setRayFromCamera } from "../scene/cameraRay";
 
-/** La camara fija del viewport: ortografica, con el plano cercano negativo. */
+/** The fixed camera of the viewport: orthographic, with a negative near plane. */
 function fixedCamera(): OrthographicCamera {
   const camera = new OrthographicCamera(-17, 17, 9.64, -9.64, -20, 120);
   camera.position.set(...CAMERA_POSITION);
@@ -14,7 +14,7 @@ function fixedCamera(): OrthographicCamera {
   return camera;
 }
 
-/** El suelo de una escena de la aventura: y = -2.5, de z = -10 a z = 40. */
+/** The floor of a scene of the adventure: y = -2.5, from z = -10 to z = 40. */
 function ground(): Mesh {
   const mesh = new Mesh(new PlaneGeometry(34, 50), new MeshBasicMaterial());
   mesh.rotation.x = -Math.PI / 2;
@@ -23,17 +23,17 @@ function ground(): Mesh {
   return mesh;
 }
 
-// Franja inferior de la pantalla: y = 680 de 720.
+// Lower strip of the screen: y = 680 of 720.
 const bottom = new Vector2(0, -(680 / 720) * 2 + 1);
 
 describe("setRayFromCamera", () => {
-  it("con setFromCamera el rayo no toca el suelo de la franja inferior (por delante de la camara)", () => {
+  it("with setFromCamera the ray does not touch the floor of the lower strip (in front of the camera)", () => {
     const raycaster = new Raycaster();
     raycaster.setFromCamera(bottom, fixedCamera());
     expect(raycaster.intersectObject(ground())).toHaveLength(0);
   });
 
-  it("con el origen en el plano cercano lo toca, por delante de la camara (z > 25)", () => {
+  it("with the origin on the near plane it does, in front of the camera (z > 25)", () => {
     const raycaster = new Raycaster();
     setRayFromCamera(raycaster, bottom, fixedCamera());
     const hits = raycaster.intersectObject(ground());
@@ -41,7 +41,7 @@ describe("setRayFromCamera", () => {
     expect(hits[0].point.z).toBeGreaterThan(27);
   });
 
-  it("en el resto de la pantalla da el mismo punto que setFromCamera", () => {
+  it("on the rest of the screen it gives the same point as setFromCamera", () => {
     const middle = new Vector2(0.2, -0.3);
     const a = new Raycaster();
     const b = new Raycaster();
@@ -52,7 +52,7 @@ describe("setRayFromCamera", () => {
     expect(pb.distanceTo(pa)).toBeLessThan(1e-6);
   });
 
-  it("una camara en perspectiva no cambia", () => {
+  it("a perspective camera does not change", () => {
     const camera = new PerspectiveCamera();
     camera.position.set(0, 5, 10);
     camera.updateMatrixWorld();

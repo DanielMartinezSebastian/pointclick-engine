@@ -3,8 +3,8 @@ import { useStore } from "zustand";
 
 import { useGameScope } from "./game";
 
-// Los stores del core no conocen React: aquí se enlazan para poder usarlos como hooks. Cada componente lee los de su juego, y lo que lea al
-// pintarse sin hooks (`getSceneState()`) es también del suyo.
+// The stores of the core do not know React: here they are tied so that they can be used as hooks. Each component reads those of its game, and
+// whatever it reads while rendering without hooks (`getSceneState()`) is its game's too.
 setStoreHook((store, selector) => {
   const scope = useGameScope();
   enterGame(scope);

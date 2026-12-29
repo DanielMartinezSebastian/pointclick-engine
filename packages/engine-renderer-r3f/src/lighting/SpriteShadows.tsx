@@ -22,7 +22,7 @@ import { FRAME_PHASE } from "./framePhases";
 
 const MAX_CASTS = 3;
 
-/** La silueta del sprite en negro, tumbada en el suelo, que se desvanece hacia la punta. */
+/** The silhouette of the sprite in black, lying on the floor and fading towards the tip. */
 function shadowMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
@@ -48,7 +48,7 @@ function shadowMaterial(): ShaderMaterial {
   });
 }
 
-/** Mancha de contacto: un degradado radial calculado en el shader (sin textura). */
+/** Contact shadow: a radial gradient worked out in the shader (without a texture). */
 function contactMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
@@ -69,24 +69,23 @@ function contactMaterial(): ShaderMaterial {
 const box = new Box3();
 
 /**
- * Sombras de un sprite (ADR-0020): con `lighting.spriteShadows` en la escena, las luces que más le aportan
- * proyectan su silueta en el suelo, lejos de la luz (`spriteShadowCasts` del core), y bajo los pies queda una
- * sombra de contacto. Se pintan justo antes que el sprite (los planos de delante las tapan). Sin ajustes en la
- * escena, o con `enabled` falso, no hay nada. En calidad baja, solo la de contacto.
+ * Shadows of a sprite (ADR-0020): with `lighting.spriteShadows` in the scene, the lights that give it the most cast its silhouette on the floor, away
+ * from the light (`spriteShadowCasts` of the core), and there is a contact shadow under the feet. They are painted right before the sprite (the
+ * planes in front cover them). Without settings in the scene, or with a false `enabled`, there is nothing. At low quality, only the contact one.
  */
 export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "medium", ownLights = false, target = "characters" }: {
   meshRef: RefObject<Mesh | null>;
   getFeet: () => GameVec3;
   enabled?: boolean;
   quality?: LightingQuality;
-  /** Es el jugador: su propia luz (la linterna en la mano) no le hace sombra. */
+  /** It is the player: their own light (the flashlight in the hand) casts no shadow of them. */
   ownLights?: boolean;
-  /** Qué es: solo proyectan las luces que lo iluminan (`SceneLight.affects`). */
+  /** What it is: only the lights that light it cast one (`SceneLight.affects`). */
   target?: "characters" | "items";
 }) {
   const scene = useThree((s) => s.scene);
   const materials = useMemo(() => Array.from({ length: MAX_CASTS }, shadowMaterial), []);
-  // Con el pie en el origen: al tumbarla, la cabeza apunta hacia fuera de la luz.
+  // With the foot at the origin: once lying down, the head points away from the light.
   const footed = useMemo(() => new PlaneGeometry(1, 1).translate(0, 0.5, 0), []);
   const contactShader = useMemo(contactMaterial, []);
   const casts = useRef<(Group | null)[]>([]);
@@ -106,7 +105,7 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
     mesh.updateWorldMatrix(true, false);
     box.setFromObject(mesh);
     const height = Math.max(0.1, box.max.y - box.min.y), width = Math.max(0.1, box.max.x - box.min.x);
-    // El pie es el borde de abajo del dibujo: un ítem subido a algo deja su sombra encima de ese algo.
+    // The foot is the lower edge of the drawing: an item on top of something leaves its shadow on top of it.
     const [fx, , fz] = getFeet();
     const feet: GameVec3 = [fx, box.min.y, fz];
     const order = mesh.renderOrder - 0.01;
@@ -116,7 +115,7 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
     if (contact.current) {
       contact.current.visible = contactOpacity > 0;
       contact.current.position.set(feet[0], floorY, feet[2]);
-      // La cámara mira casi de frente: el suelo se ve muy aplastado, así que la mancha es casi redonda en el mundo.
+      // The camera looks almost from the front: the floor looks very squashed, so the spot is almost round in the world.
       contact.current.scale.set(width * 0.9, width * 1.1, 1);
       contact.current.renderOrder = order;
       contactShader.uniforms.uOpacity!.value = contactOpacity;

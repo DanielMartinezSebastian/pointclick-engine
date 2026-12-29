@@ -7,25 +7,24 @@ import { NOTO_SANS } from "./notoSans";
 import type { MeasureText } from "./speechLayout";
 
 /**
- * Medida del texto del bocadillo con la fuente real (la misma URL que pinta Troika), cargada
- * en el navegador con `FontFace` y medida en un canvas 2D. Hasta que carga no hay medida:
- * el bocadillo espera (Troika tambien espera a la fuente para pintar).
+ * Measures the text of the bubble with the real font (the same URL Troika paints), loaded in the browser with `FontFace` and measured on a 2D canvas.
+ * There is no measure until it loads: the bubble waits (Troika also waits for the font to paint).
  */
 const FAMILY = "PointclickSpeech";
 const MEASURE_PX = 100;
 
 let font = NOTO_SANS;
-/** La fuente de los bocadillos. */
+/** The font of the bubbles. */
 export const speechFont = () => font;
 /**
- * Otra fuente para los bocadillos (.ttf, .otf o .woff), antes de montar el juego. La incluida cubre los alfabetos latino,
- * griego y cirílico; lo que falte en una fuente, Troika lo pide a un servidor externo.
+ * Another font for the bubbles (.ttf, .otf or .woff), before mounting the game. The one included covers the Latin, Greek and Cyrillic alphabets;
+ * whatever is missing from a font, Troika asks an external server for.
  */
 export function setSpeechFont(url: string): void { font = url; }
 
 const loads = new Map<string, Promise<boolean>>();
 const ready = new Set<string>();
-/** Nombre con el que quedo registrada cada fuente. */
+/** Name each font was registered with. */
 const familyOf = new Map<string, string>();
 
 function loadFont(url: string): Promise<boolean> {
@@ -65,8 +64,8 @@ function canvasMeasure(family: string): MeasureText {
 }
 
 /**
- * Funcion de medida (en em) de la fuente de `url`, o `null` mientras carga. Si la fuente no
- * se puede cargar, mide con la de reserva del navegador (mejor un ajuste aproximado que nada).
+ * Function that measures (in em) with the font at `url`, or `null` while it loads. If the font cannot be loaded, it measures with the browser's
+ * fallback (an approximate fit is better than nothing).
  */
 export function useSpeechMeasure(url: string): MeasureText | null {
   const [state, setState] = useState<"loading" | "ready" | "fallback">(() => (ready.has(url) ? "ready" : "loading"));

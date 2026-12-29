@@ -1,6 +1,6 @@
 import type { SceneOverlay } from "@pointclick-engine/engine-core";
 
-/** Un reloj por montaje de escena; nunca depende de flags ni de renders React. */
+/** One clock per mounted scene; it never depends on flags or React renders. */
 export function overlayFrame(overlay: SceneOverlay, elapsedMs: number, reducedMotion = false): string {
   const clip = overlay.animation;
   if (reducedMotion || !clip?.frames.length || !Number.isFinite(clip.fps) || clip.fps <= 0) return overlay.image;

@@ -27,7 +27,7 @@ import {
   type SharedLightingUniforms,
 } from "./lightingMaterial";
 
-/** Carga una imagen opcional de la luz (`dark`, `emissive`); `null` mientras no hay. */
+/** Loads an optional image of the light (`dark`, `emissive`); `null` while there is none. */
 function useOptionalTexture(url: string | undefined): Texture | null {
   const [loaded, setLoaded] = useState<{ url: string; texture: Texture } | null>(null);
   useEffect(() => {
@@ -53,7 +53,7 @@ function useOptionalTexture(url: string | undefined): Texture | null {
 }
 
 export type BackgroundLighting = {
-  /** Luz de la escena activa; `null` si no tiene (se pinta como siempre). */
+  /** Light of the active scene; `null` if it has none (painted as usual). */
   lighting: SceneLighting | null;
   shared: SharedLightingUniforms;
   dark: Texture | null;
@@ -63,9 +63,8 @@ export type BackgroundLighting = {
 const UP = new Vector3();
 
 /**
- * Luz del fondo: carga `dark` y `emissive` y, cada frame, proyecta las luces encendidas (la del
- * jugador primero) al plano del fondo (de tamano `size` y centrado en `planeCenterX`) y actualiza
- * los uniformes compartidos.
+ * Light of the background: it loads `dark` and `emissive` and, on every frame, projects the lights that are on (the player's first) onto the plane of
+ * the background (of size `size`, centred on `planeCenterX`) and updates the shared uniforms.
  */
 export function useBackgroundLighting(
   quality: LightingQuality,
@@ -74,7 +73,7 @@ export function useBackgroundLighting(
   const lighting = useSceneStore((s) => s.scene.lighting) ?? null;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const data = useMemo(() => createLightUniformData(), []);
-  // Sombras de los planos (ADR-0017): las texturas de los oclusores de la escena.
+  // Shadows of the planes (ADR-0017): the textures of the occluders of the scene.
   const planes = useSceneStore((s) => s.scene.planes);
   const occluderTextures = useOccluderTextures(planes);
   const shadows = shadowCount(planes, quality);
@@ -89,23 +88,22 @@ export function useBackgroundLighting(
   useFrame(({ camera }) => {
     const { width, height, centerX } = planeRef.current;
     shared.uSize.value.set(width, height);
-    // Sin `lighting` (pero con foco por capas) el shader pinta las capas tal cual.
+    // Without `lighting` (but with layered focus) the shader paints the layers as they are.
     if (!lighting) return setNeutralUniforms(shared);
     setAmbientUniforms(shared, lighting);
     UP.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    // El fondo esta fijo en el mundo frente a la camara en reposo (`CAMERA_POSITION`): las luces se
-    // proyectan respecto a ella, no a la camara desplazada por el seguimiento.
+    // The background is fixed in the world, facing the camera at rest (`CAMERA_POSITION`): the lights are projected relative to it, not to the camera
+    // shifted by the following.
     const view = {
       cameraPosition: CAMERA_POSITION,
       cameraUp: [UP.x, UP.y, UP.z] as [number, number, number],
       planeCenterX: centerX,
-      // Con luz en el mundo (ADR-0022) el radio es el de la luz: la escala de profundidad es cosa de la imagen.
+      // With light in the world (ADR-0022) the radius is that of the light: scaling by depth is a matter of the image.
       depthScale: lighting.space === "world" ? undefined : depthScale,
     };
     shared.uWorldLighting.value = lighting.space === "world" ? 1 : 0;
     const ctx = getConditionContext();
-    // Perfiles y luces emitidas van con el tiempo vivo: el reloj del runtime, quieto con movimiento
-    // reducido o con la pestaña oculta.
+    // Profiles and emitted lights go by the live time: the clock of the runtime, still with reduced motion or with the tab hidden.
     const t = getLivingTime();
     const scene = useSceneStore.getState().scene;
     const active = lightsForFrame(lighting, scene, ctx, quality, getActivePlayerLights(), t, getCameraFollowOffset());

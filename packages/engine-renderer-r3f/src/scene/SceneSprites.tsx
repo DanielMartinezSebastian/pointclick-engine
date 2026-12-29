@@ -27,7 +27,7 @@ import { releaseHiddenSprites } from "./spriteLogic";
 const NO_SPRITES: SceneSprite[] = [];
 const UNIT_PLANE = new PlaneGeometry(1, 1);
 
-/** Sprites de escena visibles de la escena activa; se recalcula al cambiar el estado. */
+/** Visible scene sprites of the active scene; worked out again when the state changes. */
 function useVisibleSprites(): SceneSprite[] {
   const sprites = useSceneStore((s) => s.scene.sprites);
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -42,18 +42,17 @@ function useVisibleSprites(): SceneSprite[] {
 }
 
 /**
- * Sprites de escena (`GameScene.sprites`): objetos animados del encuadre, dentro del plano del fondo (mismo
- * encuadre de `width` x `height` que los planos) y en el orden de los pies (`baseZ`). Cada uno reproduce su
- * animación inicial y cambia a la que pida `act.animate(id, nombre)`; al acabar una sin bucle, marca la
- * petición como terminada y pasa a su `next` (o se queda en su último fotograma). No reciben clicks: lo
- * clicable va en hotspots. Con `pixelArt` en la escena, sin suavizado.
+ * Scene sprites (`GameScene.sprites`): animated objects of the frame, inside the plane of the background (the same `width` x `height` frame as the
+ * planes) and in the order of the feet (`baseZ`). Each one plays its first animation and changes to the one `act.animate(id, name)` asks for; when
+ * one without a loop ends, it marks the request as finished and goes on to its `next` (or stays on its last frame). They take no clicks: what can be
+ * clicked goes in hotspots. With `pixelArt` in the scene, without smoothing.
  */
 export function SceneSpriteMeshes({ width, height }: { width: number; height: number }) {
   const all = useSceneStore((s) => s.scene.sprites) ?? NO_SPRITES;
   const pixelArt = useSceneStore((s) => s.scene.pixelArt) !== undefined;
   const visible = useVisibleSprites();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
-  // Un sprite que se oculta o se queda en la sala anterior a mitad de una animación ya no la terminará.
+  // A sprite that is hidden or left in the previous room halfway through an animation will not finish it.
   const known = useRef(new Set<string>());
   useEffect(() => {
     for (const sprite of all) known.current.add(sprite.id);
@@ -96,7 +95,7 @@ export function SceneSpriteMeshes({ width, height }: { width: number; height: nu
   );
 }
 
-/** Dibujos puestos a mano (`setPoses`): también el del jugador, que mientras tanto no pinta el motor. */
+/** Drawings placed by hand (`setPoses`): that of the player too, which the engine does not paint in the meantime. */
 function PosedSprites({ width, height, pixelArt, from }: { width: number; height: number; pixelArt: boolean; from: number }) {
   const poses = useSceneAnimationStore((s) => s.poses);
   const textures = useRef(new Map<string, Texture>());
@@ -123,11 +122,11 @@ function PosedMesh({ id, pose, index, load, width, height }: { id: string; pose:
   const meshRef = useRef<Mesh>(null);
   const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: DoubleSide }), []);
   useEffect(() => () => material.dispose(), [material]);
-  // Antes de pintar: con la imagen ya cargada, el relevo es en el mismo fotograma.
+  // Before painting: with the image already loaded, the handover is on the same frame.
   useLayoutEffect(() => () => poseGone(id), [id]);
   useLayoutEffect(() => {
     let current = true;
-    // Sitio e imagen cambian a la vez: mientras no llega la nueva, sigue la anterior donde estaba.
+    // Place and image change at once: until the new one arrives, the previous one stays where it was.
     load(pose.image, (tex) => {
       const mesh = meshRef.current;
       if (!current || !mesh) return;
@@ -156,10 +155,10 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   const material = useMemo(() => new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), []);
   useEffect(() => () => material.dispose(), [material]);
   const request = useSceneAnimationStore((s) => s.requests[sprite.id]);
-  /** Animación en curso, cuándo empezó y la petición que la lanzó (para marcarla al acabar). */
+  /** Current animation, when it started and the request that launched it (to mark it at the end). */
   const playing = useRef({ name: sprite.animation, start: -1, seq: -1 });
 
-  /** Segundos de escena, sin la pausa (el reloj de R3F vuelve a cero al reanudar). */
+  /** Seconds of the scene, without the pause (R3F's clock goes back to zero on resuming). */
   const time = useRef(0);
 
   useFrame((_, delta) => {
@@ -170,12 +169,12 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
     if (request && !request.done && request.seq !== state.seq && sprite.animations[request.animation]) {
       playing.current = { name: request.animation, start: now, seq: request.seq };
     } else if (request && !request.done && !sprite.animations[request.animation]) {
-      getSceneAnimationState().finish(sprite.id, request.seq); // nombre que el sprite no tiene: nada que esperar
+      getSceneAnimationState().finish(sprite.id, request.seq); // a name the sprite does not have: nothing to wait for
     }
     let current = playing.current;
     if (current.start < 0) current = playing.current = { ...current, start: now };
     let animation = sprite.animations[current.name] ?? sprite.animations[sprite.animation];
-    // Una animación sin fotogramas oculta el sprite (p. ej. "apagado"); una petición a ella termina enseguida.
+    // An animation without frames hides the sprite ("off", for example); a request for it ends at once.
     if (!animation || animation.frames.length === 0) {
       mesh.visible = false;
       if (current.seq >= 0) getSceneAnimationState().finish(sprite.id, current.seq);
@@ -192,7 +191,7 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
           playing.current = { name: next, start: now, seq: -1 };
           animation = sprite.animations[next]!;
           frameIndex = 0;
-          // Una `next` sin fotogramas (p. ej. "oculto") esconde el sprite.
+          // A `next` without frames ("hidden", for example) hides the sprite.
           if (animation.frames.length === 0) {
             mesh.visible = false;
             return;
@@ -213,7 +212,7 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
     mesh.position.set((fx + fw / 2 - 0.5) * width, (0.5 - fy - fh / 2) * height, 0.02 + index * 0.001);
   });
 
-  // Mismo eje de orden que los planos: con `baseZ`, justo antes que un actor en esa z.
+  // The same axis of order as the planes: with `baseZ`, right before an actor at that z.
   const renderOrder = planeRenderOrder({ id: sprite.id, depth: 0, baseZ: sprite.baseZ } as ScenePlane, index);
   return <mesh ref={meshRef} geometry={UNIT_PLANE} material={material} renderOrder={renderOrder} frustumCulled={false} raycast={() => null} visible={false} />;
 }

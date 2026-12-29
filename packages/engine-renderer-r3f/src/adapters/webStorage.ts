@@ -4,7 +4,7 @@ function store(): Storage | null {
   try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
 }
 
-/** Guardado en `localStorage`. En el servidor o con el almacenamiento bloqueado no falla al leer: no hay nada guardado. */
+/** Storage in `localStorage`. On the server, or with storage blocked, reading does not fail: there is nothing stored. */
 export const webStorage: Required<KeyValueStoragePort> = {
   getItem: (key) => store()?.getItem(key) ?? null,
   setItem: (key, value) => { store()?.setItem(key, value); },

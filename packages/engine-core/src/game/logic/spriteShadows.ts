@@ -1,12 +1,12 @@
 import type { GameVec2, GameVec3, SceneAmbientLight, SceneLight, SpriteShadowSettings } from "../types";
 import { lightAffects, lightContribution } from "./lighting";
 
-/** Una sombra que proyecta un sprite: hacia dónde va por el suelo, cuánto mide y lo oscura que es. */
+/** A shadow cast by a sprite: which way it goes along the floor, how long it is and how dark. */
 export interface SpriteShadowCast {
   lightId: string;
-  /** Dirección en el suelo (x, z), normalizada, de la luz hacia fuera. */
+  /** Direction on the floor (x, z), normalised, away from the light. */
   direction: GameVec2;
-  /** Longitud en unidades de mundo. */
+  /** Length in world units. */
   length: number;
   /** En [0, 1]. */
   opacity: number;
@@ -19,16 +19,15 @@ export const SPRITE_SHADOW_DEFAULTS: Required<SpriteShadowSettings> = {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Las sombras de un sprite con los pies en `feet` y `height` de alto (ADR-0020). Pura; la reimplementa un
- * renderer igual que `evaluateLight`.
+ * The shadows of a sprite with its feet at `feet` and `height` tall (ADR-0020). Pure; a renderer has to do exactly this, as with `evaluateLight`.
  *
- *   a        = lightContribution(luz, punto medio del sprite)        (las luces con grupos sin "background" no cuentan)
- *   opacidad = strength * sqrt(a / (ambiente + a))                   (una luz que domina sobre el ambiente oscurece más)
- *   dirección= (pies - luz) en el suelo, normalizada                  (una luz justo encima no proyecta: sin dirección)
- *   longitud = height * distancia / max(alto de la luz - height, height * 0.35), en [0.3, 2.5] * height, * length
+ * a         = lightContribution(light, middle of the sprite)        (lights with groups without "background" do not count)
+ * opacity   = strength * sqrt(a / (ambient + a))                    (a light that dominates the ambient darkens more)
+ * direction = (feet - light) on the floor, normalised               (a light right above casts none: no direction)
+ * length    = height * distance / max(light height - height, height * 0.35), in [0.3, 2.5] * height, * length
  *
- * Solo las luces con sombra que iluminan a `target` (`castShadows`, `affects`), las `maxLights` que más aportan y
- * con opacidad de al menos 0.02.
+ * Only the lights with shadows that light `target` (`castShadows`, `affects`), the `maxLights` that give the most, and with an opacity of at least
+ * 0.02.
  */
 export function spriteShadowCasts(
   lights: readonly SceneLight[],
@@ -36,7 +35,7 @@ export function spriteShadowCasts(
   height: number,
   ambient: SceneAmbientLight,
   settings: SpriteShadowSettings = {},
-  /** A quién: solo cuentan las luces que lo iluminan (`affects`). */
+  /** For whom: only the lights that light them count (`affects`). */
   target: "characters" | "items" = "characters",
 ): SpriteShadowCast[] {
   const s = { ...SPRITE_SHADOW_DEFAULTS, ...settings };

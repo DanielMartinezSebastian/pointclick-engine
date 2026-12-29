@@ -7,11 +7,11 @@ import { groupByUsers, packImages, packVoices } from "../tools/pack";
 
 const folder = () => mkdtempSync(path.join(tmpdir(), "pack-"));
 
-it("agrupa lo que se usa siempre junto, cada cosa en un solo grupo", () => {
+it("groups what is always used together, each thing in a single group", () => {
   expect(groupByUsers([new Set(["a", "b", "c"]), new Set(["b", "c", "d"])])).toEqual([["a"], ["b", "c"], ["d"]]);
 });
 
-it("empaqueta las imágenes pequeñas tal cual y deja sueltas las grandes, las solas y las que no existen", () => {
+it("packs the small images as they are and leaves loose the big ones, the lonely ones and those that do not exist", () => {
   const publicDir = folder();
   mkdirSync(path.join(publicDir, "s"));
   for (const [name, text] of [["a", "AAA"], ["b", "BB"], ["big", "x".repeat(50)], ["alone", "C"]]) writeFileSync(path.join(publicDir, `s/${name}.png`), text!);
@@ -22,7 +22,7 @@ it("empaqueta las imágenes pequeñas tal cual y deja sueltas las grandes, las s
   expect(readFileSync(path.join(publicDir, pack.url), "utf8")).toBe("AAABB");
 });
 
-it("junta las frases seguidas en un bloque", () => {
+it("puts consecutive phrases together in a block", () => {
   const dir = folder(), bytes = (text: string) => new TextEncoder().encode(text);
   expect(packVoices(dir, new Map([[33, bytes("bb")], [2, bytes("a")], [32, bytes("ccc")]]))).toEqual({ files: 2, bytes: 6 });
   const index = JSON.parse(readFileSync(path.join(dir, "index.json"), "utf8"));

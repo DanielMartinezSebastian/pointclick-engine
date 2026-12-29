@@ -5,11 +5,11 @@ import { getSceneState } from "../state/sceneStore";
 import { getWorldState, type FlagValue } from "../state/worldStateStore";
 
 /**
- * Condiciones: dato serializable para preguntar por el estado del juego sin efectos.
- * El contenido es dato y puede venir mal escrito: una forma desconocida es `false`.
+ * Conditions: serialisable data that asks about the state of the game, without effects. Content is data and may be badly written: an unknown shape is
+ * `false`.
  */
 export type Condition =
-  | { flag: string; equals?: FlagValue; gte?: number; lte?: number } // sin operador: "es verdadero"
+  | { flag: string; equals?: FlagValue; gte?: number; lte?: number } // without an operator: "it is true"
   | { hasItem: string; atLeast?: number }
   | { itemPlaced: string; inScene?: string; at?: string } // at = interactionId
   | { inScene: string }
@@ -18,7 +18,7 @@ export type Condition =
   | { any: Condition[] }
   | { not: Condition };
 
-/** Todo lo que `evaluateCondition` necesita; se construye desde los stores o se inyecta. */
+/** Everything `evaluateCondition` needs; built from the stores or injected. */
 export interface ConditionContext {
   flags: Record<string, FlagValue>;
   inventory: InventorySlotsState;
@@ -36,7 +36,7 @@ function has(obj: object, key: string): boolean {
 function warnUnknown(condition: unknown): false {
   if (!warnedUnknown) {
     warnedUnknown = true;
-    console.warn("[conditions] Condicion con forma desconocida, se evalua a false:", condition);
+    console.warn("[conditions] Condition with an unknown shape, taken as false:", condition);
   }
   return false;
 }
@@ -70,7 +70,7 @@ function evalPlaced(c: Record<string, unknown>, ctx: ConditionContext): boolean 
   );
 }
 
-/** Evalua una condicion. Pura: no lee stores. `undefined` cuenta como verdadero. */
+/** Evaluates a condition. Pure: it does not read stores. `undefined` counts as true. */
 export function evaluateCondition(
   condition: Condition | undefined,
   ctx: ConditionContext,
@@ -100,7 +100,7 @@ export function evaluateCondition(
   return warnUnknown(condition);
 }
 
-/** Lee los stores actuales y construye el contexto. */
+/** Reads the current stores and builds the context. */
 export function getConditionContext(): ConditionContext {
   const world = getWorldState();
   return {
@@ -112,7 +112,7 @@ export function getConditionContext(): ConditionContext {
   };
 }
 
-/** Constructores: devuelven objetos planos serializables. */
+/** Constructors: they return plain, serialisable objects. */
 export const cond = {
   flag: (
     name: string,

@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => { usePauseStore.setState({ paused: false }); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it("el banco saca cada frase de su bloque y reintenta si la red falla", async () => {
+it("the bank takes each phrase out of its block, and tries again if the network fails", async () => {
   let broken = true;
   const fetched = vi.fn(async (url: string) => {
     if (url.endsWith("index.json")) return { ok: true, json: async () => ({ 1: ["a.bin", [[32, 2], [40, 3]]] }) };
@@ -43,7 +43,7 @@ it("el banco saca cada frase de su bloque y reintenta si la red falla", async ()
   expect(await bank.line(7)).toBeNull();
 });
 
-it("avisa al empezar y al acabar; una frase nueva corta la anterior sin darla por acabada", async () => {
+it("tells when it starts and when it ends; a new phrase cuts the previous one without taking it as ended", async () => {
   const player = createVoicePlayer(createAudioSettingsStore(DEFAULT_AUDIO_SETTINGS)), one = calls(), two = calls();
   player.say(voice(), one);
   await settle();
@@ -55,7 +55,7 @@ it("avisa al empezar y al acabar; una frase nueva corta la anterior sin darla po
   expect(two.onEnd).toHaveBeenCalledTimes(1);
 });
 
-it("la pausa del juego la detiene y al volver sigue", async () => {
+it("the pause of the game stops it, and afterwards it goes on", async () => {
   const player = createVoicePlayer(createAudioSettingsStore(DEFAULT_AUDIO_SETTINGS)), line = calls();
   player.say(voice(), line);
   await settle();
@@ -67,7 +67,7 @@ it("la pausa del juego la detiene y al volver sigue", async () => {
   expect(line.onFail).not.toHaveBeenCalled();
 });
 
-it("sin grabación, silenciada o sin permiso, el texto sigue a su ritmo", async () => {
+it("without a recording, muted or without permission, the text goes on at its own pace", async () => {
   const settings = createAudioSettingsStore(DEFAULT_AUDIO_SETTINGS), player = createVoicePlayer(settings);
   const missing = calls(), muted = calls(), refused = calls();
   player.say(Promise.resolve(null), missing);

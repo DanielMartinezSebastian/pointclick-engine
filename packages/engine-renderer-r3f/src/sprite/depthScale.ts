@@ -4,14 +4,11 @@ import { characterHeightAt } from "@pointclick-engine/engine-core/advanced";
 
 import { DEFAULT_CHARACTER_SIZE } from "./character";
 
-/** Z del mundo donde el sprite tiene el tamano minimo / maximo del personaje. */
+/** World z where the sprite has the smallest / largest size of the character. */
 export const DEPTH_FAR_Z = -16;
 export const DEPTH_NEAR_Z = 8;
 
-/**
- * Escala del sprite segun la profundidad (`z`). Es la formula del jugador: un NPC
- * con el mismo `size` y la misma `z` tiene exactamente el mismo tamano.
- */
+/** Scale of the sprite by depth (`z`). It is the player's formula: an NPC with the same `size` and the same `z` is exactly as big. */
 export function spriteScaleAtDepth(
   z: number,
   size: readonly [number, number] = DEFAULT_CHARACTER_SIZE,
@@ -21,14 +18,14 @@ export function spriteScaleAtDepth(
 }
 
 /**
- * Escala del sprite en la escena: con `depthScale`, la mitad de `characterHeightAt` (el plano del
- * sprite mide 2) por `size[1] / DEFAULT_CHARACTER_SIZE[1]`; sin ella, `spriteScaleAtDepth`.
+ * Scale of the sprite in the scene: with `depthScale`, half of `characterHeightAt` (the plane of the sprite is 2 tall) times `size[1] /
+ * DEFAULT_CHARACTER_SIZE[1]`; without it, `spriteScaleAtDepth`.
  */
 export function sceneSpriteScale(
   depthScale: SceneDepthScale | undefined,
   z: number,
   size: readonly [number, number] = DEFAULT_CHARACTER_SIZE,
-  /** La x de los pies: cuenta si la escala va por zonas. */
+  /** The x of the feet: it counts if the scale goes by zones. */
   x?: number,
 ): number {
   if (!depthScale) return spriteScaleAtDepth(z, size);

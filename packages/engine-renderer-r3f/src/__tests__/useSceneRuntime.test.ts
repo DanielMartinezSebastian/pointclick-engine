@@ -4,32 +4,32 @@ import { resolveInitialSceneId } from "../hooks/useSceneRuntime";
 const has = (...ids: string[]) => (id: string) => ids.includes(id);
 
 describe("resolveInitialSceneId", () => {
-  it("usa el id guardado si existe", () => {
+  it("uses the stored id if it exists", () => {
     expect(
       resolveInitialSceneId({ savedId: "town", initialSceneId: "room", hasScene: has("town", "room") }),
     ).toBe("town");
   });
-  it("cae a la inicial si el guardado no existe", () => {
+  it("falls back to the initial one if the stored one does not exist", () => {
     expect(
       resolveInitialSceneId({ savedId: "ghost", initialSceneId: "room", hasScene: has("room") }),
     ).toBe("room");
   });
-  it("usa la inicial si no hay guardado", () => {
+  it("uses the initial one if there is none stored", () => {
     expect(
       resolveInitialSceneId({ savedId: null, initialSceneId: "room", hasScene: has("room") }),
     ).toBe("room");
   });
-  it("usa el guardado si no hay inicial y existe", () => {
+  it("uses the stored one if there is no initial one and it exists", () => {
     expect(
       resolveInitialSceneId({ savedId: "town", initialSceneId: undefined, hasScene: has("town") }),
     ).toBe("town");
   });
-  it("devuelve null sin guardado ni inicial", () => {
+  it("returns null without a stored or an initial one", () => {
     expect(
       resolveInitialSceneId({ savedId: null, initialSceneId: undefined, hasScene: has("town") }),
     ).toBeNull();
   });
-  it("devuelve null si ni guardada ni inicial existen", () => {
+  it("returns null if neither the stored nor the initial one exist", () => {
     expect(
       resolveInitialSceneId({ savedId: "a", initialSceneId: "b", hasScene: has() }),
     ).toBeNull();

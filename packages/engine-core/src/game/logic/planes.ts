@@ -1,34 +1,32 @@
 import type { FocusRadii, GameVec2, SceneCameraFollow, ScenePlane, SceneSprite } from "../types";
 import { evaluateCondition, type ConditionContext } from "../narrative/conditions";
 
-/** Profundidad minima de un plano: a -1 no se moveria en pantalla (estaria en el infinito). */
+/** Smallest depth of a plane: at -1 it would not move on the screen (it would be at infinity). */
 export const PLANE_MIN_DEPTH = -0.95;
-/** Foco automatico por unidad de `depth`, en px a 1080p, con el foco por capas activo. */
+/** Automatic blur per unit of `depth`, in px at 1080p, with layered focus on. */
 export const PLANE_FOCUS_PER_DEPTH = 6;
-/** Suavizado por defecto del seguimiento de camara, en segundos. */
+/** Default smoothing of the camera following, in seconds. */
 export const DEFAULT_FOLLOW_SMOOTHING = 0.35;
 
-/** Planos cuyo `when` se cumple en `ctx` (sin `when`, siempre), en el orden del array. */
+/** Planes whose `when` holds in `ctx` (without `when`, always), in the order of the array. */
 export function visiblePlanes(planes: readonly ScenePlane[] | undefined, ctx: ConditionContext): ScenePlane[] {
   return (planes ?? []).filter((plane) => evaluateCondition(plane.when, ctx));
 }
 
-/** Sprites de escena cuyo `when` se cumple en `ctx` (sin `when`, siempre), en el orden del array. */
+/** Scene sprites whose `when` holds in `ctx` (without `when`, always), in the order of the array. */
 export function visibleSprites(sprites: readonly SceneSprite[] | undefined, ctx: ConditionContext): SceneSprite[] {
   return (sprites ?? []).filter((sprite) => evaluateCondition(sprite.when, ctx));
 }
 
 /**
- * Desplazamiento de un plano respecto al fondo, en unidades de la vista (derecha, arriba), cuando
- * la camara se ha desplazado `cameraOffset` (mismas unidades). El fondo (depth 0) se mueve como el
- * mundo; un plano se desplaza ademas:
+ * Offset of a plane relative to the background, in units of the view (right, up), when the camera has moved `cameraOffset` (same units). The
+ * background (depth 0) moves like the world; a plane also shifts:
  *
- *   d     = max(depth, PLANE_MIN_DEPTH)
- *   shift = (-cameraOffset.x * d, -cameraOffset.y * d)
+ * d     = max(depth, PLANE_MIN_DEPTH)
+ * shift = (-cameraOffset.x * d, -cameraOffset.y * d)
  *
- * En pantalla, el plano se mueve `1 + d` veces lo que el fondo: uno de detras (d < 0) menos y uno
- * de delante (d > 0) mas. Es el parallax de una camara ortografica que se traslada (ADR-0014).
- * Lo que pertenece a un plano (hotspots, zonas, items) se desplaza igual.
+ * On the screen, the plane moves `1 + d` times what the background does: one behind (d < 0) less and one in front (d > 0) more. It is the parallax of
+ * an orthographic camera that slides (ADR-0014). Whatever belongs to a plane (hotspots, zones, items) shifts with it.
  */
 export function planeParallaxShift(depth: number, cameraOffset: GameVec2): GameVec2 {
   const d = Math.max(PLANE_MIN_DEPTH, depth);
@@ -36,18 +34,16 @@ export function planeParallaxShift(depth: number, cameraOffset: GameVec2): GameV
 }
 
 /**
- * Si el plano tapa a un personaje o item con los pies en `feetZ`: con `baseZ`, cuando esta detras
- * de la linea de suelo del plano (feetZ < baseZ); sin `baseZ`, cuando el plano esta delante del
- * fondo (depth > 0).
+ * Whether the plane covers a character or item with its feet at `feetZ`: with `baseZ`, when it is behind the floor line of the plane (feetZ < baseZ);
+ * without `baseZ`, when the plane is in front of the background (depth > 0).
  */
 export function planeOccludes(plane: ScenePlane, feetZ: number): boolean {
   return plane.baseZ !== undefined ? feetZ < plane.baseZ : plane.depth > 0;
 }
 
 /**
- * Clave de pintado en el mismo eje que la z de los pies (de lejos a cerca): `baseZ`; sin ella, -∞
- * detras del fondo (depth <= 0) y +∞ delante. Un actor con los pies en z se pinta despues de los
- * planos con clave <= z, y antes de los demas (`planeOccludes`).
+ * Painting key on the same axis as the z of the feet (from far to near): `baseZ`; without it, -∞ behind the background (depth <= 0) and +∞ in front.
+ * An actor with its feet at z is painted after the planes with key <= z, and before the others (`planeOccludes`).
  */
 export function planePaintKey(plane: ScenePlane): number {
   if (plane.baseZ !== undefined) return plane.baseZ;
@@ -55,9 +51,9 @@ export function planePaintKey(plane: ScenePlane): number {
 }
 
 /**
- * Radio de foco de un plano, en px a 1080p. Sin foco por capas (`focus` null), 0. Con el, el radio
- * de su grupo (`foreground` si depth > 0, si no `background`), mas `PLANE_FOCUS_PER_DEPTH * |depth|`
- * y la correccion `plane.focus`; nunca negativo. Asi convive con `act.focus`, que anima los radios.
+ * Blur radius of a plane, in px at 1080p. Without layered focus (`focus` null), 0. With it, the radius of its group (`foreground` if depth > 0, if
+ * not `background`), plus `PLANE_FOCUS_PER_DEPTH * |depth|` and the correction `plane.focus`; never negative. So it gets along with `act.focus`,
+ * which animates the radii.
  */
 export function planeFocusRadius(
   plane: ScenePlane,
@@ -70,28 +66,22 @@ export function planeFocusRadius(
 
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
 
-/**
- * Hacia donde quiere ir la camara: el jugador, en unidades de la vista respecto al centro
- * (`playerView`), limitado a ±`follow.x` y ±`follow.y`.
- */
+/** Where the camera wants to go: the player, in units of the view from the centre (`playerView`), limited to ±`follow.x` and ±`follow.y`. */
 export function followTarget(follow: SceneCameraFollow, playerView: GameVec2, limits?: GameVec2): GameVec2 {
   const [lx, ly] = limits ?? [Math.max(0, follow.x ?? 0), Math.max(0, follow.y ?? 0)];
   return [clamp(playerView[0], lx), clamp(playerView[1], ly)];
 }
 
-/**
- * Un paso del suavizado exponencial hacia `target`: k = 1 - exp(-dt / smoothing) (smoothing en
- * segundos; 0 llega de golpe). Puro.
- */
+/** One step of exponential smoothing towards `target`: k = 1 - exp(-dt / smoothing) (smoothing in seconds; 0 gets there at once). Pure. */
 export function followStep(current: GameVec2, target: GameVec2, dtMs: number, smoothing = DEFAULT_FOLLOW_SMOOTHING): GameVec2 {
   const k = smoothing > 0 ? 1 - Math.exp(-Math.max(0, dtMs) / 1000 / smoothing) : 1;
   return [current[0] + (target[0] - current[0]) * k, current[1] + (target[1] - current[1]) * k];
 }
 
 /**
- * Alto visible para que la camara pueda desplazarse sin enseñar los bordes del fondo: el fondo
- * mide `viewHeight` de alto y `viewHeight * backgroundAspect` de ancho; con el seguimiento la vista
- * se acerca lo justo (`min(alto - 2y, (ancho - 2x) / viewAspect)`). Sin seguimiento, `viewHeight`.
+ * Visible height that lets the camera move without showing the edges of the background, which is `viewHeight` tall and `viewHeight *
+ * backgroundAspect` wide; while following, the view comes just close enough (`min(height - 2y, (width - 2x) / viewAspect)`). Without following,
+ * `viewHeight`.
  */
 export function followViewHeight(
   viewHeight: number,
@@ -105,7 +95,7 @@ export function followViewHeight(
   return Math.min(viewHeight, viewHeight - 2 * y, (viewHeight * backgroundAspect - 2 * x) / Math.max(0.01, viewAspect));
 }
 
-/** Lo que la camara puede recorrer sin enseñar los bordes del fondo, a cada lado (x, y). */
+/** How far the camera can go without showing the edges of the background, to each side (x, y). */
 function followRoom(viewHeight: number, backgroundAspect: number, viewAspect: number, follow: SceneCameraFollow): GameVec2 {
   const h = followViewHeight(viewHeight, backgroundAspect, viewAspect, follow);
   const w = h * Math.max(0.01, viewAspect);
@@ -113,10 +103,9 @@ function followRoom(viewHeight: number, backgroundAspect: number, viewAspect: nu
 }
 
 /**
- * Topes del seguimiento para la pantalla actual. Con la proporcion del fondo son los de
- * `follow` (el margen del parallax). En una pantalla mas estrecha (movil en vertical) o mas
- * ancha, la vista no cubre todo el fondo: se suma lo que la pantalla deja recorrer de mas,
- * para que la camara siga al jugador por toda la escena.
+ * Limits of the following for the current screen. With the proportions of the background, those of `follow` (the margin of the parallax). On a
+ * narrower screen (a phone held upright) or a wider one, the view does not cover the whole background: what the screen lets it go further is added,
+ * so that the camera follows the player all over the scene.
  */
 export function followLimits(
   viewHeight: number,
@@ -133,15 +122,14 @@ export function followLimits(
 }
 
 /**
- * Parte del desplazamiento de la camara que mueve los planos segun su `depth` (el parallax):
- * la que cabe en ±`follow`. Lo que pase de ahi (pantallas que no ven todo el fondo) es un
- * barrido plano: todo se mueve junto y las capas no se descuadran.
+ * The part of the camera's movement that shifts the planes by their `depth` (the parallax): what fits in ±`follow`. Anything beyond (screens that do
+ * not see the whole background) is a flat pan: everything moves together and the layers stay in place.
  */
 export function followParallaxOffset(follow: SceneCameraFollow, offset: GameVec2): GameVec2 {
   return followTarget(follow, offset);
 }
 
-/** Si `point` cae dentro del polígono (regla par-impar). Coordenadas normalizadas del encuadre. */
+/** Whether `point` falls inside the polygon (even-odd rule). Normalised coordinates of the frame. */
 export function pointInPolygon(point: GameVec2, polygon: readonly GameVec2[]): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {

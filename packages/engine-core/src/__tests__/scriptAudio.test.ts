@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { act, createGameRuntime, type GameEvent } from "../index";
 
-test("act.playSfx emite un evento reproducible con categoría por defecto", async () => {
+test("act.playSfx emits an event that can be played, with a default category", async () => {
   const runtime = createGameRuntime({ validate: false });
   const events: GameEvent[] = [];
   runtime.on("audio:sfxRequested", (e) => events.push(e));

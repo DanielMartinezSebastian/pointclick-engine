@@ -1,15 +1,15 @@
-/* @pointclick-engine/engine-ui: menús, pantallas antiguas y puntero. Impórtalo una vez en la página. */
+/* @pointclick-engine/engine-ui: menus, old screens and pointer. Import it once on the page. */
 
-/* ── Menús ── */
+/* ── Menus ── */
 /*
- * Menú de juego. El tema da en un contenedor: --menu-font, --menu-display, --menu-bg, --menu-panel, --menu-text,
+* The menu of a game. The theme sets on a container: --menu-font, --menu-display, --menu-bg, --menu-panel, --menu-text,
  * --menu-soft, --menu-accent, --menu-danger, --menu-line, --menu-frame, --menu-button(-on|-press|-off), --menu-thumb,
- * --menu-toggle(-on) y --menu-cancel (las seis últimas, imágenes).
+ * --menu-toggle(-on) and --menu-cancel (the last six, images).
  *
- * Opcionales, con lo que se usa si faltan: cortes de las imágenes (--menu-frame-slice, --menu-button-slice, --menu-button-edge: lo que
- * mide su borde), --menu-case (mayúsculas), --menu-on-text (texto de lo elegido), --menu-glow, --menu-press y --menu-off-look (filtros
- * al elegir, pulsar y desactivar), --menu-lamps (none quita los pilotos), --menu-slot-focus (la partida señalada, si no es la elegida), --menu-head, --menu-foot, --menu-well y --menu-well-line
- * (cabecera, pie y recuadros), --menu-well-head y --menu-field (sus títulos y los campos).
+* Optional, with a fallback: slices of the images (--menu-frame-slice, --menu-button-slice, --menu-button-edge: how much
+* their border measures), --menu-case (capitals), --menu-on-text (text of what is chosen), --menu-glow, --menu-press and --menu-off-look (filters
+* on choosing, pressing and disabling), --menu-lamps (none removes the lamps), --menu-slot-focus (the slot pointed at, if it is not the chosen one), --menu-head, --menu-foot, --menu-well and --menu-well-line
+* (header, footer and wells), --menu-well-head and --menu-field (their titles and the fields).
  */
 .pce-menu-layer {
   position: absolute; inset: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; box-sizing: border-box;
@@ -17,7 +17,7 @@
   color: var(--menu-text); font: 400 20px/1.15 var(--menu-font); touch-action: manipulation; user-select: none;
 }
 .pce-menu-dim { background: #0b0b0dc7; }
-/* Apartado para enseñar lo de detrás: queda entera la opción que lo ha cambiado, y lo demás, apenas insinuado, se puede tocar. */
+/* Moved aside to show what is behind: the option that changed it stays whole, and the rest, barely hinted at, can still be touched. */
 .pce-menu-layer, .pce-menu-layer .pce-menu-panel, .pce-menu-layer .pce-menu-panel * { transition: opacity 0.18s, background-color 0.18s; }
 .pce-menu-layer[data-peek] { background-color: #0000; }
 .pce-menu-layer:has(~ .pce-menu-layer[data-peek]) { visibility: hidden; }
@@ -26,7 +26,7 @@
 .pce-menu-layer[data-peek] .pce-menu-panel > :not(:has([data-peeking])), .pce-menu-layer[data-peek] .pce-menu-panel :has([data-peeking]) > :not([data-peeking], :has([data-peeking])) { opacity: 0.16; }
 .pce-menu-layer[data-peek] [data-peeking] { padding: 0 14px; background: var(--menu-panel); box-shadow: 0 0 0 2px var(--menu-accent), 0 6px 20px #000c; }
 @media (prefers-reduced-motion: reduce) { .pce-menu-layer, .pce-menu-layer .pce-menu-panel, .pce-menu-layer .pce-menu-panel * { transition: none; } }
-/* Lo elegido se enciende con las piezas del tema; el marco y el destello del navegador no salen nunca. */
+/* What is chosen lights up with the parts of the theme; the browser's outline and flash never show. */
 .pce-menu-layer, .pce-menu-layer * { -webkit-tap-highlight-color: transparent; }
 .pce-menu-layer *:focus { outline: none; }
 .pce-menu-layer :is(.pce-menu-slot, .pce-menu-close, .pce-menu-toggle, .pce-menu-choice button, input[type="range"]):focus { filter: brightness(1.25) drop-shadow(0 0 5px var(--menu-accent)); }
@@ -55,7 +55,7 @@
 }
 .pce-menu-button small { font: 400 18px/1.1 var(--menu-font); text-transform: none; color: var(--menu-soft); }
 .pce-menu-button[aria-selected="true"], .pce-menu-button:focus { border-image-source: var(--menu-button-on); color: var(--menu-on-text, #ffc45f); }
-/* Dos pilotos, como los de la cabecera, señalan el botón elegido. */
+/* Two lamps, like those of the header, point at the chosen button. */
 .pce-menu-button { position: relative; }
 .pce-menu-button:focus { filter: var(--menu-glow, drop-shadow(0 0 7px #dda24788)); }
 .pce-menu-button:focus::before, .pce-menu-button:focus::after { content: ""; display: var(--menu-lamps, block); position: absolute; top: 50%; width: 5px; height: 18px; margin-top: -9px; background: #ffc760; box-shadow: 0 0 8px #dda247; }
@@ -124,7 +124,7 @@
   .pce-menu-narrowOnly { display: grid; }
   .pce-menu-section:not([data-active]) { display: none; }
 }
-/* Móvil apaisado: poco alto, así que todo se aprieta y el cuerpo se desplaza. */
+/* A phone lying down: there is little height, so everything gets tighter and the body scrolls. */
 @media (max-height: 480px) {
   .pce-menu-panel { border-width: 14px; border-image-width: 17px; }
   .pce-menu-head { min-height: 40px; }
@@ -135,19 +135,19 @@
   .pce-menu-foot { padding: 2px 10px; }
 }
 
-/* ── Pantallas antiguas ── */
-/* `--line` es lo que mide una línea y `--dot`, un píxel de la pantalla (los pone ScreenEffect.tsx). */
+/* ── Old screens ── */
+/* `--line` is what a line measures and `--dot`, a pixel of the screen (ScreenEffect.tsx sets them). */
 .pce-screen-layer { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
-/* En un monitor antiguo (components/monitor) el cristal es toda su pantalla, también las bandas. */
+/* On an old monitor (components/monitor) the glass is its whole screen, bars included. */
 [data-monitor] .pce-screen-layer { inset: auto; left: calc(50% - var(--screen-w) / 2); top: calc(50% - var(--screen-h) / 2); width: var(--screen-w); height: var(--screen-h); }
 
-/* Los claros se derraman sobre lo que tienen al lado. */
+/* Bright areas spill over what is next to them. */
 .pce-screen-glow { backdrop-filter: blur(7px) brightness(1.5); -webkit-backdrop-filter: blur(7px) brightness(1.5); }
 .pce-screen-phosphor { mix-blend-mode: multiply; }
-/* Apagado, el fósforo no es negro del todo. */
+/* Switched off, the phosphor is not quite black. */
 .pce-screen-ember { mix-blend-mode: screen; opacity: 0.045; }
 
-/* La rejilla: franjas en un monitor, puntos al tresbolillo en un televisor y cuadrícula en un portátil. */
+/* The mask: stripes on a monitor, staggered dots on a television and a grid on a laptop. */
 .pce-screen-mask { mix-blend-mode: multiply; background: repeating-linear-gradient(90deg, #f33 0 var(--dot), #3f3 var(--dot) calc(var(--dot) * 2), #33f calc(var(--dot) * 2) calc(var(--dot) * 3)); }
 .pce-screen-mask:is([data-screen-layer="tv"], [data-screen-layer="vhs"]) {
   background:
@@ -164,16 +164,16 @@
 /* Light and shadow of the shader (ScreenShader.tsx): colour adds, alpha darkens. */
 .pce-screen-shader { display: block; width: 100%; height: 100%; }
 
-/* El cristal tiene las esquinas redondas: lo de fuera es negro. */
+/* The glass has round corners: whatever is outside is black. */
 .pce-screen-corners { clip-path: inset(0); }
 .pce-screen-corners i { position: absolute; inset: 0; box-shadow: 0 0 0 100vmax #000, inset 0 0 1.2vmin #000; }
 
 .pce-screen-sample { position: relative; isolation: isolate; overflow: hidden; height: 130px; margin: 6px 0; background: #000 50% 38% / 760px auto no-repeat; }
-/* Dentro del menú no hay monitor que llenar. */
+/* Inside the menu there is no monitor to fill. */
 [data-monitor] .pce-screen-sample .pce-screen-layer { inset: 0; width: auto; height: auto; }
 
-/* ── Tema ── */
-/* Un aspecto neutro para empezar, sin archivos: pon la clase `pce-theme` en el contenedor y cambia las variables que quieras. */
+/* ── Theme ── */
+/* A neutral look to start with, without files: put the class `pce-theme` on the container and change the variables you like. */
 .pce-theme {
   --menu-font: system-ui, sans-serif; --menu-display: system-ui, sans-serif; --menu-case: none; --menu-lamps: none;
   --menu-bg: #12151f; --menu-panel: #1b2030; --menu-text: #eef1fa; --menu-soft: #a9b1c9; --menu-accent: #ffc45f; --menu-danger: #f0a08c; --menu-line: #6f7894;

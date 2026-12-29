@@ -8,29 +8,29 @@ import { skipSpeech } from "../speechSkip";
 import { nearestTowards, padPresses, padReveals, padStick, type PadDirection, type PadReading, type PadState, type PadTarget } from "./gamepad";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)";
-/** Lo que se queda el mando mientras está abierto, por orden: un menú del juego, los verbos, las respuestas de una conversación. */
+/** Who has the gamepad while it is open, in order: a menu of the game, the verbs, the answers of a conversation. */
 const SURFACES = ["[role=dialog][aria-modal=true]:not([inert])", "[role=menu]", "[role=listbox]"];
 const KEYS: Record<PadDirection, string> = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
 const STILL = { active: false, x: 0, z: 0 };
 
 let walking = STILL;
-/** Hacia dónde lleva la palanca al jugador; quieta sin `useGamepad` o con un menú delante. */
+/** Where the stick takes the player; still without `useGamepad` or with a menu in front. */
 export const gamepadWalk = () => (hasKeyboard(currentGame()) ? walking : STILL);
 
 const connected = (): PadReading | null => [...(navigator.getGamepads?.() ?? [])].find((pad) => pad?.connected && pad.mapping === "standard") ?? null;
 const centre = (element: Element): PadTarget => { const box = element.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
-/** Una tecla entera: sin soltarla, el juego seguiría andando con la flecha pulsada. */
+/** A whole key: without releasing it, the game would keep walking with the arrow down. */
 const press = (target: EventTarget, key: string) => { for (const type of ["keydown", "keyup"]) target.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true })); };
 
 export interface GamepadOptions {
   enabled?: boolean;
-  /** El botón de arriba (Y, triángulo), al pulsarlo y al soltarlo: para enseñar qué se puede tocar (`revealHotspots`). */
+  /** The top button (Y, triangle), on press and on release: to show what can be touched (`revealHotspots`). */
   onReveal?(on: boolean): void;
 }
 
 /**
- * Jugar con mando, también los menús. Una vez en la página del juego, con `accessible` en el visor: la palanca anda, la cruceta va de una
- * cosa a otra (y al inventario), A la usa o pasa la frase, B vuelve y Start es Escape, la tecla del menú.
+ * Playing with a gamepad, menus included. Once on the page of the game, with `accessible` in the viewport: the stick walks, the D-pad goes from one
+ * thing to another (and to the inventory), A uses it or skips the phrase, B goes back and Start is Escape, the key of the menu.
  */
 export function useGamepad({ enabled = true, onReveal }: GamepadOptions = {}): void {
   const reveal = useRef(onReveal);
@@ -62,7 +62,7 @@ export function useGamepad({ enabled = true, onReveal }: GamepadOptions = {}): v
       const view = scope.getBoundingClientRect();
       const all = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].map((element) => ({ element, ...centre(element) }))
         .filter((at) => at.element !== active && at.element.getClientRects().length > 0 && at.x >= view.left && at.x <= view.right && at.y >= view.top && at.y <= view.bottom);
-      // Al cerrarse un menú se pierde el foco: se sigue desde lo último que lo tuvo.
+      // When a menu closes the focus is lost: go on from the last thing that had it.
       const from = mine ? centre(active) : last ?? { x: view.left + view.width / 2, y: view.top + view.height / 2 };
       const next = all[nearestTowards(from, all, action as PadDirection)];
       if (next) { last = { x: next.x, y: next.y }; next.element.focus({ preventScroll: true, focusVisible: true } as FocusOptions); }
@@ -75,7 +75,7 @@ export function useGamepad({ enabled = true, onReveal }: GamepadOptions = {}): v
       walking = surface ? STILL : padStick(pad);
       const shows = padReveals(pad);
       if (shows !== showing) { showing = shows; reveal.current?.(shows); }
-      // Cada botón actúa sobre lo que haya ahora: el anterior puede haber abierto o cerrado algo.
+      // Each button acts on what is there now: the previous one may have opened or closed something.
       const [action] = padPresses(state, pad, performance.now(), surface !== null);
       if (action) { if (surface) inSurface(surface, action); else inGame(keyboardRoot()?.scope ?? sharedGame(), () => inRoom(action)); }
     };

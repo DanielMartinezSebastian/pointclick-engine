@@ -2,11 +2,11 @@ import type { DialogueDefinition } from "./dialogueTypes";
 import { checkDuplicates, report, type ValidationCtx } from "./validateTypes";
 import { refDialogKey, scanCondition, scanScript } from "./validateScan";
 
-/** Comprueba un arbol de dialogo: nodos, saltos, `start`, salidas y alcanzabilidad. */
+/** Checks a dialogue tree: nodes, jumps, `start`, ways out and reachability. */
 export function validateDialogue(ctx: ValidationCtx, def: DialogueDefinition): void {
   const base = `dialogue:${def.id}`;
   const nodes = Array.isArray(def.nodes) ? def.nodes : [];
-  checkDuplicates(ctx, "nodo de dialogo", base, nodes.map((n) => n?.id));
+  checkDuplicates(ctx, "dialogue node", base, nodes.map((n) => n?.id));
   const ids = new Set(nodes.map((n) => n?.id));
 
   const jump = (target: unknown, where: string): void => {
@@ -16,7 +16,7 @@ export function validateDialogue(ctx: ValidationCtx, def: DialogueDefinition): v
   };
 
   if (!ids.has(def.start)) {
-    report(ctx, "error", "unknown-dialogue-start", `${base} > start`, `el nodo inicial no existe: "${String(def.start)}"`);
+    report(ctx, "error", "unknown-dialogue-start", `${base} > start`, `the starting node does not exist: "${String(def.start)}"`);
   }
 
   const edges = new Map<string, string[]>();
@@ -37,9 +37,9 @@ export function validateDialogue(ctx: ValidationCtx, def: DialogueDefinition): v
       jump(choice?.next, `${cat}.next`);
       if (typeof choice?.next === "string") out.push(choice.next);
     });
-    // Un nodo vacio no dice, ni hace, ni ofrece, ni enlaza: casi seguro un olvido.
+    // An empty node says, does, offers and links to nothing: almost certainly something was forgotten.
     if (node.line === undefined && !node.do?.length && !choices.length && node.next === undefined) {
-      report(ctx, "error", "dialogue-dead-end", at, "nodo sin linea, efectos, opciones ni salida (no es un final intencionado)");
+      report(ctx, "error", "dialogue-dead-end", at, "node without a line, effects, choices or a way out (not an intended ending)");
     }
     edges.set(node.id, out);
   }
@@ -54,7 +54,7 @@ export function validateDialogue(ctx: ValidationCtx, def: DialogueDefinition): v
   }
   for (const node of nodes) {
     if (node && !reached.has(node.id)) {
-      report(ctx, "warning", "unreachable-dialogue-node", `${base} > node:${node.id}`, "nodo inalcanzable desde el inicial");
+      report(ctx, "warning", "unreachable-dialogue-node", `${base} > node:${node.id}`, "node out of reach from the starting one");
     }
   }
 }

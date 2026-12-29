@@ -3,31 +3,29 @@ import { create } from "./createStore";
 import { addOneToInventory, removeOneFromSlot } from "../logic/rules/inventoryRules";
 import type { InventorySlotsState } from "../types";
 
-/** Número de slots por defecto del inventario reactivo. */
+/** Default number of slots of the reactive inventory. */
 export const DEFAULT_INVENTORY_SLOT_COUNT = 9;
 
 /**
- * inventoryStore — slots del inventario como store reactivo (suscribible desde React
- * con `useInventoryStateStore(selector)` y desde fuera con `subscribe`).
+ * inventoryStore: slots of the inventory as a reactive store (from React with `useInventoryStateStore(selector)`, from outside with `subscribe`).
  *
- * No confundir con `createInventorySlotsStore` (lista mutable sin suscripción) ni con
- * `useInventoryUiStore` (visibilidad del panel).
+ * Not to be confused with `createInventorySlotsStore` (a mutable list without subscription) or `useInventoryUiStore` (whether the panel is visible).
  */
 export type InventoryStateStoreState = {
   slots: InventorySlotsState;
   slotCount: number;
-  /** Sustituye todos los slots (p. ej. al hidratar desde persistencia). */
+  /** Replaces every slot (when loading a saved game, for example). */
   setSlots: (slots: InventorySlotsState) => void;
   /**
-   * Añade una unidad: apila si ya existe el id, si no usa el primer hueco.
-   * Devuelve `false` (sin cambiar el estado) si el inventario está lleno.
+   * Adds one unit: it stacks if the id is already there; if not, it takes the first gap. Returns `false` (without changing the state) if the
+   * inventory is full.
    */
   addItem: (stack: { id: string; name: string; spriteUrl: string }) => boolean;
-  /** Quita una unidad del slot (lo vacía al llegar a 0). Slot vacío/inexistente: no-op. */
+  /** Takes one unit from the slot (and empties it at 0). An empty or missing slot: no-op. */
   removeOne: (slotIndex: number) => void;
-  /** Cambia el número de slots, rellenando con null o recortando por el final. */
+  /** Changes the number of slots, filling with null or cutting from the end. */
   setSlotCount: (slotCount: number) => void;
-  /** Vacía el inventario; opcionalmente fija un nuevo número de slots. */
+  /** Empties the inventory; optionally sets a new number of slots. */
   reset: (slotCount?: number) => void;
 };
 
@@ -66,7 +64,7 @@ export const useInventoryStateStore = create<InventoryStateStoreState>((set, get
   },
 }));
 
-/** Lee el estado del inventario sin React. */
+/** Reads the state of the inventory without React. */
 export function getInventoryState() {
   return useInventoryStateStore.getState();
 }

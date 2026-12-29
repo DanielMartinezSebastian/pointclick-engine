@@ -47,10 +47,10 @@ type Interactive = {
 
 function checkVerb(ctx: ValidationCtx, verb: string, where: string): void {
   const known = (ctx.content.verbs ?? DEFAULT_VERBS).map(({ id }) => id as string);
-  if (!known.includes(verb)) report(ctx, "error", "unknown-verb", where, `verbo desconocido: "${verb}" (validos: ${known.join(", ")})`);
+  if (!known.includes(verb)) report(ctx, "error", "unknown-verb", where, `unknown verb: "${verb}" (valid: ${known.join(", ")})`);
 }
 
-/** `verbs`, `withItem`, `useItem`, `useItemDefault` y `visibleWhen` son iguales en hotspots y NPCs. */
+/** `verbs`, `withItem`, `useItem`, `useItemDefault` and `visibleWhen` are the same in hotspots and NPCs. */
 function validateInteractive(ctx: ValidationCtx, at: string, e: Interactive, scope: Scope): void {
   scanCondition(ctx, e.visibleWhen, `${at} > visibleWhen`, scope);
   scanCondition(ctx, e.clickableWhen, `${at} > clickableWhen`, scope);
@@ -77,14 +77,14 @@ function validateInteractive(ctx: ValidationCtx, at: string, e: Interactive, sco
 function validateTransitions(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
   const scope = { sceneId: scene.id };
   const list = scene.transitions ?? [];
-  checkDuplicates(ctx, "transicion", base, list.map((t) => t.id));
+  checkDuplicates(ctx, "exit", base, list.map((t) => t.id));
   for (const t of list) {
     const at = `${base} > transition:${t.id}`;
-    refScene(ctx, t.targetSceneId, `${at} > targetSceneId`, "la transicion");
+    refScene(ctx, t.targetSceneId, `${at} > targetSceneId`, "the exit");
     addEdge(ctx, scope, t.targetSceneId);
     const req = t as { requiresItemId?: string; requiresInteractionId?: string };
-    refItem(ctx, req.requiresItemId, `${at} > requiresItemId`, "la transicion");
-    refInteraction(ctx, scene.id, req.requiresInteractionId, `${at} > requiresInteractionId`, "la transicion");
+    refItem(ctx, req.requiresItemId, `${at} > requiresItemId`, "the exit");
+    refInteraction(ctx, scene.id, req.requiresInteractionId, `${at} > requiresInteractionId`, "the exit");
     scanCondition(ctx, t.when, `${at} > when`, scope);
     scanScript(ctx, t.blocked, `${at} > blocked`, scope);
   }
@@ -97,11 +97,11 @@ function validateOverlays(ctx: ValidationCtx, scene: GameSceneConfig, base: stri
   for (const o of list) {
     const at = `${base} > overlay:${o.id}`;
     if (typeof o.image !== "string" || o.image.trim() === "") {
-      report(ctx, "error", "empty-overlay-image", `${at} > image`, "la capa no tiene imagen");
+      report(ctx, "error", "empty-overlay-image", `${at} > image`, "the layer has no image");
     }
     if (o.rect && (o.rect.length !== 4 || o.rect.some((v) => !Number.isFinite(v) || v < 0 || v > 1) ||
       o.rect[2] <= 0 || o.rect[3] <= 0 || o.rect[0] + o.rect[2] > 1 || o.rect[1] + o.rect[3] > 1)) {
-      report(ctx, "error", "invalid-overlay-rect", `${at} > rect`, "region fuera del fondo o vacia");
+      report(ctx, "error", "invalid-overlay-rect", `${at} > rect`, "region outside the background, or empty");
     }
     if (o.animation && (!Array.isArray(o.animation.frames) || o.animation.frames.length === 0 ||
       o.animation.frames.some((f) => typeof f !== "string" || !f.trim()) ||
@@ -119,15 +119,15 @@ function validateOverlays(ctx: ValidationCtx, scene: GameSceneConfig, base: stri
 function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   const base = `scene:${scene.id}`;
   const scope = { sceneId: scene.id };
-  checkDuplicates(ctx, "interaccion", base, (scene.interactions ?? []).map((i) => i.id));
+  checkDuplicates(ctx, "interaction", base, (scene.interactions ?? []).map((i) => i.id));
   for (const i of scene.interactions ?? []) {
     for (const id of i.acceptsItemIds ?? []) {
-      refItem(ctx, id, `${base} > interaction:${i.id} > acceptsItemIds`, "la interaccion");
+      refItem(ctx, id, `${base} > interaction:${i.id} > acceptsItemIds`, "the interaction");
     }
   }
   const hotspots = scene.hotspots ?? [];
   const npcs = scene.npcs ?? [];
-  // Los NPC se proyectan a hotspots: comparten espacio de ids.
+  // NPCs become hotspots: they share the space of ids.
   checkDuplicates(ctx, "hotspot/NPC", base, [...hotspots.map((h) => h.id), ...npcs.map((n) => n.id)]);
 
   for (const h of hotspots) {
@@ -139,7 +139,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
     const at = `${base} > npc:${n.id}`;
     refDialogKey(ctx, n.name, `${at} > name`);
     if (n.dialogueId !== undefined && !ctx.dialogueIds.has(n.dialogueId)) {
-      report(ctx, "error", "unknown-dialogue", `${at} > dialogueId`, `dialogueId referencia un dialogo inexistente: "${n.dialogueId}"`);
+      report(ctx, "error", "unknown-dialogue", `${at} > dialogueId`, `dialogueId refers to a dialogue that does not exist: "${n.dialogueId}"`);
     }
     validateInteractive(ctx, at, n, scope);
   }
@@ -152,12 +152,12 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
     refItem(ctx, item.itemId, `${at}.item`, "initialItems");
     if (typeof item.itemId === "string") ctx.provided.add(item.itemId);
     refScene(ctx, item.sceneId, `${at}.item`, "initialItems");
-    // `interactionId` de un item colocado es una etiqueta libre (p. ej. la de su recogida): no se valida.
+    // `interactionId` of a placed item is a free label (that of picking it up, for example): it is not checked.
   });
   scanBranches(ctx, scene.onEnter, `${base} > onEnter`, scope);
   scanBranches(ctx, scene.onLeave, `${base} > onLeave`, scope);
   validateOverlays(ctx, scene, base);
-  // Muros que se abren con el estado (`when`): su condición se valida como las demás.
+  // Walls that open with the state (`when`): their condition is checked like any other.
   (scene.walls ?? []).forEach((wall, i) => scanCondition(ctx, wall.when, `${base} > walls[${i}].when`, scope));
   validateSceneLighting(ctx, scene, base);
   validateSceneCamera(ctx, scene, base);
@@ -170,37 +170,37 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
 }
 
 /**
- * La zona transitable (20.12): un polígono de verdad, y la aparición y las llegadas desde otras
- * escenas dentro de ella (si no, el jugador aparecería encerrado fuera de los bordes).
+ * The walkable area: a real polygon, with the spawn and the arrivals from other scenes inside it (otherwise the player would appear trapped outside
+ * its edges).
  */
 function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
   const areas = scene.ground.areas ?? [];
-  checkDuplicates(ctx, "zona del suelo", `${base} > ground.areas`, areas.map((area) => area.id));
+  checkDuplicates(ctx, "area of the floor", `${base} > ground.areas`, areas.map((area) => area.id));
   for (const area of areas) {
     const where = `${base} > ground.area:${area.id}`;
-    if (area.outline.length < 3 || area.outline.flat().some((n) => !Number.isFinite(n))) report(ctx, "error", "invalid-ground-area", where, "el contorno necesita al menos 3 puntos (x, z) finitos");
+    if (area.outline.length < 3 || area.outline.flat().some((n) => !Number.isFinite(n))) report(ctx, "error", "invalid-ground-area", where, "the outline needs at least 3 finite points (x, z)");
     if (area.bridge && area.height === undefined) report(ctx, "error", "invalid-ground-area", where, "un puente necesita `height`");
-    if (area.on !== undefined && !areas.some((other) => other.bridge && other.id === area.on)) report(ctx, "error", "invalid-ground-area", `${where} > on`, `no hay ningún puente "${area.on}"`);
+    if (area.on !== undefined && !areas.some((other) => other.bridge && other.id === area.on)) report(ctx, "error", "invalid-ground-area", `${where} > on`, `there is no bridge "${area.on}"`);
     scanCondition(ctx, area.when, `${where} > when`, { sceneId: scene.id });
     scanBranches(ctx, area.onEnter, `${where} > onEnter`, { sceneId: scene.id });
   }
-  // Las que se abren a ratos pueden tener el punto de aparición dentro: solo cuentan las cerradas siempre.
+  // Those that open at times can have the spawn inside: only the ones that are always closed count.
   const walkable = activeWalkable({ ...scene.ground, areas: areas.filter((area) => area.when === undefined) });
   if (!walkable) return;
   const at = `${base} > ground.walkable`;
   const rings = [walkable.outline, ...(walkable.holes ?? [])];
   if (rings.some((ring) => !Array.isArray(ring) || ring.length < 3 || ring.some((p) => !Number.isFinite(p?.[0]) || !Number.isFinite(p?.[1])))) {
-    report(ctx, "error", "invalid-walkable", at, "cada contorno necesita al menos 3 puntos (x, z) finitos");
+    report(ctx, "error", "invalid-walkable", at, "each outline needs at least 3 finite points (x, z)");
     return;
   }
   const inside = (p: readonly number[]) => isInsideWalkable([p[0]!, p[2]!], walkable);
   if (!inside(scene.playerSpawn)) {
-    report(ctx, "warning", "spawn-outside-walkable", `${base} > playerSpawn`, "el punto de aparicion queda fuera de la zona transitable");
+    report(ctx, "warning", "spawn-outside-walkable", `${base} > playerSpawn`, "the spawn is outside the walkable area");
   }
   for (const other of ctx.content.scenes) {
     for (const t of other.transitions ?? []) {
       if (t.targetSceneId === scene.id && t.spawnPosition && !inside(t.spawnPosition)) {
-        report(ctx, "warning", "spawn-outside-walkable", `scene:${other.id} > transition:${t.id} > spawnPosition`, `la llegada a ${scene.id} queda fuera de su zona transitable`);
+        report(ctx, "warning", "spawn-outside-walkable", `scene:${other.id} > transition:${t.id} > spawnPosition`, `the arrival at ${scene.id} is outside its walkable area`);
       }
     }
   }
@@ -238,31 +238,30 @@ function globalWarnings(ctx: ValidationCtx): void {
     const seen = reachableScenes(ctx, scenes[0].id);
     for (const s of scenes) {
       if (!seen.has(s.id)) {
-        report(ctx, "warning", "unreachable-scene", `scene:${s.id}`, `escena inalcanzable desde la inicial ("${scenes[0].id}")`);
+        report(ctx, "warning", "unreachable-scene", `scene:${s.id}`, `scene out of reach from the first one ("${scenes[0].id}")`);
       }
     }
   }
   for (const item of items) {
     if (!ctx.provided.has(item.id)) {
-      report(ctx, "warning", "unused-item", `item:${item.id}`, "ningun guion lo da ni lo coloca (ni giveItem, ni placeItem, ni initialItems)");
+      report(ctx, "warning", "unused-item", `item:${item.id}`, "no script gives it or places it (no giveItem, no placeItem, no initialItems)");
     }
   }
   for (const [flag, where] of ctx.flagsRead) {
     if (!ctx.flagsWritten.has(flag) && !ctx.content.externalFlags?.has(flag)) {
-      report(ctx, "warning", "flag-never-set", where, `el flag "${flag}" se lee pero ningun guion lo escribe`);
+      report(ctx, "warning", "flag-never-set", where, `the flag "${flag}" is read but no script sets it`);
     }
   }
   for (const [flag, where] of ctx.flagsWritten) {
     if (!ctx.flagsRead.has(flag)) {
-      report(ctx, "warning", "flag-never-read", where, `el flag "${flag}" se escribe pero nada lo lee`);
+      report(ctx, "warning", "flag-never-read", where, `the flag "${flag}" is set but nothing reads it`);
     }
   }
 }
 
 /**
- * Valida el contenido declarativo: referencias rotas, duplicados y huecos del grafo.
- * Pura: solo mira `content`, no stores ni registros. La escena inicial es `scenes[0]`.
- * Los avisos (flags, escenas, items) pueden ser intencionados si los gestiona el host.
+ * Checks the declarative content: broken references, duplicates and gaps in the graph. Pure: it only looks at `content`, not at stores or registries.
+ * The first scene is `scenes[0]`. The warnings (flags, scenes, items) may be on purpose if the host deals with them.
  */
 export function validateContent(content: GameContent): ContentIssue[] {
   const scenes = content.scenes ?? [];
@@ -288,7 +287,7 @@ export function validateContent(content: GameContent): ContentIssue[] {
   for (const dlg of dialogues) validateDialogue(ctx, dlg);
   for (const item of items) validateItem(ctx, item);
   checkDuplicates(ctx, "verbo", "verbs", (content.verbs ?? []).map((v) => v.id));
-  checkDuplicates(ctx, "personaje jugable", "players", (content.players ?? []).map((p) => p.id));
+  checkDuplicates(ctx, "playable character", "players", (content.players ?? []).map((p) => p.id));
   for (const { id, sceneId, items: carried } of content.players ?? []) {
     if (sceneId !== undefined) refScene(ctx, sceneId, `player:${id}`, "sceneId");
     for (const itemId of carried ?? []) { refItem(ctx, itemId, `player:${id} > items`, "items"); ctx.provided.add(itemId); }

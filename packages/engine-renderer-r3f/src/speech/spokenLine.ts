@@ -7,30 +7,30 @@ import { createVoicePlayer, type VoicePlayer, type VoiceRecording } from "../aud
 import type { SpeechBubbleProps } from "../SpeechBubble";
 import { registerSpeechSkip } from "../speechSkip";
 
-/** Las voces de un juego (`voice` de `GameViewportView`): de dónde sale cada grabación y con qué se oye. */
+/** The voices of a game (`voice` of `GameViewportView`): where each recording comes from and what it is played with. */
 export interface SpeechVoice {
   player: VoicePlayer;
-  /** La grabación de una frase; `null` si no la tiene o no hay que oírla. */
+  /** The recording of a phrase; `null` if it has none or it should not be heard. */
   find(id: string): VoiceRecording | null;
 }
 
 /**
- * Voces sobre los volúmenes del juego. `find` recibe el nombre de la grabación: el `voice` de `act.say` o, si no lo dice,
- * la clave de la frase. Sin volumen no se buscan, y la frase dura lo que su texto.
+ * Voices over the volumes of the game. `find` gets the name of the recording: the `voice` of `act.say` or, if it does not say, the key of the phrase.
+ * Without volume they are not looked for, and the phrase lasts as long as its text.
  */
 export function createSpeechVoice(settings: AudioSettingsStore, find: SpeechVoice["find"], player: VoicePlayer = createVoicePlayer(settings)): SpeechVoice {
   return { player, find: (id) => (settings.getEffectiveVolume("voice") > 0 ? find(id) : null) };
 }
 
-/** Un archivo por frase, con su nombre: `voiceFiles("/voces")` busca `/voces/<nombre>.mp3`. `known` evita pedir las que no existen. */
+/** One file per phrase, with its name: `voiceFiles("/voices")` looks for `/voices/<name>.mp3`. `known` avoids asking for those that do not exist. */
 export const voiceFiles = (folder: string, { extension = "mp3", known }: { extension?: string; known?: ReadonlySet<string> } = {}): SpeechVoice["find"] =>
   (id) => (known && !known.has(id) ? null : `${folder}/${encodeURIComponent(id)}.${extension}`);
 
 export const SpeechVoiceContext = createContext<SpeechVoice | null>(null);
 
 /**
- * Dice una frase y avisa al acabar: con voz, cuando termina la grabación; sin ella (o si no llega a sonar), a los `ms`. Devuelve
- * cómo callarla, y entonces no avisa.
+ * Says a phrase and tells when it ends: with a voice, when the recording does; without one (or if it does not get to play), after `ms`. It returns
+ * how to silence it, and then it does not tell.
  */
 export function speakLine({ voice, id, ms, clock, onStart, onEnd }: {
   voice: SpeechVoice | null; id: string | undefined; ms: number; clock: ClockPort; onStart?: () => void; onEnd: () => void;
@@ -47,15 +47,15 @@ export function speakLine({ voice, id, ms, clock, onStart, onEnd }: {
 }
 
 export interface SpokenLineOptions {
-  /** Lo que dura sin voz, según su texto. `ms` de `act.say` manda sobre esto. */
+  /** How long it lasts without a voice, given its text. `ms` of `act.say` comes before this. */
   duration(text: string): number;
-  /** Si un clic la salta; `false`, para una charla de fondo que no debe gastar los clics. Por defecto, sí. */
+  /** Whether a click skips it; `false`, for background chatter that should not take the clicks. On by default. */
   skippable?(): boolean;
 }
 
 /**
- * Lo que hace por dentro un bocadillo propio que enseña la frase entera: la voz (o su tiempo), el salto con un clic, la pausa y
- * las frases que esperan una elección. El juego solo la dibuja. Devuelve si se está oyendo.
+ * What a bubble of your own that shows the whole phrase does inside: the voice (or its time), the skip with a click, the pause and the phrases that
+ * wait for a choice. The game only draws it. It returns whether it is being heard.
  */
 export function useSpokenLine({ text, visible, trigger, onDismiss, onTypingDone, persistent }: SpeechBubbleProps, options: SpokenLineOptions): { voiced: boolean } {
   const voice = useContext(SpeechVoiceContext), [heard, setHeard] = useState(-1), line = text.trim();

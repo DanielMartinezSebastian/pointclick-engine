@@ -8,41 +8,39 @@ import type {
   GameRuleConfig,
 } from "./types";
 
-// Los registros del juego en curso: cada ámbito tiene los suyos.
+// The registries of the current game: each scope has its own.
 export const sceneRegistry = scopedMap<string, GameSceneConfig>();
 export const itemRegistry = scopedMap<string, GameItemConfig>();
 export const ruleRegistry = scopedMap<string, GameRuleConfig>();
 export const dialogueRegistry = scopedMap<string, DialogueDefinition>();
 
-/** Registra una escena. Idempotente: la misma id sobreescribe la anterior. */
+/** Registers a scene. The same id replaces the previous one. */
 export function registerScene(config: GameSceneConfig): void {
   sceneRegistry.set(config.id, config);
 }
 
-/** Registra un ítem. Idempotente: el mismo id sobreescribe el anterior. */
+/** Registers an item. The same id replaces the previous one. */
 export function registerItem(config: GameItemConfig): void {
   itemRegistry.set(config.id, config);
 }
 
-/** Registra una regla de diálogo. Idempotente por key. */
+/** Registers a dialogue rule. The same key replaces the previous one. */
 export function registerRule(config: GameRuleConfig): void {
   ruleRegistry.set(config.key, config);
 }
 
-/** Registra un arbol de dialogo. Idempotente: el mismo id sobreescribe el anterior. */
+/** Registers a dialogue tree. The same id replaces the previous one. */
 export function registerDialogue(def: DialogueDefinition): void {
   dialogueRegistry.set(def.id, def);
 }
 
 /**
- * Convierte la config pública en `GameScene` completa.
- * Único punto de conversión: conserva `transitions`, `music`, `overlays`, `lighting`, `camera`,
- * `depthScale`, `planes`, `atmosphere` y `weather`.
+ * Turns the public config into a full `GameScene`. The only place where that happens: it keeps `transitions`, `music`, `overlays`, `lighting`,
+ * `camera`, `depthScale`, `planes`, `atmosphere` and `weather`.
  */
 export function toRuntimeScene(config: GameSceneConfig): GameScene {
-  // Un NPC es un hotspot con sprite: se anade a `hotspots` para que `hotspot:interact` lo vea.
-  // Sin NPCs, `hotspots` es la misma referencia de la config.
-  // Con `listOrder` el orden decide el clic: los personajes van antes que los objetos que tapan.
+  // An NPC is a hotspot with a sprite: it joins `hotspots` so that `hotspot:interact` can see it. Without NPCs, `hotspots` is the very list of the
+  // config. With `listOrder` the order decides the click: characters come before the objects they cover.
   const npcs = config.npcs?.map(npcToHotspot) ?? [];
   const objects = config.hotspots ?? [];
   const hotspots = npcs.length

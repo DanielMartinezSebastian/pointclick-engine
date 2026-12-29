@@ -17,7 +17,7 @@ let game: Playthrough;
 afterEach(() => game?.dispose());
 const run = async (...script: Parameters<Playthrough["runtime"]["runScript"]>[0]) => { game.runtime.runScript(script); await game.settle(); };
 
-it("cada personaje tiene su sitio y sus cosas, y vuelve a ellos", async () => {
+it("each character has their place and their things, and goes back to them", async () => {
   game = createPlaythrough(CONTENT);
   await run(act.giveItem("key"), act.placePlayer([5, 0, 5]), act.playAs("bob"));
   expect([game.state().sceneId, game.state().inventory, getSceneState().playerPosition]).toEqual(["cellar", ["rope"], [3, 0, 3]]);
@@ -27,7 +27,7 @@ it("cada personaje tiene su sitio y sus cosas, y vuelve a ellos", async () => {
   expect(getPartyState().members).toMatchObject({ bob: { sceneId: "cellar", position: [-1, 0, 0] } });
 });
 
-it("quien se maneja no es un NPC, y el otro sí, donde se quedó", async () => {
+it("whoever is being played is not an NPC, and the other one is, where they were left", async () => {
   game = createPlaythrough(CONTENT);
   await game.look("ana");
   expect(game.state().flags.seen).toBeUndefined();
@@ -41,14 +41,14 @@ it("quien se maneja no es un NPC, y el otro sí, donde se quedó", async () => {
   expect(game.state().flags.seen).toBe("ana");
 });
 
-it("si un guion lo movió mientras era un NPC, se le coge donde esté", async () => {
+it("if a script moved them while they were an NPC, they are picked up wherever they are", async () => {
   game = createPlaythrough({ ...CONTENT, players: [{ id: "ana" }, { id: "bob", sceneId: "hall", position: [2, 0, 2] }] });
   await run(act.npcWalkTo("bob", [7, 0, 7], { sceneId: "hall", wait: true }), act.playAs("bob"));
   const [x, , z] = getSceneState().playerPosition;
   expect(Math.hypot(x - 7, z - 7)).toBeLessThan(0.5);
 });
 
-it("se guarda y se recupera, y una partida nueva empieza con el primero", async () => {
+it("it is saved and brought back, and a new game starts with the first one", async () => {
   game = createPlaythrough(CONTENT);
   await run(act.giveItem("key"), act.playAs("bob"));
   const snapshot = game.save();
@@ -61,7 +61,7 @@ it("se guarda y se recupera, y una partida nueva empieza con el primero", async 
   expect(getPartyState()).toMatchObject({ active: "ana", members: {} });
 });
 
-it("al salir de una escena corre su `onLeave`, pero no al cargar", async () => {
+it("leaving a scene runs its `onLeave`, but loading does not", async () => {
   game = createPlaythrough(CONTENT);
   await run(act.setFlag("lamp"), act.changeScene("cellar"));
   expect(game.state().flags).toMatchObject({ lamp: false, "hall.out": 1 });
@@ -76,7 +76,7 @@ it("al salir de una escena corre su `onLeave`, pero no al cargar", async () => {
   expect(game.state().flags).toMatchObject({ lamp: true, "hall.out": 1 });
 });
 
-it("se valida", () => {
+it("it is validated", () => {
   expect(validateContent(CONTENT).filter(({ severity }) => severity === "error")).toEqual([]);
   const codes = validateContent({ ...CONTENT, players: [{ id: "x", sceneId: "nope", items: ["nope"] }, { id: "x" }], scenes: [scene("a", { onLeave: [otherwise(act.playAs("ghost"))] })] }).map(({ code }) => code);
   expect(codes).toEqual(expect.arrayContaining(["unknown-player", "unknown-scene", "unknown-item", "duplicate-id"]));

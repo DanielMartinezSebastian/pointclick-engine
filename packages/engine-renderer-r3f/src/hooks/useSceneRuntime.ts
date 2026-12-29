@@ -2,30 +2,23 @@ import { getGameRuntime, useSceneStore, type GameScene } from "@pointclick-engin
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { useEffect } from "../game";
 
-/**
- * Puerto de persistencia del progreso. Hoy solo la escena; un paso posterior
- * añadirá el inventario al mismo puerto.
- */
+/** Port that keeps the progress. Only the scene, for now. */
 export type SceneProgressStorage = {
   loadSceneId(): string | null;
   saveSceneId(id: string): void;
 };
 
 export type UseSceneRuntimeOptions = {
-  /** Escena a sembrar si no hay una guardada (o la guardada no existe). */
+  /** Scene to start with if there is no stored one (or it does not exist). */
   initialSceneId?: string;
-  /** Sin él no se persiste nada. */
+  /** Without it nothing is persisted. */
   storage?: SceneProgressStorage;
-  /**
-   * Resuelve la escena completa por id. Por defecto, el registro del runtime
-   * pasado por `toRuntimeScene`.
-   */
+  /** Finds the complete scene by id. By default, the registry of the runtime through `toRuntimeScene`. */
   resolveScene?: (id: string) => GameScene | null;
 };
 
 /**
- * Decide que escena sembrar: la guardada si existe; si no, la inicial si
- * existe; si no, `null` (no se siembra nada). Pura, sin React.
+ * Decides which scene to start with: the stored one if it exists; if not, the initial one if it exists; if not, `null` (none). Pure, without React.
  */
 export function resolveInitialSceneId(args: {
   savedId: string | null | undefined;
@@ -39,16 +32,13 @@ export function resolveInitialSceneId(args: {
   return null;
 }
 
-/** Resolutor por defecto: registro del runtime; `null` si no hay runtime. */
+/** Default resolver: registry of the runtime; `null` if there is no runtime. */
 export function resolveSceneFromRuntime(id: string): GameScene | null {
   const config = getGameRuntime()?.getScenes()[id];
   return config ? toRuntimeScene(config) : null;
 }
 
-/**
- * Estado de escena del `useSceneStore`, siembra de la escena inicial al montar
- * (si el store esta vacio) y persistencia del id de escena.
- */
+/** Scene state of `useSceneStore`, the first scene on mounting (if the store is empty) and the scene id kept in storage. */
 export function useSceneRuntime(options: UseSceneRuntimeOptions = {}) {
   const { initialSceneId, storage, resolveScene = resolveSceneFromRuntime } = options;
 
@@ -64,7 +54,7 @@ export function useSceneRuntime(options: UseSceneRuntimeOptions = {}) {
     (s) => s.resetInteractionsFromSceneConfig,
   );
 
-  // El store del core arranca vacio: se siembra una sola vez al montar.
+  // The store of the core starts empty: it is filled only once, on mounting.
   useEffect(() => {
     if (useSceneStore.getState().sceneId) return;
     const id = resolveInitialSceneId({
@@ -78,7 +68,7 @@ export function useSceneRuntime(options: UseSceneRuntimeOptions = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persistir la escena actual cada vez que cambia.
+  // Keep the current scene every time it changes.
   useEffect(() => {
     if (sceneId) storage?.saveSceneId(sceneId);
     // eslint-disable-next-line react-hooks/exhaustive-deps

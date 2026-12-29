@@ -4,7 +4,7 @@ import { act, createGameRuntime, createSaveGuard, resetGameState, type GameRunti
 let runtime: GameRuntime;
 afterEach(() => { runtime.dispose(); resetGameState(); });
 
-it("no deja guardar a mitad de un guion ni con la entrada bloqueada; las rutinas de fondo no cuentan", async () => {
+it("does not let the game be saved in the middle of a script or with the input locked; background rounds do not count", async () => {
   runtime = createGameRuntime({});
   let terminal = false;
   const guard = createSaveGuard(runtime, () => terminal);

@@ -1,28 +1,28 @@
 import { create } from "./createStore";
 
-/** Cómo se pasa de una escena a otra: `cut`, de golpe (el último fotograma aguanta hasta que la nueva está entera), o `fade`, por negro. */
+/** How to go from one scene to another: `cut`, at once (the last frame holds until the new one is complete), or `fade`, through black. */
 export type SceneTransitionKind = "cut" | "fade";
 
-/** Lo que tarda un fundido si no se dice (ms), en cada sentido. */
+/** How long a fade takes if not said (ms), each way. */
 export const FADE_MS = 350;
 
 /**
- * curtainStore — el telón entre escenas, cuando lo lleva un guion (acciones `cover` y `uncover`).
+ * curtainStore: the curtain between scenes, when a script handles it (actions `cover` and `uncover`).
  *
- * El guion pide cerrar o abrir y espera; el renderer lo pinta y avisa con `settle` al terminar. Sin nadie que lo pinte
- * (`attached`), se cumple al instante: un recorrido sin pantalla no se queda esperando.
+ * The script asks for it to close or open and waits; the renderer paints it and calls `settle` when it is done. With nobody to paint it (`attached`),
+ * it is done at once: a run without a screen does not stay waiting.
  */
 export type CurtainStoreState = {
   phase: "open" | "closing" | "closed" | "opening";
   kind: SceneTransitionKind;
   ms: number;
-  /** Hay un renderer que lo pinta. */
+  /** There is a renderer that paints it. */
   attached: boolean;
-  /** Dice si el guion que lo cerró se ha cancelado: entonces nadie más lo abriría. */
+  /** Tells whether the script that closed it has been cancelled: nobody else would open it then. */
   abandoned: (() => boolean) | null;
   close: (kind: SceneTransitionKind, ms?: number, abandoned?: () => boolean) => void;
   open: () => void;
-  /** El renderer ha terminado de cerrarlo o de abrirlo. */
+  /** The renderer has finished closing or opening it. */
   settle: () => void;
   attach: (attached: boolean) => void;
 };
@@ -48,12 +48,12 @@ export const useCurtainStore = create<CurtainStoreState>((set, get) => ({
   },
   attach: (attached) => {
     set({ attached });
-    // Si se va quien lo pintaba, lo que estuviera a medias se da por hecho.
+    // If whoever was painting it leaves, anything halfway is taken as done.
     if (!attached) get().settle();
   },
 }));
 
-/** Lee el telón sin React. */
+/** Reads the curtain without React. */
 export function getCurtainState() {
   return useCurtainStore.getState();
 }

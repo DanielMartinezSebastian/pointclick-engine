@@ -83,7 +83,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("dialogos lineales", () => {
+describe("linear dialogues", () => {
   const linear = def(
     "lin",
     "a",
@@ -92,7 +92,7 @@ describe("dialogos lineales", () => {
     n("c", { line: "l.c" }),
   );
 
-  it("recorre 3 nodos avanzando con dialog:dismiss y termina con finished", async () => {
+  it("goes through 3 nodes with dialog:dismiss and ends with finished", async () => {
     boot([linear]);
     await start("lin");
     expect(store().activeDialogueId).toBe("lin");
@@ -109,7 +109,7 @@ describe("dialogos lineales", () => {
     expect(ended()).toEqual([{ type: "dialogue:ended", dialogueId: "lin", reason: "finished" }]);
   });
 
-  it("emite started antes que nodeEntered y el speaker llega al bocadillo", async () => {
+  it("emits started before nodeEntered, and the speaker reaches the bubble", async () => {
     boot([linear]);
     await start("lin");
     expect(events.map((e) => e.type).slice(0, 2)).toEqual([
@@ -124,7 +124,7 @@ describe("dialogos lineales", () => {
     expect(trig.speaker).toBe("npc");
   });
 
-  it("fin por falta de next: el ultimo cierre termina el dialogo y deja el store limpio", async () => {
+  it("ends without next: the last dismissal ends the dialogue and leaves the store clean", async () => {
     boot([def("one", "x", n("x", { line: "l.x" }))]);
     await start("one");
     expect(store().activeDialogueId).toBe("one");
@@ -132,7 +132,7 @@ describe("dialogos lineales", () => {
     expect(store()).toMatchObject({ activeDialogueId: null, nodeId: null, choices: [] });
   });
 
-  it("dialogue:advance en nodo sin opciones equivale a cerrar el bocadillo", async () => {
+  it("dialogue:advance on a node without choices is the same as closing the bubble", async () => {
     boot([linear]);
     await start("lin");
     rt.executeCommand({ type: "dialogue:advance" });
@@ -141,24 +141,24 @@ describe("dialogos lineales", () => {
     expect(ofType("dialog:dismissed")).toHaveLength(1);
   });
 
-  it("nodo solo-do: ejecuta efectos y encadena sin esperar al jugador", async () => {
+  it("a do-only node runs its effects and moves on without waiting for the player", async () => {
     boot([
       def(
         "doonly",
         "a",
         n("a", { do: [act.setFlag("f1")], next: "b" }),
-        n("b", { do: [act.emit("hecho")] }),
+        n("b", { do: [act.emit("done")] }),
       ),
     ]);
     await start("doonly");
     expect(getWorldState().flags.f1).toBe(true);
-    expect(customNames()).toEqual(["hecho"]);
+    expect(customNames()).toEqual(["done"]);
     expect(ended()[0]!.reason).toBe("finished");
     expect(store().activeDialogueId).toBeNull();
   });
 });
 
-describe("opciones", () => {
+describe("choices", () => {
   const branched = def(
     "br",
     "q",
@@ -170,7 +170,7 @@ describe("opciones", () => {
     n("no", { line: "no.line" }),
   );
 
-  it("ramificado: elige una opcion y sigue por su next", async () => {
+  it("branching: picks a choice and follows its next", async () => {
     boot([branched]);
     await start("br");
     expect(store().choices).toEqual([
@@ -187,7 +187,7 @@ describe("opciones", () => {
     expect(ended()[0]!.reason).toBe("finished");
   });
 
-  it("con opciones pendientes NO avanza solo", async () => {
+  it("with pending choices it does NOT move on by itself", async () => {
     boot([branched]);
     await start("br");
     await flush();
@@ -195,7 +195,7 @@ describe("opciones", () => {
     expect(ended()).toHaveLength(0);
   });
 
-  it("cerrar el bocadillo con opciones pendientes no avanza", async () => {
+  it("closing the bubble with pending choices does not move on", async () => {
     boot([branched]);
     await start("br");
     await dismiss();
@@ -206,7 +206,7 @@ describe("opciones", () => {
     expect(store().nodeId).toBe("yes");
   });
 
-  it("opcion con when: oculta si no se cumple, visible si se cumple", async () => {
+  it("a choice with when: hidden if it does not hold, visible if it does", async () => {
     const d = def(
       "wh",
       "q",
@@ -222,14 +222,14 @@ describe("opciones", () => {
     expect(idx()).toEqual([0, 1]);
   });
 
-  it("el index es estable (posicion original) aunque se oculte una anterior", async () => {
+  it("the index is stable (original position) even if an earlier one is hidden", async () => {
     const d = def(
       "st",
       "q",
       n("q", {
         choices: [c("c.hidden", { when: cond.flag("nope") }), c("c.b", { next: "b" }), c("c.c")],
       }),
-      n("b", { do: [act.emit("fue-b")] }),
+      n("b", { do: [act.emit("went-b")] }),
     );
     boot([d]);
     await start("st");
@@ -238,10 +238,10 @@ describe("opciones", () => {
       { index: 2, textKey: "c.c" },
     ]);
     await choose(1);
-    expect(customNames()).toEqual(["fue-b"]);
+    expect(customNames()).toEqual(["went-b"]);
   });
 
-  it("choose con indice oculto, inexistente o no numerico avisa y no hace nada", async () => {
+  it("choose with a hidden, missing or non-numeric index warns and does nothing", async () => {
     const warn = quiet();
     boot([def("iv", "q", n("q", { choices: [c("c.h", { when: cond.flag("nope") }), c("c.ok")] }))]);
     await start("iv");
@@ -256,7 +256,7 @@ describe("opciones", () => {
     expect(ended()[0]!.reason).toBe("finished");
   });
 
-  it("choose sin dialogo activo avisa y no hace nada", async () => {
+  it("choose without an active dialogue warns and does nothing", async () => {
     const warn = quiet();
     boot([]);
     await choose(0);
@@ -264,7 +264,7 @@ describe("opciones", () => {
     expect(events).toHaveLength(0);
   });
 
-  it("choose en un nodo sin opciones (esperando cierre) se ignora", async () => {
+  it("choose on a node without choices (waiting to close) is ignored", async () => {
     const warn = quiet();
     boot([def("nc", "a", n("a", { line: "l.a", next: "b" }), n("b", { line: "l.b" }))]);
     await start("nc");
@@ -273,7 +273,7 @@ describe("opciones", () => {
     expect(store().nodeId).toBe("a");
   });
 
-  it("dialogue:advance en un nodo con opciones no hace nada", async () => {
+  it("dialogue:advance on a node with choices does nothing", async () => {
     boot([branched]);
     await start("br");
     rt.executeCommand({ type: "dialogue:advance" });
@@ -283,14 +283,14 @@ describe("opciones", () => {
     expect(useDialogStore.getState().visible).toBe(true);
   });
 
-  it("dialogue:advance sin dialogo activo no hace nada", async () => {
+  it("dialogue:advance without an active dialogue does nothing", async () => {
     boot([]);
     rt.executeCommand({ type: "dialogue:advance" });
     await flush();
     expect(events).toHaveLength(0);
   });
 
-  it("dialogue:advance cierra un say lanzado desde el do de una opcion", async () => {
+  it("dialogue:advance closes a say launched from the do of a choice", async () => {
     boot([
       def(
         "sd",
@@ -303,16 +303,16 @@ describe("opciones", () => {
     ]);
     await start("sd");
     await choose(0);
-    // El say del `do` esta en pantalla: el cierre del bocadillo llega como dialogue:advance.
+    // The say of the `do` is on the screen: closing the bubble arrives as dialogue:advance.
     expect(customNames()).toEqual([]);
     rt.executeCommand({ type: "dialogue:advance" });
     await flush();
     expect(customNames()).toEqual(["answered"]);
-    // De vuelta en el nodo, con su opcion ofrecida otra vez.
+    // Back at the node, with its choice offered again.
     expect(idx()).toEqual([0]);
   });
 
-  it("opcion sin next termina el dialogo", async () => {
+  it("a choice without next ends the dialogue", async () => {
     boot([def("nn", "q", n("q", { choices: [c("c.bye")] }))]);
     await start("nn");
     await choose(0);
@@ -320,7 +320,7 @@ describe("opciones", () => {
     expect(store().activeDialogueId).toBeNull();
   });
 
-  it("nodo cuyas opciones quedan todas ocultas se trata como nodo sin opciones", async () => {
+  it("a node whose choices are all hidden is treated as one without choices", async () => {
     boot([
       def(
         "ah",
@@ -345,7 +345,7 @@ describe("once", () => {
     }),
   );
 
-  it("desaparece al volver al nodo y deja el flag reservado en el estado de mundo", async () => {
+  it("goes away on coming back to the node, and leaves the reserved flag in the state of the world", async () => {
     boot([onceDef]);
     await start("on");
     expect(idx()).toEqual([0, 1, 2]);
@@ -357,7 +357,7 @@ describe("once", () => {
     expect(idx()).toEqual([1, 2]);
   });
 
-  it("sigue oculta en una conversacion posterior (el flag persiste)", async () => {
+  it("stays hidden in a later conversation (the flag persists)", async () => {
     boot([onceDef]);
     await start("on");
     await choose(0);
@@ -367,7 +367,7 @@ describe("once", () => {
     expect(idx()).toEqual([1, 2]);
   });
 
-  it("la opcion sin once se puede repetir y no deja flag", async () => {
+  it("a choice without once can be repeated and leaves no flag", async () => {
     boot([onceDef]);
     await start("on");
     await choose(1);
@@ -377,8 +377,8 @@ describe("once", () => {
   });
 });
 
-describe("efectos (do)", () => {
-  it("do de nodo y de opcion aplican flag e item", async () => {
+describe("effects (do)", () => {
+  it("the do of a node and of a choice apply flag and item", async () => {
     boot([
       def(
         "fx",
@@ -386,7 +386,7 @@ describe("efectos (do)", () => {
         n("a", {
           do: [act.setFlag("nodo")],
           choices: [
-            c("c.take", { do: [act.giveItem("dt-key"), act.setFlag("opcion")], next: "z" }),
+            c("c.take", { do: [act.giveItem("dt-key"), act.setFlag("choice")], next: "z" }),
           ],
         }),
         n("z", { line: "l.z" }),
@@ -394,21 +394,21 @@ describe("efectos (do)", () => {
     ]);
     await start("fx");
     expect(getWorldState().flags.nodo).toBe(true);
-    expect(getWorldState().flags.opcion).toBeUndefined();
+    expect(getWorldState().flags.choice).toBeUndefined();
     await choose(0);
-    expect(getWorldState().flags.opcion).toBe(true);
+    expect(getWorldState().flags.choice).toBe(true);
     expect(getInventoryState().slots.some((s) => s?.id === "dt-key")).toBe(true);
     expect(store().nodeId).toBe("z");
   });
 
-  it("el do del nodo se ejecuta antes de evaluar las opciones", async () => {
+  it("the do of the node runs before its choices are evaluated", async () => {
     boot([
       def(
         "ord",
         "a",
         n("a", {
-          do: [act.setFlag("abre")],
-          choices: [c("c.cond", { when: cond.flag("abre") })],
+          do: [act.setFlag("opens")],
+          choices: [c("c.cond", { when: cond.flag("opens") })],
         }),
       ),
     ]);
@@ -416,7 +416,7 @@ describe("efectos (do)", () => {
     expect(idx()).toEqual([0]);
   });
 
-  it("el do de nodo con wait espera antes de mostrar la linea", async () => {
+  it("the do of a node with wait waits before showing the line", async () => {
     boot([
       def(
         "wn",
@@ -433,13 +433,13 @@ describe("efectos (do)", () => {
     expect(useDialogStore.getState().key).toBe("l.a");
   });
 
-  it("el do de opcion con wait retrasa el paso al siguiente nodo", async () => {
+  it("the do of a choice with wait delays the next node", async () => {
     boot([
       def(
         "wo",
         "q",
-        n("q", { choices: [c("c.go", { do: [act.wait(50), act.emit("listo")], next: "z" })] }),
-        n("z", { do: [act.emit("en-z")] }),
+        n("q", { choices: [c("c.go", { do: [act.wait(50), act.emit("ready")], next: "z" })] }),
+        n("z", { do: [act.emit("at-z")] }),
       ),
     ]);
     await start("wo");
@@ -448,24 +448,24 @@ describe("efectos (do)", () => {
     expect(store().choices).toEqual([]);
     clock.advance(50);
     await flush();
-    expect(customNames()).toEqual(["listo", "en-z"]);
+    expect(customNames()).toEqual(["ready", "at-z"]);
   });
 
-  it("un say dentro del do espera su cierre (sin interbloqueo con el guion contenedor)", async () => {
+  it("a say inside the do waits to be closed (no deadlock with the script around it)", async () => {
     boot([
-      def("sy", "a", n("a", { do: [act.say("narra")], next: "b" }), n("b", { do: [act.emit("fin")] })),
+      def("sy", "a", n("a", { do: [act.say("narra")], next: "b" }), n("b", { do: [act.emit("end")] })),
     ]);
     await start("sy");
     expect(useDialogStore.getState().key).toBe("narra");
     expect(customNames()).toEqual([]);
     await dismiss();
-    expect(customNames()).toEqual(["fin"]);
+    expect(customNames()).toEqual(["end"]);
     expect(ended()[0]!.reason).toBe("finished");
   });
 });
 
-describe("fin forzado y comandos", () => {
-  it("dialogue:end termina de inmediato con reason ended y oculta el bocadillo", async () => {
+describe("forced end and commands", () => {
+  it("dialogue:end ends at once with reason ended and hides the bubble", async () => {
     boot([def("fe", "a", n("a", { line: "l.a", next: "b" }), n("b", { line: "l.b" }))]);
     await start("fe");
     expect(useDialogStore.getState().visible).toBe(true);
@@ -477,7 +477,7 @@ describe("fin forzado y comandos", () => {
     expect(nodesEntered()).toEqual(["a"]);
   });
 
-  it("dialogue:end con opciones pendientes tambien termina", async () => {
+  it("dialogue:end with pending choices ends too", async () => {
     boot([def("fo", "q", n("q", { line: "l", choices: [c("c.a")] }))]);
     await start("fo");
     rt.executeCommand({ type: "dialogue:end" });
@@ -486,14 +486,14 @@ describe("fin forzado y comandos", () => {
     expect(store().choices).toEqual([]);
   });
 
-  it("dialogue:end sin dialogo activo no hace nada", async () => {
+  it("dialogue:end without an active dialogue does nothing", async () => {
     boot([]);
     rt.executeCommand({ type: "dialogue:end" });
     await flush();
     expect(events).toHaveLength(0);
   });
 
-  it("un segundo dialogue:start con uno activo avisa y no hace nada", async () => {
+  it("a second dialogue:start with one active warns and does nothing", async () => {
     const warn = quiet();
     boot([def("d1", "a", n("a", { line: "l.1" })), def("d2", "a", n("a", { line: "l.2" }))]);
     await start("d1");
@@ -505,7 +505,7 @@ describe("fin forzado y comandos", () => {
     expect(ended().map((e) => e.dialogueId)).toEqual(["d1"]);
   });
 
-  it("se puede iniciar otro dialogo despues de terminar el primero", async () => {
+  it("another dialogue can start after the first one ends", async () => {
     boot([def("d1", "a", n("a")), def("d2", "a", n("a", { line: "l.2" }))]);
     await start("d1");
     await start("d2");
@@ -513,31 +513,31 @@ describe("fin forzado y comandos", () => {
   });
 });
 
-describe("dentro de un guion", () => {
-  it("la accion startDialogue espera al fin y el guion continua", async () => {
+describe("inside a script", () => {
+  it("the action startDialogue waits for the end and the script goes on", async () => {
     boot([
-      def("sc", "a", n("a", { line: "l.a", choices: [c("c.ok", { do: [act.emit("opcion")] })] })),
+      def("sc", "a", n("a", { line: "l.a", choices: [c("c.ok", { do: [act.emit("choice")] })] })),
     ]);
-    const run = rt.runScript([act.emit("antes"), act.startDialogue("sc"), act.emit("despues")]);
+    const run = rt.runScript([act.emit("before"), act.startDialogue("sc"), act.emit("after")]);
     await flush();
-    expect(customNames()).toEqual(["antes"]);
+    expect(customNames()).toEqual(["before"]);
     await choose(0);
-    expect(customNames()).toEqual(["antes", "opcion", "despues"]);
+    expect(customNames()).toEqual(["before", "choice", "after"]);
     expect(await run.done).toBe("finished");
   });
 
-  it("los do con wait funcionan dentro de un guion (no hay interbloqueo con la cola)", async () => {
+  it("a do with wait works inside a script (no deadlock with the queue)", async () => {
     boot([def("sw", "a", n("a", { do: [act.wait(10), act.emit("do")] }))]);
-    const run = rt.runScript([act.startDialogue("sw"), act.emit("fin")]);
+    const run = rt.runScript([act.startDialogue("sw"), act.emit("end")]);
     await flush();
     clock.advance(10);
     expect(await run.done).toBe("finished");
-    expect(customNames()).toEqual(["do", "fin"]);
+    expect(customNames()).toEqual(["do", "end"]);
   });
 
-  it("cancelar el guion a mitad cierra el dialogo con reason cancelled y limpia", async () => {
+  it("cancelling the script halfway closes the dialogue with reason cancelled and cleans up", async () => {
     boot([def("cx", "q", n("q", { line: "l.q", choices: [c("c.a")] }))]);
-    const run = rt.runScript([act.startDialogue("cx"), act.emit("no-debe")]);
+    const run = rt.runScript([act.startDialogue("cx"), act.emit("must-not")]);
     await flush();
     expect(store().activeDialogueId).toBe("cx");
     rt.executeCommand({ type: "script:cancelAll" });
@@ -549,22 +549,22 @@ describe("dentro de un guion", () => {
     expect(customNames()).toEqual([]);
   });
 
-  it("interrupt con otro guion cancela el dialogo en curso", async () => {
+  it("interrupt with another script cancels the current dialogue", async () => {
     boot([def("ix", "a", n("a", { line: "l.a" }))]);
     rt.runScript([act.startDialogue("ix")]);
     await flush();
-    rt.runScript([act.emit("otro")], { interrupt: true });
+    rt.runScript([act.emit("other")], { interrupt: true });
     await flush();
     expect(ended()[0]!.reason).toBe("cancelled");
-    expect(customNames()).toEqual(["otro"]);
+    expect(customNames()).toEqual(["other"]);
   });
 
-  it("cancelar durante el do de un nodo (wait) corta sin seguir", async () => {
+  it("cancelling during the do of a node (wait) stops without going on", async () => {
     boot([
       def(
         "cw",
         "a",
-        n("a", { do: [act.wait(100), act.emit("tarde")], next: "b" }),
+        n("a", { do: [act.wait(100), act.emit("late")], next: "b" }),
         n("b", { do: [act.emit("b")] }),
       ),
     ]);
@@ -578,18 +578,18 @@ describe("dentro de un guion", () => {
   });
 });
 
-describe("robustez", () => {
-  it("dialogo no registrado: aviso y fin finished, sin lanzar", async () => {
+describe("robustness", () => {
+  it("a dialogue that is not registered: a warning and end finished, without throwing", async () => {
     const warn = quiet();
     boot([]);
-    await start("nada");
+    await start("nothing");
     expect(warn).toHaveBeenCalled();
-    expect(ended()).toEqual([{ type: "dialogue:ended", dialogueId: "nada", reason: "finished" }]);
+    expect(ended()).toEqual([{ type: "dialogue:ended", dialogueId: "nothing", reason: "finished" }]);
     expect(store().activeDialogueId).toBeNull();
     expect(getInputLockState().inputLocked).toBe(false);
   });
 
-  it("start apuntando a un nodo inexistente: aviso y fin", async () => {
+  it("start pointing to a node that does not exist: a warning and the end", async () => {
     const warn = quiet();
     boot([def("bad", "fantasma", n("a"))]);
     await start("bad");
@@ -597,7 +597,7 @@ describe("robustez", () => {
     expect(ended()[0]!.reason).toBe("finished");
   });
 
-  it("next a un nodo inexistente: aviso y fin tras el nodo valido", async () => {
+  it("next to a node that does not exist: a warning and the end after the valid node", async () => {
     const warn = quiet();
     boot([def("nx", "a", n("a", { line: "l.a", next: "fantasma" }))]);
     await start("nx");
@@ -607,7 +607,7 @@ describe("robustez", () => {
     expect(store().activeDialogueId).toBeNull();
   });
 
-  it("next de una opcion a un nodo inexistente: aviso y fin", async () => {
+  it("next of a choice to a node that does not exist: a warning and the end", async () => {
     const warn = quiet();
     boot([def("cn", "q", n("q", { choices: [c("c.a", { next: "fantasma" })] }))]);
     await start("cn");
@@ -616,18 +616,18 @@ describe("robustez", () => {
     expect(ended()[0]!.reason).toBe("finished");
   });
 
-  it("bucle infinito de nodos sin linea: se corta con aviso", async () => {
+  it("an endless loop of nodes without a line: stopped with a warning", async () => {
     const warn = quiet();
     boot([def("loop", "a", n("a", { next: "b" }), n("b", { next: "a" }))]);
     await start("loop");
-    await flush(5000); // 500 nodos encadenados = muchas microtareas
+    await flush(5000); // 500 nodes in a row = many microtasks
     expect(warn).toHaveBeenCalled();
     expect(nodesEntered().length).toBe(500);
     expect(ended()[0]!.reason).toBe("finished");
     expect(store().activeDialogueId).toBeNull();
   });
 
-  it("un dialogo largo con entradas del jugador no dispara la proteccion", async () => {
+  it("a long dialogue with input from the player does not set the protection off", async () => {
     const nodes: DialogueNode[] = [];
     for (let i = 0; i < 600; i++) {
       nodes.push(n(`n${i}`, { line: "l", ...(i < 599 ? { next: `n${i + 1}` } : {}) }));
@@ -639,8 +639,8 @@ describe("robustez", () => {
   });
 });
 
-describe("bloqueo de entrada", () => {
-  it("activo durante el dialogo y liberado al final", async () => {
+describe("input lock", () => {
+  it("active during the dialogue and released at the end", async () => {
     boot([def("lk", "a", n("a", { line: "l.a" }))]);
     expect(getInputLockState().inputLocked).toBe(false);
     await start("lk");
@@ -653,7 +653,7 @@ describe("bloqueo de entrada", () => {
     ]);
   });
 
-  it("liberado tambien con dialogue:end y al cancelar", async () => {
+  it("released with dialogue:end and on cancelling too", async () => {
     boot([def("lk", "a", n("a", { line: "l.a" }))]);
     await start("lk");
     rt.executeCommand({ type: "dialogue:end" });
@@ -667,7 +667,7 @@ describe("bloqueo de entrada", () => {
     expect(getInputLockState().inputLocked).toBe(false);
   });
 
-  it("no libera un bloqueo que el guion habia puesto antes", async () => {
+  it("does not release a lock that the script had set before", async () => {
     boot([def("lk", "a", n("a", { line: "l.a" }))]);
     rt.runScript([act.lockInput(true), act.startDialogue("lk"), act.wait(5)]);
     await flush();
@@ -679,8 +679,8 @@ describe("bloqueo de entrada", () => {
   });
 });
 
-describe("registro, dispose y constructores", () => {
-  it("getDialogues devuelve los registrados por config", () => {
+describe("registry, dispose and constructors", () => {
+  it("getDialogues returns those registered by config", () => {
     const a = def("g1", "a", n("a"));
     const b = def("g2", "a", n("a"));
     boot([a, b]);
@@ -688,7 +688,7 @@ describe("registro, dispose y constructores", () => {
     expect(rt.getDialogues().g2).toBe(b);
   });
 
-  it("dispose con dialogo activo deja el store limpio y el bloqueo liberado", async () => {
+  it("dispose with an active dialogue leaves the store clean and the lock released", async () => {
     boot([def("dp", "q", n("q", { line: "l", choices: [c("c.a")] }))]);
     await start("dp");
     expect(store().activeDialogueId).toBe("dp");
@@ -702,7 +702,7 @@ describe("registro, dispose y constructores", () => {
     expect(getInputLockState().inputLocked).toBe(false);
   });
 
-  it("los constructores producen datos planos equivalentes", () => {
+  it("the constructors make equivalent plain data", () => {
     expect(dialogue.define("x", "a", dialogue.node("a", { line: "l" }))).toEqual({
       id: "x",
       start: "a",
@@ -711,7 +711,7 @@ describe("registro, dispose y constructores", () => {
     expect(dialogue.choice("t", { once: true })).toEqual({ text: "t", once: true });
   });
 
-  it("el bocadillo de una frase sigue funcionando fuera de un dialogo", async () => {
+  it("the bubble of a single line still works outside a dialogue", async () => {
     boot([]);
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "suelto" });
     expect(useDialogStore.getState().visible).toBe(true);

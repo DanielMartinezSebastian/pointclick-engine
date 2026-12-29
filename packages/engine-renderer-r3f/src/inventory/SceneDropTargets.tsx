@@ -9,7 +9,7 @@ import type {
 } from "@pointclick-engine/engine-core";
 import { useEffect } from "../game";
 
-/** Target de drop: interaccion del core mas el flag visual `invisible`. */
+/** Drop target: the interaction of the core plus the visual flag `invisible`. */
 export type SceneDropTargetInteraction = GameSceneInteractionFull & {
   invisible?: boolean;
 };
@@ -60,7 +60,7 @@ function SceneDropTarget({
           event.stopPropagation();
 
           if (!draggedStack) {
-            // Click sin arrastre: mostrar diálogo de inspección / pista
+            // A click without dragging: show the inspection line / hint
             onInspect?.(interaction);
             return;
           }

@@ -6,9 +6,8 @@ import { useEffect } from "../game";
 import { toSpriteAnimation, type CharacterDefinition, type ResolvedSpriteAnimation } from "./character";
 
 /**
- * Clip de acción en curso de un personaje (`act.animate(target, nombre)` con un clip de
- * `CharacterDefinition.actions`): lo devuelve mientras suena y, al acabar (fotogramas / fps), marca la
- * petición como terminada para que siga el guion. Un nombre que el personaje no tiene se da por terminado.
+ * Current action clip of a character (`act.animate(target, name)` with a clip of `CharacterDefinition.actions`): it returns it while it plays and, at
+ * the end (frames / fps), marks the request as finished so that the script goes on. A name the character does not have is taken as finished.
  */
 export function useActionClip(target: string, character: CharacterDefinition | undefined): ResolvedSpriteAnimation | null {
   const request = useSceneAnimationStore((s) => s.requests[target]);
@@ -22,7 +21,7 @@ export function useActionClip(target: string, character: CharacterDefinition | u
       return;
     }
     const ms = (clip.frames.length * 1000) / Math.max(1, clip.fps);
-    // Reloj de la partida: en pausa, el clip y el guion que lo espera se detienen a la vez.
+    // The clock of the game: while paused, the clip and the script waiting for it stop at once.
     return (getGameRuntime()?.getClock() ?? systemClock).setTimeout(() => getSceneAnimationState().finish(target, request.seq), ms);
   }, [target, request, clip]);
 

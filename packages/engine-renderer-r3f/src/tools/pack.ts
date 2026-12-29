@@ -1,4 +1,4 @@
-// Herramientas de Node para preparar los archivos de un juego. Se importan de `@pointclick-engine/engine-renderer-r3f/tools`.
+// Node tools to prepare the files of a game. Imported from `@pointclick-engine/engine-renderer-r3f/tools`.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -9,7 +9,7 @@ import type { ImagePackManifest } from "../scene/imagePacks";
 const named = (data: Uint8Array) => `${createHash("sha256").update(data).digest("hex").slice(0, 16)}.bin`;
 const clean = (dir: string) => { rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); };
 
-/** Reparte rutas en grupos con exactamente los mismos usuarios (salas, personajes): quien descarga un grupo lo necesita entero. */
+/** Splits paths into groups with exactly the same users (rooms, characters): whoever downloads a group needs all of it. */
 export function groupByUsers(users: readonly ReadonlySet<string>[]): string[][] {
   const who = new Map<string, number[]>();
   users.forEach((urls, user) => {
@@ -27,21 +27,21 @@ export function groupByUsers(users: readonly ReadonlySet<string>[]): string[][] 
 }
 
 export interface PackImagesOptions {
-  /** Carpeta que se publica: de ella salen las imágenes y en ella se dejan los paquetes. */
+  /** The folder that is published: the images come from it, and the packs are left in it. */
   publicDir: string;
-  /** Dónde se publican los paquetes, desde la raíz del sitio (`/assets/packs`). La carpeta se vacía antes. */
+  /** Where the packs are published, from the root of the site (`/assets/packs`). The folder is emptied first. */
   out: string;
-  /** Las imágenes de cada sala y de cada personaje (`collectImageUrls`). */
+  /** The images of each room and each character (`collectImageUrls`). */
   users: readonly ReadonlySet<string>[];
-  /** Las mayores siguen sueltas: en ellas el viaje de la petición ya no pesa. Por defecto, 48 KB. */
+  /** Bigger ones stay loose: for them the round trip of the request no longer matters. 48 KB by default. */
   maxImage?: number;
-  /** Lo más que ocupa un paquete: hay que descargarlo entero para ver su primera imagen. Por defecto, 512 KB. */
+  /** The most a pack takes: all of it has to be downloaded to see its first image. 512 KB by default. */
   maxPack?: number;
 }
 
 /**
- * Junta las imágenes pequeñas de un juego en paquetes para `loadImagePacks`, con su `index.json`. Van tal cual, sin volver
- * a comprimirlas. El nombre de cada paquete depende de su contenido: se puede guardar en caché para siempre.
+ * Puts the small images of a game together in packs for `loadImagePacks`, with their `index.json`. They go as they are, without compressing them
+ * again. The name of each pack depends on its content: it can be cached forever.
  */
 export function packImages({ publicDir, out, users, maxImage = 48 * 1024, maxPack = 512 * 1024 }: PackImagesOptions): { images: number; packs: number; bytes: number } {
   const packs: { url: string; base: string; files: string[]; sizes: number[] }[] = [];
@@ -71,8 +71,8 @@ export function packImages({ publicDir, out, users, maxImage = 48 * 1024, maxPac
 }
 
 /**
- * Junta grabaciones (ya comprimidas) en bloques de `block` frases seguidas para `createVoiceBank`, con su `index.json`.
- * La carpeta `dir` se vacía antes.
+ * Puts recordings (already compressed) together in blocks of `block` consecutive phrases for `createVoiceBank`, with their `index.json`. The folder
+ * `dir` is emptied first.
  */
 export function packVoices(dir: string, lines: ReadonlyMap<number, Uint8Array>, block = 32): { files: number; bytes: number } {
   const groups = new Map<number, number[]>(), index: Record<string, [string, [number, number][]]> = {};

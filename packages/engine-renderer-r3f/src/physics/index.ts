@@ -1,4 +1,4 @@
 import "../bindStores";
-// Física con volumen, aparte: solo la descarga el juego que la importa. Pide `@react-three/rapier`.
+// Physics with volume, apart: only the games that import it download it. It needs `@react-three/rapier`.
 export { rapierPhysics } from "./rapierPhysics";
 export { SceneCollisionSphere, type SceneCollisionSphereProps } from "./SceneCollisionSphere";

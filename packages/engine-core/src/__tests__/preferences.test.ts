@@ -7,8 +7,8 @@ const make = (storage: ReturnType<typeof store>) => createPreferences(storage, {
   key: "p", defaults: DEFAULTS, read: { language: (v) => (typeof v === "string" ? v : undefined), frame: (v) => (v === "tv" || v === "simple" ? v : undefined) },
 });
 
-it("lee una vez, valida cada campo y guarda lo que cambia", () => {
-  const storage = store(JSON.stringify({ subtitles: "sí", speed: 0.8, language: "es", frame: "roto", old: 1 })), preferences = make(storage), heard = vi.fn();
+it("reads once, checks each field and stores what changes", () => {
+  const storage = store(JSON.stringify({ subtitles: "yes", speed: 0.8, language: "es", frame: "broken", old: 1 })), preferences = make(storage), heard = vi.fn();
   expect(storage.getItem).not.toHaveBeenCalled();
   expect(preferences.get()).toEqual({ subtitles: true, speed: 0.8, language: "es", frame: "simple" });
   expect(preferences.get()).toBe(preferences.get());
@@ -22,11 +22,11 @@ it("lee una vez, valida cada campo y guarda lo que cambia", () => {
   expect(preferences.get()).toEqual({ ...DEFAULTS, language: "es" });
 });
 
-it.each(["{roto", "null", "7", undefined])("con el almacén así (%s), los valores por defecto", (text) => {
+it.each(["{broken", "null", "7", undefined])("with the storage like this (%s), the defaults", (text) => {
   expect(make(store(text)).get()).toEqual(DEFAULTS);
 });
 
-it("sin poder guardar, dura lo que la página", () => {
+it("when it cannot be stored, it lasts as long as the page", () => {
   const preferences = createPreferences({ getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } }, { key: "p", defaults: DEFAULTS });
   preferences.set({ speed: 1 });
   expect(preferences.get().speed).toBe(1);

@@ -35,16 +35,15 @@ export function CameraController() {
       scene: { ground, camera: sceneCamera, playerSpawn },
     } = useSceneStore.getState();
 
-    // Seguimiento (ADR-0015): la camara se traslada en su plano hacia el jugador, dentro de los
-    // limites de `camera.follow`. El fondo queda fijo en el mundo, asi que el suelo pintado no se
-    // descoloca; los planos se desplazan segun su `depth` (`planeParallaxShift`).
+    // Following (ADR-0015): the camera slides on its plane towards the player, within the limits of `camera.follow`. The background stays fixed in
+    // the world, so the painted floor stays in place; the planes shift by their `depth` (`planeParallaxShift`).
     const follow = sceneCamera?.follow;
     if (follow) {
       const centerX = groundCenterXRef.current;
       const player = worldToView(playerPosition, centerX);
       const rest = worldToView(playerSpawn, centerX);
-      // Los topes dependen de la pantalla: en vertical (o muy ancha) la vista no cubre el fondo y
-      // la camara tiene que poder recorrerlo entero para no perder al jugador.
+      // The limits depend on the screen: upright (or very wide) the view does not cover the background, and the camera has to be able to go all over
+      // it so as not to lose the player.
       const limits = followLimits(WORLD_VIEW_HEIGHT, BACKGROUND_ASPECT, Math.max(1, size.width) / Math.max(1, size.height), follow);
       const target = followTarget(follow, [player[0], player[1] - rest[1]], limits);
       const isSceneTransition = prevSceneIdRef.current !== sceneId;
@@ -59,13 +58,12 @@ export function CameraController() {
         CAMERA_POSITION[1] + world[1],
         CAMERA_POSITION[2] + world[2],
       );
-      // Los planos solo se desplazan por profundidad dentro del margen de `follow`; el resto del
-      // recorrido es un barrido plano.
+      // The planes only shift by depth within the margin of `follow`; the rest of the way is a flat pan.
       setCameraFollowOffset(followParallaxOffset(follow, followRef.current));
       return;
     }
     if (followRef.current[0] !== 0 || followRef.current[1] !== 0) {
-      // Viene de una escena con seguimiento: vuelve a la altura de reposo.
+      // It comes from a scene with following: back to the height at rest.
       camera.position.setY(CAMERA_POSITION[1]);
       camera.position.setZ(CAMERA_POSITION[2]);
       followRef.current = [0, 0];
@@ -96,7 +94,7 @@ export function CameraController() {
   return null;
 }
 
-/** Proporcion de los fondos (1920x1080). */
+/** Proportions of the backgrounds (1920x1080). */
 const BACKGROUND_ASPECT = 16 / 9;
 
 export function CameraFitHeight({ desiredWorldHeight = WORLD_VIEW_HEIGHT }: { desiredWorldHeight?: number }) {
@@ -108,7 +106,7 @@ export function CameraFitHeight({ desiredWorldHeight = WORLD_VIEW_HEIGHT }: { de
       1,
       size.height || (typeof window === "undefined" ? 800 : window.innerHeight),
     );
-    // Con seguimiento, la vista se acerca lo justo para que la camara no enseñe los bordes del fondo.
+    // While following, the view comes just close enough for the camera not to show the edges of the background.
     const follow = useSceneStore.getState().scene.camera?.follow;
     const worldHeight = followViewHeight(
       desiredWorldHeight,

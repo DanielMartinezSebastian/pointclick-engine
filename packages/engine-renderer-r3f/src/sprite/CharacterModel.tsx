@@ -3,7 +3,7 @@
 import { useSceneAnimationStore } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterDefinition, CharacterModelProps } from "./character";
 
-/** Un personaje en 3D con su acción en curso. `target` es "player" o el id del NPC. */
+/** A 3D character with its current action. `target` is "player" or the id of the NPC. */
 export function CharacterModel({ character, target, ...state }: { character: CharacterDefinition; target: string } & Omit<CharacterModelProps, "action">) {
   const action = useSceneAnimationStore((s) => { const request = s.requests[target]; return request && !request.done ? request.animation : null; });
   const Model = character.model!;

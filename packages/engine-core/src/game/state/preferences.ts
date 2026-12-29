@@ -1,30 +1,27 @@
 import type { KeyValueStoragePort } from "./gameStatePersistence";
 
 export interface PreferencesOptions<T extends object> {
-  /** Clave de guardado, aparte de las partidas: cargar una no cambia las preferencias. */
+  /** Storage key, apart from the saved games: loading one does not change the preferences. */
   key: string;
   defaults: T;
-  /**
-   * Cómo se lee lo guardado de un campo; `undefined`, el valor por defecto. Sin ella, vale lo que sea del mismo tipo que el
-   * valor por defecto.
-   */
+  /** How to read what is stored of a field; `undefined`, the default. Without it, anything of the same type as the default will do. */
   read?: { [K in keyof T]?: (value: unknown) => T[K] | undefined };
 }
 
 export interface Preferences<T extends object> {
   readonly defaults: Readonly<T>;
-  /** Lo elegido. Se lee del almacén la primera vez que se pide. */
+  /** What has been chosen. It is read from the storage the first time it is asked for. */
   get(): Readonly<T>;
-  /** Cambia unos campos, los guarda y avisa. */
+  /** Changes some fields, stores them and tells the listeners. */
   set(change: Partial<T>): void;
-  /** Vuelve a los valores por defecto, salvo los campos de `keep`. */
+  /** Goes back to the defaults, except for the fields in `keep`. */
   reset(keep?: readonly (keyof T)[]): void;
   subscribe(listener: () => void): () => void;
 }
 
 /**
- * Preferencias de quien juega (idioma, subtítulos, tamaño del texto…). Un almacén vacío, roto, con campos de otra versión o que no
- * deja escribir no rompe nada: valen los valores por defecto, y lo que se elija dura lo que la página.
+ * Preferences of the player (language, subtitles, text size…). A storage that is empty, broken, with fields of another version or that cannot be
+ * written breaks nothing: the defaults hold, and what is chosen lasts as long as the page.
  */
 export function createPreferences<T extends object>(storage: KeyValueStoragePort, { key, defaults, read = {} }: PreferencesOptions<T>): Preferences<T> {
   const listeners = new Set<() => void>();
@@ -34,7 +31,7 @@ export function createPreferences<T extends object>(storage: KeyValueStoragePort
     try {
       const parsed: unknown = JSON.parse(storage.getItem(key) ?? "{}");
       if (typeof parsed === "object" && parsed !== null) found = parsed as Record<string, unknown>;
-    } catch { /* ilegible: los valores por defecto */ }
+    } catch { /* unreadable: the defaults */ }
     const out = { ...defaults };
     for (const field of Object.keys(defaults) as (keyof T & string)[]) {
       if (!Object.prototype.hasOwnProperty.call(found, field)) continue;
@@ -46,7 +43,7 @@ export function createPreferences<T extends object>(storage: KeyValueStoragePort
   };
   const write = (next: T) => {
     known = next;
-    try { storage.setItem(key, JSON.stringify(next)); } catch { /* sin sitio o sin permiso: duran lo que la página */ }
+    try { storage.setItem(key, JSON.stringify(next)); } catch { /* no room or no permission: they last as long as the page */ }
     for (const listener of [...listeners]) listener();
   };
   const get = () => (known ??= load());

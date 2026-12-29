@@ -1,13 +1,13 @@
 import { Cache, Texture, TextureLoader } from "three";
 
-/** Un paquete: los archivos de imagen tal cual, uno detrás de otro y en este orden. */
+/** A pack: the image files as they are, one after another and in this order. */
 export interface ImagePack {
   url: string;
-  /** Ruta con la que el contenido nombra cada imagen, y lo que ocupa (bytes). */
+  /** The path the content names each image with, and how much it takes (bytes). */
   files: readonly string[];
   sizes: readonly number[];
 }
-/** Lo mismo para guardarlo: `base` es el principio común de las rutas de `files`. */
+/** The same, to store it: `base` is the common beginning of the paths of `files`. */
 export interface ImagePackManifest {
   packs: readonly (ImagePack & { base?: string })[];
 }
@@ -15,10 +15,10 @@ export interface ImagePackManifest {
 const packs = new Map<string, { pack: ImagePack; start: number; end: number }>();
 const downloads = new Map<ImagePack, Promise<Uint8Array | null>>();
 const images = new Map<string, Promise<void>>();
-/** Índices pedidos que aún no han llegado: hasta entonces no se sabe qué va empaquetado. */
+/** Requested indexes that have not arrived yet: until then, what is packed is not known. */
 let indexes: Promise<unknown> | null = null;
 
-/** Declara paquetes: desde ahora, las imágenes que contienen se sacan de ellos en vez de pedirse sueltas. */
+/** Declares packs: from now on, the images they contain come out of them instead of being requested one by one. */
 export function registerImagePacks({ packs: list }: ImagePackManifest): void {
   for (const { base = "", ...entry } of list) {
     const pack: ImagePack = { ...entry, files: entry.files.map((file) => base + file) };
@@ -27,7 +27,7 @@ export function registerImagePacks({ packs: list }: ImagePackManifest): void {
   }
 }
 
-/** Descarga un índice de paquetes. Las imágenes que se pidan mientras tanto lo esperan. Si falla, todo se pide suelto. */
+/** Downloads an index of packs. The images asked for in the meantime wait for it. If it fails, everything is requested one by one. */
 export function loadImagePacks(manifestUrl: string): Promise<void> {
   const index = fetch(manifestUrl)
     .then((response) => (response.ok ? response.json() : null))
@@ -51,7 +51,7 @@ function download(pack: ImagePack): Promise<Uint8Array | null> {
   return bytes;
 }
 
-/** Como dirección `data:`: con cientos de imágenes pequeñas cuesta la tercera parte que un `Blob` para cada una. */
+/** As a `data:` address: with hundreds of small images it costs a third of a `Blob` for each. */
 function dataUrl(bytes: Uint8Array, name: string): string {
   let text = "";
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -68,12 +68,12 @@ async function open(url: string): Promise<void> {
     await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = dataUrl(bytes.subarray(entry.start, entry.end), url); });
     Cache.enabled = true;
     Cache.add(`image:${url}`, image);
-  } catch { /* se pedirá suelta */ }
+  } catch { /* it will be requested by itself */ }
 }
 
 /**
- * Si `url` va en un paquete, la deja en la caché de imágenes de three.js, de donde la toman sus cargadores. `null`: no
- * hay nada que esperar. Nunca rechaza: si el paquete falla, la imagen se pide suelta.
+ * If `url` is in a pack, it is left in the image cache of three.js, where its loaders take it from. `null`: there is nothing to wait for. Never
+ * rejects: if the pack fails, the image is requested by itself.
  */
 export function unpackImage(url: string): Promise<void> | null {
   if (indexes) return indexes.then(() => unpackImage(url) ?? undefined);
@@ -83,7 +83,7 @@ export function unpackImage(url: string): Promise<void> | null {
   return image;
 }
 
-/** El cargador de texturas del motor: como el de three.js, pero mira antes en los paquetes. */
+/** The texture loader of the engine: like that of three.js, but it looks in the packs first. */
 export class PackedTextureLoader extends TextureLoader {
   override load(url: string, onLoad?: (texture: Texture<HTMLImageElement>) => void, onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): Texture<HTMLImageElement> {
     const waiting = unpackImage(url);

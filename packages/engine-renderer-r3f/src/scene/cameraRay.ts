@@ -2,10 +2,9 @@ import type { Camera, Raycaster, Vector2 } from "three";
 import type { RootState } from "@react-three/fiber";
 
 /**
- * `raycaster.setFromCamera` que respeta el plano cercano negativo de la camara ortografica fija.
- * three pone el origen del rayo ortografico en el plano de la camara (z de vista 0), asi que no
- * toca lo que se ve por delante de ella (z de vista > 0, visible con `near` < 0): el suelo de la
- * franja inferior de la pantalla. Aqui el origen se lleva al plano cercano.
+ * `raycaster.setFromCamera` that respects the negative near plane of the fixed orthographic camera. three puts the origin of the orthographic ray on
+ * the plane of the camera (view z 0), so it does not touch what is seen in front of it (view z > 0, visible with `near` < 0): the floor of the lower
+ * strip of the screen. Here the origin is taken to the near plane.
  */
 export function setRayFromCamera(raycaster: Raycaster, pointer: Vector2, camera: Camera): void {
   raycaster.setFromCamera(pointer, camera);
@@ -16,13 +15,12 @@ export function setRayFromCamera(raycaster: Raycaster, pointer: Vector2, camera:
 }
 
 /**
- * Punto del evento en coordenadas normalizadas del canvas (-1..1).
- *  - Eventos del navegador (`isTrusted`): `offsetX/Y`, como R3F (lo que validan los smokes).
- *  - Eventos sintéticos (los clics que reenvía `useTouchMouseButtons`): su posición en pantalla
- *    (`clientX/Y`) dentro de la caja visible del canvas. Con el canvas escalado y desplazado por CSS
- *    (la ventana que sigue al personaje), Chrome en Android da a estos `offsetX/Y` que no casan con
- *    lo que se ve, y cada toque apuntaba al mismo sitio.
- * Sin `clientX` o sin caja, `offsetX/Y`.
+ * Point of the event in normalised coordinates of the canvas (-1..1).
+ * - Browser events (`isTrusted`): `offsetX/Y`, like R3F.
+ * - Synthetic events (the clicks `useTouchMouseButtons` sends): their position on the screen (`clientX/Y`) within the visible box of the canvas. With
+ *   the canvas scaled and shifted by CSS (the window that follows the character), Chrome on Android gives these an `offsetX/Y` that does not match
+ *   what is seen, and every tap aimed at the same place.
+ * Without `clientX` or without a box, `offsetX/Y`.
  */
 export function eventToNdc(
   event: { clientX?: number; clientY?: number; offsetX?: number; offsetY?: number; isTrusted?: boolean },
@@ -37,13 +35,13 @@ export function eventToNdc(
 }
 
 /**
- * `compute` de los eventos del Canvas con `setRayFromCamera` y el punto de `eventToNdc`. Se
- * instala en `onCreated`, porque el Canvas fija el suyo con `setEvents` antes de llamarlo.
+ * `compute` of the Canvas events with `setRayFromCamera` and the point of `eventToNdc`. It is installed in `onCreated`, because the Canvas sets its
+ * own with `setEvents` before calling it.
  */
 export function installSceneRayEvents(state: RootState): void {
   state.setEvents({
     compute: (event, s) => {
-      // La caja solo hace falta para los eventos sintéticos: a los del navegador no se les fuerza un layout.
+      // The box is only needed for synthetic events: those of the browser do not force a layout.
       const rect = (event as Event).isTrusted === false ? s.gl.domElement.getBoundingClientRect() : null;
       s.pointer.set(...eventToNdc(event as unknown as Parameters<typeof eventToNdc>[0], rect, s.size));
       setRayFromCamera(s.raycaster, s.pointer, s.camera);

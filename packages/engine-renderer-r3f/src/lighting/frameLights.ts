@@ -8,14 +8,13 @@ import { scoped, applyLightProfile } from "@pointclick-engine/engine-core/advanc
 import { selectLightsForQuality } from "./backgroundLights";
 import { getRuntimeLights } from "./runtimeLights";
 
-// Última lista de luces calculada. El fondo y el tinte de cada sprite piden la misma en el mismo
-// frame: se calcula una vez (20.11). La clave son referencias de los stores y valores escalares,
-// así que cambia en cuanto cambia el estado, el tiempo vivo, la cámara o la luz del jugador.
+// Last list of lights worked out. The background and the tint of each sprite ask for the same one on the same frame: it is worked out once. The key
+// is made of references of the stores and scalars, so it changes as soon as the state, the live time, the camera or the player's light do.
 const lastLights = scoped<{ key: unknown[]; lights: SceneLight[] } | null>(() => null);
 
 /**
- * Las luces del frame (`collectLights` con las emitidas por los planos vivos, `sceneEmittedLights`),
- * reutilizando el último resultado si nada de lo que las determina ha cambiado.
+ * The lights of the frame (`collectLights` with those emitted by the living planes, `sceneEmittedLights`), reusing the last result if nothing that
+ * decides them has changed.
  */
 export function lightsForFrame(
   lighting: SceneLighting,
@@ -34,7 +33,7 @@ export function lightsForFrame(
   const cache = lastLights.get();
   if (cache && cache.key.every((v, i) => v === key[i])) return cache.lights;
   const emitted = sceneEmittedLights(scene, ctx, timeMs, offset);
-  // Las del host (`setRuntimeLights`, ADR-0022) van con las emitidas: después de la del jugador.
+  // The host's (`setRuntimeLights`, ADR-0022) go with the emitted ones: after the player's.
   const authored = collectLights(lighting, ctx, quality, playerLight, timeMs, runtime.length ? [...runtime, ...emitted] : emitted);
   // Author-controlled lights keep priority; motes use only the remaining slots.
   const particles = particleLights(sampleSceneParticles(lighting.particles, timeMs));
@@ -43,7 +42,7 @@ export function lightsForFrame(
   return lights;
 }
 
-/** Olvida la última lista (tests). */
+/** Forgets the last list (tests). */
 export function resetFrameLights(): void {
   lastLights.set(null);
 }

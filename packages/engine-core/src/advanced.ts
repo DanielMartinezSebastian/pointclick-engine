@@ -1,4 +1,4 @@
-// Para escribir un renderer, un editor o portar un motor antiguo. Puede cambiar en cualquier versión menor.
+// For writing a renderer, an editor or a port of an old engine. It may change in any minor version.
 export {
   BODY_REST_HEIGHT, CLEAR_WEATHER, DEFAULT_AREA_SOFTNESS, DEFAULT_GLYPH_CHARSET, DEFAULT_GLYPH_COLOR, DEFAULT_SCENE_CAMERA,
   DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS, MAX_FLOOR_STEP, SPRITE_SHADOW_DEFAULTS, WALK_INTO_REACH, activeAtmospheres, activeGroundAreas,

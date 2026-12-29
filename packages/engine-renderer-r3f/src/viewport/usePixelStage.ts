@@ -7,51 +7,54 @@ import { useTouchMouseButtons, type PinchStep, type TouchMouseButtons } from "..
 import { createPixelCamera, type PixelCamera, type PixelCameraOptions, type PixelCameraTarget, type PixelCameraView } from "./pixelCamera";
 
 export interface PixelStageOptions extends Omit<PixelCameraOptions, "grid"> {
-  /** Columnas y filas de la sala, en píxeles del juego. */
+  /** Columns and rows of the room, in pixels of the game. */
   grid: [number, number];
-  /** Lo que mide un píxel del juego en el arte (px CSS de la sala sin ampliar). */
+  /** What a pixel of the game measures in the art (CSS px of the room without scaling). */
   pixel: [number, number];
-  /** Antes de medir el hueco, en cada fotograma. Si devuelve `false`, ese fotograma no se toca: React aún no ha cambiado de sala. */
+  /** Before measuring the space, on every frame. If it returns `false`, that frame is left alone: React has not changed room yet. */
   before?: (now: number) => boolean | void;
-  /** A quién seguir en este fotograma, con lo que se ve ahora. Sin nadie, la cámara se queda donde está. */
+  /** Who to follow on this frame, given what is seen now. With nobody, the camera stays where it is. */
   follow: (now: number, view: PixelCameraView | null) => PixelCameraTarget | undefined;
-  /** Lo que ha quedado a la vista, en cada fotograma: para colocar textos y mandos. */
+  /** What is left in sight, on every frame: to place texts and controls. */
   onView?: (view: PixelCameraView, space: { width: number; height: number; dpr: number }) => void;
-  /** Zoom de partida (1 cubre el hueco, 0 enseña la sala entera). Al cambiarlo, se va a él. */
+  /** Starting zoom (1 covers the space, 0 shows the whole room). When it changes, it goes there. */
   zoom?: number;
-  /** La rueda acerca y aleja hacia el puntero; también el pellizco de un touchpad. */
+  /** The wheel zooms in and out towards the pointer; the pinch of a touchpad does too. */
   wheel?: boolean;
-  /** Los gestos (`useTouchMouseButtons`): el arrastre y el pellizco los pone la ventana. `pinch: false` deja solo el arrastre. */
+  /** The gestures (`useTouchMouseButtons`): the window brings the drag and the pinch. `pinch: false` leaves only the drag. */
   touch?: Omit<NonNullable<Parameters<typeof useTouchMouseButtons>[1]>, "onDrag" | "onPinch"> & { pinch?: boolean };
-  /** Dónde se tocan, si no es en todo el hueco. */
+  /** Where they are touched, if it is not the whole space. */
   touchRef?: RefObject<HTMLElement | null>;
-  /** Se ha movido o acercado la vista con la mano. */
+  /** The view has been moved or zoomed by hand. */
   onMove?: () => void;
 }
 
 export interface PixelStage<Fit extends HTMLElement = HTMLDivElement, Room extends HTMLElement = HTMLDivElement> {
-  /** El hueco que hay para el juego. Puede llevar relleno: no cuenta. */
+  /** The space there is for the game. It may have padding: it does not count. */
   fitRef: RefObject<Fit | null>;
-  /** Opcional: un elemento que medirá lo que se ve, para colgar de él un marco. Lo centra quien lo pone. */
+  /** Optional: an element that will measure what is seen, to hang a frame from. Whoever puts it there centres it. */
   windowRef: RefObject<HTMLDivElement | null>;
-  /** La sala, con `roomStyle` y todo lo suyo dentro (el juego, los textos). Ha de poder salirse de su padre, que la recorta. */
+  /** The room, with `roomStyle` and everything of its own inside (the game, the texts). It has to be able to leave its parent, which cuts it. */
   roomRef: RefObject<Room | null>;
   roomStyle: CSSProperties;
   camera: PixelCamera;
-  /** Un píxel del juego en pantalla (px CSS). Cambia al terminar un gesto, no a cada paso. */
+  /** A pixel of the game on the screen (CSS px). It changes when a gesture ends, not at every step. */
   pixel: [number, number];
-  /** Pulsación larga en curso. */
+  /** Long press under way. */
   press: TouchMouseButtons["press"];
 }
 
-/** Cuánto acerca cada píxel de giro (el pellizco de un touchpad llega como rueda con Ctrl y gira mucho menos), y qué parte de lo pendiente se hace en cada fotograma. */
+/**
+ * How much each pixel of wheel zooms (the pinch of a touchpad arrives as a wheel with Ctrl and turns much less), and what part of what is pending is
+ * done on each frame.
+ */
 const WHEEL = 0.0016, WHEEL_PINCH = 0.01, WHEEL_EASE = 0.3, WHEEL_LINE_PX = 33, WHEEL_REST = 0.002;
 
 /**
- * La ventana de una sala de pixel art: la encaja en su hueco, sigue a alguien y se mueve con los dedos, el ratón y la rueda.
+ * The window of a pixel art room: it fits it in its space, follows someone, and moves with the fingers, the mouse and the wheel.
  *
- * La sala mide siempre lo mismo (`roomStyle`) y se amplía entera con `transform`. Si el lienzo cambiara de tamaño con el zoom se borraría y
- * se repintaría un fotograma tarde, y la imagen daría saltos. Tamaño y posición se escriben juntos y una vez por fotograma, sin pasar por React.
+ * The room always measures the same (`roomStyle`) and is scaled whole with `transform`. If the canvas changed size with the zoom it would be cleared
+ * and painted a frame late, and the picture would jump. Size and position are written together, once per frame, without going through React.
  */
 export function usePixelStage<Fit extends HTMLElement = HTMLDivElement, Room extends HTMLElement = HTMLDivElement>(options: PixelStageOptions): PixelStage<Fit, Room> {
   const { grid: [columns, rows], pixel: [pixelWidth, pixelHeight], maxZoom, holdMs, smoothing, deadZone, zoom, wheel = false, touch: { pinch = true, ...touch } = {}, touchRef } = options;
@@ -60,7 +63,7 @@ export function usePixelStage<Fit extends HTMLElement = HTMLDivElement, Room ext
   const camera = useMemo(() => createPixelCamera({ grid: [columns, rows], maxZoom, holdMs, smoothing, deadZone }), [columns, rows, maxZoom, holdMs, smoothing, deadZone]);
   const [pixel, setPixel] = useState<[number, number]>([0, 0]);
 
-  /** De la pantalla al hueco, sin su relleno. */
+  /** From the screen to the space, without its padding. */
   const inside = useCallback((x: number, y: number) => { const box = fitRef.current!.getBoundingClientRect(); return { x: x - box.left - padding.current.left, y: y - box.top - padding.current.top }; }, []);
   const onDrag = useCallback((dx: number, dy: number) => { camera.drag(dx, dy, performance.now()); latest.current.onMove?.(); }, [camera]);
   const onPinch = useCallback((step: PinchStep) => { if (!fitRef.current) return; camera.pinch({ ...step, ...inside(step.x, step.y) }, performance.now()); latest.current.onMove?.(); }, [camera, inside]);
@@ -71,7 +74,7 @@ export function usePixelStage<Fit extends HTMLElement = HTMLDivElement, Room ext
     const fit = fitRef.current;
     if (!fit || !wheel) return;
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault(); // tampoco el zoom de la página
+      e.preventDefault(); // nor the zoom of the page
       const turned = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : 1);
       turn.current = { left: turn.current.left - turned * (e.ctrlKey ? WHEEL_PINCH : WHEEL), ...inside(e.clientX, e.clientY) };
       latest.current.onMove?.();
@@ -104,7 +107,7 @@ export function usePixelStage<Fit extends HTMLElement = HTMLDivElement, Room ext
       const view = camera.view();
       if (!view) return;
       const frameOf = windowRef.current;
-      // Sin ventana propia, si la sala es más pequeña que el hueco va en el centro.
+      // Without a window of its own, a room smaller than the space goes in the middle.
       const device = (value: number) => Math.round(value * dpr) / dpr, moved = frameOf ? view.transform : `translate(${-device(view.x * view.pixel[0] - (width - view.width) / 2)}px, ${-device(view.y * view.pixel[1] - (height - view.height) / 2)}px) scale(${view.scale})`;
       const next = `${view.width} ${view.height} ${moved}`;
       if (next !== painted) {

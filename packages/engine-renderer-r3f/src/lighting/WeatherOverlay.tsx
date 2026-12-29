@@ -17,14 +17,14 @@ import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
 import { WEATHER_FRAGMENT, WEATHER_VERTEX } from "./weatherShader";
 
-/** Segundos que tarda el clima en fundirse a otra entrada (constante de tiempo del suavizado). */
+/** Seconds the weather takes to blend into another entry (time constant of the smoothing). */
 export const WEATHER_FADE_S = 1.5;
-/** Por encima del suelo y los planos de delante (10000), por debajo de los bocadillos (20000). */
+/** Above the floor and the planes in front (10000), below the bubbles (20000). */
 export const WEATHER_RENDER_ORDER = 10500;
-/** El tiempo del shader vuelve a 0 cada tantas horas para no perder precision en coma flotante. */
+/** The time of the shader goes back to 0 every so many hours so as not to lose floating point precision. */
 const TIME_WRAP_S = 4 * 3600;
 
-/** Octavas de la bruma y capas de precipitacion por calidad. */
+/** Octaves of the haze and layers of precipitation by quality. */
 export const WEATHER_DETAIL: Record<LightingQuality, { octaves: number; layers: number }> = {
   low: { octaves: 2, layers: 1 },
   medium: { octaves: 3, layers: 2 },
@@ -32,8 +32,8 @@ export const WEATHER_DETAIL: Record<LightingQuality, { octaves: number; layers: 
 };
 
 /**
- * Clima de la escena (`scene.weather`, ADR-0023): un solo quad a pantalla completa. Sin entradas no
- * monta nada. Funde de una entrada a otra y se apaga solo (sin dibujar) cuando el clima es despejado.
+ * Weather of the scene (`scene.weather`, ADR-0023): a single full-screen quad. Without entries it mounts nothing. It blends one entry into another
+ * and switches itself off (without drawing) when the weather is clear.
  */
 export function WeatherOverlay({ quality }: { quality: LightingQuality }) {
   const entries = useSceneStore((s) => s.scene.weather);
@@ -70,7 +70,7 @@ function WeatherQuad({ quality }: { quality: LightingQuality }) {
     if (!quad) return;
     const current = state.current;
     const target = weatherState(activeWeather(entries, getConditionContext()));
-    // Al cambiar de escena el clima no se funde desde el de la anterior: aparece como esta.
+    // On changing scene the weather does not blend from the previous one: it appears as it is.
     if (current.entries !== entries) { current.entries = entries; current.now = target; }
     else current.now = blendWeather(current.now, target, 1 - Math.exp(-Math.max(0, delta) / WEATHER_FADE_S));
     const w = current.now;

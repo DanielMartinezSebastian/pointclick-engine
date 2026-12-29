@@ -67,61 +67,61 @@ function calcStuck(
 }
 
 describe("useClickToMoveController — direction logic", () => {
-  it("sin ruta ni target devuelve vector cero", () => {
+  it("without a route or a target it returns a zero vector", () => {
     const dir = resolveDir([], null, 0, 0);
     expect(dir.horizontal).toBe(0);
     expect(dir.vertical).toBe(0);
   });
 
-  it("con target a la derecha produce horizontal positivo", () => {
+  it("with a target on the right it gives a positive horizontal", () => {
     const dir = resolveDir([], { x: 10, z: 0 }, 0, 0);
     expect(dir.horizontal).toBeGreaterThan(0);
     expect(dir.vertical).toBe(0);
   });
 
-  it("con target por delante (z+) produce vertical positivo", () => {
+  it("with a target in front (z+) it gives a positive vertical", () => {
     const dir = resolveDir([], { x: 0, z: 10 }, 0, 0);
     expect(dir.horizontal).toBe(0);
     expect(dir.vertical).toBeGreaterThan(0);
   });
 
-  it("vector normalizado — módulo máximo 1", () => {
+  it("normalised vector: length 1 at most", () => {
     const dir = resolveDir([], { x: 7, z: 7 }, 0, 0);
     const mag = Math.sqrt(dir.horizontal ** 2 + dir.vertical ** 2);
     expect(mag).toBeCloseTo(1, 3);
   });
 
-  it("cuando el player está dentro del arrivalThreshold devuelve snapToTarget", () => {
+  it("when the player is within arrivalThreshold it returns snapToTarget", () => {
     const cfg = { ...DEFAULT, arrivalThreshold: 0.5 };
     const dir = resolveDir([], { x: 0.3, z: 0 }, 0, 0, cfg);
     expect(dir.snapToTarget).toBeDefined();
     expect(dir.snapToTarget?.x).toBe(0.3);
   });
 
-  it("ruta con múltiples waypoints — avanza al siguiente cuando se llega al actual", () => {
+  it("a route with several waypoints: goes on to the next one on reaching the current one", () => {
     const route: MovementPoint[] = [{ x: 0, z: 0 }, { x: 5, z: 0 }];
-    // Ya está en el primero (dist < threshold) → debe avanzar al segundo
+    // Already at the first (dist < threshold): it has to go on to the second
     const dir = resolveDir(route, null, 0, 0);
     expect(dir.horizontal).toBeGreaterThan(0); // apunta hacia x=5
   });
 });
 
 describe("useClickToMoveController — stuck detection", () => {
-  it("no stuck cuando el player se mueve suficiente", () => {
+  it("not stuck when the player moves enough", () => {
     const result = calcStuck(0, 0, 0, 1, 0, 0.016);
     expect(result.stuck).toBe(false);
     expect(result.nextStuckMs).toBe(0);
   });
 
-  it("acumula stuckMs cuando el movimiento es menor que epsilon", () => {
+  it("adds up stuckMs when the movement is below epsilon", () => {
     const result = calcStuck(0, 0, 0, 0.001, 0, 0.016);
     expect(result.stuck).toBe(false);
     expect(result.nextStuckMs).toBeGreaterThan(0);
   });
 
-  it("reporta stuck cuando stuckMs supera el timeout", () => {
+  it("reports stuck when stuckMs goes over the timeout", () => {
     const cfg = { ...DEFAULT, stuckTimeoutMs: 100 };
-    // Simular frames acumulados: empieza con 90 ms ya acumulados
+    // Simulate accumulated frames: it starts with 90 ms already
     const result = calcStuck(90, 0, 0, 0.001, 0, 0.016, cfg); // +16 ms = 106 ms > 100
     expect(result.stuck).toBe(true);
   });
@@ -179,34 +179,34 @@ function resolveDirWithSlide(
 }
 
 describe("useClickToMoveController — slide assist", () => {
-  it("sin tiempo atascado la dirección apunta directamente al target", () => {
+  it("without time stuck the direction points straight at the target", () => {
     const dir = resolveDirWithSlide([], { x: 10, z: 0 }, 0, 0, 0);
     expect(dir.horizontal).toBeCloseTo(1, 3);
     expect(dir.vertical).toBeCloseTo(0, 3);
   });
 
-  it("con stuckMs < SLIDE_TRIGGER_MS la dirección es idéntica a la directa", () => {
+  it("with stuckMs < SLIDE_TRIGGER_MS the direction is the straight one", () => {
     const direct = resolveDirWithSlide([], { x: 5, z: 5 }, 0, 0, 0);
     const almostTrigger = resolveDirWithSlide([], { x: 5, z: 5 }, 0, 0, 100);
     expect(almostTrigger.horizontal).toBeCloseTo(direct.horizontal, 3);
     expect(almostTrigger.vertical).toBeCloseTo(direct.vertical, 3);
   });
 
-  it("con stuckMs >= SLIDE_TRIGGER_MS se añade componente perpendicular", () => {
+  it("with stuckMs >= SLIDE_TRIGGER_MS a perpendicular component is added", () => {
     // Target to the right (x+), perpendicular should be z-axis component
     const dir = resolveDirWithSlide([], { x: 10, z: 0 }, 0, 0, 200, 1);
     // Direction should deviate from pure horizontal
     expect(Math.abs(dir.vertical)).toBeGreaterThan(0);
   });
 
-  it("slideSign=-1 produce componente perpendicular opuesta", () => {
+  it("slideSign=-1 gives the opposite perpendicular component", () => {
     const pos = resolveDirWithSlide([], { x: 10, z: 0 }, 0, 0, 200, 1);
     const neg = resolveDirWithSlide([], { x: 10, z: 0 }, 0, 0, 200, -1);
     // The perpendicular components should have opposite signs
     expect(Math.sign(pos.vertical)).not.toBe(Math.sign(neg.vertical));
   });
 
-  it("la dirección resultante siempre tiene módulo <= 1", () => {
+  it("the resulting direction always has length <= 1", () => {
     for (const stuckMs of [0, 150, 300, 550]) {
       const dir = resolveDirWithSlide([], { x: 3, z: 7 }, 0, 0, stuckMs);
       const mag = Math.sqrt(dir.horizontal ** 2 + dir.vertical ** 2);
@@ -215,8 +215,8 @@ describe("useClickToMoveController — slide assist", () => {
   });
 });
 
-describe("pasarse del punto en un fotograma largo (passedTarget)", () => {
-  it("cuenta como llegado si lo que falta cambia de sentido; no si solo se acerca o va de lado", async () => {
+describe("going past the point on a long frame (passedTarget)", () => {
+  it("it counts as arrived if what is left changes direction; not if it only gets closer or goes sideways", async () => {
     const { passedTarget } = await import("../hooks/useClickToMoveController");
     expect(passedTarget({ x: 0, z: -1 }, { x: 0, z: 0.4 })).toBe(true);
     expect(passedTarget({ x: 1, z: 1 }, { x: -0.2, z: -0.1 })).toBe(true);
@@ -226,8 +226,8 @@ describe("pasarse del punto en un fotograma largo (passedTarget)", () => {
   });
 });
 
-describe("atasco independiente de los fps (stuckEpsilonFor)", () => {
-  it("a 60 fps o más, el umbral de siempre; a 5 fps, doce veces mayor (el mismo por segundo)", async () => {
+describe("stuck whatever the fps (stuckEpsilonFor)", () => {
+  it("at 60 fps or more, the usual threshold; at 5 fps, twelve times bigger (the same per second)", async () => {
     const { stuckEpsilonFor } = await import("../hooks/useClickToMoveController");
     expect(stuckEpsilonFor(0.015, 1 / 60)).toBeCloseTo(0.015, 9);
     expect(stuckEpsilonFor(0.015, 1 / 144)).toBeCloseTo(0.015, 9);

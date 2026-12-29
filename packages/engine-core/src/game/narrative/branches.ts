@@ -1,7 +1,7 @@
 import { evaluateCondition, type ConditionContext } from "./conditions";
 import type { Branch, Script } from "./actions";
 
-/** Guion de la primera rama que se cumple (sin `when` = siempre), o `null`. */
+/** Script of the first branch that holds (without `when` = always), or `null`. */
 export function pickBranch(branches: Branch[] | undefined, ctx: ConditionContext): Script | null {
   if (!Array.isArray(branches)) return null;
   for (const b of branches) {

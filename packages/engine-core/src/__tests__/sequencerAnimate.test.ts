@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("setPoses", () => {
-  it("pone, esconde y devuelve dibujos sin tocar los demás", () => {
+  it("places, hides and gives back drawings without touching the others", () => {
     const pose = { image: "/a.png", rect: [0, 0, 0.1, 0.1] as [number, number, number, number] }, state = getSceneAnimationState;
     state().setPoses({ player: pose, fish: null });
     state().setPoses({ fish: undefined, crate: pose });
@@ -28,7 +28,7 @@ describe("setPoses", () => {
 });
 
 describe("act.animate", () => {
-  it("anota la petición por objetivo y sigue sin esperar", async () => {
+  it("writes the request down by target and goes on without waiting", async () => {
     h = setup({ instantWalk: false });
     rt = h.rt;
     const run = rt.runScript([act.animate("globe", "spin"), act.setFlag("after")]);
@@ -38,7 +38,7 @@ describe("act.animate", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("con wait, el guion sigue cuando el renderer la marca como terminada", async () => {
+  it("with wait, the script goes on when the renderer marks it as finished", async () => {
     h = setup({ instantWalk: false });
     rt = h.rt;
     const run = rt.runScript([act.animate("player", "take", { wait: true }), act.setFlag("taken")]);
@@ -51,7 +51,7 @@ describe("act.animate", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("una petición nueva del mismo objetivo libera a quien esperaba la anterior", async () => {
+  it("a new request for the same target frees whoever was waiting for the previous one", async () => {
     h = setup({ instantWalk: false });
     rt = h.rt;
     const run = rt.runScript([act.animate("trevor", "talk", { wait: true }), act.setFlag("done")]);
@@ -62,7 +62,7 @@ describe("act.animate", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("sin renderer (instantWalk) no se bloquea", async () => {
+  it("without a renderer (instantWalk) it does not get stuck", async () => {
     h = setup({ instantWalk: true });
     rt = h.rt;
     const run = rt.runScript([act.animate("player", "take", { wait: true }), act.setFlag("taken")]);
@@ -71,7 +71,7 @@ describe("act.animate", () => {
     expect(await run.done).toBe("finished");
   });
 
-  it("validateContent reconoce la acción y los sprites de escena", () => {
+  it("validateContent recognises the action and the scene sprites", () => {
     const scene = makeScene("anim", {
       sprites: [{ id: "globe", animation: "still", animations: { still: { frames: [{ image: "/g.png", rect: [0, 0, 0.1, 0.1] }] } } }],
       hotspots: [{ id: "globe-spot", label: "globe", position: [0, 0, 0], halfSize: [1, 1, 1], verbs: { use: [{ do: [act.animate("globe", "spin", { wait: true })] }] } }],
@@ -81,7 +81,7 @@ describe("act.animate", () => {
 });
 
 describe("act.npcWalkTo", () => {
-  it("con wait, el guion sigue cuando el renderer marca la llegada; null vuelve a seguir sin esperar", async () => {
+  it("with wait, the script goes on when the renderer marks the arrival; null goes back to following without waiting", async () => {
     h = setup({ instantWalk: false });
     rt = h.rt;
     const run = rt.runScript([act.npcWalkTo("joey", [1, 0, 2], { wait: true }), act.setFlag("there"), act.npcWalkTo("joey", null), act.setFlag("back")]);
@@ -98,7 +98,7 @@ describe("act.npcWalkTo", () => {
 });
 
 describe("act.face", () => {
-  it("anota la orientación del jugador sin esperar", async () => {
+  it("writes down which way the player faces, without waiting", async () => {
     h = setup({ instantWalk: false });
     rt = h.rt;
     const run = rt.runScript([act.face("east"), act.setFlag("turned")]);

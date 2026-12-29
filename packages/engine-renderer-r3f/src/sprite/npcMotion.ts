@@ -1,6 +1,6 @@
 import type { GameVec3, NpcFacing } from "@pointclick-engine/engine-core";
 
-/** Paso de un NPC; limita las pausas largas y conserva la orientación en reposo. */
+/** A step of an NPC; it limits long pauses and keeps the facing at rest. */
 export function stepNpcMotion(
   position: GameVec3, target: GameVec3, delta: number, speed: number,
   stopAt: number, facing: NpcFacing,

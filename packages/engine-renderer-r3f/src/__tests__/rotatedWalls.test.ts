@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { Object3D, Vector3 } from "three";
 import { findPath, type GameSceneWall } from "@pointclick-engine/engine-core";
 
-// Un muro girado se pinta y choca con el giro de three (`rotation={[0, rotationY, 0]}` en
-// SceneWalls). findPath debe verlo en el mismo sitio: antes lo reflejaba respecto a su eje.
+// A turned wall is painted and collides with three's turn (`rotation={[0, rotationY, 0]}` in SceneWalls). findPath has to see it in the same place:
+// it used to mirror it around its axis.
 const ANGLE = Math.PI / 4;
 const wall: GameSceneWall = { position: [0, 0, 0], halfSize: [3, 1, 0.25], rotationY: ANGLE };
 const bounds = { minX: -6, maxX: 6, minZ: -6, maxZ: 6 };
 
-/** Coordenadas locales de three del punto (x, z) respecto al muro. */
+/** Local coordinates, as in three, of the point (x, z) relative to the wall. */
 function threeLocal(x: number, z: number) {
   const object = new Object3D();
   object.position.set(...wall.position);
@@ -17,18 +17,18 @@ function threeLocal(x: number, z: number) {
   return object.worldToLocal(new Vector3(x, 0, z));
 }
 
-describe("muros girados en findPath (mismo giro que three)", () => {
-  it("el punto (1.5, -1.5) cae dentro del muro para three", () => {
+describe("turned walls in findPath (the same turn as three)", () => {
+  it("the point (1.5, -1.5) falls inside the wall for three", () => {
     const local = threeLocal(1.5, -1.5);
     expect(Math.abs(local.x)).toBeLessThan(3);
     expect(Math.abs(local.z)).toBeLessThan(0.25);
   });
 
-  it("un camino que cruza el muro de three por ese punto lo rodea", () => {
+  it("a route that crosses three's wall at that point goes around it", () => {
     const start = { x: 0.5, z: -2.5 };
     const goal = { x: 2.5, z: -0.5 };
     const route = findPath({ start, goal, bounds, walls: [wall], interactions: [] })!;
-    // Con el giro reflejado, el muro estaba en la otra diagonal y el camino iba recto.
+    // With the turn mirrored, the wall was on the other diagonal and the route went straight.
     expect(route.length).toBeGreaterThan(1);
     const points = [start, ...route];
     for (let i = 1; i < points.length; i++) {
@@ -41,8 +41,8 @@ describe("muros girados en findPath (mismo giro que three)", () => {
     }
   });
 
-  it("la otra diagonal, donde findPath lo ponía antes, queda libre", () => {
-    // Cruza la diagonal x = z por (1.5, 1.5), lejos del muro de three (z = -x).
+  it("the other diagonal, where findPath used to put it, is free", () => {
+    // It crosses the diagonal x = z at (1.5, 1.5), far from three's wall (z = -x).
     const route = findPath({ start: { x: 0.5, z: 2.5 }, goal: { x: 2.5, z: 0.5 }, bounds, walls: [wall], interactions: [] });
     expect(route).toEqual([{ x: 2.5, z: 0.5 }]);
   });

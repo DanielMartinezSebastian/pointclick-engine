@@ -1,22 +1,22 @@
 import { audioSource } from "./preloadAudio";
 
-/** Índice de un banco: por bloque, su archivo y las frases que lleva, en orden, con lo que ocupa cada una (bytes). */
+/** Index of a bank: for each block, its file and the phrases it holds, in order, with how much each one takes (bytes). */
 export type VoiceBankIndex = Record<string, readonly [file: string, lines: readonly (readonly [id: number, bytes: number])[]]>;
 
 export interface VoiceBank {
-  /** Hay voz para esa frase (falso hasta que llega el índice). */
+  /** There is a voice for that phrase (false until the index arrives). */
   has(id: number): boolean;
-  /** Archivos donde están esas frases, sin repetir y en su orden: para adelantarlos con `preloadAudio` o `sceneAhead`. */
+  /** Files where those phrases are, without repeating and in their order: to load them ahead with `preloadAudio` or `sceneAhead`. */
   urls(ids: readonly number[]): string[];
-  /** La grabación de una frase; null si no la hay o no se ha podido descargar. */
+  /** The recording of a phrase; null if there is none or it could not be downloaded. */
   line(id: number): Promise<Blob | null>;
-  /** El índice ha llegado (o ha fallado: entonces no hay voces). */
+  /** The index has arrived (or failed: then there are no voices). */
   ready: Promise<void>;
 }
 
 /**
- * Voces de un juego en unos pocos archivos: cada uno junta las frases seguidas, que suelen ser de la misma
- * conversación. Una aventura tiene miles, y pedirlas de una en una retrasaría cada respuesta.
+ * The voices of a game in a few files: each one holds consecutive phrases, which tend to belong to the same conversation. An adventure has thousands,
+ * and asking for them one by one would delay every answer.
  */
 export function createVoiceBank(indexUrl: string, type = "audio/mpeg"): VoiceBank {
   const folder = indexUrl.slice(0, indexUrl.lastIndexOf("/") + 1);
@@ -36,7 +36,7 @@ export function createVoiceBank(indexUrl: string, type = "audio/mpeg"): VoiceBan
     if (!data) {
       data = fetch(audioSource(url)).then((response) => (response.ok ? response.arrayBuffer() : null)).catch(() => null);
       blocks.set(url, data);
-      // Un fallo de red no deja muda la conversación entera: la próxima frase lo vuelve a intentar.
+      // A network failure does not leave the whole conversation mute: the next phrase tries again.
       void data.then((bytes) => { if (!bytes) blocks.delete(url); });
     }
     return data;

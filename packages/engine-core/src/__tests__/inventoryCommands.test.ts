@@ -92,7 +92,7 @@ const placed = (over: Partial<PlacedSceneItem> = {}): PlacedSceneItem => ({
 });
 
 describe("inventory:pickup", () => {
-  it("recoge el primer item colocado de la escena actual", () => {
+  it("picks up the first item placed in the current scene", () => {
     getPlacedItemsState().addItem(placed());
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key" });
     expect(getPlacedItemsState().items).toEqual([]);
@@ -100,7 +100,7 @@ describe("inventory:pickup", () => {
     expect(events).toEqual([{ type: "item:pickedUp", itemId: "ic-key", quantity: 1 }]);
   });
 
-  it("ignora los items colocados en otra escena", () => {
+  it("ignores the items placed in another scene", () => {
     getPlacedItemsState().addItem(placed({ sceneId: "ic-b" }));
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key" });
     expect(getPlacedItemsState().items).toHaveLength(1);
@@ -109,7 +109,7 @@ describe("inventory:pickup", () => {
     ]);
   });
 
-  it("con placedItemId recoge ese concreto", () => {
+  it("with placedItemId it picks up that very one", () => {
     getPlacedItemsState().addItem(placed({ id: "p1" }));
     getPlacedItemsState().addItem(placed({ id: "p2" }));
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key", placedItemId: "p2" });
@@ -117,7 +117,7 @@ describe("inventory:pickup", () => {
     expect(getInventoryState().slots[0]?.quantity).toBe(1);
   });
 
-  it("bloqueado: no cambia nada y emite pickupFailed blocked", () => {
+  it("blocked: changes nothing and emits pickupFailed blocked", () => {
     getPlacedItemsState().addItem(placed({ canPickup: false }));
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key" });
     expect(getPlacedItemsState().items).toHaveLength(1);
@@ -127,7 +127,7 @@ describe("inventory:pickup", () => {
     ]);
   });
 
-  it("inventario lleno: no cambia nada y emite pickupFailed full", () => {
+  it("full inventory: changes nothing and emits pickupFailed full", () => {
     for (let i = 0; i < 9; i++) {
       getInventoryState().addItem({ id: `filler-${i}`, name: "f", spriteUrl: "/f.png" });
     }
@@ -137,13 +137,13 @@ describe("inventory:pickup", () => {
     expect(events).toEqual([{ type: "inventory:pickupFailed", itemId: "ic-key", reason: "full" }]);
   });
 
-  it("inexistente: pickupFailed not-found", () => {
+  it("missing: pickupFailed not-found", () => {
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key" });
     rt.executeCommand({ type: "inventory:pickup", itemId: "ic-key", placedItemId: "ghost" });
     expect(events.map((e) => (e as { reason: string }).reason)).toEqual(["not-found", "not-found"]);
   });
 
-  it("item no registrado: pickupFailed unknown-item", () => {
+  it("unregistered item: pickupFailed unknown-item", () => {
     getPlacedItemsState().addItem(placed({ itemId: "mystery" }));
     rt.executeCommand({ type: "inventory:pickup", itemId: "mystery" });
     expect(events).toEqual([
@@ -153,7 +153,7 @@ describe("inventory:pickup", () => {
 });
 
 describe("inventory:drop", () => {
-  it("place: quita del slot y coloca el item en la escena activa", () => {
+  it("place: takes it from the slot and places the item in the active scene", () => {
     give("ic-key");
     rt.executeCommand({
       type: "inventory:drop",
@@ -174,7 +174,7 @@ describe("inventory:drop", () => {
     ]);
   });
 
-  it("place y luego pickup cierran el ciclo", () => {
+  it("place and then pickup close the circle", () => {
     give("ic-key");
     rt.executeCommand({
       type: "inventory:drop",
@@ -187,7 +187,7 @@ describe("inventory:drop", () => {
     expect(getPlacedItemsState().items).toEqual([]);
   });
 
-  it("consume: quita del slot sin colocar", () => {
+  it("consume: takes it from the slot without placing it", () => {
     give("ic-coin");
     rt.executeCommand({
       type: "inventory:drop",
@@ -202,7 +202,7 @@ describe("inventory:drop", () => {
     ]);
   });
 
-  it("consume solo quita una unidad de un stack", () => {
+  it("consume only takes one unit of a stack", () => {
     give("ic-coin");
     give("ic-coin");
     rt.executeCommand({
@@ -214,7 +214,7 @@ describe("inventory:drop", () => {
     expect(getInventoryState().slots[0]?.quantity).toBe(1);
   });
 
-  it("return: la regla por defecto devuelve el item sin cambios", () => {
+  it("return: the default rule gives the item back unchanged", () => {
     give("ic-gem");
     rt.executeCommand({
       type: "inventory:drop",
@@ -228,7 +228,7 @@ describe("inventory:drop", () => {
     ]);
   });
 
-  it("rule-miss (regla invalida) se trata como return, sin cambios", () => {
+  it("rule-miss (an invalid rule) is treated as return, without changes", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     give("ic-bad");
     rt.executeCommand({
@@ -242,14 +242,14 @@ describe("inventory:drop", () => {
     expect(events).toMatchObject([{ type: "item:dropped", outcome: "return" }]);
   });
 
-  it("sin destino: return sin cambios ni interactionId", () => {
+  it("without a target: return, without changes or interactionId", () => {
     give("ic-key");
     rt.executeCommand({ type: "inventory:drop", itemId: "ic-key", slotIndex: 0 });
     expect(slotOf("ic-key")).toBe(0);
     expect(events).toEqual([{ type: "item:dropped", itemId: "ic-key", outcome: "return" }]);
   });
 
-  it("interaccion inexistente o slot que no contiene el item: return", () => {
+  it("a missing interaction or a slot that does not hold the item: return", () => {
     give("ic-key");
     rt.executeCommand({
       type: "inventory:drop",
@@ -267,7 +267,7 @@ describe("inventory:drop", () => {
     expect(events.map((e) => (e as { outcome: string }).outcome)).toEqual(["return", "return"]);
   });
 
-  it("sobre un hotspot equivale a hotspot:interact useItem", async () => {
+  it("on a hotspot it is the same as hotspot:interact useItem", async () => {
     give("ic-coin");
     rt.executeCommand({
       type: "inventory:drop",
@@ -280,11 +280,11 @@ describe("inventory:drop", () => {
     expect(events).toEqual([
       { type: "hotspot:interacted", hotspotId: "altar", verb: "useItem", itemId: "ic-coin" },
     ]);
-    // El guion decide: sin removeItem el item sigue en el inventario.
+    // The script decides: without removeItem the item stays in the inventory.
     expect(slotOf("ic-coin")).toBe(0);
   });
 
-  it("place con canPickup false deja el item fijo y el pickup falla blocked", () => {
+  it("place with canPickup false leaves the item fixed, and picking it up fails with blocked", () => {
     give("ic-fixed");
     rt.executeCommand({
       type: "inventory:drop",

@@ -1,8 +1,8 @@
-/** Sonidos ya descargados: su dirección en memoria. */
+/** Sounds already downloaded: their address in memory. */
 const ready = new Map<string, string>();
 const pending = new Map<string, Promise<void>>();
 
-/** De dónde tocar `url`: la copia ya descargada o, si no la hay, la propia ruta. */
+/** Where to play `url` from: the copy already downloaded or, without one, the path itself. */
 export const audioSource = (url: string): string => ready.get(url) ?? url;
 
 function download(url: string): Promise<void> {
@@ -18,8 +18,8 @@ function download(url: string): Promise<void> {
 }
 
 /**
- * Descarga música y sonidos por adelantado, de dos en dos y en el orden dado, para no quitarle la red a lo que se ve.
- * Se oyen sin espera quien pida su dirección a `audioSource`. Al cortar `signal` no empieza ninguno más. Nunca rechaza.
+ * Downloads music and sounds ahead, two at a time and in the given order, so as not to take the network from what is seen. Whoever asks `audioSource`
+ * for their address hears them without a wait. Once `signal` is aborted no more are started. Never rejects.
  */
 export async function preloadAudio(urls: readonly string[], signal?: AbortSignal): Promise<void> {
   if (typeof window === "undefined") return;

@@ -70,8 +70,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("hotspot:interact por verbo", () => {
-  it("look ejecuta su guion y emite interacted", async () => {
+describe("hotspot:interact by verb", () => {
+  it("look runs its script and emits interacted", async () => {
     start([hs("door", { verbs: { look: [otherwise(act.emit("looked"))] } })]);
     await interact("door", "look");
     expect(customNames()).toEqual(["looked"]);
@@ -80,19 +80,19 @@ describe("hotspot:interact por verbo", () => {
     ]);
   });
 
-  it("use ejecuta su guion", async () => {
+  it("use runs its script", async () => {
     start([hs("lever", { verbs: { use: [otherwise(act.setFlag("pulled"))] } })]);
     await interact("lever", "use");
     expect(getWorldState().flags.pulled).toBe(true);
   });
 
-  it("talk ejecuta su guion", async () => {
+  it("talk runs its script", async () => {
     start([hs("npc", { verbs: { talk: [otherwise(act.emit("talked"))] } })]);
     await interact("npc", "talk");
     expect(customNames()).toEqual(["talked"]);
   });
 
-  it("un say del guion muestra el dialogo", async () => {
+  it("a say of the script shows the line", async () => {
     start([hs("sign", { verbs: { look: [otherwise(act.say("sign.text"))] } })]);
     await interact("sign", "look");
     expect(useDialogStore.getState().visible).toBe(true);
@@ -101,7 +101,7 @@ describe("hotspot:interact por verbo", () => {
     await flush();
   });
 
-  it("el guion solo ejecuta el verbo pedido", async () => {
+  it("the script only runs the verb asked for", async () => {
     start([
       hs("x", {
         verbs: { look: [otherwise(act.emit("look"))], use: [otherwise(act.emit("use"))] },
@@ -112,14 +112,14 @@ describe("hotspot:interact por verbo", () => {
   });
 });
 
-describe("ramas", () => {
+describe("branches", () => {
   const h = hs("chest", {
     verbs: {
       look: [branch(cond.flag("opened"), act.emit("open")), otherwise(act.emit("closed"))],
     },
   });
 
-  it("elige la rama condicionada o el otherwise", async () => {
+  it("picks the conditional branch or otherwise", async () => {
     start([h]);
     await interact("chest", "look");
     getWorldState().setFlag("opened", true);
@@ -127,7 +127,7 @@ describe("ramas", () => {
     expect(customNames()).toEqual(["closed", "open"]);
   });
 
-  it("el guion pone un flag que cambia la rama de la siguiente interaccion", async () => {
+  it("the script sets a flag that changes the branch of the next interaction", async () => {
     start([
       hs("bell", {
         verbs: {
@@ -143,7 +143,7 @@ describe("ramas", () => {
     expect(customNames()).toEqual(["first", "again"]);
   });
 
-  it("sin rama aplicable emite noAction no-rule y no corre guion", async () => {
+  it("without a branch that holds it emits noAction no-rule and runs no script", async () => {
     start([hs("gate", { verbs: { look: [branch(cond.flag("never"), act.emit("x"))] } })], {
       record: ["hotspot:interacted", "hotspot:noAction", "script:started"],
     });
@@ -153,13 +153,13 @@ describe("ramas", () => {
     ]);
   });
 
-  it("verbo sin definir -> no-rule", async () => {
+  it("undefined verb -> no-rule", async () => {
     start([hs("g", { verbs: { look: [otherwise()] } })]);
     await interact("g", "talk");
     expect(ofType("hotspot:noAction")).toMatchObject([{ reason: "no-rule", verb: "talk" }]);
   });
 
-  it("una rama con guion vacio cuenta como aplicable", async () => {
+  it("a branch with an empty script counts as one that holds", async () => {
     start([hs("g", { verbs: { look: [otherwise()] } })]);
     await interact("g", "look");
     expect(ofType("hotspot:interacted")).toHaveLength(1);
@@ -167,8 +167,8 @@ describe("ramas", () => {
   });
 });
 
-describe("visibleWhen y noAction", () => {
-  it("not-found si el hotspot no existe", async () => {
+describe("visibleWhen and noAction", () => {
+  it("not-found if the hotspot does not exist", async () => {
     start([hs("a")]);
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await interact("nope", "look");
@@ -177,14 +177,14 @@ describe("visibleWhen y noAction", () => {
     ]);
   });
 
-  it("not-found en una escena sin hotspots", async () => {
+  it("not-found in a scene without hotspots", async () => {
     start([]);
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await interact("a", "look");
     expect(ofType("hotspot:noAction")).toMatchObject([{ reason: "not-found" }]);
   });
 
-  it("hidden si visibleWhen no se cumple; visible cuando se cumple", async () => {
+  it("hidden if visibleWhen does not hold; visible when it does", async () => {
     start([
       hs("secret", {
         visibleWhen: cond.flag("found"),
@@ -199,7 +199,7 @@ describe("visibleWhen y noAction", () => {
     expect(customNames()).toEqual(["seen"]);
   });
 
-  it("missing-item si useItem sin itemId o con el item ausente", async () => {
+  it("missing-item for useItem without itemId or with the item missing", async () => {
     start([hs("lock", { useItemDefault: [otherwise(act.emit("x"))] })]);
     await interact("lock", "useItem", "hs-key");
     await interact("lock", "useItem");
@@ -221,7 +221,7 @@ describe("useItem", () => {
     useItemDefault: [otherwise(act.emit("nope"))],
   });
 
-  it("usa la regla propia del item y el guion consume el item", async () => {
+  it("uses the item's own rule and the script consumes the item", async () => {
     start([lock]);
     giveInv("hs-key");
     await interact("lock", "useItem", "hs-key");
@@ -233,7 +233,7 @@ describe("useItem", () => {
     ]);
   });
 
-  it("cae a useItemDefault sin regla propia, y el item no se consume solo", async () => {
+  it("falls back to useItemDefault without a rule of its own, and the item is not consumed by itself", async () => {
     start([lock]);
     giveInv("hs-coin");
     await interact("lock", "useItem", "hs-coin");
@@ -241,7 +241,7 @@ describe("useItem", () => {
     expect(getInventoryState().slots.some((s) => s?.id === "hs-coin")).toBe(true);
   });
 
-  it("sin regla ni default -> no-rule", async () => {
+  it("without a rule or a default -> no-rule", async () => {
     start([hs("lock", { useItem: { "hs-key": [otherwise()] } })]);
     giveInv("hs-coin");
     await interact("lock", "useItem", "hs-coin");
@@ -250,7 +250,7 @@ describe("useItem", () => {
 });
 
 describe("approach", () => {
-  it("camina al punto antes de actuar", async () => {
+  it("walks to the point before acting", async () => {
     start([hs("d", { approach: [3, 0, 3], verbs: { look: [otherwise(act.emit("acted"))] } })], {
       record: ["custom", "player:walkCompleted"],
     });
@@ -259,7 +259,7 @@ describe("approach", () => {
     expect(getSceneState().playerPosition).toEqual([3, 0, 3]);
   });
 
-  it("sin approach actua desde donde esta", async () => {
+  it("without approach it acts from where it is", async () => {
     start([hs("d", { verbs: { look: [otherwise(act.emit("acted"))] } })], {
       record: ["custom", "player:walkCompleted"],
     });
@@ -267,7 +267,7 @@ describe("approach", () => {
     expect(events.map((e) => e.type)).toEqual(["custom"]);
   });
 
-  it("si la caminata se aborta el guion sigue", async () => {
+  it("if the walk is aborted the script goes on", async () => {
     start([hs("d", { approach: [3, 0, 3], verbs: { look: [otherwise(act.emit("acted"))] } })], {
       blocked: true,
     });
@@ -283,7 +283,7 @@ describe("getDefaultVerb / getAvailableVerbs", () => {
   });
   const ctx = () => getConditionContext();
 
-  it("prefiere talk, luego use, luego look", () => {
+  it("prefers talk, then use, then look", () => {
     start([]);
     expect(getDefaultVerb(all, ctx())).toBe("talk");
     expect(
@@ -292,7 +292,7 @@ describe("getDefaultVerb / getAvailableVerbs", () => {
     expect(getDefaultVerb(hs("c", { verbs: { look: [otherwise()] } }), ctx())).toBe("look");
   });
 
-  it("devuelve null sin verbos aplicables", () => {
+  it("returns null without verbs that apply", () => {
     start([]);
     expect(getDefaultVerb(hs("n"), ctx())).toBeNull();
     expect(
@@ -300,7 +300,7 @@ describe("getDefaultVerb / getAvailableVerbs", () => {
     ).toBeNull();
   });
 
-  it("solo cuenta verbos con rama aplicable en ese contexto", () => {
+  it("only counts verbs with a branch that holds in that context", () => {
     start([]);
     const h = hs("m", {
       verbs: { talk: [branch(cond.flag("met"), act.emit("hi"))], look: [otherwise()] },
@@ -312,19 +312,19 @@ describe("getDefaultVerb / getAvailableVerbs", () => {
     expect(getDefaultVerb(h, ctx())).toBe("talk");
   });
 
-  it("getAvailableVerbs sigue el orden talk, use, look", () => {
+  it("getAvailableVerbs follows the order talk, use, look", () => {
     start([]);
     expect(getAvailableVerbs(all, ctx())).toEqual(["talk", "use", "look"]);
   });
 });
 
-describe("escenas", () => {
-  it("toRuntimeScene conserva hotspots", () => {
+describe("scenes", () => {
+  it("toRuntimeScene keeps hotspots", () => {
     const hotspots = [hs("a")];
     expect(toRuntimeScene(makeScene("s", { hotspots })).hotspots).toBe(hotspots);
   });
 
-  it("la escena activa los lleva; una escena sin hotspots no cambia", () => {
+  it("the active scene has them; a scene without hotspots does not change", () => {
     start([hs("a")]);
     expect(getSceneState().scene.hotspots?.map((h) => h.id)).toEqual(["a"]);
     expect(toRuntimeScene(makeScene("plain")).hotspots).toBeUndefined();

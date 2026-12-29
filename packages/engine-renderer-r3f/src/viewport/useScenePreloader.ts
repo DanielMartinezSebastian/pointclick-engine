@@ -8,30 +8,30 @@ import { preloadImages, reachableSceneIds, sceneAssetUrls } from "../scene/scene
 import type { CharacterDefinition } from "../sprite/character";
 import { characterFrameUrls, loadCharacterTextures } from "../sprite/characterTextures";
 
-/** Lo que puede hacer falta pronto desde una escena y no está escrito en ella (lo lanza el código del juego). */
+/** What may be needed soon from a scene and is not written in it (the game's code launches it). */
 export interface SceneAhead {
-  /** Otras escenas a las que se puede ir. */
+  /** Other scenes one can go to. */
   scenes?: readonly string[];
-  /** Música y sonidos, de más a menos urgente. Los aprovecha un puerto de audio que use `audioSource`. */
+  /** Music and sounds, from most to least urgent. An audio port that uses `audioSource` makes the most of them. */
   audio?: readonly string[];
 }
 
 export interface ScenePreloaderOptions {
   characters?: Record<string, CharacterDefinition>;
   player?: CharacterDefinition;
-  /** Otros aspectos que puede tomar el jugador en cada escena (otro traje, agachado): quedan listos para cambiar sin esperas. */
+  /** Other looks the player can take in each scene (other clothes, crouching): they are left ready to change without a wait. */
   playerVariants?: Record<string, readonly CharacterDefinition[]>;
-  /** Qué más conviene adelantar desde una escena. */
+  /** What else is worth loading ahead from a scene. */
   sceneAhead?: (sceneId: string) => SceneAhead;
-  /** Escena por id (las vecinas); por defecto, las registradas en el runtime. */
+  /** Scene by id (the neighbours); by default, those registered in the runtime. */
   resolveScene: (id: string) => GameScene | null;
-  /** La escena `sceneId` tiene todas sus imágenes descargadas y decodificadas. */
+  /** The scene `sceneId` has all its images downloaded and decoded. */
   onReady: (sceneId: string) => void;
 }
 
 /**
- * Descarga y decodifica todo lo que se ve de una escena: sus imágenes, sus NPCs y el jugador. Se puede llamar antes de
- * montar el juego (en un menú o una introducción): lo ya cargado no se vuelve a pedir. Nunca rechaza.
+ * Downloads and decodes everything that is seen of a scene: its images, its NPCs and the player. It can be called before mounting the game (in a menu
+ * or an introduction): what has loaded is not asked for again. Never rejects.
  */
 export async function preloadScene(scene: GameScene, { characters, player }: Pick<ScenePreloaderOptions, "characters" | "player"> = {}): Promise<void> {
   await preloadImages(sceneAssetUrls(scene, characters, player));
@@ -39,14 +39,13 @@ export async function preloadScene(scene: GameScene, { characters, player }: Pic
   await loadCharacterTextures(shown.flatMap(characterFrameUrls));
 }
 
-/** Tras la escena actual, cuánto se espera antes de precargar las vecinas (deja libre el arranque). */
+/** After the current scene, how long to wait before loading its neighbours (it leaves the start clear). */
 const NEIGHBOR_DELAY_MS = 300;
 
 /**
- * Precarga de escenas: al entrar en una, descarga y decodifica todas sus imágenes (fondo, planos, sprites y
- * personajes de sus NPCs) y avisa con `onReady`. Después, en segundo plano, hace lo mismo con las escenas a las que se
- * puede ir desde ella (`reachableSceneIds` y `sceneAhead`), para que el siguiente cambio sea casi inmediato, y al final
- * el audio.
+ * Loading scenes ahead: on entering one, it downloads and decodes all its images (background, planes, sprites and characters of its NPCs) and tells
+ * with `onReady`. Then, in the background, it does the same with the scenes one can go to from it (`reachableSceneIds` and `sceneAhead`), so that the
+ * next change is almost immediate, and the audio last.
  */
 export function useScenePreloader({ characters, player, playerVariants, sceneAhead, resolveScene, onReady }: ScenePreloaderOptions): void {
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -59,7 +58,7 @@ export function useScenePreloader({ characters, player, playerVariants, sceneAhe
     let timer: ReturnType<typeof setTimeout> | null = null;
     const { characters: chars, player: me } = options.current;
     const scene = useSceneStore.getState().scene;
-    // Primero lo que se va a ver; los demás aspectos, enseguida pero sin retrasar la entrada.
+    // First what is going to be seen; the other looks, right afterwards but without delaying the entrance.
     const looks = (id: string) => loadCharacterTextures((options.current.playerVariants?.[id] ?? []).flatMap(characterFrameUrls));
     void preloadScene(scene, { characters: chars, player: me }).then(bindGame(() => {
       if (leave.signal.aborted) return;

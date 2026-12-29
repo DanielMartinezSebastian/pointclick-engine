@@ -1,7 +1,7 @@
 import { create } from "./createStore";
 import type { GameVec3, NpcFacing } from "../types";
 
-/** Presentación de NPCs dirigidos por el reloj del runtime, también fuera de pantalla. */
+/** How the NPCs driven by the clock of the runtime look, off-screen too. */
 export interface NpcMotionState {
   position: GameVec3;
   facing: NpcFacing;

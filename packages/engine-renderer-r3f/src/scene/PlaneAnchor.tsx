@@ -8,9 +8,8 @@ import { useFrame } from "../game";
 import { getCameraFollowOffset, planeWorldOffset } from "./cameraFollow";
 
 /**
- * Grupo en `position` que, si `plane` es un plano de la escena, se desplaza cada frame con su
- * parallax (`planeWorldOffset`). Asi un hotspot o un item de un plano sigue a su imagen y el
- * clic cae donde se ve. Sin `plane`, un grupo quieto.
+ * A group at `position` that, if `plane` is a plane of the scene, shifts on every frame with its parallax (`planeWorldOffset`). That way a hotspot or
+ * an item of a plane follows its image, and the click falls where it is seen. Without `plane`, a still group.
  */
 export function PlaneAnchor({
   plane,

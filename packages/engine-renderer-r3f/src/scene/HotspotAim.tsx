@@ -11,7 +11,7 @@ import { aimAt, setSceneAim, type AimRect } from "../adapters/touchAim";
 const corner = new Vector3();
 export type FindHotspot = (x: number, y: number) => { hotspot: GameSceneHotspot; x: number; y: number } | null;
 
-/** Dentro del Canvas: dónde se ve cada hotspot, para apuntar con el dedo (`aimAt`). */
+/** Inside the Canvas: where each hotspot is seen, to aim with a finger (`aimAt`). */
 export function HotspotAim({ hotspots, find }: { hotspots: readonly GameSceneHotspot[]; find: RefObject<FindHotspot | null> }) {
   const { camera, gl } = useThree(), latest = useRef(hotspots);
   useEffect(() => { latest.current = hotspots; });

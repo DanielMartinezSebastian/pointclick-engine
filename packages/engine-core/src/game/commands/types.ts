@@ -4,19 +4,16 @@ import type { DialogDictionary, GameVec3, Locale, SoundCategory, Verb } from "..
 // Duplicated from ports/audio.ts to avoid circular imports.
 type AudioMuteTarget = "master" | SoundCategory;
 
-/**
- * Union exhaustiva de todos los comandos que el motor acepta.
- * Naming: <domain>:<action> (ver ADR-0006).
- */
+/** Every command the engine accepts. Naming: <domain>:<action> (see ADR-0006). */
 export type GameCommand =
   // Scene
   | { type: "scene:set"; sceneId: string; spawnPosition?: GameVec3 }
   | { type: "scene:respawn" }
   // Player
   | { type: "player:move"; position: GameVec3 }
-  | { type: "player:place"; position: GameVec3 } // lo coloca alli sin andar
+  | { type: "player:place"; position: GameVec3 } // puts them there without walking
   | { type: "player:stop" }
-  /** Pasa a manejar a otro personaje (`GameRuntimeConfig.players`). */
+  /** Switches to another character (`GameRuntimeConfig.players`). */
   | { type: "player:switch"; playerId: string }
   | { type: "player:walkTo"; position: GameVec3; through?: boolean; straight?: boolean }
   // Inventory
@@ -26,14 +23,14 @@ export type GameCommand =
       type: "inventory:drop";
       itemId: string;
       slotIndex: number;
-      /** Destino: una interaccion de la escena activa. Como mucho uno de los dos. */
+      /** Target: an interaction of the active scene. At most one of the two. */
       interactionId?: string;
-      /** Destino: un hotspot (equivale a hotspot:interact con verb "useItem"). */
+      /** Target: a hotspot (the same as hotspot:interact with the verb "useItem"). */
       hotspotId?: string;
     }
   | { type: "inventory:combine"; itemId: string; withItemId: string }
   | { type: "inventory:use"; itemId: string }
-  /** Un verbo sobre un ítem del inventario (`verbs` del ítem; `use` es `inventory:use`). */
+  /** A verb on an item of the inventory (`verbs` of the item; `use` is `inventory:use`). */
   | { type: "inventory:interact"; itemId: string; verb: Verb }
   // Dialog
   | { type: "dialog:trigger"; dialogKey: string; speaker?: string; voice?: string; ms?: number }
@@ -59,9 +56,9 @@ export type GameCommand =
   | { type: "script:run"; script: Script; interrupt?: boolean; lane?: string }
   | { type: "script:cancelAll"; lane?: string }
   // Hotspots
-  /** Con `itemId`, el verbo se hace con ese ítem («dar X a Y»). `useItem` equivale a `use` con ítem. */
+  /** With `itemId`, the verb is done with that item ("give X to Y"). `useItem` is the same as `use` with an item. */
   | { type: "hotspot:interact"; hotspotId: string; verb: Verb; itemId?: string }
-  // Dialogue trees (conversaciones; `dialog:*` es el bocadillo de una frase)
+  // Dialogue trees (conversations; `dialog:*` is the bubble of a single line)
   | { type: "dialogue:start"; dialogueId: string }
   | { type: "dialogue:choose"; index: number }
   | { type: "dialogue:advance" }

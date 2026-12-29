@@ -2,17 +2,16 @@ import type { GameSceneHotspot, GameSceneNpc, GameVec3, Verb } from "../types";
 import type { Branch } from "./actions";
 
 /**
- * Caja de interaccion por defecto de un NPC proyectado a hotspot (semi-extensiones en mundo).
- * Cubre de los pies a la cabeza un sprite del tamano por defecto; `npc.clickBox` la sustituye.
+ * Default click box of an NPC turned into a hotspot (half extents in the world). It covers a default-sized sprite from head to toe; `npc.clickBox`
+ * replaces it.
  */
 export const NPC_HOTSPOT_HALF_SIZE: GameVec3 = [1.1, 2.9, 0.5];
-/** Desplazamiento por defecto del centro de la caja respecto a `npc.position` (que esta a la altura de la cadera). */
+/** Default offset of the centre of the box from `npc.position` (which is at hip height). */
 export const NPC_HOTSPOT_OFFSET: GameVec3 = [0, 2, 0];
 
 /**
- * Proyecta un NPC a hotspot para reutilizar `hotspot:interact` (verbos, ramas, approach).
- * Pura. `dialogueId` equivale a `verbs.talk = [{ do: [{ startDialogue }] }]`; un
- * `verbs.talk` explicito del NPC tiene prioridad sobre el atajo.
+ * Turns an NPC into a hotspot to reuse `hotspot:interact` (verbs, branches, approach). Pure. `dialogueId` is the same as `verbs.talk = [{ do: [{
+ * startDialogue }] }]`; an explicit `verbs.talk` of the NPC comes before the shortcut.
  */
 export function npcToHotspot(npc: GameSceneNpc): GameSceneHotspot {
   let verbs: Partial<Record<Verb, Branch[]>> | undefined = npc.verbs;

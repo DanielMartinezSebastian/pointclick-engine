@@ -9,18 +9,15 @@ type ExecutorMap = {
 };
 
 /**
- * Despachador de comandos tipo-seguro.
+ * Type-safe command dispatcher.
  *
- * Completamente agnóstico: no importa nada de sceneStore, React ni R3F.
- * El cableado a stores concretos se realiza desde el runtime (createGameRuntime)
- * registrando executors via `register()`.
+ * It knows nothing about the stores, React or R3F: the runtime (`createGameRuntime`) wires it to them by registering executors with `register()`.
  *
- * Behavior:
- * - Comando sin executor: invoca `onUnknown` (default: console.warn) y retorna.
- * - Múltiples `register()` para el mismo tipo: el último gana.
- * - `register()` retorna un `unsubscribe` para quitar el executor.
+ * - A command without an executor calls `onUnknown` (`console.warn` by default) and returns.
+ * - Several `register()` for the same type: the last one wins.
+ * - `register()` returns an `unsubscribe` that removes the executor.
  *
- * Ver ADR-0006 para decisiones de diseño.
+ * See ADR-0006.
  */
 export class CommandHandler {
   private executors: ExecutorMap = {};
@@ -33,9 +30,8 @@ export class CommandHandler {
   }
 
   /**
-   * Registra un executor para un tipo de comando.
-   * Sobrescribe si ya existía uno para ese tipo.
-   * @returns unsubscribe — llámalo para eliminar el executor.
+   * Registers an executor for a type of command, replacing the one it had.
+   * @returns unsubscribe: call it to remove the executor.
    */
   register<T extends GameCommandType>(type: T, executor: Executor<T>): () => void {
     (this.executors as Record<string, unknown>)[type] = executor;
@@ -44,10 +40,7 @@ export class CommandHandler {
     };
   }
 
-  /**
-   * Ejecuta un comando. Sync, fire-and-forget.
-   * Si no hay executor registrado para el tipo, invoca `onUnknown`.
-   */
+  /** Runs a command. Sync, fire-and-forget. Without an executor for its type, it calls `onUnknown`. */
   execute(cmd: GameCommand): void {
     const executor = (
       this.executors as Record<string, Executor<GameCommandType> | undefined>
@@ -59,12 +52,12 @@ export class CommandHandler {
     (executor as (cmd: GameCommand) => void)(cmd);
   }
 
-  /** Para tests e introspección: lista de tipos con executor registrado. */
+  /** For tests and introspection: the types that have an executor. */
   registeredTypes(): GameCommandType[] {
     return Object.keys(this.executors) as GameCommandType[];
   }
 
-  /** Elimina todos los executors registrados. */
+  /** Removes every executor. */
   clear(): void {
     this.executors = {};
   }

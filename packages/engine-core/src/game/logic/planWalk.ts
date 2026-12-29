@@ -6,30 +6,30 @@ import { isInsideWalkable } from "./walkable";
 
 export interface WalkPlanOptions {
   ground: GameSceneGround;
-  /** Centro del cuerpo. La altura dice en qué piso está y a cuál va. */
+  /** Middle of the body. Its height says which storey it is on, and which it goes to. */
   from: GameVec3;
   to: GameVec3;
-  /** Los que existen ahora (`activeWalls`). */
+  /** Those that exist now (`activeWalls`). */
   walls: readonly GameSceneWall[];
   interactions: GameSceneInteraction[];
-  /** Hasta dónde se puede llegar; por defecto, todo el suelo. */
+  /** How far they can get; by default, the whole floor. */
   bounds?: Pick<GameSceneGround, "minX" | "maxX" | "minZ" | "maxZ">;
-  /** Holgura con los bordes (ver `findPath`). */
+  /** Clearance from the edges (see `findPath`). */
   padding?: number;
   context?: ConditionContext;
 }
 
-/** Cada cuánto se mira el borde de un puente, y cuánto a cada lado. */
+/** How often the edge of a bridge is looked at, and how far to each side. */
 const PROBE = 0.25, ASIDE = 0.2;
-/** En un puente se anda más cerca del borde: suele ser estrecho. */
+/** On a bridge they walk closer to the edge: it tends to be narrow. */
 const BRIDGE_PADDING = 0.3;
-/** Un muro por encima de la cabeza o por debajo de los pies no corta el paso en un puente. */
+/** A wall above the head or below the feet does not block the way on a bridge. */
 const BODY_HEIGHT = 1.9;
 
-/** Un sitio por el que se pasa de un piso a otro. */
+/** A place that leads from one storey to another. */
 type Portal = { sides: [{ floor: Floor; at: GameVec2 }, { floor: Floor; at: GameVec2 }] };
 
-/** Por dónde se sube a los puentes: los tramos de su borde que quedan a la altura de otro piso. */
+/** Where bridges are climbed: the stretches of their edge that are level with another storey. */
 function findPortals(ground: GameSceneGround, areas: readonly GroundArea[], context?: ConditionContext): Portal[] {
   const bridges = areas.filter((area) => area.bridge), portals: Portal[] = [], base = activeWalkable(ground, context);
   const stands = (floor: Floor, [x, z]: GameVec2) => {
@@ -58,7 +58,7 @@ function findPortals(ground: GameSceneGround, areas: readonly GroundArea[], cont
 
 type Stop = { floor: Floor; at: GameVec2; cost: number; before: Stop | null; crossed: [GameVec2, GameVec2] | null };
 
-/** Los pasos de piso a piso para ir de un sitio a otro por lo más corto, o `null` si no se puede. */
+/** The passages from storey to storey for the shortest way from one place to another, or `null` if there is none. */
 function findCrossings(portals: Portal[], start: Stop, floor: Floor, goal: GameVec2): Stop | null {
   const far = (a: GameVec2, b: GameVec2) => Math.hypot(a[0] - b[0], a[1] - b[1]), open = [start], seen = new Set<string>();
   let best: Stop | null = null, least = Infinity;
@@ -77,8 +77,8 @@ function findCrossings(portals: Portal[], start: Stop, floor: Floor, goal: GameV
 }
 
 /**
- * La ruta de quien anda, a la altura del suelo: rodea muros, zonas cerradas y desniveles, y para subir a un puente busca
- * por dónde. Si no se puede llegar, lo más cerca posible en el piso en el que está; `null` si no hay por dónde moverse.
+ * The route of someone walking, at the height of the floor: around walls, closed areas and drops, and looking for a way up to a bridge. If they
+ * cannot get there, as close as possible on their own storey; `null` if there is nowhere to move.
  */
 export function planWalk({ ground, from, to, walls, interactions, bounds = ground, padding, context }: WalkPlanOptions): GameVec3[] | null {
   const areas = activeGroundAreas(ground, context), relief = hasRelief(areas), onBase = (x: number, z: number) => floorRiseAt(areas, null, x, z);

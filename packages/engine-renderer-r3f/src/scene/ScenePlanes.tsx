@@ -39,26 +39,25 @@ import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
 
 const NO_PLANES: ScenePlane[] = [];
-/** Color sRGB [0, 1] a lineal (la curva de sRGB). */
+/** sRGB colour [0, 1] to linear (the sRGB curve). */
 const srgbToLinear = (c: readonly [number, number, number]): [number, number, number] =>
   c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
-/** Constante de tiempo del fundido de la atmosfera (s): a ~1 s el cambio esta hecho al 95 %. */
+/** Time constant of the blending of the atmosphere (s): after ~1 s, 95% of the change is done. */
 const ATMOSPHERE_FADE_S = 0.33;
 const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
-/** Resolucion de la textura de un recorte (proporcion del fondo). */
+/** Resolution of the texture of a cut-out (proportions of the background). */
 const MASK_SIZE: [number, number] = [1024, 576];
 
-/** Caja que se pinta de un plano: en el encuadre (normalizada, origen arriba) y en UV de su imagen. */
+/** Box of a plane that is painted: in the frame (normalised, origin at the top) and in UV of its image. */
 export interface PlaneBounds {
   frame: [number, number, number, number];
   uv: [number, number, number, number];
 }
 
 /**
- * Lo que hay que pintar de un plano (20.11): su `rect` recortado a la caja de su máscara, para no
- * sombrear fragmentos que la máscara descarta. Un plano de delante mueve su recorte con él: la caja
- * crece lo que puede desplazarse (`margin`, normalizado, por eje). Sin máscara, todo el `rect`.
- * `uv` = [u0, v0, u1, v1] con v hacia arriba, como las UV de la malla. Puro.
+ * What has to be painted of a plane: its `rect` cut to the box of its mask, so as not to shade fragments that the mask throws away. A plane in front
+ * moves its cut-out with it: the box grows by how far it can shift (`margin`, normalised, per axis). Without a mask, the whole `rect`. `uv` = [u0,
+ * v0, u1, v1] with v upwards, like the UV of the mesh. Pure.
  */
 export function planeBounds(plane: ScenePlane, margin: [number, number] = [0, 0]): PlaneBounds {
   const [rx, ry, rw, rh] = plane.rect ?? FULL_FRAME;
@@ -76,7 +75,7 @@ export function planeBounds(plane: ScenePlane, margin: [number, number] = [0, 0]
   return { frame: [x0, y0, x1 - x0, y1 - y0], uv: [u(x0), v(y1), u(x1), v(y0)] };
 }
 
-/** Geometría de `bounds` (frame en unidades del encuadre de `width` x `height`), con sus UV de la imagen. */
+/** Geometry of `bounds` (frame in units of the `width` x `height` frame), with its UV of the image. */
 function boundsGeometry(bounds: PlaneBounds, width: number, height: number): PlaneGeometry {
   const [, , fw, fh] = bounds.frame;
   const geometry = new PlaneGeometry(Math.max(1e-4, fw * width), Math.max(1e-4, fh * height));
@@ -87,7 +86,7 @@ function boundsGeometry(bounds: PlaneBounds, width: number, height: number): Pla
   return geometry;
 }
 
-/** Planos visibles de la escena activa; se recalcula al cambiar el estado. */
+/** Visible planes of the active scene; worked out again when the state changes. */
 export function useVisiblePlanes(): ScenePlane[] {
   const planes = useSceneStore((s) => s.scene.planes);
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -104,7 +103,7 @@ export function useVisiblePlanes(): ScenePlane[] {
   );
 }
 
-/** Textura del recorte: el polígono en blanco sobre negro, con la orientacion de las imagenes. */
+/** Texture of the cut-out: the polygon in white over black, oriented like the images. */
 export function createPlaneMaskTexture(mask: PlaneMask): CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -127,11 +126,10 @@ export function createPlaneMaskTexture(mask: PlaneMask): CanvasTexture | null {
 }
 
 /**
- * Planos de la escena (`scene.planes`, ADR-0015). Van dentro del plano del fondo, con su encuadre:
- * cada uno es su imagen (o el propio fondo, si no tiene) recortada por `mask`, desplazada cada
- * frame con el parallax de su `depth` y pintada en el orden de los pies (`planeRenderOrder`).
- * Usan la composicion de luz y foco del fondo, asi que las luces y el desenfoque siguen al plano.
- * No reciben clicks: lo que es clicable va en hotspots con `plane`.
+ * Planes of the scene (`scene.planes`, ADR-0015). They go inside the plane of the background, with its frame: each one is its image (or the
+ * background itself, if it has none) cut by `mask`, shifted on every frame with the parallax of its `depth` and painted in the order of the feet
+ * (`planeRenderOrder`). They use the light and focus composition of the background, so lights and blur follow the plane. They take no clicks: what
+ * can be clicked goes in hotspots with `plane`.
  */
 export function ScenePlaneMeshes({
   width,
@@ -143,11 +141,11 @@ export function ScenePlaneMeshes({
 }: {
   width: number;
   height: number;
-  /** Uniformes de luz del fondo (neutros si la escena no tiene `lighting`). */
+  /** Light uniforms of the background (neutral if the scene has no `lighting`). */
   lighting: SharedLightingUniforms;
-  /** Texturas del fondo, para los planos sin imagen. */
+  /** Textures of the background, for the planes without an image. */
   background: { lit: Texture; dark: Texture | null; emissive: Texture | null };
-  /** Si la escena tiene `lighting` (entonces cuentan `dark` y `emissive` de los planos). */
+  /** Whether the scene has `lighting` (then the `dark` and `emissive` of the planes count). */
   hasLighting?: boolean;
   lightingQuality?: LightingQuality;
 }) {
@@ -155,8 +153,7 @@ export function ScenePlaneMeshes({
   const visible = useVisiblePlanes();
   const [textures, setTextures] = useState<Record<string, Texture>>({});
 
-  // Imagen, version oscura, mascara emisiva y mapa de profundidad de cada plano (la emisiva y el
-  // mapa son datos: sin sRGB).
+  // Image, dark version, emissive mask and depth map of each plane (the emissive one and the map are data: no sRGB).
   const imageKey = allPlanes.flatMap((p) => [p.image, p.dark, p.nightImage].filter((u): u is string => !!u)).join("\n");
   const emissiveKey = allPlanes.flatMap((p) => [p.emissive, p.depthMap].filter((u): u is string => !!u)).join("\n");
   useEffect(() => {
@@ -197,7 +194,7 @@ export function ScenePlaneMeshes({
     for (const tex of Object.values(masks)) tex.dispose();
   }, [masks]);
 
-  // Capas vivas con flujo: su mapa (dirección y fuerza por texel).
+  // Living layers with flow: their map (direction and strength per texel).
   const flowMaps = useMemo(() => {
     const out: Record<string, Texture> = {};
     for (const plane of allPlanes) {
@@ -209,8 +206,7 @@ export function ScenePlaneMeshes({
     for (const tex of Object.values(flowMaps)) tex.dispose();
   }, [flowMaps]);
 
-  // Geometría de cada plano ajustada a su máscara (20.11). Un plano de delante mueve su recorte:
-  // la caja crece lo que el seguimiento de cámara puede desplazarlo.
+  // Geometry of each plane, fitted to its mask. A plane in front moves its cut-out: the box grows by how far the camera following can shift it.
   const follow = useSceneStore((s) => s.scene.camera?.follow);
   const geometries = useMemo(() => {
     const out: Record<string, { geometry: PlaneGeometry; x: number; y: number }> = {};
@@ -231,36 +227,36 @@ export function ScenePlaneMeshes({
     for (const g of Object.values(geometries)) g.geometry.dispose();
   }, [geometries]);
 
-  // Grupos (ADR-0016): el bit de cada plano para las luces con `groups`, y que grupos tienen
-  // atmosfera (sus planos compilan ese paso del shader).
+  // Groups (ADR-0016): the bit of each plane for the lights with `groups`, and which groups have an atmosphere (their planes compile that pass of the
+  // shader).
   const atmosphere = useSceneStore((s) => s.scene.atmosphere);
   const groups = useMemo(() => planeGroups(allPlanes), [allPlanes]);
   const atmosphereGroups = useMemo(() => new Set((atmosphere ?? []).map((a) => a.group)), [atmosphere]);
-  // Estado de la atmosfera de cada grupo, fundido hacia el de la entrada activa.
+  // State of the atmosphere of each group, blending towards that of the active entry.
   const atmosphereNow = useRef<Record<string, AtmosphereState>>({});
 
-  // Sombras (ADR-0017): los planos que no van delante las reciben; un oclusor no se la hace a sí mismo.
+  // Shadows (ADR-0017): the planes that are not in front receive them; an occluder casts none on itself.
   const shadows = useShadowCount(lightingQuality);
   const casters = useMemo(() => shadowCasters(allPlanes).map((p) => p.id), [allPlanes]);
 
-  // Con el foco por capas activo, los materiales compilan el desenfoque (`blur`).
+  // With the layered focus active, the materials compile the blur (`blur`).
   const focusActive = useFocusActive();
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial> = {};
     for (const plane of allPlanes) {
       const own = plane.image ? textures[plane.image] : null;
       if (plane.image && !own) continue;
-      // Con mapa de profundidad, se espera a tenerlo: sin el, el plano se desplazaria entero.
+      // With a depth map, wait for it: without it, the whole plane would shift.
       const depthMap = own && plane.depthMap ? textures[plane.depthMap] ?? null : null;
       if (own && plane.depthMap && !depthMap) continue;
       const hasAtmosphere = !!plane.group && atmosphereGroups.has(plane.group);
       const night = hasAtmosphere && own && plane.nightImage ? textures[plane.nightImage] ?? null : null;
       if (hasAtmosphere && own && plane.nightImage && !night) continue;
-      // Con luz en la escena, la imagen del plano usa sus propias capas oscura y emisiva (si
-      // las tiene); un plano recortado del fondo, las del fondo.
+      // With light in the scene, the image of the plane uses its own dark and emissive layers (if it has them); a plane cut out of the background,
+      // those of the background.
       const lit = hasLighting;
-      // Un plano con imagen a la profundidad del fondo y sin version oscura propia es arte del
-      // fondo (un estado recortado): usa la version oscura del fondo en su sitio del encuadre.
+      // A plane with an image at the depth of the background and without a dark version of its own is art of the background (a cut-out state): it
+      // uses the dark version of the background at its place in the frame.
       const ownDark = lit && plane.dark ? textures[plane.dark] ?? null : null;
       const borrowDark = !!own && !plane.dark && plane.depth === 0 && !!background.dark;
       out[plane.id] = createLightingMaterial(lighting, {
@@ -275,7 +271,7 @@ export function ScenePlaneMeshes({
         depthMap,
         atmosphere: hasAtmosphere,
         night,
-        // Sin luz (`receivesLight: false`): un bit que ninguna luz tiene; solo el ambiente.
+        // Without light (`receivesLight: false`): a bit that no light has; only the ambient.
         groupBit: plane.receivesLight === false ? unlitGroupBit(groups) : groupBit(plane.group, groups),
         shadows: plane.depth <= 0 ? shadows : 0,
         shadowSkip: casters.indexOf(plane.id),
@@ -291,7 +287,7 @@ export function ScenePlaneMeshes({
 
   const reducedMotion = usePrefersReducedMotion();
   useFrame((_, delta) => {
-    // Atmosfera por grupo: la entrada activa (`when`), con fundido desde el estado de antes.
+    // Atmosphere by group: the active entry (`when`), blending from the previous state.
     const states = atmosphereNow.current;
     if (atmosphereGroups.size) {
       const active = activeAtmospheres(atmosphere, getConditionContext());
@@ -302,7 +298,7 @@ export function ScenePlaneMeshes({
         states[group] = now ? blendAtmosphere(now, target, k) : target;
       }
     }
-    // Tiempo de las capas vivas: quieto con movimiento reducido o con la pestaña oculta.
+    // Time of the living layers: still with reduced motion or with the tab hidden.
     const t = advanceLivingTime(lightingClock().now(), !reducedMotion && !document.hidden) / 1000;
     const offset = getCameraFollowOffset();
     const focus = focusActive ? readFocus() : null;
@@ -312,10 +308,10 @@ export function ScenePlaneMeshes({
       if (!material) continue;
       syncLightCount(material);
       const [sx, sy] = planeParallaxShift(plane.depth, offset);
-      // El contenido se desplaza en UV de su malla (que mide `rect`); el recorte, en UV del encuadre.
+      // The content shifts in UV of its mesh (which measures `rect`); the cut-out, in UV of the frame.
       const [, , rw, rh] = plane.rect ?? FULL_FRAME;
       material.uniforms.uContentShift.value.set(sx / (width * rw), sy / (height * rh));
-      // Un plano de detras se ve por un hueco del fondo: el recorte no se mueve con el.
+      // A plane behind is seen through a gap in the background: the cut-out does not move with it.
       if (plane.depth < 0) material.uniforms.uClipShift.value.set(0, 0);
       else material.uniforms.uClipShift.value.set(sx / width, sy / height);
       const [u, v] = fullscreenBlurUv(planeFocusRadius(plane, focus));
@@ -325,8 +321,8 @@ export function ScenePlaneMeshes({
       const state = plane.group ? states[plane.group] : undefined;
       if (state && material.defines.HAS_ATMOSPHERE !== undefined) {
         const u = material.uniforms;
-        // El shader mezcla en espacio lineal (las texturas sRGB llegan ya convertidas): los colores
-        // de la escena, que son sRGB, se pasan a lineal; si no, la niebla pesa de mas en lo oscuro.
+        // The shader mixes in linear space (sRGB textures arrive already converted): the colours of the scene, which are sRGB, are converted to
+        // linear; otherwise the fog weighs too much on dark areas.
         u.uFogColor.value.set(...srgbToLinear(state.fogColor));
         u.uFogParams.value.set(state.fogDensity, state.fogNear, state.fogFar);
         u.uTint.value.set(...srgbToLinear(state.tintColor), state.tintStrength);
@@ -349,7 +345,7 @@ export function ScenePlaneMeshes({
         const index = allPlanes.indexOf(plane);
         const shape = geometries[plane.id];
         if (!shape) return null;
-        // Los glifos se colocan respecto al `rect` del plano, no a la caja que se pinta.
+        // The glyphs are placed relative to the `rect` of the plane, not to the box that is painted.
         const placement = overlayPlacement(plane.rect, width, height);
         return (
           <group key={plane.id}>

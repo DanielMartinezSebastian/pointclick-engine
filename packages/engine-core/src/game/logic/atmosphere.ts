@@ -3,13 +3,12 @@ import { evaluateCondition } from "../narrative/conditions";
 import type { SceneAtmosphere, SceneFog, SceneLight, ScenePlane } from "../types";
 import { parseHexColor, type LightColor } from "./lighting";
 
-// Atmosfera por grupo de planos y luces por grupo (ADR-0016). Formulas puras: el shader de los
-// planos (`HAS_ATMOSPHERE`) hace lo mismo por pixel.
+// Atmosphere by group of planes and lights by group (ADR-0016). Pure formulas: the shader of the planes (`HAS_ATMOSPHERE`) does the same per pixel.
 
-/** El grupo del fondo, de los planos sin grupo y de los sprites (el interior). */
+/** The group of the background, of planes without a group and of the sprites (indoors). */
 export const BACKGROUND_GROUP = "background";
 
-/** Atmosfera de un grupo lista para el shader: todo numerico, para poder fundir dos. */
+/** Atmosphere of a group ready for the shader: all numbers, so that two can be blended. */
 export interface AtmosphereState {
   fogColor: LightColor;
   fogDensity: number;
@@ -22,7 +21,7 @@ export interface AtmosphereState {
   night: number;
 }
 
-/** Sin atmosfera: el grupo se ve tal cual. */
+/** No atmosphere: the group looks as it is. */
 export const NEUTRAL_ATMOSPHERE: AtmosphereState = {
   fogColor: [1, 1, 1],
   fogDensity: 0,
@@ -35,16 +34,15 @@ export const NEUTRAL_ATMOSPHERE: AtmosphereState = {
   night: 0,
 };
 
-/** Sin `nightImage`, la noche multiplica por esto (oscurece y enfria). */
+/** Without `nightImage`, night multiplies by this (darker and colder). */
 export const NIGHT_FALLBACK: LightColor = [0.22, 0.26, 0.38];
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /**
- * Niebla a la distancia de un plano: lineal entre `near` (0) y `far` (`density`). La distancia es
- * `-depth`, asi que el fondo (depth 0) y lo de delante no tienen niebla; un plano a depth -0.5 con
- * la niebla por defecto (near 0, far 1) recibe la mitad de `density`. Con mapa de profundidad, el
- * shader usa la profundidad de cada pixel (`depth` por su gris).
+ * Fog at the distance of a plane: linear between `near` (0) and `far` (`density`). The distance is `-depth`, so the background (depth 0) and whatever
+ * is in front have none; a plane at depth -0.5 with the default fog (near 0, far 1) gets half of `density`. With a depth map, the shader uses the
+ * depth of each pixel.
  */
 export function fogAmount(depth: number, fog?: Pick<SceneFog, "density" | "near" | "far">): number {
   if (!fog || !(fog.density > 0)) return 0;
@@ -54,7 +52,7 @@ export function fogAmount(depth: number, fog?: Pick<SceneFog, "density" | "near"
   return clamp01(fog.density) * t;
 }
 
-/** La entrada de atmosfera de cada grupo: la primera cuyo `when` se cumple. */
+/** The atmosphere entry of each group: the first whose `when` holds. */
 export function activeAtmospheres(
   entries: readonly SceneAtmosphere[] | undefined,
   ctx: ConditionContext,
@@ -67,7 +65,7 @@ export function activeAtmospheres(
   return out;
 }
 
-/** Una entrada como estado numerico (sin entrada, `NEUTRAL_ATMOSPHERE`). */
+/** An entry as numbers (without one, `NEUTRAL_ATMOSPHERE`). */
 export function atmosphereState(entry: SceneAtmosphere | undefined): AtmosphereState {
   if (!entry) return NEUTRAL_ATMOSPHERE;
   return {
@@ -86,7 +84,7 @@ export function atmosphereState(entry: SceneAtmosphere | undefined): AtmosphereS
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixColor = (a: LightColor, b: LightColor, t: number): LightColor => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-/** Fundido entre dos estados (t en [0, 1]): el renderer lo usa al cambiar de entrada. */
+/** Blends two states (t in [0, 1]): the renderer uses it when the entry changes. */
 export function blendAtmosphere(a: AtmosphereState, b: AtmosphereState, t: number): AtmosphereState {
   const k = clamp01(t);
   return {
@@ -103,9 +101,8 @@ export function blendAtmosphere(a: AtmosphereState, b: AtmosphereState, t: numbe
 }
 
 /**
- * El color de un pixel de un plano tras la atmosfera, en el orden del shader: tinte, exposicion y
- * saturacion; luego la noche (mezcla con `night`, o `NIGHT_FALLBACK` sin ella), que no toca lo
- * emisivo; y por ultimo la niebla a la profundidad `depth`. `rgb` llega ya iluminado.
+ * The colour of a pixel of a plane after the atmosphere, in the order of the shader: tint, exposure and saturation; then night (a mix with `night`,
+ * or `NIGHT_FALLBACK` without it), which leaves what is emissive alone; and last, the fog at `depth`. `rgb` arrives already lit.
  */
 export function applyAtmosphere(
   rgb: LightColor,
@@ -128,7 +125,7 @@ export function applyAtmosphere(
   return mixColor(lit, state.fogColor, fog);
 }
 
-/** Los grupos de una escena, en el orden en que aparecen sus planos (el bit 0 es el interior). */
+/** The groups of a scene, in the order in which their planes appear (bit 0 is indoors). */
 export function planeGroups(planes: readonly Pick<ScenePlane, "group">[] | undefined): string[] {
   const out: string[] = [];
   for (const plane of planes ?? []) {
@@ -137,23 +134,23 @@ export function planeGroups(planes: readonly Pick<ScenePlane, "group">[] | undef
   return out;
 }
 
-/** Bit del grupo `group` (sin grupo o `"background"`, el 1 del interior) para el shader. */
+/** Bit of `group` for the shader (without a group, or `"background"`, the 1 of indoors). */
 export function groupBit(group: string | undefined, groups: readonly string[]): number {
   const index = group && group !== BACKGROUND_GROUP ? groups.indexOf(group) : -1;
   return index < 0 ? 1 : 2 ** (index + 1);
 }
 
 /**
- * Bit de una capa que no recibe luz (`receivesLight: false`, ADR-0020): uno que no tiene ninguna máscara de luz
- * (`lightGroupMask` usa del 1 al de su último grupo), así en el shader solo queda el ambiente.
+ * Bit of a layer that takes no light (`receivesLight: false`, ADR-0020): one that no light mask has (`lightGroupMask` uses from 1 to that of its last
+ * group), so that only the ambient is left in the shader.
  */
 export function unlitGroupBit(groups: readonly string[]): number {
   return 2 ** (groups.length + 1);
 }
 
 /**
- * Si una luz llega a un grupo. Sin `groups`, solo al interior (fondo, planos sin grupo y
- * sprites): lo de siempre. Con `groups`, a esos grupos, y al interior si incluye `"background"`.
+ * Whether a light reaches a group. Without `groups`, only indoors (background, planes without a group and sprites). With `groups`, those groups, and
+ * indoors if it includes `"background"`.
  */
 export function lightReachesGroup(light: Pick<SceneLight, "groups">, group: string | undefined): boolean {
   const target = group && group !== BACKGROUND_GROUP ? group : BACKGROUND_GROUP;
@@ -161,7 +158,7 @@ export function lightReachesGroup(light: Pick<SceneLight, "groups">, group: stri
   return light.groups.includes(target);
 }
 
-/** Mascara de bits de los grupos a los que llega una luz (ver `groupBit`). */
+/** Bit mask of the groups a light reaches (see `groupBit`). */
 export function lightGroupMask(light: Pick<SceneLight, "groups">, groups: readonly string[]): number {
   let mask = lightReachesGroup(light, undefined) ? 1 : 0;
   groups.forEach((group, i) => {

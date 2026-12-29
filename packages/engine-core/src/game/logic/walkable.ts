@@ -1,10 +1,10 @@
 import type { GameSceneWalkable, GameVec2 } from "../types";
 import { pointInPolygon } from "./planes";
 
-/** Un borde de la zona transitable: de `a` a `b`, en (x, z) de mundo. */
+/** An edge of the walkable area: from `a` to `b`, in (x, z) of the world. */
 export type WalkableEdge = { a: GameVec2; b: GameVec2 };
 
-/** Los bordes de la zona: los del contorno y los de cada agujero, cerrados. */
+/** The edges of the area: those of the outline and those of each hole, closed. */
 export function walkableEdges(walkable: GameSceneWalkable): WalkableEdge[] {
   const edges: WalkableEdge[] = [];
   for (const ring of [walkable.outline, ...(walkable.holes ?? [])]) {
@@ -15,7 +15,7 @@ export function walkableEdges(walkable: GameSceneWalkable): WalkableEdge[] {
   return edges;
 }
 
-/** Si el punto cae dentro del contorno y fuera de los agujeros. */
+/** Whether the point falls inside the outline and outside the holes. */
 export function isInsideWalkable(point: GameVec2, walkable: GameSceneWalkable): boolean {
   if (!pointInPolygon(point, walkable.outline)) return false;
   return !(walkable.holes ?? []).some((hole) => pointInPolygon(point, hole));
@@ -31,7 +31,7 @@ function closestOnSegment(point: GameVec2, { a, b }: WalkableEdge): GameVec2 {
   return [a[0] + dx * t, a[1] + dz * t];
 }
 
-/** Distancia del punto al borde más cercano de la zona (dentro o fuera). */
+/** Distance from the point to the closest edge of the area (inside or outside). */
 export function distanceToWalkableEdge(point: GameVec2, walkable: GameSceneWalkable): number {
   let best = Number.POSITIVE_INFINITY;
   for (const edge of walkableEdges(walkable)) {
@@ -41,7 +41,7 @@ export function distanceToWalkableEdge(point: GameVec2, walkable: GameSceneWalka
   return best;
 }
 
-/** Si se puede ir de `a` a `b` en línea recta sin salir de la zona más de `margin` (los bordes de las rejillas van a escalones). */
+/** Whether one can go from `a` to `b` in a straight line without leaving the area by more than `margin` (edges drawn on a grid come in steps). */
 export function isStraightWalk(a: GameVec2, b: GameVec2, walkable: GameSceneWalkable, margin = 0.35): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
   for (let i = 0; i <= steps; i += 1) {
@@ -52,22 +52,20 @@ export function isStraightWalk(a: GameVec2, b: GameVec2, walkable: GameSceneWalk
 }
 
 /**
- * El punto de la zona más cercano a `point`, a `inset` del borde como mínimo. Si ya está dentro
- * y lejos del borde, el mismo. Sirve para que un clic sobre una pared pintada lleve al jugador
- * al pie de esa pared.
+ * The point of the area closest to `point`, at least `inset` from the edge. If it is already inside and far from the edge, the same one. It is what
+ * makes a click on a painted wall take the player to the foot of that wall.
  */
 export function clampToWalkable(point: GameVec2, walkable: GameSceneWalkable, inset = 0): GameVec2 {
   if (isInsideWalkable(point, walkable) && distanceToWalkableEdge(point, walkable) >= inset) return point;
   const edges = walkableEdges(walkable);
-  // Mejor candidato a `inset` del borde y, por si una esquina estrecha no deja ninguno, el mejor
-  // que solo está dentro.
+  // The best candidate at `inset` from the edge and, in case a narrow corner leaves none, the best that is merely inside.
   let best: GameVec2 | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   let fallback: GameVec2 = point;
   let fallbackDistance = Number.POSITIVE_INFINITY;
   for (const edge of edges) {
     const onEdge = closestOnSegment(point, edge);
-    // Se prueba hacia los dos lados del borde y se queda el lado de dentro.
+    // Both sides of the edge are tried, and the inner one is kept.
     const dx = edge.b[0] - edge.a[0];
     const dz = edge.b[1] - edge.a[1];
     const length = Math.hypot(dx, dz) || 1;
@@ -91,21 +89,20 @@ export function clampToWalkable(point: GameVec2, walkable: GameSceneWalkable, in
   return best ?? fallback;
 }
 
-/** Separación del borde por defecto: el colisionador del jugador (0,55 x 0,18) y un poco más. */
+/** Default distance from the edge: the player's collider (0.55 x 0.18) and a little more. */
 export const WALKABLE_CLEARANCE: GameVec2 = [0.65, 0.28];
 
-/** Lo que se aparta de lado, en x y en z, para doblar una esquina que le corta el paso: un escalón de un suelo dibujado a cuadros. */
+/** How far to step aside, in x and in z, to turn a corner that is in the way: one step of a floor drawn in squares. */
 const CORNER: GameVec2 = [0.7, 4];
-/** Empujando más torcido que esto, no se aparta en contra de lo que empuja. */
+/** Pushing more slanted than this, it does not step aside against the push. */
 const AGAINST = 0.75;
-/** Con la perspectiva del suelo, un paso en z se ve bastante más corto que uno en x. */
+/** With the perspective of the floor, a step in z looks quite a bit shorter than one in x. */
 const DEPTH_WEIGHT = 0.2;
 const AROUND: readonly GameVec2[] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /**
- * El paso que puede dar el jugador desde `position` sin salirse de la zona: el que pide, el mismo deslizándose por el
- * borde o doblando una esquina, o ninguno. Un guion puede haberlo dejado pegado al borde o fuera (un umbral, un ascensor): desde ahí se le
- * deja volver, no alejarse. Pura.
+ * The step the player can take from `position` without leaving the area: the one asked for, the same one sliding along the edge or turning a corner,
+ * or none. A script may have left them right at the edge or outside (a threshold, a lift): from there they are allowed back, not further away. Pure.
  */
 export function stepInsideWalkable(position: GameVec2, step: GameVec2, walkable: GameSceneWalkable): GameVec2 {
   const clearance = walkable.clearance ?? WALKABLE_CLEARANCE;
@@ -122,20 +119,20 @@ export function stepInsideWalkable(position: GameVec2, step: GameVec2, walkable:
   for (const { a, b } of walkableEdges(walkable)) {
     const dx = b[0] - a[0];
     const dz = b[1] - a[1];
-    if (dx === 0 || dz === 0) continue; // los bordes rectos ya son los dos de arriba
+    if (dx === 0 || dz === 0) continue; // straight edges are already the two above
     const along = (step[0] * dx + step[1] * dz) / (dx * dx + dz * dz);
     slides.push([dx * along, dz * along]);
   }
   const progress = ([x, z]: GameVec2) => x * step[0] + z * step[1];
   const ways = slides.filter((s) => progress(s) > 0).sort((a, b) => progress(b) - progress(a));
-  // A la vista, lo que más empuja (en z se ve bastante menos). Se resbala por donde avance hacia ahí.
+  // What pushes the most, as it looks (z shows quite a bit less). They slide wherever that takes them forward.
   const main = Math.abs(step[0]) >= Math.abs(step[1]) * DEPTH_WEIGHT ? 0 : 1;
   const slide = ways.find((s) => s[main] !== 0 && allowed(s));
   if (slide) return slide;
   const aside = () => ways.find(allowed) ?? ([0, 0] as GameVec2);
 
-  // Empuja contra una esquina o un escalón del borde: si apartándose un poco cabe, se aparta. Antes que irse de lado: un joystick torcido
-  // empuja también hacia la pared, y ahí se quedaría.
+  // Pushing against a corner or a step of the edge: if they fit by moving over a little, they do. It goes before sliding sideways: a slanted joystick
+  // also pushes towards the wall, and they would stay there.
   const length = Math.hypot(step[0], step[1]), other = main ? 0 : 1, forward: GameVec2 = main ? [0, step[1]] : [step[0], 0];
   const tilt = (Math.abs(step[other]) * (main ? 1 : DEPTH_WEIGHT)) / (Math.abs(step[main]) * (main ? DEPTH_WEIGHT : 1));
   const reach = Math.ceil(CORNER[other]! / length);

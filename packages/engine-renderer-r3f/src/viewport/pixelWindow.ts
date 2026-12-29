@@ -1,23 +1,23 @@
 /**
- * Ventana que sigue al personaje sobre un fotograma de pixel art (puro). El juego se pinta entero a su tamaño exacto
- * y la ventana enseña un trozo, escalado de forma uniforme: nada se estira ni cambia de proporción, solo se recorta.
- * Sirve para móviles, donde la sala entera quedaría diminuta o con franjas.
+ * A window that follows the character over a pixel art frame (pure). The game is painted whole at its exact size, and the window shows a piece of it,
+ * scaled evenly: nothing is stretched or changes its proportions, it is only cut. It is for phones, where the whole room would be tiny or between
+ * bars.
  */
 export interface PixelWindowLayout {
-  /** Escala uniforme del fotograma (px de pantalla por px del fotograma). */
+  /** Even scale of the frame (screen px per px of the frame). */
   scale: number;
-  /** Tamaño visible, en px del fotograma (como mucho, el fotograma entero). */
+  /** Visible size, in px of the frame (the whole frame at most). */
   viewWidth: number;
   viewHeight: number;
 }
 
 /**
- * Escala y trozo visible para un hueco de `available` px. `zoom` 0 encaja el fotograma entero (con franjas); 1 lo
- * cubre (llena ancho y alto y recorta lo que sobra); en medio, interpola.
+ * Scale and visible piece for a space of `available` px. `zoom` 0 fits the whole frame (between bars); 1 covers it (fills width and height and cuts
+ * what is left over); in between, it interpolates.
  */
 export function pixelWindowLayout(frame: [number, number], available: [number, number], zoom: number): PixelWindowLayout {
   const [fw, fh] = frame, [aw, ah] = available;
-  // Sin hueco medido todavía (primer render): nada visible, en vez de dividir por cero.
+  // No measured space yet (first render): nothing visible, instead of dividing by zero.
   if (!(aw > 0 && ah > 0 && fw > 0 && fh > 0)) return { scale: 0, viewWidth: 0, viewHeight: 0 };
   const contain = Math.min(aw / fw, ah / fh);
   const cover = Math.max(aw / fw, ah / fh);
@@ -27,8 +27,8 @@ export function pixelWindowLayout(frame: [number, number], available: [number, n
 }
 
 /**
- * Como `pixelWindowLayout`, con zoom libre: `factor` 1 cubre el hueco; más, acerca; menos, aleja hasta enseñar el
- * fotograma entero (de ahí no pasa).
+ * Like `pixelWindowLayout`, with a free zoom: `factor` 1 covers the space; more, zooms in; less, zooms out until the whole frame shows (and no
+ * further).
  */
 export function pixelWindowZoom(frame: [number, number], available: [number, number], factor: number): PixelWindowLayout {
   const cover = pixelWindowLayout(frame, available, 1);
@@ -38,8 +38,8 @@ export function pixelWindowZoom(frame: [number, number], available: [number, num
 }
 
 /**
- * Inicio de la ventana en un eje (px del fotograma) para seguir a `target`: centrada en él mientras quepa y pegada
- * a los bordes del fotograma al llegar a ellos. Con zona muerta, solo se mueve cuando el objetivo sale de ella.
+ * Start of the window on one axis (px of the frame) to follow `target`: centred on it while it fits, and against the edges of the frame on reaching
+ * them. With a dead zone, it only moves when the target leaves it.
  */
 export function pixelWindowOffset(target: number, viewSize: number, frameSize: number, current: number, deadZone = 0): number {
   const max = Math.max(0, frameSize - viewSize);
@@ -50,7 +50,7 @@ export function pixelWindowOffset(target: number, viewSize: number, frameSize: n
   return Math.min(max, Math.max(0, next));
 }
 
-/** Ventana desplazada a mano (arrastre), dentro del fotograma. */
+/** The window moved by hand (a drag), inside the frame. */
 export function clampPixelWindow(offset: number, viewSize: number, frameSize: number): number {
   return Math.min(Math.max(0, frameSize - viewSize), Math.max(0, offset));
 }

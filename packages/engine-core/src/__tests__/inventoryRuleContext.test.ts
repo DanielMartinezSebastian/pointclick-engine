@@ -24,7 +24,7 @@ const payload = { stack: { id: "key", name: "Llave", spriteUrl: "/key.png" }, fr
 afterEach(() => vi.restoreAllMocks());
 
 describe("createInventoryRuleContext", () => {
-  it("resuelve definicion y reglas desde un registro", () => {
+  it("resolves definition and rules from a registry", () => {
     const ctx = createInventoryRuleContext({ key: makeItem() });
     const def = ctx.getItemDefinition("key");
     expect(def).toMatchObject({ id: "key", name: "Llave", descriptionDialogKey: "item.key.description", pickupSoundUrl: "/pick.ogg" });
@@ -32,12 +32,12 @@ describe("createInventoryRuleContext", () => {
     expect(ctx.resolveItemRule("key", "pedestal")).toMatchObject({ outcome: "place", placeCanPickup: true });
   });
 
-  it("usa defaultRule si no hay regla para la interaccion", () => {
+  it("uses defaultRule if there is no rule for the interaction", () => {
     const ctx = createInventoryRuleContext({ key: makeItem() });
     expect(ctx.resolveItemRule("key", "otra")).toEqual({ outcome: "return", missDialogKey: "item.key.default.miss" });
   });
 
-  it("item desconocido devuelve null en ambas funciones (y no cae al prototipo)", () => {
+  it("an unknown item returns null in both functions (and does not fall to the prototype)", () => {
     const ctx = createInventoryRuleContext({ key: makeItem() });
     expect(ctx.getItemDefinition("nope")).toBeNull();
     expect(ctx.resolveItemRule("nope", "door")).toBeNull();
@@ -45,7 +45,7 @@ describe("createInventoryRuleContext", () => {
     expect(ctx.resolveItemRule("key", "constructor")?.outcome).toBe("return");
   });
 
-  it("con funcion lee el registro en cada uso, no al crear el contexto", () => {
+  it("with a function it reads the registry on every use, not when the context is created", () => {
     let registry: Record<string, GameItemConfig> = {};
     const ctx = createInventoryRuleContext(() => registry);
     expect(ctx.getItemDefinition("key")).toBeNull();
@@ -55,7 +55,7 @@ describe("createInventoryRuleContext", () => {
     expect(ctx.resolveItemRule("key", "door")).toBeNull();
   });
 
-  it("encaja con las reglas de inventario (drop consume, pickup)", () => {
+  it("fits the inventory rules (drop consume, pickup)", () => {
     const ctx = createInventoryRuleContext({ key: makeItem() });
     expect(resolveInventoryDropHitDecision(ctx, { interaction, payload, now: 1 })).toMatchObject({
       kind: "consume",
@@ -71,7 +71,7 @@ describe("createInventoryRuleContext", () => {
     ).toBe("allow");
   });
 
-  it("regla especifica con outcome invalido: resolveItemRule null y el drop es rule-miss (no consume ni coloca)", () => {
+  it("a specific rule with an invalid outcome: resolveItemRule null and the drop is rule-miss (neither consumed nor placed)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const bad = { outcome: "pickup-success" } as GameItemRule;
     const ctx = createInventoryRuleContext({
@@ -83,25 +83,25 @@ describe("createInventoryRuleContext", () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it("outcome fuera del tipo (valor desconocido en runtime) tambien se rechaza", () => {
+  it("an outcome outside the type (unknown at run time) is rejected too", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const bad = { outcome: "banana" } as unknown as GameItemRule;
     const ctx = createInventoryRuleContext({ key: makeItem({ interactionRules: { door: bad } }) });
     expect(ctx.resolveItemRule("key", "door")).toBeNull();
   });
 
-  it("defaultRule invalida: resolveItemRule null; la definicion usa un return seguro con missDialogKey", () => {
+  it("an invalid defaultRule: resolveItemRule null; the definition uses a safe return with missDialogKey", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctx = createInventoryRuleContext({
       key: makeItem({ defaultRule: { outcome: "rule-miss", missDialogKey: "m.k" } }),
     });
     expect(ctx.resolveItemRule("key", "otra")).toBeNull();
     expect(ctx.getItemDefinition("key")?.defaultRule).toEqual({ outcome: "return", missDialogKey: "m.k" });
-    // las reglas validas siguen funcionando
+    // valid rules still work
     expect(ctx.resolveItemRule("key", "door")?.outcome).toBe("consume");
   });
 
-  it("avisa una sola vez por regla invalida", () => {
+  it("warns once per invalid rule", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctx = createInventoryRuleContext({
       key: makeItem({ interactionRules: { door: { outcome: "rule-miss" } } }),

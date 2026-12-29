@@ -13,9 +13,8 @@ function hasOwn(obj: object, key: string): boolean {
 }
 
 /**
- * Una regla de interaccion solo admite place/consume/return. `GameItemRule`
- * es mas ancha (incluye outcomes de resultado como "rule-miss"), asi que se
- * comprueba en tiempo de ejecucion y se estrecha el tipo sin `as any`.
+ * An interaction rule only admits place/consume/return. `GameItemRule` is wider (it includes outcomes such as "rule-miss"), so it is checked at run
+ * time and the type narrowed without `as any`.
  */
 function toInteractionRule(rule: GameItemRule): ItemInteractionRule | null {
   if (!INTERACTION_OUTCOMES.has(rule.outcome)) return null;
@@ -24,27 +23,20 @@ function toInteractionRule(rule: GameItemRule): ItemInteractionRule | null {
 }
 
 /**
- * Construye el `InventoryRuleContext` que consumen las reglas de inventario
- * (`resolveInventoryDropHitDecision`, `resolvePickupPlacedItemDecision`, ...)
- * a partir de un registro de items del runtime.
+ * Builds the `InventoryRuleContext` that the inventory rules take (`resolveInventoryDropHitDecision`, `resolvePickupPlacedItemDecision`...) from a
+ * registry of items.
  *
- * `items` puede ser el registro o una funcion que lo devuelva; con funcion, el
- * registro se lee en CADA uso (no al crear el contexto), de modo que items
- * registrados despues o un runtime recreado se reflejan sin rehacer el contexto.
+ * `items` can be the registry or a function that returns it; with a function, it is read on EVERY use, so items registered later or a new runtime
+ * show up without making the context again.
  *
- * Comportamiento ante reglas invalidas: una regla cuyo `outcome` no sea
- * place/consume/return (p. ej. "rule-miss" o un valor desconocido) no es una
- * regla de interaccion valida. Comportamiento seguro y sin efectos:
- * - `resolveItemRule` devuelve `null` para esa interaccion (la regla elegida,
- *   sea la especifica o la `defaultRule`, no cae a otra). Las reglas de
- *   inventario lo traducen en "rule-miss": el item NO se consume ni se coloca
- *   y se muestra el dialogo de fallo por defecto.
- * - `getItemDefinition` omite esas reglas de `interactionRules` y sustituye una
- *   `defaultRule` invalida por `{ outcome: "return" }` (conservando
- *   `missDialogKey`), para que la definicion devuelta cumpla `ItemDefinition`.
- * - Se avisa una sola vez por regla con `console.warn`.
+ * A rule whose `outcome` is not place/consume/return is not a valid interaction rule. What happens then is safe and has no effects:
+ * - `resolveItemRule` returns `null` for that interaction (the chosen rule, be it the specific one or `defaultRule`, does not fall back to another).
+ *   The inventory rules turn it into "rule-miss": the item is NOT consumed or placed, and the default failure line is shown.
+ * - `getItemDefinition` leaves those rules out of `interactionRules` and replaces an invalid `defaultRule` with `{ outcome: "return" }` (keeping
+ *   `missDialogKey`), so that what it returns is a valid `ItemDefinition`.
+ * - It warns once per rule with `console.warn`.
  *
- * Un item desconocido devuelve `null` en ambas funciones.
+ * An unknown item returns `null` in both functions.
  */
 export function createInventoryRuleContext(items: ItemsSource): InventoryRuleContext {
   const read = (): Record<string, GameItemConfig> =>

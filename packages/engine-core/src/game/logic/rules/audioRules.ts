@@ -21,27 +21,24 @@ export interface AudioRulesContext {
   previousMusic?: SceneMusicConfig;
   items: Record<string, ItemDefinition>;
   transitions: Record<string, GameSceneTransition>;
-  /** Estado con el que se eligen las variantes de música; sin él, suena la pista base. */
+  /** State used to choose the music variants; without it, the base track plays. */
   conditions?: ConditionContext;
 }
 
-/** La pista que toca ahora (`null`, silencio): la primera variante cuyo `when` se cumple o, sin ninguna, la base. Pura. */
+/** The track for now (`null`, silence): the first variant whose `when` holds or, without any, the base one. Pure. */
 export function activeMusicTrack(music: SceneMusicConfig, conditions?: ConditionContext): { trackUrl: string | null; loop: boolean } {
   const track = (conditions && music.variants?.find((variant) => evaluateCondition(variant.when, conditions))) ?? music;
   return { trackUrl: track.trackUrl, loop: track.loop ?? true };
 }
 
-/** La petición de audio que deja sonando la música de la escena según el estado. Pura. */
+/** The audio request that leaves the music of the scene playing, given the state. Pure. */
 export function sceneMusicEvent(music: SceneMusicConfig, conditions?: ConditionContext): GameEvent {
   const { trackUrl, loop } = activeMusicTrack(music, conditions);
   const fadeMs = music.fadeMs ?? 800;
   return trackUrl === null ? { type: "audio:musicStopped", fadeMs } : { type: "audio:musicRequested", trackUrl, loop, fadeMs, volume: music.volume };
 }
 
-/**
- * Pure resolver: dado un evento del juego, devuelve los eventos de audio derivados.
- * El runtime se encarga de propagarlos al EventBus.
- */
+/** Pure resolver: given an event of the game, it returns the audio events that follow from it. The runtime sends them on to the EventBus. */
 export function resolveAudioEvents(
   event: GameEvent,
   ctx: AudioRulesContext,
@@ -51,10 +48,10 @@ export function resolveAudioEvents(
       const music = event.scene.music;
       const out: GameEvent[] = [];
       if (music) {
-        // Cambia/inicia música
+        // Changes/starts music
         out.push(sceneMusicEvent(music, ctx.conditions));
       } else if (ctx.previousMusic && !ctx.previousMusic.persistAcrossScenes) {
-        // La escena anterior tenía música no-persistente y la nueva no tiene → parar
+        // The previous scene had music that does not persist and the new one has none: stop it
         out.push({ type: "audio:musicStopped", fadeMs: 600 });
       }
       return out;
@@ -68,12 +65,11 @@ export function resolveAudioEvents(
     }
 
     case "item:dropped": {
-      // Solo colocar suena. Devolver, consumir y los outcomes legacy que
-      // viajan fuera del tipo (rule-miss, on-player, pickup-blocked...) son
-      // silenciosos.
+      // Only placing makes a sound. Returning, consuming and the legacy outcomes that travel outside the type (rule-miss, on-player,
+      // pickup-blocked...) are silent.
       if (event.outcome !== "place") return [];
       const item = ctx.items[event.itemId];
-      // Prioridad: interacción específica > item > default
+      // Priority: specific interaction > item > default
       const url = item?.dropSoundUrl ?? ctx.defaults.dropSoundUrl;
       if (!url) return [];
       return [{ type: "audio:sfxRequested", soundUrl: url, category: "sfx" }];
@@ -97,7 +93,7 @@ export function resolveAudioEvents(
   }
 }
 
-/** Helper para el host: SFX de click manual (ej. botón de inventario). */
+/** Helper for the host: the sound of a click of its own (an inventory button, for example). */
 export function clickSfxEvent(
   defaults: AudioDefaultsConfig,
   override?: string,

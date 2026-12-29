@@ -2,10 +2,10 @@ import { create } from "./createStore";
 
 import type { FocusRadii, GameScene } from "../types";
 
-/** Radios del foco por capas, todos definidos (px a 1080p). */
+/** Radii of the layered focus, all of them defined (px at 1080p). */
 export type ResolvedFocus = Required<FocusRadii>;
 
-/** Animacion del foco en curso (`act.focus`), ligada a la escena en la que empezo. */
+/** Focus animation under way (`act.focus`), tied to the scene where it started. */
 export interface CameraFocusAnimation {
   sceneId: string;
   from: ResolvedFocus;
@@ -19,7 +19,7 @@ export type CameraFocusStoreState = {
   setAnimation: (animation: CameraFocusAnimation | null) => void;
 };
 
-/** Ultimo cambio de foco pedido por un guion. Al cambiar de escena deja de aplicarse. */
+/** Last change of focus asked for by a script. It no longer applies after changing scene. */
 export const useCameraFocusStore = create<CameraFocusStoreState>((set) => ({
   animation: null,
   setAnimation: (animation) => set({ animation }),
@@ -29,7 +29,7 @@ export const getCameraFocusState = () => useCameraFocusStore.getState();
 
 const clampRadius = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? n : 0);
 
-/** El foco que declara la escena (`camera.effects.focus`); sin foco, todo nitido. */
+/** The focus the scene declares (`camera.effects.focus`); without one, everything is sharp. */
 export function sceneFocus(scene: Pick<GameScene, "camera"> | undefined): ResolvedFocus {
   const focus = scene?.camera?.effects?.focus;
   return {
@@ -39,10 +39,7 @@ export function sceneFocus(scene: Pick<GameScene, "camera"> | undefined): Resolv
   };
 }
 
-/**
- * Radios en `nowMs` de una animacion: de `from` a `to` con suavizado (smoothstep) en
- * `durationMs`. Pura.
- */
+/** Radii of an animation at `nowMs`: from `from` to `to`, smoothed (smoothstep), in `durationMs`. Pure. */
 export function focusAt(animation: CameraFocusAnimation, nowMs: number): ResolvedFocus {
   const raw = animation.durationMs > 0 ? (nowMs - animation.startMs) / animation.durationMs : 1;
   const t = Math.min(1, Math.max(0, raw));
@@ -55,7 +52,7 @@ export function focusAt(animation: CameraFocusAnimation, nowMs: number): Resolve
   };
 }
 
-/** Foco vigente: el de la animacion si es de esta escena; si no, el que declara la escena. Pura. */
+/** Current focus: that of the animation if it belongs to this scene; if not, the one the scene declares. Pure. */
 export function currentFocus(
   scene: Pick<GameScene, "camera"> | undefined,
   sceneId: string,

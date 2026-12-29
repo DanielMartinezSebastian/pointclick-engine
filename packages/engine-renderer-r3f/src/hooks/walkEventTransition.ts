@@ -1,43 +1,41 @@
 import type { GameVec3 } from "@pointclick-engine/engine-core";
 
-/** Motivos con los que el renderer puede avisar de una caminata interrumpida. */
+/** Reasons the renderer can give for an interrupted walk. */
 export type WalkInterruptionReason = "user-input" | "collision";
 
-/** Evento que toca emitir en una transición (o `null` si ninguno). */
+/** Event to emit on a change (or `null` if none). */
 export type WalkEventDecision =
   | { type: "player:walkCompleted"; position: GameVec3 }
   | { type: "player:walkAborted"; reason: WalkInterruptionReason }
   | null;
 
 export interface WalkTransitionInput {
-  /** Identidad de la caminata que se seguía en el fotograma anterior (`null` si ninguna). */
+  /** Identity of the walk being tracked on the previous frame (`null` if none). */
   tracked: string | null;
-  /** Identidad de la caminata por ruta activa ahora (`null` si no hay). */
+  /** Identity of the walk by route that is active now (`null` if there is none). */
   current: string | null;
-  /** La caminata actual ha alcanzado progreso 1 en este fotograma. */
+  /** The current walk has reached progress 1 on this frame. */
   reached: boolean;
-  /** Último punto de la ruta; posición reportada al llegar. */
+  /** Last point of the route; the position reported on arrival. */
   endPosition: GameVec3 | null;
-  /** El core ya avisó de la interrupción (p. ej. `player:stop` emite `walkAborted`). */
+  /** The core has already told of the interruption (`player:stop` emits `walkAborted`, for example). */
   abortedByCore: boolean;
-  /** Causa de una interrupción detectada por el renderer. Por defecto, `user-input`. */
+  /** Cause of an interruption noticed by the renderer. By default, `user-input`. */
   interruption?: WalkInterruptionReason;
 }
 
 export interface WalkTransitionResult {
   event: WalkEventDecision;
-  /** Caminata a seguir a partir de ahora. */
+  /** Walk to track from now on. */
   tracked: string | null;
 }
 
 /**
- * Decide qué evento toca emitir al pasar de la caminata seguida a la actual.
- * Pura: sin bus, sin store, sin React.
+ * Decides which event to emit on going from the tracked walk to the current one. Pure: without bus, store or React.
  *
- * - llegada de la caminata seguida -> `walkCompleted` (una sola vez; se deja de seguir);
- * - caminata seguida que desaparece o es sustituida por otra ruta -> `walkAborted`,
- *   salvo que el core ya lo haya emitido (`player:stop`);
- * - sin caminata seguida no se emite nada (el movimiento manual nunca avisa).
+ * - the tracked walk arrives -> `walkCompleted` (only once; it is no longer tracked);
+ * - the tracked walk disappears or another route replaces it -> `walkAborted`, unless the core has already emitted it (`player:stop`);
+ * - without a tracked walk nothing is emitted (moving by hand never tells).
  */
 export function decideWalkEvent(input: WalkTransitionInput): WalkTransitionResult {
   const { tracked, current, reached, endPosition, abortedByCore } = input;
@@ -54,7 +52,7 @@ export function decideWalkEvent(input: WalkTransitionInput): WalkTransitionResul
     return { event: null, tracked };
   }
 
-  // La caminata seguida ya no está (parada) o fue sustituida por otra ruta.
+  // The tracked walk is gone (stopped) or another route has replaced it.
   return {
     event: abortedByCore ? null : { type: "player:walkAborted", reason },
     tracked: current,

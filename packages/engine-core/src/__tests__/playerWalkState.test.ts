@@ -103,7 +103,7 @@ describe("playerWalkingState in sceneStore", () => {
     expect(useSceneStore.getState().playerWalkingState).toBeNull();
   });
 
-  test("setScene descarta el paseo en curso (era de la sala anterior)", () => {
+  test("setScene drops the walk under way (it belonged to the previous room)", () => {
     // Set a walking state
     const walkState: PlayerWalkingState = {
       targetPosition: [5, 0, 10] as GameVec3,
@@ -117,7 +117,7 @@ describe("playerWalkingState in sceneStore", () => {
     const { setScene } = useSceneStore.getState();
     setScene("new-scene", makeTestScene());
 
-    // El paseo de la sala anterior se descarta: seguirlo en la nueva dejaba al jugador trabado.
+    // The walk of the previous room is dropped: following it in the new one left the player stuck.
     const state = useSceneStore.getState();
     expect(state.sceneId).toBe("new-scene");
     expect(state.playerWalkingState).toBeNull();

@@ -4,12 +4,12 @@ import { PackedTextureLoader } from "../scene/imagePacks";
 import { listCharacterAnimations, type CharacterDefinition } from "./character";
 
 /**
- * Texturas de los personajes, por URL. Lo ya cargado se lee al momento: cambiar de personaje (otro traje, agachado,
- * escondido) no vuelve a pasar por Suspense, que escondería al jugador mientras tanto.
+ * Textures of the characters, by URL. What has loaded is read at once: changing character (other clothes, crouching, hidden) does not go through
+ * Suspense again, which would hide the player in the meantime.
  */
 const loaded = new Map<string, Texture>();
 const pending = new Map<string, Promise<void>>();
-/** Promesas de grupos que esperan un componente: Suspense necesita recibir siempre la misma. */
+/** Promises of groups a component is waiting for: Suspense needs to always get the same one. */
 const groups = new Map<string, Promise<void>>();
 
 function load(url: string): Promise<void> {
@@ -18,8 +18,8 @@ function load(url: string): Promise<void> {
     promise = new PackedTextureLoader().loadAsync(url).then(
       (texture) => { loaded.set(url, texture); },
       () => {
-        // Un fotograma que falta no tumba el juego: ese no se ve, y se avisa de cuál es.
-        console.error(`Falta la imagen de un personaje: ${url.slice(0, 200)}`);
+        // A missing frame does not bring the game down: that one is not seen, and a warning says which it is.
+        console.error(`The image of a character is missing: ${url.slice(0, 200)}`);
         loaded.set(url, new DataTexture(new Uint8Array(4), 1, 1));
       },
     );
@@ -28,21 +28,21 @@ function load(url: string): Promise<void> {
   return promise;
 }
 
-/** Carga por adelantado. Nunca rechaza. */
+/** Loads ahead. Never rejects. */
 export function loadCharacterTextures(urls: readonly string[]): Promise<void> {
   const missing = urls.filter((url) => !loaded.has(url));
   return missing.length ? Promise.all(missing.map(load)).then(() => undefined) : Promise.resolve();
 }
 
-/** Todos los fotogramas de un personaje, con sus mapas de normales. */
+/** Every frame of a character, with its normal maps. */
 export function characterFrameUrls(character: CharacterDefinition): string[] {
   return [...new Set(listCharacterAnimations(character).flatMap((clip) => [...clip.frames, ...(clip.normalFrames ?? [])]))];
 }
 
-/** La lista de texturas de cada lista de rutas. Tiene que ser siempre la misma: si cambia, el sprite reinicia su animación. */
+/** The list of textures of each list of paths. It always has to be the same: if it changes, the sprite starts its animation again. */
 const lists = new WeakMap<readonly string[], Texture[]>();
 
-/** Las texturas de `urls`; si falta alguna, suspende hasta que estén. La misma `urls` da siempre la misma lista. */
+/** The textures of `urls`; if one is missing, it suspends until they are there. The same `urls` always gives the same list. */
 export function useCharacterTextures(urls: readonly string[]): Texture[] {
   const known = lists.get(urls);
   if (known) return known;
@@ -57,15 +57,15 @@ export function useCharacterTextures(urls: readonly string[]): Texture[] {
   throw promise;
 }
 
-// ── En la gráfica ─────────────────────────────────────────────────────────────────────────────────────────────
-/** Texturas sin usar que se conservan subidas, para volver a un aspecto anterior sin subirlo otra vez. */
+// ── On the GPU ───────────────────────────────────────────────────────────────────────────────────────────────
+/** Unused textures that stay uploaded, to go back to an earlier look without uploading it again. */
 const MAX_IDLE = 700;
 const shared = new Map<string, Texture>();
 const users = new Map<Texture, number>();
-/** Las que ya no usa nadie, de la más antigua a la más reciente. */
+/** Those nobody uses any more, from the oldest to the most recent. */
 const idle = new Set<Texture>();
 
-/** La textura lista para un sprite (color, o datos si es un mapa de normales): la misma para todos los que la usan. */
+/** The texture ready for a sprite (colour, or data if it is a normal map): the same one for everybody who uses it. */
 export function spriteTexture(url: string, data = false): Texture {
   const key = data ? `normal ${url}` : url;
   let texture = shared.get(key);
@@ -81,13 +81,13 @@ export function spriteTexture(url: string, data = false): Texture {
   return texture;
 }
 
-/** Al desmontar el juego: con su canvas se va también su contexto gráfico. */
+/** On unmounting the game: its graphics context goes with its canvas. */
 export function disposeSpriteTextures(): void {
   for (const texture of shared.values()) texture.dispose();
   idle.clear();
 }
 
-/** Marca `textures` en uso; devuelve cómo soltarlas. Al sobrar, las más antiguas dejan la memoria de la gráfica. */
+/** Marks `textures` as in use; returns how to let them go. When there are too many, the oldest leave the memory of the GPU. */
 export function holdTextures(textures: readonly Texture[]): () => void {
   for (const texture of textures) {
     users.set(texture, (users.get(texture) ?? 0) + 1);
@@ -102,7 +102,7 @@ export function holdTextures(textures: readonly Texture[]): () => void {
     for (const texture of idle) {
       if (idle.size <= MAX_IDLE) break;
       idle.delete(texture);
-      texture.dispose(); // la imagen sigue en memoria: si hace falta, se vuelve a subir sola
+      texture.dispose(); // the image is still in memory: if it is needed, it uploads again by itself
     }
   };
 }

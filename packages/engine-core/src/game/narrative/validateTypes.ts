@@ -2,53 +2,50 @@ import type { DialogueDefinition } from "./dialogueTypes";
 import type { GameItemConfig, GamePlayerConfig, GameSceneConfig } from "../runtime/types";
 import type { GameVerb, PlayerLight } from "../types";
 
-/** Una incidencia del contenido: un error rompe el juego, un aviso huele mal. */
+/** An issue in the content: an error breaks the game, a warning smells bad. */
 export interface ContentIssue {
   severity: "error" | "warning";
   /** Codigo estable, p. ej. "unknown-item", "unknown-scene", "unknown-dialogue-node". */
   code: string;
-  /** Ruta legible: "scene:town > hotspot:well > verbs.use[0].do[2]". */
+  /** Readable path: "scene:town > hotspot:well > verbs.use[0].do[2]". */
   where: string;
   message: string;
 }
 
-/** Todo el contenido declarativo de un juego, tal como se pasa a `createGameRuntime`. */
+/** All the declarative content of a game, as it is passed to `createGameRuntime`. */
 export interface GameContent {
   scenes: GameSceneConfig[];
   items: GameItemConfig[];
   dialogues?: DialogueDefinition[];
-  /** Los personajes jugables (`GameRuntimeConfig.players`). */
+  /** The playable characters (`GameRuntimeConfig.players`). */
   players?: readonly GamePlayerConfig[];
-  /** Los verbos del juego (`GameRuntimeConfig.verbs`). Por defecto, hablar, usar y mirar. */
+  /** The verbs of the game (`GameRuntimeConfig.verbs`). By default, talk, use and look. */
   verbs?: readonly GameVerb[];
-  /** Claves de dialogo conocidas; si se pasa, se validan las claves de `say`, `label`, `line` y `text`. */
+  /** Known text keys; if given, the keys of `say`, `label`, `line` and `text` are checked. */
   dialogKeys?: ReadonlySet<string>;
-  /** Nombres de manejadores `call` que el host registra. */
+  /** Names of the `call` handlers the host registers. */
   handlers?: ReadonlySet<string>;
-  /** Luz del jugador (`GameRuntimeConfig.playerLight`). */
+  /** The player's light (`GameRuntimeConfig.playerLight`). */
   playerLight?: PlayerLight;
-  /**
-   * Flags que pone el host o una herramienta, no un guion (p. ej. la noche de prueba de un
-   * laboratorio): leerlos no da `flag-never-set`.
-   */
+  /** Flags set by the host or a tool, not by a script (the test night of a lab, for example): reading them does not give `flag-never-set`. */
   externalFlags?: ReadonlySet<string>;
 }
 
-/** Estado compartido de un recorrido de validacion (privado del validador). */
+/** State shared by one validation run (private to the validator). */
 export interface ValidationCtx {
   issues: ContentIssue[];
   content: GameContent;
   sceneIds: Set<string>;
   itemIds: Set<string>;
   dialogueIds: Set<string>;
-  /** Ids de interaccion por escena. */
+  /** Interaction ids by scene. */
   interactions: Map<string, Set<string>>;
-  /** Items que algo da o coloca. */
+  /** Items that something gives or places. */
   provided: Set<string>;
-  /** Flag -> primer sitio donde se lee / se escribe. */
+  /** Flag -> first place where it is read / set. */
   flagsRead: Map<string, string>;
   flagsWritten: Map<string, string>;
-  /** Escena -> escenas a las que se puede ir desde ella. */
+  /** Scene -> scenes one can go to from it. */
   sceneEdges: Map<string, Set<string>>;
 }
 
@@ -62,7 +59,7 @@ export function report(
   ctx.issues.push({ severity, code, where, message });
 }
 
-/** Marca duplicados de `ids` (en orden) bajo `where`. */
+/** Reports the duplicates of `ids` (in order) under `where`. */
 export function checkDuplicates(
   ctx: ValidationCtx,
   kind: string,
@@ -77,6 +74,6 @@ export function checkDuplicates(
     seen.add(id);
   }
   for (const id of dup) {
-    report(ctx, "error", "duplicate-id", where, `${kind} duplicado: "${id}"`);
+    report(ctx, "error", "duplicate-id", where, `duplicate ${kind}: "${id}"`);
   }
 }

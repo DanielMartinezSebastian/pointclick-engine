@@ -19,7 +19,7 @@ import { getConditionContext, evaluateCondition, type Condition } from "./condit
 import { pickBranch } from "./branches";
 import type { Branch } from "./actions";
 
-/** Lo que el secuenciador necesita del runtime (todo inyectado: sin acoplarse a el). */
+/** What the sequencer needs from the runtime (all injected, so that it does not depend on it). */
 export interface SequencerEnv {
   execute(cmd: GameCommand): void;
   emit(event: GameEvent): void;
@@ -29,40 +29,38 @@ export interface SequencerEnv {
   getItem(id: string): { name: string; spriteUrl: string } | undefined;
   getHandler(name: string): ScriptHandler | undefined;
   npcMotion?: NpcMotionController;
-  /** Vuelve al ámbito de este juego: tras un `await` puede haber corrido otro. */
+  /** Goes back to the scope of this game: another one may have run after an `await`. */
   enter?: () => void;
-  /** Azar de `setRandom`, en [0, 1); por defecto `Math.random`. */
+  /** Chance for `setRandom`, in [0, 1); `Math.random` by default. */
   random?: () => number;
 }
 
-/** Contexto de la accion en curso. Todo lo que espere debe pasar por `wait`. */
+/** Context of the current action. Anything that waits has to go through `wait`. */
 export interface ActionContext {
   env: SequencerEnv;
-  /** true si el guion fue cancelado: tras cualquier espera, comprobarlo antes de actuar. */
+  /** true if the script was cancelled: check it after any wait, before acting. */
   isCancelled(): boolean;
   /**
-   * Espera hasta que `arm` llame a su `resolve`. `arm` devuelve la limpieza
-   * (quitar suscripcion / temporizador), que se ejecuta al resolver o al cancelar.
+   * Waits until `arm` calls its `resolve`. `arm` returns the clean-up (removing a subscription / timer), which runs on resolving or on cancelling.
    */
   wait(arm: (resolve: () => void) => () => void): Promise<void>;
-  /** Fija el bloqueo de entrada; emite `input:lockChanged` solo si cambia. */
+  /** Sets the input lock; emits `input:lockChanged` only if it changes. */
   setInputLock(locked: boolean): void;
   /**
-   * Ejecuta un sub-guion "en linea": mismo bucle y misma cancelacion que el guion en
-   * curso, sin `script:started`/`finished` ni tocar la cola. Se resuelve al terminar
-   * las acciones o al cancelarse el guion. Seguro de llamar desde un ejecutor. `slot`
-   * distingue a cual de los sub-guiones de la accion pertenece (la rama elegida).
+   * Runs a sub-script "inline": the same loop and the same cancellation as the current script, without `script:started`/`finished` and without
+   * touching the queue. It resolves when the actions end or the script is cancelled. Safe to call from an executor. `slot` tells which of the
+   * sub-scripts of the action it is (the chosen branch).
    */
   runInline(script: Script, slot?: number): Promise<void>;
-  /** Al reanudar un guion guardado, la rama en la que estaba la accion en curso; `undefined` si se ejecuta de cero. */
+  /** When a saved script resumes, the branch where the current action was; `undefined` if it starts from scratch. */
   resumeSlot(): number | undefined;
-  /** Salto pendiente de `leave`: las acciones siguientes se saltan hasta que un `loop` lo recoja. */
+  /** Pending jump of `leave`: the following actions are skipped until a `loop` picks it up. */
   jump: { to: string | true; again: boolean } | null;
 }
 
 /**
- * Ejecutor de una accion. Se registra por clave (`say`, `walkTo`...) con
- * `Sequencer.registerExecutor`; el bucle del secuenciador no sabe nada de cada accion.
+ * Executor of an action. It is registered by key (`say`, `walkTo`...) with `Sequencer.registerExecutor`; the loop of the sequencer knows nothing
+ * about each action.
  */
 export type ActionExecutor = (action: Action, ctx: ActionContext) => void | Promise<void>;
 
@@ -75,7 +73,7 @@ function field<T>(action: Action, key: string): T {
 function sayExecutor(action: Action, ctx: ActionContext): Promise<void> {
   const speaker = field<string | undefined>(action, "speaker"), voice = field<string | undefined>(action, "voice"), ms = field<number | undefined>(action, "ms");
   return ctx.wait((resolve) => {
-    // Suscribir antes de despachar: el cierre podria ser sincrono.
+    // Subscribe before dispatching: it could close synchronously.
     const off = ctx.env.on("dialog:dismissed", () => resolve());
     ctx.env.execute({
       type: "dialog:trigger",
@@ -89,10 +87,9 @@ function sayExecutor(action: Action, ctx: ActionContext): Promise<void> {
 }
 
 /**
- * walkTo: despacha `player:walkTo` y espera `player:walkCompleted` o `player:walkAborted`.
- * Si se aborta (p. ej. destino inalcanzable) la accion termina y el guion CONTINUA.
- * Si sustituye a otro paseo en curso, el aviso de aquel llega despues (lo da el renderer) y no cuenta.
- * Con `instantWalk` el propio secuenciador coloca al jugador y emite `walkCompleted`.
+ * walkTo: dispatches `player:walkTo` and waits for `player:walkCompleted` or `player:walkAborted`. If it is aborted (an unreachable destination, for
+ * example) the action ends and the script GOES ON. If it replaces another walk under way, that one's notice arrives later (the renderer gives it) and
+ * does not count. With `instantWalk` the sequencer itself places the player and emits `walkCompleted`.
  */
 function walkToExecutor(action: Action, ctx: ActionContext): Promise<void> {
   const position = field<GameVec3>(action, "walkTo");
@@ -127,7 +124,7 @@ function giveItemExecutor(action: Action, ctx: ActionContext): void {
   const itemId = field<string>(action, "giveItem");
   const item = ctx.env.getItem(itemId);
   if (!item) {
-    console.warn(`[sequencer] giveItem: item no registrado: ${itemId}`);
+    console.warn(`[sequencer] giveItem: item not registered: ${itemId}`);
     return;
   }
   const added = getInventoryState().addItem({
@@ -148,7 +145,7 @@ function removeItemExecutor(action: Action, ctx: ActionContext): void {
   const inv = getInventoryState();
   const index = inv.slots.findIndex((s) => s !== null && s.id === itemId);
   if (index < 0) {
-    console.warn(`[sequencer] removeItem: el inventario no tiene: ${itemId}`);
+    console.warn(`[sequencer] removeItem: the inventory does not have: ${itemId}`);
     return;
   }
   inv.removeOne(index);
@@ -159,14 +156,14 @@ async function callExecutor(action: Action, ctx: ActionContext): Promise<void> {
   const name = field<string>(action, "call");
   const handler = ctx.env.getHandler(name);
   if (!handler) {
-    console.warn(`[sequencer] call: sin manejador registrado: ${name}`);
+    console.warn(`[sequencer] call: no handler registered: ${name}`);
     return;
   }
   let result: void | Promise<void>;
   try {
     result = handler(field<unknown>(action, "args"));
   } catch (error) {
-    console.error(`[sequencer] call: el manejador "${name}" lanzo:`, error);
+    console.error(`[sequencer] call: the handler "${name}" lanzo:`, error);
     return;
   }
   if (result && typeof (result as Promise<void>).then === "function") {
@@ -175,7 +172,7 @@ async function callExecutor(action: Action, ctx: ActionContext): Promise<void> {
       pending.then(
         () => resolve(),
         (error) => {
-          console.error(`[sequencer] call: el manejador "${name}" rechazo:`, error);
+          console.error(`[sequencer] call: the handler "${name}" rechazo:`, error);
           resolve();
         },
       );
@@ -185,8 +182,8 @@ async function callExecutor(action: Action, ctx: ActionContext): Promise<void> {
 }
 
 /**
- * focus: anima el foco por capas desde el vigente hasta los radios pedidos (los que falten no
- * cambian) en `ms`, y espera a que termine. La animacion vale para la escena actual.
+ * focus: animates the layered focus from the current one to the given radii (missing ones do not change) in `ms`, and waits for it to end. The
+ * animation is for the current scene.
  */
 function focusExecutor(action: Action, ctx: ActionContext): Promise<void> | void {
   const radii = field<FocusRadii>(action, "focus") ?? {};
@@ -206,16 +203,16 @@ function focusExecutor(action: Action, ctx: ActionContext): Promise<void> | void
   return ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, ms));
 }
 
-/** startDialogue: la tarea 07 lo sustituye con `registerExecutor("startDialogue", ...)`. */
+/** startDialogue: the dialogue engine replaces it with `registerExecutor("startDialogue", ...)`. */
 function startDialogueFallback(action: Action): void {
   console.warn(
-    `[sequencer] startDialogue: no hay ejecutor de dialogos registrado: ${field<string>(action, "startDialogue")}`,
+    `[sequencer] startDialogue: no dialogue executor registered: ${field<string>(action, "startDialogue")}`,
   );
 }
 
 /**
- * animate: anota la petición en `sceneAnimationStore`; con `wait`, espera a que el renderer la marque como
- * terminada. Sin renderer (partidas de prueba, `instantWalk`) no hay quien la reproduzca: termina al momento.
+ * animate: writes the request down in `sceneAnimationStore`; with `wait`, it waits for the renderer to mark it as finished. Without a renderer (test
+ * games, `instantWalk`) nobody would play it: it ends at once.
  */
 function animateExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
   const target = field<string>(action, "animate");
@@ -230,7 +227,7 @@ function animateExecutor(action: Action, ctx: ActionContext): void | Promise<voi
   return ctx.wait((resolve) => {
     const isDone = () => {
       const request = getSceneAnimationState().requests[target];
-      // Terminada, o sustituida por otra petición del mismo objetivo.
+      // Finished, or replaced by another request for the same target.
       return !request || request.seq !== seq || request.done;
     };
     if (isDone()) {
@@ -244,8 +241,8 @@ function animateExecutor(action: Action, ctx: ActionContext): void | Promise<voi
 }
 
 /**
- * npcWalkTo: anota el destino en `sceneAnimationStore`; con `wait`, espera a que el renderer lo marque llegado.
- * Sin renderer (`instantWalk`) o con null (volver a seguir) no hay espera.
+ * npcWalkTo: writes the destination down in `sceneAnimationStore`; with `wait`, it waits for the renderer to mark the arrival. Without a renderer
+ * (`instantWalk`) or with null (following again) there is no wait.
  */
 function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<void> {
   const id = field<string>(action, "npcWalkTo");
@@ -275,12 +272,12 @@ function npcWalkToExecutor(action: Action, ctx: ActionContext): void | Promise<v
   });
 }
 
-/** face: anota la orientación en `sceneAnimationStore`; el renderer gira al jugador. No espera. */
+/** face: writes the facing down in `sceneAnimationStore`; the renderer turns the player. It does not wait. */
 function faceExecutor(action: Action): void {
   getSceneAnimationState().facePlayer(field<NpcFacing>(action, "face"));
 }
 
-/** Espera a que el telón llegue a `phase`. */
+/** Waits for the curtain to reach `phase`. */
 const curtainAt = (ctx: ActionContext, phase: CurtainStoreState["phase"]) => ctx.wait((resolve) => {
   if (getCurtainState().phase === phase) { resolve(); return noop; }
   return useCurtainStore.subscribe((s) => { if (s.phase === phase) resolve(); });
@@ -304,17 +301,17 @@ async function loopExecutor(action: Action, ctx: ActionContext): Promise<void> {
     if (ctx.isCancelled()) return;
     const { jump } = ctx;
     if (jump) {
-      if (jump.to !== true && jump.to !== label) return; // Es de un bucle de fuera.
+      if (jump.to !== true && jump.to !== label) return; // It belongs to an outer loop.
       ctx.jump = null;
       if (!jump.again) return;
     } else if (condition !== undefined && !evaluateCondition(condition, getConditionContext())) return;
-    // Sin una espera por medio, un bucle dejaria colgado el hilo.
+    // Without a wait in between, a loop would hang the thread.
     if (ctx.env.clock.now() === started) await ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, 16));
     if (ctx.isCancelled()) return;
   }
 }
 
-/** Ejecutores por defecto, por clave de accion. */
+/** Default executors, by action key. */
 export function createDefaultExecutors(): Map<string, ActionExecutor> {
   return new Map<string, ActionExecutor>([
     ["branch", (action, ctx) => {
@@ -412,7 +409,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
   ]);
 }
 
-/** Aplica el bloqueo al store y emite el evento solo si cambia. */
+/** Applies the lock to the store and emits the event only if it changes. */
 export function applyInputLock(env: SequencerEnv, locked: boolean): void {
   const lock = getInputLockState();
   if (lock.inputLocked === locked) return;

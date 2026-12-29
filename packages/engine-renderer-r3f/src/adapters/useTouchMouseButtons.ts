@@ -4,7 +4,7 @@ import { useEffect } from "../game";
 import { isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS, type MouseButton, type TouchButtonsConfig } from "./touchButtons";
 import { aimAtScene, type TouchAim } from "./touchAim";
 
-/** Toque en curso, para pintar su indicador (anillo de pulsación larga). Coordenadas de cliente. */
+/** Touch under way, to paint its mark (the ring of the long press). Client coordinates. */
 export interface TouchPress {
   x: number;
   y: number;
@@ -12,7 +12,7 @@ export interface TouchPress {
   longPressMs: number;
 }
 
-/** Un paso de pellizco: cuánto cambia la escala desde el anterior, el centro de los dedos y lo que se ha movido. */
+/** One step of a pinch: how much the scale changes since the last one, the middle of the fingers and how far it has moved. */
 export interface PinchStep {
   scale: number;
   x: number;
@@ -23,7 +23,7 @@ export interface PinchStep {
 
 export interface TouchMouseButtons {
   press: TouchPress | null;
-  /** Derecho fijado: el siguiente toque será el botón derecho. */
+  /** Right button held: the next tap will be the right one. */
   latched: boolean;
   setLatched: (latched: boolean) => void;
 }
@@ -37,55 +37,54 @@ interface Gesture {
   moved: number;
   fingers: number;
   timer: ReturnType<typeof setTimeout> | null;
-  /** Gesto en modo lupa: al soltar sin arrastrar, apunta en vez de hacer clic. */
+  /** A gesture in magnifier mode: released without dragging, it points instead of clicking. */
   hover: boolean;
-  /** Último punto del dedo (para los deltas del arrastre). */
+  /** Last point of the finger (for the deltas of the drag). */
   last: [number, number];
-  /** Ya se emitió el clic (derecho por pulsación larga o segundo dedo). */
+  /** The click has already been sent (the right one, by a long press or a second finger). */
   fired: boolean;
-  /** Con el ratón: el clic espera a soltar, por si es un arrastre. */
+  /** With the mouse: the click waits for the release, in case it is a drag. */
   mouse: boolean;
-  /** Segundo dedo, y separación y centro en el paso anterior. */
+  /** Second finger, and distance and middle at the previous step. */
   second: { id: number; at: [number, number]; spread: number; center: [number, number]; pinching: boolean } | null;
 }
 
 const MOUSE_SLOP_PX = 5;
-/** Al convertirse en botón derecho, el móvil lo hace notar (ms). */
+/** On becoming the right button, the phone lets it be felt (ms). */
 const BUZZ_MS = 12;
 
-/** Ignora los toques sintéticos que este mismo hook reenvía. */
+/** Ignores the synthetic touches that this very hook sends. */
 const isOwn = (e: Event) => !e.isTrusted;
 
 /**
- * Convierte los toques sobre `ref` en clics de ratón (ver `touchButtons.ts`): el juego recibe `pointermove`,
- * `pointerdown`/`pointerup` y `click` (izquierdo) o `contextmenu` (derecho) como con un ratón, en el punto tocado.
- * Así sirve para cualquier aventura de dos botones sin tocar su lógica. Escucha en captura sobre `window` para
- * llegar antes que React y el canvas, y se queda los eventos táctiles reales de dentro de `ref`.
+ * Turns the touches on `ref` into mouse clicks (see `touchButtons.ts`): the game gets `pointermove`, `pointerdown`/`pointerup` and `click` (left) or
+ * `contextmenu` (right) as with a mouse, where it was touched. So it works for any two-button adventure without touching its logic. It listens on
+ * `window` while capturing, to get there before React and the canvas, and keeps the real touch events inside `ref` to itself.
  */
 export function useTouchMouseButtons(
   ref: RefObject<HTMLElement | null>,
   options: Partial<TouchButtonsConfig> & {
     enabled?: boolean;
     /**
-     * Arrastre con un dedo (pasado `slopPx`): desplazamiento en px de pantalla desde el evento anterior. Sirve para
-     * mover la vista. `end` llega al soltar.
+     * Dragging with one finger (beyond `slopPx`): how far it has moved in screen px since the previous event. It is for moving the view. `end` comes
+     * on release.
      */
     onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end") => void;
     /**
-     * Modo lupa: un toque solo apunta, como el ratón sin pulsar: envía `pointermove` donde se tocó (el juego enseña
-     * el nombre de lo que hay debajo) y nunca un clic. Arrastrar sigue moviendo la vista (`onDrag`), para explorar.
+     * Magnifier mode: a tap only points, like the mouse without pressing: it sends `pointermove` where it was touched (the game shows the name of
+     * what is underneath) and never a click. Dragging still moves the view (`onDrag`), to explore.
      */
     hover?: boolean;
     /**
-     * Pellizco con dos dedos (acercar, alejar y mover la vista). Con él, el segundo dedo ya no es el botón derecho al
-     * apoyarse: solo si ambos se levantan sin haberse movido.
+     * A pinch with two fingers (zoom in, out and move the view). With it, the second finger is no longer the right button on landing: only if both
+     * lift without having moved.
      */
     onPinch?: (step: PinchStep) => void;
-    /** También arrastra el botón izquierdo del ratón: el clic se envía al soltar, si no se movió. El derecho no cambia. */
+    /** The left mouse button drags too: the click is sent on release, if it did not move. The right one does not change. */
     mouse?: boolean;
     /**
-     * A qué se apuntaba con el dedo: devuelve el punto corregido, o `null` si está bien donde está. Por defecto, los hotspots del visor
-     * (`aimAtScene`): un toque que cae cerca de uno cuenta como en él. Un juego con sus propias zonas da la suya, con `aimAt`.
+     * What the finger was aiming at: it returns the corrected point, or `null` if it is fine where it is. By default, the hotspots of the viewport
+     * (`aimAtScene`): a tap close to one counts as a tap on it. A game with zones of its own gives its own, with `aimAt`.
      */
     aim?: TouchAim;
   } = {},
@@ -109,9 +108,9 @@ export function useTouchMouseButtons(
   useEffect(() => {
     if (!enabled) return;
     let gesture: Gesture | null = null;
-    /** Fin del último gesto: el `click` real que lo sigue no debe llegar al juego. */
+    /** End of the last gesture: the real `click` that follows must not reach the game. */
     let lastTouchEnd = -Infinity;
-    /** El `click` real que sigue a un gesto de ratón: el juego ya recibió el suyo (o fue un arrastre). */
+    /** The real `click` that follows a mouse gesture: the game has already had its own (or it was a drag). */
     let skipClick = false;
     const handled = (e: PointerEvent) => e.pointerType === "touch" || (mouseDrag && e.pointerType === "mouse");
     const slop = (g: Gesture) => (g.mouse ? MOUSE_SLOP_PX : config.current.slopPx);
@@ -126,12 +125,12 @@ export function useTouchMouseButtons(
     const mouse = (type: string, g: Gesture, button: MouseButton) => {
       const init = {
         bubbles: true, cancelable: true, composed: true, clientX: g.x, clientY: g.y, button,
-        // El id del dedo real (sigue activo): quien capture el puntero con él no falla al soltarlo.
+        // The id of the real finger (still active): whoever captures the pointer with it does not fail on releasing it.
         buttons: type === "pointerdown" ? (button === 2 ? 2 : 1) : 0, pointerId: g.id, pointerType: "mouse", isPrimary: true,
       };
       g.target.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, init) : new MouseEvent(type, init));
     };
-    /** Lupa: `pointermove` de ratón en (x, y), sobre lo que haya bajo el dedo. */
+    /** Magnifier: a mouse `pointermove` at (x, y), on whatever is under the finger. */
     const point = (g: Gesture, fingerX: number, fingerY: number) => {
       const { x, y } = aimRef.current(fingerX, fingerY, g.target) ?? { x: fingerX, y: fingerY };
       const target = document.elementFromPoint(x, y) ?? g.target;
@@ -163,11 +162,11 @@ export function useTouchMouseButtons(
       if (isMouse && (e.button !== 0 || gesture)) return;
       swallow(e);
       if (gesture) {
-        // Segundo dedo: botón derecho donde se apoyó el primero (con la lupa, nada).
+        // Second finger: right button where the first one landed (nothing with the magnifier).
         gesture.fingers += 1;
         if (onPinchRef.current) {
           if (gesture.second || gesture.fired) return;
-          // Puede ser un pellizco: ni pulsación larga ni clic hasta saberlo.
+          // It may be a pinch: neither long press nor click until that is known.
           if (gesture.timer) clearTimeout(gesture.timer);
           gesture.timer = null;
           setPress(null);
@@ -182,14 +181,14 @@ export function useTouchMouseButtons(
       const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY], mouse: isMouse, second: null };
       if (isMouse) { gesture = g; return; }
       if (g.hover) {
-        // Lupa: sin pulsación larga; al soltar, apunta (o, si se arrastró, solo movió la vista).
+        // Magnifier: no long press; on release it points (or, if it was dragged, it only moved the view).
         gesture = g;
         return;
       }
       const longPressMs = config.current.longPressMs;
       g.timer = setTimeout(() => {
         g.timer = null;
-        // El tiempo ya ha pasado: no se vuelve a medir, que un reloj redondeado (Safari) podría decir una milésima menos y no haría nada.
+        // The time is up: it is not measured again, as a rounded clock (Safari) could say a thousandth less and nothing would happen.
         if (gesture === g && !g.fired && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, 2);
       }, longPressMs);
       gesture = g;
@@ -204,10 +203,10 @@ export function useTouchMouseButtons(
         if (e.pointerId === g.id) g.last = at; else two.at = at;
         const spread = spreadOf(g.last, two.at), center = centerOf(g.last, two.at);
         if (!two.pinching && Math.abs(spread - two.spread) < config.current.slopPx && spreadOf(center, two.center) < config.current.slopPx) return;
-        // Al reconocerlo no salta: cuenta desde aquí.
+        // It does not jump on being recognised: it counts from here.
         if (two.pinching) onPinchRef.current?.({ scale: spread / two.spread, x: center[0], y: center[1], dx: center[0] - two.center[0], dy: center[1] - two.center[1] });
         two.pinching = true; two.spread = spread; two.center = center;
-        g.fired = true; // ningún clic al soltar
+        g.fired = true; // no click on release
         return;
       }
       if (!g || e.pointerId !== g.id) return;
@@ -219,7 +218,7 @@ export function useTouchMouseButtons(
         g.timer = null;
         setPress(null);
       }
-      // Arrastre: la primera vez, todo lo recorrido desde el apoyo; luego, desde el evento anterior.
+      // A drag: the first time, everything since it landed; afterwards, since the previous event.
       if (g.moved > slop(g) && !g.fired && g.fingers === 1) {
         const [lx, ly] = wasDragging ? g.last : [g.x, g.y];
         onDragRef.current?.(e.clientX - lx, e.clientY - ly, wasDragging ? "move" : "start");
@@ -232,11 +231,11 @@ export function useTouchMouseButtons(
       if (!g || (g.mouse && e.button !== 0 && e.type !== "pointercancel")) return;
       swallow(e);
       if (g.second && !g.fired) {
-        // Dos dedos que se levantan sin moverse: botón derecho donde se apoyó el primero.
+        // Two fingers that lift without moving: right button where the first one landed.
         if (e.type !== "pointercancel" && !g.hover && config.current.twoFingerSecondary) fire(g, 2);
         g.fired = true;
       }
-      if (e.pointerId !== g.id) return; // se levanta el segundo dedo
+      if (e.pointerId !== g.id) return; // the second finger lifts
       gesture = null;
       if (g.mouse) skipClick = true; else lastTouchEnd = performance.now();
       if (g.timer) clearTimeout(g.timer);
@@ -251,16 +250,16 @@ export function useTouchMouseButtons(
       const button = touchGestureButton(gestureOf(g), config.current);
       if (button !== null) fire(g, button);
     };
-    // Eventos de ratón de compatibilidad y el `click` real tras un toque: el juego ya recibió los suyos.
+    // Compatibility mouse events and the real `click` after a touch: the game has already had its own.
     const onCompat = (e: Event) => {
       if (isOwn(e) || !inside(e)) return;
       if (skipClick && e.type === "click") { skipClick = false; swallow(e); return; }
       if (gesture?.mouse) return;
-      // Un ratón real, lejos de cualquier toque, pasa tal cual.
+      // A real mouse, long after any touch, goes through as it is.
       if (gesture !== null || performance.now() - lastTouchEnd < 800) swallow(e);
     };
 
-    // Mantener el dedo no selecciona ni abre el menú del sistema (en iOS cortaría el gesto).
+    // Holding the finger down does not select or open the system menu (on iOS it would cut the gesture).
     const style = ref.current?.style;
     if (style) { style.userSelect = "none"; style.setProperty("-webkit-user-select", "none"); style.setProperty("-webkit-touch-callout", "none"); }
     const opts = { capture: true, passive: false } as const;

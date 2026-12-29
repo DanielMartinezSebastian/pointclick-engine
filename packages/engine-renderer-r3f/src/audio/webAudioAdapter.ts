@@ -31,15 +31,15 @@ interface VolumeState {
 }
 
 /**
- * Puerto de audio para el navegador, con elementos `<audio>`: música con fundidos, efectos simultáneos, pausa, volúmenes
- * y el permiso que piden los navegadores antes de dejar sonar nada. Toca las copias de `preloadAudio` si las hay.
+ * Audio port for the browser, with `<audio>` elements: music with fades, effects at once, pause, volumes and the permission browsers ask for before
+ * letting anything play. It plays the copies of `preloadAudio` if there are any.
  */
 export class WebAudioAdapter implements AudioPort {
   private readonly isBrowser = typeof window !== "undefined";
   private readonly sfxPool = new Map<string, HTMLAudioElement[]>();
   private musicEl: HTMLAudioElement | null = null;
   private musicUrl: string | undefined;
-  /** La pista que se apaga en un fundido: si llega otro antes de acabar, se para en vez de quedarse sonando. */
+  /** The track going out in a fade: if another one comes before it ends, it stops instead of playing on. */
   private fadingOut: HTMLAudioElement | null = null;
   private mute: MuteState = { master: false, music: false, sfx: false, voice: false };
   private vol: VolumeState = { master: 0.8, music: 0.6, sfx: 0.8, voice: 1 };
@@ -47,17 +47,16 @@ export class WebAudioAdapter implements AudioPort {
   private unlocked = false;
   private fadeInterval: ReturnType<typeof setInterval> | null = null;
   private removeUnlockListeners = () => {};
-  /** La música debería sonar (`playMusic` sin `stopMusic`): si está parada, cada gesto la reintenta. */
+  /** The music should be playing (`playMusic` without `stopMusic`): if it is stopped, every gesture tries again. */
   private musicWanted = false;
 
   constructor() {
     if (this.isBrowser) {
-      // Creado después de un gesto (el botón de empezar): el permiso ya está dado.
+      // Created after a gesture (the start button): the permission is already given.
       this.unlocked = globalThis.navigator?.userActivation?.hasBeenActive ?? false;
-      // El navegador solo deja sonar audio tras un gesto que active la página. Con el dedo, `pointerdown` NO cuenta
-      // en Chrome (sí `pointerup`, `touchend` y `click`): un `play()` en él se rechaza. Por eso se escuchan todos,
-      // en captura (antes de que el canvas consuma el gesto), y no se da el desbloqueo por hecho hasta que algo suena:
-      // la música rechazada se reintenta en el siguiente gesto, en vez de perderse.
+      // The browser only lets audio play after a gesture that activates the page. With a finger, `pointerdown` does NOT count in Chrome (`pointerup`,
+      // `touchend` and `click` do): a `play()` in it is rejected. So all of them are listened to, while capturing (before the canvas takes the
+      // gesture), and audio is not taken as unlocked until something plays: rejected music is tried again on the next gesture instead of being lost.
       const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
       const onGesture = () => {
         this.unlocked = true;
@@ -73,16 +72,16 @@ export class WebAudioAdapter implements AudioPort {
     }
   }
 
-  /** Reanuda la música que debería sonar y está parada (rechazada sin gesto válido, o pausada por el sistema). */
+  /** Resumes the music that should be playing and is stopped (rejected without a valid gesture, or paused by the system). */
   private resumeMusic(): void {
     const el = this.musicEl;
-    // Una pista sin bucle que ya terminó también está en pausa: no se repite.
+    // A track without a loop that has ended is paused too: it is not repeated.
     if (!el || !this.musicWanted || !el.paused || el.ended) return;
     el.play().then(() => {
-      // Ya suena: el navegador ha dado permiso y no hacen falta más reintentos.
+      // It plays: the browser has given permission and there is no need to try again.
       if (this.musicEl === el && !el.paused) this.removeUnlockListeners();
     }).catch(() => {
-      // Sin gesto válido todavía: se reintenta en el siguiente.
+      // No valid gesture yet: it is tried again on the next one.
     });
   }
 
@@ -162,7 +161,7 @@ export class WebAudioAdapter implements AudioPort {
     if (!this.isBrowser) return;
 
     this.musicWanted = true;
-    // La misma pista no se reinicia; si se quedó parada (rechazada antes de un gesto), se reintenta.
+    // The same track does not start again; if it was left stopped (rejected before a gesture), it is tried again.
     if (this.musicUrl === def.url && this.musicEl) {
       this.resumeMusic();
       return;
@@ -175,7 +174,7 @@ export class WebAudioAdapter implements AudioPort {
 
     this.tryPlay(() => {
       newEl.play().then(() => this.removeUnlockListeners()).catch(() => {
-        // Sin permiso todavía: `resumeMusic` la reintenta en el siguiente gesto.
+        // No permission yet: `resumeMusic` tries again on the next gesture.
       });
     });
 
@@ -184,8 +183,8 @@ export class WebAudioAdapter implements AudioPort {
       const fadeMs = opts?.fadeMs ?? DEFAULT_FADE_MS;
       this.crossfade(this.musicEl, newEl, fadeMs);
     }
-    // La pista pedida es ya la actual: otra petición durante el fundido parte de ella, no de la que se apaga.
-    // La URL pedida (no `src`, que el navegador hace absoluta): así la misma pista no se vuelve a pedir.
+    // The requested track is already the current one: another request during the fade starts from it, not from the one going out. The requested URL
+    // (not `src`, which the browser makes absolute): that way the same track is not asked for again.
     this.musicEl = newEl;
     this.musicUrl = def.url;
   }
@@ -291,7 +290,7 @@ export class WebAudioAdapter implements AudioPort {
     }
   }
 
-  /** Efectos (y voces) que sonaban al entrar en pausa: siguen por donde iban al salir. La música no se para. */
+  /** Effects (and voices) that were playing when the pause came: they go on from there afterwards. The music does not stop. */
   private held: HTMLAudioElement[] = [];
 
   setPaused(paused: boolean): void {
@@ -300,7 +299,7 @@ export class WebAudioAdapter implements AudioPort {
       this.held.forEach((el) => el.pause());
       return;
     }
-    // Uno reutilizado durante la pausa (el sonido de prueba) ya no es el que se detuvo.
+    // One reused during the pause (the test sound) is no longer the one that was stopped.
     this.held.forEach((el) => { if (el.paused && !el.ended && el.currentTime > 0) void el.play().catch(() => undefined); });
     this.held = [];
   }
@@ -333,7 +332,7 @@ export class WebAudioAdapter implements AudioPort {
   }
 }
 
-/** Conserva los volúmenes entre visitas: los carga ahora y los guarda al cambiar. Devuelve cómo dejar de hacerlo. */
+/** Keeps the volumes between visits: it loads them now and stores them when they change. Returns how to stop doing it. */
 export function bindAudioPersistence(store: AudioSettingsStore, storage: KeyValueStoragePort): () => void {
   const persisted = loadAudioSettings(storage);
   if (persisted) store.hydrate(persisted);

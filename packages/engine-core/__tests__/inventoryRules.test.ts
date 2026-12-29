@@ -49,7 +49,7 @@ const mockContext = {
 };
 
 describe("inventoryRules", () => {
-  it("decrementa cantidad al remover una unidad", () => {
+  it("lowers the amount on removing one unit", () => {
     const next = removeOneFromSlot(
       [
         {
@@ -65,7 +65,7 @@ describe("inventoryRules", () => {
     expect(next[0]?.quantity).toBe(1);
   });
 
-  it("agrega una unidad a stack existente", () => {
+  it("adds one unit to an existing stack", () => {
     const result = addOneToInventory(
       [
         {
@@ -86,7 +86,7 @@ describe("inventoryRules", () => {
     expect(result.slots[0]?.quantity).toBe(2);
   });
 
-  it("resuelve drop-hit place para gameboy en target valido", () => {
+  it("resolves drop-hit place for gameboy on a valid target", () => {
     const interaction = {
       id: "personal-room-gameboy-drop-target",
       position: [3.27, -1.65, 19.71] as [number, number, number],
@@ -119,7 +119,7 @@ describe("inventoryRules", () => {
     expect(decision.dialogKey).toBe("item.gameboy.drop.personal-room-gameboy-drop-target.hit");
   });
 
-  it("usa fallback de miss cuando no hay interaction", () => {
+  it("falls back to miss when there is no interaction", () => {
     const key = resolveInventoryDropMissDialogKey(mockContext, {
       payload: {
         stack: {
@@ -135,7 +135,7 @@ describe("inventoryRules", () => {
     expect(key).toBe("inventoryDropMiss");
   });
 
-  it("describe item al soltarlo sobre el player", () => {
+  it("describes the item on dropping it on the player", () => {
     const message = resolveInventoryDropOnPlayerMessage(mockContext, {
       payload: {
         stack: {
@@ -150,7 +150,7 @@ describe("inventoryRules", () => {
     expect(message.kind).toBe("dialog-key");
   });
 
-  it("bloquea pickup cuando el item no es levantable", () => {
+  it("blocks the pickup when the item cannot be lifted", () => {
     const decision = resolvePickupPlacedItemDecision(mockContext, {
       placedItem: {
         id: "placed-1",

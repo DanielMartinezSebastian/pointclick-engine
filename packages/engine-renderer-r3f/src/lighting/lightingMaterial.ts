@@ -14,19 +14,17 @@ const vertexShader = /* glsl */ `
 `;
 
 /**
- * Composicion de ADR-0012, con la formula de `evaluateLight` del core en el plano del fondo:
- *   a_i       = intensidad * smoothstep(radio, 0, d)^dureza * cono
- *               (area: intensidad * caida desde el borde del rectangulo, ver `lightContribution`)
- *   total     = ambiente + sum(a_i);  luz = min(1, total)
- *   color     = (color_ambiente * ambiente + sum(color_i * a_i)) / total
- *   pixel     = mix(oscuro, lit * color, clamp(luz + emisivo, 0, 1))
- * Sin version oscura pintada, `oscuro` es negro: sin luces queda `lit * ambiente`. Lo emisivo se
- * ve tal cual (sin teñir) y no se apaga. Con ambiente blanco a 1 y sin luces, el plano sale tal
- * cual: asi lo usa el foco por capas en una escena sin `lighting`.
+ * Composition of ADR-0012, with the formula of the core's `evaluateLight` on the plane of the background:
+ * a_i       = intensity * smoothstep(radius, 0, d)^hardness * cone
+ * (area: intensity * falloff from the edge of the rectangle, see `lightContribution`)
+ * total     = ambient + sum(a_i);  light = min(1, total)
+ * color     = (ambient_color * ambient + sum(color_i * a_i)) / total
+ * pixel     = mix(dark, lit * color, clamp(light + emissive, 0, 1))
+ * Without a painted dark version, `dark` is black: with no lights, `lit * ambient` is left. What is emissive is seen as it is (untinted) and does not
+ * go out. With a white ambient at 1 and no lights, the plane comes out as it is: that is how the layered focus uses it in a scene without `lighting`.
  *
- * Foco por capas: con `USE_BLUR` y `uBlur` > 0 cada capa se lee con un disco de `uBlurTaps`
- * muestras (espiral aurea) de radio `uBlur` (UV), con un sesgo de mipmap `uBlurBias` (1 = media
- * resolucion).
+ * Layered focus: with `USE_BLUR` and `uBlur` > 0 each layer is read with a disc of `uBlurTaps` samples (a golden spiral) of radius `uBlur` (UV), with
+ * a mipmap bias `uBlurBias` (1 = half resolution).
  */
 const fragmentShader = /* glsl */ `
   #define MAX_LIGHTS ${MAX_SHADER_LIGHTS}
@@ -34,11 +32,11 @@ const fragmentShader = /* glsl */ `
   #define LIGHT_COUNT 0
   #endif
   #define MAX_BLUR_TAPS ${MAX_BLUR_TAPS}
-  // Desplazamiento maximo del flujo (UV de la imagen): el del prototipo (0.045) rompia cauces estrechos.
+  // Greatest offset of the flow (UV of the image): more than this breaks narrow channels.
   #define FLOW_AMPLITUDE 0.012
-  // Variantes (defines, 20.11): cada material compila solo lo que usa. Sin ellas, una capa con luz
-  // muestrea solo su imagen: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
-  // HAS_FLOW, HAS_DEPTH_MAP, HAS_ATMOSPHERE, HAS_NIGHT_IMAGE, HAS_SHADOWS y USE_BLUR.
+  // Variants (defines): each material only compiles what it uses. Without them, a lit layer
+  // samples nothing but its image: HAS_DARK, DARK_FROM_FRAME, HAS_EMISSIVE, EMISSIVE_FROM_FRAME, HAS_MASK,
+  // HAS_FLOW, HAS_DEPTH_MAP, HAS_ATMOSPHERE, HAS_NIGHT_IMAGE, HAS_SHADOWS and USE_BLUR.
   uniform sampler2D uLit;
   uniform sampler2D uDark;
   uniform sampler2D uEmissive;
@@ -50,16 +48,16 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uLightColors[MAX_LIGHTS];
   uniform vec4 uLightParams[MAX_LIGHTS];
   uniform vec3 uLightDirections[MAX_LIGHTS];
-  // Grupos (ADR-0016): mascara de bits de cada luz y bit del grupo de esta capa (1 = interior).
+  // Groups (ADR-0016): bit mask of each light and bit of this layer's group (1 = indoors).
   uniform float uLightGroups[MAX_LIGHTS];
   uniform float uLightHardness[MAX_LIGHTS];
   uniform float uGroupBit;
-  // Sombras de los planos (ADR-0017): posición de cada luz en el mundo; por oclusor, su alfa, su
-  // encuadre, (z, fuerza, suavidad, alfa en el rojo) y a qué luces tapa; la cámara en reposo y el
-  // suelo (centro x, y de los pies, z de la pared del fondo y del borde); qué oclusor es esta capa.
+  // Shadows of the planes (ADR-0017): world position of each light; for each occluder, its alpha, its
+  // frame, (z, strength, softness, alpha in red) and which lights it covers; the camera at rest and the
+  // floor (centre x, y of the feet, z of the back wall and of the edge); which occluder this layer is.
   uniform vec3 uLightWorld[MAX_LIGHTS];
-  // Luz en el mundo (lighting.space = "world", ADR-0022): caída y cono en 3D sobre el punto que se ve en el
-  // píxel (el mapa de receptores; en un plano con línea de suelo, su propia superficie vertical en uPlaneBaseZ).
+  // Light in the world (lighting.space = "world", ADR-0022): falloff and cone in 3D on the point seen at the
+  // pixel (the receiver map; on a plane with a floor line, its own upright surface at uPlaneBaseZ).
   uniform vec3 uLightAim[MAX_LIGHTS];
   uniform float uWorldLighting;
   uniform float uPlaneBaseZ;
@@ -72,8 +70,8 @@ const fragmentShader = /* glsl */ `
   uniform float uOccLights[4];
   uniform vec4 uShadowView;
   uniform vec3 uShadowCamera;
-  // Mapa de receptores (20.22): el punto del mundo de cada pixel del fondo, horneado a partir de las
-  // paredes de la escena (shadowWalls); con uReceiverOn en 0 se usa la formula del suelo.
+  // Receiver map: the point of the world at each pixel of the background, baked from the walls
+  // of the scene (shadowWalls); with uReceiverOn at 0 the formula of the floor is used.
   uniform sampler2D uReceiverMap;
   uniform float uReceiverOn;
   uniform float uShadowSkip;
@@ -86,8 +84,8 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uClipShift;
   uniform sampler2D uMask;
   uniform sampler2D uDepthMap;
-  // Atmosfera del grupo (ADR-0016): niebla (color; densidad, near, far), tinte (rgb, fuerza),
-  // exposicion, saturacion y noche, la profundidad del plano y su variante de noche.
+  // Atmosphere of the group (ADR-0016): fog (colour; density, near, far), tint (rgb, strength),
+  // exposure, saturation and night, the depth of the plane and its night version.
   uniform vec3 uFogColor;
   uniform vec3 uFogParams;
   uniform vec4 uTint;
@@ -118,7 +116,7 @@ const fragmentShader = /* glsl */ `
   #endif
   }
 
-  // Sin nightImage, la noche multiplica por esto (NIGHT_FALLBACK del core).
+  // Without nightImage, night multiplies by this (NIGHT_FALLBACK of the core).
   #define NIGHT_FALLBACK vec3(0.22, 0.26, 0.38)
   vec3 gradeColor(vec3 c) {
     vec3 tinted = mix(c, c * uTint.rgb, uTint.a);
@@ -128,8 +126,8 @@ const fragmentShader = /* glsl */ `
   }
 
   #ifdef HAS_SHADOWS
-  // Un pixel del encuadre (origen arriba a la izquierda) -> el punto del suelo que se ve en el (o
-  // la pared del fondo, o el borde de delante): frameToReceiver del core.
+  // A pixel of the frame (origin at the top left) -> the point of the floor seen there (or
+  // the back wall, or the front edge): frameToReceiver of the core.
   vec3 shadowReceiver(vec2 frame) {
     if (uReceiverOn > 0.5) return texture2D(uReceiverMap, vec2(frame.x, 1.0 - frame.y)).xyz;
     float c = cos(uShadowCamera.z);
@@ -139,21 +137,21 @@ const fragmentShader = /* glsl */ `
     float z = clamp(groundZ, uShadowView.z, uShadowView.w);
     return vec3((frame.x - 0.5) * uSize.x + uShadowView.x, uShadowCamera.x + (viewY - (z - uShadowCamera.y) * s) / c, z);
   }
-  // El punto de una superficie vertical en z que se ve en el pixel: frameToWallReceiver con el pie en z.
+  // The point of an upright surface at z seen at the pixel: frameToWallReceiver with its foot at z.
   vec3 verticalAt(vec2 frame, float z) {
     float c = cos(uShadowCamera.z);
     float s = sin(uShadowCamera.z);
     float viewY = (0.5 - frame.y) * uSize.y;
     return vec3((frame.x - 0.5) * uSize.x + uShadowView.x, uShadowCamera.x + (viewY - (z - uShadowCamera.y) * s) / c, z);
   }
-  // Cuanta luz de la fuente light llega a receiver tras el oclusor k: lightTransmission del core.
+  // How much light of the source reaches receiver past occluder k: lightTransmission of the core.
   float occluderTransmission(int k, sampler2D map, vec3 light, vec3 receiver, float lightBit) {
     vec4 prm = uOccParams[k];
     if (prm.y <= 0.0) return 1.0;
     if (mod(floor(uOccLights[k] / lightBit + 0.001), 2.0) < 0.5) return 1.0;
-    // La propia pieza no se tapa a sí misma (su píxel está en su plano), salvo de las luces que tiene
-    // detrás: su cara visible mira a la cámara y no la alumbra una luz de detrás (el marco de una puerta
-    // con la lámpara del pasillo).
+    // The piece does not cover itself (its pixel is on its plane), except from the lights behind it:
+    // the side that is seen faces the camera, and a light behind does not reach it (a door frame
+    // with the lamp of the corridor).
     if (float(k) == uShadowSkip) return light.z < prm.x ? 1.0 - prm.y : 1.0;
     float dz = receiver.z - light.z;
     if (abs(dz) < 0.00001) return 1.0;
@@ -166,7 +164,7 @@ const fragmentShader = /* glsl */ `
     vec4 rect = uOccRect[k];
     vec2 uv = (frame - rect.xy) / rect.zw;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 1.0;
-    // Sin suavidad, una muestra; con ella, cinco (UV de la pieza; la textura tiene el origen abajo).
+    // Without softness, one sample; with it, five (UV of the piece; the texture has its origin at the bottom).
     if (prm.z <= 0.0) {
       vec4 one = texture2D(map, vec2(uv.x, 1.0 - uv.y));
       return 1.0 - prm.y * (prm.w > 0.5 ? one.r : one.a);
@@ -205,8 +203,8 @@ const fragmentShader = /* glsl */ `
     return t * t * (3.0 - 2.0 * t);
   }
 
-  // Capa viva (ADR-0015): la imagen fluye a lo largo del mapa (rg = direccion, b = fuerza) con dos
-  // fases desfasadas medio ciclo que se mezclan para que no se note el salto (prototipo /lab/magma).
+  // Living layer (ADR-0015): the image flows along the map (rg = direction, b = strength) with two
+  // phases half a cycle apart, mixed so that the jump does not show (prototype in /lab/magma).
   vec4 sampleFlow(vec2 uv) {
   #ifndef HAS_FLOW
     return sampleLayer(uLit, uv);
@@ -224,15 +222,15 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    // Planos (ADR-0015): el contenido se desplaza uContentShift (UV) y el recorte uClipShift.
-    // Fuera de la imagen desplazada no hay nada. Las luces se calculan sobre el contenido, asi que
-    // siguen al plano. Sin desplazamiento ni mascara, es el plano de siempre.
-    // Profundidad de este pixel respecto a la del plano (1 sin mapa): la usa la niebla.
+    // Planes (ADR-0015): the content shifts by uContentShift (UV) and the cut-out by uClipShift.
+    // There is nothing outside the shifted image. Lights are worked out on the content, so they
+    // follow the plane.
+    // Depth of this pixel relative to that of the plane (1 without a map): the fog uses it.
     float depthFactor = 1.0;
   #ifdef HAS_DEPTH_MAP
-    // Parallax por pixel (20.15): cada fragmento se desplaza segun su gris (0 = con el fondo,
-    // 1 = el depth del plano). Dos pasos: se lee la profundidad donde caeria el pixel y se
-    // corrige, para que los bordes entre profundidades no se rasguen.
+    // Parallax per pixel: each fragment shifts by its grey (0 = with the background,
+    // 1 = the depth of the plane). In two steps: the depth is read where the pixel would fall and
+    // then corrected, so that the edges between depths do not tear.
     float d0 = texture2D(uDepthMap, clamp(vUv - uContentShift, 0.0, 1.0)).r;
     float d1 = texture2D(uDepthMap, clamp(vUv - uContentShift * d0, 0.0, 1.0)).r;
     vec2 uv = vUv - uContentShift * d1;
@@ -241,7 +239,7 @@ const fragmentShader = /* glsl */ `
     vec2 uv = vUv - uContentShift;
   #endif
     float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    // El recorte va en coordenadas del encuadre (uRegion lleva el plano a su sitio en el).
+    // The cut-out is in coordinates of the frame (uRegion takes the plane to its place in it).
     vec2 frameUv = vec2(uRegion.x + vUv.x * uRegion.z, 1.0 - uRegion.y - uRegion.w + vUv.y * uRegion.w);
   #ifdef HAS_MASK
     float maskAlpha = texture2D(uMask, frameUv - uClipShift).r;
@@ -254,19 +252,19 @@ const fragmentShader = /* glsl */ `
     float total = uAmbientIntensity;
   #ifdef HAS_SHADOWS
     vec3 receiver = shadowReceiver(vec2(sceneUv.x, 1.0 - sceneUv.y));
-    // Un plano con línea de suelo es una superficie vertical en ella: ahí le llega la luz y ahí se mira su sombra.
+    // A plane with a floor line is an upright surface on it: that is where light and shadow are worked out.
     if (uPlaneBaseZ > -1e8) receiver = verticalAt(vec2(sceneUv.x, 1.0 - sceneUv.y), uPlaneBaseZ);
   #endif
     vec3 sum = uAmbientColor * uAmbientIntensity;
-    // Bucle de longitud fija (LIGHT_COUNT, define): el compilador lo desenrolla; con un break segun
-    // un uniforme, los renderers de software lo ejecutan mucho mas lento (20.11).
+    // A loop of fixed length (LIGHT_COUNT, a define): the compiler unrolls it; with a break on
+    // a uniform, software renderers run it much more slowly.
     for (int i = 0; i < LIGHT_COUNT; i++) {
       vec4 prm = uLightParams[i];
       vec2 toPoint = p - uLightPositions[i];
       vec3 dir = uLightDirections[i];
       float a;
       if (dir.z > 1.5) {
-        // Area: distancia al rectangulo (semi-tamano en dir.xy) y caida a lo largo de radio * suavidad.
+        // Area: distance to the rectangle (half size in dir.xy) and falloff along radius * softness.
         float da = length(max(abs(toPoint) - dir.xy, 0.0));
         float reach = prm.y * prm.w;
         float areaFalloff = da <= 0.0 ? 1.0 : (reach > 0.0 ? hermite(reach, 0.0, da) : 0.0);
@@ -291,7 +289,7 @@ const fragmentShader = /* glsl */ `
         }
         a = prm.x * falloff * cone;
       }
-      // Solo si la luz llega al grupo de esta capa (el bit uGroupBit de su mascara).
+      // Only if the light reaches the group of this layer (the bit uGroupBit of its mask).
       a *= mod(floor(uLightGroups[i] / uGroupBit + 0.001), 2.0);
   #ifdef HAS_SHADOWS
       if (a > 0.0) a *= lightShadow(i, receiver);
@@ -301,7 +299,7 @@ const fragmentShader = /* glsl */ `
     }
     float light = min(1.0, total);
     vec3 color = total > 0.0 ? sum / total : uAmbientColor;
-    // Una capa recortada del fondo usa las capas oscura y emisiva del fondo en su sitio del encuadre.
+    // A layer cut out of the background uses its dark and emissive layers, at its place in the frame.
   #if defined(HAS_EMISSIVE) && defined(EMISSIVE_FROM_FRAME)
     vec3 e3 = sampleLayer(uEmissive, sceneUv).rgb;
   #elif defined(HAS_EMISSIVE)
@@ -320,9 +318,9 @@ const fragmentShader = /* glsl */ `
     vec3 shaded = lit.rgb * mix(color, vec3(1.0), emissive);
     vec3 outColor = mix(dark, shaded, clamp(light + emissive, 0.0, 1.0));
   #ifdef HAS_ATMOSPHERE
-    // Atmosfera del grupo (ADR-0016, applyAtmosphere del core): tinte, exposicion y saturacion;
-    // la noche (su variante o, sin ella, oscurecer y enfriar), que no toca lo emisivo; la niebla
-    // por la profundidad del pixel.
+    // Atmosphere of the group (ADR-0016, applyAtmosphere of the core): tint, exposure and saturation;
+    // night (its version or, without one, darker and colder), which leaves what is emissive alone; and fog
+    // by the depth of the pixel.
     outColor = gradeColor(outColor);
   #ifdef HAS_NIGHT_IMAGE
     vec3 nightLit = sampleLayer(uNightMap, uv).rgb;
@@ -342,7 +340,7 @@ const fragmentShader = /* glsl */ `
 `;
 
 let blackTexture: DataTexture | null = null;
-/** Textura negra de 1x1 para los samplers sin imagen. */
+/** A black 1x1 texture for the samplers without an image. */
 function black(): DataTexture {
   if (!blackTexture) {
     blackTexture = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -351,7 +349,7 @@ function black(): DataTexture {
   return blackTexture;
 }
 
-/** Uniformes compartidos por el fondo y sus capas: ambiente, tamano del plano y luces. */
+/** Uniforms shared by the background and its layers: ambient, size of the plane and lights. */
 export type SharedLightingUniforms = {
   uAmbientColor: IUniform<Float32Array>;
   uAmbientIntensity: IUniform<number>;
@@ -408,14 +406,14 @@ export function createSharedLightingUniforms(data: LightUniformData): SharedLigh
   };
 }
 
-/** Luz neutra: ambiente blanco a 1 y sin luces (el plano se ve tal cual; para el foco sin luz). */
+/** Neutral light: a white ambient at 1 and no lights (the plane is seen as it is; for the focus without light). */
 export function setNeutralUniforms(shared: SharedLightingUniforms): void {
   shared.uAmbientColor.value.set([1, 1, 1]);
   shared.uAmbientIntensity.value = 1;
   shared.uLightCount.value = 0;
 }
 
-/** Copia el ambiente de la escena a los uniformes (un color no valido cuenta como blanco). */
+/** Copies the ambient of the scene into the uniforms (an invalid colour counts as white). */
 export function setAmbientUniforms(shared: SharedLightingUniforms, lighting: SceneLighting): void {
   const c = parseHexColor(lighting.ambient.color) ?? [1, 1, 1];
   shared.uAmbientColor.value.set(c);
@@ -423,12 +421,12 @@ export function setAmbientUniforms(shared: SharedLightingUniforms, lighting: Sce
 }
 
 /**
- * Material con luz para un plano del fondo o de una capa. Comparte los objetos de `shared`, asi
- * que actualizar sus valores una vez por frame ilumina a la vez el fondo y todas sus capas.
+ * Lit material for a plane of the background or a layer. It shares the objects of `shared`, so updating their values once per frame lights the
+ * background and all its layers.
  */
 /**
- * Las imagenes de color van en sRGB. R3F lo marca solo en las texturas que recibe por JSX
- * (`map={...}`); en un uniform hay que hacerlo a mano, o el plano sale lavado.
+ * Colour images are sRGB. R3F only marks the textures it gets through JSX (`map={...}`); in a uniform it has to be done by hand, or the plane comes
+ * out washed out.
  */
 function asColorTexture(texture: Texture): Texture {
   if (texture.colorSpace !== SRGBColorSpace) {
@@ -439,9 +437,8 @@ function asColorTexture(texture: Texture): Texture {
 }
 
 /**
- * Ajusta la variante del material al numero de luces de este frame (`uLightCount` de los
- * uniformes compartidos). Solo recompila cuando cambia: three guarda un programa por variante, asi
- * que volver a un numero ya visto es inmediato.
+ * Fits the variant of the material to the number of lights of this frame (`uLightCount` of the shared uniforms). It only compiles when it changes:
+ * three keeps one program per variant, so going back to a number already seen is immediate.
  */
 export function syncLightCount(material: ShaderMaterial): void {
   const count = String(Math.max(0, Math.min(MAX_SHADER_LIGHTS, material.uniforms.uLightCount?.value ?? 0)));
@@ -450,7 +447,7 @@ export function syncLightCount(material: ShaderMaterial): void {
   material.needsUpdate = true;
 }
 
-/** Defines de la variante del shader que necesita una capa. Puro. */
+/** Defines of the shader variant a layer needs. Pure. */
 export function lightingDefines(layers: {
   dark?: Texture | null;
   emissive?: Texture | null;
@@ -490,35 +487,32 @@ export function createLightingMaterial(
     emissive?: Texture | null;
     transparent?: boolean;
     rect?: [number, number, number, number];
-    /** Recorte de un plano de escena (blanco = visible). */
+    /** Cut-out of a scene plane (white = visible). */
     mask?: Texture | null;
-    /** Mapa de flujo de una capa viva (rg = direccion en UV, b = fuerza). */
+    /** Flow map of a living layer (rg = direction in UV, b = strength). */
     flow?: Texture | null;
-    /** Mapa de profundidad de un plano (20.15): gris por pixel, 0 = con el fondo, 1 = `depth`. */
+    /** Depth map of a plane: grey per pixel, 0 = with the background, 1 = `depth`. */
     depthMap?: Texture | null;
-    /** Compila el paso de atmosfera (ADR-0016): el plano es de un grupo con `atmosphere`. */
+    /** Compiles the atmosphere pass (ADR-0016): the plane belongs to a group with `atmosphere`. */
     atmosphere?: boolean;
-    /** Variante de noche de la imagen (`nightImage`); solo con `atmosphere`. */
+    /** Night version of the image (`nightImage`); only with `atmosphere`. */
     night?: Texture | null;
-    /** Bit del grupo de la capa (`groupBit`); por defecto 1, el interior. */
+    /** Bit of the layer's group (`groupBit`); 1 by default, indoors. */
     groupBit?: number;
-    /** Oclusores de la escena (`shadowCount`): compila las sombras (ADR-0017). 0 o nada, sin sombras. */
+    /** Occluders of the scene (`shadowCount`): compiles the shadows (ADR-0017). 0 or nothing, no shadows. */
     shadows?: number;
-    /** Índice del oclusor que es esta misma capa (no se hace sombra a sí misma); -1 si ninguno. */
+    /** Index of the occluder that is this very layer (it casts no shadow on itself); -1 if none. */
     shadowSkip?: number;
     /**
-     * `dark` es la version oscura del fondo entero: se lee en la posicion del encuadre, no en la
-     * de la capa (capas y planos recortados del fondo sin version oscura propia).
+     * `dark` is the dark version of the whole background: it is read at the position of the frame, not at that of the layer (layers and planes cut
+     * out of the background without a dark version of their own).
      */
     darkFromFrame?: boolean;
-    /** Igual que `darkFromFrame`, para `emissive` (la mascara emisiva del fondo entero). */
+    /** Like `darkFromFrame`, for `emissive` (the emissive mask of the whole background). */
     emissiveFromFrame?: boolean;
-    /**
-     * Compila el desenfoque del foco por capas (`uBlur`). Sin el, cada textura se lee una vez.
-     * Solo hace falta mientras el foco por capas esta activo.
-     */
+    /** Compiles the blur of the layered focus (`uBlur`). Without it, each texture is read once. Only needed while the layered focus is active. */
     blur?: boolean;
-    /** Línea de suelo del plano (`ScenePlane.baseZ`): con luz en el mundo, se ilumina como superficie vertical en ella. */
+    /** Floor line of the plane (`ScenePlane.baseZ`): with light in the world, it is lit as an upright surface on it. */
     baseZ?: number;
   },
 ): ShaderMaterial {
@@ -531,18 +525,18 @@ export function createLightingMaterial(
       uLit: { value: asColorTexture(layers.lit) },
       uDark: { value: layers.dark ? asColorTexture(layers.dark) : black() },
       uEmissive: { value: layers.emissive ?? black() },
-      // Propios de cada material: el radio depende de la capa (fondo o primer plano).
+      // Each material's own: the radius depends on the layer (background or foreground).
       uBlur: { value: new Vector2(0, 0) },
       uBlurTaps: { value: 12 },
       uBlurBias: { value: 0 },
       uLayerOpacity: { value: 1 },
       uRegion: { value: new Vector4(...(layers.rect ?? [0, 0, 1, 1])) },
-      // Propios de un plano de escena (ADR-0015): desplazamiento del contenido y del recorte, en UV.
+      // A scene plane's own (ADR-0015): offset of the content and of the cut-out, in UV.
       uContentShift: { value: new Vector2(0, 0) },
       uClipShift: { value: new Vector2(0, 0) },
       uMask: { value: layers.mask ?? black() },
       uDepthMap: { value: layers.depthMap ?? black() },
-      // Grupo y atmosfera (ADR-0016); neutros por defecto. Los pone el plano cada frame.
+      // Group and atmosphere (ADR-0016); neutral by default. The plane sets them on every frame.
       uGroupBit: { value: layers.groupBit ?? 1 },
       uShadowSkip: { value: layers.shadowSkip ?? -1 },
       uPlaneBaseZ: { value: layers.baseZ ?? -1e9 },
@@ -552,7 +546,7 @@ export function createLightingMaterial(
       uGrade: { value: new Vector3(1, 1, 0) },
       uPlaneDepth: { value: 0 },
       uNightMap: { value: layers.night ? asColorTexture(layers.night) : black() },
-      // Capa viva: fase del flujo (ciclos) y latido del brillo, los pone el plano cada frame.
+      // Living layer: phase of the flow (cycles) and beat of the brightness, set by the plane on every frame.
       uFlowMap: { value: layers.flow ?? black() },
       uFlowPhase: { value: 0 },
       uFlowPulse: { value: 0 },

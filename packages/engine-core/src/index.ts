@@ -1,5 +1,5 @@
-// La API pública: lo que hace falta para escribir y montar un juego. Estable: quitar o cambiar un nombre pide versión mayor.
-// Lo demás que usan un renderer, un editor o un port está en `./advanced`, y puede cambiar. Los tipos salen todos de aquí.
+// The public API: what it takes to write a game and put it on a page. Stable: removing or changing a name asks for a major version. The rest, for a
+// renderer, an editor or a port, is in `./advanced`, and may change. Types all come from here.
 export type * from "./game/types";
 export type * from "./game/logic";
 export type * from "./game/state";
@@ -31,5 +31,5 @@ export { DEFAULT_AUDIO_SETTINGS } from "./game/types";
 
 export const VERSION = "0.7.0";
 
-// Provisional: la demo de cinemática urbana aún los importa de aquí. Son de `/advanced`; no los uses desde la raíz.
+// Provisional: the city cinematic demo still imports them from here. They belong to `/advanced`; do not use them from the root.
 export { DEFAULT_SCENE_CAMERA, evaluateCinematic, toRuntimeScene, toShotSpace } from "./advanced";

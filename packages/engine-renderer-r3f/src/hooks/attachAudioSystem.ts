@@ -19,7 +19,7 @@ import {
 } from "@pointclick-engine/engine-core/advanced";
 
 export interface MinimalRuntime {
-  /** El juego del que es (los de `createGameRuntime` lo traen). */
+  /** The game it belongs to (those of `createGameRuntime` bring it). */
   readonly scope?: GameScope;
   on(type: GameEvent["type"], handler: (e: GameEvent) => void): () => void;
 }
@@ -34,13 +34,12 @@ export interface AttachAudioSystemOpts {
   settingsStore: AudioSettingsStore;
 }
 
-/** Lo que puede cambiar una condición sin cambiar de escena. */
+/** What can change a condition without changing scene. */
 const MUSIC_STATE_EVENTS = ["state:flagChanged", "item:pickedUp", "item:dropped", "item:removed", "game:loaded"] as const;
 
 /**
- * Suscribe el puerto de audio a los eventos del runtime y sincroniza los
- * settings hacia el puerto. Devuelve la función de limpieza.
- * Sin dependencias de React: testeable como función normal.
+ * Subscribes the audio port to the events of the runtime and passes the settings on to it. Returns the clean-up function. It does not depend on
+ * React: it can be tested as a plain function.
  */
 export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
   const { runtime, port, defaults, items, transitions, settingsStore } = opts;
@@ -56,7 +55,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     conditions: getConditionContext(),
   });
 
-  /** Con variantes, la pista depende del estado: solo se pide otra cuando cambia la que toca. */
+  /** With variants, the track depends on the state: another one is only asked for when the one for now changes. */
   let trackUrl: string | null = null;
   const refreshMusic = () => {
     const music = useSceneStore.getState().scene?.music;
@@ -97,7 +96,7 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     const out = resolveAudioEvents(event, ctxFor());
     dispatchAudio(out);
 
-    // Actualizar previousMusic cuando la escena cambia
+    // Update previousMusic when the scene changes
     if (event.type === "scene:changed") {
       previousMusic = event.scene.music;
     }
@@ -117,12 +116,12 @@ export function attachAudioSystem(opts: AttachAudioSystemOpts): () => void {
     ...MUSIC_STATE_EVENTS.map((type) => runtime.on(type, refreshMusic)),
   ];
 
-  // La escena ya puesta antes de conectar el audio (la inicial, que se fija al montar el visor) no emite otro
-  // `scene:changed`: sin esto, la primera sala se quedaba sin su música hasta cambiar de sala.
+  // The scene that was there before the audio was connected (the first one, set when the viewport mounts) emits no other `scene:changed`: without
+  // this, the first room had no music until the player changed room.
   const { sceneId, scene } = useSceneStore.getState();
   if (sceneId && scene) handle({ type: "scene:changed", sceneId, scene });
 
-  // Sync inicial de settings hacia el port
+  // First sync of the settings to the port
   const applySettings = () => {
     const s = settingsStore.getState();
     port.setMuted("master", s.masterMuted);

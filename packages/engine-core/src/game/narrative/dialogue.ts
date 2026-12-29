@@ -14,7 +14,7 @@ import type {
   DialogueNode,
 } from "./dialogueTypes";
 
-/** Nodos seguidos sin esperar al jugador antes de cortar (proteccion contra bucles). */
+/** Nodes in a row without waiting for the player before it stops (protection against loops). */
 export const MAX_DIALOGUE_STEPS = 500;
 
 export interface DialogueEngineDeps {
@@ -24,7 +24,7 @@ export interface DialogueEngineDeps {
 }
 
 export interface DialogueEngine {
-  /** Termina la conversacion activa (reason "cancelled") y suelta el ejecutor. */
+  /** Ends the active conversation (reason "cancelled") and lets go of the executor. */
   dispose(): void;
 }
 
@@ -61,9 +61,8 @@ function computeVisible(def: DialogueDefinition, node: DialogueNode): VisibleCho
 }
 
 /**
- * Motor de conversaciones. Corre SIEMPRE dentro de un guion (accion `startDialogue`):
- * los `do` de nodos y opciones se ejecutan "en linea" (`ctx.runInline`), sin pasar por
- * la cola del secuenciador, asi que no hay interbloqueo con el guion contenedor.
+ * Conversation engine. It ALWAYS runs inside a script (the action `startDialogue`): the `do` of nodes and choices run "inline" (`ctx.runInline`),
+ * without going through the queue of the sequencer, so there is no deadlock with the script that contains them.
  */
 export function registerDialogueCommands(
   commands: CommandHandler,
@@ -86,7 +85,7 @@ export function registerDialogueCommands(
     s.waiting?.release();
   }
 
-  /** Espera una entrada del jugador (cierre del bocadillo o eleccion). */
+  /** Waits for the player (closing the bubble, or a choice). */
   async function awaitInput(s: Session, kind: Waiting, arm: () => void): Promise<void> {
     await s.ctx.wait((resolve) => {
       s.waiting = { kind, release: resolve };
@@ -101,7 +100,7 @@ export function registerDialogueCommands(
 
   const stopped = (s: Session) => s.over || s.ctx.isCancelled();
 
-  /** Entra en un nodo; devuelve el id del siguiente o undefined si termina. */
+  /** Enters a node; returns the id of the next one, or undefined if it ends. */
   async function enterNode(s: Session, node: DialogueNode): Promise<string | undefined> {
     const { def, ctx } = s;
     const store = useDialogueStore.getState();
@@ -154,7 +153,7 @@ export function registerDialogueCommands(
 
   async function runDialogue(id: string, ctx: ActionContext): Promise<void> {
     if (session) {
-      console.warn(`[dialogue] startDialogue: ya hay un dialogo activo, se ignora: ${id}`);
+      console.warn(`[dialogue] startDialogue: there is already an active dialogue, ignored: ${id}`);
       return;
     }
     const def = dialogueRegistry.get(id);
@@ -173,7 +172,7 @@ export function registerDialogueCommands(
     session = s;
     deps.emit({ type: "dialogue:started", dialogueId: id });
     if (!def) {
-      console.warn(`[dialogue] dialogo no registrado: ${id}`);
+      console.warn(`[dialogue] dialogue not registered: ${id}`);
       return finish(s, "finished");
     }
     ctx.setInputLock(true);
@@ -185,7 +184,7 @@ export function registerDialogueCommands(
     let nodeId: string | undefined = def.start;
     while (nodeId !== undefined && !stopped(s)) {
       if (++s.steps > MAX_DIALOGUE_STEPS) {
-        console.warn(`[dialogue] ${id}: mas de ${MAX_DIALOGUE_STEPS} nodos sin entrada del jugador, se corta`);
+        console.warn(`[dialogue] ${id}: more than ${MAX_DIALOGUE_STEPS} nodes without input from the player, stopped`);
         break;
       }
       const node = nodes.find((n) => n?.id === nodeId);
@@ -205,7 +204,7 @@ export function registerDialogueCommands(
 
   commands.register("dialogue:start", (cmd) => {
     if (session) {
-      console.warn(`[dialogue] dialogue:start: ya hay un dialogo activo, se ignora: ${cmd.dialogueId}`);
+      console.warn(`[dialogue] dialogue:start: there is already an active dialogue, ignored: ${cmd.dialogueId}`);
       return;
     }
     deps.runScript([{ startDialogue: cmd.dialogueId }]);
@@ -213,15 +212,14 @@ export function registerDialogueCommands(
   commands.register("dialogue:choose", (cmd) => {
     const s = session;
     if (!s || s.waiting?.kind !== "choice" || !s.visible.some((v) => v.view.index === cmd.index)) {
-      console.warn(`[dialogue] dialogue:choose: eleccion no valida: ${String(cmd.index)}`);
+      console.warn(`[dialogue] dialogue:choose: invalid choice: ${String(cmd.index)}`);
       return;
     }
     s.chosen = cmd.index;
     s.waiting.release();
   });
-  // Cierra el bocadillo en curso salvo que el nodo este esperando una eleccion. Cubre la linea
-  // del nodo y tambien un `say` dentro del `do` de un nodo o de una opcion, que espera el
-  // mismo `dialog:dismissed`: sin esto la conversacion se quedaba colgada en ese `say`.
+  // Closes the current bubble unless the node is waiting for a choice. It covers the line of the node and also a `say` inside the `do` of a node or a
+  // choice, which waits for the same `dialog:dismissed`: without this the conversation got stuck on that `say`.
   commands.register("dialogue:advance", () => {
     if (session && session.waiting?.kind !== "choice") session.ctx.env.execute({ type: "dialog:dismiss" });
   });

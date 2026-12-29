@@ -1,10 +1,9 @@
 import { create } from "./createStore";
 
 /**
- * inventoryUiStore — visibilidad del inventario.
+ * inventoryUiStore: whether the inventory is visible.
  *
- * Destino por defecto de `inventory:toggle` cuando el runtime no recibe
- * `inventoryAdapter`. Misma forma que `inventoryStore` de la demo.
+ * Where `inventory:toggle` goes by default, when the runtime gets no `inventoryAdapter`.
  */
 export type InventoryUiStoreState = {
   isOpen: boolean;
@@ -20,7 +19,7 @@ export const useInventoryUiStore = create<InventoryUiStoreState>((set) => ({
   close: () => set({ isOpen: false }),
 }));
 
-/** Lee el estado de visibilidad del inventario sin React. */
+/** Reads whether the inventory is visible, without React. */
 export function getInventoryUiState() {
   return useInventoryUiStore.getState();
 }

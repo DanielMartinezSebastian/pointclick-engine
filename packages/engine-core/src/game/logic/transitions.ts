@@ -71,10 +71,9 @@ export function sceneTransitionOnItemInteraction(opts: {
 }
 
 /**
- * Si el paso del jugador de `from` a `to` (x, z en el suelo) toca la zona de una salida (centro y semiextensiones
- * en x, z). Se comprueba el segmento entero, no solo el punto final: con pocos fotogramas por segundo el jugador
- * avanza más que el fondo de la zona en un fotograma y la atravesaría sin pisarla. Así la salida no depende de los
- * fps. Pura (recorte de Liang-Barsky).
+ * Whether the player's step from `from` to `to` (x, z on the floor) touches the zone of an exit (centre and half extents in x, z). The whole segment
+ * is checked, not only its end: at a low frame rate the player moves further than the depth of the zone in one frame and would go through without
+ * treading on it. That way the exit does not depend on the fps. Pure (Liang-Barsky clipping).
  */
 export function stepTouchesZone(
   from: readonly [number, number],

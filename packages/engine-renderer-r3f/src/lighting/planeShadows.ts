@@ -32,28 +32,27 @@ import { PLAYER_BOUND_MARGIN } from "../hooks/playerPlacement";
 import { CAMERA_POSITION, CAMERA_ROTATION } from "../scene/cameraConstants";
 import { createPlaneMaskTexture } from "../scene/ScenePlanes";
 
-// Sombras proyectadas por los planos (ADR-0017) en el renderer: las texturas de los oclusores, sus
-// uniformes compartidos (el fondo, sus capas y los planos los leen) y los oclusores de la CPU para
-// el tinte de los sprites. Las fórmulas son las del core (`lightTransmission`).
+// Shadows cast by the planes (ADR-0017) in the renderer: the textures of the occluders, their shared uniforms (read by the background, its layers and
+// the planes) and the CPU occluders for the tint of the sprites. The formulas are those of the core (`lightTransmission`).
 
 const FULL_FRAME: [number, number, number, number] = [0, 0, 1, 1];
-/** Lado máximo de la copia en la CPU del alfa de una pieza (para los sprites basta con poco). */
+/** Longest side of the CPU copy of a piece's alpha (little is enough for the sprites). */
 const CPU_ALPHA_SIZE = 256;
 
-/** Cuántos oclusores compila el shader: los de la escena, salvo en calidad `low` (sin sombras). */
+/** How many occluders the shader compiles: those of the scene, except at `low` quality (no shadows). */
 export function shadowCount(planes: readonly ScenePlane[] | undefined, quality: LightingQuality): number {
   return quality === "low" ? 0 : shadowCasters(planes).length;
 }
 
-/** `shadowCount` de la escena activa. */
+/** `shadowCount` of the active scene. */
 export function useShadowCount(quality: LightingQuality): number {
   const planes = useSceneStore((s) => s.scene.planes);
   return useMemo(() => shadowCount(planes, quality), [planes, quality]);
 }
 
 /**
- * Textura del alfa de cada oclusor: su silueta de sombra, su imagen, o su recorte si es un recorte del
- * fondo. `rect` es el encuadre de esa textura: el del plano, o el encuadre entero para la silueta.
+ * Texture with the alpha of each occluder: its shadow silhouette, its image, or its cut-out if it is cut out of the background. `rect` is the frame
+ * of that texture: that of the plane, or the whole frame for the silhouette.
  */
 type OccluderTexture = { texture: Texture; fromMask: boolean; rect: [number, number, number, number]; shape?: GameVec2[] };
 
@@ -95,7 +94,7 @@ export function useOccluderTextures(planes: readonly ScenePlane[] | undefined): 
   return loaded;
 }
 
-/** Regla par-impar sin reservar memoria (el horneado la llama por cada píxel). */
+/** Even-odd rule without allocating memory (the baking calls it for every pixel). */
 function insidePolygon(polygon: readonly GameVec2[], x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -106,13 +105,12 @@ function insidePolygon(polygon: readonly GameVec2[], x: number, y: number): bool
   return inside;
 }
 
-/** Resolución del mapa de receptores: un cuarto del fondo (1920x1080) basta para sombras duras de postes. */
+/** Resolution of the receiver map: a quarter of the background (1920x1080) is enough for hard shadows of posts. */
 export const RECEIVER_MAP_SIZE = [480, 270] as const;
 
 /**
- * Hornea en la CPU el mapa de receptores (20.22): para cada píxel del fondo (centro del texel), el
- * punto del mundo que se ve en él (`receiverAt`: suelo, pared del fondo o pared lateral), en
- * RGBA de medio flotante (la fila 0 es la de abajo, como en una textura). Pura.
+ * Bakes the receiver map on the CPU: for each pixel of the background (centre of the texel), the point of the world seen there (`receiverAt`: floor,
+ * back wall or side wall), in half float RGBA (row 0 is the bottom one, as in a texture). Pure.
  */
 export function bakeReceiverMap(
   walls: readonly CompiledShadowWall[],
@@ -120,8 +118,8 @@ export function bakeReceiverMap(
   width: number = RECEIVER_MAP_SIZE[0],
   height: number = RECEIVER_MAP_SIZE[1],
 ): Uint16Array {
-  // Las mismas fórmulas que `receiverAt` (probado contra él), sin reservas por píxel: el suelo depende
-  // solo de la fila y la pared, de la fila y de la columna de su pie.
+  // The same formulas as `receiverAt` (tested against it), without allocating per pixel: the floor depends only on the row, and the wall, on the row
+  // and on the column of its foot.
   const cos = Math.cos(view.tilt);
   const sin = Math.sin(view.tilt);
   const data = new Uint16Array(width * height * 4);
@@ -137,7 +135,7 @@ export function bakeReceiverMap(
     const ys = wall.mask.map((q) => q[1]);
     return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] as const;
   });
-  // Para cada pared, la z (en medio flotante) del pie de cada columna y la fila de su pie.
+  // For each wall, the z (in half float) of the foot of each column, and the row of its foot.
   const feet = walls.map((wall) => Array.from({ length: width }, (_, i) => {
     const row = wallBaseRow(wall.base, (i + 0.5) / width);
     return { row, z: groundAt(row).z };
@@ -173,13 +171,12 @@ export function bakeReceiverMap(
   return data;
 }
 
-// El mapa horneado de la escena activa: se rehace solo si cambian sus paredes o la vista del fondo.
+// The baked map of the active scene: made again only if its walls or the view of the background change.
 const receivers = scoped(() => ({ key: "", texture: null as DataTexture | null }));
 
 /**
- * Deja en los uniformes el mapa de receptores de la escena si declara `shadowWalls` (se hornea al
- * cargarla o al cambiar el encuadre) y, si no, lo apaga: la fórmula del suelo, sin coste. Devuelve
- * cuánto tardó el horneado (ms) cuando lo ha hecho, para medirlo.
+ * Leaves the receiver map of the scene in the uniforms if it declares `shadowWalls` (it is baked on loading or when the frame changes) and, if not,
+ * switches it off: the formula of the floor, at no cost. Returns how long the baking took (ms) when it did it, to measure it.
  */
 export function ensureReceiverMap(shared: SharedLightingUniforms, walls: readonly ShadowWall[] | undefined, view: ShadowView): number | null {
   if (!walls?.length) {
@@ -206,7 +203,7 @@ export function ensureReceiverMap(shared: SharedLightingUniforms, walls: readonl
   return baked;
 }
 
-/** Cómo ve la cámara en reposo el fondo de `size` (centrado en `centerX`) y el suelo de la escena. */
+/** How the camera at rest sees the background of `size` (centred on `centerX`) and the floor of the scene. */
 export function sceneShadowView(scene: Pick<GameScene, "ground">, size: { width: number; height: number; centerX: number }): ShadowView {
   return {
     cameraY: CAMERA_POSITION[1],
@@ -215,15 +212,15 @@ export function sceneShadowView(scene: Pick<GameScene, "ground">, size: { width:
     width: size.width,
     height: size.height,
     centerX: size.centerX,
-    // Los pies: la cara de arriba del colisionador del suelo.
+    // The feet: the upper side of the floor's collider.
     floorY: scene.ground.y + 0.2,
-    // La pared del fondo: donde llegan los pies más al fondo.
+    // The back wall: where the feet can get furthest back.
     farZ: scene.ground.minZ + PLAYER_BOUND_MARGIN,
     nearZ: scene.ground.maxZ,
   };
 }
 
-// Copia en la CPU del alfa de cada imagen (por URL), para los sprites.
+// CPU copy of the alpha of each image (by URL), for the sprites.
 const cpuAlpha = new Map<string, { data: Uint8ClampedArray; width: number; height: number } | null>();
 function imageAlpha(url: string, texture: Texture): ((uv: GameVec2) => number) | null {
   if (!cpuAlpha.has(url)) {
@@ -251,7 +248,7 @@ function imageAlpha(url: string, texture: Texture): ((uv: GameVec2) => number) |
   };
 }
 
-/** Oclusores para la CPU (los sprites): los visibles con su textura ya cargada. */
+/** Occluders for the CPU (the sprites): the visible ones whose texture has loaded. */
 export function cpuOccluders(planes: readonly ScenePlane[], textures: Record<string, OccluderTexture>): ShadowOccluder[] {
   const out: ShadowOccluder[] = [];
   for (const plane of planes) {
@@ -269,11 +266,10 @@ export function cpuOccluders(planes: readonly ScenePlane[], textures: Record<str
   return out;
 }
 
-/** Último estado de las sombras, para el tinte de los sprites (lo escribe el fondo cada frame). */
+/** Last state of the shadows, for the tint of the sprites (the background writes it on every frame). */
 /**
- * `uniforms` y `casterLights` (opcionales): los uniformes de los oclusores que acaba de escribir el fondo
- * y, por índice de oclusor, a qué luces tapa cada uno (sin lista, a todas). Los halos los usan para
- * recortarse píxel a píxel con las piezas que tienen delante.
+ * `uniforms` and `casterLights` (optional): the uniforms of the occluders the background has just written and, by occluder index, which lights each
+ * one covers (without a list, all of them). The halos use them to clip themselves pixel by pixel with the pieces in front.
  */
 export type FrameShadows = { occluders: ShadowOccluder[]; view: ShadowView; uniforms?: SharedLightingUniforms; casterLights?: (readonly string[] | undefined)[] };
 const frameShadows = scoped<FrameShadows | null>(() => null);
@@ -283,9 +279,9 @@ export function setFrameShadows(value: FrameShadows | null): void {
 }
 
 /**
- * Escribe los uniformes de las sombras: cada oclusor visible (textura, encuadre, línea de suelo,
- * fuerza, suavidad, si el alfa va en el rojo) y a qué luces empaquetadas tapa (`lights`, en el
- * orden de `packed`, los ids de las luces empaquetadas). Los oclusores ocultos o sin textura, con fuerza 0.
+ * Writes the uniforms of the shadows: each visible occluder (texture, frame, floor line, strength, softness, whether the alpha is in red) and which
+ * packed lights it covers (`lights`, in the order of `packed`, the ids of the packed lights). Hidden occluders, or those without a texture, with
+ * strength 0.
  */
 export function writeShadowUniforms(
   shared: SharedLightingUniforms,
@@ -294,7 +290,7 @@ export function writeShadowUniforms(
   textures: Record<string, OccluderTexture>,
   packed: readonly string[],
   view: ShadowView,
-  /** Las luces sin sombras (`castShadows: false`): ningún plano las tapa. */
+  /** The lights without shadows (`castShadows: false`): no plane covers them. */
   unshadowed: ReadonlySet<string> = new Set(),
 ): ScenePlane[] {
   const casters = shadowCasters(scene.planes);
@@ -326,7 +322,7 @@ export function writeShadowUniforms(
 
 const OCC_MAPS = ["uOccMap0", "uOccMap1", "uOccMap2", "uOccMap3"] as const;
 
-/** El punto del cuerpo de un sprite donde se mira la luz (pies `feet`): varias muestras, para una sombra parcial. */
+/** The point of a sprite's body where the light is looked at (feet `feet`): several samples, for a partial shadow. */
 export function spriteShadowPoints(feet: GameVec3): GameVec3[] {
   const [x, y, z] = feet;
   return [[x - 0.3, y + 0.5, z], [x + 0.3, y + 0.5, z], [x, y + 1.5, z], [x, y + 2.6, z]];

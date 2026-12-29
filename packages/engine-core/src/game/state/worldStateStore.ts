@@ -1,10 +1,9 @@
 import { create } from "./createStore";
 
 /**
- * worldStateStore — memoria del motor: flags con nombre y escenas visitadas.
+ * worldStateStore: the memory of the engine, with named flags and visited scenes.
  *
- * Mismo estilo que dialogStore. El store NO conoce el bus: `createGameRuntime`
- * se suscribe a él y emite `state:flagChanged` (ver runtime/worldStateWiring.ts).
+ * The store does NOT know the bus: `createGameRuntime` subscribes to it and emits `state:flagChanged` (see runtime/worldStateWiring.ts).
  */
 export type FlagValue = boolean | number | string;
 
@@ -51,7 +50,7 @@ export const useWorldStateStore = create<WorldStateStoreState>((set, get) => ({
   reset: () => set({ flags: {}, visitedSceneIds: [] }),
 }));
 
-/** Lee el estado de mundo sin React. */
+/** Reads the state of the world without React. */
 export function getWorldState(): WorldStateStoreState {
   return useWorldStateStore.getState();
 }

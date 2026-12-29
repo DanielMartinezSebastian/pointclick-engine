@@ -15,13 +15,13 @@ async function tick(ms: number, times = 1) {
   for (let i = 0; i < times; i++) { h.clock.advance(ms); await flush(); }
 }
 
-describe("bucles y esperas de los guiones", () => {
-  it("repite mientras se cumple la condicion, mirada tras cada vuelta", async () => {
+describe("loops and waits of the scripts", () => {
+  it("repeats while the condition holds, checked after each turn", async () => {
     const done = run(act.loop([act.addFlag("n"), act.wait(10)], { while: cond.flag("n", { lte: 2 }) }));
     await flush(); await tick(10, 5);
     expect([flags().n, done()]).toEqual([3, "finished"]);
   });
-  it("sale del bucle pedido y sigue detras; con again empieza otra vuelta", async () => {
+  it("leaves the loop asked for and goes on after it; with again it starts another turn", async () => {
     const done = run(
       act.loop([act.loop([act.addFlag("a"), act.leave("out"), act.setFlag("never")]), act.setFlag("never")], { label: "out" }),
       act.loop([act.addFlag("b"), act.branch(branch(cond.flag("b", { lte: 2 }), act.leave(true, { again: true }))), act.setFlag("last"), act.leave()]),
@@ -30,7 +30,7 @@ describe("bucles y esperas de los guiones", () => {
     await flush(); await tick(16, 6);
     expect([flags().a, flags().b, flags().last, flags().after, flags().never, done()]).toEqual([1, 3, true, true, undefined, "finished"]);
   });
-  it("un bucle sin esperas cede el turno y se puede cancelar", async () => {
+  it("a loop without waits yields and can be cancelled", async () => {
     const script = h.rt.runScript([act.loop([act.addFlag("n")])], { lane: "ambient" });
     await flush(); await tick(16, 4);
     const n = Number(flags().n);
@@ -39,14 +39,14 @@ describe("bucles y esperas de los guiones", () => {
     script.cancel(); await tick(16, 4);
     expect(flags().n).toBe(n);
   });
-  it("en pausa termina la accion en curso y al reanudar sigue donde estaba", async () => {
+  it("paused, it ends the current action, and on resuming it goes on where it was", async () => {
     const script = h.rt.runScript([act.addFlag("n"), act.wait(10), act.addFlag("n"), act.wait(10), act.addFlag("n")], { lane: "walker" });
     await flush(); script.pause(); await tick(10, 5);
     expect(flags().n).toBe(1);
     script.resume(); await flush(); await tick(10, 2);
     expect(flags().n).toBe(3);
   });
-  it("dice por donde va y se reanuda en la misma accion, dentro de ramas y bucles", async () => {
+  it("tells where it is and resumes at the same action, inside branches and loops", async () => {
     const script: Action[] = [act.addFlag("start"), act.loop([
       act.branch(branch(cond.flag("other"), act.addFlag("bad")), { do: [act.addFlag("in"), act.wait(10), act.addFlag("out")] }), act.leave(),
     ]), act.setFlag("end")];
@@ -60,18 +60,18 @@ describe("bucles y esperas de los guiones", () => {
     expect([flags().start, flags().in, flags().out, flags().bad, flags().end]).toEqual([1, 1, 1, undefined, true]);
     expect(second.position()).toBeNull();
   });
-  it("la posicion no crece aunque cada vuelta acabe con un salto", async () => {
+  it("the position does not grow even if each turn ends with a jump", async () => {
     const script = h.rt.runScript([act.loop([act.wait(10), { branch: [{ do: [act.leave(true, { again: true })] }] }])], { lane: "a" });
     await flush(); await tick(10, 6);
     expect(script.position()).toEqual([0, 0, 0, 0]);
     script.cancel();
   });
-  it("placePlayer coloca al jugador sin andar", async () => {
+  it("placePlayer places the player without walking", async () => {
     run(act.placePlayer([1, 2, 3])); await flush();
     expect(getSceneState().playerPosition).toEqual([1, 2, 3]);
     expect(getSceneState().placement).toEqual([1, 2, 3]);
   });
-  it("waitUntil espera a la condicion y setRandom da un entero dentro del maximo", async () => {
+  it("waitUntil waits for the condition, and setRandom gives an integer within the maximum", async () => {
     const done = run(act.waitUntil(cond.all(cond.flag("x"), cond.not(cond.flag("y")))), act.setRandom("r", 3));
     const set = (name: string, value: boolean) => h.rt.executeCommand({ type: "state:setFlag", name, value });
     set("y", true); set("x", true);

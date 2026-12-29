@@ -11,17 +11,17 @@ export interface CutsceneVolumes { voice?: number; sound?: number; music?: numbe
 
 export interface CutscenePlayerProps {
   sequence: CutsceneSequence;
-  /** Al acabar (`skipped`: el jugador la saltó). */
+  /** At the end (`skipped`: the player skipped it). */
   onEnd: (skipped: boolean) => void;
-  /** Tocar, hacer clic, Escape o Enter la saltan entera (como ESC en el original). Por defecto sí. */
+  /** Touching, clicking, Escape or Enter skip all of it (like ESC in the originals). On by default. */
   skippable?: boolean;
-  /** Sin sonido (las voces se siguen esperando por su duración). */
+  /** Without sound (voices are still waited for, by their length). */
   muted?: boolean;
-  /** Volumen (0 a 1) de cada parte, para los ajustes del jugador. Por defecto, completo. */
+  /** Volume (0 to 1) of each part, for the player's settings. Full by default. */
   volumes?: CutsceneVolumes;
-  /** Subtítulo de la voz en curso; por defecto, texto blanco abajo. Un juego pinta el suyo (su fuente, su color). */
+  /** Subtitle of the current voice; by default, white text at the bottom. A game paints its own (its font, its colour). */
   renderSubtitle?: (text: string, speaker: string | undefined) => ReactNode;
-  /** Aviso de que se puede saltar: un texto va arriba a la derecha; un elemento propio se coloca solo. `null` lo quita. */
+  /** Notice that it can be skipped: a text goes at the top right; an element of your own places itself. `null` removes it. */
   skipHint?: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -39,24 +39,24 @@ interface Running {
   anim: { stop: () => void; done: Promise<void> } | null;
 }
 
-/** Imagen cargada, o null si falla: una imagen rota no debe parar la secuencia (`drawImage` lanzaría). */
+/** Loaded image, or null if it fails: a broken image must not stop the sequence (`drawImage` would throw). */
 const loadImage = (url: string) => new Promise<HTMLImageElement | null>((resolve) => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = () => {
-    console.warn(`CutscenePlayer: no se pudo cargar ${url}`);
+    console.warn(`CutscenePlayer: could not load ${url}`);
     resolve(null);
   };
   img.src = url;
 });
 
 /**
- * Reproduce una `CutsceneSequence` a pantalla completa de su contenedor: canvas del tamaño nativo escalado sin suavizar,
- * fundidos a negro, animaciones por fotogramas, voces con espera, sonido de fondo y música. Precarga sus imágenes
- * antes de empezar y va adelantando su audio. Pensado para introducciones y secuencias de vídeo de aventuras clásicas.
+ * Plays a `CutsceneSequence` over the whole of its container: a canvas of the native size scaled without smoothing, fades to black, frame by frame
+ * animations, voices that are waited for, background sound and music. It loads its images before starting and its audio as it goes. Meant for the
+ * introductions and video sequences of classic adventures.
  */
 export function CutscenePlayer({
-  sequence, onEnd, skippable = true, muted = false, volumes, renderSubtitle, skipHint = "Toca o pulsa Escape para saltar", className, style,
+  sequence, onEnd, skippable = true, muted = false, volumes, renderSubtitle, skipHint = "Tap or press Escape to skip", className, style,
 }: CutscenePlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runRef = useRef<Running | null>(null);
@@ -128,7 +128,7 @@ export function CutscenePlayer({
       let timer: ReturnType<typeof setInterval> | null = null;
       let finish = () => {};
       const done = new Promise<void>((resolve) => { finish = resolve; });
-      // Fotograma completo en (0, 0) o parche en su sitio (ancho 0: este fotograma no cambia nada).
+      // A whole frame at (0, 0) or a patch in its place (width 0: this frame changes nothing).
       const draw = () => {
         const [sx, sy, w, h, dx, dy] = cutsceneFrameRect(anim, frame);
         if (w > 0 && h > 0) ctx.drawImage(sheet, sx, sy, w, h, dx, dy, w, h);

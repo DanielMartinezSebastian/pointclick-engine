@@ -9,14 +9,14 @@ import { getSceneState } from "../state/sceneStore";
 
 interface Operation { done: Promise<void>; cancel: () => void }
 export interface NpcMotionController {
-  /** `facing`: orientación al llegar (también si ya estaba allí); un paseo cancelado no la aplica. */
+  /** `facing`: which way to look on arrival (also if already there); a cancelled walk does not apply it. */
   walk(sceneId: string, id: string, target: GameVec3, from?: GameVec3, speed?: number, facing?: NpcFacing): Operation;
   animate(sceneId: string, id: string, name: string, durationMs: number): Operation;
   reset(): void;
   release(sceneId: string, id: string): void;
   dispose(): void;
 }
-/** Con la cámara inclinada, un paso en z se ve bastante más corto que uno en x: se mira hacia donde se avanza en pantalla. */
+/** With a tilted camera, a step in z looks quite a bit shorter than one in x: they look where they are heading on the screen. */
 const DEPTH_WEIGHT = 0.35;
 const direction = (from: GameVec3, to: GameVec3, fallback: NpcFacing): NpcFacing => {
   const dx = to[0] - from[0], dz = to[2] - from[2];
@@ -24,7 +24,7 @@ const direction = (from: GameVec3, to: GameVec3, fallback: NpcFacing): NpcFacing
   return Math.abs(dx) >= Math.abs(dz) * DEPTH_WEIGHT ? dx > 0 ? "east" : "west" : dz > 0 ? "south" : "north";
 };
 
-/** Usa el mismo pathfinding que los acompañantes; el renderer solo dibuja el resultado. */
+/** It uses the same pathfinding as companions; the renderer only draws the result. */
 export function createNpcMotionController(clock: ClockPort, getScene: (id: string) => GameSceneConfig | undefined): NpcMotionController {
   const operations = new Map<string, () => void>();
   let seq = 0, disposed = false;

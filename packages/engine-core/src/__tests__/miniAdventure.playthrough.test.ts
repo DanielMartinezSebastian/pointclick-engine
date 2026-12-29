@@ -6,7 +6,7 @@ import { miniAdventure } from "./fixtures/miniAdventure";
 let pt: Playthrough | null = null;
 let credits: unknown[] = [];
 
-/** Nueva partida del fixture con el manejador `credits` registrado y los bocadillos anotados. */
+/** A new game of the fixture, with the handler `credits` registered and its bubbles written down. */
 function start(snapshot?: GameSnapshot) {
   const said: string[] = [];
   const p = createPlaythrough(miniAdventure, {
@@ -28,7 +28,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Resuelve los puzzles 1 a 3 (llave, cofre, mapa, pescador, combinar). */
+/** Solves puzzles 1 to 3 (key, chest, map, fisherman, combine). */
 async function untilLamp(p: Playthrough) {
   await p.pickUp("key-on-sand");
   await p.useItemOn("rusty-key", "chest");
@@ -39,19 +39,19 @@ async function untilLamp(p: Playthrough) {
   await p.combine("lens", "lamp-frame");
 }
 
-describe("mini-adventure: contenido", () => {
-  it("validateContent no da errores ni avisos", () => {
+describe("mini-adventure: content", () => {
+  it("validateContent gives no errors or warnings", () => {
     expect(validateContent(miniAdventure)).toEqual([]);
   });
 
-  it("un contenido roto lanza al crear la partida", () => {
+  it("broken content throws on creating the game", () => {
     const broken = { ...miniAdventure, items: miniAdventure.items.slice(1) };
     expect(() => createPlaythrough(broken)).toThrow(/validateContent/);
   });
 });
 
-describe("mini-adventure: recorrido completo", () => {
-  it("se resuelve de principio a fin sin renderer", async () => {
+describe("mini-adventure: complete run", () => {
+  it("can be solved from beginning to end without a renderer", async () => {
     const t0 = performance.now();
     const { p, said } = start();
     await p.settle();
@@ -59,14 +59,14 @@ describe("mini-adventure: recorrido completo", () => {
     expect(said).toEqual(["beach.intro"]);
     expect(p.state().flags["intro.done"]).toBe(true);
 
-    // Puzzle 1: recoger y usar.
+    // Puzzle 1: pick up and use.
     await p.pickUp("key-on-sand");
     expect(p.state().inventory).toEqual(["rusty-key"]);
     await p.useItemOn("rusty-key", "chest");
     expect(p.state().inventory).toEqual(["lens"]);
     expect(p.state().flags["chest.open"]).toBe(true);
 
-    // Puzzle 2: conversacion condicionada por haber mirado el mapa.
+    // Puzzle 2: a conversation that depends on having looked at the map.
     await p.look("map");
     expect(p.state().flags["map.seen"]).toBe(true);
     await p.talk("fisherman");
@@ -81,13 +81,13 @@ describe("mini-adventure: recorrido completo", () => {
     await p.combine("lens", "lamp-frame");
     expect(p.state().inventory).toEqual(["lamp"]);
 
-    // Cambio de escena: siembra con `when` y pickUp en otra escena.
+    // Change of scene: initial items with `when`, and pickUp in another scene.
     await p.goThrough("to-cove");
     expect(p.state().sceneId).toBe("cove");
     await p.pickUp("fish-on-rocks");
     expect(p.state().inventory).toEqual(["lamp", "fish"]);
 
-    // Puzzle 4: intercambio con el guardian y transicion final.
+    // Puzzle 4: the trade with the keeper and the last exit.
     await p.useItemOn("lamp", "keeper");
     expect(p.state().inventory).toEqual(["fish"]);
     expect(p.state().flags["keeper.lit"]).toBe(true);
@@ -100,11 +100,11 @@ describe("mini-adventure: recorrido completo", () => {
     expect(said.at(-1)).toBe("beacon.on");
 
     const elapsed = performance.now() - t0;
-    console.log(`[playthrough] recorrido completo: ${elapsed.toFixed(1)} ms`);
+    console.log(`[playthrough] complete run: ${elapsed.toFixed(1)} ms`);
     expect(elapsed).toBeLessThan(1000);
   });
 
-  it("el onEnter con flag solo se dispara la primera vez", async () => {
+  it("the onEnter with a flag only fires the first time", async () => {
     const { p, said } = start();
     await p.settle();
     await p.goThrough("to-cove");
@@ -113,15 +113,15 @@ describe("mini-adventure: recorrido completo", () => {
     expect(said.filter((k) => k === "beach.intro")).toHaveLength(1);
   });
 
-  it("la opcion once desaparece tras elegirla y la siembra no se repite", async () => {
+  it("the once choice goes away after picking it, and the initial items are not added again", async () => {
     const { p } = start();
     await p.settle();
     await p.talk("fisherman");
     expect(p.state().dialogueActive).toBe(true);
     await p.choose(1); // saludo, once
-    await expect(p.choose(1)).rejects.toThrow(/no disponible/);
+    await expect(p.choose(1)).rejects.toThrow(/not available/);
     await p.choose(2);
-    // La llave sigue en la arena una sola vez aunque se reentre en la escena.
+    // The key is on the sand only once, even after entering the scene again.
     await p.goThrough("to-cove");
     await p.goThrough("to-beach");
     await p.pickUp("key-on-sand");
@@ -131,8 +131,8 @@ describe("mini-adventure: recorrido completo", () => {
   });
 });
 
-describe("mini-adventure: orden equivocado", () => {
-  it("usar la llave sin tenerla no abre el cofre", async () => {
+describe("mini-adventure: wrong order", () => {
+  it("using the key without having it does not open the chest", async () => {
     const { p } = start();
     await p.settle();
     await p.useItemOn("rusty-key", "chest");
@@ -140,7 +140,7 @@ describe("mini-adventure: orden equivocado", () => {
     expect(p.state().inventory).toEqual([]);
   });
 
-  it("el cofre cerrado solo dice que esta cerrado; un item cualquiera no lo abre", async () => {
+  it("the closed chest only says it is closed; any other item does not open it", async () => {
     const { p, said } = start();
     await p.settle();
     await p.use("chest");
@@ -153,21 +153,21 @@ describe("mini-adventure: orden equivocado", () => {
     expect(p.state().flags["chest.open"]).toBeUndefined();
   });
 
-  it("el pescador no ofrece la pista antes de mirar el mapa", async () => {
+  it("the fisherman does not offer the hint before the map has been looked at", async () => {
     const { p } = start();
     await p.settle();
     await p.talk("fisherman");
-    await expect(p.choose(0)).rejects.toThrow(/no disponible/);
+    await expect(p.choose(0)).rejects.toThrow(/not available/);
     await p.choose(2);
     expect(p.state().inventory).toEqual([]);
-    // Tras mirar el mapa, la misma opcion ya aparece.
+    // After looking at the map, the same choice shows up.
     await p.look("map");
     await p.talk("fisherman");
     await p.choose(0);
     expect(p.state().inventory).toEqual(["lamp-frame"]);
   });
 
-  it("combinar sin los dos items, o items sin regla, no produce nada", async () => {
+  it("combining without both items, or items without a rule, does nothing", async () => {
     const { p } = start();
     await p.settle();
     await p.combine("lens", "lamp-frame");
@@ -179,7 +179,7 @@ describe("mini-adventure: orden equivocado", () => {
     expect(p.state().inventory).toEqual(["rusty-key", "fish"]);
   });
 
-  it("la transicion final esta bloqueada sin el guardian y corre `blocked`", async () => {
+  it("the last exit is blocked without the keeper and runs `blocked`", async () => {
     const { p, said } = start();
     await p.settle();
     await p.goThrough("to-cove");
@@ -187,7 +187,7 @@ describe("mini-adventure: orden equivocado", () => {
     expect(p.state().sceneId).toBe("cove");
     expect(said.at(-1)).toBe("lighthouse.locked");
     expect(p.state().flags["game.finished"]).toBeUndefined();
-    // Dar al guardian otra cosa que la lampara no abre el paso.
+    // Giving the keeper anything but the lamp does not open the way.
     await p.pickUp("fish-on-rocks");
     await p.useItemOn("fish", "keeper");
     await p.goThrough("to-lighthouse");
@@ -195,18 +195,18 @@ describe("mini-adventure: orden equivocado", () => {
     expect(credits).toEqual([]);
   });
 
-  it("no se puede recoger un item de otra escena ni cruzar una transicion inexistente", async () => {
+  it("an item of another scene cannot be picked up, nor a missing exit crossed", async () => {
     const { p } = start();
     await p.settle();
     await p.goThrough("to-cove");
     await p.pickUp("key-on-sand");
     expect(p.state().inventory).toEqual([]);
-    await expect(p.goThrough("nope")).rejects.toThrow(/no tiene la transicion/);
+    await expect(p.goThrough("nope")).rejects.toThrow(/has no exit/);
   });
 });
 
-describe("mini-adventure: guardar y retomar", () => {
-  it("una partida nueva desde la instantanea a mitad termina el juego", async () => {
+describe("mini-adventure: save and go on", () => {
+  it("a new game from the snapshot halfway finishes the game", async () => {
     const first = start();
     await first.p.settle();
     await untilLamp(first.p);
@@ -216,7 +216,7 @@ describe("mini-adventure: guardar y retomar", () => {
     first.p.dispose();
 
     const { p, said } = start(snapshot);
-    // Restaurar no vuelve a correr ningun onEnter.
+    // Restoring does not run any onEnter again.
     await p.settle();
     expect(said).toEqual([]);
     expect(p.state()).toMatchObject({ sceneId: "cove", inventory: ["lamp"], dialogueActive: false });
@@ -228,7 +228,7 @@ describe("mini-adventure: guardar y retomar", () => {
     expect(credits).toEqual([{ ending: "good" }]);
   });
 
-  it("dos partidas seguidas en el mismo proceso no se contaminan", async () => {
+  it("two games in a row in the same process do not mix", async () => {
     const a = start();
     await a.p.settle();
     await a.p.pickUp("key-on-sand");
@@ -243,12 +243,12 @@ describe("mini-adventure: guardar y retomar", () => {
 });
 
 describe("settle", () => {
-  it("lanza un error claro si un guion no termina nunca", async () => {
+  it("throws a clear error if a script never ends", async () => {
     const p = createPlaythrough(miniAdventure, {
       handlers: { credits: () => new Promise<void>(() => {}) },
     });
     pt = p;
     p.runtime.runScript([{ call: "credits" }]);
-    await expect(p.settle()).rejects.toThrow(/no converge/);
+    await expect(p.settle()).rejects.toThrow(/does not converge/);
   });
 });

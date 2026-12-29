@@ -1,21 +1,21 @@
 import type { KeyValueStoragePort } from "./gameStatePersistence";
 import { parseSnapshot, SAVE_FORMAT_VERSION, type GameSnapshot } from "./saveGame";
 
-/** Lo que enseña un menú de cada partida, sin tener que cargarla. */
+/** What a menu shows of each saved game, without having to load it. */
 export interface SaveSlotInfo {
   name: string;
   sceneId: string;
-  /** Fecha del guardado (ms desde 1970). */
+  /** When it was saved (ms since 1970). */
   savedAt: number;
-  /** Tiempo jugado (ms). */
+  /** Time played (ms). */
   playedMs: number;
-  /** Miniatura como `data:` URL. */
+  /** Thumbnail as a `data:` URL. */
   thumbnail?: string;
 }
 
 /**
- * Estado de una ranura. `corrupt`: hay algo que no se puede leer; `incompatible`: la guardó una versión
- * posterior (o sin migración). Ninguna de las dos se borra sola.
+ * State of a slot. `corrupt`: there is something that cannot be read; `incompatible`: a later version saved it (or there is no migration). Neither is
+ * deleted by itself.
  */
 export type SaveSlot =
   | { index: number; status: "empty" | "corrupt" | "incompatible" }
@@ -23,41 +23,41 @@ export type SaveSlot =
 
 export type SaveSlotResult = { ok: true } | { ok: false; error: unknown };
 
-/** Cómo es la partida de un juego que no guarda la instantánea del motor (`GameSnapshot`). */
+/** What a saved game is in a game that does not store the engine's snapshot (`GameSnapshot`). */
 export interface SaveFormat<T> {
-  /** Comprueba lo leído: la partida, `"incompatible"` si es de otra versión, o `null` si no vale. */
+  /** Checks what has been read: the saved game, `"incompatible"` if it is of another version, or `null` if it is no good. */
   parse(value: unknown): T | "incompatible" | null;
-  /** El sitio que enseña el menú (`SaveSlotInfo.sceneId`). */
+  /** The place the menu shows (`SaveSlotInfo.sceneId`). */
   sceneId(snapshot: T): string;
-  /** Entiende lo guardado con un formato anterior a estas ranuras, y lo devuelve como `{ info, snapshot }`. */
+  /** Understands what was saved in a format older than these slots, and returns it as `{ info, snapshot }`. */
   upgrade?(stored: Record<string, unknown>): { info: unknown; snapshot: unknown } | null;
 }
 
-/** El número de la ranura, o la automática: va aparte y no sale en `list`. */
+/** The number of the slot, or the automatic one: that one is apart and does not appear in `list`. */
 export type SaveSlotId = number | "auto";
 export interface SavedGame<T> { snapshot: T; info: SaveSlotInfo }
 
 export interface SaveSlotsOptions<T = GameSnapshot> {
-  /** Por defecto, la instantánea del motor. */
+  /** By default, the engine's snapshot. */
   format?: SaveFormat<T>;
-  /** Separa las partidas de cada juego (y de cada versión de su contenido, si las hace incompatibles). */
+  /** Keeps the saved games of each game apart (and of each version of its content, if they are not compatible). */
   gameId: string;
-  /** Número de ranuras. Por defecto, seis. */
+  /** Number of slots. Six by default. */
   count?: number;
 }
 
 export interface SaveSlots<T = GameSnapshot> {
   readonly count: number;
   list(): SaveSlot[];
-  /** La partida guardada más reciente que se puede cargar. */
+  /** The most recent saved game that can be loaded. */
   latest(): Extract<SaveSlot, { status: "saved" }> | null;
   /**
-   * Guarda y comprueba que ha quedado escrito. Si no cabe, prueba sin miniatura; si tampoco, la ranura
-   * conserva lo que tenía. Nunca lanza.
+   * Saves and checks that it has been written. If it does not fit, it tries without the thumbnail; if it still does not, the slot keeps what it had.
+   * Never throws.
    */
   save(index: SaveSlotId, snapshot: T, info: Omit<SaveSlotInfo, "sceneId">): SaveSlotResult;
   load(index: SaveSlotId): T | null;
-  /** La partida con su ficha. */
+  /** The saved game with its card. */
   open(index: SaveSlotId): SavedGame<T> | null;
   remove(index: SaveSlotId): void;
 }
@@ -86,7 +86,7 @@ const ENGINE_FORMAT: SaveFormat<GameSnapshot> = {
   sceneId: ({ sceneId }) => sceneId,
 };
 
-/** Ranuras de guardado sobre un almacén clave-valor: una clave por ranura, con la partida y su ficha. */
+/** Save slots over a key-value storage: one key per slot, with the saved game and its card. */
 export function createSaveSlots<T = GameSnapshot>(storage: KeyValueStoragePort, { gameId, count = 6, format = ENGINE_FORMAT as unknown as SaveFormat<T> }: SaveSlotsOptions<T>): SaveSlots<T> {
   const keyOf = (index: SaveSlotId) => (index === "auto" ? `${gameId}:auto` : `${gameId}:slot-${index}`);
   const valid = (index: SaveSlotId) => index === "auto" || Number.isInteger(index) && index >= 0 && index < count;

@@ -95,9 +95,9 @@ function logRuntimeState(event: string, payload: Record<string, unknown>) {
   console.info(`[runtime-state] ${event}`, payload);
 }
 
-/** Distancia (mundo) al destino por debajo de la cual el paseo ya no cambia de dirección. */
+/** Distance (world) to the destination under which the walk no longer changes direction. */
 const ARRIVAL_KEEP_DIRECTION = 0.25;
-/** Con la perspectiva del suelo, un paso en z se ve bastante más corto que uno en x. */
+/** With the perspective of the floor, a step in z looks quite a bit shorter than one in x. */
 const DEPTH_WEIGHT = 0.2;
 
 function applyDeadzone(value: number, threshold: number) {
@@ -105,8 +105,8 @@ function applyDeadzone(value: number, threshold: number) {
 }
 
 /**
- * Lo que falta hasta el próximo punto de `path` estando en `position`, que va sobre uno de sus tramos. Los de un par de píxeles (un rodeo mínimo,
- * al salir o en una esquina) no cuentan: se giraría un instante para volver a girarse.
+ * How far it is to the next point of `path` from `position`, which goes along one of its stretches. Those of a couple of pixels (a tiny detour on
+ * leaving or at a corner) do not count: they would turn for an instant only to turn again.
  */
 export function walkHeading(path: readonly GameVec3[], position: GameVec3): [number, number] {
   const tiny = (a: GameVec3, b: GameVec3) => Math.hypot(b[0] - a[0], (b[2] - a[2]) * DEPTH_WEIGHT) < ARRIVAL_KEEP_DIRECTION, allTiny = path.every((point, i) => i === 0 || tiny(path[i - 1]!, point));
@@ -116,7 +116,7 @@ export function walkHeading(path: readonly GameVec3[], position: GameVec3): [num
     if (length < 1e-8 || (!allTiny && tiny(a, b))) continue;
     const t = Math.max(0, Math.min(1, ((position[0] - a[0]) * dx + (position[2] - a[2]) * dz) / length));
     const distance = Math.hypot(position[0] - a[0] - dx * t, position[2] - a[2] - dz * t);
-    // En la juntura de dos tramos, el siguiente.
+    // Where two stretches meet, the next one.
     if (distance <= bestDistance + 1e-6) { best = [dx, dz]; bestDistance = distance; }
   }
   return best;
@@ -132,9 +132,8 @@ function resolveAction(horizontal: number, vertical: number): MovementAction {
 }
 
 /**
- * Reposo con un objeto en la mano: de cara (sur) la pose quieta de siempre, que ya cae sobre la
- * mano; en las demás direcciones, el primer fotograma de su clip (con su espejo). Con la pose de
- * andar hacia el sur se quedaría un pie en el aire.
+ * At rest with an object in the hand: facing the camera (south), the usual still pose, which already falls on the hand; in the other directions, the
+ * first frame of its clip (mirrored if it is). The walking pose towards the south would leave a foot in the air.
  */
 function heldRestClip<T extends { frames: readonly string[]; normalFrames?: readonly string[]; loop?: boolean }>(clips: Record<string, T>, facing: string): T {
   const clip = clips[facing];
@@ -153,7 +152,7 @@ function projectDistance(originX: number, originZ: number, pointX: number, point
   return (pointX - originX) * axis.x + (pointZ - originZ) * axis.y;
 }
 
-/** Unidades por segundo en x y en z (`ground.walkSpeed`). */
+/** Units per second in x and in z (`ground.walkSpeed`). */
 const WALK_SPEED: readonly [number, number] = [7, 21];
 
 export function GameTouchSpriteRuntime({
@@ -197,14 +196,14 @@ export function GameTouchSpriteRuntime({
    * selected by `activeCharacter` is used (legacy behaviour).
    */
   character?: CharacterDefinition;
-  /** No deja al jugador salirse por abajo de la vista fija. `false` con una cámara propia. */
+  /** Does not let the player leave the fixed view at the bottom. `false` with a camera of your own. */
   boundToView?: boolean;
   debug: boolean;
   showDebugGround: boolean;
   showDebugWalls: boolean;
   /** Draws a wireframe over the player's collision box for inspection. */
   showPlayerCollider?: boolean;
-  /** Render mode for debug walls. `wireframe` (default) o `opaque` (sólidos). */
+  /** Render mode for debug walls: `wireframe` (default) or `opaque` (solid). */
   wallOpacityMode?: "wireframe" | "opaque";
   /**
    * When false, all wall meshes (wireframes + resize handles) ignore pointer
@@ -219,11 +218,11 @@ export function GameTouchSpriteRuntime({
   speechTrigger: number;
   speechCharsPerSecond: number;
   onSpeechLetterSound?: () => void;
-  /** El bocadillo no se cierra solo (ver `SpeechBubble`). */
+  /** The bubble does not close by itself (see `SpeechBubble`). */
   speechPersistent?: boolean;
-  /** La linea del bocadillo termino de escribirse. */
+  /** The line of the bubble has been typed whole. */
   onSpeechTypingDone?: (trigger: number) => void;
-  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  /** The host's bubble; `SpeechBubble` by default. */
   speechBubble?: ComponentType<SpeechBubbleProps>;
   onBoundaryHit: (phrase: string) => void;
   onSpeechDismiss: () => void;
@@ -283,19 +282,19 @@ export function GameTouchSpriteRuntime({
     playerX: number,
     playerZ: number,
   ) => { x: number; z: number } | null | undefined;
-  /** Cuantas luces de la escena tiñen el sprite (solo si la escena tiene `lighting`). */
+  /** How many lights of the scene tint the sprite (only if the scene has `lighting`). */
   lightingQuality?: LightingQuality;
-  /** Objeto que el jugador lleva en la mano (20.21): su luz sale de la punta (`PlayerLight.from`). */
+  /** Object the player holds: its light comes from the tip (`PlayerLight.from`). */
   heldItem?: HeldItemConfig;
 }) {
   const spriteRef = useRef<CharacterSpriteHandle | null>(null);
   const meshRef = useRef<Mesh>(null);
   const characterBodyRef = useRef<PhysicsBody>(null);
-  // El punto al que va el avance automático (el siguiente de la ruta). Antes de cada paso de la física (1/60 s,
-  // fijo) la velocidad se limita para no pasarlo: con fotogramas largos (pocos fps) la velocidad de un fotograma se
-  // integra en varios pasos y David se pasaba del destino, volvía y cruzaba salidas que no pisaba (M1).
+  // The point the automatic walk goes to (the next of the route). Before each step of the physics (a fixed 1/60 s) the speed is limited so as not to
+  // go past it: with long frames (a low frame rate) the speed of one frame spans several steps, and the player overshot, came back and crossed exits
+  // they were not treading on.
   const autoGoalRef = useRef<{ x: number; z: number } | null>(null);
-  // Con teclado o joystick, cada paso de la física se queda en el suelo transitable.
+  // With the keyboard or the joystick, each step of the physics stays on the walkable floor.
   const manualRef = useRef(false);
   const { Actor, useBeforeStep } = usePhysics();
   useBeforeStep((dt) => {
@@ -306,7 +305,7 @@ export function GameTouchSpriteRuntime({
     if (manualRef.current && (ground.walkable || ground.areas?.length)) {
       const [x, z] = stepOnGround(ground, [p.x, p.y, p.z], [v.x * dt, v.z * dt]);
       body.setLinvel({ x: x / dt, y: v.y, z: z / dt });
-      // Lo que ha frenado el borde no es un muro para el deslizamiento del fotograma siguiente.
+      // What the edge has stopped is not a wall for the sliding of the next frame.
       prevBodyVelSetRef.current = { vx: x / dt, vz: z / dt };
     }
     if (!goal) return;
@@ -315,14 +314,13 @@ export function GameTouchSpriteRuntime({
   });
   const colliderWireframeRef = useRef<Mesh>(null);
   const currentActionRef = useRef<MovementAction>("idle");
-  // Hacia donde miraba por última vez: el objeto en la mano se dibuja con esa vista y, en reposo,
-  // el personaje se queda en el primer fotograma de esa dirección (la mano de la pose quieta no
-  // coincide con la de caminar).
+  // Where they were last looking: the object in the hand is drawn with that view and, at rest, the character stays on the first frame of that
+  // direction (the hand of the still pose is not where that of walking is).
   const lastFacingRef = useRef<NpcFacing>("south");
-  // `act.face` (y `approachFacing`): se gira y se queda de pie mirando hacia allí.
-  // Se aplica al renderizar (antes de elegir el clip de reposo), una vez por orden.
+  // `act.face` (and `approachFacing`): they turn and stay standing, looking that way. Applied on render (before the resting clip is chosen), once per
+  // order.
   const faceOrder = useSceneAnimationStore((s) => s.face);
-  /** Una escena lo dibuja a mano (`setPoses`). */
+  /** A scene draws them by hand (`setPoses`). */
   const drawnRef = useRef<Group>(null);
   useFrame(() => { if (drawnRef.current) drawnRef.current.visible = !posedAway("player", getSceneAnimationState().poses); });
   const faceSeqRef = useRef(0);
@@ -389,13 +387,13 @@ export function GameTouchSpriteRuntime({
   const { clearPressedKeys, getKeyboardMovement } = useKeyboardMovementInput();
   const stepWalkInto = useWalkInto();
 
-  // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
+  // With light in the scene, the sprite is tinted by the light that reaches its feet.
   const getPlayerFeet = useCallback((): [number, number, number] => {
     const p = characterBodyRef.current?.translation();
     const pos = p ? [p.x, p.y, p.z] : useSceneStore.getState().playerPosition;
     return [pos[0], pos[1] - 0.95, pos[2]];
   }, []);
-  // La linterna de la mano no alumbra la espalda ni el brazo del propio jugador cuando apunta al fondo.
+  // The flashlight in the hand does not light the player's own back or arm when it points away.
   const getOwnLights = useCallback(
     () => {
       if (!getHeldItemPose()) return null;
@@ -406,7 +404,7 @@ export function GameTouchSpriteRuntime({
   useSpriteLightTint(meshRef, getPlayerFeet, lightingQuality, getOwnLights);
   useSpriteFocusBlur(meshRef);
   usePlayerTone(meshRef, getPlayerFeet);
-  // La luz del jugador (`playerLight`): le sigue y apunta hacia donde mira su clip.
+  // The player's light (`playerLight`): it follows them and points where their clip looks.
   const getPlayerBody = useCallback((): [number, number, number] => {
     const p = characterBodyRef.current?.translation();
     return p ? [p.x, p.y, p.z] : useSceneStore.getState().playerPosition;
@@ -426,10 +424,10 @@ export function GameTouchSpriteRuntime({
     };
   }, [playableBounds.maxX, playableBounds.maxZ, playableBounds.minX, playableBounds.minZ]);
 
-  /** `y`: a qué altura se ha pulsado, para saber en qué piso. */
+  /** `y`: at what height the click was, to know on which storey. */
   const handleClickWorld = useCallback((x: number, z: number, y: number) => {
     if (wallInteractionRef.current) return;
-    // Un guion con lockInput activo bloquea el click-to-move (no la herramienta de muros de debug).
+    // A script with lockInput blocks click-to-move (not the debug wall tool).
     if (getInputLockState().inputLocked && !(debug && wallToolMode === "points")) return;
 
     if (debug && wallToolMode === "points") {
@@ -505,7 +503,7 @@ export function GameTouchSpriteRuntime({
     const route = planWalk({
       ground: scene.ground, from: [startPosition.x, startPosition.y, startPosition.z], to: [effectiveGoal.x, y + 0.95, effectiveGoal.z],
       bounds: playableBounds,
-      // Solo los muros que existen ahora (`when`): la puerta reparada abre su hueco.
+      // Only the walls that exist now (`when`): the repaired door opens its gap.
       walls: activeWalls(scene.walls, getConditionContext()), interactions: scene.interactions,
     });
 
@@ -634,19 +632,19 @@ export function GameTouchSpriteRuntime({
   const speakingSurface = useMemo(() => character ? toSpriteAnimation(character.speaking ?? character.clips.idle) : undefined, [character]);
   const characterSize = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const spriteMinScale = characterSize[0];
-  // Reposo por dirección (`stand`): se para mirando hacia donde andaba; sin él, el `idle` de siempre.
+  // Rest by direction (`stand`): they stop looking where they were walking; without it, the usual `idle`.
   const standClips = useMemo(() => (character ? resolveStandSprites(character) : {}), [character]);
   const restClip = useCallback(
     (facing: NpcFacing) => (holdingRef.current ? heldRestClip(characterClips, facing) : standClips[facing] ?? characterClips.idle),
     [characterClips, standClips],
   );
-  // `speechVisible` llega desde fuera del lienzo, un fotograma tarde: al callarse se vería aún la pose de hablar.
+  // `speechVisible` comes from outside the canvas, a frame late: on falling silent, the talking pose would still show.
   const talking = useDialogStore((s) => s.visible) && speechVisible;
-  // `act.animate("player", ...)`: el clip de acción manda mientras suena.
+  // `act.animate("player", ...)`: the action clip rules while it plays.
   const actionClip = useActionClip("player", character);
   const actionClipRef = useRef(actionClip);
   actionClipRef.current = actionClip;
-  // Hablar mirando a la última dirección (`speakingByDirection`); sin clip para ella, el `speaking` de siempre.
+  // Talking while looking in the last direction (`speakingByDirection`); without a clip for it, the usual `speaking`.
   const speakingFor = useCallback(
     (facing: NpcFacing) => {
       const directional = character?.speakingByDirection?.[facing];
@@ -659,7 +657,7 @@ export function GameTouchSpriteRuntime({
     () =>
       actionClip
         ? actionClip
-        // Quien no tiene pose de hablar sigue como estaba, mirando a donde miraba.
+        // Whoever has no talking pose stays as they were, looking where they looked.
         : talking && action === "idle" && !(standClips[lastFacingRef.current] && !character?.speaking && !character?.speakingByDirection?.[lastFacingRef.current])
         ? (() => {
             const { frames, surface } = speakingFor(lastFacingRef.current);
@@ -668,14 +666,13 @@ export function GameTouchSpriteRuntime({
         : action === "idle"
           ? restClip(lastFacingRef.current)
           : characterClips[action],
-    // `holding` y `faceOrder` vuelven a elegir el reposo (restClip lo lee de su ref).
+    // `holding` and `faceOrder` choose the resting clip again (restClip reads it from its ref).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [actionClip, talking, action, standClips, character, holding, faceOrder, characterClips, restClip, speechTrigger, speechCharsPerSecond, speakingFor],
   );
 
-  // Donde `setScene` dejo al jugador al entrar en la escena (el `spawnPosition` de la
-  // transicion, si lo trae). Se anota en el mismo `set`: el efecto de abajo corre despues
-  // y para entonces un frame puede haber publicado aun la posicion de la escena anterior.
+  // Where `setScene` left the player on entering the scene (the `spawnPosition` of the exit, if it has one). It is written down in the same `set`:
+  // the effect below runs later, and by then a frame may still have published the position of the previous scene.
   const sceneEntryRef = useRef<{ sceneId: string; position: [number, number, number] } | null>(null);
   useEffect(
     () =>
@@ -683,7 +680,7 @@ export function GameTouchSpriteRuntime({
         if (state.sceneId !== prev.sceneId) {
           sceneEntryRef.current = { sceneId: state.sceneId, position: [...state.playerPosition] };
         } else if (state.placement && state.placement !== prev.placement) {
-          // Un guion lo recoloca nada más entrar, antes de que la escena esté montada: entra ahí.
+          // A script moves them right on entering, before the scene is mounted: that is where they come in.
           sceneEntryRef.current = { sceneId: state.sceneId, position: [...state.placement] };
         }
       }),
@@ -694,14 +691,14 @@ export function GameTouchSpriteRuntime({
     const body = characterBodyRef.current;
     if (!body) return;
     const reason = resolvePlayerResetReason(lastResetRef.current, sceneId, respawnSignal);
-    // El efecto vuelve a correr sin cambios cuando un Suspense oculta y reaparece el runtime.
+    // The effect runs again without changes when a Suspense hides the runtime and shows it again.
     if (!reason) return;
     const entry = sceneEntryRef.current;
     const { scene, placement, playerPosition } = useSceneStore.getState();
     const spawn = resolvePlayerResetPosition(
       reason,
       reason === "respawn" && placement ? placement : scene.playerSpawn,
-      // Al montar no se ha visto el cambio de escena: vale la posición del store (la de la partida, si se ha cargado una).
+      // On mounting, the change of scene has not been seen: the position in the store counts (that of the saved game, if one was loaded).
       reason === "initial-mount" ? playerPosition : entry?.sceneId === sceneId ? entry.position : null,
     );
 
@@ -750,7 +747,7 @@ export function GameTouchSpriteRuntime({
     });
   }, [cancelTarget, clearPressedKeys, sceneId, respawnSignal, setPlayerPosition]);
 
-  // Pisar una zona con guion corta el paseo que se había pedido con un clic.
+  // Treading on an area with a script cuts the walk that a click had asked for.
   useEffect(() => getGameRuntime()?.on("ground:areaEntered", ({ interrupts }) => { if (interrupts) cancelTarget(); }), [cancelTarget]);
 
   useEffect(() => {
@@ -763,15 +760,14 @@ export function GameTouchSpriteRuntime({
   useFrame((_, delta) => {
     const body = characterBodyRef.current;
 
-    // Mientras Suspense carga otra versión del personaje, puede seguir activo el callback
-    // de la sala anterior. Sus límites no deben recortar la aparición de la sala nueva.
+    // While Suspense loads another version of the character, the callback of the previous room may still be active. Its limits must not clip the
+    // entrance to the new one.
     if (!body || useSceneStore.getState().sceneId !== sceneId || lastResetRef.current?.sceneId !== sceneId) {
       return;
     }
 
-    // Suspense puede retirar el colisionador del suelo mientras carga otra hoja. La
-    // aventura sigue siendo un plano 2.5D: mantener el mínimo del centro del cuerpo
-    // que usa sceneAuthoring, sin alterar posiciones elevadas.
+    // Suspense may remove the collider of the floor while it loads another sheet. The adventure is still a 2.5D plane: keep the minimum for the
+    // middle of the body that sceneAuthoring uses, without touching raised positions.
     const bodyPosition = body.translation();
     const floorY = ground.y + groundRiseAt(activeGroundAreas(ground), bodyPosition.x, bodyPosition.z, bodyPosition.y - ground.y - BODY_REST_HEIGHT);
     if (bodyPosition.y < floorY + 1.1) {
@@ -800,7 +796,7 @@ export function GameTouchSpriteRuntime({
     const slideBlockZ = slideBlock.z;
 
     const keyboardMovement = getKeyboardMovement();
-    // Con `inputLocked` (guion con lockInput) teclado y joystick se ignoran.
+    // With `inputLocked` (a script with lockInput) keyboard and joystick are ignored.
     const inputLocked = getInputLockState().inputLocked;
     const { moveLeft, moveRight, moveUp, moveDown } = keyboardMovement;
     const anyKeyPressed = keyboardMovement.anyKeyPressed && !inputLocked;
@@ -809,7 +805,7 @@ export function GameTouchSpriteRuntime({
     const joystick = inputLocked ? { ...rawJoystick, active: false } : rawJoystick;
     // Block input during walk animation
     const inputBlocked = isWalking;
-    // Cruzar una puerta andando (`walkInto`) la usa como un clic; mientras dura su guion, el joystick no mueve.
+    // Walking through a door (`walkInto`) uses it like a click; while its script lasts, the joystick does not move them.
     const manualDirection = joystick.active
       ? { x: applyDeadzone(joystick.x, MOVEMENT_INPUT_DEADZONE), z: applyDeadzone(joystick.z, MOVEMENT_INPUT_DEADZONE) }
       : { x: Number(moveRight) - Number(moveLeft), z: Number(moveDown) - Number(moveUp) };
@@ -845,7 +841,7 @@ export function GameTouchSpriteRuntime({
     let horizontal = 0;
     let vertical = 0;
     let autoMoveRemaining: { x: number; z: number } | null = null;
-    // Sin avance automático en este fotograma (teclado, joystick, bloqueado), la física no limita nada.
+    // With no automatic walk on this frame (keyboard, joystick, locked), the physics limits nothing.
     autoGoalRef.current = null;
 
     // During walk animation, ignore all input (joystick, keyboard, auto-move)
@@ -900,11 +896,11 @@ export function GameTouchSpriteRuntime({
     // During walk animation, calculate direction from current to target position
     let nextAction: MovementAction;
     if (isWalking && playerWalkingState?.targetPosition) {
-      // Hacia el próximo punto de la ruta, no hacia su final: en un rodeo miran a sitios distintos.
+      // Towards the next point of the route, not its end: on a detour they look different ways.
       const [dx, dz] = walkHeading(playerWalkingState.pathPoints, animatedPosition);
-      // Al llegar, el cuerpo se pasa un poco del objetivo y el residuo cambiaría la dirección en el último
-      // fotograma (y con ella hacia dónde se queda mirando): cerca del destino se mantiene la que traía.
-      // Tampoco se gira si se le manda a donde ya está: se vería un instante mirando a otro lado.
+      // On arrival, the body goes slightly past the target, and what is left would change the direction on the last frame (and with it, where they
+      // stay looking): near the destination, the one they had is kept. They do not turn either when sent where they already are: they would look
+      // elsewhere for an instant.
       const { targetPosition } = playerWalkingState;
       const arriving = Math.hypot(targetPosition[0] - animatedPosition[0], (targetPosition[2] - animatedPosition[2]) * DEPTH_WEIGHT) < ARRIVAL_KEEP_DIRECTION;
       nextAction = arriving ? currentActionRef.current : resolveAction(dx, dz);
@@ -931,8 +927,8 @@ export function GameTouchSpriteRuntime({
       y: currentVelocity.y,
       z: vertical * depthSpeed,
     };
-    // Siguiendo una ruta, en línea recta hasta su próximo punto: con una velocidad por eje llegaría antes en uno que en
-    // otro y trazaría un codo.
+    // Following a route, in a straight line to its next point: with one speed per axis they would get there sooner on one than on the other, and draw
+    // an elbow.
     if (autoMoveRemaining && !slideBlockX && !slideBlockZ) {
       const seconds = Math.max(Math.abs(autoMoveRemaining.x) / speed, Math.abs(autoMoveRemaining.z) / depthSpeed);
       if (seconds > 0) { targetVelocity.x = autoMoveRemaining.x / seconds; targetVelocity.z = autoMoveRemaining.z / seconds; }
@@ -948,7 +944,7 @@ export function GameTouchSpriteRuntime({
     }
 
     const currentPosition = body.translation();
-    // Un guion puede sacarlo del encuadre o hacerlo entrar desde fuera: los límites son para quien juega.
+    // A script can take them out of the frame or bring them in from outside: the limits are for whoever plays.
     const scripted = isWalking || inputLocked;
     const clampedPosition = scripted ? currentPosition : clampToPlayableArea(currentPosition.x, currentPosition.z);
     const wasClampedX = clampedPosition.x !== currentPosition.x;
@@ -1022,12 +1018,12 @@ export function GameTouchSpriteRuntime({
 
     const spriteScale = sceneSpriteScale(depthScale, safePosition.z, characterSize, safePosition.x);
     if (meshRef.current) {
-      // El reposo con objeto en la mano usa el clip de la última dirección (y su espejo).
+      // Resting with an object in the hand uses the clip of the last direction (mirrored if it is).
       const shownClip = actionClipRef.current ?? (action === "idle" ? restClip(lastFacingRef.current) : characterClips[action]);
       const flipX = shownClip?.flipX ? -1 : 1;
       meshRef.current.scale.set(spriteScale * flipX, spriteScale, 1);
       meshRef.current.position.y = spriteScale - 0.95;
-      // Con planos ordenados por los pies (`baseZ`), el jugador se pinta en el orden de su z.
+      // With planes sorted by the feet (`baseZ`), the player is painted in the order of their z.
       meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, safePosition.z);
     }
 
@@ -1123,8 +1119,10 @@ export function GameTouchSpriteRuntime({
         )}
         <RuntimeLightHalos meshRef={meshRef} quality={lightingQuality} />
         <SpriteShadows meshRef={meshRef} getFeet={getPlayerFeet} quality={lightingQuality} ownLights />
-        {/* El <Text> del bocadillo suspende mientras carga la fuente: su propio Suspense evita
-            que oculte (y vuelva a montar) todo el runtime del jugador. */}
+        {/*
+         * The <Text> of the bubble suspends while its font loads: a Suspense of its own keeps it from hiding (and mounting again) the whole runtime
+         * of the player.
+         */}
         <Suspense fallback={null}>
           <Bubble
             key={speechTrigger}

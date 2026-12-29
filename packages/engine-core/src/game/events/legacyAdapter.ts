@@ -2,14 +2,11 @@ import type { GameEvent } from "./types";
 import type { RuntimeEvent } from "../types";
 
 /**
- * Deuda conocida: el resto de outcomes legacy de `onDrop` ("rule-miss",
- * "on-player", "pickup-blocked", "item-interact", "unknown-item") siguen
- * viajando como `item:dropped` con un `outcome` fuera del tipo (cast abajo).
- * Los consumidores deben filtrar por `outcome`.
+ * Known debt: the other legacy outcomes of `onDrop` ("rule-miss", "on-player", "pickup-blocked", "item-interact", "unknown-item") still travel as
+ * `item:dropped` with an `outcome` outside its type (the cast below). Consumers have to filter by `outcome`.
  *
- * Mapea un RuntimeEvent legacy (onMove/onCollide/onDrop/onDialog)
- * al nuevo GameEvent equivalente. Permite mantener el callback
- * `onRuntimeEvent` mientras el bus es la fuente de verdad.
+ * Maps a legacy RuntimeEvent (onMove/onCollide/onDrop/onDialog) to its GameEvent, so that the `onRuntimeEvent` callback can live on while the bus is
+ * the source of truth.
  */
 export function legacyRuntimeEventToGameEvent(ev: RuntimeEvent): GameEvent {
   switch (ev.type) {
@@ -22,8 +19,8 @@ export function legacyRuntimeEventToGameEvent(ev: RuntimeEvent): GameEvent {
         position: ev.position,
       };
     case "onDrop":
-      // Recoger un ítem no es soltarlo: el outcome legacy "pickup-success"
-      // viaja por el bus como `item:pickedUp` (el callback legacy no cambia).
+      // Picking an item up is not dropping it: the legacy outcome "pickup-success" goes through the bus as `item:pickedUp` (the legacy callback does
+      // not change).
       if (ev.outcome === "pickup-success") {
         return { type: "item:pickedUp", itemId: ev.itemId, quantity: 1 };
       }
@@ -44,8 +41,7 @@ export function legacyRuntimeEventToGameEvent(ev: RuntimeEvent): GameEvent {
 }
 
 /**
- * Inverso: GameEvent → RuntimeEvent (solo los 4 legacy soportados).
- * Retorna null para eventos sin equivalente legacy (ej. scene:changed).
+ * The other way round: GameEvent to RuntimeEvent, only for the four legacy ones. `null` for events without an equivalent (scene:changed, for one).
  */
 export function gameEventToLegacyRuntimeEvent(ev: GameEvent): RuntimeEvent | null {
   switch (ev.type) {

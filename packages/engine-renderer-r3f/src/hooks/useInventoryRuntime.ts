@@ -37,7 +37,7 @@ import { useProximityHintController } from "./useProximityHintController";
 type SceneInteraction = GameSceneInteractionFull;
 
 export type SceneEnterApi = {
-  /** Muestra el dialogo de la clave (texto via `getPhrase`) como bocadillo del jugador. */
+  /** Shows the line of the key (text from `getPhrase`) as the player's bubble. */
   showDialog(key: string): void;
 };
 
@@ -46,27 +46,24 @@ export type UseInventoryRuntimeOptions = {
   sceneInteractions: SceneInteraction[];
   playerPosition: [number, number, number];
   onRuntimeEvent?: RuntimeEventHandler;
-  /** Texto de una clave de dialogo. Por defecto, el `getRandomPhrase` del core. */
+  /** Text of a key. By default, the core's `getRandomPhrase`. */
   getPhrase?: (key: string) => string;
   /**
-   * Items iniciales de una escena. Se llama una vez por escena no sembrada; si
-   * devuelve un array (aunque sea vacio) se anade y la escena se marca sembrada.
-   * `null` = esa escena no se siembra (no se marca). Sin callback no se siembra nada.
+   * Initial items of a scene. Called once for each scene that has not had them; if it returns an array (even an empty one) they are added and the
+   * scene is marked. `null` = that scene gets none (and is not marked). Without the callback nothing is added.
    */
   getInitialPlacedItems?: GetInitialPlacedItems;
   /**
-   * Se llama al entrar en una escena (y cuando cambia `showSpeechBubble`), tras dos
-   * `requestAnimationFrame` para que R3F haya corrido al menos un `useFrame`.
-   * Corre DESPUES del guion declarativo `scene.onEnter`, que tiene la misma temporizacion
-   * pero se ejecuta una sola vez por entrada.
+   * Called on entering a scene (and when `showSpeechBubble` changes), after two `requestAnimationFrame`, so that R3F has run at least one `useFrame`.
+   * It runs AFTER the declarative script `scene.onEnter`, which has the same timing but runs only once per entrance.
    */
   onSceneEnter?: (sceneId: string, api: SceneEnterApi) => void;
-  /** Contexto de reglas de items. Por defecto, el registro del runtime activo. */
+  /** Context of the item rules. By default, the registry of the active runtime. */
   itemContext?: InventoryRuleContext;
 };
 
-// Origen del registro de items: el runtime activo. Se resuelve en cada uso, no al montar.
-// Sin runtime el registro esta vacio (items desconocidos).
+// Where the item registry comes from: the active runtime. Resolved on every use, not on mounting. Without a runtime the registry is empty (unknown
+// items).
 const defaultItemContext = createInventoryRuleContext(
   () => getGameRuntime()?.getItems() ?? {},
 );
@@ -74,9 +71,8 @@ const defaultItemContext = createInventoryRuleContext(
 const defaultGetPhrase = (key: string): string => engineGetRandomPhrase(key);
 
 /**
- * Inventario e items colocados del runtime: arrastre, drops, recogida, pistas por
- * proximidad, bocadillo, siembra por escena y edicion de posicion de items.
- * No persiste nada: la persistencia es del consumidor.
+ * Inventory and placed items of the runtime: dragging, drops, picking up, hints by proximity, bubble, initial items by scene and moving items around.
+ * It persists nothing: that is up to the consumer.
  */
 export function useInventoryRuntime({
   sceneId,
@@ -100,7 +96,7 @@ export function useInventoryRuntime({
   const [draggedStack, setDraggedStack] = useState<RuntimeDraggedStack | null>(null);
   const pickupLockRef = useRef<Set<string>>(new Set());
 
-  // Opciones inyectadas: se leen por ref para no alterar las dependencias de callbacks y efectos.
+  // Injected options: read by ref so as not to change the dependencies of callbacks and effects.
   const injectedRef = useRef({ getPhrase, itemContext, getInitialPlacedItems, onSceneEnter });
   useEffect(() => {
     injectedRef.current = { getPhrase, itemContext, getInitialPlacedItems, onSceneEnter };
@@ -110,7 +106,7 @@ export function useInventoryRuntime({
     releaseStaleLocks(pickupLockRef.current, placedItems);
   }, [placedItems]);
 
-  // Siembra por escena: una vez por escena no sembrada. Idempotente (StrictMode).
+  // Initial items: once for each scene that has not had them. Idempotent (StrictMode).
   useEffect(() => {
     seedSceneItems(sceneId, injectedRef.current.getInitialPlacedItems);
   }, [sceneId]);
@@ -235,8 +231,7 @@ export function useInventoryRuntime({
     (interaction: SceneInteraction) => {
       if (!interaction.hintDialogKeys) return;
 
-      // Si hay un ítem colocado que puede recogerse, no disparamos el hint:
-      // el click será gestionado por el sistema de pickup, no por el de pistas.
+      // If there is a placed item that can be picked up, the hint is not shown: the pickup system handles the click, not that of the hints.
       const hasPickableItem = placedItems.some(
         (item) => item.interactionId === interaction.id && item.canPickup,
       );
@@ -260,7 +255,7 @@ export function useInventoryRuntime({
     getPhrase,
   });
 
-  // Escena cuyo `onEnter` declarativo ya corrio: evita repetirlo si solo cambia `showSpeechBubble`.
+  // Scene whose declarative `onEnter` has already run: it is not repeated if only `showSpeechBubble` changes.
   const enteredSceneRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -269,10 +264,8 @@ export function useInventoryRuntime({
       return;
     }
 
-    // Double-rAF: el dialogo de entrada dispara DESPUÉS de que R3F haya corrido
-    // al menos un useFrame. setTimeout(0) se ejecutaba antes del primer
-    // requestAnimationFrame, dejando el sprite en SPRITE_MIN_SCALE sin que
-    // useFrame hubiera corregido aún la escala por profundidad.
+    // Double rAF: the entrance line comes AFTER R3F has run at least one useFrame. setTimeout(0) ran before the first requestAnimationFrame and left
+    // the sprite at SPRITE_MIN_SCALE, before useFrame had corrected its scale by depth.
     let outerHandle: number | null = null;
     let innerHandle: number | null = null;
 
@@ -302,7 +295,7 @@ export function useInventoryRuntime({
     };
   }, [sceneId, showSpeechBubble]);
 
-  /** Cancela el arrastre en curso sin mostrar frase (lo usa la suelta sobre un hotspot). */
+  /** Cancels the drag under way without showing a phrase (used when dropping on a hotspot). */
   const clearDrag = useCallback(() => setDraggedStack(null), []);
 
   const handleItemInteract = useCallback(

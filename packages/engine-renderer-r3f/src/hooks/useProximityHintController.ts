@@ -11,16 +11,10 @@ type SceneInteraction = GameSceneInteractionFull;
 
 const defaultGetPhrase = (key: string): string => engineGetRandomPhrase(key);
 
-/**
- * Radio máximo (en unidades de mundo, XZ) para activar el hint de proximidad.
- * "Muy cercano" = dentro de 1.8 unidades del centro del target.
- */
+/** Largest radius (in world units, XZ) for the proximity hint. "Very close" = within 1.8 units of the middle of the target. */
 const PROXIMITY_RADIUS = 1.8;
 
-/**
- * Cooldown mínimo entre hints del MISMO target (ms).
- * Evita spam si el personaje se queda parado cerca.
- */
+/** Least time between hints of the SAME target (ms). It avoids spam if the character stands close by. */
 const HINT_COOLDOWN_MS = 10_000;
 
 type ShowSpeechBubble = (
@@ -29,12 +23,11 @@ type ShowSpeechBubble = (
 ) => void;
 
 /**
- * Detecta cuando el personaje entra en la zona de proximidad de un target
- * con `hintDialogKeys` y muestra un diálogo de pista.
+ * Notices when the character comes close to a target with `hintDialogKeys`, and shows a hint.
  *
- * - Dispara solo al ENTRAR en la zona (edge-triggered, no continuo).
- * - Cooldown por interaction para no repetir spam.
- * - Elige "empty" u "occupied" según si hay un ítem colocado en ese target.
+ * - Only on ENTERING the zone (edge-triggered, not continuous).
+ * - With a cooldown per interaction, so as not to repeat itself.
+ * - It picks "empty" or "occupied" depending on whether there is an item placed on that target.
  */
 export function useProximityHintController({
   playerPosition,
@@ -49,9 +42,9 @@ export function useProximityHintController({
   showSpeechBubble: ShowSpeechBubble;
   getPhrase?: (key: string) => string;
 }) {
-  // Tracks si el jugador ESTABA dentro de cada zona en el tick anterior
+  // Whether the player WAS inside each zone on the previous tick
   const wasInsideRef = useRef<Record<string, boolean>>({});
-  // Timestamp del último hint por interaction
+  // Time of the last hint, by interaction
   const lastHintAtRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
@@ -67,7 +60,7 @@ export function useProximityHintController({
       const isInside = dist <= PROXIMITY_RADIUS;
       const wasInside = wasInsideRef.current[interaction.id] ?? false;
 
-      // Solo dispara al entrar (flanco de subida)
+      // Only on entering (rising edge)
       if (isInside && !wasInside) {
         const now = Date.now();
         const lastAt = lastHintAtRef.current[interaction.id] ?? 0;

@@ -17,23 +17,23 @@ const ctx = (over: Partial<ConditionContext> = {}): ConditionContext => ({
 });
 
 describe("evaluateCondition: flag", () => {
-  it("undefined es verdadero", () => expect(ev(undefined, ctx())).toBe(true));
-  it("flag inexistente es falso", () => expect(ev(cond.flag("x"), ctx())).toBe(false));
-  it("true / numero != 0 / cadena no vacia son verdaderos", () => {
+  it("undefined is true", () => expect(ev(undefined, ctx())).toBe(true));
+  it("a missing flag is false", () => expect(ev(cond.flag("x"), ctx())).toBe(false));
+  it("true / a number != 0 / a non-empty string are true", () => {
     expect(ev(cond.flag("x"), ctx({ flags: { x: true } }))).toBe(true);
     expect(ev(cond.flag("x"), ctx({ flags: { x: 2 } }))).toBe(true);
     expect(ev(cond.flag("x"), ctx({ flags: { x: "a" } }))).toBe(true);
   });
-  it("false / 0 / cadena vacia son falsos", () => {
+  it("false / 0 / an empty string are false", () => {
     for (const v of [false, 0, ""]) expect(ev(cond.flag("x"), ctx({ flags: { x: v } }))).toBe(false);
   });
-  it("equals compara estrictamente", () => {
+  it("equals compares strictly", () => {
     const c = ctx({ flags: { x: 3, s: "a" } });
     expect(ev(cond.flag("x", { equals: 3 }), c)).toBe(true);
     expect(ev(cond.flag("x", { equals: "3" }), c)).toBe(false);
     expect(ev(cond.flag("s", { equals: "a" }), c)).toBe(true);
   });
-  it("equals contra undefined con flag inexistente", () => {
+  it("equals against undefined with a missing flag", () => {
     expect(ev({ flag: "x", equals: undefined }, ctx())).toBe(true);
     expect(ev(cond.flag("x", { equals: false }), ctx())).toBe(false);
   });
@@ -44,48 +44,48 @@ describe("evaluateCondition: flag", () => {
     expect(ev(cond.flag("n", { lte: 3 }), c)).toBe(true);
     expect(ev(cond.flag("n", { lte: 2 }), c)).toBe(false);
   });
-  it("gte / lte son falsos si el valor no es numero", () => {
+  it("gte / lte are false if the value is not a number", () => {
     const c = ctx({ flags: { s: "5", b: true } });
     expect(ev(cond.flag("s", { gte: 0 }), c)).toBe(false);
     expect(ev(cond.flag("b", { lte: 10 }), c)).toBe(false);
     expect(ev(cond.flag("none", { gte: 0 }), c)).toBe(false);
   });
-  it("varios operadores deben cumplirse todos", () => {
+  it("several operators all have to hold", () => {
     const c = ctx({ flags: { n: 5 } });
     expect(ev(cond.flag("n", { gte: 3, lte: 7 }), c)).toBe(true);
     expect(ev(cond.flag("n", { gte: 3, lte: 4 }), c)).toBe(false);
     expect(ev(cond.flag("n", { equals: 5, gte: 6 }), c)).toBe(false);
   });
-  it("flag con valor string 'false' es verdadero (cadena no vacia)", () => {
+  it("a flag with the string 'false' is true (a non-empty string)", () => {
     expect(ev(cond.flag("x"), ctx({ flags: { x: "false" } }))).toBe(true);
   });
-  it("nombres tipo prototipo no se heredan", () => {
+  it("names like those of the prototype are not inherited", () => {
     expect(ev(cond.flag("toString"), ctx())).toBe(false);
   });
 });
 
-describe("evaluateCondition: inventario, items, escenas", () => {
+describe("evaluateCondition: inventory, items, scenes", () => {
   const inv = [stack("key", 1), null, stack("coin", 2), stack("coin", 3)];
-  it("hasItem por defecto equivale a atLeast 1", () => {
+  it("hasItem is atLeast 1 by default", () => {
     expect(ev(cond.hasItem("key"), ctx({ inventory: inv }))).toBe(true);
     expect(ev(cond.hasItem("gem"), ctx({ inventory: inv }))).toBe(false);
     expect(ev(cond.hasItem("key"), ctx())).toBe(false);
   });
-  it("hasItem ignora cantidades de otros ids y atLeast 0 es verdadero", () => {
+  it("hasItem ignores the amounts of other ids, and atLeast 0 is true", () => {
     expect(ev(cond.hasItem("key", { atLeast: 2 }), ctx({ inventory: inv }))).toBe(false);
     expect(ev(cond.hasItem("gem", { atLeast: 0 }), ctx({ inventory: inv }))).toBe(true);
   });
-  it("hasItem atLeast suma cantidades de todos los slots", () => {
+  it("hasItem atLeast adds up the amounts of every slot", () => {
     expect(ev(cond.hasItem("coin", { atLeast: 5 }), ctx({ inventory: inv }))).toBe(true);
     expect(ev(cond.hasItem("coin", { atLeast: 6 }), ctx({ inventory: inv }))).toBe(false);
   });
   const items = [placed("trophy", "room", "shelf"), placed("vase", undefined, "table")];
-  it("itemPlaced sin restricciones: en cualquier escena", () => {
+  it("itemPlaced without restrictions: in any scene", () => {
     expect(ev(cond.itemPlaced("trophy"), ctx({ placedItems: items }))).toBe(true);
     expect(ev(cond.itemPlaced("vase"), ctx({ placedItems: items }))).toBe(true);
     expect(ev(cond.itemPlaced("nope"), ctx({ placedItems: items }))).toBe(false);
   });
-  it("itemPlaced inScene / at, combinados con Y", () => {
+  it("itemPlaced inScene / at, both together", () => {
     const c = ctx({ placedItems: items });
     expect(ev(cond.itemPlaced("trophy", { inScene: "room" }), c)).toBe(true);
     expect(ev(cond.itemPlaced("trophy", { inScene: "town" }), c)).toBe(false);
@@ -95,7 +95,7 @@ describe("evaluateCondition: inventario, items, escenas", () => {
     expect(ev(cond.itemPlaced("trophy", { inScene: "town", at: "shelf" }), c)).toBe(false);
     expect(ev(cond.itemPlaced("vase", { inScene: "room" }), c)).toBe(false);
   });
-  it("inScene y visited", () => {
+  it("inScene and visited", () => {
     const c = ctx({ visitedSceneIds: ["town"] });
     expect(ev(cond.inScene("room"), c)).toBe(true);
     expect(ev(cond.inScene("town"), c)).toBe(false);
@@ -104,9 +104,9 @@ describe("evaluateCondition: inventario, items, escenas", () => {
   });
 });
 
-describe("evaluateCondition: combinadores", () => {
+describe("evaluateCondition: combinators", () => {
   const c = ctx({ flags: { a: true, n: 2 }, visitedSceneIds: ["town"] });
-  it("all vacio es verdadero, any vacio es falso", () => {
+  it("an empty all is true, an empty any is false", () => {
     expect(ev(cond.all(), c)).toBe(true);
     expect(ev(cond.any(), c)).toBe(false);
   });
@@ -118,7 +118,7 @@ describe("evaluateCondition: combinadores", () => {
     expect(ev(cond.not(cond.flag("zz")), c)).toBe(true);
     expect(ev(cond.not(cond.flag("a")), c)).toBe(false);
   });
-  it("anidamiento", () => {
+  it("nesting", () => {
     const nested = cond.all(
       cond.not(cond.any(cond.flag("zz"), cond.visited("cave"))),
       cond.any(cond.flag("n", { gte: 2 }), cond.inScene("x")),
@@ -126,19 +126,19 @@ describe("evaluateCondition: combinadores", () => {
     expect(ev(nested, c)).toBe(true);
     expect(ev(cond.not(nested), c)).toBe(false);
   });
-  it("all / any con hijos desconocidos no lanzan", () => {
+  it("all / any with unknown children do not throw", () => {
     const bad = { zzz: 1 } as unknown as Condition;
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(ev(cond.all(bad), c)).toBe(false);
     expect(ev(cond.any(bad, cond.flag("a")), c)).toBe(true);
   });
-  it("not de undefined (verdadero) es falso", () => {
+  it("not of undefined (true) is false", () => {
     expect(ev({ not: undefined as unknown as Condition }, c)).toBe(false);
   });
 });
 
-describe("constructores", () => {
-  it("producen objetos planos esperados", () => {
+describe("constructors", () => {
+  it("they make the expected plain objects", () => {
     expect(cond.flag("x")).toEqual({ flag: "x" });
     expect(cond.flag("n", { gte: 3 })).toEqual({ flag: "n", gte: 3 });
     expect(cond.hasItem("key")).toEqual({ hasItem: "key" });
@@ -150,14 +150,14 @@ describe("constructores", () => {
     expect(cond.any(cond.flag("a"))).toEqual({ any: [{ flag: "a" }] });
     expect(cond.not(cond.flag("a"))).toEqual({ not: { flag: "a" } });
   });
-  it("son serializables a JSON", () => {
+  it("they can be serialised to JSON", () => {
     const c = cond.all(cond.flag("n", { gte: 1 }), cond.not(cond.visited("x")));
     expect(JSON.parse(JSON.stringify(c))).toEqual(c);
   });
 });
-describe("forma desconocida", () => {
+describe("unknown shape", () => {
   afterEach(() => vi.restoreAllMocks());
-  it("evalua a false y avisa una sola vez sin lanzar", async () => {
+  it("gives false and warns only once, without throwing", async () => {
     vi.resetModules();
     const mod = await import("../game/narrative/conditions");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -175,7 +175,7 @@ describe("getConditionContext", () => {
     getPlacedItemsState().reset();
     useSceneStore.setState({ sceneId: "" });
   });
-  it("lee los stores actuales", () => {
+  it("reads the current stores", () => {
     getWorldState().setFlag("seen", true);
     getWorldState().markSceneVisited("town");
     getPlacedItemsState().addItem(placed("trophy", "room", "shelf"));

@@ -1,22 +1,21 @@
 import { create } from "./createStore";
 
 /**
- * dialogStore — estado del diálogo/speech bubble activo.
+ * dialogStore: state of the active line (speech bubble).
  *
- * Destino por defecto de `dialog:trigger`/`dialog:dismiss` cuando el runtime
- * no recibe `dialogAdapter`. Misma forma que el store de la demo.
+ * Where `dialog:trigger`/`dialog:dismiss` go by default, when the runtime gets no `dialogAdapter`.
  */
 export type DialogStoreState = {
   text: string;
   key: string | undefined;
-  /** Quien habla (opcional; solo lo fija el secuenciador de guiones). */
+  /** Who speaks (optional; only the script sequencer sets it). */
   speaker?: string;
-  /** Nombre de su grabación (el renderer la busca en sus voces). */
+  /** Name of its recording (the renderer looks it up in its voices). */
   voice?: string;
-  /** Lo que dura si no se oye (ms); sin él, según su texto. */
+  /** How long it lasts if it is not heard (ms); without it, as its text needs. */
   ms?: number;
   visible: boolean;
-  /** Incrementado en cada `show()` para forzar re-animación del speech bubble. */
+  /** Goes up on every `show()`, so that the speech bubble animates again. */
   triggerCount: number;
   show: (text: string, key?: string, speaker?: string, line?: { voice?: string; ms?: number }) => void;
   dismiss: () => void;
@@ -40,7 +39,7 @@ export const useDialogStore = create<DialogStoreState>((set) => ({
   dismiss: () => set({ visible: false }),
 }));
 
-/** Lee el estado del diálogo sin React. */
+/** Reads the state of the line without React. */
 export function getDialogState() {
   return useDialogStore.getState();
 }

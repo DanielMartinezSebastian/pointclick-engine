@@ -40,79 +40,77 @@ import { useTransitionSystem, type CanLeaveScene } from "../hooks/useTransitionS
 import type { GetInitialPlacedItems } from "../inventory/seedScene";
 import { copyGameFrame, gameCanvasFits, gameCanvasRect } from "./GameCanvasControl";
 
-/** Tope de la cortina de cambio de escena: sube aunque algo no haya cargado. */
+/** Limit of the curtain on a change of scene: it goes up even if something has not loaded. */
 const CURTAIN_MAX_MS = 6000;
-/** Lo que tarda en levantarse la cortina de siempre. */
+/** How long the usual curtain takes to go up. */
 const LIFT_MS = 450;
-/** Fotogramas que se esperan con todo cargado, y como mucho hasta que el lienzo toma el tamaño de la sala. */
+/** Frames to wait with everything loaded, and at most until the canvas takes the size of the room. */
 const SETTLE_FRAMES = 3, CANVAS_FRAMES = 60;
 const settleFrames = (left: number, then: () => void): void => { if (left > 0) requestAnimationFrame(bindGame(() => settleFrames(left - 1, then))); else then(); };
 
 const EMPTY_TRANSITIONS: GameSceneTransition[] = [];
 
-// Runtime nulo: sin runtime el audio no recibe eventos.
+// Null runtime: without a runtime the audio gets no events.
 const NOOP_RUNTIME: MinimalRuntime = { on: () => () => {} };
 
-/** Filtro por defecto: un item colocado pertenece a la escena que dice su `sceneId`. */
+/** Default filter: a placed item belongs to the scene its `sceneId` says. */
 const defaultFilterPlacedItems = (item: PlacedSceneItem, sceneId: string): boolean =>
   item.sceneId === sceneId;
 
-/** Audio opcional: sin esta opcion el viewport no suena. */
+/** Optional audio: without this option the viewport makes no sound. */
 export type GameViewportAudioOptions = Omit<AttachAudioSystemOpts, "runtime" | "scenes"> & {
   scenes?: Record<string, GameScene>;
 };
 
 export type GameViewportControllerOptions = {
-  /** Runtime que alimenta el audio. Por defecto, el runtime activo (`getGameRuntime()`). */
+  /** Runtime that feeds the audio. By default, the active runtime (`getGameRuntime()`). */
   runtime?: MinimalRuntime | null;
-  /** Escena a sembrar si no hay una guardada. */
+  /** Scene to start with if there is no stored one. */
   initialSceneId?: string;
-  /** Persistencia del id de escena. Sin ella no se guarda. */
+  /** Keeps the id of the scene. Without it, it is not stored. */
   storage?: SceneProgressStorage;
-  /** Resuelve la escena completa por id. Por defecto, el registro del runtime. */
+  /** Finds the complete scene by id. By default, the registry of the runtime. */
   resolveScene?: (id: string) => GameScene | null;
-  /** Regla del juego para permitir o bloquear la salida de una escena. */
+  /** Rule of the game that allows or blocks leaving a scene. */
   canLeaveScene?: CanLeaveScene;
-  /** Texto de una clave de dialogo. Por defecto, el `getRandomPhrase` del core. */
+  /** Text of a key. By default, the core's `getRandomPhrase`. */
   getPhrase?: (key: string) => string;
-  /** Items iniciales de cada escena (ver `useInventoryRuntime`). */
+  /** Initial items of each scene (see `useInventoryRuntime`). */
   getInitialPlacedItems?: GetInitialPlacedItems;
-  /** Se llama al entrar en una escena (p. ej. un dialogo de bienvenida). */
+  /** Called on entering a scene (a welcome line, for example). */
   onSceneEnter?: (sceneId: string, api: SceneEnterApi) => void;
-  /** Contexto de reglas de items. Por defecto, el registro del runtime activo. */
+  /** Context of the item rules. By default, the registry of the active runtime. */
   itemContext?: InventoryRuleContext;
-  /** Audio por puerto. Sin esta opcion no hay audio. */
+  /** Audio through a port. Without this option there is no audio. */
   audio?: GameViewportAudioOptions;
-  /** Callback legacy del contrato v1; ademas cada evento se reenvia al bus. */
+  /** Legacy callback of the contract v1; every event is also sent to the bus. */
   onRuntimeEvent?: RuntimeEventHandler;
-  /** Que items colocados se pintan en la escena actual. Por defecto `item.sceneId === sceneId`. */
+  /** Which placed items are painted in the current scene. `item.sceneId === sceneId` by default. */
   filterPlacedItems?: (item: PlacedSceneItem, sceneId: string) => boolean;
   /**
-   * Arranca el guardado automatico de inventario e items colocados. Se llama una vez
-   * al montar, justo antes de los efectos del inventario; devuelve su limpieza.
+   * Starts keeping the inventory and the placed items automatically. Called once on mounting, right before the effects of the inventory; returns its
+   * clean-up.
    */
   startPersistence?: () => void | (() => void);
   /**
-   * Al cambiar de escena, en vez de un fundido con el color de la cortina, se queda a la vista el último fotograma de la
-   * que se deja hasta que la nueva esté entera, y se corta a ella.
+   * On changing scene, instead of fading with the colour of the curtain, the last frame of the one left behind stays in sight until the new one is
+   * complete, and it cuts to it.
    */
   holdFrame?: boolean;
   /**
-   * El elemento que hace de telón entre escenas, si no basta con tapar el juego: uno que cubra también lo que el host pinta encima (textos,
-   * créditos). El motor maneja su opacidad y pone dentro el último fotograma en su sitio; el color y el tamaño son suyos. Ha de recortar lo
-   * que se salga. Por defecto, uno propio sobre el juego.
+   * The element that works as the curtain between scenes, if covering the game is not enough: one that also covers what the host paints on top
+   * (texts, credits). The engine handles its opacity and puts the last frame inside, in its place; the colour and the size are its own. It has to cut
+   * whatever sticks out. By default, one of the engine's over the game.
    */
   curtain?: RefObject<HTMLElement | null>;
-  /** Registra los eventos de runtime en consola. */
+  /** Logs the runtime events on the console. */
   debug?: boolean;
 };
 
 /**
- * Hook sin JSX que ejecuta los hooks genericos del juego y devuelve todo lo que la
- * vista (`GameViewportView`) y la UI del host necesitan. El orden de los hooks es
- * deliberado: el audio va ANTES de la siembra de escena (los efectos de un mismo
- * componente corren en orden de declaracion y el de la escena inicial emite
- * `scene:changed`: el audio ya tiene que estar suscrito).
+ * Hook without JSX that runs the generic hooks of the game and returns everything the view (`GameViewportView`) and the host's UI need. The order of
+ * the hooks is deliberate: the audio goes BEFORE the first scene is set (the effects of a component run in the order they are declared, and that of
+ * the first scene emits `scene:changed`: the audio has to be subscribed by then).
  */
 export function useGameViewportController(options: GameViewportControllerOptions = {}) {
   const {
@@ -135,8 +133,8 @@ export function useGameViewportController(options: GameViewportControllerOptions
   } = options;
 
   const scope = useGameScope();
-  // Sin esto leería el estado de otro juego, y el fallo se vería lejos de aquí.
-  if (runtime?.scope && runtime.scope !== scope) throw new Error("[useGameViewportController] un juego aislado (`isolated`) necesita `<GameProvider runtime={runtime}>` por encima de quien usa este hook");
+  // Without this it would read the state of another game, and the failure would show far from here.
+  if (runtime?.scope && runtime.scope !== scope) throw new Error("[useGameViewportController] an isolated game (`isolated`) needs `<GameProvider runtime={runtime}>` above whoever uses this hook");
 
   const baseRuntimeEvent = useCallback((event: RuntimeEvent) => {
     // Legacy callback (backwards compat)
@@ -148,7 +146,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     console.debug("[runtime-event]", event);
   }, [onRuntimeEvent, debug]);
 
-  // IMPORTANTE: antes de useSceneRuntime (ver comentario del hook).
+  // IMPORTANT: before useSceneRuntime (see the comment of the hook).
   const audioRuntime = runtime ?? getGameRuntime() ?? NOOP_RUNTIME;
   useEffect(() => {
     if (!audio) return;
@@ -168,15 +166,13 @@ export function useGameViewportController(options: GameViewportControllerOptions
     resetInteractionsFromSceneConfig,
   } = useSceneRuntime({ initialSceneId, storage, resolveScene });
 
-  // ── Cortina de fundido para transiciones de escena ───────────────────────
-  // El div esta siempre en el DOM. Se manipula directamente (sin estado de React)
-  // para que la cortina caiga de forma sincrona antes de cualquier re-render con
-  // los datos de la escena nueva (sin fondo).
+  // ── Curtain between scenes ───────────────────────────────────────────────
+  // The div is always in the DOM. It is handled directly (without React state) so that the curtain falls synchronously, before any render with the
+  // data of the new scene (without its background).
   const fadeOverlayRef = useRef<HTMLDivElement>(null);
-  // La cortina se levanta cuando la escena está entera: su fondo pintado y todas sus imágenes descargadas y
-  // decodificadas (`handleSceneAssetsReady`, de `useScenePreloader`). Empieza bajada (carga inicial) y baja en cada
-  // cambio de escena, venga de una transición o de un guion. Si algo se atasca, sube igualmente a los
-  // CURTAIN_MAX_MS.
+  // The curtain goes up when the scene is complete: its background painted, and all its images downloaded and decoded (`handleSceneAssetsReady`, from
+  // `useScenePreloader`). It starts down (first load) and comes down on each change of scene, whether by an exit or a script. If something gets
+  // stuck, it goes up anyway after CURTAIN_MAX_MS.
   const readyRef = useRef({ background: false, assets: false });
   const curtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -184,7 +180,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
   holdFrameRef.current = holdFrame;
 
   const curtainRef = curtain ?? (fadeOverlayRef as RefObject<HTMLElement | null>);
-  /** Baja la cortina en `ms`: con el último fotograma (`hold`) o con su color. Si ya estaba bajada, conserva lo que tuviera. */
+  /** Lowers the curtain in `ms`: with the last frame (`hold`) or with its colour. If it was already down, it keeps what it had. */
   const lowerCurtain = useCallback((hold: boolean, ms: number) => {
     const el = curtainRef.current;
     if (!el) return;
@@ -192,7 +188,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
       for (const old of el.querySelectorAll("canvas")) old.remove();
       const still = hold ? document.createElement("canvas") : null, at = gameCanvasRect();
       if (still && at && copyGameFrame(still)) {
-        // La cortina puede ser mayor que el juego, y estar dentro de algo ampliado.
+        // The curtain may be bigger than the game, and inside something that is scaled up.
         const box = el.getBoundingClientRect(), zoom = box.width / (el.offsetWidth || 1) || 1;
         still.style.cssText = `position:absolute;left:${(at.x - box.x) / zoom}px;top:${(at.y - box.y) / zoom}px;width:${at.width / zoom}px;height:${at.height / zoom}px;max-width:none;image-rendering:pixelated`;
         el.appendChild(still);
@@ -207,7 +203,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
 
   const liftCurtain = useCallback(() => {
     const { phase, kind, ms, settle } = getCurtainState();
-    // La lleva un guion: se levanta cuando él diga.
+    // A script has it: it goes up when the script says.
     if (phase === "closing" || phase === "closed") return;
     if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
     curtainTimerRef.current = null;
@@ -225,7 +221,8 @@ export function useGameViewportController(options: GameViewportControllerOptions
     const ready = readyRef.current;
     const background = ready.background || !useSceneStore.getState().scene.background;
     if (!background || !ready.assets) return;
-    // Las texturas ya cargadas se asignan a sus mallas en el fotograma siguiente; y si la sala tiene otro tamaño, el lienzo tarda en tomarlo.
+    // Textures that have loaded are assigned to their meshes on the next frame; and if the room has another size, the canvas takes a while to take
+    // it.
     let left = CANVAS_FRAMES;
     const wait = () => { if (left-- > 0 && !gameCanvasFits()) requestAnimationFrame(bindGame(wait)); else settleFrames(SETTLE_FRAMES, liftCurtain); };
     wait();
@@ -233,14 +230,14 @@ export function useGameViewportController(options: GameViewportControllerOptions
 
   const handleBeforeSceneChange = useCallback(() => {
     readyRef.current = { background: false, assets: false };
-    // Detrás del telón de un guion no hay que bajar otro.
+    // Behind the curtain of a script there is no need to lower another.
     if (getCurtainState().phase !== "open") return;
     lowerCurtain(holdFrameRef.current, 0);
     if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
     curtainTimerRef.current = setTimeout(bindGame(liftCurtain), CURTAIN_MAX_MS);
   }, [liftCurtain, lowerCurtain]);
 
-  // El telón de los guiones (`act.cover` y `act.uncover`).
+  // The curtain of the scripts (`act.cover` and `act.uncover`).
   useEffect(() => {
     getCurtainState().attach(true);
     const off = useCurtainStore.subscribe((now, before) => {
@@ -258,16 +255,15 @@ export function useGameViewportController(options: GameViewportControllerOptions
     return () => { off(); getCurtainState().attach(false); };
   }, [liftCurtain, lowerCurtain, tryLiftCurtain]);
 
-  // Cambios de escena que no pasan por el sistema de transiciones (`act.changeScene` de un guion): también bajan la
-  // cortina, de forma síncrona, antes del render con la escena nueva.
-  // Entre escenas del mismo dibujo (`curtainGroup`), sin cortina: es la misma sala.
+  // Changes of scene that do not go through the exits (`act.changeScene` of a script): they lower the curtain too, synchronously, before the render
+  // with the new scene. Between scenes that share a drawing (`curtainGroup`), no curtain: it is the same room.
   useEffect(() => useSceneStore.subscribe((state, prev) => {
     if (!prev.sceneId || state.sceneId === prev.sceneId) return;
     const group = state.scene.curtainGroup;
     if (group && group === prev.scene.curtainGroup) return;
     handleBeforeSceneChange();
   }), [handleBeforeSceneChange]);
-  // Carga inicial: la cortina empieza bajada (ver el estilo del div en GameViewportView).
+  // First load: the curtain starts down (see the style of the div in GameViewportView).
   useEffect(() => {
     if (curtain?.current) lowerCurtain(false, 0);
     curtainTimerRef.current = setTimeout(bindGame(liftCurtain), CURTAIN_MAX_MS);
@@ -279,7 +275,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     tryLiftCurtain();
   }, [tryLiftCurtain]);
 
-  /** Todas las imágenes de `readySceneId` listas (`useScenePreloader`). */
+  /** Every image of `readySceneId` is ready (`useScenePreloader`). */
   const handleSceneAssetsReady = useCallback((readySceneId: string) => {
     if (readySceneId !== useSceneStore.getState().sceneId) return;
     readyRef.current.assets = true;
@@ -292,20 +288,20 @@ export function useGameViewportController(options: GameViewportControllerOptions
     canLeaveScene,
   });
 
-  // Cadena: base (callback del host + bus) -> comprobacion de transiciones por item.
+  // A chain: base (the host's callback + the bus) -> check of the exits by item.
   const handleRuntimeEvent = useMemo(
     () => wrapRuntimeEventForTransitions(baseRuntimeEvent),
     [wrapRuntimeEventForTransitions, baseRuntimeEvent],
   );
 
-  // El estado del dialogo vive en el core (tambien escribible via dialog:trigger / dialog:dismiss)
+  // The state of the line lives in the core (dialog:trigger / dialog:dismiss can write it too)
   const speechText = useDialogStore((s) => s.text);
   const speechVisible = useDialogStore((s) => s.visible);
   const speechTrigger = useDialogStore((s) => s.triggerCount);
   const speechSpeaker = useDialogStore((s) => s.speaker);
 
-  // Conversaciones con opciones: la linea queda en el bocadillo hasta elegir; las opciones
-  // salen al terminar de escribirse. Sin conversacion activa nada de esto cambia nada.
+  // Conversations with choices: the line stays in the bubble until one is picked; the choices come out once it has been typed. Without an active
+  // conversation none of this changes anything.
   const dialogue = useDialogue();
   const lineKey = useDialogueStore((s) => s.lineKey);
   const [typedTrigger, setTypedTrigger] = useState(-1);
@@ -322,8 +318,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
 
   const sceneTransitions = useSceneStore((s) => s.scene.transitions ?? EMPTY_TRANSITIONS);
 
-  // Guardado automatico del host. Va ANTES del hook del inventario: sus efectos
-  // (siembra, bienvenida) corren despues.
+  // The host's automatic storage. It goes BEFORE the hook of the inventory: its effects (initial items, welcome) run afterwards.
   useEffect(() => startPersistence?.(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inventory = useInventoryRuntime({
@@ -337,23 +332,23 @@ export function useGameViewportController(options: GameViewportControllerOptions
     itemContext,
   });
 
-  // Cierre del bocadillo: con conversacion activa se avanza por `dialogue:advance` (el core
-  // emite `dialog:dismissed` y pasa al siguiente nodo); si no, se oculta como siempre.
+  // Closing the bubble: with an active conversation it moves on through `dialogue:advance` (the core emits `dialog:dismissed` and goes to the next
+  // node); if not, it is just hidden.
   const { hideSpeechBubble: hideBubbleOnly } = inventory;
   const handleSpeechDismiss = useCallback(() => {
     if (resolveSpeechDismiss(dialogueRef.current.active) === "advance") dialogueRef.current.advance();
-    // Sin conversacion se cierra con el comando `dialog:dismiss`, que emite `dialog:dismissed`:
-    // una accion `say` de un guion espera ese evento y sin el se quedaria colgada.
+    // Without a conversation it closes with the command `dialog:dismiss`, which emits `dialog:dismissed`: a `say` of a script waits for that event,
+    // and would hang without it.
     else if (getGameRuntime()) getGameRuntime()!.executeCommand({ type: "dialog:dismiss" });
     else hideBubbleOnly();
   }, [hideBubbleOnly]);
 
-  // Items colocados que se pintan en la escena actual.
+  // Placed items that are painted in the current scene.
   const scenePlacedItems = inventory.placedItems.filter((item) => filterPlacedItems(item, sceneId));
 
   return boundTo(scope, {
     debug,
-    // Escena
+    // Scene
     sceneId,
     sceneBackground,
     storeSetScene,
@@ -364,25 +359,25 @@ export function useGameViewportController(options: GameViewportControllerOptions
     scenePlayerSpawn,
     updateInteraction,
     resetInteractionsFromSceneConfig,
-    // Inventario, arrastre, items colocados y bocadillo
+    // Inventory, dragging, placed items and bubble
     ...inventory,
     scenePlacedItems,
     speechText,
     speechVisible,
     speechTrigger,
     speechSpeaker,
-    // Cierre del bocadillo (sustituye al de `...inventory`)
+    // Closing the bubble (it replaces that of `...inventory`)
     hideSpeechBubble: handleSpeechDismiss,
-    // Conversaciones
+    // Conversations
     dialogue,
     dialogueChoicesVisible,
     speechPersistent,
     onSpeechTypingDone: setTypedTrigger,
-    // Eventos y transiciones
+    // Events and exits
     handleRuntimeEvent,
     handleTransitionTriggered,
-    // Cortina de fundido
-    /** `null` si el telón lo pone el host. */
+    // Curtain
+    /** `null` if the host brings the curtain. */
     fadeOverlayRef: curtain ? null : fadeOverlayRef,
     handleBackgroundReady,
     handleSceneAssetsReady,

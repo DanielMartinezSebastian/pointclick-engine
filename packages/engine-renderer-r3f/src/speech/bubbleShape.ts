@@ -1,25 +1,25 @@
 import { Shape } from "three";
 
 /**
- * Silueta del bocadillo: rectangulo redondeado y cola en un solo trazo, para que el borde y
- * el relleno casen sin costuras. Coordenadas locales con el centro del rectangulo en el origen.
+ * Silhouette of the bubble: rounded rectangle and tail in a single path, so that outline and fill match without seams. Local coordinates with the
+ * centre of the rectangle at the origin.
  */
 export interface BubbleShapeParams {
   width: number;
   height: number;
   radius: number;
-  /** Lado del rectangulo del que sale la cola (hacia quien habla). */
+  /** Side of the rectangle the tail comes out of (towards whoever speaks). */
   tailSide: "left" | "right";
-  /** Altura (local) del centro de la base de la cola sobre el lado. */
+  /** Height (local) of the middle of the base of the tail along the side. */
   tailY: number;
-  /** Media anchura de la base de la cola. */
+  /** Half the width of the base of the tail. */
   tailHalfBase: number;
-  /** Cuanto sale la cola del lado, y cuanto baja su punta respecto a la base. */
+  /** How far the tail sticks out of the side, and how far its tip drops from the base. */
   tailLength: number;
   tailDrop: number;
 }
 
-/** La misma silueta agrandada `by` en todas direcciones (borde y sombra). */
+/** The same silhouette, `by` bigger all around (outline and shadow). */
 export function inflateBubble(p: BubbleShapeParams, by: number): BubbleShapeParams {
   return {
     ...p,
@@ -36,7 +36,7 @@ export function bubbleShape(p: BubbleShapeParams): Shape {
   const w = p.width / 2;
   const h = p.height / 2;
   const r = Math.min(p.radius, w, h);
-  // Se construye con la cola a la izquierda y se refleja para la derecha.
+  // It is built with the tail on the left and mirrored for the right.
   const sx = p.tailSide === "left" ? 1 : -1;
   const baseTop = Math.min(h - r, p.tailY + p.tailHalfBase);
   const baseBottom = Math.max(-h + r, p.tailY - p.tailHalfBase);

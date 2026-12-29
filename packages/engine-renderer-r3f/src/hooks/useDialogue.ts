@@ -7,15 +7,15 @@ import { boundTo, useGameScope } from "../game";
 import { useI18n } from "./useI18n";
 
 export interface DialogueChoiceItem {
-  /** Posicion original en `node.choices`; es lo que espera `dialogue:choose`. */
+  /** Original position in `node.choices`; it is what `dialogue:choose` expects. */
   index: number;
-  /** Texto ya traducido. */
+  /** Text, already translated. */
   text: string;
 }
 
 export interface UseDialogueResult {
   active: boolean;
-  /** Id del NPC que habla ("player" o un id de NPC), si el nodo lo indica. */
+  /** Id of the NPC who speaks ("player" or the id of an NPC), if the node says so. */
   speaker?: string;
   choices: DialogueChoiceItem[];
   choose(index: number): void;
@@ -23,7 +23,7 @@ export interface UseDialogueResult {
   end(): void;
 }
 
-/** Vista React de la conversacion activa y atajos a sus comandos (`dialogue:*`). */
+/** React view of the active conversation, and shortcuts to its commands (`dialogue:*`). */
 export function useDialogue(): UseDialogueResult {
   const active = useDialogueStore((s) => s.activeDialogueId !== null);
   const speaker = useDialogueStore((s) => s.speaker);

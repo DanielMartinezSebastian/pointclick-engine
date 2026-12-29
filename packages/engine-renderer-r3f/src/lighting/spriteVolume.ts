@@ -4,7 +4,7 @@ import { DEFAULT_AREA_SOFTNESS, DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS } from
 import { MAX_SHADER_LIGHTS } from "./backgroundLights";
 import type { SpriteRimLight } from "../sprite/character";
 
-/** Luces ya filtradas por condiciones/calidad/perfiles. También sirve fuera del runtime. */
+/** Lights already filtered by conditions/quality/profiles. It also works outside the runtime. */
 export interface SpriteVolumeLighting {
   ambient: SceneAmbientLight;
   lights: readonly SceneLight[];
@@ -85,7 +85,7 @@ vec3 volumeLight(out vec3 rim) {
 `;
 
 function createUniforms() {
-  // Neutra: las transparencias siguen viniendo exclusivamente del color.
+  // Neutral: transparency still comes from the colour alone.
   const normal = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
   normal.colorSpace = NoColorSpace;
   normal.needsUpdate = true;
@@ -110,7 +110,7 @@ function createUniforms() {
 export type SpriteVolumeUniforms = ReturnType<typeof createUniforms>;
 const states = new WeakMap<Material, { uniforms: SpriteVolumeUniforms; normal: Texture | null }>();
 
-/** Parche aditivo: se encadena con el desenfoque, en cualquiera de los dos órdenes. */
+/** Additive patch: it chains with the blur, in either order. */
 export function ensureSpriteVolume(material: MeshBasicMaterial): SpriteVolumeUniforms {
   const existing = states.get(material);
   if (existing) return existing.uniforms;
@@ -135,7 +135,7 @@ export function ensureSpriteVolume(material: MeshBasicMaterial): SpriteVolumeUni
     `);
   };
   material.customProgramCacheKey = () => `${previousKey}|sprite-volume-v2`;
-  // `dispose` libera GPU, pero Three permite reutilizar el material; conservar el parche.
+  // `dispose` frees the GPU, but Three lets the material be reused; keep the patch.
   material.addEventListener("dispose", () => { fallback.dispose(); });
   states.set(material, { uniforms, normal: null });
   material.needsUpdate = true;
@@ -159,7 +159,7 @@ export function hasSpriteNormalFrame(material: Material): boolean {
   return states.get(material)?.normal != null;
 }
 
-/** Sin mapa vuelve al tinte histórico. La base incluye el reflejo X una sola vez. */
+/** Without a map it goes back to the old tint. The base includes the X reflection only once. */
 export function updateSpriteVolume(
   material: Material,
   basis: Matrix3,
@@ -192,7 +192,7 @@ export function updateSpriteVolume(
   return true;
 }
 
-/** Base ortonormal de la pieza: no aplasta el relieve al escalar el dibujo en pantalla. */
+/** Orthonormal base of the piece: it does not flatten the relief when the drawing is scaled on the screen. */
 export function spriteVolumeBasis(matrix: { elements: ArrayLike<number> }, target = new Matrix3()): Matrix3 {
   const e = matrix.elements;
   const x = Math.hypot(e[0], e[1], e[2]) || 1;

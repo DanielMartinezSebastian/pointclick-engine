@@ -7,7 +7,7 @@ import { DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS } from "@pointclick-engine/en
 import { useEffect, useFrame } from "../game";
 import type { SharedLightingUniforms } from "./lightingMaterial";
 
-/** Oclusores de la escena para recortar el halo píxel a píxel: sus uniformes y cuáles tapan esta luz. */
+/** Occluders of the scene that clip the halo pixel by pixel: their uniforms and which of them cover this light. */
 export type HaloSceneOcclusion = { uniforms: SharedLightingUniforms; mask: readonly [number, number, number, number] };
 
 export interface SpriteLightHaloProps {
@@ -20,15 +20,15 @@ export interface SpriteLightHaloProps {
   radius?: number;
   /** Restrict to sources behind the sprite. Defaults to true. */
   onlyBehind?: boolean;
-  /** Multiplica el radio del halo (la linterna del jugador encoge con él al alejarse). Por defecto 1. */
+  /** Multiplies the radius of the halo (the player's flashlight shrinks with them as they move away). 1 by default. */
   radiusScale?: (light: SceneLight) => number;
-  /** Si la silueta del sprite tapa esta luz (por defecto sí). La linterna en la mano, solo de espaldas. */
+  /** Whether the silhouette of the sprite covers this light (on by default). The flashlight in the hand, only seen from behind. */
   occludedByActor?: (light: SceneLight) => boolean;
   /** Transmission through scene occluders along the source-to-camera ray. */
   getTransmission?: (light: SceneLight, towardCamera: Vector3) => number;
   /**
-   * Piezas de la escena con sombra (las del fondo): cada píxel del halo que queda detrás de una parte
-   * opaca se tapa. Con ella, `getTransmission` no se aplica (taparía el halo entero por su centro).
+   * Pieces of the scene that cast a shadow (those of the background): each pixel of the halo behind an opaque part is covered. With it,
+   * `getTransmission` does not apply (it would cover the whole halo by its centre).
    */
   getSceneOcclusion?: (light: SceneLight) => HaloSceneOcclusion | null;
 }
@@ -59,7 +59,7 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uAlpha;
-// La celda del atlas que muestra el sprite (offset.xy, repeat.zw de su textura): la silueta es la de esa celda.
+// The atlas cell the sprite shows (offset.xy, repeat.zw of its texture): the silhouette is that of the cell.
 uniform vec4 uAlphaRect;
 uniform mat4 uInverse;
 uniform vec4 uPlane;
@@ -82,8 +82,8 @@ uniform vec4 uHaloOcc;
 uniform float uActorOcclusion;
 varying vec2 vHaloUv;
 varying vec3 vHaloWorld;
-// Cuánto deja ver la pieza k del punto p del halo: el rayo hacia la cámara cruza su plano (z = línea de
-// suelo) si p está detrás; el encuadre de ese cruce, con la cámara en reposo, da su alfa (como las sombras).
+// How much piece k lets the point p of the halo be seen: the ray to the camera crosses its plane (z = floor
+// line) if p is behind; the frame of that crossing, with the camera at rest, gives its alpha (as for shadows).
 float occluderVisibility(sampler2D map, int k, vec3 p, vec3 ray) {
   vec4 prm = uOccParams[k];
   if (prm.y <= 0.0 || p.z >= prm.x || abs(ray.z) < 0.00001) return 1.0;

@@ -4,7 +4,7 @@ import { useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, useWor
 import { activeGroundAreas, areaHeightAt } from "@pointclick-engine/engine-core/advanced";
 import { useEffect } from "../game";
 
-/** La superficie de una zona, a su altura sobre `ground.y`. */
+/** The surface of an area, at its height above `ground.y`. */
 export function groundAreaGeometry(area: GroundArea): BufferGeometry {
   const contour = area.outline.map(([x, z]) => new Vector2(x, z)), geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(area.outline.flatMap(([x, z]) => [x, areaHeightAt(area, x, z), z])), 3));
@@ -13,7 +13,7 @@ export function groundAreaGeometry(area: GroundArea): BufferGeometry {
   return geometry;
 }
 
-/** Las zonas del suelo que existen ahora, con su superficie. */
+/** The areas of the floor that exist now, with their surface. */
 export function useGroundAreas(): { area: GroundArea; geometry: BufferGeometry }[] {
   const ground = useSceneStore((s) => s.scene.ground), sceneId = useSceneStore((s) => s.sceneId);
   const flags = useWorldStateStore((s) => s.flags), visitedSceneIds = useWorldStateStore((s) => s.visitedSceneIds);

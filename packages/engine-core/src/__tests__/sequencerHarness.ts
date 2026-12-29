@@ -17,7 +17,7 @@ import {
 } from "../index";
 import { HeadlessClock } from "../ports/headlessClock";
 
-/** Avanza microtareas (no hay tiempo real: solo cola de promesas). */
+/** Runs microtasks (there is no real time: only the queue of promises). */
 export async function flush(times = 40): Promise<void> {
   for (let i = 0; i < times; i++) await Promise.resolve();
 }
@@ -60,7 +60,7 @@ export interface Harness {
   events: GameEvent[];
 }
 
-/** Crea un runtime headless con escena "seq-a" activa y registra los eventos pedidos. */
+/** Creates a headless runtime with the scene "seq-a" active and writes down the events asked for. */
 export function setup(
   opts: { instantWalk?: boolean; record?: GameEventType[] } = {},
 ): Harness {
@@ -69,7 +69,7 @@ export function setup(
     scenes: [
       makeScene("seq-a"),
       makeScene("seq-b", { playerSpawn: [-1, 0, -1] }),
-      // Un bloque con colision cubre todo el suelo: ningun destino es alcanzable.
+      // A solid block covers the whole floor: no destination can be reached.
       makeScene("seq-blocked", {
         interactions: [
           { id: "blocker", position: [0, 0, 0], halfSize: [20, 1, 20], hasCollision: true },
@@ -90,7 +90,7 @@ export function dismissDialog(rt: GameRuntime): void {
   rt.executeCommand({ type: "dialog:dismiss" });
 }
 
-/** Cuenta suscripciones activas del EventBus (de cualquier instancia). */
+/** Counts active subscriptions of the EventBus (of any instance). */
 export function trackBusSubscriptions(): { active: () => number } {
   let active = 0;
   const original = EventBus.prototype.on;

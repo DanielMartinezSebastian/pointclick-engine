@@ -16,7 +16,7 @@ import { filterVisibleNpcs } from "./visibleNpcs";
 
 const NO_NPCS: GameSceneNpc[] = [];
 
-/** NPCs de la escena activa cuyo `visibleWhen` se cumple; se recalcula al cambiar el estado. */
+/** NPCs of the active scene whose `visibleWhen` holds; worked out again when the state changes. */
 export function useVisibleNpcs(): GameSceneNpc[] {
   const npcs = useSceneStore((s) => s.scene.npcs);
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -34,30 +34,30 @@ export function useVisibleNpcs(): GameSceneNpc[] {
 }
 
 export type SceneNpcsProps = {
-  /** NPCs a pintar (normalmente `useVisibleNpcs()`). */
+  /** NPCs to paint (usually `useVisibleNpcs()`). */
   npcs: readonly GameSceneNpc[];
-  /** Personajes disponibles por `characterId`. */
+  /** Characters available by `characterId`. */
   characters?: Record<string, CharacterDefinition>;
-  /** Id del NPC que habla ahora (ver `resolveSpeakingNpcId`), o `null`. */
+  /** Id of the NPC who is speaking now (see `resolveSpeakingNpcId`), or `null`. */
   speakingNpcId?: string | null;
   speechText?: string;
   speechTrigger?: number;
   speechCharsPerSecond?: number;
   onSpeechDismiss?: () => void;
-  /** El bocadillo del NPC no se cierra solo. */
+  /** The bubble of the NPC does not close by itself. */
   speechPersistent?: boolean;
-  /** La linea del bocadillo termino de escribirse. */
+  /** The line of the bubble has been typed whole. */
   onSpeechTypingDone?: (trigger: number) => void;
   debug?: boolean;
-  /** Cuantas luces de la escena tiñen los sprites (solo con `lighting`). */
+  /** How many lights of the scene tint the sprites (only with `lighting`). */
   lightingQuality?: LightingQuality;
-  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  /** The host's bubble; `SpeechBubble` by default. */
   speechBubble?: NpcSpriteProps["speechBubble"];
 };
 
 const noop = () => {};
 
-/** Pinta los sprites de los NPCs. Sin NPCs no renderiza nada. */
+/** Paints the sprites of the NPCs. Without NPCs it renders nothing. */
 export function SceneNpcs({
   npcs,
   characters,

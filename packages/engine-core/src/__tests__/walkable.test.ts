@@ -7,12 +7,12 @@ import { validateContent } from "../game/narrative/validateContent";
 import type { GameSceneConfig } from "../game/runtime/types";
 import type { GameSceneWalkable } from "../game/types";
 
-// Una L: el brazo de abajo (z 0..4) a lo ancho y el de la izquierda (x 0..4) hacia el fondo.
+// An L: the lower arm (z 0..4) across and the left one (x 0..4) towards the back.
 const L: GameSceneWalkable = { outline: [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]] };
 const bounds = { minX: -2, maxX: 12, minZ: -2, maxZ: 12 };
 
-describe("zona transitable (20.12)", () => {
-  it("dentro, fuera y agujeros", () => {
+describe("walkable area", () => {
+  it("inside, outside and holes", () => {
     expect(isInsideWalkable([2, 8], L)).toBe(true);
     expect(isInsideWalkable([8, 8], L)).toBe(false);
     const withHole = { ...L, holes: [[[1, 1], [3, 1], [3, 3], [1, 3]]] as GameSceneWalkable["holes"] };
@@ -20,7 +20,7 @@ describe("zona transitable (20.12)", () => {
     expect(walkableEdges(withHole)).toHaveLength(10);
   });
 
-  it("un punto fuera se lleva al borde más cercano, con margen", () => {
+  it("a point outside is taken to the closest edge, with a margin", () => {
     const [x, z] = clampToWalkable([8, 6], L, 0.5);
     expect(isInsideWalkable([x, z], L)).toBe(true);
     expect(distanceToWalkableEdge([x, z], L)).toBeGreaterThanOrEqual(0.49);
@@ -28,7 +28,7 @@ describe("zona transitable (20.12)", () => {
     expect(clampToWalkable([2, 2], L, 0.5)).toEqual([2, 2]);
   });
 
-  it("findPath rodea el hueco de la L y no corta por fuera", () => {
+  it("findPath goes round the gap of the L and does not cut outside", () => {
     const route = findPath({ start: { x: 8, z: 2 }, goal: { x: 2, z: 8 }, bounds, walls: [], interactions: [], walkable: L })!;
     expect(route.at(-1)).toEqual({ x: 2, z: 8 });
     const points = [{ x: 8, z: 2 }, ...route];
@@ -41,19 +41,19 @@ describe("zona transitable (20.12)", () => {
     }
   });
 
-  it("un clic sobre lo pintado (fuera de la zona) termina al pie del borde", () => {
+  it("a click on the painting (outside the area) ends at the foot of the edge", () => {
     const route = findPath({ start: { x: 2, z: 2 }, goal: { x: 8, z: 9 }, bounds, walls: [], interactions: [], walkable: L })!;
     const end = route.at(-1)!;
     expect(isInsideWalkable([end.x, end.z], L)).toBe(true);
     expect(distanceToWalkableEdge([end.x, end.z], L)).toBeLessThan(1);
   });
 
-  it("sin zona, nada cambia", () => {
+  it("without an area, nothing changes", () => {
     const route = findPath({ start: { x: 8, z: 2 }, goal: { x: 8, z: 9 }, bounds, walls: [], interactions: [] });
     expect(route).toEqual([{ x: 8, z: 9 }]);
   });
 
-  it("validateContent avisa de una aparición fuera de la zona y rechaza contornos rotos", () => {
+  it("validateContent warns about a spawn outside the area and rejects broken outlines", () => {
     const scene = (walkable: GameSceneWalkable): GameSceneConfig => ({
       id: "a", label: "a", background: "", playerSpawn: [8, 0, 8],
       ground: { minX: -2, maxX: 12, minZ: -2, maxZ: 12, y: 0, walkable }, walls: [], interactions: [],
@@ -65,10 +65,10 @@ describe("zona transitable (20.12)", () => {
 
 describe("isStraightWalk", () => {
   const steps = { outline: [[0, 0], [4, 0], [4, 0.2], [8, 0.2], [8, 6], [0, 6]] as [number, number][] };
-  it("un paseo pegado a un borde a escalones va recto", () => {
+  it("a walk along a stepped edge goes straight", () => {
     expect(isStraightWalk([1, 0], [7, 0], steps)).toBe(true);
   });
-  it("si hay que salir de la zona, no", () => {
+  it("if it has to leave the area, it does not", () => {
     const corner = { outline: [[0, 0], [2, 0], [2, 4], [6, 4], [6, 0], [8, 0], [8, 6], [0, 6]] as [number, number][] };
     expect(isStraightWalk([1, 1], [7, 1], corner)).toBe(false);
     expect(isStraightWalk([1, 5], [7, 5], corner)).toBe(true);

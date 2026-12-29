@@ -1,16 +1,13 @@
 import type { Condition } from "./conditions";
 import type { Script } from "./actions";
 
-/**
- * Arboles de dialogo: dato serializable. `dialog*` es el bocadillo de una frase;
- * `dialogue*` es la conversacion con varios turnos y opciones.
- */
+/** Dialogue trees: serialisable data. `dialog*` is the bubble of a single line; `dialogue*` is the conversation with several turns and choices. */
 export interface DialogueChoice {
-  /** Clave de i18n del texto de la opcion. */
+  /** i18n key of the text of the choice. */
   text: string;
-  /** Opcion oculta si no se cumple. */
+  /** The choice is hidden if it does not hold. */
   when?: Condition;
-  /** Desaparece tras elegirla (se recuerda con el flag `dlg.<dialogue>.<node>.<indice>`). */
+  /** It goes away once chosen (remembered with the flag `dlg.<dialogue>.<node>.<index>`). */
   once?: boolean;
   do?: Script;
   next?: string;
@@ -18,17 +15,17 @@ export interface DialogueChoice {
 
 export interface DialogueNode {
   id: string;
-  /** Id de NPC o "player". */
+  /** Id of an NPC, or "player". */
   speaker?: string;
-  /** Clave de i18n; sin linea, el nodo solo ejecuta `do`. */
+  /** i18n key; without a line, the node only runs `do`. */
   line?: string;
-  /** Grabación de la línea; sin ella, la de su clave. */
+  /** Recording of the line; without it, that of its key. */
   voice?: string;
-  /** Efectos al entrar en el nodo (se esperan antes de seguir). */
+  /** Effects on entering the node (waited for before going on). */
   do?: Script;
-  /** Sin opciones visibles, avanza a `next`. */
+  /** Without visible choices, it goes on to `next`. */
   choices?: DialogueChoice[];
-  /** Sin next ni opciones visibles, el dialogo termina. */
+  /** Without next or visible choices, the dialogue ends. */
   next?: string;
 }
 
@@ -38,10 +35,10 @@ export interface DialogueDefinition {
   nodes: DialogueNode[];
 }
 
-/** Motivo del fin de una conversacion. */
+/** Why a conversation ended. */
 export type DialogueEndReason = "finished" | "ended" | "cancelled";
 
-/** Constructores opcionales (como `cond` / `act`): devuelven objetos planos. */
+/** Optional constructors (like `cond` / `act`): they return plain objects. */
 export const dialogue = {
   define: (id: string, start: string, ...nodes: DialogueNode[]): DialogueDefinition => ({
     id,

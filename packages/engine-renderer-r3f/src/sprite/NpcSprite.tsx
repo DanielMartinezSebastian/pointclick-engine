@@ -33,45 +33,44 @@ export type NpcSpeech = {
 
 export type NpcSpriteProps = {
   npc: GameSceneNpc;
-  /** Personaje registrado para `npc.characterId`; `undefined` si falta. */
+  /** Character registered for `npc.characterId`; `undefined` if it is missing. */
   character: CharacterDefinition | undefined;
-  /** Datos del bocadillo si este NPC es quien habla. */
+  /** Data of the bubble if this NPC is the one speaking. */
   speech?: NpcSpeech;
   debug?: boolean;
-  /** Cuantas luces de la escena tiñen el sprite (solo con `lighting`). */
+  /** How many lights of the scene tint the sprite (only with `lighting`). */
   lightingQuality?: LightingQuality;
-  /** Bocadillo del host; por defecto, `SpeechBubble`. */
+  /** The host's bubble; `SpeechBubble` by default. */
   speechBubble?: ComponentType<SpeechBubbleProps>;
 };
 
 const warnedMissing = new Set<string>();
 
 /**
- * Sprite de un NPC. `npc.position` usa la convencion de `playerSpawn` (centro del cuerpo;
- * los pies quedan en `y - 0.95`). Con un `characterId` sin registrar avisa una vez por consola
- * y solo pinta un volumen en `debug`.
+ * Sprite of an NPC. `npc.position` follows the convention of `playerSpawn` (the middle of the body; the feet are at `y - 0.95`). With an unregistered
+ * `characterId` it warns once on the console and only paints a volume in `debug`.
  */
 export function NpcSprite({ npc, character, speech, debug = false, lightingQuality = "medium", speechBubble: Bubble = SpeechBubble }: NpcSpriteProps) {
   const missing = character === undefined;
-  // Sin `drawnWhen` no se suscribe a nada: siempre se pinta.
+  // Without `drawnWhen` it subscribes to nothing: it is always painted.
   const drawn = useWorldStateStore(() => npc.drawnWhen === undefined || evaluateCondition(npc.drawnWhen, getConditionContext()));
   useEffect(() => {
     if (!missing || warnedMissing.has(npc.characterId)) return;
     warnedMissing.add(npc.characterId);
     console.warn(
-      `[npcs] El NPC "${npc.id}" usa el personaje no registrado "${npc.characterId}" (prop \`characters\` del viewport).`,
+      `[npcs] The NPC "${npc.id}" uses the unregistered character "${npc.characterId}" (prop \`characters\` of the viewport).`,
     );
   }, [missing, npc.characterId, npc.id]);
 
   const size = character?.size ?? DEFAULT_CHARACTER_SIZE;
   const depthScale = useSceneStore((s) => s.scene.depthScale);
   const scale = npc.height !== undefined ? npc.height / 2 : sceneSpriteScale(depthScale, npc.position[2], size, npc.position[0]);
-  // `speech` llega desde fuera del lienzo, un fotograma tarde: al callarse se vería aún la pose de hablar.
+  // `speech` comes from outside the canvas, a frame late: on falling silent, the talking pose would still show.
   const speaking = useDialogStore((s) => s.visible) && speech !== undefined;
-  // Acompañante (`follow`): el grupo se mueve solo; anda con su clip de dirección y se para mirando hacia allí.
+  // A companion (`follow`): the group moves by itself; it walks with its clip by direction and stops looking that way.
   const groupRef = useRef<Group | null>(null);
   const motion = useNpcFollow(npc, groupRef);
-  // `act.animate(npc.id, ...)`: el clip de acción manda mientras suena.
+  // `act.animate(npc.id, ...)`: the action clip rules while it plays.
   const actionClip = useActionClip(npc.id, character);
   const sceneId = useSceneStore((s) => s.sceneId);
   const pose = useNpcMotionStore((s) => s.actors[npcMotionKey(sceneId, npc.id)]?.animation);
@@ -95,13 +94,13 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
   }, [actionClip, controlledClip, idleVariant, character, npc.follow, npc.facing, motion, speaking, speech?.trigger, speech?.charsPerSecond]);
   const preload = useMemo(() => (character ? listCharacterAnimations(character) : undefined), [character]);
 
-  // Con luz en la escena, el sprite se tiñe con la luz que llega a sus pies.
+  // With light in the scene, the sprite is tinted by the light that reaches its feet.
   const meshRef = useRef<Mesh | null>(null);
   const [px, py, pz] = npc.position;
   const getFeet = useCallback((): GameVec3 => [px, py - 0.95, pz], [px, py, pz]);
   useSpriteLightTint(meshRef, getFeet, lightingQuality, undefined, "characters", npc.receivesLight !== false);
   useSpriteFocusBlur(meshRef);
-  // Con planos ordenados por los pies (`baseZ`), el NPC se pinta en el orden de su z.
+  // With planes sorted by the feet (`baseZ`), the NPC is painted in the order of its z.
   useFrame(() => {
     if (meshRef.current) meshRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, groupRef.current?.position.z ?? pz);
   });
@@ -137,8 +136,7 @@ export function NpcSprite({ npc, character, speech, debug = false, lightingQuali
       )}
       <SpriteShadows meshRef={meshRef} getFeet={getFeet} enabled={npc.castShadow !== false && animation !== null} quality={lightingQuality} />
       {speech && (
-        // Suspense propio: el <Text> del bocadillo suspende al cargar la fuente y no debe ocultar
-        // los NPCs.
+        // A Suspense of its own: the <Text> of the bubble suspends while the font loads, and must not hide the NPCs.
         <Suspense fallback={null}>
           <Bubble
             key={speech.trigger}

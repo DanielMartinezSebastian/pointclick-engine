@@ -2,7 +2,10 @@ import { expect, it } from "vitest";
 import * as api from "../index";
 import * as advanced from "../advanced";
 
-/** Los nombres públicos del core. Quitar uno rompe juegos ajenos (versión mayor); añadirlo es prometer que se queda: ¿no basta `/advanced`? */
+/**
+ * The public names of the core. Removing one breaks other people's games (a major version); adding one is a promise that it stays: wouldn't
+ * `/advanced` do?
+ */
 const PUBLIC = `
   ACTIVE_PLAYER_FLAG DEFAULT_AUDIO_SETTINGS DEFAULT_VERBS VERSION act applySnapshot branch captureSnapshot clearSave cond
   createAudioSettingsStore createGameSettings matchLanguage createGameRuntime createPreferences createSaveGuard createSaveSlots dialogue evaluateCondition findPath
@@ -15,13 +18,13 @@ const PUBLIC = `
   validateCutscene
 `;
 
-/** Provisionales: los importa de la raíz la demo de cinemática urbana. Se irán con ella a `/advanced`. */
+/** Provisional: the city cinematic demo imports them from the root. They will go with it to `/advanced`. */
 const LEAVING = "DEFAULT_SCENE_CAMERA evaluateCinematic toRuntimeScene toShotSpace".split(" ");
 
-it("la API pública no cambia sin querer", () => {
+it("the public API does not change by accident", () => {
   expect(Object.keys(api).filter((name) => !LEAVING.includes(name)).sort()).toEqual(PUBLIC.trim().split(/\s+/).sort());
 });
 
-it("cada nombre sale por una sola puerta", () => {
+it("each name comes out of a single door", () => {
   expect(Object.keys(advanced).filter((name) => name in api).sort()).toEqual(LEAVING);
 });

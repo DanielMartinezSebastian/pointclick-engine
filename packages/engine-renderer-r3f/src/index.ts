@@ -1,6 +1,6 @@
 import "./bindStores";
-// La API pública: el visor, lo que un juego pone dentro y lo que necesita en el navegador. Estable.
-// Las piezas sueltas del visor están en `./advanced`, y pueden cambiar. Los tipos salen todos de aquí.
+// The public API: the viewport, what a game puts inside and what it needs in the browser. Stable. The loose parts of the viewport are in
+// `./advanced`, and may change. Types all come from here.
 export const RENDERER_VERSION = "0.7.0";
 
 export { default as CharacterSprite } from "./sprite/CharacterSprite";
@@ -98,5 +98,5 @@ export type { SceneAhead, ScenePreloaderOptions } from "./viewport/useScenePrelo
 export type { CaptureGameImageOptions } from "./viewport/GameCanvasControl";
 export type { CutscenePlayerProps, CutsceneVolumes } from "./cutscene/CutscenePlayer";
 
-// Provisional: la demo de cinemática urbana aún los importa de aquí. Son de `/advanced`; no los uses desde la raíz.
+// Provisional: the city cinematic demo still imports them from here. They belong to `/advanced`; do not use them from the root.
 export { RuntimeLightHalos, SpriteLightHalo, actorRenderOrder, sceneHaloOcclusion, setRuntimeLights, useSpriteLightTint } from "./advanced";

@@ -5,15 +5,15 @@ import { posedAway, poseGone, poseShown } from "../scene/poseRelay";
 
 const pose: SpritePose = { image: "/joe.png", rect: [0, 0, 1, 1] };
 
-it("el dibujo de siempre sigue a la vista hasta que el de la escena está dibujado", () => {
+it("the usual drawing stays in sight until that of the scene is drawn", () => {
   expect(posedAway("joe", { joe: pose })).toBe(false);
   poseShown("joe");
   expect(posedAway("joe", { joe: pose })).toBe(true);
-  expect(posedAway("joe", {}), "al soltarlo espera a que el otro se haya quitado").toBe(true);
+  expect(posedAway("joe", {}), "on letting go it waits for the other to be removed").toBe(true);
   poseGone("joe");
   expect(posedAway("joe", {})).toBe(false);
 });
 
-it("esconder sin poner otro no espera a nadie", () => {
+it("hiding without putting another waits for nobody", () => {
   expect(posedAway("ana", { ana: null })).toBe(true);
 });

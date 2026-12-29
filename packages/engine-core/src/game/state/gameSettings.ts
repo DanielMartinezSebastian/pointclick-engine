@@ -3,52 +3,52 @@ import { createAudioSettingsStore, type AudioSettingsStore } from "./audioSettin
 import type { KeyValueStoragePort } from "./gameStatePersistence";
 import { createPreferences, type PreferencesOptions } from "./preferences";
 
-/** Lo que todo juego deja ajustar, además de los volúmenes. */
+/** What every game lets players set, besides the volumes. */
 export interface CommonSettings {
-  /** El idioma elegido; `null`, el que entienda quien juega. */
+  /** The chosen language; `null`, one the player understands. */
   language: string | null;
   subtitles: boolean;
 }
 export type SettingsVolumes = Required<Omit<AudioSettings, "currentMusicTrackUrl">>;
 export interface GameLanguage<L extends string = string> {
   id: L;
-  /** Su nombre, en él mismo. */
+  /** Its name, in the language itself. */
   label: string;
-  /** Otros códigos que también lo entienden (`ca`, `eu` y `gl`, el español). */
+  /** Other codes whose speakers understand it (`ca`, `eu` and `gl`, for Spanish). */
   also?: readonly string[];
 }
 
 export interface GameSettingsOptions<T extends object, L extends string> {
-  /** Clave de guardado, aparte de las partidas: cargar una no cambia los ajustes. */
+  /** Storage key, apart from the saved games: loading one does not change the settings. */
   key: string;
-  /** Los idiomas del juego, en el orden del menú. El primero es el de antes de llegar al navegador. */
+  /** The languages of the game, in the order of the menu. The first is the one used before reaching the browser. */
   languages: readonly GameLanguage<L>[];
-  /** Si no se entiende ninguno. Por defecto, inglés si lo hay; si no, el primero. */
+  /** If none is understood. By default, English if there is one; if not, the first. */
   fallback?: L;
-  /** Lo que prefiere quien juega, de más a menos (el renderer da `webLanguages`). */
+  /** What the player prefers, from most to least (the renderer provides `webLanguages`). */
   preferred?: () => readonly string[];
-  /** Ajustes propios del juego y sus valores por defecto. También puede cambiar el de `subtitles`. */
+  /** Settings of the game's own and their defaults. It can also change that of `subtitles`. */
   defaults?: T & { subtitles?: boolean };
-  /** Cómo se leen los propios (ver `createPreferences`). */
+  /** How to read its own (see `createPreferences`). */
   read?: PreferencesOptions<T>["read"];
   volumes?: Partial<SettingsVolumes>;
-  /** Lo que guardaba con otras claves una versión anterior: se mira una vez, si aún no hay volúmenes guardados con esta. */
+  /** What an earlier version kept under other keys: looked at once, if there are no volumes stored under this one yet. */
   inherit?: (storage: KeyValueStoragePort) => Partial<T & CommonSettings> & { audio?: Partial<AudioSettings> | null };
 }
 
 export interface GameSettings<T extends object = object, L extends string = string> {
   readonly languages: readonly GameLanguage<L>[];
   readonly defaults: Readonly<T & CommonSettings>;
-  /** Los volúmenes: para el reproductor, las voces y los controles. Se guardan solos tras `start`. */
+  /** The volumes: for the player, the voices and the controls. They are stored by themselves after `start`. */
   readonly volumes: AudioSettingsStore;
   get(): Readonly<T & CommonSettings>;
   set(change: Partial<T & CommonSettings>): void;
   subscribe(listener: () => void): () => void;
-  /** El idioma del juego: el elegido o el que entienda quien juega. */
+  /** The language of the game: the chosen one or one the player understands. */
   language(): L;
-  /** Recupera los volúmenes, ya en el navegador. Llamarla más de una vez no hace nada. */
+  /** Brings back the volumes, once in the browser. Calling it more than once does nothing. */
   start(): void;
-  /** Todo como al principio, menos el idioma. */
+  /** Everything as at the beginning, except the language. */
   reset(): void;
 }
 
@@ -62,7 +62,7 @@ const volumesOf = (from: Partial<AudioSettings>, base: SettingsVolumes): Setting
   voiceVolume: level(from.voiceVolume, base.voiceVolume),
 });
 
-/** El primero de `wanted` que el juego habla. Pura. */
+/** The first of `wanted` that the game speaks. Pure. */
 export function matchLanguage<L extends string>(wanted: readonly string[], languages: readonly GameLanguage<L>[], fallback?: L): L {
   for (const tag of wanted) {
     const base = tag.toLowerCase().split("-")[0]!, found = languages.find(({ id, also }) => id.toLowerCase() === tag.toLowerCase() || id === base || also?.includes(base));
@@ -72,8 +72,8 @@ export function matchLanguage<L extends string>(wanted: readonly string[], langu
 }
 
 /**
- * Los ajustes de un juego en un solo sitio: volúmenes, idioma, subtítulos y los suyos propios. Se guardan juntos y se recuperan validados: un
- * almacén vacío, roto o bloqueado no rompe nada.
+ * The settings of a game in one place: volumes, language, subtitles and its own. They are stored together and checked when read: an empty, broken or
+ * blocked storage breaks nothing.
  */
 export function createGameSettings<T extends object = object, L extends string = string>(
   storage: KeyValueStoragePort,
@@ -104,9 +104,9 @@ export function createGameSettings<T extends object = object, L extends string =
       started = true;
       if (store.get().audio === null && inherit) {
         let before: ReturnType<typeof inherit> = {};
-        try { before = inherit(storage); } catch { /* ilegible: se empieza de nuevo */ }
+        try { before = inherit(storage); } catch { /* unreadable: start again */ }
         const { audio: old, ...rest } = before, now = store.get() as Record<string, unknown>, first = initial as Record<string, unknown>;
-        // Lo que ya esté elegido con la clave de ahora manda.
+        // Whatever has already been chosen under the current key rules.
         const fresh = Object.fromEntries(Object.entries(rest).filter(([name, value]) => value !== undefined && now[name] === first[name]));
         store.set({ ...fresh, audio: volumesOf(old ?? {}, base) } as unknown as Partial<All>);
       }

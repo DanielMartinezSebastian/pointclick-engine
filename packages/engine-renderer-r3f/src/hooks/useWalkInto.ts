@@ -7,13 +7,13 @@ import { createWalkIntoTracker, getConditionContext, isHotspotVisible } from "@p
 const NONE: GameSceneHotspot[] = [];
 
 /**
- * Cruce de hotspots con `walkInto` al andar con teclado o joystick: `hotspot:interact`, igual que un clic.
- * La función se llama en cada fotograma en que el jugador puede moverse y devuelve true mientras corre el guion de
- * la puerta, para que la tecla que sigue pulsada no lo saque de su sitio. Soltar la entrada lo libera.
+ * Walking through hotspots with `walkInto` with the keyboard or the joystick: `hotspot:interact`, like a click. The function is called on every frame
+ * in which the player can move, and returns true while the script of the door runs, so that the key that is still down does not take them out of
+ * place. Letting go of the input releases it.
  */
 export function useWalkInto() {
   const trackerRef = useRef<ReturnType<typeof createWalkIntoTracker> | null>(null);
-  /** Guion de la puerta que se está cruzando. */
+  /** Script of the door being crossed. */
   const runningRef = useRef<number | null>(null);
 
   return useCallback((body: { x: number; y: number; z: number }, input: { x: number; z: number }, area: WalkIntoArea): boolean => {

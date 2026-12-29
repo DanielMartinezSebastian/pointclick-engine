@@ -13,7 +13,7 @@ const SHOULD_WARN = (() => {
   }
 })();
 
-/** Los textos de cada juego. Uno aislado ve además los comunes: los del motor, y lo que la página comparta entre todos. */
+/** The texts of each game. An isolated one also sees the common ones: the engine's, and whatever the page shares between all of them. */
 const dictionaries = scoped(() => new Map<Locale, DialogDictionary>());
 
 /**

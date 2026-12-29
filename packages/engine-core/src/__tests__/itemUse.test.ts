@@ -14,7 +14,7 @@ import {
 import { HeadlessClock } from "../ports/headlessClock";
 import { flush, makeItem, makeScene, resetStores } from "./sequencerHarness";
 
-// Usar un ítem desde el inventario (20.21): la linterna se enciende y se apaga.
+// Using an item from the inventory: the flashlight goes on and off.
 const flashlight = {
   ...makeItem("flashlight"),
   use: [
@@ -42,7 +42,7 @@ describe("inventory:use", () => {
     rt?.dispose();
     resetStores();
   });
-  it("con el ítem en el inventario, ejecuta su primera rama aplicable", async () => {
+  it("with the item in the inventory, runs its first branch that holds", async () => {
     start();
     getInventoryState().addItem({ id: "flashlight", name: "flashlight", spriteUrl: "/f.png" });
     await use("flashlight");
@@ -51,7 +51,7 @@ describe("inventory:use", () => {
     expect(getWorldState().flags["flashlight.on"]).toBe(false);
     expect(events.map((e) => e.type)).toEqual(["item:used", "item:used"]);
   });
-  it("sin el ítem, o sin use, falla", async () => {
+  it("without the item, or without use, it fails", async () => {
     start();
     await use("flashlight");
     getInventoryState().addItem({ id: "rope", name: "rope", spriteUrl: "/r.png" });
@@ -61,8 +61,8 @@ describe("inventory:use", () => {
   });
 });
 
-describe("validación de use y de la luz del jugador", () => {
-  it("revisa las ramas de use y from/fill de playerLight", () => {
+describe("validation of use and of the player's light", () => {
+  it("checks the branches of use, and from/fill of playerLight", () => {
     const bad = { ...makeItem("x"), use: [otherwise(act.giveItem("nadie"))] };
     const issues = validateContent({
       scenes: [makeScene("s")], items: [bad],

@@ -21,10 +21,10 @@ import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
 import { overlayFrame, overlayOpacity, overlayPlacement } from "./overlayAnimation";
 
 const NO_OVERLAYS: SceneOverlay[] = [];
-/** Separacion de cada capa sobre el fondo, hacia la camara (unidades locales del plano). */
+/** Distance of each layer from the background, towards the camera (local units of the plane). */
 const OVERLAY_Z_STEP = 0.01;
 
-/** Capas visibles de la escena activa; se recalcula al cambiar el estado. */
+/** Visible layers of the active scene; worked out again when the state changes. */
 export function useVisibleOverlays(): SceneOverlay[] {
   const overlays = useSceneStore((s) => s.scene.overlays);
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -42,11 +42,10 @@ export function useVisibleOverlays(): SceneOverlay[] {
 }
 
 /**
- * Planos de las capas de la escena (`scene.overlays`). Va dentro del plano del fondo, asi que
- * hereda su posicion, giro y tamano. Carga las texturas de todas las capas de la escena al
- * montarse, visibles o no, para que una capa no parpadee al cumplirse su condicion.
- * No recibe clicks ni tiene colision. Con `lighting` (la escena tiene luz) usa la misma
- * composicion que el fondo, para que las capas no brillen en la oscuridad.
+ * Planes of the layers of the scene (`scene.overlays`). They go inside the plane of the background, so they inherit its position, turn and size. The
+ * textures of every layer are loaded on mounting, visible or not, so that a layer does not flicker when its condition comes to hold. They take no
+ * clicks and do not collide. With `lighting` (the scene has light) they use the same composition as the background, so that the layers do not shine
+ * in the dark.
  */
 export function SceneOverlayPlanes({
   width,
@@ -58,11 +57,11 @@ export function SceneOverlayPlanes({
 }: {
   width: number;
   height: number;
-  /** Uniformes de luz del fondo; con ellos las capas usan su composicion y el foco por capas. */
+  /** Light uniforms of the background; with them the layers use its composition and the layered focus. */
   lighting?: SharedLightingUniforms | null;
-  /** Version oscura del fondo (con `lighting` en la escena): la de las capas en la oscuridad. */
+  /** Dark version of the background (with `lighting` in the scene): that of the layers in the dark. */
   backgroundDark?: Texture | null;
-  /** Mascara emisiva del fondo (con `lighting`): lo que brilla de las capas. */
+  /** Emissive mask of the background (with `lighting`): what shines in the layers. */
   backgroundEmissive?: Texture | null;
   lightingQuality?: LightingQuality;
 }) {
@@ -110,11 +109,11 @@ export function SceneOverlayPlanes({
     };
   }, [imageKey]);
 
-  // Foco por capas: una capa de fondo usa el radio `background`; una de primer plano, `foreground`.
+  // Layered focus: a background layer uses the radius `background`; one in the foreground, `foreground`.
   const focusActive = useFocusActive();
-  // Una capa es parte del fondo: recibe las sombras de los planos como él (ADR-0017).
+  // A layer is part of the background: it receives the shadows of the planes like it (ADR-0017).
   const shadows = useShadowCount(lightingQuality);
-  // Un material con luz por textura de capa (comparten los uniformes de luz del fondo).
+  // One lit material per layer texture (they share the light uniforms of the background).
   const materials = useMemo(() => {
     const out: Record<string, ShaderMaterial | MeshBasicMaterial> = {};
     for (const overlay of allOverlays ?? []) {
@@ -125,8 +124,7 @@ export function SceneOverlayPlanes({
             lit: tex,
             transparent: true,
             rect: overlay.rect,
-            // Una capa es un estado del fondo: en la oscuridad usa la version oscura del fondo, y
-            // brilla donde brilla el fondo (el goteo de lava del heap).
+            // A layer is a state of the background: in the dark it uses the dark version of the background, and shines where the background shines.
             dark: backgroundDark,
             darkFromFrame: true,
             emissive: backgroundEmissive,
@@ -152,7 +150,7 @@ export function SceneOverlayPlanes({
     for (const overlay of visible) {
       const material = materials[overlay.id];
       if (!material) continue;
-      // Esperar todos los frames evita un destello de fallback durante la precarga.
+      // Waiting for every frame avoids a flash of the fallback while loading.
       const ready = overlay.animation?.frames.every((url) => textures[url]) ?? true;
       const texture = textures[ready ? overlayFrame(overlay, elapsed.current, reducedMotion) : overlay.image];
       const opacity = overlayOpacity(overlay, elapsed.current, reducedMotion);

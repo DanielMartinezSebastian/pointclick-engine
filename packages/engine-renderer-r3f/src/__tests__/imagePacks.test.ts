@@ -16,17 +16,17 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it("saca cada imagen de su paquete, que se descarga una vez", async () => {
+it("takes each image out of its pack, which is downloaded once", async () => {
   const { loadImagePacks, unpackImage } = await import("../scene/imagePacks");
   void loadImagePacks("/p/index.json");
-  // Pedidas antes de que llegue el índice: lo esperan.
+  // Asked for before the index arrives: they wait for it.
   await Promise.all([unpackImage("/s/a.png"), unpackImage("/s/b.png"), unpackImage("/s/b.png")]);
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(sources.sort()).toEqual([`data:image/png;base64,${btoa("aaa")}`, `data:image/png;base64,${btoa("bb")}`]);
   expect(unpackImage("/s/otra.png")).toBeNull();
 });
 
-it.each([["el índice", "/p/index.json"], ["el paquete", "/p/1.bin"]])("si falla %s, la imagen se pide suelta", async (_, broken) => {
+it.each([["the index", "/p/index.json"], ["the pack", "/p/1.bin"]])("if %s fails, the image is requested by itself", async (_, broken) => {
   responses[broken] = null;
   const { loadImagePacks, PackedTextureLoader } = await import("../scene/imagePacks");
   void loadImagePacks("/p/index.json");
@@ -37,7 +37,7 @@ it.each([["el índice", "/p/index.json"], ["el paquete", "/p/1.bin"]])("si falla
   expect(sources).toHaveLength(0);
 });
 
-it("un paquete incompleto no se usa", async () => {
+it("an incomplete pack is not used", async () => {
   responses["/p/1.bin"] = "aa";
   const { registerImagePacks, unpackImage } = await import("../scene/imagePacks");
   registerImagePacks(index);

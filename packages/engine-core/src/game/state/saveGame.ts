@@ -8,19 +8,17 @@ import { useSceneStore } from "./sceneStore";
 import { useWorldStateStore, type FlagValue } from "./worldStateStore";
 import { useSceneAnimationStore } from "./sceneAnimationStore";
 
-/** Versión actual del formato de guardado. Súbela al cambiar `GameSnapshot` y añade su migración. */
+/** Current version of the save format. Raise it when `GameSnapshot` changes, and add its migration. */
 export const SAVE_FORMAT_VERSION = 1;
 
-/** Clave por defecto de la partida única. */
+/** Default key of the single saved game. */
 export const SAVE_STORAGE_KEY = "pointclick-save";
 
 /**
- * Instantánea completa de la partida (lo que se serializa con `JSON.stringify`,
- * `version` primero).
+ * A complete snapshot of the game (what `JSON.stringify` serialises, `version` first).
  *
- * `playerPosition` es OPCIONAL: ausente significa "sin posición guardada" y
- * `applySnapshot` usa el spawn por defecto de la escena (el formato de 0.5.0 no
- * guardaba la posición del jugador).
+ * `playerPosition` is OPTIONAL: when it is missing there is no stored position, and `applySnapshot` uses the default spawn of the scene (the 0.5.0
+ * format did not store it).
  */
 export interface GameSnapshot {
   version: number;
@@ -31,9 +29,9 @@ export interface GameSnapshot {
   seededSceneIds: string[];
   flags: Record<string, FlagValue>;
   visitedSceneIds: string[];
-  /** Los personajes jugables, si hay más de uno. */
+  /** The playable characters, if there is more than one. */
   party?: { active: string; members: Record<string, PartyMember> };
-  /** Estado propio del host (p. ej. puertas de la demo). Opaco para el core. */
+  /** The host's own state (the doors of a demo, for example). Opaque to the core. */
   extra?: Record<string, unknown>;
 }
 
@@ -43,7 +41,7 @@ function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** Lee los stores y construye la instantánea (copias; no comparte referencias con los stores). */
+/** Reads the stores and builds the snapshot (copies; it shares no references with the stores). */
 export function captureSnapshot(extra?: Record<string, unknown>): GameSnapshot {
   const scene = useSceneStore.getState();
   const world = useWorldStateStore.getState();
@@ -65,11 +63,9 @@ export function captureSnapshot(extra?: Record<string, unknown>): GameSnapshot {
 }
 
 /**
- * Restaura la instantánea. Orden: inventario, ítems colocados + escenas sembradas,
- * flags + escenas visitadas y, AL FINAL, la escena (`setScene` con la posición guardada
- * o el spawn por defecto), para que lo que se evalúe al entrar vea el estado ya restaurado.
- * Si la escena no está registrada no cambia de escena, avisa y devuelve `false`
- * (el resto del estado ya queda restaurado).
+ * Restores the snapshot. In order: inventory, placed items and scenes that already had theirs, flags and visited scenes and, LAST, the scene
+ * (`setScene` with the stored position or the default spawn), so that whatever is evaluated on entering sees the state already restored. If the scene
+ * is not registered it does not change scene, warns and returns `false` (the rest of the state is already restored).
  */
 export function applySnapshot(snapshot: GameSnapshot): boolean {
   restoring = true;
@@ -77,20 +73,18 @@ export function applySnapshot(snapshot: GameSnapshot): boolean {
 }
 
 let restoring = false;
-/** Se está poniendo una partida guardada: cambiar de escena no es salir de la anterior. */
+/** A saved game is being put in place: changing scene is not leaving the previous one. */
 export const isRestoringSnapshot = () => restoring;
 
 function restore(snapshot: GameSnapshot): boolean {
-  // Se comprueba la escena antes de tocar nada: una instantánea que no se puede
-  // aplicar entera no se aplica a medias.
+  // The scene is checked before touching anything: a snapshot that cannot be applied whole is not applied halfway.
   const sceneConfig = sceneRegistry.get(snapshot.sceneId);
   if (!sceneConfig) {
     console.warn(`[save] applySnapshot — scene not registered: ${snapshot.sceneId}`);
     return false;
   }
 
-  // El estado se restaura antes de fijar la escena, para que las reglas que se
-  // evalúan al entrar en ella lo vean ya restaurado.
+  // The state is restored before setting the scene, so that the rules evaluated on entering see it.
   const slots = cloneJson(snapshot.inventory);
   useInventoryStateStore.setState({ slots, slotCount: slots.length });
 
@@ -108,12 +102,12 @@ function restore(snapshot: GameSnapshot): boolean {
 
   const { sceneId, setScene, placePlayer } = useSceneStore.getState();
   setScene(sceneConfig.id, toRuntimeScene(sceneConfig), snapshot.playerPosition);
-  // En la misma escena el renderer no ve ningún cambio: hay que pedirle que recoloque al jugador.
+  // In the same scene the renderer sees no change: it has to be asked to place the player again.
   if (sceneId === sceneConfig.id) placePlayer(snapshot.playerPosition ?? sceneConfig.playerSpawn);
   return true;
 }
 
-/** Guarda la instantánea actual como JSON bajo una única clave. */
+/** Stores the current snapshot as JSON under a single key. */
 export function saveGame(
   storage: KeyValueStoragePort,
   opts: SaveOptions & { extra?: Record<string, unknown> } = {},
@@ -122,21 +116,19 @@ export function saveGame(
 }
 
 // ---------------------------------------------------------------------------
-// Migraciones por versión
+// Migrations by version
 // ---------------------------------------------------------------------------
 
 export type SnapshotMigration = (snapshot: Record<string, unknown>) => Record<string, unknown>;
 
 /**
- * Tabla `{ [fromVersion]: migración a fromVersion + 1 }`. Hoy vacía: solo existe la v1.
- * Al subir `SAVE_FORMAT_VERSION` a N, añade la entrada N-1.
+ * Table `{ [fromVersion]: migration to fromVersion + 1 }`. Empty today: there is only v1. On raising `SAVE_FORMAT_VERSION` to N, add the entry N-1.
  */
 export const SAVE_MIGRATIONS: Record<number, SnapshotMigration> = {};
 
 /**
- * Aplica en cadena las migraciones desde `raw.version` hasta `target`.
- * Devuelve null si falta algún eslabón o la versión es inválida / superior a `target`.
- * `target` y `migrations` son inyectables para poder probar el mecanismo.
+ * Chains the migrations from `raw.version` to `target`. Returns null if a link is missing or the version is invalid / above `target`. `target` and
+ * `migrations` can be injected, to test the mechanism.
  */
 export function applySaveMigrations(
   raw: Record<string, unknown>,
@@ -177,7 +169,7 @@ function isValidSnapshot(v: Record<string, unknown>): boolean {
   );
 }
 
-/** Migra y valida una instantánea ya leída; null si no sirve (forma inesperada, versión posterior o sin migración). */
+/** Migrates and checks a snapshot already read; null if it is no good (unexpected shape, later version or no migration). */
 export function parseSnapshot(value: unknown): GameSnapshot | null {
   if (!isObj(value)) return null;
   const migrated = applySaveMigrations(value);
@@ -185,8 +177,8 @@ export function parseSnapshot(value: unknown): GameSnapshot | null {
 }
 
 /**
- * Lee y valida la partida. Devuelve null si no existe, JSON inválido, forma inesperada,
- * versión superior a la soportada o sin migración disponible. Nunca lanza.
+ * Reads and checks the saved game. Returns null if there is none, or for invalid JSON, an unexpected shape, a version above the supported one or
+ * without a migration. Never throws.
  */
 export function loadGame(storage: KeyValueStoragePort, opts: SaveOptions = {}): GameSnapshot | null {
   try {
@@ -199,8 +191,8 @@ export function loadGame(storage: KeyValueStoragePort, opts: SaveOptions = {}): 
 }
 
 /**
- * Borra SOLO la clave de guardado (nunca `clear()`). Si el puerto no tiene `removeItem`,
- * la deja vacía (`loadGame` trata la cadena vacía como "sin partida").
+ * Deletes ONLY the save key (never `clear()`). If the port has no `removeItem`, it leaves it empty (`loadGame` takes an empty string as "no saved
+ * game").
  */
 export function clearSave(storage: KeyValueStoragePort, opts: SaveOptions = {}): void {
   const key = opts.key ?? SAVE_STORAGE_KEY;
@@ -208,7 +200,7 @@ export function clearSave(storage: KeyValueStoragePort, opts: SaveOptions = {}):
   else storage.setItem(key, "");
 }
 
-/** Vacía los stores de partida (inventario al tamaño actual, ítems, sembrados, mundo). No cambia de escena. */
+/** Empties the stores of the game (inventory at its current size, items, scenes already seeded, world). It does not change scene. */
 export function resetGameState(): void {
   useInventoryStateStore.getState().reset();
   usePlacedItemsStateStore.getState().reset();

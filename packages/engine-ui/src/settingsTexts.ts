@@ -1,4 +1,4 @@
-/** Los rótulos de los ajustes comunes. */
+/** The labels of the common settings. */
 export interface SettingsTexts { title: string; language: string; master: string; music: string; effects: string; voices: string; mute: string; subtitles: string; reset: string; back: string }
 
 const TEXTS: Record<string, SettingsTexts> = {
@@ -10,5 +10,5 @@ const TEXTS: Record<string, SettingsTexts> = {
   pt: { title: "Opções", language: "Idioma", master: "Volume geral", music: "Música", effects: "Efeitos", voices: "Vozes", mute: "Silenciar tudo", subtitles: "Legendas", reset: "Repor", back: "Voltar" },
   sv: { title: "Inställningar", language: "Språk", master: "Huvudvolym", music: "Musik", effects: "Effekter", voices: "Röster", mute: "Stäng av allt", subtitles: "Undertexter", reset: "Återställ", back: "Tillbaka" },
 };
-/** En ese idioma o, si no está, en inglés. */
+/** In that language or, if it is missing, in English. */
 export const settingsTexts = (language: string): SettingsTexts => TEXTS[language] ?? TEXTS.en!;

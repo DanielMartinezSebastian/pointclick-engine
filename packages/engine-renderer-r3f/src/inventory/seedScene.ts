@@ -2,28 +2,25 @@ import { getPlacedItemsState, type PlacedSceneItem } from "@pointclick-engine/en
 import { getDeclaredScene, getSceneRuleContext, resolveInitialItems } from "@pointclick-engine/engine-core/advanced";
 
 /**
- * Callback de siembra por escena. Devuelve los items a anadir (puede ser `[]`:
- * la escena se marca sembrada sin anadir nada) o `null` para indicar que la
- * escena no se siembra y NO debe marcarse como sembrada. Un item devuelto sin
- * `sceneId` se asigna a la escena que se esta sembrando.
+ * Callback with the initial items of a scene. It returns the items to add (it can be `[]`: the scene is marked without adding anything) or `null` to
+ * say that the scene gets none and must NOT be marked. A returned item without `sceneId` gets that of the scene.
  */
 export type GetInitialPlacedItems = (
   sceneId: string,
   allItems: PlacedSceneItem[],
 ) => PlacedSceneItem[] | null;
 
-/** Subconjunto del store de items colocados que usa la siembra. */
+/** The part of the store of placed items used here. */
 export type SeedStore = Pick<
   ReturnType<typeof getPlacedItemsState>,
   "items" | "setItems" | "markSceneSeeded" | "isSceneSeeded"
 >;
 
 /**
- * Siembra los items iniciales de una escena una sola vez. Idempotente. Devuelve true si marco la escena.
- * Orden: primero `scene.initialItems` (declarativo, evaluado contra el estado previo a la
- * siembra); despues `getInitialPlacedItems`, que ve ya los items declarativos y anade los suyos.
- * Sin ninguno de los dos, o con la escena ya sembrada, no hace nada. Si la escena declara
- * `initialItems` se marca sembrada aunque el callback devuelva `null`.
+ * Adds the initial items of a scene, only once. Idempotent. Returns true if it marked the scene. In order: first `scene.initialItems` (declarative,
+ * evaluated against the state before adding anything); then `getInitialPlacedItems`, which already sees the declarative ones and adds its own.
+ * Without either, or if the scene already had them, it does nothing. If the scene declares `initialItems` it is marked even if the callback returns
+ * `null`.
  */
 export function seedSceneItems(
   sceneId: string,

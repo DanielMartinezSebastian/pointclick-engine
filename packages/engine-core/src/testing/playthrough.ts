@@ -23,77 +23,73 @@ import type { GameContent } from "../game/narrative/validateContent";
 import type { Verb } from "../game/types";
 import { HeadlessClock } from "../ports/headlessClock";
 
-/** Opciones de `createPlaythrough`. */
+/** Options of `createPlaythrough`. */
 export interface PlaythroughOptions {
-  /** Escena en la que empieza la partida. Por defecto, la primera de `content.scenes`. */
+  /** The scene where the game starts. By default, the first of `content.scenes`. */
   initialSceneId?: string;
-  /**
-   * Manejadores de la accion `call`. Se registran ANTES de entrar en la escena inicial,
-   * para que un `onEnter` que los use los encuentre.
-   */
+  /** Handlers of the action `call`. They are registered BEFORE entering the first scene, so that an `onEnter` that uses them finds them. */
   handlers?: Record<string, ScriptHandler>;
   /**
-   * Se llama con el runtime recien creado, ANTES de entrar en la escena inicial: el sitio para
-   * suscribirse a eventos que ya ocurren al arrancar (p. ej. el bocadillo de un `onEnter`).
+   * Called with the runtime just created, BEFORE entering the first scene: the place to subscribe to events that already happen at the start (the
+   * bubble of an `onEnter`, for example).
    */
   onRuntime?: (runtime: GameRuntime) => void;
   /**
-   * Partida guardada de la que partir (p. ej. `otraPartida.save()`). Se restaura sin volver a
-   * correr el `onEnter` de la escena guardada; `initialSceneId` se ignora.
+   * A saved game to start from (`anotherGame.save()`, for example). It is restored without running the `onEnter` of its scene again; `initialSceneId`
+   * is ignored.
    */
   snapshot?: GameSnapshot;
-  /** Lo que dura cada linea antes de cerrarse sola (0): para guiones de fondo que cuentan con ese tiempo. */
+  /** How long each line lasts before closing by itself (0): for background scripts that count on that time. */
   speechMs?: number;
-  /** Avance del reloj en cada vuelta de `settle`; por defecto `SETTLE_STEP_MS`. */
+  /** How far the clock moves on each turn of `settle`; `SETTLE_STEP_MS` by default. */
   stepMs?: number;
 }
 
 export interface PlaythroughState {
   sceneId: string;
-  /** Un id por unidad (un item apilado x2 aparece dos veces), en orden de slot. */
+  /** One id per unit (an item stacked x2 appears twice), in slot order. */
   inventory: string[];
   flags: Record<string, FlagValue>;
-  /** true mientras hay una conversacion (arbol de dialogo) abierta. */
+  /** true while a conversation (a dialogue tree) is open. */
   dialogueActive: boolean;
 }
 
 export interface Playthrough {
   runtime: GameRuntime;
   clock: HeadlessClock;
-  /** Mira el hotspot / NPC `id` de la escena activa. Verbo `look`. */
+  /** Looks at the hotspot / NPC `id` of the active scene. Verb `look`. */
   look(id: string): Promise<void>;
-  /** Usa el hotspot / NPC `id` (verbo `use`). */
+  /** Uses the hotspot / NPC `id` (verb `use`). */
   use(id: string): Promise<void>;
-  /** Habla con el hotspot / NPC `id` (verbo `talk`). Se detiene en la primera eleccion pendiente. */
+  /** Talks to the hotspot / NPC `id` (verb `talk`). It stops at the first pending choice. */
   talk(id: string): Promise<void>;
-  /** Cualquier verbo del juego sobre el hotspot / NPC `id`; con `itemId`, hecho con ese ítem («dar X a Y»). */
+  /** Any verb of the game on the hotspot / NPC `id`; with `itemId`, done with that item ("give X to Y"). */
   interact(verb: Verb, id: string, itemId?: string): Promise<void>;
-  /** Un verbo sobre un ítem del inventario. */
+  /** A verb on an item of the inventory. */
   interactItem(verb: Verb, itemId: string): Promise<void>;
-  /** Usa el item `itemId` del inventario sobre el hotspot / NPC `id`. */
+  /** Uses the item `itemId` of the inventory on the hotspot / NPC `id`. */
   useItemOn(itemId: string, id: string): Promise<void>;
-  /** Combina dos items del inventario. */
+  /** Combines two items of the inventory. */
   combine(a: string, b: string): Promise<void>;
-  /** Recoge un item colocado de la escena activa (por el `id` del item colocado). */
+  /** Picks up an item placed in the active scene (by the `id` of the placed item). */
   pickUp(placedItemId: string): Promise<void>;
   /**
-   * Elige una opcion de la conversacion activa. `index` es la posicion ORIGINAL en
-   * `node.choices` (la misma que usa `dialogue:choose`), no la posicion entre las visibles.
-   * Lanza si esa opcion no esta disponible ahora.
+   * Picks an option of the current conversation. `index` is its ORIGINAL position in `node.choices` (the one `dialogue:choose` uses), not the one
+   * among those visible. Throws if that option is not available now.
    */
   choose(index: number): Promise<void>;
-  /** Cruza la transicion `transitionId` de la escena activa, respetando `when` / `blocked`. */
+  /** Goes through the exit `transitionId` of the active scene, respecting `when` / `blocked`. */
   goThrough(transitionId: string): Promise<void>;
-  /** Avanza el reloj y descarta bocadillos hasta que no quede ningun guion en curso. */
+  /** Moves the clock and dismisses bubbles until no script is under way. */
   settle(): Promise<void>;
   state(): PlaythroughState;
   save(): GameSnapshot;
   dispose(): void;
 }
 
-/** Iteraciones maximas de `settle` antes de dar el recorrido por atascado. */
+/** Turns of `settle` before giving the run up as stuck. */
 export const SETTLE_MAX_ITERATIONS = 2000;
-/** Milisegundos de reloj virtual que avanza `settle` en cada iteracion. */
+/** Milliseconds of virtual clock that `settle` moves on each turn. */
 export const SETTLE_STEP_MS = 250;
 
 const MICROTASKS_PER_TURN = 40;
@@ -111,7 +107,7 @@ function memoryStorage(): KeyValueStoragePort {
   };
 }
 
-/** Deja los registros globales del runtime y los stores de partida como recien arrancados. */
+/** Leaves the global registries of the runtime and the stores of the game as if just started. */
 function resetGlobalState(): void {
   sceneRegistry.clear();
   itemRegistry.clear();
@@ -128,24 +124,22 @@ function resetGlobalState(): void {
 }
 
 /**
- * Crea una partida headless de `content`: runtime real, `HeadlessClock`, almacenamiento en
- * memoria y caminata instantanea. Valida el contenido y lanza si hay errores.
+ * Creates a headless game of `content`: a real runtime, `HeadlessClock`, storage in memory and instant walking. It validates the content and throws
+ * if there are errors.
  *
- * Los registros de escenas, items y dialogos del runtime son globales de modulo: crear una
- * partida los deja limpios (y descarta el runtime activo anterior), y `dispose()` los vuelve
- * a limpiar. Hay una sola partida viva a la vez por proceso.
+ * The registries of scenes, items and dialogues are global to the module: creating a game cleans them (and drops the previous active runtime), and
+ * `dispose()` cleans them again. There is one live game at a time per process.
  *
- * Sin renderer, aqui se aplican las reglas declarativas de escena que en el juego aplica el
- * renderer, con las mismas funciones puras del core: siembra de `initialItems` y `onEnter` al
- * entrar en una escena, y `when` / `blocked` en `goThrough`.
+ * Without a renderer, the declarative rules that the renderer applies in the game are applied here, with the same pure functions of the core: seeding
+ * `initialItems` and `onEnter` on entering a scene, and `when` / `blocked` in `goThrough`.
  */
 export function createPlaythrough(content: GameContent, opts: PlaythroughOptions = {}): Playthrough {
   const first = content.scenes[0];
   const initialSceneId = opts.initialSceneId ?? first?.id;
   if (!opts.snapshot) {
-    if (initialSceneId === undefined) throw new Error("[playthrough] el contenido no tiene escenas");
+    if (initialSceneId === undefined) throw new Error("[playthrough] the content has no scenes");
     if (!content.scenes.some((s) => s.id === initialSceneId)) {
-      throw new Error(`[playthrough] escena inicial inexistente: "${initialSceneId}"`);
+      throw new Error(`[playthrough] the first scene does not exist: "${initialSceneId}"`);
     }
   }
 
@@ -179,14 +173,14 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
   for (const [name, fn] of Object.entries(opts.handlers ?? {})) runtime.registerHandler(name, fn);
   opts.onRuntime?.(runtime);
 
-  // --- seguimiento de guiones en curso -------------------------------------------------
+  // --- scripts under way --------------------------------------------------------------
   let running = 0;
   let restoring = false;
   let disposed = false;
   const offs: Array<() => void> = [
     runtime.on("script:started", (event) => { if (!event.lane) running++; }),
     runtime.on("script:finished", (event) => { if (!event.lane) running--; }),
-    // Lo que el renderer hace al entrar en una escena: sembrar items y correr `onEnter`.
+    // What the renderer does on entering a scene: seeds items and runs `onEnter`.
     runtime.on("scene:changed", (event) => {
       if (restoring) return;
       enterScene(event.sceneId);
@@ -219,14 +213,14 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
         continue;
       }
       if (running <= 0) return;
-      // Una conversacion esperando una eleccion no avanza sin el jugador: es un punto de reposo.
+      // A conversation waiting for a choice does not go on without the player: it is a resting point.
       if (getDialogueState().choices.length > 0) return;
       clock.advance(stepMs);
     }
     const { activeDialogueId, nodeId } = getDialogueState();
     throw new Error(
-      `[playthrough] settle() no converge tras ${maxSteps} iteraciones ` +
-        `(${stepMs} ms virtuales cada una): guiones en curso=${running}, ` +
+      `[playthrough] settle() does not converge after ${maxSteps} turns ` +
+        `(${stepMs} virtual ms each): scripts under way=${running}, ` +
         `temporizadores pendientes=${clock.pending()}, ` +
         `dialogo=${activeDialogueId ?? "ninguno"}${nodeId ? `/${nodeId}` : ""}`,
     );
@@ -242,7 +236,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     await settle();
   }
 
-  // --- estado inicial --------------------------------------------------------------------
+  // --- initial state ---------------------------------------------------------------------
   if (opts.snapshot) {
     restoring = true;
     let applied = false;
@@ -255,7 +249,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       runtime.dispose();
       resetGlobalState();
       setSceneStoreLogger(null);
-      throw new Error(`[playthrough] la escena de la partida guardada no existe: "${opts.snapshot.sceneId}"`);
+      throw new Error(`[playthrough] the scene of the saved game does not exist: "${opts.snapshot.sceneId}"`);
     }
   } else {
     runtime.executeCommand({ type: "scene:set", sceneId: initialSceneId! });
@@ -280,7 +274,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     async pickUp(placedItemId) {
       const sceneId = getSceneState().sceneId;
       const placed = getPlacedItemsState().items.find((p) => p.id === placedItemId);
-      // El comando busca por id en TODAS las escenas: aqui solo se alcanza lo de la escena activa.
+      // The command searches by id in EVERY scene: here only what is in the active one is within reach.
       if (placed && placed.sceneId === sceneId) {
         runtime.executeCommand({ type: "inventory:pickup", itemId: placed.itemId, placedItemId });
       } else {
@@ -290,8 +284,8 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     },
     async choose(index) {
       if (!getDialogueState().choices.some((c) => c.index === index)) {
-        const available = getDialogueState().choices.map((c) => c.index).join(", ") || "ninguna";
-        throw new Error(`[playthrough] choose(${index}): opcion no disponible (disponibles: ${available})`);
+        const available = getDialogueState().choices.map((c) => c.index).join(", ") || "none";
+        throw new Error(`[playthrough] choose(${index}): choice not available (available: ${available})`);
       }
       runtime.executeCommand({ type: "dialogue:choose", index });
       await settle();
@@ -300,7 +294,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       const { sceneId, scene } = getSceneState();
       const transition = scene.transitions?.find((t) => t.id === transitionId);
       if (!transition) {
-        throw new Error(`[playthrough] goThrough: la escena "${sceneId}" no tiene la transicion "${transitionId}"`);
+        throw new Error(`[playthrough] goThrough: the scene "${sceneId}" has no exit "${transitionId}"`);
       }
       const gate = evaluateTransitionGate(transition, getSceneRuleContext(sceneId));
       if (!gate.allowed) {

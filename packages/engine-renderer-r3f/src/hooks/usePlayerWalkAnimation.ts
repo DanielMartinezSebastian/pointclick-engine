@@ -43,7 +43,7 @@ export function usePlayerWalkAnimation(
     durationMs: number;
   } | null>(null);
 
-  // Aviso de fin/interrupción de caminata (solo notifica; no altera la animación).
+  // Tells when a walk ends or is interrupted (it only notifies; it does not touch the animation).
   const trackedWalkRef = useRef<string | null>(null);
   const completedWalkIdRef = useRef<string | null>(null);
   const abortedByCoreRef = useRef(false);
@@ -64,10 +64,10 @@ export function usePlayerWalkAnimation(
     _onWalkAbortRef.current = onWalkAbort;
   });
 
-  /** Avanza el seguimiento de la caminata y emite el evento que toque, si alguno. */
+  /** Moves the tracking of the walk on and emits the event that is due, if any. */
   const trackWalk = (current: string | null, reached: boolean, endPosition: GameVec3 | null) => {
     const runtime = getGameRuntime();
-    // Escucha los avisos del core para no duplicar `player:stop` (que ya emite walkAborted).
+    // Listens to the notices of the core so as not to duplicate `player:stop` (which already emits walkAborted).
     if (subscriptionRef.current?.runtime !== runtime) {
       subscriptionRef.current?.unsubscribe();
       subscriptionRef.current = runtime
@@ -81,7 +81,7 @@ export function usePlayerWalkAnimation(
         : null;
     }
 
-    // Tras completar, el estado puede verse un instante más: no re-seguir esa misma caminata.
+    // After completing it, the state may still be seen for an instant: do not track that very walk again.
     if (current !== null && current === completedWalkIdRef.current) current = null;
     else if (current !== completedWalkIdRef.current) completedWalkIdRef.current = null;
 
@@ -105,8 +105,8 @@ export function usePlayerWalkAnimation(
   };
 
   useFrame((_, delta) => {
-    // Los efectos pueden estar aplazados por Suspense al cambiar de personaje. El core
-    // ya pudo cancelar el paseo o entrar en otra sala: no completar una ruta de un render viejo.
+    // Effects may be deferred by Suspense on changing character. The core may already have cancelled the walk or entered another room: do not
+    // complete a route of an old render.
     const live = useSceneStore.getState();
     const state = live.playerWalkingState;
 
@@ -175,8 +175,8 @@ export function buildCumulativeDistances(pathPoints: GameVec3[]): number[] {
 }
 
 /**
- * Lo mismo en píxeles del juego sobre la pantalla: cada tramo cuenta por su eje más largo, como se movían los personajes en
- * los juegos de la época, y más cuanto más pequeño se ve quien anda (da pasos más cortos).
+ * The same in pixels of the game on the screen: each stretch counts by its longest axis, as characters moved in the games of the time, and more the
+ * smaller the walker looks (their steps are shorter).
  */
 export function buildPixelDistances(pathPoints: GameVec3[], pixelArt: ScenePixelArt, depthScale?: SceneDepthScale): number[] {
   const { worldToPixel } = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: pixelArt.frame });

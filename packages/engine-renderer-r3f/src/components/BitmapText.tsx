@@ -7,11 +7,11 @@ import { layoutBitmapText, plotBitmapText } from "@pointclick-engine/engine-core
 export interface BitmapTextImage { canvas: HTMLCanvasElement; width: number; height: number; textWidth: number }
 export interface BitmapTextStyle extends BitmapTextOptions {
   color: string;
-  /** Color del borde; `null`, sin él. Por defecto, negro. */
+  /** Colour of the outline; `null`, none. Black by default. */
   edge?: string | null;
 }
 
-/** Pinta un texto con una letra de mapa de bits: un píxel del lienzo por píxel del juego, transparente alrededor. */
+/** Paints a text with a bitmap font: one pixel of the canvas per pixel of the game, transparent around it. */
 export function renderBitmapText(font: BitmapFont, text: string, { color, edge = "#000", align = "left", ...options }: BitmapTextStyle): BitmapTextImage {
   const layout = layoutBitmapText(font, text, options), canvas = document.createElement("canvas"), context = canvas.getContext("2d")!;
   canvas.width = Math.max(1, layout.width);
@@ -25,7 +25,7 @@ export function renderBitmapText(font: BitmapFont, text: string, { color, edge =
   return { canvas, width: canvas.width, height: canvas.height, textWidth: layout.textWidth };
 }
 
-/** Los mismos píxeles como imagen; se rehace solo si cambia algo. */
+/** The same pixels as an image; made again only if something changes. */
 export function useBitmapText(font: BitmapFont | null, text: string, { color, edge, align, max, width }: BitmapTextStyle): { src: string; width: number; height: number } | null {
   return useMemo(() => {
     if (!font || !text) return null;
@@ -35,8 +35,8 @@ export function useBitmapText(font: BitmapFont | null, text: string, { color, ed
 }
 
 /**
- * Un texto con la letra del juego, para la interfaz. Se lee con un lector de pantalla (es su `alt`). `pixel` es lo que mide cada
- * píxel suyo, en CSS: enteros de la pantalla, para que todos los trazos salgan iguales.
+ * A text with the lettering of the game, for the interface. Screen readers read it (it is its `alt`). `pixel` is how big each of its pixels is, in
+ * CSS: whole screen pixels, so that every stroke comes out the same.
  */
 export function BitmapText({ font, text, pixel = ["1px", "1px"], className, style, ...look }: BitmapTextStyle & {
   font: BitmapFont | null; text: string; pixel?: readonly [string, string]; className?: string; style?: CSSProperties;

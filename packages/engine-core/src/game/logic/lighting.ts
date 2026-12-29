@@ -1,23 +1,23 @@
 import type { GameVec3, HexColor, NpcFacing, SceneAmbientLight, SceneLight, LightTarget } from "../types";
 import { evaluateCondition, type ConditionContext } from "../narrative/conditions";
 
-/** Color lineal en [0, 1] por canal. */
+/** Linear colour, in [0, 1] per channel. */
 export type LightColor = [number, number, number];
 
-/** Resultado de `evaluateLight`: tono de la luz y cuanta luz llega al punto. */
+/** Result of `evaluateLight`: hue of the light and how much of it reaches the point. */
 export interface LightSample {
-  /** Tono de la luz que llega: media de los colores ponderada por su aporte. */
+  /** Hue of the light that arrives: average of the colours, weighted by what each gives. */
   color: LightColor;
-  /** Luz total en [0, 1]: 0 es el fondo oscuro, 1 el fondo iluminado. */
+  /** Total light in [0, 1]: 0 is the dark background, 1 the lit one. */
   intensity: number;
 }
 
-/** Apertura por defecto de un `spot` (cono completo, radianes). */
+/** Default angle of a `spot` (the whole cone, radians). */
 export const DEFAULT_SPOT_ANGLE = Math.PI / 3;
-/** Difuminado por defecto del borde de un `spot` (fraccion del semiangulo). */
+/** Default softness of the edge of a `spot` (a fraction of half its angle). */
 export const DEFAULT_SPOT_SOFTNESS = 0.25;
 
-/** `#rgb` o `#rrggbb` a color en [0, 1]; `null` si no es un hexadecimal valido. */
+/** `#rgb` or `#rrggbb` to a colour in [0, 1]; `null` if it is not valid hexadecimal. */
 export function parseHexColor(hex: HexColor): LightColor | null {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return null;
@@ -25,10 +25,10 @@ export function parseHexColor(hex: HexColor): LightColor | null {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as LightColor;
 }
 
-/** Difuminado por defecto de una luz de area: cae a lo largo de todo `radius`. */
+/** Default softness of an area light: it falls off along the whole `radius`. */
 export const DEFAULT_AREA_SOFTNESS = 1;
 
-/** Caida de una luz de area en el desplazamiento (dx, dy, dz) desde su centro (ver `lightContribution`). */
+/** Falloff of an area light at the offset (dx, dy, dz) from its centre (see `lightContribution`). */
 function areaFalloff(light: SceneLight, dx: number, dy: number, dz: number): number {
   const [w, h] = light.size ?? [0, 0];
   const ox = Math.max(Math.abs(dx) - w / 2, 0);
@@ -39,12 +39,12 @@ function areaFalloff(light: SceneLight, dx: number, dy: number, dz: number): num
   return reach > 0 ? smoothstep(reach, 0, d) : 0;
 }
 
-/** Si `light` ilumina a `target` (`SceneLight.affects`, ADR-0020): por defecto, a todo. */
+/** Whether `light` lights `target` (`SceneLight.affects`, ADR-0020): by default, everything. */
 export function lightAffects(light: Pick<SceneLight, "affects">, target: LightTarget): boolean {
   return light.affects?.[target] !== false;
 }
 
-/** Interpolacion de Hermite como la de GLSL: 0 en `edge0`, 1 en `edge1` (admite `edge0 > edge1`). */
+/** Hermite interpolation like GLSL's: 0 at `edge0`, 1 at `edge1` (`edge0 > edge1` is allowed). */
 function smoothstep(edge0: number, edge1: number, x: number): number {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -52,22 +52,22 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Aporte de una luz en `point`, en [0, intensity]. Sin color ni `when` (el llamador filtra).
+ * What a light gives at `point`, in [0, intensity]. Without colour or `when` (the caller filters).
  *
- *   d       = |point - position|
- *   caida   = smoothstep(radius, 0, d)                       (1 en el centro, 0 desde `radius`)
- *   cono    = 1 si `point` o `spot` sin `direction`, o d = 0; si no:
- *             theta = angulo entre `direction` y (point - position)
- *             half  = angle / 2
- *             cono  = smoothstep(half, half * (1 - softness), theta)
- *                     (con softness = 0, borde duro: 1 si theta <= half, si no 0)
- *   aporte  = intensity * caida^hardness * cono              (hardness por defecto 1)
+ * d       = |point - position|
+ * falloff = smoothstep(radius, 0, d)                       (1 at the centre, 0 from `radius`)
+ * cone    = 1 for `point`, for `spot` without `direction`, or if d = 0; if not:
+ * theta = angle between `direction` and (point - position)
+ * half  = angle / 2
+ * cone  = smoothstep(half, half * (1 - softness), theta)
+ * (with softness = 0, a hard edge: 1 if theta <= half, if not 0)
+ * result  = intensity * falloff^hardness * cone            (hardness 1 by default)
  *
- * Luz de area (`area`): un rectangulo vertical de `size = [w, h]` centrado en `position`, sin cono.
- *   ox      = max(|dx| - w/2, 0),  oy = max(|dy| - h/2, 0)   (dx, dy, dz = point - position)
- *   d       = sqrt(ox² + oy² + dz²)                          (0 dentro del rectangulo)
- *   alcance = radius * softness                              (softness por defecto 1)
- *   caida   = 1 si d = 0; si no, smoothstep(alcance, 0, d)  (0 si alcance = 0: borde duro)
+ * Area light (`area`): an upright rectangle of `size = [w, h]` centred on `position`, without a cone.
+ * ox      = max(|dx| - w/2, 0),  oy = max(|dy| - h/2, 0)   (dx, dy, dz = point - position)
+ * d       = sqrt(ox² + oy² + dz²)                          (0 inside the rectangle)
+ * reach   = radius * softness                              (softness 1 by default)
+ * falloff = 1 if d = 0; if not, smoothstep(reach, 0, d)    (0 if reach = 0: a hard edge)
  */
 export function lightContribution(light: SceneLight, point: GameVec3): number {
   const dx = point[0] - light.position[0];
@@ -90,7 +90,7 @@ export function lightContribution(light: SceneLight, point: GameVec3): number {
       const half = (light.angle ?? DEFAULT_SPOT_ANGLE) / 2;
       const softness = Math.min(1, Math.max(0, light.softness ?? DEFAULT_SPOT_SOFTNESS));
       const inner = half * (1 - softness);
-      // softness 0: borde duro (smoothstep no esta definido con los dos bordes iguales).
+      // softness 0: a hard edge (smoothstep is not defined with both edges the same).
       cone = inner === half ? (theta <= half ? 1 : 0) : smoothstep(half, inner, theta);
     }
   }
@@ -98,25 +98,23 @@ export function lightContribution(light: SceneLight, point: GameVec3): number {
 }
 
 /**
- * Luz que llega a `point` (coordenadas de mundo; para un sprite, sus pies). Funcion de
- * referencia de ADR-0012: un renderer debe reimplementarla igual.
+ * Light that reaches `point` (world coordinates; for a sprite, its feet). Reference function of ADR-0012: a renderer has to do exactly this.
  *
- *   a_i       = lightContribution(light_i, point)              (ver arriba)
- *   total     = ambient.intensity + sum(a_i)
- *   intensity = min(1, total)
- *   color     = (ambient.color * ambient.intensity + sum(color_i * a_i)) / total
- *               (si total = 0, ambient.color)
+ * a_i       = lightContribution(light_i, point)              (see above)
+ * total     = ambient.intensity + sum(a_i)
+ * intensity = min(1, total)
+ * color     = (ambient.color * ambient.intensity + sum(color_i * a_i)) / total
+ * (if total = 0, ambient.color)
  *
- * Composicion de referencia: `pixel = mix(dark, lit * color, clamp(intensity + emisivo, 0, 1))`.
- * `lights` ya viene filtrada por su `when` (ver `selectActiveLights`). Un color no valido cuenta
- * como blanco. Un punto del mundo es interior (ADR-0016): no cuentan las luces con `groups` que no
- * incluyen `"background"`.
+ * Reference composition: `pixel = mix(dark, lit * color, clamp(intensity + emissive, 0, 1))`. `lights` is already filtered by `when` (see
+ * `selectActiveLights`). An invalid colour counts as white. A point of the world is indoors (ADR-0016): lights with `groups` that do not include
+ * `"background"` do not count.
  */
 export function evaluateLight(
   lights: readonly SceneLight[],
   point: GameVec3,
   ambient: SceneAmbientLight,
-  /** Cuánta luz de cada fuente llega (0..1): las sombras de los planos (ADR-0017). Sin ella, toda. */
+  /** How much of each light arrives (0..1): the shadows of the planes (ADR-0017). Without it, all of it. */
   transmission?: (light: SceneLight) => number,
 ): LightSample {
   const ambientColor = parseHexColor(ambient.color) ?? [1, 1, 1];
@@ -144,7 +142,7 @@ export function evaluateLight(
   };
 }
 
-/** Duracion de cada paso del ruido del parpadeo, en ms. */
+/** Length of each step of the flicker noise, in ms. */
 export const FLICKER_STEP_MS = 90;
 
 const hash01 = (n: number) => {
@@ -153,14 +151,13 @@ const hash01 = (n: number) => {
 };
 
 /**
- * Factor de intensidad de una luz que parpadea, en `[1 - amount, 1]`, en el instante `timeMs`.
- * Ruido de valor determinista (mismo `timeMs`, mismo resultado), sin estado:
+ * Intensity factor of a flickering light, in `[1 - amount, 1]`, at `timeMs`. Deterministic, stateless value noise:
  *
- *   k = floor(timeMs / FLICKER_STEP_MS),  f = fraccion,  s = f * f * (3 - 2 * f)
- *   ruido  = mix(hash(k), hash(k + 1), s),  hash(n) = fract(sin(n * 12.9898) * 43758.5453)
- *   factor = 1 - amount * ruido
+ * k = floor(timeMs / FLICKER_STEP_MS),  f = fraction,  s = f * f * (3 - 2 * f)
+ * noise  = mix(hash(k), hash(k + 1), s),  hash(n) = fract(sin(n * 12.9898) * 43758.5453)
+ * factor = 1 - amount * noise
  *
- * El tiempo lo da quien llama (un `ClockPort`), asi que los tests no dependen del reloj real.
+ * The caller gives the time (a `ClockPort`), so tests do not depend on the real clock.
  */
 export function flickerFactor(amount: number | undefined, timeMs: number): number {
   const a = Math.min(1, Math.max(0, amount ?? 0));
@@ -173,7 +170,7 @@ export function flickerFactor(amount: number | undefined, timeMs: number): numbe
   return 1 - a * noise;
 }
 
-/** Luces encendidas: las que cumplen su `when` en `ctx` (sin `when`, siempre), en orden. */
+/** Lights that are on: those whose `when` holds in `ctx` (without `when`, always), in order. */
 export function selectActiveLights(
   lights: readonly SceneLight[] | undefined,
   ctx: ConditionContext,
@@ -182,8 +179,7 @@ export function selectActiveLights(
 }
 
 /**
- * Direccion de mundo hacia la que mira el sprite: norte se aleja de la camara (-z),
- * sur se acerca (+z), este es +x y oeste -x. Para orientar la luz del jugador.
+ * World direction the sprite faces: north goes away from the camera (-z), south comes closer (+z), east is +x and west -x. To aim the player's light.
  */
 export function facingToDirection(facing: NpcFacing): GameVec3 {
   switch (facing) {

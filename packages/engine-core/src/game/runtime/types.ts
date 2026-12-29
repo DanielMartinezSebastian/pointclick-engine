@@ -33,7 +33,7 @@ import type { DialogueDefinition } from "../narrative/dialogueTypes";
 import type { ClockPort } from "../../ports/clock";
 import type { useSceneStore, KeyValueStoragePort } from "../state";
 
-/** Configuración de escena registrable via API pública. */
+/** A scene, as the public API registers it. */
 export type GameSceneConfig = {
   id: string;
   label: string;
@@ -42,50 +42,49 @@ export type GameSceneConfig = {
   ground: GameSceneGround;
   walls: GameSceneWall[];
   interactions: GameSceneInteractionFull[];
-  /** Zonas de transición declarativas (se conservan al registrar la escena). */
+  /** Declarative exits. */
   transitions?: GameSceneTransition[];
   music?: SceneMusicConfig;
-  /** Hotspots con verbos narrativos (se conservan al registrar la escena). */
+  /** Hotspots with narrative verbs. */
   hotspots?: GameSceneHotspot[];
-  /** NPCs (se conservan y se proyectan a hotspots al registrar la escena). */
+  /** NPCs. They also become hotspots when the scene is registered. */
   npcs?: GameSceneNpc[];
-  /** Items iniciales declarativos (se conservan al registrar la escena). */
+  /** Items that are there from the start. */
   initialItems?: SceneInitialItem[];
-  /** Ramas de entrada declarativas (se conservan al registrar la escena). */
+  /** Branches that run on entering. */
   onEnter?: Branch[];
   /**
-   * Ramas al salir hacia otra escena: poner marcas, recoger algo. Corre a la vez que se entra en la nueva, así que no es sitio para hablar
-   * ni andar. No corre al cargar una partida.
+   * Branches that run on leaving for another scene: setting flags, picking something up. They run while the new one is being entered, so this is no
+   * place to talk or walk. They do not run when a game is loaded.
    */
   onLeave?: Branch[];
-  /** Capas condicionales sobre el fondo (se conservan al registrar la escena). */
+  /** Conditional layers over the background. */
   overlays?: SceneOverlay[];
-  /** Luz de la escena (se conserva al registrar la escena). */
+  /** Light of the scene. */
   lighting?: SceneLighting;
-  /** Efectos de camara (se conservan al registrar la escena). */
+  /** Camera effects. */
   camera?: SceneCameraConfig;
-  /** Escala de los personajes por profundidad (se conserva al registrar la escena). */
+  /** Size of the characters by depth. */
   depthScale?: SceneDepthScale;
-  /** Planos de escena (se conservan al registrar la escena). */
+  /** Planes of the scene. */
   planes?: ScenePlane[];
-  /** Objetos animados (se conservan al registrar la escena). */
+  /** Animated objects. */
   sprites?: SceneSprite[];
-  /** Arte de píxel (se conserva al registrar la escena). */
+  /** Pixel art. */
   pixelArt?: ScenePixelArt;
   /**
-   * Escenas del mismo dibujo (una sala con dos niveles separados, por ejemplo): pasar de una a otra con el mismo grupo
-   * no baja la cortina de fundido. Sin él, cada cambio de escena la baja.
+   * Scenes that share a drawing (a room with two separate levels, for example): going from one to another in the same group does not lower the
+   * curtain. Without it, every change of scene does.
    */
   curtainGroup?: string;
   /**
-   * Qué hotspot recibe un clic cuando varios se solapan. "nearest" (por defecto): el más cercano a la cámara.
-   * "listOrder": el primero de `hotspots`, como las listas de ratón de las aventuras clásicas en 2D, donde las cajas
-   * son coplanares y la profundidad no decide nada.
+   * Which hotspot takes a click when several overlap. "nearest" (the default): the closest to the camera. "listOrder": the first of `hotspots`, like
+   * the mouse lists of classic 2D adventures, whose boxes are coplanar and depth decides nothing.
    */
   hotspotPick?: "nearest" | "listOrder";
-  /** Atmosfera por grupo de planos (se conserva al registrar la escena). */
+  /** Atmosphere by group of planes. */
   atmosphere?: SceneAtmosphere[];
-  /** Clima de pantalla (se conserva al registrar la escena). */
+  /** Screen weather. */
   weather?: SceneWeather[];
 };
 
@@ -111,16 +110,16 @@ export type GameItemRule = {
   dropSoundUrl?: string;
 };
 
-/** Un personaje jugable: quién es y, la primera vez que se le maneja, dónde está y qué lleva. */
+/** A playable character: who they are and, the first time they are played, where they are and what they carry. */
 export type GamePlayerConfig = {
-  /** Su aspecto es el de `characters[id]` en el visor. */
+  /** What they look like is `characters[id]` in the viewport. */
   id: string;
   sceneId?: string;
   position?: GameVec3;
   items?: string[];
 };
 
-/** Configuración de ítem registrable via API pública. */
+/** An item, as the public API registers it. */
 export type GameItemConfig = {
   id: string;
   name: string;
@@ -130,23 +129,23 @@ export type GameItemConfig = {
   dropSoundUrl?: string;
   interactionRules: Record<string, GameItemRule>;
   defaultRule: GameItemRule;
-  /** Ramas condicionales para combinar este ítem con otro por id. */
+  /** Conditional branches to combine this item with another one, by id. */
   combine?: Record<string, Branch[]>;
-  /** Ramas al usar el ítem desde el inventario (`inventory:use`). */
+  /** Branches for using the item from the inventory (`inventory:use`). */
   use?: Branch[];
-  /** Otros verbos sobre el ítem en el inventario (`inventory:interact`): mirarlo, abrirlo. */
+  /** Other verbs on the item in the inventory (`inventory:interact`): looking at it, opening it. */
   verbs?: Partial<Record<Verb, Branch[]>>;
 };
 
-/** Regla de texto/diálogo registrable via API pública. */
+/** A rule of text, as the public API registers it. */
 export type GameRuleConfig = {
   key: string;
   phrases: string[];
-  /** La grabación de cada frase, en el mismo orden. Sin ella, la que diga `act.say` o, si no, la clave. */
+  /** The recording of each phrase, in the same order. Without it, the one `act.say` names or, failing that, the key. */
   voices?: string[];
 };
 
-/** Eventos de runtime (legacy — mantenidos por backwards compat). */
+/** Runtime events (legacy, kept for backwards compatibility). */
 export type GameRuntimeEvent =
   | {
       type: "onMove";
@@ -161,45 +160,42 @@ export type GameRuntimeEventHandler = (event: GameRuntimeEvent) => void;
 
 export type ScriptHandler = (args: unknown) => void | Promise<void>;
 
-/** Handle de runtime devuelto por createGameRuntime. */
+/** What createGameRuntime returns. */
 export type GameRuntime = {
-  /** El ámbito de este juego: sus almacenes y registros (`useSceneStore.in(scope)`). */
+  /** The scope of this game: its stores and registries (`useSceneStore.in(scope)`). */
   readonly scope: GameScope;
   /**
-   * Ejecuta `fn` en el ámbito de este juego: dentro, `getWorldState()`, `registerDictionary()`… son los suyos. Hace falta con varios juegos en
-   * la página, fuera del visor y tras un `await` propio.
+   * Runs `fn` in the scope of this game: inside, `getWorldState()`, `registerDictionary()`… are its own. Needed with several games on the page,
+   * outside the viewport and after an `await` of yours.
    */
   inside<T>(fn: () => T): T;
   getScenes: () => Record<string, GameSceneConfig>;
   getItems: () => Record<string, GameItemConfig>;
   getRules: () => Record<string, GameRuleConfig>;
   getDialogues: () => Record<string, DialogueDefinition>;
-  /** Luz que lleva el jugador (`GameRuntimeConfig.playerLight`), o `undefined` si no hay. */
+  /** The light the player carries (`GameRuntimeConfig.playerLight`), or `undefined`. */
   getPlayerLight: () => PlayerLight | undefined;
-  /** Reloj de la partida (sobre `GameRuntimeConfig.clock`, por defecto `systemClock`): se detiene en la pausa. */
+  /** The clock of the game (over `GameRuntimeConfig.clock`, `systemClock` by default): it stops with the pause. */
   getClock: () => ClockPort;
-  /**
-   * Envía un comando al motor. Sync, fire-and-forget.
-   * Comandos sin executor registrado loguean warn y no hacen nada.
-   */
+  /** Sends a command to the engine. Sync, fire-and-forget. One without an executor logs a warning and does nothing. */
   executeCommand: (cmd: GameCommand) => void;
-  /** Suscribe a un tipo de evento. Devuelve unsubscribe. */
+  /** Subscribes to a type of event. Returns unsubscribe. */
   on: <T extends GameEventType>(type: T, handler: GameEventHandler<T>) => () => void;
-  /** Emite un evento al bus del runtime. */
+  /** Emits an event on the bus of the runtime. */
   emit: (event: GameEvent) => void;
-  /** Ejecuta un guion narrativo (cola FIFO; `interrupt` cancela el actual y vacía la cola). */
+  /** Runs a narrative script (a FIFO queue; `interrupt` cancels the current one and empties the queue). */
   runScript: (script: Script, opts?: { interrupt?: boolean; lane?: string }) => ScriptRun;
-  /** Registra un manejador para la acción `call`. Devuelve la función que lo quita. */
+  /** Registers a handler for the action `call`. Returns the function that removes it. */
   registerHandler: (name: string, fn: ScriptHandler) => () => void;
   /**
-   * Detiene la partida: su reloj (esperas de los guiones, paseos y rutinas de los NPCs, también fuera de la escena) y,
-   * con el renderer, la física y las animaciones. Se puede guardar en pausa. Emite `game:paused`.
+   * Stops the game: its clock (the waits of the scripts, the walks and rounds of the NPCs, off-screen too) and, with the renderer, physics and
+   * animations. It can be saved while paused. Emits `game:paused`.
    */
   pause: () => void;
-  /** Sigue donde estaba, sin contar el tiempo detenido. Emite `game:resumed`. */
+  /** Goes on where it was, without counting the time it was stopped. Emits `game:resumed`. */
   resume: () => void;
   isPaused: () => boolean;
-  /** Libera el bus, los comandos y desactiva las emisiones del store. */
+  /** Lets go of the bus and the commands, and stops the emissions of the store. */
   dispose: () => void;
 };
 
@@ -216,13 +212,13 @@ export type GameActions = {
   requestRespawn: SceneStoreSnapshot["requestRespawn"];
 };
 
-/** Adapter para conectar el engine con la UI de inventario del host. */
+/** Adapter that connects the engine to the host's inventory. */
 export interface InventoryUIAdapter {
   toggle(): void;
   isOpen(): boolean;
 }
 
-/** Adapter para conectar el engine con el sistema de diálogos del host. */
+/** Adapter that connects the engine to the host's dialogue system. */
 export interface DialogUIAdapter {
   show(text: string, dialogKey?: string, speaker?: string): void;
   hide(): void;
@@ -230,44 +226,43 @@ export interface DialogUIAdapter {
 
 export type GameRuntimeConfig = {
   /**
-   * Con su propio estado, para tener varios juegos en una página. Por defecto no: comparte el común, que es el que leen los almacenes sin más
-   * (`useSceneStore`…) fuera de un visor.
+   * With its own state, to have several games on a page. Off by default: it shares the common one, which is what the stores read by themselves
+   * (`useSceneStore`…) outside a viewport.
    */
   isolated?: boolean;
   scenes?: GameSceneConfig[];
   items?: GameItemConfig[];
   rules?: GameRuleConfig[];
-  /** Arboles de dialogo (conversaciones); se registran igual que escenas e items. */
+  /** Dialogue trees (conversations), registered like scenes and items. */
   dialogues?: DialogueDefinition[];
-  /** Los personajes jugables, si hay más de uno (`act.playAs`). Se empieza con el primero. */
+  /** The playable characters, if there is more than one (`act.playAs`). The first one starts. */
   players?: readonly GamePlayerConfig[];
-  /** Los verbos del juego, por preferencia. Por defecto, hablar, usar y mirar (`DEFAULT_VERBS`). */
+  /** The verbs of the game, by preference. By default, talk, use and look (`DEFAULT_VERBS`). */
   verbs?: readonly GameVerb[];
-  /** Adapter de UI para inventory. Si no se pasa, inventory:toggle usa el store del core (useInventoryUiStore). */
+  /** UI adapter for the inventory. Without it, inventory:toggle uses the store of the core (useInventoryUiStore). */
   inventoryAdapter?: InventoryUIAdapter;
-  /** Adapter de UI para diálogos. Si no se pasa, dialog:trigger/dismiss usan el store del core (useDialogStore) y emiten el evento. */
+  /** UI adapter for dialogue. Without it, dialog:trigger/dismiss use the store of the core (useDialogStore) and emit the event. */
   dialogAdapter?: DialogUIAdapter;
-  /** Almacenamiento para game:save / game:load / game:reset. Sin él esos comandos solo avisan. */
+  /** Storage for game:save / game:load / game:reset. Without it those commands only warn. */
   storage?: KeyValueStoragePort;
-  /** Clave de guardado dentro de `storage` (por defecto `pointclick-save`). */
+  /** Key inside `storage` (`pointclick-save` by default). */
   saveKey?: string;
-  /** Reloj para esperas del secuenciador (por defecto `systemClock`). */
+  /** Clock for the waits of the sequencer (`systemClock` by default). */
   clock?: ClockPort;
-  /** Si true, `walkTo` de un guion teletransporta y emite `player:walkCompleted` (headless). */
+  /** If true, the `walkTo` of a script teleports and emits `player:walkCompleted` (headless). */
   instantWalk?: boolean;
-  /** Azar de los guiones (`setRandom`), en [0, 1); por defecto `Math.random`. */
+  /** Chance for the scripts (`setRandom`), in [0, 1); `Math.random` by default. */
   random?: () => number;
   /**
-   * Validacion del contenido al crear el runtime (`validateContent`).
-   * `true`: avisa por consola con un unico `console.warn` agrupado. `"throw"`: lanza si hay
-   * errores (los avisos van a consola). `false`: no valida. Sin valor: como `true` solo cuando
-   * `NODE_ENV === "development"`, y nada en test o produccion.
+   * Checks the content when the runtime is created (`validateContent`).
+   * `true`: a single grouped `console.warn`. `"throw"`: throws if there are errors (warnings go to the console). `false`: no check. Without a value:
+   * like `true` only when `NODE_ENV === "development"`, and nothing in tests or production.
    */
   validate?: boolean | "throw";
-  /** Claves de dialogo conocidas, para que la validacion compruebe `say`, `line`, `text` y `label`. */
+  /** Known text keys, so that the check covers `say`, `line`, `text` and `label`. */
   dialogKeys?: ReadonlySet<string>;
-  /** Nombres de manejadores `call` que el host registra, para que la validacion los compruebe. */
+  /** Names of the `call` handlers the host registers, so that the check covers them. */
   handlerNames?: ReadonlySet<string>;
-  /** Luz que lleva el jugador (p. ej. una linterna), con `when` para encenderla. */
+  /** The light the player carries (a flashlight, for example), with `when` to switch it on. */
   playerLight?: PlayerLight;
 };

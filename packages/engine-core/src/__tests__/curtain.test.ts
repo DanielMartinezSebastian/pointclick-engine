@@ -3,7 +3,7 @@ import { act, getSceneState, registerScene, type Action } from "../index";
 import { getCurtainState } from "../advanced";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
-const ROOM = "sala-nueva";
+const ROOM = "new-room";
 let h: Harness;
 beforeEach(() => {
   resetStores();
@@ -12,16 +12,16 @@ beforeEach(() => {
 });
 afterEach(() => { getCurtainState().attach(false); getCurtainState().open(); h.rt.dispose(); resetStores(); });
 const run = (script: Action[], lane?: string) => h.rt.runScript(script, lane ? { lane } : undefined);
-/** El renderer ha terminado de moverlo. */
+/** The renderer has finished moving it. */
 const painted = async () => { getCurtainState().settle(); await flush(); };
 
-describe("telón entre escenas", () => {
-  it("sin renderer no espera a nadie", async () => {
+describe("curtain between scenes", () => {
+  it("without a renderer it waits for nobody", async () => {
     expect(await run([act.changeScene(ROOM, undefined, { transition: "fade" })]).done).toBe("finished");
     expect([getSceneState().sceneId, getCurtainState().phase]).toEqual([ROOM, "open"]);
   });
 
-  it("cambia de sala con el telón cerrado, y el guion sigue cuando se ha abierto", async () => {
+  it("changes room with the curtain closed, and the script goes on once it has opened", async () => {
     getCurtainState().attach(true);
     const before = getSceneState().sceneId, script = run([act.changeScene(ROOM, undefined, { transition: "cut" })]);
     let over = false;
@@ -34,9 +34,9 @@ describe("telón entre escenas", () => {
     expect([getCurtainState().phase, over]).toEqual(["open", true]);
   });
 
-  it("tapar y destapar por separado deja vestir la escena detrás", async () => {
+  it("covering and uncovering apart lets the scene be dressed behind", async () => {
     getCurtainState().attach(true);
-    const script = run([act.cover("fade", 200), act.changeScene(ROOM), act.setFlag("vestida"), act.uncover()]);
+    const script = run([act.cover("fade", 200), act.changeScene(ROOM), act.setFlag("dressed"), act.uncover()]);
     await flush();
     expect([getCurtainState().phase, getCurtainState().ms]).toEqual(["closing", 200]);
     await painted();
@@ -45,9 +45,9 @@ describe("telón entre escenas", () => {
     expect(await script.done).toBe("finished");
   });
 
-  it("si se cancela el guion que lo cerró, se abre solo; si se cancela otro, no", async () => {
+  it("if the script that closed it is cancelled, it opens by itself; if another one is, it does not", async () => {
     getCurtainState().attach(true);
-    const owner = run([act.cover("fade"), act.wait(5000), act.uncover()]), other = run([act.wait(5000)], "otro");
+    const owner = run([act.cover("fade"), act.wait(5000), act.uncover()]), other = run([act.wait(5000)], "other");
     await flush();
     await painted();
     other.cancel();

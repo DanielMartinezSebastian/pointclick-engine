@@ -40,12 +40,12 @@ describe("held fill light", () => {
   });
 });
 
-describe("direccion por clip", () => {
-  it("el clip de caminar fija la direccion; en reposo se conserva la ultima", () => {
+describe("direction by clip", () => {
+  it("the walking clip sets the direction; at rest the last one is kept", () => {
     expect(facingFromAction("east", "south")).toBe("east");
     expect(facingFromAction("idle", "west")).toBe("west");
   });
-  it("angulos: sur 0, este π/2, norte π, oeste -π/2; empieza mirando al sur", () => {
+  it("angles: south 0, east π/2, north π, west -π/2; it starts facing south", () => {
     expect(directionAngle([0, 0, 1])).toBeCloseTo(0);
     expect(directionAngle([1, 0, 0])).toBeCloseTo(Math.PI / 2);
     expect(Math.abs(directionAngle([0, 0, -1]))).toBeCloseTo(Math.PI);
@@ -54,25 +54,25 @@ describe("direccion por clip", () => {
   });
 });
 
-describe("turnToward (suavizado del giro)", () => {
-  it("en TURN_DURATION_MS recorre el 95 % del giro, no de golpe", () => {
+describe("turnToward (smoothing of the turn)", () => {
+  it("in TURN_DURATION_MS it does 95% of the turn, not all at once", () => {
     const half = turnToward(0, Math.PI / 2, TURN_DURATION_MS / 3);
     expect(half).toBeGreaterThan(0);
     expect(half).toBeLessThan(Math.PI / 2 * 0.7);
     expect(turnToward(0, Math.PI / 2, TURN_DURATION_MS)).toBeCloseTo((Math.PI / 2) * 0.95, 2);
   });
-  it("gira por el camino corto (de 170 a -170 grados pasa por 180)", () => {
+  it("turns the short way (from 170 to -170 degrees it goes through 180)", () => {
     const from = (170 * Math.PI) / 180;
     const next = turnToward(from, (-170 * Math.PI) / 180, 1000);
     expect(next).toBeGreaterThan(from);
   });
-  it("con dt 0 no se mueve", () => {
+  it("with dt 0 it does not move", () => {
     expect(turnToward(0.3, 2, 0)).toBe(0.3);
   });
 });
 
 describe("playerLightToSceneLight", () => {
-  it("en el cuerpo mas el offset, apuntando segun el angulo, sin offset ni flicker", () => {
+  it("at the body plus the offset, pointing by the angle, without offset or flicker", () => {
     const light = playerLightToSceneLight(torch, [2, -1, 10], Math.PI / 2, 0);
     expect(light.position).toEqual([2, -0.5, 10]);
     expect(light.direction![0]).toBeCloseTo(1);
@@ -80,7 +80,7 @@ describe("playerLightToSceneLight", () => {
     expect(light.intensity).toBe(1);
     expect("offset" in light || "flicker" in light).toBe(false);
   });
-  it("parpadeo con reloj falso: determinista y dentro de [1 - flicker, 1]", () => {
+  it("flicker with a fake clock: deterministic and within [1 - flicker, 1]", () => {
     const clock = new HeadlessClock();
     const flicky = { ...torch, flicker: 0.3 };
     const seen: number[] = [];
@@ -97,19 +97,19 @@ describe("playerLightToSceneLight", () => {
   });
 });
 
-describe("collectLights y tinte con la luz del jugador", () => {
+describe("collectLights and the tint with the player's light", () => {
   const lighting: SceneLighting = {
     ambient: { color: "#000000", intensity: 0 },
     lights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ({ id: `l${i}`, kind: "point" as const, position: [100, 0, 0] as [number, number, number], color: "#fff", intensity: 1, radius: 1 })),
   };
-  it("la del jugador va primero y cuenta para el nivel de calidad", () => {
+  it("the player's goes first and counts towards the quality level", () => {
     const player = playerLightToSceneLight(torch, [0, 0, 0], 0, 0);
     const lights = collectLights(lighting, ctx, "low", player);
-    // Calidad baja: 8 plazas. La linterna ocupa una y deja 7 a la escena.
+    // Low quality: 8 places. The flashlight takes one and leaves 7 for the scene.
     expect(lights.map((l) => l.id)).toEqual(["torch", "l1", "l2", "l3", "l4", "l5", "l6", "l7"]);
     expect(collectLights(lighting, ctx, "low", null).map((l) => l.id)).toEqual(["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"]);
   });
-  it("aplica el perfil de cada luz en timeMs; sin perfil devuelve la misma luz", () => {
+  it("applies the profile of each light at timeMs; without a profile it returns the same light", () => {
     const withFlame: SceneLighting = {
       ...lighting,
       lights: [{ ...lighting.lights![0]!, profile: "flame" }, lighting.lights![1]!],
@@ -118,8 +118,8 @@ describe("collectLights y tinte con la luz del jugador", () => {
     expect(flame).toEqual(applyLightProfile(withFlame.lights![0]!, 777));
     expect(plain).toBe(withFlame.lights![1]);
   });
-  it("tiñe lo que tiene delante (un NPC al sur) y no lo que tiene detras", () => {
-    const player = playerLightToSceneLight({ ...torch, offset: [0, 0, 0] }, [0, 0, 0], 0, 0); // mira al sur (+z)
+  it("tints what is in front (an NPC to the south) and not what is behind", () => {
+    const player = playerLightToSceneLight({ ...torch, offset: [0, 0, 0] }, [0, 0, 0], 0, 0); // facing south (+z)
     setActivePlayerLight(player);
     expect(getActivePlayerLight()).toBe(player);
     const ahead = spriteTintAt(lighting, [0, 0, 3], ctx, "medium", player)!;

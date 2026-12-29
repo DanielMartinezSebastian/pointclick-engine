@@ -1,12 +1,12 @@
 "use client";
-// Los ajustes que tiene todo juego, sobre `createGameSettings`: sonido, idioma y subtítulos. Traen sus rótulos en siete idiomas; el resto del panel
-// (y su orden) lo pone el juego.
+// The settings every game has, over `createGameSettings`: sound, language and subtitles. They bring their labels in seven languages; the rest of the
+// panel (and its order) is up to the game.
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { GameSettings } from "@pointclick-engine/engine-core";
 import { MenuButton, MenuChoice, MenuPanel, MenuSelect, MenuSlider, MenuToggle } from "./GameMenu";
 import { settingsTexts, type SettingsTexts } from "./settingsTexts";
 
-/** Cualquiera: aquí solo se toca lo común. */
+/** Any: only what is common is touched here. */
 type AnySettings = Pick<GameSettings, "volumes" | "subscribe"> & {
   readonly languages: readonly { id: string; label: string }[]; readonly defaults: { subtitles: boolean };
   get(): { subtitles: boolean }; set(change: { language?: string; subtitles?: boolean }): void; language(): string; reset(): void;
@@ -18,19 +18,19 @@ const useTexts = (settings: AnySettings, own?: Partial<SettingsTexts>): Settings
 export type SoundKind = "master" | "music" | "effects" | "voices";
 export interface SettingsPartProps {
   settings: AnySettings;
-  /** Rótulos propios, en vez de los de serie. */
+  /** Labels of your own, instead of the built-in ones. */
   texts?: Partial<SettingsTexts>;
 }
 
-/** Un control por volumen y «silenciar todo». */
+/** A slider per volume, and "mute everything". */
 export function SoundSettings({ settings, texts, show = ["master", "music", "effects", "voices"], extra }: SettingsPartProps & {
-  /** Los que tiene este juego, en orden. */
+  /** Those this game has, in order. */
   show?: readonly SoundKind[];
-  /** Entre los volúmenes y «silenciar todo». */
+  /** Between the volumes and "mute everything". */
   extra?: ReactNode;
 }) {
   const t = useTexts(settings, texts), now = useVolumes(settings), { volumes } = settings;
-  // Lo silenciado aparte se ve a cero; al mover su control, suena.
+  // What has been muted on its own is seen at zero; moving its slider brings the sound back.
   const rows: Record<SoundKind, [string, number, (value: number) => void]> = {
     master: [t.master, now.masterVolume, volumes.setMasterVolume],
     music: [t.music, now.musicMuted ? 0 : now.musicVolume, (value) => { volumes.setMusicMuted(false); volumes.setMusicVolume(value); }],
@@ -46,7 +46,7 @@ export function SoundSettings({ settings, texts, show = ["master", "music", "eff
   );
 }
 
-/** El idioma, si hay más de uno: hasta tres, a la vista; más, con flechas. */
+/** The language, if there is more than one: up to three, in sight; more, with arrows. */
 export function LanguageSetting({ settings, texts }: SettingsPartProps) {
   const t = useTexts(settings, texts), language = useLanguage(settings), options = settings.languages.map(({ id, label }) => ({ id, label }));
   if (options.length < 2) return null;
@@ -59,12 +59,12 @@ export function SubtitlesSetting({ settings, texts }: SettingsPartProps) {
   return <MenuToggle label={t.subtitles} value={subtitles} onChange={(on) => settings.set({ subtitles: on })} />;
 }
 
-/** El panel entero, para un juego que no necesita más: idioma, sonido, lo suyo (`children`) y restablecer. */
+/** The whole panel, for a game that needs no more: language, sound, its own (`children`) and reset. */
 export function SettingsPanel({ settings, texts, show, onBack, title, subtitles = false, children }: SettingsPartProps & {
   show?: readonly SoundKind[]; onBack: () => void; title?: string;
-  /** Con voces, si se ve también por escrito. */
+  /** With voices, whether it is also seen in writing. */
   subtitles?: boolean;
-  /** Los ajustes propios del juego. */
+  /** The game's own settings. */
   children?: ReactNode;
 }) {
   const t = useTexts(settings, texts);

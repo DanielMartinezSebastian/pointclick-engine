@@ -17,10 +17,10 @@ import { SceneOverlayPlanes } from "./SceneOverlays";
 import { ScenePlaneMeshes } from "./ScenePlanes";
 import { SceneSpriteMeshes } from "./SceneSprites";
 
-/** Vector de trabajo para la dirección de la cámara (sin reservar memoria por frame). */
+/** Working vector for the direction of the camera (without allocating on every frame). */
 const VIEW_DIR = new Vector3();
 
-/** Precarga el fondo de una escena en el caché del navegador. */
+/** Loads the background of a scene into the browser's cache ahead of time. */
 export function preloadSceneBackground(url: string): void {
   if (typeof window === "undefined" || !url) return;
   const img = new window.Image();
@@ -34,7 +34,7 @@ export function SceneBackgroundPlane({
 }: {
   url: string | null | undefined;
   onReady?: () => void;
-  /** Cuantas luces de la escena se pintan (solo si la escena tiene `lighting`). */
+  /** How many lights of the scene are painted (only if the scene has `lighting`). */
   lightingQuality?: LightingQuality;
 }) {
   const [texture, setTexture] = useState<import("three").Texture | null>(null);
@@ -61,7 +61,7 @@ export function SceneBackgroundPlane({
         }
 
         loadedTexture = tex;
-        // Arte de píxel: sin suavizado ni mipmaps (a cualquier tamaño en pantalla, píxeles nítidos).
+        // Pixel art: no smoothing or mipmaps (sharp pixels at any size on the screen).
         if (useSceneStore.getState().scene.pixelArt) {
           tex.magFilter = tex.minFilter = NearestFilter;
           tex.generateMipmaps = false;
@@ -97,8 +97,7 @@ export function SceneBackgroundPlane({
   const groundCenterX = groundCenterXRef.current;
   const width = height * aspect;
 
-  // Con `lighting` o con foco por capas, el fondo (y sus capas) pasan al material con luz y
-  // desenfoque; sin ninguno de los dos, el de siempre.
+  // With `lighting` or layered focus, the background (and its layers) go through the lit, blurring material; with neither, the usual one.
   const { lighting, shared, dark, emissive } = useBackgroundLighting(lightingQuality, {
     width,
     height,
@@ -115,7 +114,7 @@ export function SceneBackgroundPlane({
             dark: lighting ? dark : null,
             emissive: lighting ? emissive : null,
             blur: focusActive,
-            // El suelo del fondo recibe las sombras de los planos (ADR-0017).
+            // The floor of the background receives the shadows of the planes (ADR-0017).
             shadows: lighting ? shadows : 0,
           })
         : null,
@@ -136,8 +135,8 @@ export function SceneBackgroundPlane({
     if (!meshRef.current) return;
     const dir = camera.getWorldDirection(VIEW_DIR);
     const distance = 10;
-    // Fijo en el mundo frente a la camara en reposo: si la camara se desplaza (seguimiento), el
-    // fondo se mueve en pantalla igual que el suelo jugable y no se descoloca.
+    // Fixed in the world, facing the camera at rest: if the camera moves (following), the background moves on the screen like the playable floor and
+    // stays in place.
     meshRef.current.position.set(...CAMERA_POSITION).addScaledVector(dir, distance);
     meshRef.current.position.x = groundCenterX;
     meshRef.current.quaternion.copy(camera.quaternion);

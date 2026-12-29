@@ -5,22 +5,22 @@ import { orphanedSpriteRequests, releaseHiddenSprites } from "../scene/spriteLog
 
 describe("orphanedSpriteRequests", () => {
   const requests = {
-    "knob-idle": { seq: 3, done: false }, // oculto por `when`
-    laser: { seq: 4, done: false }, // de la sala anterior
-    cupboard: { seq: 5, done: false }, // visible: lo termina el renderer
+    "knob-idle": { seq: 3, done: false }, // hidden by `when`
+    laser: { seq: 4, done: false }, // of the previous room
+    cupboard: { seq: 5, done: false }, // visible: the renderer finishes it
     door: { seq: 1, done: true },
-    player: { seq: 6, done: false }, // no es un sprite de escena
+    player: { seq: 6, done: false }, // not a scene sprite
   };
-  it("da por terminadas solo las peticiones pendientes de sprites conocidos que no se dibujan", () => {
+  it("takes as finished only the pending requests of known sprites that are not drawn", () => {
     expect(orphanedSpriteRequests(requests, new Set(["knob-idle", "laser", "cupboard", "door"]), new Set(["cupboard"])))
       .toEqual([["knob-idle", 3], ["laser", 4]]);
   });
-  it("sin sprites ocultos no toca nada", () => {
+  it("without hidden sprites it touches nothing", () => {
     expect(orphanedSpriteRequests(requests, new Set(["cupboard"]), new Set(["cupboard"]))).toEqual([]);
   });
 });
 
-it("un sprite que se muestra y se anima en el mismo paso conserva su animación", () => {
+it("a sprite that is shown and animated in the same step keeps its animation", () => {
   const scene = getSceneState().scene;
   getSceneState().setScene("s", { ...scene, sprites: [{ id: "stairs", animation: "up", when: { flag: "climbing" }, animations: { up: { frames: [] } } }] });
   getWorldState().setFlag("climbing", true);

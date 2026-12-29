@@ -18,7 +18,7 @@ if (uSpriteTone != vec3(0.0)) diffuseColor.rgb = toneToLinear(clamp(toneToScreen
 
 const patched = new WeakMap<Material, IUniform<Vector3>>();
 
-/** Suma `tone` (de -255 a 255 por canal) a los colores del material tal como se ven en pantalla. Se parchea solo si hace falta. */
+/** Adds `tone` (from -255 to 255 per channel) to the colours of the material as they are seen on the screen. It is patched only if needed. */
 export function setSpriteTone(material: Material, tone: readonly [number, number, number] | null | undefined): void {
   let uniform = patched.get(material);
   if (!uniform) {
@@ -39,10 +39,10 @@ export function setSpriteTone(material: Material, tone: readonly [number, number
   else uniform.value.set(0, 0, 0);
 }
 
-/** Sin cambio, pero con el material ya preparado: así no se recompila a medio paseo. */
+/** No change, but with the material already prepared: so it does not compile again halfway through a walk. */
 const NONE = [0, 0, 0] as const;
 
-/** Da al jugador el tono del suelo que pisa (`pixelArt.playerTones`). */
+/** Gives the player the tone of the floor they tread (`pixelArt.playerTones`). */
 export function usePlayerTone(meshRef: RefObject<{ material: unknown } | null>, getFeet: () => GameVec3): void {
   useFrame(() => {
     const material = meshRef.current?.material as Material | undefined;

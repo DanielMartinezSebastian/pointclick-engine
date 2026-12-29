@@ -9,12 +9,12 @@ import { useEffect, useFrame, useLayoutEffect } from "../game";
 import { FRAME_PHASE } from "../lighting/framePhases";
 import type { PhysicsActorProps, PhysicsBackend, PhysicsBody, PhysicsBox, PhysicsSolidProps } from "./backend";
 
-/** Los mismos valores con los que anda en Rapier: cambiar de física no cambia el paso. */
+/** The same values it walks with in Rapier: changing the physics does not change the pace. */
 const TIMESTEP = 1 / 60;
 const LONGEST_FRAME = 0.5;
 const GRAVITY = 24;
 const DAMPING = 7;
-/** Más lejos que esto no se anda en un paso: se le ha llevado, y no se dibuja a medio camino. */
+/** Nobody walks further than this in one step: they have been taken there, and are not drawn halfway. */
 const JUMP = 1;
 
 type Actor = { body: PlanarBody; previous: { x: number; y: number; z: number }; group: Group | null };
@@ -29,7 +29,7 @@ const useWorld = () => useContext(WorldContext)!;
 const center = new Vector3();
 const ORIGIN: GameVec3 = [0, 0, 0];
 
-/** Las cajas en el mundo, donde estén ahora: un sólido puede colgar de algo que se mueve. */
+/** The boxes in the world, wherever they are now: a solid can hang from something that moves. */
 function readSolids(world: PlanarWorld): PlanarSolid[] {
   const out: PlanarSolid[] = [];
   for (const { group, boxes } of world.solids) {
@@ -60,7 +60,7 @@ function World({ children }: { children: ReactNode }) {
         pending.current -= TIMESTEP;
       }
     }
-    // Entre dos pasos se dibuja a medio camino: a más de 60 fotogramas por segundo también anda seguido.
+    // Between two steps it is drawn halfway: above 60 frames per second it also walks smoothly.
     const alpha = pending.current / TIMESTEP;
     for (const { body: { position }, previous, group } of world.actors)
       group?.position.set(previous.x + (position.x - previous.x) * alpha, previous.y + (position.y - previous.y) * alpha, previous.z + (position.z - previous.z) * alpha);
@@ -110,7 +110,7 @@ function ActorBody({ bodyRef, position, box, children }: PhysicsActorProps) {
     world.actors.add(placed);
     return () => { world.actors.delete(placed); };
   }, [world, actor]);
-  // Solo si cambia de verdad: un Suspense que lo oculta y lo enseña repite los efectos.
+  // Only if it really changes: a Suspense that hides and shows it repeats the effects.
   const [x, y, z] = position, placedAt = useRef(position);
   useLayoutEffect(() => {
     const [px, py, pz] = placedAt.current;
@@ -131,7 +131,7 @@ function useBeforeStep(step: (dt: number) => void) {
 }
 
 /**
- * La física de serie: anda, choca con cajas y resbala por ellas (`stepPlanarBody`), sin descargar un motor. No hay cuerpos
- * que empujar ni que caigan unos sobre otros; para eso, `rapierPhysics`.
+ * The default physics: it walks, bumps into boxes and slides along them (`stepPlanarBody`), without downloading an engine. There are no bodies to
+ * push or that fall on one another; for that, `rapierPhysics`.
  */
 export const planarPhysics: PhysicsBackend = { World, Solid, Actor: ActorBody, useBeforeStep };

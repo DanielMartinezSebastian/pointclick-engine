@@ -1,6 +1,6 @@
 import type { SceneToneMap } from "../types";
 
-/** El tono del punto [x, y] de una sala, en píxeles del juego; fuera del mapa vale el de su borde. `null`, los colores tal cual. */
+/** The tone of the point [x, y] of a room, in pixels of the game; outside the map, that of its edge. `null`, the colours as they are. */
 export function toneAt({ cell: [w, h], columns, map, tones }: SceneToneMap, x: number, y: number): [number, number, number] | null {
   const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.floor(v)));
   const rows = Math.floor(map.length / columns);

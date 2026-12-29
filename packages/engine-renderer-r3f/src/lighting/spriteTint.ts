@@ -27,9 +27,8 @@ import { getFrameShadows, spriteShadowPoints } from "./planeShadows";
 import { FRAME_PHASE } from "./framePhases";
 
 /**
- * Tinte de un sprite con los pies en `feet`: el color de `evaluateLight` por su intensidad, con
- * las mismas luces que el fondo (la del jugador incluida). `null` si la escena no tiene luz (el
- * sprite se pinta como siempre). Pura.
+ * Tint of a sprite with its feet at `feet`: the colour of `evaluateLight` times its intensity, with the same lights as the background (the player's
+ * included). `null` if the scene has no light (the sprite is painted as usual). Pure.
  */
 export function spriteTintAt(
   lighting: SceneLighting | undefined,
@@ -46,28 +45,27 @@ export function spriteTintAt(
   return [color[0] * intensity, color[1] * intensity, color[2] * intensity];
 }
 
-/** Cualquier objeto con un material de color (malla o `Sprite`). */
+/** Any object with a coloured material (a mesh or a `Sprite`). */
 type Tintable = { material: unknown; matrixWorld?: Matrix4; updateWorldMatrix?: (parents: boolean, children: boolean) => void };
 const colorOf = (obj: Tintable | null): Color | undefined =>
   (obj?.material as { color?: Color } | undefined)?.color;
 
 /**
- * Tine cada frame el material de `meshRef` (malla o sprite) con la luz en `getFeet`.
- * Sin luz en la escena lo deja en blanco (sin tinte).
+ * Tints the material of `meshRef` (mesh or sprite) on every frame with the light at `getFeet`. Without light in the scene it leaves it white
+ * (untinted).
  */
 export function useSpriteLightTint(
   meshRef: RefObject<Tintable | null>,
   getFeet: () => GameVec3,
   quality: LightingQuality = "medium",
   /**
-   * Luces del propio sprite que lo alumbran solo en parte (20.21): la linterna que lleva el jugador
-   * no debe iluminar su espalda ni su brazo cuando apunta hacia el fondo, porque el foco queda por
-   * detrás de la figura. Devuelve los ids y el factor [0, 1] con que llegan; `null`, todas enteras.
+   * Lights of the sprite's own that only light it in part: the flashlight the player carries must not light their back or their arm when it points
+   * away, as the beam is behind the figure. It returns the ids and the factor [0, 1] they arrive with; `null`, all of them whole.
    */
   getSelfLights?: () => { ids: readonly string[]; factor: number } | null,
-  /** Qué es el sprite: solo le llegan las luces que lo iluminan (`SceneLight.affects`, ADR-0020). */
+  /** What the sprite is: only the lights that light it reach it (`SceneLight.affects`, ADR-0020). */
   target: "characters" | "items" = "characters",
-  /** `false`: solo el ambiente, ninguna luz (`receivesLight`). */
+  /** `false`: only the ambient, no light (`receivesLight`). */
   receivesLight = true,
 ): void {
   const hasLighting = useSceneStore((s) => s.scene.lighting !== undefined);
@@ -89,8 +87,8 @@ export function useSpriteLightTint(
       color.setRGB(1, 1, 1);
       return;
     }
-    // Las mismas luces que el fondo en este frame (las de los planos vivos incluidas), calculadas una
-    // vez para el fondo y todos los sprites; mismo tiempo (el vivo): se paran con movimiento reducido.
+    // The same lights as the background on this frame (those of the living planes included), worked out once for the background and every sprite; the
+    // same (live) time: they stop with reduced motion.
     const frame = lightsForFrame(
       scene.lighting,
       scene,
@@ -101,8 +99,8 @@ export function useSpriteLightTint(
       getCameraFollowOffset(),
     );
     const lights = !receivesLight ? [] : frame.every((l) => lightAffects(l, target)) ? frame : frame.filter((l) => lightAffects(l, target));
-    // Sombras de los planos (ADR-0017): cada luz llega en la media de varias muestras del cuerpo,
-    // así que David queda en sombra parcial cuando asoma tras un poste. Sin sombras en `low`.
+    // Shadows of the planes (ADR-0017): each light arrives as the average of several samples of the body, so the player is left in partial shadow
+    // when they peep out from behind a post. No shadows at `low`.
     const feet = getFeet();
     const shadows = quality === "low" ? null : getFrameShadows();
     const points = shadows?.occluders.length ? spriteShadowPoints(feet) : null;

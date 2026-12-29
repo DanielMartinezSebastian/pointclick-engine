@@ -1,28 +1,28 @@
 import type { LightingQuality } from "./backgroundLights";
 
-/** Renderers de software conocidos (WebGL sin GPU): SwiftShader, llvmpipe/softpipe, Microsoft Basic Render. */
+/** Known software renderers (WebGL without a GPU): SwiftShader, llvmpipe/softpipe, Microsoft Basic Render. */
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 const QUALITIES: readonly LightingQuality[] = ["low", "medium", "high"];
 
-/** Lo que mira la calidad automática. */
+/** What the automatic quality looks at. */
 export interface QualityEnvironment {
-  /** Nombre del renderer de WebGL (`UNMASKED_RENDERER_WEBGL`, o `RENDERER`). */
+  /** Name of the WebGL renderer (`UNMASKED_RENDERER_WEBGL`, or `RENDERER`). */
   renderer?: string | null;
-  /** Si el puntero principal es táctil (`pointer: coarse`). */
+  /** Whether the main pointer is a finger (`pointer: coarse`). */
   coarsePointer?: boolean;
-  /** `navigator.deviceMemory` en GiB, si el navegador lo da. */
+  /** `navigator.deviceMemory` in GiB, if the browser gives it. */
   deviceMemory?: number;
-  /** `?lighting=low|medium|high` en la URL: fuerza la calidad (pruebas y capturas). */
+  /** `?lighting=low|medium|high` in the URL: forces the quality (tests and screenshots). */
   override?: string | null;
 }
 
 /**
- * Calidad de luz por defecto cuando el host no la fija (20.11). Criterio:
- * - `?lighting=` válido en la URL: esa.
- * - Renderer de software (sin GPU): `low`.
- * - Dispositivo táctil con 4 GiB de memoria o menos: `low`.
- * - En los demás casos: `medium`.
- * `low` pinta 8 luces (6 de escena con la linterna encendida) y el desenfoque a media resolución (ver `QUALITY_LIGHT_COUNT`, `BLUR_QUALITY`). Puro.
+ * Default light quality when the host does not set it:
+ * - a valid `?lighting=` in the URL: that one.
+ * - a software renderer (no GPU): `low`.
+ * - a touch device with 4 GiB of memory or less: `low`.
+ * - otherwise: `medium`.
+ * `low` paints 8 lights (6 of the scene with the flashlight on) and blurs at half resolution (see `QUALITY_LIGHT_COUNT`, `BLUR_QUALITY`). Pure.
  */
 export function autoLightingQuality(env: QualityEnvironment): LightingQuality {
   const forced = env.override?.toLowerCase();
@@ -32,7 +32,7 @@ export function autoLightingQuality(env: QualityEnvironment): LightingQuality {
   return "medium";
 }
 
-/** El entorno de este navegador para `autoLightingQuality`, a partir del contexto WebGL del canvas. */
+/** The environment of this browser for `autoLightingQuality`, from the WebGL context of the canvas. */
 export function readQualityEnvironment(gl: WebGLRenderingContext | WebGL2RenderingContext | null): QualityEnvironment {
   let renderer: string | null = null;
   if (gl) {

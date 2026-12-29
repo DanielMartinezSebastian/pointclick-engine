@@ -1,23 +1,19 @@
 import type { SceneDepthScale } from "../types";
 import { DEFAULT_SCENE_CAMERA } from "./sceneProjection";
 
-/** Altura minima de un personaje, en unidades de mundo. */
+/** Smallest height of a character, in world units. */
 export const MIN_CHARACTER_HEIGHT = 0.5;
 
-/**
- * Tope de altura por defecto: 0.62 del alto visible de la camara fija (`DEFAULT_SCENE_CAMERA`).
- * Un personaje en primer plano cabe entero en pantalla.
- */
+/** Default limit of height: 0.62 of what the fixed camera sees (`DEFAULT_SCENE_CAMERA`). A character in the foreground fits on the screen. */
 export const DEFAULT_MAX_CHARACTER_HEIGHT = 0.62 * DEFAULT_SCENE_CAMERA.viewHeight;
 
-/** Tamaño de un personaje con los pies en `z` (y `x`, si hay `zones`) respecto al que tiene en `near` (1). */
+/** Size of a character with its feet at `z` (and `x`, if there are `zones`) relative to the one it has at `near` (1). */
 export const depthRatioAt = (depthScale: SceneDepthScale | undefined, z: number, x?: number): number =>
   depthScale ? characterHeightAt(depthScale, z, x) / depthScale.near.height : 1;
 
 /**
- * Altura en mundo del sprite de un personaje de tamano por defecto con los pies en `z`: lineal
- * entre `far` y `near` (por tramos, si hay `steps`), extrapolada fuera, y limitada a [`MIN_CHARACTER_HEIGHT`, `maxHeight`].
- * Con `x`, manda la primera de `zones` que contiene los pies.
+ * World height of the sprite of a default-sized character with its feet at `z`: linear between `far` and `near` (in stretches, if there are `steps`),
+ * extrapolated outside, and limited to [`MIN_CHARACTER_HEIGHT`, `maxHeight`]. With `x`, the first of `zones` that contains the feet decides.
  */
 export function characterHeightAt(depthScale: SceneDepthScale, z: number, x?: number): number {
   const max = depthScale.maxHeight ?? DEFAULT_MAX_CHARACTER_HEIGHT;

@@ -21,11 +21,11 @@ import { validateContent } from "../game/narrative/validateContent";
 import type { GameSceneConfig } from "../game/runtime/types";
 import type { GameVec3, SceneLight } from "../game/types";
 
-// La cámara de la aventura: ortográfica en (0, 5.4, 25), inclinada -0.24, 19.28 de alto.
+// The camera of the adventure: orthographic at (0, 5.4, 25), tilted -0.24, 19.28 tall.
 const view: ShadowView = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: 34.28, height: 19.28, centerX: 0, floorY: -2.3, farZ: 2, nearZ: 40 };
 const light = (position: GameVec3, id = "l"): SceneLight => ({ id, kind: "point", position, color: "#fff", intensity: 1, radius: 30 });
 
-// Un poste opaco con una ventana transparente en medio (u 0.4-0.6, v 0.4-0.6), en z 10.
+// An opaque post with a transparent window in the middle (u 0.4-0.6, v 0.4-0.6), at z 10.
 const POST_Z = 10;
 const postRect = (): [number, number, number, number] => {
   const top = worldToFrame([-1, 4, POST_Z], view);
@@ -37,16 +37,16 @@ const post = (extra: Partial<ShadowOccluder> = {}): ShadowOccluder => ({
   alphaAt: ([u, v]) => (u > 0.4 && u < 0.6 && v > 0.4 && v < 0.6 ? 0 : 1), ...extra,
 });
 
-describe("geometría de la sombra (ADR-0017)", () => {
-  it("frameToReceiver y worldToFrame son inversas en el suelo", () => {
+describe("geometry of the shadow (ADR-0017)", () => {
+  it("frameToReceiver and worldToFrame undo each other on the floor", () => {
     const p: GameVec3 = [3, -2.3, 12];
     const back = frameToReceiver(worldToFrame(p, view), view);
     back.forEach((v, i) => expect(v).toBeCloseTo(p[i]!, 4));
   });
-  it("por encima del suelo del fondo, el receptor es la pared del fondo", () => {
+  it("above the far end of the floor, the receiver is the back wall", () => {
     expect(frameToReceiver([0.5, 0.05], view)[2]).toBe(view.farZ);
   });
-  it("el rayo cruza el plano solo entre la luz y el receptor", () => {
+  it("the ray only crosses the plane between the light and the receiver", () => {
     expect(occluderCrossing([0, 2, 20], [0, -2.3, 5], 10)).not.toBeNull();
     expect(occluderCrossing([0, 2, 20], [0, -2.3, 15], 10)).toBeNull();
     frameToPlaneUv([0.5, 0.5], [0.4, 0.4, 0.2, 0.2])!.forEach((v) => expect(v).toBeCloseTo(0.5));
@@ -56,18 +56,18 @@ describe("geometría de la sombra (ADR-0017)", () => {
 
 describe("lightTransmission", () => {
   const lamp = light([0, 1, 20]);
-  it("detrás del poste no llega la luz; delante, sí", () => {
+  it("behind the post the light does not arrive; in front, it does", () => {
     expect(lightTransmission(lamp, [0, -2.3, 4], [post()], view)).toBe(0);
     expect(lightTransmission(lamp, [0, -2.3, 14], [post()], view)).toBe(1);
-    expect(lightTransmission(lamp, [9, -2.3, 4], [post()], view)).toBe(1); // fuera de la pieza
+    expect(lightTransmission(lamp, [9, -2.3, 4], [post()], view)).toBe(1); // outside the piece
   });
-  it("la luz pasa por el hueco de la pieza", () => {
-    // El rayo de la lámpara al receptor alineado con el centro de la ventana del poste.
+  it("the light goes through the gap in the piece", () => {
+    // The ray from the lamp to the receiver, in line with the middle of the window of the post.
     const center = frameToReceiver([postRect()[0] + postRect()[2] / 2, postRect()[1] + postRect()[3] / 2], { ...view, farZ: POST_Z, nearZ: POST_Z });
     const behind: GameVec3 = [lamp.position[0] + (center[0] - lamp.position[0]) * 2, lamp.position[1] + (center[1] - lamp.position[1]) * 2, lamp.position[2] + (center[2] - lamp.position[2]) * 2];
     expect(lightTransmission(lamp, behind, [post()], view)).toBe(1);
   });
-  it("strength, lights y softness", () => {
+  it("strength, lights and softness", () => {
     expect(lightTransmission(lamp, [0, -2.3, 4], [post({ strength: 0.6 })], view)).toBeCloseTo(0.4);
     expect(lightTransmission(lamp, [0, -2.3, 4], [post({ lights: ["otra"] })], view)).toBe(1);
     const soft = post({ softness: 0.2, alphaAt: ([u]) => (u < 0.5 ? 1 : 0) });
@@ -75,7 +75,7 @@ describe("lightTransmission", () => {
     expect(edge).toBeGreaterThanOrEqual(0);
     expect(edge).toBeLessThanOrEqual(1);
   });
-  it("sombra parcial de un sprite y evaluateLight con transmisión", () => {
+  it("partial shadow of a sprite, and evaluateLight with transmission", () => {
     const body: GameVec3[] = [[0, -2.3, 4], [9, -2.3, 4]];
     expect(averageTransmission(lamp, body, [post()], view)).toBeCloseTo(0.5);
     const ambient = { color: "#000", intensity: 0 };
@@ -84,15 +84,15 @@ describe("lightTransmission", () => {
   });
 });
 
-describe("castShadow en los datos", () => {
-  it("opciones por defecto, solo con baseZ, y como mucho MAX_SHADOW_OCCLUDERS", () => {
+describe("castShadow in the data", () => {
+  it("default options, only with baseZ, and MAX_SHADOW_OCCLUDERS at most", () => {
     expect(castShadowOptions({ castShadow: true, baseZ: 3 })).toEqual({ strength: 0.85, softness: 0.01 });
     expect(castShadowOptions({ castShadow: true })).toBeNull();
     expect(castShadowOptions({ castShadow: { strength: 2, lights: ["a"] }, baseZ: 3 })).toEqual({ strength: 1, softness: 0.01, lights: ["a"] });
     const many = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, depth: 0, baseZ: 3, castShadow: true as const, mask: [[0, 0], [1, 0], [1, 1]] as [number, number][] }));
     expect(shadowCasters(many)).toHaveLength(MAX_SHADOW_OCCLUDERS);
   });
-  it("validación", () => {
+  it("validation", () => {
     const scene = (planes: unknown[]): GameSceneConfig => ({
       id: "a", label: "a", background: "", playerSpawn: [0, 0, 0], ground: { minX: -1, maxX: 1, minZ: -1, maxZ: 1, y: 0 },
       walls: [], interactions: [], planes: planes as never,
@@ -103,28 +103,28 @@ describe("castShadow en los datos", () => {
     expect(codes([{ id: "b", image: "/p.png", baseZ: 3, depth: 0, castShadow: { strength: 3 } }])).toContain("invalid-plane:castShadow.strength");
     const many = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, image: "/p.png", baseZ: 3, depth: 0, castShadow: true }));
     expect(codes(many)).toContain("too-many-shadow-casters:planes");
-    // Silueta: sustituye al alfa de la imagen; basta sin image ni mask y debe ser un polígono en [0, 1].
+    // Silhouette: it replaces the alpha of the image; it is enough without image or mask, and has to be a polygon in [0, 1].
     const u = [[0.2, 0.9], [0.2, 0.1], [0.8, 0.1], [0.8, 0.9], [0.7, 0.9], [0.7, 0.2], [0.3, 0.2], [0.3, 0.9]];
     expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: { silhouette: u } }])).toEqual([]);
     expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: { silhouette: [[0, 0], [2, 0]] } }])).toContain("invalid-plane:castShadow.silhouette");
     expect(codes([{ id: "s", baseZ: 3, depth: 0, castShadow: {} }])).toContain("invalid-plane:castShadow");
   });
-  it("castShadowOptions conserva la silueta", () => {
+  it("castShadowOptions keeps the silhouette", () => {
     const silhouette: [number, number][] = [[0, 0], [1, 0], [1, 1]];
     expect(castShadowOptions({ castShadow: { silhouette }, baseZ: 3 })).toEqual({ strength: 0.85, softness: 0.01, silhouette });
   });
 });
 
-describe("paredes receptoras (20.22)", () => {
+describe("receiving walls", () => {
   const near = (a: readonly number[], b: readonly number[], digits = 6) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, digits));
-  // Una pared a la derecha: su pie sube en diagonal hacia el fondo; la máscara es el trapecio sobre él.
+  // A wall on the right: its foot goes up diagonally towards the back; the mask is the trapezium above it.
   const [wall] = compileShadowWalls([{
     id: "right",
     mask: [[0.6, 0.1], [1, 0.05], [1, 0.9], [0.6, 0.5]],
-    base: [[1, 0.9], [0.6, 0.5]], // desordenada a propósito
+    base: [[1, 0.9], [0.6, 0.5]], // out of order on purpose
   }]);
 
-  it("la línea de pie se ordena por x y se interpola; fuera de sus extremos es plana", () => {
+  it("the foot line is sorted by x and interpolated; beyond its ends it is flat", () => {
     expect(wall!.base[0]).toEqual([0.6, 0.5]);
     expect(wallBaseRow(wall!.base, 0.8)).toBeCloseTo(0.7);
     expect(wallBaseRow(wall!.base, 0.2)).toBeCloseTo(0.5);
@@ -132,8 +132,8 @@ describe("paredes receptoras (20.22)", () => {
     expect(wallBaseRow([], 0.5)).toBe(1);
   });
 
-  it("un píxel de la pared es un punto vertical sobre su pie: misma x y z que el pie, y vuelve al mismo píxel", () => {
-    const frame: [number, number] = [0.8, 0.3]; // sobre el pie (fila 0.7)
+  it("a pixel of the wall is a point straight above its foot: the same x and z as the foot, and back to the same pixel", () => {
+    const frame: [number, number] = [0.8, 0.3]; // above the foot (row 0.7)
     const foot = frameToReceiver([0.8, 0.7], view);
     const point = frameToWallReceiver(frame, wall!, view);
     near([point[0], point[2]], [foot[0], foot[2]]);
@@ -141,15 +141,15 @@ describe("paredes receptoras (20.22)", () => {
     near(worldToFrame(point, view), frame);
   });
 
-  it("por debajo del pie es suelo; sin pared, el suelo de siempre", () => {
+  it("below the foot it is floor; without a wall, the usual floor", () => {
     const below: [number, number] = [0.8, 0.85];
     near(frameToWallReceiver(below, wall!, view), frameToReceiver(below, view));
-    near(receiverAt([0.3, 0.3], [wall!], view), frameToReceiver([0.3, 0.3], view)); // fuera de la máscara
+    near(receiverAt([0.3, 0.3], [wall!], view), frameToReceiver([0.3, 0.3], view)); // outside the mask
     near(receiverAt([0.8, 0.3], [wall!], view), frameToWallReceiver([0.8, 0.3], wall!, view));
     near(receiverAt([0.8, 0.3], [], view), frameToReceiver([0.8, 0.3], view));
   });
 
-  it("la pared del fondo es una pared con la línea de pie horizontal en la fila de farZ", () => {
+  it("the back wall is a wall with a level foot line on the row of farZ", () => {
     const farRow = worldToFrame([0, view.floorY, view.farZ], view)[1];
     const [back] = compileShadowWalls([{ id: "back", mask: [[0, 0], [1, 0], [1, farRow], [0, farRow]], base: [[0, farRow], [1, farRow]] }]);
     for (const frame of [[0.2, 0.1], [0.7, farRow - 0.05]] as [number, number][]) {
@@ -157,7 +157,7 @@ describe("paredes receptoras (20.22)", () => {
     }
   });
 
-  it("validateContent avisa de un polígono degenerado y de un pie fuera de la máscara, y rechaza uno mal formado", () => {
+  it("validateContent warns about a degenerate polygon and a foot outside the mask, and rejects a malformed one", () => {
     const scene = (shadowWalls: unknown): GameSceneConfig => ({
       ...({ id: "s", label: "s", background: "/b.png", playerSpawn: [0, 0, 0], ground: { minX: -1, maxX: 1, minZ: 0, maxZ: 10, y: 0 }, walls: [], interactions: [] } as unknown as GameSceneConfig),
       lighting: { ambient: { color: "#fff", intensity: 0.3 }, shadowWalls: shadowWalls as never },

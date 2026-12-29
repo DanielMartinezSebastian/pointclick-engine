@@ -7,7 +7,7 @@ import { pickBranch } from "./branches";
 import { getConditionContext, type ConditionContext } from "./conditions";
 import { verbFallback } from "./hotspots";
 
-/** Lo minimo que `resolveCombine` necesita de un item (`ItemDefinition` y `GameItemConfig` lo cumplen). */
+/** The least `resolveCombine` needs from an item (`ItemDefinition` and `GameItemConfig` both do). */
 export type CombinableItem = { id: string; combine?: Record<string, Branch[]>; use?: Branch[]; verbs?: Partial<Record<Verb, Branch[]>> };
 
 function hasOwn(obj: object, key: string): boolean {
@@ -15,8 +15,8 @@ function hasOwn(obj: object, key: string): boolean {
 }
 
 /**
- * Busca la regla en `a.combine[b]` y, si no existe, en `b.combine[a]`.
- * Devuelve el guion de la primera rama aplicable, o `null` si no hay ninguna.
+ * Looks for the rule in `a.combine[b]` and, if there is none, in `b.combine[a]`. Returns the script of the first branch that holds, or `null` if
+ * there is none.
  */
 export function resolveCombine(
   a: CombinableItem,
@@ -28,7 +28,7 @@ export function resolveCombine(
   return null;
 }
 
-/** Lo que necesita el comando de combinacion (inyectado desde createGameRuntime). */
+/** What the combine command needs (injected by createGameRuntime). */
 export interface CombineCommandDeps {
   emit(event: GameEvent): void;
   runScript(script: Script): ScriptRun;
@@ -36,8 +36,7 @@ export interface CombineCommandDeps {
 }
 
 /**
- * Registra `inventory:combine`. El guion decide el resultado (`removeItem`,
- * `giveItem`, `say`): el comando no quita ni anade items por su cuenta.
+ * Registers `inventory:combine`. The script decides the result (`removeItem`, `giveItem`, `say`): the command does not take or give items by itself.
  */
 export function registerCombineCommands(commands: CommandHandler, deps: CombineCommandDeps): void {
   commands.register("inventory:combine", (cmd) => {
@@ -62,8 +61,7 @@ export function registerCombineCommands(commands: CommandHandler, deps: CombineC
     deps.runScript(script);
   });
 
-  // Usar un ítem desde el inventario: la primera rama aplicable de su `use`. Sin ella, o sin el
-  // ítem en el inventario, `item:useFailed`.
+  // Using an item from the inventory: the first branch of its `use` that holds. Without one, or without the item in the inventory, `item:useFailed`.
   commands.register("inventory:use", (cmd) => {
     const { itemId } = cmd;
     const fail = () => deps.emit({ type: "item:useFailed", itemId });
@@ -75,7 +73,7 @@ export function registerCombineCommands(commands: CommandHandler, deps: CombineC
     deps.runScript(script);
   });
 
-  // Cualquier otro verbo sobre un ítem del inventario; `use` sin rama propia es el de arriba.
+  // Any other verb on an item of the inventory; `use` without a branch of its own is the one above.
   commands.register("inventory:interact", ({ itemId, verb }) => {
     const base = { itemId, verb };
     if (!getInventoryState().slots.some((slot) => slot?.id === itemId)) return deps.emit({ type: "item:noAction", ...base, reason: "missing-item" });

@@ -17,7 +17,7 @@ const room = (id: string): GameSceneConfig => ({ id, label: id, background: "", 
   npcs: [{ id: "worker", name: "worker", characterId: "worker", position: [0, 0, 0] }],
 });
 
-it("las colas de NPC no retienen al jugador y conservan su propio orden FIFO", async () => {
+it("the queues of the NPCs do not hold the player and keep their own FIFO order", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ clock });
   const npc = runtime.runScript([act.wait(1000), act.setFlag("npc.first")], { lane: "npc" });
   const later = runtime.runScript([act.setFlag("npc.second")], { lane: "npc" });
@@ -27,7 +27,7 @@ it("las colas de NPC no retienen al jugador y conservan su propio orden FIFO", a
   expect(getWorldState().flags["npc.second"]).toBe(true);
 });
 
-it("interrumpir una cola no cancela otra y el bloqueo permanece hasta soltar todos sus dueños", async () => {
+it("interrupting a queue does not cancel another, and the lock stays until every owner lets go", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ clock });
   const npc = runtime.runScript([act.lockInput(true), act.wait(1000)], { lane: "npc" });
   await flush();
@@ -40,7 +40,7 @@ it("interrumpir una cola no cancela otra y el bloqueo permanece hasta soltar tod
   expect(getInputLockState().inputLocked).toBe(false);
 });
 
-it("la caminata por escena continúa fuera de pantalla y termina por el reloj, sin renderer", async () => {
+it("a walk in a given scene goes on off-screen and ends by the clock, without a renderer", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a"), room("b")], clock });
   runtime.executeCommand({ type: "scene:set", sceneId: "a" });
   const run = runtime.runScript([act.npcWalkTo("worker", [4, 0, 0], { sceneId: "a", speed: 2, wait: true }), act.setFlag("arrived")], { lane: "npc" });
@@ -52,7 +52,7 @@ it("la caminata por escena continúa fuera de pantalla y termina por el reloj, s
   expect(useNpcMotionStore.getState().actors[npcMotionKey("a", "worker")]!.position).toEqual([4, 0, 0]);
 });
 
-it("cancelar el guion para su caminata y dispose limpia los temporizadores y las poses", async () => {
+it("cancelling the script stops its walk, and dispose clears timers and poses", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
   const run = runtime.runScript([act.npcWalkTo("worker", [8, 0, 0], { sceneId: "a", speed: 1, wait: true }), act.setFlag("wrong")], { lane: "npc" });
   await flush(); clock.advance(1000); run.cancel(); await run.done;
@@ -66,7 +66,7 @@ it("cancelar el guion para su caminata y dispose limpia los temporizadores y las
   expect(useNpcMotionStore.getState().actors).toEqual({});
 });
 
-it("las duraciones fraccionarias no programan un bucle de temporizadores de cero ms", async () => {
+it("fractional lengths do not schedule a loop of zero ms timers", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
   const run = runtime.runScript([act.npcWalkTo("worker", [3.71389, 0, -1.23], { sceneId: "a", speed: 4.2, wait: true })], { lane: "npc" });
   await flush(); clock.advance(10000); await run.done;
@@ -74,7 +74,7 @@ it("las duraciones fraccionarias no programan un bucle de temporizadores de cero
   expect(useNpcMotionStore.getState().actors[npcMotionKey("a", "worker")]!.position[0]).toBeCloseTo(3.71389);
 });
 
-it("liberar una orden por escena devuelve el control al renderer y cancela su reloj", async () => {
+it("releasing an order in a given scene gives control back to the renderer and cancels its clock", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
   const run = runtime.runScript([act.npcWalkTo("worker", [8, 0, 0], { sceneId: "a", speed: 1, wait: true })], { lane: "npc" });
   await flush(); clock.advance(1000);
@@ -84,7 +84,7 @@ it("liberar una orden por escena devuelve el control al renderer y cancela su re
   expect(clock.pending()).toBe(0);
 });
 
-it("reiniciar cancela todas las colas antes de limpiar el estado de la partida", async () => {
+it("starting again cancels every queue before cleaning the state of the game", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
   const run = runtime.runScript([act.npcWalkTo("worker", [8, 0, 0], { sceneId: "a", speed: 1, wait: true }), act.setFlag("stale")], { lane: "npc" });
   await flush(); clock.advance(1000);
@@ -96,7 +96,7 @@ it("reiniciar cancela todas las colas antes de limpiar el estado de la partida",
   expect(useNpcMotionStore.getState().actors).toEqual({});
 });
 
-it("waitForFlag sincroniza dos colas sin sondeo y la cancelación no reanuda el guion", async () => {
+it("waitForFlag syncs two queues without polling, and cancelling does not resume the script", async () => {
   runtime = createGameRuntime();
   const run = runtime.runScript([act.waitForFlag("ready"), act.setFlag("met")]);
   await flush(); expect(getWorldState().flags.met).toBeUndefined();
@@ -108,7 +108,7 @@ it("waitForFlag sincroniza dos colas sin sondeo y la cancelación no reanuda el 
   await flush(); expect(getWorldState().flags.bad).toBeUndefined();
 });
 
-it("el hotspot reevalúa sus condiciones al llegar, si un NPC ha vuelto durante el paseo", async () => {
+it("the hotspot checks its conditions again on arrival, in case an NPC came back during the walk", async () => {
   const scene = room("a"); scene.hotspots = [{ id: "cupboard", label: "cupboard", position: [8, 0, 0], halfSize: [1, 1, 1], approach: [8, 0, 0], verbs: {
     use: [branch(cond.flag("away"), act.setFlag("stolen")), otherwise(act.setFlag("caught"))],
   } }];
@@ -123,7 +123,7 @@ it("el hotspot reevalúa sus condiciones al llegar, si un NPC ha vuelto durante 
   expect(getWorldState().flags.caught).toBe(true);
 });
 
-it("facing deja al NPC orientado hacia el puesto al llegar, también sin moverse, y no al cancelar", async () => {
+it("facing leaves the NPC turned towards its post on arrival, without moving too, and not on cancelling", async () => {
   const clock = new HeadlessClock(); runtime = createGameRuntime({ scenes: [room("a")], clock });
   const worker = () => useNpcMotionStore.getState().actors[npcMotionKey("a", "worker")]!;
   const run = runtime.runScript([act.npcWalkTo("worker", [4, 0, 0], { sceneId: "a", speed: 2, wait: true, facing: "north" })], { lane: "npc" });

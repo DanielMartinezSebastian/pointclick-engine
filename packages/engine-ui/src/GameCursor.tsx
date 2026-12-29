@@ -4,14 +4,14 @@ import { useEffect, useRef, type CSSProperties } from "react";
 export interface GameCursorProps {
   className?: string;
   style?: CSSProperties;
-  /** Dónde no se enseña, dentro del contenedor (una zona que pinta su propio puntero). */
+  /** Where it is not shown, inside the container (an area that paints its own pointer). */
   hiddenOver?: (target: Element) => boolean;
   "data-testid"?: string;
 }
 
 /**
- * El puntero del juego, en toda la página: sigue al ratón dentro del elemento que lo contiene (el que pasa a pantalla completa) y se
- * esconde con el dedo. No intercepta nada. El dibujo y el tamaño, por CSS; el del sistema lo oculta el juego (`cursor: none`).
+ * The pointer of the game, all over the page: it follows the mouse inside the element that holds it (the one that goes full screen) and hides with a
+ * finger. It intercepts nothing. Drawing and size come from CSS; the game hides the system's (`cursor: none`).
  */
 export function GameCursor({ className, style, hiddenOver, "data-testid": testId }: GameCursorProps) {
   const ref = useRef<HTMLDivElement>(null), over = useRef(hiddenOver);
@@ -21,7 +21,7 @@ export function GameCursor({ className, style, hiddenOver, "data-testid": testId
     if (!el || !root) return;
     const hide = () => { el.style.visibility = "hidden"; };
     const move = (e: PointerEvent) => {
-      if (!e.isTrusted) return; // los que reenvían los gestos táctiles
+      if (!e.isTrusted) return; // those sent again by the touch gestures
       const target = e.target as Element;
       if (e.pointerType !== "mouse" || !root.contains(target) || over.current?.(target)) return hide();
       el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;

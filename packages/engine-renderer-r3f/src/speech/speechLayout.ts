@@ -1,30 +1,28 @@
 /**
- * Maquetacion del texto de un bocadillo (pura: sin React, three ni DOM).
+ * Layout of the text of a bubble (pure: without React, three or the DOM).
  *
- * El texto se parte en lineas UNA vez, con anchos medidos de la fuente real, y el renderer
- * las pinta tal cual (sin volver a partirlas). Asi el bocadillo tiene su tamano final desde
- * la primera letra y la escritura no mueve nada.
+ * The text is broken into lines ONCE, with widths measured from the real font, and the renderer paints them as they are (without breaking them
+ * again). That way the bubble has its final size from the first letter, and typing moves nothing.
  *
- * Las lineas salen equilibradas (como `text-wrap: balance` de CSS): se busca el ancho minimo
- * que mantiene el numero de lineas del reparto voraz, para que no quede una palabra sola al
- * final ni una linea larga sobre otra corta.
+ * The lines come out balanced (like `text-wrap: balance` in CSS): the smallest width that keeps the number of lines of the greedy split is found, so
+ * that no word is left alone at the end and no long line sits over a short one.
  */
 
-/** Ancho de un texto en `em` (1 = el tamano de la fuente). */
+/** Width of a text in `em` (1 = the font size). */
 export type MeasureText = (text: string) => number;
 
 export interface SpeechLayoutOptions {
-  /** Ancho maximo de una linea, en em. */
+  /** Widest a line can be, in em. */
   maxWidthEm: number;
-  /** Si con `maxWidthEm` salen mas lineas, se permite este ancho (textos largos, menos altos). */
+  /** If `maxWidthEm` gives more lines, this width is allowed (long texts, less tall). */
   wideWidthEm?: number;
-  /** Lineas a partir de las que se usa `wideWidthEm`. */
+  /** Number of lines from which `wideWidthEm` is used. */
   wideAfterLines?: number;
 }
 
 export interface SpeechLayout {
   lines: string[];
-  /** Ancho de la linea mas larga, en em. */
+  /** Width of the longest line, in em. */
   widthEm: number;
 }
 
@@ -34,7 +32,7 @@ export const DEFAULT_SPEECH_LAYOUT: Required<SpeechLayoutOptions> = {
   wideAfterLines: 5,
 };
 
-/** Parte una palabra mas ancha que `width` en trozos que caben (letra a letra). */
+/** Breaks a word wider than `width` into pieces that fit (letter by letter). */
 function splitLongWord(word: string, width: number, measure: MeasureText): string[] {
   const parts: string[] = [];
   let current = "";
@@ -48,7 +46,7 @@ function splitLongWord(word: string, width: number, measure: MeasureText): strin
   return parts;
 }
 
-/** Reparto voraz de un parrafo en lineas de hasta `width` em. */
+/** Greedy split of a paragraph into lines of up to `width` em. */
 export function greedyWrap(paragraph: string, width: number, measure: MeasureText): string[] {
   const words = paragraph.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [""];
@@ -72,8 +70,8 @@ function wrapAll(paragraphs: string[], width: number, measure: MeasureText): str
 }
 
 /**
- * Ancho minimo (en em, con precision `step`) que reparte el texto en `targetLines` lineas
- * o menos. El reparto voraz es monotono: a mas ancho, igual o menos lineas.
+ * Smallest width (in em, to the precision of `step`) that splits the text into `targetLines` lines or fewer. The greedy split is monotonic: the
+ * wider, the same or fewer lines.
  */
 function balancedWidth(
   paragraphs: string[],
@@ -97,7 +95,7 @@ function balancedWidth(
   return hi;
 }
 
-/** Lineas equilibradas y ancho del texto de un bocadillo. */
+/** Balanced lines and width of the text of a bubble. */
 export function layoutSpeechText(
   text: string,
   measure: MeasureText,

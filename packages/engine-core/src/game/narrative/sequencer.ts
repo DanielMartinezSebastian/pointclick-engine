@@ -9,7 +9,7 @@ import {
 } from "./actionExecutors";
 
 type Result = "finished" | "cancelled";
-export interface ScriptOptions { interrupt?: boolean; lane?: string; /** Reanudar desde una `position()` guardada. */ from?: number[] }
+export interface ScriptOptions { interrupt?: boolean; lane?: string; /** Resume from a stored `position()`. */ from?: number[] }
 
 interface Entry {
   id: number;
@@ -18,15 +18,15 @@ interface Entry {
   started: boolean;
   settled: boolean;
   cancelled: boolean;
-  /** Pares [sub-guion, indice] desde la raiz hasta la accion en curso. */
+  /** Pairs [sub-script, index] from the root to the current action. */
   path: number[];
-  /** Lo que queda por recorrer del camino guardado. */
+  /** What is left to go of the stored path. */
   resuming: number[];
-  /** En pausa: lo que hay que llamar para seguir. */
+  /** Paused: what to call to go on. */
   paused: { waiting: Set<() => void> } | null;
-  /** true si este guion dejo el bloqueo de entrada activo. */
+  /** true if this script left the input locked. */
   lockedByMe: boolean;
-  /** Esperas pendientes de la accion en curso; cancelar las resuelve y limpia. */
+  /** Pending waits of the current action; cancelling resolves them and cleans up. */
   aborts: Set<() => void>;
   resolve: (result: Result) => void;
 }
@@ -34,18 +34,15 @@ interface Entry {
 export type SequencerEnvInput = Omit<SequencerEnv, "getHandler">;
 
 export interface Sequencer {
-  /** Ejecuta un guion: uno a la vez, el resto en cola FIFO. */
+  /** Runs a script: one at a time, the rest in a FIFO queue. */
   run(script: Script, opts?: ScriptOptions): ScriptRun;
-  /** Cancela el guion en curso y vacia la cola. */
+  /** Cancels the current script and empties the queue. */
   cancelAll(lane?: string): void;
-  /**
-   * Punto de extension: registra (o sustituye) el ejecutor de una clave de accion.
-   * Devuelve la funcion que restaura el ejecutor anterior.
-   */
+  /** Extension point: registers (or replaces) the executor of an action key. Returns the function that puts the previous one back. */
   registerExecutor(key: string, executor: ActionExecutor): () => void;
-  /** Manejadores de la accion `call`. Devuelve la funcion que lo quita. */
+  /** Handlers of the action `call`. Returns the function that removes it. */
   registerHandler(name: string, fn: ScriptHandler): () => void;
-  /** Cancela todo y deja de aceptar guiones. */
+  /** Cancels everything and takes no more scripts. */
   dispose(): void;
 }
 
@@ -138,14 +135,14 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
         action !== null && typeof action === "object" ? Object.keys(action).sort().join(",") : String(action);
       if (!warnedShapes.has(label)) {
         warnedShapes.add(label);
-        console.warn("[sequencer] Accion con forma desconocida, se salta:", action);
+        console.warn("[sequencer] Action with an unknown shape, skipped:", action);
       }
       return;
     }
     try {
       await executors.get(shape)!(action, ctx);
     } catch (error) {
-      console.error(`[sequencer] la accion "${shape}" fallo, el guion continua:`, error);
+      console.error(`[sequencer] the action "${shape}" failed, the script goes on:`, error);
     }
   }
 
@@ -195,7 +192,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       aborts: new Set(),
       resolve,
     };
-    // Interrumpir antes de encolar: el nuevo no se cancela a si mismo.
+    // Interrupt before queueing: the new one must not cancel itself.
     if (opts?.interrupt) cancelAll(opts.lane ?? "");
     queue.push(entry);
     pump();

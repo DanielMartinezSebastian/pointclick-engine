@@ -44,7 +44,7 @@ export type CharacterSpriteHandle = {
   nextFrame: () => void;
 };
 
-/** Lo que se dedica por fotograma a subir texturas a la gráfica por adelantado (ms): todas a la vez darían un tirón. */
+/** How long each frame spends uploading textures to the GPU ahead of time (ms): all at once would make it stutter. */
 const UPLOAD_BUDGET_MS = 2;
 
 const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
@@ -59,7 +59,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     const materialRef = useRef<MeshBasicMaterial>(null);
     const renderer = useThree((state) => state.gl);
     validateSpriteSurface(animation);
-    // Cambiar de pose no debe recrear/subir todas las texturas ya precargadas.
+    // Changing pose must not create/upload again every texture that is already loaded.
     const clipsToLoad = useMemo(() => {
       if (!preloadAnimations?.length) return [animation];
       const urls = new Set(preloadAnimations.flatMap((clip) => [...clip.frames, ...(clip.normalFrames ?? [])]));
@@ -126,7 +126,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
       [animation.frames, texturesByFrame],
     );
 
-    // Las que faltan por subir, unas pocas en cada fotograma; la que se dibuja sube sola si aún no le ha tocado.
+    // Those still to upload, a few on each frame; the one being drawn uploads by itself if its turn has not come.
     const uploads = useRef<Texture[]>([]);
     useEffect(() => { uploads.current = [...texturesByFrame.values()]; }, [texturesByFrame]);
     useFrame(() => {
@@ -259,7 +259,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     return (
       <mesh ref={targetRef} name="pointclick-character" scale={meshScale}>
         <planeGeometry args={[planeWidth, planeHeight]} />
-        {/* `alphaTest`: los píxeles vacíos del lienzo no escriben profundidad; si no, un personaje borraría al que tiene detrás. */}
+        {/* `alphaTest`: the empty pixels of the canvas write no depth; otherwise a character would erase the one behind. */}
         <meshBasicMaterial ref={materialRef} map={textures[0]} transparent alphaTest={0.01} toneMapped={false} side={FrontSide} />
       </mesh>
     );

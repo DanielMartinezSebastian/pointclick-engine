@@ -2,7 +2,7 @@ import { ACTIVE_PLAYER_FLAG } from "../state/partyStore";
 import { report, type ValidationCtx } from "./validateTypes";
 import { walkBranches, walkCondition, walkScript, type WalkVisitor } from "./validateWalkers";
 
-/** Escena donde vive el guion (si se conoce): resuelve interacciones y aristas del grafo. */
+/** Scene where the script lives (if known): it resolves interactions and edges of the graph. */
 export interface ScanScope {
   sceneId?: string;
 }
@@ -17,17 +17,17 @@ export function refItem(ctx: ValidationCtx, id: unknown, where: string, what: st
 
 export function refScene(ctx: ValidationCtx, id: unknown, where: string, what: string): void {
   if (str(id) && !ctx.sceneIds.has(id)) {
-    report(ctx, "error", "unknown-scene", where, `${what} referencia una escena inexistente: "${id}"`);
+    report(ctx, "error", "unknown-scene", where, `${what} refers to a scene that does not exist: "${id}"`);
   }
 }
 
 export function refDialogue(ctx: ValidationCtx, id: unknown, where: string, what: string): void {
   if (str(id) && !ctx.dialogueIds.has(id)) {
-    report(ctx, "error", "unknown-dialogue", where, `${what} referencia un dialogo inexistente: "${id}"`);
+    report(ctx, "error", "unknown-dialogue", where, `${what} refers to a dialogue that does not exist: "${id}"`);
   }
 }
 
-/** `sceneId` indefinido = cualquier escena. */
+/** `sceneId` undefined = any scene. */
 export function refInteraction(
   ctx: ValidationCtx,
   sceneId: string | undefined,
@@ -41,17 +41,17 @@ export function refInteraction(
     found = ctx.interactions.get(sceneId)!.has(id);
   } else if (sceneId === undefined) {
     found = [...ctx.interactions.values()].some((s) => s.has(id));
-  } else return; // escena desconocida: ya se avisa como unknown-scene
+  } else return; // unknown scene: already reported as unknown-scene
   if (!found) {
-    const place = sceneId !== undefined ? ` en la escena "${sceneId}"` : "";
-    report(ctx, "error", "unknown-interaction", where, `${what} referencia una interaccion inexistente${place}: "${id}"`);
+    const place = sceneId !== undefined ? ` in the scene "${sceneId}"` : "";
+    report(ctx, "error", "unknown-interaction", where, `${what} refers to an interaction that does not exist${place}: "${id}"`);
   }
 }
 
 export function refDialogKey(ctx: ValidationCtx, key: unknown, where: string): void {
   const known = ctx.content.dialogKeys;
   if (known && str(key) && !known.has(key)) {
-    report(ctx, "warning", "unknown-dialog-key", where, `clave de dialogo desconocida: "${key}"`);
+    report(ctx, "warning", "unknown-dialog-key", where, `unknown text key: "${key}"`);
   }
 }
 
@@ -59,7 +59,7 @@ export const ANY_SCENE = "*";
 
 export function addEdge(ctx: ValidationCtx, scope: ScanScope, target: unknown): void {
   if (!str(target)) return;
-  // Sin escena (dialogos, combine): la arista cuenta desde cualquier escena ("*").
+  // Without a scene (dialogues, combine): the edge counts from any scene ("*").
   const from = scope.sceneId ?? ANY_SCENE;
   const set = ctx.sceneEdges.get(from) ?? new Set<string>();
   set.add(target);
@@ -90,7 +90,7 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
           if (a.sceneId !== undefined) refScene(ctx, a.sceneId, at, kind);
           break;
         case "playAs":
-          if (!ctx.content.players?.some(({ id }) => id === a.playAs)) report(ctx, "error", "unknown-player", at, `personaje jugable desconocido: "${String(a.playAs)}"`);
+          if (!ctx.content.players?.some(({ id }) => id === a.playAs)) report(ctx, "error", "unknown-player", at, `unknown playable character: "${String(a.playAs)}"`);
           noteFlag(ctx.flagsWritten, ACTIVE_PLAYER_FLAG, at);
           break;
         case "say":
@@ -118,7 +118,7 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
           break;
         case "call":
           if (ctx.content.handlers && str(a.call) && !ctx.content.handlers.has(a.call)) {
-            report(ctx, "warning", "unknown-handler", at, `call a un manejador no declarado: "${a.call}"`);
+            report(ctx, "warning", "unknown-handler", at, `call to an undeclared handler: "${a.call}"`);
           }
           break;
         case "focus": {
@@ -128,7 +128,7 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
             return v !== undefined && !(typeof v === "number" && Number.isFinite(v) && v >= 0);
           });
           if (bad.length > 0) {
-            report(ctx, "error", "invalid-focus", at, `focus: ${bad.join(", ")} debe ser un numero >= 0`);
+            report(ctx, "error", "invalid-focus", at, `focus: ${bad.join(", ")} must be a number >= 0`);
           }
           break;
         }
@@ -157,7 +157,7 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
       }
     },
     unknown(what, node, where) {
-      report(ctx, "error", `unknown-${what}`, where, `${what === "action" ? "accion" : what === "branch" ? "rama" : "condicion"} con forma desconocida: ${safeJson(node)}`);
+      report(ctx, "error", `unknown-${what}`, where, `${what === "action" ? "action" : what === "branch" ? "branch" : "condition"} with an unknown shape: ${safeJson(node)}`);
     },
   };
 }

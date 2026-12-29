@@ -3,12 +3,12 @@ import { act, createGameRuntime, getPauseState, getWorldState, resetGameState, t
 import { createPausableClock, HeadlessClock, npcMotionKey, useNpcMotionStore } from "../advanced";
 
 describe("createPausableClock", () => {
-  it("parado no avanza ni dispara, y al seguir queda lo que faltaba", () => {
+  it("stopped, it neither moves nor fires, and afterwards what was missing is left", () => {
     const inner = new HeadlessClock(), clock = createPausableClock(inner), fired: string[] = [];
     clock.setTimeout(() => fired.push("a"), 100);
     inner.advance(60);
     clock.pause();
-    clock.setTimeout(() => fired.push("b"), 10); // pedida en pausa
+    clock.setTimeout(() => fired.push("b"), 10); // asked for while paused
     inner.advance(5000);
     expect(clock.now()).toBe(60);
     expect(fired).toEqual([]);
@@ -20,7 +20,7 @@ describe("createPausableClock", () => {
     expect(clock.now()).toBe(100);
   });
 
-  it("se puede cancelar una espera durante la pausa, y pausar dos veces no cuenta doble", () => {
+  it("a wait can be cancelled during the pause, and pausing twice does not count twice", () => {
     const inner = new HeadlessClock(), clock = createPausableClock(inner);
     let fired = false;
     const cancel = clock.setTimeout(() => { fired = true; }, 10);
@@ -43,7 +43,7 @@ describe("runtime.pause", () => {
   let runtime: GameRuntime;
   afterEach(() => { runtime.dispose(); resetGameState(); });
 
-  it("detiene guiones y paseos de NPC, también en otra sala, y los reanuda sin saltos", async () => {
+  it("stops scripts and NPC walks, in another room too, and resumes them without jumps", async () => {
     const clock = new HeadlessClock();
     runtime = createGameRuntime({ scenes: [scene("here"), scene("away")], clock });
     runtime.executeCommand({ type: "scene:set", sceneId: "here" });
@@ -74,7 +74,7 @@ describe("runtime.pause", () => {
     expect(events).toEqual(["paused", "resumed"]);
   });
 
-  it("al desmontar en pausa, la siguiente partida no empieza detenida", () => {
+  it("after unmounting while paused, the next game does not start stopped", () => {
     runtime = createGameRuntime({ scenes: [scene("here")] });
     runtime.pause();
     runtime.dispose();

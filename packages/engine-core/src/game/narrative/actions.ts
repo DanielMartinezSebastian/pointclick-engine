@@ -4,69 +4,69 @@ import type { SceneTransitionKind } from "../state/curtainStore";
 import type { Condition } from "./conditions";
 
 /**
- * Acciones: dato serializable que describe QUE pasa, en orden. El secuenciador
- * (sequencer.ts) las ejecuta despachando comandos existentes y esperando eventos.
+ * Actions: serialisable data that says WHAT happens, in order. The sequencer (sequencer.ts) runs them by dispatching existing commands and waiting
+ * for events.
  */
 export type Action =
   | { branch: Branch[] }
-  | { say: string; speaker?: string; voice?: string; ms?: number } // clave de dialogo; espera al cierre
-  | { setFlag: string; value?: FlagValue } // por defecto true
+  | { say: string; speaker?: string; voice?: string; ms?: number } // key of the line; waits for it to close
+  | { setFlag: string; value?: FlagValue } // true by default
   | { giveItem: string }
   | { removeItem: string }
   | { placeItem: PlacedSceneItem }
   | { removePlacedItem: string }
-  | { changeScene: string; spawnPosition?: GameVec3; transition?: SceneTransitionKind; ms?: number } // con `transition`, espera a que la nueva se vea
-  | { cover: SceneTransitionKind; ms?: number } // cierra el telon y espera a que tape
-  | { uncover: true } // espera a que la escena este entera y abre el telon
-  // Espera al fin o al aborto de la caminata. Con `through`, llega aunque el destino esté fuera de la zona transitable; con `straight`, además va en
-  // línea recta y sin mirar el suelo: por dentro de una puerta o detrás de una pared.
+  | { changeScene: string; spawnPosition?: GameVec3; transition?: SceneTransitionKind; ms?: number } // with `transition`, waits until the new one can be seen
+  | { cover: SceneTransitionKind; ms?: number } // closes the curtain and waits until it covers
+  | { uncover: true } // waits until the scene is complete and opens the curtain
+  // Waits for the walk to end or be aborted. With `through`, it gets there even if the destination is outside the walkable area; with `straight`, it
+  // also goes in a straight line and without looking at the floor: inside a door or behind a wall.
   | { walkTo: GameVec3; through?: boolean; straight?: boolean }
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
-  | { waitUntil: Condition } // espera a que se cumpla; se reevalua al cambiar marcas, inventario o escena
-  | { addFlag: string; by: number } // suma a una marca numerica (sin valor cuenta como 0)
-  | { setRandom: string; max: number } // entero al azar entre 0 y `max`, ambos incluidos
-  // Repite `loop` mientras se cumpla `while` (se mira tras cada vuelta; sin el, sin fin). `leave` lo corta.
+  | { waitUntil: Condition } // waits until it holds; checked again when flags, inventory or scene change
+  | { addFlag: string; by: number } // adds to a numeric flag (without a value it counts as 0)
+  | { setRandom: string; max: number } // random integer between 0 and `max`, both included
+  // Repeats `loop` while `while` holds (checked after each turn; without it, forever). `leave` cuts it.
   | { loop: Script; while?: Condition; label?: string }
-  // Sale del bucle `leave` (su `label`; `true`, el mas cercano); con `again`, empieza otra vuelta en vez de salir.
+  // Leaves the loop `leave` (its `label`; `true`, the closest one); with `again`, it starts another turn instead of leaving.
   | { leave: string | true; again?: boolean }
   | { playSfx: string }
-  | { startDialogue: string } // tarea 07; espera al final
+  | { startDialogue: string } // waits for the end
   | { lockInput: boolean }
   | { emit: string; payload?: unknown } // evento { type: "custom", name, payload }
-  | { call: string; args?: unknown } // manejador registrado por el host
-  | { focus: FocusRadii; ms?: number } // interpola los radios del foco por capas; espera `ms`
-  // Animacion de "player", de un NPC o de un sprite de escena; con `wait`, espera a que acabe.
+  | { call: string; args?: unknown } // a handler registered by the host
+  | { focus: FocusRadii; ms?: number } // interpolates the radii of the layered focus; waits `ms`
+  // Animation of "player", of an NPC or of a scene sprite; with `wait`, waits for it to end.
   | { animate: string; animation: string; wait?: boolean; sceneId?: string; durationMs?: number }
-  // Manda un NPC a una posicion (o, con null, a seguir otra vez al jugador); con `wait`, espera a que llegue.
-  // Con `sceneId`, `facing` lo deja mirando hacia allí al llegar (fnTurnTo tras un getTo en BASS).
+  // Sends an NPC to a position (or, with null, back to following the player); with `wait`, waits for it to arrive. With `sceneId`, `facing` leaves it
+  // looking that way on arrival (fnTurnTo after a getTo in BASS).
   | { npcWalkTo: string; position: GameVec3 | null; wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing }
-  | { placePlayer: GameVec3 } // coloca al jugador sin andar (tras una animacion que lo ha desplazado)
-  | { playAs: string } // pasa a manejar a otro personaje
-  // El jugador se gira hacia `face` y se queda de pie mirando hacia allí (no espera).
+  | { placePlayer: GameVec3 } // places the player without walking (after an animation that has moved them)
+  | { playAs: string } // switches to another character
+  // The player turns towards `face` and stays standing, looking that way (it does not wait).
   | { face: NpcFacing };
 
 export type Script = Action[];
 
-/** Rama condicional: sin `when` se cumple siempre. */
+/** Conditional branch: without `when` it always holds. */
 export type Branch = { when?: Condition; do: Script };
 
 export interface ScriptRun {
-  /** Resuelve cuando el guion termina o se cancela (nunca rechaza). */
+  /** Resolves when the script ends or is cancelled (never rejects). */
   done: Promise<"finished" | "cancelled">;
-  /** Cancela el guion (en curso o en cola). Idempotente. */
+  /** Cancels the script (running or queued). Idempotent. */
   cancel(): void;
-  /** Lo detiene al terminar la accion en curso; `resume` sigue donde se quedo (un personaje cuya sala no se ve). */
+  /** Stops it at the end of the current action; `resume` goes on from there (a character whose room is not seen). */
   pause(): void;
   resume(): void;
   /**
-   * Por donde va: un camino serializable que, en `from` al volver a lanzar el MISMO guion, lo reanuda en la accion en
-   * curso (que se repite entera). `null` si no ha empezado o ha terminado.
+   * Where it is: a serialisable path that, given as `from` when the SAME script is launched again, resumes it at the current action (which is
+   * repeated whole). `null` if it has not started or has ended.
    */
   position(): number[] | null;
 }
 
-/** Constructores: devuelven objetos planos serializables. */
+/** Constructors: they return plain, serialisable objects. */
 export const act = {
   branch: (...branches: Branch[]): Action => ({ branch: branches }),
   waitForFlag: (name: string, equals: FlagValue = true): Action => ({ waitForFlag: name, equals }),
@@ -74,14 +74,14 @@ export const act = {
   addFlag: (name: string, by = 1): Action => ({ addFlag: name, by }),
   setRandom: (name: string, max: number): Action => ({ setRandom: name, max }),
   /**
-   * Bucle: ronda de un personaje, espera activa o bloque del que salir con `act.leave`. Con `while`, repite mientras
-   * se cumpla al acabar cada vuelta. Una vuelta que no espera nada cede el turno al reloj antes de la siguiente.
+   * Loop: a character's round, a wait that polls, or a block to get out of with `act.leave`. With `while`, it repeats as long as it holds at the end
+   * of each turn. A turn that waits for nothing yields to the clock before the next one.
    */
   loop: (script: Script, options: { while?: Condition; label?: string } = {}): Action => ({ loop: script, ...options }),
   leave: (label: string | true = true, options: { again?: boolean } = {}): Action => ({ leave: label, ...options }),
   /**
-   * Dice una frase y espera a que acabe: con voz, lo que dure la grabación (`voice`, o la de su clave); sin ella, `ms` o lo que pida
-   * su texto.
+   * Says a line and waits for it to end: with a voice, as long as the recording lasts (`voice`, or that of its key); without it, `ms` or whatever its
+   * text needs.
    */
   say: (key: string, speaker?: string, line: { voice?: string; ms?: number } = {}): Action =>
     speaker === undefined ? { say: key, ...line } : { say: key, speaker, ...line },
@@ -92,20 +92,22 @@ export const act = {
   placeItem: (item: PlacedSceneItem): Action => ({ placeItem: item }),
   removePlacedItem: (id: string): Action => ({ removePlacedItem: id }),
   /**
-   * Cambia de escena. Con `transition`, el guion sigue cuando la nueva ya se ve: `cut` corta de golpe (el último fotograma aguanta hasta que
-   * está entera) y `fade` pasa por negro, `ms` en cada sentido. Sin él, el telón de siempre y sin esperar.
+   * Changes scene. With `transition`, the script goes on once the new one can be seen: `cut` switches at once (the last frame holds until it is
+   * complete) and `fade` goes through black, `ms` each way. Without it, the usual curtain and no wait.
    */
   changeScene: (sceneId: string, spawnPosition?: GameVec3, options: { transition?: SceneTransitionKind; ms?: number } = {}): Action =>
     ({ changeScene: sceneId, ...(spawnPosition === undefined ? {} : { spawnPosition }), ...options }),
-  /** Tapa la escena (de golpe o fundiendo) y espera. Lo que siga ocurre detrás del telón, hasta `uncover`: vestir la sala, colocar a los demás. */
+  /**
+   * Covers the scene (at once or fading) and waits. What follows happens behind the curtain, until `uncover`: dressing the room, placing the others.
+   */
   cover: (kind: SceneTransitionKind, ms?: number): Action => (ms === undefined ? { cover: kind } : { cover: kind, ms }),
-  /** Destapa como se tapó, cuando la escena está entera, y espera a que se vea. */
+  /** Uncovers it the way it was covered, once the scene is complete, and waits until it can be seen. */
   uncover: (): Action => ({ uncover: true }),
   walkTo: (position: GameVec3, options: { through?: boolean; straight?: boolean } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   /**
-   * Pasa a manejar a otro de los `players`, donde se quedó y con lo suyo. Si está en otra escena, cambia a ella (entre `act.cover` y
-   * `act.uncover`, si se quiere un fundido).
+   * Switches to another of the `players`, where they were left and with their things. If they are in another scene, it changes to it (between
+   * `act.cover` and `act.uncover`, if a fade is wanted).
    */
   playAs: (playerId: string): Action => ({ playAs: playerId }),
   wait: (ms: number): Action => ({ wait: ms }),
@@ -116,28 +118,28 @@ export const act = {
   call: (name: string, args?: unknown): Action =>
     args === undefined ? { call: name } : { call: name, args },
   startDialogue: (id: string): Action => ({ startDialogue: id }),
-  /** Cambia el foco por capas a estos radios (los que falten no cambian) en `ms` (0: de golpe). */
+  /** Changes the layered focus to these radii (missing ones do not change) in `ms` (0: at once). */
   focus: ({ ms, ...radii }: FocusRadii & { ms?: number }): Action =>
     ms === undefined ? { focus: radii } : { focus: radii, ms },
   /**
-   * Reproduce `animation` en `target`: `"player"` (un clip de `CharacterDefinition.actions`), el id de un NPC
-   * (igual, con su personaje) o el de un sprite de escena (`SceneSprite.animations`). Con `wait`, el guion
-   * sigue cuando acaba (coger algo, empujar un globo); sin él, sigue enseguida (un objeto que cambia de bucle).
+   * Plays `animation` on `target`: `"player"` (a clip of `CharacterDefinition.actions`), the id of an NPC (the same, with its character) or that of a
+   * scene sprite (`SceneSprite.animations`). With `wait`, the script goes on when it ends (picking something up, pushing a balloon); without it,
+   * right away (an object that changes its loop).
    */
   animate: (target: string, animation: string, options: { wait?: boolean; sceneId?: string; durationMs?: number } = {}): Action =>
     ({ animate: target, animation, ...options }),
   /**
-   * Manda el NPC `id` a `position` (centro del cuerpo, como `playerSpawn`); con `wait`, el guion sigue cuando
-   * llega. Un acompañante (`follow`) se queda allí hasta `npcWalkTo(id, null)`, que lo devuelve al jugador.
+   * Sends the NPC `id` to `position` (the middle of the body, like `playerSpawn`); with `wait`, the script goes on when it arrives. A companion
+   * (`follow`) stays there until `npcWalkTo(id, null)`, which sends it back to the player.
    */
-  /** Gira al jugador hacia `facing` (de pie, sin andar): como `fnTurnTo` de los juegos clásicos. */
+  /** Turns the player towards `facing` (standing, without walking): like `fnTurnTo` in classic games. */
   face: (facing: NpcFacing): Action => ({ face: facing }),
   npcWalkTo: (id: string, position: GameVec3 | null, options: { wait?: boolean; sceneId?: string; from?: GameVec3; speed?: number; facing?: NpcFacing } = {}): Action =>
     ({ npcWalkTo: id, position, ...options }),
 };
 
-/** Rama con condicion: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */
+/** A branch with a condition: `branch(cond.flag("x"), act.say("a"), act.wait(10))`. */
 export const branch = (when: Condition, ...actions: Action[]): Branch => ({ when, do: actions });
 
-/** Rama por defecto (sin condicion); ponla la ultima. */
+/** The default branch (without a condition); put it last. */
 export const otherwise = (...actions: Action[]): Branch => ({ do: actions });

@@ -9,12 +9,12 @@ const scale: SceneDepthScale = {
 };
 
 describe("depthScale.zones", () => {
-  it("manda la primera zona que contiene los pies", () => {
+  it("the first zone that contains the feet decides", () => {
     expect(characterHeightAt(scale, 5, 0)).toBeCloseTo(1.5);
     expect(characterHeightAt(scale, 4, 1.5)).toBeCloseTo(1.4);
     expect(characterHeightAt(scale, 4, 3)).toBe(3);
   });
-  it("fuera de las zonas, o sin x, vale la escala de siempre", () => {
+  it("outside the zones, or without x, the usual scale", () => {
     expect(characterHeightAt(scale, 5, 9)).toBe(3);
     expect(characterHeightAt(scale, 5)).toBe(3);
     expect(depthRatioAt(scale, 5, 0)).toBeCloseTo(1.5 / 4);

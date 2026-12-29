@@ -1,9 +1,6 @@
 import type { AudioSettings, GameScene, GameVec3, Locale, SoundCategory, Verb } from "../types";
 
-/**
- * Union exhaustiva de todos los eventos que el motor puede emitir.
- * Naming: <domain>:<action> (ver ADR-0006).
- */
+/** Every event the engine can emit. Naming: <domain>:<action> (see ADR-0006). */
 export type GameEvent =
   // Scene
   | { type: "scene:changed"; sceneId: string; scene: GameScene }
@@ -85,9 +82,9 @@ export type GameEvent =
   | {
       type: "game:loaded";
       found: boolean;
-      /** true si se aplicó todo (la escena guardada estaba registrada). Solo con found. */
+      /** true if everything was applied (the saved scene was registered). Only with found. */
       applied?: boolean;
-      /** Estado propio del host guardado en la instantánea. Solo con found. */
+      /** The host's own state, saved in the snapshot. Only with found. */
       extra?: Record<string, unknown>;
     }
   | { type: "game:reset" }
@@ -106,14 +103,14 @@ export type GameEvent =
       hotspotId: string;
       verb: Verb;
       itemId?: string;
-      /** `fallback`: no tenía nada para ese verbo y ha respondido el del propio verbo. */
+      /** `fallback`: it had nothing for that verb, and the verb itself has answered. */
       reason: "not-found" | "hidden" | "missing-item" | "no-rule" | "fallback";
     }
   | { type: "item:interacted"; itemId: string; verb: Verb }
   | { type: "item:noAction"; itemId: string; verb: Verb; reason: "missing-item" | "no-rule" | "fallback" }
   | { type: "player:switched"; playerId: string; previous: string }
-  // Zonas del suelo (`ground.areas`)
-  /** `interrupts`: su guion corta lo que se estuviera haciendo. */
+  // Areas of the floor (`ground.areas`)
+  /** `interrupts`: its script cuts whatever was being done. */
   | { type: "ground:areaEntered"; areaId: string; interrupts: boolean }
   | { type: "ground:areaLeft"; areaId: string }
   // Dialogue trees
@@ -121,7 +118,7 @@ export type GameEvent =
   | { type: "dialogue:nodeEntered"; dialogueId: string; nodeId: string }
   | { type: "dialogue:choiceMade"; dialogueId: string; nodeId: string; index: number }
   | { type: "dialogue:ended"; dialogueId: string; reason: "finished" | "ended" | "cancelled" }
-  // Inventory (comandos inventory:pickup / inventory:drop)
+  // Inventory (commands inventory:pickup / inventory:drop)
   | {
       type: "inventory:pickupFailed";
       itemId: string;

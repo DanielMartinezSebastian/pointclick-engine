@@ -1,9 +1,8 @@
 import { scoped } from "@pointclick-engine/engine-core/advanced";
 
 /**
- * Contador de órdenes de movimiento del jugador (M1): sube con cada destino de un clic y con cada inicio de tecla o
- * joystick. Una salida en la que el jugador ya está se vuelve a intentar con la siguiente orden (estaba cerrada y
- * se ha abierto desde dentro: el pósit en la puerta de la mina deja a David en el umbral).
+ * Counter of the player's movement orders: it goes up with each destination of a click and each time a key or the joystick starts. An exit the player
+ * is already in is tried again with the next order (it was closed, and has been opened from inside).
  */
 const moveCommands = scoped(() => 0);
 

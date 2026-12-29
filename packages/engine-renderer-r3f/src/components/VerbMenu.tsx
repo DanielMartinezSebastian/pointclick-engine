@@ -10,9 +10,9 @@ import { useTextScale } from "../speech/textScale";
 export interface VerbMenuProps {
   hotspot: GameSceneHotspot;
   verbs: Verb[];
-  /** Pixeles de pantalla. */
+  /** Screen pixels. */
   position: { x: number; y: number };
-  /** Etiquetas ya traducidas. */
+  /** Labels, already translated. */
   labels: Record<string, string>;
   onSelect(verb: Verb): void;
   onClose(): void;
@@ -21,7 +21,7 @@ export interface VerbMenuProps {
 const ITEM_HEIGHT = 36;
 const MENU_WIDTH = 150;
 
-/** Menu de verbos por defecto: HTML sin estilos de la demo, accesible por teclado. */
+/** Default verb menu: plain HTML, usable with the keyboard. */
 export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }: VerbMenuProps) {
   const [focused, setFocused] = useState<Verb | null>(null);
   const menuRef = useRef<HTMLDivElement>(null), textScale = useTextScale(), width = MENU_WIDTH * textScale, itemHeight = ITEM_HEIGHT * textScale;
@@ -30,7 +30,7 @@ export function VerbMenu({ hotspot, verbs, position, labels, onSelect, onClose }
     menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, []);
 
-  // Click fuera cierra. Se registra tras el evento actual para no cerrarse con el click que lo abrio.
+  // A click outside closes it. Registered after the current event so as not to close with the click that opened it.
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) onClose();

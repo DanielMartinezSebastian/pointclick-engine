@@ -2,15 +2,15 @@ import { createStore as createVanilla, type StateCreator, type StoreApi } from "
 
 import { scoped, type GameScope } from "../runtime/gameScope";
 
-/** Un store que además se puede llamar como hook con un selector (`useSceneStore((s) => s.sceneId)`). */
-export type BoundStore<T> = { (): T; <U>(selector: (state: T) => U): U; /** El de un juego concreto; sin decirlo, el del que está en curso. */ in(scope: GameScope): StoreApi<T> } & StoreApi<T>;
+/** A store that can also be called as a hook with a selector (`useSceneStore((s) => s.sceneId)`). */
+export type BoundStore<T> = { (): T; <U>(selector: (state: T) => U): U; /** That of a given game; if not said, that of the current one. */ in(scope: GameScope): StoreApi<T> } & StoreApi<T>;
 
-/** Lee un store desde un componente y lo vuelve a pintar al cambiar: `useStore` de zustand cumple esta firma. */
+/** Reads a store from a component and paints it again when it changes: zustand's `useStore` fits this signature. */
 export type StoreHook = <T, U>(store: BoundStore<T>, selector: (state: T) => U) => U;
 
 let hook: StoreHook | null = null;
 
-/** Conecta los stores con la librería de vistas. El renderer R3F lo hace al importarse; el core no depende de React. */
+/** Connects the stores to the view library. The R3F renderer does it on import; the core does not depend on React. */
 export function setStoreHook(next: StoreHook | null): void {
   hook = next;
 }
@@ -25,7 +25,7 @@ export function create<T>(initializer: StateCreator<T>): BoundStore<T> {
     in: stores.in,
   };
   const useBound = (selector: (state: T) => unknown = (state) => state) => {
-    if (!hook) throw new Error("[engine-core] los stores solo se usan como hook con un renderer: importa engine-renderer-r3f o llama a setStoreHook(useStore)");
+    if (!hook) throw new Error("[engine-core] stores only work as hooks with a renderer: import engine-renderer-r3f or call setStoreHook(useStore)");
     return hook(bound, selector);
   };
   const bound = Object.assign(useBound, api) as BoundStore<T>;

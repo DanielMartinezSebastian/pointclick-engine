@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { findPath } from "../src/game/logic/pathfinding/findPath";
 
 describe("findPath", () => {
-  it("un clic sobre algo macizo lleva a su pie, no adentro", () => {
+  it("a click on something solid leads to its foot, not inside", () => {
     const route = findPath({
       start: { x: 1, z: 5 }, goal: { x: 6, z: 5 }, bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 },
       walls: [{ position: [6, 1, 5], halfSize: [1.5, 1, 1.5], rotationY: 0 }], interactions: [],
@@ -20,7 +20,7 @@ describe("findPath", () => {
     y: 0,
   };
 
-  it("devuelve ruta directa cuando no hay obstaculos", () => {
+  it("returns a direct route when there are no obstacles", () => {
     const route = findPath({
       start: { x: 1, z: 1 },
       goal: { x: 9, z: 9 },
@@ -34,7 +34,7 @@ describe("findPath", () => {
     expect(route).toEqual([{ x: 9, z: 9 }]);
   });
 
-  it("evita un muro central bloqueante", () => {
+  it("avoids a central blocking wall", () => {
     const route = findPath({
       start: { x: 1, z: 5 },
       goal: { x: 9, z: 5 },
@@ -58,7 +58,7 @@ describe("findPath", () => {
     expect(route!.some((point) => point.z !== 5)).toBe(true);
   });
 
-  it("atraviesa un muro con opening suficientemente grande (Phase 6)", () => {
+  it("goes through a wall with a big enough opening", () => {
     // Horizontal E-W wall at z=5 blocks N-S movement.
     // Central opening (halfZ wider than wall_halfZ + padding) allows direct traversal.
     // Opening halfZ (0.5) - padding (0.1) = 0.4 > wall halfZ (0.2) + padding (0.1) = 0.3
@@ -91,7 +91,7 @@ describe("findPath", () => {
     expect(route![route!.length - 1]).toEqual({ x: 5, z: 8 });
   });
 
-  it("mismo muro sin opening bloquea el camino directo (Phase 6)", () => {
+  it("the same wall without an opening blocks the direct way", () => {
     // Same E-W wall, but NO opening → direct path is blocked.
     // Wall spans x=[2.4, 7.6] so agent can go around the ends.
     const route = findPath({
@@ -121,7 +121,7 @@ describe("findPath", () => {
     expect(goesThrough).toBe(false);
   });
 
-  it("muro sin openings sigue siendo solido (backward compatible, Phase 6)", () => {
+  it("a wall without openings is still solid", () => {
     // Existing wall config (no new fields) — behavior unchanged
     const routeAround = findPath({
       start: { x: 1, z: 5 },
@@ -145,7 +145,7 @@ describe("findPath", () => {
     expect(routeAround!.some((point) => point.z !== 5)).toBe(true);
   });
 
-  it("retorna null cuando inicio y objetivo estan sellados", () => {
+  it("returns null when start and goal are sealed off", () => {
     const route = findPath({
       start: { x: 5, z: 5 },
       goal: { x: 8, z: 8 },
@@ -181,7 +181,7 @@ describe("findPath", () => {
     { position: [9, 0, 8] as [number, number, number], halfSize: [0.2, 2, 1.2] as [number, number, number], rotationY: 0 },
   ];
 
-  it("devuelve ruta parcial hacia el objetivo cuando este es inalcanzable", () => {
+  it("returns a partial route towards the goal when it is out of reach", () => {
     // Goal sits inside a sealed room, start is in open space. Instead of
     // freezing (null), findPath should return a partial route that advances the
     // character toward the closest reachable point.
@@ -208,7 +208,7 @@ describe("findPath", () => {
     expect(lastToGoal).toBeGreaterThan(0.5);
   });
 
-  it("respeta allowPartialPath=false devolviendo null si no llega al objetivo", () => {
+  it("respects allowPartialPath=false and returns null if the goal is out of reach", () => {
     const route = findPath({
       start: { x: 1, z: 1 },
       goal: { x: 8, z: 8 },
@@ -223,7 +223,7 @@ describe("findPath", () => {
     expect(route).toBeNull();
   });
 
-  it("encuentra un pasillo estrecho entre dos muros", () => {
+  it("finds a narrow corridor between two walls", () => {
     // Two walls leave a narrow vertical gap around x=5 (gap width ≈ 1.4).
     // With a fine grid + moderate padding, A* must thread the gap.
     const route = findPath({
@@ -244,7 +244,7 @@ describe("findPath", () => {
     expect(route![route!.length - 1]).toEqual({ x: 5, z: 9 });
   });
 
-  it("explora cuadrículas grandes sin agotar iteraciones (rendimiento del heap)", () => {
+  it("explores big grids without running out of iterations (heap performance)", () => {
     // A large open grid: the binary-heap A* must reach the far corner quickly.
     const bigBounds = { minX: 0, maxX: 60, minZ: 0, maxZ: 60, y: 0 };
     const route = findPath({
@@ -264,7 +264,7 @@ describe("findPath", () => {
     expect(route![route!.length - 1]).toEqual({ x: 59, z: 59 });
   });
 
-  it("thick-segment check preserva waypoints intermedios junto a una esquina de obstáculo", () => {
+  it("the thick-segment check keeps waypoints next to the corner of an obstacle", () => {
     // Wall in the upper-right area.  A naïve line-of-sight shortcut from the
     // start to the goal would clip the corner of the padded obstacle because
     // the offset path (player half-width from centre) enters the padded zone.

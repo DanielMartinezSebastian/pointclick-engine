@@ -44,7 +44,7 @@ describe("player:stop", () => {
     expect(stopped).toBeNull();
   });
 
-  it("emite player:walkAborted con reason: 'user-input' exactamente una vez", () => {
+  it("emits player:walkAborted with reason: 'user-input' exactly once", () => {
     rt = createGameRuntime({ scenes: [makeScene("rt-stop-2")] });
     rt.executeCommand({ type: "scene:set", sceneId: "rt-stop-2" });
     useSceneStore.getState().setPlayerWalkingState(null);
@@ -65,9 +65,9 @@ describe("player:stop", () => {
     });
   });
 
-  it("player:walkTo conserva la y del jugador en la ruta (no la del suelo)", () => {
-    // Un `approach` se escribe con la y del suelo; el renderer usa la y de la ruta como
-    // centro del cuerpo, y con la del suelo lo hundia y lo devolvia al spawn.
+  it("player:walkTo keeps the y of the player on the route (not that of the floor)", () => {
+    // An `approach` is written with the y of the floor; the renderer uses the y of the route as the middle of the body, and with that of the floor it
+    // sank it and sent it back to the spawn.
     rt = createGameRuntime({
       scenes: [makeScene("rt-walk-y", { playerSpawn: [0, -1.1, 0], ground: { minX: -5, maxX: 5, minZ: -5, maxZ: 5, y: -2.15 } })],
     });
@@ -82,7 +82,7 @@ describe("player:stop", () => {
     expect([end[0], end[2]]).toEqual([3, 3]);
   });
 
-  it("player:stop sin caminata activa no emite nada", () => {
+  it("player:stop without a walk under way emits nothing", () => {
     rt = createGameRuntime({ scenes: [makeScene("rt-stop-3")] });
     rt.executeCommand({ type: "scene:set", sceneId: "rt-stop-3" });
     useSceneStore.getState().setPlayerWalkingState(null);

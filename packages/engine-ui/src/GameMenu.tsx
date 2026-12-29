@@ -1,18 +1,18 @@
 "use client";
-// Piezas de un menú de juego: capas con foco y teclado, marco, botones, ranuras de guardado, ajustes y avisos.
-// No saben de ningún juego: los textos llegan por props y el aspecto, por variables CSS (ver styles.css).
+// Parts of a game menu: layers with focus and keyboard, frame, buttons, save slots, settings and notices. They know no game: texts come through props
+// and looks through CSS variables (see styles.css).
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { SaveSlot } from "@pointclick-engine/engine-core";
 import { menuStyles as own } from "./classes";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)";
 
-/** Aparta la capa para que se vea lo que hay detrás, o la vuelve a poner delante. */
+/** Moves the layer aside to show what is behind, or puts it back in front. */
 const PeekContext = createContext<(on: boolean) => void>(() => undefined);
 
 /**
- * Una capa del menú. La de arriba (`active`) se queda el teclado: Escape vuelve, las flechas mueven el foco y ninguna
- * tecla llega al juego. El ratón también lo mueve al pasar: siempre hay un solo elemento encendido. Las de debajo quedan inertes.
+ * A layer of the menu. The top one (`active`) has the keyboard: Escape goes back, the arrows move the focus and no key reaches the game. The mouse
+ * moves it too on hovering: there is always a single element lit. Those underneath are inert.
  */
 export function MenuLayer({ label, active, onBack, dim = true, className = "", children }: {
   label: string; active: boolean; onBack?: () => void; dim?: boolean; className?: string; children: ReactNode;
@@ -39,10 +39,10 @@ export function MenuLayer({ label, active, onBack, dim = true, className = "", c
   }, [active]);
   const point = (e: PointerEvent) => {
     const el = e.pointerType === "mouse" && (e.target as Element).closest<HTMLElement>(FOCUSABLE);
-    // Mientras se escribe el nombre de la partida, el ratón no se lleva el foco.
+    // While the name of the saved game is being typed, the mouse does not take the focus.
     if (el && el !== document.activeElement && !document.activeElement?.matches("input:not([type=range])")) el.focus({ preventScroll: true });
   };
-  // Tocar cualquier otra cosa devuelve el menú; lo que ha enseñado el fondo sigue a mano.
+  // Touching anything else brings the menu back; whatever the background has shown is still at hand.
   const settle = (e: { target: EventTarget }) => { if (peek && !(e.target as Element).closest("[data-peeking]")) setPeek(false); };
   return (
     <div ref={ref} onPointerOver={point} onPointerDownCapture={settle} onClickCapture={settle} onChangeCapture={settle} data-peek={(peek && active) || undefined} className={`${own.layer} ${dim ? own.dim : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} inert={!active}>
@@ -76,19 +76,19 @@ export function MenuButton({ primary, detail, children, className = "", ...rest 
   );
 }
 
-// ── Partidas ──────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Saved games ──────────────────────────────────────────────────────────────────────────────────────────────────
 export interface SlotTexts {
   title: string; save: string; load: string; slot: (n: string) => string; empty: string; corrupt: string; incompatible: string; name: string;
   saveIn: (n: string) => string; loadFrom: (n: string) => string; stored: string; back: string; played: string; place: (sceneId: string) => string; duration: (ms: number) => string; date: (ms: number) => string;
 }
 export const slotNumber = (index: number) => String(index + 1).padStart(2, "0");
 
-/** Lista de ranuras con pestañas guardar/cargar. Confirmar sobrescrituras y avisar de errores es cosa del host. */
+/** List of slots with save/load tabs. Confirming an overwrite and telling about errors is up to the host. */
 export function SlotsPanel({ slots, mode, onMode, canSave, suggestion, preview, message, onSave, onLoad, onBack, texts: t }: {
   slots: SaveSlot[]; mode: "save" | "load"; onMode?: (mode: "save" | "load") => void;
-  /** `true`, o por qué no se puede guardar ahora. */
+  /** `true`, or why the game cannot be saved now. */
   canSave: true | string;
-  /** Nombre propuesto para una ranura vacía, y la miniatura y el lugar de lo que se va a guardar. */
+  /** Suggested name for an empty slot, and the thumbnail and the place of what is going to be saved. */
   suggestion: string; preview?: string | null;
   message?: { text: string; error?: boolean } | null;
   onSave: (index: number, name: string) => void; onLoad: (index: number) => void; onBack: () => void; texts: SlotTexts;
@@ -144,8 +144,8 @@ export function SlotsPanel({ slots, mode, onMode, canSave, suggestion, preview, 
   );
 }
 
-// ── Ajustes ───────────────────────────────────────────────────────────────────────────────────────────────────
-export function MenuSection({ title, active, children }: { title: string; /** Pestaña visible en pantallas estrechas. */ active: boolean; children: ReactNode }) {
+// ── Settings ──────────────────────────────────────────────────────────────────────────────────────────────────
+export function MenuSection({ title, active, children }: { title: string; /** Visible tab on narrow screens. */ active: boolean; children: ReactNode }) {
   return <section className={own.section} data-active={active || undefined}><h3>{title}</h3>{children}</section>;
 }
 export function MenuTabs({ tabs, value, onChange }: { tabs: { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
@@ -167,7 +167,10 @@ export function MenuSlider({ label, value, onChange, disabled }: { label: string
 export function MenuToggle({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (value: boolean) => void }) {
   return <div className={own.row}><span>{label}{note && <small>{note}</small>}</span><button type="button" role="switch" aria-checked={value} aria-label={label} className={own.toggle} onClick={() => onChange(!value)} /></div>;
 }
-/** Una opción entre muchas: se enseña la elegida, y dos flechas (o las del teclado) pasan a las demás. `reveals`: cambia algo de detrás del menú, que se aparta para verlo. */
+/**
+ * One option among many: the chosen one is shown, and two arrows (or those of the keyboard) go through the others. `reveals`: it changes something
+ * behind the menu, which moves aside to show it.
+ */
 export function MenuSelect<T extends string>({ label, options, value, onChange, reveals = false }: { label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (value: T) => void; reveals?: boolean }) {
   const at = options.findIndex((o) => o.id === value), peek = useContext(PeekContext);
   const move = (step: number) => { peek(reveals); onChange(options[(at + step + options.length) % options.length]!.id); };
@@ -182,7 +185,7 @@ export function MenuSelect<T extends string>({ label, options, value, onChange, 
     </div>
   );
 }
-/** Una opción entre varias. Con una sola, se enseña como dato. */
+/** One option among several. With only one, it is shown as a fact. */
 export function MenuChoice<T extends string>({ label, options, value, onChange, note }: { label: string; options: { id: T; label: string }[]; value: T; onChange?: (value: T) => void; note?: string }) {
   return (
     <div className={own.row} role="group" aria-label={label}><span>{label}{note && <small>{note}</small>}</span>

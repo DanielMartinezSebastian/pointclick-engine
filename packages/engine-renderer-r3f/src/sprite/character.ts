@@ -31,24 +31,24 @@ export interface CharacterClip {
   mirror?: boolean;
 }
 
-/** Lo que recibe un personaje en 3D en cada momento. */
+/** What a 3D character gets at each moment. */
 export interface CharacterModelProps {
-  /** `idle` parado; si no, hacia dónde anda. */
+  /** `idle` when still; if not, which way they walk. */
   moving: boolean;
-  /** Hacia dónde mira: la última dirección en la que anduvo. */
+  /** Which way they look: the last direction they walked in. */
   facing: Exclude<CharacterDirection, "idle">;
   speaking: boolean;
-  /** Acción en curso (`act.animate`), si es una de `actions`. */
+  /** Current action (`act.animate`), if it is one of `actions`. */
   action: string | null;
-  /** Escala por la profundidad (`size`). */
+  /** Scale by depth (`size`). */
   scale: number;
 }
 
 export interface CharacterDefinition {
   id: string;
   /**
-   * Personaje con volumen: un componente (un GLTF, unas mallas) con el origen entre los pies y mirando hacia +z, que
-   * sustituye al sprite. Se crea con `modelCharacter`. Las luces y sombras propias de los sprites no se le aplican.
+   * A character with volume: a component (a GLTF, some meshes) with its origin between the feet and facing +z, that replaces the sprite. Created with
+   * `modelCharacter`. The lights and shadows made for sprites do not apply to it.
    */
   model?: ComponentType<CharacterModelProps>;
   clips: Record<CharacterDirection, CharacterClip>;
@@ -60,17 +60,17 @@ export interface CharacterDefinition {
    */
   stand?: Partial<Record<Exclude<CharacterDirection, "idle">, CharacterClip>>;
   /**
-   * Clips de un solo pase por nombre (coger algo, empujar, encogerse de hombros) que lanza `act.animate` con
-   * el id del personaje ("player" o el del NPC). Mientras suena, sustituye al de andar o al de reposo.
+   * One-pass clips by name (picking something up, pushing, shrugging) that `act.animate` launches with the id of the character ("player" or that of
+   * the NPC). While one plays, it replaces the walking or the resting one.
    */
   actions?: Record<string, CharacterClip>;
-  /** Hablar según hacia dónde mira (el jugador, por su última dirección). Las que falten usan `speaking`. */
+  /** Talking by the direction they look in (the player, by their last one). Missing ones use `speaking`. */
   speakingByDirection?: Partial<Record<Exclude<CharacterDirection, "idle">, CharacterClip>>;
-  /** NPC en reposo: reproduce su clip `idle` entero en bucle (reposo animado) en vez de su primer fotograma. */
+  /** An NPC at rest: it plays its whole `idle` clip in a loop (animated rest) instead of its first frame. */
   idleLoop?: boolean;
-  /** Gestos de reposo de un pase; el peso cero excluye una variante. Se interrumpen al hablar o actuar. */
+  /** One-pass resting gestures; a weight of zero leaves a variant out. Talking or acting interrupts them. */
   idleVariants?: { clip: CharacterClip; weight: number }[];
-  /** Pausa aleatoria en milisegundos entre gestos; por defecto [2000, 6000]. */
+  /** Random pause between gestures, in milliseconds; [2000, 6000] by default. */
   idlePause?: [number, number];
   /**
    * `[minScale, maxScale]`: sprite scale at the nearest/farthest depth

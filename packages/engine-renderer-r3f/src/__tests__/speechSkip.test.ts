@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { hasSpeechSkip, registerSpeechSkip, skipSpeech } from "../speechSkip";
 
-describe("salto del bocadillo", () => {
-  it("sin bocadillo abierto no hay nada que saltar", () => {
+describe("skipping the bubble", () => {
+  it("without an open bubble there is nothing to skip", () => {
     expect(hasSpeechSkip()).toBe(false);
     expect(skipSpeech()).toBe(false);
   });
 
-  it("salta el bocadillo registrado y deja de hacerlo al retirarlo", () => {
+  it("skips the registered bubble, and stops doing it once it is removed", () => {
     const skip = vi.fn();
     const off = registerSpeechSkip(skip);
     expect(skipSpeech()).toBe(true);
@@ -18,7 +18,7 @@ describe("salto del bocadillo", () => {
     expect(skip).toHaveBeenCalledTimes(1);
   });
 
-  it("retirar uno ya sustituido no quita el bocadillo nuevo", () => {
+  it("removing one that has been replaced does not remove the new bubble", () => {
     const first = vi.fn();
     const second = vi.fn();
     const offFirst = registerSpeechSkip(first);

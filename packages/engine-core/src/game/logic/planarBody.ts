@@ -1,16 +1,16 @@
 /**
- * Un cuerpo que anda por un suelo y choca con cajas, sin motor de física: lo que necesita una aventura de fondos pintados.
- * El giro de las cajas es solo en vertical, como el de los muros. Todo puro salvo `stepPlanarBody`, que mueve el cuerpo.
+ * A body that walks on a floor and bumps into boxes, without a physics engine: what an adventure with painted backgrounds needs. Boxes only turn
+ * around the vertical, like walls. All pure except `stepPlanarBody`, which moves the body.
  */
 export type PlanarPoint = { x: number; y: number; z: number };
 
-/** Una caja sólida: centro, medias medidas y giro vertical (el eje x local va hacia (cos r, -sin r) en x, z). */
+/** A solid box: centre, half sizes and vertical turn (the local x axis goes to (cos r, -sin r) in x, z). */
 export type PlanarSolid = PlanarPoint & { halfX: number; halfY: number; halfZ: number; rotationY: number };
 
 export type PlanarBody = {
   position: PlanarPoint;
   velocity: PlanarPoint;
-  /** Medias medidas de su caja y altura del centro de esta respecto a `position`. */
+  /** Half sizes of its box, and height of its centre relative to `position`. */
   halfX: number;
   halfY: number;
   halfZ: number;
@@ -20,27 +20,30 @@ export type PlanarBody = {
 export type PlanarStep = {
   /** Segundos. */
   dt: number;
-  /** Altura de `position` cuando descansa en el suelo, en ese punto. `y` es la que tiene ahora: donde hay dos pisos, dice en cuál está. */
+  /**
+   * Height of `position` when it rests on the floor, at that point. `y` is the one it has now: where there are two storeys, it says which one it is
+   * on.
+   */
   restY: (x: number, z: number, y: number) => number;
   gravity?: number;
   damping?: number;
 };
 
-/** Lo que sale de una caja por el camino más corto. */
+/** The way out of a box that is shortest. */
 export type PlanarOverlap = { nx: number; nz: number; depth: number };
 
-/** Rozar no es chocar. */
+/** Brushing is not bumping. */
 const SKIN = 1e-4;
-/** Una caja que solo asoma esto por encima de los pies no frena. */
+/** A box that only sticks out this much above the feet does not stop them. */
 const STEP_HEIGHT = 0.1;
-/** Bajando una cuesta, los pies no se despegan si el suelo queda a menos de esto. */
+/** Going down a slope, the feet do not leave the floor if it is closer than this. */
 const STICK = 0.6;
-/** A esto del suelo ya lo pisa: la posición que se guarda va redondeada. */
+/** This close to the floor, it is on it: the position that is stored is rounded. */
 const FOOTING = 0.05;
-/** Lo más que avanza de una vez: más, y podría atravesar un muro fino. */
+/** The furthest it goes at once: more, and it could go through a thin wall. */
 const MAX_ADVANCE = 0.1;
 
-/** Cuánto se solapan en planta, y hacia dónde sale el cuerpo; `null` si no se tocan o no están a la misma altura. */
+/** How much they overlap on the plan, and which way the body gets out; `null` if they do not touch or are not at the same height. */
 export function planarOverlap(body: PlanarBody, solid: PlanarSolid): PlanarOverlap | null {
   const centerY = body.position.y + body.offsetY;
   if (centerY - body.halfY + STEP_HEIGHT >= solid.y + solid.halfY || centerY + body.halfY <= solid.y - solid.halfY) return null;
@@ -59,8 +62,8 @@ export function planarOverlap(body: PlanarBody, solid: PlanarSolid): PlanarOverl
 }
 
 /**
- * Un paso: cae hasta el suelo, avanza y resbala por lo que le corta el paso. A quien ya está dentro de una caja (un guion
- * lo ha puesto ahí, o se ha cerrado una puerta) no se le expulsa: puede salir, no entrar más.
+ * One step: it falls to the floor, moves on and slides along whatever is in the way. Someone already inside a box (a script put them there, or a door
+ * has closed) is not thrown out: they can leave, not go further in.
  */
 export function stepPlanarBody(body: PlanarBody, solids: readonly PlanarSolid[], { dt, restY, gravity = 0, damping = 0 }: PlanarStep): void {
   const { position, velocity } = body, brake = 1 / (1 + dt * damping);
@@ -83,7 +86,7 @@ export function stepPlanarBody(body: PlanarBody, solids: readonly PlanarSolid[],
       const { x, z } = position;
       position.x += moveX / parts;
       position.z += moveZ / parts;
-      // Dos pasadas bastan para una esquina; si aún así no cabe (una cuña), se queda donde estaba.
+      // Two passes are enough for a corner; if it still does not fit (a wedge), it stays where it was.
       for (let pass = 0; pass < 3; pass++) for (const solid of free) {
         const hit = planarOverlap(body, solid);
         if (hit) { position.x += hit.nx * hit.depth; position.z += hit.nz * hit.depth; }

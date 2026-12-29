@@ -22,41 +22,41 @@ const ctx = (flags: ConditionContext["flags"] = {}): ConditionContext => ({
 
 describe("selectNpcAnimation", () => {
   const c = DAVE_CHARACTER_DEFINITION;
-  test("sin facing: un solo frame del clip idle", () => {
+  test("without facing: a single frame of the idle clip", () => {
     const a = selectNpcAnimation(c, undefined, false, 1, 28);
     expect(a.frames).toEqual(c.clips.idle.frames.slice(0, 1));
   });
-  test("facing elige el primer frame del clip de esa direccion", () => {
+  test("facing picks the first frame of the clip of that direction", () => {
     expect(selectNpcAnimation(c, "south", false, 1, 28).frames).toEqual(c.clips.south.frames.slice(0, 1));
   });
-  test("facing west conserva el espejo del clip", () => {
+  test("facing west keeps the clip mirrored", () => {
     expect(selectNpcAnimation(c, "west", false, 1, 28).flipX).toBe(true);
     expect(selectNpcAnimation(c, "east", false, 1, 28).flipX).toBeUndefined();
   });
-  test("hablando usa solo frames del clip speaking", () => {
+  test("talking only uses frames of the speaking clip", () => {
     const a = selectNpcAnimation(c, "south", true, 3, 28);
     expect(a.frames.length).toBeGreaterThan(1);
     expect(a.frames.every((f) => c.speaking!.frames.includes(f))).toBe(true);
   });
-  test("hablando sin clip speaking usa frames de idle", () => {
+  test("talking without a speaking clip uses frames of idle", () => {
     const noSpeak: CharacterDefinition = { ...c, speaking: undefined };
     const a = selectNpcAnimation(noSpeak, undefined, true, 0, 28);
     expect(a.frames.every((f) => c.clips.idle.frames.includes(f))).toBe(true);
   });
-  test.each(["north", "south", "west", "east"] as const)("hablando hacia %s usa su clip y espejo", (direction) => {
+  test.each(["north", "south", "west", "east"] as const)("talking towards %s uses its clip and mirroring", (direction) => {
     const clip = { frames: ["direction-1", "direction-2"], fps: 12, mirror: true };
     const a = selectNpcAnimation({ ...c, speakingByDirection: { [direction]: clip } }, direction, true, 3, 28);
     expect(a.frames.every((f) => clip.frames.includes(f))).toBe(true);
     expect(a.flipX).toBe(true);
   });
-  test("dirección sin clip usa speaking", () => {
+  test("a direction without a clip uses speaking", () => {
     const a = selectNpcAnimation({ ...c, speakingByDirection: { north: c.clips.north } }, "south", true, 3, 28);
     expect(a.frames.every((f) => c.speaking!.frames.includes(f))).toBe(true);
   });
 });
 
-describe("visibilidad", () => {
-  test("filterVisibleNpcs aplica visibleWhen", () => {
+describe("visibility", () => {
+  test("filterVisibleNpcs applies visibleWhen", () => {
     const list = [npc("a"), npc("b", { visibleWhen: { flag: "on" } })];
     expect(filterVisibleNpcs(list, ctx()).map((n) => n.id)).toEqual(["a"]);
     expect(filterVisibleNpcs(list, ctx({ on: true })).map((n) => n.id)).toEqual(["a", "b"]);
@@ -74,7 +74,7 @@ describe("visibilidad", () => {
 });
 
 describe("spriteScaleAtDepth", () => {
-  test("extremos y clamp", () => {
+  test("ends and clamp", () => {
     expect(spriteScaleAtDepth(DEPTH_FAR_Z)).toBeCloseTo(DEFAULT_CHARACTER_SIZE[0]);
     expect(spriteScaleAtDepth(DEPTH_NEAR_Z)).toBeCloseTo(DEFAULT_CHARACTER_SIZE[1]);
     expect(spriteScaleAtDepth(100)).toBeCloseTo(DEFAULT_CHARACTER_SIZE[1]);
@@ -84,16 +84,16 @@ describe("spriteScaleAtDepth", () => {
 
 describe("sceneSpriteScale", () => {
   const depthScale = { far: { z: 0, height: 4 }, near: { z: 10, height: 8 } };
-  test("sin depthScale es spriteScaleAtDepth", () => {
+  test("without depthScale it is spriteScaleAtDepth", () => {
     expect(sceneSpriteScale(undefined, 3)).toBe(spriteScaleAtDepth(3));
     expect(sceneSpriteScale(undefined, -4, [1, 2])).toBe(spriteScaleAtDepth(-4, [1, 2]));
   });
-  test("con depthScale es la mitad de la altura (el plano mide 2)", () => {
+  test("with depthScale it is half the height (the plane is 2 tall)", () => {
     expect(sceneSpriteScale(depthScale, 0)).toBeCloseTo(2);
     expect(sceneSpriteScale(depthScale, 5)).toBeCloseTo(3);
     expect(sceneSpriteScale(depthScale, 15)).toBeCloseTo(5);
   });
-  test("un personaje de otro tamano se escala por size[1] / DEFAULT_CHARACTER_SIZE[1]", () => {
+  test("a character of another size is scaled by size[1] / DEFAULT_CHARACTER_SIZE[1]", () => {
     const half: [number, number] = [0.7, DEFAULT_CHARACTER_SIZE[1] / 2];
     expect(sceneSpriteScale(depthScale, 10, half)).toBeCloseTo(2);
   });

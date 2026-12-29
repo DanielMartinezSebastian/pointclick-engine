@@ -1,2 +1,2 @@
-// El planificador es compartido con los NPC que caminan fuera de pantalla.
+// The planner is shared with the NPCs that walk off-screen.
 export { planNpcPath, throughTo } from "@pointclick-engine/engine-core/advanced";

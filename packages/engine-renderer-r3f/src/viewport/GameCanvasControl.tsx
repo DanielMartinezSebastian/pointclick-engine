@@ -5,12 +5,12 @@ import { useEffect } from "../game";
 
 import { disposeSpriteTextures } from "../sprite/characterTextures";
 
-/** Estado de R3F del visor montado de cada juego. */
+/** R3F state of the mounted viewport of each game. */
 const canvases = scoped<RootState | null>(() => null);
 
 /**
- * Dentro del `<Canvas>`: lo registra para `captureGameImage` y, en pausa, vuelve a pintar el fotograma detenido si
- * cambia el tamaño (redimensionar un canvas lo borra, y parado no hay bucle que lo pinte).
+ * Inside the `<Canvas>`: it registers it for `captureGameImage` and, while paused, paints the stopped frame again if the size changes (resizing a
+ * canvas clears it, and while stopped there is no loop to paint it).
  */
 export function GameCanvasControl() {
   const get = useThree((s) => s.get);
@@ -33,15 +33,15 @@ export function GameCanvasControl() {
   return null;
 }
 
-/** El lienzo ya mide lo que su hueco: al cambiar de tamaño la sala tarda unos fotogramas. Sin lienzo o sin hueco, sí. */
+/** The canvas already measures what its space does: on a change of size the room takes a few frames. Without a canvas or a space, yes. */
 export function gameCanvasFits(): boolean {
   const canvas = canvases.get()?.gl.domElement, space = canvas?.parentElement?.parentElement;
   return !canvas || !space?.clientWidth || (Math.abs(canvas.clientWidth - space.clientWidth) < 2 && Math.abs(canvas.clientHeight - space.clientHeight) < 2);
 }
-/** Lo que ocupa el lienzo en pantalla. */
+/** What the canvas takes up on the screen. */
 export const gameCanvasRect = () => canvases.get()?.gl.domElement.getBoundingClientRect() ?? null;
 
-/** Copia lo que se ve ahora en `target` (con su tamaño real). Devuelve si ha podido. */
+/** Copies what is seen now into `target` (at its real size). Returns whether it could. */
 export function copyGameFrame(target: HTMLCanvasElement): boolean {
   const current = canvases.get();
   if (!current) return false;
@@ -56,14 +56,14 @@ export function copyGameFrame(target: HTMLCanvasElement): boolean {
 }
 
 export interface CaptureGameImageOptions {
-  /** Ancho en píxeles; el alto guarda la proporción del canvas. Por defecto, 160. */
+  /** Width in pixels; the height keeps the proportions of the canvas. 160 by default. */
   width?: number;
-  /** Por defecto `image/jpeg`, a calidad 0,7: unos pocos KB. */
+  /** `image/jpeg` by default, at quality 0.7: a few KB. */
   type?: string;
   quality?: number;
 }
 
-/** Imagen de lo que se ve en el juego (sin la interfaz HTML), como `data:` URL: la miniatura de una partida. */
+/** Picture of what is seen in the game (without the HTML interface), as a `data:` URL: the thumbnail of a saved game. */
 export function captureGameImage({ width = 160, type = "image/jpeg", quality = 0.7 }: CaptureGameImageOptions = {}): string | null {
   const current = canvases.get();
   if (!current) return null;
@@ -71,7 +71,7 @@ export function captureGameImage({ width = 160, type = "image/jpeg", quality = 0
   const source = gl.domElement;
   if (!source.width || !source.height) return null;
   try {
-    // El canvas no conserva su dibujo entre fotogramas: se pinta y se copia en el mismo instante.
+    // The canvas does not keep its drawing between frames: it is painted and copied at the same instant.
     gl.render(scene, camera);
     const canvas = document.createElement("canvas");
     canvas.width = width;

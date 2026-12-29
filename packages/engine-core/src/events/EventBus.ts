@@ -14,7 +14,7 @@ export class EventBus {
   }
 
   emit<T = unknown>(event: string, data: T): void {
-    // Sobre una copia: un oyente que se da de baja al recibirlo no debe saltarse al siguiente.
+    // Over a copy: a listener that unsubscribes on receiving it must not skip the next one.
     const handlers = this.listeners.get(event);
     if (!handlers) return;
     for (const h of [...handlers]) if (handlers.includes(h)) h(data);

@@ -2,16 +2,16 @@ import type { GameScene, GameVec3 } from "@pointclick-engine/engine-core";
 
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 
-/** Por que el runtime recoloca al jugador. */
+/** Why the runtime places the player again. */
 export type PlayerResetReason = "initial-mount" | "scene-change" | "respawn";
 
-/** Ultimo reset aplicado: escena y `respawnSignal` de entonces. */
+/** Last reset that was applied: scene and `respawnSignal` at the time. */
 export type PlayerResetMark = { sceneId: string; respawnSignal: number };
 
 /**
- * Por que recolocar al jugador al correr el efecto de reset, o `null` si no hay que hacerlo: con
- * la misma escena y el mismo `respawnSignal` el efecto solo se ha vuelto a conectar (un Suspense
- * oculto el arbol y lo ha vuelto a mostrar) y el jugador debe quedarse donde esta. Pura, sin React.
+ * Why the player should be placed again when the reset effect runs, or `null` if they should not: with the same scene and the same `respawnSignal`
+ * the effect has only been connected again (a Suspense hid the tree and showed it again) and the player must stay where they are. Pure, without
+ * React.
  */
 export function resolvePlayerResetReason(
   previous: PlayerResetMark | null,
@@ -25,10 +25,10 @@ export function resolvePlayerResetReason(
 }
 
 /**
- * Donde recolocar al jugador. Pura, sin React.
- * - Montaje inicial y cambio de escena: donde el store tiene al jugador al entrar (el `spawnPosition` de la
- *   transicion o del `scene:set`, la posicion de la partida cargada, o el `playerSpawn` si no habia ninguna).
- * - Respawn: el `playerSpawn` de la escena.
+ * Where to place the player again. Pure, without React.
+ * - On first mounting and on a change of scene: where the store has the player on entering (the `spawnPosition` of the exit or of `scene:set`, the
+ *   position of the loaded game, or the `playerSpawn` if there was none).
+ * - On respawn: the `playerSpawn` of the scene.
  */
 export function resolvePlayerResetPosition(
   reason: PlayerResetReason,
@@ -39,26 +39,26 @@ export function resolvePlayerResetPosition(
   return [source[0], source[1], source[2]];
 }
 
-/** Margen entre el centro del jugador y el borde del suelo. */
+/** Margin between the middle of the player and the edge of the floor. */
 export const PLAYER_BOUND_MARGIN = 1.55;
-/** Margen (unidades de mundo) entre los pies del jugador y el borde inferior de la vista. */
+/** Margin (world units) between the player's feet and the lower edge of the view. */
 const VIEW_BOTTOM_MARGIN = 0.6;
 
 /**
- * Mayor z en la que los pies (a la altura `groundY`) siguen dentro de la vista de la camara
- * fija: ortografica, de alto `WORLD_VIEW_HEIGHT`, en `CAMERA_POSITION` girada `CAMERA_ROTATION`.
+ * Largest z at which the feet (at height `groundY`) are still inside the view of the fixed camera: orthographic, `WORLD_VIEW_HEIGHT` tall, at
+ * `CAMERA_POSITION` turned `CAMERA_ROTATION`.
  */
 export function maxVisibleGroundZ(groundY: number): number {
   const angle = CAMERA_ROTATION[0];
   const [, camY, camZ] = CAMERA_POSITION;
-  // Altura en pantalla de (y, z): (y - camY)·cos(a) + (z - camZ)·sin(a); el borde inferior es -alto/2.
+  // Height on the screen of (y, z): (y - camY)·cos(a) + (z - camZ)·sin(a); the lower edge is -height/2.
   const bottom = -WORLD_VIEW_HEIGHT / 2 + VIEW_BOTTOM_MARGIN;
   return camZ + (bottom - (groundY - camY) * Math.cos(angle)) / Math.sin(angle);
 }
 
 /**
- * Zona en la que puede estar el centro del jugador: el suelo menos un margen, y por delante
- * nunca mas alla del borde inferior de la vista fija (`inView`). Pura, sin React.
+ * Where the middle of the player can be: the floor minus a margin and, at the front, never beyond the lower edge of the fixed view (`inView`). Pure,
+ * without React.
  */
 export function computePlayableBounds(ground: GameScene["ground"], inView = true) {
   const minX = ground.minX + PLAYER_BOUND_MARGIN;

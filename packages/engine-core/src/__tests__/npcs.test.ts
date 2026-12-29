@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("npcToHotspot", () => {
-  it("ajusta la caja a una altura fija y conserva el anclaje de los pies", () => {
+  it("fits the box to a fixed height and keeps it anchored at the feet", () => {
     const h = npcToHotspot(npc({ height: 2.9 }));
     expect(h.halfSize).toEqual([0.55, 1.45, 0.5]);
     expect(h.position[1] - h.halfSize[1]).toBeCloseTo(-0.95);
@@ -30,7 +30,7 @@ describe("npcToHotspot", () => {
     expect(custom.halfSize).toEqual([1, 2, 3]);
     expect(custom.position).toEqual([2, 4, 3]);
   });
-  it("proyecta id, nombre, posicion y campos opcionales", () => {
+  it("takes id, name, position and optional fields along", () => {
     const h = npcToHotspot(
       npc({ hasCollision: true, approach: [1, 0, 1], visibleWhen: cond.flag("x") }),
     );
@@ -46,36 +46,36 @@ describe("npcToHotspot", () => {
     expect(h.verbs).toBeUndefined();
   });
 
-  it("clickableWhen limita el clic y se suma a visibleWhen", () => {
+  it("clickableWhen limits the click and adds up with visibleWhen", () => {
     expect(npcToHotspot(npc({ clickableWhen: cond.flag("awake") })).visibleWhen).toEqual({ flag: "awake" });
     expect(npcToHotspot(npc({ visibleWhen: cond.flag("x"), clickableWhen: cond.flag("awake") })).visibleWhen).toEqual({
       all: [{ flag: "x" }, { flag: "awake" }],
     });
   });
 
-  it("no anade claves opcionales ausentes", () => {
+  it("does not add missing optional keys", () => {
     expect(Object.keys(npcToHotspot(npc())).sort()).toEqual(["halfSize", "id", "label", "position"]);
   });
 
-  it("dialogueId equivale a verbs.talk con startDialogue", () => {
+  it("dialogueId is the same as verbs.talk with startDialogue", () => {
     const h = npcToHotspot(npc({ dialogueId: "chat" }));
     expect(h.verbs?.talk).toEqual([{ do: [{ startDialogue: "chat" }] }]);
     expect(getDefaultVerb(h, getConditionContext())).toBe("talk");
   });
 
-  it("dialogueId conserva los otros verbos propios", () => {
+  it("dialogueId keeps its other verbs", () => {
     const look = [otherwise(act.emit("looked"))];
     const h = npcToHotspot(npc({ dialogueId: "chat", verbs: { look } }));
     expect(h.verbs?.look).toBe(look);
     expect(getAvailableVerbs(h, getConditionContext())).toEqual(["talk", "look"]);
   });
 
-  it("un verbs.talk explicito gana sobre dialogueId", () => {
+  it("an explicit verbs.talk comes before dialogueId", () => {
     const talk = [otherwise(act.emit("custom-talk"))];
     expect(npcToHotspot(npc({ dialogueId: "chat", verbs: { talk } })).verbs?.talk).toBe(talk);
   });
 
-  it("no muta el NPC y conserva useItem", () => {
+  it("does not mutate the NPC and keeps useItem", () => {
     const verbs = { look: [otherwise(act.emit("l"))] };
     const useItem = { key: [otherwise(act.emit("k"))] };
     const n = npc({ dialogueId: "chat", verbs, useItem });
@@ -85,7 +85,7 @@ describe("npcToHotspot", () => {
     expect(h.useItem).toBe(useItem);
   });
 
-  it("visibleWhen condiciona la visibilidad del hotspot proyectado", () => {
+  it("visibleWhen decides whether the resulting hotspot is visible", () => {
     const h = npcToHotspot(npc({ visibleWhen: cond.flag("shown") }));
     expect(isHotspotVisible(h, getConditionContext())).toBe(false);
     getWorldState().setFlag("shown", true);
@@ -93,8 +93,8 @@ describe("npcToHotspot", () => {
   });
 });
 
-describe("toRuntimeScene con npcs", () => {
-  it("mover un NPC desplaza su caja y approach sin mutar el contenido", () => {
+describe("toRuntimeScene with npcs", () => {
+  it("moving an NPC shifts its box and approach without mutating the content", () => {
     const n = npc({ follow: {}, approach: [1, 0, 1] });
     const store = getSceneState();
     store.setScene("moving", toRuntimeScene({ ...makeScene("moving"), npcs: [n] }));
@@ -106,7 +106,7 @@ describe("toRuntimeScene con npcs", () => {
     store.setScene("other", toRuntimeScene(makeScene("other")));
     expect(getSceneState().npcPositions).toEqual({});
   });
-  it("anade los NPCs a hotspots tras los propios y conserva npcs", () => {
+  it("adds the NPCs to hotspots after its own and keeps npcs", () => {
     const hotspots = [
       { id: "door", label: "d", position: [0, 0, 0], halfSize: [1, 1, 1] },
     ] as never;
@@ -114,11 +114,11 @@ describe("toRuntimeScene con npcs", () => {
     const scene = toRuntimeScene(makeScene("s", { hotspots, npcs }));
     expect(scene.hotspots?.map((h) => h.id)).toEqual(["door", "guard"]);
     expect(scene.npcs).toBe(npcs);
-    // Con listOrder el orden decide el clic: los personajes van antes que los objetos que tapan.
+    // With listOrder the order decides the click: characters come before the objects they cover.
     expect(toRuntimeScene(makeScene("s", { hotspots, npcs, hotspotPick: "listOrder" })).hotspots?.map((h) => h.id)).toEqual(["guard", "door"]);
   });
 
-  it("sin npcs, hotspots es la misma referencia y npcs no existe", () => {
+  it("without npcs, hotspots is the same reference and npcs does not exist", () => {
     const hotspots = [] as never;
     const scene = toRuntimeScene(makeScene("s", { hotspots }));
     expect(scene.hotspots).toBe(hotspots);
@@ -127,7 +127,7 @@ describe("toRuntimeScene con npcs", () => {
   });
 });
 
-describe("hotspot:interact con un NPC", () => {
+describe("hotspot:interact with an NPC", () => {
   function start(npcs: GameSceneNpc[]) {
     rt = createGameRuntime({
       scenes: [makeScene("npc-a", { npcs })],
@@ -142,19 +142,19 @@ describe("hotspot:interact con un NPC", () => {
     return events;
   }
 
-  it("la escena activa lleva el NPC como hotspot", () => {
+  it("the active scene has the NPC as a hotspot", () => {
     start([npc()]);
     expect(getSceneState().scene.hotspots?.map((h) => h.id)).toEqual(["guard"]);
   });
 
-  it("ejecuta los verbos del NPC", async () => {
+  it("runs the verbs of the NPC", async () => {
     const events = start([npc({ verbs: { look: [otherwise(act.emit("looked"))] } })]);
     rt!.executeCommand({ type: "hotspot:interact", hotspotId: "guard", verb: "look" });
     await flush();
     expect(events.map((e) => e.type)).toEqual(["hotspot:interacted", "custom"]);
   });
 
-  it("un NPC con visibleWhen falso responde hidden", async () => {
+  it("an NPC with a false visibleWhen answers hidden", async () => {
     const events = start([npc({ visibleWhen: cond.flag("shown"), verbs: { look: [otherwise()] } })]);
     rt!.executeCommand({ type: "hotspot:interact", hotspotId: "guard", verb: "look" });
     await flush();
@@ -163,7 +163,7 @@ describe("hotspot:interact con un NPC", () => {
     ]);
   });
 
-  it("talk con dialogueId arranca el dialogo del NPC", async () => {
+  it("talk with dialogueId starts the dialogue of the NPC", async () => {
     rt = createGameRuntime({
       scenes: [makeScene("npc-d", { npcs: [npc({ dialogueId: "guard-chat" })] })],
       dialogues: [
@@ -181,7 +181,7 @@ describe("hotspot:interact con un NPC", () => {
     rt.executeCommand({ type: "dialog:dismiss" });
     await flush();
   });
-  it("proyecta useItemDefault para los items sin regla propia", () => {
+  it("takes useItemDefault along for the items without a rule of their own", () => {
     const fallback = [{ do: [{ emit: "nope" }] }];
     const h = npcToHotspot({ id: "n", name: "n", characterId: "c", position: [0, 0, 0], useItemDefault: fallback });
     expect(h.useItemDefault).toBe(fallback);

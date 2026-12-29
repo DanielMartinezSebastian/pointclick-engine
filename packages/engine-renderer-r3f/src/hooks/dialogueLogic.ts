@@ -1,11 +1,11 @@
 /**
- * Decisiones puras de la UI de dialogo (sin React ni DOM), para poder probarlas aparte.
+ * Pure decisions of the dialogue UI (without React or the DOM), to test them on their own.
  *
- * Contrato con el core (`dialogue.ts`): un nodo sin opciones espera el cierre del bocadillo
- * (`dialog:dismissed`); un nodo con opciones espera `dialogue:choose`.
+ * Contract with the core (`dialogue.ts`): a node without choices waits for the bubble to close (`dialog:dismissed`); a node with choices waits for
+ * `dialogue:choose`.
  */
 
-/** El bocadillo no debe cerrarse solo cuando el nodo activo ofrece opciones. */
+/** The bubble must not close by itself when the active node offers choices. */
 export function shouldHoldBubble(active: boolean, choiceCount: number): boolean {
   return active && choiceCount > 0;
 }
@@ -13,23 +13,23 @@ export function shouldHoldBubble(active: boolean, choiceCount: number): boolean 
 export interface ShowChoicesInput {
   active: boolean;
   choiceCount: number;
-  /** El nodo tiene linea (bocadillo). Sin linea las opciones salen de inmediato. */
+  /** The node has a line (a bubble). Without one, the choices come out at once. */
   hasLine: boolean;
-  /** `triggerCount` del bocadillo cuya linea ya termino de escribirse (-1 si ninguno). */
+  /** `triggerCount` of the bubble whose line has already been typed whole (-1 if none). */
   typedTrigger: number;
-  /** `triggerCount` actual del bocadillo. */
+  /** Current `triggerCount` of the bubble. */
   triggerCount: number;
 }
 
-/** Las opciones aparecen cuando termina de escribirse la linea del nodo (o ya, si no hay linea). */
+/** The choices show up when the line of the node has been typed whole (or right away, if there is no line). */
 export function shouldShowChoices(i: ShowChoicesInput): boolean {
   if (!i.active || i.choiceCount === 0) return false;
   return !i.hasLine || i.typedTrigger === i.triggerCount;
 }
 
 /**
- * Que hacer cuando el bocadillo se cierra solo o por click: con dialogo activo se avanza
- * por el comando del core (que emite `dialog:dismissed`); si no, solo se oculta como siempre.
+ * What to do when the bubble closes by itself or by a click: with an active dialogue it moves on through the command of the core (which emits
+ * `dialog:dismissed`); if not, it is just hidden.
  */
 export function resolveSpeechDismiss(dialogueActive: boolean): "advance" | "hide" {
   return dialogueActive ? "advance" : "hide";
@@ -43,9 +43,8 @@ export type ChoiceKeyAction =
 const NONE: ChoiceKeyAction = { kind: "none" };
 
 /**
- * Navegacion por teclado de la lista de opciones. `current` y el resultado son posiciones
- * en la lista visible (no el `index` original de la opcion). Flechas o W/S con vuelta,
- * Inicio/Fin, Enter/Espacio/E eligen la actual, 1-9 eligen esa posicion si existe.
+ * Keyboard navigation of the list of choices. `current` and the result are positions in the visible list (not the original `index` of the choice).
+ * Arrows or W/S wrap around, Home/End, Enter/Space/E pick the current one, 1-9 pick that position if there is one.
  */
 export function navigateChoices(key: string, current: number, count: number): ChoiceKeyAction {
   if (count <= 0) return NONE;

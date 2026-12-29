@@ -24,26 +24,25 @@ import { useSpriteLightTint } from "../lighting/spriteTint";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { createHeldFingerMaterial, updateHeldItemTint } from "./heldItemMaterial";
 
-// Un objeto en la mano del jugador (20.21; generaliza el prototipo de Codex en /lab/flashlight):
-// una imagen por dirección, pegada a la mano de cada fotograma del personaje, con los dedos por
-// encima y detrás del cuerpo cuando mira al norte. Publica la mano y la punta en el mundo
-// (`setHeldItemPose`) para la luz del jugador (`PlayerLight.from: "held-tip"`).
+// An object in the player's hand: one image per direction, stuck to the hand of each frame of the character, with the fingers on top, and behind the
+// body when they look north. It publishes the hand and the tip in the world (`setHeldItemPose`) for the player's light (`PlayerLight.from:
+// "held-tip"`).
 
-/** Una vista del objeto: su imagen (lienzo cuadrado con el agarre en el centro) y su punta. */
+/** A view of the object: its image (a square canvas with the grip in the middle) and its tip. */
 export interface HeldItemView {
   image: string;
   normal?: string;
-  /** Punta respecto al agarre, en px de la imagen (x a la derecha, y hacia abajo). */
+  /** Tip relative to the grip, in px of the image (x to the right, y downwards). */
   tip: [number, number];
 }
 
-/** La mano en un fotograma del personaje: su caja en px del fotograma y si se ve. */
+/** The hand on a frame of the character: its box in px of the frame, and whether it can be seen. */
 export interface HeldItemHand {
   box: number[];
   visible: boolean;
 }
 
-/** Anclajes de un fotograma del personaje (por nombre de archivo). */
+/** Anchors of a frame of the character (by file name). */
 export interface HeldItemFrameAnchors {
   width: number;
   height: number;
@@ -52,33 +51,33 @@ export interface HeldItemFrameAnchors {
 }
 
 export interface HeldItemConfig {
-  /** Se lleva en la mano mientras se cumple (p. ej. tener el ítem). Sin él, siempre. */
+  /** It is held while this holds (having the item, for example). Without it, always. */
   when?: Condition;
-  /** Conserva la iluminación de la escena; si no se cumple, atenúa un poco el objeto. */
+  /** Keeps the lighting of the scene; if it does not hold, it dims the object a little. */
   litWhen?: Condition;
   views: Record<NpcFacing, HeldItemView>;
-  /** Lado del lienzo de cada vista, en px. */
+  /** Side of the canvas of each view, in px. */
   canvas: number;
-  /** Tamaño de un px de la vista en el espacio local del sprite del personaje (que mide 2 de alto). */
+  /** Size of one px of the view in the local space of the character's sprite (which is 2 tall). */
   pixelScale: number;
   normalStrength?: number;
-  /** Anclajes de la mano por fotograma del personaje (nombre de archivo, p. ej. `david-walk-north_0001.png`). */
+  /** Anchors of the hand by frame of the character (file name, `david-walk-north_0001.png` for example). */
   anchors: Record<string, HeldItemFrameAnchors>;
-  /** Mano por dirección; por defecto la derecha al norte y la izquierda en las demás. */
+  /** Hand by direction; by default the right one to the north and the left one elsewhere. */
   hands?: Partial<Record<NpcFacing, "left" | "right">>;
 }
 
 const DIRECTIONS: NpcFacing[] = ["east", "west", "south", "north"];
 
 /**
- * Hacia dónde mira el personaje en un fotograma, si el nombre lo dice: la pose quieta, al hablar y
- * al enfadarse miran de frente (sur) aunque antes caminara hacia otro lado. `null`: la dirección en curso.
+ * Which way the character looks on a frame, if the name says so: the still pose, when talking or getting angry, looks to the front (south) even if
+ * they were walking another way. `null`: the current direction.
  */
 export function frameFacing(frame: string): NpcFacing | null {
   return /^david_(idle|speaking|angry)|-speaking_/.test(frame) ? "south" : null;
 }
 
-/** La mano en un fotograma: su centro en UV del fotograma y su caja en UV, o `null`. Puro. */
+/** The hand on a frame: its centre in UV of the frame and its box in UV, or `null`. Pure. */
 export function heldItemGrip(config: HeldItemConfig, frame: string, facing: NpcFacing) {
   const anchors = config.anchors[frame];
   if (!anchors) return null;
@@ -94,7 +93,7 @@ export function heldItemGrip(config: HeldItemConfig, frame: string, facing: NpcF
   };
 }
 
-/** Punto del espacio local del sprite (alto 2, centro en 0) de unas UV del fotograma. Puro. */
+/** Point of the local space of the sprite (2 tall, centred on 0) of some UV of the frame. Pure. */
 export function heldItemLocal(uv: readonly number[], aspect: number): [number, number, number] {
   return [(uv[0]! - 0.5) * 2 * aspect, (0.5 - uv[1]!) * 2, 0];
 }
@@ -106,7 +105,7 @@ export function HeldItem({
   quality = "medium",
 }: {
   config: HeldItemConfig;
-  /** La malla del sprite del jugador (el objeto va como hijo suyo y comparte su matriz). */
+  /** The mesh of the player's sprite (the object goes as its child and shares its matrix). */
   meshRef: RefObject<Mesh | null>;
   getFacing: () => NpcFacing;
   quality?: LightingQuality;
@@ -132,7 +131,7 @@ export function HeldItem({
       texture.generateMipmaps = false; texture.needsUpdate = true;
       return [url, texture];
     }));
-    // Los dedos del personaje, recortados de su propio fotograma, por encima del objeto.
+    // The character's fingers, cut out of their own frame, on top of the object.
     const fingerSurface = createHeldFingerMaterial();
     return {
       views,
@@ -156,13 +155,13 @@ export function HeldItem({
   }, [resources]);
   useEffect(() => () => setHeldItemPose(null), []);
 
-  // La malla del jugador aparece cuando el sprite se monta.
+  // The mesh of the player appears when the sprite is mounted.
   useFrame(() => {
     if (meshRef.current !== actor) setActor(meshRef.current);
   }, FRAME_PHASE.heldItem - 0.1);
 
-  // El orden de pintado sigue al del personaje (lo lee three al construir su lista): delante de
-  // él salvo al norte, y los dedos siempre encima.
+  // The painting order follows that of the character (three reads it when it builds its list): in front of them except to the north, and the fingers
+  // always on top.
   useEffect(() => {
     if (!actor || !object.current || !fingers.current) return;
     Object.defineProperty(object.current, "renderOrder", { configurable: true, get: () => actor.renderOrder + (getFacing() === "north" ? -0.002 : 0.002) });
@@ -174,26 +173,26 @@ export function HeldItem({
     const material = actor?.material as MeshBasicMaterial | undefined;
     const image = material?.map?.image as HTMLImageElement | undefined;
     const frame = image?.src?.split("/").at(-1)?.split("?")[0];
-    // La dirección sale del fotograma que se ve (al hablar es de frente aunque se camine hacia otro lado).
+    // The direction comes from the frame on the screen (when talking it is the front, even if they walk another way).
     const facing = (frame && frameFacing(frame)) || getFacing();
     const grip = frame ? heldItemGrip(config, frame, facing) : null;
     return actor && material?.map && grip ? { actor, material, grip, facing } : null;
   };
 
-  // Al dibujar, tras elegir el runtime el fotograma y mover al personaje.
+  // On drawing, after the runtime has chosen the frame and moved the character.
   const positionObject = () => {
     const mesh = object.current;
     const state = held() ? current() : null;
     if (!mesh) return;
     if (!state) {
-      // Sin objeto: escala 0. Con `visible = false` three no volvería a llamar a onBeforeRender.
+      // Without an object: scale 0. With `visible = false` three would not call onBeforeRender again.
       mesh.scale.set(0, 0, 0);
       setHeldItemPose(null);
       return;
     }
     const { actor: parent, grip, facing } = state;
     const view = config.views[facing];
-    // El personaje se refleja con su escala; el objeto ya tiene su propia vista al oeste.
+    // The character is mirrored by its scale; the object already has its own view to the west.
     const flip = parent.scale.x < 0 ? -1 : 1;
     const local = heldItemLocal(grip.uv, grip.anchors.width / grip.anchors.height);
     const paint = mesh.material as MeshBasicMaterial;
@@ -216,7 +215,7 @@ export function HeldItem({
     const state = held() ? current() : null;
     if (!mesh) return;
     if (!state) {
-      // Sin objeto: escala 0. Con `visible = false` three no volvería a llamar a onBeforeRender.
+      // Without an object: scale 0. With `visible = false` three would not call onBeforeRender again.
       mesh.scale.set(0, 0, 0);
       return;
     }

@@ -9,21 +9,21 @@ import type { GameSceneHotspot, GameVerb, Verb } from "../types";
 import { pickBranch } from "./branches";
 import { evaluateCondition, getConditionContext, type ConditionContext } from "./conditions";
 
-/** Verbos del hotspot que tienen una rama aplicable en este contexto: su `defaultVerb` y luego en el orden del juego. */
+/** Verbs of the hotspot with a branch that holds in this context: its `defaultVerb` and then in the order of the game. */
 export function getAvailableVerbs(hotspot: GameSceneHotspot, ctx: ConditionContext, verbs: readonly GameVerb[] = getVerbState().verbs): Verb[] {
   const available = verbs.map(({ id }) => id).filter((verb) => pickBranch(hotspot.verbs?.[verb], ctx) !== null);
   const first = hotspot.defaultVerb;
   return first !== undefined && available.includes(first) ? [first, ...available.filter((verb) => verb !== first)] : available;
 }
 
-/** El primero de los disponibles: el de un clic. `null` si ninguno. */
+/** The first of those available: the one a click does. `null` if none. */
 export function getDefaultVerb(hotspot: GameSceneHotspot, ctx: ConditionContext): Verb | null {
   return getAvailableVerbs(hotspot, ctx)[0] ?? null;
 }
 
-/** true si el hotspot es visible (sin `visibleWhen` siempre lo es). */
+/** true if the hotspot is visible (without `visibleWhen` it always is). */
 export function isHotspotVisible(hotspot: GameSceneHotspot, ctx: ConditionContext): boolean {
-  // Quien se está manejando no es, además, un NPC.
+  // Whoever is being played is not an NPC as well.
   return hotspot.id !== getPartyState().active && evaluateCondition(hotspot.visibleWhen, ctx);
 }
 
@@ -31,7 +31,7 @@ function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
-/** Ramas de un verbo hecho con un ítem; `useItem` y `useItemDefault` son las de `use`. */
+/** Branches of a verb done with an item; `useItem` and `useItemDefault` are those of `use`. */
 function itemBranches(hotspot: GameSceneHotspot, verb: Verb, itemId: string): Branch[] | undefined {
   const own = hotspot.withItem?.[verb];
   const find = (branches: Record<string, Branch[]> | undefined, key: string) => (branches && hasOwn(branches, key) ? branches[key] : undefined);
@@ -39,21 +39,20 @@ function itemBranches(hotspot: GameSceneHotspot, verb: Verb, itemId: string): Br
   return find(hotspot.useItem, itemId) ?? find(own, itemId) ?? hotspot.useItemDefault ?? find(own, "*");
 }
 
-/** Lo que responde un verbo cuando aquello a lo que se aplica no dice nada; `null` si tampoco él. */
+/** What a verb answers when the thing it is applied to says nothing; `null` if the verb does not either. */
 export function verbFallback(verb: Verb, ctx: ConditionContext): Script | null {
   return pickBranch(getVerbState().verbs.find(({ id }) => id === verb)?.fallback, ctx);
 }
 
-/** Lo que necesitan los comandos de hotspot (inyectado desde createGameRuntime). */
+/** What the hotspot commands need (injected by createGameRuntime). */
 export interface HotspotCommandDeps {
   emit(event: GameEvent): void;
   runScript(script: Script): ScriptRun;
 }
 
 /**
- * Registra `hotspot:interact`. Recibe `runScript` del secuenciador en lugar de
- * ampliar `registerRuntimeExecutors`: asi el secuenciador no sale del cierre de
- * `createGameRuntime` y cada modulo narrativo (hotspots, dialogos) se cablea igual.
+ * Registers `hotspot:interact`. It takes the sequencer's `runScript` instead of extending `registerRuntimeExecutors`: that way the sequencer does not
+ * leave the closure of `createGameRuntime`, and every narrative module (hotspots, dialogues) is wired the same way.
  */
 export function registerHotspotCommands(commands: CommandHandler, deps: HotspotCommandDeps): void {
   commands.register("hotspot:interact", (cmd) => {
@@ -65,13 +64,13 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
 
     const hotspot = getSceneState().scene.hotspots?.find((h) => h.id === hotspotId);
     if (!hotspot) {
-      console.warn(`[hotspots] hotspot:interact — hotspot no encontrado en la escena activa: ${hotspotId}`);
+      console.warn(`[hotspots] hotspot:interact: hotspot not found in the active scene: ${hotspotId}`);
       return noAction("not-found");
     }
     const ctx = getConditionContext();
     if (!isHotspotVisible(hotspot, ctx)) return noAction("hidden");
 
-    // `useItem` es `use` con un ítem, y sin él no es nada.
+    // `useItem` is `use` with an item, and without one it is nothing.
     const asked = verb === "useItem" ? "use" : verb;
     if (itemId !== undefined ? !getInventoryState().slots.some((s) => s?.id === itemId) : verb === "useItem") return noAction("missing-item");
     const branches = itemId === undefined ? hotspot.verbs?.[asked] : itemBranches(hotspot, asked, itemId);
@@ -84,11 +83,11 @@ export function registerHotspotCommands(commands: CommandHandler, deps: HotspotC
     }
 
     deps.emit({ type: "hotspot:interacted", ...base });
-    // Llega a `approach` y, con `approachFacing`, se gira hacia allí antes de actuar (como en el juego original).
+    // Reaches `approach` and, with `approachFacing`, turns that way before acting (as in the original game).
     const arrive: Script = hotspot.approach
       ? [{ walkTo: hotspot.approach, ...(hotspot.approachExact ? { through: true } : {}) }, ...(hotspot.approachFacing ? [{ face: hotspot.approachFacing }] : [])]
       : [];
-    // Un NPC o un temporizador puede cambiar las condiciones mientras se llega al objeto.
+    // An NPC or a timer can change the conditions on the way to the object.
     const script: Script = [...arrive, { branch: branches ?? [] }];
     deps.runScript(script);
   });

@@ -8,7 +8,7 @@ import { useSceneStore } from "@pointclick-engine/engine-core";
 import { PackedTextureLoader } from "../scene/imagePacks";
 
 export type SceneCollisionSphereProps = {
-  /** Textura opcional de la esfera. Sin ella se pinta con un material liso. */
+  /** Optional texture of the ball. Without it, it is painted with a plain material. */
   textureUrl?: string;
 };
 
@@ -41,8 +41,8 @@ function TexturedSphere({ textureUrl }: { textureUrl: string }) {
 }
 
 /**
- * Esfera física suelta para probar colisiones. El paquete no trae ningún asset:
- * la textura, si se quiere, la aporta el host. Va dentro del visor (`children`), con `physics={rapierPhysics}`.
+ * A loose physical ball to test collisions. The package brings no asset: the host provides the texture, if wanted. It goes inside the viewport
+ * (`children`), with `physics={rapierPhysics}`.
  */
 export function SceneCollisionSphere({ textureUrl }: SceneCollisionSphereProps = {}) {
   return textureUrl ? <TexturedSphere textureUrl={textureUrl} /> : <SphereBody />;

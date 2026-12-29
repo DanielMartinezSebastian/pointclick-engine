@@ -10,7 +10,7 @@ import { planNpcPath, throughTo } from "./npcPath";
 
 const DEFAULT_DISTANCE = 2.5;
 const DEFAULT_SPEED = 4;
-/** Distancia a la que un destino de `act.npcWalkTo` cuenta como alcanzado. */
+/** Distance at which a destination of `act.npcWalkTo` counts as reached. */
 const ARRIVE = 0.08;
 const PARK_EVERY_MS = 800;
 
@@ -20,10 +20,9 @@ export interface NpcMotion {
 }
 
 /**
- * Acompañante (`npc.follow`): mueve el grupo del NPC cada fotograma. Si un guion le dio destino
- * (`act.npcWalkTo`), va hasta él, marca la llegada y se queda allí; si no, sigue al jugador hasta quedar a
- * `distance`. Al entrar en una escena aparece junto al jugador. Devuelve si anda y hacia dónde, para su clip.
- * Sin `follow`, solo se mueve cuando recibe `npcWalkTo`; después conserva su posición.
+ * A companion (`npc.follow`): it moves the group of the NPC on every frame. If a script gave it a destination (`act.npcWalkTo`), it goes there, marks
+ * the arrival and stays; if not, it follows the player until it is within `distance`. On entering a scene it appears next to the player. It returns
+ * whether it walks and which way, for its clip. Without `follow`, it only moves when it gets `npcWalkTo`; afterwards it keeps its position.
  */
 export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null>): NpcMotion {
   const follow = npc.follow;
@@ -34,10 +33,10 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
   const route = useRef<GameVec3[]>([]);
   const routeKey = useRef("");
   const lastTarget = useRef<GameVec3 | null>(null);
-  /** `follow.park`: sitio elegido, posición del jugador al elegirlo y segundos hasta reconsiderarlo. */
+  /** `follow.park`: the chosen spot, where the player was when it was chosen, and seconds until it is reconsidered. */
   const park = useRef<{ spot: GameVec3 | null; leader: GameVec3 | null; wait: number }>({ spot: null, leader: null, wait: 0 });
 
-  // Al entrar en la escena, cerca del jugador por una ruta transitable.
+  // On entering the scene, near the player along a walkable route.
   useEffect(() => {
     if (!follow) {
       position.current = [...npc.position];
@@ -109,7 +108,7 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
     const context = getConditionContext();
     const navigationGround = npc.navigationGround ?? scene.ground;
     const key = JSON.stringify([sceneId, walk?.seq, navigationGround, npc.navigationPadding, scene.walls, scene.interactions, context]);
-    // Un sitio de `park` nuevo puede quedar muy cerca del anterior: basta con que cambie.
+    // A new `park` spot may be very close to the previous one: it is enough that it changes.
     const replan = follow?.park && !walk?.position ? ARRIVE : 0.4;
     const changed = !lastTarget.current || Math.hypot(target[0] - lastTarget.current[0], target[2] - lastTarget.current[2]) > replan;
     if (key !== routeKey.current || changed) {
@@ -128,7 +127,7 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
     groupRef.current.position.set(...position.current);
     useSceneStore.getState().setNpcPosition(npc.id, position.current);
     const { moving } = next;
-    // Al llegar a su sitio se gira hacia el jugador (fnFaceId del original).
+    // On reaching its spot it turns towards the player (fnFaceId in the original).
     const facing = follow?.park && !walk?.position && !moving && !route.current.length
       ? faceToward(position.current, useSceneStore.getState().playerPosition, next.facing) : next.facing;
     if (moving !== motionRef.current.moving || facing !== motionRef.current.facing) {

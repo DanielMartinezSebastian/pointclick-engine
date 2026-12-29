@@ -2,15 +2,12 @@ import type { CharacterClip, CharacterDefinition } from "./character";
 
 type View = "front" | "back" | "side";
 
-/**
- * Un fotograma de la figura provisional, dibujado aquí mismo: 32x64 píxeles gordos. `step` separa las piernas (-1, 0, 1)
- * y `talk` abre la boca.
- */
+/** A frame of the placeholder figure, drawn right here: 32x64 fat pixels. `step` parts the legs (-1, 0, 1) and `talk` opens the mouth. */
 function frame(view: View, step = 0, talk = false): string {
   const box = (x: number, y: number, w: number, h: number, fill: string) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
   const skin = "#e8b796", hair = "#4a3a35", coat = "#3f7f86", dark = "#2f5f66", legs = "#39405a", shoes = "#23222b";
   const bob = step ? 1 : 0, body = [
-    // Piernas: de lado se cruzan; de frente, una sube.
+    // Legs: sideways they cross; from the front, one goes up.
     ...(view === "side"
       ? [box(14 - step * 3, 42, 5, 17, "#2d3349"), box(14 - step * 3, 59, 7, 3, shoes), box(14 + step * 3, 42, 5, 17, legs), box(14 + step * 3, 59, 7, 3, shoes)]
       : [box(10, 42, 5, 17 - (step > 0 ? 3 : 0), legs), box(10, 59 - (step > 0 ? 3 : 0), 5, 3, shoes), box(17, 42, 5, 17 - (step < 0 ? 3 : 0), legs), box(17, 59 - (step < 0 ? 3 : 0), 5, 3, shoes)]),
@@ -27,10 +24,7 @@ const walk = (view: View): CharacterClip => ({ frames: [1, 0, -1, 0].map((step) 
 const still = (view: View): CharacterClip => ({ frames: [frame(view)], fps: 1, loop: true });
 const talk = (view: View): CharacterClip => ({ frames: [frame(view), frame(view, 0, true)], fps: 7, loop: true });
 
-/**
- * Personaje provisional, sin archivos: es el que sale si no se pasa `character`, para ver el juego en marcha antes de
- * tener su arte.
- */
+/** A placeholder character, without files: the one that comes out if `character` is not given, to see the game running before its art is ready. */
 export const PLACEHOLDER_CHARACTER: CharacterDefinition = {
   id: "placeholder",
   clips: { idle: still("front"), north: walk("back"), south: walk("front"), east: walk("side"), west: { ...walk("side"), mirror: true } },
@@ -39,7 +33,7 @@ export const PLACEHOLDER_CHARACTER: CharacterDefinition = {
   size: [1.4, 2.94],
 };
 
-/** Un personaje en 3D (ver `CharacterDefinition.model`), a escala 1 en toda la escena salvo que `more.size` diga otra cosa. */
+/** A 3D character (see `CharacterDefinition.model`), at scale 1 all over the scene unless `more.size` says otherwise. */
 export function modelCharacter(id: string, model: NonNullable<CharacterDefinition["model"]>, more: Partial<Omit<CharacterDefinition, "id" | "model">> = {}): CharacterDefinition {
   return { ...PLACEHOLDER_CHARACTER, size: [1, 1], ...more, id, model };
 }

@@ -23,17 +23,17 @@ const trevor: CharacterDefinition = {
 };
 
 describe("scenePreload", () => {
-  it("recoge las imágenes de la escena sin tipos fijos (no los sonidos)", () => {
+  it("collects the images of the scene without fixed kinds (not the sounds)", () => {
     const urls = collectImageUrls(scene);
     expect([...urls].sort()).toEqual(["/bg/a-mask-dark.webp", "/bg/a-mask.png", "/bg/a.png", "/s/globe1.png"]);
   });
-  it("añade los fotogramas de los personajes de sus NPCs", () => {
+  it("adds the frames of the characters of its NPCs", () => {
     const urls = sceneAssetUrls(scene, { trevor });
     expect(urls).toContain("/c/t-talk.png");
     expect(urls).toContain("/c/t-idle.png");
     expect(urls).toContain("/bg/a.png");
   });
-  it("las escenas alcanzables salen de las transiciones y de los changeScene, sin la propia", () => {
+  it("the reachable scenes come from the exits and the changeScene, without itself", () => {
     expect(reachableSceneIds(scene).sort()).toEqual(["b", "c"]);
   });
 });

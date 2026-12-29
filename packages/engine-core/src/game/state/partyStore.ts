@@ -1,7 +1,7 @@
 import { create } from "./createStore";
 import type { GameVec3, InventorySlotsState } from "../types";
 
-/** Dónde se quedó un personaje jugable, y con qué. */
+/** Where a playable character was left, and with what. */
 export interface PartyMember {
   sceneId: string;
   position: GameVec3;
@@ -9,21 +9,19 @@ export interface PartyMember {
 }
 
 /**
- * Marca con el personaje que se maneja, para las condiciones del contenido (desde el primer cambio). Un NPC con el id de un personaje
- * jugable no hace falta esconderlo: mientras se le maneja, no está.
+ * Flag with the character being played, for the conditions of the content (from the first switch on). An NPC with the id of a playable character does
+ * not have to be hidden: while they are being played, it is not there.
  */
 export const ACTIVE_PLAYER_FLAG = "player.active";
 
-/**
- * partyStore — los personajes jugables que no se están manejando (`act.playAs`). `active` es `null` en un juego de un solo personaje.
- */
+/** partyStore: the playable characters that are not being played (`act.playAs`). `active` is `null` in a game with a single character. */
 export type PartyStoreState = {
   active: string | null;
-  /** Con quién se empieza. */
+  /** Who starts. */
   first: string | null;
   members: Record<string, PartyMember>;
   setParty: (active: string | null, members: Record<string, PartyMember>) => void;
-  /** Partida nueva; con `first`, para otro juego. */
+  /** New game; with `first`, for another one. */
   reset: (first?: string | null) => void;
 };
 
@@ -35,7 +33,7 @@ export const usePartyStore = create<PartyStoreState>((set) => ({
   reset: (first) => set((s) => { const start = first === undefined ? s.first : first; return { first: start, active: start, members: {} }; }),
 }));
 
-/** Lee los personajes jugables sin React. */
+/** Reads the playable characters without React. */
 export function getPartyState() {
   return usePartyStore.getState();
 }

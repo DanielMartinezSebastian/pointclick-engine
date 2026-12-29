@@ -13,14 +13,14 @@ const said = async (...script: Parameters<typeof h.rt.runScript>[0]) => {
   return [text, voice, ms];
 };
 
-it("la grabación es la que diga el guion y, si no, la de su clave", async () => {
+it("the recording is the one the script names and, if not, that of its key", async () => {
   registerRule({ key: "hi", phrases: ["Hola"] });
   expect(await said(act.say("hi"))).toEqual(["Hola", "hi", undefined]);
   expect(await said(act.say("hi", "guard", { voice: "G01", ms: 900 }))).toEqual(["Hola", "G01", 900]);
   expect(getDialogState().speaker).toBe("guard");
 });
 
-it("sin regla, el texto sale del diccionario en el idioma de ahora", async () => {
+it("without a rule, the text comes from the dictionary in the current language", async () => {
   registerDictionary("en", { bye: { phrases: ["Bye"] } });
   registerDictionary("es", { bye: { phrases: ["Adiós"] } });
   getI18nStore().hydrate({ locale: "es", availableLocales: ["en", "es"], fallbackLocale: "en" });
@@ -29,7 +29,7 @@ it("sin regla, el texto sale del diccionario en el idioma de ahora", async () =>
   expect([(await said(act.say("bye")))[0], (await said(act.say("nope")))[0]]).toEqual(["Bye", "nope"]);
 });
 
-it("con varias frases, cada una trae la suya", async () => {
+it("with several phrases, each brings its own", async () => {
   registerRule({ key: "no", phrases: ["No.", "Ni hablar."], voices: ["no-1", "no-2"] });
   for (let i = 0; i < 12; i++) {
     const [text, voice] = await said(act.say("no"));
@@ -37,7 +37,7 @@ it("con varias frases, cada una trae la suya", async () => {
   }
 });
 
-it("también en una conversación", async () => {
+it("in a conversation too", async () => {
   registerDialogue(dialogue.define("talk", "a", dialogue.node("a", { speaker: "guard", line: "hi", voice: "G02", choices: [dialogue.choice("ok")] })));
   h.rt.executeCommand({ type: "dialogue:start", dialogueId: "talk" });
   await flush();

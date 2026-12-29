@@ -10,7 +10,7 @@ import {
 import { DEFAULT_INVENTORY_SLOT_COUNT, createEmptySlots } from "./inventoryStore";
 import { SAVE_FORMAT_VERSION, type GameSnapshot } from "./saveGame";
 
-/** Clave antigua de la escena actual: TEXTO PLANO (sin JSON). */
+/** Old key of the current scene: PLAIN TEXT (not JSON). */
 export const LEGACY_SCENE_ID_STORAGE_KEY = "current-scene-id";
 
 function readExtra(raw: string): unknown {
@@ -22,16 +22,12 @@ function readExtra(raw: string): unknown {
 }
 
 /**
- * Construye una instantánea a partir de las claves de 0.5.0 (`inventory-slots`,
- * `current-scene-id`, `placed-items-state`). NO borra las claves antiguas ni escribe la
- * nueva: quien llama decide. Devuelve null si no existe NINGUNA de esas tres claves.
- * Lo que falte o sea ilegible se rellena con valores neutros (escena `defaultSceneId`,
- * inventario vacío de tamaño por defecto, sin ítems colocados). `flags` y
- * `visitedSceneIds` quedan vacíos. `playerPosition` se toma del `playerSpawn` de la escena
- * si está registrada; si no, se omite (y `applySnapshot` usa el spawn por defecto).
- * `extraKeys`: claves antiguas del host cuyo contenido (JSON parseado, o texto si no es
- * JSON) se copia a `snapshot.extra[clave]` (las ausentes se ignoran; no cuentan para
- * decidir si existe partida antigua).
+ * Builds a snapshot from the keys of 0.5.0 (`inventory-slots`, `current-scene-id`, `placed-items-state`). It does NOT delete the old keys or write
+ * the new one: that is up to the caller. Returns null if NONE of the three exists. Whatever is missing or unreadable gets neutral values (scene
+ * `defaultSceneId`, an empty inventory of the default size, no placed items). `flags` and `visitedSceneIds` stay empty. `playerPosition` comes from
+ * the `playerSpawn` of the scene if it is registered; if not, it is left out (and `applySnapshot` uses the default spawn).
+ * `extraKeys`: old keys of the host whose content (parsed JSON, or text if it is not JSON) is copied to `snapshot.extra[key]` (missing ones are
+ * ignored; they do not count when deciding whether there is an old game).
  */
 export function migrateLegacySave(
   storage: KeyValueStoragePort,

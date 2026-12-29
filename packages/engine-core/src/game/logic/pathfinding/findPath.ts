@@ -16,10 +16,10 @@ type MovementBounds = Pick<
   GameSceneGround,
   "minX" | "maxX" | "minZ" | "maxZ"
 > & {
-  /** Zona transitable (20.12): fuera de ella, o a menos de `walkablePadding` del borde, bloquea. */
+  /** Walkable area: outside it, or less than `walkablePadding` from its edge, it blocks. */
   walkable?: GameSceneWalkable;
   walkablePadding?: number;
-  /** Al recortar esquinas, lo que se puede pisar fuera de `walkable`: los bordes trazados con una rejilla van a escalones. */
+  /** When corners are cut, how much can be trodden outside `walkable`: edges drawn on a grid come in steps. */
   slack?: number;
   riseAt?: (x: number, z: number) => number;
 };
@@ -74,35 +74,35 @@ type FindPathOptions = {
    */
   allowPartialPath?: boolean;
   /**
-   * Zona transitable poligonal de la escena (`ground.walkable`, 20.12). El destino se lleva a
-   * su punto más cercano y la ruta no se acerca a sus bordes menos de `walkablePadding`.
+   * Walkable polygon of the scene (`ground.walkable`). The destination is taken to its closest point, and the route keeps `walkablePadding` from its
+   * edges.
    */
   walkable?: GameSceneWalkable;
   /**
-   * Holgura respecto a los bordes de `walkable`. Por defecto 0.7: la media anchura del colisionador del jugador (0.55)
-   * más la del borde (0.1), con margen. Si el suelo trae su `clearance`, la menor de sus dos medidas: ya está trazado para
-   * los pies y suele tener pasos estrechos.
+   * Clearance from the edges of `walkable`. 0.7 by default: half the width of the player's collider (0.55) plus that of the edge (0.1), with some
+   * margin. If the floor brings its own `clearance`, the smaller of its two measures: it is already drawn for the feet and tends to have narrow
+   * passages.
    */
   walkablePadding?: number;
   /**
-   * Cuánto cuesta un paso en z frente a uno en x. Con la cámara inclinada, z se ve mucho más corta: contando metros, la
-   * ruta da rodeos de lado para ahorrarse profundidad. Por defecto 1, o 0.3 si el suelo trae su `clearance`.
+   * What a step in z costs compared to one in x. With a tilted camera z looks much shorter: counting metres, the route goes sideways to save depth. 1
+   * by default, or 0.3 if the floor brings its `clearance`.
    */
   depthWeight?: number;
-  /** Media anchura del jugador al recortar esquinas. Por defecto 0.28; casi nada si el suelo trae su `clearance`. */
+  /** Half the width of the player when cutting corners. 0.28 by default; next to nothing if the floor brings its `clearance`. */
   halfWidth?: number;
-  /** Altura del suelo en un punto: entre dos puntos seguidos con más desnivel que un escalón (`MAX_STEP`) no se pasa. */
+  /** Height of the floor at a point: there is no way between two consecutive points with a bigger drop than a step (`MAX_STEP`). */
   riseAt?: (x: number, z: number) => number;
 };
 
 // Finer than the historical 0.9 so narrow passages between walls are
 // represented by at least one open cell and A* can route through them.
 const DEFAULT_CELL_SIZE = 0.5;
-/** Lo mismo que `MAX_FLOOR_STEP`. */
+/** The same as `MAX_FLOOR_STEP`. */
 const MAX_STEP = 0.6;
-/** Medio escalón de la rejilla de suelo más gruesa que se usa. */
+/** Half a step of the coarsest floor grid in use. */
 const STEP_SLACK = 0.35;
-/** Con el suelo trazado para los pies: cabe una celda en sus pasos más estrechos. */
+/** With the floor drawn for the feet: one cell fits in its narrowest passages. */
 const FINE_CELL_SIZE = 0.3;
 // Wall clearance: thin walls (halfZ≈0.25) need 0.6 so grid cells near the
 // wall face are marked blocked and the player never clips through diagonals.
@@ -111,7 +111,7 @@ const DEFAULT_OBSTACLE_PADDING = 0.6;
 // same clearance as walls. 0.3 keeps the player just clear of the surface
 // while leaving narrow corridors navigable.
 const DEFAULT_INTERACTION_PADDING = 0.3;
-/** Un destino a menos de esto de un obstáculo está dentro de él. */
+/** A destination closer than this to an obstacle is inside it. */
 const TOUCH_PADDING = 0.15;
 const DEFAULT_SEGMENT_SAMPLE_STEP = 0.25;
 const DEFAULT_WALKABLE_PADDING = 0.7;
@@ -132,7 +132,7 @@ const NEIGHBOR_OFFSETS = [
   [1, 1],
 ] as const;
 
-/** Última rejilla de cada suelo sin obstáculos. */
+/** Last grid of each floor without obstacles. */
 const grids = new WeakMap<GameSceneWalkable, { key: string; cells: Uint8Array }>();
 
 export function findPath({
@@ -154,7 +154,7 @@ export function findPath({
   riseAt,
 }: FindPathOptions): MovementPoint[] | null {
   const bounds: MovementBounds = { ...rectBounds, ...(walkable ? { walkable, walkablePadding } : {}), ...(riseAt ? { riseAt } : {}) };
-  // Un clic fuera de la zona (sobre una pared pintada) lleva al pie de esa pared.
+  // A click outside the area (on a painted wall) leads to the foot of that wall.
   const goal = walkable ? toPoint(clampToWalkable([requestedGoal.x, requestedGoal.z], walkable, walkablePadding)) : requestedGoal;
 
   const obstacles: MovementObstacle[] = [
@@ -213,7 +213,7 @@ export function findPath({
     }
     return cells;
   };
-  // Sin obstáculos, la rejilla solo depende del suelo: vale para todas las rutas de la sala.
+  // Without obstacles, the grid only depends on the floor: it serves every route in the room.
   const gridKey = [bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, cellSize, walkablePadding].join();
   const saved = walkable && obstacles.length === 0 ? grids.get(walkable) : undefined;
   const blocked = saved?.key === gridKey ? saved.cells : fillBlocked();
@@ -385,7 +385,7 @@ function buildRoute(
   halfWidth: number,
 ): MovementPoint[] {
   const gridPath = reconstructPath(cameFrom, endIndex, width);
-  // Un clic sobre algo macizo lleva a su pie: con el punto pulsado al final, se quedaría empujándolo.
+  // A click on something solid leads to its foot: with the clicked point at the end, they would stay there pushing it.
   const solid = gridPath.length > 0 && obstacles.some((obstacle) => isPointInsideObstacle(goal, { ...obstacle, padding: Math.min(obstacle.padding, TOUCH_PADDING) }));
   const rawPoints = [
     start,
@@ -707,7 +707,7 @@ function isPointBlocked(
 
   if (bounds.walkable) {
     const at: [number, number] = [point.x, point.z];
-    // La distancia al borde es lo caro: solo si puede cambiar el resultado.
+    // The distance to the edge is the expensive part: only if it can change the result.
     if (isInsideWalkable(at, bounds.walkable)) {
       if (bounds.slack === undefined && bounds.walkablePadding && distanceToWalkableEdge(at, bounds.walkable) < bounds.walkablePadding * 0.99) return true;
     } else if (bounds.slack === undefined || distanceToWalkableEdge(at, bounds.walkable) > bounds.slack) return true;
@@ -724,8 +724,8 @@ function isPointInsideObstacle(
 ) {
   const localX = point.x - obstacle.x;
   const localZ = point.z - obstacle.z;
-  // Coordenadas locales con el giro de three (rotation.y): el eje x local apunta a
-  // (cos r, -sin r) y el z local a (sin r, cos r), como en SceneWalls y en el editor de muros.
+  // Local coordinates with three's rotation (rotation.y): the local x axis points to (cos r, -sin r) and the local z to (sin r, cos r), as in
+  // SceneWalls and in the wall editor.
   const cos = Math.cos(obstacle.rotationY);
   const sin = Math.sin(obstacle.rotationY);
   const rotatedX = localX * cos - localZ * sin;

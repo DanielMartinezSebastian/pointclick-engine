@@ -19,7 +19,7 @@ describe("particle lighting", () => {
   });
   it("uses spare slots without dropping authored sources and removes disabled particles", () => {
     resetFrameLights();
-    // Siete fuentes de autor: en calidad baja (8 plazas) solo queda una para las motas.
+    // Seven sources of the author's: at low quality (8 places) only one is left for the specks.
     const sources = Array.from({ length: 7 }, (_, i) => ({ id: `lantern${i}`, kind: "point" as const, position: [0, 1, 0] as [number, number, number], color: "#ffffff", intensity: 1, radius: 5 }));
     const lighting: SceneLighting = { ambient: { color: "#ffffff", intensity: 0.05 }, lights: sources, particles: [emitter] };
     const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSceneIds: [] };

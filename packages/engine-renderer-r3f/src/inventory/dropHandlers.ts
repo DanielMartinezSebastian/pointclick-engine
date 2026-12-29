@@ -13,7 +13,7 @@ import type {
   InventoryHandlerEnv,
 } from "./inventoryRuntimeTypes";
 
-/** Suelta un item sobre un target que lo acepta: aplica la decision de las reglas. */
+/** Drops an item on a target that takes it: it applies the decision of the rules. */
 export function applyDropHit(
   env: InventoryHandlerEnv,
   sceneId: string,
@@ -61,7 +61,7 @@ export function applyDropHit(
     getInventoryState().setSlots(
       removeOneFromSlot(getInventoryState().slots, decision.fromSlotIndex),
     );
-    getPlacedItemsState().addItem({ ...decision.placedItem, sceneId }); // sceneId: escena a la que pertenece
+    getPlacedItemsState().addItem({ ...decision.placedItem, sceneId }); // sceneId: the scene it belongs to
     showSpeechBubble(getPhrase(decision.dialogKey), { dialogKey: decision.dialogKey });
     clearDrag();
     return;
@@ -92,7 +92,7 @@ export function applyDropHit(
   clearDrag();
 }
 
-/** Suelta fuera de un target valido (o sobre uno que no acepta el item): el item vuelve. */
+/** Dropped outside a valid target (or on one that does not take the item): the item goes back. */
 export function applyDropMiss(
   env: InventoryHandlerEnv,
   sceneInteractions: DropInteraction[],
@@ -116,7 +116,7 @@ export function applyDropMiss(
   clearDrag();
 }
 
-/** Suelta un item sobre el jugador. */
+/** Drops an item on the player. */
 export function applyDropOnPlayer(
   env: InventoryHandlerEnv,
   payload: DraggedInventoryPayload,

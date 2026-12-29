@@ -12,55 +12,53 @@ import {
 import { DEFAULT_CHARACTER_SIZE } from "../sprite/character";
 import { spriteScaleAtDepth } from "../sprite/depthScale";
 
-/** Nivel de calidad de la luz: cuantas luces de la escena se pintan. */
+/** Light quality: how many lights of the scene are painted. */
 export type LightingQuality = "low" | "medium" | "high";
 
 /**
- * Luces que pinta cada nivel, linterna incluida (su haz y su rebote ocupan 2). Incluso en `low`
- * caben 6 luces de escena con la linterna encendida. El shader solo recorre las luces del frame,
- * así que el coste crece con las que de verdad hay, no con el tope.
+ * Lights each level paints, flashlight included (its beam and its bounce take 2). Even at `low`, 6 lights of the scene fit with the flashlight on.
+ * The shader only goes through the lights of the frame, so the cost grows with those that are really there, not with the limit.
  */
 export const QUALITY_LIGHT_COUNT: Record<LightingQuality, number> = { low: 8, medium: 10, high: 12 };
 
-/** Tope del shader (tamano de los arrays de uniformes). */
+/** Limit of the shader (size of the uniform arrays). */
 export const MAX_SHADER_LIGHTS = 12;
 
-/** Las luces que se pintan con `quality`: las primeras encendidas, en el orden declarado. */
+/** The lights painted at `quality`: the first ones that are on, in the declared order. */
 export function selectLightsForQuality(lights: readonly SceneLight[], quality: LightingQuality): SceneLight[] {
   return lights.slice(0, Math.min(QUALITY_LIGHT_COUNT[quality], MAX_SHADER_LIGHTS));
 }
 
 /**
- * Factor por el que se escala el radio de una luz en la profundidad `z`: el mismo que el
- * tamano de un sprite respecto a su tamano en primer plano. Sin `depthScale`, respecto a
- * `spriteScaleAtDepth` en `DEPTH_NEAR_Z`; con ella, respecto a la altura en `near` (y se
- * extrapola igual que la altura del personaje).
+ * Factor that scales the radius of a light at depth `z`: the same as the size of a sprite relative to its size in the foreground. Without
+ * `depthScale`, relative to `spriteScaleAtDepth` at `DEPTH_NEAR_Z`; with it, relative to the height at `near` (and extrapolated like the height of
+ * the character).
  */
 export function radiusDepthFactor(z: number, depthScale?: SceneDepthScale): number {
   if (depthScale) return characterHeightAt(depthScale, z) / depthScale.near.height;
   return spriteScaleAtDepth(z, DEFAULT_CHARACTER_SIZE) / DEFAULT_CHARACTER_SIZE[1];
 }
 
-/** Vista del plano del fondo: camara y centro horizontal del plano (coordenadas de mundo). */
+/** View of the plane of the background: camera and horizontal centre of the plane (world coordinates). */
 export interface BackgroundView {
   cameraPosition: GameVec3;
-  /** Vector "arriba" de la camara (unitario). */
+  /** "Up" vector of the camera (a unit vector). */
   cameraUp: GameVec3;
-  /** x del centro del plano del fondo (el centro del suelo). */
+  /** x of the centre of the plane of the background (the middle of the floor). */
   planeCenterX: number;
-  /** Escala por profundidad de la escena, si tiene (`radiusDepthFactor`). */
+  /** Scale by depth of the scene, if it has one (`radiusDepthFactor`). */
   depthScale?: SceneDepthScale;
 }
 
-/** Luz proyectada al plano del fondo, en unidades de mundo desde su centro. */
+/** Light projected on the plane of the background, in world units from its centre. */
 export interface ProjectedLight {
   x: number;
   y: number;
-  /** Radio en el plano, ya escalado con la profundidad. */
+  /** Radius on the plane, already scaled by depth. */
   radius: number;
-  /** Direccion de un `spot` en el plano (unitaria), o `null` si ilumina en todas direcciones. */
+  /** Direction of a `spot` on the plane (a unit vector), or `null` if it lights every way. */
   direction: [number, number] | null;
-  /** Solo `area`: semi-ancho y semi-alto del rectangulo en el plano; `null` en las demas. */
+  /** Only `area`: half width and half height of the rectangle on the plane; `null` for the others. */
   halfSize: [number, number] | null;
   light: SceneLight;
 }
@@ -68,11 +66,10 @@ export interface ProjectedLight {
 const dot = (a: GameVec3, b: GameVec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
- * Proyecta una luz de mundo al plano del fondo con la camara ortografica: x en horizontal desde
- * el centro del plano, y como la altura en pantalla respecto a la camara. Un `spot` proyecta
- * tambien su direccion; si apunta de frente a la camara (sin componente en el plano) se pinta
- * como luz puntual. Una `area` (rectangulo vertical) proyecta su tamano: el ancho tal cual y el
- * alto acortado por la inclinacion de la camara.
+ * Projects a light of the world on the plane of the background with the orthographic camera: x across from the centre of the plane, and y as the
+ * height on the screen relative to the camera. A `spot` projects its direction too; if it points straight at the camera (no component on the plane)
+ * it is painted as a point light. An `area` (an upright rectangle) projects its size: the width as it is, and the height shortened by the tilt of the
+ * camera.
  */
 export function projectLight(light: SceneLight, view: BackgroundView): ProjectedLight {
   const rel: GameVec3 = [
@@ -100,36 +97,36 @@ export function projectLight(light: SceneLight, view: BackgroundView): Projected
   };
 }
 
-/** Valores de los uniformes de luz del shader (arrays planos de `MAX_SHADER_LIGHTS`). */
+/** Values of the light uniforms of the shader (flat arrays of `MAX_SHADER_LIGHTS`). */
 export interface LightUniformData {
   count: number;
-  /** vec2 por luz: posicion en el plano. */
+  /** vec2 per light: position on the plane. */
   positions: Float32Array;
-  /** vec3 por luz: color lineal [0, 1]. */
+  /** vec3 per light: linear colour [0, 1]. */
   colors: Float32Array;
-  /** vec4 por luz: intensidad, radio, semiangulo (rad) y suavidad. */
+  /** vec4 per light: intensity, radius, half angle (rad) and softness. */
   params: Float32Array;
   /**
-   * vec3 por luz: tipo en z (`LIGHT_KIND_*`). En un cono, su direccion en el plano; en un area, su
-   * semi-ancho y semi-alto en el plano; en una puntual, 0.
+   * vec3 per light: kind in z (`LIGHT_KIND_*`). For a cone, its direction on the plane; for an area, its half width and half height on the plane; for
+   * a point light, 0.
    */
   directions: Float32Array;
   /**
-   * float por luz: mascara de bits de los grupos de planos a los que llega (ADR-0016,
-   * `lightGroupMask`). El 1 es el interior: el fondo, los planos sin grupo y los sprites.
+   * float per light: bit mask of the groups of planes it reaches (ADR-0016, `lightGroupMask`). 1 is indoors: the background, the planes without a
+   * group and the sprites.
    */
   groups: Float32Array;
-  /** float por luz: dureza de la caída (`SceneLight.hardness`, por defecto 1). */
+  /** float per light: hardness of the falloff (`SceneLight.hardness`, 1 by default). */
   hardness: Float32Array;
-  /** vec3 por luz: su posición en el mundo (las sombras de los planos, ADR-0017). */
+  /** vec3 per light: its position in the world (the shadows of the planes, ADR-0017). */
   world: Float32Array;
-  /** vec3 por luz: la dirección de un cono en el mundo, unitaria (luz en el mundo, ADR-0022); 0 si no es cono. */
+  /** vec3 per light: the direction of a cone in the world, a unit vector (light in the world, ADR-0022); 0 if it is not a cone. */
   aim: Float32Array;
-  /** Los ids de las luces empaquetadas, en orden (las de `count`). */
+  /** The ids of the packed lights, in order (those of `count`). */
   ids: string[];
 }
 
-/** Tipo de luz en el shader (componente z de `directions`). */
+/** Kind of light in the shader (component z of `directions`). */
 export const LIGHT_KIND_POINT = 0;
 export const LIGHT_KIND_SPOT = 1;
 export const LIGHT_KIND_AREA = 2;
@@ -151,13 +148,13 @@ export function createLightUniformData(): LightUniformData {
 
 
 /**
- * Escribe las luces proyectadas en `data` (sin reservar memoria). Ignora las luces sin radio o
- * sin intensidad; un color no valido cuenta como blanco, como en `evaluateLight`.
+ * Writes the projected lights into `data` (without allocating memory). It ignores lights without radius or intensity; an invalid colour counts as
+ * white, as in `evaluateLight`.
  */
 export function packLightUniforms(
   projected: readonly ProjectedLight[],
   data: LightUniformData,
-  /** Grupos de planos de la escena (`planeGroups`), para la mascara de cada luz. */
+  /** Groups of planes of the scene (`planeGroups`), for the mask of each light. */
   groups: readonly string[] = [],
 ): LightUniformData {
   let n = 0;
@@ -181,7 +178,7 @@ export function packLightUniforms(
           : [0, 0, LIGHT_KIND_POINT],
       n * 3,
     );
-    // Una luz que no ilumina el decorado (`affects.scenery: false`) no llega a ninguna capa del fondo ni a los planos.
+    // A light that does not light the scenery (`affects.scenery: false`) reaches no layer of the background and no plane.
     data.groups[n] = lightAffects(light, "scenery") ? lightGroupMask(light, groups) : 0;
     data.hardness[n] = light.hardness ?? 1;
     data.world.set(light.position, n * 3);

@@ -1,35 +1,35 @@
 /**
- * El ámbito de un juego: sus almacenes, sus registros y su runtime. Hay uno común, el de siempre, y cada juego creado con
- * `createGameRuntime({ isolated: true })` tiene el suyo: así caben varios en una página.
+ * The scope of a game: its stores, its registries and its runtime. There is a common one, the usual, and each game created with `createGameRuntime({
+ * isolated: true })` has its own: that is how several fit on a page.
  *
- * Lo que lee estado «del juego» (`useSceneStore.getState()`, `getGameRuntime()`…) lee el del ámbito en curso. Quien entra desde fuera
- * (un temporizador, un fotograma, un evento, la continuación de un `await`) dice antes en cuál está, con `inGame` o `enterGame`. Sin juegos
- * aislados, todo ocurre en el común y nada de esto se nota.
+ * Whatever reads state "of the game" (`useSceneStore.getState()`, `getGameRuntime()`…) reads the one of the current scope. Whoever comes in from
+ * outside (a timer, a frame, an event, what follows an `await`) says first which one it is in, with `inGame` or `enterGame`. Without isolated games,
+ * everything happens in the common one and none of this shows.
  */
 export interface GameScope {
-  /** Lo que guarda cada pieza del motor en este ámbito, creado la primera vez que se pide. */
+  /** What each part of the engine keeps in this scope, created the first time it is asked for. */
   readonly slots: Map<object, unknown>;
 }
 
 const SHARED: GameScope = { slots: new Map() };
 let current = SHARED;
-/** A cuál se vuelve al acabar: el común, salvo mientras se reparte un evento de un juego (`holdGame`). */
+/** Which one to go back to at the end: the common one, except while an event of a game is being handed out (`holdGame`). */
 let base = SHARED;
 
 export const createGameScope = (): GameScope => ({ slots: new Map() });
-/** El ámbito en curso. */
+/** The current scope. */
 export const currentGame = (): GameScope => current;
-/** El común: el de una página con un solo juego. */
+/** The common one: that of a page with a single game. */
 export const sharedGame = (): GameScope => SHARED;
 
-/** Ejecuta `fn` en un ámbito y vuelve al de antes. */
+/** Runs `fn` in a scope and goes back to the one before. */
 export function inGame<T>(scope: GameScope, fn: () => T): T {
   const before = current;
   current = scope;
   try { return fn(); } finally { current = before; }
 }
 
-/** Entra en un ámbito hasta que acabe lo que se está haciendo ahora mismo (para la continuación de un `await`, que no se puede envolver). */
+/** Enters a scope until whatever is running right now is over (for what follows an `await`, which cannot be wrapped). */
 export function enterGame(scope: GameScope): void {
   if (current === scope) return;
   current = scope;
@@ -37,21 +37,21 @@ export function enterGame(scope: GameScope): void {
 }
 
 /**
- * Entra en un ámbito hasta la próxima tarea del navegador. Para un evento: entre un oyente y el siguiente corren microtareas, y `enterGame` ya
- * habría salido.
+ * Enters a scope until the browser's next task. For an event: microtasks run between one listener and the next, and `enterGame` would already have
+ * left.
  */
 export function holdGame(scope: GameScope): void {
   current = base = scope;
   if (scope !== SHARED) setTimeout(() => { if (base !== scope) return; base = SHARED; if (current === scope) current = SHARED; }, 0);
 }
 
-/** `fn`, siempre en el ámbito en que se ha creado: para darla a un temporizador, un oyente o una promesa. */
+/** `fn`, always in the scope where it was created: to hand it to a timer, a listener or a promise. */
 export function bindGame<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
   const scope = current;
   return (...args) => inGame(scope, () => fn(...args));
 }
 
-/** Un valor por ámbito. `init` crea el de cada uno. */
+/** One value per scope. `init` creates each of them. */
 export function scoped<T>(init: () => T): { get(): T; set(value: T): void; in(scope: GameScope): T } {
   const key = {};
   const read = (scope: GameScope): T => {
@@ -61,7 +61,7 @@ export function scoped<T>(init: () => T): { get(): T; set(value: T): void; in(sc
   return { get: () => read(current), set: (value) => { current.slots.set(key, value); }, in: read };
 }
 
-/** Un `Map` por ámbito, que se usa como si fuera uno. */
+/** One `Map` per scope, used as if it were a single one. */
 export function scopedMap<K, V>(): Map<K, V> {
   const maps = scoped(() => new Map<K, V>());
   return new Proxy(new Map<K, V>(), {

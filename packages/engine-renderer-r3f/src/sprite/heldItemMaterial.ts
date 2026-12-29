@@ -16,7 +16,7 @@ export function createHeldFingerMaterial() {
     actor?.onBeforeCompile(shader, renderer);
     shader.uniforms.uHeldFingerBox = { value: box };
     shader.fragmentShader = `uniform vec4 uHeldFingerBox;\n${shader.fragmentShader}`.replace(/void main\(\)\s*\{/, `void main() {
-      // Sin map (aún sin cargar) no hay vMapUv: la variante se recompila al llegar la textura.
+      // Without map (not loaded yet) there is no vMapUv: the variant compiles again when the texture arrives.
       #ifdef USE_MAP
       if (vMapUv.x < uHeldFingerBox.x || vMapUv.y < uHeldFingerBox.y || vMapUv.x > uHeldFingerBox.z || vMapUv.y > uHeldFingerBox.w) discard;
       #endif

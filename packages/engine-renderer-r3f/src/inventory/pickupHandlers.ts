@@ -9,8 +9,8 @@ import {
 import type { InventoryHandlerEnv } from "./inventoryRuntimeTypes";
 
 /**
- * Recoge un item colocado. `lock` evita dobles recogidas del mismo item mientras
- * se resuelve. Los cambios de inventario y de items colocados se aplican juntos.
+ * Picks up a placed item. `lock` avoids picking the same item up twice while it is being resolved. The changes to the inventory and to the placed
+ * items are applied together.
  */
 export function applyPickup(
   env: InventoryHandlerEnv,
@@ -72,7 +72,7 @@ export function applyPickup(
   showSpeechBubble(getPhrase(decision.successDialogKey));
 }
 
-/** Libera del bloqueo los items que ya no estan colocados. */
+/** Unlocks the items that are no longer placed. */
 export function releaseStaleLocks(lock: Set<string>, placedItems: PlacedSceneItem[]): void {
   if (lock.size === 0) return;
   for (const lockedItemId of Array.from(lock)) {

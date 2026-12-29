@@ -1,22 +1,20 @@
 /**
- * Secuencia de vídeo de aventura clásica («cutscene»), en un formato normalizado y sin estado (puro): pantallas fijas,
- * fundidos, animaciones fotograma a fotograma sobre la pantalla, voces con subtítulo, sonido de fondo, música y
- * esperas. Es lo que hacen las introducciones de SCUMM y de *Beneath a Steel Sky* (`Intro::nextPart` de ScummVM):
- * un importador las traduce a esto y el renderer las reproduce (`CutscenePlayer`). Al revés que `CinematicSequence`
- * (un actor que recorre una ruta en la escena), aquí todo son imágenes y audio en orden.
+ * The video sequence of a classic adventure (a "cutscene"), in a normalised, stateless format (pure): still screens, fades, frame by frame animations
+ * over the screen, voices with subtitles, background sound, music and waits. It is what the introductions of SCUMM and *Beneath a Steel Sky* do
+ * (`Intro::nextPart` in ScummVM): an importer turns them into this and the renderer plays it (`CutscenePlayer`). Unlike `CinematicSequence` (an actor
+ * that follows a route through the scene), here everything is pictures and audio in order.
  */
 
 /**
- * Animación sobre la pantalla, con sus fotogramas en una hoja (`sheet`). Dos formas:
- *  - fotogramas completos: `columns` por fila, cada uno de `frameSize` píxeles;
- *  - parches (`patches`, como las secuencias delta de los juegos clásicos): cada fotograma pinta solo lo que cambia,
- *    `[sx, sy, ancho, alto, dx, dy]` de la hoja a la pantalla (ancho 0: no cambia nada). Mucho más ligera cuando solo se
- *    mueve una parte (un fuego, una boca).
+ * Animation over the screen, with its frames in a sheet (`sheet`). Two shapes:
+ * - whole frames: `columns` per row, each of `frameSize` pixels;
+ * - patches (`patches`, like the delta sequences of classic games): each frame paints only what changes, `[sx, sy, width, height, dx, dy]` from the
+ *   sheet to the screen (width 0: nothing changes). Much lighter when only a part moves (a fire, a mouth).
  */
 export interface CutsceneAnimation {
   sheet: string;
   frames: number;
-  /** Duración de cada fotograma (BASS: 60 ms). */
+  /** How long each frame lasts (BASS: 60 ms). */
   frameMs: number;
   columns?: number;
   frameSize?: [number, number];
@@ -24,29 +22,29 @@ export interface CutsceneAnimation {
 }
 
 export type CutsceneStep =
-  /** Pone una imagen como pantalla (sin fundido: va a oscuras si la secuencia está fundida). */
+  /** Puts a picture as the screen (without a fade: in the dark if the sequence has faded out). */
   | { show: string }
-  /** Fundido desde negro / a negro, en ms (BASS: 32 pasos de 20 ms). */
+  /** Fade from black / to black, in ms (BASS: 32 steps of 20 ms). */
   | { fadeIn: number }
   | { fadeOut: number }
-  /** Arranca una animación sobre la pantalla; con `wait`, la secuencia sigue cuando acaba. Su último fotograma queda. */
+  /** Starts an animation over the screen; with `wait`, the sequence goes on when it ends. Its last frame stays. */
   | { animate: string; wait?: boolean }
   | { waitAnimation: true }
   | { stopAnimation: true }
-  /** Voz (con su subtítulo, opcional, y quién habla). No espera: `waitVoice` sí. */
+  /** Voice (with its optional subtitle, and who speaks). It does not wait: `waitVoice` does. */
   | { voice: string; text?: string; speaker?: string }
   | { waitVoice: true }
-  /** Sonido de fondo (uno a la vez), en bucle o una vez. */
+  /** Background sound (one at a time), looped or once. */
   | { sound: string; loop?: boolean }
   | { stopSound: true }
   | { music: string }
   | { delay: number }
-  /** Borra una franja de la pantalla (BASS: las 8 filas de debajo de la sala). */
+  /** Clears a strip of the screen (BASS: the 8 rows under the room). */
   | { clear: [number, number, number, number] };
 
 export interface CutsceneSequence {
   id: string;
-  /** Tamaño de la pantalla en píxeles nativos (BASS: 320x200). */
+  /** Size of the screen in native pixels (BASS: 320x200). */
   size: [number, number];
   animations: Record<string, CutsceneAnimation>;
   steps: CutsceneStep[];
@@ -58,33 +56,33 @@ export type CutsceneStepKind = "show" | "fadeIn" | "fadeOut" | "animate" | "wait
 const KINDS: readonly CutsceneStepKind[] = ["show", "fadeIn", "fadeOut", "animate", "waitAnimation", "stopAnimation",
   "voice", "waitVoice", "sound", "stopSound", "music", "delay", "clear"];
 
-/** Qué hace un paso (su clave distintiva). */
+/** What a step does (its distinctive key). */
 export function cutsceneStepKind(step: CutsceneStep): CutsceneStepKind {
   const kind = KINDS.find((k) => k in step);
-  if (!kind) throw new Error(`Paso de cutscene desconocido: ${JSON.stringify(step)}`);
+  if (!kind) throw new Error(`Unknown cutscene step: ${JSON.stringify(step)}`);
   return kind;
 }
 
-/** Problemas de una secuencia (vacío si está bien): pasos desconocidos y animaciones sin definir. */
+/** What is wrong with a sequence (empty if nothing is): unknown steps and undefined animations. */
 export function validateCutscene(sequence: CutsceneSequence): string[] {
   const problems: string[] = [];
   sequence.steps.forEach((step, i) => {
     const kind = KINDS.find((k) => k in step);
-    if (!kind) problems.push(`paso ${i}: desconocido`);
+    if (!kind) problems.push(`step ${i}: unknown`);
     else if (kind === "animate" && !sequence.animations[(step as { animate: string }).animate]) {
-      problems.push(`paso ${i}: animación «${(step as { animate: string }).animate}» sin definir`);
+      problems.push(`step ${i}: animation "${(step as { animate: string }).animate}" is not defined`);
     }
   });
   for (const [id, anim] of Object.entries(sequence.animations)) {
-    if (!(anim.frames > 0 && anim.frameMs > 0)) problems.push(`animación ${id}: frames y frameMs > 0`);
+    if (!(anim.frames > 0 && anim.frameMs > 0)) problems.push(`animation ${id}: frames y frameMs > 0`);
     else if (anim.patches ? anim.patches.length !== anim.frames : !(anim.columns && anim.columns > 0 && anim.frameSize)) {
-      problems.push(`animación ${id}: un parche por fotograma, o columns y frameSize`);
+      problems.push(`animation ${id}: one patch per frame, or columns and frameSize`);
     }
   }
   return problems;
 }
 
-/** Todos los ficheros que usa la secuencia (para precargarlos). */
+/** Every file the sequence uses (to preload them). */
 export function cutsceneAssets(sequence: CutsceneSequence): { images: string[]; audio: string[] } {
   const images = new Set<string>(Object.values(sequence.animations).map((a) => a.sheet));
   const audio = new Set<string>();
@@ -98,8 +96,8 @@ export function cutsceneAssets(sequence: CutsceneSequence): { images: string[]; 
 }
 
 /**
- * Qué pintar para el fotograma `frame`: `[sx, sy, ancho, alto, dx, dy]` de la hoja a la pantalla (ancho 0: nada).
- * Con fotogramas completos, la celda entera en (0, 0).
+ * What to paint for `frame`: `[sx, sy, width, height, dx, dy]` from the sheet to the screen (width 0: nothing). With whole frames, the entire cell at
+ * (0, 0).
  */
 export function cutsceneFrameRect(anim: CutsceneAnimation, frame: number): [number, number, number, number, number, number] {
   const f = Math.max(0, Math.min(anim.frames - 1, frame));

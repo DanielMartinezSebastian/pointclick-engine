@@ -25,12 +25,12 @@ beforeEach(() => {
 });
 
 describe("seedSceneItems", () => {
-  it("sin callback no hace nada ni marca la escena", () => {
+  it("without the callback it does nothing and does not mark the scene", () => {
     expect(seedSceneItems("room", undefined)).toBe(false);
     expect(getPlacedItemsState().isSceneSeeded("room")).toBe(false);
   });
 
-  it("escena ya sembrada: no llama al callback", () => {
+  it("a scene that already had its items: the callback is not called", () => {
     getPlacedItemsState().markSceneSeeded("room");
     const cb = vi.fn(() => [placed("a")]);
     expect(seedSceneItems("room", cb)).toBe(false);
@@ -38,7 +38,7 @@ describe("seedSceneItems", () => {
     expect(getPlacedItemsState().items).toHaveLength(0);
   });
 
-  it("no sembrada: anade lo devuelto y marca la escena una sola vez", () => {
+  it("one that did not: adds what is returned and marks the scene only once", () => {
     const cb = vi.fn((_id: string, all: PlacedSceneItem[]) => [placed("a", { sceneId: "room" }), ...all.slice(0, 0)]);
     expect(seedSceneItems("room", cb)).toBe(true);
     expect(getPlacedItemsState().items.map((i) => i.id)).toEqual(["a"]);
@@ -47,12 +47,12 @@ describe("seedSceneItems", () => {
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
-  it("un item sembrado sin sceneId queda asignado a la escena sembrada", () => {
+  it("an initial item without sceneId gets that of the scene", () => {
     seedSceneItems("room", () => [placed("a"), placed("b", { sceneId: "other" })]);
     expect(getPlacedItemsState().items.map((i) => i.sceneId)).toEqual(["room", "other"]);
   });
 
-  it("el callback recibe todos los items existentes", () => {
+  it("the callback gets every existing item", () => {
     getPlacedItemsState().setItems([placed("x")]);
     const cb = vi.fn(() => [placed("y")]);
     seedSceneItems("room", cb);
@@ -60,21 +60,21 @@ describe("seedSceneItems", () => {
     expect(getPlacedItemsState().items.map((i) => i.id)).toEqual(["x", "y"]);
   });
 
-  it("array vacio: marca la escena sin anadir ni reemplazar items", () => {
+  it("an empty array: marks the scene without adding or replacing items", () => {
     const before = getPlacedItemsState().items;
     expect(seedSceneItems("room", () => [])).toBe(true);
     expect(getPlacedItemsState().items).toBe(before);
     expect(getPlacedItemsState().isSceneSeeded("room")).toBe(true);
   });
 
-  it("null: la escena no se siembra ni se marca", () => {
+  it("null: the scene gets no items and is not marked", () => {
     expect(seedSceneItems("other", () => null)).toBe(false);
     expect(getPlacedItemsState().isSceneSeeded("other")).toBe(false);
   });
 });
 
 describe("releaseStaleLocks", () => {
-  it("libera solo los ids que ya no estan colocados", () => {
+  it("unlocks only the ids that are no longer placed", () => {
     const lock = new Set(["a", "b"]);
     releaseStaleLocks(lock, [placed("a")]);
     expect([...lock]).toEqual(["a"]);
@@ -105,7 +105,7 @@ function makeEnv(items: Record<string, unknown> = ITEMS) {
 }
 
 describe("applyPickup", () => {
-  it("con el inventario abierto no hace nada ni bloquea", () => {
+  it("with the inventory open it does nothing and does not lock", () => {
     const { env, shown } = makeEnv();
     const lock = new Set<string>();
     applyPickup(env, lock, true, placed("a"));
@@ -113,7 +113,7 @@ describe("applyPickup", () => {
     expect(shown).toHaveLength(0);
   });
 
-  it("item ya bloqueado: se ignora", () => {
+  it("an item already locked: ignored", () => {
     const { env, shown } = makeEnv();
     const lock = new Set(["a"]);
     applyPickup(env, lock, false, placed("a"));
@@ -121,7 +121,7 @@ describe("applyPickup", () => {
     expect(lock.has("a")).toBe(true);
   });
 
-  it("item desconocido: ignora y libera el bloqueo", () => {
+  it("unknown item: ignores it and unlocks", () => {
     const { env, shown } = makeEnv({});
     const lock = new Set<string>();
     getPlacedItemsState().setItems([placed("a")]);
@@ -131,7 +131,7 @@ describe("applyPickup", () => {
     expect(getPlacedItemsState().items).toHaveLength(1);
   });
 
-  it("item sin canPickup: bloqueado, dialogo por defecto y libera el bloqueo", () => {
+  it("an item without canPickup: blocked, the default line and unlocks", () => {
     const { env, shown } = makeEnv();
     const lock = new Set<string>();
     const item = placed("a", { canPickup: false });
@@ -142,7 +142,7 @@ describe("applyPickup", () => {
     expect(getPlacedItemsState().items).toHaveLength(1);
   });
 
-  it("recoger: pasa al inventario, sale de los colocados y queda bloqueado hasta que desaparece", () => {
+  it("picking up: into the inventory, out of the placed ones, and locked until it disappears", () => {
     const { env, shown } = makeEnv();
     const lock = new Set<string>();
     const item = placed("a");
@@ -156,7 +156,7 @@ describe("applyPickup", () => {
     expect(lock.has("a")).toBe(false);
   });
 
-  it("inventario lleno: avisa, no cambia nada y libera el bloqueo", () => {
+  it("full inventory: warns, changes nothing and unlocks", () => {
     const { env, shown } = makeEnv();
     getInventoryState().setSlots([1, 2, 3].map((n) => ({ id: `i${n}`, name: "x", spriteUrl: "", quantity: 1 })));
     const lock = new Set<string>();
@@ -170,7 +170,7 @@ describe("applyPickup", () => {
 });
 
 describe("applyDropMiss", () => {
-  it("usa getPhrase con la clave de fallo y limpia el arrastre", () => {
+  it("uses getPhrase with the failure key and clears the drag", () => {
     const { env, shown, clearDrag } = makeEnv();
     applyDropMiss(env, [], { stack: { id: "thing", name: "Thing", spriteUrl: "", quantity: 1 }, fromSlotIndex: 0 });
     expect(shown).toHaveLength(1);

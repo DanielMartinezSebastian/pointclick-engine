@@ -3,11 +3,11 @@ import { planWalk } from './planWalk';
 import type { ConditionContext } from '../narrative/conditions';
 import type { GameScene, GameSceneGround, GameVec3 } from '../types';
 
-/** Mismos obstáculos y margen de paso que el jugador, sin atajos en línea recta. */
+/** The same obstacles and clearance as the player, without straight shortcuts. */
 export function planNpcPath(scene: GameScene, context: ConditionContext, from: GameVec3, target: GameVec3, stopAt: number, ground: GameSceneGround = scene.ground, padding = 0.7): GameVec3[] {
   const points = planWalk({ ground, from, to: target, walls: activeWalls(scene.walls, context), interactions: scene.interactions, padding, context });
   if (!points) return [];
-  // Recorta el radio de seguimiento desde el final de la ruta, nunca a través de un obstáculo.
+  // Trims the following radius from the end of the route, never through an obstacle.
   let remaining = stopAt;
   while (points.length && remaining > 0) {
     const end = points.at(-1)!;
@@ -23,8 +23,8 @@ export function planNpcPath(scene: GameScene, context: ConditionContext, from: G
 }
 
 /**
- * Ruta de un paseo de guion: acaba justo en su destino aunque caiga fuera de la zona transitable (cruzar una puerta,
- * salir de cuadro). El último tramo va en línea recta desde el punto alcanzable más cercano.
+ * Route of a scripted walk: it ends exactly at its destination even outside the walkable area (going through a door, leaving the frame). The last
+ * stretch is a straight line from the closest reachable point.
  */
 export function throughTo(path: GameVec3[], from: GameVec3, target: GameVec3): GameVec3[] {
   const end = path.at(-1) ?? from;

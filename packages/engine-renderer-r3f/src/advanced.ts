@@ -1,5 +1,5 @@
 import "./bindStores";
-// Las piezas del visor, para montar otro, un editor o un laboratorio. Pueden cambiar en cualquier versión menor.
+// The parts of the viewport, to build another one, an editor or a lab. They may change in any minor version.
 export { LayeredScene } from "./layers/LayeredScene";
 export { GameCanvasCore } from "./components/GameCanvasCore";
 export { useR3FGameLoop } from "./adapters/gameLoopR3F";

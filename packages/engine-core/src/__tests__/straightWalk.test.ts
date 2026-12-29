@@ -6,13 +6,13 @@ import { createPlaythrough } from "../testing";
 let game: ReturnType<typeof createPlaythrough> | null = null;
 afterEach(() => { game?.dispose(); game = null; });
 
-/** Un suelo en L: el atajo entre sus dos puntas pasa por fuera. */
+/** An L-shaped floor: the shortcut between its two tips goes outside. */
 const ROOM = {
   id: "room", label: "room", background: "b.png", playerSpawn: [-8, 0, 8], walls: [], interactions: [],
   ground: { minX: -10, maxX: 10, minZ: -10, maxZ: 10, y: -2, walkable: { outline: [[-10, -10], [-6, -10], [-6, 6], [10, 6], [10, 10], [-10, 10]], clearance: [0.2, 0.2] } },
 } as unknown as GameSceneConfig;
 
-it("con `straight` va recto por fuera del suelo; con `through`, por el suelo hasta donde llegue", async () => {
+it("with `straight` it goes straight outside the floor; with `through`, along the floor as far as it reaches", async () => {
   const steps = async (options: { through?: boolean; straight?: boolean }) => {
     game?.dispose();
     game = createPlaythrough({ scenes: [ROOM], items: [] }, { initialSceneId: "room" });

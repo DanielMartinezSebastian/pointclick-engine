@@ -64,7 +64,7 @@ type PickupDecision =
       successDialogKey: DialogKey;
     };
 
-const UNKNOWN_ITEM_MESSAGE = "No conozco este item todavía.";
+const UNKNOWN_ITEM_MESSAGE = "I don't know this item yet.";
 const DEFAULT_DROP_MISS_DIALOG_KEY: DialogKey = "inventoryDropMiss";
 
 function getDefaultPickupDialogKey(itemId: string, type: "allowed" | "blocked"): DialogKey {

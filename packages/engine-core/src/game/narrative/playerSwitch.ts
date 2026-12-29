@@ -14,8 +14,9 @@ export interface PlayerSwitchDeps {
 }
 
 /**
- * Registra `player:switch`: guarda dónde está y qué lleva quien se manejaba, y pone a otro donde se quedó (o donde empieza, la
- * primera vez; o donde lo haya llevado un guion mientras era un NPC). El que se deja queda en su sitio: si la escena tiene un NPC con su id, aparece ahí.
+ * Registers `player:switch`: it stores where the one being played is and what they carry, and puts another where they were left (or where they start,
+ * the first time; or where a script took them while they were an NPC). The one left behind stays in place: if the scene has an NPC with that id, it
+ * shows up there.
  */
 export function registerPlayerSwitch(commands: CommandHandler, { players, getItem, emit }: PlayerSwitchDeps): void {
   commands.register("player:switch", ({ playerId }) => {
@@ -23,14 +24,14 @@ export function registerPlayerSwitch(commands: CommandHandler, { players, getIte
     if (previous === null || playerId === previous) return;
     const scene = useSceneStore.getState(), inventory = getInventoryState();
     const start = players.find(({ id }) => id === playerId);
-    if (!start) { console.warn(`[runtime] player:switch — personaje jugable desconocido: ${playerId}`); return; }
+    if (!start) { console.warn(`[runtime] player:switch: unknown playable character: ${playerId}`); return; }
     const fresh = (): PartyMember => {
       const slots = createEmptySlots(inventory.slots.length);
       (start.items ?? []).forEach((itemId, i) => { const item = getItem(itemId); if (item && i < slots.length) slots[i] = { id: item.id, name: item.name, spriteUrl: item.spriteUrl, quantity: 1 }; });
       return { sceneId: start.sceneId ?? scene.sceneId, position: start.position ?? [...scene.playerPosition], inventory: slots };
     };
     const known = party.members[playerId] ?? fresh(), actors = useNpcMotionStore.getState().actors;
-    // Mientras era un NPC, un guion ha podido llevarlo a otro sitio.
+    // While they were an NPC, a script may have taken them elsewhere.
     const moved = actors[npcMotionKey(known.sceneId, playerId)]?.position ?? (known.sceneId === scene.sceneId ? scene.npcPositions[playerId] : undefined);
     const next = moved ? { ...known, position: moved } : known, { [playerId]: _, ...others } = party.members;
     party.setParty(playerId, { ...others, [previous]: { sceneId: scene.sceneId, position: [...scene.playerPosition], inventory: inventory.slots } });

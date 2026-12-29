@@ -1,49 +1,48 @@
 import type { GameVec2, GameVec3, ScenePlane, SceneLight, ShadowWall } from "../types";
 import { pointInPolygon } from "./planes";
 
-// Sombras proyectadas por los planos (ADR-0017). Un plano con `castShadow` es un oclusor vertical
-// en su línea de suelo (`baseZ`): un punto receptor no recibe la luz de una fuente si el segmento
-// entre los dos cruza ese plano por una parte opaca de la pieza. Fórmulas puras: el shader del
-// renderer hace lo mismo por píxel.
+// Shadows cast by planes (ADR-0017). A plane with `castShadow` is an upright occluder on its floor line (`baseZ`): a point does not get the light of
+// a source if the segment between the two crosses that plane through an opaque part of the piece. Pure formulas: the shader of the renderer does the
+// same per pixel.
 
-/** Cómo ve la cámara el encuadre: cámara ortográfica inclinada y la escena en el plano del fondo. */
+/** How the camera sees the frame: a tilted orthographic camera, and the scene on the plane of the background. */
 export interface ShadowView {
-  /** Altura y z de la cámara, e inclinación en x (radianes, p. ej. -0.24). */
+  /** Height and z of the camera, and its tilt in x (radians, -0.24 for example). */
   cameraY: number;
   cameraZ: number;
   tilt: number;
-  /** Ancho y alto del encuadre en mundo, y su centro en x. */
+  /** Width and height of the frame in the world, and its centre in x. */
   width: number;
   height: number;
   centerX: number;
-  /** Altura del suelo (los pies) y z de la pared del fondo y del borde de delante. */
+  /** Height of the floor (the feet), and z of the back wall and of the front edge. */
   floorY: number;
   farZ: number;
   nearZ: number;
 }
 
-/** Oclusor listo para calcular: su línea de suelo, su encuadre y su alfa. */
+/** An occluder ready to compute: its floor line, its frame and its alpha. */
 export interface ShadowOccluder {
   id: string;
   z: number;
-  /** Donde va su imagen en el encuadre ([x, y, ancho, alto], origen arriba a la izquierda). */
+  /** Where its image goes in the frame ([x, y, width, height], origin at the top left). */
   rect: readonly [number, number, number, number];
-  /** Alfa (0..1) de la pieza en UV de su imagen (origen arriba a la izquierda). */
+  /** Alpha (0..1) of the piece in the UV of its image (origin at the top left). */
   alphaAt: (uv: GameVec2) => number;
   strength: number;
   softness: number;
-  /** Solo estas luces; sin ella, todas. */
+  /** Only these lights; without it, all of them. */
   lights?: readonly string[];
 }
 
 export const DEFAULT_SHADOW_STRENGTH = 0.85;
 export const DEFAULT_SHADOW_SOFTNESS = 0.01;
-/** Oclusores por escena que pinta el shader (ADR-0017: N pequeño, en uniformes). */
+/** Occluders per scene that the shader paints (ADR-0017: a small N, in uniforms). */
 export const MAX_SHADOW_OCCLUDERS = 4;
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
-/** Opciones de sombra de un plano (con sus valores por defecto), o `null` si no proyecta. */
+/** Shadow options of a plane (with their defaults), or `null` if it casts none. */
 export function castShadowOptions(plane: Pick<ScenePlane, "castShadow" | "baseZ">): { strength: number; softness: number; lights?: string[]; silhouette?: GameVec2[] } | null {
   if (!plane.castShadow || plane.baseZ === undefined) return null;
   const o = plane.castShadow === true ? {} : plane.castShadow;
@@ -55,20 +54,20 @@ export function castShadowOptions(plane: Pick<ScenePlane, "castShadow" | "baseZ"
   };
 }
 
-/** Los planos de la escena que proyectan sombra, en orden (como mucho `MAX_SHADOW_OCCLUDERS`). */
+/** The planes of the scene that cast a shadow, in order (`MAX_SHADOW_OCCLUDERS` at most). */
 export function shadowCasters(planes: readonly ScenePlane[] | undefined): ScenePlane[] {
   return (planes ?? []).filter((p) => castShadowOptions(p) !== null).slice(0, MAX_SHADOW_OCCLUDERS);
 }
 
-/** Punto del mundo -> encuadre (normalizado, origen arriba a la izquierda), con la cámara en reposo. */
+/** Point of the world -> frame (normalised, origin at the top left), with the camera at rest. */
 export function worldToFrame(point: GameVec3, view: ShadowView): GameVec2 {
   const viewY = (point[1] - view.cameraY) * Math.cos(view.tilt) + (point[2] - view.cameraZ) * Math.sin(view.tilt);
   return [(point[0] - view.centerX) / view.width + 0.5, 0.5 - viewY / view.height];
 }
 
 /**
- * El punto del mundo que se ve en un píxel del encuadre del fondo: el suelo, si cae entre la
- * pared del fondo y el borde de delante; si no, la pared del fondo (en `farZ`) o el borde (`nearZ`).
+ * The point of the world seen at a pixel of the background's frame: the floor, if it falls between the back wall and the front edge; if not, the back
+ * wall (at `farZ`) or the edge (`nearZ`).
  */
 export function frameToReceiver(frame: GameVec2, view: ShadowView): GameVec3 {
   const cos = Math.cos(view.tilt);
@@ -79,19 +78,19 @@ export function frameToReceiver(frame: GameVec2, view: ShadowView): GameVec3 {
   return [(frame[0] - 0.5) * view.width + view.centerX, view.cameraY + (viewY - (z - view.cameraZ) * sin) / cos, z];
 }
 
-/** Pared lista para calcular: su máscara y su línea de pie, ordenada por x. */
+/** A wall ready to compute: its mask and its foot line, sorted by x. */
 export interface CompiledShadowWall {
   id: string;
   mask: readonly GameVec2[];
   base: readonly GameVec2[];
 }
 
-/** Ordena por x la línea de pie de cada pared (`receiverAt` la recorre por x). Pura. */
+/** Sorts the foot line of each wall by x (`receiverAt` goes along it by x). Pure. */
 export function compileShadowWalls(walls: readonly ShadowWall[] | undefined): CompiledShadowWall[] {
   return (walls ?? []).map((wall) => ({ id: wall.id, mask: wall.mask, base: [...wall.base].sort((a, b) => a[0] - b[0]) }));
 }
 
-/** La fila del encuadre (y) de la línea de pie en la columna `x`: interpolada, y plana fuera de sus extremos. */
+/** The row of the frame (y) of the foot line at column `x`: interpolated, and flat beyond its ends. */
 export function wallBaseRow(base: readonly GameVec2[], x: number): number {
   const first = base[0];
   const last = base[base.length - 1];
@@ -107,10 +106,9 @@ export function wallBaseRow(base: readonly GameVec2[], x: number): number {
 }
 
 /**
- * El punto del mundo que se ve en un píxel de una pared: el pie es el punto de la línea de pie en la
- * misma columna (da `x` y `z` con la correspondencia del suelo) y la altura sale de cuánto sube el
- * píxel sobre el pie en la imagen (la pared es vertical en `z` del pie). Un píxel por debajo del pie
- * es suelo. La pared del fondo es el caso de una línea de pie horizontal en la fila de `farZ`.
+ * The point of the world seen at a pixel of a wall: the foot is the point of the foot line on the same column (it gives `x` and `z` as for the floor)
+ * and the height comes from how far the pixel rises above the foot in the image (the wall is upright at the `z` of the foot). A pixel below the foot
+ * is floor. The back wall is the case of a level foot line on the row of `farZ`.
  */
 export function frameToWallReceiver(frame: GameVec2, wall: CompiledShadowWall, view: ShadowView): GameVec3 {
   const footRow = wallBaseRow(wall.base, frame[0]);
@@ -122,7 +120,7 @@ export function frameToWallReceiver(frame: GameVec2, wall: CompiledShadowWall, v
   return [foot[0], view.cameraY + (viewY - (foot[2] - view.cameraZ) * sin) / cos, foot[2]];
 }
 
-/** `frameToReceiver`, pero un píxel dentro de la máscara de una pared es de esa pared. */
+/** `frameToReceiver`, but a pixel inside the mask of a wall belongs to that wall. */
 export function receiverAt(frame: GameVec2, walls: readonly CompiledShadowWall[], view: ShadowView): GameVec3 {
   for (const wall of walls) {
     if (pointInPolygon(frame, wall.mask)) return frameToWallReceiver(frame, wall, view);
@@ -130,7 +128,7 @@ export function receiverAt(frame: GameVec2, walls: readonly CompiledShadowWall[]
   return frameToReceiver(frame, view);
 }
 
-/** Donde cruza el segmento luz→receptor el plano vertical `z`, o `null` si no lo cruza entre los dos. */
+/** Where the segment from light to receiver crosses the upright plane `z`, or `null` if it does not cross it between the two. */
 export function occluderCrossing(light: GameVec3, receiver: GameVec3, z: number): GameVec3 | null {
   const dz = receiver[2] - light[2];
   if (Math.abs(dz) < 1e-8) return null;
@@ -139,7 +137,7 @@ export function occluderCrossing(light: GameVec3, receiver: GameVec3, z: number)
   return [light[0] + (receiver[0] - light[0]) * t, light[1] + (receiver[1] - light[1]) * t, z];
 }
 
-/** Punto del encuadre -> UV de la imagen en `rect`, o `null` si cae fuera. */
+/** Point of the frame -> UV of the image in `rect`, or `null` if it falls outside. */
 export function frameToPlaneUv(frame: GameVec2, rect: readonly [number, number, number, number]): GameVec2 | null {
   const u = (frame[0] - rect[0]) / rect[2];
   const v = (frame[1] - rect[1]) / rect[3];
@@ -147,9 +145,8 @@ export function frameToPlaneUv(frame: GameVec2, rect: readonly [number, number, 
 }
 
 /**
- * Cuánta luz de `light` llega a `receiver` (0..1): el producto, por cada oclusor que la tapa, de
- * `1 - strength * alfa` en el punto donde el rayo cruza la pieza. Con `softness`, el alfa es la
- * media de cinco muestras (el centro y cuatro a esa distancia en UV): borde suave.
+ * How much light of `light` reaches `receiver` (0..1): the product, for each occluder in the way, of `1 - strength * alpha` at the point where the
+ * ray crosses the piece. With `softness`, the alpha is the average of five samples (the centre and four at that distance in UV): a soft edge.
  */
 export function lightTransmission(
   light: Pick<SceneLight, "id" | "position" | "castShadows">,
@@ -157,7 +154,7 @@ export function lightTransmission(
   occluders: readonly ShadowOccluder[],
   view: ShadowView,
 ): number {
-  // Una luz sin sombras (`castShadows: false`) no la tapa nada.
+  // Nothing covers a light without shadows (`castShadows: false`).
   if (light.castShadows === false) return 1;
   let transmission = 1;
   for (const occluder of occluders) {
@@ -176,7 +173,7 @@ export function lightTransmission(
   return transmission;
 }
 
-/** Media de `lightTransmission` sobre varios puntos (el cuerpo de un sprite): sombra parcial. */
+/** Average of `lightTransmission` over several points (the body of a sprite): partial shadow. */
 export function averageTransmission(
   light: Pick<SceneLight, "id" | "position" | "castShadows">,
   receivers: readonly GameVec3[],

@@ -4,8 +4,8 @@ import { getSceneState, useSceneStore, type ResolvedFocus } from "@pointclick-en
 import { currentFocus, useCameraFocusStore } from "@pointclick-engine/engine-core/advanced";
 
 /**
- * Si la escena usa el foco por capas: lo declara en `camera.effects.focus` o un guion lo ha
- * cambiado (`act.focus`) en ella. Sin foco, las capas no pasan por el shader del desenfoque.
+ * Whether the scene uses the layered focus: it declares it in `camera.effects.focus`, or a script has changed it there (`act.focus`). Without focus,
+ * the layers do not go through the blur shader.
  */
 export function useFocusActive(): boolean {
   const declared = useSceneStore((s) => s.scene.camera?.effects?.focus !== undefined);
@@ -15,8 +15,8 @@ export function useFocusActive(): boolean {
 }
 
 /**
- * Radios del foco ahora (para leer cada frame). La animacion de `act.focus` se interpola con el
- * reloj del sistema, el mismo que usa por defecto el runtime para empezarla.
+ * Radii of the focus now (to read on every frame). The animation of `act.focus` is interpolated with the system clock, the one the runtime starts it
+ * with by default.
  */
 export function readFocus(nowMs = Date.now()): ResolvedFocus {
   const { scene, sceneId } = getSceneState();

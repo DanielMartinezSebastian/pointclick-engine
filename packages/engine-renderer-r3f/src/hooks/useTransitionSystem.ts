@@ -21,26 +21,25 @@ import {
 export type { CanLeaveScene, LeaveSceneTransition, LeaveSceneBlock } from "./transitionRules";
 
 /**
- * Cablea las transiciones de escena:
- * - Por colision (via el callback `handleTransitionTriggered`)
- * - Por soltar/interactuar con un item (via `wrapRuntimeEventForTransitions`)
+ * Wires the exits of a scene:
+ * - by collision (through the callback `handleTransitionTriggered`)
+ * - by dropping an item on them or using it (through `wrapRuntimeEventForTransitions`)
  */
 export interface UseTransitionSystemOpts {
   onBeforeChange?: () => void;
-  /** Resuelve el objeto de escena completo por ID. Por defecto, el registro del runtime. */
+  /** Finds the complete scene by id. By default, the registry of the runtime. */
   resolveScene?: (sceneId: string) => GameScene | null;
   /**
-   * Regla del juego para permitir salir de la escena. Si devuelve un objeto,
-   * se muestra ese dialogo y no se cambia de escena. Se evalua al disparar la transicion.
-   * Se evalua DESPUES de `transition.when` (declarativo): si `when` no se cumple corre
-   * `transition.blocked` y esta regla no se llama; si se cumple, esta regla puede vetar.
+   * Rule of the game that allows leaving the scene. If it returns an object, that line is shown and the scene does not change. Evaluated when the
+   * exit fires, AFTER `transition.when` (declarative): if `when` does not hold, `transition.blocked` runs and this rule is not called; if it does,
+   * this rule can veto.
    */
   canLeaveScene?: CanLeaveScene;
 }
 
 /**
- * Aplica `when`/`blocked` de la transicion. Si no se cumple `when`, corre `blocked`
- * y devuelve false (no hay cambio de escena). Aplica a todos los tipos de transicion.
+ * Applies `when`/`blocked` of the exit. If `when` does not hold, it runs `blocked` and returns false (the scene does not change). For every type of
+ * exit.
  */
 function passesDeclarativeGate(transition: GameSceneTransition): boolean {
   const gate = evaluateTransitionGate(transition, getSceneRuleContext(useSceneStore.getState().sceneId));
@@ -64,7 +63,7 @@ export function useTransitionSystem(opts?: UseTransitionSystemOpts) {
 
       const resolvedScene = (optsRef.current?.resolveScene ?? resolveSceneFromRuntime)(targetSceneId);
       if (!resolvedScene) {
-        // Sin escena destino no se cambia nada; la guarda no llega a tomarse.
+        // Without a destination nothing changes; the guard is not taken.
         console.warn(`[transition] target scene could not be resolved: ${targetSceneId}`);
         return;
       }

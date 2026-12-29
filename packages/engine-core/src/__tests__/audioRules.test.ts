@@ -51,7 +51,7 @@ describe("audioRules", () => {
       expect(musicEvent.fadeMs).toBe(500);
     });
 
-    it("elige la primera variante cuyo when se cumple y respeta loop", () => {
+    it("picks the first variant whose when holds, and respects loop", () => {
       const scene = mockScene({ music: { trackUrl: "/base.ogg", variants: [
         { when: { flag: "danger" }, trackUrl: "/danger.ogg", loop: false }, { when: { flag: "npc" }, trackUrl: "/npc.ogg" },
         { when: { flag: "quiet" }, trackUrl: null },
@@ -151,7 +151,7 @@ describe("audioRules", () => {
       expect(sfxEvent.soundUrl).toBe("/sounds/pickup.ogg");
     });
 
-    it("item:pickedUp with no override and no default emits empty", () => {
+    it("item:pickedUp with no override and no default emits nothing", () => {
       const ctx: AudioRulesContext = {
         defaults: {}, // no default
         items: { coin: { id: "coin", name: "Coin", spriteUrl: "", interactionRules: {}, defaultRule: { outcome: "place" } } },
@@ -192,7 +192,7 @@ describe("audioRules", () => {
       expect(sfxEvent.soundUrl).toBe("/sounds/custom-drop.ogg");
     });
 
-    describe("item:dropped por outcome", () => {
+    describe("item:dropped by outcome", () => {
       const dropCtx: AudioRulesContext = {
         defaults: { dropSoundUrl: "/sounds/drop.ogg", pickupSoundUrl: "/sounds/pickup.ogg" },
         items: {},
@@ -201,7 +201,7 @@ describe("audioRules", () => {
       const dropped = (outcome: string): GameEvent =>
         ({ type: "item:dropped", itemId: "item1", outcome }) as unknown as GameEvent;
 
-      it("place suena con el sonido de soltar", () => {
+      it("placing makes the drop sound", () => {
         const result = resolveAudioEvents(dropped("place"), dropCtx);
         expect(result).toEqual([
           { type: "audio:sfxRequested", soundUrl: "/sounds/drop.ogg", category: "sfx" },
@@ -217,7 +217,7 @@ describe("audioRules", () => {
         "item-interact",
         "unknown-item",
         "pickup-success",
-      ])("%s es silencioso", (outcome) => {
+      ])("%s is silent", (outcome) => {
         expect(resolveAudioEvents(dropped(outcome), dropCtx)).toEqual([]);
       });
     });

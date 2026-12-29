@@ -16,8 +16,8 @@ const ctx = { flags: {}, inventory: [], placedItems: [], sceneId: "s", visitedSc
 const stormy = { ...ctx, flags: { storm: true } };
 const whenStorm = { flag: "storm" };
 
-describe("clima: entrada activa y estado", () => {
-  it("vale la primera entrada cuyo when se cumple; sin ninguna, despejado", () => {
+describe("weather: active entry and state", () => {
+  it("the first entry whose when holds; without any, clear", () => {
     const entries: SceneWeather[] = [
       { when: whenStorm, wind: 1 },
       { wind: -1 },
@@ -29,7 +29,7 @@ describe("clima: entrada activa y estado", () => {
     expect(hasWeather(CLEAR_WEATHER)).toBe(false);
   });
 
-  it("acota los valores y reparte la intensidad por tipo", () => {
+  it("keeps the values within range and spreads the intensity by kind", () => {
     const state = weatherState({
       mist: { color: "#ccd", density: 3, scale: -1, height: 0.3 },
       precipitation: { kind: "snow", intensity: 0.6 },
@@ -47,15 +47,15 @@ describe("clima: entrada activa y estado", () => {
 
 describe("blendWeather", () => {
   const rain = weatherState({ precipitation: { kind: "rain", intensity: 1, color: "#8090a0" } });
-  it("extremos y punto medio", () => {
+  it("ends and middle point", () => {
     expect(blendWeather(CLEAR_WEATHER, rain, 0).rain).toBe(0);
     expect(blendWeather(CLEAR_WEATHER, rain, 1).rain).toBe(1);
     expect(blendWeather(CLEAR_WEATHER, rain, 0.5).rain).toBeCloseTo(0.5);
   });
-  it("el color de lo que llega no pasa por el de lo que no habia", () => {
+  it("the colour of what arrives does not go through that of what was not there", () => {
     expect(blendWeather(CLEAR_WEATHER, rain, 0.3).precipColor).toEqual(rain.precipColor);
   });
-  it("entre dos lluvias, el color se mezcla", () => {
+  it("between two rains, the colour is mixed", () => {
     const other = weatherState({ precipitation: { kind: "rain", intensity: 1, color: "#ffffff" } });
     const mid = blendWeather(rain, other, 0.5).precipColor;
     expect(mid[0]).toBeGreaterThan(rain.precipColor[0]);
@@ -64,7 +64,7 @@ describe("blendWeather", () => {
 });
 
 describe("lightningFlash", () => {
-  it("es determinista y esta en [0, 1]", () => {
+  it("is deterministic and within [0, 1]", () => {
     for (let ms = 0; ms < 30_000; ms += 37) {
       const f = lightningFlash(ms, 6, 3);
       expect(f).toBe(lightningFlash(ms, 6, 3));
@@ -72,7 +72,7 @@ describe("lightningFlash", () => {
       expect(f).toBeLessThanOrEqual(1);
     }
   });
-  it("hay un destello fuerte por tramo y casi siempre esta apagado", () => {
+  it("there is a strong flash per stretch and it is almost always off", () => {
     let peak = 0, lit = 0, total = 0;
     for (let ms = 0; ms < 6000; ms += 10) {
       const f = lightningFlash(ms, 6, 1);
@@ -83,7 +83,7 @@ describe("lightningFlash", () => {
     expect(peak).toBeGreaterThan(0.9);
     expect(lit / total).toBeLessThan(0.2);
   });
-  it("el destello termina dentro de su tramo: el limite entre tramos siempre es oscuro", () => {
+  it("the flash ends within its stretch: the limit between stretches is always dark", () => {
     for (let seed = 0; seed < 60; seed++) {
       expect(lightningFlash(6000, 6, seed)).toBe(0);
       expect(lightningFlash(5999, 6, seed)).toBeLessThan(0.01);
@@ -104,11 +104,11 @@ describe("validateContent: weather", () => {
     validateContent({ scenes: [{ ...base, weather: weather as SceneWeather[] }], items: [] })
       .filter((i) => i.code === "invalid-weather" || i.code === "unreachable-weather");
 
-  it("un clima correcto no da avisos", () => {
+  it("correct weather gives no warnings", () => {
     expect(issues([{ mist: { color: "#aab", density: 0.4 }, precipitation: { kind: "rain", intensity: 0.7 }, wind: 0.3,
       shafts: { color: "#fe9", strength: 0.3, angle: 20 }, lightning: { strength: 0.8, intervalSec: 7 } }])).toEqual([]);
   });
-  it("rechaza rangos, colores y tipos invalidos", () => {
+  it("rejects invalid ranges, colours and kinds", () => {
     expect(issues([{ mist: { color: "azul", density: 0.4 } }])).toHaveLength(1);
     expect(issues([{ mist: { color: "#aab", density: 2 } }])).toHaveLength(1);
     expect(issues([{ precipitation: { kind: "hail", intensity: 0.5 } }])).toHaveLength(1);
@@ -117,7 +117,7 @@ describe("validateContent: weather", () => {
     expect(issues([{ lightning: { strength: 0.5, intervalSec: 0 } }])).toHaveLength(1);
     expect(issues("lluvia")).toHaveLength(1);
   });
-  it("avisa de una entrada sin when que tapa a las siguientes", () => {
+  it("warns about an entry without when that hides the following ones", () => {
     const found = issues([{ wind: 0.1 }, { wind: 0.2 }]);
     expect(found).toHaveLength(1);
     expect(found[0].severity).toBe("warning");

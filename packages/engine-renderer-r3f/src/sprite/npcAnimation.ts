@@ -9,10 +9,10 @@ import {
 import { buildSpeakingAnimation } from "./speakingAnimation";
 
 /**
- * Animacion de un NPC (puro):
- *  - hablando: el clip `speaking` variado (como el jugador); sin `speaking` usa los frames de `idle`.
- *  - en reposo: el primer frame del clip de `facing` (sin `facing`, el clip `idle`), en bucle; con
- *    `idleLoop` y sin `facing`, el clip `idle` entero.
+ * Animation of an NPC (pure):
+ * - talking: the clip `speaking`, varied (like the player's); without `speaking`, the frames of `idle`.
+ * - at rest: the first frame of the clip of `facing` (without `facing`, the clip `idle`), looped; with `idleLoop` and without `facing`, the whole
+ *   `idle` clip.
  */
 export function selectNpcAnimation(
   character: CharacterDefinition,
@@ -22,7 +22,7 @@ export function selectNpcAnimation(
   charsPerSecond: number,
 ): ResolvedSpriteAnimation {
   if (speaking) {
-    // Con `speakingByDirection`, el clip de hablar de hacia donde mira.
+    // With `speakingByDirection`, the talking clip of the way they look.
     const directional = facing ? character.speakingByDirection?.[facing] : undefined;
     if (directional) return buildSpeakingAnimation(speechTrigger, charsPerSecond, directional.frames, toSpriteAnimation(directional));
     return buildSpeakingAnimation(speechTrigger, charsPerSecond, speakingBaseFrames(character), toSpriteAnimation(character.speaking ?? character.clips.idle));

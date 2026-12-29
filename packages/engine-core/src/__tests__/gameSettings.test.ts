@@ -10,8 +10,8 @@ const memory = (start: Record<string, string> = {}) => {
 const make = (storage: KeyValueStoragePort = memory(), inherit?: Parameters<typeof createGameSettings<{ largeText: boolean }>>[1]["inherit"]) =>
   createGameSettings(storage, { key: "game", languages: LANGUAGES, defaults: { largeText: false }, preferred: () => ["fr", "gl-ES"], inherit });
 
-describe("ajustes de un juego", () => {
-  it("el idioma: el elegido; si no, el que entienda quien juega; si no, inglés", () => {
+describe("settings of a game", () => {
+  it("the language: the chosen one; if not, one the player understands; if not, English", () => {
     expect(matchLanguage(["ja", "pt-BR"], LANGUAGES)).toBe("pt");
     expect(matchLanguage(["ja"], LANGUAGES)).toBe("en");
     expect(matchLanguage([], [LANGUAGES[0]!])).toBe("es");
@@ -23,7 +23,7 @@ describe("ajustes de un juego", () => {
     expect(settings.language()).toBe("es");
   });
 
-  it("todo se guarda junto y vuelve al abrir", () => {
+  it("everything is stored together and comes back on opening", () => {
     const storage = memory(), first = make(storage);
     first.start();
     first.volumes.setMusicVolume(0.2);
@@ -34,7 +34,7 @@ describe("ajustes de un juego", () => {
     expect([...storage.data.keys()]).toEqual(["game"]);
   });
 
-  it("restablecer deja el idioma y devuelve lo demás", () => {
+  it("resetting leaves the language and brings back the rest", () => {
     const settings = make();
     settings.start();
     settings.volumes.setVoiceVolume(0.1);
@@ -43,7 +43,7 @@ describe("ajustes de un juego", () => {
     expect([settings.get().language, settings.get().subtitles, settings.get().largeText, settings.volumes.getState().voiceVolume]).toEqual(["en", true, false, 1]);
   });
 
-  it("hereda lo guardado con las claves de antes, una vez y sin pisar lo nuevo", () => {
+  it("inherits what was stored under the old keys, once and without overwriting the new", () => {
     const storage = memory({ lang: "pt", old: JSON.stringify({ musicMuted: true, musicVolume: 0.9, sfxVolume: 0.3 }), game: JSON.stringify({ largeText: true }) });
     const inherit = vi.fn((from: KeyValueStoragePort) => ({ language: from.getItem("lang"), largeText: false, audio: JSON.parse(from.getItem("old")!) as object }));
     const settings = make(storage, inherit);
@@ -53,9 +53,9 @@ describe("ajustes de un juego", () => {
     expect(inherit).toHaveBeenCalledTimes(1);
   });
 
-  it("un almacén roto o bloqueado no rompe nada", () => {
+  it("a broken or blocked storage breaks nothing", () => {
     const blocked: KeyValueStoragePort = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); }, removeItem: () => {} };
-    for (const storage of [memory({ game: "{roto" }), memory({ game: JSON.stringify({ audio: { musicVolume: 7 }, subtitles: "sí" }) }), blocked]) {
+    for (const storage of [memory({ game: "{broken" }), memory({ game: JSON.stringify({ audio: { musicVolume: 7 }, subtitles: "yes" }) }), blocked]) {
       const settings = make(storage);
       settings.start();
       expect([settings.get().subtitles, settings.volumes.getState().musicVolume]).toEqual([true, 0.6]);

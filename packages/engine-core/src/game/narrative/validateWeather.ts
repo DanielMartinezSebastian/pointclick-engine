@@ -7,33 +7,32 @@ const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFin
 const PRECIPITATION_KINDS = ["rain", "snow", "ash"];
 
 /**
- * `weather` de una escena (ADR-0023): colores validos, cantidades en [0, 1], viento en [-1, 1],
- * angulo de los haces en [-60, 60] y condiciones bien formadas. Como solo vale la primera entrada
- * cuyo `when` se cumple, una entrada sin `when` que no es la ultima deja las siguientes sin efecto.
+ * `weather` of a scene (ADR-0023): valid colours, amounts in [0, 1], wind in [-1, 1], angle of the beams in [-60, 60] and well-formed conditions. As
+ * only the first entry whose `when` holds counts, an entry without `when` that is not the last leaves the following ones without effect.
  */
 export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
   const entries = scene.weather;
   if (entries === undefined) return;
   const scope = { sceneId: scene.id };
   if (!Array.isArray(entries)) {
-    report(ctx, "error", "invalid-weather", `${base} > weather`, "weather debe ser una lista de entradas");
+    report(ctx, "error", "invalid-weather", `${base} > weather`, "weather must be a list of entries");
     return;
   }
   entries.forEach((w, index) => {
     const at = `${base} > weather[${index}]`;
     const bad = (path: string, message: string) => report(ctx, "error", "invalid-weather", `${at} > ${path}`, message);
     const color = (value: unknown, path: string) => {
-      if (typeof value !== "string" || parseHexColor(value) === null) bad(path, `color no valido: ${JSON.stringify(value)} (usa #rgb o #rrggbb)`);
+      if (typeof value !== "string" || parseHexColor(value) === null) bad(path, `invalid colour: ${JSON.stringify(value)} (use #rgb or #rrggbb)`);
     };
     const unit = (value: unknown, path: string) => {
       if (!isNum(value) || value < 0 || value > 1) bad(path, `${path} debe estar en [0, 1]`);
     };
     const positive = (value: unknown, path: string) => {
-      if (value !== undefined && (!isNum(value) || value <= 0)) bad(path, `${path} debe ser un numero > 0`);
+      if (value !== undefined && (!isNum(value) || value <= 0)) bad(path, `${path} must be a number > 0`);
     };
     scanCondition(ctx, w.when, `${at} > when`, scope);
     if (index < entries.length - 1 && w.when === undefined) {
-      report(ctx, "warning", "unreachable-weather", at, "entrada sin when que no es la ultima: las siguientes nunca se usan");
+      report(ctx, "warning", "unreachable-weather", at, "entry without when that is not the last: the following ones are never used");
     }
     if (w.wind !== undefined && (!isNum(w.wind) || w.wind < -1 || w.wind > 1)) bad("wind", "wind debe estar en [-1, 1]");
     if (w.mist) {
@@ -43,7 +42,7 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       if (w.mist.height !== undefined) unit(w.mist.height, "mist.height");
     }
     if (w.precipitation) {
-      if (!PRECIPITATION_KINDS.includes(w.precipitation.kind)) bad("precipitation.kind", `kind debe ser uno de ${PRECIPITATION_KINDS.join(", ")}`);
+      if (!PRECIPITATION_KINDS.includes(w.precipitation.kind)) bad("precipitation.kind", `kind must be one of ${PRECIPITATION_KINDS.join(", ")}`);
       unit(w.precipitation.intensity, "precipitation.intensity");
       positive(w.precipitation.speed, "precipitation.speed");
       if (w.precipitation.color !== undefined) color(w.precipitation.color, "precipitation.color");
@@ -57,7 +56,7 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       if (w.lightning.color !== undefined) color(w.lightning.color, "lightning.color");
       unit(w.lightning.strength, "lightning.strength");
       positive(w.lightning.intervalSec, "lightning.intervalSec");
-      if (w.lightning.seed !== undefined && !isNum(w.lightning.seed)) bad("lightning.seed", "seed debe ser un numero");
+      if (w.lightning.seed !== undefined && !isNum(w.lightning.seed)) bad("lightning.seed", "seed must be a number");
     }
     if (w.gloom) {
       color(w.gloom.color, "gloom.color");

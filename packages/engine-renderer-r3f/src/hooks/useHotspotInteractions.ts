@@ -30,15 +30,15 @@ export type HotspotMenuState = {
 };
 
 export type UseHotspotInteractionsOptions = {
-  /** Muestra una frase en el bocadillo (el de `useGameViewportController`). */
+  /** Shows a phrase in the bubble (that of `useGameViewportController`). */
   showSpeechBubble: (text: string, meta?: { dialogKey?: string }) => void;
-  /** Cancela el arrastre del inventario en curso. */
+  /** Cancels the drag from the inventory under way. */
   clearDrag: () => void;
-  /** Clave de la frase generica de `hotspot:noAction`. Por defecto, la del motor. */
+  /** Key of the generic phrase of `hotspot:noAction`. The engine's by default. */
   noActionDialogKey?: string;
 };
 
-/** Hotspots visibles de la escena activa (incluye los NPC proyectados); se recalcula al cambiar el estado. */
+/** Visible hotspots of the active scene (including those of the NPCs); worked out again when the state changes. */
 export function useVisibleHotspots(): GameSceneHotspot[] {
   const hotspots = useSceneStore((s) => s.scene.hotspots);
   const sceneId = useSceneStore((s) => s.sceneId);
@@ -54,8 +54,8 @@ export function useVisibleHotspots(): GameSceneHotspot[] {
 }
 
 /**
- * Logica de interaccion con hotspots: click (verbo por defecto o menu), suelta de un
- * item (`useItem`) y frase generica de `hotspot:noAction`. Respeta `inputLocked`.
+ * Interaction with hotspots: a click (default verb or menu), dropping an item (`useItem`) and the generic phrase of `hotspot:noAction`. It respects
+ * `inputLocked`.
  */
 export function useHotspotInteractions({
   showSpeechBubble,
@@ -72,7 +72,7 @@ export function useHotspotInteractions({
     if (hasHotspots) ensureEngineTexts();
   }, [hasHotspots]);
 
-  // Ultimos valores por ref: el listener de eventos no se re-suscribe al cambiar la frase o el bocadillo.
+  // Latest values by ref: the event listener does not subscribe again when the phrase or the bubble change.
   const latestRef = useRef({ showSpeechBubble, getPhrase, noActionDialogKey });
   useEffect(() => {
     latestRef.current = { showSpeechBubble, getPhrase, noActionDialogKey };
@@ -83,13 +83,13 @@ export function useHotspotInteractions({
     const runtime = getGameRuntime();
     if (!runtime) return;
     return runtime.on("hotspot:noAction", ({ reason }) => {
-      if (reason === "fallback") return; // ya responde el verbo
+      if (reason === "fallback") return; // the verb already answers
       const { showSpeechBubble: show, getPhrase: phrase, noActionDialogKey: key } = latestRef.current;
       show(phrase(key), { dialogKey: key });
     });
   }, [hasHotspots]);
 
-  // Cierra el menu al cambiar de escena o al bloquearse la entrada.
+  // Closes the menu on changing scene or when the input is locked.
   useEffect(() => setMenu(null), [sceneId]);
   useEffect(
     () =>
@@ -108,11 +108,11 @@ export function useHotspotInteractions({
     });
   }, []);
 
-  /** Click sobre un hotspot en `position` (pixeles de pantalla). */
+  /** A click on a hotspot at `position` (screen pixels). */
   const activate = useCallback(
     (hotspot: GameSceneHotspot, position: { x: number; y: number }) => {
       if (getInputLockState().inputLocked) return;
-      // Con una orden a medio decir (un panel de verbos), el clic la termina.
+      // With a half-said order (a verb panel), the click finishes it.
       const { selected, itemId, select } = getVerbState();
       if (selected !== null) {
         select(null);
@@ -134,7 +134,7 @@ export function useHotspotInteractions({
     [run],
   );
 
-  /** Suelta un item del inventario sobre un hotspot. */
+  /** Drops an item of the inventory on a hotspot. */
   const dropItem = useCallback(
     (hotspot: GameSceneHotspot, itemId: string) => {
       clearDrag();
@@ -154,13 +154,13 @@ export function useHotspotInteractions({
     [menu, run],
   );
   const closeMenu = useCallback(() => setMenu(null), []);
-  // Los textos del motor se registran antes de traducir: en el primer render el efecto de
-  // arriba aun no ha corrido y las etiquetas saldrian como claves crudas.
+  // The texts of the engine are registered before translating: on the first render the effect above has not run yet, and the labels would come out as
+  // raw keys.
   const verbs = useVerbStore((s) => s.verbs);
   const labels = useMemo(() => {
     ensureEngineTexts();
     return buildVerbLabels(t, verbs);
-  }, [t, verbs, locale]); // `t` es siempre la misma: el idioma, aparte
+  }, [t, verbs, locale]); // `t` is always the same: the language goes apart
 
   return boundTo(useGameScope(), { hotspots, menu, labels, activate, dropItem, select, closeMenu });
 }

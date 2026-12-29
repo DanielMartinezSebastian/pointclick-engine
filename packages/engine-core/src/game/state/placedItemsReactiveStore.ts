@@ -3,11 +3,10 @@ import { create } from "./createStore";
 import type { PlacedSceneItem } from "../types";
 
 /**
- * placedItemsReactiveStore — ítems colocados de TODAS las escenas como store reactivo,
- * más el conjunto genérico de escenas ya "sembradas" (equivale al antiguo
- * `initialItemsCreated`, pero por escena). Qué se siembra y cuándo lo decide quien llama.
+ * placedItemsReactiveStore: placed items of EVERY scene as a reactive store, plus the set of scenes whose initial items are already there. What is
+ * added and when is up to the caller.
  *
- * No confundir con `createPlacedItemsStore` (lista mutable sin suscripción).
+ * Not to be confused with `createPlacedItemsStore` (a mutable list without subscription).
  */
 export type PlacedItemsStateStoreState = {
   items: PlacedSceneItem[];
@@ -15,9 +14,9 @@ export type PlacedItemsStateStoreState = {
   setItems: (items: PlacedSceneItem[]) => void;
   addItem: (item: PlacedSceneItem) => void;
   removeItem: (id: string) => void;
-  /** Sustituye un eje (0=x,1=y,2=z) de la posición del ítem. */
+  /** Replaces one axis (0=x, 1=y, 2=z) of the position of the item. */
   updateItemPosition: (id: string, axis: 0 | 1 | 2, value: number) => void;
-  /** Sustituye la posición completa del ítem. */
+  /** Replaces the whole position of the item. */
   setItemPosition: (id: string, position: [number, number, number]) => void;
   setSeededSceneIds: (sceneIds: string[]) => void;
   markSceneSeeded: (sceneId: string) => void;
@@ -25,7 +24,7 @@ export type PlacedItemsStateStoreState = {
   reset: () => void;
 };
 
-/** Selector/función pura: ítems de una escena (los que no tienen sceneId no se incluyen). */
+/** Selector/pure function: items of a scene (those without sceneId are left out). */
 export function selectPlacedItemsForScene(
   items: readonly PlacedSceneItem[],
   sceneId: string,
@@ -63,7 +62,7 @@ export const usePlacedItemsStateStore = create<PlacedItemsStateStoreState>((set,
   reset: () => set({ items: [], seededSceneIds: [] }),
 }));
 
-/** Lee el estado de ítems colocados sin React. */
+/** Reads the placed items without React. */
 export function getPlacedItemsState() {
   return usePlacedItemsStateStore.getState();
 }

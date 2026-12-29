@@ -166,7 +166,7 @@ describe("gameEventToLegacyRuntimeEvent", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Exhaustividad: todos los GameEventType aparecen al menos una vez
+// Exhaustive: every GameEventType appears at least once
 // ---------------------------------------------------------------------------
 
 describe("GameEventType exhaustiveness", () => {

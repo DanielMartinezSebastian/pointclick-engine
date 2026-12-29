@@ -1,9 +1,9 @@
 import type { GameVec2, GameVec3 } from "../types";
 
 /**
- * La cámara fija de una escena (21.00a): ortográfica, en `position`, inclinada `tilt` radianes en x, con
- * `viewHeight` unidades de mundo de alto visibles y el fondo de referencia de `frame` píxeles ocupando la
- * vista entera. Es la única definición del motor: renderer, contenido y herramientas la leen de aquí.
+ * The fixed camera of a scene: orthographic, at `position`, tilted `tilt` radians in x, with `viewHeight` world units visible from top to bottom and
+ * the reference background of `frame` pixels filling the whole view. It is the only definition in the engine: renderer, content and tools read it
+ * from here.
  */
 export interface SceneCamera {
   position: GameVec3;
@@ -15,35 +15,35 @@ export interface SceneCamera {
 export const DEFAULT_SCENE_CAMERA: SceneCamera = { position: [0, 5.4, 25], tilt: -0.24, viewHeight: 19.28, frame: [1920, 1080] };
 
 /**
- * Conversiones entre píxeles del fondo (origen arriba a la izquierda) y mundo para una cámara. `offset` es
- * el desplazamiento de la cámara respecto a su reposo en sus ejes derecha/arriba (seguimiento del jugador).
+ * Conversions between pixels of the background (origin at the top left) and world, for a camera. `offset` is how far the camera has moved from its
+ * rest along its right/up axes (following the player).
  */
 export interface SceneProjection {
   camera: SceneCamera;
-  /** Unidades de mundo por píxel del fondo (igual en x y en y). */
+  /** World units per pixel of the background (the same in x and in y). */
   unit: number;
-  /** Ancho visible en mundo. */
+  /** Visible width in the world. */
   viewWidth: number;
   cos: number;
   sin: number;
-  /** x de mundo de la columna `px` (con la cámara en reposo). */
+  /** World x of the column `px` (with the camera at rest). */
   viewX(px: number): number;
-  /** Coordenada vertical de la vista (hacia arriba, centrada) de la fila `py`. */
+  /** Vertical coordinate of the view (upwards, centred) of the row `py`. */
   viewY(py: number): number;
-  /** z del punto a la altura `y` que se ve en la fila `row`. */
+  /** z of the point at height `y` that is seen on row `row`. */
   floorZ(row: number, y: number): number;
-  /** Fila en la que se ve el punto a la altura `y` y profundidad `z`. */
+  /** Row where the point at height `y` and depth `z` is seen. */
   floorRow(z: number, y: number): number;
-  /** Altura del punto que se ve en la fila `row` a la profundidad `z`. */
+  /** Height of the point that is seen on row `row` at depth `z`. */
   heightAt(row: number, z: number): number;
-  /** Altura de mundo de algo vertical que mide `pixels` en el fondo (la inclinación lo acorta). */
+  /** World height of something upright that measures `pixels` on the background (the tilt shortens it). */
   pixelsToHeight(pixels: number): number;
   heightToPixels(height: number): number;
   worldToPixel(point: GameVec3, offset?: GameVec2): GameVec2;
   pixelToWorld(pixel: GameVec2, z: number, offset?: GameVec2): GameVec3;
 }
 
-/** Pura. Las fórmulas son las de `adventure-content/layout.ts` (mismo orden de operaciones). */
+/** Pure. The formulas are those of `adventure-content/layout.ts` (same order of operations). */
 export function sceneProjection(camera: SceneCamera = DEFAULT_SCENE_CAMERA): SceneProjection {
   const [cx, cy, cz] = camera.position;
   const [width, height] = camera.frame;

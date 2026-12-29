@@ -1,24 +1,24 @@
 /**
- * La puntería de un dedo: tapa lo que toca y no acierta en algo pequeño. Un toque que cae cerca de una cosa cuenta como en ella.
- * Con ratón no hay ayuda: el puntero ya dice lo que hay debajo.
+ * A finger's aim: it covers what it touches and misses small things. A tap close to something counts as a tap on it. There is no help with the mouse:
+ * the pointer already says what is underneath.
  */
 
-/** Lo que debería medir, a lo ancho y a lo alto, algo que se toca con el dedo (px CSS). A lo que no llega se le añade alrededor. */
+/** How big, across and up, something touched with a finger should be (CSS px). Whatever falls short gets the rest around it. */
 export const TOUCH_TARGET_PX = 72;
-/** Lo más que se añade a cada lado. A lo que ya es grande, nada: junto a ello se quiere tocar el suelo. */
+/** The most that is added to each side. Nothing for what is already big: next to it, one wants to touch the floor. */
 const MOST_PX = 24;
 
 export interface AimRect { left: number; top: number; right: number; bottom: number }
 
-/** Un punto dentro del rectángulo, cerca del borde por donde se entra. */
+/** A point inside the rectangle, close to the edge one comes in by. */
 const inside = (value: number, from: number, to: number) => { const margin = Math.min(2, (to - from) / 2); return Math.max(from + margin, Math.min(to - margin, value)); };
 
 /**
- * A qué se apuntaba: lo que está justo debajo (el primero de la lista) o, si no hay nada, lo más cercano de lo que queda a mano. Cuanto más
- * pequeño, más margen (`TOUCH_TARGET_PX`). `at` es el punto corregido, ya dentro de ello. `null`, si no hay nada cerca. Pura.
+ * What was being aimed at: what is right underneath (the first of the list) or, if there is nothing, the closest of what is at hand. The smaller it
+ * is, the more margin (`TOUCH_TARGET_PX`). `at` is the corrected point, already inside it. `null` if there is nothing near. Pure.
  */
 export function aimAt([x, y]: readonly [number, number], rects: readonly AimRect[], size = TOUCH_TARGET_PX): { index: number; at: [number, number] } | null {
-  /** Lo que queda fuera, respecto a lo que se perdona: a partir de 1, no se apuntaba ahí. */
+  /** How far outside it falls, relative to what is forgiven: from 1 on, that was not the target. */
   const miss = (distance: number, length: number) => (distance === 0 ? 0 : distance / Math.max(0.001, Math.min(MOST_PX, (size - length) / 2)));
   let best = -1, least = Number.POSITIVE_INFINITY;
   for (const [index, rect] of rects.entries()) {
@@ -32,10 +32,10 @@ export function aimAt([x, y]: readonly [number, number], rects: readonly AimRect
 
 export type TouchAim = (x: number, y: number, target: EventTarget | null) => { x: number; y: number } | null;
 const sceneAims = new Set<TouchAim>();
-/** Cada visor montado dice qué hay en su escena, y solo contesta por su lienzo. */
+/** Each mounted viewport says what is in its scene, and only answers for its canvas. */
 export function setSceneAim(aim: TouchAim): () => void {
   sceneAims.add(aim);
   return () => { sceneAims.delete(aim); };
 }
-/** A qué cosa de la escena apunta un dedo en (x, y) de la ventana: el punto corregido, o `null` si no hay ninguna cerca. */
+/** What a finger at (x, y) of the window is aiming at in the scene: the corrected point, or `null` if there is nothing near. */
 export const aimAtScene: TouchAim = (x, y, target) => { for (const aim of sceneAims) { const hit = aim(x, y, target); if (hit) return hit; } return null; };

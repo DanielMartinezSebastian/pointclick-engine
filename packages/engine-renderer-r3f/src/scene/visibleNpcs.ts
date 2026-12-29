@@ -1,6 +1,6 @@
 import { evaluateCondition, getPartyState, type ConditionContext, type GameSceneNpc } from "@pointclick-engine/engine-core";
 
-/** NPCs cuyo `visibleWhen` se cumple en `ctx` (sin `visibleWhen`, siempre), menos el personaje jugable que se maneja. */
+/** NPCs whose `visibleWhen` holds in `ctx` (without `visibleWhen`, always), except the playable character being played. */
 export function filterVisibleNpcs(
   npcs: readonly GameSceneNpc[] | undefined,
   ctx: ConditionContext,
@@ -9,10 +9,7 @@ export function filterVisibleNpcs(
   return (npcs ?? []).filter((npc) => npc.id !== active && evaluateCondition(npc.visibleWhen, ctx));
 }
 
-/**
- * Id del NPC visible que habla ahora, o `null` si el bocadillo es del jugador
- * (sin `speaker`, "player", un id desconocido o un NPC oculto).
- */
+/** Id of the visible NPC who is speaking now, or `null` if the bubble is the player's (no `speaker`, "player", an unknown id or a hidden NPC). */
 export function resolveSpeakingNpcId(
   visibleNpcs: readonly GameSceneNpc[],
   speaker: string | undefined,

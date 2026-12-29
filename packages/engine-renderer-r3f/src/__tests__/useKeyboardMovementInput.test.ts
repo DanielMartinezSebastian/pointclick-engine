@@ -16,7 +16,7 @@ function buildMovementState(pressed: Set<string>) {
 }
 
 describe("useKeyboardMovementInput — state logic", () => {
-  it("ninguna tecla → todo false", () => {
+  it("no key: all false", () => {
     const state = buildMovementState(new Set());
     expect(state.anyKeyPressed).toBe(false);
     expect(state.moveLeft).toBe(false);
@@ -57,23 +57,23 @@ describe("useKeyboardMovementInput — state logic", () => {
     expect(buildMovementState(new Set(["arrowright"])).moveRight).toBe(true);
   });
 
-  it("combinación de teclas — anyKeyPressed true con cualquiera", () => {
+  it("several keys: anyKeyPressed is true with any of them", () => {
     expect(buildMovementState(new Set(["w", "d"])).anyKeyPressed).toBe(true);
   });
 
-  it("teclas no de movimiento (Enter, Space) no afectan el estado", () => {
+  it("keys that do not move (Enter, Space) do not change the state", () => {
     const state = buildMovementState(new Set(["enter", "space"]));
     expect(state.anyKeyPressed).toBe(false);
   });
 
-  it("solo teclas en MOVEMENT_KEYS son de movimiento", () => {
+  it("only the keys in MOVEMENT_KEYS move", () => {
     const nonMovement = ["enter", "escape", "tab", "shift", "control", "meta"];
     for (const key of nonMovement) {
       expect(MOVEMENT_KEYS.has(key)).toBe(false);
     }
   });
 
-  it("soltar tecla (borrar del Set) devuelve estado limpio", () => {
+  it("releasing a key (deleting it from the Set) gives a clean state", () => {
     const pressed = new Set(["w"]);
     expect(buildMovementState(pressed).moveUp).toBe(true);
     pressed.delete("w");

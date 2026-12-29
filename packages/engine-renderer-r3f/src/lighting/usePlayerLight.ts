@@ -28,9 +28,9 @@ import { FRAME_PHASE } from "./framePhases";
 import { radiusDepthFactor } from "./backgroundLights";
 
 /**
- * Coloca cada frame la luz del jugador (`GameRuntime.getPlayerLight()`): en su cuerpo mas
- * `offset`, girando hacia la direccion de su clip, con su parpadeo y solo si cumple `when` y la
- * escena tiene `lighting`. La publica con `setActivePlayerLight` para el fondo y los tintes.
+ * Places the player's light on every frame (`GameRuntime.getPlayerLight()`): at their body plus `offset`, turning towards the direction of their
+ * clip, with its flicker, and only if its `when` holds and the scene has `lighting`. It is published with `setActivePlayerLight` for the background
+ * and the tints.
  */
 export function usePlayerLight(
   getBody: () => GameVec3,
@@ -50,22 +50,21 @@ export function usePlayerLight(
       return;
     }
     facingRef.current = facingFromAction(getAction(), facingRef.current);
-    // Con un objeto en la mano apunta hacia donde mira el fotograma que se ve: al hablar el personaje
-    // mira de frente y el haz con él.
+    // With an object in the hand it points where the frame on the screen looks: when talking, the character faces the front, and so does the beam.
     const pose = light.from === "held-tip" ? getHeldItemPose() : null;
     const target = directionAngle(facingToDirection(pose?.facing ?? facingRef.current));
     angleRef.current = turnToward(angleRef.current, target, delta * 1000);
-    // El ángulo se mantiene en (-pi, pi]: el giro de lado a lado se decide con él.
+    // The angle stays in (-pi, pi]: the turn from side to side is decided with it.
     if (angleRef.current > Math.PI) angleRef.current -= 2 * Math.PI;
     else if (angleRef.current <= -Math.PI) angleRef.current += 2 * Math.PI;
     setPlayerLightAngle(angleRef.current);
     const now = (clock ?? lightingClock()).now();
     const body = getBody();
-    // Desde la punta del objeto en la mano (20.21), si lo hay; si no, el cuerpo más `offset`.
+    // From the tip of the object in the hand, if there is one; if not, the body plus `offset`.
     const main = pose
       ? { ...playerLightToSceneLight({ ...light, offset: [0, 0, 0] }, pose.tip, angleRef.current, now) }
       : playerLightToSceneLight(light, body, angleRef.current, now);
-    // El rebote cálido, junto a la mano (o el cuerpo): una puntual sin perfil ni parpadeo.
+    // The warm bounce, next to the hand (or the body): a point light without a profile or flicker.
     const fill = playerFillToSceneLight(light, body, pose, angleRef.current, radiusDepthFactor(body[2], useSceneStore.getState().scene.depthScale));
     setActivePlayerLight(main, fill);
   }, FRAME_PHASE.playerLight);

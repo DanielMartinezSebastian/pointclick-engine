@@ -9,9 +9,9 @@ import { PlaneAnchor } from "./PlaneAnchor";
 
 export type SceneHotspotsProps = {
   hotspots: readonly GameSceneHotspot[];
-  /** Item arrastrado ahora, o `null`. */
+  /** Item being dragged now, or `null`. */
   draggedStack: DraggedInventoryPayload | null;
-  /** Dianas de `SceneDropTargets`: si el punto cae en una, gana ella. */
+  /** Targets of `SceneDropTargets`: if the point falls on one, it wins. */
   dropTargets: readonly VolumeLike[];
   onActivate: (hotspot: GameSceneHotspot, screenPosition: { x: number; y: number }) => void;
   onDropItem: (hotspot: GameSceneHotspot, itemId: string) => void;
@@ -23,10 +23,9 @@ function toTuple(e: ThreeEvent<PointerEvent>): [number, number, number] {
 }
 
 /**
- * Volumenes clicables de los hotspots (los NPC incluidos: llegan ya proyectados en
- * `scene.hotspots`). Sin hotspots no renderiza nada. El click NO llega al suelo
- * (no hay click-to-move) salvo que caiga sobre una diana de arrastre.
- * Con `scene.hotspotPick === "listOrder"`, entre volúmenes solapados gana el primero de la lista y no el más cercano.
+ * Clickable volumes of the hotspots (NPCs included: they are already in `scene.hotspots`). Without hotspots it renders nothing. The click does NOT
+ * reach the floor (there is no click-to-move) unless it falls on a drop target. With `scene.hotspotPick === "listOrder"`, among overlapping volumes
+ * the first of the list wins, not the closest.
  */
 export function SceneHotspots({
   hotspots,
@@ -38,7 +37,7 @@ export function SceneHotspots({
 }: SceneHotspotsProps) {
   const listOrder = useSceneStore((s) => s.scene.hotspotPick === "listOrder");
   if (hotspots.length === 0) return null;
-  // ¿Hay bajo el puntero otro hotspot anterior en la lista? Entonces este deja pasar el evento hacia él.
+  // Is there another hotspot under the pointer, earlier in the list? Then this one lets the event through to it.
   const yields = (e: ThreeEvent<PointerEvent>, index: number) =>
     listOrder && yieldsToEarlierHotspot(e.intersections, index);
   const k = DROP_HIT_SCALE * 2;
@@ -57,7 +56,7 @@ export function SceneHotspots({
               userData={{ hotspotIndex: index }}
               onPointerDown={(e) => {
                 if (draggedStack || yields(e, index)) return;
-                // Sobre una diana, el click sigue su camino de siempre (inspeccion / suelo).
+                // On a target, the click goes its usual way (inspection / floor).
                 if (dropTargets.some((t) => pointInVolume(toTuple(e), t))) return;
                 e.stopPropagation();
                 onActivate(hotspot, { x: e.clientX, y: e.clientY });

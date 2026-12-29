@@ -3,10 +3,10 @@ import { evaluateCondition } from "../narrative/conditions";
 import type { SceneWeather, WeatherPrecipitation } from "../types";
 import { parseHexColor, type LightColor } from "./lighting";
 
-// Clima de pantalla (ADR-0023). Formulas puras: el shader del renderer (`WeatherOverlay`) pinta
-// bruma, precipitacion y haces por pixel con estos mismos numeros.
+// Screen weather (ADR-0023). Pure formulas: the shader of the renderer (`WeatherOverlay`) paints haze, precipitation and beams per pixel with these
+// same numbers.
 
-/** Estado numerico del clima, listo para el shader: todo se puede fundir con otro. */
+/** The weather as numbers, ready for the shader: any of it can be blended with another. */
 export interface WeatherState {
   mistColor: LightColor;
   mist: number;
@@ -29,14 +29,14 @@ export interface WeatherState {
   gloom: number;
 }
 
-/** Color por defecto de cada tipo de precipitacion. */
+/** Default colour of each kind of precipitation. */
 export const PRECIPITATION_COLORS: Record<WeatherPrecipitation["kind"], LightColor> = {
   rain: [0.72, 0.8, 0.92],
   snow: [0.96, 0.98, 1],
   ash: [0.6, 0.56, 0.52],
 };
 
-/** Cielo despejado: no pinta nada. */
+/** Clear skies: it paints nothing. */
 export const CLEAR_WEATHER: WeatherState = {
   mistColor: [0.8, 0.84, 0.88],
   mist: 0,
@@ -63,12 +63,12 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const clamp01 = (n: number) => clamp(n, 0, 1);
 const finite = (n: number | undefined, fallback: number) => (typeof n === "number" && Number.isFinite(n) ? n : fallback);
 
-/** El clima de la primera entrada cuyo `when` se cumple (sin ninguna, `undefined`: despejado). */
+/** The weather of the first entry whose `when` holds (without any, `undefined`: clear). */
 export function activeWeather(entries: readonly SceneWeather[] | undefined, ctx: ConditionContext): SceneWeather | undefined {
   return (entries ?? []).find((entry) => evaluateCondition(entry.when, ctx));
 }
 
-/** Una entrada como estado numerico (sin entrada, `CLEAR_WEATHER`). Los valores se acotan a su rango. */
+/** An entry as numbers (without one, `CLEAR_WEATHER`). Values are kept within their range. */
 export function weatherState(entry: SceneWeather | undefined): WeatherState {
   if (!entry) return CLEAR_WEATHER;
   const rain = entry.precipitation?.kind === "rain";
@@ -103,9 +103,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixColor = (a: LightColor, b: LightColor, t: number): LightColor => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 /**
- * Fundido entre dos estados (t en [0, 1]). Un color solo se mezcla mientras ambos lados lo usan;
- * si uno no lo usa (cantidad 0), manda el del otro, para que una lluvia que llega no pase por un
- * color intermedio de la que no habia. El relampago (ritmo y semilla) cambia al instante.
+ * Blends two states (t in [0, 1]). A colour is only mixed while both sides use it; if one does not (amount 0), the other's rules, so that rain on its
+ * way in does not go through a halfway colour of rain that was not there. Lightning (rhythm and seed) changes at once.
  */
 export function blendWeather(a: WeatherState, b: WeatherState, t: number): WeatherState {
   const k = clamp01(t);
@@ -136,7 +135,7 @@ export function blendWeather(a: WeatherState, b: WeatherState, t: number): Weath
   };
 }
 
-/** Si el estado pinta algo: si no, el renderer no monta el overlay. */
+/** Whether the state paints anything: if not, the renderer does not mount the overlay. */
 export function hasWeather(state: WeatherState): boolean {
   return state.mist > 0.002 || state.rain > 0.002 || state.snow > 0.002 || state.ash > 0.002
     || state.shafts > 0.002 || state.lightning > 0.002 || state.gloom > 0.002;
@@ -145,22 +144,22 @@ export function hasWeather(state: WeatherState): boolean {
 const fract = (value: number) => value - Math.floor(value);
 const hash = (slot: number, seed: number, salt: number) => fract(Math.sin(slot * 127.1 + seed * 311.7 + salt * 74.7) * 43758.5453);
 
-/** Un destello: sube en 30 ms y cae exponencialmente. `dt` en segundos desde su inicio. */
+/** A flash: it rises in 30 ms and falls exponentially. `dt` in seconds since it began. */
 const flashPulse = (dt: number) => (dt < 0 ? 0 : dt < 0.03 ? dt / 0.03 : Math.exp(-(dt - 0.03) * 7));
 
-/** Segundos que dura la cola de una tormenta de destellos (el ultimo ya no se ve). */
+/** Seconds that the tail of a burst of flashes lasts (the last one can no longer be seen). */
 const FLASH_TAIL_S = 0.8;
 
 /**
- * Brillo del relampago en `timeMs` (reloj vivo), en [0, 1]: cada `intervalSec` hay un tramo con un
- * destello principal en un punto al azar del tramo y dos replicas mas flojas, mas tarde. Determinista:
- * mismo tiempo y semilla, mismo resultado, y las luces que lo acompanen ven lo mismo que el shader.
+ * Brightness of the lightning at `timeMs` (live clock), in [0, 1]: every `intervalSec` there is a stretch with a main flash at a random point of it
+ * and two weaker ones afterwards. Deterministic: the same time and seed give the same result, and the lights that go with it see what the shader
+ * sees.
  */
 export function lightningFlash(timeMs: number, intervalSec: number, seed = 1): number {
   const interval = Math.max(0.5, intervalSec);
   const t = Math.max(0, timeMs) / 1000;
   const slot = Math.floor(t / interval);
-  // El inicio se limita para que la cola termine dentro del tramo: no hace falta mirar el anterior.
+  // The start is limited so that the tail ends within the stretch: there is no need to look at the previous one.
   const start = slot * interval + hash(slot, seed, 1) * Math.max(0, interval - FLASH_TAIL_S);
   const dt = t - start;
   if (dt < 0 || dt > FLASH_TAIL_S) return 0;

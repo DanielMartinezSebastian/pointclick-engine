@@ -17,69 +17,67 @@ export interface GameSceneGround {
   maxZ: number;
   y: number;
   /**
-   * Zona transitable fiel al dibujo (20.12), opcional: polígono en (x, z) de mundo, dentro del
-   * rectángulo, con agujeros opcionales. Los pies del jugador no salen de ella: `findPath` la
-   * respeta y el renderer pone colisión en sus bordes. Sin ella, todo el rectángulo.
+   * Walkable area true to the drawing, optional: a polygon in (x, z) of the world, inside the rectangle, with optional holes. The player's feet do
+   * not leave it: `findPath` respects it and the renderer makes its edges solid. Without it, the whole rectangle.
    */
   walkable?: GameSceneWalkable;
-  /** Partes del suelo con algo suyo: cerradas a ratos, con un guion al pisarlas, o más altas. */
+  /** Parts of the floor with something of their own: closed at times, with a script when trodden, or higher. */
   areas?: GroundArea[];
   /**
-   * Unidades por segundo del jugador en x y en z. Por defecto `[7, 21]`: con la cámara fija, inclinada, el fondo se ve
-   * aplastado y en z hay que andar más. Con una cámara propia, lo natural es la misma en los dos.
+   * The player's units per second in x and in z. `[7, 21]` by default: with the fixed, tilted camera the background looks squashed, and there is more
+   * to walk in z. With a camera of your own, the natural thing is the same in both.
    */
   walkSpeed?: GameVec2;
 }
 
-/** Una zona del suelo (ADR-0025). Cada propiedad es independiente; pueden solaparse. */
+/** An area of the floor (ADR-0025). Each property is independent; areas can overlap. */
 export interface GroundArea {
   id: string;
-  /** Contorno en (x, z) de mundo. */
+  /** Outline in (x, z) of the world. */
   outline: GameVec2[];
-  /** Solo existe mientras se cumple. */
+  /** It only exists while this holds. */
   when?: Condition;
-  /** No se puede pisar: las rutas la rodean y quien va con teclado se para en su borde. */
+  /** It cannot be trodden: routes go around it, and whoever walks with the keyboard stops at its edge. */
   blocked?: boolean;
-  /** Lo que sube (o baja) sobre `ground.y`: una tarima, un foso o una cuesta. Si se solapan, manda la última. */
+  /** How much it rises (or sinks) from `ground.y`: a platform, a pit or a slope. If they overlap, the last one wins. */
   height?: number | GroundSlope;
   /**
-   * Un puente: es otro piso, y por debajo se sigue pasando. Se sube por donde su borde queda a la altura del suelo (una
-   * rampa, una tarima) o de otro puente.
+   * A bridge: it is another storey, and one can still go underneath. It is climbed wherever its edge is level with the floor (a ramp, a platform) or
+   * with another bridge.
    */
   bridge?: boolean;
-  /** El puente (su `id`) en el que está esta zona: una trampa o una valla ahí arriba no cuentan para quien pasa por debajo. */
+  /** The bridge (its `id`) where this area is: a trap or a fence up there does not count for whoever goes underneath. */
   on?: string;
-  /** Guion al entrar andando. Corta lo que se estuviera haciendo; aparecer dentro no cuenta. */
+  /** Script on walking in. It cuts whatever was being done; appearing inside does not count. */
   onEnter?: Branch[];
 }
 
-/** Una cuesta o una escalera: sube de `heights[0]` en `from` a `heights[1]` en `to`. */
+/** A slope or a staircase: it rises from `heights[0]` at `from` to `heights[1]` at `to`. */
 export interface GroundSlope {
   from: GameVec2;
   to: GameVec2;
   heights: [number, number];
 }
 
-/** Opciones de `ScenePlane.castShadow` (ADR-0017). */
+/** Options of `ScenePlane.castShadow` (ADR-0017). */
 export interface ScenePlaneShadow {
   lights?: string[];
   softness?: number;
   strength?: number;
   /**
-   * Silueta de la sombra (>= 3 puntos en [0, 1], coordenadas del encuadre): sustituye al alfa de
-   * la imagen o de la máscara del plano. Para piezas cuya imagen trae más de lo que tapa (un marco
-   * pintado con la hoja de la puerta y un trozo de pared).
+   * Silhouette of the shadow (>= 3 points in [0, 1], coordinates of the frame): it replaces the alpha of the image or the mask of the plane. For
+   * pieces whose image has more than what blocks the light (a painted frame with the door leaf and a bit of wall).
    */
   silhouette?: PlaneMask;
 }
 
-/** Polígono transitable en (x, z) de mundo: contorno y agujeros (muebles, rocas sueltas). */
+/** Walkable polygon in (x, z) of the world: outline and holes (furniture, loose rocks). */
 export interface GameSceneWalkable {
   outline: GameVec2[];
   holes?: GameVec2[][];
   /**
-   * Lo que se separa del borde el jugador al andar con teclado o joystick, en x y en z. Por defecto, su media anchura
-   * (`WALKABLE_CLEARANCE`). Bájalo si el suelo trazado ya cuenta con ella o tiene pasos estrechos.
+   * How far from the edge the player stays when walking with the keyboard or the joystick, in x and in z. By default, half their width
+   * (`WALKABLE_CLEARANCE`). Lower it if the drawn floor already allows for it or has narrow passages.
    */
   clearance?: GameVec2;
 }
@@ -104,8 +102,8 @@ export interface GameSceneWall {
   rotationY: number;
 
   /**
-   * El muro solo existe (física y caminos) mientras se cumple; sin `when`, siempre. Para huecos
-   * que se abren con el estado: la puerta de la habitación, cerrada hasta repararla (`activeWalls`).
+   * The wall only exists (for physics and routes) while it holds; without `when`, always. For gaps that open with the state: the door of the room,
+   * closed until it is repaired (`activeWalls`).
    */
   when?: Condition;
 
@@ -151,11 +149,11 @@ export type PlacedSceneItem = {
   pickupSuccessDialogKey?: string;
   pickupBlockedDialogKey?: string;
   sceneId?: string; // Tracks which scene this item belongs to for multi-scene management
-  /** Plano de la escena (`ScenePlane.id`) al que pertenece: se desplaza con su parallax. */
+  /** Plane of the scene (`ScenePlane.id`) it belongs to: it shifts with its parallax. */
   plane?: string;
-  /** Proyecta sombra con las luces si la escena tiene `lighting.spriteShadows`. Por defecto no. */
+  /** It casts a shadow from the lights if the scene has `lighting.spriteShadows`. Off by default. */
   castShadow?: boolean;
-  /** `false`: solo le llega el ambiente, ninguna luz (ADR-0020). Por defecto sí. */
+  /** `false`: only the ambient reaches it, no light does (ADR-0020). On by default. */
   receivesLight?: boolean;
 };
 
@@ -168,7 +166,7 @@ export type ItemInteractionRule = {
   placeCollisionHalfSize?: GameVec3;
   pickupSuccessDialogKey?: DialogKey;
   pickupBlockedDialogKey?: DialogKey;
-  /** Override del SFX por defecto al hacer drop en esta interacción concreta. */
+  /** Overrides the default sound when dropping on this very interaction. */
   dropSoundUrl?: string;
 };
 
@@ -179,15 +177,15 @@ export type ItemDefinition = {
   descriptionDialogKey?: string;
   interactionRules: Record<string, ItemInteractionRule>;
   defaultRule: ItemInteractionRule;
-  /** Override del SFX por defecto al recoger este ítem. */
+  /** Overrides the default sound when picking this item up. */
   pickupSoundUrl?: string;
-  /** Override del SFX por defecto al soltar este ítem. */
+  /** Overrides the default sound when dropping this item. */
   dropSoundUrl?: string;
-  /** Ramas condicionales para combinar este ítem con otro por id. */
+  /** Conditional branches to combine this item with another one, by id. */
   combine?: Record<string, Branch[]>;
-  /** Ramas al usar el ítem desde el inventario (`inventory:use`): encender una linterna, leer una nota. */
+  /** Branches for using the item from the inventory (`inventory:use`): switching a flashlight on, reading a note. */
   use?: Branch[];
-  /** Otros verbos sobre el ítem en el inventario (`inventory:interact`): mirarlo, abrirlo. */
+  /** Other verbs on the item in the inventory (`inventory:interact`): looking at it, opening it. */
   verbs?: Partial<Record<Verb, Branch[]>>;
 };
 
@@ -240,16 +238,16 @@ export interface BaseSceneTransition {
   targetPosition?: GameVec3;
   preTransitionDialogKey?: DialogKey;
   postTransitionDialogKey?: DialogKey;
-  /** Override del SFX por defecto al disparar esta transición. */
+  /** Overrides the default sound of this exit. */
   triggerSoundUrl?: string;
   /**
-   * Condicion para que la transicion ocurra (todos los tipos). Sin ella, siempre ocurre.
-   * Si no se cumple no hay cambio de escena y, si existe, corre `blocked`.
+   * Condition for the exit to work (every type). Without it, it always does. If it does not hold there is no change of scene and `blocked` runs, if
+   * there is one.
    */
   when?: Condition;
-  /** Guion que corre al intentar la transicion sin cumplir `when`. */
+  /** Script that runs on trying the exit when `when` does not hold. */
   blocked?: Script;
-  /** Plano de la escena (`ScenePlane.id`) al que pertenece la zona: se desplaza con su parallax. */
+  /** Plane of the scene (`ScenePlane.id`) the zone belongs to: it shifts with its parallax. */
   plane?: string;
 }
 
@@ -305,118 +303,117 @@ export interface PlayerWalkingState {
 
 // Hotspots (verbos narrativos; ver narrative/hotspots.ts)
 export type BuiltInVerb = "look" | "use" | "talk";
-/** Un verbo: los de fábrica o los que declare el juego (`GameRuntimeConfig.verbs`). */
+/** A verb: the built-in ones or those the game declares (`GameRuntimeConfig.verbs`). */
 export type Verb = BuiltInVerb | (string & {});
 
-/** Un verbo del juego. El orden de la lista es el de preferencia y el del menú. */
+/** A verb of the game. The order of the list is that of preference and that of the menu. */
 export interface GameVerb {
   id: Verb;
-  /** Clave de i18n de su nombre. Por defecto, `engine.verb.<id>`. */
+  /** i18n key of its name. By default, `engine.verb.<id>`. */
   label?: string;
-  /** Lo que pasa si aquello a lo que se aplica no dice nada («No puedo abrir eso»). Sin ello, `hotspot:noAction`. */
+  /** What happens if the thing it is applied to says nothing ("I can't open that"). Without it, `hotspot:noAction`. */
   fallback?: Branch[];
 }
 
-/** Ramas por ítem de un verbo con dos cosas («dar X a Y»); `"*"`, cualquier otro ítem. */
+/** Branches by item of a verb with two things ("give X to Y"); `"*"`, any other item. */
 export type ItemBranches = Record<string, Branch[]>;
 
-/** Cómo se cruza un hotspot andando (`GameSceneHotspot.walkInto`). */
+/** How a hotspot is walked through (`GameSceneHotspot.walkInto`). */
 export interface HotspotWalkInto {
-  /** Verbo que corre. Por defecto, `use`. */
+  /** Verb that runs. `use` by default. */
   verb?: Verb;
-  /** El umbral. Por defecto valen dos sitios: `approach` y el pie del hotspot, a todo su ancho. Fuera del suelo, cuenta el punto pisable más cercano. */
+  /**
+   * The threshold. By default two places count: `approach` and the foot of the hotspot, all along its width. Off the floor, the closest point that
+   * can be trodden counts.
+   */
   at?: GameVec3;
-  /** Lo lejos que puede quedar el umbral, a cada lado en x y en z. Por defecto, `WALK_INTO_REACH`. */
+  /** How far away the threshold can be, to each side in x and in z. By default, `WALK_INTO_REACH`. */
   reach?: GameVec2;
-  /** Hacia dónde hay que andar. Por defecto, hacia la puerta y fuera del suelo. */
+  /** Which way to walk. By default, towards the door and off the floor. */
   facing?: NpcFacing;
 }
 
 export interface GameSceneHotspot {
   id: string;
-  /** Clave de i18n. */
+  /** i18n key. */
   label: string;
   position: GameVec3;
   halfSize: GameVec3;
   rotationY?: number;
   visibleWhen?: Condition;
   hasCollision?: boolean;
-  /** Punto al que camina el jugador antes de actuar. Sin el, actua desde donde esta. */
+  /** Point the player walks to before acting. Without it, they act from where they are. */
   approach?: GameVec3;
-  /** Hacia dónde se gira el jugador al llegar a `approach` (`act.face`). Sin ella, mira hacia donde andaba. */
+  /** Which way the player turns on reaching `approach` (`act.face`). Without it, they keep looking where they were walking. */
   approachFacing?: NpcFacing;
-  /** Se para justo en `approach`, aunque quede pegado al borde del suelo o fuera de él; sin ello se aparta del borde. */
+  /** They stop right at `approach`, even if it is next to the edge of the floor or outside it; without this they keep away from the edge. */
   approachExact?: boolean;
   /**
-   * Se usa también al cruzarlo andando con teclado o joystick (puertas, salidas): corre el mismo verbo que un clic.
-   * `true` toma `approach` como umbral y se cruza al empujar hacia la puerta desde el borde del suelo.
+   * It is also used by walking through it with the keyboard or the joystick (doors, exits): the same verb as a click runs. `true` takes `approach` as
+   * the threshold, and it is crossed by pushing towards the door from the edge of the floor.
    */
   walkInto?: boolean | HotspotWalkInto;
   verbs?: Partial<Record<Verb, Branch[]>>;
-  /** El verbo de un clic, si tiene algo que hacer; por defecto, el primero de la lista del juego que lo tenga. */
+  /** The verb of a click, if it has something to do; by default, the first in the game's list that does. */
   defaultVerb?: Verb;
-  /** Verbos con un ítem: `{ give: { banana: [...], "*": [...] } }`. */
+  /** Verbs with an item: `{ give: { banana: [...], "*": [...] } }`. */
   withItem?: Partial<Record<Verb, ItemBranches>>;
-  /** Ramas por itemId al usar un item del inventario sobre el hotspot: lo mismo que `withItem.use`. */
+  /** Branches by itemId for using an item of the inventory on the hotspot: the same as `withItem.use`. */
   useItem?: Record<string, Branch[]>;
-  /** Ramas para un item sin regla propia en `useItem`. */
+  /** Branches for an item without a rule of its own in `useItem`. */
   useItemDefault?: Branch[];
-  /** Plano de la escena (`ScenePlane.id`) al que pertenece: su caja sigue a la imagen del plano. */
+  /** Plane of the scene (`ScenePlane.id`) it belongs to: its box follows the image of the plane. */
   plane?: string;
 }
 
-/** Hacia donde mira un NPC en reposo. */
+/** Which way an NPC looks at rest. */
 export type NpcFacing = "north" | "south" | "west" | "east";
 
-/** Personaje de la escena con el que se puede hablar. Se proyecta a hotspot (`npcToHotspot`). */
+/** A character of the scene the player can talk to. It becomes a hotspot (`npcToHotspot`). */
 export interface GameSceneNpc {
   id: string;
-  /** Clave de i18n. */
+  /** i18n key. */
   name: string;
-  /** Id de un personaje registrado en el viewport (prop `characters`). */
+  /** Id of a character registered in the viewport (prop `characters`). */
   characterId: string;
   position: GameVec3;
   facing?: NpcFacing;
-  /** Altura fija del lienzo del personaje en mundo; independiente de la escala del jugador. */
+  /** Fixed world height of the character's canvas, whatever the player's scale. */
   height?: number;
-  /** Suelo propio para caminar por guion (p. ej. otra planta del mismo fondo). */
+  /** A floor of its own for scripted walks (another storey of the same background, for example). */
   navigationGround?: GameSceneGround;
-  /** Separación del borde al planificar la ruta; por defecto la del jugador (0.7). */
+  /** Distance from the edge when planning the route; that of the player by default (0.7). */
   navigationPadding?: number;
-  /** Velocidad de un NPC que camina por guion sin ser acompañante. */
+  /** Speed of an NPC that walks by script without being a companion. */
   moveSpeed?: number;
   visibleWhen?: Condition;
-  /** Si no se cumple, el NPC sigue ahí (se le puede hablar) pero su sprite no se pinta: lo hace un sprite de escena. */
+  /** If it does not hold, the NPC is still there (one can talk to it) but its sprite is not painted: a scene sprite does that. */
   drawnWhen?: Condition;
-  /** Si no se cumple, el NPC se ve pero no se puede pulsar: el clic llega a lo que tenga detrás. */
+  /** If it does not hold, the NPC can be seen but not clicked: the click reaches whatever is behind. */
   clickableWhen?: Condition;
   hasCollision?: boolean;
   approach?: GameVec3;
-  /** Hacia dónde se gira el jugador al llegar a `approach`, como en un hotspot. */
+  /** Which way the player turns on reaching `approach`, as in a hotspot. */
   approachFacing?: NpcFacing;
-  /**
-   * Caja clicable del NPC: semi-extensiones y desplazamiento de su centro respecto a `position`.
-   * Por defecto cubre un sprite del tamano por defecto, de los pies a la cabeza.
-   */
+  /** Click box of the NPC: half extents, and offset of its centre from `position`. By default it covers a default-sized sprite, from head to toe. */
   clickBox?: { halfSize: GameVec3; offset?: GameVec3 };
-  /** Atajo: hablar inicia este diálogo. Equivale a `verbs.talk = [{ do: [{ startDialogue }] }]`. */
+  /** Shortcut: talking starts this dialogue. The same as `verbs.talk = [{ do: [{ startDialogue }] }]`. */
   dialogueId?: string;
-  /** Proyecta sombra si la escena tiene `lighting.spriteShadows`. Por defecto sí; `false` para quitarla. */
+  /** It casts a shadow if the scene has `lighting.spriteShadows`. On by default; `false` takes it away. */
   castShadow?: boolean;
-  /** `false`: solo le llega el ambiente, ninguna luz (ADR-0020). Por defecto sí. */
+  /** `false`: only the ambient reaches it, no light does (ADR-0020). On by default. */
   receivesLight?: boolean;
-  /** Verbos e ítems, igual que un hotspot. `verbs.talk` explícito gana sobre `dialogueId`. */
+  /** Verbs and items, as in a hotspot. An explicit `verbs.talk` comes before `dialogueId`. */
   verbs?: Partial<Record<Verb, Branch[]>>;
   defaultVerb?: Verb;
   withItem?: Partial<Record<Verb, ItemBranches>>;
   useItem?: Record<string, Branch[]>;
-  /** Ramas para un item sin regla propia en `useItem`, igual que en un hotspot. */
+  /** Branches for an item without a rule of its own in `useItem`, as in a hotspot. */
   useItemDefault?: Branch[];
   /**
-   * Acompañante: sigue al jugador (empieza a su lado al entrar en la escena) y anda con sus clips por dirección
-   * cuando se aleja más de `distance` (unidades de mundo; por defecto 2,5). `act.npcWalkTo` lo manda a otro sitio.
-   * Su `position` solo cuenta si el jugador no está. Con `park`, en lugar de seguirlo a `distance` se coloca en
-   * un sitio al azar cerca de él (dentro de `park.zones`) y, al llegar, se gira hacia el jugador.
+   * A companion: it follows the player (it starts at their side on entering the scene) and walks with its clips by direction when it is further away
+   * than `distance` (world units; 2.5 by default). `act.npcWalkTo` sends it elsewhere. Its `position` only counts if there is no player. With `park`,
+   * instead of following at `distance` it picks a random spot near them (inside `park.zones`) and, on arrival, turns towards the player.
    */
   follow?: { distance?: number; speed?: number; park?: FollowPark };
 }
@@ -434,231 +431,225 @@ export interface GameScene {
   transitions?: GameSceneTransition[];
   /** Music optional associated to this scene. */
   music?: SceneMusicConfig;
-  /** Hotspots con verbos narrativos. */
+  /** Hotspots with narrative verbs. */
   hotspots?: GameSceneHotspot[];
-  /** NPCs de la escena. `toRuntimeScene` los proyecta además a `hotspots`. */
+  /** NPCs of the scene. `toRuntimeScene` also adds them to `hotspots`. */
   npcs?: GameSceneNpc[];
   /**
-   * Items colocados iniciales, sembrados una vez por escena al entrar. Cada item
-   * se incluye solo si su `when` se cumple en ese momento (sin `when`, siempre).
+   * Items placed from the start, added once per scene on entering. Each one is only included if its `when` holds at that moment (without `when`,
+   * always).
    */
   initialItems?: SceneInitialItem[];
   /**
-   * Ramas de entrada: en cada entrada a la escena corre el guion de la primera que se cumple.
-   * Al evaluarse, la escena ya cuenta como visitada: para "solo la primera vez" usa un flag
-   * (`not(flag(...))` y `setFlag` en el guion), no `not(visited(...))`.
+   * Entrance branches: on every entrance to the scene, the script of the first one that holds runs. By then the scene already counts as visited: for
+   * "only the first time" use a flag (`not(flag(...))`, and `setFlag` in the script), not `not(visited(...))`.
    */
   onEnter?: Branch[];
   /**
-   * Capas de imagen del mismo encuadre que el fondo, pintadas encima de el y debajo de
-   * items, NPCs y jugador, en el orden del array. Solo se ven las que cumplen `when`.
+   * Layers of image with the same frame as the background, painted over it and under items, NPCs and player, in the order of the array. Only those
+   * whose `when` holds are seen.
    */
   overlays?: SceneOverlay[];
-  /** Luz de la escena (ADR-0012). Sin ella, la escena se ve sin iluminar, como siempre. */
+  /** Light of the scene (ADR-0012). Without it, the scene is seen unlit. */
   lighting?: SceneLighting;
-  /** Efectos de camara de la escena (ADR-0012). */
+  /** Camera effects of the scene (ADR-0012). */
   camera?: SceneCameraConfig;
-  /** Escala de los personajes por profundidad. Sin ella, la escala global del renderer. */
+  /** Size of the characters by depth. Without it, the global scale of the renderer. */
   depthScale?: SceneDepthScale;
-  /** Planos con profundidad, huecos y orden por los pies (ADR-0015). */
+  /** Planes with depth, gaps and order by the feet (ADR-0015). */
   planes?: ScenePlane[];
   /**
-   * Objetos animados del encuadre (los "objetos" de un juego tipo SCUMM): animaciones por nombre que se
-   * reproducen solas o con `act.animate`, ordenados con los personajes por `baseZ`.
+   * Animated objects of the frame (the "objects" of a SCUMM-like game): animations by name that play by themselves or with `act.animate`, sorted with
+   * the characters by `baseZ`.
    */
   sprites?: SceneSprite[];
   /**
-   * Arte de píxel: personajes y objetos a su tamaño de imagen sobre la rejilla de píxeles del juego
-   * (`scale` = píxeles del fondo por píxel del juego), sin el escorzo de la cámara. Sin él, a la escala
-   * por profundidad de siempre.
+   * Pixel art: characters and objects at the size of their image on the pixel grid of the game (`scale` = pixels of the background per pixel of the
+   * game), without the foreshortening of the camera. Without it, at the usual scale by depth.
    */
   pixelArt?: ScenePixelArt;
   /**
-   * Escenas del mismo dibujo (una sala con dos niveles separados, por ejemplo): pasar de una a otra con el mismo grupo
-   * no baja la cortina de fundido. Sin él, cada cambio de escena la baja.
+   * Scenes that share a drawing (a room with two separate levels, for example): going from one to another in the same group does not lower the
+   * curtain. Without it, every change of scene does.
    */
   curtainGroup?: string;
   /**
-   * Qué hotspot recibe un clic cuando varios se solapan. "nearest" (por defecto): el más cercano a la cámara.
-   * "listOrder": el primero de `hotspots`, como las listas de ratón de las aventuras clásicas en 2D, donde las cajas
-   * son coplanares y la profundidad no decide nada.
+   * Which hotspot takes a click when several overlap. "nearest" (the default): the closest to the camera. "listOrder": the first of `hotspots`, like
+   * the mouse lists of classic 2D adventures, whose boxes are coplanar and depth decides nothing.
    */
   hotspotPick?: "nearest" | "listOrder";
   /**
-   * Atmosfera por grupo de planos (ADR-0016): niebla, tinte, exposicion, saturacion y noche.
-   * Por grupo vale la primera entrada cuyo `when` se cumple; sin ninguna, el grupo se ve tal cual.
+   * Atmosphere by group of planes (ADR-0016): fog, tint, exposure, saturation and night. For each group, the first entry whose `when` holds; without
+   * any, the group looks as it is.
    */
   atmosphere?: SceneAtmosphere[];
   /**
-   * Clima de pantalla (ADR-0023): niebla en movimiento, lluvia, nieve, ceniza, haces de luz y
-   * relámpagos. Vale la primera entrada cuyo `when` se cumple; sin ninguna, cielo despejado.
+   * Screen weather (ADR-0023): moving fog, rain, snow, ash, beams of light and lightning. The first entry whose `when` holds; without any, clear
+   * skies.
    */
   weather?: SceneWeather[];
 }
 
-/** Niebla animada de pantalla: bancos de bruma que derivan con el viento (no es `SceneFog`, que es por distancia). */
+/** Animated screen fog: banks of haze that drift with the wind (not `SceneFog`, which goes by distance). */
 export interface WeatherMist {
   color: HexColor;
-  /** En [0, 1]: opacidad máxima de la bruma. */
+  /** In [0, 1]: greatest opacity of the haze. */
   density: number;
-  /** > 0. Tamaño de los bancos: mayor, bancos más grandes. Por defecto 1. */
+  /** > 0. Size of the banks: the higher, the bigger. 1 by default. */
   scale?: number;
-  /** En [0, 1]: hasta qué altura de la pantalla sube (0.3 es un manto a ras de suelo). Por defecto 1. */
+  /** In [0, 1]: how high up the screen it reaches (0.3 is a blanket near the floor). 1 by default. */
   height?: number;
 }
 
 /**
- * Precipitación: `rain` (trazos rápidos), `snow` (copos que se mecen) o `ash` (motas grises que
- * caen lentas). El viento (`SceneWeatherEntry.wind`) la inclina.
+ * Precipitation: `rain` (fast strokes), `snow` (flakes that sway) or `ash` (grey specks that fall slowly). The wind (`SceneWeatherEntry.wind`) slants
+ * it.
  */
 export interface WeatherPrecipitation {
   kind: "rain" | "snow" | "ash";
-  /** En [0, 1]: cuánta cae. */
+  /** In [0, 1]: how much of it falls. */
   intensity: number;
-  /** > 0. Multiplica la velocidad de caída. Por defecto 1. */
+  /** > 0. Multiplies the speed of the fall. 1 by default. */
   speed?: number;
-  /** Color de la precipitación. Por defecto, el de cada tipo. */
+  /** Colour of the precipitation. By default, that of each kind. */
   color?: HexColor;
 }
 
-/** Haces de luz que atraviesan la pantalla en diagonal (sol entre nubes, farolas con bruma). */
+/** Beams of light that cross the screen diagonally (sun through clouds, street lamps in the haze). */
 export interface WeatherShafts {
   color: HexColor;
-  /** En [0, 1]: lo visibles que son. */
+  /** In [0, 1]: how visible they are. */
   strength: number;
-  /** Inclinación en grados desde la vertical (-60 a 60). Por defecto 25. */
+  /** Tilt in degrees from the vertical (-60 to 60). 25 by default. */
   angle?: number;
 }
 
-/** Relámpagos: destellos de pantalla completa, deterministas con el reloj vivo. */
+/** Lightning: full-screen flashes, deterministic with the live clock. */
 export interface WeatherLightning {
   color?: HexColor;
-  /** En [0, 1]: cuánto aclara la pantalla en el pico. */
+  /** In [0, 1]: how much it brightens the screen at its peak. */
   strength: number;
-  /** > 0. Segundos medios entre tormentas de destellos. Por defecto 9. */
+  /** > 0. Average seconds between bursts of flashes. 9 by default. */
   intervalSec?: number;
   seed?: number;
 }
 
-/** Una configuración de clima de una escena (ADR-0023). */
+/** One setting of the weather of a scene (ADR-0023). */
 export interface SceneWeather {
-  /** Sin `when`, siempre. Al cambiar de entrada, el renderer funde en torno a 1.5 s. */
+  /** Without `when`, always. When the entry changes, the renderer blends them over some 1.5 s. */
   when?: Condition;
   mist?: WeatherMist;
   precipitation?: WeatherPrecipitation;
   shafts?: WeatherShafts;
   lightning?: WeatherLightning;
-  /** En [-1, 1]: empuja bruma y precipitación (positivo, a la derecha). Por defecto 0. */
+  /** In [-1, 1]: pushes haze and precipitation (positive, to the right). 0 by default. */
   wind?: number;
-  /** Velo global del clima (cielo plomizo): `color` sobre toda la pantalla con opacidad `strength` en [0, 1]. */
+  /** Global veil of the weather (a leaden sky): `color` over the whole screen with opacity `strength` in [0, 1]. */
   gloom?: { color: HexColor; strength: number };
 }
 
-/** Niebla por distancia de un grupo (ADR-0016). Ver `fogAmount`. */
+/** Fog by distance of a group (ADR-0016). See `fogAmount`. */
 export interface SceneFog {
   color: HexColor;
-  /** En [0, 1]: cuanto se mezcla con `color` lo que esta en `far` o mas lejos. */
+  /** In [0, 1]: how much whatever is at `far` or beyond is mixed with `color`. */
   density: number;
-  /** Distancia (`-depth`) donde empieza la niebla. Por defecto 0, el plano del fondo. */
+  /** Distance (`-depth`) where the fog begins. 0 by default, the plane of the background. */
   near?: number;
-  /** Distancia (`-depth`) donde la niebla llega a `density`. Por defecto 1. */
+  /** Distance (`-depth`) where the fog reaches `density`. 1 by default. */
   far?: number;
 }
 
-/** Atmosfera de un grupo de planos (`ScenePlane.group`), ADR-0016. */
+/** Atmosphere of a group of planes (`ScenePlane.group`), ADR-0016. */
 export interface SceneAtmosphere {
   group: string;
-  /** Sin `when`, siempre. Al cambiar de entrada, el renderer funde en torno a 1 s. */
+  /** Without `when`, always. When the entry changes, the renderer blends them over some 1 s. */
   when?: Condition;
   fog?: SceneFog;
-  /** Tinte: `strength` en [0, 1] mezcla el color multiplicado por `color`. */
+  /** Tint: `strength` in [0, 1] mixes in the colour multiplied by `color`. */
   tint?: { color: HexColor; strength: number };
-  /** Multiplica el color (> 0). Por defecto 1. */
+  /** Multiplies the colour (> 0). 1 by default. */
   exposure?: number;
-  /** 0 es gris, 1 el color tal cual (>= 0). Por defecto 1. */
+  /** 0 is grey, 1 the colour as it is (>= 0). 1 by default. */
   saturation?: number;
-  /** En [0, 1]: mezcla con `nightImage` (o, sin ella, oscurece y enfria). Lo emisivo sigue brillando. */
+  /** In [0, 1]: mix with `nightImage` (or, without it, darker and colder). What is emissive keeps shining. */
   night?: number;
 }
 
-/** Color en hexadecimal: `#rgb` o `#rrggbb`. */
+/** Hexadecimal colour: `#rgb` or `#rrggbb`. */
 export type HexColor = string;
 
 /**
- * Caracter de una luz (ADR-0015). La formula de cada perfil esta en `lightProfileAt`.
- * - `steady`: sin variacion (por defecto).
- * - `bulb`: bombilla: casi estable, con caidas breves y raras y un zumbido leve.
- * - `flame`: fuego, vela o candil: vaivén de intensidad, radio y posicion; se calienta al bajar.
- * - `led`: estable, con un parpadeo de PWM muy sutil opcional.
+ * Character of a light (ADR-0015). The formula of each profile is in `lightProfileAt`.
+ * - `steady`: no variation (the default).
+ * - `bulb`: almost steady, with brief, rare drops and a faint hum.
+ * - `flame`: a fire, a candle or an oil lamp: intensity, radius and position sway; it warms as it drops.
+ * - `led`: steady, with an optional, very subtle PWM flicker.
  */
 export type LightProfile = "steady" | "bulb" | "flame" | "led";
 
-/** Ajustes de un perfil de luz. Todos opcionales; cada perfil tiene sus valores por defecto. */
+/** Settings of a light profile. All optional; each profile has its defaults. */
 export interface LightProfileParams {
-  /** >= 0. Cuanto varia la luz (ver `lightProfileAt`). */
+  /** >= 0. How much the light varies (see `lightProfileAt`). */
   strength?: number;
-  /** > 0. Multiplica la velocidad del perfil. Por defecto 1. */
+  /** > 0. Multiplies the speed of the profile. 1 by default. */
   speed?: number;
-  /** >= 0. Solo `flame`: temblor de posicion, en unidades de mundo. Por defecto 0.05. */
+  /** >= 0. Only `flame`: jitter of the position, in world units. 0.05 by default. */
   jitter?: number;
-  /** Semilla del ruido. Por defecto, un hash del `id` (dos velas no van sincronizadas). */
+  /** Seed of the noise. By default, a hash of the `id` (two candles do not move in step). */
   seed?: number;
 }
 
-/** Luz de escena en coordenadas de mundo. La evalua `evaluateLight`. */
+/** Light of the scene in world coordinates. `evaluateLight` evaluates it. */
 export interface SceneLight {
   id: string;
-  /** `area`: un rectangulo vertical (de cara a la camara) que ilumina desde sus bordes. */
+  /** `area`: an upright rectangle (facing the camera) that lights from its edges. */
   kind: "point" | "spot" | "area";
   position: GameVec3;
   color: HexColor;
-  /** >= 0. Aporte en el centro de la luz. */
+  /** >= 0. What it gives at the centre of the light. */
   intensity: number;
-  /** > 0. Distancia a la que el aporte cae a 0. */
+  /** > 0. Distance at which it gives 0. */
   radius: number;
-  /** Solo `spot`: hacia donde apunta (no hace falta normalizar). */
+  /** Only `spot`: where it points (it does not have to be normalised). */
   direction?: GameVec3;
-  /** Solo `spot`: apertura total del cono en radianes, en (0, π). Por defecto π/3. */
+  /** Only `spot`: total angle of the cone in radians, in (0, π). π/3 by default. */
   angle?: number;
   /**
-   * En [0, 1]. `spot`: fraccion del semiangulo que se difumina en el borde (por defecto 0.25).
-   * `area`: fraccion de `radius` en la que la luz cae desde el borde del rectangulo (por defecto 1;
-   * 0 es un borde duro).
+   * In [0, 1]. `spot`: fraction of half the angle that softens at the edge (0.25 by default). `area`: fraction of `radius` over which the light falls
+   * off from the edge of the rectangle (1 by default; 0 is a hard edge).
    */
   softness?: number;
-  /** Solo `area` (obligatorio): ancho (x) y alto (y) del rectangulo en mundo, centrado en `position`. */
+  /** Only `area` (required): width (x) and height (y) of the rectangle in the world, centred on `position`. */
   size?: [number, number];
   /**
-   * > 0. Dureza de la caída: la caída suave de siempre elevada a `hardness`. 1 (por defecto) es la de siempre;
-   * más de 1, la luz se concentra cerca de la fuente y cae antes (más contraste); menos de 1, llena más.
+   * > 0. How hard the falloff is: the usual soft one raised to `hardness`. 1 (the default) is the usual; above 1, the light gathers near the source
+   * and falls sooner (more contrast); below 1, it fills more.
    */
   hardness?: number;
   /**
-   * Si la tapan los planos con sombra y si proyecta sombras de sprites. Por defecto sí; `false` para una luz de
-   * relleno que no debe hacer sombras (ADR-0020).
+   * Whether planes with shadows cover it and it casts shadows of sprites. On by default; `false` for a fill light that should make none (ADR-0020).
    */
   castShadows?: boolean;
   /**
-   * A qué ilumina (ADR-0020), como la máscara de luces de otros motores: `scenery` el fondo y los planos,
-   * `characters` al jugador y los NPCs, `items` los ítems colocados. Lo que falte, sí.
+   * What it lights (ADR-0020), like the light masks of other engines: `scenery` the background and the planes, `characters` the player and the NPCs,
+   * `items` the placed items. Whatever is missing, yes.
    */
   affects?: LightTargets;
-  /** Caracter de la luz; sin el, `steady`. */
+  /** Character of the light; without it, `steady`. */
   profile?: LightProfile;
   profileParams?: LightProfileParams;
-  /** Resplandor visible de la fuente; el renderer decide cómo dibujarlo y ocluirlo. */
+  /** Visible glow of the source; the renderer decides how to draw it and what covers it. */
   halo?: { strength: number; radius: number; omnidirectional?: boolean };
-  /** Sin `when`, siempre encendida. */
+  /** Without `when`, always on. */
   when?: Condition;
   /**
-   * Grupos de planos a los que llega (ADR-0016). Sin ella, el fondo, los planos sin grupo y los
-   * sprites (lo de siempre). Con ella, solo los planos de esos grupos, y el fondo, los planos sin
-   * grupo y los sprites si incluye `"background"` (`lightReachesGroup`).
+   * Groups of planes it reaches (ADR-0016). Without it, the background, the planes without a group and the sprites. With it, only the planes of those
+   * groups, and the background, the planes without a group and the sprites if it includes `"background"` (`lightReachesGroup`).
    */
   groups?: string[];
 }
 
-/** A qué ilumina una luz (`SceneLight.affects`). Lo que falte, sí. */
+/** What a light lights (`SceneLight.affects`). Whatever is missing, yes. */
 export interface LightTargets {
   scenery?: boolean;
   characters?: boolean;
@@ -666,98 +657,97 @@ export interface LightTargets {
 }
 export type LightTarget = keyof LightTargets;
 
-/** Luz general de la escena (la "oscuridad"). */
+/** General light of the scene (the "darkness"). */
 export interface SceneAmbientLight {
   color: HexColor;
-  /** En [0, 1]: 0 es el fondo oscuro, 1 el fondo tal cual. */
+  /** In [0, 1]: 0 is the dark background, 1 the background as it is. */
   intensity: number;
 }
 
-/** Modelo de luz por capas de una escena (ADR-0012). */
+/** Layered light model of a scene (ADR-0012). */
 /**
- * Una pared de la escena que recibe sombras (20.22, ADR-0017): sin ella cada píxel del fondo es suelo o
- * la pared del fondo. Coordenadas normalizadas del encuadre (origen arriba a la izquierda).
+ * A wall of the scene that receives shadows (ADR-0017): without it, each pixel of the background is floor or back wall. Normalised coordinates of the
+ * frame (origin at the top left).
  */
 export interface ShadowWall {
   id: string;
-  /** La zona de la pared en la imagen. */
+  /** The area of the wall in the image. */
   mask: GameVec2[];
   /**
-   * Su línea de pie, donde toca el suelo: una polilínea de izquierda a derecha. Las verticales de una
-   * pared pintada son verticales en la imagen: el pie de un píxel es el punto de la línea justo debajo.
+   * Its foot line, where it meets the floor: a polyline from left to right. The verticals of a painted wall are vertical in the image: the foot of a
+   * pixel is the point of the line right below it.
    */
   base: GameVec2[];
 }
 
-/** Partículas en un volumen de mundo. Las luces comparten el presupuesto de la escena. */
+/** Particles in a volume of the world. The lights share the budget of the scene. */
 export interface SceneParticleEmitter {
   id: string;
   kind: "dust" | "embers" | "fireflies";
   position: GameVec3;
-  /** Anchura, altura y profundidad del volumen. */
+  /** Width, height and depth of the volume. */
   spread: GameVec3;
-  /** Entero de 0 a 128. */
+  /** Integer from 0 to 128. */
   count: number;
   color: HexColor;
-  /** Diámetro visible en unidades de mundo. */
+  /** Visible diameter in world units. */
   size: number;
   speed: number;
   opacity: number;
   seed?: number;
-  /** Hasta dos partículas por emisor iluminan realmente fondos y sprites. */
+  /** Up to two particles per emitter really light backgrounds and sprites. */
   light?: { count: number; intensity: number; radius: number; halo?: boolean };
 }
 
 /**
- * Sombras de los sprites (personajes, NPCs e ítems con `castShadow`): cada luz que les llega con fuerza
- * proyecta su silueta en el suelo, lejos de la luz, y bajo los pies hay una sombra de contacto. La calcula
- * `spriteShadowCasts`.
+ * Shadows of the sprites (characters, NPCs and items with `castShadow`): each light that reaches them strongly casts their silhouette on the floor,
+ * away from the light, and there is a contact shadow under the feet. `spriteShadowCasts` works it out.
  */
 export interface SpriteShadowSettings {
-  /** En [0, 1]: lo oscura que es la sombra de una luz que domina sobre el ambiente. Por defecto 0.75. */
+  /** In [0, 1]: how dark the shadow of a light that dominates the ambient is. 0.75 by default. */
   strength?: number;
-  /** > 0. Multiplica la longitud de la sombra. Por defecto 1. */
+  /** > 0. Multiplies the length of the shadow. 1 by default. */
   length?: number;
-  /** En [0, 1]: cuánto se desvanece hacia la punta. Por defecto 0.5. */
+  /** In [0, 1]: how much it fades towards the tip. 0.5 by default. */
   softness?: number;
-  /** En [0, 1]: la sombra de contacto bajo los pies (0, sin ella). Por defecto 0.6. */
+  /** In [0, 1]: the contact shadow under the feet (0, none). 0.6 by default. */
   contact?: number;
-  /** Cuántas luces proyectan sombra por sprite (las que más aportan), 1 a 3. Por defecto 2. */
+  /** How many lights cast a shadow of each sprite (those that give the most), 1 to 3. 2 by default. */
   maxLights?: number;
 }
 
 export interface SceneLighting {
   /**
-   * Dónde se calculan la caída y el cono de las luces sobre el fondo y los planos (ADR-0022). `frame` (por
-   * defecto): en el plano de la imagen, como un foco pintado. `world`: en 3D, sobre el punto del mundo que se ve en
-   * cada píxel (suelo, `shadowWalls` y la superficie vertical de los planos con `baseZ`); un faro alumbra el suelo
-   * de verdad. Necesita las sombras activas (calidad media o alta y algún plano con `castShadow`); si no, `frame`.
+   * Where the falloff and the cone of the lights are worked out over the background and the planes (ADR-0022). `frame` (the default): on the plane of
+   * the image, like a painted spotlight. `world`: in 3D, on the point of the world seen at each pixel (floor, `shadowWalls` and the upright surface
+   * of the planes with `baseZ`); a lamp really lights the floor. It needs shadows on (medium or high quality and some plane with `castShadow`); if
+   * not, `frame`.
    */
   space?: "frame" | "world";
-  /** Sombras de personajes, NPCs e ítems (`castShadow`) según las luces. Sin ella, no hay. */
+  /** Shadows of characters, NPCs and items (`castShadow`) from the lights. Without it, none. */
   spriteShadows?: SpriteShadowSettings;
   particles?: SceneParticleEmitter[];
   ambient: SceneAmbientLight;
   /**
-   * Las paredes que reciben sombras, además del suelo y la pared del fondo (20.22). El renderer
-   * hornea con ellas un mapa del punto del mundo que se ve en cada píxel. Sin ellas, no cambia nada.
+   * The walls that receive shadows, besides the floor and the back wall. From them the renderer bakes a map of the point of the world seen at each
+   * pixel. Without them, nothing changes.
    */
   shadowWalls?: ShadowWall[];
-  /** Version oscura pintada del fondo. Sin ella, el renderer oscurece el fondo con `ambient`. */
+  /** Painted dark version of the background. Without it, the renderer darkens the background with `ambient`. */
   dark?: string;
-  /** Mascara de lo que brilla por si solo y no se apaga con la oscuridad. */
+  /** Mask of what shines by itself and does not go out in the dark. */
   emissive?: string;
   lights?: SceneLight[];
 }
 
-/** Radios de desenfoque en px a 1080p para el foco por capas. */
-/** Radios de desenfoque del foco por capas, en px a 1080p (0 = nitido). */
+/** Blur radii in px at 1080p for the layered focus. */
+/** Blur radii of the layered focus, in px at 1080p (0 = sharp). */
 export interface FocusRadii {
-  /** El fondo y las capas `overlays` de fondo. */
+  /** The background and the background `overlays`. */
   background?: number;
-  /** Las capas `overlays` con `layer: "foreground"`. */
+  /** The `overlays` with `layer: "foreground"`. */
   foreground?: number;
-  /** Jugador, NPCs e items colocados. */
+  /** Player, NPCs and placed items. */
   sprites?: number;
 }
 
@@ -773,15 +763,15 @@ export interface SceneCameraEffects {
 }
 
 /**
- * Seguimiento de camara (ADR-0015): la camara se desplaza suavemente hacia el jugador, como mucho
- * `x` unidades en horizontal y `y` en vertical (en el plano de la vista). Sin el, camara fija.
+ * Camera following (ADR-0015): the camera moves smoothly towards the player, at most `x` units across and `y` up or down (on the plane of the view).
+ * Without it, a fixed camera.
  */
 export interface SceneCameraFollow {
-  /** >= 0. Desplazamiento horizontal maximo, en unidades de mundo. Por defecto 0. */
+  /** >= 0. Furthest it moves across, in world units. 0 by default. */
   x?: number;
-  /** >= 0. Desplazamiento vertical maximo, en unidades de mundo. Por defecto 0. */
+  /** >= 0. Furthest it moves up or down, in world units. 0 by default. */
   y?: number;
-  /** >= 0. Constante de tiempo del suavizado, en segundos (0 = sin suavizado). Por defecto 0.35. */
+  /** >= 0. Time constant of the smoothing, in seconds (0 = none). 0.35 by default. */
   smoothing?: number;
 }
 
@@ -790,203 +780,198 @@ export interface SceneCameraConfig {
   follow?: SceneCameraFollow;
 }
 
-/** Polígono normalizado al encuadre del fondo (origen arriba a la izquierda), en orden. */
+/** Polygon normalised to the frame of the background (origin at the top left), in order. */
 export type PlaneMask = GameVec2[];
 
-/** Ruta normalizada al encuadre del plano, con un ancho opcional por punto (mismas unidades). */
+/** Route normalised to the frame of the plane, with an optional width per point (same units). */
 export interface Polyline {
   points: GameVec2[];
-  /** Ancho del cauce en cada punto (>= 0), tantos como `points`. Por defecto 0. */
+  /** Width of the channel at each point (>= 0), as many as `points`. 0 by default. */
   widths?: number[];
 }
 
-/** Textura que fluye (ADR-0015, punto 4): a lo largo de `path` o en `direction`. */
+/** Texture that flows (ADR-0015, point 4): along `path` or in `direction`. */
 export interface LivingFlow {
-  /** Velocidad del flujo (ciclos de desplazamiento por segundo, aprox.). */
+  /** Speed of the flow (cycles per second, roughly). */
   speed: number;
-  /** Dirección en el plano (x a la derecha, y hacia abajo) cuando no hay `path`. */
+  /** Direction on the plane (x to the right, y downwards) when there is no `path`. */
   direction?: GameVec2;
-  /** Cauce: la textura fluye a lo largo de él, solo dentro de su ancho. */
+  /** Channel: the texture flows along it, only within its width. */
   path?: Polyline;
-  /** >= 0. Latido del brillo del cauce (0 = sin latido). */
+  /** >= 0. Beat of the channel's brightness (0 = none). */
   pulse?: number;
 }
 
-/** Corriente de caracteres que recorre una ruta (las letras hexadecimales del río). */
+/** Stream of characters that runs along a route (the hexadecimal letters of the river). */
 export interface LivingGlyphs {
   path: Polyline;
-  /** Caracteres que se usan. Por defecto, hexadecimal ("0123456789ABCDEF"). */
+  /** Characters in use. Hexadecimal by default ("0123456789ABCDEF"). */
   charset?: string;
-  /** Velocidad a lo largo de la ruta, en unidades normalizadas por segundo. */
+  /** Speed along the route, in normalised units per second. */
   speed: number;
-  /** > 0. Separación entre caracteres a lo largo de la ruta (unidades normalizadas). */
+  /** > 0. Distance between characters along the route (normalised units). */
   spacing: number;
-  /** > 0. Alto de un carácter (fracción del alto del plano). Por defecto crece hacia abajo (perspectiva). */
+  /** > 0. Height of a character (a fraction of the height of the plane). By default it grows downwards (perspective). */
   size?: number;
-  /** Color de los caracteres. Por defecto "#ffc940". */
+  /** Colour of the characters. "#ffc940" by default. */
   color?: HexColor;
-  /** Semilla del carril y del carácter de cada glifo. Por defecto 0. */
+  /** Seed of the lane and the character of each glyph. 0 by default. */
   seed?: number;
 }
 
-/** Luces que acompañan a una capa viva y recorren su ruta. */
+/** Lights that go with a living layer and along its route. */
 export interface LivingEmit {
-  /** Número de luces (1-8). */
+  /** Number of lights (1-8). */
   count: number;
   color: HexColor;
   intensity: number;
   radius: number;
   profile?: LightProfile;
-  /** Por donde van: la ruta de `glyphs` (o la de `flow`). */
+  /** Where they go: the route of `glyphs` (or that of `flow`). */
   along?: "path";
 }
 
-/** Capa viva: un plano que se mueve y puede emitir luz. Ver `planeEmittedLights`. */
+/** Living layer: a plane that moves and can emit light. See `planeEmittedLights`. */
 export interface LivingLayer {
   flow?: LivingFlow;
   glyphs?: LivingGlyphs;
   emit?: LivingEmit;
 }
 
-/** Un fotograma de un sprite de escena: su imagen y dónde va en el encuadre del fondo (normalizado). */
+/** A frame of a scene sprite: its image and where it goes in the frame of the background (normalised). */
 export interface SceneSpriteFrame {
   image: string;
-  /** [x, y, ancho, alto] normalizados al encuadre del fondo, como `ScenePlane.rect`. */
+  /** [x, y, width, height] normalised to the frame of the background, like `ScenePlane.rect`. */
   rect: [number, number, number, number];
 }
 
-/** Animación de un sprite de escena. */
+/** Animation of a scene sprite. */
 export interface SceneSpriteAnimation {
   frames: SceneSpriteFrame[];
-  /** Fotogramas por segundo. Por defecto 12. */
+  /** Frames per second. 12 by default. */
   fps?: number;
-  /** Repite al acabar. Por defecto false. */
+  /** Repeats at the end. false by default. */
   loop?: boolean;
-  /** Al acabar (sin `loop`), pasa a esta animación; sin ella, se queda en su último fotograma. */
+  /** At the end (without `loop`) it goes on to this animation; without it, it stays on its last frame. */
   next?: string;
 }
 
 /**
- * Sprite de escena: un objeto animado del encuadre (un globo que gira, unas chispas, un billete sobre un
- * mostrador). Arranca en `animation`; `act.animate(id, nombre)` le cambia la animación.
+ * Scene sprite: an animated object of the frame (a spinning globe, some sparks, a banknote on a counter). It starts with `animation`;
+ * `act.animate(id, name)` changes it.
  */
 export interface SceneSprite {
   id: string;
   animations: Record<string, SceneSpriteAnimation>;
-  /** Animación inicial. */
+  /** First animation. */
   animation: string;
-  /** z de mundo de sus pies: se pinta en orden con los personajes (como `ScenePlane.baseZ`). Sin ella, encima del fondo. */
+  /** World z of its feet: it is painted in order with the characters (like `ScenePlane.baseZ`). Without it, right over the background. */
   baseZ?: number;
-  /** Sin `when`, siempre visible. */
+  /** Without `when`, always visible. */
   when?: Condition;
 }
 
 /**
- * Arte de píxel (ver `GameScene.pixelArt`). Las texturas de personajes y sprites van a la resolución del fondo
- * (un texel = un píxel del fondo); el juego original tenía píxeles de `scale` píxeles del fondo.
+ * Pixel art (see `GameScene.pixelArt`). The textures of characters and sprites come at the resolution of the background (one texel = one pixel of the
+ * background); the original game had pixels of `scale` pixels of the background.
  */
 export interface ScenePixelArt {
-  /** Tamaño del fondo en píxeles, [ancho, alto] (p. ej. [1600, 1152]). */
+  /** Size of the background in pixels, [width, height] ([1600, 1152], for example). */
   frame: [number, number];
-  /** Píxeles del fondo por píxel del juego, [x, y] (p. ej. [5, 6] para 320x192 en 1600x1152). */
+  /** Pixels of the background per pixel of the game, [x, y] ([5, 6] for 320x192 in 1600x1152, for example). */
   scale: [number, number];
   /**
-   * Los personajes encogen con `depthScale`: a su tamaño de imagen en `near` y en proporción en el resto. Sin ella se ven
-   * siempre a su tamaño (el juego trae dibujos distintos para lejos).
+   * Characters shrink with `depthScale`: at the size of their image at `near`, and in proportion elsewhere. Without it they are always seen at their
+   * size (the game brings other drawings for far away).
    */
   depthScaled?: boolean;
   /**
-   * Paso del jugador al ir a un sitio, en píxeles del juego por segundo y a tamaño completo (con `depthScaled`, menos cuanto
-   * más pequeño). Sin él anda a velocidad de mundo, que en vertical se ve más lenta: el suelo está en perspectiva.
+   * The player's pace on the way somewhere, in pixels of the game per second and at full size (with `depthScaled`, less the smaller they are).
+   * Without it they walk at world speed, which looks slower up and down: the floor is in perspective.
    */
   walkSpeed?: number;
-  /** Cómo cambian los colores del jugador según el suelo que pisa: sombras y focos pintados en el fondo. */
+  /** How the player's colours change with the floor they tread: shadows and spotlights painted on the background. */
   playerTones?: SceneToneMap;
 }
 
-/** Tonos por casillas de una sala, en píxeles del juego (ver `toneAt`). */
+/** Tones of a room by cells, in pixels of the game (see `toneAt`). */
 export interface SceneToneMap {
-  /** Tamaño de una casilla, [ancho, alto]. */
+  /** Size of a cell, [width, height]. */
   cell: [number, number];
-  /** Casillas por fila. */
+  /** Cells per row. */
   columns: number;
-  /** Una letra por casilla, fila a fila: el índice de su tono en base 36 (0-9, a-z). */
+  /** One letter per cell, row by row: the index of its tone in base 36 (0-9, a-z). */
   map: string;
-  /** Lo que se suma a cada canal, de -255 a 255: [-40, -40, -40] oscurece. */
+  /** What is added to each channel, from -255 to 255: [-40, -40, -40] darkens. */
   tones: [number, number, number][];
 }
 
 /**
- * Plano de escena (ADR-0015, punto 3): una imagen del encuadre del fondo, o un recorte del propio
- * fondo, a una profundidad que fija su parallax y su foco. Ver `planeParallaxShift` y
- * `planeOccludes`.
+ * Plane of a scene (ADR-0015, point 3): an image of the frame of the background, or a cut-out of the background itself, at a depth that sets its
+ * parallax and its focus. See `planeParallaxShift` and `planeOccludes`.
  */
 export interface ScenePlane {
   id: string;
-  /** Imagen del encuadre del fondo (PNG con transparencia). Sin ella, el plano es el propio fondo. */
+  /** Image of the frame of the background (a transparent PNG). Without it, the plane is the background itself. */
   image?: string;
   /**
-   * Donde va `image` en el encuadre: [x, y, ancho, alto] normalizados, origen arriba a la
-   * izquierda (como `SceneOverlay.rect`; puede salirse del encuadre para dejar margen al parallax).
-   * Las rutas de `living` van en coordenadas de la imagen. Sin el, la imagen ocupa el encuadre.
+   * Where `image` goes in the frame: [x, y, width, height] normalised, origin at the top left (like `SceneOverlay.rect`; it can go beyond the frame
+   * to leave room for the parallax). The routes of `living` are in coordinates of the image. Without it, the image fills the frame.
    */
   rect?: [number, number, number, number];
-  /** Version oscura de `image` (con luz en la escena, como `SceneLighting.dark`). */
+  /** Dark version of `image` (when the scene has light, like `SceneLighting.dark`). */
   dark?: string;
-  /** Mascara de lo que brilla por si solo en `image` (como `SceneLighting.emissive`). */
+  /** Mask of what shines by itself in `image` (like `SceneLighting.emissive`). */
   emissive?: string;
   /**
-   * Mapa de profundidad de `image` (20.15), en grises y del mismo encuadre: negro = profundidad 0
-   * (se queda con el fondo) y blanco = el `depth` del plano. Cada pixel se desplaza con el
-   * seguimiento de camara segun su gris (parallax por pixel): el suelo del umbral queda pegado y el
-   * fondo se mueve. `dark` y `emissive` siguen el mismo desplazamiento. Sin el, el plano entero se
-   * desplaza `depth`.
+   * Depth map of `image`, in greys and with the same frame: black = depth 0 (it stays with the background) and white = the `depth` of the plane. Each
+   * pixel shifts with the camera by its grey (parallax per pixel): the floor of the threshold stays put and the far end moves. `dark` and `emissive`
+   * shift with it. Without it, the whole plane shifts by `depth`.
    */
   depthMap?: string;
   /**
-   * Grupo del plano (ADR-0016, p. ej. `"exterior"`): la atmosfera (`SceneAtmosphere`) y las luces
-   * con `groups` se aplican por grupo. Sin el, el plano es interior, como el fondo.
+   * Group of the plane (ADR-0016, `"exterior"` for example): the atmosphere (`SceneAtmosphere`) and the lights with `groups` apply by group. Without
+   * it, the plane is indoors, like the background.
    */
   group?: string;
-  /** Variante de noche de `image`, del mismo encuadre: la atmosfera la mezcla segun `night`. */
+  /** Night version of `image`, with the same frame: the atmosphere mixes it in by `night`. */
   nightImage?: string;
   /**
-   * Sombra proyectada (ADR-0017): el plano, con el alfa de su imagen o de su recorte, es un
-   * oclusor vertical en su linea de suelo (`baseZ`, obligatorio). Tapa la luz de las luces de la
-   * escena y de la del jugador al suelo del fondo, a los planos de detras y a los sprites.
-   * `lights`: solo esas luces (por `id`); `softness`: suavidad del borde en UV de la pieza
-   * (por defecto 0.01); `strength`: cuanto tapa lo opaco, en [0, 1] (por defecto 0.85).
+   * Cast shadow (ADR-0017): the plane, with the alpha of its image or its cut-out, is an upright occluder on its floor line (`baseZ`, required). It
+   * keeps the lights of the scene and the player's from the floor, from the planes behind and from the sprites. `lights`: only those lights (by
+   * `id`); `softness`: how soft the edge is, in UV of the piece (0.01 by default); `strength`: how much the opaque part covers, in [0, 1] (0.85 by
+   * default).
    */
   castShadow?: boolean | ScenePlaneShadow;
   /**
-   * Recorte (>= 3 puntos en [0, 1]). En un plano delante (`depth` >= 0) es su silueta y se mueve
-   * con el; en uno detras (`depth` < 0) es el hueco del fondo por el que se ve, y no se mueve.
+   * Cut-out (>= 3 points in [0, 1]). On a plane in front (`depth` >= 0) it is its silhouette and moves with it; on one behind (`depth` < 0) it is the
+   * gap in the background through which it is seen, and does not move.
    */
   mask?: PlaneMask;
   /**
-   * 0 es el plano del fondo; > 0 delante (se desplaza mas que el fondo); < 0 detras (menos), > -1.
-   * Respecto al fondo, el plano se desplaza `-depth` veces lo que se mueve la camara.
+   * 0 is the plane of the background; > 0 in front (it shifts more than the background); < 0 behind (less), > -1. Relative to the background, the
+   * plane shifts `-depth` times what the camera moves.
    */
   depth: number;
   /**
-   * Linea de suelo (z de mundo). Con ella el plano se pinta delante del jugador, de los NPCs y de
-   * los items cuyos pies esten detras (z < `baseZ`), y detras de los demas.
+   * Floor line (world z). With it the plane is painted in front of the player, the NPCs and the items whose feet are behind (z < `baseZ`), and behind
+   * the others.
    */
   baseZ?: number;
-  /** Correccion artistica del foco automatico, en px a 1080p (se suma). */
+  /** Artistic correction of the automatic focus, in px at 1080p (it is added). */
   focus?: number;
-  /** Capa viva: flujo, glifos y luz emitida (ADR-0015, punto 4). */
+  /** Living layer: flow, glyphs and emitted light (ADR-0015, point 4). */
   living?: LivingLayer;
   /**
-   * `false`: no le llega ninguna luz de la escena ni la del jugador, solo el ambiente (ADR-0020). Para una pieza
-   * de primer plano que una luz de detrás no debe alumbrar (la librería delante de David y su linterna).
+   * `false`: no light reaches it, neither the scene's nor the player's, only the ambient (ADR-0020). For a piece in the foreground that a light
+   * behind it should not light (the bookcase in front of the player and their flashlight).
    */
   receivesLight?: boolean;
-  /** Sin `when`, siempre visible. */
+  /** Without `when`, always visible. */
   when?: Condition;
 }
 
-/** Altura en mundo del sprite de un personaje de tamano por defecto con los pies en `z`. */
+/** World height of the sprite of a default-sized character with its feet at `z`. */
 export interface DepthScalePoint {
   z: number;
   /** > 0. */
@@ -994,12 +979,11 @@ export interface DepthScalePoint {
 }
 
 /**
- * Escala de los personajes segun la profundidad, propia de la escena. La altura es lineal en `z`
- * entre `far` y `near` (o por tramos, con `steps`), se extrapola fuera y se limita a [0.5, `maxHeight`]. La evalua
- * `characterHeightAt`.
+ * Size of the characters by depth, for this scene. The height is linear in `z` between `far` and `near` (or in stretches, with `steps`), extrapolated
+ * outside and limited to [0.5, `maxHeight`]. `characterHeightAt` evaluates it.
  */
 export interface DepthScaleZone {
-  /** Rectángulo de suelo en el mundo: [x mínima, z mínima, x máxima, z máxima]. */
+  /** Rectangle of floor in the world: [smallest x, smallest z, largest x, largest z]. */
   area: [number, number, number, number];
   far: DepthScalePoint;
   near: DepthScalePoint;
@@ -1007,74 +991,70 @@ export interface DepthScaleZone {
 export interface SceneDepthScale {
   far: DepthScalePoint;
   near: DepthScalePoint;
-  /** Puntos intermedios, de `far` a `near`: una sala con rocas o escaleras no encoge por igual en todo el suelo. */
+  /** Points in between, from `far` to `near`: a room with rocks or stairs does not shrink evenly all over the floor. */
   steps?: DepthScalePoint[];
   /**
-   * Trozos de suelo con su propia escala, como en los juegos que la guardan por zonas: a la misma altura de la pantalla
-   * puede haber una escalera al fondo y un camino cerca. Vale la primera que contiene los pies; fuera de todas, lo demás.
+   * Pieces of floor with a scale of their own, as in the games that keep it by zones: at the same height of the screen there may be a staircase far
+   * away and a path close by. The first that contains the feet counts; outside all of them, the rest does.
    */
   zones?: DepthScaleZone[];
-  /** Tope de altura. Por defecto, `DEFAULT_MAX_CHARACTER_HEIGHT`. */
+  /** Limit of height. By default, `DEFAULT_MAX_CHARACTER_HEIGHT`. */
   maxHeight?: number;
 }
 
 /**
- * Luz que lleva el jugador entre escenas (va en la configuracion del runtime, no en la escena).
- * Se coloca en la posicion del jugador mas `offset` y, si es `spot`, apunta segun
- * `facingToDirection`. Su `when` decide si esta encendida.
+ * The light the player carries between scenes (it goes in the config of the runtime, not in the scene). It is placed at the player's position plus
+ * `offset` and, if it is a `spot`, it points by `facingToDirection`. Its `when` decides whether it is on.
  */
 export type PlayerLight = Omit<SceneLight, "position" | "direction"> & {
   offset?: GameVec3;
   /**
-   * De dónde sale: `"body"` (por defecto), el cuerpo más `offset`; `"held-tip"`, la punta del
-   * objeto que el jugador lleva en la mano (el renderer la publica cada frame; sin objeto, el cuerpo).
+   * Where it comes from: `"body"` (the default), the body plus `offset`; `"held-tip"`, the tip of the object the player holds (the renderer publishes
+   * it on every frame; without an object, the body).
    */
   from?: "body" | "held-tip";
   /**
-   * Rebote cálido cercano (20.21): una luz puntual junto a la mano (o el cuerpo) mientras la del
-   * jugador está encendida, para que el jugador no quede a oscuras detrás de su propio foco. Cuenta
-   * en el límite de luces por calidad.
+   * Warm bounce close by: a point light next to the hand (or the body) while the player's is on, so that they are not left in the dark behind their
+   * own beam. It counts towards the limit of lights by quality.
    */
   fill?: {
     color: HexColor; intensity: number; radius: number;
-    /** Desplazamiento desde la mano/cuerpo: derecha, arriba, delante según el rumbo. */
+    /** Offset from the hand/body: right, up, forward, given the heading. */
     offset?: GameVec3;
   };
   /**
-   * Inclinación del haz hacia el suelo, en radianes (20.21). Con 0 el foco es horizontal y, mirando
-   * de frente o de espaldas a la cámara, se pinta como una luz puntual alrededor del jugador; con
-   * una inclinación el haz cae por delante, sobre el suelo, también en esas direcciones.
+   * Tilt of the beam towards the floor, in radians. At 0 the beam is level and, facing the camera or away from it, it looks like a point light around
+   * the player; with some tilt it falls ahead, on the floor, in those directions too.
    */
   pitch?: number;
   /**
-   * Alarga la componente de profundidad del haz antes de proyectarlo a la pantalla (20.21, por
-   * defecto 1). Con cámara inclinada, una dirección hacia el fondo apenas se ve en pantalla y el
-   * cono "salta" al final del giro; con ~1 / sen(inclinación) el giro describe un arco completo y
-   * hacia arriba el cono apunta arriba. La inclinación solo se aplica de frente a la cámara.
+   * Stretches the depth of the beam before it is projected on the screen (1 by default). With a tilted camera, a direction towards the back hardly
+   * shows and the cone "jumps" at the end of a turn; with ~1 / sin(tilt) the turn draws a full arc and the cone points up when going up. The tilt
+   * only applies facing the camera.
    */
   foreshorten?: number;
-  /** Destello de lente (20.21) cuando el foco apunta a la cámara. Solo en calidad media o alta. */
+  /** Lens flare when the beam points at the camera. Only at medium or high quality. */
   flare?: boolean;
-  /** Parpadeo en [0, 1]: cuanto puede bajar la intensidad (ruido determinista, `flickerFactor`). */
+  /** Flicker in [0, 1]: how far the intensity can drop (deterministic noise, `flickerFactor`). */
   flicker?: number;
 };
 
-/** Capa de escena: imagen a pantalla completa (normalmente un PNG transparente) sobre el fondo. */
+/** Layer of a scene: a full-screen image (usually a transparent PNG) over the background. */
 export interface SceneOverlay {
   id: string;
   image: string;
-  /** Region del fondo, normalizada y con origen arriba a la izquierda; sin ella, pantalla completa. */
+  /** Region of the background, normalised and with its origin at the top left; without it, the full screen. */
   rect?: [number, number, number, number];
-  /** Secuencia ambiental en bucle. image es el fallback estatico (movimiento reducido). */
+  /** Looped ambient sequence. image is the still fallback (reduced motion). */
   animation?: { frames: string[]; fps: number };
-  /** Pulso suave de opacidad, sin cambiar el estado del juego. */
+  /** A gentle pulse of opacity, without changing the state of the game. */
   pulse?: { min: number; max: number; periodMs: number };
   /**
-   * Para el foco por capas (`camera.effects.focus`): una capa de fondo (por defecto) se desenfoca
-   * con el radio `background`; una de primer plano, con `foreground`. No cambia el orden de pintado.
+   * For the layered focus (`camera.effects.focus`): a background layer (the default) blurs with the radius `background`; one in the foreground, with
+   * `foreground`. It does not change the order of painting.
    */
   layer?: "background" | "foreground";
-  /** Sin `when`, siempre visible. Se recalcula al cambiar el estado. */
+  /** Without `when`, always visible. Worked out again when the state changes. */
   when?: Condition;
 }
 
@@ -1098,31 +1078,31 @@ export interface SoundDefinition {
   url: string;
   /** 0..1, default 1. */
   volume?: number;
-  /** Default false para SFX, true implícito para música. */
+  /** false by default for effects, true for music. */
   loop?: boolean;
   category: SoundCategory;
 }
 
-/** Pista que sustituye a la de la escena mientras se cumple `when`. */
+/** Track that replaces the one of the scene while `when` holds. */
 export interface SceneMusicVariant {
   when: Condition;
   /** `null`: silencio. */
   trackUrl: string | null;
-  /** Con `false`, suena una vez y queda en silencio. Default true. */
+  /** With `false`, it plays once and goes silent. true by default. */
   loop?: boolean;
 }
 
 export interface SceneMusicConfig {
   trackUrl: string;
-  /** Con `false`, suena una vez y queda en silencio. Default true. */
+  /** With `false`, it plays once and goes silent. true by default. */
   loop?: boolean;
-  /** Otras pistas según el estado: suena la primera cuyo `when` se cumple; sin ninguna, `trackUrl`. */
+  /** Other tracks by state: the first whose `when` holds plays; without any, `trackUrl`. */
   variants?: SceneMusicVariant[];
-  /** Si true, no se reinicia al cambiar de escena hasta entrar a otra con música distinta. */
+  /** If true, it does not start again on changing scene until one with other music is entered. */
   persistAcrossScenes?: boolean;
   /** 0..1, default 1. */
   volume?: number;
-  /** Crossfade en ms al entrar/salir. Default 800. */
+  /** Crossfade in ms on entering/leaving. 800 by default. */
   fadeMs?: number;
 }
 
@@ -1130,14 +1110,14 @@ export interface AudioSettings {
   masterMuted: boolean;
   musicMuted: boolean;
   sfxMuted: boolean;
-  /** 0..1 cada uno. */
+  /** 0..1 each. */
   masterVolume: number;
   musicVolume: number;
   sfxVolume: number;
-  /** Voces: sin estos valores, a volumen completo. */
+  /** Voices: without these values, at full volume. */
   voiceMuted?: boolean;
   voiceVolume?: number;
-  /** Track actualmente sonando (para restaurar tras unmute / reload). */
+  /** Track playing now (to bring it back after unmuting / reloading). */
   currentMusicTrackUrl?: string;
 }
 

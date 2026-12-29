@@ -9,14 +9,14 @@ import type { MovementPoint } from "@pointclick-engine/engine-core";
 // pressing into it. At SLIDE_SWITCH_MS the nudge flips to the opposite side.
 const SLIDE_TRIGGER_MS = 150;
 const SLIDE_SWITCH_MS = 350;
-// Tiempo sin acercarse al punto al que va (aunque se mueva: resbala por un muro que se lo tapa) para darse por atascado.
+// How long without getting closer to the point they go to (even if they move: they slide along a wall that covers it) before they count as stuck.
 const NO_CLOSER_MS = 1200;
 
 type ClickProgressState = {
   x: number;
   z: number;
   stuckMs: number;
-  /** Lo más cerca que ha estado del punto al que va, y cuánto hace que no se acerca más. */
+  /** The closest they have been to the point they go to, and how long since they last got closer. */
   target: MovementPoint;
   nearest: number;
   idleMs: number;
@@ -58,15 +58,15 @@ export function clampVelocityToRemaining(
 }
 
 /**
- * Si el jugador ha pasado de largo el punto al que iba entre dos fotogramas: lo que le falta ha cambiado de sentido.
- * Con fotogramas largos (pocos fps) la velocidad de este fotograma se integra durante el siguiente, que puede durar
- * más, y el jugador se pasa; sin esto volvería, se pasaría otra vez y oscilaría sin detenerse. Pura.
+ * Whether the player went past the point they were going to between two frames: what is left has changed direction. With long frames (a low frame
+ * rate) the speed of this frame spans the next one, which can last longer, and the player overshoots; without this they would come back, overshoot
+ * again and swing without stopping. Pure.
  */
 export function passedTarget(previous: { x: number; z: number } | null, remaining: { x: number; z: number }): boolean {
   return previous !== null && previous.x * remaining.x + previous.z * remaining.z < 0;
 }
 
-/** El movimiento mínimo de un fotograma de `delta` segundos para no contar como atascado (escala 60 fps). Pura. */
+/** The least movement in a frame of `delta` seconds not to count as stuck (scaled from 60 fps). Pure. */
 export function stuckEpsilonFor(epsilonPerFrame60: number, delta: number): number {
   return epsilonPerFrame60 * Math.max(1, delta * 60);
 }
@@ -85,7 +85,7 @@ export function useClickToMoveController(
   const targetRef = useRef<MovementPoint | null>(null);
   const routeRef = useRef<MovementPoint[]>([]);
   const progressRef = useRef<ClickProgressState | null>(null);
-  // Lo que faltaba hasta el punto actual en el fotograma anterior (`passedTarget`).
+  // What was left to the current point on the previous frame (`passedTarget`).
   const lastRemainingRef = useRef<{ target: MovementPoint; x: number; z: number } | null>(null);
 
   const cancelTarget = useCallback(() => {
@@ -140,7 +140,7 @@ export function useClickToMoveController(
       const passed = last !== null && last.target === target && passedTarget(last, { x: dx, z: dz });
       lastRemainingRef.current = { target, x: dx, z: dz };
 
-      // Llegado, o pasado de largo en un fotograma largo: cuenta como llegado (sin volver atrás).
+      // Arrived, or went past on a long frame: it counts as arrived (without going back).
       if (dist < mergedConfig.arrivalThreshold || passed) {
         lastRemainingRef.current = null;
         if (routeRef.current.length > 0) routeRef.current.shift();
@@ -201,8 +201,8 @@ export function useClickToMoveController(
       }
 
       const moved = Math.sqrt((currentX - prev.x) ** 2 + (currentZ - prev.z) ** 2);
-      // El umbral es por fotograma de 60 fps: con fotogramas largos se escala con su duración. Si no, un temblor contra
-      // un obstáculo a pocos fps avanzaba más que el umbral en cada fotograma y nunca se daba por atascado (M1).
+      // The threshold is per frame at 60 fps: with long frames it scales with their length. Otherwise, trembling against an obstacle at a low frame
+      // rate moved more than the threshold on every frame and never counted as stuck.
       if (moved < stuckEpsilonFor(mergedConfig.stuckMovementEpsilon, delta)) {
         prev.stuckMs += delta * 1000;
         // Flip the perpendicular slide direction halfway through the timeout so

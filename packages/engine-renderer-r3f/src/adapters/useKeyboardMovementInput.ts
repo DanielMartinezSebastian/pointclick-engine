@@ -43,7 +43,7 @@ export function useKeyboardMovementInput() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      // En pausa o escribiendo en un campo, las teclas son del menú.
+      // While paused or typing in a field, the keys belong to the menu.
       if (!hasKeyboard(scope) || getPauseState().paused || (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) return;
       if (MOVEMENT_KEYS.has(key)) {
         event.preventDefault();

@@ -43,13 +43,13 @@ describe("EventBus", () => {
     expect(fn2).not.toHaveBeenCalled();
   });
 
-  it("un oyente que se da de baja al recibir el evento no hace que se salte el siguiente", () => {
+  it("a listener that unsubscribes on receiving the event does not make the next one be skipped", () => {
     const bus = new EventBus();
     const seen: string[] = [];
-    const off = bus.on("fin", () => { seen.push("a"); off(); });
-    bus.on("fin", () => seen.push("b"));
-    bus.emit("fin", undefined);
-    bus.emit("fin", undefined);
+    const off = bus.on("end", () => { seen.push("a"); off(); });
+    bus.on("end", () => seen.push("b"));
+    bus.emit("end", undefined);
+    bus.emit("end", undefined);
     expect(seen).toEqual(["a", "b", "b"]);
   });
 });

@@ -2,9 +2,9 @@ import { getSceneState } from "@pointclick-engine/engine-core";
 import { getConditionContext, getSceneAnimationState, visibleSprites } from "@pointclick-engine/engine-core/advanced";
 
 /**
- * Peticiones de animación pendientes de sprites de escena que no se dibujan (ocultos por `when` o de otra sala):
- * nadie las reproducirá, así que hay que darlas por terminadas para no dejar esperando a quien las pidió.
- * `known` son los ids de sprites de escena vistos; el resto de objetivos (jugador, NPC) no se toca.
+ * Pending animation requests of scene sprites that are not drawn (hidden by `when`, or of another room): nobody will play them, so they have to be
+ * taken as finished so as not to leave whoever asked for them waiting. `known` are the ids of the scene sprites seen; other targets (player, NPC) are
+ * left alone.
  */
 export function orphanedSpriteRequests(
   requests: Readonly<Record<string, { seq: number; done: boolean }>>,
@@ -15,8 +15,8 @@ export function orphanedSpriteRequests(
 }
 
 /**
- * Termina las peticiones huérfanas según el estado de AHORA, no el del último render: un guion puede mostrar un
- * sprite y animarlo en el mismo paso, y React aún no lo ha pintado cuando llega la petición.
+ * Finishes the orphan requests by the state of NOW, not that of the last render: a script can show a sprite and animate it in the same step, and
+ * React has not painted it yet when the request arrives.
  */
 export function releaseHiddenSprites(known: ReadonlySet<string>): void {
   const shown = new Set(visibleSprites(getSceneState().scene.sprites ?? [], getConditionContext()).map((sprite) => sprite.id));

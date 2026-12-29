@@ -10,10 +10,7 @@ export interface DialogueChoicesProps {
   onChoose(index: number): void;
 }
 
-/**
- * Lista de opciones por defecto: HTML sin estilos de la demo, `role="listbox"`.
- * El teclado es el de `useChoiceKeys`.
- */
+/** Default list of choices: plain HTML, `role="listbox"`. The keyboard is that of `useChoiceKeys`. */
 export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
   const [current, setActive] = useChoiceKeys(choices, onChoose);
   const listRef = useRef<HTMLDivElement>(null);
@@ -32,7 +29,7 @@ export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
       aria-label="dialogue"
       aria-activedescendant={`dialogue-choice-${choices[current]!.index}`}
       style={{
-        // Al pie de su visor, no de la página.
+        // At the foot of its viewport, not of the page.
         position: "absolute",
         left: "50%",
         bottom: 24,

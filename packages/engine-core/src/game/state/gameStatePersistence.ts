@@ -1,15 +1,15 @@
 import type { InventorySlotsState, PlacedSceneItem } from "../types";
 
-/** Puerto mínimo de almacenamiento clave/valor (localStorage-like, sin depender de él). */
+/** Minimal key/value storage port (localStorage-like, without depending on it). */
 export interface KeyValueStoragePort {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem?(key: string): void;
 }
 
-/** Clave que usa hoy la demo para los slots. */
+/** Key the demo uses for the slots. */
 export const INVENTORY_SLOTS_STORAGE_KEY = "inventory-slots";
-/** Clave que usa hoy la demo (zustand persist) para los ítems colocados. */
+/** Key the demo uses (zustand persist) for the placed items. */
 export const PLACED_ITEMS_STORAGE_KEY = "placed-items-state";
 
 function parseJson(raw: string | null): unknown {
@@ -22,9 +22,8 @@ function parseJson(raw: string | null): unknown {
 }
 
 /**
- * Lee slots. Formato: array JSON plano, p. ej.
- * `[{"id":"gameboy","name":"Gameboy","spriteUrl":"/a.png","quantity":1},null,null]`.
- * Devuelve null si falta, es JSON inválido o no es un array. Nunca lanza.
+ * Reads slots. Format: a plain JSON array, for example `[{"id":"gameboy","name":"Gameboy","spriteUrl":"/a.png","quantity":1},null,null]`. Returns
+ * null if it is missing, invalid JSON or not an array. Never throws.
  */
 export function loadInventorySlotsState(
   storage: KeyValueStoragePort,
@@ -38,7 +37,7 @@ export function loadInventorySlotsState(
   }
 }
 
-/** Guarda slots como array JSON plano (mismo formato que lee `loadInventorySlotsState`). */
+/** Stores slots as a plain JSON array (the format `loadInventorySlotsState` reads). */
 export function saveInventorySlotsState(
   storage: KeyValueStoragePort,
   slots: InventorySlotsState,
@@ -53,17 +52,14 @@ export type PersistedPlacedItems = {
 };
 
 /**
- * Lee ítems colocados. Formato: envoltorio de zustand `persist`:
- * `{"state":{"items":[...],"initialItemsCreated":true},"version":0}`
- * (también acepta `"seededSceneIds":["scene"]` dentro de `state`, que es lo que escribe `save`).
+ * Reads placed items. Format: the wrapper of zustand's `persist`, `{"state":{"items":[...],"initialItemsCreated":true},"version":0}` (it also takes
+ * `"seededSceneIds":["scene"]` inside `state`, which is what `save` writes).
  *
- * Traducción del flag antiguo `initialItemsCreated: true`: no sabía a qué escena
- * correspondía, así que quien llama la indica en `legacySeededSceneId` (la demo: la
- * escena que sembraba, "personalRoom"). Con flag true y sin `legacySeededSceneId` no se
- * marca ninguna escena (conservador: podría resembrarse). Si existe `seededSceneIds`
- * como array, tiene prioridad y el flag se ignora.
+ * About the old flag `initialItemsCreated: true`: it did not know which scene it was for, so the caller says it in `legacySeededSceneId` (the demo:
+ * the scene that had them, "personalRoom"). With the flag true and no `legacySeededSceneId`, no scene is marked (on the safe side: they could be
+ * added again). If `seededSceneIds` is there as an array, it comes first and the flag is ignored.
  *
- * Devuelve null si falta, JSON inválido, o sin `state.items` como array. Nunca lanza.
+ * Returns null if it is missing, invalid JSON, or without `state.items` as an array. Never throws.
  */
 export function loadPlacedItemsState(
   storage: KeyValueStoragePort,
@@ -90,9 +86,8 @@ export function loadPlacedItemsState(
 }
 
 /**
- * Guarda ítems colocados como envoltorio de zustand persist con version 0:
- * `{"state":{"items":[...],"seededSceneIds":["scene"]},"version":0}`.
- * No escribe `initialItemsCreated`.
+ * Stores placed items in the wrapper of zustand persist, version 0: `{"state":{"items":[...],"seededSceneIds":["scene"]},"version":0}`. It does not
+ * write `initialItemsCreated`.
  */
 export function savePlacedItemsState(
   storage: KeyValueStoragePort,

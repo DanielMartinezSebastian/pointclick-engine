@@ -18,7 +18,7 @@ export type RuntimeDraggedStack = DraggedInventoryPayload & {
 export type SpeechMeta = { source?: "inventory" | "debug"; dialogKey?: string };
 export type ShowSpeechBubble = (text: string, meta?: SpeechMeta) => void;
 
-/** Dependencias comunes de los manejadores de drop/pickup (puros, sin React). */
+/** Dependencies shared by the drop/pickup handlers (pure, without React). */
 export type InventoryHandlerEnv = {
   ctx: InventoryRuleContext;
   getPhrase: (key: string) => string;

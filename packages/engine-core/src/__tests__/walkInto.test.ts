@@ -18,44 +18,44 @@ describe("findWalkedInto", () => {
   const find = (position: GameVec3, direction: Direction, hotspots = [north, east]) =>
     findWalkedInto(hotspots, position, direction, area)?.id ?? null;
 
-  it("cruza al empujar hacia fuera del suelo en el umbral", () => {
+  it("crosses on pushing off the floor at the threshold", () => {
     expect(find([0.5, 0, -4.6], UP)).toBe("north");
     expect(find([4.35, 0, 1], RIGHT)).toBe("east");
   });
 
-  it("no cruza al pasar por delante, al alejarse ni lejos de la puerta", () => {
+  it("does not cross on passing by, on moving away or far from the door", () => {
     expect(find([0, 0, -4.6], RIGHT)).toBeNull();
     expect(find([0, 0, -4.6], DOWN)).toBeNull();
     expect(find([3.5, 0, -4.6], UP)).toBeNull();
   });
 
-  it("cruza aunque ya haya rebasado la puerta: se sale hacia su sitio de uso", () => {
+  it("crosses even past the door: the way out is towards its place of use", () => {
     const passed = door("passed", [4.8, 0, 0], { position: [3, 3, 0] });
     expect(find([4.35, 0, 0], RIGHT, [passed])).toBe("passed");
     expect(find([4.35, 0, 0], { x: -1, z: 0 }, [passed])).toBeNull();
   });
 
-  it("vale el pie de la puerta aunque se use desde detrás del marco", () => {
+  it("the foot of the door will do, even if it is used from behind the frame", () => {
     const deep = door("deep", [-9, 0, 0], { position: [-5.5, 3, 0], halfSize: [0.5, 2, 0.5] });
     expect(find([-4.4, 0, 3], { x: -1, z: 0 }, [deep])).toBe("deep");
   });
 
-  it("sin zona transitable, el borde es el del suelo", () => {
+  it("without a walkable area, the edge is that of the floor", () => {
     expect(findWalkedInto([north], [0, 0, -4.6], UP, { ...area, walkable: undefined })?.id).toBe("north");
   });
 
-  it("respeta umbral, alcance y dirección propios", () => {
+  it("respects its own threshold, reach and direction", () => {
     const inner = door("inner", [0, 0, 0], { walkInto: { at: [1, 0, 1], reach: [0.5, 0.5], facing: "north" } });
     expect(find([1.2, 0, 1.2], UP, [inner])).toBe("inner");
     expect(find([1.2, 0, 1.2], DOWN, [inner])).toBeNull();
     expect(find([0, 0, 0], UP, [inner])).toBeNull();
   });
 
-  it("con el umbral fuera del suelo cuenta el borde", () => {
+  it("with the threshold off the floor, the edge counts", () => {
     expect(find([4.35, 0, 0], RIGHT, [door("outside", [9, 0, 0])])).toBe("outside");
   });
 
-  it("ignora los hotspots sin walkInto", () => {
+  it("ignores the hotspots without walkInto", () => {
     expect(find([0, 0, -4.6], UP, [{ ...north, walkInto: false }])).toBeNull();
   });
 });
@@ -69,7 +69,7 @@ describe("createWalkIntoTracker", () => {
   };
   const AT_DOOR: GameVec3 = [0, 0, -4.6];
 
-  it("cruza una vez por empujón y otra al soltar y volver a empujar", () => {
+  it("crosses once per push, and again on letting go and pushing once more", () => {
     const step = setup();
     expect(step("a", AT_DOOR, UP)).toBe("north");
     expect(step("a", AT_DOOR, UP)).toBeNull();
@@ -78,11 +78,11 @@ describe("createWalkIntoTracker", () => {
     expect(step("a", AT_DOOR, UP)).toBe("north");
   });
 
-  it("al llegar a una sala con la tecla pulsada no vuelve por la puerta", () => {
+  it("arriving in a room with the key held down does not go back through the door", () => {
     const step = setup();
     step("a", [0, 0, 0], UP);
     expect(step("b", AT_DOOR, UP)).toBeNull();
-    step("b", AT_DOOR, null); // el cambio de sala olvida las teclas un instante
+    step("b", AT_DOOR, null); // changing room forgets the keys for an instant
     expect(step("b", AT_DOOR, UP)).toBeNull();
     step("b", [0, 0, 0], DOWN);
     expect(step("b", AT_DOOR, UP)).toBe("north");
@@ -93,7 +93,7 @@ describe("stepInsideWalkable", () => {
   const step = (position: GameVec2, move: GameVec2, clearance?: GameVec2, shape = outline) =>
     stepInsideWalkable(position, move, { outline: shape, ...(clearance ? { clearance } : {}) });
 
-  it("deja andar dentro y frena en los cuatro bordes", () => {
+  it("lets them walk inside and stops them at the four edges", () => {
     expect(step([0, 0], [0.1, 0.1])).toEqual([0.1, 0.1]);
     expect(step([4.3, 0], [0.1, 0])).toEqual([0, 0]);
     expect(step([-4.3, 0], [-0.1, 0])).toEqual([0, 0]);
@@ -101,7 +101,7 @@ describe("stepInsideWalkable", () => {
     expect(step([0, 4.7], [0, 0.1])).toEqual([0, 0]);
   });
 
-  it("se desliza por un borde recto y por uno en diagonal", () => {
+  it("slides along a straight edge and along a diagonal one", () => {
     expect(step([4.3, 0], [0.1, 0.1])).toEqual([0, 0.1]);
     const slope: GameVec2[] = [[-5, -5], [5, 5], [-5, 5]];
     const [x, z] = step([-0.05, 0], [0.1, 0], [0, 0], slope);
@@ -109,25 +109,25 @@ describe("stepInsideWalkable", () => {
     expect(z).toBeGreaterThan(0);
   });
 
-  it("dobla una esquina que le corta el paso por poco, no una lejana", () => {
+  it("turns a corner that is barely in the way, not a distant one", () => {
     const corner: GameVec2[] = [[-5, -5], [0, -5], [0, 0], [5, 0], [5, 5], [-5, 5]];
     expect(step([-0.1, -0.5], [0.1, 0], [0, 0], corner)).toEqual([0, 0.1]);
     expect(step([-0.1, -4.9], [0.1, 0], [0, 0], corner)).toEqual([0, 0]);
   });
 
-  it("con el joystick torcido hacia la pared baja el escalón y sigue, sin quedarse clavado", () => {
+  it("with the joystick slanted towards the wall it goes down the step and on, without getting stuck", () => {
     const stairs: GameVec2[] = [[-5, 3], [0, 3], [0, 0], [5, 0], [5, 8], [-5, 8]];
     let at: GameVec2 = [2, 0.05];
     for (let i = 0; i < 120; i++) { const [x, z] = step(at, [-0.1, -0.15], [0, 0], stairs); at = [at[0] + x, at[1] + z]; }
     expect(at[0]).toBeLessThan(-3);
   });
 
-  it("fuera del suelo deja volver, no alejarse", () => {
+  it("off the floor it lets them come back, not go away", () => {
     expect(step([7, 0], [-0.1, 0])).toEqual([-0.1, 0]);
     expect(step([7, 0], [0.1, 0])).toEqual([0, 0]);
   });
 
-  it("con menos separación se entra por un paso estrecho", () => {
+  it("with less clearance they go through a narrow passage", () => {
     const neck: GameVec2[] = [[-5, 0], [-0.4, 0], [-0.4, -3], [0.4, -3], [0.4, 0], [5, 0], [5, 5], [-5, 5]];
     expect(step([0, 0.3], [0, -0.1], undefined, neck)).toEqual([0, 0]);
     expect(step([0, 0.3], [0, -0.1], [0.1, 0.1], neck)).toEqual([0, -0.1]);

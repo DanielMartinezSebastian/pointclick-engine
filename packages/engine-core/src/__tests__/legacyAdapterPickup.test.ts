@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { legacyRuntimeEventToGameEvent } from "../game/events/legacyAdapter";
 
-describe("legacyRuntimeEventToGameEvent: recogida", () => {
-  it("onDrop pickup-success se emite como item:pickedUp", () => {
+describe("legacyRuntimeEventToGameEvent: picking up", () => {
+  it("onDrop pickup-success is emitted as item:pickedUp", () => {
     const ge = legacyRuntimeEventToGameEvent({
       type: "onDrop",
       outcome: "pickup-success",
@@ -21,7 +21,7 @@ describe("legacyRuntimeEventToGameEvent: recogida", () => {
     "on-player",
     "pickup-blocked",
     "item-interact",
-  ])("onDrop %s sigue siendo item:dropped", (outcome) => {
+  ])("onDrop %s is still item:dropped", (outcome) => {
     const ge = legacyRuntimeEventToGameEvent({
       type: "onDrop",
       outcome,

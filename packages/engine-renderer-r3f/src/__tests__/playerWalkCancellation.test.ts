@@ -18,11 +18,11 @@ import { usePlayerWalkAnimation } from "../hooks/usePlayerWalkAnimation";
 
 const walk: PlayerWalkingState = { pathPoints: [[0, -1.35, 0], [1, -1.35, 0]], targetPosition: [1, -1.35, 0], isActive: true, progress: 0 };
 beforeEach(() => { vi.clearAllMocks(); harness.live.playerWalkingState = walk; harness.live.playerPosition = [0, -1.35, 0]; });
-describe("paseo durante una carga de texturas", () => {
-  it("no completa ni teletransporta el paseo antiguo si el core ya lo canceló", () => {
+describe("a walk while textures load", () => {
+  it("neither completes nor teleports the old walk if the core has already cancelled it", () => {
     const complete = vi.fn();
     usePlayerWalkAnimation(harness.live.playerPosition, walk, undefined, complete);
-    // El componente todavía conserva sus props y efectos antiguos, pero el cambio de sala ya ocurrió.
+    // The component still has its old props and effects, but the change of room has already happened.
     harness.live.playerWalkingState = null;
     harness.live.playerPosition = [10, -1.35, 30];
     harness.frame!({}, 10);
@@ -30,7 +30,7 @@ describe("paseo durante una carga de texturas", () => {
     expect(harness.live.updateWalkProgress).not.toHaveBeenCalled();
     expect(harness.live.setPlayerWalkingState).not.toHaveBeenCalled();
   });
-  it("sigue completando los paseos activos", () => {
+  it("still completes active walks", () => {
     const complete = vi.fn();
     usePlayerWalkAnimation(harness.live.playerPosition, walk, undefined, complete);
     harness.frame!({}, 10);

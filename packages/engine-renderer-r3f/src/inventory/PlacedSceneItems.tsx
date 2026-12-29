@@ -29,13 +29,13 @@ function PlacedSceneItemMesh({
   canPickup: boolean;
   lightingQuality?: LightingQuality;
 }) {
-  // Con luz en la escena, el item se tiñe con la luz que llega a su posicion.
+  // With light in the scene, the item is tinted by the light that reaches its position.
   const spriteRef = useRef<Sprite | null>(null);
   const [ix, iy, iz] = item.worldPosition;
   const getPoint = useCallback((): GameVec3 => [ix, iy, iz], [ix, iy, iz]);
   useSpriteLightTint(spriteRef, getPoint, lightingQuality, undefined, "items", item.receivesLight !== false);
   useSpriteFocusBlur(spriteRef);
-  // Con planos ordenados por los pies, el item se pinta en el orden de su z.
+  // With planes sorted by the feet, the item is painted in the order of its z.
   useFrame(() => {
     if (spriteRef.current) spriteRef.current.renderOrder = actorRenderOrder(useSceneStore.getState().scene, iz);
   });
@@ -67,7 +67,7 @@ function PlacedSceneItemMesh({
       },
       undefined,
       () => {
-        // Silenciar errores de carga para no romper la interacción del juego.
+        // Loading errors are silenced so as not to break the interaction of the game.
       },
     );
 
@@ -81,7 +81,7 @@ function PlacedSceneItemMesh({
 
   return (
     <Solid position={item.worldPosition} boxes={boxes}>
-      {/* Un item de un plano sigue a su imagen: sprite y caja de clic se desplazan con el. */}
+      {/* An item of a plane follows its image: sprite and click box shift with it. */}
       <PlaneAnchor plane={item.plane}>
       <mesh
         onPointerDown={(event) => {
@@ -118,7 +118,7 @@ export function PlacedSceneItems({
   onPickup: (item: PlacedSceneItem) => void;
   onInteract?: (item: PlacedSceneItem) => void;
   canPickup: boolean;
-  /** Cuantas luces de la escena tiñen los items (solo con `lighting`). */
+  /** How many lights of the scene tint the items (only with `lighting`). */
   lightingQuality?: LightingQuality;
 }) {
   return (

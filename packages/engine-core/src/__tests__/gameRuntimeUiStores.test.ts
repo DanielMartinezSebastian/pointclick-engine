@@ -37,14 +37,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("scene:set / transition:activate con spawn", () => {
-  it("scene:set sin spawnPosition usa el playerSpawn de la escena", () => {
+describe("scene:set / transition:activate with spawn", () => {
+  it("scene:set without spawnPosition uses the playerSpawn of the scene", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a")] });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
     expect(getGameState().playerPosition).toEqual([1, 0, 1]);
   });
 
-  it("scene:set con spawnPosition coloca al jugador ahí", () => {
+  it("scene:set with spawnPosition places the player there", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a")] });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-a", spawnPosition: [3, 0, -2] });
     expect(getGameState().playerPosition).toEqual([3, 0, -2]);
@@ -66,7 +66,7 @@ describe("scene:set / transition:activate con spawn", () => {
     makeScene("ui-to", { playerSpawn: [9, 0, 9] }),
   ];
 
-  it("transition:activate con spawnPosition lo usa", () => {
+  it("transition:activate with spawnPosition uses it", () => {
     rt = createGameRuntime({ scenes: withTransition([2, 0, 4]) });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-from" });
     rt.executeCommand({ type: "transition:activate", transitionId: "ui-go" });
@@ -74,7 +74,7 @@ describe("scene:set / transition:activate con spawn", () => {
     expect(getGameState().playerPosition).toEqual([2, 0, 4]);
   });
 
-  it("transition:activate sin spawnPosition usa el playerSpawn destino", () => {
+  it("transition:activate without spawnPosition uses the playerSpawn of the destination", () => {
     rt = createGameRuntime({ scenes: withTransition() });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-from" });
     rt.executeCommand({ type: "transition:activate", transitionId: "ui-go" });
@@ -82,21 +82,21 @@ describe("scene:set / transition:activate con spawn", () => {
   });
 });
 
-describe("dialog sin adapter (store del core)", () => {
-  it("dialog:trigger escribe en el store del core", () => {
+describe("dialog without an adapter (store of the core)", () => {
+  it("dialog:trigger writes to the store of the core", () => {
     rt = createGameRuntime({ rules: [{ key: "ui.d", phrases: ["hola"] }] });
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "ui.d" });
     expect(getDialogState()).toMatchObject({ text: "hola", key: "ui.d", visible: true });
   });
 
-  it("dialog:dismiss oculta el diálogo", () => {
+  it("dialog:dismiss hides the line", () => {
     rt = createGameRuntime();
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "ui.x" });
     rt.executeCommand({ type: "dialog:dismiss" });
     expect(getDialogState().visible).toBe(false);
   });
 
-  it("triggerCount incrementa en cada disparo y no en dismiss", () => {
+  it("triggerCount goes up on every trigger and not on dismiss", () => {
     rt = createGameRuntime();
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "a" });
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "a" });
@@ -105,7 +105,7 @@ describe("dialog sin adapter (store del core)", () => {
     expect(getDialogState().triggerCount).toBe(2);
   });
 
-  it("con dialogAdapter el store del core no se toca", () => {
+  it("with dialogAdapter the store of the core is not touched", () => {
     const adapter = { show: vi.fn(), hide: vi.fn() };
     rt = createGameRuntime({ dialogAdapter: adapter });
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "k" });
@@ -115,7 +115,7 @@ describe("dialog sin adapter (store del core)", () => {
     expect(getDialogState()).toMatchObject({ visible: false, triggerCount: 0, text: "" });
   });
 
-  it("cambiar de escena cierra el bocadillo abierto y emite dialog:dismissed", () => {
+  it("changing scene closes the open bubble and emits dialog:dismissed", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
     const dismissed = vi.fn();
@@ -126,7 +126,7 @@ describe("dialog sin adapter (store del core)", () => {
     expect(dismissed).toHaveBeenCalledWith(expect.objectContaining({ dialogKey: "npc.line" }));
   });
 
-  it("cambiar de escena tambien cierra un bocadillo mostrado directamente en el store", () => {
+  it("changing scene also closes a bubble shown directly in the store", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
     useDialogStore.getState().show("mirar");
@@ -134,7 +134,7 @@ describe("dialog sin adapter (store del core)", () => {
     expect(getDialogState().visible).toBe(false);
   });
 
-  it("sin bocadillo abierto, cambiar de escena no emite dialog:dismissed", () => {
+  it("without an open bubble, changing scene does not emit dialog:dismissed", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
     const dismissed = vi.fn();
     rt.on("dialog:dismissed", dismissed);
@@ -143,14 +143,14 @@ describe("dialog sin adapter (store del core)", () => {
     expect(dismissed).not.toHaveBeenCalled();
   });
 
-  it("show del store conserva forma de la demo (key opcional)", () => {
+  it("show of the store keeps its shape (key is optional)", () => {
     useDialogStore.getState().show("t");
     expect(getDialogState()).toMatchObject({ text: "t", key: undefined, visible: true, triggerCount: 1 });
   });
 });
 
-describe("inventory sin adapter (store del core)", () => {
-  it("inventory:toggle alterna el store", () => {
+describe("inventory without an adapter (store of the core)", () => {
+  it("inventory:toggle toggles the store", () => {
     rt = createGameRuntime();
     rt.executeCommand({ type: "inventory:toggle" });
     expect(getInventoryUiState().isOpen).toBe(true);
@@ -158,7 +158,7 @@ describe("inventory sin adapter (store del core)", () => {
     expect(getInventoryUiState().isOpen).toBe(false);
   });
 
-  it("con inventoryAdapter el store del core no se toca", () => {
+  it("with inventoryAdapter the store of the core is not touched", () => {
     const adapter = { toggle: vi.fn(), isOpen: () => false };
     rt = createGameRuntime({ inventoryAdapter: adapter });
     rt.executeCommand({ type: "inventory:toggle" });
@@ -166,7 +166,7 @@ describe("inventory sin adapter (store del core)", () => {
     expect(getInventoryUiState().isOpen).toBe(false);
   });
 
-  it("open/close del store funcionan", () => {
+  it("open/close of the store work", () => {
     getInventoryUiState().open();
     expect(getInventoryUiState().isOpen).toBe(true);
     getInventoryUiState().close();

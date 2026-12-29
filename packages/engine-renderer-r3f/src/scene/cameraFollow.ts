@@ -11,14 +11,14 @@ import { scoped, planeEmittedLights, planeParallaxShift, visiblePlanes } from "@
 
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 
-/** Vector "arriba" de la camara fija, en mundo (la camara esta inclinada `CAMERA_ROTATION`). */
+/** "Up" vector of the fixed camera, in the world (the camera is tilted by `CAMERA_ROTATION`). */
 export const CAMERA_UP: GameVec3 = (() => {
   const v = new Vector3(0, 1, 0).applyEuler(new Euler(...CAMERA_ROTATION));
   return [v.x, v.y, v.z];
 })();
 
-// Desplazamiento de la camara de este frame respecto a `CAMERA_POSITION`, en unidades de la vista
-// (derecha, arriba). Lo escribe el controlador de camara y lo leen los planos y lo que va en ellos.
+// How far the camera of this frame is from `CAMERA_POSITION`, in units of the view (right, up). The camera controller writes it, and the planes and
+// whatever goes in them read it.
 const followOffset = scoped<GameVec2>(() => [0, 0]);
 
 export function getCameraFollowOffset(): GameVec2 {
@@ -29,12 +29,12 @@ export function setCameraFollowOffset(offset: GameVec2): void {
   followOffset.set(offset);
 }
 
-/** Un desplazamiento en la vista (derecha, arriba) llevado a mundo. Puro. */
+/** An offset in the view (right, up) taken to the world. Pure. */
 export function viewToWorld(shift: GameVec2): GameVec3 {
   return [shift[0], CAMERA_UP[1] * shift[1], CAMERA_UP[2] * shift[1]];
 }
 
-/** Donde esta `point` en la vista respecto a la camara en reposo (derecha desde `centerX`, arriba). Puro. */
+/** Where `point` is in the view relative to the camera at rest (right from `centerX`, up). Pure. */
 export function worldToView(point: GameVec3, centerX: number): GameVec2 {
   const up =
     (point[0] - CAMERA_POSITION[0]) * CAMERA_UP[0] +
@@ -44,9 +44,8 @@ export function worldToView(point: GameVec3, centerX: number): GameVec2 {
 }
 
 /**
- * Desplazamiento en mundo de lo que pertenece al plano `planeId` (hotspots, zonas, items), con la
- * camara desplazada `offset`: el `planeParallaxShift` de su `depth` llevado a mundo. Sin plano (o
- * si no existe), [0, 0, 0]. Puro.
+ * World offset of whatever belongs to the plane `planeId` (hotspots, zones, items), with the camera shifted by `offset`: the `planeParallaxShift` of
+ * its `depth`, taken to the world. Without a plane (or if it does not exist), [0, 0, 0]. Pure.
  */
 export function planeWorldOffset(
   planes: readonly ScenePlane[] | undefined,
@@ -59,21 +58,20 @@ export function planeWorldOffset(
   return viewToWorld(planeParallaxShift(plane.depth, offset));
 }
 
-/** Dirección de la mirada de la cámara fija, en mundo. */
+/** Direction the fixed camera looks in, in the world. */
 const CAMERA_DIR: GameVec3 = (() => {
   const v = new Vector3(0, 0, -1).applyEuler(new Euler(...CAMERA_ROTATION));
   return [v.x, v.y, v.z];
 })();
-/** Distancia del plano del fondo a la cámara (`SceneBackgroundPlane`). */
+/** Distance from the plane of the background to the camera (`SceneBackgroundPlane`). */
 const BACKGROUND_DISTANCE = 10;
-/** Ancho y alto del fondo en mundo (1920×1080 a `WORLD_VIEW_HEIGHT`). */
+/** World width and height of the background (1920×1080 at `WORLD_VIEW_HEIGHT`). */
 const BACKGROUND_SIZE: GameVec2 = [WORLD_VIEW_HEIGHT * (16 / 9), WORLD_VIEW_HEIGHT];
 
 /**
- * Punto del mundo que se ve en el punto normalizado `point` de un plano (origen arriba a la
- * izquierda), a la profundidad del plano (`baseZ`, o el fondo del suelo `ground.minZ`), con el
- * desplazamiento de parallax del plano. Lo que se pinte o ilumine en ese punto del plano cae
- * ahí: es el `mapToWorld` de `planeEmittedLights`. Puro.
+ * The point of the world seen at the normalised point `point` of a plane (origin at the top left), at the depth of the plane (`baseZ`, or the back of
+ * the floor `ground.minZ`), with the parallax offset of the plane. Whatever is painted or lit at that point of the plane falls there: it is the
+ * `mapToWorld` of `planeEmittedLights`. Pure.
  */
 export function planePointToWorld(
   plane: ScenePlane,
@@ -82,7 +80,7 @@ export function planePointToWorld(
   offset: GameVec2,
 ): GameVec3 {
   const centerX = (ground.minX + ground.maxX) / 2;
-  // `point` va en coordenadas de la imagen del plano: `rect` la sitúa en el encuadre.
+  // `point` is in coordinates of the image of the plane: `rect` places it in the frame.
   const [rx, ry, rw, rh] = plane.rect ?? [0, 0, 1, 1];
   const right = (rx + point[0] * rw - 0.5) * BACKGROUND_SIZE[0];
   const up = (0.5 - (ry + point[1] * rh)) * BACKGROUND_SIZE[1];
@@ -91,15 +89,15 @@ export function planePointToWorld(
     CAMERA_POSITION[1] + CAMERA_DIR[1] * BACKGROUND_DISTANCE + CAMERA_UP[1] * up,
     CAMERA_POSITION[2] + CAMERA_DIR[2] * BACKGROUND_DISTANCE + CAMERA_UP[2] * up,
   ];
-  // Mismo punto de la pantalla (cámara ortográfica) a la profundidad del plano.
+  // The same point of the screen (orthographic camera) at the depth of the plane.
   const t = ((plane.baseZ ?? ground.minZ) - p0[2]) / CAMERA_DIR[2];
   const shift = viewToWorld(planeParallaxShift(plane.depth, offset));
   return [p0[0] + CAMERA_DIR[0] * t + shift[0], p0[1] + CAMERA_DIR[1] * t + shift[1], p0[2] + CAMERA_DIR[2] * t + shift[2]];
 }
 
 /**
- * Luces que emiten los planos vivos visibles de la escena en `timeMs` (`planeEmittedLights`), en
- * mundo y con el desplazamiento de su plano. Sin planos vivos, `[]`. Puro.
+ * Lights that the visible living planes of the scene emit at `timeMs` (`planeEmittedLights`), in the world and with the offset of their plane.
+ * Without living planes, `[]`. Pure.
  */
 export function sceneEmittedLights(
   scene: Pick<GameScene, "planes" | "ground">,
@@ -113,20 +111,19 @@ export function sceneEmittedLights(
     .flatMap((plane) => planeEmittedLights(plane, timeMs, (p) => planePointToWorld(plane, p, scene.ground, offset)));
 }
 
-/** Orden de pintado de un actor (jugador, NPC, item) con los pies en `z`: su z si la escena ordena por los pies. */
+/** Painting order of an actor (player, NPC, item) with its feet at `z`: its z if the scene sorts by the feet. */
 export function actorRenderOrder(scene: Pick<GameScene, "planes" | "sprites">, z: number): number {
   return scene.planes?.some((p) => p.baseZ !== undefined) || scene.sprites?.some((s) => s.baseZ !== undefined) ? z : 0;
 }
 
-/** Orden de pintado justo encima del fondo (-100) para los planos de detras sin `baseZ`. */
+/** Painting order right above the background (-100) for the planes behind without `baseZ`. */
 const BEHIND_ORDER = -99.6;
-/** Orden de pintado de los planos de delante sin `baseZ`: sobre todo salvo los bocadillos (20000). */
+/** Painting order of the planes in front without `baseZ`: above everything except the bubbles (20000). */
 const FRONT_ORDER = 10000;
 
 /**
- * Orden de pintado de un plano (indice `index` en la escena), en el mismo eje que
- * `actorRenderOrder`: con `baseZ`, un poco antes que un actor en esa z (el actor en la linea
- * queda delante); sin el, justo encima del fondo o encima de todo. Puro.
+ * Painting order of a plane (index `index` in the scene), on the same axis as `actorRenderOrder`: with `baseZ`, a little before an actor at that z
+ * (the actor on the line stays in front); without it, right above the background or above everything. Pure.
  */
 export function planeRenderOrder(plane: ScenePlane, index: number): number {
   if (plane.baseZ !== undefined) return plane.baseZ - 0.001;

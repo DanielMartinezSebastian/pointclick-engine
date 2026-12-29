@@ -1,12 +1,12 @@
 import { scoped } from "@pointclick-engine/engine-core/advanced";
 import type { SceneLight } from "@pointclick-engine/engine-core";
 
-// Luces que el host mueve en cada fotograma (ADR-0022): los faros de un coche en una cinemática. Se suman a las de
-// la escena y a la del jugador en `lightsForFrame`, así que iluminan el fondo, los planos y los sprites, y los
-// planos con sombra las tapan, como a cualquier otra. Van en coordenadas de la escena.
+// Lights the host moves on every frame (ADR-0022): the headlights of a car in a cinematic. They join those of the scene and the player's in
+// `lightsForFrame`, so they light the background, the planes and the sprites, and the planes with shadows cover them like any other. In coordinates
+// of the scene.
 const runtimeLights = scoped<readonly SceneLight[]>(() => []);
 
-/** Sustituye las luces del host (lista vacía para quitarlas). Llamar con un array nuevo cuando cambien. */
+/** Replaces the host's lights (an empty list removes them). Call it with a new array when they change. */
 export function setRuntimeLights(lights: readonly SceneLight[]): void {
   runtimeLights.set(lights);
 }

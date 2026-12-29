@@ -21,7 +21,7 @@ vi.mock("../viewport/GameViewportView", () => ({
 import { GameViewport } from "../viewport/GameViewport";
 
 describe("GameViewport", () => {
-  it("pasa debug y onRuntimeEvent al controlador y la vista recibe el controlador", () => {
+  it("passes debug and onRuntimeEvent to the controller, and the view gets the controller", () => {
     const onRuntimeEvent = () => {};
     renderToString(createElement(GameViewport, { debug: true, onRuntimeEvent }));
 
@@ -36,7 +36,7 @@ describe("GameViewport", () => {
     expect(viewProps.debug).toBe(true);
   });
 
-  it("sin props funciona con los valores por defecto", () => {
+  it("without props it works with the defaults", () => {
     controllerSpy.mockClear();
     viewSpy.mockClear();
     renderToString(createElement(GameViewport, {}));

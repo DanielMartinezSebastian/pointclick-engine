@@ -42,8 +42,8 @@ import { PLACEHOLDER_CHARACTER } from "../sprite/placeholder";
 import { useScenePreloader, type SceneAhead } from "./useScenePreloader";
 
 /**
- * Props de editor / depuracion / entrada que el host pasa a `GameTouchSpriteRuntime`.
- * Las que controla el viewport (personaje, bocadillo, eventos) no se pueden sobrescribir.
+ * Editor / debug / input props that the host passes to `GameTouchSpriteRuntime`. Those the viewport controls (character, bubble, events) cannot be
+ * overridden.
  */
 export type GameViewportSpriteRuntimeProps = Partial<
   Omit<
@@ -64,107 +64,101 @@ export type GameViewportSpriteRuntimeProps = Partial<
 >;
 
 export type GameViewportViewProps = {
-  /** Resultado de `useGameViewportController`. */
+  /** Result of `useGameViewportController`. */
   controller: GameViewportController;
-  /** Definicion del personaje. Por defecto, una figura provisional que no necesita archivos. */
+  /** Definition of the character. By default, a placeholder figure that needs no files. */
   character?: CharacterDefinition;
-  /** Personajes de los NPCs de la escena por `characterId` (ver `GameSceneNpc`). */
+  /** Characters of the NPCs of the scene by `characterId` (see `GameSceneNpc`). */
   characters?: Record<string, CharacterDefinition>;
-  /** Otros aspectos que puede tomar el jugador en cada escena, para tenerlos listos (ver `useScenePreloader`). */
+  /** Other looks the player can take in each scene, to have them ready (see `useScenePreloader`). */
   playerVariants?: Record<string, readonly CharacterDefinition[]>;
-  /** Salas y sonidos que conviene adelantar desde cada escena y que no están escritos en ella (ver `useScenePreloader`). */
+  /** Rooms and sounds worth loading ahead from each scene that are not written in it (see `useScenePreloader`). */
   sceneAhead?: (sceneId: string) => SceneAhead;
-  /** Depuracion del sprite y de las zonas de transicion. Por defecto, la del controlador. */
+  /** Debugging of the sprite and the exits. The controller's by default. */
   debug?: boolean;
   /**
-   * Con `"fixed"` (por defecto) se montan los controladores de camara fija; con cualquier
-   * otro valor (p. ej. `"free"`) no, y el host aporta la suya por `canvasChildren`.
+   * With `"fixed"` (the default) the controllers of the fixed camera are mounted; with any other value (`"free"`, for example) they are not, and the
+   * host brings its own through `canvasChildren`.
    */
   cameraMode?: "fixed" | (string & {});
   /**
-   * Una cámara propia en lugar de la fija del motor (por ejemplo, `<PerspectiveCamera makeDefault>` de drei, quieta o
-   * que siga a alguien): para escenas con volumen, sin fondo pintado (`background: ""`). El decorado va en `children`.
+   * A camera of your own instead of the engine's fixed one (drei's `<PerspectiveCamera makeDefault>`, for example, still or following someone): for
+   * scenes with volume, without a painted background (`background: ""`). The set goes in `children`.
    */
   camera?: ReactNode;
-  /** Sombras de three para las mallas de una escena con volumen (`castShadow`, `receiveShadow`). Por defecto no. */
+  /** Three's shadows for the meshes of a scene with volume (`castShadow`, `receiveShadow`). Off by default. */
   shadows?: boolean;
-  /** Props de editor/depuracion/entrada para `GameTouchSpriteRuntime`. */
+  /** Editor/debug/input props for `GameTouchSpriteRuntime`. */
   spriteRuntimeProps?: GameViewportSpriteRuntimeProps;
-  /**
-   * Condicion extra del host para recoger items. Se suma a las genericas
-   * (inventario cerrado y sin bocadillo visible). Por defecto `true`.
-   */
+  /** An extra condition of the host for picking items up. It joins the generic ones (inventory closed and no visible bubble). `true` by default. */
   canPickupItems?: boolean;
-  /** Contenido extra del Canvas fuera de la física (p. ej. una camara libre). */
+  /** Extra content of the Canvas, outside the physics (a free camera, for example). */
   canvasChildren?: ReactNode;
-  /** Contenido extra DENTRO de la física: puertas y otros sólidos (`usePhysics`), objetos 3D, cuerpos de Rapier. */
+  /** Extra content INSIDE the physics: doors and other solids (`usePhysics`), 3D objects, Rapier bodies. */
   children?: ReactNode;
-  /** HTML por encima del canvas y por debajo de la cortina de fundido. */
+  /** HTML over the canvas and under the curtain. */
   overlay?: ReactNode;
-  /** Se llama una vez cuando los assets del personaje han resuelto. */
+  /** Called once, when the assets of the character have loaded. */
   onSceneReady?: () => void;
-  /** Se llama cada vez que termina de cargar la imagen del fondo activo. */
+  /** Called every time the image of the active background finishes loading. */
   onBackgroundReady?: () => void;
   /**
-   * Jugar sin ratón: cada cosa que se puede tocar tiene su botón (Tab e Intro), y un lector de pantalla lee los nombres y lo que se dice.
-   * No cambia nada para el ratón ni el dedo. Por defecto no.
+   * Playing without a mouse: each thing that can be touched has its button (Tab and Enter), and a screen reader reads the names and whatever is said.
+   * Nothing changes for the mouse or the finger. Off by default.
    */
   accessible?: boolean;
-  /** Enseña el nombre de todo lo que se puede tocar, para una tecla o un botón del juego. */
+  /** Shows the name of everything that can be touched, for a key or a button of the game. */
   revealHotspots?: boolean;
   /**
-   * Tamaño de la letra del juego, para quien la necesita mayor: 1 (por defecto), 1.5… Cambia el bocadillo, los verbos, las respuestas y
-   * los nombres; el `overlay` la hereda si mide en `em`. Un bocadillo propio la lee con `useTextScale`.
+   * Size of the game's text, for whoever needs it bigger: 1 (the default), 1.5… It changes the bubble, the verbs, the answers and the names; the
+   * `overlay` inherits it if it measures in `em`. A bubble of your own reads it with `useTextScale`.
    */
   textScale?: number;
-  /** Menu de verbos de los hotspots con varios verbos. Por defecto, `VerbMenu` del paquete. */
+  /** Verb menu of the hotspots with several verbs. The package's `VerbMenu` by default. */
   verbMenu?: ComponentType<VerbMenuProps>;
-  /** Clave de i18n de la frase de `hotspot:noAction`. Por defecto, una clave del motor. */
+  /** i18n key of the phrase of `hotspot:noAction`. A key of the engine by default. */
   noActionDialogKey?: string;
-  /** Lista de opciones de las conversaciones. Por defecto, `DialogueChoices` del paquete. */
+  /** List of choices of the conversations. The package's `DialogueChoices` by default. */
   dialogueChoices?: ComponentType<DialogueChoicesProps>;
   /**
-   * Bocadillo del jugador y de los NPCs (contrato en `SpeechBubbleProps`). Por defecto, `SpeechBubble`
-   * del paquete; un juego con otro estilo (texto sobre la cabeza, por ejemplo) da el suyo.
+   * Bubble of the player and the NPCs (its contract is `SpeechBubbleProps`). The package's `SpeechBubble` by default; a game with another style (text
+   * over the head, for example) brings its own.
    */
   speechBubble?: ComponentType<SpeechBubbleProps>;
   /**
-   * Voces de los personajes (`createSpeechVoice`): cada frase dura lo que su grabación, se calla al saltarla y se detiene en la
-   * pausa. El primer toque en el juego las deja sonar donde el navegador lo exige.
+   * The characters' voices (`createSpeechVoice`): each phrase lasts as long as its recording, falls silent when skipped and stops with the pause. The
+   * first touch in the game lets them play where the browser demands it.
    */
   voice?: SpeechVoice | null;
   /**
-   * Calidad de la luz y de los efectos de camara (ADR-0012). Luces: `low` 2, `medium` 4, `high` 8.
-   * En `low`, sin grano ni aberracion cromatica, y el foco por capas a media resolucion. Sin
-   * ella, automatica (`autoLightingQuality`): `low` con un renderer de software o en un
-   * dispositivo tactil con poca memoria, `medium` si no; `?lighting=` en la URL la fuerza. Sin
-   * `lighting` ni `camera.effects` no tiene efecto.
+   * Quality of the light and the camera effects (ADR-0012). At `low`, no grain or chromatic aberration, and the layered focus at half resolution.
+   * Without it, automatic (`autoLightingQuality`): `low` with a software renderer or on a touch device with little memory, `medium` if not;
+   * `?lighting=` in the URL forces it. Without `lighting` or `camera.effects` it has no effect.
    */
   lightingQuality?: LightingQuality;
-  /** Llena la pantalla o el contenedor del host (que debe tener una altura definida). */
+  /** Fills the screen or the host's container (which must have a height). */
   layout?: "fullscreen" | "container";
-  /** `false`: sin jugador (una cinemática que mueve sus propios sprites, ADR-0022). Por defecto sí. */
+  /** `false`: no player (a cinematic that moves its own sprites, ADR-0022). On by default. */
   showPlayer?: boolean;
   /**
-   * Resolución del canvas (píxeles de dispositivo por píxel CSS). Por defecto `[1, 2]`, como R3F. Un juego de pixel
-   * art que se pinta a un tamaño exacto pasa el `devicePixelRatio` real: con el tope de 2, un móvil de 3x lo pintaría
-   * a dos tercios y el escalado descuadraría los píxeles.
+   * Resolution of the canvas (device pixels per CSS pixel). `[1, 2]` by default, like R3F. A pixel art game painted at an exact size passes the real
+   * `devicePixelRatio`: with the limit of 2, a 3x phone would paint it at two thirds, and the scaling would put the pixels out of place.
    */
   dpr?: number | [number, number];
   /**
-   * Con qué anda y choca. Por defecto `planarPhysics`, que no descarga nada; `rapierPhysics` (entrada `/physics`) para
-   * escenas con cuerpos que caen y se empujan. No se cambia con el visor montado.
+   * What it walks and collides with. By default `planarPhysics`, which downloads nothing; `rapierPhysics` (the entry `/physics`) for scenes with
+   * bodies that fall and push each other. It does not change while the viewport is mounted.
    */
   physics?: PhysicsBackend;
-  /** Teclas que pasan la frase, como un clic. Por defecto, espacio y punto; `[]`, ninguna. */
+  /** Keys that skip the phrase, like a click. By default, space and full stop; `[]`, none. */
   skipKeys?: readonly string[];
-  /** Color de la cortina mientras carga una escena. Por defecto, azul casi negro. */
+  /** Colour of the curtain while a scene loads. By default, an almost black blue. */
   curtainColor?: string;
 };
 
 /**
- * Se monta dentro del Suspense del runtime: cuando llega al DOM significa que
- * useLoader ha resuelto todos los assets del personaje. Llama onReady una sola vez.
+ * It is mounted inside the Suspense of the runtime: once it reaches the DOM, useLoader has resolved every asset of the character. It calls onReady
+ * only once.
  */
 function SceneReadyReporter({ onReady }: { onReady: () => void }) {
   const onReadyRef = useRef(onReady);
@@ -175,7 +169,7 @@ function SceneReadyReporter({ onReady }: { onReady: () => void }) {
 const noop = () => {};
 const SKIP_KEYS: readonly string[] = [" ", "."];
 
-/** Vista presentacional del juego: Canvas, escena, personaje, items y cortina de fundido. */
+/** The view of the game: Canvas, scene, character, items and curtain. */
 export function GameViewportView({
   controller,
   character: hostCharacter = PLACEHOLDER_CHARACTER,
@@ -209,11 +203,11 @@ export function GameViewportView({
   curtainColor = "#070d1f",
   skipKeys = SKIP_KEYS,
 }: GameViewportViewProps) {
-  // Calidad automatica (20.11) hasta que el host la fije: se decide al crear el contexto WebGL.
+  // Automatic quality until the host sets it: decided when the WebGL context is created.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
   const lightingQuality = hostQuality ?? autoQuality;
   const paused = usePauseStore((s) => s.paused);
-  // Con varios personajes jugables, el que se maneja (`act.playAs`).
+  // With several playable characters, the one being played (`act.playAs`).
   const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
   const hotspotElements = useRef(new Map<string, HTMLElement>()), inputLocked = useInputLockStore((s) => s.inputLocked), talking = useDialogueStore((s) => s.activeDialogueId !== null);
   const {
@@ -249,7 +243,7 @@ export function GameViewportView({
     clearDrag,
   } = controller;
 
-  // Precarga: la escena actual entera antes de levantar la cortina y, en segundo plano, las vecinas.
+  // Loading ahead: the whole current scene before the curtain goes up and, in the background, its neighbours.
   useScenePreloader({ characters, player: character, playerVariants, sceneAhead, resolveScene, onReady: handleSceneAssetsReady });
 
   const backgroundReady = useCallback(() => {
@@ -257,9 +251,9 @@ export function GameViewportView({
     onBackgroundReady?.();
   }, [handleBackgroundReady, onBackgroundReady]);
 
-  // Hotspots (y NPCs proyectados): click, menu de verbos y suelta de items.
+  // Hotspots (NPCs too): click, verb menu and dropping items.
   const hotspotUi = useHotspotInteractions({ showSpeechBubble, clearDrag, noActionDialogKey });
-  // La suelta sobre un hotspot no debe disparar ademas el "miss" global de las dianas.
+  // Dropping on a hotspot must not also fire the global "miss" of the drop targets.
   const hotspotDropRef = useRef(false);
   const handleHotspotDrop = useCallback(
     (hotspot: Parameters<typeof hotspotUi.dropItem>[0], itemId: string) => {
@@ -280,13 +274,13 @@ export function GameViewportView({
     ? { stack: draggedStack.stack, fromSlotIndex: draggedStack.fromSlotIndex }
     : null;
 
-  // Si habla un NPC visible, el bocadillo (y el gesto de hablar) es suyo y no del jugador.
+  // If a visible NPC is speaking, the bubble (and the talking pose) is theirs and not the player's.
   const visibleNpcs = useVisibleNpcs();
   const speakingNpcId = resolveSpeakingNpcId(visibleNpcs, speechSpeaker, speechVisible);
   const speechCharsPerSecond = spriteRuntimeProps?.speechCharsPerSecond ?? 28;
 
-  // Con un bocadillo abierto, un click o un toque en el juego lo salta (completa la linea o
-  // la cierra) y no llega a la escena: ni anda ni activa nada. Se traga el gesto entero.
+  // With an open bubble, a click or a tap in the game skips it (it completes the line or closes it) and does not reach the scene: nobody walks and
+  // nothing is set off. It takes the whole gesture.
   const swallowGestureRef = useRef(false);
   const voiceRef = useRef(voice), unlockedRef = useRef<SpeechVoice | null>(null);
   voiceRef.current = voice;
@@ -297,7 +291,7 @@ export function GameViewportView({
     useInventoryUiStore.getState().close();
     if (voiceRef.current && unlockedRef.current !== voiceRef.current) { unlockedRef.current = voiceRef.current; voiceRef.current.player.unlock(); }
     swallowGestureRef.current = skipSpeech();
-    // Un dedo no acierta en algo pequeño: tocar cerca es tocarlo. Justo encima, sigue el camino de siempre.
+    // A finger misses small things: touching close by is touching them. Right on top, it goes the usual way.
     if (!swallowGestureRef.current && e.pointerType === "touch" && e.isPrimary && !draggingRef.current) {
       const near = findHotspot.current?.(e.clientX, e.clientY);
       if (near && (near.x !== e.clientX || near.y !== e.clientY)) { swallowGestureRef.current = true; activateRef.current(near.hotspot, { x: near.x, y: near.y }); }
@@ -315,7 +309,7 @@ export function GameViewportView({
 
   const scope = useGameScope(), rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => claimEvents(rootRef.current!, scope), [scope]);
-  // Con respuestas a la vista, esas teclas eligen (`useChoiceKeys`).
+  // With answers in sight, those keys pick one (`useChoiceKeys`).
   const skipKeysRef = useRef(skipKeys);
   skipKeysRef.current = dialogueChoicesVisible ? [] : skipKeys;
   useEffect(() => {
@@ -323,7 +317,7 @@ export function GameViewportView({
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !skipKeysRef.current.includes(e.key) || getPauseState().paused || !hasKeyboard(scope)) return;
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (!hasSpeechSkip()) return;
-      // La tecla mantenida no se come la charla entera, ni pulsa el botón que tenga el foco.
+      // A key held down does not run through the whole talk, or press the focused button.
       e.preventDefault();
       if (!e.repeat) skipSpeech();
     };
@@ -338,10 +332,10 @@ export function GameViewportView({
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
         shadows={shadows}
-        // En pausa no corre ningún fotograma: ni física, ni paseos, ni animaciones. Queda pintado el último.
+        // While paused no frame runs: no physics, no walks, no animations. The last one stays painted.
         frameloop={paused ? "never" : "always"}
-        // Tamaño por offsetWidth/Height: dentro de un contenedor escalado con CSS (el zoom del editor de escenas)
-        // el canvas mide lo que mide su caja, no lo que ocupa en pantalla tras la escala.
+        // Size by offsetWidth/Height: inside a container scaled with CSS (the zoom of the scene editor) the canvas measures what its box does, not
+        // what it takes on the screen after scaling.
         resize={{ offsetSize: true }}
         onPointerDownCapture={handleCanvasPointerDown}
         onPointerUpCapture={handleCanvasPointerUp}
@@ -365,8 +359,10 @@ export function GameViewportView({
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 1, background: "transparent", display: "block" }}
       >
         <GameContext.Provider value={scope}>
-        {/* Ortografica: el plano cercano negativo no cambia la imagen, pero deja ver al jugador
-            por delante de la camara (z > 25) hasta el borde inferior de la vista. */}
+        {/*
+         * Orthographic: a negative near plane does not change the picture, but it lets the player be seen in front of the camera (z > 25) down to the
+         * lower edge of the view.
+         */}
         {camera ?? <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />}
         {!camera && cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
         <ambientLight intensity={1.1} color="#8bc2ff" />
@@ -475,8 +471,7 @@ export function GameViewportView({
         <DialogueChoicesComponent choices={dialogue.choices} onChoose={dialogue.choose} />
       )}
 
-      {/* Cortina de transición: siempre en DOM, opacidad 0 en reposo.
-          Se activa/desactiva via ref para evitar el batching de React. */}
+      {/* Curtain: always in the DOM, at opacity 0 at rest. It is switched on and off through a ref to avoid React's batching. */}
       {fadeOverlayRef && <div
         ref={fadeOverlayRef}
         data-curtain=""
@@ -485,8 +480,8 @@ export function GameViewportView({
           inset: 0,
           zIndex: 500,
           background: curtainColor,
-          // Bajada al montar: sube cuando la escena inicial está entera (ver useGameViewportController). React no
-          // vuelve a tocar estos valores; la cortina se maneja después directamente sobre el DOM.
+          // Down on mounting: it goes up when the first scene is complete (see useGameViewportController). React does not touch these values again;
+          // the curtain is then handled directly on the DOM.
           opacity: 1,
           pointerEvents: "all",
         }}

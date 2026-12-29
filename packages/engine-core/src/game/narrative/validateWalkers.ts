@@ -1,7 +1,6 @@
 /**
- * Recorrido generico de guiones y condiciones para el validador. Es el UNICO sitio
- * que conoce la forma de las acciones y condiciones: una accion o condicion nueva
- * solo hay que ensenarsela aqui. Puro: no lee stores ni registros.
+ * Generic walk through scripts and conditions, for the validator. It is the ONLY place that knows the shape of actions and conditions: a new one only
+ * has to be taught here. Pure: it does not read stores or registries.
  */
 
 export const ACTION_KINDS = [
@@ -36,7 +35,7 @@ export const ACTION_KINDS = [
   "uncover",
 ] as const;
 
-/** En el orden en que `evaluateCondition` las reconoce. */
+/** In the order in which `evaluateCondition` recognises them. */
 export const CONDITION_KINDS = [
   "flag",
   "hasItem",
@@ -51,11 +50,11 @@ export const CONDITION_KINDS = [
 type Node = Record<string, unknown>;
 
 export interface WalkVisitor {
-  /** Una accion reconocida (`kind` es su clave distintiva). */
+  /** A recognised action (`kind` is its distinctive key). */
   action?(kind: string, action: Node, where: string): void;
-  /** Una condicion reconocida; `all`/`any`/`not` tambien se avisan, y luego se recorren. */
+  /** A recognised condition; `all`/`any`/`not` are reported too, and then walked through. */
   condition?(kind: string, condition: Node, where: string): void;
-  /** Un elemento que no es una accion/condicion conocida. */
+  /** Something that is not a known action/condition. */
   unknown?(what: "action" | "condition" | "branch", node: unknown, where: string): void;
 }
 
@@ -96,7 +95,7 @@ export function walkScript(script: unknown, where: string, v: WalkVisitor): void
   });
 }
 
-/** `where` apunta a la lista de ramas (p. ej. `verbs.use`); cada rama anade `[i].when` / `[i].do`. */
+/** `where` points to the list of branches (`verbs.use`, for example); each branch adds `[i].when` / `[i].do`. */
 export function walkBranches(branches: unknown, where: string, v: WalkVisitor): void {
   if (branches === undefined) return;
   if (!Array.isArray(branches)) return void v.unknown?.("branch", branches, where);

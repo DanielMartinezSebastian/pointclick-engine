@@ -28,13 +28,12 @@ import { useEffect, useFrame } from "../game";
 import { getCameraFollowOffset } from "./cameraFollow";
 import { getLivingTime } from "./livingClock";
 
-/** Lado del mapa de flujo de una ruta (texels). */
+/** Side of the flow map of a route (texels). */
 const FLOW_MAP_SIZE = 128;
 
 /**
- * Mapa de flujo de una capa viva (como el del prototipo de /lab/magma): por texel, rg = dirección
- * de la ruta más cercana en UV (v hacia arriba) y b = fuerza, 1 en el eje del cauce y 0 a 0.7 de
- * su ancho. Sin ruta, un texel con `direction` y fuerza 1 en todo el plano.
+ * Flow map of a living layer (like that of the prototype in /lab/magma): for each texel, rg = direction of the closest route in UV (v upwards) and b
+ * = strength, 1 on the axis of the channel and 0 at 0.7 of its width. Without a route, one texel with `direction` and strength 1 all over the plane.
  */
 export function createFlowMap(flow: LivingFlow): DataTexture {
   if (!flow.path) {
@@ -48,7 +47,7 @@ export function createFlowMap(flow: LivingFlow): DataTexture {
   const pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      // Fila 0 = abajo (v = 0): el punto normalizado tiene el origen arriba.
+      // Row 0 = bottom (v = 0): the normalised point has its origin at the top.
       const f = nearestOnPolyline(flow.path, [(x + 0.5) / size, 1 - (y + 0.5) / size]);
       const i = (y * size + x) * 4;
       pixels[i] = (f.tangent[0] * 0.5 + 0.5) * 255;
@@ -62,7 +61,7 @@ export function createFlowMap(flow: LivingFlow): DataTexture {
   return texture;
 }
 
-/** Atlas de una fila con los caracteres de `charset`, generado en el cliente. */
+/** One-row atlas with the characters of `charset`, made in the client. */
 function createGlyphAtlas(charset: string): CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -104,10 +103,9 @@ const glyphFragment = /* glsl */ `
 const dummy = new Object3D();
 
 /**
- * Corriente de caracteres de un plano vivo (`living.glyphs`), instanciada sobre el plano: cada
- * frame coloca cada glifo con `glyphAt` en el tiempo vivo (`getLivingTime`) y el desplazamiento
- * de parallax del plano. Los que se salen del recorte (`mask`) no se pintan. Va dentro de la malla
- * del plano (mismas coordenadas) y se pinta justo encima de ella, con mezcla aditiva.
+ * Stream of characters of a living plane (`living.glyphs`), instanced over the plane: on every frame it places each glyph with `glyphAt` at the live
+ * time (`getLivingTime`) and the parallax offset of the plane. Those outside the cut-out (`mask`) are not painted. It goes inside the mesh of the
+ * plane (same coordinates) and is painted right over it, additively.
  */
 export function PlaneGlyphs({
   plane,
@@ -124,7 +122,7 @@ export function PlaneGlyphs({
   const charset = glyphs.charset || DEFAULT_GLYPH_CHARSET;
   const count = glyphCount(glyphs);
   const meshRef = useRef<InstancedMesh | null>(null);
-  // Última colocación: si ni el tiempo vivo ni la cámara han cambiado, no se recalcula (20.11).
+  // Last placement: if neither the live time nor the camera have changed, it is not worked out again.
   const last = useRef<{ t: number; ox: number; oy: number } | null>(null);
 
   const { geometry, material } = useMemo(() => {
@@ -172,14 +170,14 @@ export function PlaneGlyphs({
     if (prev && prev.t === t && prev.ox === offset[0] && prev.oy === offset[1]) return;
     last.current = { t, ox: offset[0], oy: offset[1] };
     const [sx, sy] = planeParallaxShift(plane.depth, offset);
-    // La ruta va en coordenadas de la imagen; la malla del plano mide `rect` del encuadre.
+    // The route is in coordinates of the image; the mesh of the plane measures `rect` of the frame.
     const [rx, ry, rw, rh] = plane.rect ?? [0, 0, 1, 1];
     const meshW = width * rw;
     const meshH = height * rh;
     for (let i = 0; i < count; i++) {
       const g = glyphAt(glyphs, i, t);
       const frame: [number, number] = [rx + g.point[0] * rw, ry + g.point[1] * rh];
-      // Donde se ve: el contenido desplazado; el recorte de un plano de detrás no se mueve.
+      // Where it is seen: the shifted content; the cut-out of a plane behind does not move.
       const seen: [number, number] = plane.depth < 0 ? [frame[0] + sx / width, frame[1] - sy / height] : frame;
       const visible = !plane.mask || pointInPolygon(seen, plane.mask);
       const h = visible ? g.size * meshH : 0;

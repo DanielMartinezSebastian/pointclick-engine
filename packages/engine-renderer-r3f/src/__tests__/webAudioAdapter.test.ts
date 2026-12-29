@@ -79,12 +79,12 @@ afterEach(() => {
 });
 
 describe("WebAudioAdapter — mute semantics", () => {
-  it("desbloquea en captura con cualquier gesto válido y deja de escuchar cuando la música suena", async () => {
+  it("unlocks while capturing with any valid gesture, and stops listening when the music plays", async () => {
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
     const adapter = new WebAudioAdapter();
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
-    // Con el dedo, `pointerdown` no activa la página en Chrome: también `pointerup`, `touchend` y `click`.
+    // With a finger, `pointerdown` does not activate the page in Chrome: `pointerup`, `touchend` and `click` too.
     for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
       expect(add).toHaveBeenCalledWith(type, expect.any(Function), { capture: true });
     }
@@ -96,12 +96,12 @@ describe("WebAudioAdapter — mute semantics", () => {
     expect(remove).toHaveBeenCalledWith("touchend", expect.any(Function), true);
     adapter.dispose();
   });
-  it("si el navegador rechaza la música, el siguiente gesto la reintenta", async () => {
+  it("if the browser rejects the music, the next gesture tries again", async () => {
     const adapter = new WebAudioAdapter();
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
     const el = audioInstances[0];
-    // Primer gesto sin permiso (como `pointerdown` con el dedo): el pendiente y el reintento se rechazan.
-    const denied = () => Promise.reject(new DOMException("sin gesto", "NotAllowedError"));
+    // First gesture without permission (like `pointerdown` with a finger): the pending one and the retry are rejected.
+    const denied = () => Promise.reject(new DOMException("no gesture", "NotAllowedError"));
     el.play.mockImplementationOnce(denied).mockImplementationOnce(denied);
     unlockAdapter();
     await Promise.resolve();
@@ -109,12 +109,12 @@ describe("WebAudioAdapter — mute semantics", () => {
     unlockAdapter();
     expect(el.play).toHaveBeenCalledTimes(3);
     expect(el.paused).toBe(false);
-    // Pedir otra vez la misma pista no crea otra ni la reinicia.
+    // Asking for the same track again does not create another or start it again.
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
     expect(audioInstances).toHaveLength(1);
     adapter.dispose();
   });
-  it("conserva el bucle y la posición al recibir de nuevo la misma pista", () => {
+  it("keeps the loop and the position on getting the same track again", () => {
     const adapter = new WebAudioAdapter();
     unlockAdapter();
     const track = { id: "bass", url: "/bass.ogg", category: "music" as const, loop: true };
@@ -129,7 +129,7 @@ describe("WebAudioAdapter — mute semantics", () => {
     expect(audioInstances[0].paused).toBe(true);
   });
 
-  it("una pista sin bucle no se repite al terminar, ni con un gesto ni al pedirla otra vez", () => {
+  it("a track without a loop is not repeated at the end, with a gesture or on asking for it again", () => {
     const adapter = new WebAudioAdapter();
     const track = { id: "once", url: "/once.ogg", category: "music" as const, loop: false };
     adapter.playMusic(track);
@@ -144,7 +144,7 @@ describe("WebAudioAdapter — mute semantics", () => {
     adapter.dispose();
   });
 
-  it("dos cambios seguidos no dejan sonando la pista intermedia", () => {
+  it("two changes in a row do not leave the track in between playing", () => {
     vi.useFakeTimers();
     const adapter = new WebAudioAdapter();
     unlockAdapter();
@@ -155,7 +155,7 @@ describe("WebAudioAdapter — mute semantics", () => {
     vi.useRealTimers();
   });
 
-  it("dispose elimina los gestos de desbloqueo y descarta la música pendiente", () => {
+  it("dispose removes the unlocking gestures and drops the pending music", () => {
     const adapter = new WebAudioAdapter();
     adapter.playMusic({ id: "bass", url: "/bass.ogg", category: "music" });
     expect(audioInstances[0].play).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ describe("WebAudioAdapter — mute semantics", () => {
   });
 });
 
-it("creado después de un gesto, la música suena sin esperar a otro", () => {
+it("created after a gesture, the music plays without waiting for another", () => {
   vi.stubGlobal("navigator", { userActivation: { hasBeenActive: true } });
   const adapter = new WebAudioAdapter();
   adapter.playMusic({ id: "m", url: "/m.ogg", category: "music" });

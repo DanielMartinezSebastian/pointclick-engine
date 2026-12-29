@@ -1,6 +1,6 @@
 import type { ClockPort } from "./clock";
 
-/** Reloj que se puede detener: parado, `now()` no avanza y las esperas conservan lo que les quedaba. */
+/** A clock that can be stopped: while it is, `now()` does not move and the waits keep what they had left. */
 export interface PausableClock extends ClockPort {
   pause(): void;
   resume(): void;
@@ -13,9 +13,9 @@ interface Pending {
   cancel: (() => void) | null;
 }
 
-/** Envuelve otro reloj para poder detenerlo. Es el que usa el runtime por dentro (`runtime.pause()`). */
+/** Wraps another clock so that it can be stopped. It is the one the runtime uses inside (`runtime.pause()`). */
 export function createPausableClock(inner: ClockPort): PausableClock {
-  /** Tiempo total detenido, y desde cuándo si lo está ahora. */
+  /** Total time stopped, and since when if it is stopped now. */
   let skipped = 0;
   let pausedAt: number | null = null;
   const pending = new Set<Pending>();
@@ -50,7 +50,7 @@ export function createPausableClock(inner: ClockPort): PausableClock {
       if (pausedAt === null) return;
       skipped += inner.now() - pausedAt;
       pausedAt = null;
-      // En orden de vencimiento: las que coincidan salen como habrían salido sin la pausa.
+      // In order of expiry: those that coincide fire as they would have without the pause.
       for (const timer of [...pending].sort((a, b) => a.due - b.due)) arm(timer, Math.max(0, timer.due - now()));
     },
     isPaused: () => pausedAt !== null,

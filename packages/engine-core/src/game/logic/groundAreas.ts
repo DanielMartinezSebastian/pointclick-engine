@@ -4,14 +4,14 @@ import { pointInPolygon } from "./planes";
 import { isInsideWalkable, stepInsideWalkable, walkableEdges, WALKABLE_CLEARANCE } from "./walkable";
 
 const NONE: readonly GroundArea[] = [];
-/** Cada cuánto se parte un tramo de ruta para seguir el relieve. */
+/** How finely a stretch of route is cut to follow the relief. */
 const RISE_STEP = 0.5;
-/** Lo más que se sube o se baja de un paso: un desnivel mayor frena. */
+/** The most that is climbed or descended in one step: a bigger drop stops them. */
 export const MAX_FLOOR_STEP = 0.6;
-/** Del suelo (`ground.y`) al centro del cuerpo de quien está de pie. */
+/** From the floor (`ground.y`) to the middle of the body of someone standing. */
 export const BODY_REST_HEIGHT = 1.15;
 
-/** Zonas del suelo que existen ahora: las que cumplen su `when`. Sin contexto, el del juego en marcha. */
+/** Areas of the floor that exist now: those whose `when` holds. Without a context, that of the current game. */
 export function activeGroundAreas(ground: Pick<GameSceneGround, "areas">, ctx?: ConditionContext): readonly GroundArea[] {
   const { areas } = ground;
   if (!areas?.length) return NONE;
@@ -21,10 +21,10 @@ export function activeGroundAreas(ground: Pick<GameSceneGround, "areas">, ctx?: 
 }
 
 export const isInGroundArea = (area: GroundArea, x: number, z: number): boolean => pointInPolygon([x, z], area.outline);
-/** Si hay algo que no esté a la altura de `ground.y`. */
+/** Whether there is anything not level with `ground.y`. */
 export const hasRelief = (areas: readonly GroundArea[]): boolean => areas.some((area) => area.height !== undefined);
 
-/** Lo que sube el suelo en un punto de una zona (se pregunte dentro o fuera de su contorno). */
+/** How much the floor rises at a point of an area (asked inside or outside its outline). */
 export function areaHeightAt({ height }: GroundArea, x: number, z: number): number {
   if (height === undefined || typeof height === "number") return height ?? 0;
   const { from, to, heights } = height, dx = to[0] - from[0], dz = to[1] - from[1], lengthSq = dx * dx + dz * dz;
@@ -32,10 +32,10 @@ export function areaHeightAt({ height }: GroundArea, x: number, z: number): numb
   return heights[0] + (heights[1] - heights[0]) * t;
 }
 
-/** Un piso: el suelo de la escena (`null`) o un puente sobre él. */
+/** A storey: the floor of the scene (`null`) or a bridge over it. */
 export type Floor = GroundArea | null;
 
-/** Lo que sube un piso sobre `ground.y` en ese punto. En el suelo manda la última zona con altura que lo contiene; sin ninguna, 0. */
+/** How much a storey rises above `ground.y` at that point. On the floor, the last area with height that contains it decides; without any, 0. */
 export function floorRiseAt(areas: readonly GroundArea[], floor: Floor, x: number, z: number): number {
   if (floor) return areaHeightAt(floor, x, z);
   for (let i = areas.length - 1; i >= 0; i--) {
@@ -45,7 +45,7 @@ export function floorRiseAt(areas: readonly GroundArea[], floor: Floor, x: numbe
   return 0;
 }
 
-/** En qué piso está quien tiene los pies a `rise` sobre `ground.y`: el más cercano de los que hay en ese punto. */
+/** Which storey someone with their feet at `rise` above `ground.y` is on: the closest of those at that point. */
 export function floorAt(areas: readonly GroundArea[], x: number, z: number, rise: number): Floor {
   let floor: Floor = null, least = Infinity;
   for (const area of areas) {
@@ -57,16 +57,18 @@ export function floorAt(areas: readonly GroundArea[], x: number, z: number, rise
   return floor;
 }
 
-/** Lo que sube el suelo sobre `ground.y` en ese punto. Donde hay un puente, el piso más cercano a `near`; sin `near`, lo de debajo. */
+/**
+ * How much the floor rises above `ground.y` at that point. Where there is a bridge, the storey closest to `near`; without `near`, what is underneath.
+ */
 export function groundRiseAt(areas: readonly GroundArea[], x: number, z: number, near?: number): number {
   return floorRiseAt(areas, near === undefined ? null : floorAt(areas, x, z, near), x, z);
 }
 
 type Closed = { base: GameSceneWalkable | undefined; byKey: Map<string, GameSceneWalkable> };
-/** Por lista de zonas: el mismo resultado es el mismo objeto, y `findPath` no rehace su rejilla. */
+/** By list of areas: the same result is the same object, and `findPath` does not build its grid again. */
 const closed = new WeakMap<readonly GroundArea[], Closed>();
 
-/** Por dónde se puede andar ahora en un piso: el suelo (`ground.walkable`) o un puente, con sus zonas `blocked` como agujeros. */
+/** Where a storey can be walked now: the floor (`ground.walkable`) or a bridge, with its `blocked` areas as holes. */
 export function activeWalkable(ground: Omit<GameSceneGround, "y">, ctx?: ConditionContext, floor: Floor = null): GameSceneWalkable | undefined {
   const { areas, walkable: base } = ground, here = (area: GroundArea) => area.blocked && area.on === floor?.id;
   if (!areas || (!floor && !areas.some(here))) return base;
@@ -89,9 +91,8 @@ export function activeWalkable(ground: Omit<GameSceneGround, "y">, ctx?: Conditi
 const AROUND: readonly GameVec2[] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /**
- * El paso que puede dar quien está en `position` (el centro de su cuerpo) sin salirse del suelo ni caerse de él: el que
- * pide, el mismo resbalando por el borde, o ninguno. Con relieve cuentan los desniveles y los puentes; sin él es
- * `stepInsideWalkable`.
+ * The step that whoever is at `position` (the middle of the body) can take without leaving the floor or falling off it: the one asked for, the same
+ * one sliding along the edge, or none. With relief, drops and bridges count; without it, it is `stepInsideWalkable`.
  */
 export function stepOnGround(ground: GameSceneGround, position: GameVec3, step: GameVec2, ctx?: ConditionContext): GameVec2 {
   const areas = activeGroundAreas(ground, ctx), base = activeWalkable(ground, ctx), at: GameVec2 = [position[0], position[2]];
@@ -115,7 +116,7 @@ export function stepOnGround(ground: GameSceneGround, position: GameVec3, step: 
   return slides.filter((s) => progress(s) > 0).sort((a, b) => progress(b) - progress(a)).find(allowed) ?? [0, 0];
 }
 
-/** Los puntos de una ruta por un piso, a su altura: `from[1]` es la de quien anda donde está. Sin relieve, los mismos. */
+/** The points of a route through a storey, at its height: `from[1]` is that of whoever walks, where they are. Without relief, the same ones. */
 export function liftPath(from: GameVec3, points: GameVec3[], areas: readonly GroundArea[], floor: Floor = null): GameVec3[] {
   if (!hasRelief(areas)) return points;
   const base = from[1] - floorRiseAt(areas, floor, from[0], from[2]), out: GameVec3[] = [];

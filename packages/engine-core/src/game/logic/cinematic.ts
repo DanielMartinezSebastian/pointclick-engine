@@ -1,28 +1,28 @@
 import type { GameVec2, GameVec3, SceneLight } from "../types";
 
-// Cinemáticas (ADR-0022): un actor recorre una ruta y varios planos lo enseñan, cada uno con su escena. Todo se
-// evalúa en absoluto a partir del tiempo en segundos: ir a t = 14 da lo mismo que reproducir desde 0, a cualquier
-// tasa de fotogramas, y no hay estado que acumular. Puro: el renderer pinta lo que devuelve `evaluateCinematic`.
+// Cinematics (ADR-0022): an actor follows a route and several shots show it, each with its scene. Everything is worked out from the time in seconds:
+// going to t = 14 is the same as playing from 0, at any frame rate, and there is no state to build up. Pure: the renderer paints what
+// `evaluateCinematic` returns.
 
-/** Un tramo de la ruta en el suelo (x, z): recto, o un arco de `fromAngle` a `toAngle` (radianes; 0 = +x, π/2 = +z). */
+/** A stretch of the route on the floor (x, z): straight, or an arc from `fromAngle` to `toAngle` (radians; 0 = +x, π/2 = +z). */
 export type CinematicSegment =
   | { kind: "line"; from: GameVec2; to: GameVec2 }
   | { kind: "arc"; center: GameVec2; radius: number; fromAngle: number; toAngle: number };
 
-/** El recorrido del actor a velocidad constante desde `start` segundos; al acabar se queda quieto en el final. */
+/** The actor's way at constant speed from `start` seconds; at the end it stands still there. */
 export interface CinematicRoute {
   segments: CinematicSegment[];
-  /** > 0, unidades por segundo. */
+  /** > 0, units per second. */
   speed: number;
-  /** Segundo en que arranca (antes, quieto en el inicio). Por defecto 0. */
+  /** The second when it sets off (before, it stands at the beginning). 0 by default. */
   start?: number;
-  /** Altura del actor sobre el suelo del mundo de la cinemática. Por defecto 0. */
+  /** Height of the actor above the floor of the cinematic's world. 0 by default. */
   y?: number;
 }
 
 /**
- * Cómo se lleva el mundo de la cinemática a la escena de un plano: `escena = anchor + scale · Ry(yaw) · (p − origin)`
- * (Ry como Three: x' = x cos + z sin, z' = −x sin + z cos). Así una misma ruta se ve desde planos distintos.
+ * How the world of the cinematic goes into the scene of a shot: `scene = anchor + scale · Ry(yaw) · (p − origin)` (Ry as in Three: x' = x cos + z
+ * sin, z' = −x sin + z cos). That is how the same route is seen from different shots.
  */
 export interface CinematicShotSpace {
   scale: number;
@@ -31,7 +31,7 @@ export interface CinematicShotSpace {
   anchor: GameVec3;
 }
 
-/** Un plano: de `start` a `end` segundos se ve la escena `sceneId`. */
+/** A shot: from `start` to `end` seconds the scene `sceneId` is seen. */
 export interface CinematicShot {
   id: string;
   sceneId: string;
@@ -41,9 +41,8 @@ export interface CinematicShot {
 }
 
 /**
- * Una luz que viaja con el actor: `offset` en sus ejes (adelante, arriba, a la derecha) y `aim` (opcional, solo
- * `spot`) la dirección en esos ejes. Sus distancias (`radius`, `halo.radius`) van en unidades del mundo de la
- * cinemática y se escalan con el plano.
+ * A light that travels with the actor: `offset` along its axes (forward, up, to the right) and `aim` (optional, only `spot`), the direction along
+ * them. Its distances (`radius`, `halo.radius`) are in units of the cinematic's world and scale with the shot.
  */
 export interface CinematicActorLight extends Omit<SceneLight, "position" | "direction"> {
   offset: GameVec3;
@@ -55,47 +54,47 @@ export interface CinematicSequence {
   /** > 0, segundos. */
   duration: number;
   route: CinematicRoute;
-  /** Ordenados y sin huecos: cada instante cae en uno. */
+  /** In order and without gaps: every instant falls in one. */
   shots: CinematicShot[];
   lights?: CinematicActorLight[];
 }
 
-/** El actor en un instante, en la escena del plano. */
+/** The actor at an instant, in the scene of the shot. */
 export interface CinematicActorPose {
-  /** Pies del actor en la escena. */
+  /** The actor's feet in the scene. */
   position: GameVec3;
-  /** Hacia dónde mira, en el suelo de la escena (x, z), unitario. */
+  /** Where it faces, on the floor of the scene (x, z), a unit vector. */
   heading: GameVec2;
-  /** Una de ocho vistas: 0 de espaldas (hacia −z), 1 de espaldas a la derecha, 2 a la derecha… 4 de frente, 6 a la izquierda. */
+  /** One of eight views: 0 from behind (towards −z), 1 from behind to the right, 2 to the right… 4 from the front, 6 to the left. */
   view: number;
-  /** Distancia recorrida en la ruta (unidades del mundo de la cinemática). */
+  /** Distance covered on the route (units of the cinematic's world). */
   distance: number;
-  /** Si avanza en este instante. */
+  /** Whether it is moving at this instant. */
   moving: boolean;
 }
 
 export interface CinematicFrame {
-  /** El tiempo evaluado, limitado a [0, duration]. */
+  /** The time that was evaluated, limited to [0, duration]. */
   time: number;
   shot: CinematicShot;
   actor: CinematicActorPose;
   lights: SceneLight[];
 }
 
-/** Longitud de un tramo. Pura. */
+/** Length of a stretch. Pure. */
 export function segmentLength(segment: CinematicSegment): number {
   if (segment.kind === "line") return Math.hypot(segment.to[0] - segment.from[0], segment.to[1] - segment.from[1]);
   return Math.abs(segment.toAngle - segment.fromAngle) * segment.radius;
 }
 
-/** Longitud de la ruta. Pura. */
+/** Length of the route. Pure. */
 export function routeLength(route: Pick<CinematicRoute, "segments">): number {
   return route.segments.reduce((sum, s) => sum + segmentLength(s), 0);
 }
 
-/** Punto y dirección (unitaria) de la ruta a `distance` del inicio, limitada a [0, longitud]. Lanza sin tramos. Pura. */
+/** Point and direction (a unit vector) of the route at `distance` from the start, limited to [0, length]. Throws without stretches. Pure. */
 export function sampleRoute(route: Pick<CinematicRoute, "segments">, distance: number): { point: GameVec2; tangent: GameVec2 } {
-  if (!route.segments.length) throw new Error("La ruta necesita al menos un tramo");
+  if (!route.segments.length) throw new Error("The route needs at least one stretch");
   let remaining = Math.min(routeLength(route), Math.max(0, distance));
   for (let i = 0; i < route.segments.length; i++) {
     const segment = route.segments[i]!;
@@ -120,21 +119,21 @@ export function sampleRoute(route: Pick<CinematicRoute, "segments">, distance: n
   throw new Error("inalcanzable");
 }
 
-/** Distancia recorrida en `time` segundos. Pura. */
+/** Distance covered in `time` seconds. Pure. */
 export function routeDistanceAt(route: CinematicRoute, time: number): number {
   return Math.min(routeLength(route), Math.max(0, time - (route.start ?? 0)) * route.speed);
 }
 
-/** El plano de `time` (el primero que lo contiene; fuera de todos, el último que ya empezó o el primero). Pura. */
+/** The shot at `time` (the first that contains it; outside all of them, the last one that started, or the first). Pure. */
 export function shotAt(shots: readonly CinematicShot[], time: number): CinematicShot {
-  if (!shots.length) throw new Error("La cinemática necesita al menos un plano");
+  if (!shots.length) throw new Error("The cinematic needs at least one shot");
   const inside = shots.find((s) => time >= s.start && time < s.end);
   if (inside) return inside;
   const started = shots.filter((s) => time >= s.start);
   return started[started.length - 1] ?? shots[0]!;
 }
 
-/** Un punto del mundo de la cinemática en la escena del plano. Pura. */
+/** A point of the cinematic's world in the scene of the shot. Pure. */
 export function toShotSpace(space: CinematicShotSpace, [x, y, z]: GameVec3): GameVec3 {
   const dx = x - space.origin[0], dz = z - space.origin[2], c = Math.cos(space.yaw), s = Math.sin(space.yaw);
   return [
@@ -144,22 +143,22 @@ export function toShotSpace(space: CinematicShotSpace, [x, y, z]: GameVec3): Gam
   ];
 }
 
-/** Una dirección (sin escala ni traslación) en la escena del plano. Pura. */
+/** A direction (without scale or translation) in the scene of the shot. Pure. */
 export function directionToShotSpace(space: CinematicShotSpace, [x, y, z]: GameVec3): GameVec3 {
   const c = Math.cos(space.yaw), s = Math.sin(space.yaw);
   return [x * c + z * s, y, -x * s + z * c];
 }
 
-/** La vista de ocho de una dirección en el suelo de la escena (ver `CinematicActorPose.view`). Pura. */
+/** The view, out of eight, of a direction on the floor of the scene (see `CinematicActorPose.view`). Pure. */
 export function viewIndex8(heading: GameVec2): number {
   const angle = Math.atan2(heading[0], -heading[1]);
   return ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
 }
 
-/** Las luces del actor en la escena, con el actor en `feet` mirando a `heading` (en el mundo de la cinemática). Pura. */
+/** The actor's lights in the scene, with the actor at `feet` facing `heading` (in the cinematic's world). Pure. */
 export function actorLights(lights: readonly CinematicActorLight[], feet: GameVec3, heading: GameVec2, space: CinematicShotSpace): SceneLight[] {
   const [fx, fz] = heading;
-  // Ejes del actor en el mundo: adelante (fx, 0, fz), arriba (0, 1, 0), derecha (−fz, 0, fx) (Y arriba, como Three).
+  // Axes of the actor in the world: forward (fx, 0, fz), up (0, 1, 0), right (−fz, 0, fx) (Y up, as in Three).
   const local = ([a, u, r]: GameVec3): GameVec3 => [a * fx - r * fz, u, a * fz + r * fx];
   return lights.map(({ offset, aim, ...light }) => {
     const [ox, oy, oz] = local(offset);
@@ -175,7 +174,7 @@ export function actorLights(lights: readonly CinematicActorLight[], feet: GameVe
   });
 }
 
-/** Todo lo que se ve en `time` segundos (limitado a [0, duration]). Determinista y sin estado. Pura. */
+/** Everything that is seen at `time` seconds (limited to [0, duration]). Deterministic and stateless. Pure. */
 export function evaluateCinematic(sequence: CinematicSequence, time: number): CinematicFrame {
   const t = Math.min(sequence.duration, Math.max(0, Number.isFinite(time) ? time : 0));
   const shot = shotAt(sequence.shots, t);

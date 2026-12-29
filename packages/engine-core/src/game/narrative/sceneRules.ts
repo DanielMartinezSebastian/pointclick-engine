@@ -6,26 +6,22 @@ import { pickBranch } from "./branches";
 import { evaluateCondition, getConditionContext, type ConditionContext } from "./conditions";
 
 /**
- * Reglas de escena declarativas: tres reglas que antes eran callbacks del host
- * (siembra inicial, guion de entrada y permiso/bloqueo de transiciones) pasan a ser
- * dato de la escena. Todo lo de este modulo es puro salvo `getDeclaredScene`.
+ * Declarative scene rules: three rules that used to be callbacks of the host (initial items, entrance script, and allowing or blocking exits) as data
+ * of the scene. Everything in this module is pure except `getDeclaredScene`.
  *
- * Orden de evaluacion cuando el host ademas pasa los callbacks de la Fase 16:
- *  - Siembra: primero `scene.initialItems`; despues `getInitialPlacedItems`, que ve
- *    los items declarativos ya anadidos y cuyos items se anaden tras ellos.
- *  - Entrada: primero el guion de `scene.onEnter`; despues `onSceneEnter`.
- *  - Transicion: primero `transition.when`/`blocked`; solo si deja pasar se evalua
- *    `canLeaveScene`, que puede vetar. Si `when` falla, `canLeaveScene` no se llama.
+ * Order when the host passes its callbacks too:
+ * - Items: first `scene.initialItems`; then `getInitialPlacedItems`, which sees the declarative ones already added and adds its own after them.
+ * - Entrance: first the script of `scene.onEnter`; then `onSceneEnter`.
+ * - Exit: first `transition.when`/`blocked`; only if it lets through is `canLeaveScene` asked, which can veto. If `when` fails, `canLeaveScene` is
+ *   not called.
  */
 
-/** Los campos declarativos de una escena que consumen los hosts. */
+/** The declarative fields of a scene that hosts use. */
 export type DeclaredSceneRules = Pick<GameScene, "initialItems" | "onEnter">;
 
 /**
- * Items iniciales cuyo `when` se cumple en `ctx` (sin `when`, siempre), en orden.
- * `null` si la escena no declara `initialItems` (el host puede usar su callback).
- * Todos los `when` se evaluan contra el mismo `ctx` (el estado previo a la siembra).
- * Un item sin `sceneId` recibe `sceneId`.
+ * Initial items whose `when` holds in `ctx` (without `when`, always), in order. `null` if the scene declares no `initialItems` (the host can use its
+ * callback). Every `when` is evaluated against the same `ctx` (the state before adding them). An item without `sceneId` gets `sceneId`.
  */
 export function resolveInitialItems(
   sceneId: string,
@@ -42,7 +38,7 @@ export function resolveInitialItems(
   return out;
 }
 
-/** Guion de la primera rama de `onEnter` que se cumple, o `null` (sin `onEnter` o ninguna). */
+/** Script of the first branch of `onEnter` that holds, or `null` (no `onEnter`, or none holds). */
 export function resolveEnterScript(
   onEnter: DeclaredSceneRules["onEnter"],
   ctx: ConditionContext,
@@ -53,8 +49,8 @@ export function resolveEnterScript(
 export type TransitionGate = { allowed: true } | { allowed: false; blocked: Script };
 
 /**
- * Decide si una transicion esta permitida por su `when` (aplica a todos los tipos).
- * Sin `when` -> permitida. Si no se cumple, devuelve el guion `blocked` (o `[]`).
+ * Decides whether an exit is allowed by its `when` (for every type of exit). Without `when`, it is. If it does not hold, it returns the script
+ * `blocked` (or `[]`).
  */
 export function evaluateTransitionGate(
   transition: Pick<GameSceneTransition, "when" | "blocked">,
@@ -65,8 +61,7 @@ export function evaluateTransitionGate(
 }
 
 /**
- * Reglas declarativas de la escena `sceneId`: la escena activa si coincide el id,
- * o la registrada en el runtime. `undefined` si no se conoce.
+ * Declarative rules of the scene `sceneId`: the active scene if the id matches, or the one registered in the runtime. `undefined` if it is not known.
  */
 export function getDeclaredScene(sceneId: string): DeclaredSceneRules | undefined {
   const active = getSceneState();
@@ -74,7 +69,7 @@ export function getDeclaredScene(sceneId: string): DeclaredSceneRules | undefine
   return sceneRegistry.get(sceneId);
 }
 
-/** Contexto de condiciones para `sceneId`, con los items colocados dados (p. ej. antes de sembrar). */
+/** Condition context for `sceneId`, with the given placed items (before adding the initial ones, for example). */
 export function getSceneRuleContext(sceneId: string, placedItems?: PlacedSceneItem[]): ConditionContext {
   const ctx = getConditionContext();
   return { ...ctx, sceneId, ...(placedItems ? { placedItems } : {}) };

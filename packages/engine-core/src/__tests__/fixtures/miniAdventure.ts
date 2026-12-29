@@ -12,22 +12,21 @@ import {
 } from "../../index";
 
 /**
- * "El faro": mini-aventura escrita solo con datos.
+ * "The lighthouse": a small adventure written with data only.
  *
- *  Escenas : beach (inicial) -> cove -> lighthouse (final)
- *  NPCs    : fisherman (beach), keeper (cove)
- *  Items   : rusty-key, lens, lamp-frame, lamp, fish
+ * Scenes: beach (first) -> cove -> lighthouse (last)
+ * NPCs  : fisherman (beach), keeper (cove)
+ * Items : rusty-key, lens, lamp-frame, lamp, fish
  *
- *  Puzzles encadenados:
- *   1. Recoger y usar    : rusty-key (suelo de beach) abre `chest` (useItem + flag) y da `lens`.
- *   2. Conversacion      : mirar `map` pone `map.seen`; solo entonces el pescador ofrece (opcion
- *                          con `when` y `once`) el `lamp-frame`.
- *   3. Combinar          : lens + lamp-frame = lamp.
- *   4. Intercambio/final : entregar `lamp` al guardian pone `keeper.lit`, que abre la transicion
- *                          `to-lighthouse`; el `onEnter` del faro cierra el juego (`game.finished`).
+ * Puzzles, in a chain:
+ * 1. Pick up and use : rusty-key (on the floor of beach) opens `chest` (useItem + flag), which gives `lens`.
+ * 2. Conversation    : looking at `map` sets `map.seen`; only then does the fisherman offer (a choice with `when` and `once`) the `lamp-frame`.
+ * 3. Combine         : lens + lamp-frame = lamp.
+ * 4. Trade and end   : giving `lamp` to the keeper sets `keeper.lit`, which opens the exit `to-lighthouse`; the `onEnter` of the lighthouse ends the
+ *    game (`game.finished`).
  *
- *  Extras: transicion bloqueada con `blocked`, `onEnter` solo la primera vez (flag `intro.done`),
- *  `initialItems` con `when` (fish solo si ya se visito beach), `useItemDefault`, `call`.
+ * Extras: an exit blocked with `blocked`, `onEnter` only the first time (flag `intro.done`), `initialItems` with `when` (fish only if beach has been
+ * visited), `useItemDefault`, `call`.
  */
 
 const interaction = (id: string): GameSceneInteractionFull => ({
@@ -77,7 +76,7 @@ const beach: GameSceneConfig = {
   ...base("beach"),
   interactions: [interaction("sand")],
   initialItems: [{ item: placed("key-on-sand", "rusty-key", "sand", "beach") }],
-  // Solo la primera vez: el flag, no `visited` (al evaluarse la escena ya cuenta como visitada).
+  // Only the first time: the flag, not `visited` (by then the scene already counts as visited).
   onEnter: [branch(cond.not(cond.flag("intro.done")), act.say("beach.intro"), act.setFlag("intro.done"))],
   hotspots: [
     {
@@ -137,7 +136,7 @@ const beach: GameSceneConfig = {
 const cove: GameSceneConfig = {
   ...base("cove"),
   interactions: [interaction("rocks")],
-  // `when`: el pescado solo aparece si ya se paso por la playa.
+  // `when`: the fish only shows up after having been at the beach.
   initialItems: [
     { item: placed("fish-on-rocks", "fish", "rocks", "cove"), when: cond.visited("beach") },
   ],
@@ -235,16 +234,16 @@ const dialogues = [
       speaker: "fisherman",
       line: "fisher.hello",
       choices: [
-        // 0: la pista solo si ya se miro el mapa; una sola vez.
+        // 0: the hint only after looking at the map; only once.
         dialogue.choice("ask.frame", {
           when: cond.flag("map.seen"),
           once: true,
           do: [act.say("fisher.frame", "fisherman"), act.giveItem("lamp-frame")],
           next: "root",
         }),
-        // 1: saludo, solo la primera vez.
+        // 1: greeting, only the first time.
         dialogue.choice("ask.weather", { once: true, do: [act.say("fisher.weather", "fisherman")], next: "root" }),
-        // 2: despedida (sin next: termina la conversacion).
+        // 2: goodbye (without next: it ends the conversation).
         dialogue.choice("bye"),
       ],
     }),
