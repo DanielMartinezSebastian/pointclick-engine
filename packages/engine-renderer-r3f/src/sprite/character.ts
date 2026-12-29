@@ -29,6 +29,11 @@ export interface CharacterClip {
   loop?: boolean;
   /** Mirror the sprite horizontally while this clip plays. */
   mirror?: boolean;
+  /**
+   * Pixels of the image below the point between the feet: seen from above, the toes are drawn lower than where the character stands. Only for scenes
+   * with `pixelArt`. Without it, the character stands on the lower edge of its image.
+   */
+  foot?: number;
 }
 
 /** What a 3D character gets at each moment. */
@@ -88,6 +93,7 @@ export interface ResolvedSpriteAnimation {
   fps: number;
   loop?: boolean;
   flipX?: boolean;
+  foot?: number;
 }
 
 export const DEFAULT_CHARACTER_SIZE: [number, number] = [1.4, 2.94];
@@ -113,6 +119,7 @@ export function toSpriteAnimation(clip: CharacterClip): ResolvedSpriteAnimation 
   if (clip.rimLight) animation.rimLight = clip.rimLight;
   if (clip.loop !== undefined) animation.loop = clip.loop;
   if (clip.mirror) animation.flipX = true;
+  if (clip.foot) animation.foot = clip.foot;
   return animation;
 }
 

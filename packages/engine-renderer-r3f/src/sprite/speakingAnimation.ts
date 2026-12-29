@@ -21,7 +21,7 @@ export function buildSpeakingAnimation(
   seed: number,
   charsPerSecond: number,
   baseFrames: readonly string[] = DEFAULT_BASE_FRAMES,
-  surface?: Pick<SpriteAnimation, "normalFrames" | "normalStrength" | "rimLight" | "flipX">,
+  surface?: Pick<SpriteAnimation, "normalFrames" | "normalStrength" | "rimLight" | "flipX" | "foot">,
 ): SpriteAnimation {
   if (!baseFrames.length) throw new Error("Speaking animation requires at least one frame");
   validateSpriteSurface({ frames: baseFrames, ...surface });
@@ -57,5 +57,6 @@ export function buildSpeakingAnimation(
   if (surface?.normalStrength !== undefined) animation.normalStrength = surface.normalStrength;
   if (surface?.rimLight) animation.rimLight = surface.rimLight;
   if (surface?.flipX !== undefined) animation.flipX = surface.flipX;
+  if (surface?.foot) animation.foot = surface.foot;
   return animation;
 }

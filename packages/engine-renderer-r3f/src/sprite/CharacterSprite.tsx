@@ -257,7 +257,7 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
     const planeHeight = 2;
 
     return (
-      <mesh ref={targetRef} name="pointclick-character" scale={meshScale}>
+      <mesh ref={targetRef} name="pointclick-character" scale={meshScale} userData={{ foot: animation.foot ?? 0 }}>
         <planeGeometry args={[planeWidth, planeHeight]} />
         {/* `alphaTest`: the empty pixels of the canvas write no depth; otherwise a character would erase the one behind. */}
         <meshBasicMaterial ref={materialRef} map={textures[0]} transparent alphaTest={0.01} toneMapped={false} side={FrontSide} />

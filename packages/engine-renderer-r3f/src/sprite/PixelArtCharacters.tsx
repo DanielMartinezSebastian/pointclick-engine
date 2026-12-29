@@ -18,7 +18,7 @@ interface Entry { offset: Vector3; lastY: number; scaledFrom: number; feetShift:
 /**
  * Pixel art (`GameScene.pixelArt`) for the player and the NPCs: after the movement and the animation of each frame, it takes each sprite
  * (`pointclick-character`) to the size of its texture (one texel = one pixel of the background; without the foreshortening of the camera, which
- * across does not make up for the scale by depth) with the feet where the engine left them, and aligns it to the pixel grid of the game. Only what is
+ * across does not make up for the scale by depth) with the feet (`CharacterClip.foot`) where the engine left them, and aligns it to the pixel grid of the game. Only what is
  * drawn changes: body, physics and route are left alone. With `depthScaled`, the size of the texture is that of the foreground, and it shrinks with
  * the room.
  */
@@ -94,9 +94,10 @@ function PixelArtSnap({ pixelArt }: { pixelArt: ScenePixelArt }) {
       mesh.getWorldPosition(now);
       ndc.copy(now).project(camera);
       const px = ((ndc.x + 1) / 2) * size.width, py = ((1 - ndc.y) / 2) * size.height;
+      const foot = ((mesh.userData.foot as number | undefined) ?? 0) * k * entry.ratio;
       const halfW = ((image?.width ?? 0) * k * entry.ratio) / 2, halfH = ((image?.height ?? 0) * k * entry.ratio) / 2;
       const snappedX = Math.round((px - halfW - originX) / cellX) * cellX + originX + halfW;
-      const snappedY = Math.round((py - halfH) / cellY) * cellY + halfH;
+      const snappedY = Math.round((py + foot - halfH) / cellY) * cellY + halfH;
       target.set((snappedX / size.width) * 2 - 1, 1 - (snappedY / size.height) * 2, ndc.z).unproject(camera);
       now.copy(ndc).unproject(camera);
       entry.offset.subVectors(target, now);

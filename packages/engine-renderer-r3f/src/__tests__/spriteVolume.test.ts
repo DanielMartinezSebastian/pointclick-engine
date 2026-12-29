@@ -9,13 +9,13 @@ import { buildSpeakingAnimation } from "../sprite/speakingAnimation";
 import { selectNpcAnimation } from "../sprite/npcAnimation";
 import { haloConeVisibility } from "../lighting/SpriteLightHalo";
 
-const clip = { frames: ["a", "b", "c"], normalFrames: ["na", "nb", "nc"], fps: 8, normalStrength: 0.8, mirror: true };
+const clip = { frames: ["a", "b", "c"], normalFrames: ["na", "nb", "nc"], fps: 8, normalStrength: 0.8, mirror: true, foot: 3 };
 const character: CharacterDefinition = { id: "normal", clips: { idle: clip, north: clip, south: clip, east: clip, west: clip }, speaking: clip };
 const light: SceneLight = { id: "test", kind: "point", position: [-2, 1, 3], radius: 8, color: "#ffffff", intensity: 1 };
 
 describe("surface frame registration", () => {
   it("keeps normals and mirror in resolved clips and rejects missing frames", () => {
-    expect(toSpriteAnimation(clip)).toMatchObject({ normalFrames: clip.normalFrames, normalStrength: 0.8, flipX: true });
+    expect(toSpriteAnimation(clip)).toMatchObject({ normalFrames: clip.normalFrames, normalStrength: 0.8, flipX: true, foot: 3 });
     expect(() => validateSpriteSurface({ ...clip, normalFrames: ["na"] })).toThrow(/one non-empty URL/);
     expect(() => validateSpriteSurface({ ...clip, normalFrames: ["na", "", "nc"] })).toThrow();
     for (const normalStrength of [-1, 3, NaN, Infinity]) expect(() => validateSpriteSurface({ ...clip, normalStrength })).toThrow(/finite/);
