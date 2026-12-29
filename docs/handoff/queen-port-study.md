@@ -215,3 +215,72 @@ Al entrar en el camerino de Lola (72) desde el sótano, Joe aparecía encima de 
 final y después enseña la sala (`Cutaway::stop`); aquí era al revés, y la sala salía con las coordenadas de la anterior. Afectaba a toda
 escena que acaba en otra sala y sigue con una conversación. Hay una prueba para todas en `queen.test.ts`. Además, si la escena ya había
 traído a Joe a la sala, no se vuelve a montar, y él sigue mirando a quien le habla.
+
+## Con el teclado no pasa nada al llegar a un sitio cerrado o a una salida (29-12-2026, pedido del owner)
+
+**Lo visto por el owner:** en la entrada del hotel (sala 73) los matones no dicen nada al intentar salir andando con el teclado; solo reaccionan si se mueve con el ratón cerca.
+
+**Causa (por el código; no se ha visto en el navegador):** todo lo que ocurre al llegar a una zona cerrada o a una salida sale de `go()` en `logic/game.ts`: camina con `world.walk`, y
+si hay `way.closed`, busca `CLOSED[sala]` (los matones son `CLOSED[73]`, con `C73A/B/C`; los zombis, `CLOSED[50]`; etc.). `go()` solo se llama con una **orden del ratón**
+(`director.do` / `walkTo`). El teclado mueve a Joe con el movimiento del propio motor (`useKeyboardMovementInput`) sobre el suelo **estático** de la sala (`ground`
+de `index.ts`, el contorno de `rooms.json`), sin pasar por la lógica: no consulta los suelos cerrados ni dispara ningún evento. Queen no tiene hotspots (D1 del ROADMAP), así que
+no hay nada que `walkInto` pueda cruzar.
+
+**Alcance:** no es solo la sala 73. Afecta a todas las entradas de `CLOSED` (4, 6, 14, 16, 17, 22, 26, 30, 32, 50, 53, 55, 71, 73, 100, 101, 103) y a las salidas por puerta con el teclado.
+Y hay un segundo problema: **con el teclado se puede pisar suelo que la lógica tiene cerrado** (por ejemplo, la franja alta de la sala 71 sin la escalera), porque el
+suelo del motor no sabe qué áreas están abiertas. La prueba «andando no se pisa el suelo cerrado» solo cubre las rutas del ratón.
+
+**Propuesta:**
+1. El suelo de cada sala pasa a tener las áreas de Queen como `ground.areas` con `blocked: true` y `when: not(abierta)` (el motor ya lo tiene: ADR-0025; con el teclado se
+   para en el borde). Hay que mantenerlas al día cuando una orden abre o cierra un área (`world.setOpen`).
+2. Un `walkInto` por cada borde cerrado y por cada salida: al empujar contra él con el teclado o el joystick, corre lo mismo que un clic (`director.walkTo` al punto, es decir, `go()`).
+   Se pueden generar desde `TABLES.areas` y los objetos con `entry`, como ya se genera el resto de la sala.
+3. Prueba: con el teclado, en la 73 (y en otra de `CLOSED`), empujar hacia la salida lleva a los matones; y un barrido por todas las salas que compruebe que con el teclado no se entra en suelo cerrado.
+Es la misma pieza que pide la puerta de incendios de BASS (arrastrada desde el principio, ver `bass-full-progress.md`, punto 1): una salida o suelo que está cerrado debe parar al jugador y dar una reacción, vaya como vaya.
+
+## El botones del hotel y los fotogramas de chica (29-12-2026, pregunta del owner)
+
+El «botones» (objeto 585, actor `MIKE`) tiene **dos** apariencias, según la marca 158 (`ActorData.gsSlot/gsValue` de ScummVM):
+
+| Marca 158 | Banco | Qué se dibuja | Cuándo |
+|---|---|---|---|
+| 0 | `D4.BBK` (el de la sala, fotogramas 8 y 9) | **la corista**: de espaldas (8) y de frente, con su traje verde y plumas (9) | solo hasta que acaba la escena `C70D.CUT` |
+| 1 | `LARIS.ACT` (fotogramas 11 y 1, 32×62) | el botones de verdad: uniforme rojo | todo el juego jugable (`C70D` hace `-158 = 1`) |
+
+Comprobado sacando los dibujos del propio `queen.1` con las herramientas de `queen-ref-local` y la paleta de `D4.PCX`.
+`LARIS.ACT` no tiene ningún fotograma de chica. Los de la corista salen de `D4.BBK` por el estado 0 del actor, igual que las tablas de ScummVM
+(`Logic::findActor` elige la fila según `GAMESTATE[slot] == value`; en esa fila `file = 0`, así que los fotogramas vienen del banco de la sala). Rico y Eddy en el estado 0 son los
+dos matones de traje azul y negro: los datos son coherentes. 
+## Botones del ratón (29-12-2026, pregunta del owner)
+
+En ScummVM (`command.cpp`: `grabSelectedNoun`, `executeCurrentAction`, `State::findDefaultVerb`):
+- **Izquierdo sobre algo de la sala, sin verbo elegido: ir hasta ello** (`VERB_WALK_TO`); en la mochila, mirar. Con un verbo elegido en el panel, hace ese verbo.
+- **Derecho: el verbo propio de la cosa** (el nibble 4–7 del `state`: abrir, cerrar, mover, dar, hablar, usar, coger, mirar). Si no tiene ninguno, **ir** (`VERB_WALK_TO`), no mirar.
+- Con el ratón encima, el rótulo dice ese mismo verbo (`lookForCurrentObject`).
+Es lo que ya hacía el port (`GameScreen.pick`), salvo un detalle: el derecho sobre una cosa de la sala sin verbo propio **miraba** (salvo las puertas, que iban). Corregido en `director.defaultVerb`:
+sin verbo propio, ir si es de la sala y mirar si es de la mochila. El motor no interviene: el reparto de botones es del propio Queen. Si el owner recuerda «izquierdo = mirar», no coincide con ScummVM, que reproduce el original; se puede
+ofrecer como opción de accesibilidad, pero no es lo fiel.
+
+### Corrección y causa real del botones con fotogramas de chica (29-12-2026, reproducido en pantalla)
+
+**La explicación de arriba («solo en la escena inicial») no era la del fallo que ve el owner.** Con la partida en marcha (`g158 = 1`), el botones rojo
+detrás del mostrador **enseña a ratos a la corista de espaldas** (azul con plumas) en su sitio. Reproducido con «Directamente al hotel», saltando `C70D` y
+sacando recortes del mostrador cada 450 ms.
+
+**Causa:** colisión de nombres de dibujo. El exportador nombra los dibujos `<persona>-<fotograma>f.png` y **no incluye el banco**. En la sala 73, Mike tiene
+dos filas (marca 158 = 0, banco `D4.BBK`: la corista; 158 = 1, banco `LARIS.ACT`: el botones). La animación de reposo del botones (`a107`) usa los fotogramas
+`mike-8f` y `mike-9f` **de `LARIS.ACT`**, pero la corista (`a106`) usa los `mike-8f` y `mike-9f` **de `D4.BBK`**: el mismo nombre, y el paquete de la sala solo guarda un archivo por
+nombre (`packs/index.json`: un solo `mike-8f.png`, `mike-9f.png`). Gana el de la corista, y el botones se la «pone» en esos fotogramas.
+Auditoría de todas las salas (mismo nombre de dibujo con dos bancos distintos entre las personas): **solo estas dos colisiones, `mike-8f` y `mike-9f` de la sala 73.**
+
+**Arreglo:** el exportador (`queen-ref-local/tools/export-rooms.mjs`, fuera del repositorio) debe nombrar los dibujos con el banco cuando una persona tiene más de uno
+(por ejemplo `mike-laris-8f`), regenerar `rooms.json` y los paquetes de la sala 73, y añadir una prueba: en cada sala, un nombre de dibujo no puede tener dos
+bancos de origen. Los fotogramas 6, 7 y 10 de Mike no chocan.
+
+### Resultado (29-12-2026)
+
+- **Botones**: contrastado con `command.cpp`; el cambio de `defaultVerb` es correcto. Además, al pulsar con el izquierdo la orden dice «Ir a…», como el original, y no lo que haría
+  el derecho. La posibilidad de cambiar el reparto queda en el [BACKLOG](../BACKLOG.md), como accesibilidad.
+- **Teclado**: hecho. El suelo cerrado no se pisa (`ground.areas`), y empujando hacia una salida o un suelo vigilado pasa lo mismo que con un clic (`walkInto`, `director` → `queen.push`).
+  Pruebas en `keyboard.test.ts`, que empuja hacia todas. Excepción: lo alto de las salas 97 y 100 es un trozo de suelo suelto, y por él solo se anda con clics.
+- **Botones del hotel**: corregido. Los dibujos de `LARIS.ACT` se llaman `mike-laris-N`; el exportador ya nombra con el banco cuando alguien tiene dos en la misma sala.

@@ -3,6 +3,18 @@
 Lo que queda abierto fuera de la fase activa (fase 21, el editor). Actualizado el 2026-12-22, tras llevar a `main`
 las fases 18–21.04. Cada punto se convierte en tarea o fase propia cuando se empiece.
 
+## Accesibilidad: elegir qué hace cada botón (pedido del owner, 2026-12-29)
+
+Hoy cada juego fija el reparto, como su original: en Queen, clic o toque **va** hasta la cosa, y botón derecho o pulsación larga hace **lo propio** de ella
+(abrir, coger, hablar…; si no tiene nada propio, ir). En BASS, el izquierdo mira y el derecho usa. Funciona, pero para algunas personas mantener pulsado o usar
+el botón derecho es difícil. Posible ajuste, apagado de serie:
+
+- **Un solo toque hace lo propio** de cada cosa, y mantener pulsado, ir o mirar (los dos botones, cambiados).
+- **Un toque abre un menú** con lo que se puede hacer, sin mantener pulsado nada.
+- **Duración de la pulsación larga** ajustable (hoy, 400 ms).
+
+Sería del motor: una opción de `useTouchMouseButtons` y un control en los ajustes comunes (`createGameSettings`), para que valga en cualquier juego.
+
 ## Próximas demos (pedido del owner, 2026-12-22)
 
 1. **Cerrar Adventure**, la demo inicial, antes de activar la siguiente demo. El cierre incluye revisión funcional y visual, iluminación y editor; no basta con que una fase histórica figure como completada.

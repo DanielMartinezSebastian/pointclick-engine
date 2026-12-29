@@ -208,3 +208,149 @@ Inventario que se ha usado para implementar el taller. Para retomar, leer el che
 Inventario regenerable: `output/bass-next-rooms.txt`; guiones: `output/bass-phase1-scripts.txt`,
 `output/bass-workshop-dialogues.txt`, `output/bass-joey-main.txt`, `output/bass-joey-logic.txt`.
 La información imprescindible ya figura arriba, porque `output/` no se versiona.
+
+## Fallos vistos por el owner (29-12-2026): investigación, sin corregir
+
+Se investigó en el código y en los datos. Nada de esto se ha visto en el navegador ni se ha cambiado código.
+
+### 1. Puerta de incendios: vuelta a entrar desde la cornisa (arrastrado desde el principio)
+
+Es un fallo del motor y del contenido a la vez. En `bass-opening/index.ts`, `r1_door` (sala `s1`, la cornisa) tiene `approach: [40,112]` en
+`rooms.json`, que queda **al otro lado de la hoja** (la caja de la puerta va de x 58 a 74 y su suelo, de x 64 en adelante). Antes de correr
+`use`, el motor lleva a Foster hasta `approach`, así que **atraviesa la puerta cerrada** y solo entonces `use` ve `door.open = false` y lanza
+`REOPEN_LEDGE_DOOR`. El caso de `s0-high` no tiene el fallo: allí el umbral (264,96) está en el lado de acá.
+
+Qué falta en el motor: `approach` es un punto fijo (`GameSceneHotspot.approach`), sin condición. Propuesta: un estado cerrado del hotspot
+(`closedWhen: Condition`, o `approach` por rama) que, mientras se cumpla, **pare al jugador en el lado de acá** (el último punto pisable
+antes de la caja) y deje correr `use` desde ahí; abierto, `approach` y `walkInto` cruzan siempre. Con lo que ya existe se puede aproximar con una
+`GroundArea` `{ blocked: true, when: not(door.open) }` sobre la hoja más un `REOPEN` que empiece en (72,120).
+Falta comprobar en el original (guion 4145 / compact 97) por qué lado está el umbral con la puerta cerrada. **Pendiente: leerlo.**
+
+### 2. El vigilante del horno, tras morir, no queda donde acaba su caída (sala 3)
+
+`machine.json` (generado por `machine-actors.mjs`, fuera del repositorio):
+
+| | rect nativo [x, y, w, h] |
+|---|---|
+| último fotograma de `reich_shot.shot2` | [245, 137, 61, 55] |
+| `smoulder.idle` (el cadáver que se queda con `BODY`) | [221, 113, 51, 28] |
+
+Es el mismo dibujo (la misma pose, un lienzo más recortado), pero el cadáver aparece **24 px a la izquierda y 24 px arriba** de donde
+acaba la caída: salta al terminar. El de la caída acaba a la derecha de la puerta (que está en x 270–287), y el cadáver, a su izquierda.
+Lo que se vería correcto es alinear el cadáver con el último fotograma de `shot2`: esquina (245, 137). La causa parece de la extracción:
+`seq("smoulder_seq")` toma las coordenadas por fotograma (221,113) y no las del compact del vigilante tras caer (ver la nota de `hook_seq` y
+`ticket_seq` en `bass-ref-local/README.md`: usar siempre las de cada fotograma).
+El arreglo más seguro: en `machineVisuals.ts`, el sprite `smoulder` toma su esquina del último fotograma de `shot2`, con un comentario; y
+regenerar `machine.json` cuando se corrija la herramienta.
+
+### 3. «El robot no queda donde debería tras su animación» al salir del horno
+
+Hipótesis común a los puntos 2 y 3: **una animación y la figura que le sigue se colocan con datos extraídos por separado y no coinciden
+al empalmar**. Comprobación sobre `machine.json` (último fotograma de un clip contra el primero del siguiente) para todos los sprites:
+
+- `reich_shot.shot2` → `smoulder`: salto de (24, 24). **Es el del punto 2.**
+- `loader_unload.seq1`/`seq2` → `reverse`: el robot empieza 2 px a la derecha y mide 37 de ancho en vez de 47 (cambia el lienzo, no el pie).
+- `loader_unload.seq1` (empieza en x 104, 47 de ancho, centro 127) contra donde lo deja `loaderRoutine(5)` (se para en (120,128), `machine.ts`
+  línea 45): unos 7 px de salto al empezar a descargar. Es el candidato más claro para lo que se ve en la sala 2 tras salir del horno.
+- `loader_unload.reverse` (acaba en x 96–133, centro 114) → el robot que sigue (`loaderRoutine(9)` arranca en (112,128)): 2 px, no se nota.
+- `low_barrel.down` → `.in`: 3 px, sin importancia. El resto de pares (`eye_bolt`, `low_lift*`, `lift_*`) no empalma a propósito.
+
+No se ha confirmado cuál es el robot que ve el owner. Hay que mirarlo en pantalla antes de tocar nada.
+
+### 4. La plataforma del horno, por delante de Foster
+
+`machineVisuals.ts` fija `LOW = { feet: 183 }` para los tres ascensores bajos, con el comentario «STEVE_SPY_LOGIC: el ascensor bajo tapa a
+Foster salvo que pise la franja de delante (y ≥ 184)». Es decir, el código **hace** que la plataforma tape a Foster siempre que está por encima
+de esa franja. O se leyó mal el guion original o el owner ve un caso que no se contempló (por ejemplo, Foster subido a la propia plataforma).
+Pendiente: leer STEVE_SPY_LOGIC, ver el caso en pantalla y decidir. No se cambia sin eso.
+
+### Orden propuesto
+
+1. Puerta (1), por ser común a otras puertas del juego, con el cambio de motor aparte y su prueba.
+2. Cadáver (2), un cambio pequeño en `machineVisuals.ts`.
+3. Barrido de empalmes (3): una prueba que compare, para cada sprite encadenado, el último fotograma con el primero del siguiente.
+4. Plataforma (4), tras leer el original.
+
+### 5. Personajes que se pintan por delante de otros (taller, Jobsworth junto al panel; captura del owner)
+
+Sin reproducir en pantalla. Lo que se sabe del código:
+
+- El orden entre actores sale de `actorRenderOrder(scene, z)` (`engine-renderer-r3f/src/scene/cameraFollow.ts`): **su z, pero solo si la escena
+  tiene algún plano o sprite con `baseZ`; si no, 0 para todos** y manda el orden de three.js por distancia al centro del sprite. Con la cámara
+  inclinada, un sprite alto tiene el centro más cerca de la cámara que uno bajo, aunque sus pies estén más lejos: queda **por delante**.
+  Esto explicaría un personaje alto (Foster, Jobsworth) sobre uno bajo (Joey) en escenas sin `baseZ`.
+- El taller (`S4`) sí tiene planos con `baseZ` (`room.ts:43`), así que ahí el orden debería ser el de los pies: allí el fallo no sale de esa
+  regla y hay que verlo en pantalla (z real de Foster y de Jobsworth en la captura: Foster (152,136) delante de Jobsworth (192,120)).
+- Prueba que falta: recorrer las escenas de BASS y comprobar, con dos actores solapados, que el de pies más cercanos se pinta encima.
+- Duda para el owner: en la captura, ¿«Joey» es el robot (el bulto de la izquierda) o Foster?
+
+### 6. Helicóptero (sala 8): Foster crece antes de salir. Causa encontrada (29-12-2026)
+
+`sky/industry.json`, `down_exit_s8`: el guion empieza con `{"addFlag":"foster.set","by":1}`, y solo después hacen `wait 80` y `changeScene`.
+`BassAdventure.tsx` elige el juego de sprites de Foster con `foster.set` (`playerSet`, `useFoster`), y el cambio es inmediato: **en la sala 8,
+todavía en pantalla, Foster pasa de pequeño a grande**. En `right_exit_s7` (sala 7 → 8) pasa lo contrario, con `by: -1`.
+Se repite en más salidas: industry 7 y 8; belle 19, 23, 28 y 29 (la marca va la primera, antes de `changeScene`); y con la marca algo antes de
+`changeScene`: linc 90 y 91, under 74, belle 10, park 36 y 37.
+Arreglo: en `sky/load.ts`, al convertir el guion, mover cada `addFlag foster.set` a **justo después** del primer `changeScene` de la misma lista
+(así «aguanta la escala» en la sala que se deja y se ve bien en la siguiente). Prueba: un guion de salida no puede cambiar `foster.set` antes de
+cambiar de escena.
+
+### 7. Volver al ascensor por la puerta de la fábrica (salas 12 → 7): entra por otro sitio
+
+`industry.json`, sala 12, `factory_exit`: `[{"placePlayer":[248,112]}, {"lockInput":true}, {"wait":80}, {"changeScene":7,"spawnPosition":[246,124]}, …,
+{"walkTo":[216,144]}]`. El `placePlayer` (248,112) corre **en la sala 12**, antes del cambio (Foster salta de sitio mientras se va), y luego aparece
+en la 7 en (246,124), 12 px más abajo y 2 más a la izquierda. Si el original fijaba la posición de Foster para la sala nueva (como parece: es el
+único guion de todos los skies con `placePlayer` antes de `changeScene`), la entrada correcta sería (248,112), junto al pie de la puerta (que va de
+x 228 a 234 y llega a y 104), y no (246,124). Falta confirmarlo con el guion original (compact de `factory_exit`).
+
+### 8. El cursor desaparece al elegir en una conversación
+
+`bassUi.tsx`, línea ~425: el puntero dentro de la escena solo se pinta con `pointer && !touch && !locked && !paused`, y `BassCursor.tsx` esconde el
+de la página sobre `[data-game-cursor]` (toda la pantalla). Casi todas las conversaciones (por ejemplo `skorl_guard`, `robot soldando`) empiezan
+con `lockInput(true)` y las elecciones salen **con la entrada bloqueada**: no se pinta ninguno de los dos y el puntero no se ve ni sobre el
+lienzo ni sobre las frases. Arreglo: pintar el puntero en la escena también cuando hay elecciones en pantalla (`useDialogueStore`:
+opciones visibles), aunque `inputLocked` sea cierto; y la etiqueta, no. Prueba: con una conversación abierta, el puntero existe.
+
+### 9. Taller/sala 18: el hombre se pinta por delante de Foster (visto en pantalla)
+
+Reproducido (captura local `.playwright-mcp/zz-bass-room-18.png`, partida inyectada desde el recorrido): el hombre sentado junto al panel se pinta sobre
+Foster aunque Foster tiene los pies más abajo. En la sala 18 no hay sprite de ese hombre en `sprites["18"]` (solo monitor, vapor, puerta, palancas,
+`foster`), así que es un personaje; hay que ver su `position`/`height` y el orden con el jugador. Sin resolver.
+
+### 10. Elegir en las conversaciones con el teclado (pedido del owner, 29-12-2026)
+
+Pedido: elegir con **W y S además de las flechas** (igual que el movimiento) y confirmar con **Enter o la tecla E**.
+
+Estado del código:
+- El motor ya tiene la navegación: `navigateChoices` (`engine-renderer-r3f/src/hooks/dialogueLogic.ts`) la usan los `DialogueChoices` de fábrica. Admite flechas (con vuelta), Inicio y Fin, Enter y Espacio, y los dígitos del 1 al 9. **No** admite W, S ni E.
+- `BassChoices` (`app/demos/bass-ref/bassUi.tsx`, ~línea 442) es propio: pinta las frases como imágenes, resalta solo con el **ratón** (`pointer`) y solo
+  sabe responder a Enter o Espacio en una frase con el foco (`tabIndex=0`). Con el teclado no se puede moverse entre opciones ni hay ninguna resaltada de entrada.
+- El movimiento con W/A/S/D ya está en `adapters/keyboardInput.ts` y `useKeyboardMovementInput.ts`. Con las opciones en pantalla la entrada está bloqueada,
+  así que W y S no chocan con el movimiento.
+
+Propuesta, en dos partes:
+1. **Motor** (`navigateChoices`): `w` y `s` se comportan como `ArrowUp` y `ArrowDown`; `e` como `Enter`. Test en `__tests__/dialogue.test.ts`.
+   Cuenta como API pública de comportamiento: se anota en la guía de autoría y en el contrato.
+2. **BASS** (`BassChoices`): una opción activa (posición), con el teclado y con el ratón; resalta la activa con `row.lit`, se mueve con `navigateChoices`
+   y confirma con `onChoose`. Al mover el ratón, manda el ratón; al pulsar una tecla, manda la tecla. Que la primera opción esté activa al abrirse.
+   Escuchar `keydown` en `window` mientras haya opciones (el foco no suele estar en ninguna de ellas) y quitar el oyente al cerrarlas.
+Conviene hacerlo junto con el punto 8 (el puntero, que hoy tampoco se ve en las opciones) y probarlo con una conversación real.
+Misma mejora para Queen y la plantilla: `navigateChoices` es del motor y las dos usan opciones propias, así que lo mejor es que lo lea una sola función.
+
+### Resultado (29-12-2026)
+
+Contrastado con los guiones originales desensamblados y visto en el navegador.
+
+| Punto | Estado | Qué era |
+|---|---|---|
+| 1. Puerta de la cornisa | **Corregido** | El original va a (72, 120) con la puerta cerrada y a (40, 112) abierta (guion 4144). Se quedó solo el segundo. No hace falta cambiar el motor |
+| 2. Cadáver del horno | **Corregido** | El guion 4215 usa `fnRunFrames`, que ignora las coordenadas de la secuencia. También en la herramienta de extracción |
+| 3. El robot tras su animación | **Sin reproducir** | Joey en el horno, Joey en la sala 6 y el transportador acaban donde empieza lo siguiente. Falta saber qué robot y en qué sala |
+| 4. Plataforma sobre Foster | **Corregido** | La regla era correcta, pero la franja de delante empieza en la fila 180 y no en la 184: se notaba andando con el teclado |
+| 5 y 9. Orden de dibujo | **Corregido** | La extracción ponía «siempre delante» a quien tiene dibujos propios (salas 14, 18, 21, 27, 31, 38, 72, 73, 76, 81 y 82). Ahora se ordenan por donde pisan. El caso del taller no se ha reproducido |
+| 6. Foster crece antes de salir | **Corregido** | Su aspecto cambia tras el corte, en todas las salidas |
+| 7. Sala 12 → 7 | **Corregido** | Llega a (248, 112), el sitio del original (`rs_foster_12_7`) |
+| 8. Puntero en las conversaciones | **Corregido** | |
+| 10. Conversaciones con el teclado | **Hecho en el motor** | `useChoiceKeys`: flechas o W y S, y Enter, Espacio o E. Lo usan BASS, Queen y el selector de serie |
+
+Pruebas: `demo-content/bass-full/joins.test.ts`.
