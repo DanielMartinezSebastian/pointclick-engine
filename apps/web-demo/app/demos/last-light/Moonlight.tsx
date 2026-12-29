@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Mesh, NearestFilter, PlaneGeometry, ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
-import { getCameraFollowOffset, getLivingTime } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getCameraFollowOffset, getLivingTime, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
 import { corner, roomNow } from "./screen";
 
@@ -24,7 +24,8 @@ uniform vec2 uRoom, uDeck;
 vec3 ramp(float n) { return n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.060, 0.095, 0.115) : n < 2.5 ? vec3(0.125, 0.185, 0.215) : n < 3.5 ? vec3(0.200, 0.280, 0.310) : vec3(0.320, 0.410, 0.430); }
 /** Whether a line that goes through a point crosses the oval on the floor, with the point before it or inside. */
 bool meets(vec2 q, vec2 dir, float size) { vec2 r = vec2(31.0, 8.0) * size, p = (q - uFloor) / r, w = dir / r; float a = dot(w, w), b = dot(p, w), c = dot(p, p) - 1.0; return c < 0.0 || (b < 0.0 && b * b >= a * c); }
-float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+${SHADER_CHANCE}
+float hash(float n) { return hash11(n); }
 /** Out in the open. It asks whether the pier is there. */
 vec3 outside(vec2 q, bool solid) {
   float dies = 1.0 - 0.85 * smoothstep(110.0, 330.0, q.x);

@@ -64,3 +64,4 @@ export { audioSource } from "./audio/preloadAudio";
 export { useScenePreloader } from "./viewport/useScenePreloader";
 export { createJukebox, type Jukebox, type PlaylistOrder } from "./audio/jukebox";
 export { PixelAnimation, type PixelAnimationProps, type PixelAnimationView } from "./components/PixelAnimation";
+export { SHADER_CHANCE } from "./lighting/weatherShader";

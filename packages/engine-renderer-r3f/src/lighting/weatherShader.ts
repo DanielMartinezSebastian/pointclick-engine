@@ -9,9 +9,20 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-const HASH = /* glsl */ `
-float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`;
+/**
+ * Chance for a shader, from 0 to 1: `hash11` of a number and `hash21` of a point. With whole numbers, that every graphics card works out the same: the
+ * usual `fract(sin(n) * 43758.5)` needs more decimals than some phones keep, and there it draws a pattern.
+ */
+export const SHADER_CHANCE = /* glsl */ `
+highp float hash21(highp vec2 p) {
+  highp uvec2 v = uvec2(ivec2(floor(p * 1024.0 + 0.5)));
+  highp uint n = v.x * 1597334677u ^ v.y * 3812015801u;
+  n = (n ^ (n >> 15u)) * 2246822519u;
+  n = (n ^ (n >> 13u)) * 3266489917u;
+  return float((n ^ (n >> 16u)) >> 8u) / 16777216.0;
+}
+highp float hash11(highp float n) { return hash21(vec2(n, 0.5)); }`;
+const HASH = SHADER_CHANCE;
 
 /** Drops and flakes, as they are seen from near (`depth` 0) to far (1). `layer` tells one curtain from another. */
 const FALLING = /* glsl */ `
@@ -190,7 +201,7 @@ uniform vec2 uPixel, uShift;
 varying vec2 vCell;
 varying float vAge;
 varying float vNear;
-float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+${HASH}
 void main() {
   // Lasts 0.32 s; in each turn of its clock, it falls or not.
   float turn = uTime / 0.32 + aSeed * 37.0, slot = floor(turn); vAge = fract(turn); vCell = uv * vec2(9.0, 5.0);
