@@ -1,11 +1,12 @@
+import { scoped } from "@pointclick-engine/engine-core/advanced";
 import { useThree, type RootState } from "@react-three/fiber";
-import { useEffect } from "react";
 import { usePauseStore } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 import { disposeSpriteTextures } from "../sprite/characterTextures";
 
-/** Estado de R3F del viewport montado (solo hay uno, como el runtime). */
-let current: RootState | null = null;
+/** Estado de R3F del visor montado de cada juego. */
+const canvases = scoped<RootState | null>(() => null);
 
 /**
  * Dentro del `<Canvas>`: lo registra para `captureGameImage` y, en pausa, vuelve a pintar el fotograma detenido si
@@ -18,9 +19,9 @@ export function GameCanvasControl() {
   const paused = usePauseStore((s) => s.paused);
   useEffect(() => {
     const state = get();
-    current = state;
+    canvases.set(state);
     return () => {
-      if (current === state) current = null;
+      if (canvases.get() === state) canvases.set(null);
       disposeSpriteTextures();
     };
   }, [get]);
@@ -34,14 +35,15 @@ export function GameCanvasControl() {
 
 /** El lienzo ya mide lo que su hueco: al cambiar de tamaño la sala tarda unos fotogramas. Sin lienzo o sin hueco, sí. */
 export function gameCanvasFits(): boolean {
-  const canvas = current?.gl.domElement, space = canvas?.parentElement?.parentElement;
+  const canvas = canvases.get()?.gl.domElement, space = canvas?.parentElement?.parentElement;
   return !canvas || !space?.clientWidth || (Math.abs(canvas.clientWidth - space.clientWidth) < 2 && Math.abs(canvas.clientHeight - space.clientHeight) < 2);
 }
 /** Lo que ocupa el lienzo en pantalla. */
-export const gameCanvasRect = () => current?.gl.domElement.getBoundingClientRect() ?? null;
+export const gameCanvasRect = () => canvases.get()?.gl.domElement.getBoundingClientRect() ?? null;
 
 /** Copia lo que se ve ahora en `target` (con su tamaño real). Devuelve si ha podido. */
 export function copyGameFrame(target: HTMLCanvasElement): boolean {
+  const current = canvases.get();
   if (!current) return false;
   const { gl, scene, camera } = current;
   const source = gl.domElement, ctx = target.getContext("2d");
@@ -63,6 +65,7 @@ export interface CaptureGameImageOptions {
 
 /** Imagen de lo que se ve en el juego (sin la interfaz HTML), como `data:` URL: la miniatura de una partida. */
 export function captureGameImage({ width = 160, type = "image/jpeg", quality = 0.7 }: CaptureGameImageOptions = {}): string | null {
+  const current = canvases.get();
   if (!current) return null;
   const { gl, scene, camera } = current;
   const source = gl.domElement;

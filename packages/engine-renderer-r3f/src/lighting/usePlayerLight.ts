@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
 import {
   evaluateCondition,
   getGameRuntime,
@@ -11,6 +10,7 @@ import {
   type NpcFacing,
 } from "@pointclick-engine/engine-core";
 import { facingToDirection, getConditionContext } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import {
   directionAngle,

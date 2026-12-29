@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Texture, type Sprite } from "three";
 import { useSceneStore, type GameVec3, type PlacedSceneItem } from "@pointclick-engine/engine-core";
+import { useEffect, useFrame } from "../game";
 
 import { usePhysics } from "../physics/backend";
 import { PackedTextureLoader } from "../scene/imagePacks";

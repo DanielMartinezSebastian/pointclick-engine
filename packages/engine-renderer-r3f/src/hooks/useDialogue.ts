@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { getGameRuntime, useDialogueStore } from "@pointclick-engine/engine-core";
+import { boundTo, useGameScope } from "../game";
 
 import { useI18n } from "./useI18n";
 
@@ -40,5 +41,5 @@ export function useDialogue(): UseDialogueResult {
   const advance = useCallback(() => getGameRuntime()?.executeCommand({ type: "dialogue:advance" }), []);
   const end = useCallback(() => getGameRuntime()?.executeCommand({ type: "dialogue:end" }), []);
 
-  return { active, speaker, choices, choose, advance, end };
+  return boundTo(useGameScope(), { active, speaker, choices, choose, advance, end });
 }

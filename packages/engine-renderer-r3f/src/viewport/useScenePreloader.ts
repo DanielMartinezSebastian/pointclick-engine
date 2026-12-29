@@ -1,5 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { bindGame } from "@pointclick-engine/engine-core/advanced";
 import { useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 import { preloadAudio } from "../audio/preloadAudio";
 import { preloadImages, reachableSceneIds, sceneAssetUrls } from "../scene/scenePreload";
@@ -59,19 +61,19 @@ export function useScenePreloader({ characters, player, playerVariants, sceneAhe
     const scene = useSceneStore.getState().scene;
     // Primero lo que se va a ver; los demás aspectos, enseguida pero sin retrasar la entrada.
     const looks = (id: string) => loadCharacterTextures((options.current.playerVariants?.[id] ?? []).flatMap(characterFrameUrls));
-    void preloadScene(scene, { characters: chars, player: me }).then(() => {
+    void preloadScene(scene, { characters: chars, player: me }).then(bindGame(() => {
       if (leave.signal.aborted) return;
       void looks(sceneId);
       options.current.onReady(sceneId);
-      timer = setTimeout(() => {
+      timer = setTimeout(bindGame(() => {
         const ahead = options.current.sceneAhead?.(sceneId);
         const nearby = [...new Set([...reachableSceneIds(scene), ...(ahead?.scenes ?? [])])].flatMap((id) => {
           const next = options.current.resolveScene(id);
           return [next ? preloadImages(sceneAssetUrls(next, chars, me)) : undefined, looks(id)];
         });
         if (ahead?.audio?.length) void Promise.all(nearby).then(() => preloadAudio(ahead.audio!, leave.signal));
-      }, NEIGHBOR_DELAY_MS);
-    });
+      }), NEIGHBOR_DELAY_MS);
+    }));
     return () => {
       leave.abort();
       if (timer) clearTimeout(timer);

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import type { GameSceneHotspot, Verb } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 import { clampMenuPosition } from "../scene/hotspotLogic";
 import { useTextScale } from "../speech/textScale";

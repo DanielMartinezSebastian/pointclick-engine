@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import {
   getGameRuntime,
   useDialogStore,
@@ -13,11 +13,12 @@ import {
   type RuntimeEvent,
   type RuntimeEventHandler,
 } from "@pointclick-engine/engine-core";
-import {
+import { bindGame,
   legacyRuntimeEventToGameEvent,
   getCurtainState,
   useCurtainStore,
 } from "@pointclick-engine/engine-core/advanced";
+import { boundTo, useEffect, useGameScope } from "../game";
 
 import { resolveSpeechDismiss, shouldHoldBubble, shouldShowChoices } from "../hooks/dialogueLogic";
 import { useDialogue } from "../hooks/useDialogue";
@@ -45,7 +46,7 @@ const CURTAIN_MAX_MS = 6000;
 const LIFT_MS = 450;
 /** Fotogramas que se esperan con todo cargado, y como mucho hasta que el lienzo toma el tamaño de la sala. */
 const SETTLE_FRAMES = 3, CANVAS_FRAMES = 60;
-const settleFrames = (left: number, then: () => void): void => { if (left > 0) requestAnimationFrame(() => settleFrames(left - 1, then)); else then(); };
+const settleFrames = (left: number, then: () => void): void => { if (left > 0) requestAnimationFrame(bindGame(() => settleFrames(left - 1, then))); else then(); };
 
 const EMPTY_TRANSITIONS: GameSceneTransition[] = [];
 
@@ -133,6 +134,10 @@ export function useGameViewportController(options: GameViewportControllerOptions
     debug = false,
   } = options;
 
+  const scope = useGameScope();
+  // Sin esto leería el estado de otro juego, y el fallo se vería lejos de aquí.
+  if (runtime?.scope && runtime.scope !== scope) throw new Error("[useGameViewportController] un juego aislado (`isolated`) necesita `<GameProvider runtime={runtime}>` por encima de quien usa este hook");
+
   const baseRuntimeEvent = useCallback((event: RuntimeEvent) => {
     // Legacy callback (backwards compat)
     onRuntimeEvent?.(event);
@@ -213,7 +218,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
       el.style.opacity = "0";
       el.style.pointerEvents = "none";
     }
-    if (scripted) { if (took) setTimeout(settle, took); else settle(); }
+    if (scripted) { if (took) setTimeout(bindGame(settle), took); else settle(); }
   }, [curtainRef]);
 
   const tryLiftCurtain = useCallback(() => {
@@ -222,7 +227,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     if (!background || !ready.assets) return;
     // Las texturas ya cargadas se asignan a sus mallas en el fotograma siguiente; y si la sala tiene otro tamaño, el lienzo tarda en tomarlo.
     let left = CANVAS_FRAMES;
-    const wait = () => { if (left-- > 0 && !gameCanvasFits()) requestAnimationFrame(wait); else settleFrames(SETTLE_FRAMES, liftCurtain); };
+    const wait = () => { if (left-- > 0 && !gameCanvasFits()) requestAnimationFrame(bindGame(wait)); else settleFrames(SETTLE_FRAMES, liftCurtain); };
     wait();
   }, [liftCurtain]);
 
@@ -232,7 +237,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     if (getCurtainState().phase !== "open") return;
     lowerCurtain(holdFrameRef.current, 0);
     if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
-    curtainTimerRef.current = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+    curtainTimerRef.current = setTimeout(bindGame(liftCurtain), CURTAIN_MAX_MS);
   }, [liftCurtain, lowerCurtain]);
 
   // El telón de los guiones (`act.cover` y `act.uncover`).
@@ -244,9 +249,9 @@ export function useGameViewportController(options: GameViewportControllerOptions
         const cut = now.kind === "cut";
         if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current);
         lowerCurtain(cut, cut ? 0 : now.ms);
-        setTimeout(() => getCurtainState().settle(), cut ? 0 : now.ms);
+        setTimeout(bindGame(() => getCurtainState().settle()), cut ? 0 : now.ms);
       } else if (now.phase === "opening") {
-        curtainTimerRef.current = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+        curtainTimerRef.current = setTimeout(bindGame(liftCurtain), CURTAIN_MAX_MS);
         tryLiftCurtain();
       }
     });
@@ -265,7 +270,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
   // Carga inicial: la cortina empieza bajada (ver el estilo del div en GameViewportView).
   useEffect(() => {
     if (curtain?.current) lowerCurtain(false, 0);
-    curtainTimerRef.current = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+    curtainTimerRef.current = setTimeout(bindGame(liftCurtain), CURTAIN_MAX_MS);
     return () => { if (curtainTimerRef.current) clearTimeout(curtainTimerRef.current); };
   }, [liftCurtain, lowerCurtain, curtain]);
 
@@ -346,7 +351,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
   // Items colocados que se pintan en la escena actual.
   const scenePlacedItems = inventory.placedItems.filter((item) => filterPlacedItems(item, sceneId));
 
-  return {
+  return boundTo(scope, {
     debug,
     // Escena
     sceneId,
@@ -382,7 +387,7 @@ export function useGameViewportController(options: GameViewportControllerOptions
     handleBackgroundReady,
     handleSceneAssetsReady,
     resolveScene: resolveScene ?? resolveSceneFromRuntime,
-  };
+  });
 }
 
 export type GameViewportController = ReturnType<typeof useGameViewportController>;

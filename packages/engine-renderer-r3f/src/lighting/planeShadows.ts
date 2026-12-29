@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, type Texture } from "three";
 import {
   useSceneStore,
@@ -15,7 +15,7 @@ import {
   type ShadowView,
   type ShadowWall,
 } from "@pointclick-engine/engine-core";
-import {
+import { scoped,
   castShadowOptions,
   compileShadowWalls,
   pointInPolygon,
@@ -23,6 +23,7 @@ import {
   shadowCasters,
   visiblePlanes,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect } from "../game";
 
 import { PackedTextureLoader } from "../scene/imagePacks";
 import type { LightingQuality } from "./backgroundLights";
@@ -173,8 +174,7 @@ export function bakeReceiverMap(
 }
 
 // El mapa horneado de la escena activa: se rehace solo si cambian sus paredes o la vista del fondo.
-let receiverKey = "";
-let receiverTexture: DataTexture | null = null;
+const receivers = scoped(() => ({ key: "", texture: null as DataTexture | null }));
 
 /**
  * Deja en los uniformes el mapa de receptores de la escena si declara `shadowWalls` (se hornea al
@@ -187,19 +187,21 @@ export function ensureReceiverMap(shared: SharedLightingUniforms, walls: readonl
     return null;
   }
   const key = JSON.stringify([walls, view.width, view.height, view.centerX, view.floorY, view.farZ, view.nearZ]);
+  const receiver = receivers.get();
   let baked: number | null = null;
-  if (key !== receiverKey || !receiverTexture) {
+  if (key !== receiver.key || !receiver.texture) {
     const start = performance.now();
     const data = bakeReceiverMap(compileShadowWalls(walls), view);
-    receiverTexture?.dispose();
-    receiverTexture = new DataTexture(data, RECEIVER_MAP_SIZE[0], RECEIVER_MAP_SIZE[1], RGBAFormat, HalfFloatType);
+    receiver.texture?.dispose();
+    const receiverTexture = new DataTexture(data, RECEIVER_MAP_SIZE[0], RECEIVER_MAP_SIZE[1], RGBAFormat, HalfFloatType);
     receiverTexture.minFilter = receiverTexture.magFilter = LinearFilter;
     receiverTexture.generateMipmaps = false;
     receiverTexture.needsUpdate = true;
-    receiverKey = key;
+    receiver.key = key;
+    receiver.texture = receiverTexture;
     baked = performance.now() - start;
   }
-  shared.uReceiverMap.value = receiverTexture;
+  shared.uReceiverMap.value = receiver.texture;
   shared.uReceiverOn.value = 1;
   return baked;
 }
@@ -274,10 +276,10 @@ export function cpuOccluders(planes: readonly ScenePlane[], textures: Record<str
  * recortarse píxel a píxel con las piezas que tienen delante.
  */
 export type FrameShadows = { occluders: ShadowOccluder[]; view: ShadowView; uniforms?: SharedLightingUniforms; casterLights?: (readonly string[] | undefined)[] };
-let frameShadows: FrameShadows | null = null;
-export const getFrameShadows = () => frameShadows;
+const frameShadows = scoped<FrameShadows | null>(() => null);
+export const getFrameShadows = () => frameShadows.get();
 export function setFrameShadows(value: FrameShadows | null): void {
-  frameShadows = value;
+  frameShadows.set(value);
 }
 
 /**

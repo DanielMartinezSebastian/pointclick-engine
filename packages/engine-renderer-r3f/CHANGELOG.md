@@ -9,10 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Several games on one page**: each `GameViewport` belongs to its `runtime`. `<GameProvider runtime>` for what is outside the viewport. Keyboard and gamepad
+  go to the last one touched.
+
 - **Fingers are not a mouse.** A touch that lands beside a hotspot counts as on it, with no setup: anything narrower or shorter than 72 CSS px gets a margin of up to 24, in the viewport and in
   `useTouchMouseButtons` (`aim`; `aimAt` for a game with zones of its own). A long press takes 400 ms, forgives 16 px of shaking and buzzes.
 
 ### Fixed
+
+- Dialogue choices sit at the foot of their viewport, not of the page (`layout="container"`).
 
 - Nobody blinks when a scene takes over (`setPoses`) or lets go: the usual drawing stays until the other one is on screen. A character no longer shows
   the speaking pose for a frame after falling silent, nor turns when sent to where they already are.

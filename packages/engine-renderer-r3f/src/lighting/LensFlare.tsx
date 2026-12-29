@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { createPortal, useFrame, useThree } from "@react-three/fiber";
+import { useMemo, useRef, type RefObject } from "react";
+import { createPortal, useThree } from "@react-three/fiber";
 import { AddEquation, CustomBlending, Mesh, OneFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, ZeroFactor } from "three";
 import { getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
 import { lightTransmission } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 import { radiusDepthFactor } from "./backgroundLights";
 import { getFrameShadows } from "./planeShadows";
 import { spriteSourceVisibility } from "./spriteSourceVisibility";

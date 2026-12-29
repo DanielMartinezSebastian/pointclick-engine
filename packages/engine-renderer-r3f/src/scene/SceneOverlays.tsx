@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef, useState } from "react";
 import { DoubleSide, MeshBasicMaterial, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 
 import {
@@ -11,6 +10,7 @@ import {
   useWorldStateStore,
   type SceneOverlay,
 } from "@pointclick-engine/engine-core";
+import { useEffect, useFrame } from "../game";
 import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";

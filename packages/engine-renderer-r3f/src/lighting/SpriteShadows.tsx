@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, type RefObject } from "react";
-import { createPortal, useFrame, useThree } from "@react-three/fiber";
+import { createPortal, useThree } from "@react-three/fiber";
 import {
   Box3, DoubleSide, type Group, type Material, Matrix3, type Mesh, type Object3D, PlaneGeometry, ShaderMaterial, Texture,
 } from "three";
@@ -11,6 +11,7 @@ import {
   spriteShadowCasts,
   SPRITE_SHADOW_DEFAULTS,
 } from "@pointclick-engine/engine-core/advanced";
+import { useFrame } from "../game";
 
 import type { LightingQuality } from "./backgroundLights";
 import { lightsForFrame } from "./frameLights";

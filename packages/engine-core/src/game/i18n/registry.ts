@@ -3,6 +3,7 @@ import type {
   Locale,
   LocaleDictionaries,
 } from "../types";
+import { scoped, sharedGame } from "../runtime/gameScope";
 
 const SHOULD_WARN = (() => {
   try {
@@ -12,7 +13,8 @@ const SHOULD_WARN = (() => {
   }
 })();
 
-const registry = new Map<Locale, DialogDictionary>();
+/** Los textos de cada juego. Uno aislado ve además los comunes: los del motor, y lo que la página comparta entre todos. */
+const dictionaries = scoped(() => new Map<Locale, DialogDictionary>());
 
 /**
  * Register (or extend) a dictionary for a locale. Existing keys are
@@ -22,7 +24,7 @@ export function registerDictionary(
   locale: Locale,
   dict: DialogDictionary,
 ): void {
-  const existing = registry.get(locale);
+  const registry = dictionaries.get(), existing = registry.get(locale);
   if (!existing) {
     registry.set(locale, { ...dict });
     return;
@@ -50,15 +52,18 @@ export function registerDictionaries(all: LocaleDictionaries): void {
 export function getDictionary(
   locale: Locale,
 ): DialogDictionary | undefined {
-  return registry.get(locale);
+  const own = dictionaries.get(), shared = dictionaries.in(sharedGame()), common = shared.get(locale);
+  if (own === shared || !common) return own.get(locale);
+  const mine = own.get(locale);
+  return mine ? { ...common, ...mine } : common;
 }
 
 /** Empty the registry. Primarily for tests / `resetI18n`. */
 export function clearRegistry(): void {
-  registry.clear();
+  dictionaries.get().clear();
 }
 
 /** Diagnostic helper — list all currently registered locales. */
 export function getRegisteredLocales(): Locale[] {
-  return Array.from(registry.keys());
+  return Array.from(dictionaries.get().keys());
 }

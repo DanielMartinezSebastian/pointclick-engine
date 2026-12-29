@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Suspense, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { MathUtils, Mesh, Vector2, type Group } from "three";
 
 import SpeechBubble, { type SpeechBubbleProps } from "./SpeechBubble";
@@ -32,7 +31,8 @@ import { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
 import { SceneWalls, type WallResizeHandle } from "./scene/SceneWalls";
 
 import { getGameRuntime, type GameVec3, evaluateCondition, getInputLockState, useDialogStore, useSceneStore, type RuntimeEventHandler, type GameSceneWall, type NpcFacing, type WallToolMode } from "@pointclick-engine/engine-core";
-import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, getSceneAnimationState, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
+import { scoped, activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, groundRiseAt, planWalk, stepOnGround, getConditionContext, useSceneAnimationStore, getSceneAnimationState, emitRuntimeEvent, resolveTransitionFromClickOnCollider } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "./game";
 import { usePlayerWalkAnimation } from "./hooks/usePlayerWalkAnimation";
 import { clampVelocityToRemaining, useClickToMoveController } from "./hooks/useClickToMoveController";
 import {
@@ -83,7 +83,7 @@ type LastRuntimeResetSnapshot = {
   at: number;
 };
 
-let lastRuntimeResetSnapshot: LastRuntimeResetSnapshot | null = null;
+const lastRuntimeReset = scoped<LastRuntimeResetSnapshot | null>(() => null);
 
 function logRuntimeState(event: string, payload: Record<string, unknown>) {
   if (!SHOULD_LOG_STATE_TRANSITIONS) return;
@@ -712,7 +712,7 @@ export function GameTouchSpriteRuntime({
       spawn,
     });
 
-    const now = Date.now();
+    const now = Date.now(), lastRuntimeResetSnapshot = lastRuntimeReset.get();
     const duplicateDevMountReset = SHOULD_LOG_STATE_TRANSITIONS
       && (reason === "initial-mount" || reason === "respawn")
       && lastRuntimeResetSnapshot != null
@@ -742,12 +742,12 @@ export function GameTouchSpriteRuntime({
     setPlayerPosition([spawn[0], spawn[1], spawn[2]]);
     lastPublishedPositionRef.current = { x: spawn[0], y: spawn[1], z: spawn[2] };
     lastResetRef.current = { sceneId, respawnSignal };
-    lastRuntimeResetSnapshot = {
+    lastRuntimeReset.set({
       sceneId,
       respawnSignal,
       spawn: [spawn[0], spawn[1], spawn[2]],
       at: now,
-    };
+    });
   }, [cancelTarget, clearPressedKeys, sceneId, respawnSignal, setPlayerPosition]);
 
   // Pisar una zona con guion corta el paseo que se había pedido con un clic.

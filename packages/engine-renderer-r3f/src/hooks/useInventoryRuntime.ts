@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   getGameRuntime,
   getRandomPhrase as engineGetRandomPhrase,
@@ -11,13 +11,14 @@ import {
   type PlacedSceneItem,
   type RuntimeEventHandler,
 } from "@pointclick-engine/engine-core";
-import {
+import { bindGame,
   createInventoryRuleContext,
   emitRuntimeEvent,
   getDeclaredScene,
   getSceneRuleContext,
   resolveEnterScript,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect } from "../game";
 
 import {
   applyDropHit,
@@ -277,7 +278,9 @@ export function useInventoryRuntime({
 
     outerHandle = requestFrame(() => {
       outerHandle = null;
-      innerHandle = requestFrame(() => {
+      innerHandle = requestFrame(entered);
+    });
+    const entered = bindGame(() => {
         innerHandle = null;
         if (enteredSceneRef.current !== sceneId) {
           enteredSceneRef.current = sceneId;
@@ -291,7 +294,6 @@ export function useInventoryRuntime({
           showDialog: (key) =>
             showSpeechBubble(injectedRef.current.getPhrase(key), { dialogKey: key }),
         });
-      });
     });
 
     return () => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { hasKeyboard, useEffect, useGameScope } from "../game";
 
 import { navigateChoices } from "../hooks/dialogueLogic";
 
@@ -25,9 +26,10 @@ export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
     listRef.current?.focus();
   }, []);
 
+  const scope = useGameScope();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !hasKeyboard(scope)) return;
       const { choices: list, active: cur, onChoose: choose } = latest.current;
       const action = navigateChoices(e.key, cur, list.length);
       if (action.kind === "none") return;
@@ -37,7 +39,7 @@ export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [scope]);
 
   if (choices.length === 0) return null;
   const current = Math.min(active, choices.length - 1);
@@ -50,11 +52,12 @@ export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
       aria-label="dialogue"
       aria-activedescendant={`dialogue-choice-${choices[current]!.index}`}
       style={{
-        position: "fixed",
+        // Al pie de su visor, no de la página.
+        position: "absolute",
         left: "50%",
         bottom: 24,
         transform: "translateX(-50%)",
-        width: "min(560px, calc(100vw - 32px))",
+        width: "min(560px, calc(100% - 32px))",
         zIndex: 400,
         display: "flex",
         flexDirection: "column",

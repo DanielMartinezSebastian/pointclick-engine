@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { getGameRuntime, useDialogStore, useSceneStore } from "@pointclick-engine/engine-core";
 import {
   evaluateTransitionGate,
@@ -9,6 +9,7 @@ import {
   resolveTransitionFromItemInteraction,
 } from "@pointclick-engine/engine-core/advanced";
 import type { RuntimeEvent, GameScene, GameSceneTransition } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 import { preloadSceneBackground } from "../scene/SceneBackgroundPlane";
 import { resolveSceneFromRuntime } from "./useSceneRuntime";
 import {

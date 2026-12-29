@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { getRandomPhrase as engineGetRandomPhrase } from "@pointclick-engine/engine-core";
 import type {
   GameSceneInteractionFull,
   PlacedSceneItem,
 } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 type SceneInteraction = GameSceneInteractionFull;
 

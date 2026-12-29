@@ -29,6 +29,8 @@ export interface SequencerEnv {
   getItem(id: string): { name: string; spriteUrl: string } | undefined;
   getHandler(name: string): ScriptHandler | undefined;
   npcMotion?: NpcMotionController;
+  /** Vuelve al ámbito de este juego: tras un `await` puede haber corrido otro. */
+  enter?: () => void;
   /** Azar de `setRandom`, en [0, 1); por defecto `Math.random`. */
   random?: () => number;
 }
@@ -298,6 +300,7 @@ async function loopExecutor(action: Action, ctx: ActionContext): Promise<void> {
   for (;;) {
     const started = ctx.env.clock.now();
     await ctx.runInline(field<Script>(action, "loop"));
+    ctx.env.enter?.();
     if (ctx.isCancelled()) return;
     const { jump } = ctx;
     if (jump) {

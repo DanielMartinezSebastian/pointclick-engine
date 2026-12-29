@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type CutsceneSequence, type CutsceneStep } from "@pointclick-engine/engine-core";
 import { cutsceneAssets, cutsceneFrameRect, cutsceneStepKind } from "@pointclick-engine/engine-core/advanced";
+import { useEffect } from "../game";
 import { audioSource, preloadAudio } from "../audio/preloadAudio";
 import { playCutsceneVoice } from "./voice";
 

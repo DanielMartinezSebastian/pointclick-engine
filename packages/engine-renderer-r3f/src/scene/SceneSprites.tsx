@@ -1,7 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { DoubleSide, LinearFilter, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, type Mesh, type Texture } from "three";
 import {
   useInventoryStateStore,
@@ -17,6 +16,7 @@ import {
   useSceneAnimationStore,
   visibleSprites,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame, useLayoutEffect } from "../game";
 
 import { setSpriteTone } from "../lighting/spriteTone";
 import { PackedTextureLoader } from "./imagePacks";

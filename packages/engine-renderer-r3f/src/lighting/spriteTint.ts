@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, type RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo, type RefObject } from "react";
 import { Matrix3, type Color, type Material, type Matrix4 } from "three";
 import { hasSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume } from "./spriteVolume";
 import {
@@ -17,6 +16,7 @@ import {
   lightAffects,
   getConditionContext,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import type { LightingQuality } from "./backgroundLights";
 import { getCameraFollowOffset } from "../scene/cameraFollow";

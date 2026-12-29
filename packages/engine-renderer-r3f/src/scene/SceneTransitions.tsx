@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import { stepTouchesZone } from "@pointclick-engine/engine-core/advanced";
 import type {
   GameSceneTransition,
   GameSceneTransitionOnCollision,
 } from "@pointclick-engine/engine-core";
+import { useFrame } from "../game";
 
 import { getCameraFollowOffset, planeWorldOffset } from "./cameraFollow";
 import { getMoveCommand } from "./moveCommands";

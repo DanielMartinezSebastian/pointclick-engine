@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { type I18nConfig } from "@pointclick-engine/engine-core";
 import { resetI18nStore } from "@pointclick-engine/engine-core/advanced";
+import { useEffect } from "../game";
 
 export interface I18nProviderProps {
   config: I18nConfig;

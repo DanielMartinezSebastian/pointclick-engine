@@ -25,7 +25,10 @@ export {
   useCameraFocusStore, useCurtainStore, useNpcMotionStore, useSceneAnimationStore,
 } from "./game/state";
 export { clearRegistry, getDictionary, registerI18nExecutors } from "./game/i18n";
-export { createInventoryRuleContext, registerDialogue, toGameActions, toGameState, toRuntimeScene } from "./game/runtime";
+export {
+  bindGame, createGameScope, createInventoryRuleContext, currentGame, enterGame, holdGame, inGame, registerDialogue, scoped, scopedMap, sharedGame, toGameActions,
+  toGameState, toRuntimeScene,
+} from "./game/runtime";
 export {
   evaluateTransitionGate, getAvailableVerbs, getConditionContext, getDeclaredScene, getDefaultVerb, getSceneRuleContext, isHotspotVisible,
   npcToHotspot, pickBranch, resolveCombine, resolveEnterScript, resolveInitialItems,

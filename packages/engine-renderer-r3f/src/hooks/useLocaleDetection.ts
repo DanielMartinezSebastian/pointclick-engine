@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import {
   getI18nStore,
   type I18nConfig,
   type I18nPort,
 } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 export interface UseLocaleDetectionOptions {
   /** Platform adapter used for `detectLocale` and `persistLocale`. */

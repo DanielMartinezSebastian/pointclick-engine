@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect } from "../game";
 
 import { useTouchMouseButtons, type PinchStep, type TouchMouseButtons } from "../adapters/useTouchMouseButtons";
 import { createPixelCamera, type PixelCamera, type PixelCameraOptions, type PixelCameraTarget, type PixelCameraView } from "./pixelCamera";

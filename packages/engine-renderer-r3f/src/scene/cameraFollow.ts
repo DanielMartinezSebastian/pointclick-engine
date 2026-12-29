@@ -7,7 +7,7 @@ import {
   type SceneLight,
   type ScenePlane,
 } from "@pointclick-engine/engine-core";
-import { planeEmittedLights, planeParallaxShift, visiblePlanes } from "@pointclick-engine/engine-core/advanced";
+import { scoped, planeEmittedLights, planeParallaxShift, visiblePlanes } from "@pointclick-engine/engine-core/advanced";
 
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 
@@ -19,14 +19,14 @@ export const CAMERA_UP: GameVec3 = (() => {
 
 // Desplazamiento de la camara de este frame respecto a `CAMERA_POSITION`, en unidades de la vista
 // (derecha, arriba). Lo escribe el controlador de camara y lo leen los planos y lo que va en ellos.
-let followOffset: GameVec2 = [0, 0];
+const followOffset = scoped<GameVec2>(() => [0, 0]);
 
 export function getCameraFollowOffset(): GameVec2 {
-  return followOffset;
+  return followOffset.get();
 }
 
 export function setCameraFollowOffset(offset: GameVec2): void {
-  followOffset = offset;
+  followOffset.set(offset);
 }
 
 /** Un desplazamiento en la vista (derecha, arriba) llevado a mundo. Puro. */

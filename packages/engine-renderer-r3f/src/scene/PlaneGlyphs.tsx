@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   CanvasTexture,
@@ -24,6 +23,7 @@ import {
   planeParallaxShift,
   pointInPolygon,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import { getCameraFollowOffset } from "./cameraFollow";
 import { getLivingTime } from "./livingClock";

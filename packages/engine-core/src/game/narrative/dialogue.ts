@@ -95,6 +95,7 @@ export function registerDialogueCommands(
         s.waiting = null;
       };
     });
+    s.ctx.env.enter?.();
     s.steps = 0;
   }
 
@@ -108,6 +109,7 @@ export function registerDialogueCommands(
     deps.emit({ type: "dialogue:nodeEntered", dialogueId: def.id, nodeId: node.id });
     if (Array.isArray(node.do)) {
       await ctx.runInline(node.do);
+      ctx.env.enter?.();
       if (stopped(s)) return undefined;
     }
     s.visible = computeVisible(def, node);
@@ -124,10 +126,12 @@ export function registerDialogueCommands(
     };
     if (s.visible.length === 0) {
       if (typeof node.line === "string") await awaitInput(s, "dismiss", showLine);
+      ctx.env.enter?.();
       return stopped(s) ? undefined : node.next;
     }
     s.chosen = null;
     await awaitInput(s, "choice", showLine);
+    ctx.env.enter?.();
     if (stopped(s) || s.chosen === null) return undefined;
     const picked = s.visible.find((v) => v.view.index === s.chosen)!;
     const index = picked.view.index;
@@ -142,6 +146,7 @@ export function registerDialogueCommands(
     }
     if (Array.isArray(picked.choice.do)) {
       await ctx.runInline(picked.choice.do);
+      ctx.env.enter?.();
       if (stopped(s)) return undefined;
     }
     return picked.choice.next;
@@ -189,6 +194,7 @@ export function registerDialogueCommands(
         break;
       }
       nodeId = await enterNode(s, node);
+      ctx.env.enter?.();
     }
     finish(s, ctx.isCancelled() ? "cancelled" : "finished");
   }

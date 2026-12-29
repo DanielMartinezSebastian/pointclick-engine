@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef, useState } from "react";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import {
   useInventoryStateStore,
@@ -25,6 +24,7 @@ import {
   shadowCasters,
   visiblePlanes,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";

@@ -24,4 +24,5 @@ export {
   toGameState,
   toGameActions,
 } from "./createGameRuntime";
+export { bindGame, createGameScope, currentGame, enterGame, holdGame, inGame, scoped, scopedMap, sharedGame, type GameScope } from "./gameScope";
 export { createInventoryRuleContext } from "./inventoryRuleContext";

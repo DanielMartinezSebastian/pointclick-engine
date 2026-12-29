@@ -24,6 +24,7 @@ Cómo escribir una aventura con el motor (candidato local 0.7.0): escenas, puzzl
 14. [`14-porting-a-classic.md`](14-porting-a-classic.md) — portar una aventura clásica: qué pone el motor, qué escribe el port y en qué orden.
 15. [`15-floor-areas-and-volume.md`](15-floor-areas-and-volume.md) — zonas del suelo (cerradas, con altura o con guion) y escenas en 3D.
 16. [`16-players-and-accessibility.md`](16-players-and-accessibility.md) — varios personajes jugables, `onLeave` y jugar sin ratón.
+17. [`17-several-games.md`](17-several-games.md) — varios juegos en una página.
 
 ## Ejemplos que se ejecutan
 

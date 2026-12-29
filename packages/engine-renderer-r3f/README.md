@@ -183,7 +183,7 @@ Other new `GameViewport` props: `verbMenu`, `dialogueChoices`, `noActionDialogKe
 ## Known limitations
 
 - Doors are not part of the engine (the monorepo demo implements them).
-- The scene/item registries live in `engine-core` and are module-global.
+- With several games on a page, the chosen language is shared between them.
 
 ## License
 

@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => ({
 }));
 vi.mock("react", () => ({ useRef: (current: unknown) => ({ current }), useEffect: (effect: () => void) => { effect(); } }));
 vi.mock("@react-three/fiber", () => ({ useFrame: (frame: typeof harness.frame) => { harness.frame = frame; } }));
+vi.mock("../game", () => ({ useEffect: (effect: () => void) => { effect(); }, useFrame: (frame: typeof harness.frame) => { harness.frame = frame; } }));
 vi.mock("@pointclick-engine/engine-core", () => ({
   useSceneStore: Object.assign((select: (state: typeof harness.live) => unknown) => select(harness.live), { getState: () => harness.live }),
   getGameRuntime: () => ({ on: () => () => {}, emit: harness.emit }),

@@ -1,7 +1,7 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import { useThree } from "@react-three/fiber";
 import {
   FrontSide,
   Mesh,
@@ -9,6 +9,7 @@ import {
   Matrix3,
   Texture,
 } from "three";
+import { useEffect, useFrame } from "../game";
 
 import type { ResolvedSpriteAnimation as SpriteAnimation } from "./character";
 import { validateSpriteSurface } from "./character";

@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { useEffect, claimEvents, GameContext, useGameScope, useLayoutEffect } from "../game";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
 import { HotspotButtons, HotspotProjector } from "../components/HotspotButtons";
@@ -308,9 +309,12 @@ export function GameViewportView({
     e.stopPropagation();
   }, []);
 
+  const scope = useGameScope(), rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => claimEvents(rootRef.current!, scope), [scope]);
+
   return (
     <TextScaleContext.Provider value={textScale}>
-    <div style={{ fontSize: textScale === 1 ? undefined : `${textScale}em`, position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
+    <div ref={rootRef} style={{ fontSize: textScale === 1 ? undefined : `${textScale}em`, position: layout === "fullscreen" ? "fixed" : "absolute", inset: 0, width: layout === "fullscreen" ? "100dvw" : "100%", height: layout === "fullscreen" ? "100dvh" : "100%", overflow: "hidden" }}>
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
@@ -341,6 +345,7 @@ export function GameViewportView({
         }}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 1, background: "transparent", display: "block" }}
       >
+        <GameContext.Provider value={scope}>
         {/* Ortografica: el plano cercano negativo no cambia la imagen, pero deja ver al jugador
             por delante de la camara (z > 25) hasta el borde inferior de la vista. */}
         {camera ?? <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />}
@@ -429,6 +434,7 @@ export function GameViewportView({
             onTransitionTriggered={handleTransitionTriggered}
           />
         </physics.World></TextScaleContext.Provider></SpeechVoiceContext.Provider></PhysicsContext.Provider>
+        </GameContext.Provider>
       </Canvas>
 
       {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} />}

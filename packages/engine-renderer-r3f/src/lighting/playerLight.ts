@@ -8,7 +8,7 @@ import {
   type SceneLight,
   type SceneLighting,
 } from "@pointclick-engine/engine-core";
-import {
+import { scoped,
   applyLightProfile,
   facingToDirection,
   flickerFactor,
@@ -91,26 +91,23 @@ export function playerFillToSceneLight(light: PlayerLight, body: GameVec3, pose:
 
 // La luz del jugador de este frame (la calcula el runtime del jugador y la leen el fondo y los
 // tintes). Una sola por viewport; `null` si esta apagada o no hay.
-let activePlayerLight: SceneLight | null = null;
-// Su rebote cálido (`PlayerLight.fill`, 20.21), si lo tiene y está encendida.
-let activePlayerFill: SceneLight | null = null;
-// Las dos juntas, en un array estable mientras no cambien (la caché de `lightsForFrame` compara por identidad).
-let activePlayerLights: readonly SceneLight[] = [];
+// `fill`, su rebote cálido (`PlayerLight.fill`, 20.21), si lo tiene y está encendida. `all`, las dos juntas, en un array estable mientras no
+// cambien (la caché de `lightsForFrame` compara por identidad).
+const active = scoped(() => ({ light: null as SceneLight | null, fill: null as SceneLight | null, all: [] as readonly SceneLight[] }));
 
 export function setActivePlayerLight(light: SceneLight | null, fill: SceneLight | null = null): void {
-  if (light === activePlayerLight && fill === activePlayerFill) return;
-  activePlayerLight = light;
-  activePlayerFill = fill;
-  activePlayerLights = [...(light ? [light] : []), ...(fill ? [fill] : [])];
+  const now = active.get();
+  if (light === now.light && fill === now.fill) return;
+  active.set({ light, fill, all: [...(light ? [light] : []), ...(fill ? [fill] : [])] });
 }
 
 export function getActivePlayerLight(): SceneLight | null {
-  return activePlayerLight;
+  return active.get().light;
 }
 
 /** La luz del jugador y su rebote, en ese orden (lista vacía si está apagada). */
 export function getActivePlayerLights(): readonly SceneLight[] {
-  return activePlayerLights;
+  return active.get().all;
 }
 
 // Donde el jugador lleva el objeto en la mano este frame (`HeldItem`, 20.21): la mano y la punta,
@@ -129,12 +126,12 @@ export function bodyHidesHeldLight(pose: HeldItemPose | null): boolean {
   return pose?.facing === "north";
 }
 // El ángulo con que apunta la luz del jugador este frame (rad; 0 = hacia la cámara): lo usa el destello.
-let playerLightAngle = INITIAL_PLAYER_LIGHT_ANGLE;
+const playerLightAngle = scoped(() => INITIAL_PLAYER_LIGHT_ANGLE);
 export function setPlayerLightAngle(angle: number): void {
-  playerLightAngle = angle;
+  playerLightAngle.set(angle);
 }
 export function getPlayerLightAngle(): number {
-  return playerLightAngle;
+  return playerLightAngle.get();
 }
 /**
  * Cuánto de la luz que lleva el jugador llega a su propio sprite: entera de frente y de lado, y
@@ -144,12 +141,12 @@ export function ownLightFactor(angle: number): number {
   const t = Math.min(1, Math.max(0, (Math.cos(angle) + 0.9) / 0.7));
   return t * t * (3 - 2 * t);
 }
-let heldItemPose: HeldItemPose | null = null;
+const heldItemPose = scoped<HeldItemPose | null>(() => null);
 export function setHeldItemPose(pose: HeldItemPose | null): void {
-  heldItemPose = pose;
+  heldItemPose.set(pose);
 }
 export function getHeldItemPose(): HeldItemPose | null {
-  return heldItemPose;
+  return heldItemPose.get();
 }
 
 /**

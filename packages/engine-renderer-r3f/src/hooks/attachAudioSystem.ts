@@ -6,6 +6,7 @@ import {
   type AudioSettingsStore,
   type GameEvent,
   type GameScene,
+  type GameScope,
   type ItemDefinition,
   type GameSceneTransition,
   type SceneMusicConfig,
@@ -18,6 +19,8 @@ import {
 } from "@pointclick-engine/engine-core/advanced";
 
 export interface MinimalRuntime {
+  /** El juego del que es (los de `createGameRuntime` lo traen). */
+  readonly scope?: GameScope;
   on(type: GameEvent["type"], handler: (e: GameEvent) => void): () => void;
 }
 

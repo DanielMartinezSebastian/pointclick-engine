@@ -20,6 +20,7 @@ import {
   dialogueRegistry,
   toRuntimeScene,
 } from "./registry";
+import { createGameScope, enterGame, inGame, scoped, sharedGame, type GameScope } from "./gameScope";
 import { registerRuntimeExecutors } from "./executors";
 import { createSequencer } from "../narrative/sequencer";
 import { createNpcMotionController } from "../narrative/npcMotion";
@@ -100,15 +101,27 @@ function wireWorldState(bus: EventBus): () => void {
   };
 }
 
-/** Singleton del runtime activo. Accesible vía getGameRuntime(). */
-let runtimeHandle: GameRuntime | null = null;
+/** El runtime activo de cada ámbito. Accesible vía getGameRuntime(). */
+const runtimeHandle = scoped<GameRuntime | null>(() => null);
 
 /**
  * Inicializa el runtime con las escenas, ítems y reglas proporcionadas.
  * Crea EventBus y CommandHandler, cablea store → bus y devuelve el handle
- * (`executeCommand`, `on`, `emit`, `dispose`), guardado como singleton.
+ * (`executeCommand`, `on`, `emit`, `dispose`), guardado como el del juego en curso.
+ *
+ * Con `isolated`, el juego tiene su propio estado y convive con otros en la página (ver `gameScope.ts`).
  */
 export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
+  const scope = config.isolated ? createGameScope() : sharedGame();
+  return inGame(scope, () => buildRuntime(config, scope));
+}
+
+/** El mismo objeto, con cada función llamada siempre en su ámbito. */
+function boundTo<T extends object>(scope: GameScope, target: T): T {
+  return Object.fromEntries(Object.entries(target).map(([name, value]) => [name, typeof value === "function" ? (...args: unknown[]) => inGame(scope, () => value(...args)) : value])) as T;
+}
+
+function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime {
   runContentValidation(config);
   for (const scene of config.scenes ?? []) registerScene(scene);
   for (const item of config.items ?? []) registerItem(item);
@@ -118,7 +131,10 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
 
   const bus = new EventBus();
   const commands = new CommandHandler();
-  const clock = createPausableClock(config.clock ?? systemClock);
+  const send = bus.emit.bind(bus);
+  bus.emit = (type, data) => inGame(scope, () => send(type, data));
+  const time = config.clock ?? systemClock;
+  const clock = createPausableClock({ now: () => time.now(), setTimeout: (fn, ms) => time.setTimeout(() => inGame(scope, fn), ms) });
 
   setSceneStoreEmitter((event) => bus.emit(event.type, event));
   const unregisterExecutors = registerRuntimeExecutors(commands, bus, config, () => { sequencer.cancelAll(); npcMotion.reset(); });
@@ -134,6 +150,7 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
     clock,
     instantWalk: config.instantWalk ?? false,
     random: config.random,
+    enter: () => enterGame(scope),
     getItem: (id) => itemRegistry.get(id),
   });
   commands.register("script:run", (cmd) => {
@@ -172,7 +189,9 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
   });
   const unwireGroundAreas = wireGroundAreas(emitEvent, (s) => { sequencer.run(s, { interrupt: true }); });
 
-  const runtime: GameRuntime = {
+  const runtime: GameRuntime = boundTo<GameRuntime>(scope, {
+    scope,
+    inside: (fn) => fn(),
     getScenes: () => Object.fromEntries(sceneRegistry),
     getItems: () => Object.fromEntries(itemRegistry),
     getRules: () => Object.fromEntries(ruleRegistry),
@@ -212,17 +231,17 @@ export function createGameRuntime(config: GameRuntimeConfig = {}): GameRuntime {
       bus.clear();
       commands.clear();
       setSceneStoreEmitter(null);
-      if (runtimeHandle === runtime) runtimeHandle = null;
+      if (runtimeHandle.get() === runtime) runtimeHandle.set(null);
     },
-  };
+  });
 
-  runtimeHandle = runtime;
+  runtimeHandle.set(runtime);
   return runtime;
 }
 
 /** Handle del runtime activo, o `null` si no hay o tras `dispose()`. */
 export function getGameRuntime(): GameRuntime | null {
-  return runtimeHandle;
+  return runtimeHandle.get();
 }
 
 /** Proyección pública del estado del store (reutilizable por hooks). */

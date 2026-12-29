@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useMemo } from "react";
+import { useThree } from "@react-three/fiber";
 import { HalfFloatType, Vector2 } from "three";
 import {
   ChromaticAberrationEffect,
@@ -15,6 +15,7 @@ import {
   type Effect,
 } from "postprocessing";
 import { useSceneStore } from "@pointclick-engine/engine-core";
+import { useEffect, useFrame } from "../game";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import {

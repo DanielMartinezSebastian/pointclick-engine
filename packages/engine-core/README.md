@@ -94,7 +94,8 @@ getRandomPhrase("greeting.hello", { locale: "en" }); // random pick
 | `…/engine-core/testing` | `createPlaythrough`: plays an adventure without a screen |
 | `…/engine-core/advanced` | Parts for writing a renderer, an editor or a port: floors, lights, bitmap fonts, headless ports, `EventBus`… **May change in any minor version** |
 
-The runtime registries (scenes, items, rules) are module-global: one game per page.
+One game per page needs nothing special. For several, `createGameRuntime({ isolated: true })` gives each its own state; see the
+[guide](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/docs/authoring/17-several-games.md).
 
 ### Narrative (included in the 0.7.0 candidate)
 

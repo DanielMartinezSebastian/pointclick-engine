@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 import { aimAt, setSceneAim, type AimRect } from "../adapters/touchAim";
 

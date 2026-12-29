@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Several games on one page**: `createGameRuntime({ isolated: true })` gives a game its own stores, registries, texts and scripts. `runtime.inside(fn)`
+  runs code of yours in it and `useSceneStore.in(runtime.scope)` reads one of its stores. Without it, everything works as before.
+
 ### Fixed
 
 - Pushing at an angle along a stepped floor edge no longer pins the player there: they step aside and go on.

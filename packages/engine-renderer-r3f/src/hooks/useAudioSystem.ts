@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect } from "../game";
 import {
   attachAudioSystem,
   type AttachAudioSystemOpts,

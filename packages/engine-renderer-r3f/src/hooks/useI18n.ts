@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   getI18nStore,
   getRandomPhrase as engineGetRandomPhrase,
@@ -9,6 +9,8 @@ import {
   type Locale,
   type TranslateOptions,
 } from "@pointclick-engine/engine-core";
+import { inGame } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useGameScope } from "../game";
 
 export interface UseI18nResult {
   /** Currently active locale. Re-renders the consumer when it changes. */
@@ -31,7 +33,7 @@ export interface UseI18nResult {
  * triggers a re-render when the locale changes.
  */
 export function useI18n(): UseI18nResult {
-  const store = getI18nStore();
+  const scope = useGameScope(), store = getI18nStore();
   const [state, setState] = useState(store.getState());
 
   useEffect(() => store.subscribe(setState), [store]);
@@ -42,14 +44,14 @@ export function useI18n(): UseI18nResult {
   );
 
   const t = useCallback(
-    (key: string, opts?: TranslateOptions) => engineTranslate(key, opts),
-    [],
+    (key: string, opts?: TranslateOptions) => inGame(scope, () => engineTranslate(key, opts)),
+    [scope],
   );
 
   const getPhrase = useCallback(
     (key: string, opts?: GetRandomPhraseOptions) =>
-      engineGetRandomPhrase(key, opts),
-    [],
+      inGame(scope, () => engineGetRandomPhrase(key, opts)),
+    [scope],
   );
 
   return {

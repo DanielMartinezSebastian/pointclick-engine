@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { currentGame, inGame, sharedGame } from "@pointclick-engine/engine-core/advanced";
+import { hasKeyboard, keyboardRoot, useEffect } from "../game";
 
 import { skipSpeech } from "../speechSkip";
 import { nearestTowards, padPresses, padReveals, padStick, type PadDirection, type PadReading, type PadState, type PadTarget } from "./gamepad";
@@ -13,7 +15,7 @@ const STILL = { active: false, x: 0, z: 0 };
 
 let walking = STILL;
 /** Hacia dónde lleva la palanca al jugador; quieta sin `useGamepad` o con un menú delante. */
-export const gamepadWalk = () => walking;
+export const gamepadWalk = () => (hasKeyboard(currentGame()) ? walking : STILL);
 
 const connected = (): PadReading | null => [...(navigator.getGamepads?.() ?? [])].find((pad) => pad?.connected && pad.mapping === "standard") ?? null;
 const centre = (element: Element): PadTarget => { const box = element.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
@@ -50,8 +52,8 @@ export function useGamepad({ enabled = true, onReveal }: GamepadOptions = {}): v
       }
       press(active, KEYS[action as PadDirection]);
     };
-    const inGame = (action: string) => {
-      const active = document.activeElement as HTMLElement | null, scope = document.querySelector("[data-hotspot-buttons]")?.parentElement ?? null;
+    const inRoom = (action: string) => {
+      const active = document.activeElement as HTMLElement | null, scope = (keyboardRoot()?.element ?? document).querySelector("[data-hotspot-buttons]")?.parentElement ?? null;
       const mine = active !== null && scope !== null && scope.contains(active) && active.matches(FOCUSABLE);
       if (action === "menu") { press(active ?? document.body, "Escape"); return; }
       if (action === "confirm") { if (!skipSpeech() && mine) active.click(); return; }
@@ -75,7 +77,7 @@ export function useGamepad({ enabled = true, onReveal }: GamepadOptions = {}): v
       if (shows !== showing) { showing = shows; reveal.current?.(shows); }
       // Cada botón actúa sobre lo que haya ahora: el anterior puede haber abierto o cerrado algo.
       const [action] = padPresses(state, pad, performance.now(), surface !== null);
-      if (action) { if (surface) inSurface(surface, action); else inGame(action); }
+      if (action) { if (surface) inSurface(surface, action); else inGame(keyboardRoot()?.scope ?? sharedGame(), () => inRoom(action)); }
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); walking = STILL; if (showing) reveal.current?.(false); };

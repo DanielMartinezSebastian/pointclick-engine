@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, type ComponentType } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Suspense, useCallback, useMemo, useRef, type ComponentType } from "react";
 import type { Group, Mesh } from "three";
 import { evaluateCondition, useDialogStore, useWorldStateStore, useSceneStore, type GameSceneNpc, type GameVec3 } from "@pointclick-engine/engine-core";
 import { getConditionContext, npcMotionKey, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { useSpriteFocusBlur } from "../lighting/spriteBlur";

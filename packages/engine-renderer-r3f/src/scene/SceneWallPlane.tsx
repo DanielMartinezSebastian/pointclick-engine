@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useRef, useState } from "react";
 import { DoubleSide, Mesh } from "three";
 
 import type { GameSceneWall } from "@pointclick-engine/engine-core";
+import { useEffect, useFrame } from "../game";
 import { PackedTextureLoader } from "./imagePacks";
 
 /**

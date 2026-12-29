@@ -1,3 +1,4 @@
+import type { GameScope } from "./gameScope";
 import type {
   GameVec3,
   GameSceneGround,
@@ -162,6 +163,13 @@ export type ScriptHandler = (args: unknown) => void | Promise<void>;
 
 /** Handle de runtime devuelto por createGameRuntime. */
 export type GameRuntime = {
+  /** El ámbito de este juego: sus almacenes y registros (`useSceneStore.in(scope)`). */
+  readonly scope: GameScope;
+  /**
+   * Ejecuta `fn` en el ámbito de este juego: dentro, `getWorldState()`, `registerDictionary()`… son los suyos. Hace falta con varios juegos en
+   * la página, fuera del visor y tras un `await` propio.
+   */
+  inside<T>(fn: () => T): T;
   getScenes: () => Record<string, GameSceneConfig>;
   getItems: () => Record<string, GameItemConfig>;
   getRules: () => Record<string, GameRuleConfig>;
@@ -221,6 +229,11 @@ export interface DialogUIAdapter {
 }
 
 export type GameRuntimeConfig = {
+  /**
+   * Con su propio estado, para tener varios juegos en una página. Por defecto no: comparte el común, que es el que leen los almacenes sin más
+   * (`useSceneStore`…) fuera de un visor.
+   */
+  isolated?: boolean;
   scenes?: GameSceneConfig[];
   items?: GameItemConfig[];
   rules?: GameRuleConfig[];

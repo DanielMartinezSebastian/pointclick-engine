@@ -31,11 +31,11 @@ export function aimAt([x, y]: readonly [number, number], rects: readonly AimRect
 }
 
 export type TouchAim = (x: number, y: number, target: EventTarget | null) => { x: number; y: number } | null;
-let sceneAim: TouchAim | null = null;
-/** El visor montado dice qué hay en su escena; con varios, el último. */
+const sceneAims = new Set<TouchAim>();
+/** Cada visor montado dice qué hay en su escena, y solo contesta por su lienzo. */
 export function setSceneAim(aim: TouchAim): () => void {
-  sceneAim = aim;
-  return () => { if (sceneAim === aim) sceneAim = null; };
+  sceneAims.add(aim);
+  return () => { sceneAims.delete(aim); };
 }
 /** A qué cosa de la escena apunta un dedo en (x, y) de la ventana: el punto corregido, o `null` si no hay ninguna cerca. */
-export const aimAtScene: TouchAim = (x, y, target) => sceneAim?.(x, y, target) ?? null;
+export const aimAtScene: TouchAim = (x, y, target) => { for (const aim of sceneAims) { const hit = aim(x, y, target); if (hit) return hit; } return null; };

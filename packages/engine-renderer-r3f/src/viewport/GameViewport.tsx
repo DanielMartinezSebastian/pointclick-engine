@@ -6,6 +6,7 @@ import {
   useGameViewportController,
   type GameViewportControllerOptions,
 } from "./useGameViewportController";
+import { GameContext, useGameScope } from "../game";
 import { GameViewportView, type GameViewportViewProps } from "./GameViewportView";
 
 /** Props del punto de integracion GameViewport (opciones del controlador + props de la vista). */
@@ -27,6 +28,11 @@ export type GameViewportProps = Omit<GameViewportControllerOptions, "onRuntimeEv
  * y `GameViewportView` por separado.
  */
 export function GameViewport(props: GameViewportProps) {
+  const outer = useGameScope();
+  return <GameContext.Provider value={props.runtime?.scope ?? outer}><Playable {...props} /></GameContext.Provider>;
+}
+
+function Playable(props: GameViewportProps) {
   const controller = useGameViewportController({
     ...props,
     onRuntimeEvent: props.onRuntimeEvent as RuntimeEventHandler | undefined,

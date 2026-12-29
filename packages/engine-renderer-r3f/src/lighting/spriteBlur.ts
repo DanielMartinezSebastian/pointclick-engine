@@ -1,8 +1,8 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
 import { Vector2, type IUniform, type Material } from "three";
+import { useFrame } from "../game";
 
 import { MAX_BLUR_TAPS, spriteBlurUv } from "./cameraEffects";
 import { readFocus, useFocusActive } from "./useCameraFocus";

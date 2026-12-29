@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from "three";
 import { useSceneStore } from "@pointclick-engine/engine-core";
+import { useEffect, useFrame } from "../game";
 import { getLivingTime } from "../scene/livingClock";
 import { sampleSceneParticles } from "./particleSimulation";
 import type { LightingQuality } from "./backgroundLights";

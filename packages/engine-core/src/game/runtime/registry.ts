@@ -1,4 +1,5 @@
 import type { GameScene } from "../types";
+import { scopedMap } from "./gameScope";
 import { npcToHotspot } from "../narrative/npcs";
 import type { DialogueDefinition } from "../narrative/dialogueTypes";
 import type {
@@ -7,11 +8,11 @@ import type {
   GameRuleConfig,
 } from "./types";
 
-// Registros por defecto (singleton de módulo, como el contrato v1).
-export const sceneRegistry = new Map<string, GameSceneConfig>();
-export const itemRegistry = new Map<string, GameItemConfig>();
-export const ruleRegistry = new Map<string, GameRuleConfig>();
-export const dialogueRegistry = new Map<string, DialogueDefinition>();
+// Los registros del juego en curso: cada ámbito tiene los suyos.
+export const sceneRegistry = scopedMap<string, GameSceneConfig>();
+export const itemRegistry = scopedMap<string, GameItemConfig>();
+export const ruleRegistry = scopedMap<string, GameRuleConfig>();
+export const dialogueRegistry = scopedMap<string, DialogueDefinition>();
 
 /** Registra una escena. Idempotente: la misma id sobreescribe la anterior. */
 export function registerScene(config: GameSceneConfig): void {

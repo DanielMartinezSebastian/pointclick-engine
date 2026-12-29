@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useFrame } from "@react-three/fiber";
 import { createIdleScheduler } from "@pointclick-engine/engine-core/advanced";
+import { useFrame } from "../game";
 import { toSpriteAnimation, type CharacterDefinition } from "./character";
 
 /** El reloj del motor decide el gesto; React solo cambia de clip en cada transición. */

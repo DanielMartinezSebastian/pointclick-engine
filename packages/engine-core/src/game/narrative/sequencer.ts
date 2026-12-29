@@ -116,9 +116,11 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
           while (entry.paused && !entry.cancelled) {
             const { waiting } = entry.paused;
             await ctx.wait((resolve) => { waiting.add(resolve); return () => waiting.delete(resolve); });
+            env.enter?.();
           }
           if (entry.cancelled) return;
           await runAction(action, ctx);
+          env.enter?.();
         }
         entry.path.length = depth;
       },
@@ -150,6 +152,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
   async function loop(entry: Entry): Promise<void> {
     const ctx = makeContext(entry);
     await ctx.runInline(entry.script);
+    env.enter?.();
     if (entry.cancelled) return;
     settle(entry, "finished");
   }

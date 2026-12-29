@@ -1,3 +1,5 @@
+import { bindGame, scoped } from "@pointclick-engine/engine-core/advanced";
+
 /**
  * Salto del bocadillo con un click o un toque en cualquier parte del juego.
  *
@@ -6,21 +8,21 @@
  */
 type SkipHandler = () => void | boolean;
 
-let activeSkip: SkipHandler | null = null;
+const activeSkip = scoped<SkipHandler | null>(() => null);
 
 /**
  * Registra el salto del bocadillo abierto. Si devuelve `false`, el gesto sigue hasta la escena: una charla de fondo,
  * que no quita el control, no debe gastar los clics. Devuelve la funcion que lo retira. */
 export function registerSpeechSkip(handler: SkipHandler): () => void {
-  activeSkip = handler;
-  return () => {
-    if (activeSkip === handler) activeSkip = null;
-  };
+  activeSkip.set(handler);
+  return bindGame(() => {
+    if (activeSkip.get() === handler) activeSkip.set(null);
+  });
 }
 
 /** Hay un bocadillo abierto que se puede saltar. */
 export function hasSpeechSkip(): boolean {
-  return activeSkip !== null;
+  return activeSkip.get() !== null;
 }
 
 /**
@@ -28,6 +30,6 @@ export function hasSpeechSkip(): boolean {
  * completa, la cierra (salvo que espere una eleccion). Devuelve `true` si se ha gastado el gesto.
  */
 export function skipSpeech(): boolean {
-  if (!activeSkip) return false;
-  return activeSkip() !== false;
+  const skip = activeSkip.get();
+  return skip !== null && skip() !== false;
 }

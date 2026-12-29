@@ -109,6 +109,7 @@ Aseprite, empaquetar para escritorio.
 - **5, fase 26**: letra de mapa de bits, preferencias, pantalla completa, guardado con formato propio y `engine-ui` (menús, pantallas antiguas,
   puntero). Las escenas dirigidas y la portada se quedan en cada juego ([ADR-0026](decisions/0026-directed-scenes-stay-in-games.md)).
 - **7, API recortada** a 116 nombres estables; lo demás, en `/advanced` ([ADR-0027](decisions/0027-public-and-advanced-api.md), [guía](releases/migration-0.9.md)).
+- **8, varios juegos en una página** (`isolated`), sin romper nada ([ADR-0028](decisions/0028-game-scopes.md), [guía](authoring/17-several-games.md), `/lab/several-games`).
 - **9, `create-pointclick-game`**: una aventura corta que se termina, con menús, guardado, teclado y su prueba. `npm run smoke:create` la crea y la juega.
 - **10, accesibilidad**: `accessible`, `revealHotspots`, mando (`useGamepad`) y tamaño de letra (`textScale`) ([guía](authoring/16-players-and-accessibility.md)).
 - **11, `onLeave` y varios personajes jugables** (`players`, `act.playAs`).
@@ -117,7 +118,7 @@ Aseprite, empaquetar para escritorio.
 
 - [Guía para pasar a la 0.7](releases/migration-0.7.md).
 
-**Queda** el 8 (varios juegos en una página).
+**Con esto está completo lo previsto para la 0.9.** Faltan publicarla y probarla en móviles reales.
 
 ## 6. Riesgos
 

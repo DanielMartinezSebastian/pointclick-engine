@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { createPortal, useFrame, useLoader } from "@react-three/fiber";
+import { useMemo, useRef, useState, type RefObject } from "react";
+import { createPortal, useLoader } from "@react-three/fiber";
 import {
   Color,
   Mesh,
@@ -14,6 +14,7 @@ import {
 } from "three";
 import { evaluateCondition, type Condition, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 import { getConditionContext } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 
 import { PackedTextureLoader } from "../scene/imagePacks";
 import { setHeldItemPose } from "../lighting/playerLight";

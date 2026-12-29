@@ -9,7 +9,7 @@ const PUBLIC = `
   buildFrameUrls captureGameImage createSpeechVoice createVoiceBank hasSpeechSkip loadImagePacks modelCharacter preloadAudio preloadImages
   preloadScene registerImagePacks registerSpeechSkip setSpeechFont skipSpeech useActionClip useDialogue useFullscreen useGameActions
   useGameState useGameViewportController useGamepad useHotspotInteractions useI18n useLocaleDetection useMediaQuery usePhysics usePixelStage
-  aimAt aimAtScene TOUCH_TARGET_PX usePreferences useSpokenLine useTextScale useTouchMouseButtons useVisibleHotspots voiceFiles webStorage
+  GameProvider aimAt aimAtScene TOUCH_TARGET_PX usePreferences useSpokenLine useTextScale useTouchMouseButtons useVisibleHotspots voiceFiles webStorage
 `;
 
 /** Provisionales: los importa de la raíz la demo de cinemática urbana. Se irán con ella a `/advanced`. */

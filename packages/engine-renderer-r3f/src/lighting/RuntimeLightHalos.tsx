@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useRef, type RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
 import type { Mesh, Vector3 } from "three";
 import { getGameRuntime, useSceneStore, type SceneLight } from "@pointclick-engine/engine-core";
 import { getConditionContext, lightTransmission } from "@pointclick-engine/engine-core/advanced";
+import { useFrame } from "../game";
 import { MAX_SHADER_LIGHTS, radiusDepthFactor, type LightingQuality } from "./backgroundLights";
 import { lightsForFrame } from "./frameLights";
 import { getActivePlayerLights, getHeldItemPose, bodyHidesHeldLight } from "./playerLight";

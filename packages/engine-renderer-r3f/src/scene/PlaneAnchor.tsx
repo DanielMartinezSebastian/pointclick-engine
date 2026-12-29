@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useSceneStore, type GameVec3 } from "@pointclick-engine/engine-core";
+import { useFrame } from "../game";
 
 import { getCameraFollowOffset, planeWorldOffset } from "./cameraFollow";
 

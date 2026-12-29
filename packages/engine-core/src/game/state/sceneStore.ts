@@ -1,4 +1,5 @@
 import { create } from "./createStore";
+import { scoped } from "../runtime/gameScope";
 import type {
   GameScene,
   GameSceneWall,
@@ -15,18 +16,18 @@ import type { GameEvent } from "../events/types";
 
 type StoreEmitter = (event: GameEvent) => void;
 
-let _emitter: StoreEmitter | null = null;
+const emitters = scoped<StoreEmitter | null>(() => null);
 
 /**
  * Inyecta el emisor de eventos del runtime. Llamado por `createGameRuntime`
  * al inicializar el bus. Si no se llama, el store funciona en zero-event mode.
  */
 export function setSceneStoreEmitter(emitter: StoreEmitter | null): void {
-  _emitter = emitter;
+  emitters.set(emitter);
 }
 
 function emit(event: GameEvent): void {
-  if (_emitter) _emitter(event);
+  emitters.get()?.(event);
 }
 
 const SHOULD_LOG_STATE_TRANSITIONS =

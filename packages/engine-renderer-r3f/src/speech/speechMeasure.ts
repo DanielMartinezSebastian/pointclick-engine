@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useEffect } from "../game";
 
 import { NOTO_SANS } from "./notoSans";
 import type { MeasureText } from "./speechLayout";

@@ -13,6 +13,11 @@ las páginas existentes y comprueba recursos, filtros y scroll móvil.
 guion y personaje de mallas o sprite. «Barriles con peso» descarga Rapier en ese momento. Contenido en
 `lab-content/stage-3d/scene.ts`; prueba, `npm run smoke:stage-3d`.
 
+## Dos juegos en una página
+
+`/lab/several-games`: dos aventuras mínimas a la vez, con los mismos nombres a propósito ([guía](../../../../docs/authoring/17-several-games.md)).
+Prueba, `npm run smoke:several-games`.
+
 ## Monitores antiguos
 
 `/lab/monitors` enseña los diez monitores de `app/components/monitor` (cuatro generales y tres con el tema de cada juego) con una captura de cada juego

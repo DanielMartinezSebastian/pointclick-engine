@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type RefObject } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { useDialogStore, useSceneStore, type GameSceneHotspot } from "@pointclick-engine/engine-core";
+import { useFrame } from "../game";
 
 import { useI18n } from "../hooks/useI18n";
 
@@ -53,7 +54,7 @@ export function HotspotButtons({ hotspots, elements, reveal, disabled, onActivat
         <button
           key={hotspot.id} type="button" disabled={disabled} data-hotspot={hotspot.id}
           ref={(element) => { if (element) elements.current.set(hotspot.id, element); else elements.current.delete(hotspot.id); }}
-          style={reveal || focused === hotspot.id ? LABEL : { ...LABEL, ...UNSEEN }}
+          style={reveal || (focused === hotspot.id && !disabled) ? LABEL : { ...LABEL, ...UNSEEN }}
           onFocus={() => setFocused(hotspot.id)} onBlur={() => setFocused(null)}
           onClick={(e) => { const box = e.currentTarget.getBoundingClientRect(); onActivate(hotspot, { x: box.x + box.width / 2, y: box.y + box.height / 2 }); }}
         >{t(hotspot.label)}</button>

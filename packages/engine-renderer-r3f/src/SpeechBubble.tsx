@@ -1,12 +1,12 @@
 "use client";
 
 import { Text } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { ShapeGeometry, type Group, type Mesh } from "three";
 
 import { getDialogState, getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
 import { systemClock } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "./game";
 
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { layoutSpeechText } from "./speech/speechLayout";

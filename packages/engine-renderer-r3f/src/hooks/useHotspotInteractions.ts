@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   getGameRuntime,
   getInputLockState,
@@ -15,6 +15,7 @@ import {
   type GameSceneHotspot,
   type Verb,
 } from "@pointclick-engine/engine-core";
+import { boundTo, useEffect, useGameScope } from "../game";
 
 import { ENGINE_NO_ACTION_KEY, ensureEngineTexts } from "../i18n/engineTexts";
 import { buildVerbLabels, filterVisibleHotspots, planHotspotClick } from "../scene/hotspotLogic";
@@ -161,5 +162,5 @@ export function useHotspotInteractions({
     return buildVerbLabels(t, verbs);
   }, [t, verbs, locale]); // `t` es siempre la misma: el idioma, aparte
 
-  return { hotspots, menu, labels, activate, dropItem, select, closeMenu };
+  return boundTo(useGameScope(), { hotspots, menu, labels, activate, dropItem, select, closeMenu });
 }

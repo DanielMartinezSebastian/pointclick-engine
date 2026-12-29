@@ -1,8 +1,7 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { MathUtils, OrthographicCamera as ThreeOrthoCamera } from "three";
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
 
 import { useSceneStore, type GameVec2 } from "@pointclick-engine/engine-core";
 import {
@@ -12,6 +11,7 @@ import {
   followTarget,
   followViewHeight,
 } from "@pointclick-engine/engine-core/advanced";
+import { useEffect, useFrame } from "../game";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
 import { setCameraFollowOffset, viewToWorld, worldToView } from "./cameraFollow";
 

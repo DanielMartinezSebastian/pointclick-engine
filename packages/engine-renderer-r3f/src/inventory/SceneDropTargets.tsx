@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { usePhysics } from "../physics/backend";
 import type {
   GameSceneInteractionFull,
   InventoryStackState,
 } from "@pointclick-engine/engine-core";
+import { useEffect } from "../game";
 
 /** Target de drop: interaccion del core mas el flag visual `invisible`. */
 export type SceneDropTargetInteraction = GameSceneInteractionFull & {
