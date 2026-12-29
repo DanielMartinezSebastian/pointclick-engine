@@ -73,6 +73,8 @@ const near = ({ rect, size: [w, h] }: Room, name: string, depth: number): SceneP
 const front = (name: string): ScenePlane => ({ id: "room", image: image(name), depth: 0 });
 /** A ship that rides the waves: it leans with them, and goes a row up and down. `strip` is one of those the script draws. */
 const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number, number]): SceneSpriteAnimation => ({ fps: 4, loop: true, frames: [0, 0, 1, 1, 1, 1, 0, 0].map((down, i) => { const [fx, fy, fw, fh] = on(x, y, size); return { image: image(`ship/${strip}-${i}`), rect: [fx, fy + down * (fh / size[1]), fw, fh] }; }) });
+/** A hint of shadow under him, without an edge. */
+const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, contactSoftness: 1 };
 /** The mist belongs outside: indoors, only what is seen through the glass has it. */
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
@@ -93,7 +95,7 @@ const pier: GameSceneConfig = {
     // Each side on its own: a click on the other one leaves him at the edge instead of nowhere.
     { id: "east", outline: quay.area(EAST_EDGE - 2, 118, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 118, WEST_EDGE + 2, 142), blocked: true, when: cond.flag("pier.east") },
   ] },
-  lighting: { ambient: { color: "#c3d4f2", intensity: 0.92 }, spriteShadows: { strength: 0.5, contact: 0.6 }, lights: [{ id: "moon", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.55, radius: 34, affects: { scenery: false } }] },
+  lighting: { ambient: { color: "#c3d4f2", intensity: 0.92 }, spriteShadows: SHADOWS, lights: [{ id: "moon", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.55, radius: 34, affects: { scenery: false } }] },
   atmosphere: [HAZE],
   weather: [{ mist: { color: "#9dbccb", density: 0.13, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.3 }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
   sprites: [{ id: "boat", animation: "afloat", depth: -0.64, animations: { afloat: afloat(quay, "far-west", 203, 93, [30, 28]) } }],
@@ -134,7 +136,7 @@ const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id,
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
-  lighting: { ambient: { color: "#a9c0dc", intensity: 0.78 }, spriteShadows: { strength: 0.6, contact: 0.6 }, lights: [
+  lighting: { ambient: { color: "#a9c0dc", intensity: 0.78 }, spriteShadows: SHADOWS, lights: [
     { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.7, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
@@ -198,7 +200,7 @@ const lit = cond.flag("lens");
 const lanternRoom: GameSceneConfig = {
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
   ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
-  lighting: { ambient: { color: "#b3c4e2", intensity: 0.8 }, spriteShadows: { strength: 0.65, contact: 0.6 }, lights: [
+  lighting: { ambient: { color: "#b3c4e2", intensity: 0.8 }, spriteShadows: SHADOWS, lights: [
     { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.6, radius: 22, affects: { scenery: false }, when: cond.not(lit) },
     { id: "lens", kind: "point", position: top.light(161, 78, 150), color: "#ffe2a0", intensity: 0.6, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
     { id: "flicker", kind: "point", position: top.light(161, 78, 150), color: "#ffcf80", intensity: 0.6, radius: 10, when: cond.all(cond.flag("lens.trying"), cond.not(lit)) },
