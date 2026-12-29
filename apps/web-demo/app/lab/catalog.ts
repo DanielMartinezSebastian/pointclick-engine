@@ -2,7 +2,7 @@ export const LAB_GROUPS = ["Todos", "Iluminación", "Escena", "Herramientas", "E
 export type LabGroup = typeof LAB_GROUPS[number];
 
 export const LABS: { slug: string; title: string; group: Exclude<LabGroup, "Todos">; description: string }[] = [
-  { slug: "pixel-character", title: "De 3D a píxeles", group: "Herramientas", description: "Convierte cualquier modelo 3D en pixel art exacto, con sus normales y listo para el motor. Personajes, muebles o calles enteras." },
+  { slug: "pixel-character", title: "De 3D a píxeles", group: "Herramientas", description: "Convierte cualquier modelo 3D o imagen en pixel art exacto, con sus normales y listo para el motor. Personajes, muebles, fotos o fondos enteros." },
   { slug: "relighting", title: "Iluminación integrada", group: "Iluminación", description: "Combina la linterna de David con luces, volumen y sombras en las escenas de la aventura." },
   { slug: "volume", title: "Volumen por píxel", group: "Iluminación", description: "Compara el sprite plano con sus normales. Prueba contraluces, contornos y oclusión del halo." },
   { slug: "flashlight", title: "Linterna y destellos", group: "Iluminación", description: "Explora el haz en movimiento, los obstáculos y los destellos detrás de las siluetas." },

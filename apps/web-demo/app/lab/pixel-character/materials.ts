@@ -111,6 +111,9 @@ export class Materials {
     this.painted = [];
   }
 
+  /** Changes the picture of a card, for the next frame. */
+  wear(maps: { map: THREE.Texture; normalMap: THREE.Texture }) { for (const p of this.painted) for (const m of [...p.data, ...p.clay, ...p.bands]) Object.assign(m, maps); }
+
   /** What both kinds take from the material of the model. See-through parts are cut out: a pixel is there or it is not. */
   private common(source: THREE.MeshStandardMaterial) {
     return {

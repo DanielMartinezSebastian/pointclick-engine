@@ -1,16 +1,19 @@
 // Opens a 3D file, whatever its format, with everything that comes beside it. Nothing leaves the browser.
 import * as THREE from "three";
+import { isPicture, PICTURES } from "./openPicture";
 import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
 export const FORMATS = ["glb", "gltf", "fbx", "obj", "dae", "stl", "ply", "3mf", "usdz", "vox"] as const;
-export const ACCEPT = [...FORMATS.map((f) => `.${f}`), ".zip", ".bin", ".mtl", ".png", ".jpg", ".jpeg", ".webp", ".tga", ".ktx2"].join(",");
+export const ACCEPT = [...FORMATS.map((f) => `.${f}`), ...PICTURES.map((f) => `.${f}`), ".zip", ".bin", ".mtl", ".tga", ".ktx2"].join(",");
 const LIMIT = 400 * 1024 * 1024, DECODERS = "/assets/lab/decoders";
 
 export type LoadedModel = { scene: THREE.Object3D; clips: THREE.AnimationClip[]; name: string; credit?: string };
 
 const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase(), base = (path: string) => decodeURIComponent(path).split(/[\\/]/).pop()!.split("?")[0]!.toLowerCase();
 
-async function unpack(files: readonly File[]): Promise<File[]> {
+/** Everything given, without its ZIPs. */
+export async function unpack(files: readonly File[]): Promise<File[]> {
+  if (files.reduce((sum, f) => sum + f.size, 0) > LIMIT) throw new Error("El archivo supera 400 MB. Redúcelo antes de abrirlo.");
   const out: File[] = [];
   for (const file of files) {
     if (extension(file.name) !== "zip") { out.push(file); continue; }
@@ -24,10 +27,13 @@ const plain = (geometry: THREE.BufferGeometry) => {
   return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: geometry.getAttribute("color") ? "#ffffff" : "#b9b2a6", vertexColors: Boolean(geometry.getAttribute("color")), roughness: .9, side: THREE.DoubleSide }));
 };
 
-export async function loadModel(given: readonly File[], renderer: THREE.WebGLRenderer): Promise<LoadedModel> {
-  if (given.reduce((sum, f) => sum + f.size, 0) > LIMIT) throw new Error("El modelo supera 400 MB. Redúcelo antes de abrirlo.");
-  const files = await unpack(given), main = FORMATS.map((format) => files.find((f) => extension(f.name) === format)).find(Boolean);
-  if (!main) throw new Error(`No hay ningún modelo entre los archivos. Se abren ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
+const mainOf = (files: readonly File[]) => FORMATS.map((format) => files.find((f) => extension(f.name) === format)).find(Boolean);
+/** The pictures, if they came on their own: beside a model they are its textures. */
+export const onlyPictures = (files: readonly File[]) => mainOf(files) ? [] : files.filter(isPicture);
+
+export async function loadModel(files: readonly File[], renderer: THREE.WebGLRenderer): Promise<LoadedModel> {
+  const main = mainOf(files);
+  if (!main) throw new Error(`No hay ningún modelo ni imagen entre los archivos. Se abren PNG, JPG, WebP, GIF, AVIF, BMP, SVG, ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
   const beside = new Map(files.map((f) => [base(f.name), f])), urls: string[] = [], missing = new Set<string>(), manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => {
     if (/^(blob:|data:)/.test(url) || url.startsWith(DECODERS)) return url;

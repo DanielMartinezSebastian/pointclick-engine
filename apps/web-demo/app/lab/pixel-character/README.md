@@ -1,15 +1,30 @@
-# 3D to pixels
+# 3D and pictures to pixels
 
-`/lab/pixel-character`: any 3D model (a character, a chair, a whole street) drawn as pixel art, with everything the engine needs to light it. It all runs in
+`/lab/pixel-character`: any 3D model (a character, a chair, a whole street) or flat picture drawn as pixel art, with everything the engine needs to light it. It all runs in
 the browser, gives the same result every time, and uses no generative AI. The interface is in Spanish.
 
 ## In two minutes
 
-1. **Abrir modelo…**, or drop the file on the page. GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ and VOX, alone, with their textures beside them, or in a ZIP.
+1. **Abrir modelo o imagen…**, or drop the file on the page. GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ and VOX, alone, with their textures beside them, or in a ZIP.
    Draco, Meshopt and KTX2 are supported, up to 400 MB. Twelve free models are included.
+   Pictures too: PNG, JPG, WebP, GIF, AVIF, BMP and SVG. They can also be pasted.
 2. Choose a style. It changes how it is drawn, never the model, its movement or the camera.
 3. **En el motor** shows the drawing as a game will: move the lamp with the pointer.
 4. **Descargar el kit completo**.
+
+## Pictures
+
+A picture stands in the lab as a card, so styles, palettes, patterns, added movements and the kit work on it as on a model. What is different:
+
+- It is not lit again, because its light is already painted, and a picture that fills its rectangle gets no outline.
+- **Its background**: a plain one is removed on opening, from the edges in, so what the drawing encloses stays. The switch and the tolerance are in «Imagen». A photo with
+  a complicated background has to be cut out somewhere else first: this does not use AI.
+- **Several pictures at once** are the frames of an animation, in the order of their names. An animated GIF, WebP or PNG brings its own, up to 32, in browsers with
+  `ImageDecoder`; in the others only the first one is seen.
+- **Its normals are a guess**: the silhouette swells like a cushion and what is light sticks out. It is enough for the lamps of a game to go around it; «Relieve» says how much.
+- There is one direction: a picture has no back.
+
+For a whole background, raise «Lienzo» to 320 px: a 16:9 picture comes out at 320 × 180.
 
 ## What "exact" means here
 
@@ -46,8 +61,8 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 
 ## The files
 
-`settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js), `loadModel.ts`, `kit.ts`, and
-the screen.
+`settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js), `loadModel.ts`, `picture.ts` (pure and
+tested) and `openPicture.ts` for flat pictures, `kit.ts`, and the screen.
 
 ```bash
 npx vitest run app/lab/pixel-character                       # in apps/web-demo

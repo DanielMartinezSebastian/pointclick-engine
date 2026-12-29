@@ -1,7 +1,8 @@
 // The 3D side of the lab: a model, its pose, its light, and a picture of each layer.
 import * as THREE from "three";
-import { loadModel, onTheSpot, type LoadedModel } from "./loadModel";
+import { loadModel, onlyPictures, onTheSpot, unpack, type LoadedModel } from "./loadModel";
 import { Materials } from "./materials";
+import { disposeCard, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
 import { finish, type Frame, type Passes } from "./pixels";
 import type { Layer, Settings } from "./settings";
 
@@ -50,6 +51,9 @@ export class PixelStudio {
   private demo = makeExplorer();
   private model: THREE.Object3D = this.demo.root;
   private loaded: LoadedModel | null = null;
+  private pictures: Pictures | null = null;
+  private card: Card | null = null;
+  private cardKey = "";
   private mixer?: THREE.AnimationMixer;
   private clips = new Map<string, THREE.AnimationClip>();
   private active = "";
@@ -71,13 +75,20 @@ export class PixelStudio {
   private clearModel() {
     if (this.mixer) { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.mixer.getRoot()); }
     this.materials.disown(); this.pivot.remove(this.model); disposeObject(this.model); this.mixer = undefined; this.clips.clear(); this.active = "";
+    if (this.card) disposeCard(this.card); this.card = null; this.cardKey = ""; this.pictures = null;
   }
 
   reset() { this.turn++; this.clearModel(); this.demo = makeExplorer(); this.model = this.demo.root; this.loaded = null; this.tall = TALL; this.pivot.add(this.model); this.materials.adopt(this.model); }
 
   /** Opens a model and returns the names of its movements, or `null` if another one was opened meanwhile. */
-  async load(files: readonly File[]): Promise<{ clips: string[]; name: string; credit?: string; triangles: number } | null> {
-    const turn = ++this.turn, loaded = await loadModel(files, this.renderer);
+  async load(files: readonly File[]): Promise<{ clips: string[]; name: string; credit?: string; triangles: number; pictures?: Pictures } | null> {
+    const turn = ++this.turn, given = await unpack(files), flat = onlyPictures(given);
+    if (flat.length) {
+      const pictures = await openPictures(flat); if (this.dead || turn !== this.turn) return null;
+      this.clearModel(); this.model = new THREE.Group(); this.pivot.add(this.model); this.loaded = null; this.pictures = pictures;
+      return { clips: [], name: pictures.name, triangles: 0, pictures };
+    }
+    const loaded = await loadModel(given, this.renderer);
     if (this.dead || turn !== this.turn) { disposeObject(loaded.scene); return null; }
     loaded.scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(loaded.scene, true), size = bounds.getSize(new THREE.Vector3()), centre = bounds.getCenter(new THREE.Vector3());
@@ -91,11 +102,22 @@ export class PixelStudio {
     return { clips: [...this.clips.keys()], name: loaded.name, credit: loaded.credit, triangles: Math.round(triangles) };
   }
 
+  /** Stands the picture up, again if its background or its relief have changed. */
+  private stand(settings: Settings): Card | null {
+    const pictures = this.pictures, key = [settings.cutout, settings.cutoutTolerance, settings.relief].join(); if (!pictures || key === this.cardKey) return this.card;
+    const card = makeCard(pictures, settings, TALL); this.clearModel();
+    this.pictures = pictures; this.card = card; this.cardKey = key; this.model = card.mesh; this.tall = card.tall; this.pivot.add(card.mesh); this.materials.adopt(card.mesh); return card;
+  }
+
+  /** A picture that fills its rectangle: it has no silhouette. */
+  opaque(settings: Settings) { return this.stand(settings)?.opaque ?? false; }
+
   get source() { return this.loaded ? { name: this.loaded.name, credit: this.loaded.credit } : { name: "explorer", credit: undefined }; }
 
   private pose(index: number, settings: Settings, angle: number) {
-    const time = index / settings.frames, phase = time * Math.PI * 2, amount = settings.motionAmount / 100, { motion } = settings;
-    if (this.mixer) {
+    const time = index / settings.frames, phase = time * Math.PI * 2, amount = settings.motionAmount / 100, { motion } = settings, card = this.stand(settings);
+    if (card) this.materials.wear(card.textures[Math.floor(index * card.textures.length / settings.frames) % card.textures.length]!);
+    else if (this.mixer) {
       const clip = this.clips.get(settings.clip), key = `${settings.clip}|${settings.inPlace}`;
       if (key !== this.active) { this.mixer.stopAllAction(); if (this.active) this.mixer.uncacheRoot(this.mixer.getRoot()); if (clip) this.mixer.clipAction(settings.inPlace ? onTheSpot(clip, this.model) : clip).play(); this.active = key; }
       this.mixer.setTime(time * (clip?.duration ?? 1));
@@ -134,12 +156,14 @@ export class PixelStudio {
 
   /** The model as it is, smooth and large, to compare. */
   preview(canvas: HTMLCanvasElement, index: number, settings: Settings) {
-    const side = 480; this.pose(index, settings, settings.angle); this.renderer.setSize(side, side, false); this.materials.use("final", { ...settings, shading: "pbr", facets: settings.facets });
+    const side = 480; this.pose(index, settings, settings.angle); this.renderer.setSize(side, side, false); this.materials.use("final", { ...settings, shading: this.pictures ? "flat" : "pbr" });
     this.renderer.render(this.scene, this.camera); canvas.width = canvas.height = side; canvas.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
   }
 
   /** The tightest view in which nothing is cut, in any of these directions, at any moment. */
   fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetY"> {
+    // A whole picture takes the canvas from edge to edge.
+    if (this.opaque(settings) && settings.motion === "none") return { span: TALL, targetY: this.tall / 2 };
     const side = 160, wide: Settings = { ...settings, size: side, samples: 1, span: 12, targetY: this.tall / 2 }, steps = Math.min(settings.frames, 12); let left = side, right = 0, top = side, bottom = 0;
     this.renderer.setSize(side, side, false);
     for (const angle of angles) for (let i = 0; i < steps; i++) {

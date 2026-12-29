@@ -10,7 +10,7 @@ las páginas existentes y comprueba recursos, filtros y scroll móvil.
 ## De 3D a píxeles
 
 `/lab/pixel-character` compara un personaje 3D con su sprite a resolución nativa.
-Abre GLB, FBX, OBJ y otros siete formatos, dibuja con diez estilos y guarda un kit con hojas,
+Abre GLB, FBX, OBJ y otros siete formatos, y también imágenes y GIF; dibuja con diez estilos y guarda un kit con hojas,
 normales, fotogramas y código para el motor. Trae doce modelos libres.
 Véase [su guía](./pixel-character/README.md). Prueba: `npm run smoke:pixel-character`.
 

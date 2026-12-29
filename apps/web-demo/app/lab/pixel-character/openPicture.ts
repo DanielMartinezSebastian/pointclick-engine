@@ -1,0 +1,84 @@
+// Opens flat pictures and stands them up as a card, so that everything the lab does to a model works on them too. Nothing leaves the browser.
+import * as THREE from "three";
+import { contentBox, crop, hasPlainBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import type { Settings } from "./settings";
+
+export const PICTURES = ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "svg"] as const;
+/** The largest side that is kept: one picture, or each one of an animation. */
+const LARGEST = 1024, LARGEST_MOVING = 512, MOST_FRAMES = 32;
+/** The slopes are smooth: they do not need more. */
+const RELIEF_SIDE = 256;
+
+export type Pictures = { frames: Bitmap[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; plain: boolean };
+
+const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+export const isPicture = (file: File) => (PICTURES as readonly string[]).includes(extension(file.name)) || (!file.name.includes(".") && file.type.startsWith("image/"));
+
+const canvasOf = (width: number, height: number) => { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; const context = canvas.getContext("2d", { willReadFrequently: true })!; context.imageSmoothingQuality = "high"; return { canvas, context }; };
+function bitmap(source: CanvasImageSource, width: number, height: number): Bitmap { const { context } = canvasOf(width, height); context.drawImage(source, 0, 0, width, height); return { width, height, data: context.getImageData(0, 0, width, height).data }; }
+const shrunk = (width: number, height: number, largest: number): [number, number] => { const k = Math.min(1, largest / Math.max(width, height)); return [Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k))]; };
+
+/** The pictures of an animated GIF, WebP or PNG, or `null` if it does not move or this browser cannot tell them apart. */
+async function moving(file: File): Promise<Pick<Pictures, "frames" | "fps" | "size"> | null> {
+  const type = ({ gif: "image/gif", webp: "image/webp", png: "image/png" } as Record<string, string>)[extension(file.name)];
+  if (!type || !("ImageDecoder" in window)) return null;
+  const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type });
+  try {
+    await decoder.tracks.ready; await decoder.completed; const count = decoder.tracks.selectedTrack?.frameCount ?? 1; if (count < 2) return null;
+    const kept = Math.min(count, MOST_FRAMES), frames: Bitmap[] = []; let lasts = 0, size: [number, number] = [0, 0];
+    for (let i = 0; i < count; i++) {
+      const { image } = await decoder.decode({ frameIndex: i }); lasts += (image.duration ?? 100000) / 1000; size = [image.displayWidth, image.displayHeight];
+      if (Math.floor(frames.length * count / kept) === i) frames.push(bitmap(image, ...shrunk(...size, LARGEST_MOVING)));
+      image.close();
+    }
+    return { frames, fps: kept * 1000 / Math.max(1, lasts), size };
+  } catch { return null; } finally { decoder.close(); }
+}
+
+async function still(file: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(extension(file.name) === "svg" ? new Blob([file], { type: "image/svg+xml" }) : file), image = new Image(); image.src = url;
+  try { await image.decode(); if (!image.naturalWidth || !image.naturalHeight) throw new Error(); return image; }
+  catch { throw new Error(`La imagen ${file.name} no se puede leer.`); } finally { URL.revokeObjectURL(url); }
+}
+
+/** One picture, or several that are the frames of an animation, in the order of their names. */
+export async function openPictures(files: readonly File[]): Promise<Pictures> {
+  const name = files[0]!.name.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "") || "imagen", animated = files.length === 1 ? await moving(files[0]!) : null;
+  if (animated) return { ...animated, name, plain: animated.frames.every(hasPlainBackground) };
+  const ordered = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, MOST_FRAMES), images: HTMLImageElement[] = [];
+  for (const file of ordered) images.push(await still(file));
+  const width = Math.max(...images.map((i) => i.naturalWidth)), height = Math.max(...images.map((i) => i.naturalHeight)), [w, h] = shrunk(width, height, images.length > 1 ? LARGEST_MOVING : LARGEST), k = w / width;
+  // Frames of different sizes share their feet: the middle of the bottom edge.
+  const frames = images.map((image) => { const { context } = canvasOf(w, h), iw = image.naturalWidth * k, ih = image.naturalHeight * k; context.drawImage(image, (w - iw) / 2, h - ih, iw, ih); return { width: w, height: h, data: context.getImageData(0, 0, w, h).data }; });
+  return { frames, name: images.length > 1 ? name.replace(/[-_ ]?\d+$/, "") || name : name, fps: 8, size: [width, height], plain: frames.every(hasPlainBackground) };
+}
+
+/** Under what is see-through goes the colour beside it: when the card is seen smaller, no dark edge appears. */
+function bleed(picture: Bitmap): Uint8ClampedArray {
+  if (isOpaque(picture)) return picture.data;
+  const { width, height, data } = picture, { canvas, context } = canvasOf(width, height); context.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
+  const own = canvasOf(width, height).canvas; own.getContext("2d")!.drawImage(canvas, 0, 0); context.globalCompositeOperation = "destination-over";
+  for (let k = 2; k <= Math.max(width, height); k *= 2) { const small = canvasOf(Math.max(1, Math.ceil(width / k)), Math.max(1, Math.ceil(height / k))); small.context.drawImage(own, 0, 0, small.canvas.width, small.canvas.height); context.drawImage(small.canvas, 0, 0, width, height); }
+  const out = context.getImageData(0, 0, width, height).data; for (let i = 3; i < out.length; i += 4) out[i] = data[i]!; return out;
+}
+
+function texture(data: Uint8ClampedArray, width: number, height: number, colour: boolean): THREE.DataTexture {
+  const made = new THREE.DataTexture(new Uint8Array(data.buffer, data.byteOffset, data.length) as Uint8Array<ArrayBuffer>, width, height);
+  made.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; made.flipY = true; made.generateMipmaps = true; made.minFilter = THREE.LinearMipmapLinearFilter; made.magFilter = colour ? THREE.NearestFilter : THREE.LinearFilter; made.anisotropy = 4; made.needsUpdate = true;
+  return made;
+}
+
+export type Card = { mesh: THREE.Mesh; tall: number; opaque: boolean; textures: { map: THREE.Texture; normalMap: THREE.Texture }[] };
+
+/** The pictures as a card standing on the floor, with its longest side of `long`. */
+export function makeCard({ frames }: Pictures, settings: Pick<Settings, "cutout" | "cutoutTolerance" | "relief">, long: number): Card {
+  const cut = settings.cutout ? frames.map((f) => removeBackground(f, settings.cutoutTolerance)) : frames, box = contentBox(cut), ready = cut.map((f) => crop(f, box)), k = long / Math.max(box.width, box.height), tall = box.height * k;
+  const textures = ready.map((f) => {
+    const [w, h] = shrunk(f.width, f.height, RELIEF_SIDE), { canvas, context } = canvasOf(f.width, f.height); context.putImageData(new ImageData(f.data as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0);
+    return { map: texture(bleed(f), f.width, f.height, true), normalMap: texture(relief(bitmap(canvas, w, h), settings.relief).data, w, h, false) };
+  });
+  const opaque = ready.every(isOpaque), geometry = new THREE.PlaneGeometry(box.width * k, tall, 1, 32).translate(0, tall / 2, 0);
+  return { mesh: new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...textures[0]!, alphaTest: opaque ? 0 : .5, roughness: 1, side: THREE.DoubleSide })), tall, opaque, textures };
+}
+
+export const disposeCard = ({ textures }: Card) => { for (const { map, normalMap } of textures) { map.dispose(); normalMap.dispose(); } };

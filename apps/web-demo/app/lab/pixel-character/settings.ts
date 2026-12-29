@@ -44,6 +44,8 @@ export type Settings = {
   size: number; samples: number; coverage: number; reduce: "sample" | "average";
   // Camera
   angle: number; elevation: number; span: number; targetY: number;
+  // Only for flat pictures: their background, and how much they stand out
+  cutout: boolean; cutoutTolerance: number; relief: number;
   // Movement
   clip: string; frames: number; fps: number; inPlace: boolean; motion: keyof typeof MOTIONS; motionAmount: number;
   // Shape
@@ -65,6 +67,7 @@ export type Settings = {
 export const DEFAULTS: Settings = {
   size: 96, samples: 4, coverage: .5, reduce: "sample",
   angle: 0, elevation: 10, span: 3.4, targetY: 1.3,
+  cutout: false, cutoutTolerance: 12, relief: 35,
   clip: "walk", frames: 12, fps: 12, inPlace: true, motion: "none", motionAmount: 50,
   stretch: 100, twist: 0, grid: 0, facets: false,
   shading: "toon", shadeBands: 4, light: -45, lightHeight: 45, keyLight: 80, keyColor: "#ffefd7", fillLight: 38, fillColor: "#d9e9ff", rimLight: 0, rimColor: "#9fd8ff", castShadows: true,
@@ -96,6 +99,16 @@ const DRAWING = ["size", "coverage", "shading", "shadeBands", "rimLight", "brigh
 export function withStyle(settings: Settings, style: Partial<Settings>): Settings {
   return { ...settings, ...Object.fromEntries(DRAWING.map((key) => [key, DEFAULTS[key]])), ...style };
 }
+
+/**
+ * A flat picture already has its light painted: it is not lit again, and there are no parts to draw lines between. If it fills its rectangle it has no silhouette
+ * either.
+ */
+export function forPicture(settings: Settings, opaque: boolean): Settings {
+  return { ...settings, shading: "flat", ditherMode: "color", innerLines: 0, facets: false, grid: 0, ...(opaque ? { outline: "none", rimLight: 0 } : {}) };
+}
+/** Back from a picture to a model. */
+export const forModel = (settings: Settings): Settings => ({ ...settings, shading: DEFAULTS.shading, outline: DEFAULTS.outline, elevation: DEFAULTS.elevation });
 
 export const paletteColors = (settings: Pick<Settings, "palette" | "customPalette">): readonly string[] => settings.palette === "custom" ? settings.customPalette : PALETTES[settings.palette];
 
