@@ -19,6 +19,7 @@ choose a monitor, use the wheel to step back from it, and stay a while.
 
 | | |
 |---|---|
+| [The last light](/demos/last-light) | Five minutes with a robot who overslept. Every pixel came out of [our own lab](/lab/pixel-character): paintings and 3D models in, pixel art out |
 | [The dark observatory](/demos/observatory) | An original mystery with a gate that only opens for coffee. We have all been that gate |
 | [Night forest](/demos/night-forest) | Eleven layers of parallax, a lantern and some fireflies |
 | [Little city](/demos/city-cinematic) | A car, two headlights and every column in their way |

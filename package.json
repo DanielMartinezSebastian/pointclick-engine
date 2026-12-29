@@ -22,6 +22,7 @@
     "smoke:create": "node e2e/smoke-create.mjs",
     "smoke:several-games": "node e2e/smoke-several-games.mjs",
     "smoke:touch": "node e2e/smoke-touch.mjs",
+    "smoke:last-light": "node e2e/smoke-last-light.mjs",
     "smoke:queen": "node e2e/smoke-queen.mjs",
     "smoke:debug": "node e2e/smoke-debug.mjs",
     "smoke:talk": "node e2e/smoke-talk.mjs",

@@ -18,6 +18,12 @@ const DEMOS = [
     tags: ["adventure", "complete", "freeware"],
   },
   {
+    href: "/demos/last-light",
+    title: "The Last Light",
+    text: "A robot fell asleep, the lighthouse went dark, and a ship is coming. An original story of five minutes: 3D models and paintings turned into exact pixel art by our own lab, and lit by the engine. In English and Spanish.",
+    tags: ["original", "pixel art", "light"],
+  },
+  {
     href: "/demos/bass-opening",
     title: "Beneath a Steel Sky · Opening",
     text: "The CD introduction and the first three screens: take the bar, open the door and bring Joey back to life. In Spanish.",

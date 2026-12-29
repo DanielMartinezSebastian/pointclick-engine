@@ -1,0 +1,152 @@
+"use client";
+// "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { Jersey_15 } from "next/font/google";
+import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, resetGameState, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { GameViewportView, loadImagePacks, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { at, END, FRAME, kit, LANTERN_ROOM, LAST_LIGHT, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
+import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
+import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
+import { DebugMenu } from "../../components/debug/DebugMenu";
+import { WalkableFloor } from "../../components/debug/WalkableFloor";
+import { Beam } from "./Beam";
+import { createSpeakers, type Speakers } from "./sound";
+import own from "./lastLight.module.css";
+
+const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light" });
+/** CSS pixels of the room for each pixel of the game, before it is fitted to the screen. */
+const UPRIGHT_ZOOM = 0.45, CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
+const WORDS = {
+  es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
+    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex). Todo dibujado píxel a píxel en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
+  en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
+    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex). All of it drawn pixel by pixel in", lab: "our lab", hint: "Tap or click to walk and to use things." },
+} as const;
+
+/** What is remembered between visits. It works without storage too. */
+const memory = { get: (key: string) => { try { return localStorage.getItem(`last-light.${key}`); } catch { return null; } }, set: (key: string, value: string) => { try { localStorage.setItem(`last-light.${key}`, value); } catch { /* a private window */ } } };
+const never = () => () => undefined, reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The line is drawn in HTML (`Speech`); the engine only needs to know when it is over. */
+function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text) => 1100 + text.length * 58 }); return null; }
+
+function Viewport({ runtime, still }: { runtime: GameRuntime; still: boolean }) {
+  const controller = useGameViewportController({ runtime, initialSceneId: START }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive));
+  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Beam still={still} /><WalkableFloor /></>}
+    overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-flags={JSON.stringify(flags)} />} />;
+}
+/** The texts are given to the engine once, however many times it is played. */
+let known = false;
+const ANSWERS = "last-light-answers";
+const VARIANTS = Object.fromEntries(LAST_LIGHT.scenes!.map(({ id }) => [id, [ROBOT, ...Object.values(POSES)]]));
+
+function Choices({ choices, onChoose }: DialogueChoicesProps) {
+  useEffect(() => { const key = (e: KeyboardEvent) => { const choice = choices[Number(e.key) - 1]; if (choice) onChoose(choice.index); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [choices, onChoose]);
+  // Outside the room, which on a phone is wider than the screen.
+  const place = document.getElementById(ANSWERS);
+  return choices.length && place ? createPortal(<div className={own.choices} role="listbox" aria-label="…">{choices.map(({ index, text }) => <button key={index} type="button" role="option" aria-selected={false} onClick={() => onChoose(index)}>{text}</button>)}</div>, place) : null;
+}
+
+/** Where the feet of the robot are, in pixels of the game. */
+const feet = () => { const { playerPosition: [x, , z] } = getSceneState(), [px] = kit.projection.worldToPixel([x, kit.FEET_Y, z]); return [px, kit.projection.floorRow(z, kit.FEET_Y)] as const; };
+
+export default function LastLight() {
+  const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
+  const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useSyncExternalStore(never, reduced, () => false);
+  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
+  useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
+
+  // The build makes the packs; in development the frames are requested one by one, to see the changes.
+  useEffect(() => { if (process.env.NODE_ENV === "production") void loadImagePacks("/assets/packs/last-light/index.json"); }, []);
+  const language = useRef(lang); useEffect(() => { language.current = lang; }, [lang]);
+  useEffect(() => {
+    if (!session) return;
+    resetGameState(); useDialogStore.getState().dismiss();
+    const created = createGameRuntime(LAST_LIGHT), offs = [
+      created.on("custom", (event) => { if (event.name === SOUND) speakers.current?.play(event.payload as Sound); else if (event.name === END) setOver(true); }),
+      created.on("scene:changed", () => speakers.current?.place(getSceneState().sceneId)),
+    ];
+    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created });
+    if (!known) { registerDictionaries(DICTIONARIES); known = true; }
+    getI18nStore().setAvailableLocales([...LANGS]);
+    getI18nStore().setLocale(language.current);
+    // The viewport only looks for the first room if there is none: after an earlier game, the last one is still there.
+    if (getSceneState().sceneId) getSceneState().setScene(START, toRuntimeScene(LAST_LIGHT.scenes!.find(({ id }) => id === START)!));
+    let active = true; queueMicrotask(() => { if (active) setRuntime(created); });
+    return () => { active = false; offs.forEach((off) => off()); created.dispose(); setRuntime(null); resetGameState(); };
+  }, [session]);
+
+  const start = () => { speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
+  const mute = () => { const next = !muted; setMuted(next); memory.set("muted", next ? "1" : "0"); speakers.current?.mute(next); };
+  const speak = () => { const next = lang === "es" ? "en" : "es"; setLang(next); memory.set("lang", next); };
+
+  // ── The room on the screen ──
+  const said = useDialogStore(), asked = useDialogueStore(), waiting = asked.choices.length > 0 && Boolean(asked.lineKey);
+  // What has been asked stays in sight until it is answered.
+  const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
+  const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
+  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [over_, setPointed] = useState<string | null>(null);
+  const voice = speaker ? VOICES[speaker] : undefined;
+  // Held upright, the whole height would leave a sliver of the room.
+  const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), locked = useInputLockStore((s) => s.inputLocked);
+  const { fitRef, roomRef, roomStyle } = usePixelStage({
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright ? UPRIGHT_ZOOM : 1, wheel: true,
+    follow: () => { const [x, y] = feet(); return { target: [x, y - 24], speaker: line && voice ? voice : null, conversation: line }; },
+    onView: (now) => {
+      const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
+      if (line) { const [x, y] = voice ?? (([fx, fy]) => [fx, fy - HEAD])(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
+    },
+  });
+  const spots = useMemo(() => {
+    const scene = LAST_LIGHT.scenes!.find(({ id }) => id === sceneId), context = { flags, inventory: bag, placedItems: [], sceneId, visitedSceneIds: [] };
+    return (scene?.hotspots ?? []).filter(({ visibleWhen }) => evaluateCondition(visibleWhen, context as never)).map(({ id, label, position: [x, y, z], halfSize: [w, h] }) => { const [x0, y0] = kit.projection.worldToPixel([x - w, y + h, z]), [x1, y1] = kit.projection.worldToPixel([x + w, y - h, z]); return { id, label: label as TextKey, box: [x0, y0, x1, y1] as const }; });
+  }, [sceneId, flags, bag]);
+  const point = (e: PointerEvent<HTMLElement>) => { if (e.pointerType === "touch") return; const r = roomRef.current!.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * COLUMNS, y = (e.clientY - r.top) / r.height * ROWS; setPointed(spots.find(({ box: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1)?.id ?? null); };
+  const playing = session > 0 && !over, wide = Math.min(150, view[1] - view[0] - 8), middle = Math.min(Math.max(head[0], view[0] + wide / 2 + 4), view[1] - wide / 2 - 4), pointed = spots.find(({ id }) => id === over_), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;
+
+  const debugRooms = useMemo(() => LAST_LIGHT.scenes!.map(({ id, label }) => ({ id, label: textOf(label as TextKey, lang) })), [lang]), debugItems = useMemo(() => LAST_LIGHT.items!.map(({ id, name }) => ({ id, label: textOf(name as TextKey, lang) })), [lang]);
+  const debugGo = useCallback((room: string, spot?: [number, number]) => {
+    const go = () => runtime?.runScript([act.setFlag("awake"), act.changeScene(room, at(...(spot ?? SPAWN[room] ?? [70, 133])))], { lane: "debug" });
+    if (runtime) go();
+  }, [runtime]);
+
+  return (
+    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined}>
+      <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
+        <div ref={roomRef} className={own.room} style={roomStyle} data-testid="last-light" data-pointing={pointed && !line && !locked ? "" : undefined}>
+          {runtime && <Viewport key={session} runtime={runtime} still={still} />}
+          {!runtime && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png)` }} />}
+          {blinking && <i className={own.signal} />}
+          {names && playing && !line && spots.map(({ id, label, box: [x0, y0, x1, y1] }) => <span key={id} className={own.name} style={{ left: (x0 + x1) / 2 * CELL, top: Math.min(ROWS - 14, (y0 + y1) / 2) * CELL }}>{textOf(label, lang)}</span>)}
+          {line && text && <p className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - Math.max(34, head[1])) * CELL, width: wide * CELL }}><span>{text}</span></p>}
+          {pointed && playing && !line && !names && !locked && <span className={own.pointed} style={{ left: Math.min(Math.max((pointed.box[0] + pointed.box[2]) / 2, view[0] + 30), view[1] - 30) * CELL, top: Math.max(26, pointed.box[1] - 1) * CELL }}>{textOf(pointed.label, lang)}</span>}
+        </div>
+      </div>
+
+      <div id={ANSWERS} />
+      {playing && carried.length > 0 && <ul className={own.bag} aria-label="…">{carried.map((id) => <li key={id} title={textOf(`name.${id}` as TextKey, lang)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt={textOf(`name.${id}` as TextKey, lang)} src={`${ROOT}/${id}-item.png`} /></li>)}</ul>}
+      <nav className={own.bar}>
+        <a href="/demos">← {t.back}</a>
+        {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => setNames(!names)}>?</button>}
+        <button type="button" aria-pressed={muted} aria-label={muted ? t.sound : t.mute} title={muted ? t.sound : t.mute} onClick={mute}>{muted ? "×" : "♪"}</button>
+        <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
+        {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
+      </nav>
+      {!playing && (
+        <section className={own.card} data-over={over || undefined}>
+          <h1>{over ? t.end : t.title}</h1>
+          <p>{over ? t.thanks : t.lead}</p>
+          <button type="button" autoFocus onClick={start}>{over ? t.again : t.play}</button>
+          <small>{over ? <>{t.credits} <a href="/lab/pixel-character">{t.lab}</a>.</> : t.hint}</small>
+        </section>
+      )}
+      <DebugMenu game="The Last Light" rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
+        where={() => { if (!runtime) return null; const [x, y] = feet(); return { room: getSceneState().sceneId, x: Math.round(x), y: Math.round(y) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} />
+    </main>
+  );
+}

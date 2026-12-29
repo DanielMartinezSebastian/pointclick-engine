@@ -1,0 +1,39 @@
+.page { position: relative; height: 100dvh; margin: 0; overflow: hidden; background: #050b14; color: #f4e9cc; font-family: var(--font-last-light), ui-monospace, monospace; }
+.page button, .page a { font: inherit; color: inherit; cursor: pointer; }
+.page :is(button, a):focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+
+/* The room takes the window; `usePixelStage` fits it in whole pixels and follows the robot when it does not fit. */
+.fit { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.room { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #050b14; isolation: isolate; }
+.room canvas { image-rendering: pixelated; touch-action: none; }
+.room[data-pointing] { cursor: pointer; }
+.poster { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
+
+/* Sizes in CSS pixels of the room: four for each pixel of the game. */
+.speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: 40px; line-height: 38px; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
+.speech[data-other] { color: #a9d8e6; }
+.pointed, .name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: 32px; line-height: 32px; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
+.name { transform: translate(-50%, -50%); padding: 2px 10px; background: #0a1420d9; text-shadow: none; }
+/* The lamp of the ship: short, long. */
+.signal { position: absolute; z-index: 400; left: 1092px; top: 300px; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
+@keyframes signal { 0%, 14%, 40%, 54% { opacity: 1; } 8%, 34%, 48%, 88% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
+
+.choices { position: absolute; z-index: 9; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); display: grid; gap: 8px; width: min(760px, 90%); }
+.choices button { min-height: 52px; padding: 6px 18px; font-size: 28px; line-height: 28px; text-align: left; color: #f4e9cc; background: #0a1420ee; border: 3px solid #2f5f6b; }
+.choices button:is(:hover, :focus-visible) { background: #1d3a4c; border-color: #ffd27a; }
+
+.bar { position: absolute; z-index: 10; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 6px; font-size: 20px; }
+.bar :is(a, button) { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; box-sizing: border-box; text-decoration: none; background: #0a1420cc; border: 2px solid #2f5f6b; }
+.bar :is(a, button):hover, .bar [aria-pressed="true"] { border-color: #ffd27a; }
+.bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.bag li { display: grid; place-items: center; width: 68px; height: 68px; background: #2f5f6bdd; border: 2px solid #b98a4a; }
+.bag img { max-width: 48px; max-height: 48px; image-rendering: pixelated; }
+
+.card { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; background: linear-gradient(#050b1499, #050b14cc); }
+.card h1 { margin: 0; font-size: clamp(52px, 11vmin, 120px); font-weight: 400; line-height: .95; color: #ffd27a; text-shadow: 0 .05em #7a4634; }
+.card p { margin: 0; max-width: 30em; font-size: clamp(20px, 3.4vmin, 32px); line-height: 1.15; }
+.card button { min-height: 56px; margin-top: 6px; padding: 0 34px; font-size: 32px; color: #0a1420; background: #ffd27a; border: 0; box-shadow: 0 6px #7a4634; }
+.card button:hover { background: #ffe6a8; }
+.card button:active { transform: translateY(4px); box-shadow: 0 2px #7a4634; }
+.card small { max-width: 38em; font-size: 18px; line-height: 1.2; color: #a9b9bd; }

@@ -1,0 +1,27 @@
+# The Last Light: backgrounds
+
+Three rooms of `/demos/last-light`. The pictures are not the final art: `/lab/pixel-character` turns them into 320 x 180 pixel art, so they need large shapes and clear
+values, not fine detail. Every prompt is the style block followed by the section of the room. Two variants of each, landscape 16:9, opaque, without references.
+Output: `raw/last-light/<id>/v1.png` and `v2.png`.
+
+## Style block (copy whole)
+
+> Background painting for a short, tender point-and-click adventure about a small robot in an old lighthouse on a stormy night. It will be reduced to 320 by 180 pixels, so build it from big simple shapes with strong silhouettes and flat, clearly separated tones: nothing important thinner than one hundredth of the picture width, no texture noise, no grain, no hatching. Clean hand-painted animation background look, crisp edges, no blur, no depth-of-field.
+>
+> Palette: deep teal and ink-blue night (#0f1d2e, #1d3a4c, #2f5f6b), weathered cream stone (#8f9a94, #c9c2a5), dark walnut and rust (#3b2a2c, #7a4634), and small touches of brass (#b98a4a). Cold moonlight from the upper left. Everything electric is switched off: no lit lamps, no lit bulbs, no glowing screens, no light beams.
+>
+> Camera: fixed, frontal, from slightly above, like a classic adventure game room; no tilted horizon, no fisheye. The floor where the hero walks is a wide, empty, evenly lit band at the bottom of the picture. The hero is about a quarter of the picture height; doors are a third of it.
+>
+> No people, no animals, no robots, no vehicles, no boats. No text, letters, numbers, signature, watermark, frame or interface.
+
+## pier
+
+> A long wooden pier seen from the side, crossing the whole picture from left to right. Its deck is a wide horizontal band of broad planks between 68 and 90 percent of the picture height, with thick posts going down into black water below it. The planks are missing between 50 and 60 percent of the picture width: a clean gap through the whole deck, with broken ends on both sides and dark water underneath. The deck on both sides of the gap is empty. At the far right, the pier meets a rocky islet with the round cream-stone base of a lighthouse, which goes up and out of the picture; it has a heavy closed arched iron door, rusty, between 83 and 92 percent of the width, whose threshold is at the level of the deck, at 70 percent of the height. Behind, an open sea with long low waves up to a flat horizon at 45 percent of the height, a big pale moon half covered by torn storm clouds at the upper left, and black jagged rocks sticking out of the sea in the middle distance between 35 and 60 percent of the width. The upper centre of the sky is calm and simple.
+
+## engine-room
+
+> The round ground floor of the lighthouse: curved cream-stone walls, dark wooden beams on the ceiling and a floor of large worn flagstones from 66 percent of the picture height down to the bottom edge, empty. At the far left, between 4 and 13 percent of the width, the arched doorway to the outside, open, with night blue beyond. Against the wall, between 24 and 47 percent of the width, a big old electric generator of dark green cast iron with a large flywheel and copper pipes, switched off, standing on the floor. On the wall, between 54 and 61 percent of the width and 33 and 50 percent of the height, an open metal fuse box with one empty round socket and a thick cable that goes to the generator. Between 66 and 78 percent of the width, a sturdy plain wooden table against the wall, with nothing on it: its top is at 55 percent of the height. At the far right, between 84 and 97 percent of the width, an iron spiral staircase going up through the ceiling. A small round window above the table lets a shaft-free patch of moonlight in.
+
+## lantern-room
+
+> The lantern room at the top of the lighthouse: a round glass room at night, with tall window panes in thin dark iron frames all around, a low cream-stone wall under them and a domed iron ceiling. Through the glass, a dark sea with a flat horizon at 42 percent of the picture height, storm clouds opening, and black jagged rocks at the lower left. The sea to the right of the centre is empty and simple. In the middle of the room, between 38 and 60 percent of the width, a great Fresnel lens taller than a person, with concentric glass prisms like a beehive in a brass frame, switched off, on a round brass pedestal that stands on the floor at 72 percent of the height. Next to it, between 65 and 71 percent of the width, a waist-high brass control box with one big lever, standing on the floor. At the left, between 7 and 18 percent of the width, the opening in the floor with the iron handrail of the spiral staircase that comes up. The floor is dark riveted metal, from 70 percent of the height to the bottom edge, empty in front of the lens from side to side.
