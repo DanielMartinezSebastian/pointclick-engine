@@ -19,8 +19,9 @@ export type Action =
   | { cover: SceneTransitionKind; ms?: number } // closes the curtain and waits until it covers
   | { uncover: true } // waits until the scene is complete and opens the curtain
   // Waits for the walk to end or be aborted. With `through`, it gets there even if the destination is outside the walkable area; with `straight`, it
-  // also goes in a straight line and without looking at the floor: inside a door or behind a wall.
-  | { walkTo: GameVec3; through?: boolean; straight?: boolean }
+  // also goes in a straight line and without looking at the floor: inside a door or behind a wall. `pace` multiplies
+  // their speed on this walk: 2 is running, 0.5 is limping.
+  | { walkTo: GameVec3; through?: boolean; straight?: boolean; pace?: number }
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
   | { waitUntil: Condition } // waits until it holds; checked again when flags, inventory or scene change
@@ -103,7 +104,7 @@ export const act = {
   cover: (kind: SceneTransitionKind, ms?: number): Action => (ms === undefined ? { cover: kind } : { cover: kind, ms }),
   /** Uncovers it the way it was covered, once the scene is complete, and waits until it can be seen. */
   uncover: (): Action => ({ uncover: true }),
-  walkTo: (position: GameVec3, options: { through?: boolean; straight?: boolean } = {}): Action => ({ walkTo: position, ...options }),
+  walkTo: (position: GameVec3, options: { through?: boolean; straight?: boolean; pace?: number } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   /**
    * Switches to another of the `players`, where they were left and with their things. If they are in another scene, it changes to it (between

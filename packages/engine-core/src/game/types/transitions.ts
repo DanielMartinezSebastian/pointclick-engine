@@ -77,4 +77,6 @@ export interface PlayerWalkingState {
   progress: number;
   /** Whether walk is currently active. */
   isActive: boolean;
+  /** Multiplies the usual speed (`act.walkTo`). 1 by default. */
+  pace?: number;
 }

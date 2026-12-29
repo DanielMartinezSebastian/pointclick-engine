@@ -5,6 +5,7 @@ import {
   getGameState,
   getInventoryState,
   getPlacedItemsState,
+  getSceneState,
   getWorldState,
   type GameRuntime,
   type PlacedSceneItem,
@@ -245,6 +246,18 @@ describe("sequencer: order and waits", () => {
     await flush();
     expect(getWorldState().flags.after).toBe(true);
     expect(await run.done).toBe("finished");
+  });
+
+  it("walkTo with a pace leaves it written in the walk; without one, there is none", async () => {
+    start({ instantWalk: false });
+    const run = rt.runScript([act.walkTo([3, 0, 3], { pace: 2 })]);
+    await flush();
+    expect(getSceneState().playerWalkingState?.pace).toBe(2);
+    run.cancel();
+    const usual = rt.runScript([act.walkTo([1, 0, 1])]);
+    await flush();
+    expect(getSceneState().playerWalkingState?.pace).toBeUndefined();
+    usual.cancel();
   });
 
   it("walkTo without instantWalk: player:walkAborted ends the action and the script goes on", async () => {

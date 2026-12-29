@@ -135,7 +135,7 @@ export function usePlayerWalkAnimation(
         distances,
         total,
         // Guard against zero-length paths to avoid division by zero.
-        durationMs: total > 0 ? (total / (pixelArt?.walkSpeed ?? ground?.walkSpeed?.[0] ?? WALK_SPEED)) * 1000 : 300,
+        durationMs: total > 0 ? (total / (pixelArt?.walkSpeed ?? ground?.walkSpeed?.[0] ?? WALK_SPEED) / (state.pace ?? 1)) * 1000 : 300,
       };
     }
 

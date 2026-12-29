@@ -15,7 +15,7 @@ export type GameCommand =
   | { type: "player:stop" }
   /** Switches to another character (`GameRuntimeConfig.players`). */
   | { type: "player:switch"; playerId: string }
-  | { type: "player:walkTo"; position: GameVec3; through?: boolean; straight?: boolean }
+  | { type: "player:walkTo"; position: GameVec3; through?: boolean; straight?: boolean; pace?: number }
   // Inventory
   | { type: "inventory:toggle" }
   | { type: "inventory:pickup"; itemId: string; placedItemId?: string }

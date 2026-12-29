@@ -83,6 +83,7 @@ export function registerRuntimeExecutors(
         pathPoints,
         progress: 0,
         isActive: true,
+        ...(cmd.pace !== undefined && cmd.pace > 0 ? { pace: cmd.pace } : {}),
       });
       bus.emit("player:walkStarted", {
         type: "player:walkStarted",

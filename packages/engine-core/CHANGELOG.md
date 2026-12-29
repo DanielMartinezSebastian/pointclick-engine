@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `act.walkTo(…, { pace: 2 })`: a scripted walk faster or slower than usual, to run or to limp.
 - `act.walkTo(…, { straight: true })`: a straight step that ignores the floor, for walking inside a doorway or behind a wall.
 - `createGameSettings`: volumes, language (chosen, or the one the player understands), subtitles and the game's own settings, kept together and validated.
   `inherit` picks up what an earlier version kept elsewhere. `matchLanguage`.

@@ -109,7 +109,8 @@ function walkToExecutor(action: Action, ctx: ActionContext): Promise<void> {
       ctx.env.on("player:walkCompleted", end),
       ctx.env.on("player:walkAborted", aborted),
     ];
-    ctx.env.execute({ type: "player:walkTo", position, ...(field<boolean | undefined>(action, "through") ? { through: true } : {}), ...(field<boolean | undefined>(action, "straight") ? { straight: true } : {}) });
+    const pace = field<number | undefined>(action, "pace");
+    ctx.env.execute({ type: "player:walkTo", position, ...(field<boolean | undefined>(action, "through") ? { through: true } : {}), ...(field<boolean | undefined>(action, "straight") ? { straight: true } : {}), ...(pace === undefined ? {} : { pace }) });
     if (!settled && ctx.env.instantWalk) {
       const scene = getSceneState();
       scene.setPlayerPosition(position);

@@ -920,7 +920,7 @@ export function PlayerRuntime({
       setAction(nextAction);
     }
 
-    const [speed, depthSpeed] = ground.walkSpeed ?? WALK_SPEED;
+    const pace = playerWalkingState?.pace ?? 1, [speed, depthSpeed] = (ground.walkSpeed ?? WALK_SPEED).map((v) => v * pace) as [number, number];
     const currentVelocity = body.linvel();
     const targetVelocity = {
       x: horizontal * speed,
