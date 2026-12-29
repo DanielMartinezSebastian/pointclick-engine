@@ -1,58 +1,39 @@
 "use client";
-// El fondo de la portada: la charca de la selva con su cascada, y Joe entretenido mientras se decide qué hacer.
-import { useEffect, useRef } from "react";
+// Behind the title: the jungle pond with its waterfall, and Joe passing the time while the player makes up their mind.
+import { useRef } from "react";
+import { PixelAnimation, type PixelAnimationView } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ASSETS } from "../../../demo-content/queen";
 import { createStroll, TITLE, TITLE_SIZE, type Cut } from "../../../demo-content/queen/title";
 import own from "./queen.module.css";
 
-/** Un paso del juego. */
-const TICK_MS = 100;
-/** Lo que Joe se aparta del borde de lo que se ve, en columnas. */
+/** One step of the game lasts 100 ms. */
+const FPS = 10;
+/** How far Joe keeps from the edge of what can be seen, in columns. */
 const MARGIN = 14;
-const load = (name: string) => new Promise<HTMLImageElement>((done, failed) => { const image = new Image(); image.onload = () => done(image); image.onerror = failed; image.src = `${ASSETS}/${name}.png`; });
+const IMAGES = ["r11/back", "title/scenery", "title/joe"].map((name) => `${ASSETS}/${name}.png`);
 
 export function TitleScene() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current, ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const [columns, rows] = TITLE_SIZE, joe = createStroll(), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0, last = 0, tick = 0, gone = false;
-    // El lienzo cubre la ventana: de lado puede quedar parte fuera.
-    const look = () => {
-      const { width, left } = canvas.getBoundingClientRect(), menu = canvas.nextElementSibling?.lastElementChild?.getBoundingClientRect(), column = (px: number) => ((px - left) / width) * columns, seen = Math.min(columns, (window.innerWidth / width) * columns), side = (columns - seen) / 2;
-      joe.see(side + MARGIN, columns - side - MARGIN, menu && [column(menu.left) - MARGIN, column(menu.right) + MARGIN]);
-    };
-    const watch = new ResizeObserver(look);
-    void Promise.all([load("r11/back"), load("title/scenery"), load("title/joe")]).then(([back, scenery, people]) => {
-      if (gone) return;
-      watch.observe(canvas);
-      look();
-      const draw = () => {
-        const now = joe.tick(), size = now.size / 100, [from, w, h, hx, hy] = TITLE.joe[now.pose] as Cut;
-        const things = TITLE.pieces.map(({ foot, draws }) => {
-          let left = tick % draws.reduce((sum, [, hold]) => sum + hold, 0);
-          const [name, , x, y] = draws.find(([, hold]) => (left -= hold) < 0)!, [sx, sw, sh] = TITLE.scenery[name] as Cut;
-          return { foot, paint: () => ctx.drawImage(scenery, sx, 0, sw, sh, x, y, sw, sh) };
-        });
-        things.push({ foot: now.y, paint: () => {
-          ctx.save();
-          ctx.translate(Math.round(now.x), Math.round(now.y));
-          if (now.flip) ctx.scale(-1, 1);
-          ctx.drawImage(people, from, 0, w, h, Math.round(-hx * size), Math.round(-hy * size), Math.round(w * size), Math.round(h * size));
-          ctx.restore();
-        } });
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(back, 0, 0, columns, rows);
-        for (const { paint } of things.sort((a, b) => a.foot - b.foot)) paint();
-        tick++;
-      };
-      draw();
-      if (still) return;
-      const loop = (time: number) => { frame = requestAnimationFrame(loop); if (time - last < TICK_MS) return; last = time - last > 2 * TICK_MS ? time : last + TICK_MS; draw(); };
-      frame = requestAnimationFrame(loop);
-    }, () => undefined);
-    return () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); };
-  }, []);
-  return <canvas ref={ref} className={own.titleScene} width={TITLE_SIZE[0]} height={TITLE_SIZE[1]} aria-hidden="true" data-testid="queen-title-scene" />;
+  const joe = useRef<ReturnType<typeof createStroll> | null>(null), stroll = () => (joe.current ??= createStroll());
+  const look = ({ from, to, place }: PixelAnimationView, canvas: HTMLCanvasElement) => {
+    const menu = canvas.nextElementSibling?.lastElementChild?.getBoundingClientRect();
+    stroll().see(from + MARGIN, to - MARGIN, menu && [place(menu.left, 0)[0] - MARGIN, place(menu.right, 0)[0] + MARGIN]);
+  };
+  const draw = (ctx: CanvasRenderingContext2D, [back, scenery, people]: readonly HTMLImageElement[], tick: number) => {
+    const now = stroll().tick(), size = now.size / 100, [from, w, h, hx, hy] = TITLE.joe[now.pose] as Cut;
+    const things = TITLE.pieces.map(({ foot, draws }) => {
+      let left = tick % draws.reduce((sum, [, hold]) => sum + hold, 0);
+      const [name, , x, y] = draws.find(([, hold]) => (left -= hold) < 0)!, [sx, sw, sh] = TITLE.scenery[name] as Cut;
+      return { foot, paint: () => ctx.drawImage(scenery!, sx, 0, sw, sh, x, y, sw, sh) };
+    });
+    things.push({ foot: now.y, paint: () => {
+      ctx.save();
+      ctx.translate(Math.round(now.x), Math.round(now.y));
+      if (now.flip) ctx.scale(-1, 1);
+      ctx.drawImage(people!, from, 0, w, h, Math.round(-hx * size), Math.round(-hy * size), Math.round(w * size), Math.round(h * size));
+      ctx.restore();
+    } });
+    ctx.drawImage(back!, 0, 0, ...TITLE_SIZE);
+    for (const { paint } of things.sort((a, b) => a.foot - b.foot)) paint();
+  };
+  return <PixelAnimation className={own.titleScene} size={TITLE_SIZE} fps={FPS} images={IMAGES} draw={draw} onLayout={look} data-testid="queen-title-scene" />;
 }

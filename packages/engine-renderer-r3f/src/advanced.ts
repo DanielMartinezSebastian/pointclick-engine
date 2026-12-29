@@ -61,3 +61,5 @@ export { collectImageUrls, sceneAssetUrls, reachableSceneIds } from "./scene/sce
 export { createVoicePlayer } from "./audio/voicePlayer";
 export { audioSource } from "./audio/preloadAudio";
 export { useScenePreloader } from "./viewport/useScenePreloader";
+export { createJukebox, type Jukebox, type PlaylistOrder } from "./audio/jukebox";
+export { PixelAnimation, type PixelAnimationProps, type PixelAnimationView } from "./components/PixelAnimation";
