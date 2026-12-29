@@ -12,6 +12,11 @@ import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/rob
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
+import { MonitorScene } from "../../components/monitor/MonitorScene";
+import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
+import { DEFAULT_PRESENTATION, readPresentation, type Presentation } from "./presentation";
+import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, onScreen } from "./screen";
@@ -23,9 +28,9 @@ const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", va
 const UPRIGHT_ZOOM = 0.45, CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
   es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
-    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex). Todo dibujado píxel a píxel en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
+    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex). Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
   en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
-    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex). All of it drawn pixel by pixel in", lab: "our lab", hint: "Tap or click to walk and to use things." },
+    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex). Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
 /** What is remembered between visits. It works without storage too. */
@@ -57,8 +62,10 @@ export default function LastLight() {
   /** With `?debug`, the point of the story it begins at. */
   const from = useRef<string | null>(null), pendingGo = useRef<[string, [number, number]?, boolean?] | null>(null), [first, setFirst] = useState(START);
   const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
+  const [panel, setPanel] = useState<MenuPanelId | null>(null), [presentation, setPresentation] = useState<Presentation>(DEFAULT_PRESENTATION);
+  const monitor = useMonitor(presentation.frame);
   const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useSyncExternalStore(never, reduced, () => false);
-  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
+  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); setNames(memory.get("names") === "1"); setPresentation(readPresentation(memory.get("presentation"))); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
   useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
 
   // The build makes the packs; in development the frames are requested one by one, to see the changes.
@@ -90,9 +97,19 @@ export default function LastLight() {
     const asked = new URLSearchParams(location.search).get("debug"); if (asked === null) return; queueMicrotask(() => begin(MOMENTS.some(({ id }) => id === asked) ? asked : MOMENTS[0]!.id));
     const listen = () => { speakers.current ??= createSpeakers(memory.get("muted") === "1"); speakers.current.place(getSceneState().sceneId || START); }; window.addEventListener("pointerdown", listen, { once: true }); return () => window.removeEventListener("pointerdown", listen);
   }, [begin]);
-  const start = () => { from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
+  const start = () => { setPanel(null); from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
   const mute = () => { const next = !muted; setMuted(next); memory.set("muted", next ? "1" : "0"); speakers.current?.mute(next); };
-  const speak = () => { const next = lang === "es" ? "en" : "es"; setLang(next); memory.set("lang", next); };
+  const chooseLanguage = (next: Lang) => { setLang(next); memory.set("lang", next); };
+  const speak = () => chooseLanguage(lang === "es" ? "en" : "es");
+  const showNames = (value: boolean) => { setNames(value); memory.set("names", value ? "1" : "0"); };
+  const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
+  const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
+  const closePanel = () => { setPanel(null); runtime?.resume(); };
+  useEffect(() => {
+    if (!runtime || panel || over) return;
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.repeat) { event.preventDefault(); runtime.pause(); setPanel("options"); } };
+    window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
+  }, [runtime, panel, over]);
 
   // ── The room on the screen ──
   const said = useDialogStore(), asked = useDialogueStore(), waiting = asked.choices.length > 0 && Boolean(asked.lineKey);
@@ -134,11 +151,13 @@ export default function LastLight() {
   useEffect(() => { const wanted = pendingGo.current; if (!runtime || !wanted) return; pendingGo.current = null; const timer = setTimeout(() => debugGo(...wanted), 300); return () => clearTimeout(timer); }, [runtime, debugGo]);
 
   return (
-    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined}>
+    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.distance }) : undefined}>
+      {monitor && <MonitorScene monitor={monitor} />}
+      <div className={own.display}>
       <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
         <div ref={roomRef} className={own.room} style={roomStyle} data-testid="last-light" data-pointing={pointed && !line && !locked ? "" : undefined}>
           {runtime && <Viewport key={session} runtime={runtime} still={still} first={first} />}
-          {!runtime && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
+          {!runtime && playing && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
           {blinking && <i ref={lamp} className={own.signal} />}
           {names && playing && !line && boxed.map(({ id, label, box: [x0, y0, x1, y1] }) => <span key={id} className={own.name} style={{ left: (x0 + x1) / 2 * CELL, top: Math.min(ROWS - 14, (y0 + y1) / 2) * CELL }}>{textOf(label, lang)}</span>)}
           {line && text && <p className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - Math.max(34, head[1])) * CELL, width: wide * CELL }}><span>{text}</span></p>}
@@ -150,21 +169,19 @@ export default function LastLight() {
       {playing && carried.length > 0 && <ul className={own.bag} aria-label="…">{carried.map((id) => <li key={id} title={textOf(`name.${id}` as TextKey, lang)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt={textOf(`name.${id}` as TextKey, lang)} src={`${ROOT}/${id}-item.png`} /></li>)}</ul>}
-      <nav className={own.bar}>
+      {playing && <nav className={own.bar}>
         <a href="/demos">← {t.back}</a>
-        {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => setNames(!names)}>?</button>}
+        {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => showNames(!names)}>?</button>}
+        <button type="button" aria-label={MENU_WORDS[lang].options} title={MENU_WORDS[lang].options} onClick={() => openPanel("options")}>☰</button>
         <button type="button" aria-pressed={muted} aria-label={muted ? t.sound : t.mute} title={muted ? t.sound : t.mute} onClick={mute}>{muted ? "×" : "♪"}</button>
         <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
         {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
-      </nav>
-      {!playing && (
-        <section className={own.card} data-over={over || undefined}>
-          <h1>{over ? t.end : t.title}</h1>
-          <p>{over ? t.thanks : t.lead}</p>
-          <button type="button" autoFocus onClick={start}>{over ? t.again : t.play}</button>
-          <small>{over ? <>{t.credits} <a href="/lab/pixel-character">{t.lab}</a>.</> : t.hint}</small>
-        </section>
-      )}
+      </nav>}
+      {!playing && <TitleMenu lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
+      {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
+        onBack={closePanel} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
+      <ScreenEffect choice={presentation} />
+      </div>
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} />
     </main>

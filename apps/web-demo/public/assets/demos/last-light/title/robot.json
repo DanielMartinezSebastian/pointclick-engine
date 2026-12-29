@@ -1,0 +1,26 @@
+{
+  "cell": 192,
+  "columns": 16,
+  "moves": [
+    {
+      "name": "Idle",
+      "count": 12,
+      "fps": 6
+    },
+    {
+      "name": "Wave",
+      "count": 16,
+      "fps": 10
+    },
+    {
+      "name": "ThumbsUp",
+      "count": 16,
+      "fps": 10
+    },
+    {
+      "name": "Yes",
+      "count": 12,
+      "fps": 10
+    }
+  ]
+}

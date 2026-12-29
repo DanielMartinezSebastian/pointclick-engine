@@ -19,6 +19,7 @@
 @keyframes signal { 0%, 14%, 40%, 54% { opacity: 1; } 8%, 34%, 48%, 88% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
 
+/* What he can answer: only words, at the bottom. */
 .choices { position: absolute; z-index: 9; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); display: grid; justify-items: center; width: min(900px, 94%); }
 .choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
 .choices button:is(:hover, :focus-visible) { color: #ffd27a; } .choices button:is(:hover, :focus-visible)::before { content: "› "; }
@@ -26,6 +27,7 @@
 .bar { position: absolute; z-index: 10; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 6px; font-size: 20px; }
 .bar :is(a, button) { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; box-sizing: border-box; text-decoration: none; background: #0a1420cc; border: 2px solid #2f5f6b; }
 .bar :is(a, button):hover, .bar [aria-pressed="true"] { border-color: #ffd27a; }
+/* What he carries, at the top. */
 .bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bag li { display: grid; place-items: center; }
 .bag img { height: 96px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
@@ -37,3 +39,76 @@
 .card button:hover { background: #ffe6a8; }
 .card button:active { transform: translateY(4px); box-shadow: 0 2px #7a4634; }
 .card small { max-width: 38em; font-size: 18px; line-height: 1.2; color: #a9b9bd; }
+
+/* A brass robot, close to the lens; the controls keep the quiet side of the picture. */
+.page {
+  --menu-font: var(--font-last-light), monospace; --menu-display: var(--font-last-light), monospace;
+  --menu-bg: #07131d; --menu-panel: #122a35; --menu-text: #f4e9cc; --menu-soft: #9db8bf; --menu-accent: #ffd27a; --menu-danger: #d78a67; --menu-line: #537783;
+  --menu-frame: url(/assets/demos/bass/ui/panel-frame.webp); --menu-button: url(/assets/demos/bass/ui/button-normal.webp);
+  --menu-button-on: url(/assets/demos/bass/ui/button-selected.webp); --menu-button-press: url(/assets/demos/bass/ui/button-pressed.webp); --menu-button-off: url(/assets/demos/bass/ui/button-disabled.webp);
+  --menu-thumb: url(/assets/demos/bass/ui/slider-thumb.webp); --menu-toggle: url(/assets/demos/bass/ui/toggle-off.webp); --menu-toggle-on: url(/assets/demos/bass/ui/toggle-on.webp); --menu-cancel: url(/assets/demos/bass/ui/cancel.webp);
+  --menu-head: linear-gradient(#254452, #132b38); --menu-foot: #0c202a; --menu-case: none;
+}
+.display { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: size; container-name: last-light; }
+.page[data-monitor] .display { inset: auto; top: 50%; left: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); }
+.titleSea { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; background: #041522; }
+.titleSea canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.titleRobot { position: absolute; z-index: 9; inset: 0 42% 9% -6%; display: grid; align-items: end; justify-items: center; overflow: hidden; pointer-events: none; }
+.titleRobot canvas, .robotStandIn { grid-area: 1 / 1; width: min(96vh, 85vw); aspect-ratio: 1; height: auto; max-width: none; }
+.titleRobot canvas { image-rendering: pixelated; filter: drop-shadow(10px 14px 0 #02081188); }
+.titleRain { position: absolute; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.titleRain canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.robotStandIn { background: url(/assets/demos/last-light/title/robot.webp) 0 0 / 1600% 400%; image-rendering: pixelated; }
+.titleRobot[data-ready] .robotStandIn { visibility: hidden; }
+.titleMenu { grid-template-columns: minmax(0, .95fr) minmax(300px, .75fr) minmax(0, .15fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px; padding: 5vh 6vw 20px; background: linear-gradient(90deg, #03101a1a 20%, #06121b70 53%, #06121ba6 75%, #07131d33); }
+.titleCopy { grid-column: 2; width: 100%; max-width: 460px; justify-self: center; align-self: center; }
+.titleEyebrow { font-size: clamp(13px, 1.1vw, 17px); letter-spacing: .13em; margin: 0 0 14px; color: #9ec7cf; }
+.titleCopy h1 { margin: 0; max-width: 9ch; font-size: clamp(58px, 7.5vw, 116px); font-weight: 400; line-height: .8; color: #ffd27a; text-shadow: 0 4px #695039; }
+.titleLead { max-width: 26ch; margin: 20px 0 24px; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.1; color: #d2e0d9; }
+.titleBack { display: inline-block; margin-top: 16px; padding: 6px 0; text-decoration: none; color: #9db8bf !important; font-size: 20px !important; }
+.titleCredits { grid-column: 1 / -1; width: 100%; display: flex; justify-content: space-between; align-items: end; gap: 24px; padding-top: 16px; border-top: 1px solid #6a91963d; font-size: 18px; line-height: 1.1; }
+.titleCredits p { margin: 0 0 6px; color: #d7ddc9; }
+.titleCredits small { display: block; max-width: 85ch; font-size: 15px; line-height: 1.2; color: #93aeb7; }
+.titleCredits > a { white-space: nowrap; min-height: 36px; text-decoration: none; font-size: 18px; }
+.panelText { font-size: 23px; line-height: 1.3; }
+.panelText h3 { font-weight: 400; color: #ffd27a; }
+.panelNote { color: #9db8bf; font-size: 18px; line-height: 1.2; }
+.page[data-monitor] .titleMenu { padding: 3% 4% 2%; gap: 10px; grid-template-columns: minmax(0, .95fr) minmax(230px, .8fr) minmax(0, .1fr); }
+.page[data-monitor] .titleCopy h1 { font-size: clamp(50px, 5vw, 88px); }
+.page[data-monitor] .titleLead { margin: 14px 0; font-size: 24px; }
+.page[data-monitor] .titleRobot { right: 42%; bottom: 10%; }
+.page[data-monitor] .titleRobot canvas, .page[data-monitor] .robotStandIn { width: min(calc(var(--screen-h) * 1.1), calc(var(--screen-w) * .8)); }
+.page[data-monitor] .titleCredits small { font-size: 13px; }
+@media (max-width: 760px) {
+  .titleMenu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(180px, 1fr) auto auto; padding: 20px 22px 14px; gap: 12px; overflow-y: auto; }
+  .titleMenu { background: linear-gradient(180deg, #07131d00 0%, #07131d25 24%, #07131de6 48%, #07131df2); }
+  .titleRobot { inset: 0 0 34% -22%; align-items: start; }
+  .titleRobot canvas, .robotStandIn { width: min(72vh, 110vw); }
+  .titleCopy { grid-column: 1; grid-row: 2; max-width: 430px; position: relative; }
+  .titleEyebrow { font-size: 12px; margin-bottom: 6px; }
+  .titleCopy h1 { max-width: none; font-size: clamp(44px, 12vw, 66px); }
+  .titleLead { font-size: 22px; max-width: 32ch; margin: 12px 0; }
+  .titleCopy > div { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .titleCopy > div > button:first-child { grid-column: 1 / -1; }
+  .titleBack { margin-top: 6px; }
+  .titleCredits { grid-row: 3; gap: 10px; font-size: 15px; padding-top: 10px; }
+  .titleCredits small { font-size: 12px; }
+  .titleCredits > a { font-size: 15px; }
+}
+@container last-light (max-height: 620px) and (min-width: 700px) {
+  .titleMenu { padding: 12px 4%; gap: 8px; }
+  .titleCopy h1 { font-size: 58px !important; }
+  .titleCopy .titleLead { font-size: 21px; margin: 10px 0; }
+  .titleCopy button { min-height: 38px; font-size: 23px; }
+  .titleEyebrow { font-size: 12px; margin-bottom: 8px; }
+  .titleCredits small { font-size: 11px !important; }
+  .titleCredits { padding-top: 8px; }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  .titleMenu { padding: 18px 4vw 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(260px, 36%); }
+  .titleCopy h1 { font-size: 58px; }
+  .titleLead { font-size: 21px; margin: 12px 0; }
+  .titleEyebrow { margin-bottom: 8px; }
+  .titleCopy button { min-height: 40px; font-size: 24px; }
+  .titleCredits small { font-size: 12px; }
+}

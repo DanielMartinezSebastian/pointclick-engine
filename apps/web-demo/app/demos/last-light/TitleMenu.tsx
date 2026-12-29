@@ -1,0 +1,69 @@
+"use client";
+import { MenuButton, MenuLayer, MenuPanel, MenuSelect, MenuSlider, MenuToggle, menuStyles } from "../../components/game-menu/GameMenu";
+import { frameChoices } from "../../components/monitor/monitors";
+import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
+import type { Lang } from "../../../demo-content/last-light/texts";
+import type { Presentation } from "./presentation";
+import RobotTitle from "./RobotTitle";
+import TitleRain from "./TitleRain";
+import TitleSea from "./TitleSea";
+import own from "./lastLight.module.css";
+
+export const MENU_WORDS = {
+  es: { menu: "Menú principal", options: "Opciones", credits: "Créditos", back: "Volver", language: "Idioma", sound: "Sonido", names: "Mostrar nombres de los objetos", full: "Pantalla completa", kept: "Los ajustes se conservan en este navegador.", frameHelp: "Los marcos se muestran con ratón y suficiente espacio. En móvil se aprovecha toda la pantalla.", short: "UNA AVENTURA EN LA TORMENTA", engine: "Motor y aventura", project: "Ver proyecto", how: "Cómo se juega", made: "Creado por Daniel Martínez Sebastián", help: "Toca o haz clic para caminar y usar los objetos. El robot se acerca antes de actuar. Las flechas también lo mueven. En Opciones puedes mostrar los nombres de las cosas." },
+  en: { menu: "Main menu", options: "Options", credits: "Credits", back: "Back", language: "Language", sound: "Sound", names: "Show object names", full: "Full screen", kept: "Settings are kept in this browser.", frameHelp: "Frames appear with a mouse and enough space. On phones the game uses the whole screen.", short: "AN ADVENTURE IN THE STORM", engine: "Engine and adventure", project: "View project", how: "How to play", made: "Created by Daniel Martínez Sebastián", help: "Tap or click to walk and use objects. The robot approaches before acting. Arrow keys move it too. Options can show the names of things." },
+};
+type TitleWords = { title: string; lead: string; play: string; again: string; end: string; thanks: string; credits: string; lab: string; hint: string };
+export type MenuPanelId = "options" | "credits" | "help";
+
+export function TitleMenu({ lang, texts: t, over, panel, still, onStart, onPanel }: {
+  lang: Lang; texts: TitleWords; over: boolean; panel: MenuPanelId | null; still: boolean; onStart: () => void; onPanel: (panel: MenuPanelId) => void;
+}) {
+  const words = MENU_WORDS[lang];
+  return <>
+    <TitleSea still={still || panel !== null} />
+    <RobotTitle still={still || panel !== null} />
+    <TitleRain still={still || panel !== null} />
+    <MenuLayer label={words.menu} active={!panel} dim={false} className={own.titleMenu}>
+      <div className={own.titleCopy}>
+        <p className={own.titleEyebrow}>{words.short}</p>
+        <h1>{over ? t.end : t.title}</h1>
+        <p className={own.titleLead}>{over ? t.thanks : t.lead}</p>
+        <div className={menuStyles.stack}>
+          <MenuButton primary onClick={onStart}>{over ? t.again : t.play}</MenuButton>
+          <MenuButton onClick={() => onPanel("options")}>{words.options}</MenuButton>
+          <MenuButton onClick={() => onPanel("help")}>{words.how}</MenuButton>
+          <MenuButton onClick={() => onPanel("credits")}>{words.credits}</MenuButton>
+        </div>
+        <a className={own.titleBack} href="/demos">← Demos</a>
+      </div>
+      <footer className={own.titleCredits}>
+        <div><p>{words.made}</p><small>{t.credits} <a href="/lab/pixel-character">{t.lab}</a>.</small></div>
+        <a href="https://github.com/DanielMartinezSebastian/pointclick-engine" target="_blank" rel="noreferrer">{words.project} ↗</a>
+      </footer>
+    </MenuLayer>
+  </>;
+}
+
+export function LastLightPanel({ panel, lang, texts, muted, names, presentation, fullscreen, canFullscreen, onBack, onMute, onNames, onLanguage, onPresentation, onFullscreen }: {
+  panel: MenuPanelId; lang: Lang; texts: TitleWords; muted: boolean; names: boolean; presentation: Presentation;
+  fullscreen: boolean; canFullscreen: boolean; onBack: () => void; onMute: () => void; onNames: (value: boolean) => void;
+  onLanguage: (lang: Lang) => void; onPresentation: (patch: Partial<Presentation>) => void; onFullscreen: () => void;
+}) {
+  const t = MENU_WORDS[lang], frames = frameChoices(lang, "bass", presentation.frame);
+  return <MenuLayer label={t[panel === "credits" ? "credits" : panel === "help" ? "how" : "options"]} active onBack={onBack}>
+    <MenuPanel title={t[panel === "credits" ? "credits" : panel === "help" ? "how" : "options"]} size="medium" onClose={onBack} closeLabel={t.back}
+      footer={<><span>{panel === "options" ? t.kept : "The Last Light"}</span><MenuButton onClick={onBack}>{t.back}</MenuButton></>}>
+      {panel === "options" ? <>
+        <MenuSelect label={t.language} value={lang} options={[{ id: "es", label: "Español" }, { id: "en", label: "English" }]} onChange={onLanguage} />
+        <MenuToggle label={t.sound} value={!muted} onChange={onMute} />
+        <MenuToggle label={t.names} value={names} onChange={onNames} />
+        {canFullscreen && <MenuToggle label={t.full} value={fullscreen} onChange={onFullscreen} />}
+        <MenuSelect reveals label={frames.label} value={presentation.frame} options={frames.options} onChange={(frame) => onPresentation({ frame })} />
+        {presentation.frame !== "simple" && <MenuSlider label={frames.distance} value={presentation.distance} onChange={(distance) => onPresentation({ distance })} />}
+        <p className={own.panelNote}>{t.frameHelp}</p>
+        <ScreenSettings lang={lang} choice={presentation} sample="/assets/demos/last-light/pier.png" onChange={onPresentation} />
+      </> : panel === "help" ? <p className={own.panelText}>{t.help}</p> : <div className={own.panelText}><h3>The Last Light</h3><p>{t.made}</p><p>{texts.credits} <a href="/lab/pixel-character">{texts.lab}</a>.</p><p><a href="/assets/lab/pixel-character/RobotExpressive.LICENSE.md" target="_blank" rel="noreferrer">RobotExpressive · CC0 ↗</a></p><p><a href="https://github.com/DanielMartinezSebastian/pointclick-engine" target="_blank" rel="noreferrer">pointclick-engine ↗</a></p></div>}
+    </MenuPanel>
+  </MenuLayer>;
+}
