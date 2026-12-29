@@ -190,6 +190,15 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** The sky that flashes, far away: a flat light. */
+export const LIGHTNING_FRAGMENT = /* glsl */ `
+uniform vec4 uLightning;
+void main() {
+  gl_FragColor = vec4(uLightning.rgb * uLightning.a * 0.75, 0.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 /** Each drop that lands is a small square of the frame, 9 x 5 pixels, with its feet on the point where it hits. Most of the time it is folded and draws nothing. */
 export const SPLASH_VERTEX = /* glsl */ `
 attribute vec2 aPlace;

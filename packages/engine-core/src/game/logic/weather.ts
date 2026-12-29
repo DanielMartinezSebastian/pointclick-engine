@@ -167,3 +167,18 @@ export function lightningFlash(timeMs: number, intervalSec: number, seed = 1): n
   const echo2 = echo1 + 0.12 + hash(slot, seed, 3) * 0.15;
   return clamp01(Math.max(flashPulse(dt), 0.65 * flashPulse(dt - echo1), 0.4 * flashPulse(dt - echo2)));
 }
+
+/**
+ * What lightning leaves in a room, in [0, 1]: its flash and, after it, a glow that starts at `glow` and falls to about a third every `afterglowSec`.
+ * With the same interval and seed, it strikes when `lightningFlash` does.
+ */
+export function lightningGlow(timeMs: number, intervalSec: number, seed = 1, glow = 0.3, afterglowSec = 0.9): number {
+  const interval = Math.max(0.5, intervalSec), t = Math.max(0, timeMs) / 1000, slot = Math.floor(t / interval);
+  let left = 0;
+  // The glow may last into the next stretch.
+  for (const n of [slot - 1, slot]) {
+    const dt = t - n * interval - hash(n, seed, 1) * Math.max(0, interval - FLASH_TAIL_S);
+    if (n >= 0 && dt >= 0) left = glow * Math.exp(-dt / Math.max(0.01, afterglowSec));
+  }
+  return clamp01(Math.max(lightningFlash(timeMs, intervalSec, seed), left));
+}

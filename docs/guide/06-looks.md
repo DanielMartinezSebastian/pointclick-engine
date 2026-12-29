@@ -87,6 +87,22 @@ export const weather: SceneWeather[] = [{
 }];
 ```
 
+## Lightning
+
+`lightning` flashes over the whole picture. With a `depth`, only what is that far away or further does, and what is closer is seen against it: a ship, the rocks, the
+frame of a window. A light with the profile `storm` does the rest. It is out until lightning strikes, flashes with it, and leaves a glow that dies out.
+
+```ts
+import type { SceneLight, SceneWeather } from "@pointclick-engine/engine-core";
+
+export const weather: SceneWeather[] = [{ lightning: { strength: 0.5, intervalSec: 12, depth: -0.7 } }];
+export const lights: SceneLight[] = [
+  { id: "bolt", kind: "point", position: [2, 2, 1], color: "#cfe2ff", intensity: 1, radius: 12, profile: "storm", profileParams: { intervalSec: 12, strength: 0.3, afterglowSec: 1.2 } },
+];
+```
+
+The same `intervalSec` (and `seed`, if you set one) makes both the same storm. `strength` is how much of the flash stays as a glow.
+
 ## Old screens
 
 `engine-ui` has a CRT monitor, a television, a video tape, a film projector and a tired laptop, over the whole game and its menus:

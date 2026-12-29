@@ -7,7 +7,7 @@ import { checkDuplicates, report, type ValidationCtx } from "./validateTypes";
 
 const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const inUnit = (n: unknown) => isNum(n) && n >= 0 && n <= 1;
-const PROFILES = ["steady", "bulb", "flame", "led"];
+const PROFILES = ["steady", "bulb", "flame", "led", "storm"];
 const isColor = (c: unknown) => typeof c === "string" && parseHexColor(c) !== null;
 
 /**

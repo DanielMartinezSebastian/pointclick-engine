@@ -72,6 +72,7 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       unit(w.lightning.strength, "lightning.strength");
       positive(w.lightning.intervalSec, "lightning.intervalSec");
       if (w.lightning.seed !== undefined && !isNum(w.lightning.seed)) bad("lightning.seed", "seed must be a number");
+      if (w.lightning.depth !== undefined && (!isNum(w.lightning.depth) || w.lightning.depth <= -1 || w.lightning.depth > 0)) bad("lightning.depth", "depth must be in (-1, 0]");
     }
     if (w.gloom) {
       color(w.gloom.color, "gloom.color");

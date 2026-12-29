@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector2, type IUniform } from "three";
+import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector2, Vector4, type IUniform } from "three";
 import { useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, useWorldStateStore, type PrecipitationLayer, type PrecipitationSplash } from "@pointclick-engine/engine-core";
-import { activeWeather, CLEAR_WEATHER, planeParallaxShift, scoped } from "@pointclick-engine/engine-core/advanced";
+import { activeWeather, CLEAR_WEATHER, lightningFlash, planeParallaxShift, scoped } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
 import { getCameraFollowOffset, pixelStep, spriteRenderOrder, toPixels } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
 import { areaOf, precipitationLook, precipitationRenderOrder, splashPlaces } from "./precipitation";
-import { PRECIPITATION_FRAGMENT, SPLASH_FRAGMENT, SPLASH_VERTEX, WEATHER_VERTEX } from "./weatherShader";
+import { LIGHTNING_FRAGMENT, PRECIPITATION_FRAGMENT, SPLASH_FRAGMENT, SPLASH_VERTEX, WEATHER_VERTEX } from "./weatherShader";
 
 /** The weather as it is now, halfway between two entries if it is changing. `WeatherOverlay` writes it down. */
 export const weatherNow = scoped(() => ({ now: CLEAR_WEATHER }));
@@ -22,22 +22,39 @@ const ROOM_PER_DROP = 70, MOST_DROPS: Record<LightingQuality, number> = { low: 9
 const PLAIN_ROWS = 360;
 
 /** The active entry of the weather; worked out again when the state changes. */
-function usePrecipitation() {
+function useWeatherEntry() {
   const entries = useSceneStore((s) => s.scene.weather), sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), visitedSceneIds = useWorldStateStore((s) => s.visitedSceneIds);
   const inventory = useInventoryStateStore((s) => s.slots), placedItems = usePlacedItemsStateStore((s) => s.items);
-  return useMemo(() => activeWeather(entries, { flags, inventory, placedItems, sceneId, visitedSceneIds })?.precipitation, [entries, flags, inventory, placedItems, sceneId, visitedSceneIds]);
+  return useMemo(() => activeWeather(entries, { flags, inventory, placedItems, sceneId, visitedSceneIds }), [entries, flags, inventory, placedItems, sceneId, visitedSceneIds]);
 }
 
-/** Rain, snow or ash among the planes of the scene, and where it lands (`WeatherPrecipitation.layers` and `splashes`). It goes inside the frame of the background. */
+/** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), and far lightning. It goes inside the frame of the background. */
 export function PrecipitationLayers({ width, height, quality }: { width: number; height: number; quality: LightingQuality }) {
-  const falling = usePrecipitation();
-  if (!falling?.layers?.length && !falling?.splashes?.length) return null;
+  const entry = useWeatherEntry(), falling = entry?.precipitation, flashes = entry?.lightning?.depth;
+  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined) return null;
   return (
     <>
-      {falling.layers?.map((layer, i) => <Curtain key={`layer-${i}`} layer={layer} index={i} width={width} height={height} />)}
-      {falling.splashes?.map((splash, i) => <Splashes key={`splash-${i}`} splash={splash} index={i} width={width} height={height} quality={quality} />)}
+      {flashes !== undefined && <FarLightning depth={flashes} />}
+      {falling?.layers?.map((layer, i) => <Curtain key={`layer-${i}`} layer={layer} index={i} width={width} height={height} />)}
+      {falling?.splashes?.map((splash, i) => <Splashes key={`splash-${i}`} splash={splash} index={i} width={width} height={height} quality={quality} />)}
     </>
   );
+}
+
+/** A sky that flashes behind everything that is closer than it (`WeatherLightning.depth`). */
+function FarLightning({ depth }: { depth: number }) {
+  const mesh = useRef<Mesh>(null), planes = useSceneStore((s) => s.scene.planes), order = precipitationRenderOrder({ depth }, 0, planes);
+  const { geometry, material, color } = useMemo(() => ({
+    geometry: new PlaneGeometry(2, 2), color: new Color(),
+    material: new ShaderMaterial({ uniforms: { uLightning: { value: new Vector4() } }, vertexShader: WEATHER_VERTEX, fragmentShader: LIGHTNING_FRAGMENT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }),
+  }), []);
+  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  useFrame(() => {
+    const quad = mesh.current; if (!quad) return;
+    const { now: w } = weatherNow.get(), flash = w.lightning > 0 ? lightningFlash(getLivingTime(), w.lightningInterval, w.lightningSeed) * w.lightning : 0; quad.visible = flash > 0.002; if (!quad.visible) return;
+    color.setRGB(...w.lightningColor, SRGBColorSpace); ((quad.material as ShaderMaterial).uniforms.uLightning!.value as Vector4).set(color.r, color.g, color.b, flash);
+  });
+  return <mesh ref={mesh} name="lightning" geometry={geometry} material={material} renderOrder={order} frustumCulled={false} raycast={() => null} visible={false} />;
 }
 
 function Curtain({ layer, index, width, height }: { layer: PrecipitationLayer; index: number; width: number; height: number }) {

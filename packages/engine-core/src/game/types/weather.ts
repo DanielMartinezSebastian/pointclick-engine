@@ -79,7 +79,7 @@ export interface WeatherShafts {
   angle?: number;
 }
 
-/** Lightning: full-screen flashes, deterministic with the live clock. */
+/** Lightning: flashes, deterministic with the live clock. A light with the profile `storm` lights the room with them. */
 export interface WeatherLightning {
   color?: HexColor;
   /** In [0, 1]: how much it brightens the screen at its peak. */
@@ -87,6 +87,11 @@ export interface WeatherLightning {
   /** > 0. Average seconds between bursts of flashes. 9 by default. */
   intervalSec?: number;
   seed?: number;
+  /**
+   * How far away it flashes, below 0, like the depth of a plane: only what is that far or further lights up, and what is closer is seen against it.
+   * Indoors, it comes in by the windows. Without it, the whole screen flashes.
+   */
+  depth?: number;
 }
 
 /** One setting of the weather of a scene (ADR-0023). */

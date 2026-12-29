@@ -10,8 +10,10 @@ export type HexColor = string;
  * - `bulb`: almost steady, with brief, rare drops and a faint hum.
  * - `flame`: a fire, a candle or an oil lamp: intensity, radius and position sway; it warms as it drops.
  * - `led`: steady, with an optional, very subtle PWM flicker.
+ * - `storm`: dark until lightning strikes; then it flashes with it and a glow is left that dies out. With the same `intervalSec` and `seed` as the
+ *   `lightning` of the weather, both are the same storm.
  */
-export type LightProfile = "steady" | "bulb" | "flame" | "led";
+export type LightProfile = "steady" | "bulb" | "flame" | "led" | "storm";
 
 /** Settings of a light profile. All optional; each profile has its defaults. */
 export interface LightProfileParams {
@@ -21,8 +23,12 @@ export interface LightProfileParams {
   speed?: number;
   /** >= 0. Only `flame`: jitter of the position, in world units. 0.05 by default. */
   jitter?: number;
-  /** Seed of the noise. By default, a hash of the `id` (two candles do not move in step). */
+  /** Seed of the noise. By default, a hash of the `id` (two candles do not move in step); in `storm`, 1, that of the weather. */
   seed?: number;
+  /** > 0. Only `storm`: average seconds between bursts of flashes, as in `WeatherLightning`. 9 by default. */
+  intervalSec?: number;
+  /** > 0. Only `storm`: seconds the glow takes to fade to about a third. 0.9 by default; `strength` says how much of the flash it is. */
+  afterglowSec?: number;
 }
 
 /** Light of the scene in world coordinates. `evaluateLight` evaluates it. */

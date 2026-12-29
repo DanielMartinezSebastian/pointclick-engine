@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Far lightning (`lightning.depth`), painted behind what is closer: it comes in by the windows.
 - `moveStick` walks with an on-screen stick, without connecting anything else, and `clickScene` clicks on what is under something that covers it. They go with
   `<PhoneControls>` of `engine-ui`.
 - Curtains of rain at their distance, behind or in front of planes and characters, and drops that land (`precipitation.layers` and `splashes`).

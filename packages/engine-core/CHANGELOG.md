@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Lightning that lights: the light profile `storm` flashes with it and leaves a glow that dies out, and `lightning.depth` keeps the flash behind what is closer, so
+  that indoors it comes in by the windows.
 - `precipitation.layers`: rain, snow and ash among the planes of a scene; `precipitation.splashes`: areas in which the drops are seen to land, on hard ground or on water.
 - `spriteShadows.contactSize` and `contactSoftness`: the size of the contact shadow, and how softly it fades.
 - `ScenePlane.drift`: a plane that goes by on its own and joins its own edge, for clouds, seas and haze.

@@ -82,7 +82,8 @@ function WeatherQuad({ quality }: { quality: LightingQuality }) {
     const u = material.uniforms;
     const detail = WEATHER_DETAIL[quality];
     const timeMs = getLivingTime();
-    const flash = w.lightning > 0 ? lightningFlash(timeMs, w.lightningInterval, w.lightningSeed) * w.lightning : 0;
+    // Far away, it is painted among the planes too.
+    const flash = w.lightning > 0 && entry?.lightning?.depth === undefined ? lightningFlash(timeMs, w.lightningInterval, w.lightningSeed) * w.lightning : 0;
     const set = (key: string, value: number[]) => { u[key]!.value = value; };
     u.uTime!.value = (timeMs / 1000) % TIME_WRAP_S;
     u.uAspect!.value = size.width / Math.max(1, size.height);

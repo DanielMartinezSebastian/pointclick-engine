@@ -12,7 +12,7 @@ function checkColor(ctx: ValidationCtx, color: unknown, at: string): void {
   }
 }
 
-const PROFILES = ["steady", "bulb", "flame", "led"];
+const PROFILES = ["steady", "bulb", "flame", "led", "storm"];
 
 /** `profile` and `profileParams`: a known profile, `strength` and `jitter` >= 0, `speed` > 0, `seed` a number. */
 function checkProfile(ctx: ValidationCtx, light: Partial<SceneLight> | PlayerLight, at: string): void {

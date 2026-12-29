@@ -1,5 +1,6 @@
 import type { GameVec3, HexColor, SceneLight } from "../types";
 import { parseHexColor, type LightColor } from "./lighting";
+import { lightningGlow } from "./weather";
 
 /** What a profile does to its light at an instant: factors of intensity and radius, and extras. */
 export interface LightProfileSample {
@@ -14,7 +15,7 @@ export interface LightProfileSample {
 }
 
 /** Default `profileParams.strength` of each profile. */
-export const DEFAULT_PROFILE_STRENGTH = { bulb: 0.6, flame: 0.25, led: 0 } as const;
+export const DEFAULT_PROFILE_STRENGTH = { bulb: 0.6, flame: 0.25, led: 0, storm: 0.3 } as const;
 /** Default jitter of the position in `flame`, in world units. */
 export const DEFAULT_FLAME_JITTER = 0.05;
 
@@ -63,6 +64,7 @@ export function lightSeed(id: string): number {
  * and lasts 80 + 120 * hash(slot + s + 0.5) ms;  w = sin(π * (p - start) / length) inside, 0 outside
  * intensity = (1 - S * w) * (1 + 0.02 * noise(t / 30 + s));  colorShift = -0.5 * S * w
  * - `led` (S = 0: no PWM): intensity = 1 + 0.01 * S * sign(sin(2π * t / 16))
+ * - `storm` (S = 0.3, how much of the flash is left as a glow): intensity = lightningGlow(t, intervalSec, seed (1 by default), S, afterglowSec)
  */
 export function lightProfileAt(light: SceneLight, timeMs: number): LightProfileSample {
   const profile = light.profile ?? "steady";
@@ -71,6 +73,8 @@ export function lightProfileAt(light: SceneLight, timeMs: number): LightProfileS
   const s = params.seed ?? lightSeed(light.id);
   const t = timeMs * (params.speed ?? 1);
   const S = Math.max(0, params.strength ?? DEFAULT_PROFILE_STRENGTH[profile]);
+
+  if (profile === "storm") return { ...STEADY, intensity: lightningGlow(t, params.intervalSec ?? 9, params.seed ?? 1, S, params.afterglowSec) };
 
   if (profile === "flame") {
     const n = 0.6 * signedNoise(t / 400 + s) + 0.3 * signedNoise(t / 170 + 2 * s) + 0.1 * signedNoise(t / 70 + 3 * s);
