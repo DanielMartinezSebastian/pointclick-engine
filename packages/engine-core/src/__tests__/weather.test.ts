@@ -125,7 +125,7 @@ describe("validateContent: weather", () => {
 });
 
 describe("rain among the planes", () => {
-  const issues = (precipitation: object) => validateContent({ items: [], scenes: [{ id: "s", background: "/b.png", ground: { minX: 0, maxX: 1, minZ: 0, maxZ: 1, y: 0 }, playerSpawn: [0, 0, 0], walls: [], interactions: [], weather: [{ precipitation: { kind: "rain", intensity: 0.5, ...precipitation } }] } as unknown as GameSceneConfig] }).filter(({ code }) => code === "invalid-weather").map(({ path }) => path.split(" > ").at(-1));
+  const issues = (precipitation: object) => validateContent({ items: [], scenes: [{ id: "s", background: "/b.png", ground: { minX: 0, maxX: 1, minZ: 0, maxZ: 1, y: 0 }, playerSpawn: [0, 0, 0], walls: [], interactions: [], weather: [{ precipitation: { kind: "rain", intensity: 0.5, ...precipitation } }] } as unknown as GameSceneConfig] }).filter(({ code }) => code === "invalid-weather").map((issue) => String(Object.values(issue).find((v) => String(v).includes("weather["))).split(" > ").at(-1));
   it("curtains and areas that are well formed", () => {
     expect(issues({ layers: [{ depth: -0.8 }, { depth: 0.2, amount: 0 }, { depth: 0, baseZ: 3 }], splashes: [{ area: [[0, 0], [1, 0], [1, 1]] }, { kind: "ripple", area: [[0, 0], [1, 0], [1, 1]], depth: -0.3, strength: 0.4, color: "#abc" }] })).toEqual([]);
   });

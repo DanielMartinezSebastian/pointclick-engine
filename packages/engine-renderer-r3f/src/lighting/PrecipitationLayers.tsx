@@ -67,6 +67,8 @@ function Splashes({ splash, index, width, height, quality }: { splash: Precipita
     const plane = new PlaneGeometry(1, 1), instanced = new InstancedBufferGeometry(); instanced.index = plane.index; instanced.setAttribute("position", plane.getAttribute("position")); instanced.setAttribute("uv", plane.getAttribute("uv")); instanced.instanceCount = places.length;
     // Each one on a whole pixel, with its own moment.
     instanced.setAttribute("aPlace", new InstancedBufferAttribute(new Float32Array(places.flatMap(([x, y]) => [(Math.floor(x * columns) + 0.5 - columns / 2) * step[0], (rows / 2 - Math.floor(y * rows)) * step[1]])), 2));
+    const rows_ = splash.area.map(([, y]) => y), top = Math.min(...rows_), tall = Math.max(...rows_) - top || 1, far = splash.far ?? 1;
+    instanced.setAttribute("aNear", new InstancedBufferAttribute(new Float32Array(places.map(([, y]) => far + ((1 - far) * (y - top)) / tall)), 1));
     instanced.setAttribute("aSeed", new InstancedBufferAttribute(new Float32Array(places.map((_, i) => ((i + 1) * 0.6180339887) % 1)), 1));
     const uniforms: Record<string, IUniform> = { uTime: { value: 0 }, uAmount: { value: 0 }, uPixel: { value: new Vector2(...step) }, uShift: { value: new Vector2() }, uColor: { value: new Color() }, uRipple: { value: splash.kind === "ripple" ? 1 : 0 }, uStrength: { value: splash.strength ?? 0.6 } };
     return { geometry: instanced, material: new ShaderMaterial({ uniforms, vertexShader: SPLASH_VERTEX, fragmentShader: SPLASH_FRAGMENT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }) };

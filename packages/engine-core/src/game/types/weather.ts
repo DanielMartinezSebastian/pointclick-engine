@@ -57,6 +57,11 @@ export interface PrecipitationSplash {
   amount?: number;
   /** In [0, 1]: how visible they are. 0.6 by default. */
   strength?: number;
+  /**
+   * In [0, 1]: what is left of a drop at the top of the area, which is the furthest away, of what it is at the bottom: smaller, fewer and fainter. 1 by
+   * default, all the same.
+   */
+  far?: number;
   /** By default, that of the precipitation. */
   color?: HexColor;
   /** Distance of the ground they fall on, like that of a plane: they move with it. 0 by default, the room. */

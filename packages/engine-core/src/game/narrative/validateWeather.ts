@@ -58,6 +58,7 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
         if (splash.kind !== undefined && !SPLASH_KINDS.includes(splash.kind)) bad(`${path}.kind`, `kind must be one of ${SPLASH_KINDS.join(", ")}`);
         place(splash, path, false); amount(splash.amount, `${path}.amount`);
         if (splash.strength !== undefined) unit(splash.strength, `${path}.strength`);
+        if (splash.far !== undefined) unit(splash.far, `${path}.far`);
         if (splash.color !== undefined) color(splash.color, `${path}.color`);
       });
     }

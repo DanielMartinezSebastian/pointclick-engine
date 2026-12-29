@@ -183,15 +183,18 @@ void main() {
 export const SPLASH_VERTEX = /* glsl */ `
 attribute vec2 aPlace;
 attribute float aSeed;
+/** 1, close; the smaller, the further away. */
+attribute float aNear;
 uniform float uTime, uAmount;
 uniform vec2 uPixel, uShift;
 varying vec2 vCell;
 varying float vAge;
+varying float vNear;
 float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 void main() {
   // Lasts 0.32 s; in each turn of its clock, it falls or not.
   float turn = uTime / 0.32 + aSeed * 37.0, slot = floor(turn); vAge = fract(turn); vCell = uv * vec2(9.0, 5.0);
-  bool lands = hash11(aSeed * 91.7 + mod(slot, 977.0) * 0.137) < uAmount * 0.55;
+  bool lands = hash11(aSeed * 91.7 + mod(slot, 977.0) * 0.137) < uAmount * 0.55 * aNear * aNear; vNear = aNear;
   gl_Position = lands ? projectionMatrix * modelViewMatrix * vec4(aPlace + uShift + position.xy * vec2(9.0, 5.0) * uPixel + vec2(0.0, uPixel.y), 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
@@ -201,9 +204,13 @@ uniform vec3 uColor;
 uniform float uRipple, uStrength;
 varying vec2 vCell;
 varying float vAge;
+varying float vNear;
 void main() {
   vec2 c = floor(vCell) - vec2(4.0, 1.0); float f = floor(vAge * 4.0), side = abs(c.x), a = 0.0;
-  if (uRipple < 0.5) {
+  // Far away there is no drawing to be seen: a point, or a short stroke.
+  if (vNear < 0.45) a = side < 0.5 && c.y == 0.0 && f < 1.5 ? 0.8 : 0.0;
+  else if (vNear < 0.75) a = c.y == 0.0 && side < (f < 0.5 ? 0.5 : 1.5) && f < 2.5 ? 0.8 - 0.2 * f : 0.0;
+  else if (uRipple < 0.5) {
     if (f < 0.5) a = side < 0.5 && c.y >= 0.0 && c.y < 1.5 ? 1.0 : 0.0;
     else if (f < 1.5) a = (side == 1.0 && c.y == 1.0) || (side < 0.5 && c.y == 0.0) ? 0.9 : 0.0;
     else if (f < 2.5) a = side == 2.0 && c.y == 2.0 ? 0.7 : side == 1.0 && c.y == 0.0 ? 0.4 : 0.0;
@@ -214,7 +221,7 @@ void main() {
     else if (f < 2.5) a = (side < 1.5 && abs(c.y) == 1.0) || (side == 2.0 && c.y == 0.0) ? 0.6 : 0.0;
     else a = (side < 2.5 && abs(c.y) == 1.0) || ((side == 3.0 || side == 4.0) && c.y == 0.0) ? 0.3 : 0.0;
   }
-  if (a <= 0.0) discard; a *= uStrength; gl_FragColor = vec4(uColor * a, a);
+  if (a <= 0.0) discard; a *= uStrength * vNear; gl_FragColor = vec4(uColor * a, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
