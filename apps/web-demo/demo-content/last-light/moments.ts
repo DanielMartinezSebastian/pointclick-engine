@@ -15,5 +15,6 @@ const STORY: { id: string; label: string; room: string; at?: [number, number]; a
   { id: "stairs", label: "Subida a la linterna", room: LANTERN_ROOM, at: [78.2, 136.4], adds: { "robot.pose": "below" } },
   { id: "lantern", label: "Linterna, antes de encender", room: LANTERN_ROOM, at: [112, 156], adds: { "robot.pose": "standing", "top.seen": true } },
   { id: "light", label: "Faro encendido", room: LANTERN_ROOM, at: [112, 156], adds: { lens: true, lever: 4 } },
+  { id: "free", label: "Después del final", room: LANTERN_ROOM, at: [182, 158], adds: { "story.done": true, "ship.gone": true } },
 ];
 export const MOMENTS: readonly Moment[] = STORY.map(({ id, label, room, at, items = [] }, i) => ({ id, label, room, at, items, flags: Object.assign({}, ...STORY.slice(0, i + 1).map((s) => s.adds)) as Record<string, FlagValue> }));

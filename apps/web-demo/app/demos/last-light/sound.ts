@@ -33,6 +33,7 @@ export function createSpeakers(muted: boolean): Speakers {
     click: () => { hiss("highpass", 3000, .2, .03); tone("square", 900, 700, .05, .05); },
     cough: () => { for (let i = 0; i < 3; i++) { hiss("lowpass", 300, .3, .13, i * .19); tone("sawtooth", 70, 45, .12, .15, i * .19); } },
     motor: () => { for (let i = 0; i < 7; i++) tone("sawtooth", 48 + i * 5, 52 + i * 5, .11, .16, i * .1); },
+    rattle: () => { for (let i = 0; i < 3; i++) { hiss("highpass", 2400, .07, .025, i * .07); tone("square", 520 + i * 90, 430, .025, .035, i * .07); } },
     zap: () => { tone("square", 1700, 90, .07, .22); hiss("highpass", 4200, .16, .18); },
     static: () => hiss("bandpass", 1900, .1, .55, 0, .06),
     success: () => [392, 523.3, 659.3, 784].forEach((f, i) => tone("triangle", f, f, .12, .5, i * .11)),

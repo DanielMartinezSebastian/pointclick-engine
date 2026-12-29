@@ -3,7 +3,7 @@
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 
 export const ROOT = "/assets/demos/last-light";
-const FRAMES = 8;
+const FRAMES = 8, /** Rows of the picture under his feet when he is lying down, from the script. */ LYING_FOOT = 12;
 /** What a light behind him draws on his edge: a pixel, on the side it comes from. */
 const RIM = { strength: 0.6, width: 4 };
 function clip(name: string, way: string, fps: number, { from = 0, count = FRAMES, back = false, loop = false, foot = 0 } = {}): CharacterClip {
@@ -18,7 +18,8 @@ const actions: CharacterDefinition["actions"] = {
   "stand-up": clip("standing", "south", 10), "sit-down": clip("sitting", "south", 10), wave: clip("wave", "south", 7), "wave-east": clip("wave", "east", 7), yes: clip("yes", "south", 8), no: clip("no", "south", 8),
   "thumbs-up": clip("thumbsup", "south", 7), hop: clip("jump", "south", 11), dance: clip("dance", "south", 9, { count: 16 }), "punch-north": clip("punch", "north", 12), "punch-west": clip("punch", "west", 12),
   "climb-out": clip("climbout", "east", 10, { count: 16, foot: 15 }), "climb-up": clip("climbup", "east", 11, { count: 16 }),
-  "jump-east": clip("leap", "east", 11, { count: 14 }), "jump-west": clip("leap", "west", 11, { count: 14 }),
+  "jump-east": clip("leap", "east", 15, { count: 11 }), "jump-west": clip("leap", "west", 15, { count: 11 }),
+  "climb-down": clip("climbdown", "west", 10, { count: 16, foot: 15 }), "wake-up": clip("lying", "south", 10, { count: 17, foot: LYING_FOOT }),
 };
 export const ROBOT: CharacterDefinition = { id: "robot", clips: { idle: rest.south, ...walking }, stand: rest, actions, idleLoop: true };
 /** The same robot in another mood: `robot.pose` says which one is seen. */
@@ -27,7 +28,10 @@ const SITTING: CharacterDefinition = { ...ROBOT, id: "robot-sitting", clips: { i
 const RUNNING: CharacterDefinition = { ...ROBOT, id: "robot-running", clips: { ...ROBOT.clips, west: clip("running", "west", 14, { loop: true }), east: clip("running", "east", 14, { loop: true }) } };
 /** Down in the hatch, before he comes up. */
 const under = clip("climbout", "east", 1, { count: 1, loop: true, foot: 15 }), BELOW: CharacterDefinition = { ...ROBOT, id: "robot-below", clips: { idle: under, north: under, south: under, west: under, east: under }, stand: four(() => under) };
-export const POSES: Record<string, CharacterDefinition> = { sitting: SITTING, running: RUNNING, below: BELOW };
+/** On the ground, with his head on its own; and the same, when something shakes him. */
+const lying = (id: string, one: CharacterClip): CharacterDefinition => ({ ...ROBOT, id, clips: { idle: one, north: one, south: one, west: one, east: one }, stand: four(() => one) });
+const ASLEEP = lying("robot-asleep", clip("lying", "south", 1, { count: 1, loop: true, foot: LYING_FOOT })), SHAKING = lying("robot-shaking", clip("shaking", "south", 11, { count: 6, loop: true, foot: LYING_FOOT }));
+export const POSES: Record<string, CharacterDefinition> = { sitting: SITTING, running: RUNNING, below: BELOW, asleep: ASLEEP, shaking: SHAKING };
 export const poseOf = (pose: unknown) => POSES[String(pose)] ?? ROBOT;
 
 /** Every picture of him, in all his moods. */

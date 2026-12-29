@@ -114,6 +114,10 @@
   .titleCopy button { min-height: 40px; font-size: 24px; }
   .titleCredits small { font-size: 12px; }
 }
+/* Down to sleep. In steps, like everything here. */
+.night { position: absolute; inset: 0; z-index: 40; background: #02060a; animation: night steps(9) both; }
+.night[data-lifting] { animation-direction: reverse; pointer-events: none; }
+@keyframes night { from { opacity: 0; } to { opacity: 1; } }
 /* A phone lying down: the name, and what can be done. The credits have their own page. */
 @media (max-height: 460px) and (orientation: landscape) {
   .titleMenu { grid-template-rows: minmax(0, 1fr); padding: 10px calc(env(safe-area-inset-right) + 3vw) 10px calc(env(safe-area-inset-left) + 3vw); grid-template-columns: minmax(0, 1fr) minmax(320px, 44%); }

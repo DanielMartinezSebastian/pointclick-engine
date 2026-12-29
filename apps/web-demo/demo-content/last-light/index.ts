@@ -41,7 +41,7 @@ export type Room = ReturnType<typeof room>;
 export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", FUSE_BOX = "fuse-box", START = PIER;
 /** Sounds and the end go to the page as events. */
 export const SOUND = "last-light.sound", END = "last-light.end";
-export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink";
+export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink" | "rattle";
 export const CAPTAIN = "captain";
 
 const say = (key: TextKey, speaker?: string) => act.say(key, speaker), sound = (name: Sound) => act.emit(SOUND, name), robot = (clip: string) => act.animate("player", clip, { wait: true }), pose = (name: string) => act.setFlag("robot.pose", name);
@@ -88,13 +88,20 @@ const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55
 
 // ── The pier ──
 const quay = room(384, 216), { at } = quay, /** On the very threshold; and at the top of the hatch, from where he comes up. */ HALL_DOOR = room(384, 216).at(21, 140), TOP_STAIRS = room(352, 198).kit.standAt(86, 150);
-/** Where the planks are whole under both feet: they splinter some way before the gap. */
-const DECK = 131, WEST_EDGE = 112, EAST_EDGE = 213, RUN_UP = 54;
+const DOOR_OPEN = cond.flag("door", { equals: 5 });
+/** Lubricating the hinges is permanent, even after the door has been closed again. */
+const DOOR_OILED = cond.any(cond.flag("door.oiled"), cond.flag("door", { gte: 1 }));
+const swingDoor = (open: boolean): Action[] => [sound("creak"), ...[...(open ? [1, 2, 3, 4, 5] : [4, 3, 2, 1, 0])].flatMap((step) => [act.setFlag("door", step), act.wait(100)]), sound("click")];
+/** Whoever comes in by a door takes a couple of steps from its threshold; the first time, the room has its own way of doing it. */
+const arrival = (to: ReturnType<typeof at>, facing: "south" | "east"): Branch => branch(cond.flag("arriving"), ...scripted(act.setFlag("arriving", false), act.wait(200), act.walkTo(to, { straight: true, through: true, pace: 0.8 }), act.face(facing)));
+const enterDoor = (): Action[] => [act.walkTo(at(283, 119), { straight: true, through: true, pace: .7 }), act.setFlag("arriving"), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 })];
+/** The last place on each side with planks under both feet, on the row where he jumps. */
+const DECK = 131, WEST_EDGE = 127, EAST_EDGE = 184, RUN_UP = 46;
 /** He takes a run, leaps from the last whole plank, and lands on the other side, where he bends his legs for a moment. */
 const jump = (east: boolean): Action[] => [
   act.walkTo(at(east ? WEST_EDGE - RUN_UP : EAST_EDGE + RUN_UP, DECK), { through: true }), act.face(east ? "east" : "west"), act.wait(250), pose("running"),
   act.walkTo(at(east ? WEST_EDGE : EAST_EDGE, DECK), { straight: true, through: true, pace: 2 }), sound("jump"), act.animate("player", east ? "jump-east" : "jump-west"),
-  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), act.wait(480), pose("standing"),
+  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), act.wait(330), pose("standing"),
 ];
 /** Each blow leaves it a little further to the left, after a shake. */
 const BARREL_AT: [number, number] = [244, 129], PUSH = 3, barrel: SceneSprite = (() => {
@@ -115,9 +122,11 @@ const LANDS: PrecipitationSplash[] = [
   { kind: "ripple", area: patch([0, 128], [384, 128], [384, 150], [0, 150]), depth: -0.64, amount: 0.7, strength: 0.3, far: 0.12, color: "#5f9aa8" }, { kind: "ripple", area: patch([-20, 160], [404, 160], [404, 216], [-20, 216]), depth: -0.32, amount: 0.5, strength: 0.34, far: 0.45, color: "#7fb4c0" },
 ];
 const pier: GameSceneConfig = {
-  ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(34, 133),
+  ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(80, 131),
   ground: { ...quay.floor([[8, 125], [308, 125], [308, 135], [8, 135]]), areas: [
     { id: "gap", outline: quay.area(WEST_EDGE + 2, 118, EAST_EDGE - 2, 142), blocked: true },
+    // The planks closest to the camera are the shortest ones.
+    { id: "splinters", outline: quay.area(EAST_EDGE - 4, 132.4, 200, 142), blocked: true },
     // Each side on its own: a click on the other one leaves him at the edge instead of nowhere.
     { id: "east", outline: quay.area(EAST_EDGE - 2, 118, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 118, WEST_EDGE + 2, 142), blocked: true, when: cond.flag("pier.east") },
   ] },
@@ -145,8 +154,10 @@ const pier: GameSceneConfig = {
     thing(quay, "oil", "oil", 218, 134, [7, 15], 134, cond.all(cond.flag("oil.fallen"), cond.not(cond.flag("oil.taken")))),
   ],
   onEnter: [branch(cond.not(cond.flag("awake")), ...scripted(
-    pose("sitting"), act.wait(1400), say("pier.zzz"), sound("horn"), act.wait(1300), say("pier.wake"), pose("standing"), robot("stand-up"), act.face("east"), act.wait(300), say("pier.ship"), act.face("south"), robot("no"), say("pier.dark"), robot("hop"), say("pier.go"), act.setFlag("awake"),
-  ))],
+    // In pieces on the planks. The horn makes them rattle, and then they find each other.
+    act.face("south"), pose("asleep"), act.wait(1500), say("pier.zzz"), sound("horn"), act.wait(900), pose("shaking"), ...[0, 1, 2, 3].flatMap(() => [sound("rattle"), act.wait(260)]), pose("asleep"), act.wait(500), say("pier.wake"), pose("shaking"), sound("rattle"), act.wait(420),
+    pose("standing"), robot("wake-up"), act.wait(350), act.face("east"), act.wait(350), say("pier.ship"), act.face("south"), robot("no"), say("pier.dark"), robot("hop"), say("pier.go"), act.setFlag("awake"),
+  )), arrival(at(283, 128), "south")],
   hotspots: [
     quay.spot({ id: "barrel", name: "name.barrel", box: [224, 86, 262, 131], foot: 129, stand: [271, 131], facing: "west", when: cond.flag("pier.east"), use: [
       branch(cond.flag("oil.taken"), say("pier.dent")),
@@ -155,13 +166,15 @@ const pier: GameSceneConfig = {
         act.wait(120), sound("clank"), act.wait(310), sound("click"), act.wait(560), act.setFlag("oil.fallen"), act.wait(250), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
     ] }),
     quay.spot({ id: "door", name: "name.door", box: [262, 52, 304, 121], foot: 122, stand: [283, 126], facing: "north", when: cond.flag("pier.east"), use: [
-      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), ...punch("north", sound("creak")), ...[1, 2, 3, 4, 5].flatMap((n) => [act.setFlag("door", n), act.wait(110)]), act.wait(200), act.walkTo(at(283, 119), { straight: true, through: true, pace: 0.7 }), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
+      branch(DOOR_OPEN, ...scripted(...enterDoor())),
+      branch(DOOR_OILED, ...scripted(act.setFlag("door.oiled"), ...swingDoor(true), ...enterDoor())),
+      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), act.setFlag("door.oiled"), sound("click"), robot("yes"), act.face("north"), ...punch("north"), ...swingDoor(true), act.wait(200), ...enterDoor())),
       otherwise(...scripted(...punch("north", sound("clank")), act.wait(150), ...punch("north", sound("clank")), act.face("south"), robot("no"), say("pier.rusty"))),
     ] }),
-    quay.spot({ id: "gap-east", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [WEST_EDGE, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
+    quay.spot({ id: "gap-east", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [WEST_EDGE - RUN_UP, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
       branch(cond.not(cond.flag("jumped")), ...scripted(say("pier.gap"), ...jump(true), act.setFlag("jumped"), act.face("south"), robot("thumbs-up"), say("pier.jumped"))), otherwise(...scripted(...jump(true))),
     ] }),
-    quay.spot({ id: "gap-west", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [EAST_EDGE, DECK], facing: "west", when: cond.flag("pier.east"), use: [otherwise(...scripted(...jump(false)))] }),
+    quay.spot({ id: "gap-west", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [EAST_EDGE + RUN_UP, DECK], facing: "west", when: cond.flag("pier.east"), use: [otherwise(...scripted(...jump(false)))] }),
     quay.spot({ id: "crate", name: "name.crate", box: [12, 102, 56, 132], foot: 131, stand: [64, 131], facing: "west", when: cond.not(cond.flag("pier.east")), use: [otherwise(say("pier.crate"))] }),
     // From wherever he is: it is only looking.
     { id: "boat", label: "name.boat", ...quay.kit.boxOver(188 * quay.scale, 64 * quay.scale, 220 * quay.scale, 94 * quay.scale, 122 * quay.scale), verbs: { use: [otherwise(act.face("north"), say("pier.boat"))] } },
@@ -201,7 +214,9 @@ const engineRoom: GameSceneConfig = {
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
   atmosphere: [HAZE], weather: STORM,
-  overlays: [{ id: "box-shut", image: image("box/room"), rect: hall.rect(196, 68, 54, 58), when: cond.not(BOX_OPEN) }, { id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
+  overlays: [
+    ...[0, 1, 2, 3, 4, 5].map((step): SceneOverlay => ({ id: `inside-door-${step}`, image: image(`door-inside/${step}`), rect: hall.rect(0, 35, 70, 144), when: step ? cond.flag("door", { equals: step }) : cond.not(cond.flag("door", { gte: 1 })) })),
+    { id: "box-shut", image: image("box/room"), rect: hall.rect(196, 68, 54, 58), when: cond.not(BOX_OPEN) }, { id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
   planes: [
     // One sky for the door and another one for the window, with its moon.
     ...night(hall, [130, 60], 127, [50, 70]).filter(({ id }) => id !== "clouds-near" && !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
@@ -212,7 +227,7 @@ const engineRoom: GameSceneConfig = {
     near(hall, "near-engine", 0.42),
     thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
   ],
-  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN)))],
+  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(40, 150), "east")],
   hotspots: [
     hall.spot({ id: "stool", name: "name.stool", box: [250, 128, 280, 157], foot: 156, stand: [244, 156], facing: "east", use: [otherwise(say("room.stool"))] }),
     hall.spot({ id: "generator", name: "name.generator", box: [58, 58, 162, 138], foot: 139, stand: [118, 145], facing: "north", use: [
@@ -228,7 +243,11 @@ const engineRoom: GameSceneConfig = {
     hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [262, 148], facing: "east", use: [
       branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
-    hall.spot({ id: "outside", name: "name.outside", box: [2, 36, 54, 142], foot: 143, stand: [24, 146], facing: "south", use: [otherwise(say("room.outside"))] }),
+    hall.spot({ id: "inside-door", name: "name.close-door", box: [2, 36, 54, 132], foot: 143, stand: [58, 151], facing: "west", when: DOOR_OPEN, use: [otherwise(...scripted(act.setFlag("door.oiled"), ...swingDoor(false)))] }),
+    hall.spot({ id: "inside-door-closed", name: "name.open-door", box: [2, 36, 54, 132], foot: 143, stand: [58, 151], facing: "west", when: cond.not(DOOR_OPEN), use: [otherwise(...scripted(act.setFlag("door.oiled"), ...swingDoor(true)))] }),
+    hall.spot({ id: "outside", name: "name.outside", box: [7, 134, 48, 153], foot: 143, stand: [24, 146], facing: "north", when: DOOR_OPEN, use: [otherwise(...scripted(
+      act.walkTo(HALL_DOOR, { straight: true, through: true, pace: .7 }), act.setFlag("pier.east"), pose("standing"), act.setFlag("arriving"), act.changeScene(PIER, at(283, 119), { transition: "fade", ms: 500 }),
+    ))] }),
   ],
 };
 
@@ -330,11 +349,18 @@ const lanternRoom: GameSceneConfig = {
       ...punch("west", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(420), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
       act.face("west"), ...punch("west", ...PULL, sound("clank"), act.setFlag("lens.trying")), act.wait(520), act.setFlag("lens.trying", false), ...RELEASE, say("top.now"), ...punch("west", ...PULL, sound("clank")), act.wait(100), sound("zap"), act.setFlag("lens"), sound("success"), act.wait(2300),
       act.face("south"), robot("hop"), say("top.light"), act.walkTo(top.at(262, 158)), act.face("north"), act.wait(1200), act.animate("ship", "turning"), say("top.turns"), sound("horn"), act.wait(1500), act.setFlag("ship.signals"), sound("blink"), act.wait(1600), say("top.signals"), act.wait(1600), act.setFlag("ship.signals", false), say("top.thanks"),
-      act.animate("ship", "leaving"), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(900), robot("wave-east"), act.wait(2600), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), robot("sit-down"), pose("sitting"), act.wait(900), act.emit(END),
+      act.animate("ship", "leaving"), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(900), robot("wave-east"), act.wait(2600), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), act.setFlag("story.done"), say("top.free"),
     ))] }),
-    top.spot({ id: "lens", name: "name.lens", box: [120, 8, 202, 142], foot: 142, stand: [161, 149], facing: "north", use: [otherwise(say("top.lens"))] }),
-    top.spot({ id: "hatch", name: "name.hatch", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", use: [otherwise(act.face("south"), say("top.hatch"))] }),
-    { id: "window", label: "name.window", ...top.kit.boxOver(204 * top.scale, 18 * top.scale, 318 * top.scale, 96 * top.scale, 132 * top.scale), visibleWhen: cond.not(lit), verbs: { use: [otherwise(act.face("north"), say("top.ship"))] } },
+    top.spot({ id: "lens", name: "name.lens", box: [120, 8, 202, 142], foot: 142, stand: [161, 149], facing: "north", use: [branch(lit, act.face("south"), say("top.shines")), otherwise(say("top.lens"))] }),
+    top.spot({ id: "hatch", name: "name.hatch", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.not(cond.flag("story.done")), use: [otherwise(act.face("south"), say("top.hatch"))] }),
+    // Down to sleep: the page fades to black, and the title comes back with its lighthouse lit.
+    top.spot({ id: "bed", name: "name.bed", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.flag("story.done"), use: [otherwise(...scripted(
+      act.face("south"), say("top.sleep"), act.walkTo(TOP_STAIRS, { straight: true, through: true, pace: 0.8 }), act.face("west"), act.animate("player", "climb-down"), act.wait(900), act.emit(END), act.wait(620), pose("below"), act.wait(4000),
+    ))] }),
+    { id: "window", label: "name.window", ...top.kit.boxOver(204 * top.scale, 18 * top.scale, 318 * top.scale, 96 * top.scale, 132 * top.scale), verbs: { use: [
+      branch(cond.all(cond.flag("story.done"), cond.flag("view.seen")), act.face("north"), act.wait(700), say("top.view-more"), act.setFlag("view.seen", false)), branch(cond.flag("story.done"), act.face("north"), act.wait(700), say("top.view"), act.setFlag("view.seen")),
+      otherwise(act.face("north"), say("top.ship")),
+    ] } },
   ],
 };
 

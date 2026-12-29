@@ -34,6 +34,8 @@ const WAYS = ["north", "south", "west", "east"];
 /** What the robot does in the game, in which directions and with how many frames. */
 const ROBOT = { idle: [WAYS, 8], walking: [WAYS, 8], running: [["west", "east"], 8], walkjump: [["west", "east"], 8], punch: [["north", "west"], 8], sitting: [["south"], 8], standing: [["south"], 8], wave: [["south", "east"], 8], yes: [["south"], 8], no: [["south"], 8], thumbsup: [["south"], 8], jump: [["south"], 8], dance: [["south"], 16] };
 /** So that the robot measures 46 pixels, with room for its jumps. */
+/** Rows under his feet that his body takes on the ground. */
+const LYING_FOOT = 12;
 const ROBOT_VIEW = { size: 96, span: 5.2, targetY: 1.9, elevation: 12 };
 
 /** A cartridge fuse, which nobody had modelled: glass between two brass caps. */
@@ -198,8 +200,13 @@ if (wanted("doors")) {
     const file = `${OUT}/robot/walking-east-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), top = CH - (EDGE - y) - (h - 3), shown = Math.min(h, CH - top), base = sharp({ create: { width: CW, height: CH, channels: 4, background: empty } });
     await (shown > 0 ? base.composite([{ input: await sharp(file).extract({ left: 0, top: 0, width: w, height: shown }).png().toBuffer(), left: CW / 2 + x - OUT_AT[0] - w / 2, top }]) : base).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/climbout-east-${i}${suffix}.png`);
   }
-  // The leap over the gap: off the ground from its very first drawing, along an arc, and at the end he bends his legs. [drawing of the model's jump, how high].
-  const LEAP = [[3, 3], [3, 8], [3, 12], [4, 15], [4, 16], [4, 16], [4, 15], [4, 12], [5, 9], [5, 5], [5, 1], [1, 0], [1, 0], [0, 0]];
+  // And down again, to sleep: the same way back, looking where he goes.
+  for (const [i, [x, y]] of [...WAY].reverse().entries()) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
+    const file = `${OUT}/robot/walking-west-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), top = CH - (EDGE - y) - (h - 3), shown = Math.min(h, CH - top), base = sharp({ create: { width: CW, height: CH, channels: 4, background: empty } });
+    await (shown > 0 ? base.composite([{ input: await sharp(file).extract({ left: 0, top: 0, width: w, height: shown }).png().toBuffer(), left: CW / 2 + x - OUT_AT[0] - w / 2, top }]) : base).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/climbdown-west-${i}${suffix}.png`);
+  }
+  // The leap over the gap: off the ground from its very first drawing, along a quick arc, and at the end he bends his legs. [drawing of the model's jump, how high].
+  const LEAP = [[3, 4], [3, 9], [4, 12], [4, 14], [4, 13], [4, 10], [5, 6], [5, 2], [1, 0], [1, 0], [0, 0]];
   for (const way of ["west", "east"]) for (const [i, [from, up]] of LEAP.entries()) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
     const file = `${OUT}/robot/walkjump-${way}-${from}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata();
     await sharp({ create: { width: w, height: h + 18, channels: 4, background: empty } }).composite([{ input: file, left: 0, top: 18 - up }]).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/leap-${way}-${i}${suffix}.png`);
@@ -336,5 +343,23 @@ if (wanted("robot")) {
     await sharp({ create: { ...size, channels: 4, background: empty } }).composite([{ input: cut, left: Math.round(half - f.anchor.x), top: Math.round(up - f.anchor.y) }]).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/${f.clip}-${f.direction}-${f.index}${suffix}.png`);
   }
   console.log("robot", size, "feet", Math.ceil(down), frames.length, "frames");
+}
+/** He falls backwards, and played the other way round he gets up. Seen from the front his head, that comes off, stays behind him; on the ground his pieces shake a little; and the last drawing is the first one of his rest. */
+const FALL_FRAMES = 16, SHAKES = [[0, 0, 1], [1, 0, 0], [0, 1, 0], [0, 0, 0], [1, 0, 1], [0, 1, 0]];
+if (wanted("robot") || wanted("lying")) {
+  await start(); await settled(() => choose("Modelos de prueba", "robot")); await page.waitForTimeout(800); await page.locator("aside details").evaluateAll((all) => all.forEach((d) => { d.open = true; }));
+  await choose("Direcciones", "4"); await page.waitForTimeout(500); await choose("Lienzo", String(ROBOT_VIEW.size)); await slide("Encuadre", ROBOT_VIEW.span); await slide("Altura del centro", ROBOT_VIEW.targetY); await slide("Elevación", ROBOT_VIEW.elevation); await slide("Líneas interiores", 20); await gameStyle();
+  await choose("Animación quieto", { label: "Idle" }); await choose("Animación andando", { label: "Walking" }); await settled(() => choose("Fotogramas", String(FALL_FRAMES)));
+  const clips = page.locator("[class*=clipList]").first(); for (const name of await page.getByLabel("Animación", { exact: true }).locator("option").allInnerTexts()) { const box = clips.getByLabel(name, { exact: true }), on = ["Idle", "Walking", "Death"].includes(name); if (on !== await box.isChecked() && await box.isEnabled()) await box.setChecked(on).catch(() => undefined); }
+  const files = unzipSync(await save("Descargar el kit completo")), json = JSON.parse(new TextDecoder().decode(files[Object.keys(files).find((n) => n.endsWith(".json"))])), frames = json.frames.filter((f) => f.clip === "death" && f.direction === "south");
+  const rest = await sharp(`${OUT}/robot/idle-south-0.png`).metadata(), half = Math.ceil(Math.max(rest.width / 2, ...frames.flatMap((f) => [f.anchor.x, f.width - f.anchor.x]))), up = Math.ceil(Math.max(rest.height - 3, ...frames.map((f) => f.anchor.y))), down = LYING_FOOT + 3; console.log("lying", frames.length, { half, up }, "below the feet", Math.max(...frames.map((f) => f.height - f.anchor.y)));
+  for (const f of frames) for (const [layer, suffix, empty] of [["final", "", "#0000"], ["normal", "_normal", "#8080ff"]]) {
+    const cut = await sharp(Buffer.from(files[json.layers[layer]])).extract({ left: f.x, top: f.y, width: f.width, height: Math.min(f.height, Math.round(f.anchor.y) + down) }).png().toBuffer(), put = (parts) => sharp({ create: { width: half * 2, height: up + down, channels: 4, background: empty } }).composite(parts).png({ compressionLevel: 9 });
+    const whole = await put([{ input: cut, left: Math.round(half - f.anchor.x), top: Math.round(up - f.anchor.y) }]).toBuffer(); writeFileSync(`${OUT}/robot/lying-south-${FALL_FRAMES - 1 - f.index}${suffix}.png`, whole);
+    if (f.index === 0) { await put([{ input: `${OUT}/robot/idle-south-0${suffix}.png`, left: half - rest.width / 2, top: up + 3 - rest.height }]).toFile(`${OUT}/robot/lying-south-${FALL_FRAMES}${suffix}.png`); }
+    // Head, body and legs, each a pixel up at its own moment.
+    if (f.index === FALL_FRAMES - 1) { const { info, data } = await sharp(whole).trim({ background: empty, threshold: 1 }).raw().toBuffer({ resolveWithObject: true }), left = -info.trimOffsetLeft, third = Math.ceil(info.width / 3); void data;
+      for (const [n, ups] of SHAKES.entries()) await put(await Promise.all(ups.map(async (y, k) => { const x = left + k * third, width = Math.min(third, half * 2 - x); return { input: await sharp(whole).extract({ left: x, top: y, width, height: up + down - y }).png().toBuffer(), left: x, top: 0 }; }))).toFile(`${OUT}/robot/shaking-south-${n}${suffix}.png`); }
+  }
 }
 await browser.close();
