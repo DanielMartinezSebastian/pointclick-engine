@@ -63,6 +63,9 @@ const CLOSED: Record<number, (area: number, step: number) => Blocked> = {
   103: (area) => (area === 3 ? inTurn(STATE.RECEPTIONIST, "C103B.CUT", "C103E.CUT") : undefined),
 };
 
+/** Si al pisar un suelo cerrado de esa sala pasa algo. */
+export const guarded = (room: number) => room in CLOSED;
+
 export type Game = ReturnType<typeof createGame>;
 export function createGame(world: World, stage: Stage) {
   /** La salida que se está cruzando y la sala a la que lleva; una escena puede anularla. */

@@ -216,8 +216,9 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const press = (x: number, y: number, right: boolean) => {
     if (!director || paused) return;
     if (skipSpeech()) return;
-    const n = director.under(x, y);
-    setOver(pointed(director, n));
+    // Como en el original, la orden dice lo que se está haciendo: el botón de la izquierda va.
+    const n = director.under(x, y), here = pointed(director, n);
+    setOver(right || order.verb ? here : { ...here, verb: VERB.WALK });
     if (!director.free()) return;
     if (n) pick(n, right); else { choose(VERB.NONE); void director.walkTo(Math.round(x), Math.round(y)); }
   };
@@ -225,6 +226,8 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const [notice, setNotice] = useState<"bare" | "help" | null>(null), idle = now !== null && !now.busy;
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(null), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
   const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next ? "bare" : null); }, []);
+  // Y al acabar vuelve a decir lo que se puede hacer.
+  useEffect(() => { if (idle && director) queueMicrotask(() => setOver((now) => pointed(director, now.n))); }, [idle, director]);
   // La primera vez que se puede jugar, cómo se juega.
   useEffect(() => { if (idle && !preferences().helped) { prefer({ helped: true }); queueMicrotask(() => setNotice("help")); } }, [idle]);
 
@@ -237,7 +240,6 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       else if (e.key.toLowerCase() === "h") strip(!bare);
       else if (e.key.toLowerCase() === "f") void screen.toggle();
       else if (e.key.toLowerCase() === "j") { if (!director.busy()) onJournal(); }
-      else if (question && /^[1-9]$/.test(e.key)) { const option = question.options[Number(e.key) - 1]; if (option) question.answer(option.index); }
       else if (KEYS[e.key.toLowerCase()] && director.free()) choose(KEYS[e.key.toLowerCase()]!);
     };
     window.addEventListener("keydown", onKey);
@@ -277,7 +279,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       </div>
       {!question && <Command text={command} color={order.verb ? INK.chosen : INK.hint} />}
       {question ? (
-        <Answers options={question.options} words={words} ink={INK} onAnswer={question.answer} />
+        <Answers options={question.options} words={words} ink={INK} enabled={!paused} onAnswer={question.answer} />
       ) : (
         <div className={own.panel} data-idle={busy || undefined}>
           <div className={own.verbs}>{PANEL.map((v, i) => <button key={v} type="button" aria-label={verbName(words, v)} title={verbName(words, v)} aria-pressed={order.verb === v} style={{ "--i": i } as CSSProperties} onClick={() => { if (director?.free()) choose(order.verb === v ? VERB.NONE : v); }} />)}</div>

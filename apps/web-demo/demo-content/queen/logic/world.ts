@@ -1,6 +1,6 @@
 // El estado de *Flight of the Amazon Queen*: las tablas del juego y lo que ha cambiado en ellas. Solo se guarda lo que ya no
 // está como al principio, en marcas numéricas del motor (`q.*`), así que una partida guardada lo trae sin hacer nada más.
-import { type BoxWalk, type GameVerb, type WalkBox, type WalkBoxPoint } from "@pointclick-engine/engine-core";
+import { cond, type BoxWalk, type GameVerb, type WalkBox, type WalkBoxPoint } from "@pointclick-engine/engine-core";
 import { onWalkBoxes, walkBoxes } from "@pointclick-engine/engine-core/advanced";
 import rawTables from "./tables.json";
 import rawTexts from "./texts.json";
@@ -27,6 +27,16 @@ export const memoryStore = (from: Iterable<[string, number]> = []): Store & { al
   const all = new Map(from);
   return { all, get: (key) => all.get(key), set: (key, value) => void all.set(key, value) };
 };
+
+/** La marca de un trozo de suelo. */
+const areaKey = (room: number, area: number) => `q.a${room}.${area}`;
+/** Los trozos de suelo de una sala que están cerrados, o que puede cerrar una orden, y cuándo lo están. */
+export const closable = (room: number) => (TABLES.areas[room - 1] ?? []).flatMap(([map, x0, y0, x1, y1], i) => {
+  const area = i + 1, flag = areaKey(room, area);
+  if (map! >= 0 && !CLOSING.has(flag)) return [];
+  return [{ area, box: [x0!, y0!, x1!, y1!] as const, when: map! >= 0 ? cond.flag(flag, { equals: 0 }) : cond.not(cond.flag(flag, { equals: 1 })) }];
+});
+const CLOSING = new Set(TABLES.commands.flatMap(({ areas }) => (areas ?? []).filter(([area]) => area! < 0).map(([area, room]) => areaKey(room!, -area!))));
 
 const OBJECT = ["name", "x", "y", "description", "entry", "room", "state", "image"] as const, ITEM = ["name", "description", "state", "frame", "useSaying"] as const;
 export type ObjectField = (typeof OBJECT)[number];
@@ -80,9 +90,9 @@ export function createWorld(store: Store) {
     inventory: () => TABLES.items.map((_, i) => i + 1).filter((n) => world.has(n)),
     copyItem(from: number, to: number) { for (const field of ITEM) world.setItem(to, field, world.item(from, field)); },
     /** Un trozo de suelo abierto. Si está cerrado, algo detiene a Joe al pisarlo. */
-    open: (room: number, area: number) => read(`q.a${room}.${area}`, areaOpen(room, area)) === 1,
+    open: (room: number, area: number) => read(areaKey(room, area), areaOpen(room, area)) === 1,
     /** Una escena (`C47A`) abre un suelo que no existe: no cuenta. */
-    setOpen: (room: number, area: number, open: boolean) => void (TABLES.areas[room - 1]![area - 1] && write(`q.a${room}.${area}`, open ? 1 : 0, areaOpen(room, area))),
+    setOpen: (room: number, area: number, open: boolean) => void (TABLES.areas[room - 1]![area - 1] && write(areaKey(room, area), open ? 1 : 0, areaOpen(room, area))),
     /** El camino de Joe hasta un punto, o `null` si no lo hay. `closed` es el suelo cerrado (desde 1) en el que se para. */
     walk(target: WalkBoxPoint): BoxWalk | null {
       const room = world.room(), way = walkBoxes(FLOORS[room - 1]!, world.joe(), target, (box) => world.open(room, box + 1));

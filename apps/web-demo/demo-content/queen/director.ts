@@ -1,6 +1,6 @@
 // Pone en escena la lógica del juego: cada paso de `logic/` se convierte en acciones del motor. No sabe de React ni del navegador.
-import { act, getSceneState, getWorldState, registerRule, type GameRuntime, type NpcFacing, type SaveFormat, type Script } from "@pointclick-engine/engine-core";
-import { boxOf, placeOf, roomOf, sceneOf, VIEW, watchedBy } from "./index";
+import { act, cond, getSceneState, getWorldState, registerRule, type GameRuntime, type NpcFacing, type SaveFormat, type Script } from "@pointclick-engine/engine-core";
+import { boxOf, placeOf, PUSH, roomOf, sceneOf, VIEW, watchedBy } from "./index";
 import { createGame, type Stage, type Subject } from "./logic/game";
 import type { Option } from "./logic/talk";
 import { bits, createWorld, objectKey, TABLES, VERB, type QueenVerb } from "./logic/world";
@@ -223,6 +223,14 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     await current;
   };
 
+  /** Al empujar hacia una salida o un suelo vigilado con el teclado. La tecla sigue pulsada: hasta acabar, no mueve a Joe. */
+  const push = async ({ object, at }: { object?: number; at?: [number, number] }) => {
+    if (current || (object && !world.get(object, "entry"))) return;
+    const lock = runtime.runScript([act.lockInput(true), act.waitUntil(cond.any())], { lane: PUSH });
+    try { await perform(() => (object ? game.do(VERB.WALK, object) : game.walkTo({ x: at![0], y: at![1] })).then(() => undefined)); } finally { lock.cancel(); }
+  };
+  runtime.registerHandler(PUSH, (args) => void push(args as Parameters<typeof push>[0]));
+
   return {
     world, joeAt,
     /** Joe está hablando, andando o en una escena. */
@@ -250,8 +258,8 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     ].filter(([n]) => n > 0 && world.visible(n)),
     /** Las salas a las que se puede ir desde esta, también por puertas aún cerradas: para tenerlas listas. */
     nearby: () => [...new Set(world.objectsOf(world.room()).map((n) => Math.abs(world.get(n, "entry"))).filter((door) => door > 0).map((door) => world.get(door, "room")))].filter((room) => room !== world.room() && roomOf(room)),
-    /** Lo que se hace con algo si no se elige otra cosa. */
-    defaultVerb: (n: Subject): QueenVerb => bits.verb(n > 0 ? world.get(n, "state") : world.item(-n, "state")) || (n > 0 && world.get(n, "entry") ? VERB.WALK : VERB.LOOK),
+    /** Lo que hace el derecho (y dice el rótulo) si no se elige otra cosa: el verbo propio de la cosa; sin él, ir si es de la sala y mirar si es de la mochila (State::findDefaultVerb y Command::grabSelectedNoun, ScummVM). */
+    defaultVerb: (n: Subject): QueenVerb => bits.verb(n > 0 ? world.get(n, "state") : world.item(-n, "state")) || (n > 0 ? VERB.WALK : VERB.LOOK),
     /** Entra en una sala sin andar hasta ella (para las pruebas). */
     visit: (room: number) => perform(() => game.enter(room, world.objectsOf(room).find((n) => world.get(n, "entry")))),
     /** Representa una escena suelta (para las pruebas). */

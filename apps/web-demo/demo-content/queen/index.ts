@@ -1,12 +1,13 @@
 // *Flight of the Amazon Queen* (freeware, © John Passfield y Steven Stamatiadis): las 126 salas del juego. Salen de
 // `rooms.json`, que escribe el extractor a partir de los datos originales; la lógica está en `logic/`.
-import { cond, sceneAuthoring, type GameContent, type GameSceneConfig, type GameVec3, type SceneSprite, type SceneToneMap } from "@pointclick-engine/engine-core";
-import { DEFAULT_SCENE_CAMERA, sceneProjection } from "@pointclick-engine/engine-core/advanced";
+import { act, cond, otherwise, sceneAuthoring, type Condition, type GameContent, type GameSceneConfig, type GameSceneGround, type GameSceneHotspot, type GameVec3, type HotspotWalkInto, type SceneSprite, type SceneToneMap } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, isInsideWalkable, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import data from "./rooms.json";
 import tones from "./tones.json";
 import voices from "./voices.json";
-import { objectKey, TABLES, TEXTS, VERBS } from "./logic/world";
+import { guarded } from "./logic/game";
+import { bits, closable, objectKey, TABLES, TEXTS, VERB, VERBS } from "./logic/world";
 
 /** Píxeles del fondo por píxel del juego: 320x200 en una pantalla 4:3. */
 export const SCALE: [number, number] = [5, 6];
@@ -85,15 +86,53 @@ export const watchedBy = (room: QueenRoom) => ({ objects: [...new Set(room.sprit
 export const TONES = Object.fromEntries(Object.entries(tones as unknown as Record<string, { columns: number; map: string; tones: [number, number, number][] }>).map(([room, { columns, map, tones }]): [string, SceneToneMap] =>
   [room, { cell: [4, 4], columns, tones, map: map.replace(/([0-9]+)([a-h])/g, (_, n, tone) => String(tone.charCodeAt(0) - 97).repeat(Number(n))) }]));
 
+/** Lo que hace el director cuando se llega a un sitio con el teclado o el joystick: `{ object }` cruza esa salida y `{ at }` va a ese punto. */
+export const PUSH = "queen.push";
+const HEADING = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] } as const;
+/** Cuánto hay que acercarse a un suelo vigilado, además de su tamaño (unidades de mundo). */
+const NEARBY = [1.5, 4] as const;
+/** Lo que se mira más allá de una salida para saber si allí acaba el suelo. */
+const EDGE = [1.2, 2] as const;
+/** Al andar con el teclado, las salidas y los suelos vigilados funcionan empujando hacia ellos: lo mismo que un clic. */
+function pushed(room: QueenRoom, ground: GameSceneGround): GameSceneHotspot[] {
+  if (room.map || room.backstage) return [];
+  const { at } = placeOf(room.id), first = TABLES.roomStart[room.id - 1]! + 1, last = TABLES.roomStart[room.id] ?? TABLES.objects.length;
+  const hotspot = (id: string, position: GameVec3, args: Record<string, unknown>, when: Condition, walkInto: HotspotWalkInto): GameSceneHotspot =>
+    ({ id, label: "", position, halfSize: [0.1, 0.1, 0.1], visibleWhen: when, walkInto: { verb: VERB.WALK, ...walkInto }, verbs: { [VERB.WALK]: [otherwise(act.call(PUSH, args))] } });
+  const exits = Array.from({ length: last - first + 1 }, (_, i) => first + i).flatMap((n) => {
+    const [name, x, y, , entry, , state] = TABLES.objects[n - 1]!, [x0, , x1, y1] = TABLES.boxes[n - 1] as [number, number, number, number];
+    if (!entry && !DOORS.has(n)) return [];
+    // Hacia dónde queda: donde está dibujada o, si se cruza encima de ella, a donde se mira al cruzarla.
+    const foot = at(x!, y!), facing = x! < x0 ? "east" : x! > x1 ? "west" : y! > y1 ? "north" : bits.facing(state!), [dx, dz] = HEADING[facing];
+    // Casi todas están donde acaba el suelo, y se sale de él. A las demás, en medio, hay que ir de frente y pasar por su sitio.
+    const edge = !isInsideWalkable([foot[0] + dx * EDGE[0], foot[2] + dz * EDGE[1]], ground.walkable!), side = Math.sign((x0 + x1) / 2 - x!), deep = Math.sign(y1 - y!);
+    const seen = name! > 0 ? cond.not(cond.flag(objectKey(n, "name"), { lte: 0 })) : cond.flag(objectKey(n, "name"), { gte: 1 });
+    return [hotspot(`exit-${n}`, [foot[0] + (dx * 2 + side) * 3, foot[1], foot[2] + (dz * 2 + deep) * 15], { object: n }, seen, edge ? { at: foot } : { at: foot, facing, reach: [1.6, 4] })];
+  });
+  const guards = guarded(room.id) ? closable(room.id).map(({ area, box: [x0, y0, x1, y1], when }) => {
+    const x = (x0 + x1) >> 1, y = (y0 + y1) >> 1, middle = at(x, y), corner = at(x1, y1);
+    return hotspot(`guard-${area}`, middle, { at: [x, y] }, when, { at: middle, reach: [corner[0] - middle[0] + NEARBY[0], corner[2] - middle[2] + NEARBY[1]] });
+  }) : [];
+  // En el mismo sitio, la primera, como al buscar bajo el ratón: el motor se queda con la última.
+  return [...exits.reverse(), ...guards];
+}
+/** Lo que se vuelve salida cuando el juego le copia encima una. */
+const DOORS = new Set(TABLES.commands.flatMap(({ objects }) => (objects ?? []).filter(([to, from]) => to! > 0 && from! > 0 && TABLES.objects[from! - 1]![4]).map(([to]) => to!)));
 const scaled = (points: number[][]) => points.map(([x, y]) => [x! * SCALE[0], y! * SCALE[1]] as [number, number]);
 const scenes = ROOMS.map((room): GameSceneConfig => {
   const { kit, at, frame } = placeOf(room.id), ground = kit.groundWalk(scaled(room.outline), (room.holes ?? []).map(scaled));
   // El suelo ya es donde el juego deja poner los pies: no hay que separarse de su borde.
   ground.walkable = { ...ground.walkable!, clearance: [0.05, 0.05] };
+  // El suelo cerrado, que va cambiando, no se pisa tampoco con el teclado.
+  const shut = room.map || room.backstage ? [] : closable(room.id).map(({ area, box: [x0, y0, x1, y1], when }) => {
+    const [left, , far] = at(x0, y0), [right, , near] = at(x1, y1);
+    return { id: `shut-${area}`, blocked: true, when, outline: [[left, far], [right, far], [right, near], [left, near]] as [number, number][] };
+  });
+  if (shut.length) Object.assign(ground, { areas: shut });
   const [x, y] = room.outline[0]!;
   return {
     id: sceneOf(room.id), label: `queen.${room.name}`, background: `${ASSETS}/r${room.id}/back.png`, playerSpawn: at(x!, y!), ground,
-    pixelArt: { frame, scale: SCALE, depthScaled: true, walkSpeed: 60, playerTones: TONES[room.id] }, depthScale: depthScale(room), walls: [], interactions: [], sprites: room.sprites.map((s) => sprite(room, s)),
+    pixelArt: { frame, scale: SCALE, depthScaled: true, walkSpeed: 60, playerTones: TONES[room.id] }, depthScale: depthScale(room), walls: [], interactions: [], hotspots: pushed(room, ground), sprites: room.sprites.map((s) => sprite(room, s)),
   };
 });
 export const QUEEN_CONTENT: GameContent = { scenes, items: [], verbs: VERBS };
