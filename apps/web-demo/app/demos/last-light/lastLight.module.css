@@ -46,10 +46,10 @@
 .page {
   --menu-font: var(--font-last-light), monospace; --menu-display: var(--font-last-light), monospace;
   --menu-bg: #07131d; --menu-panel: #122a35; --menu-text: #f4e9cc; --menu-soft: #9db8bf; --menu-accent: #ffd27a; --menu-danger: #d78a67; --menu-line: #537783;
-  --menu-frame: url(/assets/demos/bass/ui/panel-frame.webp); --menu-button: url(/assets/demos/bass/ui/button-normal.webp);
-  --menu-button-on: url(/assets/demos/bass/ui/button-selected.webp); --menu-button-press: url(/assets/demos/bass/ui/button-pressed.webp); --menu-button-off: url(/assets/demos/bass/ui/button-disabled.webp);
-  --menu-thumb: url(/assets/demos/bass/ui/slider-thumb.webp); --menu-toggle: url(/assets/demos/bass/ui/toggle-off.webp); --menu-toggle-on: url(/assets/demos/bass/ui/toggle-on.webp); --menu-cancel: url(/assets/demos/bass/ui/cancel.webp);
-  --menu-head: linear-gradient(#254452, #132b38); --menu-foot: #0c202a; --menu-case: none;
+  --menu-frame: url(/assets/demos/last-light/ui/panel.png); --menu-frame-slice: 56; --menu-button: url(/assets/demos/last-light/ui/button-normal.png); --menu-button-slice: 30 48 fill; --menu-button-edge: 11px 18px;
+  --menu-button-on: url(/assets/demos/last-light/ui/button-selected.png); --menu-button-press: url(/assets/demos/last-light/ui/button-pressed.png); --menu-button-off: url(/assets/demos/last-light/ui/button-normal.png); --menu-off-look: saturate(.35) opacity(.6);
+  --menu-thumb: url(/assets/demos/last-light/ui/slider-thumb.png); --menu-toggle: url(/assets/demos/bass/ui/toggle-off.webp); --menu-toggle-on: url(/assets/demos/bass/ui/toggle-on.webp); --menu-cancel: url(/assets/demos/bass/ui/cancel.webp);
+  --menu-head: linear-gradient(#254452, #132b38); --menu-foot: #0c202a; --menu-case: none; --menu-on-text: #24160a;
 }
 .display { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: size; container-name: last-light; }
 .page[data-monitor] .display { inset: auto; top: 50%; left: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); }

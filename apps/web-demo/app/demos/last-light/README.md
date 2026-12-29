@@ -81,3 +81,10 @@ capturas de la verificación están en `.playwright-mcp/last-light-menu/`.
 El robot se dibuja con `MeshToonMaterial` de tres bandas, sin antialiasing ni tone mapping, a una resolución en la que cada píxel mide lo mismo que los del mar
 (448 de ancho en la página) y se amplía con `image-rendering: pixelated`. Va ladeado 5° (roll de la cámara), con luz dorada por la izquierda y contraluz azul oscuro por la derecha.
 `TitleRain.tsx` pinta la lluvia en esos mismos píxeles: pocas gotas, las lejanas más cortas y más tenues. Se detiene cuando el título está en pausa.
+
+## Kit propio del menú (29-12-2026)
+
+Las piezas pintadas por Codex (`assets-src/generated/raw/last-light-title-ui`, pedido `LL-T01`) pasan por `/lab/pixel-character` con la paleta de las salas y salen ×4 en
+`public/assets/demos/last-light/ui/`: `panel`, `button-normal/selected/pressed`, `slider-thumb`, `toggle-off/on` y los rótulos `lettering-es/en`.
+`scripts/last-light-title-ui.mjs` las rehace (`node apps/web-demo/scripts/last-light-title-ui.mjs`, con el servidor en marcha). `lastLight.module.css` las usa por las variables `--menu-*`.
+Los interruptores y los rótulos pixelados no se usan: los interruptores salen toscos y se mantienen los de BASS, y el título sigue siendo texto con la fuente del juego.
