@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/advanced`: `GameTouchSpriteRuntime` is now `PlayerRuntime`.
 - Messages, warnings and the default hint for skipping a cutscene are in English.
 
+### Fixed
+
+- Going between two scenes with the same background image no longer waits for the curtain's limit of six seconds.
+
 ### Added
 
 - Planes that drift (`ScenePlane.drift`) and scene sprites in far layers (`SceneSprite.depth`).

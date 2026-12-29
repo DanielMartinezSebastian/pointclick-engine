@@ -42,6 +42,8 @@ export function SceneBackgroundPlane({
   const groundCenterXRef = useRef<number>(0);
   const ground = useSceneStore((s) => s.scene.ground);
   const sceneId = useSceneStore((s) => s.sceneId);
+  /** The image that is on the plane now. */
+  const loadedUrlRef = useRef<string | null>(null);
   const onReadyRef = useRef(onReady);
   useEffect(() => { onReadyRef.current = onReady; });
 
@@ -67,6 +69,7 @@ export function SceneBackgroundPlane({
           tex.generateMipmaps = false;
         }
         setTexture(tex);
+        loadedUrlRef.current = url;
         onReadyRef.current?.();
       },
       undefined,
@@ -77,11 +80,20 @@ export function SceneBackgroundPlane({
 
     return () => {
       mounted = false;
+      loadedUrlRef.current = null;
       if (loadedTexture) {
         loadedTexture.dispose();
       }
     };
   }, [url]);
+
+  // Two scenes with the same background: there is nothing to load, and whoever waits for it (the curtain) has to know all the same.
+  const shownFor = useRef(sceneId);
+  useEffect(() => {
+    if (shownFor.current === sceneId) return;
+    shownFor.current = sceneId;
+    if (loadedUrlRef.current === url) onReadyRef.current?.();
+  }, [sceneId, url]);
 
   useEffect(() => {
     groundCenterXRef.current = (ground.minX + ground.maxX) / 2;
