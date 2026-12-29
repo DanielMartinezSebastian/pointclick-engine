@@ -1,5 +1,8 @@
+/* The body never scrolls, because of the games: each page of reading does it by itself. */
 .page {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   margin: 0;
   padding: 24px 16px 40px;
   background: #070b14;

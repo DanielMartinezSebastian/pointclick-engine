@@ -26,7 +26,8 @@
 .stage.pixelStage canvas { image-rendering: pixelated; max-width: none; flex-shrink: 0; }
 .page .interactive, .page .interactive canvas { cursor: grab !important; }
 .page .interactive[data-dragging=true], .page .interactive[data-dragging=true] canvas { cursor: grabbing !important; }
-.interactive { touch-action: none; user-select: none; }
+/* A finger that goes up or down scrolls the page; sideways, it turns the model. */
+.interactive { touch-action: pan-y; user-select: none; }
 .viewToolbar { margin: 16px 0 0; padding: 12px; min-width: 0; border: 1px solid #b7c8d3; }
 .viewToolbar legend { padding: 0 6px; font-size: 11px; font-weight: 650; }
 .viewValues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
