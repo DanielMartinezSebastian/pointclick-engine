@@ -14,7 +14,7 @@ const RAW = "apps/web-demo/assets-src/generated/raw/last-light", OUT = "apps/web
 /** Which of the painted variants is used. */
 const BACKGROUNDS = { pier: "v3", "engine-room": "v3", "lantern-room": "v3" };
 /** Of a later edit, only the piece that was asked for, in parts of the picture: the rest stays as it was. */
-const EDITED = { "engine-room": { x: .795, y: 0, w: .205, h: .83 }, "lantern-room": { x: .565, y: .455, w: .185, h: .375 } };
+const EDITED = { "engine-room": [{ x: .795, y: 0, w: .205, h: .83 }], "lantern-room": [{ x: .565, y: .455, w: .185, h: .375 }, { from: "lantern-room-hatch/v2", x: 0, y: .585, w: .27, h: .33 }] };
 /** `size` is the canvas: the drawing measures some six pixels less on its longest side. */
 const PROPS = {
   crate: { model: "wooden_crate_01", size: 48, angle: 25, elevation: 20 }, barrel: { model: "wine_barrel_01", size: 48, angle: 0, elevation: 12 },
@@ -52,8 +52,9 @@ const open = async (files) => { await settled(() => page.getByLabel("Archivos de
 /** The painter works at 1672 x 941: a hair off 16:9, which would leave a row without a picture. */
 const fitted = (file) => sharp(file).resize(1600, 900, { fit: "cover" }).png().toBuffer();
 async function paintingOf(id, variant) {
-  const whole = await fitted(`${RAW}/${id}/${variant}.png`), piece = variant === "v3" && EDITED[id]; if (!piece) return whole;
-  const box = { left: Math.round(piece.x * 1600), top: Math.round(piece.y * 900), width: Math.round(piece.w * 1600), height: Math.round(piece.h * 900) }; return sharp(await fitted(`${RAW}/${id}/v1.png`)).composite([{ input: await sharp(whole).extract(box).png().toBuffer(), left: box.left, top: box.top }]).png().toBuffer();
+  const edits = variant === "v3" && EDITED[id]; if (!edits) return fitted(`${RAW}/${id}/${variant}.png`);
+  const parts = await Promise.all(edits.map(async ({ from = `${id}/${variant}`, x, y, w, h }) => { const box = { left: Math.round(x * 1600), top: Math.round(y * 900), width: Math.round(w * 1600), height: Math.round(h * 900) }; return { input: await sharp(await fitted(`${RAW}/${from}.png`)).extract(box).png().toBuffer(), left: box.left, top: box.top }; }));
+  return sharp(await fitted(`${RAW}/${id}/v1.png`)).composite(parts).png().toBuffer();
 }
 const openPicture = (id, buffer) => open([{ name: `${id}.png`, mimeType: "image/png", buffer }]);
 const save = async (button) => { const [file] = await Promise.all([page.waitForEvent("download", { timeout: 300000 }), page.getByRole("button", { name: button, exact: true }).click()]); await page.getByRole("button", { name: button, exact: true }).and(page.locator(":enabled")).waitFor(); return readFileSync(await file.path()); };
@@ -158,7 +159,7 @@ if (wanted("layers")) {
   const near = async (name, list) => { const made = await drawCut(name, await sharp(await compose(448, 252, list)).modulate({ brightness: .36 }).png().toBuffer(), 448, 252, 16, "#060d14"); await report(name, made.data); };
   await near("near-pier", [{ piece: pier[0], x: 96, y: 190, width: 66 }, { piece: pier[1], x: 306, y: 196, width: 140 }, { piece: pier[3], x: 214, y: 196, width: 52 }]);
   await near("near-engine", [{ piece: inside[0], x: 392, y: -10, width: 62 }, { piece: inside[1], x: 88, y: -52, width: 38 }, { piece: inside[2], x: 214, y: 196, width: 84 }]);
-  await near("near-lantern", [{ piece: inside[3], x: 34, y: 176, width: 96 }]);
+  await near("near-lantern", [{ piece: inside[3], x: 322, y: 190, width: 92, flip: true }]);
 }
 /** The crests of the sea and their shadow. */
 const seaColours = async () => { const all = (await coloursOf(["waves"])).map((c) => c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16))), crest = all[0]; return { crest, under: all.find((c) => c[1] < crest[1] - 14) ?? crest.map((v) => Math.round(v * .72)) }; };
@@ -191,12 +192,18 @@ if (wanted("barrel")) {
 }
 /** How he comes and goes: up out of the hatch, up the spiral stairs, and through the iron door, that opens. All of it from drawings already made. */
 if (wanted("doors")) {
-  const STEPS = 12, move = async (from, to, height, at) => { for (let i = 0; i < STEPS; i++) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
-    // `at` says how many rows up his feet are from the bottom edge; below zero, he is still under it.
-    const file = `${OUT}/robot/${from}-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), top = height - h - at(i / (STEPS - 1)), shown = Math.min(h, height - top);
-    const base = sharp({ create: { width: w, height, channels: 4, background: empty } }), image = shown > 0 ? base.composite([{ input: await sharp(file).extract({ left: 0, top: 0, width: w, height: shown }).png().toBuffer(), left: 0, top }]) : base; await image.png({ compressionLevel: 9 }).toFile(`${OUT}/robot/${to}-${i}${suffix}.png`);
-  } };
-  await move("walking-south", "climbout-south", 66, (t) => Math.round(-62 * (1 - t))); 
+  // Up out of the hatch: he rises behind its front edge, at the row 165 of the room, and climbs its treads to the right, to where he will be standing. [x, y] of his feet.
+  const OUT_AT = [86, 150], EDGE = 165, WAY = [[36, 212], [37, 200], [38, 188], [40, 176], [42, 168], [46, 160], [50, 160], [54, 156], [58, 156], [62, 152], [66, 152], [70, 149], [74, 149], [78, 148], [82, 149], [86, 150]], CW = 176, CH = 92;
+  for (const [i, [x, y]] of WAY.entries()) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
+    const file = `${OUT}/robot/walking-east-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), top = CH - (EDGE - y) - (h - 3), shown = Math.min(h, CH - top), base = sharp({ create: { width: CW, height: CH, channels: 4, background: empty } });
+    await (shown > 0 ? base.composite([{ input: await sharp(file).extract({ left: 0, top: 0, width: w, height: shown }).png().toBuffer(), left: CW / 2 + x - OUT_AT[0] - w / 2, top }]) : base).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/climbout-east-${i}${suffix}.png`);
+  }
+  // The leap over the gap: off the ground from its very first drawing, along an arc, and at the end he bends his legs. [drawing of the model's jump, how high].
+  const LEAP = [[3, 3], [3, 8], [3, 12], [4, 15], [4, 16], [4, 16], [4, 15], [4, 12], [5, 9], [5, 5], [5, 1], [1, 0], [1, 0], [0, 0]];
+  for (const way of ["west", "east"]) for (const [i, [from, up]] of LEAP.entries()) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
+    const file = `${OUT}/robot/walkjump-${way}-${from}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata();
+    await sharp({ create: { width: w, height: h + 18, channels: 4, background: empty } }).composite([{ input: file, left: 0, top: 18 - up }]).png({ compressionLevel: 9 }).toFile(`${OUT}/robot/leap-${way}-${i}${suffix}.png`);
+  }
   // Up the spiral stairs: a tread at a time, to the right and up, in a canvas with room for all of it and his feet still on its lower edge at the start.
   const TREADS = [[0, 0], [9, 9], [17, 21], [23, 33], [28, 45]], UP = 16; for (let i = 0; i < UP; i++) for (const [suffix, empty] of [["", "#0000"], ["_normal", "#8080ff"]]) {
     const file = `${OUT}/robot/walking-east-${i % 8}${suffix}.png`, { width: w, height: h } = await sharp(file).metadata(), W = w + 60, H = h + 48, at = i / (UP - 1) * (TREADS.length - 1), n = Math.min(TREADS.length - 2, Math.floor(at)), t = at - n, [x0, y0] = TREADS[n], [x1, y1] = TREADS[n + 1];

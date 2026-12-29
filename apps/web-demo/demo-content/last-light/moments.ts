@@ -12,7 +12,7 @@ const STORY: { id: string; label: string; room: string; at?: [number, number]; a
   { id: "box", label: "Cuadro de fusibles, cerrado", room: FUSE_BOX, adds: { "room.seen": true } },
   { id: "fuse", label: "Con el fusible", room: ENGINE_ROOM, adds: { box: 5, "fuse.needed": true, "radio.met": true, "radio.off": true }, items: ["fuse"] },
   { id: "power", label: "Generador en marcha", room: ENGINE_ROOM, adds: { fused: true, power: true } },
-  { id: "stairs", label: "Subida a la linterna", room: LANTERN_ROOM, at: [47.5, 147.5], adds: { "robot.pose": "below" } },
+  { id: "stairs", label: "Subida a la linterna", room: LANTERN_ROOM, at: [78.2, 136.4], adds: { "robot.pose": "below" } },
   { id: "lantern", label: "Linterna, antes de encender", room: LANTERN_ROOM, at: [112, 156], adds: { "robot.pose": "standing", "top.seen": true } },
   { id: "light", label: "Faro encendido", room: LANTERN_ROOM, at: [112, 156], adds: { lens: true, lever: 4 } },
 ];

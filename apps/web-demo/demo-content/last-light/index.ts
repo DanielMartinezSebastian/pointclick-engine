@@ -87,14 +87,14 @@ const STORM: SceneWeather[] = [{ precipitation: { kind: "rain", intensity: 0.22,
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
 // ── The pier ──
-const quay = room(384, 216), { at } = quay, /** On the very threshold; and down in the hatch, at its front edge. */ HALL_DOOR = room(384, 216).at(21, 140), TOP_STAIRS = room(352, 198).at(47.5, 147.5);
+const quay = room(384, 216), { at } = quay, /** On the very threshold; and at the top of the hatch, from where he comes up. */ HALL_DOOR = room(384, 216).at(21, 140), TOP_STAIRS = room(352, 198).kit.standAt(86, 150);
 /** Where the planks are whole under both feet: they splinter some way before the gap. */
 const DECK = 131, WEST_EDGE = 112, EAST_EDGE = 213, RUN_UP = 54;
-/** He takes a run, jumps, and lands on the other side. */
+/** He takes a run, leaps from the last whole plank, and lands on the other side, where he bends his legs for a moment. */
 const jump = (east: boolean): Action[] => [
   act.walkTo(at(east ? WEST_EDGE - RUN_UP : EAST_EDGE + RUN_UP, DECK), { through: true }), act.face(east ? "east" : "west"), act.wait(250), pose("running"),
   act.walkTo(at(east ? WEST_EDGE : EAST_EDGE, DECK), { straight: true, through: true, pace: 2 }), sound("jump"), act.animate("player", east ? "jump-east" : "jump-west"),
-  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), pose("standing"),
+  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), act.wait(480), pose("standing"),
 ];
 /** Each blow leaves it a little further to the left, after a shake. */
 const BARREL_AT: [number, number] = [244, 129], PUSH = 3, barrel: SceneSprite = (() => {
@@ -324,11 +324,11 @@ const lanternRoom: GameSceneConfig = {
     ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
   ],
-  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(450), pose("standing"), robot("climb-out"), act.walkTo(top.at(48, 158), { straight: true, through: true }), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
+  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(450), pose("standing"), robot("climb-out"), act.walkTo(top.at(112, 156), { through: true }), act.face("north"), act.wait(300), say("top.enter")))],
   hotspots: [
-    top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [224, 149], facing: "north", when: cond.not(lit), use: [otherwise(...scripted(
-      ...punch("north", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(180), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
-      act.face("north"), ...punch("north", ...PULL, sound("clank"), act.setFlag("lens.trying")), act.wait(120), act.setFlag("lens.trying", false), ...RELEASE, say("top.now"), ...punch("north", ...PULL, sound("clank")), act.wait(100), sound("zap"), act.setFlag("lens"), sound("success"), act.wait(900),
+    top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [243, 148], facing: "west", when: cond.not(lit), use: [otherwise(...scripted(
+      ...punch("west", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(420), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
+      act.face("west"), ...punch("west", ...PULL, sound("clank"), act.setFlag("lens.trying")), act.wait(520), act.setFlag("lens.trying", false), ...RELEASE, say("top.now"), ...punch("west", ...PULL, sound("clank")), act.wait(100), sound("zap"), act.setFlag("lens"), sound("success"), act.wait(2300),
       act.face("south"), robot("hop"), say("top.light"), act.walkTo(top.at(262, 158)), act.face("north"), act.wait(1200), act.animate("ship", "turning"), say("top.turns"), sound("horn"), act.wait(1500), act.setFlag("ship.signals"), sound("blink"), act.wait(1600), say("top.signals"), act.wait(1600), act.setFlag("ship.signals", false), say("top.thanks"),
       act.animate("ship", "leaving"), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(900), robot("wave-east"), act.wait(2600), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), robot("sit-down"), pose("sitting"), act.wait(900), act.emit(END),
     ))] }),

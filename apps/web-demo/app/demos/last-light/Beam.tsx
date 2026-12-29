@@ -11,7 +11,7 @@ import { ROOT } from "../../../demo-content/last-light/robot";
 import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. Each beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
-const TURN = 13, ORDER = 15000, /** How long the lamp takes to reach its full light. */ WARM_UP = 1.6, /** Times a second that it moves. */ PACE = 12;
+const TURN = 13, ORDER = 15000, /** How long the lamp takes to reach its full light, once it catches. */ WARM_UP = 0.4, /** How long it stays looking at the camera, and how long it takes to reach its pace. */ HOLD = 2.4, GATHER = 1.8, /** Times a second that it moves. */ PACE = 12;
 
 /** What is out at sea and gets the light as a beam goes by, and which way the beam goes when it is seen over it: across the picture, and towards
  * whoever looks. */
@@ -81,11 +81,17 @@ void main() {
 }`;
 
 export function Beam({ still }: { /** For whoever prefers less movement, it does not turn or dazzle. */ still: boolean }) {
-  const seen = useSceneStore((s) => s.sceneId === LANTERN_ROOM), lit = useWorldStateStore((s) => Boolean(s.flags.lens));
-  return seen && lit ? <Light still={still} /> : null;
+  const seen = useSceneStore((s) => s.sceneId === LANTERN_ROOM), lit = useWorldStateStore((s) => Boolean(s.flags.lens)), trying = useWorldStateStore((s) => Boolean(s.flags["lens.trying"]));
+  return seen && (lit || trying) ? <Light key={String(lit)} still={still} lit={lit} /> : null;
 }
 
-function Light({ still }: { still: boolean }) {
+/** How much it has turned `t` seconds after it was lit: it looks straight at whoever is there for a while, and then it gathers pace. */
+const turned = (t: number) => { const on = Math.max(0, t - HOLD); return ((on - GATHER * (1 - Math.exp(-on / GATHER))) / TURN) * Math.PI * 2; };
+/** The coughs of a lamp that does not quite catch, from 0 to 1. */
+const cough = (t: number) => [0.25, 0.8, 0.45, 0.95, 0.35, 0.7][Math.floor(t * 14) % 6]!;
+
+/** `lit`: for good. If not, it is trying, and it does not turn. */
+function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
   const mesh = useRef<Mesh>(null), time = useRef(0);
   const { geometry, material } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
@@ -101,8 +107,8 @@ function Light({ still }: { still: boolean }) {
     if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
     const { uniforms } = mesh.current!.material as ShaderMaterial, t = time.current;
     gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uLens!.value.set(...onScreen(LENS)); uniforms.uCorner!.value.set(...corner());
-    // It starts across the picture, and comes round.
-    uniforms.uAngle!.value = still ? 0.12 : 0.25 + (Math.floor(t * PACE) / PACE / TURN) * Math.PI * 2; uniforms.uPower!.value = Math.min(1, t / WARM_UP) ** 2 * (still ? 0.75 : 1);
+    // It is lit looking at the camera, and then comes round.
+    uniforms.uAngle!.value = still && caught ? 0.12 : Math.PI / 2 + (caught ? turned(Math.floor(t * PACE) / PACE) : 0); uniforms.uPower!.value = caught ? Math.min(1, 0.35 + t / WARM_UP) * (still ? 0.75 : 1) : cough(still ? 0 : t) * 0.8;
     const angle = uniforms.uAngle!.value as number;
     // How much of a beam goes by the robot, who is on this side of the lens: the lights of the engine do the rest.
     { const lens = uniforms.uLens!.value as Vector2, [x, y] = feet(), dx = (x - lens.x) / 110, dy = Math.max(0.15, (y - lens.y - 60) / 34), far = Math.hypot(dx, dy), facing = Math.abs(Math.cos(angle) * dx + Math.sin(angle) * dy) / far, level = still ? 1 : Math.round(Math.min(1, Math.max(0, (facing - 0.6) / 0.36)) * 3); if (getWorldState().flags.beam !== level) getWorldState().setFlag("beam", level); }

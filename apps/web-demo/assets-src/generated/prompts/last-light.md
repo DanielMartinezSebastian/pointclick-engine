@@ -68,3 +68,56 @@ Two edits, `fuse-box-closed/v1.png` (of `fuse-box/v1.png`) and `fuse-box-closed/
 > The deck starts at the bottom edge, as wide as the whole picture, and recedes in clear one-point perspective towards a vanishing point at the middle of the width and 55 percent of the height; it ends, broken, at 66 percent of the height, where its far end is about 30 percent of the picture width. Broad wet planks lie across it, each one a single flat tone with a thin dark joint, darker the further away. At the left edge of the deck, two thick mooring posts, the near one big, with a coil of rope around it, its top at 60 percent of the height, and the far one small. At the right edge, a tall thin crooked wooden lamp post, whose lamp is off, that goes up to 22 percent of the height, and at its foot a small stack of two crates. Palette: dark walnut and rust (#3b2a2c, #5a3a30, #7a4634), ink-blue shadows (#0f1d2e, #1d3a4c), thin cold moonlight edges (#8fb0bc) coming from the upper left. Gloomy and dark.
 >
 > Everything else, the sky, the sea, whatever is at both sides and above the deck, is one flat pure magenta #ff00ff, without gradients, shadows or water on it. No frame, no walls, no door, no people, no boats, no text, signature or watermark.
+
+## The way up into the lantern room
+
+An edit of `lantern-room/v3.png`; `lantern-room-hatch/v2.png` is the one in use, and only its corner (`EDITED` in the script).
+
+```text
+Use the imagegen skill (built-in image_gen mode, editing) to make ONE edit of an existing painting, in two variants. Do not touch any other file of the repository, do not run builds or tests, do not commit.
+
+Input: apps/web-demo/assets-src/generated/raw/last-light/lantern-room/v3.png. Save as apps/web-demo/assets-src/generated/raw/last-light/lantern-room-hatch/v1.png and v2.png, same size and framing (1672 x 941).
+
+Same clean, flat, hand-painted animation background style as the input: big simple shapes, flat clearly separated tones, crisp edges, no blur, no texture noise, no black outlines. It will be reduced to 352 by 198 pixels, so every detail has to be a clear shape at least 5 pixels thick.
+
+Only one thing changes: the opening in the floor with its round railing, at the left, between 3 and 25 percent of the picture width and between 58 and 90 percent of its height, disappears, and a well built stairwell takes its place:
+- A long rectangular opening in the riveted metal floor, parallel to the picture, seen from slightly above, with a thick worn brass and iron rim all around. Its front edge is a straight horizontal line at 84 percent of the height, from 5 to 24 percent of the width; its back edge is parallel, at 74 percent of the height.
+- Inside it, a straight iron staircase that climbs from left to right: five broad steps with pale worn treads, clearly told apart, each one higher than the one at its left. The lowest ones, at the left, are lost in the dark of the well; the highest one, at the right end, is level with the floor and meets it at 24 percent of the width, so that whoever comes up walks out to the right onto the floor. A faint warm light comes from below at the left.
+- A sturdy iron railing with a round handrail and few thick posts, only along the BACK edge of the opening and around its LEFT end. Nothing at the front and nothing at the right end: they are completely free, so that a small character can be seen whole while climbing and can walk out to the right.
+Around it, the riveted dark floor and the low cream-stone wall go on naturally where the old railing was.
+
+Everything else, the lens, the telegraph and its cable, the wall, the windows, the iron frames, the sea, the rocks and the sky, stays pixel for pixel exactly as it is. No people, no text, letters or numbers, no signature or watermark.
+```
+
+## Worn pier, stairs that can be climbed, and the telegraph
+
+Edits of `v1`, kept as `v3`; of the two rooms only the corners in `EDITED` are used.
+
+```text
+Use the imagegen skill (built-in image_gen mode, editing) to make THREE edits of existing paintings. Do not touch any other file of the repository, do not run builds or tests, do not commit. All of them keep the size and the framing of their input (1672 x 941) and its clean, flat, hand-painted animation background style: big simple shapes, flat clearly separated tones, crisp edges, no blur, no photographic texture, no grain, no black outlines around things. They will be reduced to 384 by 216 pixels, so every detail has to be a clear shape at least 5 pixels thick in the painting. Palette of the originals: deep teal and ink-blue night, weathered cream stone, dark walnut and rust, small touches of brass. No people, no text, letters or numbers, no signature or watermark. What is not named stays pixel for pixel in the same place.
+
+Edit 1. Input: apps/web-demo/assets-src/generated/raw/last-light/pier/v1.png. Save as apps/web-demo/assets-src/generated/raw/last-light/pier/v3.png.
+Add detail to two things without changing their outline, size or position: (a) the wooden deck of the pier: each plank gets its own slightly different tone, a few long cracks and knots, iron nails in pairs at the beams, two planks patched with a paler newer board, wet dark patches, small puddles with a cold reflection of the moon, a bit of moss at the edge and a short coil of old rope lying flat; the front edge beam and the posts under it get worn grain, iron brackets and barnacles near the water. (b) the wall of the lighthouse around the iron door: more varied stones with chipped edges, some cracks, damp streaks running down from the ledge, moss in the lower joints, two rusty iron rings and a small dead ivy climbing at one side. The door itself, the gap in the deck with its broken ends, the sky, the sea and the rocks stay exactly as they are.
+
+Edit 2. Input: apps/web-demo/assets-src/generated/raw/last-light/engine-room/v1.png. Save as apps/web-demo/assets-src/generated/raw/last-light/engine-room/v3.png.
+Only the iron spiral staircase at the far right, between 82 and 100 percent of the picture width, is redrawn, in the same place and with the same dark teal cast iron: now it is clearly a staircase that can be climbed. Its first three broad steps come out of the central column towards the viewer and to the left, wide, one above another, seen from slightly above, with lighter worn treads, the lowest one resting on the floor at 76 percent of the height with its left end at 84 percent of the width; nothing, no railing or post, stands before them, so that a small character standing on the floor can walk onto them from the left. From there the steps wind up behind the central column and out through a round opening in the wooden ceiling, through which a bit of cold night light comes in. A simple curved handrail with a few thick bars only on the outer side, starting at the third step. Behind it, the same cream-stone wall. Everything else, the generator, the flywheel, the pipes, the fuse box, the table, the window, the door and the floor, stays exactly as it is.
+
+Edit 3. Input: apps/web-demo/assets-src/generated/raw/last-light/lantern-room/v1.png. Save as apps/web-demo/assets-src/generated/raw/last-light/lantern-room/v3.png.
+The control box with its lever, between 65 and 72 percent of the width, disappears completely. In its place, standing on the floor at the same spot (its foot centred at 70 percent of the width and 78 percent of the height), there is an old brass ship's telegraph, not tall: a round flared foot, a fluted brass column, and on top a big round drum seen from the front, like a clock, with a thick brass rim, a dark teal dial divided in five plain wedges (two rust red, one cream, two pale green) without letters, and a small brass hub in its very centre. The centre of the dial is at 70 percent of the width and 56 percent of the height, and its diameter is 12 percent of the picture height. The whole telegraph goes from 49 to 78 percent of the height. It has NO handle: the hub is bare. A thick cloth-covered cable goes from its foot to the pedestal of the great lens. Where the old box was, the low cream-stone wall, the window frame, the dark sea and the floor go on naturally. The lens, the hatch with its railing, the windows, the sea and the rocks stay exactly as they are.
+```
+
+## Radio, stool and the handle of the telegraph
+
+```text
+Use the imagegen skill (built-in image_gen mode) to make THREE loose props, one picture each. Do not touch any other file of the repository, do not run builds or tests, do not commit.
+
+Look first at apps/web-demo/assets-src/generated/raw/last-light/engine-room/v1.png and apps/web-demo/assets-src/generated/raw/last-light/lantern-room/v1.png: the props have to look as if they had been painted in those rooms by the same hand, with the same light (cold moonlight from the upper left) and the same palette (deep teal, dark walnut and rust, weathered cream, small touches of dull brass; nothing bright).
+
+Style for all of them: clean, flat, hand-painted animation background look, big simple shapes, two or three flat tones for each material, soft coloured edges. NO black or dark outlines around the object or its parts: it is told apart by its tones only. No texture noise, no blur, no cast shadow on the ground. Each object is alone, centred, whole, on a flat pure magenta #ff00ff background without gradients or shadows. No text, letters or numbers, no signature or watermark.
+
+1. Save as apps/web-demo/assets-src/generated/raw/last-light/radio/v1.png, landscape 4:3, the object filling 85 percent of the width. An old ship's radio set for a lighthouse table, seen from the front and very slightly from above. A single wide, low cabinet of dark walnut with rounded upper corners, a dark teal metal front with, from left to right, a big round loudspeaker with horizontal slats, a round pale dial like a small moon, and three brass knobs in a row under it; on its right side, hanging from a hook, a chunky microphone with a thick coiled cable. A short thick aerial at the back left. It will be reduced to 56 by 44 pixels: nothing thinner than one twentieth of its width.
+
+2. Save as apps/web-demo/assets-src/generated/raw/last-light/stool/v1.png, square, the object filling 80 percent of the height. A sturdy, low, chunky three-legged stool of dark walnut, seen from slightly above: a thick round seat, worn and paler in the middle, and three THICK splayed legs, each one at least one seventh of the width of the seat, joined by one thick crossbar. It will be reduced to 28 by 26 pixels, so it has to be bold and simple.
+
+3. Save as apps/web-demo/assets-src/generated/raw/last-light/telegraph-handle/v1.png, square. The handle of a brass ship's telegraph, seen exactly from the front, standing upright and symmetrical: a round brass hub at its lower end, whose centre is exactly at the middle of the picture (50 percent, 50 percent), a flat brass arm that goes straight up from it and widens a little, and at its top a thick turned grip of dark red wood with a brass cap. From the centre of the hub to the top of the grip it measures 40 percent of the picture height. Under the hub, only a short pointed brass tail, 8 percent of the height long.
+```
