@@ -128,7 +128,7 @@ const LANDS: PrecipitationSplash[] = [
   { kind: "ripple", area: patch([0, 128], [384, 128], [384, 150], [0, 150]), depth: -0.64, amount: 0.7, strength: 0.3, far: 0.12, color: "#5f9aa8" }, { kind: "ripple", area: patch([-20, 160], [404, 160], [404, 216], [-20, 216]), depth: -0.32, amount: 0.5, strength: 0.34, far: 0.45, color: "#7fb4c0" },
 ];
 const pier: GameSceneConfig = {
-  ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(80, 131),
+  ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(80, 134.8),
   ground: { ...quay.floor([[8, 122.6], [136, 122.6], [136, 125], [308, 125], [308, 135], [8, 135]]), areas: [
     { id: "gap", outline: quay.area(WEST_EDGE + 2, 118, EAST_EDGE - 2, 142), blocked: true },
     // The planks closest to the camera are the shortest ones.

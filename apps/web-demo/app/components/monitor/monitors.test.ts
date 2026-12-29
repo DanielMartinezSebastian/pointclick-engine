@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { monitorStyle, forWindow, frameChoices, frameOf, MONITORS, SCENE, SIMPLE, type Monitor } from "./monitors";
+import { monitorStyle, forWindow, frameChoices, frameOf, MONITORS, PANORAMIC, SCENE, SIMPLE, type Monitor } from "./monitors";
 
 it("each monitor has its drawing, and the screen inside it", () => {
   for (const [id, monitor] of Object.entries(MONITORS as Record<string, Monitor>)) for (const { image, size = SCENE, screen: [x, y, w, h] } of [monitor, ...(monitor.wide ? [monitor.wide] : [])]) {
@@ -23,6 +23,12 @@ it("stepping back shows more of the room, down to the whole drawing", () => {
   const unit = (distance: number) => String((monitorStyle(MONITORS["day-pixel"], { distance }) as Record<string, string>)["--unit"]), [, , w, h] = MONITORS["day-pixel"].screen;
   expect(unit(0)).toBe(`min(100vw / ${w + 120}, 100dvh / ${h + 110})`);
   expect(unit(1)).toBe(`min(100vw / ${SCENE[0]}, 100dvh / ${SCENE[1]})`);
+});
+
+it("coming closer, the picture ends up covering the window from side to side", () => {
+  const style = (distance: number) => monitorStyle(MONITORS["day-pixel"], { distance }) as Record<string, string>, [, , w, h] = MONITORS["day-pixel"].screen;
+  expect(style(PANORAMIC)["--unit"]).toBe(`calc(min(100vw / ${w + 120}, 100dvh / ${h + 110}) * 0 + max(100vw / ${w}, 100dvh / ${h}) * 1)`);
+  expect([style(PANORAMIC)["--screen-w"], style(0)["--screen-w"]]).toEqual([`min(100vw, calc(var(--unit) * ${w}))`, `calc(var(--unit) * ${w})`]);
 });
 
 it("a stored frame that no longer exists goes back to the plain one", () => {

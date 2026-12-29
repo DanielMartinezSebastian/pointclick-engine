@@ -55,7 +55,7 @@ export default function TitleSea({ still, beacon }: { still: boolean; beacon: bo
     context.globalAlpha = .3; context.drawImage(images[5], -(Math.floor(tick / 24) % 448), 138); context.globalAlpha = 1;
     // Over the far water and its rocks, and behind the ones close by.
     if (lit.current) beam(context, (tick % ROUND) / ROUND * Math.PI * 2 + 2.6);
-    rock(1, 385, 185, 2); rock(0, 89, 237, 2); rock(0, 436, 236, 2);
+    rock(1, 385, 185, 2);
     context.globalAlpha = .25; context.drawImage(images[6], -(Math.floor(tick / 19) % 448), 212); context.globalAlpha = 1;
   };
   return <div className={own.titleSea} aria-hidden="true"><PixelAnimation size={SIZE} fps={8} images={IMAGES} draw={draw} still={still} data-testid="last-light-title-sea" /></div>;

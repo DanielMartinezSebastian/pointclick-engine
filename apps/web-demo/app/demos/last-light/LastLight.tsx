@@ -14,7 +14,7 @@ import { DebugMenu } from "../../components/debug/DebugMenu";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { GameButton, PhoneControls } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
-import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { monitorStyle, PANORAMIC, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { DEFAULT_PRESENTATION, readPresentation, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
@@ -69,7 +69,7 @@ export default function LastLight() {
   /** With `?debug`, the point of the story it begins at. */
   const from = useRef<string | null>(null), pendingGo = useRef<[string, [number, number]?, boolean?] | null>(null), [first, setFirst] = useState(START);
   const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
-  const [panel, setPanel] = useState<MenuPanelId | null>(null), [presentation, setPresentation] = useState<Presentation>(DEFAULT_PRESENTATION);
+  const [panel, setPanel] = useState<MenuPanelId | null>(null), /** How many times a game has begun: each one switches the old screen on. */ [begun, setBegun] = useState(0), [presentation, setPresentation] = useState<Presentation>(DEFAULT_PRESENTATION);
   const monitor = useMonitor(presentation.frame);
   const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useSyncExternalStore(never, reduced, () => false);
   useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); setNames(memory.get("names") === "1"); setPresentation(readPresentation(memory.get("presentation"))); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
@@ -104,7 +104,7 @@ export default function LastLight() {
     const asked = new URLSearchParams(location.search).get("debug"); if (asked === null) return; queueMicrotask(() => begin(MOMENTS.some(({ id }) => id === asked) ? asked : MOMENTS[0]!.id));
     const listen = () => { speakers.current ??= createSpeakers(memory.get("muted") === "1"); speakers.current.place(getSceneState().sceneId || START); }; window.addEventListener("pointerdown", listen, { once: true }); return () => window.removeEventListener("pointerdown", listen);
   }, [begin]);
-  const start = () => { setPanel(null); from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
+  const start = () => { setBegun((n) => n + 1); setPanel(null); from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
   const mute = () => { const next = !muted; setMuted(next); memory.set("muted", next ? "1" : "0"); speakers.current?.mute(next); };
   const chooseLanguage = (next: Lang) => { setLang(next); memory.set("lang", next); };
   const speak = () => chooseLanguage(lang === "es" ? "en" : "es");
@@ -112,6 +112,7 @@ export default function LastLight() {
   const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
   const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
+  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, free: `.${own.titleMenu}` });
   const closePanel = () => { setPanel(null); runtime?.resume(); };
   useEffect(() => {
     if (!runtime || panel || over) return;
@@ -133,7 +134,7 @@ export default function LastLight() {
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
-    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: true, touch: TOUCH, deadZone: closeUp ? 0 : undefined,
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp ? 0 : undefined,
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
@@ -162,7 +163,7 @@ export default function LastLight() {
   useEffect(() => { const wanted = pendingGo.current; if (!runtime || !wanted) return; pendingGo.current = null; const timer = setTimeout(() => debugGo(...wanted), 300); return () => clearTimeout(timer); }, [runtime, debugGo]);
 
   return (
-    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.distance }) : undefined}>
+    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       <div className={own.display}>
       <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
@@ -198,7 +199,7 @@ export default function LastLight() {
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}
-      <ScreenEffect choice={presentation} />
+      <ScreenEffect choice={presentation} powerOn={begun} />
       </div>
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} />

@@ -7,6 +7,9 @@ export const SCENE: [number, number] = [1672, 941];
 /** How much of the case shows at the sides, above and below the screen: the rest of the room peeps in if it fits. */
 const BEZEL = { x: 60, y: 55 }, WINDOW: [string, string] = ["100vw", "100dvh"];
 
+/** The distance at which the picture covers the whole window, and the monitor is out of it. */
+export const PANORAMIC = -1;
+
 export type GameTheme = "bass" | "queen";
 interface Drawing {
   image: string;
@@ -65,9 +68,10 @@ const WHEEL_SPAN = 900, EASE = 0.22, KEY_STEP = 0.15;
 const BUSY = "[role=dialog], select, input, textarea, [data-page-cursor]";
 /**
  * Stepping back from the monitor to see the room, or closer to the screen: the wheel, and + and -. The measures go straight into `page` on every
- * frame, without React; `save` gets the distance once it settles.
+ * frame, without React; `save` gets the distance once it settles. `nearest`: how close one can get, down to `PANORAMIC`. `free`: what looks like a menu
+ * and lets the wheel through.
  */
-export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void) {
+export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void, { nearest = 0, free }: { nearest?: number; free?: string } = {}) {
   const latest = useRef({ distance, save });
   useEffect(() => { latest.current = { distance, save }; });
   useEffect(() => {
@@ -81,24 +85,28 @@ export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor:
       frame = 0;
       latest.current.save(goal);
     };
-    const go = (by: number) => { if (!frame) now = goal = latest.current.distance; goal = Math.max(0, Math.min(1, goal + by)); if (goal !== now && !frame) frame = requestAnimationFrame(step); };
-    const busy = (target: EventTarget | null) => target instanceof Element && target.closest(BUSY) !== null;
+    const go = (by: number) => { if (!frame) now = goal = latest.current.distance; goal = Math.max(nearest, Math.min(1, goal + by)); if (goal !== now && !frame) frame = requestAnimationFrame(step); };
+    const busy = (target: EventTarget | null) => target instanceof Element && target.closest(BUSY) !== null && !(free && target.closest(free));
     const onWheel = (e: WheelEvent) => { if (busy(e.target)) return; e.preventDefault(); go((e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1)) / WHEEL_SPAN); };
     const onKey = (e: KeyboardEvent) => { if (e.ctrlKey || e.metaKey || e.altKey || busy(e.target) || !["+", "-"].includes(e.key)) return; go(e.key === "-" ? KEY_STEP : -KEY_STEP); };
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("wheel", onWheel); window.removeEventListener("keydown", onKey); };
-  }, [monitor, page]);
+  }, [monitor, page, nearest, free]);
 }
 
 /**
  * Measures for the style sheet: `--unit` is what a pixel of the drawing measures, and `--screen-w` and `--screen-h`, the screen. The drawing comes
- * closer until the case fills the window, with the screen in the middle. `distance` (0 to 1) steps back, `bezel` sets how much shows around it, and
- * `room`, the space it takes, if it is not the window.
+ * closer until the case fills the window, with the screen in the middle. `distance` (0 to 1) steps back; below 0 it comes even closer, until at
+ * `PANORAMIC` the screen covers the window from side to side and there is no monitor left. `bezel` sets how much shows around it, and `room`, the
+ * space it takes, if it is not the window.
  */
-export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { distance = 0, bezel = bezelAt({ size, screen: [x, y, w, h] }, distance), room = WINDOW }: { distance?: number; bezel?: { x: number; y: number }; room?: [string, string] } = {}): CSSProperties {
+export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { distance = 0, bezel = bezelAt({ size, screen: [x, y, w, h] }, Math.max(0, distance)), room = WINDOW }: { distance?: number; bezel?: { x: number; y: number }; room?: [string, string] } = {}): CSSProperties {
+  const close = Math.min(1, Math.max(0, -distance)), unit = `min(${room[0]} / ${w + 2 * bezel.x}, ${room[1]} / ${h + 2 * bezel.y})`;
+  // Closer than the case, the screen is never larger than the window: what does not fit is not part of the picture.
+  const upTo = (most: string, length: string) => (close ? `min(${most}, ${length})` : length);
   return {
-    "--unit": `min(${room[0]} / ${w + 2 * bezel.x}, ${room[1]} / ${h + 2 * bezel.y})`, "--screen-w": `calc(var(--unit) * ${w})`, "--screen-h": `calc(var(--unit) * ${h})`,
+    "--unit": close ? `calc(${unit} * ${1 - close} + max(${room[0]} / ${w}, ${room[1]} / ${h}) * ${close})` : unit, "--screen-w": upTo(room[0], `calc(var(--unit) * ${w})`), "--screen-h": upTo(room[1], `calc(var(--unit) * ${h})`),
     "--scene-x": `calc(var(--unit) * ${-(x + w / 2)})`, "--scene-y": `calc(var(--unit) * ${-(y + h / 2)})`, "--scene-w": `calc(var(--unit) * ${size[0]})`, "--scene-h": `calc(var(--unit) * ${size[1]})`,
   } as CSSProperties;
 }

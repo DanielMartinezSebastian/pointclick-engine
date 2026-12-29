@@ -1,17 +1,17 @@
 "use client";
 import { MenuButton, MenuLayer, MenuPanel, MenuSelect, MenuSlider, MenuToggle, menuStyles } from "../../components/game-menu/GameMenu";
-import { frameChoices } from "../../components/monitor/monitors";
+import { frameChoices, PANORAMIC } from "../../components/monitor/monitors";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import type { Lang } from "../../../demo-content/last-light/texts";
-import type { Presentation } from "./presentation";
+import { BEFORE_THE_MONITOR, type Presentation } from "./presentation";
 import RobotTitle from "./RobotTitle";
 import TitleRain from "./TitleRain";
 import TitleSea from "./TitleSea";
 import own from "./lastLight.module.css";
 
 export const MENU_WORDS = {
-  es: { menu: "Menú principal", options: "Opciones", credits: "Créditos", back: "Volver", language: "Idioma", sound: "Sonido", names: "Mostrar nombres de los objetos", full: "Pantalla completa", kept: "Los ajustes se conservan en este navegador.", frameHelp: "Los marcos se muestran con ratón y suficiente espacio. En móvil se aprovecha toda la pantalla.", short: "UNA AVENTURA EN LA TORMENTA", engine: "Motor y aventura", project: "Ver proyecto", how: "Cómo se juega", made: "Creado por Daniel Martínez Sebastián", help: "Toca o haz clic para caminar y usar los objetos. El robot se acerca antes de actuar. Las flechas también lo mueven. En Opciones puedes mostrar los nombres de las cosas.", helpPhone: "En el móvil, el mando de la derecha lo mueve. Arrastra para mirar alrededor y pellizca para acercarte.", controls: "Mandos", walk: "Caminar", leave: "Salir al título" },
-  en: { menu: "Main menu", options: "Options", credits: "Credits", back: "Back", language: "Language", sound: "Sound", names: "Show object names", full: "Full screen", kept: "Settings are kept in this browser.", frameHelp: "Frames appear with a mouse and enough space. On phones the game uses the whole screen.", short: "AN ADVENTURE IN THE STORM", engine: "Engine and adventure", project: "View project", how: "How to play", made: "Created by Daniel Martínez Sebastián", help: "Tap or click to walk and use objects. The robot approaches before acting. Arrow keys move it too. Options can show the names of things.", helpPhone: "On a phone, the stick on the right moves it. Drag to look around, and pinch to get closer.", controls: "Controls", walk: "Walk", leave: "Leave to the title" },
+  es: { menu: "Menú principal", options: "Opciones", credits: "Créditos", back: "Volver", language: "Idioma", sound: "Sonido", names: "Mostrar nombres de los objetos", full: "Pantalla completa", kept: "Los ajustes se conservan en este navegador.", frameHelp: "Con la rueda del ratón te alejas del monitor o te acercas, hasta que la imagen ocupa toda la ventana. En móvil siempre la ocupa.", short: "UNA AVENTURA EN LA TORMENTA", engine: "Motor y aventura", project: "Ver proyecto", how: "Cómo se juega", made: "Creado por Daniel Martínez Sebastián", help: "Toca o haz clic para caminar y usar los objetos. El robot se acerca antes de actuar. Las flechas también lo mueven. En Opciones puedes mostrar los nombres de las cosas.", helpPhone: "En el móvil, el mando de la derecha lo mueve. Arrastra para mirar alrededor y pellizca para acercarte.", controls: "Mandos", walk: "Caminar", leave: "Salir al título" },
+  en: { menu: "Main menu", options: "Options", credits: "Credits", back: "Back", language: "Language", sound: "Sound", names: "Show object names", full: "Full screen", kept: "Settings are kept in this browser.", frameHelp: "The mouse wheel steps back from the monitor or comes closer, until the picture fills the window. On phones it always does.", short: "AN ADVENTURE IN THE STORM", engine: "Engine and adventure", project: "View project", how: "How to play", made: "Created by Daniel Martínez Sebastián", help: "Tap or click to walk and use objects. The robot approaches before acting. Arrow keys move it too. Options can show the names of things.", helpPhone: "On a phone, the stick on the right moves it. Drag to look around, and pinch to get closer.", controls: "Controls", walk: "Walk", leave: "Leave to the title" },
 };
 type TitleWords = { title: string; lead: string; play: string; again: string; end: string; thanks: string; credits: string; lab: string; hint: string };
 export type MenuPanelId = "options" | "credits" | "help";
@@ -23,6 +23,8 @@ export function TitleMenu({ lang, texts: t, over, panel, still, onStart, onPanel
   return <>
     <TitleSea beacon={over} still={still || panel !== null} />
     <RobotTitle still={still || panel !== null} />
+    {/* Close to the camera, in both corners: before the robot, whose legs end behind them. */}
+    <div className={own.titleRocks} aria-hidden="true"><i /><i /></div>
     <TitleRain still={still || panel !== null} />
     <MenuLayer label={words.menu} active={!panel} dim={false} className={own.titleMenu}>
       <div className={own.titleCopy}>
@@ -59,8 +61,8 @@ export function LastLightPanel({ panel, lang, texts, muted, names, presentation,
         <MenuToggle label={t.sound} value={!muted} onChange={onMute} />
         <MenuToggle label={t.names} value={names} onChange={onNames} />
         {canFullscreen && <MenuToggle label={t.full} value={fullscreen} onChange={onFullscreen} />}
-        <MenuSelect reveals label={frames.label} value={presentation.frame} options={frames.options} onChange={(frame) => onPresentation({ frame })} />
-        {presentation.frame !== "simple" && <MenuSlider label={frames.distance} value={presentation.distance} onChange={(distance) => onPresentation({ distance })} />}
+        <MenuSelect reveals label={frames.label} value={presentation.frame} options={frames.options} onChange={(frame) => onPresentation({ frame, view: Math.max(BEFORE_THE_MONITOR, presentation.view) })} />
+        {presentation.frame !== "simple" && <MenuSlider label={frames.distance} value={(presentation.view - PANORAMIC) / (1 - PANORAMIC)} onChange={(far) => onPresentation({ view: PANORAMIC + far * (1 - PANORAMIC) })} />}
         <p className={own.panelNote}>{t.frameHelp}</p>
         <ScreenSettings lang={lang} choice={presentation} sample="/assets/demos/last-light/pier.png" onChange={onPresentation} />
         {onLeave && <MenuButton onClick={onLeave}>{t.leave}</MenuButton>}

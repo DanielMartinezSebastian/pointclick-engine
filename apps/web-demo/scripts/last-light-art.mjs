@@ -177,6 +177,15 @@ if (wanted("rocks")) {
     for (let i = 0; i < TURNS; i++) await report(`rocks/${n}-${i}`, await pack(inWater(rock, { side, line: rock.h - 6, height: 1.4, turn: i / TURNS, ...sea })));
   }
 }
+/** The two that close the corners of the title, close to the camera: larger, darker and out of the water. */
+if (wanted("title-rocks")) {
+  const found = await pieces("sea-rocks"); mkdirSync(`${OUT}/title`, { recursive: true });
+  for (const [n, piece, width] of [[0, found[1], 270], [1, found[0], 230]]) {
+    const h = Math.ceil(width * piece.height / piece.width) + 1, { data } = await drawCut(`title-rock-${n}`, await compose(320, 180, [{ piece, x: 1, y: 179 - h, width }]), 320, 180, 8, "#0a1620"), rock = await raw(await sharp(data).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
+    for (let i = 0; i < rock.p.length; i += 4) if (rock.p[i + 3]) { const foam = rock.p[i] > 110, c = [0, 1, 2].map((k) => (foam ? [8, 18, 28][k] : rock.p[i + k]) * (foam ? .8 : .5)); rock.p.set(c, i); }
+    await report(`title/rock-${n}`, await pack(rock));
+  }
+}
 /** What the light of a room leaves of each channel. A plane gets it from the engine, and a drawing that moves does not: it carries it painted. The colour of its ambient light by its strength, taken to the scale of the pictures. */
 const PIER_LIGHT = [0.715, 0.752, 0.812], BOX_LIGHT = [0.515, 0.55, 0.598], dimmed = async (data, light) => { const image = await raw(data); for (let i = 0; i < image.p.length; i += 4) for (let k = 0; k < 3; k++) image.p[i + k] = Math.round(image.p[i + k] * light[k]); return pack(image); };
 /** Where a painting ends, some of its pixels come out almost black: they take the colour of whoever is next to them, so that nothing has an outline. */

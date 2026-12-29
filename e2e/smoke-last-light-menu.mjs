@@ -38,7 +38,7 @@ try {
   await page.keyboard.press("Escape"); await expect(options).toHaveCount(0);
   await page.screenshot({ path: `${out}/monitor-title.png` });
   await page.reload(); await expect(page.getByTestId("monitor")).toBeVisible();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("last-light.presentation")).distance), .35);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("last-light.presentation")).view.toFixed(2)), "-0.30");
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("last-light.presentation")).screen), "monitor");
   await page.getByRole("button", { name: "Créditos", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Créditos", exact: true })).toContainText("Tomás Laulhé");
