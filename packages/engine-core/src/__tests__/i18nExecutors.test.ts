@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CommandHandler } from "../game/commands/CommandHandler";
+import { createGameRuntime } from "../index";
 import { registerI18nExecutors } from "../game/i18n/executors";
 import { clearRegistry, getDictionary } from "../game/i18n/registry";
 import { getI18nStore, resetI18nStore, setI18nStoreEmitter } from "../game/state/i18nStore";
@@ -63,5 +64,16 @@ describe("registerI18nExecutors", () => {
     });
     commands.execute({ type: "i18n:setLocale", locale: "en" });
     expect(called).toBe(true);
+  });
+});
+
+describe("in a game", () => {
+  it("the runtime brings them connected", () => {
+    resetI18nStore({ defaultLocale: "en", fallbackLocale: "en", availableLocales: ["en", "es"] });
+    const runtime = createGameRuntime({ validate: false });
+    runtime.executeCommand({ type: "i18n:setLocale", locale: "es" });
+    expect(getI18nStore().getState().locale).toBe("es");
+    runtime.dispose();
+    resetI18nStore();
   });
 });

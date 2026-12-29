@@ -93,7 +93,7 @@ try {
   assert(/all\("walk", 4\)/.test(new TextDecoder().decode(hero["walker.ts"]))); pass("a walking character of four rows, enlarged, comes out at its size and as a character of the engine");
   // The sheets that come with the lab, cut by the lab itself: rows and frames.
   for (const [id, rows, total] of [["knight", 5, 50], ["ninja", 4, 40], ["dino", 4, 40], ["shepherd", 3, 15], ["cat", 3, 12], ["hero", 5, 26], ["ghost", 3, 19], ["fire", 1, 20], ["explosion", 5, 39]]) {
-    await settled(() => choose("Hojas de sprites de prueba", id)); assert.match(await status.innerText(), rows > 1 ? new RegExp(`: ${rows} filas y ${total} fotogramas`) : new RegExp(`: ${total} fotogramas`), id); assert((await checks()).every(([, ok]) => ok === "true"), `${id}: ${JSON.stringify(await checks())}`);
+    await choose("Hojas de sprites de prueba", id); await status.filter({ hasText: "Hoja de sprites" }).filter({ hasText: `${total} fotogramas` }).waitFor({ timeout: 30000 }); await page.waitForTimeout(1200); assert.match(await status.innerText(), rows > 1 ? new RegExp(`: ${rows} filas y ${total} fotogramas`) : new RegExp(`: ${total} fotogramas`), id); assert((await checks()).every(([, ok]) => ok === "true"), `${id}: ${JSON.stringify(await checks())}`);
   }
   await settled(() => choose("Hojas de sprites de prueba", "knight")); assert.equal(await moves.evaluate((s) => s.selectedOptions[0].textContent), "Correr"); pass("nine sprite sheets: drawn, pixel art and effects");
   // Small pixel art is not resampled: the picture that comes out is the one that went in.
