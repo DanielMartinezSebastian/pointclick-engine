@@ -6,7 +6,7 @@ import { NO_SCREEN, screenChoice, type ScreenChoice } from "../../components/scr
 import { LANGUAGES } from "./strings";
 
 /** Lo propio de BASS. La pantalla antigua (`ScreenChoice`) también es una preferencia. */
-interface BassPreferences extends ScreenChoice {
+interface BassPreferences extends Required<ScreenChoice> {
   /** Voces de la edición en CD, en inglés. */
   voices: boolean;
   largeText: boolean;

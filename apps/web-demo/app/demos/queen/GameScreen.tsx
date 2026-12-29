@@ -159,7 +159,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
 
   // ── Cámara ──
   const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), curtainRef = useRef<HTMLDivElement>(null);
-  const [fill, setFill] = useFill(), { bare, screen: old, tint, strength } = useQueenPreferences();
+  const [fill, setFill] = useFill(), { bare, screen: old, tint, strength, moving } = useQueenPreferences();
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
   /** Un dedo que cae cerca de algo lo señala: sus zonas son del juego, no del motor. */
@@ -291,7 +291,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           ))}</div>
         </div>
       )}
-      <ScreenEffect choice={screenChoice({ screen: old, tint, strength })} rows={full ? VIEW_ROWS.full : VIEW_ROWS.room} />
+      <ScreenEffect pulse={now?.room} choice={screenChoice({ screen: old, tint, strength, moving })} rows={full ? VIEW_ROWS.full : VIEW_ROWS.room} />
       <div ref={barRef} className={own.bar} role="toolbar" aria-label={t.menu} data-testid="queen-bar">
         {inScene && !question && <Control icon="skip" label={t.skip} wide onClick={() => director?.skip()} />}
         {!inScene && !full && <Control icon="names" label={t.names} aria-pressed={names.length > 0} disabled={busy} onClick={showNames} />}

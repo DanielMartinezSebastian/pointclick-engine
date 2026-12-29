@@ -31,10 +31,10 @@ type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
 
 export default function Queen() {
-  const { language: lang, frame, distance, bare, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), t = strings[lang];
+  const { language: lang, frame, distance, bare, textSpeed, screen: shown, tint, strength, moving } = useQueenPreferences(), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(listed);
-  const [fill, setFill] = useFill(), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
+  const [fill, setFill] = useFill(), look = screenChoice({ screen: shown, tint, strength, moving }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));

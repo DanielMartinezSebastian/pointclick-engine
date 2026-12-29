@@ -379,7 +379,7 @@ function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }
 function Options({ onBack }: { onBack: () => void }) {
   const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const { voices, largeText, bareView, fillView, frame, distance, screen, tint, strength, volumes: audio } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
+  const { voices, largeText, bareView, fillView, frame, distance, screen, tint, strength, moving, volumes: audio } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
@@ -399,7 +399,7 @@ function Options({ onBack }: { onBack: () => void }) {
           {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => bassSettings.set({ fillView: id === "fill" })} />}
           {desktop && <MenuSelect reveals label={frames.label} options={frames.options} value={frame} onChange={(id) => bassSettings.set({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
           {desktop && frame !== "simple" && <MenuSlider label={frames.distance} value={distance} onChange={(next) => bassSettings.set({ distance: next })} />}
-          <ScreenSettings lang={lang} choice={{ screen, tint, strength }} sample="/assets/lab/monitors/bass.webp" onChange={bassSettings.set} />
+          <ScreenSettings lang={lang} choice={{ screen, tint, strength, moving }} sample="/assets/lab/monitors/bass.webp" onChange={bassSettings.set} />
           {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => bassSettings.set({ bareView: !value })} />}
           <p className={theme.lead}>{t.kept}</p>
         </MenuSection>

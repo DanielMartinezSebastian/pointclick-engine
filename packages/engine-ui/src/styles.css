@@ -149,7 +149,7 @@
 
 /* La rejilla: franjas en un monitor, puntos al tresbolillo en un televisor y cuadrícula en un portátil. */
 .pce-screen-mask { mix-blend-mode: multiply; background: repeating-linear-gradient(90deg, #f33 0 var(--dot), #3f3 var(--dot) calc(var(--dot) * 2), #33f calc(var(--dot) * 2) calc(var(--dot) * 3)); }
-.pce-screen-mask[data-screen-layer="tv"] {
+.pce-screen-mask:is([data-screen-layer="tv"], [data-screen-layer="vhs"]) {
   background:
     linear-gradient(90deg, #f33 33.4%, #3f3 0 66.7%, #33f 0) 0 0 / calc(var(--dot) * 6) calc(var(--line) * 2),
     #fff;
@@ -161,11 +161,8 @@
 
 .pce-screen-shade { background: radial-gradient(ellipse 75% 75% at center, #0000 55%, #000 130%); box-shadow: inset 0 0 6vmin #000; }
 .pce-screen-gloss { background: radial-gradient(ellipse 60% 45% at 28% 12%, #ffffff2e, #fff0 70%), linear-gradient(115deg, #ffffff14 0 24%, #fff0 24.5%); }
-/* La banda que baja despacio en un televisor mal sincronizado. */
-.pce-screen-roll { clip-path: inset(0); }
-.pce-screen-roll::before { content: ""; position: absolute; left: 0; right: 0; height: 28%; background: linear-gradient(#fff0, #ffffff12 60%, #fff0); animation: pce-screen-roll 9s linear infinite; }
-@keyframes pce-screen-roll { from { transform: translateY(-110%); } to { transform: translateY(400%); } }
-@media (prefers-reduced-motion: reduce) { .pce-screen-roll { display: none; } }
+/* Light and shadow of the shader (ScreenShader.tsx): colour adds, alpha darkens. */
+.pce-screen-shader { display: block; width: 100%; height: 100%; }
 
 /* El cristal tiene las esquinas redondas: lo de fuera es negro. */
 .pce-screen-corners { clip-path: inset(0); }

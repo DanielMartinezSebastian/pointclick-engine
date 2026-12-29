@@ -171,10 +171,10 @@ const moved = () => doneHelp("move");
  */
 export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, playerVariants, sceneAhead, title, blurb, onRuntime, resume = false, layer, onMenu, wholeView = false, fullscreenRef }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
-  const pointer = useBassPointer();
+  const pointer = useBassPointer(), sceneId = useSceneStore((s) => s.sceneId);
   // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
   const t = useStrings();
-  const { largeText, bareView, fillView, frame, distance, screen, tint, strength, volumes: { masterMuted: muted } } = useBassPreferences();
+  const { largeText, bareView, fillView, frame, distance, screen, tint, strength, moving, volumes: { masterMuted: muted } } = useBassPreferences();
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
@@ -335,7 +335,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
               </section>
             </div>
           </div>
-          <ScreenEffect choice={{ screen, tint, strength }} />
+          <ScreenEffect choice={{ screen, tint, strength, moving }} pulse={sceneId} />
           </div>
         </div>
         {(fillView || monitor) && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}

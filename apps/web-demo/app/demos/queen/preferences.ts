@@ -14,7 +14,7 @@ interface QueenPreferences {
   /** How far from that monitor: 0, up close; 1, the whole room. */
   distance: number;
   /** La pantalla antigua (components/screen-effect): cuál, de qué color y con qué intensidad. */
-  screen: string; tint: string; strength: number;
+  screen: string; tint: string; strength: number; moving: boolean;
   /** Sin nada que no sea del juego original (solo con ratón). */
   bare: boolean;
   /** Lo rápido que pasa el texto cuando no hay voz, de 0 a 1. */

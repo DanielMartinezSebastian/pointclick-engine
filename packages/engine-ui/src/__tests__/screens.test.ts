@@ -4,13 +4,13 @@ import { lineHeight, NO_SCREEN, SCREENS, screenChoice, screenLook, screenTexts, 
 it("sin elegirla no hay efecto, y lo guardado que no vale vuelve a lo de siempre", () => {
   expect(screenLook(NO_SCREEN)).toBeNull();
   expect(screenChoice({ screen: "plasma", tint: 3, strength: 7 })).toEqual(NO_SCREEN);
-  expect(screenChoice({ screen: "tv", tint: "amber", strength: 0.2 })).toEqual({ screen: "tv", tint: "amber", strength: 0.2 });
+  expect(screenChoice({ screen: "tv", tint: "amber", strength: 0.2, moving: false })).toEqual({ screen: "tv", tint: "amber", strength: 0.2, moving: false });
 });
 
 it("la intensidad va de no notarse a su máximo", () => {
   const [none, half, all] = [0, 0.5, 1].map((strength) => screenLook({ screen: "monitor", tint: "color", strength })!);
-  expect([none!.lines, none!.mask, none!.shade, none!.glow, none!.filter]).toEqual([0, 0, 0, 0, "saturate(1) contrast(1) brightness(1)"]);
-  expect(half!.lines).toBeCloseTo(all!.lines / 2);
+  expect([none!.motion.lines, none!.mask, none!.motion.shade, none!.glow, none!.filter]).toEqual([0, 0, 0, 0, "saturate(1) contrast(1) brightness(1)"]);
+  expect(half!.motion.lines).toBeCloseTo(all!.motion.lines / 2);
 });
 
 it("un fósforo de un color deja la imagen en gris y sin rejilla de colores", () => {
