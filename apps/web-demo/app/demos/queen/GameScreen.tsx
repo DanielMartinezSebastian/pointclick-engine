@@ -6,6 +6,7 @@ import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type Gam
 import { getCurtainState } from "@pointclick-engine/engine-core/advanced";
 import { aimAt, GameViewportView, loadImagePacks, preloadImages, skipSpeech, useFullscreen, useGameViewportController, usePixelStage, useSpokenLine, useTouchMouseButtons, type PixelCameraView, type SpeechBubbleProps, type TouchAim } from "@pointclick-engine/engine-renderer-r3f";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
+import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { ASSETS, boxOf, iconOf, JOES, nameOf, QUEEN_CONTENT, SCALE, sceneOf, VIEW } from "../../../demo-content/queen";
 import { createDirector, type Director, type Line, type Saved } from "../../../demo-content/queen/director";
@@ -54,7 +55,7 @@ function Viewport({ runtime, director, first, coat, curtain }: { runtime: GameRu
   const controller = useGameViewportController({ runtime, initialSceneId: first, curtain });
   // The doors are in the tables of the game: the engine does not see them in the scene.
   const sceneAhead = useCallback(() => ({ scenes: director?.nearby().map(sceneOf) ?? [] }), [director]);
-  return <GameViewportView controller={controller} sceneAhead={sceneAhead} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice}
+  return <GameViewportView controller={controller} sceneAhead={sceneAhead} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice} canvasChildren={<WalkableFloor />}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 

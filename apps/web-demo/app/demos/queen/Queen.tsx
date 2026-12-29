@@ -8,9 +8,10 @@ import { frameChoices, frameOf, monitorStyle, useMonitor, useMonitorDistance } f
 import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
 import { useFullscreen, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { placeName } from "../../../demo-content/queen/places";
-import { ROOMS } from "../../../demo-content/queen";
+import { nameOf, ROOMS } from "../../../demo-content/queen";
+import { TABLES } from "../../../demo-content/queen/logic/world";
 import { SAVE_FORMAT, type Saved } from "../../../demo-content/queen/director";
-import { loadWords, type Words } from "../../../demo-content/queen/words";
+import { loadWords, read, type Words } from "../../../demo-content/queen/words";
 import { GameScreen, type GameHandle } from "./GameScreen";
 import { Journal, PAGES, PER_PAGE, type Entry } from "./Journal";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
@@ -43,7 +44,7 @@ export default function Queen() {
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   useEffect(() => { queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
-  /** After jumping to a room with the debug menu, the automatic save is left alone. */
+  /** After jumping to a room or getting an object with the debug menu, the automatic save is left alone. */
   const jumped = useRef(false);
   const begin = (start: Game | null, intro = false, jump = false) => { jumped.current = jump; voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
@@ -57,6 +58,8 @@ export default function Queen() {
   }, []);
   const settled = useCallback(() => { const now = jumped.current ? null : current(); if (now) { slots.save("auto", now.snapshot, now.info); setAuto(now); } }, [current]);
   const debugRooms = useMemo(() => ROOMS.filter(({ backstage }) => !backstage).map(({ id }) => ({ id: String(id), label: `${id} · ${placeName(id, lang)}` })), [lang]);
+  // Several share a name: the number tells them apart.
+  const debugItems = useMemo(() => TABLES.items.map(([name], i) => ({ id: String(i + 1), label: `${read(lang === "es" ? spanish : null, nameOf(name!))} · ${i + 1}` })).sort((a, b) => a.label.localeCompare(b.label)), [lang, spanish]);
   const debugGo = (room: string, [x, y] = [160, 140]) => {
     const kept = (session && game.current?.director.save()) || [], moved = ["q.room", "q.joe.x", "q.joe.y"];
     begin({ snapshot: [...kept.filter(([key]) => !moved.includes(key)), ["q.room", Number(room)], ["q.joe.x", x], ["q.joe.y", y]], info: { name: "", sceneId: placeName(Number(room)), savedAt: Date.now(), playedMs: 0 } }, false, true);
@@ -129,6 +132,7 @@ export default function Queen() {
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.back} onCancel={() => setQuestion(null)} /></MenuLayer>}
       <DebugMenu game="Queen" rooms={debugRooms} go={debugGo}
         where={() => { const now = session && game.current?.director; return now ? { room: String(now.view().room?.id ?? 0), ...now.joeAt() } : null; }}
+        items={debugItems} held={() => (session && game.current?.director.world.inventory().map(String)) || []} give={(id) => { jumped.current = true; game.current?.director.give(Number(id)); }}
         state={() => { const now = session && game.current?.director; return { brief: { idioma: lang, ocupado: now ? now.busy() : null, escena: now ? now.inScene() : null, vista: fill ? "llena" : "original" }, save: now ? now.save() : null }; }} />
       <QueenCursor />
     </main>

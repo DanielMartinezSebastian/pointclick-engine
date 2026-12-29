@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Jersey_15 } from "next/font/google";
 import {
+  act,
   captureSnapshot,
   createSaveSlots,
   getInputLockState,
+  getInventoryState,
   getSceneState,
   useWorldStateStore,
   type CutsceneSequence,
@@ -22,7 +24,7 @@ import { BASS_FULL_CONTENT, BASS_FULL_RULES, BASS_FULL_START } from "../../../de
 import { bassAhead } from "../../../demo-content/bass-full/ahead";
 import { installBassAlarm } from "../../../demo-content/bass-full/alarm";
 import { installBassWorkshop } from "../../../demo-content/bass-full/cycle";
-import { bassAt, bassRooms, pixelOf, roomNumber } from "../../../demo-content/bass-full/debug";
+import { bassAt, bassItems, bassRooms, pixelOf, roomNumber } from "../../../demo-content/bass-full/debug";
 import { installBassFurnace } from "../../../demo-content/bass-full/furnace";
 import { installBassMachine } from "../../../demo-content/bass-full/machine";
 import { FURNACE_PLAYER_CHARACTERS, MACHINE_CHARACTERS } from "../../../demo-content/bass-full/machineVisuals";
@@ -239,6 +241,7 @@ export default function BassAdventure() {
   };
 
   const debugRooms = useMemo(() => bassRooms(t.place), [t]);
+  const debugItems = useMemo(() => bassItems((key) => phrases.get(key)), [phrases]);
   const debugGo = (room: string, at?: [number, number]) => {
     const runtime = stage === "game" ? runtimeRef.current : null;
     runtime?.emit({ type: "custom", name: SKY_SAVE });
@@ -358,6 +361,7 @@ export default function BassAdventure() {
       {question && <MenuLayer label={question.title} active onBack={() => setQuestion(null)}><MenuConfirm question={question} cancelLabel={t.cancel} onCancel={() => setQuestion(null)} /></MenuLayer>}
       <DebugMenu game="BASS" rooms={debugRooms} go={debugGo}
         where={() => (stage === "game" && runtimeRef.current ? { room: roomNumber(getSceneState().sceneId), ...pixelOf(getSceneState().playerPosition) } : null)}
+        items={debugItems} held={() => (stage === "game" ? getInventoryState().slots.flatMap((slot) => (slot ? [slot.id] : [])) : [])} give={(id) => { runtimeRef.current?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         state={() => ({ brief: { idioma: lang, bloqueado: getInputLockState().inputLocked, pausa: paused, vista: preferences.fillView ? "llena" : "entera" }, save: stage === "game" && runtimeRef.current ? captureSnapshot() : null })} />
       <BassCursor />
     </div>

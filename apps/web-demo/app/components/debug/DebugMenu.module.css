@@ -4,6 +4,7 @@
 .debug button, .debug select, .debug textarea { font: inherit; color: inherit; border: 1px solid #ffffff55; border-radius: 6px; background: #26313f; }
 .debug button { min-height: 40px; padding: 0 12px; }
 .debug button:disabled { opacity: 0.45; }
+.debug button[aria-pressed="true"] { border-color: #2bff6a; background: #14602c; }
 .debug .tab { display: block; min-height: 32px; background: #b3261ee6; font-weight: 700; white-space: nowrap; }
 .panel { display: grid; gap: 8px; width: 330px; max-width: 100%; margin-top: 4px; padding: 12px; border-radius: 8px; background: #10151cf2; }
 .panel label { display: grid; gap: 4px; }

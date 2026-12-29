@@ -1,8 +1,9 @@
 "use client";
-// Hidden menu of the ported games: with `?debug` in the address one can see the room, jump to another and copy a report to tell about a bug.
+// Hidden menu of the ported games: with `?debug` in the address one can see the room and its floor, jump to another, get objects and copy a report to tell about a bug.
 // `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { debugLink, parseDebug, reportText, type DebugSpot } from "./debugReport";
+import { useDebugFloorStore } from "../../store/debugFloorStore";
 import own from "./DebugMenu.module.css";
 
 export interface DebugMenuProps {
@@ -12,6 +13,11 @@ export interface DebugMenuProps {
   where: () => DebugSpot | null;
   /** Opens that room, whether there is a game or not. */
   go: (room: string, at?: [number, number]) => void;
+  /** Every object of the game. */
+  items: readonly { id: string; label: string }[];
+  /** Those carried now. */
+  held: () => readonly string[];
+  give: (id: string) => void;
   /** What helps to repeat the bug: `brief`, in one line; `save`, the whole saved game. */
   state: () => { brief: Record<string, unknown>; save: unknown };
 }
@@ -24,11 +30,12 @@ export function DebugMenu(props: DebugMenuProps) {
   return value === null ? null : <Panel {...props} asked={value} />;
 }
 
-function Panel({ game, rooms, where, go, state, asked: value }: DebugMenuProps & { asked: string }) {
+function Panel({ game, rooms, where, go, items, held, give, state, asked: value }: DebugMenuProps & { asked: string }) {
   const [open, setOpen] = useState(false), [here, setHere] = useState<DebugSpot | null>(null), [note, setNote] = useState(""), [text, setText] = useState("");
-  const latest = useRef({ where, go });
-  useEffect(() => { latest.current = { where, go }; });
-  useEffect(() => { const timer = setInterval(() => setHere(latest.current.where()), 300); return () => clearInterval(timer); }, []);
+  const [carried, setCarried] = useState<readonly string[]>([]), [item, setItem] = useState(""), floor = useDebugFloorStore();
+  const latest = useRef({ where, go, held });
+  useEffect(() => { latest.current = { where, go, held }; });
+  useEffect(() => { const timer = setInterval(() => { setHere(latest.current.where()); setCarried(latest.current.held()); }, 300); return () => clearInterval(timer); }, []);
   // The room in the address opens only once.
   const started = useRef(false);
   useEffect(() => {
@@ -40,6 +47,7 @@ function Panel({ game, rooms, where, go, state, asked: value }: DebugMenuProps &
 
   const index = rooms.findIndex(({ id }) => id === here?.room), label = rooms[index]?.label;
   const jump = (id: string | undefined) => { if (id) { setNote(""); setText(""); go(id); } };
+  const chosen = items.find(({ id }) => id === item), has = carried.includes(item);
   const copy = async (whole: boolean) => {
     const { brief, save } = state(), spot = where();
     const report = reportText({ game, label, spot, link: spot ? debugLink(window.location.href, spot) : window.location.href, brief: { ...brief, pantalla: `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`, navegador: navigator.userAgent }, save: whole ? save : undefined });
@@ -60,6 +68,17 @@ function Panel({ game, rooms, where, go, state, asked: value }: DebugMenuProps &
             <button type="button" disabled={index <= 0} onClick={() => jump(rooms[index - 1]?.id)}>← Anterior</button>
             <button type="button" disabled={!rooms[index + 1]} onClick={() => jump(rooms[index + 1]?.id)}>Siguiente →</button>
           </div>
+          <label>Objeto
+            <select value={item} onChange={(e) => setItem(e.target.value)}>
+              <option value="">Elige uno</option>
+              {items.map(({ id, label: name }) => <option key={id} value={id}>{carried.includes(id) ? `✓ ${name}` : name}</option>)}
+            </select>
+          </label>
+          <div className={own.row}>
+            <button type="button" disabled={!here || !chosen || has} onClick={() => { give(item); setNote(`Añadido: ${chosen!.label}`); }}>{chosen && has ? "Ya lo llevas" : "Dar objeto"}</button>
+            <button type="button" aria-pressed={floor.on} onClick={floor.toggle}>Ver suelo</button>
+          </div>
+          {floor.on && <p>Verde, por donde se anda; rojo, lo que está cerrado ahora.</p>}
           <div className={own.row}>
             <button type="button" onClick={() => void copy(false)}>Copiar informe</button>
             <button type="button" disabled={!here} onClick={() => void copy(true)}>Copiar con la partida</button>

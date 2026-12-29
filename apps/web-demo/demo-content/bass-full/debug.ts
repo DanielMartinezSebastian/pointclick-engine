@@ -1,4 +1,4 @@
-// For the debug menu (`?debug`): every room, and a game set in any of them.
+// For the debug menu (`?debug`): every room, a game set in any of them, and every object.
 import type { GameSnapshot, GameVec3 } from "@pointclick-engine/engine-core";
 import { SAVE_FORMAT_VERSION } from "@pointclick-engine/engine-core/advanced";
 import { S0_HIGH, S0_LOW } from "../bass-opening/ids";
@@ -12,6 +12,10 @@ const NAMED: Record<string, string> = { [S0_LOW]: "0", [S0_HIGH]: "0-alto" }, SM
 export const roomNumber = (sceneId: string) => NAMED[sceneId] ?? sceneId.replace("bass-s", "");
 const ROOMS = new Map(BASS_FULL_CONTENT.scenes.map(({ id }) => [roomNumber(id), id]));
 export const bassRooms = (names: Record<Place, string>) => [...ROOMS].sort(([a], [b]) => parseInt(a) - parseInt(b)).map(([id, scene]) => ({ id, label: `${id} · ${names[placeOf(scene)]}` }));
+
+/** The objects by their name, which `phrase` gives in the chosen language. */
+export const bassItems = (phrase: (key: string) => string | undefined) =>
+  BASS_FULL_CONTENT.items!.map(({ id, name }) => ({ id, label: phrase(name) || id })).sort((a, b) => a.label.localeCompare(b.label));
 
 // From corner to corner: `at` rounds, and a single pixel does not give the scale.
 const [W, H] = [320, 192], [ORIGIN, FAR] = [at(0, 0), at(W, H)];

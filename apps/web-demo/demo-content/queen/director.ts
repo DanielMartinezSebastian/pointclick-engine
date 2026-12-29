@@ -265,6 +265,8 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     defaultVerb: (n: Subject): QueenVerb => bits.verb(n > 0 ? world.get(n, "state") : world.item(-n, "state")) || (n > 0 ? VERB.WALK : VERB.LOOK),
     /** Enters a room without walking to it (for the tests). */
     visit: (room: number) => perform(() => game.enter(room, world.objectsOf(room).find((n) => world.get(n, "entry")))),
+    /** Puts an object in the backpack (for the debug menu). */
+    give(n: number) { world.give(n); ui.changed(); },
     /** Plays a single scene (for the tests). */
     play: (scene: string) => perform(() => game.play(scene)),
     /** New game: Joe at the hotel's reception. With `intro`, the introduction first. */

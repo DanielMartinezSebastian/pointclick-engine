@@ -23,6 +23,7 @@ import { BassLabel } from "./BassLabel";
 import { bassAudioSettings, bassSettings, useBassPreferences } from "./bassSettings";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
+import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 
 const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: bassAudioSettings };
@@ -98,7 +99,7 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
     // The canvas is painted at exactly 1600x1152, and the window scales it whole.
-    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} voice={bassVoice()} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<FlatColors />}
+    <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} voice={bassVoice()} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<><FlatColors /><WalkableFloor /></>}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
