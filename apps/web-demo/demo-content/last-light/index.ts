@@ -83,8 +83,12 @@ const rocks = ({ on }: Room, id: string, n: 0 | 1 | 2, x: number, y: number, fps
 const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number, number]): SceneSpriteAnimation => ({ fps: 4, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`ship/${strip}-${i}`), rect: on(x, y, size) })) });
 /** A hint of shadow under him, without an edge. */
 const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, contactSoftness: 1 };
+/** Now and then there is lightning behind the ship and the rocks. In the rooms, a light with the same storm comes in with it. */
+export const BOLTS = { intervalSec: 13, seed: 4 }, LIGHTNING = { color: "#b9d4f2", strength: 0.42, depth: -0.71, ...BOLTS };
+/** `left`: how much of the flash stays, dying out. */
+const bolt = (position: SceneLight["position"], intensity: number, radius: number, left: number): SceneLight => ({ id: "bolt", kind: "point", position, color: "#c3daf7", intensity, radius, hardness: 0.7, profile: "storm", profileParams: { ...BOLTS, strength: left, afterglowSec: 1.1 } });
 /** The storm, seen from indoors: it only falls out there, behind the walls and the glass. */
-const STORM: SceneWeather[] = [{ precipitation: { kind: "rain", intensity: 0.22, layers: [{ depth: -0.75, amount: 0.8 }, { depth: -0.3, amount: 0.6 }] }, wind: -0.35 }];
+const STORM: SceneWeather[] = [{ lightning: LIGHTNING, precipitation: { kind: "rain", intensity: 0.22, layers: [{ depth: -0.75, amount: 0.8 }, { depth: -0.3, amount: 0.6 }] }, wind: -0.35 }];
 /** The mist belongs outside: indoors, only what is seen through the glass has it. */
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
@@ -195,8 +199,8 @@ const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id,
 /** The fuse in its place, as small as it is seen from the room. */
 const FUSE_IN: [number, number, number, number] = [209, 98, 11, 4];
 /** A moon, where its light falls and the clouds that go by it. `window`: the hole it comes in by; without one, it is out in the open. In pixels of the room. */
-export type Moon = { window?: { at: [number, number]; radius: number }; /** Out in the open: the drawing it falls on, and the rows of it that are lit. */ deck?: { image: string; rows: [number, number] }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
-const MOON = { window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [262, 64], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
+export type Moon = { window?: { at: [number, number]; radius: number }; /** How bright it is, 1 by default. */ shine?: number; /** Out in the open: the drawing it falls on, and the rows of it that are lit. */ deck?: { image: string; rows: [number, number] }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
+const MOON = { shine: 1.3, window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [262, 64], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
 export const MOONS: Record<string, Moon> = {
   [ENGINE_ROOM]: MOON,
   [PIER]: { deck: { image: image("pier"), rows: [145, 167] }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
@@ -209,10 +213,12 @@ const STAIRS: [number, number] = [320, 172];
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
-  lighting: { ambient: { color: "#93a9c8", intensity: 0.5 }, spriteShadows: SHADOWS, lights: [
-    { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.7, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
+  lighting: { ambient: { color: "#8ba3c6", intensity: 0.41 }, spriteShadows: SHADOWS, lights: [
+    // Through the round window, like the moon.
+    bolt(hall.light(MOON.window.at[0] / hall.scale - 6, MOON.window.at[1] / hall.scale + 10, 156), 1.2, 34, 0.3),
+    { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.75, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
     // It comes from behind him: it only draws his edge (`rimLight`), and sends his shadow forwards.
-    ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.42, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
+    ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.5, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
     // With the bulb, the whole room comes back.
     { id: "warmth", kind: "point", position: hall.light(161, 74, 160), color: "#ffcf9a", intensity: 0.42, radius: 34, hardness: 0.6, castShadows: false, when: cond.flag("power") },
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
@@ -331,8 +337,10 @@ const lanternRoom: GameSceneConfig = {
   overlays: lever,
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
   ground: { ...top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]), areas: [{ id: "telescope", outline: top.area(276, 138, 316, 147.5), blocked: true }] },
-  lighting: { ambient: { color: "#9db0d2", intensity: 0.5 }, spriteShadows: SHADOWS, lights: [
-    { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.6, radius: 22, affects: { scenery: false }, when: cond.not(lit) },
+  lighting: { ambient: { color: "#94a9d0", intensity: 0.42 }, spriteShadows: SHADOWS, lights: [
+    bolt(top.light(250, 40, 146), 0.42, 40, 0.16),
+    { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.72, radius: 24, affects: { scenery: false }, when: cond.not(lit) },
+    { id: "moon-wall", kind: "point", position: top.light(34, 60, 146), color: "#a9c6f5", intensity: 0.26, radius: 15, castShadows: false, affects: { characters: false }, when: cond.not(lit) },
     { id: "lens", kind: "point", position: top.light(161, 78, 142), color: "#ffe2a0", intensity: 0.4, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
     // A beam that goes by him: from behind, only on his edge; from the side, on what looks that way.
     ...[1, 2, 3].map((n): SceneLight => ({ id: `beam-${n}`, kind: "point", position: top.light(161, 84, 142), color: "#ffe2a4", intensity: 0.3, radius: 24, affects: { scenery: false }, when: cond.flag("beam", { gte: n }) })),

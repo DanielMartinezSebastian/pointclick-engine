@@ -6,12 +6,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Mesh, NearestFilter, PlaneGeometry, ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
+import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
 import { getCameraFollowOffset, getLivingTime, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
-import { MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
+import { BOLTS, MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
 import { corner, roomNow } from "./screen";
 
 /** Over the room and under whoever is in it: it comes from behind them. */
-const ORDER = -90, /** Times a second that the clouds are looked at. */ LOOKS = 4;
+const ORDER = -90, /** Times a second that the clouds are looked at. */ LOOKS = 4, /** What lightning is worth, in moons. */ STRIKE = 2.4;
 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uSize, uCorner, uWindow, uFloor;
@@ -93,7 +94,9 @@ function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
     // A bulb drowns the moon, and not all at once either.
     now.room += ((moon.window && getWorldState().flags.power ? 0.2 : 1) - now.room) * Math.min(1, delta * 2.5);
     gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uCorner!.value.set(...corner()); uniforms.uTime!.value = Math.floor(getLivingTime() / 1000 * 8) / 8;
-    uniforms.uLight!.value = now.light * now.room;
+    // Lightning comes in by the same window, clouds or not.
+    const strike = moon.window ? lightningGlow(getLivingTime(), BOLTS.intervalSec, BOLTS.seed, 0.3, 1.1) * STRIKE : 0;
+    uniforms.uLight!.value = Math.max(now.light * now.room * (moon.shine ?? 1), strike);
     const level = Math.round(now.light * 3); if (getWorldState().flags.moon !== level) getWorldState().setFlag("moon", level);
   });
   return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={ORDER} frustumCulled={false} raycast={() => null} />;
