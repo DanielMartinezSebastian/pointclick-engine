@@ -30,6 +30,9 @@ export const PATTERNS = {
   noise: "Grano fijo", floyd: "Difusión Floyd–Steinberg", custom: "Mi trama 4 × 4",
 } as const;
 
+export const SHEETS = { none: "No: es un solo dibujo", grid: "En cuadrícula", pieces: "Dibujos sueltos" } as const;
+export const SIZES = [16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 320];
+
 export const MOTIONS = {
   none: "Ninguno", spin: "Girar sobre sí mismo", sway: "Mecerse", bounce: "Botar", float: "Flotar", shake: "Temblar",
 } as const;
@@ -45,7 +48,9 @@ export type Settings = {
   // Camera
   angle: number; elevation: number; span: number; targetY: number;
   // Only for flat pictures: their background, and how much they stand out
-  cutout: boolean; cutoutTolerance: number; relief: number;
+  cutout: boolean; cutoutTolerance: number; cutoutInside: boolean; relief: number;
+  // How a sprite sheet is cut
+  sheet: "none" | "grid" | "pieces"; columns: number; rows: number;
   // Movement
   clip: string; frames: number; fps: number; inPlace: boolean; motion: keyof typeof MOTIONS; motionAmount: number;
   // Shape
@@ -67,7 +72,7 @@ export type Settings = {
 export const DEFAULTS: Settings = {
   size: 96, samples: 4, coverage: .5, reduce: "sample",
   angle: 0, elevation: 10, span: 3.4, targetY: 1.3,
-  cutout: false, cutoutTolerance: 12, relief: 35,
+  cutout: false, cutoutTolerance: 12, cutoutInside: false, relief: 35, sheet: "none", columns: 1, rows: 1,
   clip: "walk", frames: 12, fps: 12, inPlace: true, motion: "none", motionAmount: 50,
   stretch: 100, twist: 0, grid: 0, facets: false,
   shading: "toon", shadeBands: 4, light: -45, lightHeight: 45, keyLight: 80, keyColor: "#ffefd7", fillLight: 38, fillColor: "#d9e9ff", rimLight: 0, rimColor: "#9fd8ff", castShadows: true,

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { loadModel, onlyPictures, onTheSpot, unpack, type LoadedModel } from "./loadModel";
 import { Materials } from "./materials";
-import { disposeCard, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
+import { cuts, detect, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
 import { finish, type Frame, type Passes } from "./pixels";
 import type { Layer, Settings } from "./settings";
 
@@ -75,7 +75,7 @@ export class PixelStudio {
   private clearModel() {
     if (this.mixer) { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.mixer.getRoot()); }
     this.materials.disown(); this.pivot.remove(this.model); disposeObject(this.model); this.mixer = undefined; this.clips.clear(); this.active = "";
-    if (this.card) disposeCard(this.card); this.card = null; this.cardKey = ""; this.pictures = null;
+    this.card?.dispose(); this.card = null; this.cardKey = ""; this.pictures = null;
   }
 
   reset() { this.turn++; this.clearModel(); this.demo = makeExplorer(); this.model = this.demo.root; this.loaded = null; this.tall = TALL; this.pivot.add(this.model); this.materials.adopt(this.model); }
@@ -104,7 +104,7 @@ export class PixelStudio {
 
   /** Stands the picture up, again if its background or its relief have changed. */
   private stand(settings: Settings): Card | null {
-    const pictures = this.pictures, key = [settings.cutout, settings.cutoutTolerance, settings.relief].join(); if (!pictures || key === this.cardKey) return this.card;
+    const pictures = this.pictures, key = [settings.cutout, settings.cutoutTolerance, settings.cutoutInside, settings.relief, settings.sheet, settings.columns, settings.rows].join(); if (!pictures || key === this.cardKey) return this.card;
     const card = makeCard(pictures, settings, TALL); this.clearModel();
     this.pictures = pictures; this.card = card; this.cardKey = key; this.model = card.mesh; this.tall = card.tall; this.pivot.add(card.mesh); this.materials.adopt(card.mesh); return card;
   }
@@ -112,11 +112,20 @@ export class PixelStudio {
   /** A picture that fills its rectangle: it has no silhouette. */
   opaque(settings: Settings) { return this.stand(settings)?.opaque ?? false; }
 
+  /** The animations of a picture and how many frames each one has. */
+  animations(settings: Settings) { return [...this.stand(settings)?.clips ?? []].map(([id, count]) => ({ id, count })); }
+  /** How a picture should be cut, if it is a sprite sheet. */
+  detect(settings: Settings) { return this.pictures ? detect(this.pictures, settings) : { sheet: "none" as const, columns: 1, rows: 1 }; }
+  /** The sheet and where it is cut. */
+  cuts(settings: Settings) { return this.pictures && cuts(this.pictures, settings); }
+  /** What a drawing measures in its own pixels, on its longest side. */
+  native(settings: Settings) { const card = this.stand(settings); return card ? Math.max(...card.size) : 0; }
+
   get source() { return this.loaded ? { name: this.loaded.name, credit: this.loaded.credit } : { name: "explorer", credit: undefined }; }
 
   private pose(index: number, settings: Settings, angle: number) {
     const time = index / settings.frames, phase = time * Math.PI * 2, amount = settings.motionAmount / 100, { motion } = settings, card = this.stand(settings);
-    if (card) this.materials.wear(card.textures[Math.floor(index * card.textures.length / settings.frames) % card.textures.length]!);
+    if (card) this.materials.wear(card.maps(settings.clip, Math.floor(index * (card.clips.get(settings.clip) ?? 1) / settings.frames)));
     else if (this.mixer) {
       const clip = this.clips.get(settings.clip), key = `${settings.clip}|${settings.inPlace}`;
       if (key !== this.active) { this.mixer.stopAllAction(); if (this.active) this.mixer.uncacheRoot(this.mixer.getRoot()); if (clip) this.mixer.clipAction(settings.inPlace ? onTheSpot(clip, this.model) : clip).play(); this.active = key; }
@@ -162,8 +171,14 @@ export class PixelStudio {
 
   /** The tightest view in which nothing is cut, in any of these directions, at any moment. */
   fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetY"> {
-    // A whole picture takes the canvas from edge to edge.
-    if (this.opaque(settings) && settings.motion === "none") return { span: TALL, targetY: this.tall / 2 };
+    const card = this.stand(settings);
+    if (card && settings.motion === "none" && !settings.elevation && angles.every((a) => !a)) {
+      // A drawing smaller than the canvas is not stretched: each of its pixels is one of the result, and they fall in the same place.
+      const longest = Math.max(...card.size), margin = card.opaque ? 0 : 2, pixel = TALL / longest;
+      if (longest + margin <= settings.size) return { span: settings.size * pixel, targetY: Math.ceil(card.size[1] / 2) * pixel };
+      // A whole picture takes the canvas from edge to edge; the rest leave room for the line.
+      return { span: card.opaque ? TALL : TALL * settings.size / (settings.size - 4), targetY: this.tall / 2 };
+    }
     const side = 160, wide: Settings = { ...settings, size: side, samples: 1, span: 12, targetY: this.tall / 2 }, steps = Math.min(settings.frames, 12); let left = side, right = 0, top = side, bottom = 0;
     this.renderer.setSize(side, side, false);
     for (const angle of angles) for (let i = 0; i < steps; i++) {

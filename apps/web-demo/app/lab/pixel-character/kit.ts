@@ -79,7 +79,7 @@ export const ${variable}: CharacterDefinition = {
 }
 
 function objectCode(name: string, job: Job) {
-  const id = slug(name), cells = job.sheet.cells, first = cells[0]!, clip = slug(first.clip), frames = cells.filter((c) => c.clip === first.clip && c.direction === first.direction).length;
+  const id = slug(name), cells = job.sheet.cells, first = cells[0]!, clips = [...new Set(cells.map((c) => c.clip))], main = clips.length > 1 ? slug(first.clip) : "main";
   return `import type { SceneSprite } from "@pointclick-engine/engine-core";
 
 // Copy the folder "frames" to public/sprites/${id}, or change this path.
@@ -87,10 +87,12 @@ const ROOT = "/sprites/${id}", WIDTH = ${first.cut.width * job.scale}, HEIGHT = 
 
 /** The object with its base on the pixel (x, y) of a background of [width, height]. \`baseZ\` puts it in front of or behind who walks by. */
 export const ${id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()).replace(/^\d/, "_$&")} = (x: number, y: number, [width, height]: [number, number], baseZ?: number): SceneSprite => ({
-  id: "${id}", animation: "main", baseZ,
-  animations: { main: { fps: ${job.settings.fps}, loop: true, frames: Array.from({ length: ${frames} }, (_, i) => ({
-    image: \`\${ROOT}/${clip}-${first.direction}_\${String(i + 1).padStart(4, "0")}.png\`, rect: [(x - WIDTH / 2) / width, (y - HEIGHT) / height, WIDTH / width, HEIGHT / height],
-  })) } },
+  id: "${id}", animation: "${main}", baseZ,
+  animations: {${clips.map((clip) => `
+    "${clips.length > 1 ? slug(clip) : main}": { fps: ${job.settings.fps}, loop: true, frames: Array.from({ length: ${cells.filter((c) => c.clip === clip && c.direction === first.direction).length} }, (_, i) => ({
+      image: \`\${ROOT}/${slug(clip)}-${first.direction}_\${String(i + 1).padStart(4, "0")}.png\`, rect: [(x - WIDTH / 2) / width, (y - HEIGHT) / height, WIDTH / width, HEIGHT / height],
+    })) },`).join("")}
+  },
 });
 `;
 }

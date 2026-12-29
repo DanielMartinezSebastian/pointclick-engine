@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentBox, crop, hasPlainBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import { contentBox, crop, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
 import { DEFAULTS, STYLES, forPicture, withStyle } from "./settings";
 
 const paint = (width: number, height: number, pixel: (x: number, y: number) => readonly number[]): Bitmap => { const data = new Uint8ClampedArray(width * height * 4); for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4); return { width, height, data }; };
@@ -15,6 +15,10 @@ describe("the background of a picture", () => {
   });
   it("goes from the edges in, and stays where the drawing encloses it", () => {
     const cut = removeBackground(ring, 12); expect(alpha(cut, 0, 0)).toBe(0); expect(alpha(cut, 20, 7)).toBe(255); expect(alpha(cut, 20, 15)).toBe(255); expect(alpha(ring, 0, 0)).toBe(255); expect(isOpaque(cut)).toBe(false);
+  });
+  it("a colour made to be cut out goes from the inside too", () => {
+    const magenta = paint(40, 30, (x, y) => { const d = Math.hypot(x - 20, y - 15); return d < 11 && d > 5 ? [40, 90, 40, 255] : [255, 0, 255, 255]; });
+    expect([hasVividBackground(magenta), hasVividBackground(ring)]).toEqual([true, false]); expect(alpha(removeBackground(magenta, 12), 20, 15)).toBe(255); expect(alpha(removeBackground(magenta, 12, true), 20, 15)).toBe(0); expect(alpha(removeBackground(magenta, 12, true), 20, 7)).toBe(255);
   });
   it("the more tolerance, the more goes", () => {
     const fade = paint(30, 30, (x, y) => { const v = 250 - Math.max(0, 14 - Math.max(Math.abs(x - 15), Math.abs(y - 15))) * 12; return [v, v, v, 255]; }), left = (t: number) => removeBackground(fade, t).data.filter((v, i) => i % 4 === 3 && v > 0).length;

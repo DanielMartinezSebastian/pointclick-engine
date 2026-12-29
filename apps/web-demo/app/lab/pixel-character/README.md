@@ -17,10 +17,15 @@ the browser, gives the same result every time, and uses no generative AI. The in
 A picture stands in the lab as a card, so styles, palettes, patterns, added movements and the kit work on it as on a model. What is different:
 
 - It is not lit again, because its light is already painted, and a picture that fills its rectangle gets no outline.
-- **Its background**: a plain one is removed on opening, from the edges in, so what the drawing encloses stays. The switch and the tolerance are in «Imagen». A photo with
+- **Its background**: a plain one is removed on opening, from the edges in, so what the drawing encloses stays, unless
+  it is on a colour made to be cut out (magenta, green…). All of it can be changed in «Imagen». A photo with
   a complicated background has to be cut out somewhere else first: this does not use AI.
 - **Several pictures at once** are the frames of an animation, in the order of their names. An animated GIF, WebP or PNG brings its own, up to 32, in browsers with
   `ImageDecoder`; in the others only the first one is seen.
+- **A sprite sheet** is cut on opening it: each row becomes an animation, to be chosen in «Movimiento», and «Todas las filas» plays them one after another. It finds equal
+  cells, or drawings placed by eye, which are aligned by their feet. If it is wrong, say how many columns and rows there are; the small view shows the cuts. The kit
+  can hold several rows, each one with its own frames.
+- **What already is pixel art is not stretched**: a drawing of up to 94 px comes out pixel for pixel, on the smallest canvas where it fits, without cleaning or line.
 - **Its normals are a guess**: the silhouette swells like a cushion and what is light sticks out. It is enough for the lamps of a game to go around it; «Relieve» says how much.
 - There is one direction: a picture has no back.
 
@@ -62,7 +67,7 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 ## The files
 
 `settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js), `loadModel.ts`, `picture.ts` (pure and
-tested) and `openPicture.ts` for flat pictures, `kit.ts`, and the screen.
+tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `kit.ts`, and the screen.
 
 ```bash
 npx vitest run app/lab/pixel-character                       # in apps/web-demo

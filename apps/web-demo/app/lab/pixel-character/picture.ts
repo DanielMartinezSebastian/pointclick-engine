@@ -7,6 +7,8 @@ const apart = (data: Uint8ClampedArray, i: number, [r, g, b]: Rgb) => Math.sqrt(
 const reach = (tolerance: number) => 2 + tolerance * 1.4;
 /** To call a background plain: this much of the border within this distance of its colour. */
 const PLAIN_SHARE = .97, PLAIN_REACH = 9;
+/** From here on, between its strongest and its weakest channel, a colour is one of those used to be cut out: magenta, green… */
+const VIVID = 170;
 
 function border({ width, height }: Bitmap): number[] {
   const list: number[] = [];
@@ -30,11 +32,14 @@ export function hasPlainBackground(picture: Bitmap): boolean {
   return edge.filter((p) => apart(picture.data, p * 4, colour) <= PLAIN_REACH).length >= edge.length * PLAIN_SHARE;
 }
 
-/** Makes the background see-through, coming in from the edges: what has its colour but is enclosed by the drawing stays. */
-export function removeBackground(picture: Bitmap, tolerance: number): Bitmap {
+/** Whether the background is a colour chosen to be cut out, that the drawing does not have: then it can go from the inside too. */
+export const hasVividBackground = (picture: Bitmap) => { const colour = backgroundColour(picture); return hasPlainBackground(picture) && Math.max(...colour) - Math.min(...colour) >= VIVID; };
+
+/** Makes the background see-through, coming in from the edges: what has its colour but is enclosed by the drawing stays, unless `inside`. */
+export function removeBackground(picture: Bitmap, tolerance: number, inside = false): Bitmap {
   const { width, height } = picture, data = picture.data.slice(), colour = backgroundColour(picture), limit = reach(tolerance), out = new Uint8Array(width * height), stack: number[] = [];
   const visit = (p: number) => { if (!out[p] && (data[p * 4 + 3]! < 128 || apart(data, p * 4, colour) <= limit)) { out[p] = 1; stack.push(p); } };
-  for (const p of border(picture)) visit(p);
+  if (inside) for (let p = 0; p < out.length; p++) visit(p); else for (const p of border(picture)) visit(p);
   while (stack.length) { const p = stack.pop()!, x = p % width; if (x > 0) visit(p - 1); if (x < width - 1) visit(p + 1); if (p >= width) visit(p - width); if (p < width * (height - 1)) visit(p + width); }
   // The last row of the drawing is mixed with the background: it goes too.
   for (let p = 0; p < out.length; p++) { const x = p % width; if (out[p] || (x > 0 && out[p - 1] === 1) || (x < width - 1 && out[p + 1] === 1) || out[p - width] === 1 || out[p + width] === 1) data[p * 4 + 3] = 0; }

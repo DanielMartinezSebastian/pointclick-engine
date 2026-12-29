@@ -1,15 +1,16 @@
 // Opens flat pictures and stands them up as a card, so that everything the lab does to a model works on them too. Nothing leaves the browser.
 import * as THREE from "three";
-import { contentBox, crop, hasPlainBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import { contentBox, crop, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
 import type { Settings } from "./settings";
+import { cutsOf, detectSheet, slice, type Box, type Cutting } from "./spriteSheet";
 
 export const PICTURES = ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "svg"] as const;
 /** The largest side that is kept: one picture, or each one of an animation. */
-const LARGEST = 1024, LARGEST_MOVING = 512, MOST_FRAMES = 32;
+const LARGEST = 1024, LARGEST_SHEET = 4096, LARGEST_MOVING = 512, MOST_FRAMES = 32;
 /** The slopes are smooth: they do not need more. */
 const RELIEF_SIDE = 256;
 
-export type Pictures = { frames: Bitmap[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; plain: boolean };
+export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
 
 const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 export const isPicture = (file: File) => (PICTURES as readonly string[]).includes(extension(file.name)) || (!file.name.includes(".") && file.type.startsWith("image/"));
@@ -44,13 +45,14 @@ async function still(file: File): Promise<HTMLImageElement> {
 /** One picture, or several that are the frames of an animation, in the order of their names. */
 export async function openPictures(files: readonly File[]): Promise<Pictures> {
   const name = files[0]!.name.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "") || "imagen", animated = files.length === 1 ? await moving(files[0]!) : null;
-  if (animated) return { ...animated, name, plain: animated.frames.every(hasPlainBackground) };
+  if (animated) return { ...animated, name, plain: animated.frames.every(hasPlainBackground), vivid: animated.frames.every(hasVividBackground) };
   const ordered = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, MOST_FRAMES), images: HTMLImageElement[] = [];
   for (const file of ordered) images.push(await still(file));
   const width = Math.max(...images.map((i) => i.naturalWidth)), height = Math.max(...images.map((i) => i.naturalHeight)), [w, h] = shrunk(width, height, images.length > 1 ? LARGEST_MOVING : LARGEST), k = w / width;
   // Frames of different sizes share their feet: the middle of the bottom edge.
   const frames = images.map((image) => { const { context } = canvasOf(w, h), iw = image.naturalWidth * k, ih = image.naturalHeight * k; context.drawImage(image, (w - iw) / 2, h - ih, iw, ih); return { width: w, height: h, data: context.getImageData(0, 0, w, h).data }; });
-  return { frames, name: images.length > 1 ? name.replace(/[-_ ]?\d+$/, "") || name : name, fps: 8, size: [width, height], plain: frames.every(hasPlainBackground) };
+  const whole = images.length > 1 ? undefined : bitmap(images[0]!, ...shrunk(width, height, LARGEST_SHEET));
+  return { frames, whole, name: images.length > 1 ? name.replace(/[-_ ]?\d+$/, "") || name : name, fps: 8, size: [width, height], plain: frames.every(hasPlainBackground), vivid: frames.every(hasVividBackground) };
 }
 
 /** Under what is see-through goes the colour beside it: when the card is seen smaller, no dark edge appears. */
@@ -68,17 +70,48 @@ function texture(data: Uint8ClampedArray, width: number, height: number, colour:
   return made;
 }
 
-export type Card = { mesh: THREE.Mesh; tall: number; opaque: boolean; textures: { map: THREE.Texture; normalMap: THREE.Texture }[] };
+type Maps = { map: THREE.Texture; normalMap: THREE.Texture };
+export type Card = {
+  mesh: THREE.Mesh; tall: number; opaque: boolean; /** What the drawing measures, in its own pixels. */ size: [number, number];
+  /** How many frames each animation has. */ clips: Map<string, number>; maps(clip: string, index: number): Maps; dispose(): void;
+};
+type Background = Pick<Settings, "cutout" | "cutoutTolerance" | "cutoutInside">;
 
-/** The pictures as a card standing on the floor, with its longest side of `long`. */
-export function makeCard({ frames }: Pictures, settings: Pick<Settings, "cutout" | "cutoutTolerance" | "relief">, long: number): Card {
-  const cut = settings.cutout ? frames.map((f) => removeBackground(f, settings.cutoutTolerance)) : frames, box = contentBox(cut), ready = cut.map((f) => crop(f, box)), k = long / Math.max(box.width, box.height), tall = box.height * k;
-  const textures = ready.map((f) => {
-    const [w, h] = shrunk(f.width, f.height, RELIEF_SIDE), { canvas, context } = canvasOf(f.width, f.height); context.putImageData(new ImageData(f.data as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0);
-    return { map: texture(bleed(f), f.width, f.height, true), normalMap: texture(relief(bitmap(canvas, w, h), settings.relief).data, w, h, false) };
-  });
-  const opaque = ready.every(isOpaque), geometry = new THREE.PlaneGeometry(box.width * k, tall, 1, 32).translate(0, tall / 2, 0);
-  return { mesh: new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...textures[0]!, alphaTest: opaque ? 0 : .5, roughness: 1, side: THREE.DoubleSide })), tall, opaque, textures };
+const last = new WeakMap<Pictures, { key: string; whole: Bitmap }>();
+/** The picture at its size, without its background if it has to go. */
+export function wholeOf(pictures: Pictures, { cutout, cutoutTolerance, cutoutInside }: Background): Bitmap | null {
+  if (!pictures.whole || !cutout) return pictures.whole ?? null;
+  const key = `${cutoutTolerance} ${cutoutInside}`, before = last.get(pictures); if (before?.key === key) return before.whole;
+  const whole = removeBackground(pictures.whole, cutoutTolerance, cutoutInside); last.set(pictures, { key, whole }); return whole;
+}
+export const detect = (pictures: Pictures, background: Background): Cutting => { const whole = wholeOf(pictures, background); return whole ? detectSheet(whole) : { sheet: "none", columns: 1, rows: 1 }; };
+export function cuts(pictures: Pictures, settings: Background & Cutting): { picture: Bitmap; rows: Box[][] } | null { const picture = settings.sheet === "none" ? null : wholeOf(pictures, settings); return picture && { picture, rows: cutsOf(picture, settings) }; }
+
+/** The animations: those of the rows of a sheet and, if there are several, all of them in a row. */
+function animations(pictures: Pictures, settings: Background & Cutting): Map<string, Bitmap[]> {
+  const sheet = cuts(pictures, settings);
+  if (!sheet?.rows.length) return new Map([["static", settings.cutout ? pictures.frames.map((f) => removeBackground(f, settings.cutoutTolerance, settings.cutoutInside)) : pictures.frames]]);
+  const rows = slice(sheet.picture, sheet.rows); if (rows.length === 1) return new Map([["0:Animación", rows[0]!]]);
+  return new Map([...rows.map((frames, i): [string, Bitmap[]] => [`${i}:Fila ${i + 1}`, frames]), [`${rows.length}:Todas las filas`, rows.flat()]]);
 }
 
-export const disposeCard = ({ textures }: Card) => { for (const { map, normalMap } of textures) { map.dispose(); normalMap.dispose(); } };
+/** The pictures as a card standing on the floor, with its longest side of `long`. */
+export function makeCard(pictures: Pictures, settings: Background & Cutting & Pick<Settings, "relief">, long: number): Card {
+  const all = animations(pictures, settings), box = contentBox([...all.values()].flat());
+  // Of an even width, so that its middle falls between two pixels, like that of the canvas.
+  const [width, height] = shrunk(box.width, box.height, settings.sheet === "none" ? LARGEST : LARGEST_MOVING), even = width + (width % 2), opaque = [...all.values()].every((frames) => frames.every(isOpaque)), across = opaque ? width : even;
+  const k = long / Math.max(across, height), tall = height * k, made = new Map<Bitmap, Maps>();
+  // Each frame is prepared when it is first seen: a sheet can bring hundreds.
+  const maps = (clip: string, index: number): Maps => {
+    const frames = all.get(clip) ?? [...all.values()][0]!, frame = frames[index % frames.length]!, before = made.get(frame); if (before) return before;
+    const cut = crop(frame, box), { canvas, context } = canvasOf(cut.width, cut.height); context.putImageData(new ImageData(cut.data as Uint8ClampedArray<ArrayBuffer>, cut.width, cut.height), 0, 0);
+    const room = canvasOf(across, height); if (width === cut.width && height === cut.height) room.context.putImageData(new ImageData(cut.data as Uint8ClampedArray<ArrayBuffer>, cut.width, cut.height), 0, 0); else room.context.drawImage(canvas, 0, 0, width, height);
+    const ready: Bitmap = { width: across, height, data: room.context.getImageData(0, 0, across, height).data }, [w, h] = shrunk(across, height, RELIEF_SIDE);
+    const both = { map: texture(bleed(ready), across, height, true), normalMap: texture(relief(bitmap(room.canvas, w, h), settings.relief).data, w, h, false) }; made.set(frame, both); return both;
+  };
+  const geometry = new THREE.PlaneGeometry(across * k, tall, 1, 32).translate(0, tall / 2, 0), first = maps([...all.keys()][0]!, 0);
+  return {
+    mesh: new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...first, alphaTest: opaque ? 0 : .5, roughness: 1, side: THREE.DoubleSide })), tall, opaque, size: [across, height],
+    clips: new Map([...all].map(([id, frames]) => [id, frames.length])), maps, dispose() { for (const { map, normalMap } of made.values()) { map.dispose(); normalMap.dispose(); } made.clear(); },
+  };
+}

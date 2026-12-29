@@ -76,6 +76,8 @@
 .patternGrid button[aria-pressed=true] { background: #f1eddb; }
 .patternGrid button:hover:not(:disabled) { outline: 2px solid #227e86; }
 .controls input[type=range] { width: 100%; display: block; margin-top: 10px; }
+.controls input[type=number] { display: block; width: 100%; margin-top: 6px; padding: 7px; color: #233a4d; background: #f7fafb; border: 1px solid #b7c8d3; border-radius: 3px; font: 12px var(--font-geist-sans), sans-serif; }
+.sheetView { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; margin-top: 10px; background: #263d4f; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .controls .check { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
 .check input { width: 14px; height: 14px; flex-shrink: 0; }
