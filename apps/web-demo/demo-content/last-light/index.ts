@@ -1,8 +1,8 @@
-// "The Last Light": a robot falls asleep, a lighthouse goes dark, and a ship is coming. Three rooms, everything as data. What is seen is 320 x 180; the rooms are somewhat
+// "The Last Light": a robot falls asleep, a lighthouse goes dark, and a ship is coming. Three rooms and a close-up, everything as data. What is seen is 320 x 180; the rooms are somewhat
 // bigger, and the camera goes with the robot over them, with the sky, the clouds, the sea and what is close by each at its own pace.
 //
 // Pier: jump the gap, get the oil, open the door -> engine room: the only fuse left is the one of the radio -> lantern room: light it.
-import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneOverlay, type ScenePlane, type SceneSpriteAnimation } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneOverlay, type ScenePlane, type SceneSprite, type SceneSpriteAnimation } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { ROOT } from "./robot";
 import type { TextKey } from "./texts";
@@ -38,13 +38,15 @@ function room(width: number, height: number) {
 }
 export type Room = ReturnType<typeof room>;
 
-export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", START = PIER;
+export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", FUSE_BOX = "fuse-box", START = PIER;
 /** Sounds and the end go to the page as events. */
 export const SOUND = "last-light.sound", END = "last-light.end";
 export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink";
 export const CAPTAIN = "captain";
 
 const say = (key: TextKey, speaker?: string) => act.say(key, speaker), sound = (name: Sound) => act.emit(SOUND, name), robot = (clip: string) => act.animate("player", clip, { wait: true }), pose = (name: string) => act.setFlag("robot.pose", name);
+/** A blow, and what happens when it lands: the arm is at its longest half way through. */
+const punch = (way: "north" | "west", ...lands: Action[]): Action[] => [act.animate("player", `punch-${way}`), act.wait(330), ...lands, act.wait(380)];
 /** Nobody interrupts what goes in between. */
 const scripted = (...actions: Action[]): Action[] => [act.lockInput(true), ...actions, act.lockInput(false)];
 
@@ -53,7 +55,7 @@ type Spot = { id: string; name: TextKey; box: [number, number, number, number]; 
 
 // ── What is drawn ──
 /** What the script measured (`scripts/last-light-art.mjs`). */
-const WHEEL: [number, number, number, number] = [73, 86, 53, 69], ROCKS: [[number, number], [number, number], [number, number]] = [[80, 47], [58, 29], [43, 22]];
+const WHEEL: [number, number, number, number] = [73, 86, 53, 69], ROCKS: [[number, number], [number, number], [number, number]] = [[96, 47], [70, 29], [53, 22]];
 const OUTSIDE = "outside", NIGHT: [number, number] = [448, 252], SEA: [number, number] = [448, 129], LONG = 896;
 /** A piece of furniture, lit like the room: whoever walks behind the row where it stands is covered by it. */
 const thing = ({ on, kit, scale }: Room, id: string, name: string, x: number, y: number, size: [number, number], foot = y, when?: Condition): ScenePlane => ({ id, image: image(name), rect: on(x, y, size), depth: 0, baseZ: kit.floorZ(foot * scale), ...(when ? { when } : {}) });
@@ -71,8 +73,10 @@ const night = ({ rect }: Room, moon: [number, number], horizon: number, clouds: 
 const near = ({ rect, size: [w, h] }: Room, name: string, depth: number): ScenePlane => ({ id: name, image: image(name), rect: rect((w - NIGHT[0]) / 2, (h - NIGHT[1]) / 2, ...NIGHT), depth, receivesLight: false });
 /** The room itself, with its holes. */
 const front = (name: string): ScenePlane => ({ id: "room", image: image(name), depth: 0 });
-/** A ship that rides the waves: it leans with them, and goes a row up and down. `strip` is one of those the script draws. */
-const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number, number]): SceneSpriteAnimation => ({ fps: 4, loop: true, frames: [0, 0, 1, 1, 1, 1, 0, 0].map((down, i) => { const [fx, fy, fw, fh] = on(x, y, size); return { image: image(`ship/${strip}-${i}`), rect: [fx, fy + down * (fh / size[1]), fw, fh] }; }) });
+/** Rocks at `x`, `y`, with the sea breaking at their feet. They go with the swell of the ship, but not at its same pace. */
+const rocks = ({ on }: Room, id: string, n: 0 | 1 | 2, x: number, y: number, fps: number): SceneSprite => ({ id, animation: "breaking", depth: -0.63, animations: { breaking: { fps, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`rocks/${n}-${i}`), rect: on(x, y, ROCKS[n]) })) } } });
+/** A ship that rides the waves: she leans with them, and goes down and up behind the water. `strip` is one of those the script draws. */
+const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number, number]): SceneSpriteAnimation => ({ fps: 4, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`ship/${strip}-${i}`), rect: on(x, y, size) })) });
 /** A hint of shadow under him, without an edge. */
 const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, contactSoftness: 1 };
 /** The mist belongs outside: indoors, only what is seen through the glass has it. */
@@ -88,6 +92,12 @@ const jump = (east: boolean): Action[] => [
   act.walkTo(at(east ? WEST_EDGE : EAST_EDGE, DECK), { straight: true, through: true, pace: 2 }), sound("jump"), act.animate("player", east ? "jump-east" : "jump-west"),
   act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), pose("standing"),
 ];
+/** Each blow leaves it a little further to the left, after a shake. */
+const BARREL_AT: [number, number] = [244, 129], PUSH = 3, barrel: SceneSprite = (() => {
+  const place = (pushed: number) => { const [x, ...rest] = quay.on(...BARREL_AT, [46, 44]); return [x - pushed * PUSH / quay.size[0], ...rest] as [number, number, number, number]; };
+  const still = (pushed: number): SceneSpriteAnimation => ({ loop: true, frames: [{ image: image("barrel/still"), rect: place(pushed) }] }), hit = (pushed: number): SceneSpriteAnimation => ({ fps: 13, next: `pushed-${pushed + 1}`, frames: Array.from({ length: 7 }, (_, i) => ({ image: image(`barrel/hit-${i}`), rect: place(pushed) })) });
+  return { id: "barrel", animation: "pushed-0", baseZ: quay.kit.floorZ(BARREL_AT[1] * quay.scale), animations: { "pushed-0": still(0), "hit-1": hit(0), "pushed-1": still(1), "hit-2": hit(1), "pushed-2": still(2) } };
+})();
 const pier: GameSceneConfig = {
   ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(34, 133),
   ground: { ...quay.floor([[8, 125], [308, 125], [308, 135], [8, 135]]), areas: [
@@ -98,25 +108,28 @@ const pier: GameSceneConfig = {
   lighting: { ambient: { color: "#c3d4f2", intensity: 0.92 }, spriteShadows: SHADOWS, lights: [{ id: "moon", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.55, radius: 34, affects: { scenery: false } }] },
   atmosphere: [HAZE],
   weather: [{ mist: { color: "#9dbccb", density: 0.13, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.3 }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
-  sprites: [{ id: "boat", animation: "afloat", depth: -0.64, animations: { afloat: afloat(quay, "far-west", 203, 93, [30, 28]) } }],
+  sprites: [
+    rocks(quay, "rocks", 0, 152, 98, 4), rocks(quay, "rocks-small", 1, 100, 95, 3),
+    { id: "boat", animation: "afloat", depth: -0.62, animations: { afloat: afloat(quay, "far-west", 203, 94, [38, 29]) } },
+    barrel,
+  ],
   planes: [
     ...night(quay, [62, 34], 105, [22, 48]),
-    { id: "rocks-0", image: image("rocks-0"), rect: quay.on(152, 98, ROCKS[0]), depth: -0.62, group: OUTSIDE, receivesLight: false }, { id: "rocks-1", image: image("rocks-1"), rect: quay.on(100, 95, ROCKS[1]), depth: -0.62, group: OUTSIDE, receivesLight: false },
     front("pier"), near(quay, "near-pier", 0.5),
-    thing(quay, "crate", "crate", 34, 131, [40, 26]), thing(quay, "barrel", "barrel", 240, 129, [30, 40]),
+    thing(quay, "crate", "crate", 34, 131, [40, 26]),
     thing(quay, "oil", "oil", 218, 134, [7, 15], 134, cond.all(cond.flag("oil.fallen"), cond.not(cond.flag("oil.taken")))),
   ],
   onEnter: [branch(cond.not(cond.flag("awake")), ...scripted(
     pose("sitting"), act.wait(1400), say("pier.zzz"), sound("horn"), act.wait(1300), say("pier.wake"), pose("standing"), robot("stand-up"), act.face("east"), act.wait(300), say("pier.ship"), act.face("south"), robot("no"), say("pier.dark"), robot("hop"), say("pier.go"), act.setFlag("awake"),
   ))],
   hotspots: [
-    quay.spot({ id: "barrel", name: "name.barrel", box: [222, 86, 258, 131], foot: 129, stand: [268, 131], facing: "west", when: cond.flag("pier.east"), use: [
+    quay.spot({ id: "barrel", name: "name.barrel", box: [224, 86, 262, 131], foot: 129, stand: [271, 131], facing: "west", when: cond.flag("pier.east"), use: [
       branch(cond.flag("oil.taken"), say("pier.dent")),
-      otherwise(...scripted(say("pier.barrel"), robot("punch-west"), sound("clank"), act.wait(200), robot("punch-west"), sound("clank"), act.setFlag("oil.fallen"), act.wait(500), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
+      otherwise(...scripted(say("pier.barrel"), ...punch("west", sound("clank"), act.animate("barrel", "hit-1")), act.wait(150), ...punch("west", sound("clank"), act.animate("barrel", "hit-2"), act.setFlag("oil.fallen")), act.wait(450), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
     ] }),
     quay.spot({ id: "door", name: "name.door", box: [262, 52, 304, 121], foot: 122, stand: [283, 126], facing: "north", when: cond.flag("pier.east"), use: [
-      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), robot("punch-north"), sound("creak"), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
-      otherwise(...scripted(robot("punch-north"), sound("clank"), act.wait(150), robot("punch-north"), sound("clank"), act.face("south"), robot("no"), say("pier.rusty"))),
+      branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), ...punch("north", sound("creak")), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
+      otherwise(...scripted(...punch("north", sound("clank")), act.wait(150), ...punch("north", sound("clank")), act.face("south"), robot("no"), say("pier.rusty"))),
     ] }),
     quay.spot({ id: "gap-east", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [WEST_EDGE, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
       branch(cond.not(cond.flag("jumped")), ...scripted(say("pier.gap"), ...jump(true), act.setFlag("jumped"), act.face("south"), robot("thumbs-up"), say("pier.jumped"))), otherwise(...scripted(...jump(true))),
@@ -129,10 +142,14 @@ const pier: GameSceneConfig = {
 };
 
 // ── The engine room ──
-const hall = room(384, 216);
+const hall = room(384, 216), detail = room(...FRAME);
+/** Before the fuse box, in the room; and he himself, out of sight, while it is seen from close by. */
+const AT_THE_BOX = hall.at(182, 145), BESIDE = detail.at(160, 170);
 /** The flywheel inside its rim, in pixels of the room. While it is still, one of its frames is the painting itself. */
 const TURNING = [0, 1, 2, 3, 4, 5].map((i) => image(`wheel-${i}`));
 const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id, image: TURNING[0]!, rect: hall.rect(...WHEEL), animation: { frames: TURNING, fps }, when });
+/** The fuse in its place, as small as it is seen from the room. */
+const FUSE_IN: [number, number, number, number] = [209, 98, 11, 4];
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
@@ -141,7 +158,7 @@ const engineRoom: GameSceneConfig = {
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
   atmosphere: [HAZE],
-  overlays: [wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
+  overlays: [{ id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
   planes: [
     // One sky for the door and another one for the window, with its moon.
     ...night(hall, [130, 60], 127, [50, 70]).filter(({ id }) => id !== "clouds-near"), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
@@ -153,20 +170,50 @@ const engineRoom: GameSceneConfig = {
     hall.spot({ id: "stool", name: "name.stool", box: [250, 128, 280, 157], foot: 156, stand: [244, 156], facing: "east", use: [otherwise(say("room.stool"))] }),
     hall.spot({ id: "generator", name: "name.generator", box: [58, 58, 162, 138], foot: 139, stand: [118, 145], facing: "north", use: [
       branch(cond.flag("power"), act.face("south"), say("room.running")),
-      branch(cond.flag("fused"), ...scripted(robot("punch-north"), sound("clank"), act.setFlag("wheel.turns"), sound("cough"), act.wait(900), act.setFlag("wheel.turns", false), act.face("south"), say("room.cough"), act.face("north"), robot("punch-north"), sound("clank"), act.wait(120), robot("punch-north"), sound("clank"),
-        act.setFlag("power"), sound("motor"), act.wait(700), act.face("south"), robot("hop"), say("room.purr"))),
-      otherwise(...scripted(robot("punch-north"), sound("clank"), act.setFlag("wheel.turns"), act.wait(700), act.setFlag("wheel.turns", false), act.face("south"), robot("no"), say("room.dead"))),
+      branch(cond.flag("fused"), ...scripted(...punch("north", sound("clank"), act.setFlag("wheel.turns"), sound("cough")), act.wait(520), act.setFlag("wheel.turns", false), act.face("south"), say("room.cough"), act.face("north"), ...punch("north", sound("clank")), act.wait(120), ...punch("north", sound("clank"), act.setFlag("power"), sound("motor")), act.wait(400),
+        act.face("south"), robot("hop"), say("room.purr"))),
+      otherwise(...scripted(...punch("north", sound("clank"), act.setFlag("wheel.turns")), act.wait(320), act.setFlag("wheel.turns", false), act.face("south"), robot("no"), say("room.dead"))),
     ] }),
     hall.spot({ id: "fusebox", name: "name.fusebox", box: [166, 60, 202, 100], foot: 140, stand: [182, 145], facing: "north", use: [
-      branch(cond.flag("fused"), say("room.fused")),
-      branch(cond.hasItem("fuse"), ...scripted(robot("punch-north"), act.removeItem("fuse"), act.setFlag("fused"), sound("zap"), act.wait(300), act.face("south"), robot("thumbs-up"), say("room.fits"))),
-      otherwise(...scripted(act.wait(300), act.setFlag("fuse.needed"), act.face("south"), robot("no"), say("room.fuse"))),
+      otherwise(...scripted(act.wait(200), act.changeScene(FUSE_BOX, BESIDE, { transition: "fade", ms: 280 }))),
     ] }),
     hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
     hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [292, 147], facing: "north", use: [
       branch(cond.flag("power"), ...scripted(act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
     hall.spot({ id: "outside", name: "name.outside", box: [2, 36, 54, 142], foot: 143, stand: [24, 146], facing: "south", use: [otherwise(say("room.outside"))] }),
+  ],
+};
+
+// ── The fuse box, from close by ──
+/** Where the fuse goes, between its two clips, and its size. */
+const CLIPS: [number, number] = [153, 77], FUSE: [number, number] = [56, 18];
+const fuseAt = (up: number, aside = 0): SceneSpriteAnimation["frames"][number] => ({ image: image("fuse-close"), rect: detail.rect(CLIPS[0] - FUSE[0] / 2 + aside, CLIPS[1] - FUSE[1] / 2 - up, ...FUSE) });
+const back = (...more: Action[]): Action[] => [act.changeScene(ENGINE_ROOM, AT_THE_BOX, { transition: "fade", ms: 280 }), ...more];
+/** Something that is used from where one looks: nobody walks to it. */
+const seen = (id: string, name: TextKey, [x0, y0, x1, y1]: Spot["box"], use: Branch[]): GameSceneHotspot => ({ id, label: name, ...detail.kit.boxOver(x0, y0, x1, y1, 170), verbs: { use } });
+const fuseBox: GameSceneConfig = {
+  ...detail.base, camera: undefined, id: FUSE_BOX, label: "scene.fuse-box", background: image("fuse-box"), playerSpawn: BESIDE,
+  ground: detail.floor([[20, 160], [300, 160], [300, 178], [20, 178]]),
+  lighting: { ambient: { color: "#a9c0dc", intensity: 0.86 }, lights: [{ id: "spark", kind: "point", position: detail.light(...CLIPS, 170), color: "#d8f0ff", intensity: 1.6, radius: 9, when: cond.flag("fuse.spark") }] },
+  sprites: [
+    { id: "fuse", animation: "out", animations: { out: { frames: [] }, in: { fps: 14, next: "placed", frames: [fuseAt(46, 6), fuseAt(34, 5), fuseAt(24, 3), fuseAt(15, 2), fuseAt(8, 1), fuseAt(3), fuseAt(-2), fuseAt(-1), fuseAt(0)] }, placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.not(cond.flag("fused")) },
+    { id: "fuse-placed", animation: "placed", animations: { placed: { loop: true, frames: [fuseAt(0)] } }, when: cond.flag("fused") },
+    // The front of the clips, that holds it.
+    { id: "clips", animation: "still", animations: { still: { loop: true, frames: [{ image: image("fuse-clips"), rect: detail.rect(112, 80, 82, 9) }] } } },
+  ],
+  onEnter: [
+    branch(cond.flag("fused"), act.wait(300), say("room.fused")), branch(cond.hasItem("fuse"), act.wait(300), say("box.here")),
+    otherwise(act.wait(300), act.setFlag("fuse.needed"), say("room.fuse")),
+  ],
+  hotspots: [
+    seen("clips", "name.clips", [108, 38, 198, 128], [
+      branch(cond.flag("fused"), say("room.fused")),
+      branch(cond.hasItem("fuse"), ...scripted(act.removeItem("fuse"), act.animate("fuse", "in", { wait: true }), sound("click"), act.wait(120), act.setFlag("fused"), sound("zap"), act.setFlag("fuse.spark"), act.wait(90), act.setFlag("fuse.spark", false), act.wait(90), act.setFlag("fuse.spark"), act.wait(60), act.setFlag("fuse.spark", false), act.wait(500), say("room.fits"),
+        ...back(act.wait(400), act.face("south"), robot("thumbs-up")))),
+      otherwise(say("room.fuse")),
+    ]),
+    seen("back", "name.back", [0, 0, 320, 180], [otherwise(...scripted(...back()))]),
   ],
 };
 /** One conversation that can begin at three points. */
@@ -191,7 +238,7 @@ function from(start: string): typeof CAPTAIN_NODES {
 const captain = ["call", "again", "only"].map((start) => dialogue.define(`captain.${start}`, start, ...from(start)));
 
 // ── The lantern room ──
-const top = room(352, 198), SHIP: [number, number] = [86, 81], SHIP_AT: [number, number] = [272, 100], SHIP_DEPTH = -0.5, TURN = 9, AWAY = 44;
+const top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, AWAY = 44;
 const eastwards = afloat(top, "near-east", ...SHIP_AT, SHIP);
 /** On seeing the light she comes about, and then goes out to sea. */
 const turning: SceneSpriteAnimation = { fps: 2.5, loop: false, next: "east", frames: Array.from({ length: TURN }, (_, i) => ({ image: image(`ship/near-turn-${i}`), rect: top.on(...SHIP_AT, SHIP) })) };
@@ -207,10 +254,11 @@ const lanternRoom: GameSceneConfig = {
   ] },
   atmosphere: [HAZE],
   sprites: [
+    rocks(top, "rocks", 0, 30, 101, 4), rocks(top, "rocks-small", 2, 96, 98, 3),
     { id: "ship", animation: "afloat", depth: SHIP_DEPTH, animations: { afloat: afloat(top, "near-west", ...SHIP_AT, SHIP), turning, east: eastwards, leaving }, when: cond.not(cond.flag("ship.gone")) },
   ],
   planes: [
-    ...night(top, [36, 32], 85, [14, 26]), { id: "rocks", image: image("rocks-0"), rect: top.on(30, 101, ROCKS[0]), depth: -0.62, group: OUTSIDE, receivesLight: false }, { id: "rocks-small", image: image("rocks-2"), rect: top.on(96, 98, ROCKS[2]), depth: -0.62, group: OUTSIDE, receivesLight: false },
+    ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
   ],
   onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), act.walkTo(top.at(112, 156)), act.face("north"), act.wait(300), say("top.enter")))],
@@ -228,8 +276,10 @@ const lanternRoom: GameSceneConfig = {
 };
 
 const item = (id: string): GameItemConfig => ({ id, name: `name.${id}`, spriteUrl: image(`${id}-item`), interactionRules: {}, defaultRule: { outcome: "return" } });
-export const LAST_LIGHT: GameContent = { scenes: [pier, engineRoom, lanternRoom], items: [item("oil"), item("fuse")], dialogues: captain };
-export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, [LANTERN_ROOM]: top };
+export const LAST_LIGHT: GameContent = { scenes: [pier, engineRoom, fuseBox, lanternRoom], items: [item("oil"), item("fuse")], dialogues: captain };
+export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, [FUSE_BOX]: detail, [LANTERN_ROOM]: top };
+/** Seen from close by, he is not in the picture: what he says is read at the bottom. */
+export const CLOSE_UPS: Record<string, [number, number]> = { [FUSE_BOX]: [160, 172] };
 /** Where the voice that is not the robot's comes from, in pixels of its room. */
 export const VOICES: Record<string, [number, number]> = { [CAPTAIN]: [283, 72] };
 /** The middle of the lens, from which the beam comes out, and the lamp of the ship when she says thank you. */

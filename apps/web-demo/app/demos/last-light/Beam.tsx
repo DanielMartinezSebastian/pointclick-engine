@@ -3,13 +3,19 @@
 // it: the glare, its rays, the streak across the picture and the reflections inside the lens. It is worked out for each pixel of the game, on a canvas of 320 x 180.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
+import { AdditiveBlending, Mesh, PlaneGeometry, type MeshBasicMaterial, type Object3D, ShaderMaterial, Vector2 } from "three";
 import { getPauseState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
 import { LANTERN_ROOM, LENS } from "../../../demo-content/last-light";
 import { onScreen } from "./screen";
 
 /** Seconds per turn. Each beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
 const TURN = 13, ORDER = 15000, /** How long the lamp takes to reach its full light. */ WARM_UP = 1.6;
+
+/** What is out at sea and gets the light as a beam goes by, and which way the beam goes when it is seen over it: across the picture, and towards
+ * whoever looks. */
+const LIT = [["scene-sprite:ship", 0.98, 0.2], ["scene-sprite:rocks", -0.98, 0.2], ["scene-sprite:rocks-small", -0.95, 0.31]] as const;
+/** Few steps, as with everything that is drawn here. */
+const STEPS = 6;
 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uLens, uSize;
@@ -87,12 +93,21 @@ function Light({ still }: { still: boolean }) {
     }),
   }), []);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
-  useFrame(({ gl }, delta) => {
+  const lit = useRef(new Map<string, Object3D>());
+  useEffect(() => { const all = lit.current; return () => { for (const one of all.values()) ((one as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); all.clear(); }; }, []);
+  useFrame(({ gl, scene }, delta) => {
     if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
     const { uniforms } = mesh.current!.material as ShaderMaterial, t = time.current;
     gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uLens!.value.set(...onScreen(LENS));
     // It starts across the picture, and comes round.
     uniforms.uAngle!.value = still ? 0.12 : 0.25 + (t / TURN) * Math.PI * 2; uniforms.uTime!.value = still ? 0 : t; uniforms.uPower!.value = Math.min(1, t / WARM_UP) ** 2 * (still ? 0.75 : 1);
+    const angle = uniforms.uAngle!.value as number;
+    for (const [name, across, towards] of LIT) {
+      let one = lit.current.get(name); if (!one?.parent) { one = scene.getObjectByName(name); if (!one) continue; lit.current.set(name, one); }
+      // Two beams, one on each side: whichever points closer to it.
+      const facing = Math.abs(Math.cos(angle) * across + Math.sin(angle) * towards), near = Math.min(1, Math.max(0, (facing - 0.66) / 0.3)), sign = still ? 0 : Math.round(near * near * (3 - 2 * near) * STEPS) / STEPS * (uniforms.uPower!.value as number);
+      ((one as Mesh).material as MeshBasicMaterial).color.setRGB(1 + sign * 1.9, 1 + sign * 1.6, 1 + sign);
+    }
   });
   return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={ORDER} frustumCulled={false} raycast={() => null} />;
 }

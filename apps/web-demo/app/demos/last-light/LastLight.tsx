@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, resetGameState, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, loadImagePacks, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { END, FRAME, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
+import { CLOSE_UPS, END, FRAME, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
@@ -87,15 +87,17 @@ export default function LastLight() {
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
   const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [over_, setPointed] = useState<string | null>(null), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null);
-  const voice = speaker ? VOICES[speaker] : undefined;
+  const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
+  // From close by, he is not in the picture.
+  useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
   // Held upright, the whole height would leave a sliver of the room.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle } = usePixelStage({
     grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright ? UPRIGHT_ZOOM : 1, wheel: true,
-    follow: () => { const [x, y] = feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
+    follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
-      if (line) { const [x, y] = voice ? onScreen(voice) : (([fx, fy]) => [fx, fy - HEAD])(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
+      if (line) { const [x, y] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => [fx, fy - HEAD])(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
       // The names go with the room, and the lamp of the ship with the ship.
       if (names || over_) { const at = corner(); setOrigin((o) => (o[0] === at[0] && o[1] === at[1] ? o : at)); }
       if (lamp.current) { const [x, y] = onScreen(SIGNAL.at, SIGNAL.depth); lamp.current.style.left = `${x * CELL}px`; lamp.current.style.top = `${y * CELL}px`; }

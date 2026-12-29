@@ -23,6 +23,7 @@ const TEXTS = {
   "room.dead": ["El generador no arranca. No le llega corriente del cuadro.", "The generator won't start. Nothing's coming from the fuse box."],
   "room.fuse": ["Falta el fusible. Sin fusible no hay luz.", "The fuse is gone. No fuse, no light."],
   "room.fits": ["Encaja. Gracias, radio.", "It fits. Thank you, radio."],
+  "box.here": ["Aquí va el fusible.", "This is where the fuse goes."],
   "room.fused": ["El fusible está en su sitio.", "The fuse is where it should be."],
   "room.cough": ["Tose. Hay que insistir.", "It coughed. It needs convincing."],
   "room.purr": ["¡Ronronea!", "It's purring!"],
@@ -61,10 +62,10 @@ const TEXTS = {
   "top.awake": ["Buen viaje, capitana. Esta noche no me duermo.", "Safe journey, captain. I won't fall asleep tonight."],
   // Names of what can be touched
   "name.crate": ["Caja", "Crate"], "name.gap": ["Saltar el hueco", "Jump the gap"], "name.boat": ["Barco", "Ship"], "name.barrel": ["Barril", "Barrel"], "name.door": ["Puerta del faro", "Lighthouse door"],
-  "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
+  "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.clips": ["Portafusibles", "Fuse holder"], "name.back": ["Volver", "Back"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
   "name.hatch": ["Escalera", "Stairs"], "name.lens": ["Lente", "Lens"], "name.lever": ["Palanca", "Lever"], "name.window": ["Mar", "Sea"],
   "name.oil": ["Aceitera", "Oil can"], "name.fuse": ["Fusible", "Fuse"],
-  "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.lantern-room": ["La linterna", "The lantern room"],
+  "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.fuse-box": ["El cuadro de fusibles", "The fuse box"], "scene.lantern-room": ["La linterna", "The lantern room"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TextKey = keyof typeof TEXTS;
