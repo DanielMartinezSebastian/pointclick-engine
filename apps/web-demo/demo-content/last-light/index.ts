@@ -73,23 +73,25 @@ const near = ({ rect, size: [w, h] }: Room, name: string, depth: number): SceneP
 const front = (name: string): ScenePlane => ({ id: "room", image: image(name), depth: 0 });
 /** A ship that rides the waves: it leans with them, and goes a row up and down. `strip` is one of those the script draws. */
 const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number, number]): SceneSpriteAnimation => ({ fps: 4, loop: true, frames: [0, 0, 1, 1, 1, 1, 0, 0].map((down, i) => { const [fx, fy, fw, fh] = on(x, y, size); return { image: image(`ship/${strip}-${i}`), rect: [fx, fy + down * (fh / size[1]), fw, fh] }; }) });
+/** The mist belongs outside: indoors, only what is seen through the glass has it. */
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
 // ── The pier ──
 const quay = room(384, 216), { at } = quay, HALL_DOOR = room(384, 216).at(24, 146), TOP_STAIRS = room(352, 198).at(92, 152);
-const DECK = 131, WEST_EDGE = 122, EAST_EDGE = 200, RUN_UP = 60;
+/** Where the planks are whole under both feet: they splinter some way before the gap. */
+const DECK = 131, WEST_EDGE = 112, EAST_EDGE = 213, RUN_UP = 54;
 /** He takes a run, jumps, and lands on the other side. */
 const jump = (east: boolean): Action[] => [
   act.walkTo(at(east ? WEST_EDGE - RUN_UP : EAST_EDGE + RUN_UP, DECK), { through: true }), act.face(east ? "east" : "west"), act.wait(250), pose("running"),
   act.walkTo(at(east ? WEST_EDGE : EAST_EDGE, DECK), { straight: true, through: true, pace: 2 }), sound("jump"), act.animate("player", east ? "jump-east" : "jump-west"),
-  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 1.6 }), act.setFlag("pier.east", east), pose("standing"),
+  act.walkTo(at(east ? EAST_EDGE : WEST_EDGE, DECK), { straight: true, through: true, pace: 2 }), act.setFlag("pier.east", east), pose("standing"),
 ];
 const pier: GameSceneConfig = {
   ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(34, 133),
-  ground: { ...quay.floor([[4, 125], [312, 125], [312, 138], [4, 138]]), areas: [
-    { id: "gap", outline: quay.area(128, 120, 194, 142), blocked: true },
+  ground: { ...quay.floor([[8, 125], [308, 125], [308, 135], [8, 135]]), areas: [
+    { id: "gap", outline: quay.area(WEST_EDGE + 2, 118, EAST_EDGE - 2, 142), blocked: true },
     // Each side on its own: a click on the other one leaves him at the edge instead of nowhere.
-    { id: "east", outline: quay.area(192, 120, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 120, 130, 142), blocked: true, when: cond.flag("pier.east") },
+    { id: "east", outline: quay.area(EAST_EDGE - 2, 118, 316, 142), blocked: true, when: cond.not(cond.flag("pier.east")) }, { id: "west", outline: quay.area(0, 118, WEST_EDGE + 2, 142), blocked: true, when: cond.flag("pier.east") },
   ] },
   lighting: { ambient: { color: "#c3d4f2", intensity: 0.92 }, spriteShadows: { strength: 0.5, contact: 0.6 }, lights: [{ id: "moon", kind: "point", position: quay.light(50, 24, 150), color: "#bcd2ff", intensity: 0.55, radius: 34, affects: { scenery: false } }] },
   atmosphere: [HAZE],
@@ -108,16 +110,16 @@ const pier: GameSceneConfig = {
   hotspots: [
     quay.spot({ id: "barrel", name: "name.barrel", box: [222, 86, 258, 131], foot: 129, stand: [268, 131], facing: "west", when: cond.flag("pier.east"), use: [
       branch(cond.flag("oil.taken"), say("pier.dent")),
-      otherwise(...scripted(say("pier.barrel"), robot("punch-west"), sound("clank"), act.wait(200), robot("punch-west"), sound("clank"), act.setFlag("oil.fallen"), act.wait(500), act.walkTo(at(219, 136)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
+      otherwise(...scripted(say("pier.barrel"), robot("punch-west"), sound("clank"), act.wait(200), robot("punch-west"), sound("clank"), act.setFlag("oil.fallen"), act.wait(500), act.walkTo(at(222, 134)), act.setFlag("oil.taken"), act.giveItem("oil"), sound("click"), robot("thumbs-up"), say("pier.oil"))),
     ] }),
     quay.spot({ id: "door", name: "name.door", box: [262, 52, 304, 121], foot: 122, stand: [283, 126], facing: "north", when: cond.flag("pier.east"), use: [
       branch(cond.hasItem("oil"), ...scripted(say("pier.oiled"), act.removeItem("oil"), sound("click"), robot("yes"), act.face("north"), robot("punch-north"), sound("creak"), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 }))),
       otherwise(...scripted(robot("punch-north"), sound("clank"), act.wait(150), robot("punch-north"), sound("clank"), act.face("south"), robot("no"), say("pier.rusty"))),
     ] }),
-    quay.spot({ id: "gap-east", name: "name.gap", box: [128, 100, 194, 146], foot: 138, stand: [WEST_EDGE, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
+    quay.spot({ id: "gap-east", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [WEST_EDGE, DECK], facing: "east", when: cond.not(cond.flag("pier.east")), use: [
       branch(cond.not(cond.flag("jumped")), ...scripted(say("pier.gap"), ...jump(true), act.setFlag("jumped"), act.face("south"), robot("thumbs-up"), say("pier.jumped"))), otherwise(...scripted(...jump(true))),
     ] }),
-    quay.spot({ id: "gap-west", name: "name.gap", box: [128, 100, 194, 146], foot: 138, stand: [EAST_EDGE, DECK], facing: "west", when: cond.flag("pier.east"), use: [otherwise(...scripted(...jump(false)))] }),
+    quay.spot({ id: "gap-west", name: "name.gap", box: [124, 100, 202, 146], foot: 138, stand: [EAST_EDGE, DECK], facing: "west", when: cond.flag("pier.east"), use: [otherwise(...scripted(...jump(false)))] }),
     quay.spot({ id: "crate", name: "name.crate", box: [12, 102, 56, 132], foot: 131, stand: [64, 131], facing: "west", when: cond.not(cond.flag("pier.east")), use: [otherwise(say("pier.crate"))] }),
     // From wherever he is: it is only looking.
     { id: "boat", label: "name.boat", ...quay.kit.boxOver(188 * quay.scale, 64 * quay.scale, 220 * quay.scale, 94 * quay.scale, 122 * quay.scale), verbs: { use: [otherwise(act.face("north"), say("pier.boat"))] } },
@@ -136,7 +138,7 @@ const engineRoom: GameSceneConfig = {
     { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.7, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
-  atmosphere: [HAZE], weather: [{ mist: { color: "#a9bfc6", density: 0.1, scale: 1.6, height: 0.3 }, wind: 0.08 }],
+  atmosphere: [HAZE],
   overlays: [wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
   planes: [
     // One sky for the door and another one for the window, with its moon.
@@ -201,7 +203,7 @@ const lanternRoom: GameSceneConfig = {
     { id: "lens", kind: "point", position: top.light(161, 78, 150), color: "#ffe2a0", intensity: 0.6, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
     { id: "flicker", kind: "point", position: top.light(161, 78, 150), color: "#ffcf80", intensity: 0.6, radius: 10, when: cond.all(cond.flag("lens.trying"), cond.not(lit)) },
   ] },
-  atmosphere: [HAZE], weather: [{ mist: { color: "#9dbccb", density: 0.12, scale: 1.7, height: 0.5 }, wind: -0.12 }],
+  atmosphere: [HAZE],
   sprites: [
     { id: "ship", animation: "afloat", depth: SHIP_DEPTH, animations: { afloat: afloat(top, "near-west", ...SHIP_AT, SHIP), turning, east: eastwards, leaving }, when: cond.not(cond.flag("ship.gone")) },
   ],

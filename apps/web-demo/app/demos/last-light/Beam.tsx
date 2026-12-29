@@ -39,8 +39,9 @@ vec3 ghost(vec2 p, vec2 at, float radius, vec3 tint) {
 }
 
 vec3 glare(vec2 p, float across, float towards) {
-  float g = smoothstep(0.62, 0.99, towards); if (g <= 0.0) return vec3(0.0);
-  vec2 source = uLens + vec2(across * 95.0, 0.0), d = p - source, middle = vec2(uSize.x * 0.5, uSize.y * 0.62); float r = length(d), a = atan(d.y, d.x);
+  // Only when it is almost straight ahead, and right on the lamp: it does not travel across the room before it dazzles.
+  float g = smoothstep(0.86, 0.995, towards); if (g <= 0.0) return vec3(0.0);
+  vec2 source = uLens + vec2(across * 24.0, 0.0), d = p - source, middle = vec2(uSize.x * 0.5, uSize.y * 0.62); float r = length(d), a = atan(d.y, d.x);
   vec3 c = WHITE * (exp(-r / 7.0) * 1.5 + exp(-r / 22.0) * 0.55) + WARM * exp(-r / 85.0) * 0.26;
   // The rays of the diaphragm, uneven, and the long streak of a film camera.
   float ray = pow(abs(cos(a * 3.0 + 0.35)), 60.0) * 0.8 + pow(abs(cos(a * 7.0 + 1.1)), 90.0) * 0.35;
