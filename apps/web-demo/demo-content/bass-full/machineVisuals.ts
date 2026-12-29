@@ -67,8 +67,9 @@ export const CONVEYOR_SPRITES: SceneSprite[] = [
 ];
 export const FACTORY_LOADER_SPRITE = stage("loader-load", "loader_load", "play", is(LOADER_PHASE, 3), { feet: 160 });
 
-// STEVE_SPY_LOGIC: el ascensor bajo tapa a Foster salvo que pise la franja de delante (y >= 184).
-const LOW = { feet: 183 };
+// STEVE_SPY_LOGIC: el ascensor bajo tapa a Foster salvo que pise la franja de delante. En el juego es la fila 184; aquí se anda sin rejilla, y la franja
+// empieza en la 180.
+const LOW = { feet: 179 };
 const EYE_CLIPS = [["play", "open"], ["blink", "blink"], ["shoot", "shoot"]] as const;
 export const FURNACE_SPRITES: SceneSprite[] = [
   stage("lights1", "lights1", "idle", undefined, { loop: true }), stage("furnace", "furnace", "idle", undefined, { loop: true }),

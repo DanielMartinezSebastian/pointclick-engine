@@ -57,11 +57,24 @@ const CYCLE = 80;
 
 /** Quien habla sin andar tiene un personaje invisible que solo sitúa el texto. */
 export const speakerId = (id: string, block: Pick<SkyBlock, "statics">) => (block.statics[id] ? `voice:${id}` : id);
+/**
+ * Los guiones del juego visten y colocan a Foster para la sala nueva justo antes de cambiar, cuando la pantalla ya no se repinta. Aquí la sala
+ * que se deja sigue a la vista: su aspecto cambia después, y el sitio es el de la llegada.
+ */
+function leaving(list: Record<string, unknown>[]): Record<string, unknown>[] {
+  const cut = list.findIndex((a) => a.changeScene !== undefined);
+  if (cut < 0) return list;
+  const before = list.slice(0, cut), dressed = before.filter((a) => a.addFlag === "foster.set"), rest = before.filter((a) => !dressed.includes(a));
+  // Entre colocarlo y el corte no hay nada que se vea.
+  const placed = rest.findLastIndex((a) => a.placePlayer !== undefined), arrives = placed >= 0 && rest.slice(placed + 1).every((a) => "setFlag" in a || "lockInput" in a || "wait" in a);
+  const scene = arrives ? { ...list[cut]!, spawnPosition: rest[placed]!.placePlayer } : list[cut]!;
+  return [...(arrives ? rest.filter((_, i) => i !== placed) : rest), scene, ...dressed, ...list.slice(cut + 1)];
+}
 /** Acciones generadas → acciones del motor: posiciones a mundo y salas por su id. \`here\` es la sala donde se compilaron. */
 export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics" | "texts">, self?: Self): Action[] {
-  const all = list as Record<string, unknown>[];
+  const all = leaving(list as Record<string, unknown>[]);
   /** La acción que de verdad sigue a la `i`, saltando lo que no se ve: marcas, llamadas, bloqueos y esperas. */
-  const following = (i: number) => all.slice(i + 1).find((next) => !("setFlag" in next || "call" in next || "lockInput" in next || "wait" in next));
+  const following = (i: number) => all.slice(i + 1).find((next) => !("setFlag" in next || "call" in next || "lockInput" in next || "wait" in next || "addFlag" in next));
   return all.map((a, i): Action => {
     const place = (p: unknown): GameVec3 => at(...(p as Px));
     const screen = (s: unknown) => (s === undefined ? undefined : s === "here" ? here : sceneId(s as number));
@@ -159,7 +172,9 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
 
   const spritesOf = (key: string): SceneSprite[] => Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
     const frames = c.frames.map(([image, x, y, w, h]) => ({ image: `${ROOT}/${image}`, rect: [Number(x) / 320, Number(y) / 192, Number(w) / 320, Number(h) / 192] as [number, number, number, number] }));
-    const base = c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };
+    // Los personajes con dibujos propios se ordenan por donde pisan, como cualquiera (Screen::spriteEngine).
+    const feet = c.layer === "front" && name !== "foster" && block.npcs[name] ? Math.max(...c.frames.map(([, , y, , h]) => Number(y) + Number(h))) : null;
+    const base = feet !== null ? { baseZ: kit.floorZ(feet * 6) } : c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };
     const one = (suffix: string, list: typeof frames, loop: boolean): SceneSprite => ({ id: `${name}:${pose}${suffix}`, animation: "play", when: cond.flag(`p.${name}`, { equals: `${pose}${suffix}` }), ...base, animations: { play: { fps: c.fps ?? FPS, loop, frames: list } } });
     return frames.length > 1 && !c.loop ? [one("", frames, false), one("$", frames.slice(-1), false)] : [one("", frames, Boolean(c.loop)), ...(c.loop ? [] : [one("$", frames, false)])];
   }));

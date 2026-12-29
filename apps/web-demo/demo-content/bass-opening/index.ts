@@ -206,7 +206,8 @@ const s1 = roomScene("s1", {
   npcs: ledgeGuard(),
   hotspots: [
     hot("s1", "fire_notice2", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
-    hot("s1", "r1_door", { exit: "left", look: [otherwise(...say(4144))], use: [branch(cond.flag("door.open"), act.lockInput(true), act.walkTo(at(40, 112), { through: true }), ...goTo(S0_HIGH, [288, 88], [248, 88]), act.lockInput(false)), otherwise(...REOPEN_LEDGE_DOOR)] }),
+    // Se abre desde este lado: el (40, 112) de cruzarla queda ya detrás de la hoja (guion 4144).
+    hot("s1", "r1_door", { exit: "left", approach: [72, 120, "west"], look: [otherwise(...say(4144))], use: [branch(cond.flag("door.open"), act.lockInput(true), act.walkTo(at(40, 112), { through: true }), ...goTo(S0_HIGH, [288, 88], [248, 88]), act.lockInput(false)), otherwise(...REOPEN_LEDGE_DOOR)] }),
     hot("s1", "ss_sign", { look: [otherwise(...say(4179, 4180))], use: [otherwise(...say(4181, 4182))] }),
   ],
 });
