@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Curtains of rain at their distance, behind or in front of planes and characters, and drops that land (`precipitation.layers` and `splashes`).
 - `/advanced`: `getLivingTime`, the clock of what drifts and flows, to go with it.
 - Scene sprites have a name in the Three.js scene (`scene-sprite:<id>`), for effects of your own on them.
 - `CharacterClip.foot`: how many pixels of the image are below the feet, in pixel art. Characters drawn from above stand on their shadow.

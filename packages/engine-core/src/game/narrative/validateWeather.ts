@@ -4,7 +4,7 @@ import { scanCondition } from "./validateScan";
 import { report, type ValidationCtx } from "./validateTypes";
 
 const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
-const PRECIPITATION_KINDS = ["rain", "snow", "ash"];
+const PRECIPITATION_KINDS = ["rain", "snow", "ash"], SPLASH_KINDS = ["splash", "ripple"];
 
 /**
  * `weather` of a scene (ADR-0023): valid colours, amounts in [0, 1], wind in [-1, 1], angle of the beams in [-60, 60] and well-formed conditions. As
@@ -46,6 +46,20 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       unit(w.precipitation.intensity, "precipitation.intensity");
       positive(w.precipitation.speed, "precipitation.speed");
       if (w.precipitation.color !== undefined) color(w.precipitation.color, "precipitation.color");
+      const amount = (value: unknown, path: string) => { if (value !== undefined && (!isNum(value) || value < 0)) bad(path, "amount must be a number >= 0"); };
+      const place = ({ depth, baseZ }: { depth?: unknown; baseZ?: unknown }, path: string, needed: boolean) => {
+        if ((needed || depth !== undefined) && (!isNum(depth) || depth <= -1)) bad(`${path}.depth`, "depth must be a number > -1");
+        if (baseZ !== undefined && !isNum(baseZ)) bad(`${path}.baseZ`, "baseZ must be a number");
+      };
+      (w.precipitation.layers ?? []).forEach((layer, i) => { const path = `precipitation.layers[${i}]`; place(layer, path, true); amount(layer.amount, `${path}.amount`); });
+      (w.precipitation.splashes ?? []).forEach((splash, i) => {
+        const path = `precipitation.splashes[${i}]`;
+        if (!Array.isArray(splash.area) || splash.area.length < 3 || splash.area.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every(isNum))) bad(`${path}.area`, "area needs 3 or more [x, y] points");
+        if (splash.kind !== undefined && !SPLASH_KINDS.includes(splash.kind)) bad(`${path}.kind`, `kind must be one of ${SPLASH_KINDS.join(", ")}`);
+        place(splash, path, false); amount(splash.amount, `${path}.amount`);
+        if (splash.strength !== undefined) unit(splash.strength, `${path}.strength`);
+        if (splash.color !== undefined) color(splash.color, `${path}.color`);
+      });
     }
     if (w.shafts) {
       color(w.shafts.color, "shafts.color");

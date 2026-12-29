@@ -15,6 +15,7 @@ import {
 import { useEffect, useFrame } from "../game";
 import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
+import { weatherNow } from "./PrecipitationLayers";
 import { WEATHER_FRAGMENT, WEATHER_VERTEX } from "./weatherShader";
 
 /** Seconds the weather takes to blend into another entry (time constant of the smoothing). */
@@ -69,11 +70,11 @@ function WeatherQuad({ quality }: { quality: LightingQuality }) {
     const quad = mesh.current;
     if (!quad) return;
     const current = state.current;
-    const target = weatherState(activeWeather(entries, getConditionContext()));
+    const entry = activeWeather(entries, getConditionContext()), target = weatherState(entry);
     // On changing scene the weather does not blend from the previous one: it appears as it is.
     if (current.entries !== entries) { current.entries = entries; current.now = target; }
     else current.now = blendWeather(current.now, target, 1 - Math.exp(-Math.max(0, delta) / WEATHER_FADE_S));
-    const w = current.now;
+    const w = weatherNow.get().now = current.now;
     quad.visible = hasWeather(w);
     if (!quad.visible) return;
 
@@ -90,7 +91,8 @@ function WeatherQuad({ quality }: { quality: LightingQuality }) {
     u.uLayers!.value = detail.layers;
     asColor(scratch, w.mistColor); set("uMist", [scratch.r, scratch.g, scratch.b, w.mist]);
     set("uMistParams", [w.mistScale, w.mistHeight, 0]);
-    set("uPrecip", [w.rain, w.snow, w.ash]);
+    // Among the planes, it is painted there (`PrecipitationLayers`).
+    set("uPrecip", entry?.precipitation?.layers?.length ? [0, 0, 0] : [w.rain, w.snow, w.ash]);
     u.uPrecipSpeed!.value = w.precipSpeed;
     asColor(u.uPrecipColor!.value as Color, w.precipColor);
     asColor(scratch, w.shaftColor); set("uShafts", [scratch.r, scratch.g, scratch.b, w.shafts]);

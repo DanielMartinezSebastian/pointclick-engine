@@ -9,6 +9,7 @@ import { PackedTextureLoader } from "./imagePacks";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { BLUR_QUALITY, fullscreenBlurUv } from "../lighting/cameraEffects";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
+import { PrecipitationLayers } from "../lighting/PrecipitationLayers";
 import { createLightingMaterial, syncLightCount } from "../lighting/lightingMaterial";
 import { useShadowCount } from "../lighting/planeShadows";
 import { useBackgroundLighting } from "../lighting/useBackgroundLighting";
@@ -182,6 +183,7 @@ export function SceneBackgroundPlane({
         lightingQuality={lightingQuality}
       />
       <SceneSpriteMeshes width={width} height={height} />
+      <PrecipitationLayers width={width} height={height} quality={lightingQuality} />
     </mesh>
   );
 }

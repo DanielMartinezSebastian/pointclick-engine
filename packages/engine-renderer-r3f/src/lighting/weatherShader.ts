@@ -9,6 +9,53 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
+const HASH = /* glsl */ `
+float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`;
+
+/** Drops and flakes, as they are seen from near (`depth` 0) to far (1). `layer` tells one curtain from another. */
+const FALLING = /* glsl */ `
+// Rain: columns of cells sheared by the wind; each cell can hold a falling stroke.
+float rainLayer(vec2 uv, float depth, float layer, float amount) {
+  float cols = mix(46.0, 110.0, depth);
+  float rows = mix(5.0, 10.0, depth);
+  float slant = 0.08 + uWind * 0.45;
+  vec2 p = vec2(uv.x * uAspect + uv.y * slant, uv.y);
+  p.x += layer * 13.7;
+  float cx = floor(p.x * cols);
+  float fx = fract(p.x * cols);
+  float speed = mix(2.6, 1.7, depth) * uPrecipSpeed;
+  float yy = p.y * rows + uTime * speed * (0.85 + 0.3 * hash11(cx + layer * 7.0)) + hash11(cx * 1.7) * 20.0;
+  float cy = floor(yy);
+  float fy = fract(yy);
+  float present = step(hash21(vec2(cx, cy + layer * 31.0)), amount * mix(0.34, 0.2, depth));
+  float offset = (hash21(vec2(cx + 5.0, cy)) - 0.5) * 0.4;
+  float w = mix(0.1, 0.07, depth);
+  float across = 1.0 - smoothstep(w * 0.5, w, abs(fx - 0.5 - offset));
+  float along = smoothstep(0.0, 0.08, fy) * (1.0 - smoothstep(0.55, 0.9, fy));
+  return present * across * along * mix(0.5, 0.28, depth);
+}
+
+// Snow and ash: specks on a grid that fall, drift with the wind and sway.
+float flakeLayer(vec2 uv, float depth, float layer, float amount, float cells, float fall, float sway, float radius) {
+  float n = cells * mix(1.0, 1.9, depth);
+  vec2 p = vec2(uv.x * uAspect, uv.y) * n;
+  p.y += uTime * fall * mix(1.0, 0.65, depth) * uPrecipSpeed * n * 0.05;
+  p.x -= uTime * uWind * 0.9 * mix(1.0, 0.6, depth) * n * 0.04;
+  p += vec2(layer * 19.3, layer * 7.9);
+  vec2 id = floor(p);
+  vec2 f = fract(p);
+  float r = hash21(id);
+  // Small cells (flakes of some 9 px at 1080p in the near layer): few of them taken, for the same density.
+  float present = step(hash21(id + 11.0), amount * 0.32);
+  float phase = r * 6.2831 + uTime * (0.6 + r);
+  vec2 centre = vec2(0.5) + (vec2(hash21(id + 3.0), hash21(id + 7.0)) - 0.5) * 0.45
+              + vec2(sin(phase) * sway, cos(phase * 0.7) * sway * 0.4);
+  float rad = radius * (0.55 + 0.9 * hash21(id + 5.0)) * mix(1.0, 0.7, depth);
+  float d = length(f - centre);
+  return present * (1.0 - smoothstep(rad * 0.45, rad, d)) * mix(0.95, 0.55, depth);
+}`;
+
 export const WEATHER_FRAGMENT = /* glsl */ `
 varying vec2 vUv;
 uniform float uTime;
@@ -26,8 +73,7 @@ uniform float uShaftAngle; // radians
 uniform vec4 uLightning;   // rgb, brightness (strength included)
 uniform vec4 uGloom;       // rgb, opacity
 
-float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${HASH}
 
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -62,48 +108,7 @@ float mistField(vec2 uv) {
   return body * mask;
 }
 
-// Rain: columns of cells sheared by the wind; each cell can hold a falling stroke.
-float rainLayer(vec2 uv, float layer, float amount) {
-  float depth = layer / max(1.0, float(uLayers) - 1.0);       // 0 near, 1 far
-  float cols = mix(46.0, 110.0, depth);
-  float rows = mix(5.0, 10.0, depth);
-  float slant = 0.08 + uWind * 0.45;
-  vec2 p = vec2(uv.x * uAspect + uv.y * slant, uv.y);
-  p.x += layer * 13.7;
-  float cx = floor(p.x * cols);
-  float fx = fract(p.x * cols);
-  float speed = mix(2.6, 1.7, depth) * uPrecipSpeed;
-  float yy = p.y * rows + uTime * speed * (0.85 + 0.3 * hash11(cx + layer * 7.0)) + hash11(cx * 1.7) * 20.0;
-  float cy = floor(yy);
-  float fy = fract(yy);
-  float present = step(hash21(vec2(cx, cy + layer * 31.0)), amount * mix(0.34, 0.2, depth));
-  float offset = (hash21(vec2(cx + 5.0, cy)) - 0.5) * 0.4;
-  float w = mix(0.1, 0.07, depth);
-  float across = 1.0 - smoothstep(w * 0.5, w, abs(fx - 0.5 - offset));
-  float along = smoothstep(0.0, 0.08, fy) * (1.0 - smoothstep(0.55, 0.9, fy));
-  return present * across * along * mix(0.5, 0.28, depth);
-}
-
-// Snow and ash: specks on a grid that fall, drift with the wind and sway.
-float flakeLayer(vec2 uv, float layer, float amount, float cells, float fall, float sway, float radius) {
-  float depth = layer / max(1.0, float(uLayers) - 1.0);
-  float n = cells * mix(1.0, 1.9, depth);
-  vec2 p = vec2(uv.x * uAspect, uv.y) * n;
-  p.y += uTime * fall * mix(1.0, 0.65, depth) * uPrecipSpeed * n * 0.05;
-  p.x -= uTime * uWind * 0.9 * mix(1.0, 0.6, depth) * n * 0.04;
-  p += vec2(layer * 19.3, layer * 7.9);
-  vec2 id = floor(p);
-  vec2 f = fract(p);
-  float r = hash21(id);
-  // Small cells (flakes of some 9 px at 1080p in the near layer): few of them taken, for the same density.
-  float present = step(hash21(id + 11.0), amount * 0.32);
-  float phase = r * 6.2831 + uTime * (0.6 + r);
-  vec2 centre = vec2(0.5) + (vec2(hash21(id + 3.0), hash21(id + 7.0)) - 0.5) * 0.45
-              + vec2(sin(phase) * sway, cos(phase * 0.7) * sway * 0.4);
-  float rad = radius * (0.55 + 0.9 * hash21(id + 5.0)) * mix(1.0, 0.7, depth);
-  float d = length(f - centre);
-  return present * (1.0 - smoothstep(rad * 0.45, rad, d)) * mix(0.95, 0.55, depth);
-}
+${FALLING}
 
 // Beams: slanted bands that start at the top, with a slow flicker.
 float shaftField(vec2 uv) {
@@ -136,10 +141,10 @@ void main() {
   float precipA = 0.0;
   for (int i = 0; i < 3; i++) {
     if (i >= uLayers) break;
-    float layer = float(uLayers - 1 - i);
-    if (uPrecip.x > 0.002) precipA += rainLayer(uv, layer, uPrecip.x);
-    if (uPrecip.y > 0.002) precipA += flakeLayer(uv, layer, uPrecip.y, 26.0, 1.0, 0.28, 0.13);
-    if (uPrecip.z > 0.002) precipA += flakeLayer(uv, layer, uPrecip.z, 20.0, 0.55, 0.4, 0.11);
+    float layer = float(uLayers - 1 - i), depth = layer / max(1.0, float(uLayers) - 1.0);
+    if (uPrecip.x > 0.002) precipA += rainLayer(uv, depth, layer, uPrecip.x);
+    if (uPrecip.y > 0.002) precipA += flakeLayer(uv, depth, layer, uPrecip.y, 26.0, 1.0, 0.28, 0.13);
+    if (uPrecip.z > 0.002) precipA += flakeLayer(uv, depth, layer, uPrecip.z, 20.0, 0.55, 0.4, 0.11);
   }
   precipA = clamp(precipA, 0.0, 0.85);
   rgb = rgb * (1.0 - precipA) + uPrecipColor * precipA;
@@ -151,6 +156,65 @@ void main() {
   alpha = clamp(alpha, 0.0, 1.0);
 
   gl_FragColor = vec4(rgb, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+/** One curtain on its own, at the distance `uSheet`, that stays in the scene when the camera moves. */
+export const PRECIPITATION_FRAGMENT = /* glsl */ `
+varying vec2 vUv;
+uniform float uTime, uAspect, uWind, uPrecipSpeed, uSheet, uSeed;
+uniform vec3 uPrecip;      // rain, snow, ash
+uniform vec3 uPrecipColor;
+uniform vec2 uShift;       // of the camera, in screens
+${HASH}
+${FALLING}
+void main() {
+  vec2 uv = vUv + uShift; float a = 0.0;
+  if (uPrecip.x > 0.002) a += rainLayer(uv, uSheet, uSeed, uPrecip.x);
+  if (uPrecip.y > 0.002) a += flakeLayer(uv, uSheet, uSeed, uPrecip.y, 26.0, 1.0, 0.28, 0.13);
+  if (uPrecip.z > 0.002) a += flakeLayer(uv, uSheet, uSeed, uPrecip.z, 20.0, 0.55, 0.4, 0.11);
+  a = clamp(a, 0.0, 0.85); gl_FragColor = vec4(uPrecipColor * a, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+/** Each drop that lands is a small square of the frame, 9 x 5 pixels, with its feet on the point where it hits. Most of the time it is folded and draws nothing. */
+export const SPLASH_VERTEX = /* glsl */ `
+attribute vec2 aPlace;
+attribute float aSeed;
+uniform float uTime, uAmount;
+uniform vec2 uPixel, uShift;
+varying vec2 vCell;
+varying float vAge;
+float hash11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void main() {
+  // Lasts 0.32 s; in each turn of its clock, it falls or not.
+  float turn = uTime / 0.32 + aSeed * 37.0, slot = floor(turn); vAge = fract(turn); vCell = uv * vec2(9.0, 5.0);
+  bool lands = hash11(aSeed * 91.7 + mod(slot, 977.0) * 0.137) < uAmount * 0.55;
+  gl_Position = lands ? projectionMatrix * modelViewMatrix * vec4(aPlace + uShift + position.xy * vec2(9.0, 5.0) * uPixel + vec2(0.0, uPixel.y), 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+
+/** On hard ground, a drop that breaks into two that jump apart; on water, a ring that opens and thins out. In four drawings, like a sprite. */
+export const SPLASH_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform float uRipple, uStrength;
+varying vec2 vCell;
+varying float vAge;
+void main() {
+  vec2 c = floor(vCell) - vec2(4.0, 1.0); float f = floor(vAge * 4.0), side = abs(c.x), a = 0.0;
+  if (uRipple < 0.5) {
+    if (f < 0.5) a = side < 0.5 && c.y >= 0.0 && c.y < 1.5 ? 1.0 : 0.0;
+    else if (f < 1.5) a = (side == 1.0 && c.y == 1.0) || (side < 0.5 && c.y == 0.0) ? 0.9 : 0.0;
+    else if (f < 2.5) a = side == 2.0 && c.y == 2.0 ? 0.7 : side == 1.0 && c.y == 0.0 ? 0.4 : 0.0;
+    else a = side == 3.0 && c.y == 1.0 ? 0.4 : 0.0;
+  } else {
+    if (f < 0.5) a = side < 0.5 && c.y == 0.0 ? 1.0 : 0.0;
+    else if (f < 1.5) a = side < 1.5 && c.y == 0.0 && side > 0.5 ? 0.85 : 0.0;
+    else if (f < 2.5) a = (side < 1.5 && abs(c.y) == 1.0) || (side == 2.0 && c.y == 0.0) ? 0.6 : 0.0;
+    else a = (side < 2.5 && abs(c.y) == 1.0) || ((side == 3.0 || side == 4.0) && c.y == 0.0) ? 0.3 : 0.0;
+  }
+  if (a <= 0.0) discard; a *= uStrength; gl_FragColor = vec4(uColor * a, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

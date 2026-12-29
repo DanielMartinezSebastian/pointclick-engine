@@ -65,6 +65,28 @@ export const planes: ScenePlane[] = [
 
 [The last light](/demos/last-light) is built this way.
 
+## Rain among the planes
+
+`weather` paints haze, rain, snow or ash over the whole picture. With `layers`, what falls does it at a distance, like the planes: behind the rocks, or in front of the
+characters and behind what is closest to the camera. Indoors, a curtain with a negative `depth` is only seen through the holes of the room. `splashes` are the areas where
+the drops land: `splash` on hard ground, `ripple` on water. Their outlines go from 0 to 1, from the top left corner of the background.
+
+```ts
+import type { SceneWeather } from "@pointclick-engine/engine-core";
+
+export const weather: SceneWeather[] = [{
+  wind: -0.3,
+  precipitation: {
+    kind: "rain", intensity: 0.4,
+    layers: [{ depth: -0.8 }, { depth: 0.2, amount: 0.7 }],
+    splashes: [
+      { area: [[0, 0.7], [1, 0.7], [1, 0.8], [0, 0.8]] },
+      { kind: "ripple", area: [[0, 0.8], [1, 0.8], [1, 1], [0, 1]], depth: -0.3 },
+    ],
+  },
+}];
+```
+
 ## Old screens
 
 `engine-ui` has a CRT monitor, a television, a video tape, a film projector and a tired laptop, over the whole game and its menus:

@@ -1,5 +1,6 @@
 import type { Condition } from "../narrative/conditions";
 import type { HexColor } from "./light";
+import type { PlaneMask } from "./planes";
 
 /** Animated screen fog: banks of haze that drift with the wind (not `SceneFog`, which goes by distance). */
 export interface WeatherMist {
@@ -24,6 +25,44 @@ export interface WeatherPrecipitation {
   speed?: number;
   /** Colour of the precipitation. By default, that of each kind. */
   color?: HexColor;
+  /**
+   * Curtains among the planes of the scene, instead of a single one over everything: some behind the characters, others in front of them and behind
+   * what is closest to the camera. Without it, it falls over the whole picture.
+   */
+  layers?: PrecipitationLayer[];
+  /** Where it lands: areas in which the drops are seen to hit. */
+  splashes?: PrecipitationSplash[];
+}
+
+/** A curtain of rain, snow or ash at a distance (`WeatherPrecipitation.layers`). */
+export interface PrecipitationLayer {
+  /**
+   * Like that of a plane (`ScenePlane.depth`): below 0 it falls behind what is closer than that, with thinner and slower drops; at 0, over the room
+   * and behind the characters; above 0, in front of them and behind the planes that are closer. It moves with the camera like the planes do.
+   */
+  depth: number;
+  /** World z of a line of the floor: it falls among the characters, in front of those further back. */
+  baseZ?: number;
+  /** >= 0. Multiplies `intensity` in this curtain. 1 by default. */
+  amount?: number;
+}
+
+/** An area where drops land (`WeatherPrecipitation.splashes`). */
+export interface PrecipitationSplash {
+  /** Outline (>= 3 points) in the frame of the background, normalised, with the origin at the top left. */
+  area: PlaneMask;
+  /** `splash`: on hard ground, drops that jump. `ripple`: on water, rings that open. `splash` by default. */
+  kind?: "splash" | "ripple";
+  /** >= 0. Multiplies `intensity` in this area. 1 by default. */
+  amount?: number;
+  /** In [0, 1]: how visible they are. 0.6 by default. */
+  strength?: number;
+  /** By default, that of the precipitation. */
+  color?: HexColor;
+  /** Distance of the ground they fall on, like that of a plane: they move with it. 0 by default, the room. */
+  depth?: number;
+  /** World z of a line of the floor: they are painted over whoever is further back. Without it, under every character. */
+  baseZ?: number;
 }
 
 /** Beams of light that cross the screen diagonally (sun through clouds, street lamps in the haze). */
