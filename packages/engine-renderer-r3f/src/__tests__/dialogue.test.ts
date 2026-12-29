@@ -46,6 +46,9 @@ describe("navigateChoices", () => {
     expect(navigateChoices("ArrowDown", 0, 3)).toEqual({ kind: "focus", position: 1 });
   });
   test("Inicio y Fin", () => {
+    expect(navigateChoices("s", 0, 3)).toEqual({ kind: "focus", position: 1 });
+    expect(navigateChoices("W", 0, 3)).toEqual({ kind: "focus", position: 2 });
+    expect(navigateChoices("e", 1, 3)).toEqual({ kind: "choose", position: 1 });
     expect(navigateChoices("Home", 2, 4)).toEqual({ kind: "focus", position: 0 });
     expect(navigateChoices("End", 0, 4)).toEqual({ kind: "focus", position: 3 });
   });

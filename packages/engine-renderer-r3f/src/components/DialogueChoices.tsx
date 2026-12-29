@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { hasKeyboard, useEffect, useGameScope } from "../game";
+import { useRef } from "react";
+import { useEffect } from "../game";
 
-import { navigateChoices } from "../hooks/dialogueLogic";
+import { useChoiceKeys } from "../hooks/useChoiceKeys";
 
 export interface DialogueChoicesProps {
   choices: Array<{ index: number; text: string }>;
@@ -12,37 +12,17 @@ export interface DialogueChoicesProps {
 
 /**
  * Lista de opciones por defecto: HTML sin estilos de la demo, `role="listbox"`.
- * Flechas mueven la seleccion, Enter/Espacio eligen, 1-9 eligen directamente.
- * Escucha el teclado en `window` porque con el dialogo activo la entrada del juego esta
- * bloqueada y el foco puede haber quedado en el canvas.
+ * El teclado es el de `useChoiceKeys`.
  */
 export function DialogueChoices({ choices, onChoose }: DialogueChoicesProps) {
-  const [active, setActive] = useState(0);
+  const [current, setActive] = useChoiceKeys(choices, onChoose);
   const listRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ choices, active, onChoose });
-  latest.current = { choices, active, onChoose };
 
   useEffect(() => {
     listRef.current?.focus();
   }, []);
 
-  const scope = useGameScope();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !hasKeyboard(scope)) return;
-      const { choices: list, active: cur, onChoose: choose } = latest.current;
-      const action = navigateChoices(e.key, cur, list.length);
-      if (action.kind === "none") return;
-      e.preventDefault();
-      if (action.kind === "focus") setActive(action.position);
-      else if (!e.repeat) choose(list[action.position]!.index);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [scope]);
-
   if (choices.length === 0) return null;
-  const current = Math.min(active, choices.length - 1);
 
   return (
     <div

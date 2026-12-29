@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject }
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { read, type Words } from "../../../demo-content/queen/words";
 import { wrapBitmapText } from "@pointclick-engine/engine-core/advanced";
+import { useChoiceKeys } from "@pointclick-engine/engine-renderer-r3f";
 import { GameText, ROW, useFont } from "./GameText";
 import own from "./queen.module.css";
 
@@ -57,10 +58,10 @@ export function Command({ text, color }: { text: string; color: string }) {
 }
 
 /** Las respuestas ocupan también la línea de la orden, como en el original, y se reparten el alto. La señalada se enciende con el color de Joe. */
-export function Answers({ options, words, ink, onAnswer }: { options: Option[]; words: Words | null; ink: { answer: string; pointed: string }; onAnswer: (index: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null), said = options.map(({ text }) => read(words, text.split("*")[0]!)), letter = useLetter(ref, said), [pointed, setPointed] = useState(-1);
+export function Answers({ options, words, ink, enabled, onAnswer }: { options: Option[]; words: Words | null; ink: { answer: string; pointed: string }; /** Con un menú delante, el teclado es suyo. */ enabled: boolean; onAnswer: (index: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null), said = options.map(({ text }) => read(words, text.split("*")[0]!)), letter = useLetter(ref, said), [pointed, setPointed] = useChoiceKeys(options, onAnswer, { enabled });
   return (
-    <div ref={ref} className={own.answers} onPointerLeave={() => setPointed(-1)}>
+    <div ref={ref} className={own.answers}>
       <ul data-testid="queen-answers" style={letter?.style}>
         {options.map(({ index }, i) => <li key={index}><button type="button" aria-label={said[i]} onPointerEnter={() => setPointed(i)} onPointerDown={() => setPointed(i)} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setPointed(i); }} onClick={() => onAnswer(index)}>{letter && <GameText text={said[i]!} color={i === pointed ? ink.pointed : ink.answer} max={letter.columns} left />}</button></li>)}
       </ul>

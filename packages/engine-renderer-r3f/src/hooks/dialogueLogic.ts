@@ -44,16 +44,18 @@ const NONE: ChoiceKeyAction = { kind: "none" };
 
 /**
  * Navegacion por teclado de la lista de opciones. `current` y el resultado son posiciones
- * en la lista visible (no el `index` original de la opcion). Flechas con vuelta, Inicio/Fin,
- * Enter/Espacio eligen la actual, 1-9 eligen esa posicion si existe.
+ * en la lista visible (no el `index` original de la opcion). Flechas o W/S con vuelta,
+ * Inicio/Fin, Enter/Espacio/E eligen la actual, 1-9 eligen esa posicion si existe.
  */
 export function navigateChoices(key: string, current: number, count: number): ChoiceKeyAction {
   if (count <= 0) return NONE;
   const cur = Math.min(Math.max(current, 0), count - 1);
-  switch (key) {
+  switch (key.length === 1 ? key.toLowerCase() : key) {
+    case "s":
     case "ArrowDown":
     case "ArrowRight":
       return { kind: "focus", position: (cur + 1) % count };
+    case "w":
     case "ArrowUp":
     case "ArrowLeft":
       return { kind: "focus", position: (cur - 1 + count) % count };
@@ -61,6 +63,7 @@ export function navigateChoices(key: string, current: number, count: number): Ch
       return { kind: "focus", position: 0 };
     case "End":
       return { kind: "focus", position: count - 1 };
+    case "e":
     case "Enter":
     case " ":
       return { kind: "choose", position: cur };

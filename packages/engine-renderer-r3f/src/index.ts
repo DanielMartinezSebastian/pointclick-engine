@@ -17,6 +17,7 @@ export { createSpeechVoice, useSpokenLine, voiceFiles } from "./speech/spokenLin
 export { useActionClip } from "./sprite/useActionClip";
 export { BitmapText } from "./components/BitmapText";
 export { LYING_PHONE, TOUCH_SCREEN, useFullscreen, useMediaQuery, useGameSettings, usePreferences, webLanguages } from "./hooks/useScreen";
+export { useChoiceKeys } from "./hooks/useChoiceKeys";
 export { GameProvider } from "./game";
 export { useGamepad } from "./adapters/useGamepad";
 export { useTextScale } from "./speech/textScale";

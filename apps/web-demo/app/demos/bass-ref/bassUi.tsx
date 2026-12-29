@@ -10,9 +10,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { act, evaluateCondition, getGameRuntime, getDialogueState, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, evaluateCondition, getGameRuntime, getDialogueState, useDialogueStore, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA, characterHeightAt, getConditionContext, sceneProjection } from "@pointclick-engine/engine-core/advanced";
-import { aimAtScene, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type TouchAim, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
+import { aimAtScene, useChoiceKeys, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type TouchAim, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { DROP_HIT_SCALE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";
 import actors from "../../../demo-content/bass-ref/actors.json";
@@ -343,6 +343,7 @@ function NativeImage({ src, x, y, w, h }: { src: string; x: number; y: number; w
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const locked = useInputLockStore((s) => s.inputLocked);
   const paused = usePauseStore((s) => s.paused);
+  const choosing = useDialogueStore((s) => s.choices.length > 0);
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { speech, pointer, menuOpen, menuScroll, held, view, touch, magnifier, textScale: ts } = useUi();
@@ -422,7 +423,8 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
       {pointer && labelImage && !locked && (
         <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
-      {pointer && !touch && !locked && !paused && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
+      {/* Eligiendo qué decir también hay puntero, aunque el guion tenga el control. */}
+      {pointer && !touch && (!locked || choosing) && !paused && <NativeImage src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
       {/* Lupa: la mira del juego donde apunta el dedo. */}
       {pointer && touch && magnifier && <NativeImage src={CURSORS.cross.src} x={pointer[0] - 11} y={pointer[1] - 11} w={22} h={22} />}
     </div>
@@ -461,19 +463,21 @@ export function BassChoices({ choices, onChoose, rules = [] }: DialogueChoicesPr
       return row;
     });
   }, [font, choices, lineWidth, ts, phrases]);
-  const hovered = pointer ? rows.find((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : undefined;
+  const paused = usePauseStore((s) => s.paused), [active, setActive] = useChoiceKeys(choices, onChoose, { enabled: !paused });
+  // Manda lo último que se ha movido: el ratón, al llegar a otra frase, o el teclado.
+  const hovered = pointer ? rows.findIndex((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : -1;
+  useEffect(() => { if (hovered >= 0) setActive(hovered); }, [hovered, setActive]);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 4, pointerEvents: "none" }}>
-      {rows.map((row) => (
+      {rows.map((row, i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={row.index}
           alt={row.text}
           role="button"
-          tabIndex={0}
-          src={row === hovered ? row.lit : row.normal}
+          aria-current={i === active}
+          src={i === active ? row.lit : row.normal}
           onClick={() => onChoose(row.index)}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onChoose(row.index); } }}
           style={{ ...pixelated, pointerEvents: "auto", left: pct(viewX, W), top: pct(viewY + row.y, H), width: pct(lineWidth * ts, W), height: pct(row.height, H) }}
         />
       ))}

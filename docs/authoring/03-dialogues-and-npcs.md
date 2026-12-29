@@ -158,3 +158,12 @@ function resolveDemoScene(id: string): GameScene | null {
 Eventos: `dialogue:started`, `dialogue:nodeEntered`, `dialogue:choiceMade`, `dialogue:ended`.
 
 El renderer pinta las opciones con `DialogueChoices` (flechas, Enter/Espacio y teclas 1-9) y la línea en el bocadillo del `speaker`. Sustitúyelo con la prop `dialogueChoices` de `GameViewport`; `useDialogue()` da `{ active, speaker, choices, choose, advance, end }` para una UI propia. Mientras hay conversación la entrada del jugador queda bloqueada.
+
+## Pintar las opciones a tu manera, con teclado
+
+Con `dialogueChoices` propio, `useChoiceKeys` pone el teclado: flechas o W y S cambian la señalada; Enter, Espacio o E la eligen, y 1-9 eligen directamente.
+
+```tsx
+const [active, setActive] = useChoiceKeys(choices, onChoose, { enabled: !menuOpen });
+// choices[active] es la señalada; con el ratón, onPointerEnter={() => setActive(i)}
+```
