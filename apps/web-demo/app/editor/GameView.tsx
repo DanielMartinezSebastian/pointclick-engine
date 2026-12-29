@@ -20,7 +20,7 @@ import { flashlightHeld } from "../../adventure-content/flashlight";
 import { adventureCharacter, type CharacterSurface } from "../../adventure-content/lighting";
 import { ADVENTURE_RUNTIME_CONFIG, ADVENTURE_VIEWPORT_OPTIONS, registerAdventureDictionaries } from "../adventure/adventureRuntime";
 
-/** La linterna del editor: encendida con el botón de la barra, no con el estado de la partida. */
+/** The editor's flashlight: switched on with the button of the bar, not with the state of the game. */
 const TORCH_FLAG = "editor.flashlight";
 const TORCH = cond.flag(TORCH_FLAG);
 
@@ -28,20 +28,20 @@ type Props = {
   scene: GameSceneConfig;
   flags: Record<string, boolean>;
   quality: LightingQuality;
-  /** Los ajustes de la linterna (layout/game.json), sin su condición. */
+  /** The settings of the flashlight (layout/game.json), without its condition. */
   playerLight: Omit<PlayerLight, "when">;
   surface: CharacterSurface;
   torch: boolean;
   /**
-   * Modo Jugar (21.12): la aventura entera con esta escena tal como está en el editor, con textos, verbos, diálogos
-   * e ítems. Sin guardar partida. Al salir, la vista vuelve a crearse.
+   * Play mode: the whole adventure with this scene just as it is in the editor, with texts, verbs, dialogues and items. Without saving. On leaving,
+   * the view is created again.
    */
   play?: boolean;
 };
 
 const torchLight = (light: Props["playerLight"]): PlayerLight => ({ ...structuredClone(light), when: TORCH });
 
-/** Lo que se ve cambia con el documento sin recrear el juego: escena, ítems, flags, linterna y superficie. */
+/** What is seen changes with the document without creating the game again: scene, items, flags, flashlight and surface. */
 function Live({ runtime, scene, flags, quality, playerLight, surface, torch, play = false }: Props & { runtime: GameRuntime }) {
   const controller = useGameViewportController(play
     ? { runtime, initialSceneId: scene.id, getPhrase: ADVENTURE_VIEWPORT_OPTIONS.getPhrase }
@@ -53,7 +53,7 @@ function Live({ runtime, scene, flags, quality, playerLight, surface, torch, pla
   useEffect(() => {
     useWorldStateStore.getState().setAll({ flags: { ...flags, [TORCH_FLAG]: torch }, visitedSceneIds: [] });
   }, [flags, torch]);
-  // La luz del jugador es un objeto del runtime que el renderer lee cada frame: se cambia en su sitio.
+  // The player's light is an object of the runtime that the renderer reads on every frame: it is changed in place.
   useEffect(() => {
     const light = runtime.getPlayerLight();
     if (!light) return;
@@ -69,8 +69,8 @@ function Live({ runtime, scene, flags, quality, playerLight, surface, torch, pla
 }
 
 /**
- * La vista de juego del editor (21.08): la escena editada pintada por el motor, con su luz, planos, sombras y la
- * linterna, como en `/adventure`. El juego no recibe clics: encima van los marcadores (`Markers`).
+ * The game view of the editor: the edited scene painted by the engine, with its light, planes, shadows and the flashlight, as in `/adventure`. The
+ * game takes no clicks: the markers go on top (`Markers`).
  */
 export function GameView(props: Props) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
@@ -82,7 +82,7 @@ export function GameView(props: Props) {
     const created = props.play
       ? (registerAdventureDictionaries(), createGameRuntime({
         ...ADVENTURE_RUNTIME_CONFIG,
-        // Todas las escenas para poder salir por las puertas; esta, tal como está en el editor. Sin almacenamiento.
+        // Every scene, to be able to go out through the doors; this one, just as it is in the editor. Without storage.
         scenes: (ADVENTURE_RUNTIME_CONFIG.scenes ?? []).map((s) => (s.id === sceneId ? props.scene : s)),
         storage: undefined, validate: false, playerLight: torchLight(props.playerLight),
       }))
@@ -90,10 +90,10 @@ export function GameView(props: Props) {
     useSceneStore.getState().setScene(sceneId, toRuntimeScene(props.scene));
     queueMicrotask(() => { if (active) setRuntime(created); });
     return () => { active = false; created.dispose(); resetGameState(); };
-    // El juego solo se recrea al cambiar de escena; los cambios del documento los aplica `Live`.
+    // The game is only created again on changing scene; `Live` applies the changes of the document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneId, props.play]);
-  // Su propio Suspense: el canvas se suspende al cargar (física, texturas) y, sin él, la suspensión llegaría al
-  // del editor, que lo ocultaría y lo volvería a montar sobre el mismo <canvas>: el contexto WebGL se pierde.
+  // A Suspense of its own: the canvas suspends while loading (physics, textures) and, without it, the suspension would reach that of the editor,
+  // which would hide it and mount it again on the same <canvas>: the WebGL context is lost.
   return runtime ? <Suspense fallback={null}><Live key={props.play ? "play" : "edit"} {...props} runtime={runtime} /></Suspense> : null;
 }

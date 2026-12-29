@@ -1,26 +1,26 @@
-// Los monitores antiguos en que se puede ver un juego: el dibujo de fondo y dónde tiene la pantalla.
-// Vienen de `docs/design/renderer-presentation-layouts` (`layouts.json`), que mide las pantallas en píxeles del dibujo.
+// The old monitors a game can be seen on: the drawing behind it, and where its screen is. They come from `docs/design/renderer-presentation-layouts`
+// (`layouts.json`), which measures the screens in pixels of the drawing.
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 
-/** Lo que mide un dibujo, si no dice otra cosa. */
+/** What a drawing measures, unless it says otherwise. */
 export const SCENE: [number, number] = [1672, 941];
-/** Lo que se ve de carcasa a los lados y por arriba y abajo de la pantalla: el resto de la habitación asoma si cabe. */
+/** How much of the case shows at the sides, above and below the screen: the rest of the room peeps in if it fits. */
 const BEZEL = { x: 60, y: 55 }, WINDOW: [string, string] = ["100vw", "100dvh"];
 
 export type GameTheme = "bass" | "queen";
 interface Drawing {
   image: string;
-  /** Lo que mide el dibujo. */
+  /** What the drawing measures. */
   size?: [number, number];
-  /** [x, y, ancho, alto] de la pantalla, en píxeles del dibujo. */
+  /** [x, y, width, height] of the screen, in pixels of the drawing. */
   screen: [number, number, number, number];
 }
 export interface Monitor extends Drawing {
-  /** El mismo ambiente con más habitación a los lados, para ventanas donde el otro no llega. */
+  /** The same setting with more room at the sides, for windows the other one does not fill. */
   wide?: Drawing;
-  /** Pixel art: se amplía sin suavizar. */
+  /** Pixel art: it is scaled up without smoothing. */
   pixel?: boolean;
-  /** El juego en que se inspira; se puede usar con cualquiera. */
+  /** The game it takes after; it can be used with any. */
   theme?: GameTheme;
   names: Record<string, string>;
 }
@@ -38,7 +38,7 @@ export const MONITORS = {
   "queen-cockpit-real": { image: at("queen-cockpit-real"), size: [1531, 941], screen: [294, 100, 942, 693], theme: "queen", names: { es: "Cabina del aviador", en: "Pilot's cockpit", fr: "Cockpit du pilote", de: "Pilotenkanzel", it: "Cabina del pilota", pt: "Cabine do piloto", sv: "Pilotens cockpit" } },
 } satisfies Record<string, Monitor>;
 export type MonitorId = keyof typeof MONITORS;
-/** El marco de siempre. */
+/** The usual frame. */
 export const SIMPLE = "simple";
 export type FrameId = MonitorId | typeof SIMPLE;
 export const frameOf = (value: unknown): FrameId => (typeof value === "string" && value in MONITORS ? (value as MonitorId) : SIMPLE);
@@ -47,7 +47,7 @@ const TEXTS: Record<string, { frame: string; simple: string; distance: string }>
   es: { frame: "Marco", simple: "Sencillo", distance: "Alejarse" }, en: { frame: "Frame", simple: "Simple", distance: "Step back" }, fr: { frame: "Cadre", simple: "Simple", distance: "Recul" }, de: { frame: "Rahmen", simple: "Schlicht", distance: "Abstand" },
   it: { frame: "Cornice", simple: "Semplice", distance: "Distanza" }, pt: { frame: "Moldura", simple: "Simples", distance: "Afastar" }, sv: { frame: "Ram", simple: "Enkel", distance: "Avstånd" },
 };
-/** El rótulo del ajuste y sus opciones, en un idioma: los generales y los de ese juego, y el elegido aunque sea de otro. */
+/** The label of the setting and its options, in one language: the general ones and that game's, and the chosen one even if it is another's. */
 export function frameChoices(lang: string, game: GameTheme, chosen: FrameId = SIMPLE): { label: string; distance: string; options: { id: FrameId; label: string }[] } {
   const t = TEXTS[lang] ?? TEXTS.en!;
   return { label: t.frame, distance: t.distance, options: [{ id: SIMPLE, label: t.simple }, ...(Object.entries(MONITORS) as [MonitorId, Monitor][]).filter(([id, { theme }]) => !theme || theme === game || id === chosen).map(([id, { names }]) => ({ id, label: names[lang] ?? names.en! }))] };
@@ -92,9 +92,9 @@ export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor:
 }
 
 /**
- * Medidas para la hoja de estilos: `--unit` es lo que mide un píxel del dibujo, y `--screen-w` y `--screen-h`, la pantalla. El dibujo se
- * acerca hasta que la carcasa llena la ventana, con la pantalla en el centro. `distance` (0 a 1) aleja, `bezel` fija cuánto se ve alrededor, y `room`, el hueco
- * que ocupa, si no es la ventana.
+ * Measures for the style sheet: `--unit` is what a pixel of the drawing measures, and `--screen-w` and `--screen-h`, the screen. The drawing comes
+ * closer until the case fills the window, with the screen in the middle. `distance` (0 to 1) steps back, `bezel` sets how much shows around it, and
+ * `room`, the space it takes, if it is not the window.
  */
 export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { distance = 0, bezel = bezelAt({ size, screen: [x, y, w, h] }, distance), room = WINDOW }: { distance?: number; bezel?: { x: number; y: number }; room?: [string, string] } = {}): CSSProperties {
   return {
@@ -103,17 +103,17 @@ export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { 
   } as CSSProperties;
 }
 
-/** Con el dedo o en una ventana pequeña el sitio es para el juego: no hay monitor. */
+/** With a finger or in a small window the space is for the game: there is no monitor. */
 const ROOMY = "(pointer: fine) and (min-width: 1000px) and (min-height: 600px)";
 const onResize = (changed: () => void) => { const query = matchMedia(ROOMY); query.addEventListener("change", changed); return () => query.removeEventListener("change", changed); };
 const WIDER = new Map<Monitor, Monitor>(Object.values(MONITORS as Record<string, Monitor>).flatMap((monitor) => (monitor.wide ? [[monitor, { ...monitor, ...monitor.wide }]] : [])));
-/** El dibujo que conviene en una ventana de proporción `ratio` (ancho entre alto): el ancho, si el otro no la llena. */
+/** The drawing that suits a window of proportions `ratio` (width over height): the wide one, if the other does not fill it. */
 export function forWindow(monitor: Monitor, ratio: number, bezel = BEZEL): Monitor {
   const { size = SCENE, screen: [x, , w, h] } = monitor, middle = x + w / 2;
   return ratio * (h + 2 * bezel.y) <= 2 * Math.min(middle, size[0] - middle) ? monitor : WIDER.get(monitor) ?? monitor;
 }
 const onWindow = (changed: () => void) => { window.addEventListener("resize", changed); return () => window.removeEventListener("resize", changed); };
-/** El monitor elegido, si aquí cabe. */
+/** The chosen monitor, if it fits here. */
 export function useMonitor(id: FrameId): Monitor | null {
   const roomy = useSyncExternalStore(onResize, () => matchMedia(ROOMY).matches, () => false), chosen: Monitor | null = id === SIMPLE ? null : MONITORS[id];
   const fitting = useSyncExternalStore(onWindow, () => chosen && forWindow(chosen, window.innerWidth / window.innerHeight), () => chosen);

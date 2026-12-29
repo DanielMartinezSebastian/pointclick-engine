@@ -5,7 +5,7 @@ import { canRedo, canUndo, createHistory, push, redo, seal, undo } from "./histo
 import { docFromScene, entities, type SceneDoc } from "./sceneDoc";
 import { EMPTY_SELECTION, pruneSelection, select } from "./selection";
 
-/** Congelado: si un comando mutara el documento de entrada, la prueba lanzaría. */
+/** Frozen: if a command mutated the input document, the test would throw. */
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -19,23 +19,23 @@ const backlog = fresh("adv-backlog");
 const snapshot = (doc: SceneDoc) => JSON.stringify(doc);
 
 const cases: [string, SceneDoc, (doc: SceneDoc) => Command][] = [
-  ["mover una luz", room, (d) => move(d, { kind: "light", id: "desk-lamp" }, [1, 2, 3])],
-  ["mover un ítem", room, (d) => move(d, { kind: "item", id: d.items![0].id }, [0, -1.65, 5])],
-  ["mover el inicio", room, (d) => move(d, { kind: "spawn", id: "spawn" }, [0, 0, 9])],
-  ["mover un vértice", room, (d) => moveVertex(d, ["ground", "walkable", "outline"], 0, [1, 1])],
-  ["cambiar una propiedad anidada", room, (d) => setProperty(d, { kind: "light", id: "desk-lamp" }, ["halo", "strength"], 0.3)],
-  ["quitar una propiedad", room, (d) => setProperty(d, { kind: "light", id: "desk-lamp" }, ["profile"], undefined)],
-  ["cambiar el fondo", room, (d) => setProperty(d, { kind: "background", id: "background" }, ["background"], "/otro.png")],
-  ["añadir una luz", room, (d) => add(d, "light", { ...d.lighting!.lights![0], id: "nueva" })],
-  ["añadir partículas donde no hay lista", room, (d) => add(d, "particles", { id: "polvo" })],
-  ["añadir una pared de sombra a una escena sin ellas", backlog, (d) => add(d, "shadow-wall", { id: "sw" })],
+  ["moving a light", room, (d) => move(d, { kind: "light", id: "desk-lamp" }, [1, 2, 3])],
+  ["moving an item", room, (d) => move(d, { kind: "item", id: d.items![0].id }, [0, -1.65, 5])],
+  ["moving the start", room, (d) => move(d, { kind: "spawn", id: "spawn" }, [0, 0, 9])],
+  ["moving a vertex", room, (d) => moveVertex(d, ["ground", "walkable", "outline"], 0, [1, 1])],
+  ["changing a nested property", room, (d) => setProperty(d, { kind: "light", id: "desk-lamp" }, ["halo", "strength"], 0.3)],
+  ["removing a property", room, (d) => setProperty(d, { kind: "light", id: "desk-lamp" }, ["profile"], undefined)],
+  ["changing the background", room, (d) => setProperty(d, { kind: "background", id: "background" }, ["background"], "/otro.png")],
+  ["adding a light", room, (d) => add(d, "light", { ...d.lighting!.lights![0], id: "nueva" })],
+  ["adding particles where there is no list", room, (d) => add(d, "particles", { id: "polvo" })],
+  ["adding a shadow wall to a scene without any", backlog, (d) => add(d, "shadow-wall", { id: "sw" })],
   ["duplicar un plano", room, (d) => duplicate(d, { kind: "plane", id: d.planes![2].id })],
   ["borrar un hotspot", room, (d) => remove(d, { kind: "hotspot", id: d.hotspots![0].id })],
   ["reordenar un plano", room, (d) => reorder(d, { kind: "plane", id: d.planes![0].id }, 5)],
 ];
 
 describe("comandos (21.02)", () => {
-  it.each(cases)("%s: aplicar y revertir es la identidad, sin mutar", (_, doc, make) => {
+  it.each(cases)("%s: applying and undoing is the identity, without mutating", (_, doc, make) => {
     const before = snapshot(doc);
     const command = make(doc);
     const applied = command.apply(doc);
@@ -45,13 +45,13 @@ describe("comandos (21.02)", () => {
     expect(snapshot(doc)).toBe(before);
   });
 
-  it("lo que no se toca se comparte (copia solo la ruta)", () => {
+  it("what is not touched is shared (it only copies the path)", () => {
     const out = move(room, { kind: "light", id: "desk-lamp" }, [1, 2, 3]).apply(room);
     expect(out.planes).toBe(room.planes);
     expect(out.lighting!.lights![1]).toBe(room.lighting!.lights![1]);
   });
 
-  it("duplicar busca un id libre y queda detrás del original", () => {
+  it("duplicating finds a free id and goes after the original", () => {
     const id = room.planes![2].id;
     const out = duplicate(room, { kind: "plane", id }).apply(room);
     expect(out.planes![3].id).toBe(freeId(room, "plane", id));
@@ -62,7 +62,7 @@ describe("comandos (21.02)", () => {
 describe("historial (21.02)", () => {
   const lamp = { kind: "light", id: "desk-lamp" } as const;
 
-  it("un arrastre de 30 movimientos es un paso", () => {
+  it("a drag of 30 movements is one step", () => {
     let h = createHistory(room);
     for (let i = 1; i <= 30; i++) h = push(h, move(h.doc, lamp, [i, 0, 0]), { coalesce: "drag" });
     expect(h.past).toHaveLength(1);
@@ -73,7 +73,7 @@ describe("historial (21.02)", () => {
     expect(h.doc.lighting!.lights!.find((l) => l.id === "desk-lamp")!.position).toEqual([30, 0, 0]);
   });
 
-  it("al soltar (seal) el siguiente arrastre es otro paso; sin clave, cada comando es un paso", () => {
+  it("after letting go (seal) the next drag is another step; without a key, each command is one", () => {
     let h = push(createHistory(room), move(room, lamp, [1, 0, 0]), { coalesce: "drag" });
     h = seal(h);
     h = push(h, move(h.doc, lamp, [2, 0, 0]), { coalesce: "drag" });
@@ -82,7 +82,7 @@ describe("historial (21.02)", () => {
     expect(h.past).toHaveLength(4);
   });
 
-  it("deshacer y rehacer recorren todo; un comando nuevo borra el futuro", () => {
+  it("undo and redo go through everything; a new command deletes the future", () => {
     let h = createHistory(room);
     h = push(h, remove(h.doc, { kind: "hotspot", id: room.hotspots![0].id }));
     h = push(h, add(h.doc, "particles", { id: "polvo" }));
@@ -96,8 +96,8 @@ describe("historial (21.02)", () => {
   });
 });
 
-describe("selección (21.02)", () => {
-  it("una, varias con Mayús, y se limpia si su entidad desaparece", () => {
+describe("selection", () => {
+  it("one, several with Shift, and it is cleared if its entity disappears", () => {
     const hotspot = { kind: "hotspot", id: room.hotspots![0].id } as const;
     const lamp = { kind: "light", id: "desk-lamp" } as const;
     let s = select(EMPTY_SELECTION, lamp);

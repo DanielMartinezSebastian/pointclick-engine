@@ -1,6 +1,6 @@
 "use client";
-// Menú oculto de los juegos portados: con `?debug` en la dirección se ve la sala, se salta a otra y se copia un informe para contar un fallo.
-// `?debug=18` abre directamente esa sala, y `?debug=18,150,136`, con el protagonista en ese punto.
+// Hidden menu of the ported games: with `?debug` in the address one can see the room, jump to another and copy a report to tell about a bug.
+// `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { debugLink, parseDebug, reportText, type DebugSpot } from "./debugReport";
 import own from "./DebugMenu.module.css";
@@ -8,11 +8,11 @@ import own from "./DebugMenu.module.css";
 export interface DebugMenuProps {
   game: string;
   rooms: readonly { id: string; label: string }[];
-  /** Dónde está el juego ahora; `null` en la portada. */
+  /** Where the game is now; `null` on the title screen. */
   where: () => DebugSpot | null;
-  /** Abre esa sala, haya o no partida. */
+  /** Opens that room, whether there is a game or not. */
   go: (room: string, at?: [number, number]) => void;
-  /** Lo que ayuda a repetir el fallo: `brief`, en una línea; `save`, la partida entera. */
+  /** What helps to repeat the bug: `brief`, in one line; `save`, the whole saved game. */
   state: () => { brief: Record<string, unknown>; save: unknown };
 }
 
@@ -29,7 +29,7 @@ function Panel({ game, rooms, where, go, state, asked: value }: DebugMenuProps &
   const latest = useRef({ where, go });
   useEffect(() => { latest.current = { where, go }; });
   useEffect(() => { const timer = setInterval(() => setHere(latest.current.where()), 300); return () => clearInterval(timer); }, []);
-  // La sala de la dirección se abre una vez.
+  // The room in the address opens only once.
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;

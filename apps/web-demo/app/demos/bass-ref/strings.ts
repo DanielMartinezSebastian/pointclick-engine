@@ -1,7 +1,7 @@
-// Textos de la interfaz del port en cada idioma. Los del juego son los oficiales (ver `lang.ts`); estos son nuestros.
-// La letra del juego, que pintan los avisos y la ayuda, no tiene paréntesis ni barras.
+// Texts of the port's interface in each language. Those of the game are the official ones (see `lang.ts`); these are ours. The game's lettering,
+// which paints the notices and the help, has no brackets or slashes.
 
-/** Idiomas con textos oficiales en el CD, en el orden del selector. */
+/** Languages with official texts on the CD, in the order of the selector. */
 export const LANGUAGES = [
   { id: "es", label: "Español", also: ["ca", "eu", "gl"] }, { id: "en", label: "English" }, { id: "fr", label: "Français" }, { id: "de", label: "Deutsch" },
   { id: "it", label: "Italiano" }, { id: "pt", label: "Português" }, { id: "sv", label: "Svenska" },

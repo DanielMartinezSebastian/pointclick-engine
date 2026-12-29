@@ -1,4 +1,4 @@
-// Lugar de cada sala, para las partidas guardadas, y créditos del juego original.
+// Place of each room, for the saved games, and credits of the original game.
 import { S0_HIGH, S0_LOW, S1 } from "../bass-opening/ids";
 import { S3, S4 } from "./ids";
 import { SKIES } from "./sky";
@@ -10,7 +10,7 @@ const ZONES = new Map(SKIES.flatMap(({ block, scenes }) => scenes.map((scene) =>
 export const placeOf = (sceneId: string): Place => FACTORY[sceneId] ?? ZONES.get(sceneId) ?? "factory";
 
 interface CreditCall { call?: string; args?: { text?: number; line?: number } }
-/** Los créditos completos, en el orden del guion que los pasa al final del juego: cargo y nombres (o una línea suelta). */
+/** The complete credits, in the order of the script that runs them at the end of the game: role and names (or a loose line). */
 export function originalCredits(texts: ReadonlyMap<string, string>): { role: string; names?: string }[] {
   const calls: { text: number; line: number }[] = [];
   const visit = (value: unknown) => {

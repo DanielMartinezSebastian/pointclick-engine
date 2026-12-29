@@ -12,7 +12,7 @@ export const denormalize = ([x, y]: Point, width: number, height: number): Point
 export function snapPoint(p: Point, width: number, height: number): Point {
   return normalize(denormalize(p, width, height).map(Math.round) as Point, width, height);
 }
-/** Proyección sobre la arista más cercana, midiendo en píxeles de la imagen. */
+/** Projection on the closest edge, measuring in pixels of the image. */
 export function nearestEdge(points: Point[], point: Point, closed: boolean, width = 1, height = 1) {
   let best = { index: -1, point: point as Point, distance: Infinity, t: 0 };
   const count = closed ? points.length : points.length - 1;
@@ -33,7 +33,7 @@ export function insertVertex(shape: Shape, point: Point, width = 1, height = 1, 
   if (widths) widths.splice(index, 0, widths[edge.index] + (widths[(edge.index + 1) % widths.length] - widths[edge.index]) * edge.t);
   return { shape: { ...shape, points, ...(widths ? { widths } : {}) }, index };
 }
-/** El borde cuenta como interior, para que la previsualización no deje costuras. */
+/** The edge counts as inside, so that the preview leaves no seams. */
 export function pointInPolygon(p: Point, polygon: Point[]): boolean {
   if (polygon.length < 3) return false;
   if (nearestEdge(polygon, p, true).distance < 1e-10) return true;

@@ -15,15 +15,15 @@ import { ALARM_SPRITES } from "./visuals";
 import { sectorMusic, STAIRS_SHOT } from "../bass-opening/music";
 import texts from "./texts.json";
 
-// Composición: el comienzo sigue siendo la misma demo; aquí se sustituye su cierre por la continuación.
+// Putting it together: the opening is still the same demo; here its end is replaced by what follows.
 const conveyor = OPENING_CONTENT.scenes.find((scene) => scene.id === S2)!;
 const enterWorkshop = [otherwise(act.changeScene(S4, workshopAt(48, 120)), act.walkTo(workshopAt(112, 120), { through: true }))];
 
 const shrug = act.animate("player", "shrug", { wait: true });
-/** Cambios sobre los objetos de la nave: la ampliación les añade estados y salidas que el comienzo no necesita. */
+/** Changes to the objects of the bay: the extended version gives them states and exits the opening does not need. */
 const CONVEYOR_CHANGES: Record<string, { when?: HoverWhen; change: (hotspot: GameSceneHotspot) => GameSceneHotspot }> = {
   right_exit_rm2: { change: (h) => ({ ...h, verbs: { look: enterWorkshop, use: enterWorkshop } }) },
-  // Con el ascensor abajo, su sitio lo ocupa el foso.
+  // With the lift down, the pit takes its place.
   top_lift: { when: { notFlag: LIFT_MOVING }, change: (h) => ({ ...h, approach: workshopAt(136, 128), verbs: { ...h.verbs, use: [
     branch(cond.flag(ALARM_ACTIVE), shrug), otherwise(...ALARM_LIFT_USE),
   ] } }) },
@@ -37,9 +37,9 @@ const CONVEYOR_CHANGES: Record<string, { when?: HoverWhen; change: (hotspot: Gam
   robot_shell: { when: { notFlag: "joey.back" }, change: (h) => ({ ...h, useItem: { ...h.useItem, [SPANNER]: [otherwise(...say(4521))],
     [JOEY_BOARD]: h.useItem![JOEY_BOARD]!.map((entry) => ({ ...entry, do: entry.do.filter((action) => !("emit" in action && action.emit === OPENING_END)) })) } }) },
 };
-// La zona del cursor sigue la misma condición que el objeto (en el comienzo estas marcas no existen: no cambia nada).
+// The cursor's zone follows the same condition as the object (these flags do not exist in the opening: nothing changes).
 for (const [id, { when }] of Object.entries(CONVEYOR_CHANGES)) for (const hover of BASS_HOVER[S2] ?? []) if (hover.hotspotId === id) Object.assign(hover, when);
-/** Sustituidos por los de la ampliación, con sus estados. */
+/** Replaced by those of the extended version, with their states. */
 const REPLACED_SPRITES = new Set(["top_lift", "top_lift_2"]);
 const conveyorScene: GameSceneConfig = {
   ...conveyor,
@@ -57,7 +57,7 @@ const conveyorScene: GameSceneConfig = {
 };
 const item = (id: string, name: number) => ({ id, name: `t.${name}`, spriteUrl: `/assets/demos/bass-ref/menu/${id}.png`, interactionRules: {}, defaultRule: { outcome: "return" as const } });
 
-/** La pista de Hobbins suena también fuera del taller mientras arregla la alarma en la nave (JOBS_ALARMED 4257). */
+/** Hobbins's track also plays outside the workshop while he fixes the alarm in the bay (JOBS_ALARMED 4257). */
 const SECTOR_MUSIC = sectorMusic({ shot: cond.flag(STAIRS_SHOT), hobbins: cond.flag(JOBS_AWAY) });
 
 const HAND_ITEMS = [...OPENING_CONTENT.items!, ...WORKSHOP_ITEMS, item(CARD, 9), item(SHADES, 10)];

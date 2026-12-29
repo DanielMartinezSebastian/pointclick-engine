@@ -6,7 +6,7 @@ export type Point = readonly [number, number];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-/** Medidas relativas al plano de David (alto 2×scale, pies a body.y−0.95). */
+/** Measures relative to David's plane (height 2×scale, feet at body.y−0.95). */
 export function handPose(body: GameVec3, facing: NpcFacing, depth: SceneDepthScale) {
   const scale = characterHeightAt(depth, body[2]) / 2;
   const axis = facingToDirection(facing);
@@ -16,14 +16,14 @@ export function handPose(body: GameVec3, facing: NpcFacing, depth: SceneDepthSca
   return { hand, tip, axis, scale, order: body[2] + (facing === "north" ? -0.002 : 0.002) };
 }
 
-/** Muestras de un pequeño disco óptico, en píxeles de pantalla. */
+/** Samples of a small optical disc, in screen pixels. */
 export function aperture(quality: Quality): Point[] {
   if (quality === "low") return [];
   const n = quality === "high" ? 16 : 8;
   return [[0, 0], ...Array.from({ length: n }, (_, i): Point => [Math.cos(i * Math.PI * 2 / n) * 7, Math.sin(i * Math.PI * 2 / n) * 7])];
 }
 
-/** Lee el alfa de la textura real. UV fuera de la imagen no puede tapar la fuente. */
+/** Reads the alpha of the real texture. UV outside the image cannot cover the source. */
 export function textureAlpha(data: ArrayLike<number>, width: number, height: number, u: number, v: number): number {
   if (u < 0 || u > 1 || v < 0 || v > 1 || !width || !height) return 0;
   const x = Math.min(width - 1, Math.floor(u * width));
@@ -31,7 +31,7 @@ export function textureAlpha(data: ArrayLike<number>, width: number, height: num
   return (data[(y * width + x) * 4 + 3] ?? 0) / 255;
 }
 
-/** Transparencias superpuestas: una muestra puede pasar por un hueco de ambos objetos. */
+/** Overlapping transparencies: a sample can go through a gap in both objects. */
 export function transmission(alphas: readonly number[]) { return alphas.reduce((pass, alpha) => pass * (1 - clamp(alpha)), 1); }
 export function coverage(samples: readonly number[]) { return samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0; }
 export function fadeVisibility(current: number, target: number, dt: number) { return current + (clamp(target) - current) * (1 - Math.exp(-Math.max(0, dt) / 0.12)); }

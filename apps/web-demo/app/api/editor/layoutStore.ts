@@ -12,11 +12,11 @@ import { formatLayout } from "../../../editor-model/formatLayout";
 import { sceneFromLayout, validateLayout, type SceneDoc } from "../../../editor-model/sceneDoc";
 
 /**
- * Leer y escribir el JSON de colocación de una escena (21.04, ADR-0018). Solo en desarrollo: la ruta
- * `/api/editor/layout/<id>` devuelve 404 en cualquier otro entorno. Puro salvo el disco de `dir`.
+ * Reads and writes the layout JSON of a scene (ADR-0018). Only in development: the route `/api/editor/layout/<id>` returns 404 anywhere else. Pure
+ * except for the disk at `dir`.
  */
 export interface LayoutStoreOptions {
-  /** Carpeta de los JSON. Por defecto `adventure-content/layout` del proyecto (el `cwd` de `next dev`). */
+  /** Folder of the JSON files. By default the project's `adventure-content/layout` (the `cwd` of `next dev`). */
   dir?: string;
   env?: string | undefined;
 }
@@ -28,7 +28,7 @@ export type StoreResult =
 const defaultDir = () => path.join(process.cwd(), "adventure-content", "layout");
 export const hashOf = (text: string) => createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex");
 
-/** El archivo de una escena conocida, siempre dentro de `dir` (sin `..` ni rutas absolutas). */
+/** The file of a known scene, always inside `dir` (no `..` or absolute paths). */
 function fileOf(dir: string, id: string): string | undefined {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !LAYOUT_SCENE_IDS.includes(id)) return undefined;
   const root = path.resolve(dir);
@@ -48,7 +48,7 @@ export async function readLayout(id: string, opts: LayoutStoreOptions = {}): Pro
   return { status: 200, body: { id, hash: hashOf(text), doc: JSON.parse(text) as SceneDoc } };
 }
 
-/** Lo que impide guardar: errores de `validateContent` con esta escena puesta y lógica que se quedaría sin entidad. */
+/** What stops it from being saved: errors of `validateContent` with this scene in place, and logic that would be left without its entity. */
 export function layoutIssues(id: string, doc: SceneDoc): { content: ContentIssue[]; layout: ReturnType<typeof validateLayout> } {
   const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === id)!;
   const scenes = ADVENTURE_LAYOUT_LOGIC.map((l) => sceneFromLayout(l, l.id === id ? doc : loadLayout(l.id))).map(applyAdventureLighting);
@@ -59,8 +59,8 @@ export function layoutIssues(id: string, doc: SceneDoc): { content: ContentIssue
 }
 
 /**
- * Guarda `doc` con el formato del editor. Con `baseHash` (el de la lectura), un cambio en disco desde entonces
- * es un conflicto (409) y no se escribe. Escribe a un temporal y lo renombra: el archivo nunca queda a medias.
+ * Saves `doc` in the editor's format. With `baseHash` (that of the reading), a change on disk since then is a conflict (409) and nothing is written.
+ * It writes to a temporary file and renames it: the file is never left halfway.
  */
 export async function writeLayout(id: string, payload: unknown, opts: LayoutStoreOptions = {}): Promise<StoreResult> {
   const blocked = notAvailable(opts.env ?? process.env.NODE_ENV);
@@ -89,7 +89,7 @@ export async function writeLayout(id: string, payload: unknown, opts: LayoutStor
   return { status: 200, body: { id, hash: hashOf(text), doc } };
 }
 
-/** Ajustes de toda la aventura que edita el editor (21.07): la linterna y la superficie de David. */
+/** Settings of the whole adventure that the editor edits: the flashlight and David's surface. */
 export interface GameSettings {
   id: "game";
   playerLight: Omit<PlayerLight, "when">;
@@ -103,7 +103,7 @@ export async function readGame(opts: LayoutStoreOptions = {}): Promise<{ status:
   return { status: 200, body: { id: "game", hash: hashOf(text), doc: JSON.parse(text) as GameSettings } };
 }
 
-/** Lo que impide guardar los ajustes: la linterna como la valida el motor y la superficie en sus rangos. */
+/** What stops the settings from being saved: the flashlight as the engine validates it, and the surface within its ranges. */
 export function gameIssues(doc: GameSettings): string[] {
   const issues = validateContent({ ...ADVENTURE_CONTENT, playerLight: { ...doc.playerLight, when: ADVENTURE_CONTENT.playerLight?.when } as PlayerLight })
     .filter((i) => i.severity === "error" && i.where.startsWith("playerLight")).map((i) => `${i.where}: ${i.message}`);
@@ -133,7 +133,7 @@ export async function writeGame(payload: unknown, opts: LayoutStoreOptions = {})
 
 const IMAGE = /\.(png|jpe?g|webp|gif)$/i;
 
-/** Las imágenes de `public/assets` como URLs (21.15), para elegirlas en el inspector. Solo en desarrollo. */
+/** The images of `public/assets` as URLs, to choose them in the inspector. Only in development. */
 export async function listAssets(opts: { publicDir?: string; env?: string } = {}): Promise<{ status: number; body: unknown }> {
   const blocked = notAvailable(opts.env ?? process.env.NODE_ENV);
   if (blocked) return blocked;

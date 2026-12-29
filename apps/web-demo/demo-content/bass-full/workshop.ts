@@ -13,7 +13,7 @@ const { ground, base, hot } = importedRoom("s4", S4);
 // rs_foster_4_2 y getTo(0), guiones 4225/4157.
 const goBack: Action[] = [act.changeScene(S2, workshopAt(296, 120)), act.walkTo(workshopAt(224, 120), { through: true })];
 const scold = jobsLines(["jobsworth", 4322], ["jobsworth", 4323]);
-/** La puerta se mueve cuando la mano de Foster llega a ella (aviso dentro de su secuencia, a los diez fotogramas). */
+/** The door moves when Foster's hand reaches it (a notice inside its sequence, after ten frames). */
 const REACH = 800;
 const closeCupboard: Action[] = [act.animate("player", "fost_close_cup"), act.wait(REACH), act.animate("cupboard_s4-open", "close", { wait: true }), act.setFlag(CUPBOARD_OPEN, false)];
 const openCupboard: Action[] = [act.animate("player", "fost_open_cup"), act.wait(REACH), act.animate("cupboard_s4-idle", "open", { wait: true }), act.setFlag(CUPBOARD_OPEN)];
@@ -48,7 +48,7 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
     useItemDefault: [otherwise(shrug())],
   }, { ...companionJoey(ground, JOEY_PARK_ZONES.s4), position: workshopAt(112, 128) }],
   hotspots: [
-    // Orden de sc4_mouse(_open): entre cajas solapadas gana la primera; Hobbins y Joey van delante de todas.
+    // Order of sc4_mouse(_open): among overlapping boxes the first one wins; Hobbins and Joey go before all of them.
     hot("postcard", { look: [otherwise(...say(4240))], use: [otherwise(...say(4513))] }),
     hot("notice4", { look: [otherwise(...say(4239))], use: [otherwise(...say(4512))] }),
     hot("lazer_s4", { when: { flag: LASER_ON }, look: [otherwise(...say(4215))], use: [otherwise(shrug())] }),
@@ -58,7 +58,7 @@ export const WORKSHOP_SCENE: GameSceneConfig = {
     hot("sc4_left_exit", { look: [otherwise(...goBack)], use: [otherwise(...goBack)], exit: "left" }),
     hot("sarnie_s4", { when: { flag: CUPBOARD_OPEN, notFlag: "sandwich.taken" }, look: [otherwise(...say(4204, 4205))], use: take(SANDWICH) }),
     hot("spanner_s4", { when: { flag: CUPBOARD_OPEN, notFlag: "spanner.taken" }, look: [otherwise(...say(4203))], use: take(SPANNER) }),
-    // Punto de «usar» (guion 4240): a la izquierda, para que se vea lo que hay dentro.
+    // "Use" point (script 4240): on the left, so that what is inside can be seen.
     hot("cupboard_s4", { approach: [112, 104, "north"], look: [otherwise(...say(4202))], use: [
       branch(cond.flag(CUPBOARD_OPEN), act.lockInput(true), ...closeCupboard, act.lockInput(false)),
       branch(JOBS_PRESENT, act.lockInput(true), act.animate("player", "fost_cant_open"), act.wait(REACH), act.animate("cupboard_s4-idle", "open", { wait: true }), ...scold,

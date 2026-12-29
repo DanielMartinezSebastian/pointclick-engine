@@ -19,33 +19,33 @@ import {
 import { GameViewport } from "@pointclick-engine/engine-renderer-r3f";
 import { isFastTestMode } from "../lib/fastTestMode";
 
-/** Todas las posiciones son píxeles del fondo (1920x1080): `standAt` es donde van los pies; `boxOver`, una caja que se puede tocar. */
+/** Every position is in pixels of the background (1920x1080): `standAt` is where the feet go; `boxOver`, a box that can be touched. */
 const at = sceneAuthoring();
 
-/** Escena A: Town-like background con dos spawn points */
+/** Scene A: a town-like background with two spawn points */
 const SCENE_A: GameSceneConfig = {
   id: "minimal-a",
   label: "Minimal Scene A",
   background: "/assets/background/town.jpg",
   playerSpawn: at.standAt(992, 846),
-  // El suelo, trazado sobre el dibujo: por donde pueden ir los pies.
+  // The floor, drawn over the picture: where the feet can go.
   ground: at.groundWalk([[400, 760], [1200, 700], [1240, 660], [1440, 660], [1500, 740], [1800, 800], [1800, 1060], [400, 1060]]),
   walls: [],
   interactions: [],
-  // Hotspot declarado en la propia escena: con un solo verbo (`look`), un click lo ejecuta
-  // directamente (sin menú). El guion pone un flag y dice una frase.
+  // A hotspot declared in the scene itself: with a single verb (`look`), a click runs it directly (without a menu). The script sets a flag and says a
+  // phrase.
   hotspots: [
     {
       id: "notice",
       label: "notice.label",
-      // De izquierda a derecha y de arriba abajo; al final, la fila del suelo que tiene debajo.
+      // From left to right and from top to bottom; last, the row of the floor underneath.
       ...at.boxOver(1118, 300, 1236, 575, 700),
       verbs: {
         look: [otherwise(act.setFlag("notice.seen"), act.say("notice.look"))],
       },
     },
   ],
-  // Ítem inicial declarado en la propia escena (sin callback del host).
+  // An initial item declared in the scene itself (without a callback of the host).
   initialItems: [
     {
       item: {
@@ -64,14 +64,14 @@ const SCENE_A: GameSceneConfig = {
       id: "transition-a-to-b",
       targetSceneId: "minimal-b",
       ...at.floorZone(1150, 655, 1450, 715),
-      // En la escena B: aparece en el primero y anda hasta el segundo.
+      // In scene B: they appear at the first and walk to the second.
       spawnPosition: at.standAt(960, 928),
       targetPosition: at.standAt(960, 795),
     }),
   ],
 };
 
-/** Escena B: Dungeon-like background */
+/** Scene B: a dungeon-like background */
 const SCENE_B: GameSceneConfig = {
   id: "minimal-b",
   label: "Minimal Scene B",
@@ -141,7 +141,7 @@ function MinimalGame() {
     const created = createGameRuntime({
       scenes: [SCENE_A, SCENE_B],
       items: [TROPHY_ITEM],
-      // Texto de la frase del hotspot (reglas de diálogo del core).
+      // Text of the hotspot's phrase (dialogue rules of the core).
       rules: [{ key: "notice.look", phrases: ["Un cartel de la plaza: 'SE BUSCA... un buen guía.'"] }],
     });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the runtime so child hooks can access it before mounting the viewport

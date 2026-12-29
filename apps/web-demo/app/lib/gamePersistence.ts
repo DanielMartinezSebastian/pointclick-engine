@@ -1,17 +1,15 @@
 /**
- * gamePersistence – Punto único de acceso al guardado del progreso de la demo.
+ * gamePersistence: the single way in and out of the demo's saved progress.
  *
- * Toda la partida vive en UNA instantánea (`GameSnapshot`, clave `pointclick-save`)
- * que escribe el comando `game:save` del core. Lo propio de la demo, las puertas, va en
- * `snapshot.extra`:
+ * The whole game lives in ONE snapshot (`GameSnapshot`, key `pointclick-save`) written by the core's command `game:save`. What belongs to the demo,
+ * the doors, goes in `snapshot.extra`:
  *
- *   extra = { doors: { "<doorId>": true | false, ... } }
+ * extra = { doors: { "<doorId>": true | false, ... } }
  *
- * Las partidas con el formato de 0.5.0 (cuatro claves sueltas: `inventory-slots`,
- * `current-scene-id`, `placed-items-state`, `door-states`) se migran al arrancar con
- * `migrateLegacySave` y las claves antiguas se borran.
+ * Saved games in the 0.5.0 format (four loose keys: `inventory-slots`, `current-scene-id`, `placed-items-state`, `door-states`) are migrated on
+ * starting with `migrateLegacySave`, and the old keys are deleted.
  *
- * Todos los accesos pasan por `localStorageAdapter` (fallback seguro en SSR).
+ * Everything goes through `localStorageAdapter` (a safe fallback in SSR).
  */
 
 import {
@@ -34,7 +32,7 @@ import { useDoorStore } from "../store/doorStore";
 import { localStorageAdapter } from "./platform-web";
 
 // ============================================================================
-// Claves antiguas (formato 0.5.0): solo se leen para migrar y se borran
+// Old keys (0.5.0 format): only read to be migrated, and deleted
 // ============================================================================
 
 export const LEGACY_GAME_STORAGE_KEYS = {
@@ -46,10 +44,10 @@ export const LEGACY_GAME_STORAGE_KEYS = {
 
 const LEGACY_KEYS: string[] = Object.values(LEGACY_GAME_STORAGE_KEYS);
 
-/** Escena que sembraba el antiguo flag `initialItemsCreated` de las partidas guardadas. */
+/** Scene whose items the old flag `initialItemsCreated` of saved games was about. */
 export const LEGACY_SEEDED_SCENE_ID = "personalRoom";
 
-/** Inventario de una partida nueva: gameboy y llave dorada (para probar la puerta de la mazmorra). */
+/** Inventory of a new game: gameboy and golden key (to try the door of the dungeon). */
 export function createInitialInventorySlots(): InventorySlotsState {
   return Array.from({ length: 9 }, (_, index) => {
     if (index === 0) {
@@ -73,7 +71,7 @@ export function createInitialInventorySlots(): InventorySlotsState {
 }
 
 // ============================================================================
-// Puertas: el estado vive en `extra`, no en su propia clave
+// Doors: their state lives in `extra`, not in a key of its own
 // ============================================================================
 
 const DOORS_EXTRA_KEY = "doors";
@@ -95,14 +93,14 @@ function readDoors(snapshot: GameSnapshot | null): DoorStates {
 }
 
 // ============================================================================
-// Lectura: instantánea nueva o migración de las claves antiguas
+// Reading: the new snapshot, or migrating the old keys
 // ============================================================================
 
 function removeLegacyKeys(): void {
   for (const key of LEGACY_KEYS) localStorageAdapter.removeItem(key);
 }
 
-/** Migra las claves de 0.5.0 a la instantánea nueva, la escribe y borra las antiguas. */
+/** Migrates the 0.5.0 keys to the new snapshot, writes it and deletes the old ones. */
 function migrateLegacy(): GameSnapshot | null {
   const hadInventory = localStorageAdapter.getItem(LEGACY_GAME_STORAGE_KEYS.inventorySlots) !== null;
   const snapshot = migrateLegacySave(localStorageAdapter, {
@@ -112,7 +110,7 @@ function migrateLegacy(): GameSnapshot | null {
   });
   if (!snapshot) return null;
 
-  // Sin inventario guardado, la partida antigua arrancaba con el inventario inicial.
+  // Without a saved inventory, the old game started with the initial one.
   if (!hadInventory) snapshot.inventory = createInitialInventorySlots();
 
   // `door-states` era un envoltorio zustand `{ state: { doorOpenStates }, version }`.
@@ -133,20 +131,18 @@ function readSavedGame(): GameSnapshot | null {
 }
 
 // ============================================================================
-// Hidratación de los stores
+// Loading the stores
 // ============================================================================
 
 let hydrated = false;
 let loadedSnapshot: GameSnapshot | null = null;
 
 /**
- * Vuelca la partida guardada en los stores (inventario, ítems colocados, flags, puertas).
- * Idempotente. Se ejecuta al importar este módulo en cliente (antes del primer render que
- * lea los stores) y NO guarda nada: el guardado solo se activa en `startGamePersistence`.
+ * Puts the saved game into the stores (inventory, placed items, flags, doors). Idempotent. It runs on importing this module on the client (before the
+ * first render that reads the stores) and saves NOTHING: saving only starts in `startGamePersistence`.
  *
- * La escena NO se aplica aquí: la siembra `useSceneRuntime` con `loadCurrentSceneId` (con la
- * escena completa de la demo y el aviso `scene:changed` al audio). Tampoco se restaura la
- * posición del jugador: como siempre, al cargar aparece en el spawn de la escena.
+ * The scene is NOT applied here: `useSceneRuntime` sets it with `loadCurrentSceneId` (with the demo's complete scene and the `scene:changed` notice
+ * for the audio). The player's position is not restored either: on loading they appear at the spawn of the scene.
  */
 export function hydrateGameState(): void {
   if (hydrated || typeof window === "undefined") return;
@@ -170,7 +166,7 @@ export function hydrateGameState(): void {
 hydrateGameState();
 
 // ============================================================================
-// Guardado automático
+// Automatic saving
 // ============================================================================
 
 let persistenceUsers = 0;
@@ -180,7 +176,7 @@ let saveScheduled = false;
 
 function saveNow(): void {
   if (suspended) return;
-  // Sin escena todavía no hay partida que guardar.
+  // Without a scene there is no game to save yet.
   if (!useSceneStore.getState().sceneId) return;
   const extra = { [DOORS_EXTRA_KEY]: { ...useDoorStore.getState().doorOpenStates } };
   const runtime = getGameRuntime();
@@ -188,7 +184,7 @@ function saveNow(): void {
   else saveGame(localStorageAdapter, { extra });
 }
 
-/** Agrupa los cambios del mismo instante en un solo guardado. */
+/** Puts the changes of the same instant into a single save. */
 function scheduleSave(): void {
   if (saveScheduled || suspended) return;
   saveScheduled = true;
@@ -204,9 +200,8 @@ function stopSubscriptions(): void {
 }
 
 /**
- * Activa el guardado automático (escribe el estado actual, ya hidratado, y después cada
- * cambio de inventario, ítems colocados, flags/escenas visitadas, escena o puertas).
- * Con contador de usos para StrictMode. Devuelve la función de baja.
+ * Switches automatic saving on (it writes the current state, already loaded, and then each change of inventory, placed items, flags/visited scenes,
+ * scene or doors). It counts its users, for StrictMode. Returns how to stop.
  */
 export function startGamePersistence(): () => void {
   hydrateGameState();
@@ -245,28 +240,26 @@ export function startGamePersistence(): () => void {
 }
 
 // ============================================================================
-// Escena actual (puerto del renderer)
+// Current scene (port of the renderer)
 // ============================================================================
 
-/** Escena de la partida guardada (para que el renderer la siembre al montar). */
+/** Scene of the saved game (for the renderer to set it on mounting). */
 export function loadCurrentSceneId(): string | null {
   return loadedSnapshot?.sceneId ?? null;
 }
 
-/** La escena se guarda con la instantánea (suscripción al `sceneStore`): nada que hacer aquí. */
+/** The scene is saved with the snapshot (a subscription to `sceneStore`): nothing to do here. */
 export function saveCurrentSceneId(): void {}
 
 // ============================================================================
-// Limpieza de progreso
+// Clearing the progress
 // ============================================================================
 
 /**
- * Borra solo el progreso de la partida actual: `game:reset` (vacía los stores y borra
- * la instantánea con `clearSave`) y las claves antiguas por si quedaran. Antes se corta
- * el guardado automático para que el vaciado de los stores no reescriba la partida.
+ * Deletes only the progress of the current game: `game:reset` (it empties the stores and deletes the snapshot with `clearSave`) and the old keys, in
+ * case any were left. Automatic saving is cut first, so that emptying the stores does not write the game again.
  *
- * Preserva idioma (`i18n-locale`), ajustes de audio (`audio-settings`) y cualquier clave
- * ajena. Nunca usa `localStorage.clear()`.
+ * It keeps the language (`i18n-locale`), the audio settings (`audio-settings`) and any other key. It never uses `localStorage.clear()`.
  */
 export function clearGameProgress(): void {
   suspended = true;
@@ -274,7 +267,7 @@ export function clearGameProgress(): void {
   const runtime = getGameRuntime();
   if (runtime) runtime.executeCommand({ type: "game:reset" });
   else resetGameState();
-  // Idempotente: cubre un runtime creado sin `storage`.
+  // Idempotent: it covers a runtime created without `storage`.
   clearSave(localStorageAdapter);
   useDoorStore.setState({ doorOpenStates: {} });
   removeLegacyKeys();

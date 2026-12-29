@@ -7,7 +7,7 @@ export const FAR_Z = floorZ(590);
 export const CAMERA_COS = Math.cos(DEFAULT_SCENE_CAMERA.tilt), CAMERA_SIN = Math.sin(DEFAULT_SCENE_CAMERA.tilt);
 const [, CY, CZ] = DEFAULT_SCENE_CAMERA.position, VIEW_HEIGHT = DEFAULT_SCENE_CAMERA.viewHeight;
 
-/** Cruce real de un segmento con el plano vertical del poste. */
+/** Where a segment really crosses the upright plane of the post. */
 export function panelCrossing(source: GameVec3, receiver: GameVec3, z = PANEL_Z): GameVec3 | null {
   const delta = receiver[2] - source[2];
   if (Math.abs(delta) < 1e-8) return null;
@@ -24,7 +24,7 @@ export function frameReceiver(uv: readonly number[], width: number, height = VIE
   const z = Math.max(FAR_Z, Math.min(40, groundZ));
   return [(uv[0] - 0.5) * width, CY + (viewY - (z - CZ) * CAMERA_SIN) / CAMERA_COS, z];
 }
-/** Se inyecta solo en clones de los materiales de ESTE lab, nunca en el renderer global. */
+/** It is only injected into clones of the materials of THIS lab, never into the global renderer. */
 export const PANEL_RAY_GLSL = `
 uniform sampler2D uLabPanelMap;
 uniform float uLabPanelEnabled;

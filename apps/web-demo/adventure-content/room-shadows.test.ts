@@ -4,8 +4,8 @@ import { castShadowOptions, compileShadowWalls, lightTransmission, pointInPolygo
 import { adventureScenes } from "./scenes";
 import { UNIT } from "./layout";
 
-// La puerta de la habitación (con la puerta arreglada): el muro y el marco tapan las luces del pasillo
-// salvo por el hueco. Las mismas fórmulas que el shader (`lightTransmission`, `receiverAt`).
+// The door of the room (once repaired): the wall and the frame cover the lights of the corridor except through the gap. The same formulas as the
+// shader (`lightTransmission`, `receiverAt`).
 const room = adventureScenes.find((s) => s.id === "adv-room")!;
 const view: ShadowView = { cameraY: 5.4, cameraZ: 25, tilt: -0.24, width: 1920 * UNIT, height: 1080 * UNIT, centerX: 0,
   floorY: room.ground!.y + 0.2, farZ: room.ground!.minZ + 1.55, nearZ: room.ground!.maxZ };
@@ -19,24 +19,24 @@ const occluders: ShadowOccluder[] = (room.planes ?? []).flatMap((plane) => {
 const spill = room.lighting!.lights!.find((l) => l.id === "hallway-spill")!;
 const at = (px: number, py: number) => receiverAt([px / 1920, py / 1080], walls, view);
 
-describe("sombras de la puerta de la habitación", () => {
-  it("el muro y el marco proyectan sombra, dentro del límite de oclusores", () => {
+describe("shadows of the door of the room", () => {
+  it("the wall and the frame cast shadows, within the limit of occluders", () => {
     expect(occluders.map((o) => o.id)).toEqual(["room-wall", "room-door-frame"]);
     expect((room.planes ?? []).filter((p) => castShadowOptions(p)).length).toBeLessThanOrEqual(4);
   });
-  it("la luz del pasillo entra por el hueco y no atraviesa la pared", () => {
-    expect(lightTransmission(spill, at(985, 760), occluders, view)).toBe(1); // suelo delante del hueco
-    expect(lightTransmission(spill, at(700, 400), occluders, view)).toBeLessThan(0.2); // pared a la izquierda
-    expect(lightTransmission(spill, at(1300, 400), occluders, view)).toBeLessThan(0.2); // pared a la derecha
+  it("the light of the corridor comes in through the gap and does not go through the wall", () => {
+    expect(lightTransmission(spill, at(985, 760), occluders, view)).toBe(1); // floor in front of the gap
+    expect(lightTransmission(spill, at(700, 400), occluders, view)).toBeLessThan(0.2); // wall on the left
+    expect(lightTransmission(spill, at(1300, 400), occluders, view)).toBeLessThan(0.2); // wall on the right
   });
-  it("el marco recorta el haz: su jamba tapa lo que el hueco dejaría pasar", () => {
+  it("the frame cuts the beam: its jamb covers what the gap would let through", () => {
     const withoutFrame = occluders.filter((o) => o.id !== "room-door-frame");
     const floor = [...Array(40)].flatMap((_, i) => [700, 800, 900, 1000].map((row) => at(500 + i * 25, row)));
     const jambShadow = floor.filter((r) =>
       lightTransmission(spill, r, withoutFrame, view) > 0.5 && lightTransmission(spill, r, occluders, view) < 0.5);
     expect(jambShadow.length).toBeGreaterThan(0);
   });
-  it("las luces de la habitación no se tapan con el muro (estarían delante)", () => {
+  it("the wall does not cover the lights of the room (they would be in front)", () => {
     const desk = room.lighting!.lights!.find((l) => l.id === "desk-lamp")!;
     expect(lightTransmission(desk, at(700, 400), occluders, view)).toBe(1);
   });

@@ -55,7 +55,7 @@ function makeRule(key: string): GameRuleConfig {
 }
 
 describe("publicApi", () => {
-  it("crea runtime y devuelve escenas/items/rules registrados", () => {
+  it("creates the runtime and returns the registered scenes/items/rules", () => {
     const scene = makeScene("test-scene-create");
     const item = makeItem("test-item-create");
     const rule = makeRule("test.rule.create");
@@ -71,7 +71,7 @@ describe("publicApi", () => {
     expect(runtime.getRules()[rule.key]).toMatchObject({ key: rule.key });
   });
 
-  it("sobrescribe registros por id/key cuando se re-registra", () => {
+  it("replaces entries by id/key on registering again", () => {
     registerScene({ ...makeScene("test-scene-overwrite"), label: "v1" });
     registerScene({ ...makeScene("test-scene-overwrite"), label: "v2" });
 
@@ -87,7 +87,7 @@ describe("publicApi", () => {
     expect(runtime.getRules()["test.rule.overwrite"]?.phrases).toEqual(["v2"]);
   });
 
-  it("expone acciones/estado base del runtime store", () => {
+  it("exposes the base actions/state of the runtime store", () => {
     // Register scenes first
     Object.values(SCENES).forEach(registerScene);
 
@@ -105,7 +105,7 @@ describe("publicApi", () => {
     expect(afterSetScene.sceneId).toBe(sceneIds[0]);
   });
 
-  it("useGameState aplica selector sobre estado publico", () => {
+  it("useGameState applies a selector to the public state", () => {
     // Register scenes first
     Object.values(SCENES).forEach(registerScene);
 
@@ -118,7 +118,7 @@ describe("publicApi", () => {
     expect(state.sceneId).toBe(DEFAULT_SCENE_ID);
   });
 
-  it("useGameActions expone acciones equivalentes al runtime", () => {
+  it("useGameActions exposes the same actions as the runtime", () => {
     // Register scenes first
     Object.values(SCENES).forEach(registerScene);
 
@@ -143,11 +143,9 @@ describe("publicApi", () => {
     expect(afterSetScene.sceneId).toBe(sceneIds[0]);
   });
 
-  it("GameViewport reenvia debug y onRuntimeEvent a su destino", () => {
-    // GameViewport ya no es un envoltorio sin hooks sobre GameCanvasCore: vive en el
-    // renderer y delega en useGameViewportController (+ GameViewportView). Las dos props
-    // del contrato llegan al controlador, que es quien las consume: `onRuntimeEvent`
-    // recibe cada evento (ademas del bus) y `debug` activa el log de eventos.
+  it("GameViewport passes debug and onRuntimeEvent on", () => {
+    // GameViewport lives in the renderer and delegates to useGameViewportController (+ GameViewportView). The two props of the contract reach the
+    // controller, which is what uses them: `onRuntimeEvent` gets every event (besides the bus) and `debug` switches the event log on.
     expect(typeof GameViewport).toBe("function");
     const runtime = createGameRuntime();
     const busSpy = vi.fn();
@@ -347,7 +345,7 @@ describe("publicApi — wired commands (Phase 5)", () => {
   it("without adapters, inventory:toggle acts on the default core store and does not throw", () => {
     const runtime = createGameRuntime();
     expect(() => runtime.executeCommand({ type: "inventory:toggle" })).not.toThrow();
-    // Los stores de la demo son los del core: el toggle por defecto SI abre el inventario.
+    // The demo's stores are the core's: the default toggle DOES open the inventory.
     expect(useInventoryStore.getState().isOpen).toBe(true);
     runtime.executeCommand({ type: "inventory:toggle" });
     expect(useInventoryStore.getState().isOpen).toBe(false);
@@ -363,7 +361,7 @@ describe("publicApi — wired commands (Phase 5)", () => {
     expect(() =>
       runtime.executeCommand({ type: "dialog:trigger", dialogKey: "test.noadapter" }),
     ).not.toThrow();
-    // Sin adapter se usa el store por defecto del core (el mismo objeto que el de la demo).
+    // Without an adapter the core's default store is used (the same object as the demo's).
     expect(useDialogStore.getState().visible).toBe(true);
     expect(useDialogStore.getState().text).toBe("No adapter");
     expect(useDialogStore.getState().key).toBe("test.noadapter");

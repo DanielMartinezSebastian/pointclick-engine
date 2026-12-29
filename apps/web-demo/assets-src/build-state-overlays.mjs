@@ -1,5 +1,5 @@
-// Exporta regiones de las ediciones aprobables sin sustituir sus fondos.
-// Los frames del goteo recortan los pixeles originales: no redibujan el escenario.
+// Exports regions of the edits that can be approved without replacing their backgrounds. The frames of the drip cut the original pixels: they do not
+// redraw the stage.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,7 @@ async function exportRegion(name, source) {
   const [left, top, width, height] = rects[name];
   const { data, info } = await sharp(path.join(raw, source)).resize(W, H, { fit: "cover" })
     .extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  // Borde corto difuminado sobre zonas de fondo; interior opaco tapa el estado anterior.
+  // A short blurred edge over areas of background; the opaque inside covers the previous state.
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
     data[(y * width + x) * 4 + 3] = Math.round(255 * Math.min(1, edge / 8));
@@ -40,7 +40,7 @@ for (let frame = 0; frame < 4; frame++) {
   const data = Buffer.from(original);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = (y * width + x) * 4;
-    // Solo lava brillante; ventanas temporales separan gotas que bajan 12 px/frame.
+    // Only bright lava; time windows part drops that fall 12 px/frame.
     const lava = data[i] > 220 && data[i + 1] > 95 && data[i + 2] < 145;
     const phase = ((y - frame * 12) % 48 + 48) % 48;
     data[i + 3] = lava && (y < 12 || y > height - 30 || phase < 24) ? 255 : 0;
@@ -48,7 +48,7 @@ for (let frame = 0; frame < 4; frame++) {
   await sharp(data, { raw: { width, height, channels: 4 } }).png()
     .toFile(path.join(out, "leak-flow-" + frame + ".png"));
 }
-// Mascara negra local: el pulso oscurece solo el interior del CRT, no los rotulos ni el marco.
+// A local black mask: the pulse only darkens the inside of the CRT, not the signs or the frame.
 const [, , mw, mh] = rects["monitor-dim"];
 await sharp({ create: { width: mw, height: mh, channels: 4, background: "#000000" } }).png()
   .toFile(path.join(out, "monitor-dim.png"));

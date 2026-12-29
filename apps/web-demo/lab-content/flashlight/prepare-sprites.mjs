@@ -1,4 +1,4 @@
-// Empaquetado reproducible del atlas image_gen. No genera ni redibuja píxeles.
+// Repeatable packing of the image_gen atlas. It neither makes nor redraws pixels.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";

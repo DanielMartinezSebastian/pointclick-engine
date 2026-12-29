@@ -1,4 +1,4 @@
-// JOEY_RECYCLE (4267), módulo 1, PC 16658–17641. Los textos vienen del CD local.
+// JOEY_RECYCLE (4267), module 1, PC 16658–17641. The texts come from the local CD.
 import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type DialogueChoice, type FollowParkZone, type GameSceneGround, type GameSceneNpc } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { BAR } from "../bass-opening";
@@ -20,7 +20,7 @@ export const JOEY_WELCOME = dialogue.define("bass.joey-welcome", "welcome", dial
   ],
 }));
 
-// Pregunta 4375 (knows_transporter 1 y 2): Joey solo puede arrancarlo si Hobbins ya ha dicho qué le pasa (jobs_loc2 = 5).
+// Question 4375 (knows_transporter 1 and 2): Joey can only start it if Hobbins has already said what is wrong with it (jobs_loc2 = 5).
 const diagnose = act.branch(
   branch(cond.flag("loader.diagnosed"), ...lines(["player", 4577], ["joey", 4578]), act.setFlag(JOEY_MISSION, "repair")),
   branch(cond.flag("loader.asked"), line("player", 4580)),
@@ -66,7 +66,7 @@ export const JOEY_TALK = dialogue.define("bass.joey-recycle", "root",
   ] }),
 );
 
-/** Análisis por objeto (JOEY_RECYCLE con algo en la mano): empieza siempre por «Dame un ANÁLISIS, Joey...». */
+/** Analysis by object (JOEY_RECYCLE with something in the hand): it always starts with «Dame un ANÁLISIS, Joey...». */
 export const JOEY_ANALYSIS: Record<string, Action[]> = {
   [BAR]: lines(["player", 219], ["joey", 197], ["player", 123], ["joey", 218], ["joey", 206]),
   [SPANNER]: lines(["player", 219], ["joey", 126], ["joey", 480]),
@@ -78,16 +78,16 @@ export const JOEY_ANALYSIS: Record<string, Action[]> = {
 };
 
 const kit = sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] } });
-// Caja de ratón del compact de Joey: 20 px de ancho, de 24 px sobre los pies a 1 px por debajo ([182,152,202,177] con los
-// pies en 176). No la altura del sprite: con ella, Joey tapa los objetos pequeños del armario abierto del taller.
+// Mouse box of Joey's compact: 20 px wide, from 24 px above the feet to 1 px below ([182,152,202,177] with the feet at 176). Not the height of the
+// sprite: with that, Joey covers the small objects of the workshop's open cupboard.
 const JOEY_PX_X = kit.standAt(1, 0)[0] - kit.standAt(0, 0)[0];
 const JOEY_CLICK_BOX = {
   halfSize: [10 * 5 * JOEY_PX_X, kit.spriteHeight(25 * 6) / 2, 0.05] as [number, number, number],
   offset: [0, kit.spriteHeight(25 * 6) / 2 - kit.spriteHeight(6) - 0.95, 0] as [number, number, number],
 };
-// Lógica 44: cada 10 ciclos, si Foster se movió (o una vez de cada cuatro), un sitio al azar a ±32 px en x y
-// ±16 px en y de él que esté en la lista de la sala (joey_list_s2/s4, coordenadas de juego menos 128); al
-// llegar, fnFaceId lo gira hacia Foster. La profundidad no es lineal: el margen en z se toma en la fila 136.
+// Logic 44: every 10 cycles, if Foster moved (or one time in four), a random spot within ±32 px in x and ±16 px in y of them that is in the room's
+// list (joey_list_s2/s4, coordinates of the game minus 128); on arrival, fnFaceId turns him towards Foster. Depth is not linear: the margin in z is
+// taken on row 136.
 const px = (x: number, y: number) => kit.standAt(x * 5, y * 6);
 export const joeyZone = ([x0, y0, x1, y1]: [number, number, number, number], allow: boolean): FollowParkZone => {
   const [a, b] = [px(x0, y0), px(x1, y1)];

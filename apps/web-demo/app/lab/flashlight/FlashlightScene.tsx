@@ -15,7 +15,7 @@ function Viewport(props: Props & { runtime: GameRuntime }) {
   const facing = useRef<NpcFacing>("south"), pulse = useRef({ x: 0, z: 0, until: 0 });
   const [restFacing, setRestFacing] = useState<NpcFacing>("south");
   const controller = useGameViewportController({ runtime, onRuntimeEvent: (event) => { if (event.type === "onMove" && event.action !== "idle") { facing.current = event.action; setRestFacing(event.action); } } });
-  // El idle genérico mira a cámara. Conservamos una pose existente de la última dirección, solo en este lab.
+  // The generic idle looks at the camera. An existing pose of the last direction is kept, only in this lab.
   const character = useMemo(() => ({ ...DAVID, clips: { ...DAVID.clips, idle: restFacing === "south" ? DAVID.clips.idle : { ...DAVID.clips[restFacing], frames: [DAVID.clips[restFacing].frames[0]], fps: 1 } } }), [restFacing]);
   const [characters, setCharacters] = useState(false), [background, setBackground] = useState(false);
   const characterReady = useCallback(() => setCharacters(true), []), backgroundReady = useCallback(() => setBackground(true), []);

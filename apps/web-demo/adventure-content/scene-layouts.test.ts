@@ -7,27 +7,27 @@ import { validateLayout } from "../editor-model/sceneDoc";
 import { formatLayout } from "../editor-model/formatLayout";
 import { readFileSync } from "node:fs";
 
-describe("JSON de colocación (21.03)", () => {
-  it("cada escena migrada tiene su lógica, y toda la lógica está en su JSON", () => {
+describe("layout JSON", () => {
+  it("each migrated scene has its logic, and all the logic is in its JSON", () => {
     expect(ADVENTURE_LAYOUT_LOGIC.map((l) => l.id).sort()).toEqual([...LAYOUT_SCENE_IDS].sort());
     for (const logic of ADVENTURE_LAYOUT_LOGIC) expect(validateLayout(logic, loadLayout(logic.id))).toEqual([]);
   });
 
-  it("un id cambiado en el JSON avisa de la lógica que se quedaría sin entidad", () => {
+  it("an id changed in the JSON warns about the logic that would be left without an entity", () => {
     const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === "adv-room")!;
     const doc = structuredClone(loadLayout("adv-room"));
     doc.hotspots = doc.hotspots!.map((h) => (h.id === "computer" ? { ...h, id: "pc" } : h));
     expect(validateLayout(logic, doc)).toEqual([expect.objectContaining({ code: "layout-orphan-logic", sceneId: "adv-room" })]);
   });
 
-  it("los archivos están con el formato del editor (lo que escribirá al guardar)", () => {
+  it("the files are in the editor's format (what it will write on saving)", () => {
     for (const id of LAYOUT_SCENE_IDS) {
       const text = readFileSync(new URL(`./layout/${id}.json`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
       expect(text).toBe(formatLayout(loadLayout(id)));
     }
   });
 
-  it("el contenido sigue sin errores de validación", () => {
+  it("the content still has no validation errors", () => {
     expect(validateContent(ADVENTURE_CONTENT).filter((i) => i.severity === "error")).toEqual([]);
   });
 });

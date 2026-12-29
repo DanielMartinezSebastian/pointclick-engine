@@ -23,27 +23,25 @@ import actors from "./actors.json";
 import layers from "./layers.json";
 import texts from "./texts.json";
 
-// Referencia local con dos salas de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd) montadas sobre el
-// motor como en el original, para validarlo con un juego tipo SCUMM: objetos y salidas con las cajas de ratón de sus
-// compacts, los textos en español del juego, Trevor y Billy Ancla con sus animaciones y conversaciones, y las
-// mecánicas de sus scripts (la revista por el billete, el globo, el ancla que corta Joey mientras Billy telefonea).
-// Los assets NO están en el repo: los genera el extractor del scratchpad en `public/assets/demos/bass-ref/` (ignorado
-// por git). `layers.json` y `actors.json` solo guardan cajas, filas y rutas; `texts.json`, los textos del juego.
+// A local reference with two rooms of Beneath a Steel Sky (freeware, (C) Revolution Software Ltd) put on the engine as in the original, to validate
+// it with a SCUMM-like game: objects and exits with the mouse boxes of their compacts, the Spanish texts of the game, Trevor and Billy Anchor with
+// their animations and conversations, and the mechanics of their scripts (the magazine for the ticket, the globe, the anchor Joey cuts while Billy is
+// on the phone).
 //
-// Coordenadas escritas en píxeles nativos del juego (320x192); `n()` las lleva al fondo de 1600x1152
-// (x5, x6: el píxel del 320x200 en una pantalla 4:3).
+// Coordinates are written in native pixels of the game (320x192); `n()` takes them to the 1600x1152 background (x5, x6: the pixel of 320x200 on a 4:3
+// screen).
 
 const ASSETS = "/assets/demos/bass-ref";
 // Banco 3: fx_open_door (263 → 6), fx_25_weld (278 → 15), fx_anchor_fall (289 → 22).
 const sfx = (sample: number) => act.playSfx(`${ASSETS}/sfx/section-3-${sample}.wav`);
-// Los scripts de entrada de las salas 24 y 25 eligen la canción 2 del banco musical 3.
+// The entrance scripts of rooms 24 and 25 choose song 2 of music bank 3.
 const MUSIC = { trackUrl: `${ASSETS}/sfx/section-3-music-2.ogg`, persistAcrossScenes: true, fadeMs: 0 };
 const FRAME = layers.frame as [number, number];
 const [SX, SY] = layers.scale as [number, number];
-/** Arte de píxel en el motor: personajes y objetos a su tamaño de imagen, sobre la rejilla del juego. */
+/** Pixel art in the engine: characters and objects at the size of their image, on the game's grid. */
 const PIXEL_ART = { frame: FRAME, scale: [SX, SY] as [number, number] };
-// El suelo mide lo mismo que la vista: con un encuadre más estrecho que 16:9 la cámara, si no, seguiría a Foster
-// en horizontal (SceneCameraControllers la deja quieta solo cuando la vista cubre todo el suelo).
+// The floor measures the same as the view: with a frame narrower than 16:9 the camera would otherwise follow Foster sideways (SceneCameraControllers
+// only leaves it still when the view covers the whole floor).
 const HALF_VIEW = (DEFAULT_SCENE_CAMERA.viewHeight * FRAME[0]) / FRAME[1] / 2;
 const { groundWalk, standAt, depthScaleRows, boxOver, floorZ, floorZone } = sceneAuthoring({
   camera: { ...DEFAULT_SCENE_CAMERA, frame: FRAME },
@@ -54,8 +52,8 @@ type P = [number, number];
 type Box = [number, number, number, number];
 const n = ([x, y]: P): P => [Math.round(x * SX), Math.round(y * SY)];
 /**
- * Zona de pies sacada de la rejilla de paso del juego (layers.json). Cada celda es el borde izquierdo de la huella
- * de Foster (3 bloques, columna de +8 a +24): el centro de sus pies queda 16 píxeles a la derecha.
+ * Area for the feet taken from the game's walking grid (layers.json). Each cell is the left edge of Foster's footprint (3 blocks, from column +8 to
+ * +24): the middle of their feet is 16 pixels to the right.
  */
 const gameWalk = (room: keyof typeof layers.rooms) =>
   groundWalk(layers.rooms[room].walk.outline.map(([x, y]): P => n([Math.min(319, x + 16), y])));
@@ -65,40 +63,39 @@ const box = ([x0, y0, x1, y1]: Box, baseY: number) => {
   return boxOver(a, b, c, d, n([0, baseY])[1]);
 };
 
-/** Texto del juego por número (texts.json): clave de regla `t.<n>`. */
+/** Text of the game by number (texts.json): rule key `t.<n>`. */
 const t = (id: number) => `t.${id}`;
 const foster = (id: number): Action => act.say(t(id));
 const trevorSays = (id: number): Action => act.say(t(id), "trevor");
 const billySays = (id: number): Action => act.say(t(id), "billy");
 
 // ── Cursor ────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Zona de la pantalla (píxeles nativos) que el cursor reconoce: nombre de un hotspot o flecha de salida. */
+/** Zone of the screen (native pixels) the cursor recognises: name of a hotspot or exit arrow. */
 export interface BassHover {
   box: Box;
-  /** Clave del nombre (como `label`). */
+  /** Key of the name (like `label`). */
   label?: string;
-  /** Hotspot (o NPC) al que apunta, para usar sobre él el objeto de la mano. */
+  /** Hotspot (or NPC) it points at, to use the object in the hand on it. */
   hotspotId?: string;
   exit?: "left" | "right" | "up" | "down";
-  /** Sin `when`, siempre; con él, solo si se cumple (mismos flags que el hotspot). */
+  /** Without `when`, always; with it, only if it holds (the same flags as the hotspot). */
   flag?: string;
   notFlag?: string;
   when?: Condition;
 }
-/** Por escena, en orden de prioridad (el primero que contiene el puntero gana). */
+/** By scene, in order of priority (the first that contains the pointer wins). */
 export const BASS_HOVER: Record<string, BassHover[]> = {};
-/** Lo que dice Foster al mirar cada objeto del inventario (clic derecho sobre él). */
+/** What Foster says on looking at each object of the inventory (right click on it). */
 export const BASS_ITEM_LOOK: Record<string, string> = {};
-/** Objetos que se usan al pulsarlos en la barra, sin llevarlos en la mano. */
+/** Objects that are used on clicking them in the bar, without taking them in the hand. */
 export const BASS_ITEM_USE = new Set<string>();
 const hover = (sceneId: string, entry: BassHover) => (BASS_HOVER[sceneId] ??= []).push(entry);
 
 /**
- * Hotspot con su caja de ratón del juego (compact: xcood + mouseRelX, tamaño mouseSize) y, a la vez, su nombre bajo
- * el cursor. `approach`: adonde va Foster antes de actuar. Con un objeto en la mano que no le sirve, se encoge de
- * hombros (todos los scripts del juego empiezan así).
+ * A hotspot with its mouse box in the game (compact: xcood + mouseRelX, size mouseSize) and, at once, its name under the cursor. `approach`: where
+ * Foster goes before acting. With an object in the hand that is no use, they shrug (every script of the game starts like that).
  */
-/** Punto de parada: [x, y] o [x, y, orientación al llegar] (la de `fnTurnTo` en su script de `getTo`). */
+/** Stopping point: [x, y] or [x, y, facing on arrival] (that of `fnTurnTo` in its `getTo` script). */
 type Approach = P | [number, number, NpcFacing];
 const approachOf = ([x, y, facing]: Approach) => ({ approach: at(x, y), ...(facing ? { approachFacing: facing } : {}) });
 const hot = (sceneId: string, id: string, cursorText: number, area: Box, baseY: number, approach: Approach, rest: Partial<GameSceneHotspot> & { when?: { flag?: string; notFlag?: string } } = {}): GameSceneHotspot => {
@@ -115,17 +112,17 @@ const hot = (sceneId: string, id: string, cursorText: number, area: Box, baseY: 
   };
 };
 /**
- * Entrada en cada sala (scripts de anchor_exit_23 y travel_exit_23): Foster aparece en la puerta (rs_foster_23_25:
- * 160,304; rs_foster_23_24: 160,296) y anda hasta el punto 0 de la tabla de la sala (240,304 y 240,296).
+ * Entrance to each room (scripts of anchor_exit_23 and travel_exit_23): Foster appears at the door (rs_foster_23_25: 160,304; rs_foster_23_24:
+ * 160,296) and walks to point 0 of the room's table (240,304 and 240,296).
  */
 const ENTRY: Record<string, { spawn: P; walkIn: P }> = {
   "bass-anchor": { spawn: [32, 176], walkIn: [112, 176] },
   "bass-travelco": { spawn: [32, 168], walkIn: [112, 168] },
 };
-/** Salida: la puerta del juego con su nombre ("Salir") y su flecha; Foster va hasta ella y cambia de sala. */
+/** Exit: the game's door with its name ("Salir") and its arrow; Foster goes to it and changes room. */
 /**
- * Paso andando (teclado o joystick): la franja del borde por donde se sale en el juego (su rejilla de paso deja el
- * suelo abierto hasta el borde). Entrar en ella cambia de sala igual que pulsar la puerta.
+ * Walking through (keyboard or joystick): the strip of the edge where the game lets them out (its walking grid leaves the floor open up to the edge).
+ * Going into it changes room just like clicking the door.
  */
 const edge = (id: string, [x0, y0, x1, y1]: Box, to: string) => {
   const [a, b] = n([x0, y0]), [c, d] = n([x1, y1]);
@@ -139,14 +136,14 @@ const exit = (sceneId: string, id: string, area: Box, approach: Approach, to: st
   return { id, label: t(28673), ...box(area, area[3]), ...approachOf(approach), verbs: { look: go, use: go } };
 };
 
-// ── Escena ────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Foster mide 56 píxeles nativos; con `pixelArt` el motor lo pinta a su tamaño de imagen igualmente. */
+// ── Scene ─────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Foster is 56 native pixels tall; with `pixelArt` the engine paints them at the size of their image anyway. */
 const FOSTER_PX = actors.actors.foster.size[1] * SY;
 const flat = (top: number, bottom: number) => depthScaleRows({ by: n([0, top])[1], px: FOSTER_PX }, { by: n([0, bottom])[1], px: FOSTER_PX });
 
 /**
- * Capas de máscara del juego (LAYER_1 + GRID_1): el original repinta sus tiles sobre el sprite desde la fila de sus
- * pies hacia arriba, así que tapan a Foster cuando tiene los pies por encima de su borde inferior.
+ * Mask layers of the game (LAYER_1 + GRID_1): the original paints their tiles again over the sprite, from the row of its feet upwards, so they cover
+ * Foster when their feet are above the lower edge.
  */
 const masks = (room: keyof typeof layers.rooms): ScenePlane[] =>
   layers.rooms[room].masks.map(({ id, file, box: [x0, y0, x1, y1], baseY }) => ({
@@ -165,7 +162,7 @@ const frames = (list: SpriteFrames) => list.map(({ image, rect: [x, y, w, h] }) 
 }));
 const FPS = actors.fps;
 
-/** NPC del juego: pies en su sitio (actors.json), caja de ratón del compact y lo que hace al hablarle. */
+/** An NPC of the game: feet in their place (actors.json), mouse box of the compact, and what they do on being talked to. */
 const npc = (sceneId: string, id: string, cursorText: number, area: Box, approach: Approach, rest: Partial<GameSceneNpc>, hoverWhen: { notFlag?: string } = {}): GameSceneNpc => {
   const feet = (actors.actors as Record<string, { feet: number[] }>)[id]!.feet as P;
   const position = at(...feet);
@@ -189,10 +186,10 @@ export const TICKET = "ticket";
 export const ANCHOR = "anchor";
 
 // ── Joey ──────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Donde se pone Joey para soldar el ancla: el láser del juego (lazer_25) sale de ahí hacia la estatua. */
-// statue_25 en s25_floor_table: Joey va a (336, 312) del juego y se gira a la derecha.
+/** Where Joey stands to weld the anchor: the game's laser (lazer_25) comes out of there towards the statue. */
+// statue_25 in s25_floor_table: Joey goes to (336, 312) of the game and turns right.
 const JOEY_WELD: P = [208, 184];
-/** Joey, el robot soldador: acompaña a Foster en todas las salas (más lento que él, como en el juego). */
+/** Joey, the welding robot: he goes with Foster in every room (slower than them, as in the game). */
 const joey = (): GameSceneNpc => ({
   id: "joey",
   name: "bass.joey",
@@ -204,14 +201,14 @@ const joey = (): GameSceneNpc => ({
   useItem: Object.fromEntries([[MAGAZINE, 481], [ANCHOR, 539], [TICKET, 482]].map(([itemId, id]) => [itemId, [otherwise(foster(219), act.say(t(Number(id)), "joey"))]])),
 });
 
-// ── Anchor (pantalla 25) ──────────────────────────────────────────────────────────────────────────────────────
+// ── Anchor (screen 25) ────────────────────────────────────────────────────────────────────────────────────────
 const BILLY_AWAY = "billy.away";
 const ANCHOR_CUT = "anchor.cut";
-/** Misión de Joey compartida por la estatua y su conversación. */
+/** Joey's mission, shared by the statue and his conversation. */
 const weldAnchor = (): Action[] => [
   act.npcWalkTo("joey", at(...JOEY_WELD), { wait: true }),
   act.animate("lazer", "on"), act.animate("spark", "on"),
-  // spark_25 vuelve a disparar el efecto cada dos ciclos del juego (160 ms).
+  // spark_25 fires the effect again every two cycles of the game (160 ms).
   ...Array.from({ length: 15 }, () => [sfx(15), act.wait(160)]).flat(),
   act.animate("lazer", "off"), act.animate("spark", "off"),
   act.animate("hook", "cut", { wait: true }), sfx(22), act.setFlag(ANCHOR_CUT),
@@ -219,10 +216,10 @@ const weldAnchor = (): Action[] => [
 ];
 
 const anchorSprites: SceneSprite[] = [
-  // El ancla de la estatua: quieta y, al cortarla Joey, cae (hook_seq).
+  // The statue's anchor: still and, when Joey cuts it, it falls (hook_seq).
   { id: "hook", animation: "still", when: cond.not(cond.hasItem(ANCHOR)), baseZ: floorZ(177 * SY),
     animations: { still: { frames: frames(actors.sprites.hook.still) }, cut: { frames: frames(actors.sprites.hook.cut), fps: FPS } } },
-  // La soldadura de Joey: láser y chispas, apagados hasta que corta.
+  // Joey's welding: laser and sparks, off until he cuts.
   { id: "lazer", animation: "off", baseZ: floorZ(177 * SY), animations: { off: { frames: [] }, on: { frames: frames(actors.sprites.lazer.on), fps: FPS, loop: true } } },
   { id: "spark", animation: "off", baseZ: floorZ(177 * SY), animations: { off: { frames: [] }, on: { frames: frames(actors.sprites.spark.on), fps: FPS, loop: true } } },
 ];
@@ -240,23 +237,23 @@ const anchor: GameSceneConfig = {
   interactions: [],
   planes: masks("anchor"),
   sprites: anchorSprites,
-  // La rejilla abre el borde en las filas 170-188 y, más abajo, corta el suelo frente a la puerta (x < 80): andando
-  // hacia la izquierda por cualquier fila se llega a una de las dos franjas.
+  // The grid opens the edge on rows 170-188 and, further down, cuts the floor in front of the door (x < 80): walking left along any row leads to one
+  // of the two strips.
   transitions: [edge("anchor-edge", [0, 166, 14, 190], TRAVELCO), edge("anchor-edge-low", [0, 186, 86, 191], TRAVELCO),
-    // Más arriba el suelo empieza frente al marco de la puerta (x ~104): ahí también se sale.
+    // Further up the floor starts in front of the door frame (x ~104): they go out there too.
     edge("anchor-edge-door", [0, 150, 118, 168], TRAVELCO)],
   onEnter: [branch(cond.not(cond.flag("bass.intro")), act.setFlag("bass.intro"), act.giveItem(MAGAZINE), act.say("bass.intro"))],
   hotspots: [
     exit(BASS_START, "anchor-exit", [57, 108, 75, 173], [32, 184, "east"], TRAVELCO),
-    // El ancla, ya cortada: se recoge del suelo (get_anchor_seq).
-    // Delante de la estatua (más cerca de la cámara) para que el clic le llegue a ella y no a la estatua.
+    // The anchor, once cut: it is picked up from the floor (get_anchor_seq). In front of the statue (closer to the camera) so that the click reaches
+    // it and not the statue.
     hot(BASS_START, "hook", 191, [224, 150, 252, 180], 186, [224, 184, "east"], {
       when: { flag: ANCHOR_CUT, notFlag: "anchor.taken" },
       verbs: {
         look: [otherwise(foster(12776))],
         use: [otherwise(
           act.animate("player", "get_anchor", { wait: true }), act.giveItem(ANCHOR), act.setFlag("anchor.taken"),
-          // Billy vuelve de su llamada (anchor_return_seq).
+          // Billy comes back from his call (anchor_return_seq).
           act.setFlag(BILLY_AWAY, false), act.animate("billy", "back", { wait: true }),
         )],
       },
@@ -267,11 +264,10 @@ const anchor: GameSceneConfig = {
         use: [
           branch(cond.hasItem(ANCHOR), act.animate("player", "shrug", { wait: true })),
           branch(cond.flag(ANCHOR_CUT), foster(12552)),
-          // Con Billy fuera, Joey va a la estatua, suelda el ancla y cae (scripts de statue_25 y lazer_25); luego
-          // vuelve con Foster.
+          // With Billy away, Joey goes to the statue, welds the anchor and it falls (scripts of statue_25 and lazer_25); then he goes back to Foster.
           branch(cond.flag(BILLY_AWAY),
             ...weldAnchor()),
-          // Con Billy delante, Joey ni lo intenta (el juego: "¡Eh! Aleja tu ROBOT de mi ESTATUA!").
+          // With Billy there, Joey does not even try (the game: "¡Eh! Aleja tu ROBOT de mi ESTATUA!").
           branch(cond.not(cond.flag(BILLY_AWAY)), foster(12777), billySays(12977)),
           otherwise(foster(12777)),
         ],
@@ -294,14 +290,14 @@ const anchor: GameSceneConfig = {
   ],
 };
 
-// ── Travelco (pantalla 24) ────────────────────────────────────────────────────────────────────────────────────
+// ── Travelco (screen 24) ──────────────────────────────────────────────────────────────────────────────────────
 const TICKET_OUT = "ticket.out";
 
 const travelcoSprites: SceneSprite[] = [
-  // Delante de su máscara (que pinta el globo quieto): si no, la máscara taparía el giro.
+  // In front of its mask (which paints the globe still): otherwise the mask would cover the spin.
   { id: "globe", animation: "hidden", baseZ: floorZ(192 * SY) + 0.01, animations: { hidden: { frames: [] }, spin: { frames: frames(actors.sprites.globe.spin), fps: FPS, next: "hidden" } } },
-  // ticket_seq: el billete sale de la impresora del mostrador (7 fotogramas, al dárselo Trevor) y se queda allí, entero,
-  // hasta cogerlo. Al volver a la sala ya está impreso.
+  // ticket_seq: the ticket comes out of the counter's printer (7 frames, when Trevor gives it) and stays there, whole, until it is taken. On coming
+  // back to the room it is already printed.
   { id: "ticket", animation: "still", when: cond.all(cond.flag(TICKET_OUT), cond.not(cond.flag("ticket.taken"))),
     animations: {
       print: { frames: frames(actors.sprites.ticket.still), fps: FPS, loop: false, next: "still" },
@@ -326,7 +322,7 @@ const travelco: GameSceneConfig = {
     edge("travelco-edge-door", [0, 140, 118, 160], BASS_START)],
   hotspots: [
     exit(TRAVELCO, "travelco-exit", [47, 111, 68, 172], [32, 176, "south"], BASS_START),
-    // Sobre la impresora: el compact se mueve a la posición de ticket_seq (352, 254) al imprimirse.
+    // On the printer: the compact moves to the position of ticket_seq (352, 254) when it is printed.
     hot(TRAVELCO, "ticket", 189, [224, 118, 232, 127], 160, [208, 152, "east"], {
       when: { flag: TICKET_OUT, notFlag: "ticket.taken" },
       verbs: {
@@ -351,7 +347,7 @@ const travelco: GameSceneConfig = {
     npc(TRAVELCO, "trevor", 4, [239, 103, 265, 126], [200, 144, "east"], {
       verbs: { talk: [branch(cond.flag("trevor.met"), act.startDialogue("trevor-talk")), otherwise(act.startDialogue("trevor-first"))] },
       useItem: {
-        // TREVOR_SPEECH con la revista: el billete por la edición de coleccionista de T.E. Lawrence.
+        // TREVOR_SPEECH with the magazine: the ticket for the T.E. Lawrence collector's edition.
         [MAGAZINE]: [otherwise(
           act.say(t(13127)), trevorSays(13126), trevorSays(13085), trevorSays(13086),
           act.animate("player", "give_mag", { wait: true }), act.removeItem(MAGAZINE), act.setFlag(TICKET_OUT), act.animate("ticket", "print"), act.setFlag("trevor.met"),
@@ -368,12 +364,12 @@ const travelco: GameSceneConfig = {
 // ── Conversaciones (TREVOR_SPEECH 0x313d y ANCHOR_SPEECH 0x313c) ──────────────────────────────────────────────
 const say = (speaker: "player" | "trevor" | "billy" | "joey", id: number) => (speaker === "player" ? foster(id) : act.say(t(id), speaker));
 const lines = (...list: [("player" | "trevor" | "billy" | "joey"), number][]) => list.map(([s, id]) => say(s, id));
-/** Opción del selector: como en el juego (fnSpeakMeDir con THE_CHOSEN_ONE), Foster la dice antes de la respuesta. */
+/** An option of the chooser: as in the game (fnSpeakMeDir with THE_CHOSEN_ONE), Foster says it before the answer. */
 const ask = (id: number, options: Parameters<typeof dialogue.choice>[1] = {}) =>
   dialogue.choice(t(id), { ...options, do: [foster(id), ...(options.do ?? [])] });
 
 const dialogues = [
-  // JOEY_BELLEVUE 0x313b: preguntas de estas dos salas y análisis de los tres objetos disponibles.
+  // JOEY_BELLEVUE 0x313b: questions of these two rooms, and analysis of the three objects available.
   dialogue.define("joey-talk", "root", dialogue.node("root", { choices: [
     ask(12978, { when: cond.inScene(TRAVELCO), do: lines(["joey", 12944], ["player", 13161], ["joey", 13162], ["player", 13163], ["joey", 13164]) }),
     ask(12973, { when: cond.all(cond.inScene(BASS_START), cond.not(cond.flag(ANCHOR_CUT)), cond.not(cond.flag(BILLY_AWAY))),
@@ -382,7 +378,7 @@ const dialogues = [
       do: [foster(12997), ...weldAnchor()] }),
     ask(13072),
   ] })),
-  // Primera vez con Trevor: los tours, y el menú de tours.
+  // First time with Trevor: the tours, and the tour menu.
   dialogue.define(
     "trevor-first",
     "intro",
@@ -402,7 +398,7 @@ const dialogues = [
       ],
     }),
   ),
-  // Las siguientes: el menú de Trevor.
+  // The following ones: Trevor's menu.
   dialogue.define(
     "trevor-talk",
     "root",
@@ -415,7 +411,7 @@ const dialogues = [
       ],
     }),
   ),
-  // Billy Ancla: seguros de ascensor, su nombre, las pólizas especiales (que lo sacan de la sala) y Overmann.
+  // Billy Anchor: lift insurance, his name, the special policies (which get him out of the room) and Overmann.
   dialogue.define(
     "billy-talk",
     "root",
@@ -437,7 +433,7 @@ const dialogues = [
     dialogue.node("sent", {
       choices: [
         ask(12411, { do: lines(["billy", 12413], ["billy", 12414], ["player", 12415], ["billy", 12416], ["billy", 12424]), next: "root" }),
-        // El Doctor Burke: Billy se va a hacer una llamada (anchor_leave_seq) y deja la estatua sin vigilar.
+        // Doctor Burke: Billy goes to make a call (anchor_leave_seq) and leaves the statue unguarded.
         ask(12412, {
           do: [...lines(["billy", 12417], ["billy", 12418], ["player", 12419], ["billy", 12420], ["billy", 12421], ["player", 12422], ["billy", 12423]),
             act.animate("billy", "leave", { wait: true }), act.setFlag(BILLY_AWAY)],

@@ -27,21 +27,21 @@ function play(snapshot?: Snapshot) {
   } });
 }
 const flag = (name: string) => pt.state().flags[name];
-/** Pista que suena ahora en la sala: "1-2", o "1-4 una vez". */
+/** Track that plays now in the room: "1-2", or "1-4 once". */
 const music = () => {
   const { trackUrl, loop } = activeMusicTrack(BASS_FULL_CONTENT.scenes.find((s) => s.id === pt.state().sceneId)!.music!, getConditionContext());
   if (!trackUrl) return "silencio";
-  return trackUrl.match(/section-(\d)-music-(\d)/)!.slice(1).join("-") + (loop ? "" : " una vez");
+  return trackUrl.match(/section-(\d)-music-(\d)/)!.slice(1).join("-") + (loop ? "" : " once");
 };
 const options = () => getDialogueState().choices.map((c) => c.textKey.slice(2));
 async function choose(...ids: number[]) {
   for (const id of ids) {
     const choice = getDialogueState().choices.find((c) => c.textKey === `t.${id}`);
-    expect(choice, `opción ${id} entre ${options().join(", ")}`).toBeDefined();
+    expect(choice, `option ${id} entre ${options().join(", ")}`).toBeDefined();
     await pt.choose(choice!.index);
   }
 }
-/** Deja correr el reloj hasta que se cumpla la condición. */
+/** Lets the clock run until the condition holds. */
 async function until(done: () => boolean, seconds: number) {
   for (let t = 0; t < seconds * 4 && !done(); t++) { pt.clock.advance(250); await pt.settle(); }
   expect(done()).toBe(true);
@@ -51,7 +51,7 @@ async function wakeJoey() {
   await pt.use("bar"); await pt.useItemOn(BAR, "door"); await pt.use("r1_door"); await pt.use("r1_door"); await pt.use("upstairs"); await pt.use("right_exit0");
   await pt.useItemOn(JOEY_BOARD, "robot_shell"); await pt.talk("joey");
 }
-/** Hobbins da el diagnóstico (jobs_loc2 = 5) y Foster vuelve a la nave. */
+/** Hobbins gives the diagnosis (jobs_loc2 = 5) and Foster goes back to the bay. */
 async function diagnosis() {
   await pt.use("right_exit_rm2"); await pt.talk("jobsworth"); await choose(4164, 4270, 4324, 4334, 4572, 4312); await pt.use("sc4_left_exit");
 }
@@ -68,9 +68,9 @@ async function descend() {
 }
 
 describe("BASS bloque 2: transportador", () => {
-  it("Joey solo acepta repararlo sin enfado y con el diagnóstico de Hobbins", async () => {
+  it("Joey only agrees to repair it when not angry and with Hobbins's diagnosis", async () => {
     await wakeJoey(); await pt.talk("joey");
-    expect(options()).not.toContain("4375"); // Foster aún no ha visto el transportador
+    expect(options()).not.toContain("4375"); // Foster has not seen the transporter yet
     await choose(4555); await pt.look("dead_loader");
     await pt.talk("joey"); await choose(4375);
     expect(said.slice(-2)).toEqual(["4413", "4414"]);
@@ -86,7 +86,7 @@ describe("BASS bloque 2: transportador", () => {
     await pt.talk("joey");
     expect(options()).not.toContain("4375");
   });
-  it("trae el barril de la planta 0 y el foso solo se abre con el ascensor abajo", async () => {
+  it("brings the barrel from floor 0, and the pit only opens with the lift down", async () => {
     await repairLoader();
     await pt.use("hole");
     expect(pt.state().sceneId).toBe(S2);
@@ -101,28 +101,28 @@ describe("BASS bloque 2: transportador", () => {
     await until(() => flag(LIFT_MOVING) === false, 10);
     await pt.use("hole");
     expect(pt.state().sceneId).toBe(S2);
-    await until(() => flag(LIFT_MOVING) === true, 90); // el ciclo se repite
+    await until(() => flag(LIFT_MOVING) === true, 90); // the cycle repeats
     await pt.look("hole");
     expect(said.at(-1)).toBe("4428");
   });
-  it("sigue los tramos del autoroute original", () => {
+  it("follows the stretches of the original autoroute", () => {
     const stops = (n: number) => loaderRoutine(n).flatMap((action) => ("npcWalkTo" in action && action.position ? [action.position] : []));
     expect(stops(1)).toEqual([at(0, 112)]);
-    expect(stops(10)).toEqual([at(96, 112), at(0, 112)]); // sube antes de ir a la izquierda
-    expect(stops(2)).toEqual([at(256, 144), at(256, 160), at(80, 160)]); // baja a mitad de camino
+    expect(stops(10)).toEqual([at(96, 112), at(0, 112)]); // goes up before going left
+    expect(stops(2)).toEqual([at(256, 144), at(256, 160), at(80, 160)]); // comes down halfway
     expect(stops(4)).toEqual([at(288, 160)]);
   });
-  it("la música sigue a Hobbins como en los guiones originales", async () => {
+  it("the music follows Hobbins as in the original scripts", async () => {
     await wakeJoey();
     expect(music()).toBe("1-2");
     await pt.use("right_exit_rm2");
     expect(music()).toBe("1-3");
     await pt.use("sc4_left_exit");
     expect(music()).toBe("1-2");
-    pt.runtime.executeCommand({ type: "state:setFlag", name: JOBS_AWAY, value: true }); // sale por la alarma
+    pt.runtime.executeCommand({ type: "state:setFlag", name: JOBS_AWAY, value: true }); // he leaves because of the alarm
     expect(music()).toBe("1-3");
   });
-  it("espera a que acabe la alarma antes de ocupar el ascensor", async () => {
+  it("waits for the alarm to end before taking the lift", async () => {
     await repairLoader();
     await until(() => flag(LOADER_PHASE) === 4, 60);
     pt.runtime.executeCommand({ type: "state:setFlag", name: ALARM_ACTIVE, value: true });
@@ -133,7 +133,7 @@ describe("BASS bloque 2: transportador", () => {
     pt.runtime.executeCommand({ type: "state:setFlag", name: ALARM_ACTIVE, value: false });
     await until(() => flag(LIFT_MOVING) === true, 10);
   });
-  it("restaurar a mitad del ciclo lo continúa", async () => {
+  it("restoring halfway through the cycle goes on with it", async () => {
     await repairLoader(); await until(() => flag(LOADER_PHASE) === 4, 60);
     const snapshot = pt.save(); pt.dispose();
     play(snapshot);
@@ -142,7 +142,7 @@ describe("BASS bloque 2: transportador", () => {
 });
 
 describe("BASS bloque 2: horno", () => {
-  it("bajar, forzar la ranura con Joey, registrar a Reich y salir", async () => {
+  it("going down, forcing the slot with Joey, searching Reich and leaving", async () => {
     await descend();
     expect(pt.state().sceneId).toBe(S3);
     expect(getInputLockState().inputLocked).toBe(false);
@@ -154,14 +154,14 @@ describe("BASS bloque 2: horno", () => {
     expect(said.at(-1)).toBe("4224");
     await until(() => flag(JOEY_FURNACE) === "here", 60);
     await pt.talk("joey");
-    expect(options()).not.toContain("4381"); // no ha visto la cerradura
+    expect(options()).not.toContain("4381"); // they have not seen the lock
     await choose(4383, 4387, 4488, 4491, 4555);
     await pt.use("slot");
     expect(said.slice(-2)).toEqual(["4237", "4238"]);
     expect(music()).toBe("1-2");
     await pt.talk("joey"); await choose(4381);
     expect(said.slice(-9)).toEqual(["4382", "4420", "4421", "4422", "4477", "4478", "4403", "4404", "4405"]);
-    expect(music()).toBe("1-4 una vez");
+    expect(music()).toBe("1-4 once");
     expect([flag(FURNACE_DOOR), flag(BODY), flag(JOEY_STAGE), flag(FURNACE_SCENE)]).toEqual(["open", true, 5, false]);
     expect(getInputLockState().inputLocked).toBe(false);
     await pt.use("slot");
@@ -169,7 +169,7 @@ describe("BASS bloque 2: horno", () => {
     await pt.use("smoulder"); await pt.use("smoulder");
     expect(said.at(-1)).toBe("4281");
     expect(pt.state().inventory.filter((id) => id === CARD || id === SHADES)).toEqual([CARD, SHADES]);
-    await pt.useItemOn(CARD, "joey"); // el susto de Joey: primero se disculpa
+    await pt.useItemOn(CARD, "joey"); // Joey's shock: he apologises first
     expect(said.slice(-3)).toEqual(["219", "4212", "214"]);
     expect(flag(JOEY_STAGE)).toBe(6);
     await pt.talk("joey"); await choose(4389, 4329, 4504, 4501);
@@ -181,14 +181,14 @@ describe("BASS bloque 2: horno", () => {
     await pt.use("furnace_door");
     expect(pt.state().sceneId).toBe(S6);
   });
-  it("hablarle tras el susto lo despierta", async () => {
+  it("talking to him after the shock wakes him up", async () => {
     await descend(); await until(() => flag(JOEY_FURNACE) === "here", 60);
     await pt.look("slot"); await pt.talk("joey"); await choose(4381);
     await pt.talk("joey");
     expect(said.slice(-7)).toEqual(["4419", "4494", "4495", "4496", "4497", "4498", "4499"]);
     expect(flag(JOEY_STAGE)).toBe(6);
   });
-  it("restaurar durante la escena de Reich permite repetirla", async () => {
+  it("restoring during Reich's scene lets it be repeated", async () => {
     await descend(); await until(() => flag(JOEY_FURNACE) === "here", 60);
     const snapshot = pt.save(); pt.dispose();
     play({ ...snapshot, flags: { ...snapshot.flags, [FURNACE_SCENE]: true, [FURNACE_DOOR]: "open", "furnace.reich": true } });
@@ -197,7 +197,7 @@ describe("BASS bloque 2: horno", () => {
     await pt.look("slot"); await pt.talk("joey"); await choose(4381);
     expect(flag(BODY)).toBe(true);
   });
-  it("los personajes y objetos siguen el orden de las listas de ratón originales", () => {
+  it("characters and objects follow the order of the original mouse lists", () => {
     play();
     const order = (id: string) => { const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === id)!; return [...scene.npcs!, ...scene.hotspots!].map((h) => h.id); };
     expect(order(S4)).toEqual(["jobsworth", "joey", "postcard", "notice4", "lazer_s4", "chuck_s4", "monitors_s4", "tv_screens_s4", "sc4_left_exit",
@@ -205,7 +205,7 @@ describe("BASS bloque 2: horno", () => {
     expect(order(S2).slice(0, 4)).toEqual(["jobsworth", "loader", "loader_full", "joey"]);
     expect(order(S3)).toEqual(["joey", "reich", "furnace_door", "slot", "smoulder", "eye_ball", "furnace"]);
   });
-  it("contenido válido: textos, imágenes y puntos de parada transitables", () => {
+  it("valid content: texts, images and walkable stopping points", () => {
     play();
     const texts = new Set(BASS_FULL_RULES.map((r) => r.key));
     const json = JSON.stringify([BASS_FULL_CONTENT, MACHINE_CHARACTERS, FURNACE_PLAYER_CHARACTERS]);

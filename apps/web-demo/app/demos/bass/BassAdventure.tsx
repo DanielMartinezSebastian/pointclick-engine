@@ -68,20 +68,20 @@ const FOSTER_VARIANTS = fosterVariants(FOSTER_LOOK);
 const PROJECT = "https://github.com/DanielMartinezSebastian/pointclick-engine";
 const TEST_SOUND = "/assets/demos/bass-ref/sfx/section-3-6.wav";
 
-/** Los fotogramas van en paquetes que genera el build (scripts/bass-packs.ts); en desarrollo se piden sueltos, para ver los cambios. */
+/** The frames go in packs made by the build (scripts/bass-packs.ts); in development they are requested one by one, to see the changes. */
 let packsAsked = false;
-/** Adelanta la carga de una sala con el Foster que saldrá en ella. */
+/** Loads a room ahead, with the Foster that will appear in it. */
 const warmUp = (sceneId: string, look = "1") => {
   const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === sceneId);
   return scene ? preloadScene(toRuntimeScene(scene), { characters: GAME.characters, player: SKY_PLAYER_SETS[look]?.[sceneId] ?? GAME.playerCharacters?.[sceneId] ?? OPENING_PLAYER_CHARACTERS[sceneId as keyof typeof OPENING_PLAYER_CHARACTERS] }) : Promise.resolve();
 };
 const INTRO = cutsceneAssets(intro as unknown as CutsceneSequence);
-/** Lo de una partida nueva, en orden: la introducción, la primera sala y las voces. */
+/** What a new game needs, in order: the introduction, the first room and the voices. */
 const warmUpNewGame = (signal: AbortSignal) => preloadImages(INTRO.images).then(() => (signal.aborted ? undefined : warmUp(BASS_FULL_START))).then(() => preloadAudio(INTRO.audio, signal));
-/** La música que sonaba en una partida guardada. */
+/** The music that was playing in a saved game. */
 const warmUpMusic = ({ flags }: GameSnapshot) => (/^\d-\d+$/.test(String(flags.music)) ? preloadAudio([musicUrl(String(flags.music))]) : undefined);
 
-/** Seis ranuras. El `v1` cambia si alguna vez el contenido deja de poder cargar las partidas anteriores. */
+/** Six slots. The `v1` changes if the content is ever unable to load earlier saved games. */
 const slots = createSaveSlots(localStorageAdapter, { gameId: "pointclick-bass:v1" });
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -92,9 +92,9 @@ const slotTexts = (t: Strings): SlotTexts => ({
   title: t.slots, save: t.save, load: t.load, slot: t.slot, empty: t.empty, corrupt: t.corrupt, incompatible: t.incompatible, name: t.slotName,
   saveIn: t.saveIn, loadFrom: t.loadFrom, stored: t.stored, back: t.back, played: t.played, place: (id) => t.place[placeOf(id)], duration, date,
 });
-/** Lo que conviene adelantar desde cada sala, con las voces de lo que se puede hablar en ella. */
+/** What is worth loading ahead from each room, with the voices of whatever can be talked about in it. */
 const sceneAhead = (id: string) => { const { lines, audio, scenes } = bassAhead(id); return { scenes, audio: [...voiceUrls(lines), ...audio] }; };
-/** La introducción con los subtítulos en otro idioma. El original no los tenía: son traducción nuestra de lo que se oye. */
+/** The introduction with subtitles in another language. The original had none: they are our translation of what is heard. */
 function introIn(lang: Lang): CutsceneSequence {
   const sequence = intro as unknown as CutsceneSequence;
   if (lang === "es") return sequence;
@@ -102,12 +102,12 @@ function introIn(lang: Lang): CutsceneSequence {
   return { ...sequence, steps: sequence.steps.map((step) => ("voice" in step && step.text ? { ...step, text: line(step.voice) || step.text } : step)) };
 }
 
-/** Una partida en curso: se monta de nuevo, con su runtime, cada vez que se empieza o se carga. */
-interface Session { id: number; /** Punto al que volver (el cargado o la entrada en la sala), con la clave del guardado del motor. */ memory: Map<string, string>; resume: boolean; playedMs: number }
+/** A game under way: it mounts again, with its runtime, every time one is started or loaded. */
+interface Session { id: number; /** Point to go back to (the loaded one, or the entrance to the room), with the key of the engine's saving. */ memory: Map<string, string>; resume: boolean; playedMs: number }
 type Panel = "save" | "load" | "options" | "credits" | "original" | "help";
 type Stage = "title" | "intro" | "game" | "death";
 
-/** *Beneath a Steel Sky* entero, con su menú de inicio, su pausa y sus partidas guardadas. */
+/** Beneath a Steel Sky* whole, with its start menu, its pause and its saved games. */
 export default function BassAdventure() {
   const [stage, setStage] = useState<Stage>("title");
   const [session, setSession] = useState<Session | null>(null);
@@ -122,10 +122,10 @@ export default function BassAdventure() {
   const rootRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<GameRuntime | null>(null);
   const savingRef = useRef<ReturnType<typeof watchSaving> | null>(null);
-  /** Reloj de la partida al montarla y tiempo jugado en el último guardado: con eso se sabe si hay algo que perder. */
+  /** Clock of the game when it was mounted and time played at the last save: that is how to know whether there is something to lose. */
   const startedAt = useRef(0);
   const savedPlayed = useRef<number | null>(null);
-  /** «Guardar y volver»: al guardar con éxito, sale al inicio. */
+  /** "Save and go back": on saving successfully, it goes out to the start. */
   const [leaving, setLeaving] = useState(false);
   const preferences = useBassPreferences(), { subtitles, volumes: audio } = preferences;
   const lang = useLang(), t = useStrings();
@@ -147,7 +147,7 @@ export default function BassAdventure() {
   useEffect(() => {
     let current = true;
     document.documentElement.lang = lang;
-    // Sin red para otro idioma, se queda el que había.
+    // Without a network for another language, the one there was stays.
     translateRules(BASS_FULL_RULES, lang).then((next) => { if (current) setRules(next); }, () => undefined);
     return () => { current = false; };
   }, [lang]);
@@ -186,8 +186,8 @@ export default function BassAdventure() {
   }, []);
   const resume = () => { closeAll(); runtimeRef.current?.resume(); };
 
-  // Desde el menú se adelanta lo que se va a ver: la sala de «Continuar», si hay partida, y después lo de una nueva.
-  // Al empezar a jugar se deja: la red es para la sala.
+  // From the menu, what is going to be seen is loaded ahead: the room of "Continue", if there is a saved game, and then what a new one needs. It
+  // stops on starting to play: the network is for the room.
   const playing = stage === "game" || stage === "death";
   useEffect(() => {
     if (playing) return;
@@ -197,7 +197,7 @@ export default function BassAdventure() {
     return () => leave.abort();
   }, [playing]);
 
-  // Escape (o P) abre la pausa; con ella abierta, las teclas son de la capa de arriba.
+  // Escape (or P) opens the pause; with it open, the keys belong to the top layer.
   useEffect(() => {
     if (stage !== "game" || paused) return;
     const onKey = (e: KeyboardEvent) => { if (!e.repeat && !e.defaultPrevented && (e.key === "Escape" || e.key.toLowerCase() === "p")) { e.preventDefault(); pause(); } };
@@ -209,7 +209,7 @@ export default function BassAdventure() {
     const runtime = runtimeRef.current;
     setQuestion(null);
     if (!runtime) return;
-    // Cada rutina apunta por dónde va antes de copiar la partida.
+    // Each routine writes down where it is before the game is copied.
     runtime.emit({ type: "custom", name: SKY_SAVE });
     const playedMs = played();
     const result = slots.save(index, captureSnapshot(), { name, savedAt: Date.now(), playedMs, ...(preview ? { thumbnail: preview } : {}) });
@@ -255,7 +255,7 @@ export default function BassAdventure() {
     const saving = watchSaving(runtime);
     savingRef.current = saving;
     const offs = [installBassAlarm(runtime), installBassWorkshop(runtime), installBassMachine(runtime), installBassFurnace(runtime), installSkies(runtime)];
-    // Al recuperar el control en cada sala nueva se apunta a dónde vuelve «Reintentar» tras una muerte.
+    // On getting control back in each new room, where "Try again" goes after a death is written down.
     let entered = false;
     const mark = () => {
       if (!entered || !saving.ready()) return;
@@ -292,7 +292,7 @@ export default function BassAdventure() {
       )}
       {(stage === "title" || stage === "death") && <TitleBackdrop still={stage === "death"} />}
       {stage === "title" && panels.at(-1) === "options" && <MonitorPreview frame={preferences.frame} distance={preferences.distance} picture="/assets/lab/monitors/bass.webp" />}
-      {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
+      {/* Once it is known whether there are saved games it mounts again: that way "Continue" starts chosen. */}
       {stage === "title" && (
         <MenuLayer key={String(saved !== null)} label={t.mainMenu} active={!top} dim={false} className={theme.title}>
           <h1>Beneath a<br />Steel Sky<small>{t.tagline}</small></h1>
@@ -364,7 +364,7 @@ export default function BassAdventure() {
   );
 }
 
-/** Cómo se juega, con la letra del juego. En el móvil son los mismos avisos que salen al jugar, y se pueden repetir. */
+/** How to play, in the game's lettering. On phones they are the same tips that come out while playing, and they can be repeated. */
 function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }) {
   const t = useStrings(), h = t.help;
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);

@@ -9,18 +9,18 @@ const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === "adv-room")!;
 const space = sceneSpace();
 const near = (a: number[], b: number[], tolerance = 0.6) => a.forEach((v, i) => expect(Math.abs(v - b[i]!)).toBeLessThan(tolerance));
 
-describe("colocar en la vista de juego (21.08)", () => {
-  it("lista todo lo que tiene posición, con la ruta que cambia", () => {
+describe("placing in the game view", () => {
+  it("lists everything that has a position, with the path it changes", () => {
     const list = placements(room);
     expect(list.map((p) => p.key)).toEqual(expect.arrayContaining(["spawn:spawn", "light:desk-lamp", "hotspot:computer", "npc:programmer", "item:duck-beak-floor", "transition:room-to-town", "wall:wall-0"]));
     expect(list.find((p) => p.key === "item:duck-beak-floor")!.path).toEqual(["items", 0, "worldPosition"]);
   });
 
-  it("soltar el tirador donde está deja la posición igual", () => {
+  it("dropping the handle where it is leaves the position the same", () => {
     for (const p of placements(room)) near(dragTo(p, handlePixel(p)), p.position, 0.02);
   });
 
-  it("los cuerpos y los ítems van por el suelo; las luces conservan su profundidad", () => {
+  it("bodies and items go along the floor; lights keep their depth", () => {
     const list = placements(room);
     const spawn = list.find((p) => p.key === "spawn:spawn")!;
     const moved = dragTo(spawn, [400, 950]);
@@ -34,7 +34,7 @@ describe("colocar en la vista de juego (21.08)", () => {
     expect(slid[2]).toBeGreaterThan(exit.position[2]);
   });
 
-  it("lo oculto no llega a la vista previa, y la cámara queda quieta", () => {
+  it("what is hidden does not reach the preview, and the camera stays still", () => {
     const hidden = new Set(["light:desk-lamp", "plane:room-wall"]);
     const scene = previewScene(room, logic, hidden);
     expect(scene.lighting!.lights!.some((l) => l.id === "desk-lamp")).toBe(false);
@@ -44,7 +44,7 @@ describe("colocar en la vista de juego (21.08)", () => {
     expect(withoutHidden(room, new Set())).toBe(room);
   });
 
-  it("las flags de la escena para ver sus estados", () => {
+  it("the flags of the scene, to see its states", () => {
     expect(flagsOf(logic)).toEqual(expect.arrayContaining(["door.fixed", "semicolon.found", "exterior.night"]));
   });
 });

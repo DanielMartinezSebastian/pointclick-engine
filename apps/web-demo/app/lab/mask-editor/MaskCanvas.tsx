@@ -26,7 +26,7 @@ export default function MaskCanvas(props: Props) {
   const latest = useRef({ ...props, view, dimensions });
   useEffect(() => { latest.current = { ...props, view, dimensions }; });
   useEffect(() => {
-    // Carga explícita: el evento load de <image> SVG puede perderse al recuperar una imagen cacheada.
+    // Explicit loading: the load event of an SVG <image> can be lost when a cached image comes back.
     const image = new window.Image();
     image.onload = () => {
       const size: Point = [image.naturalWidth, image.naturalHeight];

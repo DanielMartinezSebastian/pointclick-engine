@@ -1,9 +1,7 @@
-// Textos de "No es un bug, es una feature" en es y en. Contenido de la aventura, no del motor.
+// Texts of "No es un bug, es una feature" in es and en. Content of the adventure, not of the engine.
 //
-// Cada clave se escribe una vez con sus dos idiomas (`[es, en]`) y de ahi salen los dos
-// diccionarios, asi nunca divergen. Los chistes que dependen del idioma estan adaptados, no
-// traducidos. Las lineas clave del diseno (docs/phases/phase-18-story-demo/design.md) van tal
-// cual en `es`.
+// Each key is written once with both languages (`[es, en]`), and the two dictionaries come from there, so they never drift apart. Jokes that depend
+// on the language are adapted, not translated. The key lines of the design go as they are in `es`.
 import type { LocaleDictionaries } from "@pointclick-engine/engine-core";
 
 import { flashlightTexts } from "./flashlight";
@@ -11,7 +9,7 @@ import { flashlightTexts } from "./flashlight";
 type Pair = readonly [es: string, en: string];
 
 const TEXTS: Record<string, Pair> = {
-  // --- Escenas ---------------------------------------------------------------------------
+  // --- Scenes ----------------------------------------------------------------------------
   "scene.adv-room": ["Habitación", "Room"],
   "scene.adv-town": ["Pueblo", "Town"],
   "scene.adv-mine": ["La mina", "The mine"],
@@ -19,7 +17,7 @@ const TEXTS: Record<string, Pair> = {
   "scene.adv-engine": ["Sala de máquinas", "Engine room"],
   "scene.adv-heap": ["El heap", "The heap"],
 
-  // --- Nombres de objetos y su descripcion ------------------------------------------------
+  // --- Names of objects and their description --------------------------------------------
   "item.duck-beak": ["Pico de pato de goma", "Rubber duck beak"],
   "item.duck-beak.description": [
     "El resto del pato no entró en el presupuesto de arte. Sirve para depurar.",
@@ -62,13 +60,13 @@ const TEXTS: Record<string, Pair> = {
   "item.bucket": ["Cubo", "Bucket"],
   "item.bucket.description": ["Pone GC. Para goteras. Y para fugas.", "It says GC. For drips. And for leaks."],
 
-  // --- Frase al recoger un item del suelo (`pickupSuccessDialogKey` en scenes.ts) ---------
+  // --- Phrase on picking an item up from the floor (`pickupSuccessDialogKey` in scenes.ts)
   "item.duck-beak.pickup": ["Un pico de pato de goma. Me lo llevo: nunca se sabe.", "A rubber duck beak. I'll take it: you never know."],
   "item.empty-mug.pickup": ["Una taza vacía. Alguien la abandonó a medio café.", "An empty mug. Someone abandoned it mid-coffee."],
   "item.coffee-beans.pickup": ["Un saco de café en grano. Pone JAVA.", "A sack of coffee beans. It says JAVA."],
   "item.bucket.pickup": ["Un cubo con las letras GC. Me lo quedo.", "A bucket marked GC. I'll keep it."],
 
-  // --- Nombres de hotspots y personajes ---------------------------------------------------
+  // --- Names of hotspots and characters --------------------------------------------------
   "hotspot.computer": ["Ordenador", "Computer"],
   "hotspot.bed": ["Cama", "Bed"],
   "hotspot.room-door": ["Puerta", "Door"],
@@ -81,7 +79,7 @@ const TEXTS: Record<string, Pair> = {
   "npc.glitch.name": ["Glitch", "Glitch"],
   "npc.helix.name": ["HERO_01", "HERO_01"],
 
-  // --- Habitacion: intro, puerta, ordenador y cama ----------------------------------------
+  // --- Room: intro, door, computer and bed -----------------------------------------------
   "intro.1": [
     "¿Hola? ¿Hay alguien en la demo? Mira, no te voy a engañar: está rota. Y publico mañana.",
     "Hello? Anyone in the demo? Look, I won't lie to you: it's broken. And I ship tomorrow.",
@@ -135,7 +133,7 @@ const TEXTS: Record<string, Pair> = {
     "I'm not leaving that on the bed. There's enough mess already.",
   ],
 
-  // --- Pueblo: el glitch, la mina ---------------------------------------------------------
+  // --- Town: the glitch, the mine --------------------------------------------------------
   "glitch.loop": [
     "¡Bienvenido al pueblo! ¡Bienvenido al pueblo! ¡Bienvenido al…!",
     "Welcome to town! Welcome to town! Welcome to…!",
@@ -200,7 +198,7 @@ const TEXTS: Record<string, Pair> = {
     "The mine door answers 403 to that too.",
   ],
 
-  // --- Backlog: HERO_01, el heroe importado ----------------------------------------------
+  // --- Backlog: HERO_01, the imported hero -----------------------------------------------
   "helix.hello": [
     "Soy de otro juego. Me importaron por error y nadie vino a recogerme.",
     "I'm from another game. They imported me by mistake and nobody came to pick me up.",
@@ -238,7 +236,7 @@ const TEXTS: Record<string, Pair> = {
     "I pour the coffee into the mug. Cold, bitter and untimely: perfect.",
   ],
 
-  // --- Sala de maquinas: consola e interfono ----------------------------------------------
+  // --- Engine room: console and intercom -------------------------------------------------
   "console.look": [
     "La consola de build. Un cursor parpadea con aire acusador.",
     "The build console. A cursor blinks accusingly.",
@@ -289,7 +287,7 @@ const TEXTS: Record<string, Pair> = {
     "The intercom doesn't take that. Not even as a joke.",
   ],
 
-  // --- Heap: la fuga ----------------------------------------------------------------------
+  // --- Heap: the leak --------------------------------------------------------------------
   "leak.look": [
     "Lava goteando de un agujero del techo. Es una fuga de memoria; la memoria, por lo visto, está caliente.",
     "Lava dripping from a hole in the ceiling. It's a memory leak; memory, apparently, runs hot.",
@@ -328,5 +326,5 @@ export const adventureDictionaries: LocaleDictionaries = {
   en: dictionaryFor(1),
 };
 
-/** Todas las claves de texto de la aventura (las mismas en es y en). */
+/** Every text key of the adventure (the same in es and en). */
 export const ADVENTURE_DIALOG_KEYS: ReadonlySet<string> = new Set(Object.keys(adventureDictionaries.es));

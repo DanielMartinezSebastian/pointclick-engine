@@ -1,5 +1,5 @@
 "use client";
-// Los textos de debajo de la sala: la orden que se está montando y las respuestas de una conversación.
+// The texts under the room: the order being put together and the answers of a conversation.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Option } from "../../../demo-content/queen/logic/talk";
 import { read, type Words } from "../../../demo-content/queen/words";
@@ -8,11 +8,11 @@ import { useChoiceKeys } from "@pointclick-engine/engine-renderer-r3f";
 import { GameText, ROW, useFont } from "./GameText";
 import own from "./queen.module.css";
 
-/** El píxel del juego es más alto que ancho. */
+/** The pixel of the game is taller than it is wide. */
 const TALL = 1.2, COLUMNS = 320;
-/** Lo que mide como mucho una columna de letra en un móvil en vertical (px CSS): la del juego sería diminuta. */
+/** The most a column of a letter measures on a phone held upright (CSS px): the game's would be tiny. */
 const PHONE_LETTER = 2, PHONE = "(orientation: portrait) and (max-width: 700px)";
-/** Filas de borde de cada texto, y las que separan una respuesta de la siguiente. */
+/** Rows of outline of each text, and those that part one answer from the next. */
 const BORDER = 2, GAP = 1;
 
 interface Box { width: number; height: number; dpr: number; phone: boolean }
@@ -33,8 +33,8 @@ function useBox(ref: RefObject<HTMLElement | null>): Box | null {
 }
 
 /**
- * El tamaño de la letra: el mayor con el que `texts` caben en el hueco. Cada píxel suyo ocupa un número entero de píxeles de la
- * pantalla, para que todos los trazos salgan iguales. `null`, si aún no se sabe.
+ * The size of the letters: the biggest at which `texts` fit in the space. Each of their pixels takes a whole number of screen pixels, so that every
+ * stroke comes out even. `null` if it is not known yet.
  */
 function useLetter(ref: RefObject<HTMLElement | null>, texts: string[]): { columns: number; style: CSSProperties } | null {
   const box = useBox(ref), font = useFont();
@@ -45,7 +45,7 @@ function useLetter(ref: RefObject<HTMLElement | null>, texts: string[]): { colum
     columns = Math.floor((width * dpr) / across) - BORDER;
     const rows = texts.reduce((sum, text) => sum + wrapBitmapText(font, text, columns).length * ROW + BORDER + GAP, 0), fits = (tall: number) => (rows * tall) / dpr <= height;
     down = Math.max(1, Math.round(across * TALL));
-    // Antes que achicar la letra, un poco más baja.
+    // Rather than smaller letters, slightly shorter ones.
     if (!fits(down) && fits(across)) down = across;
     if (across <= smallest || fits(down)) break;
   }
@@ -57,8 +57,8 @@ export function Command({ text, color }: { text: string; color: string }) {
   return <p ref={ref} className={own.command} data-testid="queen-command" aria-label={text}>{letter && <span style={letter.style}><GameText text={text} color={color} max={letter.columns} /></span>}</p>;
 }
 
-/** Las respuestas ocupan también la línea de la orden, como en el original, y se reparten el alto. La señalada se enciende con el color de Joe. */
-export function Answers({ options, words, ink, enabled, onAnswer }: { options: Option[]; words: Words | null; ink: { answer: string; pointed: string }; /** Con un menú delante, el teclado es suyo. */ enabled: boolean; onAnswer: (index: number) => void }) {
+/** The answers also take the line of the order, as in the original, and share the height. The one pointed at lights up in Joe's colour. */
+export function Answers({ options, words, ink, enabled, onAnswer }: { options: Option[]; words: Words | null; ink: { answer: string; pointed: string }; /** With a menu in front, the keyboard belongs to it. */ enabled: boolean; onAnswer: (index: number) => void }) {
   const ref = useRef<HTMLDivElement>(null), said = options.map(({ text }) => read(words, text.split("*")[0]!)), letter = useLetter(ref, said), [pointed, setPointed] = useChoiceKeys(options, onAnswer, { enabled });
   return (
     <div ref={ref} className={own.answers}>

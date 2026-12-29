@@ -1,12 +1,12 @@
-// Conversaciones de la aventura: el glitch en bucle, el glitch ya libre y Helix.
-// El `speaker` es exactamente el id del NPC para que el bocadillo salga sobre el.
+// Conversations of the adventure: the glitch in a loop, the glitch once free and Helix. The `speaker` is exactly the id of the NPC, so that the
+// bubble comes out over it.
 import { act, dialogue, type DialogueDefinition } from "@pointclick-engine/engine-core";
 
 export const GLITCH_DIALOGUE_ID = "glitch-loop";
 export const GLITCH_FREE_DIALOGUE_ID = "glitch-free-talk";
 export const HELIX_DIALOGUE_ID = "helix-talk";
 
-/** El glitch atrapado: las dos preguntas devuelven al mismo saludo infinito. */
+/** The trapped glitch: both questions go back to the same endless greeting. */
 const glitchLoop = dialogue.define(
   GLITCH_DIALOGUE_ID,
   "root",
@@ -14,9 +14,9 @@ const glitchLoop = dialogue.define(
     speaker: "glitch",
     line: "glitch.loop",
     choices: [
-      // 0: "¿Estas bien?" -> repite.
+      // 0: "¿Estas bien?" -> it repeats itself.
       dialogue.choice("glitch.c.fine", { next: "root" }),
-      // 1: "¿Puedes parar?" -> no tiene `break`.
+      // 1: "¿Puedes parar?" -> it has no `break`.
       dialogue.choice("glitch.c.stop", { next: "nobreak" }),
       // 2: despedida.
       dialogue.choice("glitch.c.bye"),
@@ -25,7 +25,7 @@ const glitchLoop = dialogue.define(
   dialogue.node("nobreak", { speaker: "glitch", line: "glitch.nobreak", next: "root" }),
 );
 
-/** El glitch tras salir del bucle (otro NPC: `glitch-free`). */
+/** The glitch once out of the loop (another NPC: `glitch-free`). */
 const glitchFree = dialogue.define(
   GLITCH_FREE_DIALOGUE_ID,
   "root",
@@ -33,10 +33,9 @@ const glitchFree = dialogue.define(
 );
 
 /**
- * Helix: el puntero nulo se consigue una sola vez, hablando. Las respuestas son nodos con `line`
- * y no un `say` dentro del `do` de la opcion: mientras el nodo activo ofrece opciones el renderer
- * mantiene el bocadillo abierto (no se cierra solo), asi que un `say` ahi dentro dejaria la
- * conversacion colgada. Un nodo sin opciones se cierra solo y vuelve a `root`.
+ * Helix: the null pointer is obtained only once, by talking. The answers are nodes with a `line` and not a `say` inside the `do` of the choice: while
+ * the active node offers choices the renderer keeps the bubble open (it does not close by itself), so a `say` in there would leave the conversation
+ * hanging. A node without choices closes by itself and goes back to `root`.
  */
 const helixTalk = dialogue.define(
   HELIX_DIALOGUE_ID,
@@ -45,7 +44,7 @@ const helixTalk = dialogue.define(
     speaker: "helix",
     line: "helix.hello",
     choices: [
-      // 0: da el puntero nulo (una sola vez; el item se entrega antes de la frase).
+      // 0: gives the null pointer (only once; the item is handed over before the phrase).
       dialogue.choice("helix.c.home", {
         once: true,
         do: [act.giveItem("null-pointer")],

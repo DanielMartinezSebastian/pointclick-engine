@@ -4,15 +4,15 @@ import { applyDoc, docFromScene, entities } from "./sceneDoc";
 
 const room = adventureScenes.find((s) => s.id === "adv-room")!;
 
-describe("documento de escena (21.01)", () => {
+describe("scene document", () => {
   it.each(adventureScenes.map((s) => [s.id, s] as const))("%s: applyDoc(s, docFromScene(s)) es s", (_, scene) => {
     const doc = docFromScene(scene);
     expect(applyDoc(scene, doc)).toEqual(scene);
-    // Sin pérdidas también en JSON (lo que irá al archivo de colocación).
+    // Without losses in JSON either (what will go to the layout file).
     expect(JSON.parse(JSON.stringify(applyDoc(scene, JSON.parse(JSON.stringify(doc)))))).toEqual(JSON.parse(JSON.stringify(scene)));
   });
 
-  it("el documento no lleva lógica ni comparte objetos con la escena", () => {
+  it("the document has no logic and shares no objects with the scene", () => {
     for (const scene of adventureScenes) {
       const text = JSON.stringify(docFromScene(scene));
       for (const key of ["when", "visibleWhen", "verbs", "useItem", "useItemDefault", "blocked", "dialogueId", "onEnter", "music"]) {
@@ -24,7 +24,7 @@ describe("documento de escena (21.01)", () => {
     expect(room.playerSpawn[0]).not.toBe(99);
   });
 
-  it("una condición cambiada en el documento no llega a la escena", () => {
+  it("a condition changed in the document does not reach the scene", () => {
     const doc = docFromScene(room);
     const light = room.lighting!.lights!.find((l) => l.when)!;
     Object.assign(doc.lighting!.lights!.find((l) => l.id === light.id)!, { when: { flag: "hack" } });
@@ -37,7 +37,7 @@ describe("documento de escena (21.01)", () => {
     expect(out.lighting!.lights!.find((l) => l.id === steady.id)!.when).toBeUndefined();
   });
 
-  it("lo colocable del documento sí llega, y una entidad nueva entra sin lógica", () => {
+  it("what can be placed does reach it, and a new entity comes in without logic", () => {
     const doc = docFromScene(room);
     const lamp = doc.lighting!.lights!.find((l) => l.id === "desk-lamp")!;
     lamp.position = [1, 2, 3];
@@ -50,7 +50,7 @@ describe("documento de escena (21.01)", () => {
     expect(out.onEnter).toBe(room.onEnter);
   });
 
-  it("entities: lista plana con ids únicos, padres existentes y posiciones", () => {
+  it("entities: a flat list with unique ids, existing parents and positions", () => {
     for (const scene of adventureScenes) {
       const list = entities(docFromScene(scene));
       const ids = new Set(list.map((e) => `${e.kind}:${e.id}`));

@@ -15,7 +15,7 @@ type LayerPreset = {
   assets: { url: string; label: string }[];
 };
 
-/** Cada escena aporta sus assets, controles y texto al mismo visor, sin mezclar sus datos. */
+/** Each scene brings its assets, controls and text to the same viewer, without mixing its data. */
 export const LAYER_PRESETS: Record<"mine" | "backlog" | "engine" | "heap" | "town", LayerPreset> = {
   mine: {
     planes: foregroundPlanes, spots: SPOTS, groups: [{ key: "placeholder", label: "Ver cajas transparentes" }],

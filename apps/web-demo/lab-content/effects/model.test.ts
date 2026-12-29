@@ -5,15 +5,15 @@ import { DEFAULT_SETTINGS, WEATHER_PRESETS, sceneKey, sceneWith, weatherFor, typ
 
 const preset = (id: keyof typeof WEATHER_PRESETS): EffectsSettings => ({ ...DEFAULT_SETTINGS, ...WEATHER_PRESETS[id].settings });
 
-describe("laboratorio de efectos", () => {
-  it("despejado no monta clima; cada preset monta el suyo", () => {
+describe("effects lab", () => {
+  it("clear mounts no weather; each preset mounts its own", () => {
     expect(weatherFor(preset("clear"))).toBeUndefined();
     expect(weatherFor(preset("storm"))![0]!.lightning?.strength).toBeGreaterThan(0);
     expect(weatherFor(preset("snow"))![0]!.precipitation?.kind).toBe("snow");
     expect(weatherFor(preset("shafts"))![0]!.shafts?.strength).toBeGreaterThan(0);
   });
 
-  it("todas las escenas con cualquier preset y cualquier espacio de luz son válidas para el core", () => {
+  it("every scene with any preset and any light space is valid for the core", () => {
     for (const id of Object.keys(WEATHER_PRESETS) as (keyof typeof WEATHER_PRESETS)[]) {
       for (const space of ["frame", "world"] as const) {
         const scenes = CITY_SCENES.map((s) => sceneWith(s, { ...preset(id), space }));
@@ -23,7 +23,7 @@ describe("laboratorio de efectos", () => {
     }
   });
 
-  it("no toca la escena original y la clave ignora los ajustes del coche", () => {
+  it("does not touch the original scene, and the key ignores the settings of the car", () => {
     const base = CITY_SCENES[0]!;
     const before = JSON.stringify(base);
     sceneWith(base, preset("storm"));

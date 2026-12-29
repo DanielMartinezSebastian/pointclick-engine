@@ -34,7 +34,7 @@ export const demoDictionaries: LocaleDictionaries = {
         "¡Bienvenido! Aquí puedes ser tú mismo, o alguien más.",
       ],
     },
-    // Frase fija (antes un texto en codigo, siempre en castellano): se conserva igual en ambos idiomas.
+    // A fixed phrase, always in Spanish: it stays the same in both languages.
     personalRoomLeaveBlocked: {
       phrases: ["Sería mejor recoger todo lo que pueda del cuarto antes de irme..."],
     },
@@ -214,9 +214,9 @@ export const demoDictionaries: LocaleDictionaries = {
         "Mira eso. Todo en su sitio. No suele pasar.",
       ],
     },
-    // --- Contenido de prueba (16b): guia de la plaza, ordenador y llave ---
-    // Textos del motor para hotspots (verbos del menu y frase generica). Se definen aqui, y no
-    // se dejan a `ensureEngineTexts`, porque el menu calcula sus etiquetas en el primer render.
+    // --- Test content: guide of the square, computer and key ---
+    // Texts of the engine for hotspots (verbs of the menu and generic phrase). They are defined here, and not left to `ensureEngineTexts`, because
+    // the menu works its labels out on the first render.
     "engine.verb.look": { phrases: ["Mirar"] },
     "engine.verb.use": { phrases: ["Usar"] },
     "engine.verb.talk": { phrases: ["Hablar"] },
@@ -304,7 +304,7 @@ export const demoDictionaries: LocaleDictionaries = {
         "Welcome! Be yourself here, or someone else.",
       ],
     },
-    // Frase fija (antes un texto en codigo, siempre en castellano): se conserva igual en ambos idiomas.
+    // A fixed phrase, always in Spanish: it stays the same in both languages.
     personalRoomLeaveBlocked: {
       phrases: ["Sería mejor recoger todo lo que pueda del cuarto antes de irme..."],
     },

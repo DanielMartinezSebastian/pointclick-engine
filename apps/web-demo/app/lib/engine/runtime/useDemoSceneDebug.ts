@@ -9,9 +9,8 @@ import { getGameRuntime } from "../publicApi";
 type StoreSetScene = ReturnType<typeof useSceneStore.getState>["setScene"];
 
 /**
- * Selector de escena del panel de debug: opciones y `setScene` con entrada animada.
- * El estado de escena, la siembra y la persistencia viven en `useGameViewportController`
- * (renderer); este hook solo recibe su `storeSetScene`.
+ * Scene selector of the debug panel: options, and `setScene` with an animated entrance. The state of the scene, its initial items and persistence
+ * live in `useGameViewportController` (renderer); this hook only gets its `storeSetScene`.
  */
 export function useDemoSceneDebug(storeSetScene: StoreSetScene) {
   const sceneOptions = useMemo(

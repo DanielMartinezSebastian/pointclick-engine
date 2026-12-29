@@ -22,7 +22,7 @@ export type PlanesTelemetry = { camX: number; camY: number; x: number; z: number
 
 const UP = new Vector3();
 
-/** Material del sprite de David: el que tiene un fotograma de `/sprites/david/` y un color (el tinte). */
+/** Material of David's sprite: the one with a frame of `/sprites/david/` and a colour (the tint). */
 function davidTint(scene: Object3D): number {
   let tint = 1;
   scene.traverse((object) => {
@@ -34,8 +34,8 @@ function davidTint(scene: Object3D): number {
 }
 
 /**
- * Desplazamiento de la cámara respecto a su reposo (unidades de la vista), posición de David y el
- * tinte que el motor le aplica (media de RGB: 1 sin luz de escena; con luz, la que le llega).
+ * Offset of the camera from its rest (units of the view), David's position and the tint the engine gives him (average of RGB: 1 without light in the
+ * scene; with light, the one that reaches him).
  */
 function Meter({ onTelemetry }: { onTelemetry: (value: PlanesTelemetry) => void }) {
   const elapsed = useRef(0);
@@ -53,7 +53,7 @@ function Meter({ onTelemetry }: { onTelemetry: (value: PlanesTelemetry) => void 
 
 type PlanesSceneProps = {
   settings: PlanesSettings;
-  /** Cada cambio lleva a David a `teleport.position`. */
+  /** Each change takes David to `teleport.position`. */
   teleport: { position: GameVec3; revision: number } | null;
   onTelemetry: (value: PlanesTelemetry) => void;
   onReady: () => void;
@@ -64,7 +64,7 @@ function PlanesViewport({ runtime, settings, teleport, onTelemetry, onReady }: P
   const [charactersReady, setCharactersReady] = useState(false);
   const [backgroundReady, setBackgroundReady] = useState(false);
 
-  // Los ajustes cambian planos, hotspots y cámara sin mover a David.
+  // The settings change planes, hotspots and camera without moving David.
   useEffect(() => {
     const scene = toRuntimeScene(buildPlanesScene(settings));
     useSceneStore.setState((state) => ({ scene: { ...scene, playerSpawn: state.scene.playerSpawn } }));
@@ -89,7 +89,7 @@ function PlanesViewport({ runtime, settings, teleport, onTelemetry, onReady }: P
     onSceneReady={ready} onBackgroundReady={bgReady} />;
 }
 
-/** La habitación con planos, en un runtime propio sin persistencia. */
+/** The room with planes, in a runtime of its own without persistence. */
 export default function PlanesScene(props: PlanesSceneProps) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function PlanesScene(props: PlanesSceneProps) {
     const scene = buildPlanesScene(PLANES_SETTINGS);
     const created = createGameRuntime({ scenes: [scene] });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- el viewport solo monta con el runtime creado
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the viewport only mounts with the runtime created
     setRuntime(created);
     return () => {
       created.dispose();

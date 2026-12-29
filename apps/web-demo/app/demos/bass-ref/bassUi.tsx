@@ -1,12 +1,12 @@
 "use client";
-// Interfaz al estilo de Beneath a Steel Sky sobre el motor:
-// - Texto hablado sobre la cabeza (Logic::stdSpeak): bloque de 128 píxeles centrado sobre quien habla, 6 por encima
-//   de su sprite y dentro de la pantalla, con la fuente y el color del juego. Dura (letras + 7) ciclos de 80 ms.
-// - Cursor del juego (Mouse::spriteMouse) y, sobre un objeto, su nombre junto al puntero (Text::fnPointerText).
-// - Clic izquierdo mira y derecho usa, sin menú de verbos.
-// - Barra de objetos arriba (Logic::fnStartMenu): baja al llevar el puntero a la primera fila y se recoge al salir
-//   de ella; un clic coge el objeto (el cursor pasa a ser él) y el siguiente clic sobre un hotspot lo usa ahí.
-// Todo se dibuja en píxeles nativos (320x192) sobre el canvas, ampliado sin suavizado.
+// Interface in the style of Beneath a Steel Sky over the engine:
+// - Spoken text over the head (Logic::stdSpeak): a block of 128 pixels centred on the speaker, 6 above their sprite and inside the screen, in the
+//   game's font and colour. It lasts (letters + 7) cycles of 80 ms.
+// - Cursor of the game (Mouse::spriteMouse) and, over an object, its name next to the pointer (Text::fnPointerText).
+// - Left click looks and right click uses, without a verb menu.
+// - Bar of objects at the top (Logic::fnStartMenu): it comes down on taking the pointer to the first row and goes back up on leaving it; a click
+//   takes the object (it becomes the cursor), and the next click on a hotspot uses it there.
+// Everything is drawn in native pixels (320x192) over the canvas, scaled up without smoothing.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
@@ -24,32 +24,32 @@ import { SPEECH_COLORS } from "./characters";
 
 const W = 320, H = 192;
 const SPEECH_WIDTH = 128, POINTER_WIDTH = 128;
-/** Alto de Foster (píxeles nativos): el texto va 6 por encima de su cabeza. */
+/** Foster's height (native pixels): the text goes 6 above their head. */
 const SPEAKER_HEIGHT: Record<string, number> = Object.fromEntries(
   Object.entries(actors.actors).map(([id, a]) => [id === "foster" ? "player" : id, a.size[1]]),
 );
 const CYCLE_MS = 80;
 
-// ── Barra de objetos ──────────────────────────────────────────────────────────────────────────────────────────
+// ── Bar of objects ────────────────────────────────────────────────────────────────────────────────────────────
 const MENU = "/assets/demos/bass-ref/menu";
-/** Alto de la barra, ancho de sus flechas y de sus casillas, y casillas del original (las 11 entre las flechas). */
+/** Height of the bar, width of its arrows and its cells, and cells of the original (the 11 between the arrows). */
 const MENU_HEIGHT = 24, ARROW_W = 28, SLOT_W = 24, SLOTS = 11;
-/** Margen en el que un clic izquierdo tras el derecho es su eco, no un clic nuevo. */
+/** Margin in which a left click after the right one is its echo, not a new click. */
 const ECHO_MS = 250;
-/** Icono de cada objeto del juego: normal, iluminado y en la mano (mano cerrada y sobre algo utilizable). */
+/** Icon of each object of the game: normal, lit and in the hand (closed hand, and over something usable). */
 const icon = (name: string) => ({ icon: `${MENU}/${name}.png`, lit: `${MENU}/${name}-lit.png`, held: `${MENU}/${name}-held.png`, heldOver: `${MENU}/${name}-held-open.png` });
 const ICONS: Record<string, { icon: string; lit: string; held: string; heldOver: string }> = {
   magazine: icon("magazine"),
   ticket: icon("ticket"),
   anchor: icon("anchor"),
 };
-/** Iconos de un objeto: los de la tabla o, si no está, los de `menu/<id>` (el importador los exporta con ese nombre). */
+/** Icons of an object: those of the table or, if it is missing, those of `menu/<id>` (the importer exports them with that name). */
 const iconFor = (id: string) => ICONS[id] ?? icon(id);
 const menuItems = (slots: InventorySlotsState) => slots.flatMap((s) => (s ? [s.id] : []));
 
 /**
- * Barra en la ventana visible: arriba del todo y con tantas casillas como quepan entre las dos flechas (11 con la
- * pantalla entera, como el original; menos en un móvil), centrada.
+ * The bar in the visible window: at the very top and with as many cells as fit between the two arrows (11 with the whole screen, like the original;
+ * fewer on a phone), centred.
  */
 function menuLayout([vx, vy, vw]: View) {
   const slots = Math.max(1, Math.min(SLOTS, Math.floor((vw - 2 * ARROW_W) / SLOT_W)));
@@ -57,7 +57,7 @@ function menuLayout([vx, vy, vw]: View) {
   return { x: Math.round(vx + Math.max(0, (vw - width) / 2)), y: Math.round(vy), slots };
 }
 type MenuHit = { kind: "left" } | { kind: "right" } | { kind: "slot"; slot: number };
-/** Qué hay de la barra bajo el puntero: una flecha, una casilla (0..slots-1) o nada. */
+/** What there is of the bar under the pointer: an arrow, a cell (0..slots-1) or nothing. */
 function menuHit([px, py]: [number, number], view: View): MenuHit | null {
   const { x, y, slots } = menuLayout(view);
   if (py < y || py >= y + MENU_HEIGHT) return null;
@@ -68,35 +68,35 @@ function menuHit([px, py]: [number, number], view: View): MenuHit | null {
   return null;
 }
 
-// ── Estado compartido entre el canvas (quien habla) y la capa HTML ────────────────────────────────────────────
-/** Trozo visible de la pantalla en píxeles nativos: x, y, ancho y alto. */
+// ── State shared by the canvas (who speaks) and the HTML layer ────────────────────────────────────────────────
+/** Visible piece of the screen in native pixels: x, y, width and height. */
 type View = [number, number, number, number];
-interface SpeechState { id: number; text: string; npc: boolean; feet: [number, number] | null; /** Se está oyendo: sin subtítulos no hace falta escribirla. */ voiced?: boolean }
+interface SpeechState { id: number; text: string; npc: boolean; feet: [number, number] | null; /** It is being heard: without subtitles there is no need to write it. */ voiced?: boolean }
 interface UiState {
   speech: SpeechState | null;
   pointer: [number, number] | null;
-  /** Instantes del último clic derecho y del último izquierdo (sin el eco del derecho). */
+  /** Times of the last right click and the last left one (without the echo of the right one). */
   rightAt: number;
   leftAt: number;
   menuOpen: boolean;
-  /** La abrió su botón: con ratón, no se recoge al apartar el puntero. */
+  /** Its button opened it: with a mouse, it does not go back up on moving the pointer away. */
   menuPinned: boolean;
-  /** Primer objeto que enseña la barra (las flechas lo mueven). */
+  /** First object the bar shows (the arrows move it). */
   menuScroll: number;
-  /** Objeto en la mano (cursor), o null. */
+  /** Object in the hand (cursor), or null. */
   held: string | null;
-  /** Ventana visible: en un móvil, el trozo de sala que sigue a Foster. */
+  /** Visible window: on a phone, the piece of room that follows Foster. */
   view: View;
-  /** La última entrada fue táctil: sin cursor (no hay puntero que flote). */
+  /** The last input was a touch: no cursor (there is no floating pointer). */
   touch: boolean;
   /**
-   * Lupa (móvil): el dedo solo apunta, como el ratón sin pulsar, y enseña el nombre de lo que hay debajo. Sin ella,
-   * un toque actúa y no deja ningún nombre en pantalla (no se solapa con lo que se dice).
+   * Magnifier (phones): the finger only points, like the mouse without pressing, and shows the name of what is underneath. Without it, a tap acts and
+   * leaves no name on the screen (it does not overlap what is being said).
    */
   magnifier: boolean;
-  /** Escala de los textos respecto a los píxeles del juego: en el móvil, más pequeños (más letras por línea). */
+  /** Scale of the texts relative to the pixels of the game: smaller on phones (more letters per line). */
   textScale: number;
-  /** Lo que mide en pantalla un píxel del juego, para el puntero de fuera de la escena; null sin partida montada. */
+  /** What a pixel of the game measures on the screen, for the pointer outside the scene; null without a mounted game. */
   pixel: [number, number] | null;
 }
 let state: UiState = { speech: null, pointer: null, rightAt: -Infinity, leftAt: -Infinity, menuOpen: false, menuPinned: false, menuScroll: 0, held: null, view: [0, 0, W, H], touch: false, magnifier: false, textScale: 1, pixel: null };
@@ -105,46 +105,46 @@ const set = (next: Partial<UiState>) => { state = { ...state, ...next }; listene
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 const useUi = () => useSyncExternalStore(subscribe, () => state, () => state);
 
-/** Ventana visible (píxeles nativos), para que la barra, los textos y las etiquetas queden dentro de ella. */
+/** Visible window (native pixels), so that the bar, the texts and the labels stay inside it. */
 export const setBassView = (view: View) => {
   if (view.some((v, i) => Math.round(v) !== Math.round(state.view[i]!))) set({ view: view.map(Math.round) as View });
 };
-/** Tipo de la última entrada: táctil oculta el cursor y la etiqueta del toque se borra sola. */
+/** Kind of the last input: touch hides the cursor, and the label of the tap goes away by itself. */
 export const setBassTouch = (touch: boolean) => { if (state.touch !== touch) set({ touch }); };
 export const clearBassPointer = () => set({ pointer: null, menuOpen: state.touch ? state.menuOpen : state.menuPinned });
-/** Los objetos y el bocadillo pertenecen a la partida que acaba de empezar. */
+/** The objects and the bubble belong to the game that has just started. */
 export const resetBassSession = () => set({ speech: null, pointer: null, held: null, menuOpen: false, menuPinned: false, menuScroll: 0 });
-/** Escala del texto (en el móvil, menor). */
+/** Scale of the text (smaller on phones). */
 export const setBassLayout = (textScale: number) => { if (state.textScale !== textScale) set({ textScale }); };
 export const setBassPixel = (pixel: [number, number] | null) => set({ pixel });
 export const useBassPixel = () => useUi().pixel;
 export const setBassMagnifier = (magnifier: boolean) => set({ magnifier, pointer: null });
 export const toggleBassMenu = () => set({ menuOpen: !state.menuOpen, menuPinned: !state.menuOpen, pointer: null });
-/** Con el dedo, lo de cerca cuenta como tocado; salvo con la barra de objetos abierta, que va encima de la sala. */
+/** With a finger, whatever is close counts as touched; except with the bar of objects open, which goes over the room. */
 export const bassAim: TouchAim = (x, y, target) => (state.menuOpen ? null : aimAtScene(x, y, target));
-/** Suelta el objeto de la mano (vuelve a la barra). */
+/** Lets go of the object in the hand (it goes back to the bar). */
 export const releaseBassItem = () => set({ held: null });
-/** Estado de los botones del móvil: lupa, barra abierta y el objeto que se lleva en la mano. */
+/** State of the phone buttons: magnifier, open bar and the object in the hand. */
 export function useBassButtons() {
   const { magnifier, menuOpen, held } = useUi();
   const name = useInventoryStateStore((s) => s.slots.find((slot) => slot?.id === held)?.name);
   return { magnifier, menuOpen, held: held && name ? { icon: iconFor(held).icon, name } : null };
 }
 
-/** Lo que va haciendo quien juega, para saber qué ayuda le hace falta. */
+/** What the player has been doing, to know what help they need. */
 export function useBassGestures() {
   const { leftAt, rightAt, menuOpen, held, magnifier } = useUi();
   const items = useInventoryStateStore((s) => menuItems(s.slots).length);
   return { leftAt, rightAt, menuOpen, held, magnifier, items };
 }
 
-/** Punto de Foster en píxeles nativos (la cámara del motor proyecta a 1600x1152: cinco por columna, seis por fila). */
+/** Foster's point in native pixels (the engine's camera projects to 1600x1152: five per column, six per row). */
 const FRAME_PROJECTION = sceneProjection({ ...DEFAULT_SCENE_CAMERA, frame: [1600, 1152] });
 export const playerNative = (): [number, number] => {
   const [x, y] = FRAME_PROJECTION.worldToPixel(useSceneStore.getState().playerPosition);
   return [x / 5, y / 6];
 };
-/** Altura realmente dibujada, también cuando el juego usa la versión pequeña del protagonista. */
+/** The height that is really drawn, also when the game uses the small version of the main character. */
 export const playerNativeHeight = () => {
   const { scene, playerPosition } = useSceneStore.getState();
   return scene.depthScale ? characterHeightAt(scene.depthScale, playerPosition[2]) * FRAME_PROJECTION.cos / FRAME_PROJECTION.unit / 6 : 56;
@@ -155,8 +155,8 @@ const speakerHeight = (speaker: string) => {
   return height !== undefined ? height * FRAME_PROJECTION.cos / FRAME_PROJECTION.unit / 6 : (SPEAKER_HEIGHT[speaker] ?? 56);
 };
 /**
- * A dónde mirar mientras habla alguien que no es Foster: a media altura de quien habla (sus pies, menos medio
- * cuerpo). La cámara va hasta él si está fuera de la vista y vuelve a Foster al acabar.
+ * Where to look while someone other than Foster speaks: halfway up the speaker (their feet, minus half a body). The camera goes to them if they are
+ * out of view, and back to Foster at the end.
  */
 export const speakerFocus = (): [number, number] | null => {
   const speech = state.speech;
@@ -165,15 +165,15 @@ export const speakerFocus = (): [number, number] | null => {
   return [speech.feet[0], speech.feet[1] - speakerHeight(speaker) / 2];
 };
 
-/** Lo que se oye ahora lo dice Foster: en una conversación, la cámara vuelve con él. */
+/** Foster is saying what is being heard now: in a conversation, the camera goes back to them. */
 export const fosterTalks = () => state.speech !== null && !state.speech.npc;
 
-// ── Texto hablado ─────────────────────────────────────────────────────────────────────────────────────────────
+// ── Spoken text ───────────────────────────────────────────────────────────────────────────────────────────────
 const feetWorld = new Vector3();
 
 /**
- * Sustituto de `SpeechBubble` (prop `speechBubble`): no pinta nada en 3D. Publica la línea y, cada fotograma, dónde
- * caen en pantalla los pies de quien habla; la capa HTML la dibuja. La línea sale entera (sin tecleo).
+ * Stand-in for `SpeechBubble` (prop `speechBubble`): it paints nothing in 3D. It publishes the line and, on every frame, where the speaker's feet
+ * fall on the screen; the HTML layer draws it. The line comes out whole (without typing).
  */
 export function BassSpeech(props: SpeechBubbleProps) {
   const { text, visible, trigger, anchorPosition } = props;
@@ -187,9 +187,9 @@ export function BassSpeech(props: SpeechBubbleProps) {
     return () => { if (state.speech?.id === trigger) set({ speech: null }); };
   }, [visible, line, trigger, anchorPosition]);
   const { voiced } = useSpokenLine(props, {
-    // Logic::stdSpeak: spTime = letras + 5, con `_numLetters` empezando en 2.
+    // Logic::stdSpeak: spTime = letters + 5, with `_numLetters` starting at 2.
     duration: (said) => ([...said].length + 7) * CYCLE_MS,
-    // Lo que dicen otros sin haber quitado el control es charla de fondo: el clic no la salta, hace lo suyo.
+    // What others say without having taken control away is background chatter: a click does not skip it, it does its own thing.
     skippable: () => { const { speaker } = useDialogStore.getState(); return !speaker || speaker === "player" || getInputLockState().inputLocked || !!getDialogueState().activeDialogueId; },
   });
   useEffect(() => { if (voiced && state.speech?.id === trigger) set({ speech: { ...state.speech, voiced: true } }); }, [voiced, trigger]);
@@ -197,7 +197,7 @@ export function BassSpeech(props: SpeechBubbleProps) {
   useFrame(() => {
     const speech = state.speech;
     if (!ref.current || !visible || speech?.id !== trigger) return;
-    // Pies de quien habla: el grupo está en el centro de su cuerpo y los pies, 0,95 por debajo.
+    // The speaker's feet: the group is at the middle of their body, and the feet, 0.95 below.
     ref.current.getWorldPosition(feetWorld);
     feetWorld.y -= 0.95;
     feetWorld.project(camera);
@@ -209,14 +209,14 @@ export function BassSpeech(props: SpeechBubbleProps) {
 }
 
 // ── Verbos ────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Sin menú: el botón con el que se hizo clic elige el verbo (izquierdo mira, derecho usa). */
+/** No menu: the button that was clicked chooses the verb (left looks, right uses). */
 export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
   const selected = useRef(false);
   useEffect(() => {
-    // Strict Mode repite el efecto de montaje: un gesto solo debe lanzar un guion.
+    // Strict Mode repeats the mounting effect: a gesture must launch only one script.
     if (selected.current) return;
     selected.current = true;
-    // Este menú viene del último clic: si fue el derecho, usar. No cuenta el tiempo (Foster puede tardar en llegar).
+    // This menu comes from the last click: if it was the right one, use. Time does not count (Foster may take a while to arrive).
     const wanted = state.rightAt > state.leftAt ? "use" : "look";
     const verb = verbs.includes(wanted) ? wanted : verbs[0];
     if (verb) onSelect(verb);
@@ -225,13 +225,13 @@ export function BassVerbs({ verbs, onSelect, onClose }: VerbMenuProps) {
   return null;
 }
 
-/** Zona de la escena bajo el puntero (la primera que lo contiene y está activa según sus flags). */
+/** Zone of the scene under the pointer (the first that contains it and is active by its flags). */
 const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
   const scene = useSceneStore.getState();
   const flags = useWorldStateStore.getState().flags, context = getConditionContext();
   for (const npc of scene.scene.npcs ?? []) {
     if ((!npc.verbs && !npc.dialogueId && !npc.useItem) || !evaluateCondition(npc.visibleWhen, getConditionContext())) continue;
-    // La misma caja que el clic del motor: el hotspot del NPC (sigue su posición viva), con el margen del volumen clicable.
+    // The same box as the engine's click: the hotspot of the NPC (it follows its live position), with the margin of the clickable volume.
     const hotspot = scene.scene.hotspots?.find((h) => h.id === npc.id);
     if (!hotspot) continue;
     const [cx, cy, cz] = hotspot.position;
@@ -249,8 +249,8 @@ const hoverAt = (sceneId: string, [x, y]: [number, number]) => {
   });
 };
 
-// ── Entrada del ratón sobre el escenario ──────────────────────────────────────────────────────────────────────
-/** Manejadores para el contenedor del escenario: puntero en píxeles nativos y clic derecho como "usar". */
+// ── Mouse input over the stage ────────────────────────────────────────────────────────────────────────────────
+/** Handlers for the container of the stage: pointer in native pixels, and right click as "use". */
 export function useBassPointer() {
   return useMemo(() => {
     const toNative = (e: ReactPointerEvent<HTMLElement>, el: HTMLElement): [number, number] => {
@@ -261,26 +261,25 @@ export function useBassPointer() {
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
         if ((e.target as Element).closest("[data-page-cursor]")) { if (state.pointer) set({ pointer: null }); return; }
         const pointer = toNative(e, e.currentTarget);
-        // Con ratón, la barra baja con el puntero en la fila de arriba (de lo que se ve) y se recoge al salir de su
-        // alto. Con el dedo no hay puntero que flote: la abre y la cierra un toque (onPointerDownCapture).
-        // Con el dedo, solo apunta la lupa; un toque que actúa no deja el nombre en pantalla.
+        // With a mouse, the bar comes down with the pointer on the top row (of what is seen) and goes back up on leaving its height. With a finger
+        // there is no floating pointer: a tap opens and closes it (onPointerDownCapture). With a finger, only the magnifier points; a tap that acts
+        // does not leave the name on the screen.
         if (state.touch) { set({ pointer: state.magnifier ? pointer : null }); return; }
         const top = state.view[1];
         const menuOpen = pointer[1] <= top + 1 ? true : pointer[1] >= top + MENU_HEIGHT ? state.menuPinned : state.menuOpen;
         set({ pointer, menuOpen });
       },
-      // El ratón que sale de la pantalla recoge la barra; un dedo «sale» cada vez que se levanta, y no debe.
+      // The mouse leaving the screen takes the bar up; a finger "leaves" every time it lifts, and should not.
       onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => {
         if (e.pointerType !== "touch" && !state.touch) set({ pointer: null, menuOpen: state.menuPinned });
       },
-      // Los hotspots se activan en `pointerdown` con cualquier botón; la captura llega antes que el canvas: anota el
-      // botón (BassVerbs elige "usar" con el derecho) y se queda los clics de la barra y los del objeto en la mano.
+      // Hotspots fire on `pointerdown` with any button; the capture gets there before the canvas: it writes the button down (BassVerbs picks "use"
+      // with the right one) and keeps the clicks of the bar and those of the object in the hand.
       onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => {
-        // El canvas conserva el clic para saltar una frase, pero la barra no puede
-        // seleccionar ni usar objetos mientras un guion tiene el control.
+        // The canvas keeps the click to skip a phrase, but the bar cannot select or use objects while a script has control.
         if (getInputLockState().inputLocked) return;
         const right = e.button === 2;
-        // El clic derecho se repite como izquierdo al instante: ese eco no cuenta como clic izquierdo.
+        // The right click repeats as a left one at once: that echo does not count as a left click.
         const now = performance.now();
         if (right) set({ rightAt: now });
         else if (now - state.rightAt > ECHO_MS) set({ leftAt: now });
@@ -293,12 +292,12 @@ export function useBassPointer() {
             const items = menuItems(useInventoryStateStore.getState().slots);
             const { slots } = menuLayout(state.view);
             const maxScroll = Math.max(0, items.length - slots);
-            // Las flechas desplazan la fila de objetos de uno en uno.
+            // The arrows move the row of objects one by one.
             if (hit.kind === "left") set({ menuScroll: Math.max(0, state.menuScroll - 1) });
             else if (hit.kind === "right") set({ menuScroll: Math.min(maxScroll, state.menuScroll + 1) });
             else {
               const item = items[state.menuScroll + hit.slot];
-              // Con un objeto en la mano, pulsar otro intenta juntarlos; con el derecho se mira.
+              // With an object in the hand, clicking another tries to put them together; with the right one it is looked at.
               if (item && right && BASS_ITEM_LOOK[item]) { set({ menuOpen: false, menuPinned: false }); void getGameRuntime()?.runScript([act.say(BASS_ITEM_LOOK[item])]); }
               else if (item && !right && state.held && state.held !== item) { getGameRuntime()?.executeCommand({ type: "inventory:combine", itemId: state.held, withItemId: item }); set({ held: null }); }
               else if (item && !right && BASS_ITEM_USE.has(item)) { set({ menuOpen: false, menuPinned: false }); getGameRuntime()?.executeCommand({ type: "inventory:use", itemId: item }); }
@@ -306,13 +305,13 @@ export function useBassPointer() {
             }
             return;
           }
-          // Con el dedo, un toque fuera de la barra solo la recoge.
+          // With a finger, a tap outside the bar only takes it up.
           if (state.touch) { swallow(); set({ menuOpen: false }); return; }
         }
         if (!state.held) return;
         if (right) { swallow(); set({ held: null }); return; }
         const target = hoverAt(useSceneStore.getState().sceneId, pointer);
-        if (!target?.hotspotId) return; // sobre el suelo anda, con el objeto aún en la mano
+        if (!target?.hotspotId) return; // on the floor they walk, with the object still in the hand
         swallow();
         getGameRuntime()?.executeCommand({ type: "hotspot:interact", hotspotId: target.hotspotId, verb: "useItem", itemId: state.held });
         set({ held: null });
@@ -322,7 +321,7 @@ export function useBassPointer() {
   }, []);
 }
 
-// ── Capa HTML ─────────────────────────────────────────────────────────────────────────────────────────────────
+// ── HTML layer ────────────────────────────────────────────────────────────────────────────────────────────────
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const pixelated = { position: "absolute", imageRendering: "pixelated", pointerEvents: "none" } as const;
 
@@ -331,7 +330,7 @@ function NativeImage({ id, src, x, y, w, h }: { id?: string; src: string; x: num
   return <img alt="" data-testid={id && `bass-${id}`} src={src} style={{ ...pixelated, left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(h, H) }} />;
 }
 
-/** Texto hablado, nombre bajo el cursor y cursor, en píxeles nativos. Va en la prop `overlay` del viewport. */
+/** Spoken text, name under the cursor and cursor, in native pixels. It goes in the viewport's `overlay` prop. */
 export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const locked = useInputLockStore((s) => s.inputLocked);
   const paused = usePauseStore((s) => s.paused);
@@ -342,7 +341,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const { subtitles } = useBassPreferences();
   const [viewX, viewY, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
-  // Quien habla (id del NPC; sin él, el jugador): su color de texto y su alto, para ponerlo sobre su cabeza.
+  // Who speaks (id of the NPC; without it, the player): their text colour and their height, to put it over their head.
   const speaker = useDialogStore((s) => s.speaker) ?? "player";
   const slots = useInventoryStateStore((s) => s.slots);
   const phrases = useMemo(() => new Map(rules.map((r) => [r.key, r.phrases[0] ?? r.key])), [rules]);
@@ -352,9 +351,9 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const hit = menuOpen && pointer ? menuHit(pointer, view) : null;
   const litSlot = hit?.kind === "slot" ? hit.slot : -1;
   const litItem = litSlot >= 0 ? items[menuScroll + litSlot] : undefined;
-  // En una ventana estrecha (móvil en vertical), los bloques de texto se parten a lo que se ve. En el móvil, además,
-  // la fuente se pinta a `ts` del tamaño de los píxeles del juego: mismas letras, más pequeñas y más por línea.
-  // Anchos en píxeles de la fuente; en pantalla miden `ancho * ts` píxeles del juego.
+  // In a narrow window (a phone held upright), the blocks of text break to what is seen. On phones, besides, the font is painted at `ts` of the size
+  // of the game's pixels: the same letters, smaller and more per line. Widths in pixels of the font; on the screen they measure `width * ts` pixels
+  // of the game.
   const speechWidth = Math.floor(Math.min(SPEECH_WIDTH, (viewW - 2) / ts));
   const pointerWidth = Math.floor(Math.min(POINTER_WIDTH, (viewW - 2) / ts));
 
@@ -364,7 +363,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
     return { src: block.canvas.toDataURL(), height: block.height };
   }, [font, speech?.id, speech?.text, speech?.voiced, subtitles, speaker, speechWidth]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Con la barra abierta, el puntero sobre ella solo ve sus objetos.
+  // With the bar open, the pointer over it only sees its objects.
   const overMenu = hit !== null;
   const hover = pointer && !overMenu ? hoverAt(sceneId, pointer) : undefined;
   const labelKey = overMenu ? (litItem ? names.get(litItem) : undefined) : hover?.label;
@@ -374,7 +373,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
     const block = renderBassText(font, label, pointerWidth, font.colors.pointer, "left");
     return { src: block.canvas.toDataURL(), height: block.height, textWidth: block.textWidth };
   }, [font, label, pointerWidth]);
-  // En la mano, el objeto (con la mira sobre algo que se puede usar); si no, la flecha o la de salida.
+  // In the hand, the object (with the crosshair over something it can be used on); if not, the arrow or the exit one.
   const heldIcon = held ? iconFor(held) : undefined;
   const cursor = heldIcon
     ? { src: hover?.hotspotId ? heldIcon.heldOver : heldIcon.held, hot: [5, 5] as [number, number] }
@@ -382,24 +381,24 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
 
   let speechPos: [number, number] | null = null;
   if (speech?.feet && speechImage) {
-    // stdSpeak: centrado sobre el sprite y dentro de la pantalla (de lo que se ve); 6 píxeles por encima de su cabeza.
+    // stdSpeak: centred on the sprite and inside the screen (what is seen of it); 6 pixels above their head.
     const x = Math.min(Math.max(viewX, speech.feet[0] - (speechWidth * ts) / 2), viewX + viewW - speechWidth * ts);
     const y = Math.max(viewY, speech.feet[1] - speakerHeight(speaker) - 6 - speechImage.height * ts);
     speechPos = [Math.round(x), y];
   }
-  // fnPointerText: a la derecha del puntero (+13, -10) o, pasada la columna 150, a su izquierda; en una ventana
-  // estrecha, pasada su mitad, y siempre dentro de ella.
+  // fnPointerText: to the right of the pointer (+13, -10) or, past column 150, to its left; in a narrow window, past its middle, and always inside
+  // it.
   const flipAt = viewW < W ? viewX + viewW / 2 : 150;
   const labelX = pointer && labelImage
-    // La mira de la lupa está centrada en el dedo: a su izquierda, el nombre se aparta lo mismo que a la derecha.
+    // The magnifier's crosshair is centred on the finger: on its left, the name keeps the same distance as on the right.
     ? Math.min(Math.max(viewX, pointer[0] < flipAt ? pointer[0] + 13 : pointer[0] - (touch ? 13 : 8) - labelImage.textWidth * ts), viewX + viewW - labelImage.textWidth * ts)
     : 0;
 
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 5 }}>
       {menuOpen && !locked && (
-        // fnStartMenu: flecha izquierda, las casillas que quepan (los objetos desde `menuScroll` y, detrás, casillas
-        // vacías) y flecha derecha, arriba de lo que se ve.
+        // fnStartMenu: left arrow, the cells that fit (the objects from `menuScroll` and, behind, empty cells) and right arrow, at the top of what is
+        // seen.
         <>
           <NativeImage src={`${MENU}/arrow-left.png`} x={bar.x} y={bar.y} w={ARROW_W} h={MENU_HEIGHT} />
           {Array.from({ length: bar.slots }, (_, i) => {
@@ -415,31 +414,30 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
       {pointer && labelImage && !locked && (
         <NativeImage src={labelImage.src} x={labelX} y={Math.max(viewY, pointer[1] - 10)} w={pointerWidth * ts} h={labelImage.height * ts} />
       )}
-      {/* Eligiendo qué decir también hay puntero, aunque el guion tenga el control. */}
+      {/* When choosing what to say there is a pointer too, even if the script has control. */}
       {pointer && !touch && (!locked || choosing) && !paused && <NativeImage id="cursor" src={cursor.src} x={pointer[0] - cursor.hot[0]} y={pointer[1] - cursor.hot[1]} w={22} h={22} />}
-      {/* Lupa: la mira del juego donde apunta el dedo. */}
+      {/* Magnifier: the game's crosshair where the finger points. */}
       {pointer && touch && magnifier && <NativeImage id="cursor" src={CURSORS.cross.src} x={pointer[0] - CURSORS.cross.hot[0]} y={pointer[1] - CURSORS.cross.hot[1]} w={22} h={22} />}
     </div>
   );
 }
 
-// ── Selector de diálogo ───────────────────────────────────────────────────────────────────────────────────────
-/** Texto de una opción: las claves `t.<n>` son textos del juego (texts.json). */
+// ── Dialogue chooser ──────────────────────────────────────────────────────────────────────────────────────────
+/** Text of an option: the keys `t.<n>` are texts of the game (texts.json). */
 const choiceText = (text: string, phrases: Map<string, string>) => phrases.get(text)
   ?? (/^t\.\d+$/.test(text) ? (texts as Record<string, string>)[text.slice(2)] ?? text : text);
 
 /**
- * Selector de diálogo del juego (Logic::fnChooser), en la prop `dialogueChoices`: las opciones arriba, una por línea
- * de 12 píxeles a todo el ancho, en gris (241) sobre un tramado; la que está bajo el puntero, en blanco. En una
- * ventana estrecha, arriba de lo que se ve y partidas a su ancho.
+ * The game's dialogue chooser (Logic::fnChooser), in the `dialogueChoices` prop: the options at the top, one per 12-pixel line at full width, in grey
+ * (241) over a checkerboard; the one under the pointer, in white. In a narrow window, at the top of what is seen and broken to its width.
  */
 export function BassChoices({ choices, onChoose, rules = [] }: DialogueChoicesProps & { rules?: GameRuleConfig[] }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);
   const { pointer, view, textScale: ts } = useUi();
-  // Arriba de lo que se ve, como la barra de objetos.
+  // At the top of what is seen, like the bar of objects.
   const [viewX, viewY, viewW] = view;
-  // Ancho de las líneas en píxeles de la fuente (en pantalla, `* ts`).
+  // Width of the lines in pixels of the font (on the screen, `* ts`).
   const lineWidth = Math.floor(viewW / ts);
   const phrases = useMemo(() => new Map(rules.map((rule) => [rule.key, rule.phrases[0] ?? rule.key])), [rules]);
   const rows = useMemo(() => {
@@ -450,13 +448,13 @@ export function BassChoices({ choices, onChoose, rules = [] }: DialogueChoicesPr
       const normal = renderChooserLine(font, text, "#9a9a9a", undefined, lineWidth);
       const lit = renderChooserLine(font, text, "#ffffff", undefined, lineWidth);
       const row = { index: choice.index, text, y, height: normal.height * ts, normal: normal.canvas.toDataURL(), lit: lit.canvas.toDataURL() };
-      // Una bajo otra, sin hueco (con el texto reducido, la fila mide su alto escalado).
+      // One under another, without a gap (with smaller text, the row measures its scaled height).
       y += row.height;
       return row;
     });
   }, [font, choices, lineWidth, ts, phrases]);
   const paused = usePauseStore((s) => s.paused), [active, setActive] = useChoiceKeys(choices, onChoose, { enabled: !paused });
-  // Manda lo último que se ha movido: el ratón, al llegar a otra frase, o el teclado.
+  // Whatever moved last rules: the mouse, on reaching another phrase, or the keyboard.
   const hovered = pointer ? rows.findIndex((r) => pointer[1] >= viewY + r.y && pointer[1] < viewY + r.y + r.height) : -1;
   useEffect(() => { if (hovered >= 0) setActive(hovered); }, [hovered, setActive]);
   return (

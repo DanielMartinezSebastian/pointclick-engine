@@ -77,8 +77,8 @@ export const ITEMS: Record<string, ItemDefinition> = {
       missDialogKey: "item.trophy.drop.default.miss",
     },
   },
-  // --- Combinacion de prueba: mango + paleton dan una llave de bronce (reutilizan el sprite de la llave) ---
-  // Mango: lo entrega el guia de `town` al hablar con el (opcion `once` del dialogo).
+  // --- Test combination: handle + bit give a bronze key (they reuse the sprite of the key) ---
+  // Handle: the guide of `town` hands it over on talking to them (a `once` choice of the dialogue).
   "key-handle": {
     id: "key-handle",
     name: "Mango roto",
@@ -86,11 +86,11 @@ export const ITEMS: Record<string, ItemDefinition> = {
     descriptionDialogKey: "item.key-handle.description",
     interactionRules: {},
     defaultRule: { outcome: "return", missDialogKey: "item.key-part.drop.default.miss" },
-    // Se combina con el paleton (esta regla vale en ambos sentidos).
+    // It combines with the bit (this rule works both ways).
     combine: {
       "key-bit": [
         otherwise(
-          // `say` espera a que se cierre el bocadillo: el resultado va antes que la frase.
+          // `say` waits for the bubble to close: the result goes before the phrase.
           act.removeItem("key-handle"),
           act.removeItem("key-bit"),
           act.giveItem("bronze-key"),
@@ -99,7 +99,7 @@ export const ITEMS: Record<string, ItemDefinition> = {
       ],
     },
   },
-  // Paleton: esta en el suelo de `town` (initialItems).
+  // Bit: it is on the floor of `town` (initialItems).
   "key-bit": {
     id: "key-bit",
     name: "Paletón roto",
@@ -108,7 +108,7 @@ export const ITEMS: Record<string, ItemDefinition> = {
     interactionRules: {},
     defaultRule: { outcome: "return", missDialogKey: "item.key-part.drop.default.miss" },
   },
-  // Resultado de la combinacion.
+  // Result of the combination.
   "bronze-key": {
     id: "bronze-key",
     name: "Llave de bronce",

@@ -13,13 +13,12 @@ const space = sceneSpace();
 const pointKind = (kind: EntityKind) => (kind === "npc" || kind === "spawn" ? "body" : kind === "item" ? "item" : "point");
 
 /**
- * El inspector (21.07): todas las propiedades de lo seleccionado, cada una con su control, y las opcionales de su
- * tipo para añadir o quitar. Cada cambio es un comando con deshacer. La lógica (condiciones, verbos) no está aquí:
- * vive en `scenes.ts`.
+ * The inspector: every property of the selection, each with its control, and the optional ones of its type to add or remove. Each change is a command
+ * with undo. The logic (conditions, verbs) is not here: it lives in `scenes.ts`.
  */
 export function Inspector({ doc, logic, active, readonly, onChange, onEndEdit }: {
   doc: SceneDoc;
-  /** La lógica de lo seleccionado en `scenes.ts` (condiciones, verbos, guiones): se ve, no se edita. */
+  /** The logic of the selection in `scenes.ts` (conditions, verbs, scripts): it is seen, not edited. */
   logic?: Record<string, unknown>;
   active: EntityRef | null;
   readonly: boolean;
@@ -30,12 +29,12 @@ export function Inspector({ doc, logic, active, readonly, onChange, onEndEdit }:
   const path = entityPath(doc, active);
   const entity = path ? getIn(doc, path) : undefined;
   if (entity === undefined) return <p className={styles.empty}>{active.id} ya no está en la escena.</p>;
-  // Lo de la aventura (linterna, superficie) no está en una escena: no tiene posición.
+  // What belongs to the adventure (flashlight, surface) is not in a scene: it has no position.
   const placement = GLOBAL_KINDS.has(active.kind) ? undefined : placements(doc).find((p) => p.ref.kind === active.kind && p.ref.id === active.id);
   const pixel = placement && space.toPixels(placement.position as GameVec3, pointKind(active.kind));
   const optional = OPTIONAL[active.kind] ?? {};
   const present = active.kind === "background" ? new Set<string>() : new Set(Object.keys(entity as object));
-  // La iluminación de la escena enseña lo suyo; las luces, partículas y paredes de sombra tienen su entrada.
+  // The lighting of the scene shows its own; lights, particles and shadow walls have their own entry.
   const lightingKeys = active.kind === "lighting" ? Object.keys(entity as object).filter((k) => !["lights", "particles", "shadowWalls"].includes(k)) : undefined;
   const missing = Object.keys(optional).filter((k) => !present.has(k));
   const common = { kind: active.kind, readonly, onChange, onEnd: onEndEdit };

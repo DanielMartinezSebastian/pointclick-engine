@@ -10,9 +10,8 @@ import { audioSettingsStore } from "../../../store/audio";
 import { useInventoryStore } from "../../../store/inventoryStore";
 
 /**
- * Sonidos por defecto de la demo (datos, no lógica). Los sonidos específicos
- * viven en los datos de cada ítem (`pickupSoundUrl`/`dropSoundUrl`) y de cada
- * transición (`triggerSoundUrl`).
+ * Default sounds of the demo (data, not logic). Specific sounds live in the data of each item (`pickupSoundUrl`/`dropSoundUrl`) and of each exit
+ * (`triggerSoundUrl`).
  */
 export const DEMO_AUDIO_DEFAULTS: AudioDefaultsConfig = {
   clickSoundUrl: "/assets/audio/sfx/click.ogg",
@@ -22,9 +21,8 @@ export const DEMO_AUDIO_DEFAULTS: AudioDefaultsConfig = {
 };
 
 /**
- * Sonidos de UI de la demo: sincroniza los ajustes de audio con el adaptador web y
- * suena el click de la mochila y el de empezar a caminar. Devuelve el sonido de las
- * letras del bocadillo.
+ * UI sounds of the demo: it syncs the audio settings with the web adapter, and plays the click of the backpack and the start of a walk. It returns
+ * the sound of the letters of the bubble.
  */
 export function useDemoUiSounds() {
   // Sync audio settings (already hydrated from localStorage at module load)

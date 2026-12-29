@@ -43,21 +43,15 @@ type IntroSceneProps = {
 };
 
 /**
- * IntroScene — overlay DOM-only mostrado antes de inicializar el juego.
+ * IntroScene: a DOM-only overlay shown before the game starts.
  *
- * Layout — fixed full-screen, el sprite es el ÚNICO hijo en flujo y todo
- * lo demás (bocadillo, botón, hint) se posiciona en absolute para que el
- * sprite no se desplace en ningún momento durante el typewriter o cuando
- * aparece/desaparece el botón continuar.
+ * Layout: fixed full screen; the sprite is the ONLY child in the flow and everything else (bubble, button, hint) is placed absolutely, so that the
+ * sprite never moves while the text is typed or when the continue button comes and goes.
  *
- * Mientras el intro está activo el runtime del juego NO se monta — así no
- * hay música, ni inventario, ni escena cargada hasta que el usuario
- * continúa.
+ * While the intro is active the runtime of the game is NOT mounted, so there is no music, inventory or scene until the user goes on.
  *
- * Gate inicial: el typewriter no arranca hasta que el usuario hace click.
- * Esto desbloquea el AudioContext (autoplay policy) antes de que se intenten
- * reproducir los sonidos por letra, evitando que la cola interna del adapter
- * los acumule y los dispare todos juntos más adelante.
+ * First gate: typing does not start until the user clicks. That unlocks the AudioContext (autoplay policy) before the sounds of the letters are
+ * played, and keeps the inner queue of the adapter from piling them up and firing them all at once later.
  */
 export function IntroScene({ onComplete }: IntroSceneProps) {
   const { t } = useI18n();
@@ -197,7 +191,7 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
       style={containerStyle(!started || !typingDone)}
       aria-label={t("intro.aria-label")}
     >
-      {/* Header — título, enlace npm y crédito de autoría. */}
+      {/* Header: title, npm link and authorship credit. */}
       <header style={headerStyle}>
         <div style={headerTitleRowStyle}>
           <span style={titleStyle}>POINT &amp; CLICK ENGINE</span>
@@ -227,8 +221,7 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
         </a>
       </header>
 
-      {/* Sprite — el bocadillo se ancla en absolute a su contenedor (relative)
-          y el sprite NO se mueve cuando el bocadillo aparece o crece. */}
+      {/* Sprite: the bubble hangs absolutely from its container (relative), and the sprite does NOT move when the bubble appears or grows. */}
       <div style={spriteWrapStyle}>
         <NextImage
           src={currentSprite}
@@ -241,13 +234,11 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
           style={spriteImgStyle}
         />
 
-        {/* Bocadillo — sólo visible tras el primer click. Anclado al sprite
-            (top:37%) sobre el pecho del personaje. Su ancho es
-            mayor que el sprite y se centra horizontalmente. Al crecer
-            verticalmente lo hace hacia abajo, sin desplazar nada.
-            El wrapper hace la posición + fade-in (su animation terminaría en
-            translateY(0) y machacaría el translateX(-50%) si lo mezcláramos
-            con el bubble — la keyframe se simplificó a opacity-only). */}
+        {/*
+         * Bubble: only visible after the first click. Anchored to the sprite (top:37%), over the character's chest. It is wider than the sprite and
+         * centred. When it grows it does so downwards, without moving anything. The wrapper does the placing and the fade-in (its animation would end
+         * at translateY(0) and trample the translateX(-50%) if it were mixed with the bubble's: the keyframe is opacity only).
+         */}
         {started && (
           <div style={bubbleWrapStyle}>
             <div style={bubbleStyle}>
@@ -260,9 +251,10 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
         )}
       </div>
 
-      {/* Footer — reserva una banda inferior fija para que el start-hint y el
-          botón de continuar se intercambien SIN desplazar al sprite y dejen
-          espacios equilibrados respecto al header de arriba. */}
+      {/*
+       * Footer: keeps a fixed strip at the bottom so that the start hint and the continue button swap WITHOUT moving the sprite, and leave a space
+       * that balances the header.
+       */}
       <footer style={footerStyle}>
         {!started && (
           <p style={startHintStyle}>
@@ -286,7 +278,7 @@ export function IntroScene({ onComplete }: IntroSceneProps) {
         )}
       </footer>
 
-      {/* Scanlines — sutil, para ligar visualmente con el resto de la demo. */}
+      {/* Scanlines: subtle, to match the rest of the demo. */}
       <div style={scanlinesStyle} />
     </div>
   );

@@ -6,10 +6,10 @@ import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import PlanesScene, { type PlanesTelemetry } from "./PlanesScene";
 import { PLANES_SETTINGS, postShadowMarks, SPOTS, TUNNEL, wallShadowMarks, type PlanesSettings } from "./planesModel";
 
-/** La cámara en reposo del laboratorio (cámara fija): donde caen las marcas de la sombra del poste. */
+/** The lab's camera at rest (fixed camera): where the marks of the post's shadow fall. */
 const { position: [, CAMERA_Y, CAMERA_Z], tilt: CAMERA_TILT, viewHeight: VIEW_HEIGHT } = DEFAULT_SCENE_CAMERA;
 const LAB_VIEW = { cameraY: CAMERA_Y, cameraZ: CAMERA_Z, tilt: CAMERA_TILT, width: (VIEW_HEIGHT * 16) / 9, height: VIEW_HEIGHT, centerX: 0, floorY: -2.3, farZ: 0, nearZ: 40 };
-/** La misma vista con el suelo del túnel: la pared del fondo en la fila `TUNNEL.backRow`. */
+/** The same view with the floor of the tunnel: the back wall on the row `TUNNEL.backRow`. */
 const TUNNEL_VIEW = { ...LAB_VIEW, farZ: floorZ(TUNNEL.backRow) };
 import { floorZ } from "../../../adventure-content/layout";
 import styles from "../lighting/lighting.module.css";

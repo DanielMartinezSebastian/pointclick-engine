@@ -8,24 +8,24 @@ import { BassLabel } from "./BassLabel";
 import { useBassGestures } from "./bassUi";
 import own from "./bassRef.module.css";
 
-/** Entre un aviso básico y el siguiente, y lo que aguanta uno al que no se hace caso (ms). */
+/** Between one basic tip and the next, and how long one that is ignored lasts (ms). */
 const PAUSE_MS = 2500, STAY_MS = 14_000;
 
 /**
- * Avisos de ayuda del móvil, de uno en uno y con la letra del juego. Los básicos salen cuando quien juega tiene el
- * control y nadie habla; cada uno se va al hacer lo que cuenta, con su X o al rato, y no vuelve.
+ * Help tips on phones, one at a time and in the game's lettering. The basic ones come out when the player has control and nobody is speaking; each
+ * one goes away on doing what it says, with its X or after a while, and does not come back.
  */
-export function BassHelp({ top }: { /** Lo que ocupa arriba la barra de objetos abierta, en px. */ top: number }) {
+export function BassHelp({ top }: { /** What the open bar of objects takes up at the top, in px. */ top: number }) {
   const { seen, offered } = useBassHelp(), t = useStrings();
   const { leftAt, rightAt, menuOpen, held, magnifier, items } = useBassGestures();
   const stick = useMobileInputStore((s) => s.active);
   const locked = useInputLockStore((s) => s.inputLocked), talking = useDialogStore((s) => s.visible), choosing = useDialogueStore((s) => s.activeDialogueId !== null);
   const paused = usePauseStore((s) => s.paused);
-  /** El aviso básico al que ya le toca salir. */
+  /** The basic tip whose turn has come. */
   const [ready, setReady] = useState<HelpId>();
   useEffect(loadBassHelp, []);
 
-  // Hacerlo cuenta como sabido, haya salido el aviso o no.
+  // Doing it counts as known, whether the tip came out or not.
   useEffect(() => { if (leftAt > 0) doneHelp("touch"); }, [leftAt]);
   useEffect(() => { if (rightAt > 0) doneHelp("use"); }, [rightAt]);
   useEffect(() => { if (stick) doneHelp("stick"); }, [stick]);
@@ -36,7 +36,7 @@ export function BassHelp({ top }: { /** Lo que ocupa arriba la barra de objetos 
   const wanted: HelpId | undefined = offered ?? (held && free ? "held" : menuOpen && items > 0 && !locked ? "bag" : undefined);
   const shown = paused ? undefined : wanted && !seen.has(wanted) ? wanted : !wanted && free && ready === basic ? basic : undefined;
 
-  // Un respiro antes de cada aviso básico.
+  // A breather before each basic tip.
   useEffect(() => {
     const timer = setTimeout(() => setReady(basic), PAUSE_MS);
     return () => clearTimeout(timer);
@@ -46,7 +46,7 @@ export function BassHelp({ top }: { /** Lo que ocupa arriba la barra de objetos 
     const timer = setTimeout(() => doneHelp(shown), STAY_MS);
     return () => clearTimeout(timer);
   }, [shown]);
-  // Los de ocasión se dan por vistos al acabar la ocasión (la pausa solo los esconde).
+  // Those for an occasion count as seen when the occasion ends (the pause only hides them).
   const last = useRef<HelpId | undefined>(undefined);
   useEffect(() => {
     if (paused) return;

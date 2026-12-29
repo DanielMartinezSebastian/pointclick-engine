@@ -12,7 +12,7 @@ const buttonStyle = {
   cursor: "pointer",
 } as const;
 
-/** Pantalla final sobre el escritorio del Programador: créditos (ver `public/assets/LICENSES-art.md`) y nueva partida. */
+/** Last screen, over the Programmer's desk: credits (see `public/assets/LICENSES-art.md`) and new game. */
 export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; onNewGame: () => void }) {
   const { t } = useI18n();
   return (
@@ -29,7 +29,7 @@ export function AdventureCredits({ onClose, onNewGame }: { onClose: () => void; 
         display: "grid",
         placeItems: "center",
         overflowY: "auto",
-        // El escritorio del Programador (bg-ending): la unica escena fuera de la demo.
+        // The Programmer's desk (bg-ending): the only scene outside the demo.
         background: "linear-gradient(rgb(7 13 31 / 62%), rgb(7 13 31 / 88%)), url(/assets/adventure/background/bg-ending.jpg) center / cover",
         color: "#d9fbff",
         fontFamily: "var(--font-pixel), monospace",

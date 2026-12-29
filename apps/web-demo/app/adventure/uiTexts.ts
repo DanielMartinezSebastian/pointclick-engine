@@ -1,11 +1,11 @@
-// Textos de la interfaz de /adventure (intro, mochila, créditos) y del motor (verbos del menú).
-// Los textos de la historia viven en `adventure-content/texts.ts`; aquí solo lo que es de la ruta.
+// Texts of the interface of /adventure (intro, backpack, credits) and of the engine (verbs of the menu). Those of the story live in
+// `adventure-content/texts.ts`; here, only what belongs to the route.
 import type { LocaleDictionaries } from "@pointclick-engine/engine-core";
 
 type Pair = readonly [es: string, en: string];
 
 const UI: Record<string, Pair> = {
-  // Textos del motor para hotspots: el menú calcula sus etiquetas en el primer render.
+  // Texts of the engine for hotspots: the menu works its labels out on the first render.
   "engine.verb.look": ["Mirar", "Look"],
   "engine.verb.use": ["Usar", "Use"],
   "engine.verb.talk": ["Hablar", "Talk"],
@@ -44,7 +44,7 @@ const UI: Record<string, Pair> = {
     "Those can't be combined.",
   ],
 
-  // Créditos
+  // Credits
   "adv.credits.title": ["Build correcto", "Build succeeded"],
   "adv.credits.subtitle": [
     "La demo compila. El Programador se ha ido a dormir.",

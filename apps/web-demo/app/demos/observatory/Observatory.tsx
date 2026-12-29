@@ -8,7 +8,7 @@ import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { OBSERVATORY_CONTENT, OBSERVATORY_RULES, OBSERVATORY_START } from "../../../demo-content/observatory";
 import styles from "./observatory.module.css";
 
-// Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
+// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
 function Viewport({ runtime }: { runtime: GameRuntime }) {

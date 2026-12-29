@@ -19,14 +19,14 @@ import {
 
 import { GUIDE_DIALOGUE_ID } from "../dialogues/guide";
 
-// Aliases de compatibilidad: los tipos de geometria/interaccion viven en el core.
+// Compatibility aliases: the geometry/interaction types live in the core.
 export type SceneWallOpening = GameSceneWallOpening;
 export type SceneWall = GameSceneWall;
 export type SceneInteractionDialogKeys = GameSceneInteractionDialogKeys;
 export type SceneInteractionHintDialogKeys = GameSceneInteractionHintDialogKeys;
 export type SceneGround = GameSceneGround;
 
-/** Interaccion de la demo: el tipo del core mas campos exclusivos de la demo. */
+/** Interaction of the demo: the core's type plus fields that only the demo has. */
 export type DemoSceneInteraction = GameSceneInteractionFull & {
   /**
    * Suppress the default drop-target visual (cylinder + box). Use when
@@ -82,7 +82,7 @@ export type SceneDoor = {
   showHintWhenOpen?: boolean;
 };
 
-/** Escena de la demo: el tipo del core mas `doors` y las interacciones extendidas. */
+/** Scene of the demo: the core's type plus `doors` and the extended interactions. */
 export type DemoScene = Omit<GameScene, "interactions"> & {
   interactions: DemoSceneInteraction[];
   /** Optional interactive doors. */
@@ -109,7 +109,7 @@ export const SCENES: Record<string, Scene> = {
       fadeMs: 800,
     },
     walls: [],
-    // Paleton roto: esta en el suelo de la plaza (se combina con el mango que da el guia).
+    // Broken bit: it is on the floor of the square (it combines with the handle the guide gives).
     initialItems: [
       {
         item: {
@@ -126,7 +126,7 @@ export const SCENES: Record<string, Scene> = {
         },
       },
     ],
-    // El guia: reutiliza el sprite de David (personaje "guide", ver `characters/guide.ts`).
+    // The guide: it reuses David's sprite (character "guide", see `characters/guide.ts`).
     npcs: [
       {
         id: "guide",
@@ -338,8 +338,8 @@ export const SCENES: Record<string, Scene> = {
     walls: [],
     interactions: [],
   },
-  // Escena de pruebas (solo desde el selector de debug): fondo "Sci Fi Level" de Jeremy Gooch
-  // (CC-BY 3.0) y el NPC Helix. Ver `public/assets/LICENSES-art.md`.
+  // Test scene (only from the debug selector): the background "Sci Fi Level" by Jeremy Gooch (CC-BY 3.0) and the NPC Helix. See
+  // `public/assets/LICENSES-art.md`.
   sciFiLab: {
     id: "sciFiLab",
     label: "Sci-Fi Lab",
@@ -369,8 +369,8 @@ export const SCENES: Record<string, Scene> = {
     label: "Personal Room",
     background: "/assets/background/personalRoom.png",
     playerSpawn: [0, -1.1, 13.44],
-    // Trofeo inicial: solo si no existe ya (colocado en cualquier escena ni en el inventario).
-    // La escena se marca sembrada igualmente, de modo que no vuelve a aparecer.
+    // Initial trophy: only if it does not exist yet (neither placed in any scene nor in the inventory). The scene is marked anyway, so it does not
+    // appear again.
     initialItems: [
       {
         when: cond.all(
@@ -391,7 +391,7 @@ export const SCENES: Record<string, Scene> = {
         },
       },
     ],
-    // Bienvenida: en cada entrada a la habitacion (tambien al recargar), sin flag.
+    // Welcome: on every entrance to the room (on reloading too), without a flag.
     onEnter: [otherwise(act.say("personalRoomWelcome"))],
     ground: {
       minX: -16.9,
@@ -524,12 +524,12 @@ export const SCENES: Record<string, Scene> = {
         targetSceneId: "dungeon",
         spawnPosition: [1.56, -2.00, 23.80],
         targetPosition: [2.21, -2.00, 7.52],
-        // No se sale a la mazmorra mientras el trofeo siga colocado en la habitacion.
+        // They cannot leave for the dungeon while the trophy is still placed in the room.
         when: cond.not(cond.itemPlaced("trophy", { inScene: "personalRoom" })),
         blocked: [act.say("personalRoomLeaveBlocked")],
       },
     ],
-    // Hotspot de prueba: el ordenador del escritorio (mirar, usar y soltar el gameboy encima).
+    // Test hotspot: the computer on the desk (look, use, and drop the gameboy on it).
     hotspots: [
       {
         id: "personal-room-computer",

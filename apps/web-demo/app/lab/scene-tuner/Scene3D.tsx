@@ -11,12 +11,12 @@ import type { Draft, Pixel } from "../../../lab-content/scene-tuner/model";
 import { backdropQuads, backZ, FEET_Y, frontZ, planeCard, planeOutline, planeZ, VIEW_SIZE, type Vertex } from "../../../lab-content/scene-tuner/view3d";
 import styles from "./scene-tuner.module.css";
 
-/** `focus`: qué lleva las flechas, la luz o el emisor de partículas seleccionado. */
+/** `focus`: what has the arrows, the selected light or the selected particle emitter. */
 type Props = { source: GameSceneConfig; draft: Draft; selected: string; pose: { x: number; z: number; offset: Pixel }; onSelect: (id: string) => void;
   onMove: (id: string, position: GameVec3) => void; selectedEmitter: string; focus: "light" | "emitter";
   onSelectEmitter: (id: string) => void; onMoveEmitter: (id: string, position: GameVec3) => void };
 
-/** Malla a partir de vértices con UV; `outline` se triangula (máscaras cóncavas incluidas). */
+/** A mesh from vertices with UV; `outline` is triangulated (concave masks included). */
 function geometry(vertices: Vertex[], outline?: [number, number][]): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(vertices.flatMap((v) => v.position), 3));
@@ -54,7 +54,7 @@ function LightMarker({ light, selected, onSelect }: { light: SceneLight; selecte
   const cone = useMemo(() => {
     if (light.kind !== "spot") return null;
     const length = Math.min(light.radius, 12), g = new ConeGeometry(length * Math.tan((light.angle ?? Math.PI / 3) / 2), length, 20, 1, true);
-    g.translate(0, -length / 2, 0); // Vértice en la luz, abriéndose hacia -Y antes de orientarlo.
+    g.translate(0, -length / 2, 0); // Vertex on the light, opening towards -Y before it is turned.
     const turn = new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), new Vector3(...(light.direction ?? [0, -1, 0])).normalize());
     return { g, turn };
   }, [light]);
@@ -77,8 +77,8 @@ function Figure({ at, label, height, color }: { at: [number, number]; label: str
 }
 const round = (n: number) => Math.round(n * 100) / 100;
 /**
- * Flechas X/Y/Z sobre la luz o el emisor seleccionado. Mientras se arrastra, el borrador se actualiza unas
- * diez veces por segundo (la vista del juego lo sigue); al soltar, con la posición redondeada.
+ * X/Y/Z arrows on the selected light or emitter. While dragging, the draft is updated some ten times per second (the view of the game follows it); on
+ * letting go, with the rounded position.
  */
 function Mover({ id, position: at, onMove, host }: { id: string; position: GameVec3; onMove: Props["onMove"]; host: HTMLDivElement | null }) {
   const [handle, setHandle] = useState<Group | null>(null);
@@ -91,9 +91,9 @@ function Mover({ id, position: at, onMove, host }: { id: string; position: GameV
     const position = handle.position.toArray() as GameVec3;
     onMove(id, final ? position.map(round) as GameVec3 : position);
   };
-  // Sin prop position: mientras se arrastra manda la flecha; fuera del arrastre, el borrador.
+  // Without a position prop: while dragging, the arrow rules; otherwise, the draft.
   useLayoutEffect(() => { if (handle && !dragging.current) handle.position.set(...at); }, [handle, at]);
-  // Telemetría para el smoke: dónde cae la luz seleccionada en el canvas.
+  // Telemetry for the smoke test: where the selected light falls on the canvas.
   useFrame(({ camera, size }) => {
     if (!handle || !host) return;
     const p = handle.position.clone().project(camera);
@@ -118,7 +118,7 @@ function GameCamera({ offset }: { offset: Pixel }) {
   return <group position={[offset[0], 0, 0]}><primitive object={helper} /></group>;
 }
 
-/** Un fallo de la vista 3D (p. ej. una imagen que no carga) no debe tumbar el editor. */
+/** A failure of the 3D view (an image that does not load, for example) must not bring the editor down. */
 class ViewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }

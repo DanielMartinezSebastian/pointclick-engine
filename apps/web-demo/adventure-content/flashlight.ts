@@ -1,7 +1,7 @@
-// La linterna (20.21): ítem, luz que sale de su punta y objeto en la mano de David. Contenido de
-// la aventura; la mecánica (usar un ítem, luz `held-tip`, objeto en la mano) es del motor.
+// The flashlight: item, light that comes out of its tip, and object in David's hand. Content of the adventure; the mechanics (using an item, a
+// `held-tip` light, an object in the hand) belong to the engine.
 //
-// Estado: el flag `flashlight.on` se guarda con la partida. Encendida = se tiene Y está el flag.
+// State: the flag `flashlight.on` is saved with the game. On = it is held AND the flag is set.
 import {
   act,
   branch,
@@ -19,12 +19,12 @@ import game from "./layout/game.json";
 export const FLASHLIGHT_ITEM_ID = "flashlight";
 export const FLASHLIGHT_FLAG = "flashlight.on";
 
-/** Se tiene la linterna (en el inventario). */
+/** The flashlight is held (in the inventory). */
 export const HAS_FLASHLIGHT: Condition = cond.hasItem(FLASHLIGHT_ITEM_ID);
-/** La linterna está encendida en la mano. */
+/** The flashlight is on, in the hand. */
 export const FLASHLIGHT_LIT: Condition = cond.all(HAS_FLASHLIGHT, cond.flag(FLASHLIGHT_FLAG));
 
-/** «Usar» desde el inventario: alterna. */
+/** "Use" from the inventory: it toggles. */
 export const flashlightItem: GameItemConfig = {
   id: FLASHLIGHT_ITEM_ID,
   name: "item.flashlight",
@@ -39,15 +39,15 @@ export const flashlightItem: GameItemConfig = {
 };
 
 /**
- * Foco desde la punta (cae sobre los planos con sombra) y un rebote cálido junto a David. Sus ajustes están en
- * layout/game.json (los edita el editor de escenas, 21.07); aquí solo cuándo se enciende.
+ * Spotlight from the tip (it falls on the planes with shadows) and a warm bounce next to David. Its settings are in layout/game.json (the scene
+ * editor edits them); here, only when it is on.
  */
 export const flashlightPlayerLight: PlayerLight = { ...(game.playerLight as Omit<PlayerLight, "when">), when: FLASHLIGHT_LIT };
 
 const ASSETS = "/assets/adventure/flashlight";
 const view = (dir: string, tip: [number, number]) => ({ image: `${ASSETS}/flashlight-${dir}-v2.png`, normal: `${ASSETS}/normals/flashlight-${dir}-v2_n.png`, tip });
 
-/** En la mano mientras se tiene: una imagen por dirección (agarre en el centro del lienzo de 768 px). */
+/** In the hand while it is held: one image per direction (the grip in the middle of the 768 px canvas). */
 export const flashlightHeld: HeldItemConfig = {
   when: HAS_FLASHLIGHT,
   litWhen: FLASHLIGHT_LIT,
@@ -78,7 +78,7 @@ export const flashlightTexts: Record<string, readonly [es: string, en: string]> 
 };
 
 /**
- * Escenas en las que el afinador enseña la linterna encendida al abrir: la mina, donde se recoge, y
- * el backlog, al que solo se llega por ella. En las demás también se puede llevar, pero no es lo normal.
+ * Scenes in which the tuner shows the flashlight on from the start: the mine, where it is picked up, and the backlog, which is only reached through
+ * it. It can be carried in the others too, but that is not the usual thing.
  */
 export const FLASHLIGHT_PREVIEW_SCENES: readonly string[] = ["adv-mine", "adv-backlog"];

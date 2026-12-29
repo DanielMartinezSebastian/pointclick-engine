@@ -34,7 +34,7 @@ const sprite = (id: string, animation = "idle", loop = false, when?: Condition):
     fps: assets.fps, loop: loop && name === animation,
   }])),
 });
-// Estados declarativos: conservan el último estado al salir/volver o restaurar un snapshot.
+// Declarative states: they keep the last one on leaving/coming back or restoring a snapshot.
 const stateSprite = (id: string, pose: string, when: Condition, loop = false): SceneSprite => ({
   ...sprite(id, "idle", loop, when), id: `${id}-${pose}`,
   animations: { ...sprite(id).animations, idle: { ...sprite(id, pose, loop).animations[pose]!, ...(loop ? { loop: true } : { frames: sprite(id, pose).animations[pose]!.frames.slice(-1) }) } },
@@ -43,12 +43,12 @@ export const WORKSHOP_SPRITES: SceneSprite[] = [
   sprite("tv_screens_s4", "idle", true), sprite("monitors_s4", "idle", true),
   stateSprite("knob_s4", "idle", cond.not(cond.flag(LATHE_ON))), stateSprite("knob_s4", "down", cond.flag(LATHE_ON)),
   stateSprite("chuck_s4", "idle", cond.not(cond.flag(LATHE_ON))), stateSprite("chuck_s4", "on", cond.flag(LATHE_ON), true),
-  // sc4_logic: el sándwich y la llave se dibujan siempre, y la puerta del armario los tapa al cerrarse.
+  // sc4_logic: the sandwich and the spanner are always drawn, and the cupboard's door covers them on closing.
   sprite("sarnie_s4", "idle", false, cond.not(cond.flag("sandwich.taken"))),
   sprite("spanner_s4", "idle", false, cond.not(cond.flag("spanner.taken"))),
   stateSprite("cupboard_s4", "idle", cond.not(cond.flag(CUPBOARD_OPEN))), stateSprite("cupboard_s4", "open", cond.flag(CUPBOARD_OPEN)),
   sprite("lazer_s4", "on", true, cond.flag(LASER_ON)),
-  // lazer_start_seq y lazer_stop_seq (LAZER_S4_LOGIC 4234): transiciones que vuelven a ocultarse al acabar.
+  // lazer_start_seq and lazer_stop_seq (LAZER_S4_LOGIC 4234): transitions that hide again at the end.
   { ...sprite("lazer_s4"), id: "lazer_s4-fx", animations: Object.fromEntries(Object.entries(sprite("lazer_s4").animations)
     .filter(([name]) => name !== "on").map(([name, animation]) => [name, name === "idle" ? animation : { ...animation, next: "idle" }])) },
 ];

@@ -1,6 +1,6 @@
 import { readLayout, writeLayout } from "../../layoutStore";
 
-/** JSON de colocación de una escena (21.04): solo en `next dev`; en otro entorno, 404. */
+/** Layout JSON of a scene: only in `next dev`; elsewhere, 404. */
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Context) {
@@ -9,7 +9,7 @@ export async function GET(_request: Request, { params }: Context) {
   return Response.json(result.body, { status: result.status });
 }
 
-/** Cuerpo: `{ doc, baseHash? }`. 409 si el archivo cambió desde `baseHash`; 422 si no pasa la validación. */
+/** Body: `{ doc, baseHash? }`. 409 if the file changed since `baseHash`; 422 if it does not pass validation. */
 export async function PUT(request: Request, { params }: Context) {
   const { id } = await params;
   let payload: unknown;

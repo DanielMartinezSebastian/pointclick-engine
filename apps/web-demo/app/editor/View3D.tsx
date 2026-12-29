@@ -51,7 +51,7 @@ function PlaneCard({ plane, z, background, selected, onSelect }: { plane: SceneP
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
-/** Flechas X/Y/Z sobre lo seleccionado. Mientras se arrastra manda diez cambios por segundo; al soltar, redondeado. */
+/** X/Y/Z arrows on the selection. While dragging it sends ten changes per second; on letting go, rounded. */
 function Mover({ placement, onMove, onEnd }: { placement: Placement; onMove: (ref: EntityRef, position: GameVec3) => void; onEnd: () => void }) {
   const [handle, setHandle] = useState<Group | null>(null);
   const last = useRef(0), dragging = useRef(false);
@@ -84,7 +84,7 @@ function GameCamera() {
 }
 
 export type CameraPreset = "perspective" | "top" | "front";
-/** Lleva la cámara 3D a un punto de vista: perspectiva libre, planta (desde arriba) o alzado (la del juego). */
+/** Takes the 3D camera to a point of view: free perspective, plan (from above) or elevation (the game's). */
 function PresetCamera({ preset, center }: { preset: CameraPreset; center: GameVec3 }) {
   const { camera, controls } = useThree() as unknown as { camera: { position: { set: (...v: number[]) => void }; up: { set: (...v: number[]) => void }; lookAt: (...v: number[]) => void }; controls: { target: { set: (...v: number[]) => void }; update: () => void } | null };
   useEffect(() => {
@@ -117,11 +117,11 @@ type Props = {
 };
 
 /**
- * Vista 3D del editor (21.09): el fondo sobre suelo y pared, los planos como cartones a su profundidad, la zona
- * transitable, la cámara del juego y todo lo colocable. Clic selecciona; lo activo lleva flechas X/Y/Z.
+ * 3D view of the editor: the background over floor and wall, the planes as cardboard at their depth, the walkable area, the game's camera and
+ * everything that can be placed. A click selects; the active one has X/Y/Z arrows.
  */
 export function View3D(props: Props) {
-  // Su propio Suspense, como la vista de juego: una suspensión no debe volver a montar el canvas del editor.
+  // A Suspense of its own, like the game view: a suspension must not mount the editor's canvas again.
   return <ViewBoundary key={props.doc.id}><Suspense fallback={null}><View {...props} /></Suspense></ViewBoundary>;
 }
 function View({ doc, scene, selected, active, locked, onSelect, onMove, onEndMove }: Props) {

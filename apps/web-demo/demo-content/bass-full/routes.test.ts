@@ -1,10 +1,10 @@
-// Las rutas a las salidas van derechas: pocas esquinas y sin rodeos para ahorrarse profundidad.
+// The routes to the exits go straight: few corners, and no detours to save depth.
 import { expect, it } from "vitest";
 import { findPath } from "@pointclick-engine/engine-core";
 import { isInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { BASS_FULL_CONTENT } from "./index";
 
-it("a cada salida se va casi en línea recta", () => {
+it("each exit is reached almost in a straight line", () => {
   let routes = 0, legs = 0;
   const winding: string[] = [];
   for (const { id, ground, hotspots } of BASS_FULL_CONTENT.scenes) {

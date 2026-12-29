@@ -7,7 +7,7 @@ import styles from "./editor.module.css";
 
 export type Change = (path: DocPath, value: unknown) => void;
 
-/** Propiedades que son una imagen: se eligen de las de public/assets (autocompletado) y se ven en miniatura. */
+/** Properties that are an image: chosen among those of public/assets (autocompletion) and seen as a thumbnail. */
 const IMAGE_KEYS = new Set(["image", "background", "dark", "emissive", "depthMap", "nightImage", "spriteUrl", "textureUrl"]);
 
 const toNumber = (text: string): number | undefined => {
@@ -15,7 +15,7 @@ const toNumber = (text: string): number | undefined => {
   return text.trim() !== "" && Number.isFinite(n) ? n : undefined;
 };
 
-/** Un número: campo y, si su propiedad tiene rango, deslizador. */
+/** A number: a field and, if its property has a range, a slider. */
 function NumberField({ name, value, path, readonly, onChange, onEnd }: { name: string; value: number; path: DocPath; readonly: boolean; onChange: Change; onEnd: () => void }) {
   const range = RANGES[name];
   return (
@@ -29,8 +29,8 @@ function NumberField({ name, value, path, readonly, onChange, onEnd }: { name: s
 }
 
 /**
- * Un valor del documento con el control que le toca, recursivo para objetos y listas (21.07). Las rutas son
- * absolutas en el documento; cada cambio es un comando (un gesto, un paso de deshacer).
+ * A value of the document with the control that suits it, recursive for objects and lists. Paths are absolute in the document; each change is a
+ * command (one gesture, one undo step).
  */
 export function ValueField({ name, value, path, kind, readonly, onChange, onEnd }: {
   name: string; value: unknown; path: DocPath; kind: EntityKind; readonly: boolean; onChange: Change; onEnd: () => void;
@@ -95,10 +95,10 @@ export function ValueField({ name, value, path, kind, readonly, onChange, onEnd 
   return <code>{String(value)}</code>;
 }
 
-/** Las propiedades de un objeto, una por fila; `removable` lleva un botón para quitarla. */
+/** The properties of an object, one per row; `removable` has a button to remove it. */
 export function Fields({ value, path, kind, readonly, onChange, onEnd, keys, removable }: {
   value: unknown; path: DocPath; kind: EntityKind; readonly: boolean; onChange: Change; onEnd: () => void;
-  /** Solo estas claves (el fondo enseña algunas del documento). */
+  /** Only these keys (the background shows some of the document's). */
   keys?: readonly string[];
   removable?: ReadonlySet<string>;
 }) {

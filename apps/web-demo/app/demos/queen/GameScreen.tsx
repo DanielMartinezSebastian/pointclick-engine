@@ -1,5 +1,5 @@
 "use client";
-// La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
+// The game on the screen: the room with its camera, what is said, the order being put together and the panel of the game.
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
@@ -21,13 +21,13 @@ import { isMusic, playNoise, playSong, resumeMusic, silence, voice } from "./sou
 import type { Strings } from "./strings";
 import own from "./queen.module.css";
 
-// ── Lo que se dice: cada frase, lo que dura su voz ──
+// ── What is said: each phrase, as long as its voice ──
 let line: Line | null = null, speech: Line | null = null;
-/** Las columnas de la sala que se ven ahora, y la primera fila: el texto no se sale de ellas. */
+/** The columns of the room that are seen now, and the first row: the text does not leave them. */
 let visible: [number, number] = [0, VIEW[0]], firstRow = 0;
-/** Lo que crece la letra sobre la sala para que sus trazos salgan iguales (`GameText`). */
+/** How much the letters grow over the room so that their strokes come out even (`GameText`). */
 let stretch: [number, number] = [1, 1];
-/** Sin voces se lee: entonces manda la velocidad del texto. */
+/** Without voices it is read: then the text speed rules. */
 const mute = () => audio.getEffectiveVolume("voice") === 0;
 const listeners = new Set<() => void>();
 const setSpeech = (next: typeof speech) => { speech = next; listeners.forEach((l) => l()); };
@@ -39,28 +39,28 @@ function QueenSpeech(props: SpeechBubbleProps) {
     setSpeech(line);
     return () => setSpeech(null);
   }, [shown, text, trigger]);
-  // El motor espera algo que vivir dentro de la escena.
+  // The engine expects something that lives inside the scene.
   useFrame(() => undefined);
   return null;
 }
 function Speech({ words }: { words: Words | null }) {
-  // También se repinta cuando la cámara se mueve.
+  // It is painted again when the camera moves too.
   const [now, setNow] = useState(speech), [, moved] = useReducer((n: number) => n + 1, 0), { subtitles } = useQueenPreferences();
   useEffect(() => { const update = () => { setNow(speech); moved(); }; listeners.add(update); return () => { listeners.delete(update); }; }, []);
   return now && (subtitles || mute()) ? <GameText text={read(words, now.text)} color={now.ink} at={now.at} pinned={now.pinned} bounds={[...visible]} top={firstRow} stretch={stretch} /> : null;
 }
 
-function Viewport({ runtime, director, first, coat, curtain }: { runtime: GameRuntime; director: Director | null; first: string; coat: number; /** Tapa también los textos y los créditos. */ curtain: RefObject<HTMLElement | null> }) {
+function Viewport({ runtime, director, first, coat, curtain }: { runtime: GameRuntime; director: Director | null; first: string; coat: number; /** It also covers the texts and the credits. */ curtain: RefObject<HTMLElement | null> }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first, curtain });
-  // Las puertas están en las tablas del juego: el motor no las ve en la escena.
+  // The doors are in the tables of the game: the engine does not see them in the scene.
   const sceneAhead = useCallback(() => ({ scenes: director?.nearby().map(sceneOf) ?? [] }), [director]);
   return <GameViewportView controller={controller} sceneAhead={sceneAhead} layout="container" dpr={1} curtainColor="#000" character={JOES[coat] ?? JOES[0]!} speechBubble={QueenSpeech} voice={voice}
     overlay={<div hidden data-testid="queen-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} />} />;
 }
 
-/** La columna donde empieza una página de créditos dice cómo va alineada. */
+/** The column where a page of credits starts says how it is aligned. */
 const LEFT_PAGE = 60, RIGHT_PAGE = 155, MARGIN = 5;
-/** Los créditos: cada página dura sus segundos o, si no los dice, hasta que la escena cambia de sala. */
+/** The credits: each page lasts its seconds or, if it does not say, until the scene changes room. */
 function Credits({ name, room, words, onOver }: { name: string; room: number; words: Words | null; onOver: () => void }) {
   const pages = CREDITS[name] ?? [], [at, setAt] = useState({ page: 0, room }), page = pages[at.page];
   if (page && page.wait === undefined && at.room !== room) setAt({ page: at.page + 1, room });
@@ -69,36 +69,39 @@ function Credits({ name, room, words, onOver }: { name: string; room: number; wo
   useEffect(() => { over.current = onOver; }, [onOver]);
   useEffect(() => { if (ended) over.current(); }, [ended]);
   if (!page) return null;
-  // Una frase traducida mide otra cosa: se alinea como su página, a la izquierda, en el centro o contra el margen derecho.
+  // A translated phrase measures something else: it is aligned like its page, on the left, in the middle or against the right margin.
   const first = page.lines[0]![0], place = (x: number, moved: boolean): CSSProperties => (!moved || first < LEFT_PAGE && x === first ? { left: `calc(var(--px) * ${x})` } : first >= RIGHT_PAGE ? { right: `calc(var(--px) * ${MARGIN})` } : { left: "50%", transform: "translateX(-50%)" });
   return <div className={own.credits}>{page.lines.map(([x, y, line, color], i) => { const text = line.trimEnd(), said = text.replace(text.trimStart(), (own) => read(words, own)); return <span key={i} style={{ ...place(x, said !== text), top: `calc(var(--py) * ${y})` }}><GameText text={said} color={color} left /></span>; })}</div>;
 }
 
-// ── El panel ──
-/** Los dibujos del panel original, de izquierda a derecha. */
+// ── The panel ──
+/** The drawings of the original panel, from left to right. */
 const PANEL: QueenVerb[] = [VERB.OPEN, VERB.CLOSE, VERB.MOVE, VERB.GIVE, VERB.LOOK, VERB.PICK_UP, VERB.TALK, VERB.USE];
 const KEYS: Record<string, QueenVerb> = { o: VERB.OPEN, c: VERB.CLOSE, m: VERB.MOVE, g: VERB.GIVE, l: VERB.LOOK, p: VERB.PICK_UP, t: VERB.TALK, u: VERB.USE };
-/** La orden a medio decir la lleva el motor: el verbo elegido y, con «usar» y «dar», lo primero que se ha señalado. */
+/** The engine keeps the half-said order: the chosen verb and, with "use" and "give", the first thing pointed at. */
 const choose = (verb: QueenVerb, first = 0) => getVerbState().select(verb || null, first ? String(first) : null);
 const WITH = 11, TO = 12, INK = { hint: "#7fd3ff", chosen: "#ffffff", answer: "#bbbbbb", pointed: "#ffff30", names: "#9ff0a0" };
 const verbName = (words: Words | null, verb: QueenVerb) => { const name = read(words, VERB_NAMES[verb]); return name[0]!.toUpperCase() + name.slice(1); };
-/** El fogonazo de la explosión: en el juego, apenas un paso de paleta. */
+/** The flash of the explosion: in the game, barely a step of the palette. */
 const FLASH_MS = 80;
 const NAMES_MS = 4000, NOTICE_MS = 3500;
-/** La pulsación larga es el botón derecho; dos dedos son para la cámara. */
+/** A long press is the right button; two fingers are for the camera. */
 const TOUCH = { twoFingerSecondary: false }, RIGHT = 2;
-/** Sobre la sala, la letra crece con el zoom solo hasta lo que mediría con la sala entera a lo ancho; en pantallas pequeñas, hasta esto (px CSS por columna). */
+/**
+ * Over the room, the letters grow with the zoom only up to what they would measure with the whole room across; on small screens, up to this (CSS px
+ * per column).
+ */
 const LETTER_PX = 2.2;
-/** De los pies de Joe al centro de su cuerpo, en filas. */
+/** From Joe's feet to the middle of his body, in rows. */
 const WAIST = 30;
 
-/** En la mochila los botones ya son grandes. */
+/** In the backpack the buttons are already big. */
 const SHELF = { ...TOUCH, aim: (() => null) as TouchAim };
 
-/** Las filas del juego que se ven: una escena entera, o la sala con la orden y el panel. */
+/** The rows of the game that are seen: a whole scene, or the room with the order and the panel. */
 const VIEW_ROWS = { full: 200, room: 202 };
 
-/** Lo que hay que pintar. El juego cambia por su cuenta: cada cambio publica una foto nueva, y la interfaz solo mira la foto. */
+/** What has to be painted. The game changes on its own: each change publishes a new picture of it, and the interface only looks at the picture. */
 interface Snapshot { room: number; columns: number; rows: number; busy: boolean; inScene: boolean; coat: number; items: { n: number; name: string; icon: number }[] }
 interface Pointed { n: number; name: string; verb: QueenVerb }
 const NOWHERE: Pointed = { n: 0, name: "", verb: VERB.WALK };
@@ -112,7 +115,7 @@ function photograph(director: Director): Snapshot {
 const nameFor = ({ world }: Director, n: number) => (n ? nameOf(n > 0 ? world.get(n, "name") : world.item(-n, "name")) : "");
 const pointed = (director: Director | null, n: number): Pointed => (director && n ? { n, name: nameFor(director, n), verb: director.defaultVerb(n) } : NOWHERE);
 
-/** Dónde puede ir lo que se dice, y a qué tamaño: píxeles enteros de la pantalla, y sin meterse debajo de nuestros mandos si están sobre la sala. */
+/** Where what is said can go, and at what size: whole pixels of the screen, and without going under our controls if they are over the room. */
 function placeSpeech(view: PixelCameraView, { width, dpr }: { width: number; dpr: number }, fit: HTMLElement, controls: HTMLElement | null) {
   const [px, py] = view.pixel, largest = Math.max(LETTER_PX, width / VIEW[0]), letter = Math.max(1, Math.round(Math.min(px, largest) * dpr)), sharp: [number, number] = [letter / (px * dpr), Math.max(1, Math.round((letter * py) / px)) / (py * dpr)];
   const box = fit.getBoundingClientRect(), bar = controls?.getBoundingClientRect(), covered = bar && bar.height && bar.top < box.bottom && bar.left < box.right ? bar.bottom - box.top + 4 : 0, clearRow = view.y + covered / py;
@@ -123,9 +126,9 @@ function placeSpeech(view: PixelCameraView, { width, dpr }: { width: number; dpr
 
 export interface GameHandle { director: Director; runtime: GameRuntime }
 export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu, onJournal, onEnd, paused }: {
-  /** La partida que se sigue; sin ella, empieza una nueva (`intro`, con la presentación). */
+  /** The saved game to go on with; without it, a new one starts (`intro`, with the introduction). */
   start: Saved | null; intro: boolean; t: Strings;
-  /** Los textos traducidos; sin ellos, los originales. */
+  /** The translated texts; without them, the original ones. */
   words: Words | null; onReady: (game: GameHandle | null) => void; onSettled: () => void; onMenu: () => void; onJournal: () => void; onEnd: () => void; paused: boolean;
 }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null), [director, setDirector] = useState<Director | null>(null);
@@ -153,16 +156,16 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     else void directing.begin(intro);
     queueMicrotask(() => { setRuntime(created); setDirector(directing); });
     return () => { onReady(null); silence(); created.dispose(); setRuntime(null); setDirector(null); setQuestion(null); resetGameState(); };
-    // La partida se fija al montar: cambiarla es montar otra.
+    // The game is set on mounting: changing it is mounting another.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Cámara ──
+  // ── Camera ──
   const touchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), curtainRef = useRef<HTMLDivElement>(null);
   const [fill, setFill] = useFill(), { bare, screen: old, tint, strength, moving } = useQueenPreferences();
   const columns = now?.columns ?? VIEW[0], rows = now?.rows ?? VIEW[1], full = rows > VIEW[1];
   const screen = useFullscreen(), zoom = useRef(1), scene = useRef({ where: -1, acting: false });
-  /** Un dedo que cae cerca de algo lo señala: sus zonas son del juego, no del motor. */
+  /** A finger that lands close to something points at it: its zones belong to the game, not to the engine. */
   const aim = useCallback<TouchAim>((x, y) => {
     const box = touchRef.current?.getBoundingClientRect();
     if (!director || !box) return null;
@@ -172,7 +175,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
       const hit = aimAt([x, y], near);
       if (!hit) return null;
       const [ax, ay] = hit.at;
-      // Otra cosa, quizá oculta, puede tapar ese punto: entonces, la siguiente.
+      // Something else, maybe hidden, may cover that point: then, the next one.
       if (director.under((ax - box.left) / sx, (ay - box.top) / sy) === near[hit.index]!.n) return { x: ax, y: ay };
       near = near.filter((_, index) => index !== hit.index);
     }
@@ -181,13 +184,14 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     grid: [columns, rows], pixel: SCALE, deadZone: 0, smoothing: 0.12, wheel: fill && !full, touchRef, touch: { ...TOUCH, aim, mouse: fill && !full },
     before: () => {
       const shown = director?.view(), room = shown?.room, fit = fitRef.current;
-      if (!director || !shown || !fit || !room || room.size[0] !== columns || room.size[1] !== rows) return false; // React aún no ha cambiado de sala
-      // Las escenas se ven a su tamaño, y el zoom elegido vuelve al acabar. Si la escena lleva la cámara por una sala ancha, solo se enseña la pantalla del original: fuera de ella hay piezas esperando.
+      if (!director || !shown || !fit || !room || room.size[0] !== columns || room.size[1] !== rows) return false; // React has not changed room yet
+      // Scenes are seen at their size, and the chosen zoom comes back at the end. If the scene takes the camera along a wide room, only the
+      // original's screen is shown: there are pieces waiting outside it.
       if (director.inScene() !== scene.current.acting) { scene.current.acting = !scene.current.acting; camera.setZoom(scene.current.acting || full ? 1 : zoom.current); }
       const boxed = shown.framing !== null && scene.current.acting && columns > VIEW[0];
       if (boxed !== (fit.dataset.boxed !== undefined)) { if (boxed) fit.dataset.boxed = ""; else delete fit.dataset.boxed; }
     },
-    // La sala llega bajo el telón: la cámara ya está en su sitio al abrirse. Si no se ve entera, va también con quien habla.
+    // The room arrives under the curtain: the camera is already in place when it opens. If the whole of it is not seen, it goes with the speaker too.
     follow: (_, view) => {
       const { room, x, framing } = director!.view();
       if (!full && !scene.current.acting) zoom.current = camera.zoom;
@@ -197,13 +201,16 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     },
     onView: (view, space) => placeSpeech(view, space, fitRef.current!, barRef.current),
   });
-  // El zoom elegido sigue al cambiar de sala; al cambiar de vista se empieza de nuevo.
+  // The chosen zoom stays on changing room; on changing view it starts again.
   useEffect(() => { zoom.current = 1; }, [fill]);
   useEffect(() => { camera.setZoom(full ? 1 : zoom.current); }, [camera, full, fill]);
   const shelf = useRef<HTMLDivElement>(null);
   useTouchMouseButtons(shelf, SHELF);
 
-  /** Señala algo: completa la orden que haya. Sin ella, como en el original, el izquierdo va (o mira, en la mochila) y el derecho hace lo propio de esa cosa. */
+  /**
+   * Points at something: it completes the order, if there is one. Without it, as in the original, left goes (or looks, in the backpack) and right
+   * does whatever suits that thing.
+   */
   const pick = (n: number, right: boolean) => {
     if (!director?.free()) return;
     const { world } = director;
@@ -216,7 +223,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const press = (x: number, y: number, right: boolean) => {
     if (!director || paused) return;
     if (skipSpeech()) return;
-    // Como en el original, la orden dice lo que se está haciendo: el botón de la izquierda va.
+    // As in the original, the order says what is being done: the left button goes.
     const n = director.under(x, y), here = pointed(director, n);
     setOver(right || order.verb ? here : { ...here, verb: VERB.WALK });
     if (!director.free()) return;
@@ -226,9 +233,9 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
   const [notice, setNotice] = useState<"bare" | "help" | null>(null), idle = now !== null && !now.busy;
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(null), NOTICE_MS); return () => clearTimeout(timer); }, [notice]);
   const strip = useCallback((next: boolean) => { prefer({ bare: next }); setNotice(next ? "bare" : null); }, []);
-  // Y al acabar vuelve a decir lo que se puede hacer.
+  // And at the end it says again what can be done.
   useEffect(() => { if (idle && director) queueMicrotask(() => setOver((now) => pointed(director, now.n))); }, [idle, director]);
-  // La primera vez que se puede jugar, cómo se juega.
+  // The first time they can play, how to play.
   useEffect(() => { if (idle && !preferences().helped) { prefer({ helped: true }); queueMicrotask(() => setNotice("help")); } }, [idle]);
 
   useEffect(() => {
@@ -245,7 +252,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
     return () => window.removeEventListener("keydown", onKey);
   }, [director, paused, question, onMenu, onJournal, bare, strip, screen]);
   useEffect(() => { if (!names.length) return; const timer = setTimeout(() => setNames([]), NAMES_MS); return () => clearTimeout(timer); }, [names]);
-  /** Los nombres de lo que se puede tocar, encima de cada cosa. */
+  /** The names of what can be touched, over each thing. */
   const showNames = () => {
     if (!director || director.busy() || names.length) { setNames([]); return; }
     const { world } = director;
@@ -264,7 +271,7 @@ export function GameScreen({ start, intro, t, words, onReady, onSettled, onMenu,
           {dark && <div className={own.dark} />}
           <Speech words={words} />
           {names.map(({ text, at }, i) => <GameText key={i} text={read(words, text)} color={INK.names} at={at} bounds={[0, columns]} max={110} stretch={stretch} />)}
-          {/* Arrastrar y pellizcar mueven la cámara (`useTouchMouseButtons`); y reenvían los toques como clics de ratón: un dedo suelto no cuenta. */}
+          {/* Dragging and pinching move the camera (`useTouchMouseButtons`), and send touches again as mouse clicks: a loose finger does not count. */}
           <div ref={touchRef} className={own.touch} data-testid="queen-room" style={{ touchAction: "none" }}
             onContextMenu={(e) => e.preventDefault()}
             onPointerMove={(e) => { if (!director?.free()) return; const n = director.under(...pixel(e)); if (n !== over.n) setOver(pointed(director, n)); }}

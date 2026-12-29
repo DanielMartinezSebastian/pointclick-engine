@@ -32,7 +32,7 @@ export function advanceDust(time: number, dt: number, speed: number, enabled: bo
 export function dustIllumination(point: GameVec3, lamp: SceneLight | null, torch: SceneLight | null) {
   return Math.min(1, (lamp ? lightContribution(lamp, point) : 0) + (torch ? lightContribution(torch, point) : 0));
 }
-/** Invierte la proyección del eje horizontal del spot nativo (cámara inclinada, `DEFAULT_SCENE_CAMERA.tilt`). */
+/** Undoes the projection of the horizontal axis of the native spot (tilted camera, `DEFAULT_SCENE_CAMERA.tilt`). */
 export function dustTorchAxis(x: number, y: number): GameVec3 {
   const z = y / Math.sin(DEFAULT_SCENE_CAMERA.tilt), length = Math.hypot(x, z);
   return length > 0 ? [x / length, 0, z / length] : [0, 0, 1];

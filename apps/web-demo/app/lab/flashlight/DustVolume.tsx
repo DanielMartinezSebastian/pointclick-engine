@@ -53,7 +53,7 @@ void main(){float r=length(gl_PointCoord-vec2(0.5));if(r>0.5||vAlpha<0.001)disca
  #include <colorspace_fragment>
 }`;
 
-/** Un volumen, una draw call. Las posiciones se animan en GPU, sin objetos por mota. */
+/** One volume, one draw call. Positions are animated on the GPU, without an object per speck. */
 export default function DustVolume({ emitter, emitterCount, settings, quality, getPose, onSample }: Props) {
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
   const points = useRef<Points>(null), clock = useRef({ time: 0, report: 0, count: -1 });

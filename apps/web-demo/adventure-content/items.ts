@@ -1,9 +1,9 @@
-// Items de la aventura. Iconos en /assets/adventure/items/<id>.png (packs CC0).
+// Items of the adventure. Icons in /assets/adventure/items/<id>.png (CC0 packs).
 //
-// Dos combinaciones, declaradas en un solo item (valen en ambos sentidos):
-//   empty-mug  + coffee-beans -> coffee
-//   null-pointer + sticky-note -> valid-pointer
-// `say` espera al cierre del bocadillo, asi que el resultado va antes que la frase.
+// Two combinations, declared in one item only (they work both ways):
+// empty-mug  + coffee-beans -> coffee
+// null-pointer + sticky-note -> valid-pointer
+// `say` waits for the bubble to close, so the result goes before the phrase.
 import { act, otherwise, type GameItemConfig } from "@pointclick-engine/engine-core";
 
 import { flashlightItem } from "./flashlight";

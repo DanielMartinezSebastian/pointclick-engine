@@ -1,5 +1,5 @@
-// Sala 3, el horno: ascensor bajo (4196-4201), llegada de Joey (FLY_LOGIC 4202), cámara de LINC (4205/4206), la ranura
-// (SLOT_MISSION 4211 y CORNER_MISSION 4213), Reich (SHADES_LOGIC 4212) y la salida (guion 40).
+// Room 3, the furnace: lower lift (4196-4201), Joey's arrival (FLY_LOGIC 4202), LINC's camera (4205/4206), the slot (SLOT_MISSION 4211 and
+// CORNER_MISSION 4213), Reich (SHADES_LOGIC 4212) and the way out (script 40).
 import { act, branch, cond, dialogue, getSceneState, getWorldState, otherwise, type Action, type DialogueChoice, type GameRuntime, type GameSceneConfig, type ScriptRun } from "@pointclick-engine/engine-core";
 import { BODY, BOLT, CARD, EYE_OPEN, FURNACE_DOOR, FURNACE_SCENE, JOEY_FURNACE, JOEY_MISSION, JOEY_STAGE, JOEY_UP, JOBS_AWAY, LOW_LIFT, REICH, REICH_MUSIC, REICH_SHOT, S3, SHADES } from "./ids";
 import { companionJoey, JOEY_ANALYSIS, JOEY_PARK_ZONES } from "./joey";
@@ -18,7 +18,7 @@ const ask = (id: number, options: Omit<DialogueChoice, "text"> = {}) =>
 const once = (id: number, name: string, extra: Action[], when = cond.not(asked(name))) =>
   ask(id, { when, do: [...extra, act.setFlag(`furnace.asked.${name}`)] });
 
-// ── Conversaciones de Joey en el horno (JOEY_RECYCLE, joey_text 4 y 6) ───────────────────────────────────────────
+// ── Joey's conversations in the furnace (JOEY_RECYCLE, joey_text 4 and 6) ────────────────────────────────────────
 export const JOEY_FURNACE_TALK = dialogue.define("bass.joey-furnace", "root", dialogue.node("root", { choices: [
   ask(4488, { when: cond.all(cond.flag("furnace.seenEye"), asked("down")), do: [...joey(4489, 4490), act.setFlag("furnace.seenEye", false)] }),
   once(4383, "scrap", [...joey(4384), line("player", 4385), line("player", 4386)]),
@@ -43,10 +43,10 @@ const WAKE_JOEY: Action[] = [
   line("player", 4419), ...joey(4494), line("player", 4495), ...joey(4496, 4497), line("player", 4498), line("player", 4499), ...recover,
 ];
 
-// ── La ranura, Reich y LINC ──────────────────────────────────────────────────────────────────────────────────────
+// ── The slot, Reich and LINC ─────────────────────────────────────────────────────────────────────────────────────
 const reichWalk = (x: number, y: number, from?: [number, number]) =>
   act.npcWalkTo("reich", at(x, y), { sceneId: S3, speed: 4.2, wait: true, facing: "west", ...(from ? { from: at(...from) } : {}) });
-/** NEW_EYE_BALL y EYE_BOLT_LOGIC: la cámara dispara y el rayo cruza la sala. */
+/** NEW_EYE_BALL and EYE_BOLT_LOGIC: the camera fires and the bolt crosses the room. */
 const shoot = (n: 1 | 2, pause: number): Action[] => [
   cycles(5), act.animate("eye_ball", "shoot"), cycles(pause - 5), act.playSfx(LASER_SFX), act.setFlag(BOLT, n), during("eye_bolt", `bolt${n}`), act.setFlag(BOLT, false),
 ];
@@ -54,7 +54,7 @@ const JOEY_WORK = 62; // joey_door_seq
 export const FORCE_SLOT: Action[] = [
   act.lockInput(true), act.setFlag(JOEY_MISSION, false), act.setFlag(FURNACE_SCENE), act.walkTo(at(232, 152), { through: true }), act.face("east"),
   act.npcWalkTo("joey", at(240, 144), { wait: true }), act.animate("joey", "slot"),
-  // FURNACE_DOOR_LOGIC: la puerta cede a los 27 ciclos y Reich aparece al terminar de abrirse.
+  // FURNACE_DOOR_LOGIC: the door gives way after 27 cycles, and Reich appears when it has opened.
   cycles(27), liftSfx(S3), act.setFlag(FURNACE_DOOR, "opening"), during("furnace_door", "open"), act.setFlag(FURNACE_DOOR, "open"),
   act.setFlag(REICH), cycles(10), reichWalk(272, 152, [296, 152]), cycles(Math.max(0, JOEY_WORK - 27 - framesOf("furnace_door", "open") - 16)),
   line("reich", 4420), line("reich", 4421), act.walkTo(at(72, 184), { through: true }), act.face("east"),
@@ -66,7 +66,7 @@ export const FORCE_SLOT: Action[] = [
   act.setFlag(JOEY_STAGE, 5), act.setFlag(FURNACE_SCENE, false), act.lockInput(false),
 ];
 
-// ── Sala ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Room ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const { ground, base, hot } = importedRoom("s3", S3);
 const DOOR_OPEN = cond.flag(FURNACE_DOOR);
 const LEAVE = branch(DOOR_OPEN, ...CLIMB_UP);
@@ -83,7 +83,7 @@ export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
   npcs: [{
     ...companion, position: at(216, 136), visibleWhen: cond.all(cond.flag(JOEY_FURNACE, { equals: "here" }), cond.not(cond.flag(JOEY_UP))),
     verbs: { look: talkToJoey, use: talkToJoey, talk: talkToJoey },
-    // Con el circuito antiestrés saltado, primero se disculpa (texto 4212) y luego analiza.
+    // With the anti-stress circuit blown, he apologises first (text 4212) and then analyses.
     useItem: Object.fromEntries(Object.entries(JOEY_ANALYSIS).map(([id, [ask0, ...reply]]) => [id, [
       branch(stage(5), ask0!, ...joey(4212), ...recover, ...reply), otherwise(ask0!, ...reply),
     ]])),
@@ -92,7 +92,7 @@ export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
     navigationGround: FREE_GROUND, navigationPadding: 0, visibleWhen: cond.flag(REICH), hasCollision: false, castShadow: false, receivesLight: false,
   }],
   hotspots: [
-    // Orden de s3_mouse; Joey va delante de todos.
+    // Order of s3_mouse; Joey goes before everyone.
     { ...hot("furnace_door", { exit: "right", approach: [256, 152, "east"],
       look: [LEAVE, otherwise(...say(4173))],
       use: [LEAVE, otherwise(act.walkTo(at(264, 152), { through: true }), act.face("east"), player("try_door"), act.face("south"), player("shrug"))] }) },
@@ -110,16 +110,16 @@ export const FURNACE_SCENE_CONFIG: GameSceneConfig = {
   ],
 };
 
-// ── Maquinaria de la sala ────────────────────────────────────────────────────────────────────────────────────────
+// ── Machinery of the room ────────────────────────────────────────────────────────────────────────────────────────
 const lift = (value: string) => act.setFlag(LOW_LIFT, value);
-/** LOW_LIFT_LOGIC 4196-4198 y LOW_BARREL_LOGIC 4200: sube vacío, tarda 300 ciclos y baja con un barril para el horno. */
+/** LOW_LIFT_LOGIC 4196-4198 and LOW_BARREL_LOGIC 4200: it goes up empty, takes 300 cycles and comes down with a barrel for the furnace. */
 const LOW_LIFT_LOOP: Action[] = [
   lift("up"), liftSfx(S3), cycles(framesOf("low_lift_3", "up")), lift("gone"), cycles(300),
   lift("down"), liftSfx(S3), cycles(6), lift("down-near"), cycles(framesOf("low_lift", "down") + 4),
   lift("unload"), act.branch(branch(cond.not(cond.flag(JOEY_FURNACE)), act.setFlag(JOEY_FURNACE, "flying"))),
   during("low_barrel", "in"), lift("land"), cycles(27),
 ];
-/** FLY_LOGIC: Joey llega con el primer barril, salta del ascensor y vuelve a seguir a Foster. */
+/** FLY_LOGIC: Joey arrives with the first barrel, jumps off the lift and follows Foster again. */
 const JOEY_ARRIVES: Action[] = [
   during("joey_fly", "play"), act.npcWalkTo("joey", at(216, 136), { sceneId: S3, wait: true, facing: "south" }),
   act.setFlag(JOEY_STAGE, 4), act.setFlag(JOEY_FURNACE, "here"), cycles(5), act.npcWalkTo("joey", null, { sceneId: S3 }),
@@ -144,19 +144,19 @@ export function installBassFurnace(runtime: GameRuntime, { random = Math.random 
     if (!here()) return;
     let first = true;
     void loop("bass.furnace.lift", id, () => { const script = first ? [lift("rest"), cycles(15), ...LOW_LIFT_LOOP] : LOW_LIFT_LOOP; first = false; return script; });
-    // EYE_BALL_LOGIC: parpadea cada 1-128 ciclos; durante la escena de Reich solo dispara.
+    // EYE_BALL_LOGIC: it blinks every 1-128 cycles; during Reich's scene it only fires.
     void loop("bass.eye", id, () => [cycles((Math.floor(random() * 65536) & 127) + 1),
       act.branch(branch(cond.all(cond.flag(EYE_OPEN), cond.not(cond.flag(FURNACE_SCENE)), cond.inScene(S3)), act.animate("eye_ball", "blink")))]);
     arrive();
   };
-  // Una partida guardada a mitad de la escena: la ranura vuelve a estar intacta y se le puede pedir otra vez a Joey.
+  // A game saved halfway through the scene: the slot is intact again, and Joey can be asked once more.
   const undo = () => {
     if (!flags()[FURNACE_SCENE]) return;
     for (const name of [FURNACE_SCENE, FURNACE_DOOR, REICH, REICH_MUSIC, REICH_SHOT, BOLT, BODY]) set(name, false);
     set(JOEY_STAGE, 4);
   };
   const offs = [
-    // La escena de la ranura no cambia de sala: si hay un cambio con ella en curso, es una partida restaurada.
+    // The scene of the slot does not change room: if there is a change while it is on, it is a restored game.
     runtime.on("scene:changed", () => { undo(); restart(); }),
     runtime.on("state:flagChanged", (event) => { if (event.name === JOEY_FURNACE) arrive(); }),
     runtime.on("game:loaded", (event) => { if (event.applied) { undo(); restart(); } }),

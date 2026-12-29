@@ -1,5 +1,2 @@
-/**
- * dialogStore — el store vive en engine-core (`useDialogStore`).
- * Re-export para que los consumidores de la demo no cambien.
- */
+/** dialogStore: the store lives in engine-core (`useDialogStore`). Re-exported so that the demo's consumers do not change. */
 export { useDialogStore } from "@pointclick-engine/engine-core";

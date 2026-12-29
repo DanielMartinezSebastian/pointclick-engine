@@ -10,7 +10,7 @@ import { lightSlots } from "../../../lab-content/flashlight/lightSlots";
 import type { Quality } from "../../../lab-content/flashlight/model";
 
 type Entry = { original: ShaderMaterial; material: ShaderMaterial; count: string };
-/** Clones locales con uniformes nativos compartidos: la luz sigue siendo la del engine. */
+/** Local clones with shared native uniforms: the light is still the engine's. */
 export default function ConeShadows({ settings, getPose, quality }: { settings: Settings; quality: Quality; getPose: () => Attachment | null }) {
   const panel = useLoader(TextureLoader, PANEL), entries = useRef(new Map<Mesh, Entry>());
   useEffect(() => {

@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS = {
 };
 export type LightingSettings = typeof DEFAULT_SETTINGS;
 
-/** Tamaño de la lámpara cuando es una luz de área: un panel de 3 × 2 unidades. */
+/** Size of the lamp when it is an area light: a panel of 3 × 2 units. */
 export const LAMP_AREA_SIZE: [number, number] = [3, 2];
 export const CLEAR_FOCUS: ResolvedFocus = { background: 0, foreground: 0, sprites: 0 };
 export type FocusRequest = ResolvedFocus & { ms: number; revision: number };
@@ -51,7 +51,7 @@ export function playerLightSettings(settings: LightingSettings): PlayerLight {
   };
 }
 
-/** Copia visual de la aventura, sin guiones, salidas ni persistencia. Conserva su geometría. */
+/** A visual copy of the adventure, without scripts, exits or persistence. It keeps its geometry. */
 export function buildLabScene(background: string, settings: LightingSettings): GameSceneConfig {
   const source = adventureScenes.find((scene) => scene.id === `adv-${background}`);
   if (!source) throw new Error(`Escena de laboratorio desconocida: ${background}`);
@@ -67,8 +67,7 @@ export function buildLabScene(background: string, settings: LightingSettings): G
     initialItems: source.initialItems?.map((entry) => ({
       ...structuredClone(entry), when: undefined, item: { ...structuredClone(entry.item), sceneId: id, canPickup: false },
     })),
-    // Recortes reales de puerta, consola y cubo, separados como capa superpuesta
-    // en este laboratorio para probar su radio de foco propio.
+    // Real cut-outs of the door, the console and the bucket, split into an overlay in this lab to try a focus radius of their own.
     overlays: settings.overlays ? source.overlays?.map((overlay) => ({ ...structuredClone(overlay), when: undefined, layer: "foreground" })) : [],
     lighting: settings.original ? undefined : {
       ambient: { color: "#b5cbeb", intensity: settings.ambient },

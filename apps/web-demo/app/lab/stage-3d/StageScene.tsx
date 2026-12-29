@@ -10,7 +10,7 @@ import { FollowCamera, Porter, StageSet, Walker } from "./StageSet";
 export type StageOptions = { model: boolean; barrels: boolean; names: boolean; large: boolean; debug: boolean };
 
 const WALKER = modelCharacter("walker", Walker), PORTER = modelCharacter("porter", Porter);
-/** El sprite de siempre, a la altura del muñeco. */
+/** The usual sprite, at the height of the dummy. */
 const FLAT: CharacterDefinition = { ...PLACEHOLDER_CHARACTER, size: [1.05, 1.05] };
 
 const SOLID = { walker: WALKER, porter: PORTER }, MIXED = { walker: FLAT, porter: PORTER };
@@ -19,18 +19,18 @@ export default function StageScene({ model, barrels, names, large, debug }: Stag
   const playing = usePartyStore((s) => s.active), [shown, setShown] = useState(false);
   useGamepad({ onReveal: setShown });
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
-  // Rapier solo se descarga si se piden los barriles.
+  // Rapier is only downloaded if the barrels are asked for.
   const [heavy, setHeavy] = useState<typeof import("./Barrels") | null>(null);
   useEffect(() => { if (barrels) void import("./Barrels").then(setHeavy); }, [barrels]);
   useEffect(() => {
     resetGameState();
     useDialogStore.getState().dismiss();
     for (const [locale, texts] of Object.entries(TEXTS)) registerDictionary(locale, texts);
-    getI18nStore().hydrate({ locale: "es", availableLocales: ["es"] }); // como el resto de la página
+    getI18nStore().hydrate({ locale: "es", availableLocales: ["es"] }); // like the rest of the page
     const created = createGameRuntime({ scenes: [STAGE], verbs: VERBS, players: PLAYERS, rules: Object.entries(TEXTS.es!).map(([key, { phrases }]) => ({ key, phrases })) });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- el viewport solo monta con el runtime creado
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the viewport only mounts with the runtime created
     setRuntime(created);
-    // Para las pruebas en navegador.
+    // For the browser tests.
     (window as unknown as { stage: unknown }).stage = { at: () => getSceneState().playerPosition, npc: (id: string) => getSceneState().npcPositions[id], flags: () => getWorldState().flags, verb: (verb: string, hotspotId: string) => getGameRuntime()?.executeCommand({ type: "hotspot:interact", verb, hotspotId }), run: (script: never) => getGameRuntime()?.runScript(script) };
     return () => { created.dispose(); resetGameState(); };
   }, []);

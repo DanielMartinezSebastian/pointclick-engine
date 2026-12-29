@@ -4,14 +4,14 @@ import { BASS_FULL_CONTENT } from "./index";
 
 const NAMES = new Proxy({}, { get: (_, name) => String(name) }) as Parameters<typeof bassRooms>[0];
 
-it("todas las salas están en la lista, y cada una abre la suya", () => {
+it("every room is in the list, and each one opens its own", () => {
   const rooms = bassRooms(NAMES);
   expect(new Set(rooms.map(({ id }) => id)).size).toBe(BASS_FULL_CONTENT.scenes.length);
   for (const { id } of rooms) expect(roomNumber(bassAt(id)!.sceneId)).toBe(id);
   expect(bassAt("no-existe")).toBeNull();
 });
 
-it("el sitio pedido es el que se lee", () => {
+it("the spot asked for is the one that is read", () => {
   for (const spot of [[18, 100], [150, 136], [300, 184]] as [number, number][]) { const { x, y } = pixelOf(bassAt("18", spot)!.playerPosition!); expect([x, y]).toEqual(spot); }
 });
 

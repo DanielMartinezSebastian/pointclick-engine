@@ -44,7 +44,7 @@ function EditorWorkspace({ background, backgrounds, imported, onBackground, onIm
   const text = exportDocument({ background, shapes });
   useEffect(() => {
     let cancelled = false;
-    // La restauración ocurre después de hidratar; no sobrescribe el borrador vacío.
+    // Restoring happens after hydration; it does not overwrite the empty draft.
     queueMicrotask(() => {
       if (cancelled) return;
       try {

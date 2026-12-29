@@ -1,4 +1,4 @@
-// Dos aventuras mínimas, con los mismos nombres de marcas y de cosas a propósito: si compartieran algo, se notaría.
+// Two tiny adventures, with the same names for flags and things on purpose: if they shared anything, it would show.
 import { act, branch, cond, otherwise, sceneAuthoring, type BgPoint, type GameRuntimeConfig, type GameSceneConfig } from "@pointclick-engine/engine-core";
 
 const at = sceneAuthoring();

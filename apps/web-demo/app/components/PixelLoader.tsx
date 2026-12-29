@@ -4,20 +4,20 @@ import { useEffect, useState } from "react";
 import { isFastTestMode } from "../lib/fastTestMode";
 
 type PixelLoaderProps = {
-  /** Cuando ready=true la barra completa al 100% y el overlay hace fade-out. */
+  /** When ready=true the bar completes to 100% and the overlay fades out. */
   ready: boolean;
 };
 
 /**
- * Pantalla de carga pixel-art que cubre todo el viewport.
+ * Pixel art loading screen that covers the whole viewport.
  *
- * - Mientras carga: barra avanza en pasos discretos (chunky pixel step) hasta ~78%.
- * - Cuando ready=true: barra salta a 100% y el overlay desaparece con fade-out.
- * - Se desmonta automáticamente tras el fade para no ocupar DOM.
+ * - While loading: the bar moves in discrete, chunky steps up to ~78%.
+ * - When ready=true: the bar jumps to 100% and the overlay fades out.
+ * - It unmounts by itself after the fade so as not to take up DOM.
  */
 export function PixelLoader({ ready }: PixelLoaderProps) {
   const [visible, setVisible] = useState(true);
-  // "filling" arranca con un delay mínimo para que la transición CSS se active
+  // "filling" starts with a minimal delay so that the CSS transition kicks in
   const [filling, setFilling] = useState(false);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function PixelLoader({ ready }: PixelLoaderProps) {
         }}
       >
 
-        {/* ── Título ──────────────────────────────────────────────── */}
+        {/* ── Title ───────────────────────────────────────────────── */}
         <div style={{ textAlign: "center", lineHeight: 1.3, userSelect: "none" }}>
           <p style={{
             margin: 0,
@@ -84,7 +84,7 @@ export function PixelLoader({ ready }: PixelLoaderProps) {
           </p>
         </div>
 
-        {/* ── Barra de carga ───────────────────────────────────────── */}
+        {/* ── Loading bar ─────────────────────────────────────────── */}
         <div style={{
           display: "flex",
           flexDirection: "column",
@@ -125,7 +125,7 @@ export function PixelLoader({ ready }: PixelLoaderProps) {
             }} />
           </div>
 
-          {/* Etiqueta "CARGANDO ..." con puntos animados */}
+          {/* "LOADING ..." label with animated dots */}
           <p style={{
             margin: 0,
             fontSize: "0.82rem",

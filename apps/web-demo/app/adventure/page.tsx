@@ -16,10 +16,10 @@ import {
   registerAdventureDictionaries,
 } from "./adventureRuntime";
 
-// Una sola vez al cargar el módulo: síncrono y seguro fuera de un componente.
+// Only once, when the module loads: synchronous and safe outside a component.
 registerAdventureDictionaries();
 
-// Mismo mecanismo de idioma que `/` (detección + persistencia), pero con clave propia.
+// The same language mechanism as `/` (detection + storage), but with a key of its own.
 const i18nPort = createWebI18nAdapter({ availableLocales: ADVENTURE_LOCALES, storageKey: ADVENTURE_LOCALE_KEY });
 const I18N_CONFIG = { defaultLocale: "en", fallbackLocale: "en", availableLocales: ADVENTURE_LOCALES };
 
@@ -27,10 +27,10 @@ const DEBUG_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEBUG === "true";
 
 function Intro({ onStart }: { onStart: () => void }) {
   const { t } = useI18n();
-  // `localStorage` solo existe en cliente: se lee tras montar para no desajustar la hidratación.
+  // `localStorage` only exists on the client: it is read after mounting so as not to break hydration.
   const [saved, setSaved] = useState(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lectura de localStorage tras montar
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mounting
     setSaved(hasAdventureSave());
   }, []);
 
@@ -45,8 +45,8 @@ function Intro({ onStart }: { onStart: () => void }) {
         justifyItems: "center",
         alignItems: "start",
         overflowY: "auto",
-        // Tarjeta de titulo: el tercio superior de la imagen esta libre para el texto; el degradado
-        // lo oscurece arriba para que se lea y deja ver la escena abajo.
+        // Title card: the top third of the image is free for the text; the gradient darkens it above so that it can be read, and lets the scene show
+        // below.
         background:
           "linear-gradient(to bottom, rgb(4 8 20 / 88%) 0%, rgb(4 8 20 / 72%) 45%, rgb(4 8 20 / 25%) 100%), url(\"/assets/adventure/ui/title.jpg\") center / cover no-repeat, #070d1f",
         color: "#d9fbff",
@@ -116,11 +116,11 @@ export default function AdventurePage() {
 
   const [started, setStarted] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
-  // `?debug` (solo con NEXT_PUBLIC_ENABLE_DEBUG=true) pinta los volúmenes de hotspots y NPCs.
+  // `?debug` (only with NEXT_PUBLIC_ENABLE_DEBUG=true) paints the volumes of hotspots and NPCs.
   const [debug, setDebug] = useState(false);
   useEffect(() => {
     if (!DEBUG_ENABLED) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lectura de la URL tras montar
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL after mounting
     setDebug(new URLSearchParams(window.location.search).has("debug"));
   }, []);
 

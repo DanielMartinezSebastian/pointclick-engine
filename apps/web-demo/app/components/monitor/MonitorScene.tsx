@@ -2,10 +2,10 @@ import { monitorStyle, useMonitor, type FrameId, type Monitor } from "./monitors
 import own from "./monitor.module.css";
 
 /**
- * La habitación con el monitor, detrás del juego. Va dentro de un elemento con `monitorStyle`, que ocupe la ventana; el juego se coloca
- * encima, centrado, con el tamaño de `--screen-w` y `--screen-h`. La pantalla es negra: ahí caen las bandas si las proporciones no casan.
+ * The room with the monitor, behind the game. It goes inside an element with `monitorStyle` that fills the window; the game goes on top, centred,
+ * with the size of `--screen-w` and `--screen-h`. The screen is black: the bars fall there if the proportions do not match.
  */
-export function MonitorScene({ monitor, picture }: { monitor: Monitor; /** Una captura en la pantalla, si no hay un juego que poner encima. */ picture?: string }) {
+export function MonitorScene({ monitor, picture }: { monitor: Monitor; /** A screenshot on the screen, if there is no game to put on top. */ picture?: string }) {
   return (
     <div className={own.scene} aria-hidden="true" data-testid="monitor">
       {/* eslint-disable @next/next/no-img-element */}
@@ -17,7 +17,7 @@ export function MonitorScene({ monitor, picture }: { monitor: Monitor; /** Una c
   );
 }
 
-/** El monitor elegido, con una captura: para escogerlo sin partida en marcha. Va detrás del menú y llena la ventana. */
+/** The chosen monitor, with a screenshot: to choose it without a game under way. It goes behind the menu and fills the window. */
 export function MonitorPreview({ frame, picture, distance }: { frame: FrameId; picture: string; distance?: number }) {
   const monitor = useMonitor(frame);
   return monitor && <div className={own.preview} style={monitorStyle(monitor, { distance })}><MonitorScene monitor={monitor} picture={picture} /></div>;

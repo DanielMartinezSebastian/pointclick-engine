@@ -1,6 +1,5 @@
-// Maquetacion de la aventura: posiciones escritas en pixeles del fondo (1920x1080) y pasadas a
-// coordenadas de mundo con el kit de autor del motor (`sceneAuthoring` del core, 21.00b), que usa la
-// camara fija (`sceneProjection`). Aqui solo queda lo propio de la demo.
+// Layout of the adventure: positions written in pixels of the background (1920x1080) and taken to world coordinates with the engine's authoring kit
+// (the core's `sceneAuthoring`), which uses the fixed camera (`sceneProjection`). Only what belongs to the demo is left here.
 import { sceneAuthoring } from "@pointclick-engine/engine-core";
 
 export type { BgPoint } from "@pointclick-engine/engine-core";
@@ -10,5 +9,5 @@ export const {
   boxOver, floorZone, floorBlock, depthScaleRows, npcClickBox, lightAt, areaSize,
 } = sceneAuthoring();
 
-/** Pixel del fondo -> punto de la pantalla de 1280x720 del smoke. */
+/** Pixel of the background -> point of the smoke test's 1280x720 screen. */
 export const screenOf = (bx: number, by: number): [number, number] => [Math.round((bx * 2) / 3), Math.round((by * 2) / 3)];

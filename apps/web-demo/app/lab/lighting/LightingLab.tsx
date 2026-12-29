@@ -144,7 +144,7 @@ export default function LightingLab() {
           <div className={styles.direction}><span>Dar un paso</span><div>
             {DIRECTIONS.map(({ facing, label, arrow }) => <button key={facing} aria-label={`Paso al ${label.toLowerCase()}`}
               aria-pressed={telemetry.facing === facing} onClick={() => {
-                // También permite volver a orientar tras caminar con el teclado.
+                // It also lets them turn again after walking with the keyboard.
                 setDirection(facing); setDirectionVersion((v) => v + 1);
               }}>{arrow}</button>)}
           </div></div>

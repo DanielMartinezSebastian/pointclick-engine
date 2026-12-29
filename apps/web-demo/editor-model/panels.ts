@@ -1,6 +1,6 @@
-/** Tamaños y visibilidad de los paneles del editor (21.05). Puro: el componente los guarda en `localStorage`. */
+/** Sizes and visibility of the panels of the editor. Pure: the component stores them in `localStorage`. */
 export interface PanelLayout {
-  /** Ancho de la jerarquía y del inspector, y alto de la consola, en px. */
+  /** Width of the hierarchy and the inspector, and height of the console, in px. */
   outliner: number;
   inspector: number;
   console: number;
@@ -17,7 +17,7 @@ const LIMITS: Record<PanelId, [number, number]> = { outliner: [180, 480], inspec
 
 export const clampPanel = (panel: PanelId, size: number) => Math.round(Math.min(LIMITS[panel][1], Math.max(LIMITS[panel][0], size)));
 
-/** Lo guardado, saneado: lo que falte o no valga vuelve a su valor por defecto. */
+/** What is stored, cleaned up: whatever is missing or no good goes back to its default. */
 export function parsePanels(text: string | null | undefined): PanelLayout {
   let raw: Partial<PanelLayout> = {};
   try {
@@ -33,5 +33,5 @@ export function parsePanels(text: string | null | undefined): PanelLayout {
   };
 }
 
-/** Redimensionar con el teclado (flechas en el divisor): pasos de 16 px, 64 con Mayús. */
+/** Resizing with the keyboard (arrows on the splitter): steps of 16 px, 64 with Shift. */
 export const keyStep = (shift: boolean) => (shift ? 64 : 16);

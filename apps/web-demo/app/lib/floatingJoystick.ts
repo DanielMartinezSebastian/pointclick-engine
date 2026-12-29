@@ -1,35 +1,35 @@
 /**
- * Joystick flotante (movil): una pulsacion larga sobre el juego hace aparecer un joystick bajo
- * el dedo, por si el jugador no recuerda donde esta el fijo. Decisiones puras, sin DOM.
+ * Floating joystick (phones): a long press on the game brings a joystick up under the finger, in case the player does not remember where the fixed
+ * one is. Pure decisions, without the DOM.
  *
- * Un toque corto o un arrastre siguen siendo lo de siempre (andar, hotspots, soltar items):
- * el joystick solo sale si el dedo se queda quieto `holdMs` sin moverse mas de `slopPx`.
+ * A short tap or a drag are still what they were (walking, hotspots, dropping items): the joystick only comes out if the finger stays still for
+ * `holdMs` without moving more than `slopPx`.
  */
 export const FLOATING_JOYSTICK = {
   holdMs: 350,
   slopPx: 12,
-  /** Radio del recorrido del mando, en px: a esa distancia el eje vale 1. */
+  /** Radius of the stick's travel, in px: at that distance the axis is 1. */
   radiusPx: 56,
-  /** Por debajo de esta fraccion del radio no hay movimiento (zona muerta). */
+  /** Below this fraction of the radius there is no movement (dead zone). */
   deadZone: 0.12,
 } as const;
 
-/** El dedo se ha movido lo bastante para que sea un arrastre y no una pulsacion larga. */
+/** The finger has moved far enough for it to be a drag and not a long press. */
 export function exceedsSlop(dx: number, dy: number, slopPx: number = FLOATING_JOYSTICK.slopPx): boolean {
   return dx * dx + dy * dy > slopPx * slopPx;
 }
 
 export interface FloatingAxes {
-  /** -1 izquierda .. 1 derecha. */
+  /** -1 left .. 1 right. */
   x: number;
-  /** -1 norte (arriba en pantalla, lejos) .. 1 sur (abajo, cerca). */
+  /** -1 north (up the screen, far) .. 1 south (down, close). */
   z: number;
-  /** Posicion del mando respecto al centro, en px (limitada al radio). */
+  /** Position of the stick from the centre, in px (limited to the radius). */
   knob: [number, number];
   active: boolean;
 }
 
-/** Ejes del joystick a partir del desplazamiento del dedo desde donde aparecio. */
+/** Axes of the joystick from how far the finger is from where it came up. */
 export function floatingAxes(
   dx: number,
   dy: number,

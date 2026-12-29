@@ -1,6 +1,6 @@
 /**
- * Atajos del editor (21.05; la tabla completa, Blender y Unity a la vez, es la 21.17). Un único mapa: la barra,
- * la ayuda y el teclado leen de aquí. Puro: recibe lo que importa de un evento de teclado.
+ * Shortcuts of the editor (Blender's and Unity's at once). A single map: the bar, the help and the keyboard read from here. Pure: it takes what
+ * matters of a keyboard event.
  */
 export type ShortcutId =
   | "undo" | "redo" | "save" | "focus-outliner" | "focus-viewports" | "focus-inspector" | "focus-console"
@@ -10,7 +10,7 @@ export type ShortcutId =
 
 export interface Shortcut {
   id: ShortcutId;
-  /** Combinaciones como `ctrl+z`, `ctrl+shift+z`, `f6`. `ctrl` vale también para Cmd en macOS. */
+  /** Combinations such as `ctrl+z`, `ctrl+shift+z`, `f6`. `ctrl` also stands for Cmd on macOS. */
   keys: readonly string[];
   label: string;
 }
@@ -27,7 +27,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "toggle-inspector", keys: ["ctrl+alt+3"], label: "Mostrar u ocultar el inspector" },
   { id: "toggle-console", keys: ["ctrl+alt+4"], label: "Mostrar u ocultar la consola" },
   { id: "toggle-markers", keys: ["m"], label: "Mostrar u ocultar los marcadores de la vista de juego" },
-  // Herramientas y edición: Blender y Unity a la vez donde no chocan (Q/W de Unity; Supr, Ctrl+D y Ctrl+A de los dos).
+  // Tools and editing: Blender and Unity at once where they do not clash (Unity's Q/W; Del, Ctrl+D and Ctrl+A of both).
   { id: "help", keys: ["f1", "shift+?"], label: "Ayuda: atajos y gestos" },
   { id: "play", keys: ["ctrl+p"], label: "Jugar / Parar" },
   { id: "frame-selection", keys: ["f"], label: "Encuadrar la selección" },
@@ -48,7 +48,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "nudge-down-far", keys: ["shift+arrowdown"], label: "Mover 10 px abajo" },
 ];
 
-/** Lo que el mapa necesita de un `KeyboardEvent`. */
+/** What the map needs from a `KeyboardEvent`. */
 export interface KeyLike {
   key: string;
   code?: string;
@@ -58,26 +58,26 @@ export interface KeyLike {
   altKey?: boolean;
 }
 
-/** La combinación de un evento, normalizada: `ctrl+shift+z`. Usa `code` para que Alt+1 funcione en cualquier teclado. */
+/** The combination of an event, normalised: `ctrl+shift+z`. It uses `code` so that Alt+1 works on any keyboard. */
 export function chordOf(event: KeyLike): string {
   const fromCode = event.code?.match(/^(?:Key|Digit)(\w)$/)?.[1] ?? (event.code && /^F\d+$/.test(event.code) ? event.code : undefined);
   const key = (fromCode ?? event.key).toLowerCase();
   return [event.ctrlKey || event.metaKey ? "ctrl" : "", event.altKey ? "alt" : "", event.shiftKey ? "shift" : "", key].filter(Boolean).join("+");
 }
 
-/** El atajo de un evento, si lo hay. */
+/** The shortcut of an event, if there is one. */
 export function matchShortcut(event: KeyLike, shortcuts: readonly Shortcut[] = SHORTCUTS): Shortcut | undefined {
   const chord = chordOf(event);
   return shortcuts.find((s) => s.keys.includes(chord));
 }
 
-/** Texto para mostrar junto a una acción: `Ctrl+Mayús+Z`. */
+/** Text to show next to an action: `Ctrl+Mayús+Z`. */
 export const keyLabel = (keys: string) =>
   keys.split("+").map((k) => ({ ctrl: "Ctrl", alt: "Alt", shift: "Mayús" })[k] ?? k.toUpperCase()).join("+");
 
 /**
- * Mientras se escribe en un campo solo valen los atajos con Ctrl (guardar, deshacer del editor no: el del campo).
- * `tag` y `editable` son los del destino del evento.
+ * While typing in a field only the shortcuts with Ctrl work (saving; not the editor's undo, but the field's). `tag` and `editable` are those of the
+ * event's target.
  */
 export function shortcutAllowed(shortcut: Shortcut, target: { tag?: string; editable?: boolean }): boolean {
   const typing = target.editable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tag ?? "");

@@ -11,10 +11,10 @@ import { lanternHeld, lanternItem } from "../../../demo-content/night-forest/hel
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import styles from "./nightForest.module.css";
 
-// Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
+// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
-// David con sus mapas de normales y luz de contorno: la linterna y los faroles lo modelan según de dónde llega la luz.
+// David with normal maps and rim light: the flashlight and the lamps model him by where the light comes from.
 const FOREST_DAVID = adventureCharacter({ normals: true, normalStrength: 0.4, rimLight: { strength: 0.3, width: 2.5 } });
 
 function Viewport({ runtime, quality }: { runtime: GameRuntime; quality: LightingQuality | undefined }) {
@@ -32,15 +32,15 @@ export default function NightForest() {
   useEffect(() => {
     resetGameState();
     useDialogStore.getState().dismiss();
-    // `?follow=0`: cámara quieta (para revisar la composición de las capas sin zoom ni parallax).
+    // `?follow=0`: still camera (to check the composition of the layers without zoom or parallax).
     const still = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("follow") === "0";
-    // `?hide=mid-a,mid-b`: quita planos por id.
+    // `?hide=mid-a,mid-b`: removes planes by id.
     const hide = (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("hide") : null)?.split(",") ?? [];
     const base0 = hide.length ? { ...FOREST_SCENE, planes: FOREST_SCENE.planes?.filter((p) => !hide.includes(p.id)) } : FOREST_SCENE;
-    // `?weather=0`: sin clima de pantalla.
+    // `?weather=0`: without screen weather.
     const noWeather = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("weather") === "0";
     const base = noWeather ? { ...base0, weather: undefined } : base0;
-    // Diagnóstico: `?fx=0` sin efectos de cámara, `?shadows=0` sin sombras de sprite.
+    // Diagnosis: `?fx=0` without camera effects, `?shadows=0` without sprite shadows.
     const q = (k: string) => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get(k) : null);
     const base2 = q("fx") === "0" ? { ...base, camera: { ...base.camera, effects: undefined } } : q("fx")?.startsWith("no") && q("fx") !== "nofocus" ? { ...base, camera: { ...base.camera, effects: { ...base.camera?.effects, [{ novig: "vignette", nograin: "grain", noca: "chromaticAberration" }[q("fx") as string] as "grain"]: 0 } } } : q("fx") === "nofocus" ? { ...base, camera: { ...base.camera, effects: { ...base.camera?.effects, focus: undefined } } } : base;
     const base3 = q("shadows") === "0" && base2.lighting ? { ...base2, lighting: { ...base2.lighting, spriteShadows: { strength: 0, maxLights: 0 } } } : base2;
@@ -53,10 +53,10 @@ export default function NightForest() {
     let active = true;
     queueMicrotask(() => { if (active) setRuntime(created); });
     try {
-      // `?lighting=low|medium|high`: fija la calidad de luces (por defecto, automática).
+      // `?lighting=low|medium|high`: sets the light quality (automatic by default).
       const q = new URLSearchParams(window.location.search).get("lighting");
       if (q === "low" || q === "medium" || q === "high") queueMicrotask(() => { if (active) setQuality(q); });
-    } catch { /* Sin URL, calidad automática. */ }
+    } catch { /* Without a URL, automatic quality. */ }
     return () => { active = false; created.dispose(); resetGameState(); };
   }, []);
 

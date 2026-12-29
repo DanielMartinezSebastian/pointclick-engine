@@ -1,6 +1,6 @@
-// Personajes del juego para el motor, desde actors.json (lienzos comunes con los pies abajo en el centro):
-// Foster con andar, reposo por dirección, hablar y sus acciones; Trevor y Billy Ancla con su reposo animado (los
-// bucles de sus baseSub), hablar y acciones. Un ciclo del juego dura 80 ms (12,5 fotogramas por segundo).
+// Characters of the game for the engine, from actors.json (common canvases with the feet at the bottom, in the middle): Foster with walking, rest by
+// direction, talking and their actions; Trevor and Billy Anchor with their animated rest (the loops of their baseSub), talking and actions. A cycle
+// of the game lasts 80 ms (12.5 frames per second).
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import actors from "../../../demo-content/bass-ref/actors.json";
 
@@ -11,7 +11,7 @@ const urls = (list: string[]) => list.map((f) => `${ROOT}/${f}`);
 const clip = (frames: string[], loop = true): CharacterClip => ({ frames: urls(frames), fps: FPS, loop });
 const hold = (frame: string, cycles: number) => Array.from({ length: cycles }, () => frame);
 
-// Foster: andar (fichero 12): 0-9 de espaldas, 10-19 de frente, 20-29 izquierda, 30-39 derecha; de pie 40/42/44/46.
+// Foster: walking (file 12): 0-9 from behind, 10-19 from the front, 20-29 left, 30-39 right; standing 40/42/44/46.
 const f = actors.actors.foster.clips as Clips;
 const walk = f.walk!;
 const pose = (i: number): CharacterClip => ({ frames: urls([walk[i]!]), fps: 1, loop: true });
@@ -20,7 +20,7 @@ export const FOSTER: CharacterDefinition = {
   clips: { idle: pose(40), north: clip(walk.slice(0, 10)), south: clip(walk.slice(10, 20)), west: clip(walk.slice(20, 30)), east: clip(walk.slice(30, 40)) },
   stand: { south: pose(40), west: pose(42), north: pose(44), east: pose(46) },
   speaking: clip(f.talk_down!),
-  // stdSpeak con fnSpeakMeDir: el clip de hablar según hacia dónde mira (big_f_up/down/left/right).
+  // stdSpeak with fnSpeakMeDir: the talking clip by the way they look (big_f_up/down/left/right).
   speakingByDirection: { south: clip(f.talk_down!), north: clip(f.talk_up!), west: clip(f.talk_left!), east: clip(f.talk_right!) },
   actions: {
     shrug: clip(f.shrug!, false),
@@ -31,7 +31,7 @@ export const FOSTER: CharacterDefinition = {
   },
 };
 
-// Trevor (baseSub 0x3196): quieto, se recuesta y se rasca, y a ratos saca la revista, la lee, pasa página y la guarda.
+// Trevor (baseSub 0x3196): still, leans back and scratches and, now and then, takes the magazine out, reads it, turns a page and puts it away.
 const tv = actors.actors.trevor.clips as Clips;
 const still = tv.idle![0]!;
 export const TREVOR: CharacterDefinition = {
@@ -48,7 +48,7 @@ export const TREVOR: CharacterDefinition = {
   speaking: clip(tv.talk!),
 };
 
-// Billy Ancla (baseSub 0x31a3): anchor_seq con una pausa al azar; habla con anchor_talk_anim y sale con anchor_leave_seq.
+// Billy Anchor (baseSub 0x31a3): anchor_seq with a random pause; talks with anchor_talk_anim and leaves with anchor_leave_seq.
 const b = actors.actors.billy.clips as Clips;
 export const BILLY: CharacterDefinition = {
   id: "billy",
@@ -62,7 +62,7 @@ export const BILLY: CharacterDefinition = {
   actions: { leave: clip(b.leave!, false), back: clip(b.back!, false) },
 };
 
-// Joey, el robot soldador: anda (ljoey_*), se para mirando a su dirección (ljoey_st_*) y habla (joey_talk_*).
+// Joey, the welding robot: moves (ljoey_*), stops looking its way (ljoey_st_*) and talks (joey_talk_*).
 const j = actors.actors.joey.clips as Clips;
 const joeyPose = (frames: string[]): CharacterClip => ({ frames: urls(frames), fps: 1, loop: true });
 export const JOEY: CharacterDefinition = {
@@ -74,6 +74,6 @@ export const JOEY: CharacterDefinition = {
 };
 
 export const BASS_CHARACTERS: Record<string, CharacterDefinition> = { trevor: TREVOR, billy: BILLY, joey: JOEY };
-/** Color del texto de cada uno (su spColor en la paleta de su sala). */
-/** Los bloques generados añaden los suyos. */
+/** Text colour of each one (their spColor in the palette of their room). */
+/** The generated blocks add their own. */
 export const SPEECH_COLORS: Record<string, string> = { player: "#c7b6b6", trevor: "#a29ecb", billy: "#ba92c3", joey: "#a29ecb", guard: "#79619e", watchman: "#79619e", pursuer: "#79619e", jobsworth: "#75aa6d", reich: "#79619e", wreck_guard: "#5d4979", skorl: "#9a9a9a", gordon: "#ba7d51", gordon_walker: "#ba7d51", dad: "#ba7d51", son: "#cb9a75" };

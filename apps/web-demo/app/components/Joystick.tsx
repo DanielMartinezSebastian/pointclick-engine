@@ -20,11 +20,12 @@ type JoystickManager = {
   destroy: () => void;
 };
 
-/** Un toque que no mueve el joystick: lo más que dura el dedo quieto antes de ser una pulsación larga, y lo que puede temblar. */
+/** A touch that does not move the joystick: how long the finger can stay still before it is a long press, and how much it can tremble. */
 const HOLD_MS = 400, STILL_PX = 10;
 
 /**
- * El joystick no tapa lo que tiene debajo: tocarlo sin moverlo, con algo de la escena ahí, es tocar eso. Mantenido, el botón derecho.
+ * The joystick does not cover what is underneath: touching it without moving it, with something of the scene there, is touching that. Held down, the
+ * right button.
  */
 function useTouchThrough(ref: RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
@@ -53,29 +54,26 @@ function useTouchThrough(ref: RefObject<HTMLElement | null>, enabled: boolean) {
 }
 
 /**
- * Joystick virtual estático usando nipplejs (importado dinámicamente para
- * evitar que nipplejs acceda a `window` durante SSR).
+ * Static virtual joystick with nipplejs (imported dynamically so that nipplejs does not touch `window` during SSR).
  *
- * Convención de ejes:
- *   nipplejs vector.x  > 0  → derecha  → gameX = +1 (east)
- *   nipplejs vector.y  > 0  → arriba   → gameZ = -1 (north, lejos de cámara)
- *   nipplejs vector.y  < 0  → abajo    → gameZ = +1 (south, hacia cámara)
+ * Axes:
+ * nipplejs vector.x  > 0  → right → gameX = +1 (east)
+ * nipplejs vector.y  > 0  → up    → gameZ = -1 (north, away from the camera)
+ * nipplejs vector.y  < 0  → down  → gameZ = +1 (south, towards the camera)
  */
 export default function Joystick({ floating = true, centered = false }: {
   floating?: boolean;
   /**
-   * Base en el centro de su zona: el host ajusta la zona (su contenedor) al tamaño de la base, y el joystick solo
-   * responde sobre ella, no en un área mayor que tape lo que haya debajo.
+   * Its base is in the middle of its area: the host fits the area (its container) to the size of the base, and the joystick only answers on it, not
+   * on a bigger area that covers what is underneath.
    */
   centered?: boolean;
 } = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const managerRef = useRef<JoystickManager | null>(null);
 
-  // window está garantizado: este componente solo se monta en cliente
-  // gracias al dynamic import con ssr:false en GameTouchCanvas.
-  // Solo `pointer: coarse` identifica dispositivos táctiles reales;
-  // `maxTouchPoints > 0` puede ser true en Windows/Chrome con ratón.
+  // window is guaranteed: this component only mounts on the client thanks to the dynamic import with ssr:false in GameTouchCanvas. Only `pointer:
+  // coarse` tells real touch devices; `maxTouchPoints > 0` can be true on Windows/Chrome with a mouse.
   const [isTouchDevice] = useState(
     () => browserEnvironmentAdapter.matchMedia("(pointer: coarse)").matches,
   );
@@ -89,8 +87,7 @@ export default function Joystick({ floating = true, centered = false }: {
 
     let cancelled = false;
 
-    // Importación dinámica: nipplejs accede a `window` en module load,
-    // por lo que no se puede importar estáticamente en un entorno SSR.
+    // Dynamic import: nipplejs touches `window` when the module loads, so it cannot be imported statically with SSR.
     void import("nipplejs").then(({ create }) => {
       if (cancelled || !containerRef.current) return;
 
@@ -126,12 +123,12 @@ export default function Joystick({ floating = true, centered = false }: {
         nippleRoot.style.filter = "drop-shadow(0 0 8px rgb(132 230 255 / 18%))";
       }
 
-      // trigger() llama al handler con { type, target, data: JoystickEventData }
-      // JoystickEventData.vector: { x, y } normalizados en [-1, 1]
+      // trigger() calls the handler with { type, target, data: JoystickEventData }
+      // JoystickEventData.vector: { x, y } normalised to [-1, 1]
       manager.on("move", (evt: JoystickMoveEvent) => {
         const vector = evt?.data?.vector;
         if (!vector) return;
-        // nipplejs y positivo = pantalla arriba = norte en el juego = z negativo
+        // nipplejs positive y = up the screen = north in the game = negative z
         useMobileInputStore.getState().setAxes(vector.x, -vector.y);
       });
 
@@ -150,12 +147,12 @@ export default function Joystick({ floating = true, centered = false }: {
     };
   }, [isTouchDevice, centered]);
 
-  // Nada que renderizar si no es un dispositivo táctil
+  // Nothing to render if it is not a touch device
   if (!isTouchDevice) return null;
 
   return (
     <>
-    {/* Ademas del fijo: una pulsacion larga sobre el juego lo saca bajo el dedo (salvo si el juego la usa, `floating`). */}
+    {/* Besides the fixed one: a long press on the game brings it up under the finger (unless the game uses the press, `floating`). */}
     {floating && <FloatingJoystick />}
     <div
       ref={containerRef}
@@ -166,7 +163,7 @@ export default function Joystick({ floating = true, centered = false }: {
         width: "144px",
         height: "144px",
         zIndex: 100,
-        // Evita que el navegador intercepte los toques del joystick
+        // Keeps the browser from taking the touches of the joystick
         touchAction: "none",
       }}
     />

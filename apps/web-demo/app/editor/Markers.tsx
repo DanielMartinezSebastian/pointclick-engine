@@ -26,28 +26,27 @@ type Drag =
   | { type: "vertex"; polygon: EditablePolygon; index: number }
   | { type: "handle"; handle: EditHandle };
 
-/** Dónde aparece David al entrar desde otra escena (las salidas de las otras que llevan aquí): solo se ven. */
+/** Where David appears on coming in from another scene (the exits of the others that lead here): they are only seen. */
 export type Arrival = { label: string; pixel: GameVec2 };
 
 /**
- * Marcadores y herramientas de la vista de juego (21.08–21.11), en píxeles del fondo (la cámara está quieta en el
- * encuadre de autor):
- * - Seleccionar (Q): clic en un tirador; Mayús o Ctrl añaden; arrastrar en vacío, selección por recuadro.
- *   Arrastrar un tirador seleccionado mueve toda la selección (un paso de deshacer).
- * - Mover (W): arrastrar en cualquier punto mueve la selección. Mayús restringe al eje dominante; Ctrl, imán de 10 px.
- * - Polígonos de lo seleccionado (zona transitable, máscaras, siluetas, paredes de sombra): arrastrar un vértice lo
- *   mueve, doble clic lo duplica (un vértice nuevo detrás), clic derecho lo quita.
+ * Markers and tools of the game view, in pixels of the background (the camera is still at the authoring frame):
+ * - Select (Q): click a handle; Shift or Ctrl add; dragging over nothing selects by box. Dragging a selected handle moves the whole selection (one
+ *   undo step).
+ * - Move (W): dragging anywhere moves the selection. Shift keeps to the main axis; Ctrl snaps to 10 px.
+ * - Polygons of the selection (walkable area, masks, silhouettes, shadow walls): dragging a vertex moves it, a double click duplicates it (a new
+ *   vertex after it), a right click removes it.
  */
 export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hiddenKinds, selected, active, locked, onSelect, onSelectMany, onMoveMany, onPolygon, onSet, onEndMove }: {
   doc: SceneDoc;
-  /** El zoom de la vista: los tiradores mantienen su tamaño en pantalla. */
+  /** The zoom of the view: the handles keep their size on the screen. */
   zoom?: number;
   arrivals?: Arrival[];
-  /** Un valor nuevo en `path` (tiradores de tamaño, radio, dirección, esquinas, acercamiento). */
+  /** A new value at `path` (handles for size, radius, direction, corners, zoom). */
   onSet: (path: DocPath, value: unknown, label: string, coalesce: string) => void;
   visible?: boolean;
   tool: Tool;
-  /** Tipos de marcador ocultos (el filtro «Marcadores»). */
+  /** Hidden kinds of marker (the "Markers" filter). */
   hiddenKinds: ReadonlySet<EntityKind>;
   selected: ReadonlySet<string>;
   active: string | null;
@@ -55,7 +54,7 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
   onSelect: (ref: EntityRef | null, additive: boolean) => void;
   onSelectMany: (refs: EntityRef[], additive: boolean) => void;
   onMoveMany: (moves: Move[]) => void;
-  /** Un valor nuevo para un polígono (vértice movido, insertado o quitado): sus puntos o su ruta entera. */
+  /** A new value for a polygon (a vertex moved, inserted or removed): its points, or its whole route. */
   onPolygon: (path: DocPath, value: unknown, label: string, coalesce?: string) => void;
   onEndMove: () => void;
 }) {
@@ -87,12 +86,12 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
     if (!d) return;
-    // Se captura al moverse, no al pulsar: con la captura el doble clic y el clic derecho no llegan al vértice.
+    // It is captured on moving, not on pressing: with the capture, double and right clicks do not reach the vertex.
     if (!svg.current?.hasPointerCapture(event.pointerId)) svg.current?.setPointerCapture(event.pointerId);
     const at = toPixel(event);
     if (d.type === "move") {
       let delta: GameVec2 = [at[0] - d.start[0], at[1] - d.start[1]];
-      // Mayús: solo en el eje dominante (horizontal o vertical). Ctrl: imán a una rejilla de 10 px del fondo.
+      // Shift: only along the main axis (across or up). Ctrl: snaps to a grid of 10 px of the background.
       if (event.shiftKey) delta = Math.abs(delta[0]) >= Math.abs(delta[1]) ? [delta[0], 0] : [0, delta[1]];
       if (event.ctrlKey || event.metaKey) delta = [Math.round(delta[0] / 10) * 10, Math.round(delta[1] / 10) * 10];
       onMoveMany(moveByPixels(d.items, delta).map(({ placement, position }) => ({ ref: placement.ref, position })));
@@ -224,7 +223,7 @@ export function Markers({ doc, visible = true, tool, zoom = 1, arrivals = [], hi
                 e.stopPropagation();
                 const additive = e.shiftKey || e.ctrlKey || e.metaKey;
                 if (additive) { onSelect(p.ref, true); return; }
-                // Arrastrar algo seleccionado mueve toda la selección; si no lo estaba, solo eso.
+                // Dragging something selected moves the whole selection; if it was not, only that.
                 const group = on ? new Set(selected) : new Set([p.key]);
                 if (!on) onSelect(p.ref, false);
                 if (!locked.has(p.key)) startMove(e, movable(group));

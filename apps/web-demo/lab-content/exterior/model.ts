@@ -11,7 +11,7 @@ export function initialDraft(source: GameSceneConfig): Draft {
   const groups = groupsOf(source);
   return structuredClone({ atmosphere: groups.map((group) => source.atmosphere?.find((a) => a.group === group && !a.when) ?? { group }), lights: (source.lighting?.lights ?? []).filter((l) => editable(l, groups)) });
 }
-/** Solo sustituye grupos exteriores; conserva las luces interiores y las mixtas sin alterarlas. */
+/** It only replaces outside groups; it keeps indoor and mixed lights unchanged. */
 export function buildScene(source: GameSceneConfig, draft: Draft, preview: Preview): GameSceneConfig {
   const scene = safeScene(source, sceneDraft(source)), groups = groupsOf(source);
   scene.atmosphere = [...(scene.atmosphere ?? []).filter((a) => !groups.includes(a.group)), ...structuredClone(draft.atmosphere)];
@@ -20,7 +20,7 @@ export function buildScene(source: GameSceneConfig, draft: Draft, preview: Previ
     ...(preview.removeWhite && p.emissive?.endsWith("/bg-window-lit.png") ? { emissive: undefined } : {}),
     ...(preview.nightImage && p.id.endsWith("-sky") ? { nightImage: preview.nightImage } : {}),
   });
-  // Sin grano temporal: permite comparar píxeles de los dos grupos sin ruido ajeno al ajuste.
+  // Without temporal grain: pixels of both groups can be compared without noise that is not of the setting.
   scene.camera = { ...scene.camera, effects: { ...scene.camera?.effects, grain: 0 } };
   return scene;
 }
@@ -48,7 +48,7 @@ export function exportTypeScript(draft: Draft, source?: GameSceneConfig) {
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const color = (n: unknown) => typeof n === "string" && /^#([\da-f]{3}|[\da-f]{6})$/i.test(n);
 const range = (n: unknown, min: number, max: number) => finite(n) && n >= min && n <= max;
-/** JSON de datos exclusivamente: no evalúa el TypeScript exportado ni acepta condiciones. */
+/** Data JSON only: it does not evaluate exported TypeScript or accept conditions. */
 export function parseDraft(text: string, groups: string[], source?: GameSceneConfig): Draft {
   let value: { atmosphere?: SceneAtmosphere[]; lighting?: { lights?: SceneLight[] } };
   try { value = JSON.parse(text); } catch { throw new Error("El texto no es JSON válido"); }

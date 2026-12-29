@@ -12,7 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Originales y ensayos de arte: no van al repositorio.
+    // Art originals and trials: they do not go in the repository.
     "assets-src/generated/raw/**",
   ]),
 ]);

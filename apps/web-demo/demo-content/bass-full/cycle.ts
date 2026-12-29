@@ -1,14 +1,14 @@
-// JOBS_S4 = 4258: ronda de Hobbins en el taller. Palanca KNOB_S4_LOGIC 4232, torno 4233 y láser LAZER_S4_LOGIC 4234.
-// knob_flag/lazer_flag/cupb_flag del original son LATHE_ON, LASER_ON y CUPBOARD_OPEN; jobs_loop y place son locales.
+// JOBS_S4 = 4258: Hobbins's round in the workshop. Lever KNOB_S4_LOGIC 4232, lathe 4233 and laser LAZER_S4_LOGIC 4234. knob_flag/lazer_flag/cupb_flag
+// in the original are LATHE_ON, LASER_ON and CUPBOARD_OPEN; jobs_loop and place are local.
 import { act, branch, cond, getDialogueState, getInputLockState, getSceneState, getWorldState, type Action, type GameRuntime, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
 import { ALARM_PHASE, CUPBOARD_OPEN, JOBS_AWAY, LASER_ON, LATHE_ON, S4 } from "./ids";
 import { move, pose } from "./alarm";
 
 const LANE = "bass.jobsworth";
-const CYCLE_MS = 80; // gameSpeed de sky.cpp
+const CYCLE_MS = 80; // gameSpeed in sky.cpp
 const SFX = "/assets/demos/bass-full/sfx";
-const RATE = 10426; // banco 1, muestra 7 (fx276): 5278 bytes con bucle desde 2096.
-// Orientación final: fnTurnTo de cada script getTo de sc4_floor con el modo de Hobbins.
+const RATE = 10426; // bank 1, sample 7 (fx276): 5278 bytes, looping from 2096.
+// Final facing: fnTurnTo of each getTo script of sc4_floor with Hobbins's mode.
 const walk = (x: number, y: number, facing: NpcFacing) => move(S4, x, y, undefined, facing);
 const knob = (pull: boolean): Action[] => [walk(168, 104, "north"), pose(S4, pull ? "jobs_pull_knob" : "jobs_push_knob"),
   pull ? act.branch(branch(cond.not(cond.flag(LATHE_ON)), act.animate("knob_s4-idle", "down", { wait: true }), act.setFlag(LATHE_ON)))
@@ -19,13 +19,13 @@ const buttons = (on: boolean): Action[] => [walk(136, 104, "north"), pose(S4, "j
 const closeCupboard: Action[] = [walk(112, 104, "north"), pose(S4, "jobs_close"),
   act.branch(branch(cond.flag(CUPBOARD_OPEN), act.animate("cupboard_s4-open", "close", { wait: true }), act.setFlag(CUPBOARD_OPEN, false)))];
 
-/** `random` sustituye a fnRandom (máscara de bits sobre 0..65535) en los tests. */
+/** `random` replaces fnRandom (a bit mask over 0..65535) in the tests. */
 export function installBassWorkshop(runtime: GameRuntime, { random = Math.random }: { random?: () => number } = {}): () => void {
   const rnd = (mask: number) => Math.floor(random() * 65536) & mask;
   const flags = () => getWorldState().flags;
   let generation = 0, talking = false, talkScript: number | null = null, run: ScriptRun | undefined;
   const free = () => getSceneState().sceneId === S4 && !flags()[JOBS_AWAY] && !Number(flags()[ALARM_PHASE] ?? 0) && !talking;
-  // No empieza otra tarea durante una conversación o una acción bloqueante de Foster (saludo, armario, palanca).
+  // It starts no other task during a conversation or a blocking action of Foster's (greeting, cupboard, lever).
   const waiting = new Set<() => void>();
   const idle = () => !getDialogueState().activeDialogueId && !getInputLockState().inputLocked;
   const whenIdle = () => new Promise<void>((resolve) => {
@@ -82,7 +82,7 @@ export function installBassWorkshop(runtime: GameRuntime, { random = Math.random
     play("section-1-7.wav", 5278);
   };
 
-  // Hablar con Hobbins lo detiene en el acto (fnInteract cambia su script); la ronda vuelve tras la conversación.
+  // Talking to Hobbins stops him at once (fnInteract changes his script); the round comes back after the conversation.
   const offs = [
     runtime.on("hotspot:interacted", (event) => {
       if (event.hotspotId !== "jobsworth" || getSceneState().sceneId !== S4) return;

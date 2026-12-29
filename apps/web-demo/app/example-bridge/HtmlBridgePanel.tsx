@@ -5,11 +5,10 @@ import { getGameRuntime } from "../lib/engine/publicApi";
 import type { GameCommand } from "../lib/engine/publicApi";
 
 /**
- * Panel HTML/CSS puro que interactúa con el runtime via `executeCommand` / `on`.
+ * A pure HTML/CSS panel that talks to the runtime through `executeCommand` / `on`.
  *
- * Este componente NO conoce React Three Fiber, el store interno ni ningún
- * tipo de R3F. Solo usa el handle `GameRuntime` — la misma API que usaría
- * un script JS externo, un iframe o un preload de Electron.
+ * This component does NOT know React Three Fiber, the inner store or any R3F type. It only uses the `GameRuntime` handle: the same API an external JS
+ * script, an iframe or an Electron preload would use.
  */
 export default function HtmlBridgePanel() {
   const [log, setLog] = useState<string[]>([]);

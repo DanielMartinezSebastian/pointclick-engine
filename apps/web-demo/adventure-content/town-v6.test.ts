@@ -7,12 +7,12 @@ const town = adventureScenes.find((scene) => scene.id === "adv-town")!;
 const follow = town.camera!.follow!;
 const planes = town.planes!;
 const floor = ([x, , z]: number[]): [number, number] => [x!, z!];
-/** Donde llega David a la plaza: la casa, la mina y el portón (las salidas de las otras escenas). */
+/** Where David arrives in the square: the house, the mine and the gate (the exits of the other scenes). */
 const arrivals = adventureScenes.flatMap((s) => s.transitions ?? [])
   .filter((t) => t.targetSceneId === "adv-town").map((t) => t.spawnPosition!);
 
 describe("plaza v6 recorrible", () => {
-  it("conecta la casa, mina, portón y glitch sin atravesar la caja", () => {
+  it("connects the house, mine, gate and glitch without going through the crate", () => {
     expect(arrivals).toHaveLength(3);
     const glitch = town.npcs!.find((n) => n.id === "glitch")!.position;
     const destinations: GameVec3[] = [...arrivals, [glitch[0], arrivals[0]![1], glitch[2]]];
@@ -24,7 +24,7 @@ describe("plaza v6 recorrible", () => {
       expect(Math.hypot(route!.at(-1)!.x - end[0], route!.at(-1)!.z - end[2])).toBeLessThan(.5);
     }
   });
-  it("muestra alrededor de media plaza y separa el movimiento de cielo, montañas y suelo", () => {
+  it("shows around half the square, and keeps the movement of sky, mountains and floor apart", () => {
     const visible = followViewHeight(19.28, 16 / 9, 16 / 9, follow);
     expect(visible / 19.28).toBeGreaterThan(.45);
     expect(visible / 19.28).toBeLessThan(.55);
@@ -40,12 +40,12 @@ describe("plaza v6 recorrible", () => {
       expect(x + width - margin, plane.id).toBeGreaterThan(1);
       const [, y, , height] = plane.rect!;
       const verticalMargin = Math.abs(plane.depth * follow.y!) / 19.28;
-      // Solo el cielo rellena la parte de arriba: montañas/pinos tienen alfa sobre su silueta.
+      // Only the sky fills the upper part: mountains/pines have alpha over their silhouette.
       if (plane.id === "town-sky") expect(y + verticalMargin, plane.id).toBeLessThan(0);
       expect(y + height - verticalMargin, plane.id).toBeGreaterThan(430 / 941);
     }
   });
-  it("los estados abiertos llevan oscuridad propia y las salidas coinciden con la nueva distribución", () => {
+  it("open states have a darkness of their own, and the exits match the new layout", () => {
     for (const id of ["mine-open", "gate-open"]) {
       const plane = planes.find((p) => p.id === id)!;
       expect(plane.dark).toBeTruthy();

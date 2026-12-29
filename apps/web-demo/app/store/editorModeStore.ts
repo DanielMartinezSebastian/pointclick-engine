@@ -1,26 +1,19 @@
 import { create } from "zustand";
 
 /**
- * editorModeStore — estado transversal del modo debug/editor.
+ * editorModeStore: state shared across the debug/editor mode.
  *
- * Responsabilidades:
- * - `interactionMode`: `game` permite mover al jugador con clics, inspeccionar
- *   targets y recoger items. `edit` bloquea todas las interacciones del mouse
- *   con elementos del juego para poder editar muros/items/targets sin
- *   condiciones de carrera ni colisiones.
- * - `cameraMode`: `fixed` usa la cámara ortográfica seguidora; `free` libera
- *   los controles para orbitar/zoom/pan (también bloquea interacciones).
- * - `wallOpacityMode`: `wireframe` (default) o `opaque` (muros sólidos en debug).
- * - `wallAllowBelowGround`: si es `false` (default), el editor mantiene la
- *   base de cualquier muro pegada a `ground.y` automáticamente. Cambia a
- *   `true` solo cuando quieras que un muro atraviese el suelo a propósito.
- * - `showPlayerCollider`: dibuja un wireframe sobre el cuerpo del personaje
- *   para inspeccionar dimensiones y posición del CuboidCollider en escena.
- * - `activePanels`: conjunto de pestañas abiertas en la barra superior.
- * - `panelPositions`: posición (x, y) por panel para drag-and-drop.
+ * - `interactionMode`: `game` lets the player move with clicks, inspect targets and pick items up. `edit` blocks every interaction of the mouse with
+ *   elements of the game, so that walls/items/targets can be edited without race conditions or collisions.
+ * - `cameraMode`: `fixed` uses the orthographic camera that follows; `free` lets the controls orbit/zoom/pan (and blocks interactions too).
+ * - `wallOpacityMode`: `wireframe` (default) or `opaque` (solid walls in debug).
+ * - `wallAllowBelowGround`: if it is `false` (default), the editor keeps the base of any wall on `ground.y`. Change it to `true` only when a wall
+ *   should go through the floor on purpose.
+ * - `showPlayerCollider`: draws a wireframe over the body of the character, to inspect the size and position of its CuboidCollider.
+ * - `activePanels`: the open tabs of the top bar.
+ * - `panelPositions`: position (x, y) of each panel, for dragging.
  *
- * No usa middleware persist para mantenerlo simple — la posición de paneles
- * se mantiene mientras dura la sesión del navegador.
+ * It uses no persist middleware, to keep it simple: the position of the panels lasts as long as the browser session.
  */
 
 export type EditorTabId =
@@ -145,12 +138,10 @@ export const useEditorModeStore = create<EditorModeStore>((set) => ({
 }));
 
 /**
- * Selector helper para saber si las interacciones de juego (clic-mover, recoger
- * items, inspeccionar targets) deben estar deshabilitadas.
+ * Whether the interactions of the game (click to move, picking items up, inspecting targets) should be disabled.
  *
- * Se considera deshabilitado siempre que el usuario haya entrado en modo
- * edición, o el modo cámara libre/bloqueada — los tres contextos podrían
- * generar condiciones de carrera con el pathfinding o colisiones del runtime.
+ * They are whenever the user has gone into edit mode, or into the free/locked camera mode: all three could race with the pathfinding or the
+ * collisions of the runtime.
  */
 export const selectGameInteractionsDisabled = (
   state: EditorModeStore,
@@ -158,12 +149,10 @@ export const selectGameInteractionsDisabled = (
   state.interactionMode === "edit" || state.cameraMode !== "fixed";
 
 /**
- * Selector helper para saber si los elementos movibles de la escena (muros,
- * handles de resize, items colocados) deben ignorar los pointer events.
+ * Whether the movable elements of the scene (walls, resize handles, placed items) should ignore pointer events.
  *
- * Solo se bloquea durante el modo cámara `free` (OrbitControls activo) para
- * que el drag de la cámara no seleccione/mueva un muro al pasar por encima.
- * En modo `locked` la cámara está congelada y los elementos sí son editables.
+ * Only in the `free` camera mode (OrbitControls active), so that dragging the camera does not select/move a wall on passing over it. In `locked` mode
+ * the camera is frozen and the elements can be edited.
  */
 export const selectSceneEditingBlocked = (
   state: EditorModeStore,

@@ -11,7 +11,7 @@ export const BACKLOG_SPOTS: { id: string; label: string; position: GameVec3 }[] 
   { id: "center", label: "Volver al centro", position: standAt(960, 900) },
 ];
 
-/** Assets nuevos con alfa propio: el fondo existente ya contiene el suelo oculto. */
+/** New assets with their own alpha: the existing background already has the hidden floor. */
 export function backlogPlanes(settings: ForegroundSettings): ScenePlane[] {
   if (!settings.rocks) return [];
   const depth = settings.follow ? Math.max(0.00001, settings.depth) : 0.00001;

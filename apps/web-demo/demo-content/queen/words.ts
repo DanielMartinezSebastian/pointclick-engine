@@ -1,5 +1,5 @@
-// Los textos del juego en español. Las voces siguen en inglés, así que cada frase se busca por su original y se cambia solo al pintarla.
+// The texts of the game in Spanish. The voices are still in English, so each phrase is looked up by its original and only swapped on painting it.
 export type Words = Record<string, string>;
 export const loadWords = (): Promise<Words> => import("./es.json").then((file) => file.default as Words);
-/** Lo que se lee: la traducción, o el original si no la hay. */
+/** What is read: the translation, or the original if there is none. */
 export const read = (words: Words | null, text: string): string => words?.[text.replaceAll("^_", "").trim()] ?? text;

@@ -1,24 +1,24 @@
-// Foster y Joey a su aire en la portada: van y vienen por la pasarela, charlan y se entretienen. Puro: a cada paso dice qué dibujo
-// va y dónde.
+// Foster and Joey on their own on the title screen: they come and go along the walkway, chat and pass the time. Pure: at each step it says which
+// drawing goes, and where.
 import data from "./title.json";
 
 export const TITLE = data as { foster: { size: number[]; frames: string[] }; joey: { size: number[]; frames: string[] } };
-/** La sala 6, junto a Seguridad: columnas y filas. */
+/** Room 6, next to Security: columns and rows. */
 export const TITLE_SIZE: [number, number] = [320, 192];
-/** El juego va a doce dibujos y medio por segundo. */
+/** The game runs at twelve and a half drawings per second. */
 export const TITLE_FPS = 12.5;
 
-/** Los sitios de la pasarela donde se para, de punta a punta; a la derecha de `LADDER`. */
+/** The spots of the walkway where they stop, from end to end; to the right of `LADDER`. */
 const SPOTS: [number, number][] = [[88, 124], [102, 119], [118, 127], [134, 121], [150, 126], [170, 120], [194, 127], [222, 120], [250, 126], [284, 121]];
-/** La escalera de mano del primer plano: ahí detrás no se queda nadie. */
+/** The ladder in the foreground: nobody stays behind it. */
 const LADDER: [number, number] = [18, 68];
 const PACE = 3.6, JOEY_PACE = 4.2, GAP = 32, STEPS = { foster: 10, joey: 8 };
-/** Lo que se aparta de la pasarela Joey, en filas: va un poco más cerca de quien mira. */
+/** How far Joey keeps from the walkway, in rows: he goes slightly closer to whoever is watching. */
 const JOEY_LOWER = 3;
 
 type Side = "left" | "right";
 type Beat = [frame: string, ticks: number];
-/** `turned`: el dibujo solo existe hacia la derecha. `shift`: columnas que hay que correrlo para que no salte. */
+/** `turned`: the drawing only exists facing right. `shift`: columns it has to be moved so that it does not jump. */
 interface Deed { beats: Beat[]; turned?: boolean; shift?: number; joeyTalks?: boolean }
 const run = (name: string, from: number, to: number, ticks = 1): Beat[] => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => [`${name}-${from + Math.sign(to - from) * i}`, ticks]);
 const FRONT = "walk-41", CHAT = Array.from({ length: 12 }, (_, i) => 1 + i * 6), JOEY_CHAT = Array.from({ length: 12 }, (_, i) => 1 + i * 2);
@@ -33,13 +33,13 @@ const DEEDS: Record<string, Deed> = {
   offers: { turned: true, beats: [["give_mag-1", 8], ...run("give_mag", 2, 5, 2), ["give_mag-6", 22], ...run("give_mag", 5, 1, 2), ["get_ticket-1", 6]] },
   talks: { beats: CHAT.map((n) => [`talk_down-${n}`, 3] as Beat) },
 };
-/** Con Joey al lado: habla uno y luego el otro. */
+/** With Joey beside them: one speaks and then the other. */
 const CHATS = ["chats", "listens"] as const;
 
-/** De una columna a otra. */
+/** From one column to another. */
 export type Span = [number, number];
 export interface TitleActor { frame: string; x: number; y: number; flip: boolean }
-/** `random`: de 0 a 1. */
+/** `random`: from 0 to 1. */
 export function createPair(random: () => number = Math.random) {
   const foster = { x: 134, y: 121, side: "right" as Side }, joey = { x: 102, y: 124, side: "right" as Side };
   let goal: [number, number] | null = null, step = 0, last = "", from = 0, to = TITLE_SIZE[0], covered: readonly Span[] = [];
@@ -48,7 +48,7 @@ export function createPair(random: () => number = Math.random) {
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!, near = () => Math.abs(foster.x - joey.x) < GAP + 6;
   const start = (name: string) => {
     last = name;
-    // Para hablar se vuelve hacia Joey; lo mismo si le ofrece algo.
+    // To speak they turn towards Joey; the same if they offer him something.
     if (name === "chats" || name === "listens" || name === "offers") foster.side = joey.x < foster.x ? "left" : "right";
     const made: Deed = name === "chats" ? { beats: CHAT.map((n) => [`talk_${foster.side}-${n}`, 3]) } : name === "listens" ? { joeyTalks: true, beats: [[foster.side === "left" ? "walk-21" : "walk-31", 40]] } : DEEDS[name]!;
     deed = { ...made, i: 0, left: made.beats[0]![1] };
@@ -61,7 +61,7 @@ export function createPair(random: () => number = Math.random) {
   start("waits");
   const walkJoey = (): TitleActor => {
     const away = foster.x - joey.x, side: Side = away < 0 ? "left" : "right", wanted = foster.y + JOEY_LOWER;
-    // Quieto mira a Foster; si se aleja, va detrás hasta alcanzarlo. No se queda detrás de la escalera.
+    // Still, he looks at Foster; if they go away, he follows until he catches up. He does not stay behind the ladder.
     const hidden = joey.x > LADDER[0] - 14 && joey.x < LADDER[1] + 8 && !(foster.x > LADDER[0] - 14 && foster.x < LADDER[1] + 8);
     joey.side = side;
     if (Math.abs(away) > GAP + 2 || hidden) {
@@ -91,7 +91,7 @@ export function createPair(random: () => number = Math.random) {
     return { frame: `walk-${(foster.side === "left" ? 21 : 31) + (step % STEPS.foster)}`, x: foster.x, y: foster.y, flip: false };
   };
   return {
-    /** Las columnas que se ven, y las que tapan el título y el menú: ahí no se para, si tiene otro sitio. */
+    /** The columns that are seen, and those the title and the menu cover: they do not stop there, if they have anywhere else. */
     see(first: number, end: number, hidden: readonly Span[] = []) {
       from = first; to = end; covered = hidden;
       const inside = SPOTS.filter(([x]) => x >= from && x <= to), clear = inside.filter(free), spots = clear.length ? clear : inside;
@@ -99,9 +99,9 @@ export function createPair(random: () => number = Math.random) {
       if (foster.x < from || foster.x > to) { [foster.x, foster.y] = spots.at(-1)!; goal = null; joey.x = foster.x - GAP; joey.y = foster.y + JOEY_LOWER; }
       if (goal && !spots.includes(goal)) goal = spots.at(-1)!;
     },
-    /** Un dibujo del juego. */
+    /** A drawing of the game. */
     tick(): { foster: TitleActor; joey: TitleActor } { step++; return { foster: walkFoster(), joey: walkJoey() }; },
   };
 }
-/** Lo a menudo que, al acabar algo, se va a otro sitio en vez de quedarse. */
+/** How often, on finishing something, they go somewhere else instead of staying. */
 const WANDER = 0.55;

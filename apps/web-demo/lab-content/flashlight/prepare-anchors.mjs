@@ -1,4 +1,4 @@
-// Preparación offline: manos reales de los frames originales, sin alterar los PNG de David.
+// Offline preparation: real hands of the original frames, without changing David's PNGs.
 import fs from "node:fs";
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
@@ -34,8 +34,7 @@ for (const name of names) {
   }
   frames[name] = { width: info.width, height: info.height, ...hands };
 }
-// En estos frames la mano derecha está detrás del cuerpo. Interpolamos su anclaje,
-// pero no inventamos dedos visibles para pintar por encima del sprite.
+// In these frames the right hand is behind the body. Its anchor is interpolated, but no visible fingers are made up to paint over the sprite.
 for (let i = 1; i <= 9; i++) {
   const frame = frames[`david-walk-north_${String(i).padStart(4, "0")}.png`];
   if (frame.right) continue;

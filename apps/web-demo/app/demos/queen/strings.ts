@@ -1,4 +1,4 @@
-// Lo que dice la interfaz. Los textos del juego en español están en `demo-content/queen/es.json`.
+// What the interface says. The texts of the game in Spanish are in `demo-content/queen/es.json`.
 import type { GameLanguage } from "@pointclick-engine/engine-core";
 import { placeName } from "../../../demo-content/queen/places";
 

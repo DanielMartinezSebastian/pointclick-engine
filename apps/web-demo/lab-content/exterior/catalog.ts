@@ -2,7 +2,7 @@ import type { GameSceneConfig, ScenePlane } from "@pointclick-engine/engine-core
 import { buildPlanesScene, PLANES_SETTINGS } from "../../app/lab/planes/planesModel";
 import { groupsOf } from "./model";
 
-/** Pasillo de respaldo, con el arte exterior disponible o sus planos provisionales originales. */
+/** Fallback corridor, with the outside art available or its original placeholder planes. */
 export function fallbackScene(hasArt: boolean): GameSceneConfig {
   const scene = buildPlanesScene({ ...PLANES_SETTINGS, living: false, fog: true, fogDensity: 0 });
   scene.id = "exterior-sample";

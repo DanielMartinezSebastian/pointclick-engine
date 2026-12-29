@@ -12,7 +12,7 @@ import { placeName } from "./places";
 const words = WORDS as Record<string, string>;
 const beats = (text: string) => beatsOf(text, "").map((beat) => beat.text).filter((beat) => /[a-z]/i.test(beat));
 
-it("todo lo que el juego dice o nombra está en español", () => {
+it("everything the game says or names is in Spanish", () => {
   const texts = [
     ...TEXTS.names, ...TEXTS.verbs, ...TEXTS.joe, ...TEXTS.descriptions.filter((text) => !/\.(CUT|DOG)$/i.test(text ?? "")),
     ...Object.values(DIALOGUES).flatMap((talk) => [talk.first, ...talk.again, ...Object.values(talk.joe), ...Object.values(talk.person)]),
@@ -22,12 +22,12 @@ it("todo lo que el juego dice o nombra está en español", () => {
   expect([...new Set(texts)].filter((text) => !words[text])).toEqual([]);
 });
 
-it("la letra del juego tiene todos los caracteres de la traducción", () => {
+it("the game's lettering has every character of the translation", () => {
   const { glyphs } = JSON.parse(readFileSync(path.join(process.cwd(), "public", ASSETS, "font.json"), "utf8")) as { glyphs: number[][] };
   expect([...new Set(Object.values(words).join(""))].filter((ch) => ch !== " " && !glyphs[ch.charCodeAt(0)]?.some(Boolean))).toEqual([]);
 });
 
-it("las partidas dicen dónde están en los dos idiomas", () => {
+it("the saved games say where they are in both languages", () => {
   expect(placeName(7)).toBe("Pinnacle");
   expect(placeName(7, "es")).toBe("Mirador");
   expect(placeName("Pinnacle", "es")).toBe("Mirador");

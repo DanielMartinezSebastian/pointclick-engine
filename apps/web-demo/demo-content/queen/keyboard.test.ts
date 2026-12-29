@@ -1,4 +1,5 @@
-// Con el teclado o el joystick Joe hace lo mismo que con un clic: cruza las salidas, se topa con quien vigila y no pisa el suelo cerrado.
+// With the keyboard or the joystick Joe does the same as with a click: he crosses the exits, runs into whoever is watching and does not tread the
+// closed floor.
 import { getInputLockState, getSceneState, type GameVec2 } from "@pointclick-engine/engine-core";
 import { activeWalkable, clampToWalkable, findWalkedInto, getConditionContext, isHotspotVisible, isInsideWalkable, stepInsideWalkable } from "@pointclick-engine/engine-core/advanced";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
@@ -20,7 +21,7 @@ async function open() {
   return { director, said, settle, playthrough };
 }
 
-/** Empuja desde `from` hacia un lado, a la velocidad del motor, y dice con qué da. */
+/** Pushes from `from` to one side, at the engine's speed, and says what it runs into. */
 function push(from: GameVec2, [dx, dz]: readonly [number, number]) {
   const { ground, hotspots = [] } = getSceneState().scene, context = getConditionContext(), walkable = activeWalkable(ground, context)!, exits = hotspots.filter((h) => isHotspotVisible(h, context));
   let here = from;
@@ -33,7 +34,7 @@ function push(from: GameVec2, [dx, dz]: readonly [number, number]) {
   }
   return null;
 }
-/** Sitios de la sala desde los que probar. */
+/** Places of the room to try from. */
 function spots(room: number): GameVec2[] {
   const { ground } = getSceneState().scene, walkable = activeWalkable(ground, getConditionContext())!, { at } = placeOf(room), { size: [w, h] } = ROOMS[room - 1]!, found: GameVec2[] = [];
   for (let x = 4; x < w; x += 10) for (let y = 26; y < h; y += 2) { const [wx, , wz] = at(x, y); if (isInsideWalkable([wx, wz], walkable)) found.push([wx, wz]); }
@@ -41,31 +42,31 @@ function spots(room: number): GameVec2[] {
 }
 const show = (playthrough: ReturnType<typeof createPlaythrough>, room: number) => playthrough.runtime.executeCommand({ type: "scene:set", sceneId: sceneOf(room) });
 
-it("empujando se cruza cualquier salida a la vista y se topa con cualquier vigilante", async () => {
+it("pushing crosses any exit in sight and runs into any guard", async () => {
   const { director, playthrough } = await open(), missed: string[] = []; let tried = 0;
   for (const { id } of PLAYED) {
     show(playthrough, id);
     const context = getConditionContext(), wanted = (getSceneState().scene.hotspots ?? []).filter((h) => isHotspotVisible(h, context)).map((h) => h.id).filter((name) => {
       const [kind, n] = [name.split("-")[0], Number(name.split("-")[1])], foot = (o: number) => TABLES.objects[o - 1]!.slice(1, 3).map(Number) as [number, number];
       if (kind !== "exit") return true;
-      // Detrás de un suelo cerrado manda él, y de dos en el mismo sitio, la primera.
+      // Behind a closed floor it rules, and of two in the same place, the first one.
       const [x, y] = foot(n), shut = closable(id).some(({ area, box: [x0, y0, x1, y1] }) => !director.world.open(id, area) && x >= x0 && x <= x1 && y >= y0 && y <= y1);
       return !shut && !director.world.objectsOf(id).some((o) => o < n && director.world.visible(o) && director.world.get(o, "entry") && foot(o).join() === foot(n).join());
     });
     if (!wanted.length) continue;
     const left = new Set(wanted);
     tried += left.size;
-    // Salteados, para dar antes con todas.
+    // Spread out, to find all of them sooner.
     const from = spots(id);
     for (let skip = 0; skip < 37; skip++) for (let i = skip; i < from.length && left.size; i += 37) for (const way of DIRECTIONS) left.delete(push(from[i]!, way) ?? "");
     missed.push(...[...left].map((exit) => `${id}:${exit}`));
   }
   expect(tried).toBeGreaterThan(150);
-  // Lo alto de esas dos salas es un trozo de suelo suelto, y el motor solo anda con el teclado por el principal.
+  // The upper part of those two rooms is a loose piece of floor, and the engine only walks on the main one with the keyboard.
   expect(missed).toEqual(["97:exit-642", "100:exit-673"]);
 }, 120_000);
 
-it("con el teclado no se entra en el suelo cerrado", async () => {
+it("the keyboard does not take him into the closed floor", async () => {
   const { director, playthrough } = await open(), inside: string[] = [];
   for (const { id } of PLAYED) {
     const shut = closable(id).filter(({ area }) => !director.world.open(id, area));
@@ -77,10 +78,10 @@ it("con el teclado no se entra en el suelo cerrado", async () => {
   expect(inside).toEqual([]);
 });
 
-it("los matones del hotel también paran a quien sale andando", async () => {
+it("the thugs of the hotel also stop whoever walks out", async () => {
   const LOBBY = 73, STREET = 3, { director, said, settle, playthrough } = await open(), { world } = director;
   void director.visit(LOBBY); await settle();
-  // La calle está cerrada mientras vigilan.
+  // The street is closed while they watch.
   const [, , y0, x1, y1] = TABLES.areas[LOBBY - 1]![STREET - 1]!; world.setOpen(LOBBY, STREET, false);
   const [x, , z] = placeOf(LOBBY).at(x1! + 30, (y0! + y1!) >> 1), start = clampToWalkable([x, z], activeWalkable(getSceneState().scene.ground, getConditionContext())!, 0.1);
   getSceneState().placePlayer([start[0], getSceneState().playerPosition[1], start[1]]);
@@ -91,7 +92,7 @@ it("los matones del hotel también paran a quien sale andando", async () => {
   expect(said.length).toBeGreaterThan(before);
 }, 60_000);
 
-it("y una puerta se cruza de verdad, sin que se quede el mando bloqueado", async () => {
+it("and a door is really crossed, without the controls getting stuck", async () => {
   const { director, settle, playthrough } = await open(), exit = getSceneState().scene.hotspots!.find((h) => h.id.startsWith("exit-") && isHotspotVisible(h, getConditionContext()))!, from = director.world.room();
   playthrough.runtime.executeCommand({ type: "hotspot:interact", hotspotId: exit.id, verb: "walk" }); await settle();
   expect(director.world.room()).not.toBe(from);

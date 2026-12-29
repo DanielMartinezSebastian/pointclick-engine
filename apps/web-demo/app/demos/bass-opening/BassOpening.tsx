@@ -11,21 +11,21 @@ import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassTex
 import own from "./bassOpening.module.css";
 import { CLIMBING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, HIDDEN_PLAYER, OPENING_CHARACTERS, OPENING_PLAYER_CHARACTERS } from "../../../demo-content/bass-opening/visuals";
 
-/** Color de los subtítulos por quien habla (la voz del CD es inglesa; el texto, traducción propia). */
+/** Colour of the subtitles by speaker (the CD voice is English; the text, our own translation). */
 const SUBTITLE_COLORS: Record<string, string> = { Foster: "#c7b6b6", Joey: "#a29ecb", Reich: "#e2b0a0" };
 
 export const STAIRS_DEATH = { title: "El vigilante ha visto a Foster", text: "La escalera estaba vigilada. Busca otra salida antes de bajar a la fábrica." };
 
 type Stage = "title" | "intro" | "game" | "end" | "death";
 
-/** Un juego montado sobre la interfaz del comienzo. La aventura completa tiene sus propios menús (`BassAdventure`). */
+/** A game mounted on the interface of the opening. The whole adventure has menus of its own (`BassAdventure`). */
 export interface BassAdventureConfiguration {
   game: Pick<BassGameProps, "content" | "rules" | "start" | "characters" | "title" | "blurb" | "playerCharacters" | "layer">;
   description: string;
-  /** Evento que cierra la partida con un panel final; la ampliación no tiene. */
+  /** Event that closes the game with a final panel; the extended version has none. */
   endEvent?: string;
   endText?: string;
-  /** Aspectos del protagonista: cuál toca según las marcas, y sus personajes por sala. */
+  /** Looks of the main character: which one goes with the flags, and their characters by room. */
   playerSet?: (flags: Record<string, unknown>) => string;
   playerSets?: Record<string, NonNullable<BassGameProps["playerCharacters"]>>;
   setup?: (runtime: GameRuntime) => () => void;
@@ -39,7 +39,7 @@ const OPENING_CONFIGURATION: BassAdventureConfiguration = {
   endText: "Joey vuelve a la vida en su armazón de robot. Aquí terminan las primeras escenas del juego montadas sobre el motor.",
 };
 
-/** Subtítulo con la fuente del juego, a resolución nativa (288 de los 320 píxeles), ampliado sin suavizar. */
+/** Subtitle in the game's font, at native resolution (288 of the 320 pixels), scaled up without smoothing. */
 export function Subtitle({ font, text, speaker }: { font: BassFont | null; text: string; speaker?: string }) {
   const src = useMemo(() => {
     if (!font) return null;
@@ -51,9 +51,9 @@ export function Subtitle({ font, text, speaker }: { font: BassFont | null; text:
   return <div className={own.subtitle}><img alt={text} src={src} /></div>;
 }
 
-/** Cuánto se ve el aviso de saltar la introducción (ms). */
+/** How long the notice for skipping the introduction is seen (ms). */
 const SKIP_HINT_MS = 30_000;
-/** Aviso de la introducción, con la letra del juego: abajo, centrado y parpadeando despacio, al principio. */
+/** Notice of the introduction, in the game's lettering: at the bottom, centred and blinking slowly, at the beginning. */
 export function SkipHint() {
   const t = useStrings();
   const [visible, setVisible] = useState(true);
@@ -66,7 +66,7 @@ export function SkipHint() {
   return <div className={own.skip} data-testid="skip-hint"><BassLabel text={touch ? t.skipTouch : t.skipMouse} scale={null} align="center" /></div>;
 }
 
-/** Todos los aspectos que `useFoster` puede dar en cada sala. */
+/** Every look `useFoster` can give in each room. */
 export function fosterVariants({ game, playerSets }: Pick<BassAdventureConfiguration, "game" | "playerSets">): Record<string, CharacterDefinition[]> {
   const all: Record<string, CharacterDefinition>[] = [OPENING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, game.playerCharacters ?? {}, ...Object.values(playerSets ?? {})];
   const variants: Record<string, CharacterDefinition[]> = {};
@@ -74,7 +74,7 @@ export function fosterVariants({ game, playerSets }: Pick<BassAdventureConfigura
   return variants;
 }
 
-/** El personaje de Foster en cada sala: su aspecto, agachado, u oculto mientras un sprite de escena hace de él (escalera, cornisa, foso). */
+/** Foster's character in each room: their look, crouching, or hidden while a scene sprite stands in (stairs, ledge, pit). */
 export function useFoster(configuration: Pick<BassAdventureConfiguration, "game" | "playerSets" | "playerSet">): NonNullable<BassGameProps["playerCharacters"]> {
   const { game, playerSets, playerSet } = configuration;
   const climbing = useWorldStateStore((s) => Boolean(s.flags["opening.stairs"] || s.flags["opening.staged"] || s.flags["h.foster"]));
@@ -90,8 +90,8 @@ export function useFoster(configuration: Pick<BassAdventureConfiguration, "game"
 const OPENING_VARIANTS = fosterVariants(OPENING_CONFIGURATION);
 
 /**
- * Comienzo de *Beneath a Steel Sky*: la introducción en CD (importada a `CutsceneSequence` y reproducida por el motor),
- * las tres primeras pantallas jugables y un final de la prueba con reinicio.
+ * Opening of *Beneath a Steel Sky*: the CD introduction (imported into a `CutsceneSequence` and played by the engine), the first three playable
+ * screens and an end of the trial with a restart.
  */
 export default function BassOpening({ configuration = OPENING_CONFIGURATION }: { configuration?: BassAdventureConfiguration }) {
   const [stage, setStage] = useState<Stage>("title");

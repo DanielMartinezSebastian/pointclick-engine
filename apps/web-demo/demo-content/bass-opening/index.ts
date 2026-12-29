@@ -25,14 +25,13 @@ import { BAR, GRID_CLEARANCE, JOEY_BOARD, OPENING_END, S0_HIGH, S0_LOW, S1, S2 }
 import { OPENING_MUSIC } from "./music";
 export { BAR, JOEY_BOARD, OPENING_DEATH, OPENING_END, S0_HIGH, S0_LOW, S1, S2 } from "./ids";
 
-// Comienzo de Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): las tres primeras pantallas del juego, desde
-// que Foster cae en la fábrica hasta que devuelve a Joey a la vida en un armazón de robot.
-//   - rooms.json: salas normalizadas por el importador (fondo, máscaras, zona de paso, objetos con su caja de ratón,
-//     su nombre y su punto de parada del juego). La pantalla 0 son dos salas con el mismo dibujo: la pasarela de arriba
-//     y la planta de abajo, unidas por la escalera.
-//   - texts.json: los textos en español que dicen los scripts de cada objeto.
-//   - Aquí, solo la lógica: qué hace cada objeto al mirarlo o usarlo, con las frases de su script original.
-// Coordenadas en píxeles nativos (320x192); los pies de Foster, (xcood − 128, ycood − 128).
+// Opening of Beneath a Steel Sky (freeware, (C) Revolution Software Ltd): the first three screens of the game, from Foster's fall into the factory
+// until they bring Joey back to life in a robot shell.
+// - rooms.json: rooms normalised by the importer (background, masks, walkable area, objects with their mouse box, their name and their stopping point
+//   in the game). Screen 0 is two rooms with the same drawing: the walkway above and the floor below, joined by the stairs.
+// - texts.json: the Spanish texts said by the scripts of each object.
+// - Here, only the logic: what each object does on being looked at or used, with the phrases of its original script.
+// Coordinates in native pixels (320x192); Foster's feet, (xcood − 128, ycood − 128).
 
 const [SX, SY] = rooms.rooms.s2.scale as [number, number];
 const FRAME: [number, number] = [rooms.rooms.s2.frame[0]! * SX, rooms.rooms.s2.frame[1]! * SY];
@@ -57,7 +56,7 @@ const t = (id: number) => `t.${id}`;
 const say = (...ids: number[]): Action[] => ids.map((id) => act.say(t(id)));
 const flat = (top: number, bottom: number, height: number) => depthScaleRows({ by: n([0, top])[1], px: height * SY }, { by: n([0, bottom])[1], px: height * SY });
 
-// ── Escenas ───────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Scenes ────────────────────────────────────────────────────────────────────────────────────────────────────
 const SCENE_OF: Record<RoomId, string> = { "s0-high": S0_HIGH, "s0-low": S0_LOW, s1: S1, s2: S2 };
 
 const object = (room: RoomId, id: string): RoomObject => {
@@ -70,18 +69,18 @@ interface Use {
   look?: Branch[];
   use?: Branch[];
   useItem?: Record<string, Branch[]>;
-  /** Caja de ratón propia (cuando la del compact la fija el juego al ejecutarse). */
+  /** A mouse box of its own (when the game sets the compact's as it runs). */
   area?: Box;
   approach?: P | [number, number, NpcFacing];
   when?: { flag?: string; notFlag?: string };
   exit?: "left" | "right" | "up" | "down";
-  /** Puerta sin cursor de salida: también se cruza andando. */
+  /** A door without an exit cursor: it is walked through too. */
   door?: boolean;
 }
 
 /**
- * Hotspot de un objeto importado: su caja de ratón y su nombre del juego, su punto de parada (y orientación) de la
- * tabla getTo, y lo que hace. Registra a la vez la zona del cursor de la interfaz de BASS.
+ * Hotspot of an imported object: its mouse box and its name in the game, its stopping point (and facing) from the getTo table, and what it does. It
+ * also registers the cursor zone of the BASS interface.
  */
 const hot = (room: RoomId, id: string, behaviour: Use): GameSceneHotspot => {
   const o = object(room, id);
@@ -104,7 +103,7 @@ const hot = (room: RoomId, id: string, behaviour: Use): GameSceneHotspot => {
   };
 };
 
-/** Máscaras del juego (LAYER_1 por GRID_1): tapan a Foster cuando sus pies están por encima de su fila base. */
+/** The game's masks (LAYER_1 by GRID_1): they cover Foster when their feet are above their base row. */
 const masks = (room: RoomId): ScenePlane[] =>
   rooms.rooms[room].masks.map(({ id, file, box: [x0, y0, x1, y1], baseY }) => ({
     id,
@@ -115,7 +114,7 @@ const masks = (room: RoomId): ScenePlane[] =>
     receivesLight: false,
   }));
 
-/** Escena a partir de la sala normalizada: fondo, máscaras, zona de paso y lo que se le añada. */
+/** A scene from the normalised room: background, masks, walkable area and whatever is added. */
 const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameSceneConfig, "playerSpawn" | "hotspots">): GameSceneConfig => {
   const r = rooms.rooms[room];
   const ys = r.walk.outline.map(([, y]) => y!);
@@ -128,7 +127,7 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
     ground: { ...ground, walkable: { ...ground.walkable, clearance: GRID_CLEARANCE } },
     depthScale: flat(Math.min(...ys), Math.max(...ys), room === "s0-low" ? MINI_HEIGHT : FOSTER_HEIGHT),
     pixelArt: PIXEL_ART,
-    // Como la lista de ratón del juego: entre cajas solapadas (ascensor y agujero) gana la primera, la del cursor.
+    // Like the game's mouse list: among overlapping boxes (lift and hole) the first one wins, that of the cursor.
     hotspotPick: "listOrder",
     walls: [],
     interactions: [],
@@ -138,7 +137,7 @@ const roomScene = (room: RoomId, rest: Partial<GameSceneConfig> & Pick<GameScene
   };
 };
 
-/** Cambiar de sala: aparecer en `spawn` y entrar andando hasta `walkIn`, como hacen los scripts de cada puerta. */
+/** Changing room: appearing at `spawn` and walking in to `walkIn`, as the scripts of each door do. */
 const goTo = (scene: string, spawn: P, walkIn?: P): Action[] =>
   [act.changeScene(scene, at(...spawn)), ...(walkIn ? [act.walkTo(at(...walkIn), { through: true })] : [])];
 
@@ -147,13 +146,13 @@ const climb = (direction: "up" | "down"): Action[] => [
   act.setFlag("opening.stairs", false), ...goTo(direction === "up" ? S0_HIGH : S0_LOW, direction === "up" ? [56, 84] : [64, 184]), act.lockInput(false),
 ];
 
-/** Por la puerta de incendios a la cornisa; si estaba cerrada, se abre antes (guion 4114). */
+/** Through the fire door to the ledge; if it was closed, it is opened first (script 4114). */
 const TO_LEDGE: Action[] = [
   act.lockInput(true), act.branch(branch(cond.not(cond.flag("door.open")), act.animate("door", "open", { wait: true }), act.setFlag("door.open"))),
   act.walkTo(at(288, 96), { through: true }), ...goTo(S1, [48, 112], [88, 112]), act.lockInput(false),
 ];
 
-// ── Pantalla 0, arriba: la pasarela ──────────────────────────────────────────────────────────────────────────────
+// ── Screen 0, above: the walkway ─────────────────────────────────────────────────────────────────────────────────
 const s0High = roomScene("s0-high", {
   curtainGroup: "bass-s0",
   playerSpawn: at(64, 92),
@@ -162,13 +161,13 @@ const s0High = roomScene("s0-high", {
     hot("s0-high", "bar", {
       when: { notFlag: "bar.taken" },
       look: [otherwise(...say(4155))],
-      // La secuencia de cogerla ya trae la barra dibujada: la de la sala se quita antes (guion 4110).
+      // The sequence of taking it already has the bar drawn: that of the room is removed first (script 4110).
       use: [otherwise(act.lockInput(true), act.face("west"), act.setFlag("bar.taken"), act.animate("player", "get_bar", { wait: true }), act.animate("player", "put_bar", { wait: true }), act.giveItem(BAR), act.lockInput(false))],
     }),
     hot("s0-high", "fire_notice", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
     hot("s0-high", "door", { door: true,
       look: [otherwise(...say(4144))],
-      // Cerrada hasta forzarla con la barra; abierta, lleva a la cornisa (pantalla 1).
+      // Closed until it is forced with the bar; open, it leads to the ledge (screen 1).
       use: [branch(cond.any(cond.flag("opening.escaped"), cond.flag("door.open")), ...TO_LEDGE), otherwise(...say(4145, 4152))],
       useItem: { [BAR]: [branch(cond.not(cond.flag("opening.guardGone")), ...GUARD_ESCAPE), otherwise(...TO_LEDGE)] },
     }),
@@ -179,7 +178,7 @@ const s0High = roomScene("s0-high", {
   ],
 });
 
-// ── Pantalla 0, abajo: la planta de la fábrica ───────────────────────────────────────────────────────────────────
+// ── Screen 0, below: the factory floor ───────────────────────────────────────────────────────────────────────────
 const s0Low = roomScene("s0-low", {
   curtainGroup: "bass-s0",
   playerSpawn: at(32, 152),
@@ -188,7 +187,7 @@ const s0Low = roomScene("s0-low", {
   hotspots: [
     hot("s0-low", "stairs", { exit: "up", look: [otherwise(...climb("up"))], use: [otherwise(...climb("up"))] }),
     hot("s0-low", "small_door", { look: [otherwise(...say(4518))], use: [otherwise(...say(4162))] }),
-    // La prensa: su caja la fija el juego al ejecutarse; aquí, sobre la máquina del centro.
+    // The press: the game sets its box as it runs; here, over the machine in the middle.
     hot("s0-low", "press", {
       area: [141, 110, 166, 126],
       look: [otherwise(...say(4159, 4160))],
@@ -200,26 +199,26 @@ const s0Low = roomScene("s0-low", {
   ],
 });
 
-// ── Pantalla 1: la cornisa ───────────────────────────────────────────────────────────────────────────────────────
+// ── Screen 1: the ledge ──────────────────────────────────────────────────────────────────────────────────────────
 const s1 = roomScene("s1", {
   playerSpawn: at(72, 116),
   npcs: ledgeGuard(),
   hotspots: [
     hot("s1", "fire_notice2", { look: [otherwise(...say(4156, 4157, 4158))], use: [otherwise(...say(4156, 4157, 4158))] }),
-    // Se abre desde este lado: el (40, 112) de cruzarla queda ya detrás de la hoja (guion 4144).
+    // It opens from this side: the (40, 112) of going through it is already behind the leaf (script 4144).
     hot("s1", "r1_door", { exit: "left", approach: [72, 120, "west"], look: [otherwise(...say(4144))], use: [branch(cond.flag("door.open"), act.lockInput(true), act.walkTo(at(40, 112), { through: true }), ...goTo(S0_HIGH, [288, 88], [248, 88]), act.lockInput(false)), otherwise(...REOPEN_LEDGE_DOOR)] }),
     hot("s1", "ss_sign", { look: [otherwise(...say(4179, 4180))], use: [otherwise(...say(4181, 4182))] }),
   ],
 });
 
-// ── Pantalla 2: la nave del transportador ────────────────────────────────────────────────────────────────────────
+// ── Screen 2: the transporter bay ────────────────────────────────────────────────────────────────────────────────
 const s2 = roomScene("s2", {
   playerSpawn: at(40, 136),
   hotspots: [
     hot("s2", "robot_shell", {
       look: [otherwise(...say(4194))],
       use: [otherwise(act.animate("player", "get_ticket", { wait: true }), ...say(4517))],
-      // Lo que pide el juego desde el principio: la placa de Joey en un cuerpo nuevo.
+      // What the game asks for from the beginning: Joey's board in a new body.
       useItem: { [JOEY_BOARD]: [otherwise(act.lockInput(true), act.animate("player", "get_ticket", { wait: true }), act.removeItem(JOEY_BOARD), act.animate("robot_shell", "wake", { wait: true }), act.setFlag("joey.back"), act.lockInput(false), act.emit(OPENING_END))] },
     }),
     hot("s2", "dead_loader", {
@@ -234,7 +233,7 @@ const s2 = roomScene("s2", {
     hot("s2", "top_lift", { look: [otherwise(...say(4330))], use: [otherwise(...say(4330))] }),
     hot("s2", "hole", { look: [otherwise(...say(4428))], use: [otherwise(...say(4428))] }),
     hot("s2", "left_exit_rm2", { exit: "left", look: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))], use: [otherwise(...goTo(S0_LOW, [280, 144], [248, 152]))] }),
-    // La salida derecha lleva a la pantalla 4, fuera de la prueba: antes, lo primero es Joey.
+    // The exit on the right leads to screen 4, outside the trial: before that, Joey comes first.
     hot("s2", "right_exit_rm2", { exit: "right", look: [otherwise(...say(4401))], use: [otherwise(...say(4401))] }),
   ],
 });

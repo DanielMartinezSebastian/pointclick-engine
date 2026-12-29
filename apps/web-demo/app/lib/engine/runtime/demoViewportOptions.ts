@@ -32,19 +32,18 @@ const SCENE_STORAGE: SceneProgressStorage = {
   saveSceneId: saveCurrentSceneId,
 };
 
-// Transiciones de la demo por id (para el sonido declarativo `triggerSoundUrl`).
+// The demo's exits by id (for the declarative sound `triggerSoundUrl`).
 const DEMO_TRANSITIONS: Record<string, GameSceneTransition> = Object.fromEntries(
   Object.values(SCENES).flatMap((sc) => (sc.transitions ?? []).map((t) => [t.id, t] as const)),
 );
 
-/** En la demo, los items sin `sceneId` (partidas antiguas) cuentan como de personalRoom. */
+/** In the demo, items without `sceneId` (old saved games) count as being in personalRoom. */
 const filterDemoPlacedItems = (item: PlacedSceneItem, sceneId: string): boolean =>
   item.sceneId === sceneId || (item.sceneId === undefined && sceneId === "personalRoom");
 
 /**
- * La demo mantiene en el store su escena completa (SCENES) y no la proyeccion del registro del
- * core (`toRuntimeScene`), asi que proyecta ella los NPC a hotspots: `hotspot:interact` los
- * busca en `scene.hotspots` de la escena activa.
+ * The demo keeps its complete scene in the store (SCENES) and not what the core's registry gives (`toRuntimeScene`), so it turns the NPCs into
+ * hotspots itself: `hotspot:interact` looks for them in `scene.hotspots` of the active scene.
  */
 function resolveDemoScene(id: string): GameScene | null {
   const scene = SCENES[id];
@@ -53,16 +52,16 @@ function resolveDemoScene(id: string): GameScene | null {
   return { ...scene, hotspots: [...(scene.hotspots ?? []), ...scene.npcs.map(npcToHotspot)] };
 }
 
-/** Opciones propias de la demo para `useGameViewportController` (datos y callbacks de su juego). */
+/** The demo's own options for `useGameViewportController` (data and callbacks of its game). */
 export const DEMO_VIEWPORT_OPTIONS: GameViewportControllerOptions = {
   initialSceneId: DEFAULT_SCENE_ID,
   storage: SCENE_STORAGE,
-  // La demo mantiene en el store su escena completa (SCENES), no la proyeccion del registro del core.
+  // The demo keeps its complete scene in the store (SCENES), not what the core's registry gives.
   resolveScene: resolveDemoScene,
-  // Los diccionarios de la demo se registran en su getRandomPhrase.
+  // The demo's dictionaries are registered in its getRandomPhrase.
   getPhrase: (key) => getRandomPhrase(key),
   filterPlacedItems: filterDemoPlacedItems,
-  // Guardado automatico de la partida (ya hidratada al importar gamePersistence).
+  // Automatic saving of the game (already loaded on importing gamePersistence).
   startPersistence: startGamePersistence,
   audio: {
     port: webAudioAdapter,
@@ -75,9 +74,8 @@ export const DEMO_VIEWPORT_OPTIONS: GameViewportControllerOptions = {
 };
 
 /**
- * `dialog:trigger` (y por tanto `say`, `onEnter`, `blocked`...) resuelve el texto en las reglas
- * del runtime, no en los diccionarios i18n de la demo. Este adaptador muestra el bocadillo con
- * la frase del diccionario del idioma activo para la clave.
+ * `dialog:trigger` (and so `say`, `onEnter`, `blocked`...) finds the text in the rules of the runtime, not in the demo's i18n dictionaries. This
+ * adapter shows the bubble with the phrase of the active language's dictionary for the key.
  */
 const DEMO_DIALOG_ADAPTER: DialogUIAdapter = {
   show: (text, dialogKey, speaker) =>
@@ -85,15 +83,12 @@ const DEMO_DIALOG_ADAPTER: DialogUIAdapter = {
   hide: () => useDialogStore.getState().dismiss(),
 };
 
-/** Claves de dialogo de la demo (en cualquier idioma), para que `validateContent` las compruebe. */
+/** Text keys of the demo (in any language), so that `validateContent` checks them. */
 const DEMO_DIALOG_KEYS: ReadonlySet<string> = new Set(
   Object.values(demoDictionaries).flatMap((dictionary) => Object.keys(dictionary)),
 );
 
-/**
- * Configuracion de `createGameRuntime` de la demo (la comparten `/`, `/debug` y
- * `/example-bridge`): contenido, almacenamiento de la partida y puerto de dialogo.
- */
+/** `createGameRuntime` config of the demo (shared by `/`, `/debug` and `/example-bridge`): content, storage of the saved game and dialogue port. */
 export const DEMO_RUNTIME_CONFIG: GameRuntimeConfig = {
   scenes: Object.values(SCENES),
   items: Object.values(ITEMS),

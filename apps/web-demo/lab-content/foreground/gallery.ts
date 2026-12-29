@@ -14,7 +14,7 @@ const labels: Record<string, string> = {
 };
 export const REVIEW_SCENES: ReviewScene[] = [
   { id: "mine", label: "Mina", image: ORIGINAL, version: "Original v2", prepared: "mine" },
-  // La mina de la aventura (adv-mine) ya está arriba como «Mina», con sus capas de laboratorio.
+  // The mine of the adventure (adv-mine) is already above as "Mina", with its lab layers.
   ...adventureScenes.filter((source) => source.id !== "adv-mine").map((source) => ({
     id: source.id, label: labels[source.id] ?? source.id, image: source.background!,
     version: "Fondo de la aventura", source,
@@ -26,11 +26,11 @@ export const REVIEW_SCENES: ReviewScene[] = [
   { id: "hallway", label: "Pasillo", image: "/assets/lab/foreground/hallway/original-v1.png", version: "Original v1 · referencia visual" },
 ];
 export const reviewScene = (id: string | undefined) => REVIEW_SCENES.find((entry) => entry.id === id) ?? REVIEW_SCENES[0];
-/** Los fondos históricos siguen guardando sus borradores bajo el nombre de archivo habitual. */
+/** The historical backgrounds still keep their drafts under the usual file name. */
 export const editorBackground = (entry: ReviewScene) => entry.image.startsWith("/assets/adventure/background/") ? entry.image.split("/").at(-1)! : entry.image;
 export const maskEditorHref = (entry: ReviewScene) => `/lab/foreground/masks?scene=${encodeURIComponent(entry.id)}`;
 
-/** Aísla la geometría y escala existentes; no ejecuta la historia ni reproduce su ambientación. */
+/** It isolates the existing geometry and scale; it does not run the story or reproduce its setting. */
 export function buildReviewScene(entry: ReviewScene, settings: ForegroundSettings): GameSceneConfig {
   if (entry.prepared === "mine") return buildForegroundScene(settings);
   if (!entry.source) throw new Error("Este fondo solo tiene vista de referencia");

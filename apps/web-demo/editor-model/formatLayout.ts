@@ -1,6 +1,6 @@
 /**
- * JSON del archivo de colocación (21.03): lo que cabe en una línea de `width` caracteres va en una línea (puntos,
- * colores, cajas); lo demás, una clave por línea. Diffs cortos y legibles. Termina en salto de línea.
+ * JSON of the layout file: what fits in a line of `width` characters goes in one line (points, colours, boxes); the rest, one key per line. Short,
+ * readable diffs. It ends in a line break.
  */
 export function formatLayout(value: unknown, width = 110): string {
   return `${format(value, "", width)}\n`;

@@ -1,4 +1,4 @@
-// Las 866 órdenes del juego («abrir puerta», «dar flor a princesa»), con sus efectos en el mismo orden que el original.
+// The 866 orders of the game ("open door", "give flower to princess"), with their effects in the same order as the original.
 import rawScenes from "./scenes.json";
 import type { WalkBoxPoint as Point } from "@pointclick-engine/engine-core";
 import { converse, type TalkStage } from "./talk";
@@ -6,47 +6,47 @@ import { bits, isPerson, TABLES, TEXTS, VERB, type Command, type Facing, type Qu
 
 export interface Scene { final?: number; another?: boolean; panel?: number; last?: number; steps: { n: number; room?: number; from?: number; to?: number[]; special?: number; text?: string; song?: number }[]; talk?: string; talkTo?: number; changes: number[][]; joe: number[] }
 export const SCENES = rawScenes as unknown as Record<string, Scene>;
-/** Lo que se ve y se oye. La lógica no depende de cómo se haga: en un recorrido sin navegador puede no hacer nada. */
+/** What is seen and heard. The logic does not depend on how it is done: in a run without a browser it can do nothing. */
 export interface Stage extends TalkStage {
-  /** Joe comenta algo: una descripción o, con `own`, una de sus respuestas de siempre («No puedo moverlo»). */
+  /** Joe comments on something: a description or, with `own`, one of his usual answers ("I can't move it"). */
   comment(text: string, id: number, own: boolean): Promise<void>;
   walk(via: Point[], facing: Facing | null): Promise<void>;
   grab(how: "down" | "up" | "mid"): Promise<void>;
-  /** Empieza una escena. Después, por cada paso, se avisa antes (hay que estar en su sala) y después de que cambie las cosas. */
+  /** A scene starts. Then, for each step, it is told before (one has to be in its room) and after it changes things. */
   scene(name: string, scene: Scene): Promise<void>;
   beforeStep?(name: string, scene: Scene, index: number): Promise<void>;
   step?(name: string, scene: Scene, index: number): Promise<void>;
-  /** Un movimiento con código propio: la cámara, un fogonazo, un dibujo que crece. */
+  /** A movement with code of its own: the camera, a flash, a drawing that grows. */
   special?(n: number): Promise<void>;
-  /** Joe abre su diario. */
+  /** Joe opens his journal. */
   journal?(): void;
-  /** Termina: dónde ha quedado Joe, si se sabe. */
+  /** It ends: where Joe has been left, if known. */
   sceneOver?(): Point | null;
-  /** Ya se está en `room`: hay que enseñarla. Con `door`, Joe entra por ese objeto. */
+  /** They are already in `room`: it has to be shown. With `door`, Joe comes in by that object. */
   room(room: number, door?: number): Promise<void>;
   song(id: number): void;
   end(): void;
-  /** Un entero entre 0 y `max`, ambos incluidos. */
+  /** An integer between 0 and `max`, both included. */
   random(max: number): number;
 }
-/** Un objeto de la sala (positivo) o del inventario (negativo). */
+/** An object of the room (positive) or of the inventory (negative). */
 export type Subject = number;
 
-/** Desde que arranca hasta que se para, hay una animación de fondo en la sala: se guarda con la partida. */
+/** From when it starts until it stops, there is a background animation in the room: it is saved with the game. */
 const BAM = { START: [7, 9], STOP: [8, 10] };
 const PINNACLE = 7, TITLE = 95, LOBBY = { room: 73, door: 584 }, ITEM = { DRESS: 56, CLOTHES: 58 }, HOTEL_ITEMS = [54, 56, 58, 59, 60, 61], STATE = { HOTEL_REMOVED: 3, DRESSED: 19, ZOMBIES: 21, RECEPTIONIST: 35, HOTEL_ESCAPE: 93, INTRO: 117 };
-/** Joe va en ropa normal (0), en calzoncillos o de bailarina. */
+/** Joe is in his usual clothes (0), in his underwear or as a dancer. */
 const DRESS = { CLOTHES: 0, UNDERWEAR: 1, DRESS: 2 };
 const COMMANDS = new Map<string, Command[]>();
 for (const c of TABLES.commands) { const key = `${c.verb},${c.a},${c.b}`; COMMANDS.set(key, [...(COMMANDS.get(key) ?? []), c]); }
-/** Sobra en el original y deja a Joe encerrado tras la cascada; ScummVM también se la salta. */
+/** It is one too many in the original, and leaves Joe locked in behind the waterfall; ScummVM skips it too. */
 const SKIPPED = 649;
 const commandsFor = (verb: QueenVerb, a: Subject, b: Subject) => (COMMANDS.get(`${verb},${a},${b}`) ?? []).filter((c) => c.id !== SKIPPED);
 const describe = (id: number) => TEXTS.descriptions[id - 1]!, isScene = (s: string) => /.\.CUT$/i.test(s), isTalk = (s: string) => /.\.DOG$/i.test(s);
 
-/** Lo que pasa al pisar un suelo cerrado: una escena, o una frase de Joe si es un número. */
+/** What happens on treading a closed floor: a scene, or a phrase of Joe's if it is a number. */
 type Blocked = string | number | ((world: World) => { play: string; then?: () => void } | null) | undefined;
-/** Una escena distinta cada vez; la última se repite. */
+/** A different scene each time; the last one repeats. */
 const inTurn = (slot: number, ...plays: string[]): Blocked => (world) => {
   const now = world.state(slot), play = plays[now];
   return play ? { play, then: () => { if (now < plays.length - 1) world.setState(slot, now + 1); } } : null;
@@ -63,23 +63,23 @@ const CLOSED: Record<number, (area: number, step: number) => Blocked> = {
   103: (area) => (area === 3 ? inTurn(STATE.RECEPTIONIST, "C103B.CUT", "C103E.CUT") : undefined),
 };
 
-/** Si al pisar un suelo cerrado de esa sala pasa algo. */
+/** Whether anything happens on treading a closed floor of that room. */
 export const guarded = (room: number) => room in CLOSED;
 
 export type Game = ReturnType<typeof createGame>;
 export function createGame(world: World, stage: Stage) {
-  /** La salida que se está cruzando y la sala a la que lleva; una escena puede anularla. */
+  /** The exit being crossed and the room it leads to; a scene can cancel it. */
   let entry = 0, destination = 0;
   const say = (id: number) => stage.comment(describe(id), id, false), reply = (id: number) => stage.comment(TEXTS.joe[id - 1]!, id, true);
 
-  /** Entra en una sala: por el objeto `through` o, si no, en el sitio `at`. Joe ya tiene su sitio al enseñarla. */
+  /** Enters a room: by the object `through` or, if not, at the place `at`. Joe already has his place when it is shown. */
   const enter = async (room: number, through = 0, at: Point | null = null) => {
     world.leaveRoom(); world.setRoom(room);
     if (through) world.placeJoe(world.get(through, "x"), world.get(through, "y")); else if (at) world.placeJoe(at.x, at.y);
     await stage.room(room, through || undefined);
   };
 
-  /** Lo que algunas escenas hacen con código propio, si cambia la partida. */
+  /** What some scenes do with code of their own, if it changes the game. */
   const special = async (n: number) => {
     if (BAM.START.includes(n) || BAM.STOP.includes(n)) world.remember("bam", BAM.START.includes(n) ? 1 : 0);
     await stage.special?.(n);
@@ -97,7 +97,7 @@ export function createGame(world: World, stage: Stage) {
   };
 
   const play = async (name: string) => { for (let next: string | null = name.toUpperCase(); next;) next = await playOne(next); };
-  /** Una escena. Devuelve la que la sigue, si la hay. */
+  /** A scene. Returns the one that follows, if any. */
   const playOne = async (name: string): Promise<string | null> => {
     const scene = SCENES[name];
     if (!scene) throw Error(`no existe la escena ${name}`);
@@ -124,7 +124,7 @@ export function createGame(world: World, stage: Stage) {
     if (scene.final) destination = entry = 0;
     else if (entry > 0) { const to = world.get(entry, "room"); if (to !== world.room()) await enter(to, entry); if (destination === to) destination = 0; }
     else if (before !== world.room()) await enter(before, 0, start);
-    // Al llegar a la selva se queda sin lo que llevaba en el hotel.
+    // On reaching the jungle he loses what he was carrying in the hotel.
     if (world.room() === 1 && !world.state(STATE.HOTEL_REMOVED)) { for (const item of HOTEL_ITEMS) world.take(item); world.setState(STATE.HOTEL_REMOVED, 1); }
     return null;
   };
@@ -134,7 +134,7 @@ export function createGame(world: World, stage: Stage) {
     if (!bits.talks(world.get(person, "state"))) { await reply(24 + stage.random(2)); return null; }
     return converse(world, name, stage);
   };
-  /** Una descripción puede ser en realidad el nombre de una escena o de una conversación. */
+  /** A description may really be the name of a scene or a conversation. */
   const perform = async (id: number, person: number): Promise<"scene" | "talk" | null> => {
     const name = describe(id);
     if (isScene(name)) { await play(name); return "scene"; }
@@ -144,9 +144,9 @@ export function createGame(world: World, stage: Stage) {
     return "talk";
   };
 
-  /** Joe va a un punto. `false` si no llega: no hay camino, o algo se lo impide. */
+  /** Joe goes to a point. `false` if he does not get there: there is no way, or something stops him. */
   const go = async (target: Point, facing: Facing | null): Promise<boolean> => {
-    if (world.room() === PINNACLE) return true; // desde lo alto solo se elige adónde ir
+    if (world.room() === PINNACLE) return true; // from up high one only chooses where to go
     const way = world.walk(target);
     if (!way) { destination = 0; await reply(4); return false; }
     await stage.walk(way.via, way.closed ? null : facing);
@@ -159,7 +159,7 @@ export function createGame(world: World, stage: Stage) {
     return false;
   };
 
-  /** Las condiciones de una orden: lo que dirá Joe si se cumplen, `null` si no, y `false` si no y ya se ha dicho por qué. */
+  /** The conditions of an order: what Joe will say if they hold, `null` if they do not, and `false` if they do not and he has already said why. */
   const check = async (states: number[][], last: boolean, person: number): Promise<number | null | false> => {
     const failed = states.find(([slot, value]) => slot! > 0 && world.state(slot!) !== value);
     if (failed) {
@@ -173,7 +173,7 @@ export function createGame(world: World, stage: Stage) {
     return speech;
   };
 
-  /** Abre o cierra `n`. `false` si ya lo estaba. */
+  /** Opens or closes `n`. `false` if it already was. */
   const turn = (verb: QueenVerb, n: number): boolean => {
     const state = world.get(n, "state"), shut = verb === VERB.CLOSE, door = Math.abs(world.get(n, "entry"));
     if (bits.shut(state) === shut) return false;
@@ -181,7 +181,7 @@ export function createGame(world: World, stage: Stage) {
     if (door) world.set(n, "entry", shut ? -door : door);
     return true;
   };
-  /** La puerta se abre o se cierra también por el otro lado, si allí tiene la misma orden. */
+  /** The door also opens or closes from the other side, if it has the same order there. */
   const turnOther = (verb: QueenVerb, n: number) => {
     const command = TABLES.commands.find((c) => c.verb === verb && c.a === n && !c.b && (!c.states || c.states.some(([slot, value]) => slot! > 0 && world.state(slot!) === value)));
     if (!command) return;
@@ -224,7 +224,7 @@ export function createGame(world: World, stage: Stage) {
     return speech;
   };
 
-  /** Mirar algo. Unas cosas tienen varias descripciones: al azar, por turno o hasta agotarlas. */
+  /** Looking at something. Some things have several descriptions: at random, in turns or until they run out. */
   const look = async (n: Subject) => {
     if (n > 0 && !world.visible(n)) return;
     const first = n < 0 ? world.item(-n, "description") : world.get(n, "description"), i = TABLES.sayings.findIndex(([object]) => object === n);
@@ -239,7 +239,7 @@ export function createGame(world: World, stage: Stage) {
     if (id) await say(id);
   };
 
-  /** No hay orden para eso: Joe dice por qué no. */
+  /** There is no order for that: Joe says why not. */
   const refuse = async (verb: QueenVerb, a: Subject, b: Subject) => {
     const person = (n: Subject) => n > 0 && isPerson(world.get(n, "image"));
     if (verb === VERB.LOOK) await look(a);
@@ -261,7 +261,7 @@ export function createGame(world: World, stage: Stage) {
       if (!to.x && !to.y) { const [x0, y0, x1, y1] = TABLES.boxes[target - 1] as [number, number, number, number]; to = { x: Math.trunc((x0 + x1) / 2), y: Math.trunc((y0 + y1) / 2) }; }
       if (verb === VERB.WALK) { entry = world.get(target, "entry"); if (entry > 0) { destination = world.get(entry, "room"); to = world.walkOff(target) ?? to; } }
       if (!(await go(to, bits.facing(world.get(target, "state"))))) return;
-      if (verb === VERB.WALK && world.get(target, "entry") < 0) return; // una puerta cerrada
+      if (verb === VERB.WALK && world.get(target, "entry") < 0) return; // a closed door
     }
     const list = commandsFor(verb, a, b);
     if (!list.length) return refuse(verb, a, b);
@@ -277,18 +277,18 @@ export function createGame(world: World, stage: Stage) {
 
   return {
     enter, play,
-    /** Hace `verb` con `a` (y `b`), y cambia de sala si con eso cruza una salida. */
+    /** Does `verb` with `a` (and `b`), and changes room if that takes him through an exit. */
     async do(verb: QueenVerb, a: Subject, b: Subject = 0) {
       entry = destination = 0;
       await act(verb, a, b);
       if (destination) await enter(destination, Math.max(0, entry));
       entry = destination = 0;
     },
-    /** Anda a un punto del suelo, sin más. */
+    /** Walks to a point of the floor, and nothing else. */
     async walkTo(point: Point) { entry = destination = 0; await go(point, null); },
-    /** La presentación: el robo, los créditos y la llegada a Río. */
+    /** The introduction: the robbery, the credits and the arrival in Rio. */
     async intro() { await enter(TITLE); for (const name of ["CLOGO.CUT", "CDINT.CUT", "CRED.CUT"]) await play(name); },
-    /** Empieza como el juego tras la presentación: Joe en la recepción del hotel. */
+    /** It starts like the game after the introduction: Joe at the hotel's reception. */
     async start() { await enter(LOBBY.room, LOBBY.door); await play("C70D.CUT"); world.setState(STATE.INTRO, 1); },
   };
 }

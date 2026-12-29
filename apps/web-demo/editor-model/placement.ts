@@ -3,23 +3,23 @@ import { entityKey, entityPath, getIn, type DocPath, type EntityRef } from "./co
 import { sceneFromLayout, type EntityKind, type SceneDoc, type SceneLogic } from "./sceneDoc";
 
 /**
- * Cómo se arrastra cada cosa en la vista de juego (21.08):
- * - `point`: luces, partículas y dianas: conservan su profundidad (se mueven en el plano de la pantalla).
- * - `body`: NPCs y el inicio: sus pies van por el suelo.
- * - `item`: ítems: por el suelo; uno subido a algo conserva su profundidad.
- * - `floor-box`: salidas y muros: su base va por el suelo, a la misma altura.
- * - `box`: hotspots: como `point`, con su caja.
+ * How each thing is dragged in the game view:
+ * - `point`: lights, particles and targets: they keep their depth (they move on the plane of the screen).
+ * - `body`: NPCs and the start: their feet go along the floor.
+ * - `item`: items: along the floor; one on top of something keeps its depth.
+ * - `floor-box`: exits and walls: their base goes along the floor, at the same height.
+ * - `box`: hotspots: like `point`, with their box.
  */
 export type Anchor = "point" | "body" | "item" | "floor-box" | "box";
 
 export interface Placement {
   ref: EntityRef;
   key: string;
-  /** Ruta de la posición en el documento (la que cambia `move`). */
+  /** Path of the position in the document (the one `move` changes). */
   path: DocPath;
   position: GameVec3;
   anchor: Anchor;
-  /** Semiextensiones de la caja (hotspots, salidas, muros, dianas) o del volumen (partículas). */
+  /** Half extents of the box (hotspots, exits, walls, targets) or of the volume (particles). */
   halfSize?: GameVec3;
 }
 
@@ -32,7 +32,7 @@ const space = sceneSpace();
 const projection = space.kit.projection;
 const standing = (p: GameVec3) => Math.abs(p[1] - space.kit.BODY_Y) < 1e-3;
 
-/** Todo lo que tiene posición en el documento, en el orden de la jerarquía. */
+/** Everything that has a position in the document, in the order of the hierarchy. */
 export function placements(doc: SceneDoc): Placement[] {
   const out: Placement[] = [];
   const add = (kind: EntityKind, id: string, entity: { position?: GameVec3; worldPosition?: GameVec3; halfSize?: GameVec3; spread?: GameVec3 }) => {
@@ -42,7 +42,7 @@ export function placements(doc: SceneDoc): Placement[] {
     const position = entity[field];
     if (!position) return;
     const halfSize = entity.halfSize ?? (entity.spread && (entity.spread.map((v) => v / 2) as GameVec3));
-    // Un cuerpo que no pisa el suelo (el Programador, en lo alto) se mueve como un punto.
+    // A body that does not tread the floor (the Programmer, high up) moves like a point.
     const anchor = ANCHORS[kind] === "body" && !standing(position) ? "point" : ANCHORS[kind]!;
     out.push({ ref, key: entityKey(ref), path: [...base, field], position, anchor, ...(halfSize ? { halfSize } : {}) });
   };
@@ -61,21 +61,21 @@ export function placements(doc: SceneDoc): Placement[] {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const round = (v: GameVec3): GameVec3 => [r2(v[0]), r2(v[1]), r2(v[2])];
 
-/** Dónde se dibuja el tirador de cada cosa, en píxeles del fondo (los cuerpos, por los pies; las cajas del suelo, por su base). */
+/** Where the handle of each thing is drawn, in pixels of the background (bodies, by the feet; floor boxes, by their base). */
 export function handlePixel(p: Placement): GameVec2 {
   if (p.anchor === "body") return space.toPixels(p.position, "body").px;
   if (p.anchor === "floor-box" && p.halfSize) return projection.worldToPixel([p.position[0], p.position[1] - p.halfSize[1], p.position[2]]);
   return projection.worldToPixel(p.position);
 }
 
-/** La posición nueva al soltar el tirador en `pixel` (píxeles del fondo, cámara en reposo), redondeada a centésimas. */
+/** The new position on dropping the handle at `pixel` (pixels of the background, camera at rest), rounded to hundredths. */
 export function dragTo(p: Placement, pixel: GameVec2): GameVec3 {
   const [, y, z] = p.position;
   switch (p.anchor) {
     case "body":
       return round(space.toWorld({ px: pixel }, "body"));
     case "item":
-      // En el suelo, por el suelo; subido a algo (la linterna sobre las cajas), a su profundidad.
+      // On the floor, along the floor; on top of something (the flashlight on the crates), at its depth.
       return Math.abs(y - space.kit.ITEM_Y) < 1e-3 ? round(space.toWorld({ px: pixel }, "item")) : round(projection.pixelToWorld(pixel, z));
     case "floor-box": {
       const base = y - (p.halfSize?.[1] ?? 0);
@@ -87,16 +87,16 @@ export function dragTo(p: Placement, pixel: GameVec2): GameVec3 {
   }
 }
 
-/** Las ocho esquinas de una caja, en píxeles del fondo (para dibujarla). */
+/** The eight corners of a box, in pixels of the background (to draw it). */
 export function boxPixels([x, y, z]: GameVec3, [w, h, d]: GameVec3): GameVec2[] {
   return [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => projection.worldToPixel([x + a * w, y + b * h, z + c * d]))));
 }
 export const BOX_EDGES: readonly [number, number][] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 
-/** Un punto del suelo (x, z de la zona transitable) en píxeles del fondo. */
+/** A point of the floor (x, z of the walkable area) in pixels of the background. */
 export const floorPixel = ([x, z]: GameVec2): GameVec2 => projection.worldToPixel([x, space.kit.FEET_Y, z]);
 
-/** El documento sin lo oculto en la jerarquía (el ojo): lo que se ve en las vistas. El documento no cambia. */
+/** The document without what is hidden in the hierarchy (the eye): what is seen in the views. The document does not change. */
 export function withoutHidden(doc: SceneDoc, hidden: ReadonlySet<string>): SceneDoc {
   if (hidden.size === 0) return doc;
   const keep = (kind: EntityKind) => <T extends { id: string }>(list: T[] | undefined) => list?.filter((e) => !hidden.has(entityKey({ kind, id: e.id })));
@@ -121,8 +121,8 @@ export function withoutHidden(doc: SceneDoc, hidden: ReadonlySet<string>): Scene
 }
 
 /**
- * La escena que pinta la vista de juego: lo visible del documento con su lógica, y la cámara quieta en el
- * encuadre de autor (sin seguimiento), para que los marcadores casen con los píxeles del fondo.
+ * The scene the game view paints: whatever is visible of the document with its logic, and the camera still at the authoring frame (without
+ * following), so that the markers match the pixels of the background.
  */
 export function previewScene(doc: SceneDoc, logic: SceneLogic, hidden: ReadonlySet<string>): GameSceneConfig {
   const scene = sceneFromLayout(logic, JSON.parse(JSON.stringify(withoutHidden(doc, hidden))) as SceneDoc);
@@ -130,7 +130,7 @@ export function previewScene(doc: SceneDoc, logic: SceneLogic, hidden: ReadonlyS
   return scene;
 }
 
-/** Las flags de las condiciones de una escena: lo que se puede activar para ver sus estados (puerta abierta…). */
+/** The flags of the conditions of a scene: what can be switched on to see its states (open door…). */
 export function flagsOf(logic: SceneLogic): string[] {
   const found = new Set<string>();
   const walk = (value: unknown) => {
@@ -146,45 +146,45 @@ export function flagsOf(logic: SceneLogic): string[] {
   return [...found].sort();
 }
 
-/** La entidad tal como está en el documento. */
+/** The entity as it is in the document. */
 export const entityOf = (doc: SceneDoc, ref: EntityRef): unknown => {
   const path = entityPath(doc, ref);
   return path ? getIn(doc, path) : undefined;
 };
 
-/** Un polígono que se edita arrastrando sus vértices (21.11): dónde está en el documento y cómo pasar a píxeles. */
+/** A polygon that is edited by dragging its vertices: where it is in the document, and how to go to pixels. */
 export interface EditablePolygon {
   key: string;
   label: string;
   path: DocPath;
   points: GameVec2[];
-  /** `floor`: x, z del suelo (zona transitable); `frame`: normalizado al encuadre (máscaras). */
+  /** `floor`: x, z of the floor (walkable area); `frame`: normalised to the frame (masks). */
   space: "floor" | "frame";
   closed: boolean;
-  /** Rutas de capas vivas: van en coordenadas de la imagen del plano (`rect`) y no en las del encuadre. */
+  /** Routes of living layers: they are in coordinates of the image of the plane (`rect`), not of the frame. */
   rect?: [number, number, number, number];
   /**
-   * Cómo se escribe una lista de puntos nueva. Por defecto, los puntos en `path`. Una ruta viva escribe además sus
-   * anchos (`change` dice qué vértice se añadió o se quitó, para mantener un ancho por punto).
+   * How a new list of points is written. By default, the points at `path`. A living route also writes its widths (`change` says which vertex was
+   * added or removed, to keep one width per point).
    */
   encode?: (points: GameVec2[], change?: { insert?: number; remove?: number }) => { path: DocPath; value: unknown };
 }
 
-/** Escribir los puntos de un polígono (por su `encode` si lo tiene). */
+/** Writes the points of a polygon (through its `encode` if it has one). */
 export const encodePolygon = (polygon: EditablePolygon, points: GameVec2[], change?: { insert?: number; remove?: number }) =>
   polygon.encode ? polygon.encode(points, change) : { path: polygon.path, value: points };
 
 const W = 1920, H = 1080;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
-/** Un punto del polígono en píxeles del fondo. */
+/** A point of the polygon in pixels of the background. */
 export const polygonPixel = (polygon: Pick<EditablePolygon, "space" | "rect">, p: GameVec2): GameVec2 => {
   if (polygon.space === "floor") return floorPixel(p);
   const [rx, ry, rw, rh] = polygon.rect ?? [0, 0, 1, 1];
   return [(rx + p[0] * rw) * W, (ry + p[1] * rh) * H];
 };
 
-/** Un píxel del fondo como punto del polígono (en el suelo, o normalizado y dentro del encuadre). */
+/** A pixel of the background as a point of the polygon (on the floor, or normalised and inside the frame). */
 export function polygonPoint(polygon: Pick<EditablePolygon, "space" | "rect">, [px, py]: GameVec2): GameVec2 {
   if (polygon.space === "frame" && polygon.rect) {
     const [rx, ry, rw, rh] = polygon.rect;
@@ -195,7 +195,7 @@ export function polygonPoint(polygon: Pick<EditablePolygon, "space" | "rect">, [
   return [Math.round(projection.pixelToWorld([px, py], z)[0] * 100) / 100, Math.round(z * 100) / 100];
 }
 
-/** Los polígonos de lo seleccionado que se pueden editar en la vista de juego. */
+/** The polygons of the selection that can be edited in the game view. */
 export function editablePolygons(doc: SceneDoc, key: string | null): EditablePolygon[] {
   if (!key) return [];
   const at = key.indexOf(":");
@@ -209,7 +209,7 @@ export function editablePolygons(doc: SceneDoc, key: string | null): EditablePol
     const index = doc.planes?.findIndex((p) => p.id === id) ?? -1;
     const plane = index >= 0 ? doc.planes![index]! : undefined;
     if (plane?.mask) out.push({ key: "mask", label: "máscara", path: ["planes", index, "mask"], points: plane.mask, space: "frame", closed: true });
-    // Rutas de la capa viva (flujo y glifos): en coordenadas de la imagen; el ancho de cada punto acompaña.
+    // Routes of the living layer (flow and glyphs): in coordinates of the image; the width of each point goes with it.
     for (const which of ["flow", "glyphs"] as const) {
       const route = plane?.living?.[which]?.path;
       if (!plane || !route) continue;
@@ -239,7 +239,7 @@ export function editablePolygons(doc: SceneDoc, key: string | null): EditablePol
   return out;
 }
 
-/** Mover varias cosas el mismo desplazamiento en píxeles: cada una según su forma de moverse (`dragTo`). */
+/** Moving several things by the same offset in pixels: each one its own way (`dragTo`). */
 export function moveByPixels(list: readonly Placement[], delta: GameVec2): { placement: Placement; position: GameVec3 }[] {
   return list.map((placement) => {
     const [x, y] = handlePixel(placement);
@@ -247,12 +247,12 @@ export function moveByPixels(list: readonly Placement[], delta: GameVec2): { pla
   });
 }
 
-/** Un tirador de edición de lo seleccionado (21.10): dónde se dibuja y qué valor deja al soltarlo en un píxel. */
+/** An editing handle of the selection: where it is drawn, and which value it leaves on being dropped at a pixel. */
 export interface EditHandle {
   id: string;
   label: string;
   pixel: GameVec2;
-  /** Desde dónde se traza la línea guía (el dueño), si la tiene. */
+  /** Where the guide line comes from (the owner), if it has one. */
   from?: GameVec2;
   shape: "square" | "diamond" | "circle";
   apply(pixel: GameVec2): { path: DocPath; value: unknown };
@@ -260,7 +260,7 @@ export interface EditHandle {
 
 const min5 = (n: number) => Math.max(0.05, Math.round(Math.abs(n) * 100) / 100);
 
-/** Los tiradores de tamaño, radio, dirección, esquinas y acercamiento de la entidad `key`. */
+/** The handles for size, radius, direction, corners and approach of the entity `key`. */
 export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
   if (!key) return [];
   const at = key.indexOf(":");
@@ -268,12 +268,12 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
   const base = entityPath(doc, { kind, id });
   if (!base) return [];
   const entity = getIn(doc, base) as Record<string, unknown> | undefined;
-  // Lo que no está en este documento (la linterna está en los ajustes de la aventura) no tiene tiradores.
+  // Whatever is not in this document (the flashlight is in the settings of the adventure) has no handles.
   if (!entity || typeof entity !== "object" || Array.isArray(entity)) return [];
   const out: EditHandle[] = [];
   const P = (p: GameVec3) => projection.worldToPixel(p);
 
-  // Cajas: ancho (x), y alto (y) o profundidad (z) según vayan por el suelo; las del suelo crecen sin despegarse.
+  // Boxes: width (x), and height (y) or depth (z) depending on whether they go along the floor; those on the floor grow without leaving it.
   const box = ["hotspot", "transition", "wall", "interaction"].includes(kind) ? entity as { position: GameVec3; halfSize: GameVec3 } : undefined;
   if (box?.position && box.halfSize) {
     const [cx, cy, cz] = box.position, [hx, hy, hz] = box.halfSize;
@@ -300,7 +300,7 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
     }
   }
 
-  // Rectángulos del encuadre (planos con imagen sin máscara, capas): por las esquinas, la opuesta queda fija.
+  // Rectangles of the frame (planes with an image and no mask, layers): by the corners, with the opposite one fixed.
   const rect = (kind === "overlay" || (kind === "plane" && !entity.mask)) ? (entity.rect as [number, number, number, number] | undefined) ?? [0, 0, 1, 1] : undefined;
   if (rect) {
     const [x, y, w, h] = rect;
@@ -316,7 +316,7 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
     });
   }
 
-  // Luces: radio (a la derecha), dirección del foco y tamaño del área.
+  // Lights: radius (to the right), direction of the spotlight and size of the area.
   if (kind === "light") {
     const light = entity as { position: GameVec3; radius: number; kind: string; direction?: GameVec3; size?: [number, number] };
     const [lx, ly, lz] = light.position;
@@ -345,7 +345,7 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
     }
   }
 
-  // Escala de profundidad: la línea lejana y la cercana, arrastrables por el suelo (la altura, en el inspector).
+  // Scale by depth: the far line and the near one, draggable along the floor (the height, in the inspector).
   if (kind === "depth-scale") {
     for (const end of ["far", "near"] as const) {
       const point = entity[end] as { z: number; height: number } | undefined;
@@ -356,7 +356,7 @@ export function editHandles(doc: SceneDoc, key: string | null): EditHandle[] {
     }
   }
 
-  // Dónde se acerca David antes de actuar (hotspots y NPCs).
+  // Where David goes before acting (hotspots and NPCs).
   const approach = entity.approach as GameVec3 | undefined;
   if (approach && (kind === "hotspot" || kind === "npc")) {
     const owner = placements(doc).find((p) => p.key === key);

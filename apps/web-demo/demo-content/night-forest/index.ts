@@ -14,17 +14,17 @@ import {
 import { LANTERN_ITEM_ID, LANTERN_LIT, lanternLight } from "./held";
 import layers from "../../assets-src/generated/forest-layers.json";
 
-// Bosque nocturno con castillo (fase 24). Una escena con once planos de parallax sobre un fondo liso: el arte sale
-// de `assets-src/generated/forest-layers.mjs` (cada capa a 2560x1440, con su versión oscura y, donde brilla algo,
-// su emisiva); la luz, la niebla y el clima los pone el motor. Posiciones escritas en píxeles del fondo (1920x1080).
+// Night forest with a castle. A scene with eleven parallax planes over a plain background: the art comes from
+// `assets-src/generated/forest-layers.mjs` (each layer at 2560x1440, with its dark version and, where something shines, its emissive one); the engine
+// brings light, fog and weather. Positions are written in pixels of the background (1920x1080).
 
 const ASSETS = "/assets/demos/night-forest";
 const { floorZ, groundWalk, standAt, depthScaleRows, lightAt, boxOver, bgPolygon } = sceneAuthoring();
 
-/** Lienzo de las capas: 2560x1440 sobre el encuadre, con margen de parallax por todos lados. */
+/** Canvas of the layers: 2560x1440 over the frame, with room for the parallax on every side. */
 const FULL = layers.layers.sky.rect as [number, number, number, number];
 
-/** Rect de una capa a escala `k` del lienzo, con su pie (fila `v` de la imagen) en la fila `by` del encuadre. */
+/** Rect of a layer at scale `k` of the canvas, with its foot (row `v` of the image) on row `by` of the frame. */
 const rectAt = (k: number, v: number, by: number, cx = 0.5, u = 0.5): [number, number, number, number] => {
   const size = (4 / 3) * k;
   return [cx - size * u, by / 1080 - size * v, size, size];
@@ -40,12 +40,12 @@ const plane = (id: string, depth: number, extra: Partial<ScenePlane> = {}): Scen
 const dark = (id: string) => ({ dark: `${ASSETS}/${id}-dark.png` });
 const ground = (id: string) => ({ ...dark(id), depthMap: `${ASSETS}/${id}-depth.png` });
 
-/** El camino jugable: la banda del suelo de `main`. */
+/** The playable path: the strip of floor of `main`. */
 const PATH_TOP = 800;
 const PATH_BOTTOM = 985;
 
 type PropId = keyof typeof layers.props;
-/** Un objeto de la hoja como plano de la escena: pies en (x, y) del encuadre, a la escala `scale` de la hoja. */
+/** An object of the sheet as a plane of the scene: feet on (x, y) of the frame, at scale `scale` of the sheet. */
 const prop = (id: PropId, x: number, y: number, scale: number, extra: Partial<ScenePlane> = {}): ScenePlane => {
   const [w, h] = layers.props[id].size.map((n) => n * scale);
   const glows = id !== "grave" && id !== "sword-stones" && id !== "crate";
@@ -55,7 +55,7 @@ const prop = (id: PropId, x: number, y: number, scale: number, extra: Partial<Sc
     rect: [(x - w / 2) / 1920, (y - h) / 1080, w / 1920, h / 1080], depth: 0, baseZ: floorZ(y), ...extra,
   };
 };
-/** Altura en píxeles de un objeto ya escalado (para colgar una luz de su farol). */
+/** Height in pixels of an object once scaled (to hang a light from its lamp). */
 const propHeight = (id: PropId, scale: number) => layers.props[id].size[1] * scale;
 const LAMP = { x: 1440, y: 900, scale: 0.5 }, STAKE = { x: 520, y: 905, scale: 0.42 };
 
@@ -76,7 +76,7 @@ export const FOREST_PLANES: ScenePlane[] = [
   prop("grave", 1180, 860, 0.28),
   prop("sword-stones", 880, 835, 0.3),
   prop("crate", 1030, 930, 0.2),
-  // El farol de mano, sobre el cajón, hasta que se coge.
+  // The hand lantern, on the crate, until it is picked up.
   prop("hand-lantern", 1030, 858, 0.12, { when: cond.not(cond.hasItem(LANTERN_ITEM_ID)) }),
   plane("trunks-near", 0.25, { rect: rectAt(1.1, 1, 1110), baseZ: floorZ(1040), ...dark("trunks-near") }),
   plane("foreground", 0.6, { rect: FULL, receivesLight: false, focus: 2 }),
@@ -90,7 +90,7 @@ const FOREST_LIGHTS: SceneLight[] = [
   { id: "moon", kind: "point", position: lightAt(1380, 150, 520), color: MOON_COLOR, intensity: 0.5, radius: 60, groups: ["far", "mid"] },
   { id: "lamp-shrine", kind: "point", position: lightAt(LAMP.x, LAMP.y - propHeight("lamp-post", LAMP.scale) * 0.8, LAMP.y), color: "#ffb45a", intensity: 1.1, radius: 9, profile: "flame", halo: { strength: 0.3, radius: 1.2 } },
   { id: "lamp-stake", kind: "point", position: lightAt(STAKE.x + 40, STAKE.y - propHeight("stake-lantern", STAKE.scale) * 0.45, STAKE.y), color: "#ffb45a", intensity: 0.9, radius: 8, profile: "bulb", halo: { strength: 0.25, radius: 1 } },
-  // Las ventanas del castillo se encienden al verlo desde el claro.
+  // The windows of the castle light up on seeing it from the clearing.
   ...WINDOWS.map(([x, y], i): SceneLight => ({
     id: `castle-window-${i}`, kind: "point", position: lightAt(x, y, 520), color: "#ffb45a", intensity: 0.8, radius: 10,
     profile: "flame", groups: ["far"], when: cond.flag(CASTLE_SEEN),

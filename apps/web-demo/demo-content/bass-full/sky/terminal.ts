@@ -1,6 +1,6 @@
-// Estado del terminal de LINC (pantalla 101): las líneas que pinta su guion y las teclas que se pulsan.
+// State of LINC's terminal (screen 101): the lines its script paints and the keys that are pressed.
 export interface LincLine { pos: number; text: number }
-interface LincState { open: boolean; lines: LincLine[]; /** Ficha abierta: nombre, tamaño, autoría y nota. */ sheet: number[] | null; /** Créditos del final, al pie de la imagen. */ credits: number[]; /** Mirando por una rejilla: cualquier clic vuelve. */ back: (() => void) | null }
+interface LincState { open: boolean; lines: LincLine[]; /** Open card: name, size, authorship and note. */ sheet: number[] | null; /** Credits of the ending, at the foot of the image. */ credits: number[]; /** Looking through a grille: any click goes back. */ back: (() => void) | null }
 
 const DIGIT_TEXT = 321; // «0» a «9»
 let state: LincState = { open: false, lines: [], sheet: null, credits: [], back: null };
@@ -18,14 +18,14 @@ export const lincTerminal = {
   look(back: (() => void) | null) { update({ back }); },
   credit(text: number, line: number) { const credits = text ? [...state.credits] : []; if (text) credits[line] = text; update({ credits }); },
   clear() { update({ lines: [] }); },
-  /** fnLincTextModule: posición (línea, o x si pasa de 20), texto y número de tecla que lo elige. */
+  /** fnLincTextModule: position (line, or x if it is over 20), text and number of the key that picks it. */
   line(pos: number, text: number, button: number) {
     if (button & 0x8000 && button !== 65535) options = Array(10).fill(0);
     const key = button & 0x7fff; if (key < 10) options[key] = text;
     update({ lines: [...state.lines.filter((l) => l.pos !== pos), { pos, text }] });
   },
   setTyping(check: () => boolean) { typing = check; },
-  /** Tecla del 0 al 9: elige una opción o, si el guion espera un número, lo escribe. Devuelve si ha hecho algo. */
+  /** A key from 0 to 9: it picks an option or, if the script expects a number, types it. Returns whether it did anything. */
   press(key: number): boolean {
     if (typing()) {
       typed = [DIGIT_TEXT + key, ...typed].slice(0, 6);

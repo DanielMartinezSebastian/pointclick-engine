@@ -4,12 +4,12 @@ import type { ForegroundSettings } from "./mine";
 
 export const HEAP_ORIGINAL = "/assets/adventure/background/bg-heap.jpg";
 export const HEAP_CLEAN = "/assets/lab/foreground/heap/clean-v1.png";
-// En esta prueba se permite pasar tras las rocas delanteras; se conserva la pared lateral.
+// In this test it is possible to go behind the rocks in front; the side wall stays.
 export const HEAP_REVIEW_WALLS = [floorBlock(1700, 560, 1920, 830)];
 const SIZE = [1920, 1080] as const;
 const normalized = (points: GameVec2[]): GameVec2[] => points.map(([x, y]) => [x / SIZE[0], y / SIZE[1]]);
 
-/** Contornos del fondo servido, incluida la cara de textura ausente de la roca izquierda. */
+/** Outlines of the background as served, including the side of the rock on the left whose texture is missing. */
 export const HEAP_ROCKS = [
   { id: "heap-rocks-left", side: "left" as const, mask: normalized([
     [0, 814], [59, 796], [78, 796], [143, 818], [156, 837], [179, 863],
@@ -24,7 +24,7 @@ export const HEAP_ROCKS = [
   ]) },
 ];
 
-/** Cobertura para el antialias de la máscara nativa, manteniendo los límites del encuadre. */
+/** Coverage for the antialiasing of the native mask, within the limits of the frame. */
 function paddedMask(rock: typeof HEAP_ROCKS[number], pixels: number): GameVec2[] {
   return rock.mask.map(([x, y]) => [
     x === 0 || x === 1 ? x : Math.max(0, Math.min(1, x + (rock.side === "left" ? pixels : -pixels) / SIZE[0])),
@@ -43,7 +43,7 @@ export const HEAP_SPOTS: { id: string; label: string; position: GameVec3 }[] = [
 export function heapPlanes(settings: ForegroundSettings): ScenePlane[] {
   const depth = settings.follow ? Math.max(0.00001, settings.depth) : 0.00001;
   return [
-    // El suelo limpio cubre las rocas pintadas debajo; el resto conserva el fondo original.
+    // The clean floor covers the rocks painted underneath; the rest keeps the original background.
     ...HEAP_ROCKS.map((rock): ScenePlane => ({ id: `${rock.id}-floor`, image: HEAP_CLEAN, mask: paddedMask(rock, 8), depth: -0.00001 })),
     ...HEAP_ROCKS.filter((rock) => settings.rocks && settings[rock.side]).map((rock): ScenePlane => ({
       id: rock.id, image: HEAP_ORIGINAL, mask: paddedMask(rock, 2), depth,

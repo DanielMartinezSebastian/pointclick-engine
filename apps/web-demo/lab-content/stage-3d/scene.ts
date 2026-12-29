@@ -2,13 +2,13 @@ import { act, otherwise, type DialogDictionary, type GamePlayerConfig, type Game
 
 const box = (x0: number, z0: number, x1: number, z1: number): GameVec2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
-/** El suelo pintado queda 0,2 por encima de `ground.y`: así las mallas del decorado cuentan desde y = 0. */
+/** The painted floor is 0.2 above `ground.y`: that way the meshes of the set count from y = 0. */
 const FLOOR_Y = -0.2;
 export const DOCK = { x0: 2, x1: 9, z0: -5, z1: -0.5, height: 2.4 };
-/** La escalera sube hacia el fondo; la rampa, hacia la derecha. */
+/** The stairs climb towards the back; the ramp, to the right. */
 export const STAIRS = { x0: 4, x1: 6.4, z0: -0.5, z1: 2.7, steps: 8 };
 export const RAMP = { x0: -2.6, x1: 2, z0: -4.6, z1: -2.4 };
-/** Una pasarela del muelle al otro lado de la verja: se pasa por encima y por debajo. */
+/** A walkway from the dock to the other side of the gate: one can go over and under it. */
 export const BRIDGE = { x0: -8.4, x1: DOCK.x0, z0: -1.9, z1: -0.7 };
 export const GATE = { x: -4.2, z0: -5, z1: 5 };
 export const LEVER = [-3.4, 1.1, -4.6] as const;
@@ -31,7 +31,7 @@ export const VERBS: GameVerb[] = [
   { id: "look" },
 ];
 
-/** Se puede manejar a los dos; el que no, espera donde se le dejó. */
+/** Both can be played; the one who is not waits where they were left. */
 export const PLAYERS: GamePlayerConfig[] = [{ id: "walker" }, { id: "porter", position: [3, DOCK.height + 0.95, -4] }];
 
 export const TEXTS: Record<string, DialogDictionary> = {
@@ -67,7 +67,7 @@ export const TEXTS: Record<string, DialogDictionary> = {
   },
 };
 
-/** Un muelle de carga sin fondo pintado: todo lo que se ve son mallas (`StageSet`). */
+/** A loading dock without a painted background: everything that is seen is meshes (`StageSet`). */
 export const STAGE: GameSceneConfig = {
   id: "lab-stage-3d", label: "Muelle", background: "",
   playerSpawn: [0, 0.95, 3],

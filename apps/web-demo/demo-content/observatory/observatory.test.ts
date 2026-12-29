@@ -9,12 +9,12 @@ afterEach(() => {
   pt = null;
 });
 
-describe("el observatorio apagado", () => {
-  it("el contenido valida sin errores", () => {
+describe("the observatory in the dark", () => {
+  it("the content validates without errors", () => {
     expect(validateContent(OBSERVATORY_CONTENT).filter((i) => i.severity === "error")).toEqual([]);
   });
 
-  it("se resuelve de principio a fin", async () => {
+  it("can be solved from beginning to end", async () => {
     pt = createPlaythrough(OBSERVATORY_CONTENT);
     const p = pt;
     await p.settle();

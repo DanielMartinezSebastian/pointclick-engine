@@ -85,7 +85,7 @@ function LabViewport({ runtime, background, settings, quality, focus, direction,
       camera: settings.original ? undefined : { effects: { focus: { mode: "layers", ...from } } },
     } }));
     if (settings.original) return;
-    // Acción del core: misma interpolación que puede disparar un guion de la aventura.
+    // Action of the core: the same interpolation a script of the adventure can launch.
     const run = runtime.runScript([act.focus({
       background: focus.background, foreground: focus.foreground, sprites: focus.sprites, ms: focus.ms,
     })], { interrupt: true });
@@ -133,7 +133,7 @@ export default function LightingScene(props: LightingSceneProps) {
     const scenes = BACKGROUNDS.map(({ id }) => buildLabScene(id, DEFAULT_SETTINGS));
     const created = createGameRuntime({ scenes, playerLight, items: adventureItems });
     useSceneStore.getState().setScene(scenes[0].id, toRuntimeScene(scenes[0]));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- el viewport solo monta con el runtime creado
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the viewport only mounts with the runtime created
     setRuntime(created);
     return () => {
       created.dispose();

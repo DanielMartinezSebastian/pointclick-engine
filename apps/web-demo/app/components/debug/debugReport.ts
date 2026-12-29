@@ -1,7 +1,7 @@
-/** Una sala y el punto que pisa el protagonista, en píxeles del juego original. */
+/** A room and the point the main character treads, in pixels of the original game. */
 export interface DebugSpot { room: string; x: number; y: number }
 
-/** `18` o `18,150,136`; nada, si viene vacío. */
+/** `18` or `18,150,136`; nothing, if it comes empty. */
 export function parseDebug(value: string): { room: string; at?: [number, number] } | null {
   const [room, x, y] = value.split(",").map((part) => part.trim());
   if (!room) return null;

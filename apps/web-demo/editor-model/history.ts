@@ -1,23 +1,23 @@
 import { mergeCommands, type Command } from "./commands";
 import type { SceneDoc } from "./sceneDoc";
 
-/** Historial inmutable de un documento (21.02). Cada función devuelve uno nuevo. */
+/** Immutable history of a document. Each function returns a new one. */
 export interface History {
   doc: SceneDoc;
   past: Command[];
   future: Command[];
-  /** Clave del último paso mientras se puede fundir con el siguiente (un arrastre en curso). */
+  /** Key of the last step while it can merge with the next (a drag under way). */
   open?: string;
 }
 
-/** Más que suficiente: cada paso solo guarda el valor de una ruta. */
+/** More than enough: each step only keeps the value of a path. */
 export const HISTORY_LIMIT = 1000;
 
 export const createHistory = (doc: SceneDoc): History => ({ doc, past: [], future: [] });
 
 /**
- * Aplica y apunta un comando. Con `coalesce`, si el paso anterior tiene la misma clave y la misma ruta, se funde
- * con él: 30 movimientos de un arrastre son un paso. `seal` cierra el paso al soltar.
+ * Applies a command and writes it down. With `coalesce`, if the previous step has the same key and the same path, it merges with it: 30 movements of
+ * a drag are one step. `seal` closes the step on letting go.
  */
 export function push(history: History, command: Command, opts: { coalesce?: string } = {}): History {
   const doc = command.apply(history.doc);
@@ -29,7 +29,7 @@ export function push(history: History, command: Command, opts: { coalesce?: stri
   return { doc, past: [...history.past, command].slice(-HISTORY_LIMIT), future: [], open: opts.coalesce };
 }
 
-/** El siguiente `push` empieza un paso nuevo aunque lleve la misma clave. */
+/** The next `push` starts a new step even if it has the same key. */
 export const seal = (history: History): History => (history.open === undefined ? history : { ...history, open: undefined });
 
 export const canUndo = (history: History) => history.past.length > 0;

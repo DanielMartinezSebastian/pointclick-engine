@@ -8,7 +8,7 @@ import { TEMPLATES } from "../../editor-model/templates";
 import { Icon } from "./icons";
 import styles from "./editor.module.css";
 
-/** Nombre de cada grupo de la jerarquía, en el orden de `entities`. */
+/** Name of each group of the hierarchy, in the order of `entities`. */
 export const KIND_LABELS: Record<EntityKind, string> = {
   scene: "Escena", background: "Fondo", spawn: "Inicio", ground: "Suelo", wall: "Muros", plane: "Planos",
   interaction: "Dianas", transition: "Salidas", hotspot: "Hotspots", npc: "NPCs", item: "Ítems", overlay: "Capas",
@@ -16,31 +16,30 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   "depth-scale": "Escala", atmosphere: "Atmósfera", lighting: "Iluminación", "player-light": "Linterna",
   "character-surface": "Superficie de David",
 };
-/** Lo que se reordena arrastrando (las listas cuyo orden importa o se ve). */
+/** What is reordered by dragging (the lists whose order matters or shows). */
 const REORDERABLE = new Set<EntityKind>(["plane", "overlay", "light", "particles", "hotspot", "transition", "npc", "item", "shadow-wall"]);
-/** Lo que no se puede ocultar ni borrar: sin ello no hay escena que pintar. */
+/** What cannot be hidden or deleted: without it there is no scene to paint. */
 export const ALWAYS_VISIBLE = new Set<EntityKind>(["background", "spawn", "ground", "camera", "depth-scale", "lighting", "player-light", "character-surface"]);
 
 export interface OutlinerActions {
   onAdd: (templateId: string) => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  /** Llevar `ref` al sitio de `target` (mismo tipo): el orden de planos y capas es el de pintado. */
+  /** Taking `ref` to the place of `target` (the same type): the order of planes and layers is that of painting. */
   onReorder: (ref: EntityRef, target: EntityRef) => void;
-  /** Por qué no se puede borrar lo seleccionado (tiene lógica, es fijo…), o `null` si se puede. */
+  /** Why the selection cannot be deleted (it has logic, it is fixed…), or `null` if it can. */
   deleteBlocked: string | null;
   canDuplicate: boolean;
 }
 
 /**
- * La jerarquía (21.06, 21.15): las entidades por tipo, con búsqueda, ojo (ocultar en las vistas, sin tocar el
- * documento) y candado (no se selecciona ni arrastra en las vistas), como las capas de Photoshop o la jerarquía de
- * Unity. Cabecera con «Añadir», duplicar y borrar; clic derecho, menú contextual. Clic selecciona, Mayús+clic
- * añade; con el foco en la lista, ↑/↓ cambian la selección.
+ * The hierarchy: the entities by type, with a search, an eye (hide in the views, without touching the document) and a padlock (it cannot be selected
+ * or dragged in the views), like the layers of Photoshop or the hierarchy of Unity. A header with "Add", duplicate and delete; right click, a context
+ * menu. Click selects, Shift+click adds; with the focus on the list, ↑/↓ change the selection.
  */
 export function Outliner({ doc, globals = [], selection, hidden, locked, onSelect, onToggleHidden, onToggleLocked, actions }: {
   doc: SceneDoc;
-  /** Lo de toda la aventura (la linterna, la superficie de David): arriba, en su grupo. */
+  /** What belongs to the whole adventure (the flashlight, David's surface): at the top, in its group. */
   globals?: DocEntity[];
   selection: Selection;
   hidden: ReadonlySet<string>;

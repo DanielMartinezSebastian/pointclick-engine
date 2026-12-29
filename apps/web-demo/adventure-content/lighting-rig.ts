@@ -3,8 +3,8 @@ import { flashlightPlayerLight } from "./flashlight";
 import { ADVENTURE_SURFACE, type CharacterSurface } from "./lighting";
 
 /**
- * `contentLights`: las luces que tenía la escena en el código cuando se guardó el ajuste. Las que el código
- * añada después se incorporan solas; las que faltan de esa lista las borró el autor.
+ * `contentLights`: the lights the scene had in the code when the settings were stored. Those the code adds later come in by themselves; those missing
+ * from that list were deleted by the author.
  */
 export type LightingRig = { lighting: SceneLighting; depthScale?: SceneDepthScale; planes?: ScenePlane[];
   playerLight: PlayerLight; characterSurface: CharacterSurface; contentLights?: string[] };
@@ -14,16 +14,16 @@ export function initialRig(source: GameSceneConfig): LightingRig {
     contentLights: (source.lighting?.lights ?? []).map((light) => light.id) });
 }
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-/** Solo se edita si un plano hace sombra y su opacidad: forma, luces y suavidad son del contenido. */
+/** Only whether a plane casts a shadow, and its opacity, are edited: shape, lights and softness belong to the content. */
 function mergeShadow(authored: ScenePlane["castShadow"], edited: ScenePlane["castShadow"]): ScenePlane["castShadow"] {
   if (edited === undefined || edited === false || !authored) return edited ?? authored;
   const strength: { strength?: number } = typeof edited === "object" && edited.strength !== undefined ? { strength: edited.strength } : {};
   return authored === true ? (Object.keys(strength).length ? strength : true) : { ...authored, ...strength };
 }
 /**
- * Lo que el editor no toca sale siempre del contenido, para que un ajuste guardado no congele la escena:
- * las condiciones de la historia, los planos (salvo sombra sí/no y su opacidad), las paredes que reciben
- * sombra y las luces que el código haya añadido desde que se guardó (`contentLights`).
+ * Whatever the editor does not touch always comes from the content, so that stored settings do not freeze the scene: the conditions of the story, the
+ * planes (except shadow yes/no and its opacity), the walls that receive shadows, and the lights the code has added since they were stored
+ * (`contentLights`).
  */
 function withContent(rig: LightingRig, source: GameSceneConfig, base: LightingRig): LightingRig {
   const authored = <T extends { id: string; when?: unknown }>(list: T[] | undefined, id: string) => list?.find((entry) => entry.id === id);
@@ -51,7 +51,7 @@ export function parseRig(text: string, source: GameSceneConfig): LightingRig {
     || (lighting.lights ?? []).some((l) => !isObject(l))
     || (lighting.particles !== undefined && (!Array.isArray(lighting.particles) || lighting.particles.some((p) => !isObject(p))))
     || (lighting.shadowWalls !== undefined && !Array.isArray(lighting.shadowWalls))) throw new Error("Bloque lighting inválido");
-  // Mismo orden de claves que initialRig, para que exportar e importar sea estable; null explícito no cae al valor base.
+  // The same order of keys as initialRig, so that exporting and importing is stable; an explicit null does not fall back to the base value.
   const pick = <K extends keyof LightingRig>(key: K) => (key in parsed ? parsed[key] : base[key]);
   const raw = { lighting, depthScale: pick("depthScale"), planes: pick("planes"), playerLight: pick("playerLight"),
     characterSurface: pick("characterSurface"), contentLights: parsed.contentLights } as unknown as LightingRig;

@@ -31,13 +31,10 @@ const I18N_CONFIG = {
 };
 
 function Game() {
-  // El runtime se crea en un efecto (con su dispose en el cleanup) y el canvas
-  // solo se monta cuando ya existe: los efectos de los hijos corren antes que
-  // los del padre, y useSceneRuntimeController fija la escena inicial en uno de
-  // ellos. Montando el canvas despues, el `scene:changed` inicial llega al bus
-  // (musica inicial) y no hace falta esperar al runtime con polling.
-  // StrictMode (create -> dispose -> create) es seguro: cada ciclo del efecto
-  // crea su propio runtime y el estado final apunta al ultimo, que sigue vivo.
+  // The runtime is created in an effect (with its dispose in the clean-up) and the canvas is only mounted once it exists: the effects of the children
+  // run before those of the parent, and useSceneRuntimeController sets the first scene in one of them. Mounting the canvas afterwards, the first
+  // `scene:changed` reaches the bus (the first music) and there is no need to poll for the runtime. StrictMode (create -> dispose -> create) is safe:
+  // each cycle of the effect creates its own runtime, and the final state points to the last one, which is alive.
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
 
   useEffect(() => {

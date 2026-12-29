@@ -19,15 +19,15 @@ import type {
 } from "@pointclick-engine/engine-core";
 
 /**
- * Lo que no se coloca: condiciones, guiones y diálogos (21.01, ADR-0018). Siempre sale de la escena escrita
- * en código, como `withContent` en `adventure-content/lighting-rig.ts`; el documento no lo lleva.
+ * What is not placed: conditions, scripts and dialogues (ADR-0018). It always comes from the scene written in code, like `withContent` in
+ * `adventure-content/lighting-rig.ts`; the document does not carry it.
  */
 const LOGIC_KEYS = ["when", "visibleWhen", "verbs", "useItem", "useItemDefault", "blocked", "dialogueId"] as const;
 type LogicKey = (typeof LOGIC_KEYS)[number];
-/** Distributiva: en una unión (las salidas) cada variante conserva sus campos. */
+/** Distributive: in a union (the exits) each variant keeps its fields. */
 type Placed<T> = T extends unknown ? Omit<T, LogicKey> : never;
 
-/** Paredes y entradas de atmósfera no tienen id propio: en el documento llevan el de su posición en la escena. */
+/** Walls and atmosphere entries have no id of their own: in the document they carry that of their position in the scene. */
 export type DocWall = Placed<GameSceneWall> & { id: string };
 export type DocAtmosphere = Placed<SceneAtmosphere> & { id: string };
 
@@ -35,7 +35,7 @@ export interface DocLighting extends Omit<SceneLighting, "lights"> {
   lights?: Placed<SceneLight>[];
 }
 
-/** La parte colocable de una escena: lo que el editor cambia y lo que irá al JSON de colocación (21.03). */
+/** The part of a scene that can be placed: what the editor changes, and what will go to the layout JSON. */
 export interface SceneDoc {
   id: string;
   label: string;
@@ -47,7 +47,7 @@ export interface SceneDoc {
   transitions?: Placed<GameSceneTransition>[];
   hotspots?: Placed<GameSceneHotspot>[];
   npcs?: Placed<GameSceneNpc>[];
-  /** Los `initialItems` sin su condición. */
+  /** The `initialItems` without their condition. */
   items?: PlacedSceneItem[];
   overlays?: Placed<SceneOverlay>[];
   lighting?: DocLighting;
@@ -82,7 +82,7 @@ function withoutId<T extends { id: string }>(entity: T): Omit<T, "id"> {
 
 const maybe = <T, U>(value: T[] | undefined, map: (v: T, i: number) => U): U[] | undefined => value?.map(map);
 
-/** La parte colocable de `config`, sin lógica. Pura: no comparte objetos con `config`. */
+/** The part of `config` that can be placed, without logic. Pure: it shares no objects with `config`. */
 export function docFromScene(config: GameSceneConfig): SceneDoc {
   const lighting = config.lighting && { ...clone(config.lighting), lights: maybe(config.lighting.lights, placed) };
   if (lighting && !config.lighting!.lights) delete lighting.lights;
@@ -107,12 +107,12 @@ export function docFromScene(config: GameSceneConfig): SceneDoc {
   });
 }
 
-/** Campos de lógica de cada tipo de entidad. */
+/** Logic fields of each type of entity. */
 type LogicOf<T> = Partial<Pick<T, Extract<keyof T, LogicKey>>>;
 
 /**
- * La lógica de una escena (21.03, ADR-0018), por id de entidad: lo que se escribe en TS junto a su JSON de
- * colocación. Paredes y atmósfera, por posición (`wall-0`, `atmosphere-2`), como en el documento.
+ * The logic of a scene (ADR-0018), by entity id: what is written in TS next to its layout JSON. Walls and atmosphere, by position (`wall-0`,
+ * `atmosphere-2`), as in the document.
  */
 export interface SceneLogic {
   id: string;
@@ -130,7 +130,7 @@ export interface SceneLogic {
 }
 type LogicCollection = Exclude<keyof SceneLogic, "id" | "onEnter" | "music">;
 
-/** Las entidades con lógica, por id; las que no tienen ninguna no aparecen. */
+/** The entities with logic, by id; those without any do not appear. */
 function logicById<T extends object>(list: T[] | undefined, idOf: (e: T, i: number) => string): Record<string, Record<string, unknown>> | undefined {
   const out: Record<string, Record<string, unknown>> = {};
   list?.forEach((e, i) => {
@@ -141,7 +141,7 @@ function logicById<T extends object>(list: T[] | undefined, idOf: (e: T, i: numb
 }
 const byOwnId = (e: { id: string }) => e.id;
 
-/** La lógica de `config` (lo que `docFromScene` deja fuera). */
+/** The logic of `config` (what `docFromScene` leaves out). */
 export function logicFromScene(config: GameSceneConfig): SceneLogic {
   return dropUndefined({
     id: config.id,
@@ -159,14 +159,14 @@ export function logicFromScene(config: GameSceneConfig): SceneLogic {
   }) as SceneLogic;
 }
 
-/** Cada entidad del documento con su lógica. Lo que traiga el documento de lógica se descarta: solo vale `logic`. */
+/** Each entity of the document with its logic. Any logic the document brings is dropped: only `logic` counts. */
 function join<D extends { id: string }, S>(docs: D[], logic: Record<string, object> | undefined, keepId = true): S[] {
   return docs.map((d) => ({ ...placed(keepId ? d : withoutId(d)), ...logic?.[d.id] }) as unknown as S);
 }
 
 /**
- * La escena: lo colocable de `doc` y la lógica de `logic` (condiciones, guiones, diálogos, `onEnter`, música).
- * Una condición cambiada en el documento no llega a la escena.
+ * The scene: what `doc` places and the logic of `logic` (conditions, scripts, dialogues, `onEnter`, music). A condition changed in the document does
+ * not reach the scene.
  */
 export function sceneFromLayout(logic: SceneLogic, doc: SceneDoc): GameSceneConfig {
   if (logic.id !== doc.id) throw new Error(`La lógica de ${logic.id} no es la de ${doc.id}`);
@@ -195,10 +195,10 @@ export function sceneFromLayout(logic: SceneLogic, doc: SceneDoc): GameSceneConf
   });
 }
 
-/** Lo mismo con la lógica de una escena entera. `applyDoc(s, docFromScene(s))` es `s`. */
+/** The same with the logic of a whole scene. `applyDoc(s, docFromScene(s))` is `s`. */
 export const applyDoc = (config: GameSceneConfig, doc: SceneDoc): GameSceneConfig => sceneFromLayout(logicFromScene(config), doc);
 
-/** Un aviso de la unión de la lógica con el JSON de colocación. */
+/** A warning about joining the logic with the layout JSON. */
 export interface LayoutIssue {
   code: "layout-orphan-logic";
   sceneId: string;
@@ -211,7 +211,7 @@ const DOC_LISTS: Record<LogicCollection, (doc: SceneDoc) => { id: string }[] | u
   atmosphere: (d) => d.atmosphere,
 };
 
-/** Lógica escrita para una entidad que no está en el JSON (se perdería sin avisar: un id cambiado en el editor). */
+/** Logic written for an entity that is not in the JSON (it would be lost without a warning: an id changed in the editor). */
 export function validateLayout(logic: SceneLogic, doc: SceneDoc): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
   for (const collection of Object.keys(DOC_LISTS) as LogicCollection[]) {
@@ -223,34 +223,34 @@ export function validateLayout(logic: SceneLogic, doc: SceneDoc): LayoutIssue[] 
   return issues;
 }
 
-/** Quita las claves de primer nivel sin valor: un campo opcional ausente sigue ausente. */
+/** Removes the first-level keys without a value: a missing optional field is still missing. */
 function dropUndefined<T extends object>(value: T): T {
   for (const key of Object.keys(value)) if ((value as Record<string, unknown>)[key] === undefined) delete (value as Record<string, unknown>)[key];
   return value;
 }
 
-/** Tipo de cada elemento de la jerarquía. */
+/** Type of each element of the hierarchy. */
 export type EntityKind =
   | "scene" | "background" | "spawn" | "ground" | "wall" | "interaction" | "transition" | "hotspot" | "npc"
   | "item" | "overlay" | "light" | "particles" | "shadow-wall" | "camera" | "depth-scale" | "plane" | "atmosphere"
   | "lighting" | "player-light" | "character-surface";
 
-/** De toda la aventura, no de la escena (layout/game.json): la linterna y la superficie de David. */
+/** Of the whole adventure, not of the scene (layout/game.json): the flashlight and David's surface. */
 export const GLOBAL_KINDS: ReadonlySet<EntityKind> = new Set(["player-light", "character-surface"]);
 
-/** Un elemento de la jerarquía del editor. */
+/** An element of the editor's hierarchy. */
 export interface DocEntity {
   kind: EntityKind;
   id: string;
-  /** Para mostrar: la clave de i18n (`label`, `name`) si la tiene, si no el id. */
+  /** To show: the i18n key (`label`, `name`) if it has one; if not, the id. */
   name: string;
-  /** Id del padre: la escena, o el plano al que pertenece (`plane`). */
+  /** Id of the parent: the scene, or the plane it belongs to (`plane`). */
   parent: string | null;
-  /** Posición en mundo, si la tiene. */
+  /** World position, if it has one. */
   position?: GameVec3;
 }
 
-/** Lista plana del documento para la jerarquía, en orden estable. */
+/** A flat list of the document for the hierarchy, in a stable order. */
 export function entities(doc: SceneDoc): DocEntity[] {
   const root = doc.id;
   const out: DocEntity[] = [{ kind: "scene", id: root, name: doc.label, parent: null }];
@@ -284,7 +284,7 @@ const LOGIC_COLLECTION: Partial<Record<EntityKind, LogicCollection>> = {
   light: "lights", plane: "planes", atmosphere: "atmosphere",
 };
 
-/** La lógica escrita en `scenes.ts` para una entidad (condiciones, verbos, guiones), si tiene. */
+/** The logic written in `scenes.ts` for an entity (conditions, verbs, scripts), if it has any. */
 export function logicFor(logic: SceneLogic | undefined, kind: EntityKind, id: string): Record<string, unknown> | undefined {
   const collection = LOGIC_COLLECTION[kind];
   return collection ? (logic?.[collection] as Record<string, Record<string, unknown>> | undefined)?.[id] : undefined;

@@ -3,7 +3,7 @@ import type { SceneLight } from "@pointclick-engine/engine-core";
 export type Point = { x: number; y: number };
 export type RiverPoint = Point & { width: number };
 export const background = "/assets/adventure/background/bg-heap.jpg";
-// Vista aproximada de la captura del owner; origen arriba a la izquierda.
+// An approximate view of the owner's screenshot; origin at the top left.
 export const mask: Point[] = [
   { x: .09, y: .40 }, { x: .13, y: .23 }, { x: .17, y: .10 },
   { x: .22, y: .03 }, { x: .27, y: .07 }, { x: .38, y: .015 },
@@ -29,7 +29,7 @@ const length = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export function polylineLength(points: readonly Point[]): number {
   return points.slice(1).reduce((sum, p, i) => sum + length(points[i], p), 0);
 }
-/** Distancia limitada al cauce; omite segmentos repetidos sin producir NaN. */
+/** Distance limited to the channel; it skips repeated segments without producing NaN. */
 export function sampleRiver(points: readonly RiverPoint[], distance: number) {
   if (!points.length) throw new Error("El cauce necesita al menos un punto");
   let remaining = Math.min(polylineLength(points), Math.max(0, distance));
@@ -68,7 +68,7 @@ export function glyphPosition(index: number, timeMs: number, speed = .045, spaci
     glyph: Math.floor(random(index + 17) * glyphs.length),
     scale: .006 + p.y * .024, brightness: .65 + random(index + 51) * .35, lane };
 }
-/** Mundo local: una unidad normalizada equivale a diez unidades de luz. */
+/** Local world: one normalised unit is ten units of light. */
 export function emittedLights(timeMs: number, intensity = 1): SceneLight[] {
   return Array.from({ length: 7 }, (_, i) => {
     const p = glyphPosition(i, timeMs, .018, polylineLength(river) / 7);

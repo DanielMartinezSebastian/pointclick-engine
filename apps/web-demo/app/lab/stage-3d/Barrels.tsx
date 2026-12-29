@@ -4,7 +4,7 @@ import { CylinderCollider, RigidBody } from "@react-three/rapier";
 
 const SPOTS: [number, number, number][] = [[-1.6, 1, 0.6], [-0.7, 1, 0.2], [-1.2, 2.4, 0.4], [1.4, 1, 2.6]];
 
-/** Barriles con peso: solo con `rapierPhysics`, y por eso en su propio archivo, que se descarga al pedirlos. */
+/** Barrels with weight: only with `rapierPhysics`, and that is why they have a file of their own, downloaded when they are asked for. */
 export function Barrels() {
   return SPOTS.map((at, i) => (
     <RigidBody key={i} position={at} colliders={false} linearDamping={0.6} angularDamping={0.6}>

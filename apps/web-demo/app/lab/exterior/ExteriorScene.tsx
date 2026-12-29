@@ -25,7 +25,7 @@ function Viewport({ runtime, ...props }: Props & { runtime: GameRuntime }) {
   }, [props.source, props.draft, props.preview]);
   useEffect(() => {
     const state = useSceneStore.getState(), center = (props.source.ground.minX + props.source.ground.maxX) / 2;
-    // Recorre el seguimiento nativo con David: conserva el cálculo real de parallax del motor.
+    // It follows David with the native camera: it keeps the engine's real parallax.
     state.setPlayerWalkingState(null);
     useSceneStore.setState({ playerPosition: [center + props.camera * (props.source.camera?.follow?.x ?? 0), props.source.playerSpawn[1], props.source.playerSpawn[2]] });
   }, [props.camera, props.source]);
@@ -44,7 +44,7 @@ export default function ExteriorScene(props: Props) {
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
     queueMicrotask(() => { if (active) setRuntime(created); });
     return () => { active = false; created.dispose(); resetGameState(); };
-    // El runtime vive por escena; el viewport aplica los ajustes en caliente.
+    // There is one runtime per scene; the viewport applies the settings live.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.source]);
   return runtime ? <Viewport {...props} runtime={runtime} /> : null;

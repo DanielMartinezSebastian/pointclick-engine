@@ -1,12 +1,12 @@
 import { readGame, writeGame } from "../layoutStore";
 
-/** Ajustes de toda la aventura (linterna y superficie de David, 21.07): solo en `next dev`; en otro entorno, 404. */
+/** Settings of the whole adventure (flashlight and David's surface): only in `next dev`; elsewhere, 404. */
 export async function GET() {
   const result = await readGame();
   return Response.json(result.body, { status: result.status });
 }
 
-/** Cuerpo: `{ doc, baseHash? }`. 409 si el archivo cambió desde `baseHash`; 422 si no pasa la validación. */
+/** Body: `{ doc, baseHash? }`. 409 if the file changed since `baseHash`; 422 if it does not pass validation. */
 export async function PUT(request: Request) {
   let payload: unknown;
   try {

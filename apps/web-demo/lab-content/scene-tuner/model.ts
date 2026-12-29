@@ -5,11 +5,11 @@ import { initialRig, type LightingRig } from "../../adventure-content/lighting-r
 
 export type Pixel = [number, number];
 export type Draft = LightingRig;
-/** La cámara del motor (`sceneProjection`, 21.00a); los pies están en y = -2.3. */
+/** The engine's camera (`sceneProjection`); the feet are at y = -2.3. */
 const PROJECTION = sceneProjection(), FEET_Y = -2.3;
 export const COS = PROJECTION.cos, SIN = PROJECTION.sin;
 export const round = (n: number) => Math.round(n * 100) / 100;
-/** Proyección de la cámara del motor; offset en los ejes derecha/arriba de la vista. */
+/** Projection of the engine's camera; offset along the right/up axes of the view. */
 export const worldToPixel = (point: GameVec3, offset: Pixel = [0, 0]): Pixel => PROJECTION.worldToPixel(point, offset) as Pixel;
 export const pixelToWorld = (pixel: Pixel, z: number, offset: Pixel = [0, 0]): GameVec3 => PROJECTION.pixelToWorld(pixel, z, offset);
 export const floorRow = (z: number) => PROJECTION.floorRow(z, FEET_Y);
@@ -19,7 +19,7 @@ export const pixelsToHeight = PROJECTION.pixelsToHeight;
 export function initialDraft(source: GameSceneConfig): Draft {
   return initialRig(source);
 }
-/** Conserva geometría y contenido visual; quita guiones y acciones del laboratorio. */
+/** Keeps geometry and visual content; removes scripts and actions in the lab. */
 export function buildScene(source: GameSceneConfig, draft: Draft): GameSceneConfig {
   const scene = structuredClone(source);
   return { ...scene, lighting: structuredClone(draft.lighting), depthScale: structuredClone(draft.depthScale), planes: structuredClone(draft.planes), onEnter: undefined, transitions: [], hotspots: [], interactions: [], music: undefined,
@@ -49,7 +49,7 @@ export function exportTypeScript(lighting: SceneLighting): string {
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const color = (s: unknown) => typeof s === "string" && /^#([\da-f]{3}|[\da-f]{6})$/i.test(s);
 const vector = (v: unknown, length: number): v is number[] => Array.isArray(v) && v.length === length && v.every(finite);
-/** Solo interpreta datos JSON; nunca evalúa TypeScript ni expresiones importadas. */
+/** It only interprets JSON data; it never evaluates TypeScript or imported expressions. */
 export function parseLighting(text: string): SceneLighting {
   let parsed: unknown; try { parsed = JSON.parse(text); } catch { throw new Error("El texto no es JSON válido"); }
   if (!parsed || typeof parsed !== "object") throw new Error("Falta el bloque lighting");
@@ -75,12 +75,12 @@ export function parseLighting(text: string): SceneLighting {
   }
   return structuredClone(data);
 }
-/** Por qué se pinta o no cada luz: `drawn` son los ids que el renderer pintó en el último frame. */
+/** Why each light is painted or not: `drawn` are the ids the renderer painted on the last frame. */
 export type LightState = "drawn" | "story" | "budget";
 export function lightStates(lights: SceneLight[], drawn: readonly string[], isOn: (light: SceneLight) => boolean): Record<string, LightState> {
   return Object.fromEntries(lights.map((l) => [l.id, drawn.includes(l.id) ? "drawn" : isOn(l) ? "budget" : "story"]));
 }
-/** Mueve la luz `id` un puesto hacia el principio (-1) o el final (+1): las primeras tienen prioridad. */
+/** Moves the light `id` one place towards the beginning (-1) or the end (+1): the first ones have priority. */
 export function moveInList<T extends { id: string }>(list: T[], id: string, step: -1 | 1): T[] {
   const from = list.findIndex((entry) => entry.id === id), to = from + step;
   if (from < 0 || to < 0 || to >= list.length) return list;

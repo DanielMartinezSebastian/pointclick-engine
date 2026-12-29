@@ -6,7 +6,7 @@ const description = "La aventura gráfica de 1994 (freeware, © Revolution Softw
 const image = { url: "/assets/demos/bass/og.jpg", width: 1200, height: 630, alt: "Foster y Joey en la pasarela de la fábrica, junto al título Beneath a Steel Sky" };
 
 export const metadata: Metadata = {
-  // Las redes piden la imagen con la dirección completa. Vercel da la de producción al compilar.
+  // Social networks ask for the image with its full address. Vercel gives the production one at build time.
   metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://pointclick-engine-web-demo.vercel.app"),
   title,
   description,

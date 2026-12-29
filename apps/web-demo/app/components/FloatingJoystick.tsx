@@ -12,9 +12,8 @@ const BASE_PX = FLOATING_JOYSTICK.radiusPx * 2 + 24;
 const KNOB_PX = 48;
 
 /**
- * Joystick que aparece bajo el dedo con una pulsacion larga sobre el juego (ver
- * `floatingJoystick.ts`). Solo escucha toques que empiezan sobre el lienzo: el inventario, sus
- * arrastres y el joystick fijo no pasan por aqui. Escribe en el mismo store que el fijo.
+ * Joystick that shows up under the finger with a long press on the game (see `floatingJoystick.ts`). It only listens to touches that start on the
+ * canvas: the inventory, its drags and the fixed joystick do not come through here. It writes to the same store as the fixed one.
  */
 export default function FloatingJoystick() {
   const [shown, setShown] = useState<Shown | null>(null);
@@ -42,18 +41,18 @@ export default function FloatingJoystick() {
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== "touch" || !(e.target instanceof HTMLCanvasElement)) return;
-      // Un segundo dedo (o el joystick fijo en uso) no abre otro.
+      // A second finger (or the fixed joystick in use) does not open another.
       if (gesture.current || useMobileInputStore.getState().active) return;
       const g = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: null as ReturnType<typeof setTimeout> | null, active: false };
       g.timer = setTimeout(() => {
         g.timer = null;
         g.active = true;
-        // La pulsacion pudo abrir el menu de verbos de un hotspot: se cierra (Escape).
+        // The press may have opened the verb menu of a hotspot: it is closed (Escape).
         const focused = document.activeElement;
         if (focused instanceof HTMLElement && focused.closest('[role="menu"]')) {
           focused.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         }
-        // Para la caminata que hubiera empezado el toque: desde ya manda el joystick.
+        // Stops the walk the touch may have started: the joystick rules from now on.
         useMobileInputStore.getState().setAxes(0, 0);
         setShown({ x: g.x, y: g.y, knob: [0, 0] });
       }, FLOATING_JOYSTICK.holdMs);
@@ -66,7 +65,7 @@ export default function FloatingJoystick() {
       const dx = e.clientX - g.x;
       const dy = e.clientY - g.y;
       if (!g.active) {
-        // Se mueve antes de tiempo: es un arrastre normal, no un joystick.
+        // It moves too soon: it is a normal drag, not a joystick.
         if (exceedsSlop(dx, dy)) clear();
         return;
       }
@@ -80,12 +79,12 @@ export default function FloatingJoystick() {
     const onUp = (e: PointerEvent) => {
       const g = gesture.current;
       if (!g || e.pointerId !== g.id) return;
-      // Con el joystick activo, soltar no es un toque: no llega al juego (ni hotspot ni suelo).
+      // With the joystick active, letting go is not a tap: it does not reach the game (neither hotspot nor floor).
       if (g.active) e.stopPropagation();
       finish();
     };
 
-    // El clic que sigue a una pulsacion larga tampoco debe llegar al juego.
+    // The click that follows a long press must not reach the game either.
     let swallowClick = false;
     const onUpCapture = (e: PointerEvent) => {
       if (gesture.current?.active && e.pointerId === gesture.current.id) swallowClick = true;
@@ -97,7 +96,7 @@ export default function FloatingJoystick() {
       e.stopPropagation();
       e.preventDefault();
     };
-    // Sin el menu contextual del navegador al mantener pulsado sobre el juego.
+    // Without the browser's context menu on holding the finger down on the game.
     const onContextMenu = (e: Event) => {
       if (e.target instanceof HTMLCanvasElement && (gesture.current || swallowClick)) e.preventDefault();
     };
@@ -120,7 +119,7 @@ export default function FloatingJoystick() {
   }, []);
 
   if (!shown) return null;
-  // En un portal: el contenedor del joystick fijo tiene estilos de tamaño y posicion para sus hijos.
+  // In a portal: the container of the fixed joystick has size and position styles for its children.
   return createPortal(
     <div
       data-testid="floating-joystick"

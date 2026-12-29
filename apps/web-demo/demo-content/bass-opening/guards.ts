@@ -1,4 +1,4 @@
-// Guiones 39, 4107–4109, 4112–4113: subida inicial, conversación, vigilancia y huida.
+// Scripts 39, 4107–4109, 4112–4113: first climb, conversation, watch and escape.
 import { act, cond, sceneAuthoring, type Action, type GameSceneNpc } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import rooms from "./rooms.json";
@@ -46,9 +46,9 @@ export const OPENING_ARRIVAL: Action[] = [
   line("player", 4398), line("player", 4401), act.lockInput(false),
 ];
 
-/** Aviso a la puerta de incendios: cruje cinco ciclos después (guiones 4116 y 4143). */
+/** A notice to the fire door: it creaks five cycles later (scripts 4116 and 4143). */
 const DOOR_DELAY = 400;
-/** Junto a la puerta de la cornisa, Foster tira de ella y la hoja se mueve con un poco de retraso. */
+/** Next to the door of the ledge, Foster pulls it, and the leaf moves with a slight delay. */
 const pullDoor = (gesture: "shut" | "reopen", door: string, name: "close" | "open", open: boolean): Action[] => [
   act.animate("foster_escape", gesture), act.wait(DOOR_DELAY), animation(door, name), act.setFlag("door.open", open),
 ];
@@ -58,9 +58,9 @@ export const REOPEN_LEDGE_DOOR: Action[] = [
 ];
 
 /**
- * Guiones 4113 (Foster), 4108 (vigilante de abajo) y 4112 (el que sube): la puerta abierta provoca la persecución.
- * Foster sale, cierra tras de sí y se descuelga por la cornisa; mientras lo buscan no se le ve. El vigilante abre de
- * una patada, sale, se asoma, vuelve a entrar por la puerta y la cierra; entonces Foster trepa.
+ * Scripts 4113 (Foster), 4108 (the guard downstairs) and 4112 (the one who comes up): the open door sets off the chase. Foster goes out, closes
+ * behind and hangs from the ledge; while they are being looked for, they cannot be seen. The guard kicks the door open, comes out, leans over, goes
+ * back in through the door and closes it; then Foster climbs up.
  */
 export const GUARD_ESCAPE: Action[] = [
   act.lockInput(true), animation("player", "get_bar_out"), animation("player", "use_bar"), act.playSfx("/assets/demos/bass-opening/sfx/section-1-3.wav"), animation("door", "open"), act.setFlag("door.open"),
@@ -68,18 +68,18 @@ export const GUARD_ESCAPE: Action[] = [
   act.walkTo(at(288, 96), { through: true }), act.setFlag("opening.staged"), move("watchman", 64, 184), act.setFlag("opening.guardGone"),
   act.changeScene(S1, at(112, 112)), animation("foster_escape", "lean"), act.wait(DOOR_DELAY),
   ...pullDoor("shut", "r1_door", "close", false), act.wait(1200), act.setFlag("opening.chase"),
-  // Corte a la pasarela: la puerta está cerrada y el vigilante la abre de una patada.
+  // Cut to the walkway: the door is closed, and the guard kicks it open.
   act.changeScene(S0_HIGH, at(264, 96)), move("pursuer", 248, 96), animation("pursuer", "kick"),
   act.animate("door", "open"), animation("pursuer", "kick2"), act.setFlag("door.open"), move("pursuer", 288, 96),
   act.changeScene(S1, at(112, 112)), act.wait(1200), move("pursuer", 112, 112), animation("pursuer", "lean_out"),
   line("pursuer", 4278), line("pursuer", 4279), animation("pursuer", "lean_back"),
-  // El guion 4112 avisa a la vez a la puerta y a Foster, que va colgado de la hoja: se mueven juntos.
+  // Script 4112 tells the door and Foster, who hangs from the leaf, at once: they move together.
   move("pursuer", 40, 112), act.setFlag("opening.chase", false), act.animate("r1_door", "close"),
   animation("foster_escape", "hanging"), act.setFlag("door.open", false), act.placePlayer(at(88, 120)), act.face("south"), act.setFlag("opening.staged", false),
   line("player", 4178), act.setFlag("opening.escaped"), act.lockInput(false),
 ];
 
-/** Bajar mientras el vigilante sigue debajo activa el disparo y la caída del guion original. */
+/** Going down while the guard is still below sets off the shot and the fall of the original script. */
 export const GUARDED_STAIRS: Action[] = [
   act.lockInput(true), act.setFlag(STAIRS_SHOT), act.setFlag("opening.stairs"), animation("stairs-animation", "down_start"),
   act.setFlag("opening.stairs", false), act.setFlag("opening.staged"), act.setFlag("opening.shot"),

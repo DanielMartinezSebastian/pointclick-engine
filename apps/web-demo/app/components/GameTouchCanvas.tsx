@@ -38,21 +38,19 @@ import {
   useEditorModeStore,
 } from "../store/editorModeStore";
 
-// Carga el joystick solo en cliente (ssr: false); la detección de dispositivo
-// táctil se realiza dentro del propio componente con window garantizado.
+// Loads the joystick only on the client (ssr: false); the component itself finds out whether the device is touch, with window guaranteed.
 const Joystick = dynamic(() => import("./Joystick"), { ssr: false });
 
 type GameTouchCanvasProps = {
-  /** Runtime ya creado (page.tsx lo crea antes de montar el canvas). */
+  /** A runtime already created (page.tsx creates it before mounting the canvas). */
   runtime?: GameRuntime | null;
   debug?: boolean;
   onRuntimeEvent?: (event: RuntimeEvent) => void;
 };
 
 /**
- * Juego de la demo: el motor (`useGameViewportController` + `GameViewportView`, en el
- * renderer) más lo propio de la demo: puertas, debug/editor, joystick, mochila,
- * pantalla de carga y sonidos de UI.
+ * The demo's game: the engine (`useGameViewportController` + `GameViewportView`, in the renderer) plus what belongs to the demo: doors, debug/editor,
+ * joystick, backpack, loading screen and UI sounds.
  */
 export default function GameTouchCanvas({
   runtime,
@@ -65,8 +63,7 @@ export default function GameTouchCanvas({
   const { isDebug } = useDebugModeEffects();
   const runtimeDebug = typeof debugOverride === "boolean" ? debugOverride : isDebug;
 
-  // Expone el sceneStore en window para tests E2E / debug externo.
-  // Solo activo cuando debug mode está habilitado (nunca en producción).
+  // Exposes the sceneStore on window for E2E tests / debugging from outside. Only with debug mode enabled (never in production).
   useEffect(() => {
     if (!runtimeDebug) return;
     (window as unknown as Record<string, unknown>).__sceneStore = useSceneStore;
@@ -77,15 +74,14 @@ export default function GameTouchCanvas({
 
   const debugPanel = useDebugPanelController();
 
-  // Las puertas (demo) observan los eventos del runtime antes que el callback del host:
-  // un `consume` sobre la diana de una puerta la abre.
+  // The doors (demo) see the runtime events before the host's callback: a `consume` on the target of a door opens it.
   const doorSceneId = useSceneStore((s) => s.sceneId);
   const handleHostRuntimeEvent = useDoorEventBridge({
     scene: SCENES[doorSceneId],
     passthrough: onRuntimeEvent,
   });
 
-  // Estado de escena, inventario, transiciones, audio y cadena de eventos (renderer).
+  // State of scene, inventory, exits, audio and chain of events (renderer).
   const controller = useGameViewportController({
     ...DEMO_VIEWPORT_OPTIONS,
     runtime,
@@ -95,14 +91,13 @@ export default function GameTouchCanvas({
   const { sceneId, playerPosition, scenePlayerSpawn, updateInteraction } = controller;
   const { sceneOptions, setScene } = useDemoSceneDebug(controller.storeSetScene);
 
-  // Las puertas son datos de la demo (no están en GameScene del core).
+  // The doors are data of the demo (they are not in the core's GameScene).
   const currentScene = SCENES[sceneId];
   const getEffectiveClickGoal = useDoorClickGoal(currentScene);
   const handleSpeechLetterSound = useDemoUiSounds();
 
-  // Soltar un ítem sobre OTRO slot ocupado los combina (`inventory:combine`). Con un slot vacío,
-  // el mismo ítem o la escena, la suelta sigue su camino de siempre. El arrastre no quita nada
-  // del inventario: si la combinación falla no se pierde ningún ítem.
+  // Dropping an item on ANOTHER taken slot combines them (`inventory:combine`). On an empty slot, the same item or the scene, the drop goes its usual
+  // way. Dragging takes nothing out of the inventory: if the combination fails no item is lost.
   const { draggedStack, inventorySlots, clearDrag, showSpeechBubble } = controller;
   const handleDropOnSlot = useCallback(
     (slotIndex: number): boolean => {
@@ -119,7 +114,7 @@ export default function GameTouchCanvas({
     },
     [clearDrag, draggedStack, inventorySlots, runtime],
   );
-  // Combinación imposible: la demo lo explica con una frase (los ítems siguen donde estaban).
+  // An impossible combination: the demo explains it with a phrase (the items stay where they were).
   useEffect(() => {
     const target = runtime ?? getGameRuntime();
     if (!target) return;
@@ -231,7 +226,7 @@ export default function GameTouchCanvas({
       overlay={overlay}
       physics={rapierPhysics}
     >
-      {/* Bola de pruebas de colisión, con un asset de la demo. */}
+      {/* A ball to test collisions, with an asset of the demo. */}
       <SceneCollisionSphere textureUrl="/globe.svg" />
       <SceneDoors doors={currentScene?.doors ?? []} />
     </GameViewportView>

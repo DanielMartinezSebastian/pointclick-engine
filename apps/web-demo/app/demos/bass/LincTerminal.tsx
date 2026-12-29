@@ -7,7 +7,7 @@ import { offerHelp } from "../bass-ref/helpTips";
 import { loadBassFont, renderBassText, type BassFont } from "../bass-ref/bassText";
 import own from "./linc.module.css";
 
-// Cajas de ratón de la pantalla 101 (x, y, ancho, alto en píxeles del juego) y su tecla.
+// Mouse boxes of screen 101 (x, y, width, height in pixels of the game) and their key.
 const KEYS: [number, number, number, number, number][] = [[291, 83, 18, 20, 0], [240, 83, 18, 20, 1], [257, 83, 18, 20, 2], [274, 83, 18, 20, 3], [240, 63, 18, 20, 4], [257, 63, 18, 20, 5], [274, 63, 18, 20, 6], [239, 43, 18, 20, 7], [257, 43, 18, 20, 8], [274, 43, 18, 20, 9]];
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
@@ -29,7 +29,7 @@ function Credit({ font, text }: { font: BassFont; text: string }) {
   return <img alt={text} src={useMemo(() => block.toDataURL(), [block])} style={{ width: pct(block.width, 320) }} />;
 }
 
-/** Terminal de LINC: cubre el juego mientras su guion está abierto. Se maneja con el ratón o con el teclado numérico. */
+/** LINC terminal: it covers the game while its script is open. It is handled with the mouse or the numeric keypad. */
 export default function LincTerminal({ texts }: { texts: (id: number) => string }) {
   const state = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
   const t = useStrings();

@@ -1,4 +1,4 @@
-// TOP_LIFT_ACTION 4166 y JOBS_ALARMED 4257. Guiones de NPC en su propia cola.
+// TOP_LIFT_ACTION 4166 and JOBS_ALARMED 4257. NPC scripts in a queue of their own.
 import { act, branch, cond, getWorldState, otherwise, type Action, type GameRuntime, type NpcFacing, type ScriptRun } from "@pointclick-engine/engine-core";
 import { S2 } from "../bass-opening";
 import { ALARM_ACTIVE, ALARM_PHASE, ALARM_READY, CUPBOARD_OPEN, JOBS_AWAY, S4 } from "./ids";
@@ -45,7 +45,7 @@ export function alarmRoutine(phase: number): Action[] {
   return [];
 }
 
-/** También se usa con HeadlessClock. No contiene temporizadores de UI. */
+/** It is used with HeadlessClock too. It has no UI timers. */
 export function installBassAlarm(runtime: GameRuntime): () => void {
   let running: ScriptRun | undefined;
   let phaseRunning = -1;
@@ -59,7 +59,7 @@ export function installBassAlarm(runtime: GameRuntime): () => void {
       if (generation !== audioGeneration || !getWorldState().flags[ALARM_ACTIVE]) return;
       audio = runtime.runScript([
         act.branch(branch(cond.inScene(S2), act.playSfx("/assets/demos/bass-full/sfx/section-1-8.wav"))),
-        act.wait(5254 / 10426 * 1000), // Longitud del PCM original, banco 1, muestra 8 (fx273).
+        act.wait(5254 / 10426 * 1000), // Length of the original PCM, bank 1, sample 8 (fx273).
       ], { lane: "bass.alarm.audio" });
       void audio.done.then((result) => { if (result === "finished") repeat(); });
     };
@@ -83,7 +83,7 @@ export function installBassAlarm(runtime: GameRuntime): () => void {
   });
   const offScene = runtime.on("scene:changed", () => {
     const phase = Number(getWorldState().flags[ALARM_PHASE] ?? 0);
-    // Restaurar durante el encuentro retoma la reparación; no deja a Foster esperando una charla perdida.
+    // Restoring during the encounter goes back to the repair; it does not leave Foster waiting for a lost chat.
     if (phase === 1) restoredEncounter = true;
     if (phase === 2) { restoredEncounter = false; runtime.executeCommand({ type: "state:setFlag", name: ALARM_PHASE, value: 3 }); }
     else if (phaseRunning !== phase) start(phase);

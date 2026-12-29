@@ -34,10 +34,10 @@ import {
   hydrateAdventure,
 } from "./adventureRuntime";
 
-// Joystick táctil: solo en cliente (nipplejs necesita `window`).
+// Touch joystick: only on the client (nipplejs needs `window`).
 const Joystick = dynamic(() => import("../components/Joystick"), { ssr: false });
 
-/** Hace hablar al Programador: sonido de letra aleatorio del bocadillo. */
+/** Makes the Programmer speak: a random letter sound of the bubble. */
 function playSpeechLetter(): void {
   const n = Math.floor(Math.random() * 4) + 1;
   const url = `/assets/audio/sfx/speak (${n}).mp3`;
@@ -45,8 +45,8 @@ function playSpeechLetter(): void {
 }
 
 /**
- * Posicion del jugador para el smoke (`data-player="x,y,z"`, sin efecto visual). Se escribe desde
- * una suscripcion al store para no volver a pintar el juego en cada paso.
+ * Position of the player for the smoke test (`data-player="x,y,z"`, without a visual effect). It is written from a subscription to the store so as
+ * not to paint the game again at every step.
  */
 function PlayerStatus() {
   const ref = useRef<HTMLDivElement>(null);
@@ -54,9 +54,9 @@ function PlayerStatus() {
     () =>
       useSceneStore.subscribe((state) => {
         ref.current?.setAttribute("data-player", state.playerPosition.join(","));
-        // Paseo en curso: el smoke no da a David por llegado mientras dure (aunque tarde en arrancar).
+        // Walk under way: the smoke test does not take David as arrived while it lasts (even if it starts late).
         ref.current?.setAttribute("data-walking", String(Boolean(state.playerWalkingState?.isActive)));
-        // Ambiente aplicado: el smoke comprueba que un ajuste del afinador llega a la partida.
+        // Applied ambient: the smoke test checks that a setting of the tuner reaches the game.
         ref.current?.setAttribute("data-ambient", String(state.scene?.lighting?.ambient.intensity ?? ""));
       }),
     [],
@@ -76,7 +76,7 @@ function AdventureViewport({
   const [sceneReady, setSceneReady] = useState(false);
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
-  // Expone el sceneStore (solo con debug) para inspeccionar la escena desde fuera.
+  // Exposes the sceneStore (only with debug) to look into the scene from outside.
   useEffect(() => {
     if (!debug) return;
     (window as unknown as Record<string, unknown>).__sceneStore = useSceneStore;
@@ -85,7 +85,7 @@ function AdventureViewport({
     };
   }, [debug]);
 
-  // Los ajustes de audio (en memoria) gobiernan el adaptador web.
+  // The audio settings (in memory) rule the web adapter.
   useEffect(() => {
     const apply = (state: ReturnType<typeof adventureAudioSettings.getState>) => {
       webAudioAdapter.setMuted("master", state.masterMuted);
@@ -106,13 +106,13 @@ function AdventureViewport({
   });
   const { draggedStack, inventorySlots, clearDrag, showSpeechBubble } = controller;
 
-  // Soltar un ítem sobre OTRO slot ocupado los combina (`inventory:combine`). Con un slot vacío,
-  // el mismo ítem o la escena, la suelta sigue su camino de siempre.
+  // Dropping an item on ANOTHER taken slot combines them (`inventory:combine`). On an empty slot, the same item or the scene, the drop goes its usual
+  // way.
   const handleDropOnSlot = useCallback(
     (slotIndex: number): boolean => {
       const target = inventorySlots[slotIndex];
       if (!draggedStack || !target) return false;
-      // Soltar un ítem sobre su propio slot lo usa (la linterna se enciende y se apaga).
+      // Dropping an item on its own slot uses it (the flashlight goes on and off).
       if (slotIndex === draggedStack.fromSlotIndex) {
         (runtime ?? getGameRuntime())?.executeCommand({ type: "inventory:use", itemId: draggedStack.stack.id });
         clearDrag();
@@ -130,14 +130,14 @@ function AdventureViewport({
     [clearDrag, draggedStack, inventorySlots, runtime],
   );
 
-  // Combinación imposible: una frase, y los ítems siguen donde estaban.
+  // An impossible combination: a phrase, and the items stay where they were.
   useEffect(() => {
     return runtime.on("item:combineFailed", () => {
       showSpeechBubble(t("adv.combineFailed"), { dialogKey: "adv.combineFailed" });
     });
   }, [runtime, showSpeechBubble, t]);
 
-  // F enciende y apaga la linterna (como «usar» desde el inventario). Sin ella no hace nada.
+  // F switches the flashlight on and off (like "use" from the inventory). Without it, it does nothing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "KeyF" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -154,7 +154,7 @@ function AdventureViewport({
 
   const overlay = (
     <>
-      {/* Estado observable para el smoke: bocadillo visible y escena actual (sin efecto visual). */}
+      {/* Observable state for the smoke test: visible bubble and current scene (without a visual effect). */}
       <div
         hidden
         data-testid="adventure-status"
@@ -208,27 +208,26 @@ function AdventureViewport({
 }
 
 /**
- * Juego de la aventura. Crea el runtime en un efecto (con su dispose en el cleanup) y monta el
- * viewport cuando ya existe: los efectos de los hijos corren antes que los del padre, y la siembra
- * de la escena inicial necesita el runtime y el audio ya suscritos (StrictMode es seguro).
+ * The adventure. It creates the runtime in an effect (with its dispose in the clean-up) and mounts the viewport once it exists: the effects of the
+ * children run before those of the parent, and setting the first scene needs the runtime and the audio already subscribed (StrictMode is safe).
  */
 export function AdventureGame({
   debug = false,
   onCredits,
 }: {
   debug?: boolean;
-  /** Se llama cuando el guion dispara el manejador `credits`. */
+  /** Called when the script fires the handler `credits`. */
   onCredits: () => void;
 }) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
 
   useEffect(() => {
-    // La partida guardada (si la hay) vuelca el inventario, los ítems y los flags antes de montar.
+    // The saved game (if there is one) fills the inventory, the items and the flags before mounting.
     hydrateAdventure();
     const created = createGameRuntime({ ...ADVENTURE_RUNTIME_CONFIG, scenes: publishedAdventureScenes(),
       playerLight: structuredClone(ADVENTURE_RUNTIME_CONFIG.playerLight) });
     const offCredits = created.registerHandler("credits", () => onCredits());
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- publica el runtime para que el viewport se monte cuando ya existe
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the runtime so that the viewport mounts once it exists
     setRuntime(created);
     return () => {
       offCredits();

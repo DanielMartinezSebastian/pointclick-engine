@@ -1,5 +1,5 @@
-// Convierte los bloques generados desde los guiones originales (industry.json, ...) en escenas, diálogos y personajes del motor.
-// Los datos vienen en píxeles de pantalla del juego; aquí pasan a coordenadas de mundo.
+// Turns the blocks made from the original scripts (industry.json, ...) into scenes, dialogues and characters of the engine. The data comes in pixels
+// of the game's screen; here it goes to world coordinates.
 import { act, branch, cond, otherwise, type Action, type Branch, type Condition, type DialogueDefinition, type GameRuleConfig, type GameSceneConfig, type GameSceneHotspot, type GameSceneNpc, type GameVec3, type SceneMusicConfig, type SceneSprite } from "@pointclick-engine/engine-core";
 import { WALK_INTO_REACH } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
@@ -14,16 +14,16 @@ const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
 interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[]; stay?: boolean }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Desde `approach`, el camino por dentro del hueco de la puerta. */ door?: number[][]; /** Sitios desde los que se llega, si no son todos (0, el suelo). */ deck?: number[]; /** El camino puede acabar el clic sin usarlo. */ stay?: boolean; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** From `approach`, the way inside the gap of the door. */ door?: number[][]; /** Spots it can be reached from, if not all of them (0, the floor). */ deck?: number[]; /** The way there may end the click without using it. */ stay?: boolean; spots?: { at: string | number; box: number[]; /** Flag that says which one counts (otherwise, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
   id: string;
   rooms: Record<string, { background: string; outline: number[][]; small: boolean; masks: { id: string; file: string; box: number[]; baseY: number }[] }>;
-  /** `floor`: su suelo, por el que preguntan los acompañantes; `near`: dónde se paran junto a otro [x0, y0, x1, y1, permitido]. */
-  scenes: Record<string, { screen: number; floor?: number; /** Cómo se deja cada sitio especial (`foster.deck`) al pulsar el suelo. */ leave?: { at: number; box: number[]; use: unknown[] }[]; near?: number[][]; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
+  /** `floor`: its floor, which companions ask about; `near`: where they stop next to another [x0, y0, x1, y1, allowed]. */
+  scenes: Record<string, { screen: number; floor?: number; /** How each special spot (`foster.deck`) is left on clicking the floor. */ leave?: { at: number; box: number[]; use: unknown[] }[]; near?: number[][]; logic: { id: string; routine?: string }[]; hotspots: HotspotData[]; order: string[] }>;
   npcs: Record<string, NpcData>;
-  /** Quien habla sin andar; `homes`, su sitio en otras salas si se muda. */
+  /** Whoever speaks without walking; `homes`, their spot in other rooms if they move. */
   statics: Record<string, { screen: number; at: number[]; box: number[]; homes?: Record<string, number[]> }>;
   colors: Record<string, string | null>;
   sprites: Record<string, Record<string, Record<string, { frames: (string | number)[][]; loop?: boolean; layer: "front" | "back" | number; fps?: number }>>>;
@@ -34,12 +34,12 @@ export interface SkyBlock {
   dialogues: { id: string; choices: { text: string; when?: unknown; do: unknown[] }[] }[];
   seeds: Record<string, string | number | boolean>;
   items: Record<string, number>;
-  /** Programas de LINC, con su objeto, y textos de la ficha de cada cosa que se examina allí. */
+  /** LINC programs, with their object, and texts of the card of each thing examined there. */
   programs: Record<string, string>;
   windows: Record<string, number[]>;
-  /** Hacia dónde mira cada ojo de LINC según dónde esté Foster (Logic::fnEyeball). */
+  /** Which way each of LINC's eyes looks, given where Foster is (Logic::fnEyeball). */
   eyes?: Record<string, number[]>;
-  /** Salas a las que llega Joey, con las zonas donde se coloca: [x0, y0, x1, y1, permitido]. */
+  /** Rooms Joey reaches, with the zones he stays in: [x0, y0, x1, y1, allowed]. */
   joey: Record<string, number[][]>;
   texts: Record<string, string>;
   tracks: string[];
@@ -48,45 +48,45 @@ export interface SkyBlock {
 
 export const sceneId = (screen: number | string) => (Number(screen) === 0 ? "bass-s0-low" : `bass-s${screen}`);
 const EXIT_LABEL = 28673;
-/** Puertas, escaleras y ascensores con nombre propio: se cruzan andando, como las salidas. */
+/** Doors, stairs and lifts with a name of their own: they are walked through, like the exits. */
 const DOORS = new Set(["stairs6", "lift_s7", "reactor_door", "reich_door_20", "lamb_door_20", "lift_28", "lift_29", "sc31_lift", "sc33_shed_door", "sc67_door", "sc68_door", "sc73_big_door", "sc77_big_door"]);
 
-/** Dueño de una rutina: lo que dice en otra pantalla no se oye, solo dura lo mismo (Logic::stdSpeak). */
+/** Owner of a routine: what they say on another screen is not heard, it only lasts the same (Logic::stdSpeak). */
 export interface Self { id: string; onScreen: Condition }
 const CYCLE = 80;
 
-/** Quien habla sin andar tiene un personaje invisible que solo sitúa el texto. */
+/** Whoever speaks without walking has an invisible character that only places the text. */
 export const speakerId = (id: string, block: Pick<SkyBlock, "statics">) => (block.statics[id] ? `voice:${id}` : id);
 /**
- * Los guiones del juego visten y colocan a Foster para la sala nueva justo antes de cambiar, cuando la pantalla ya no se repinta. Aquí la sala
- * que se deja sigue a la vista: su aspecto cambia después, y el sitio es el de la llegada.
+ * The game's scripts dress and place Foster for the new room right before the change, when the screen is no longer painted. Here the room being left
+ * is still in sight: their look changes later, and the place is that of the arrival.
  */
 function leaving(list: Record<string, unknown>[]): Record<string, unknown>[] {
   const cut = list.findIndex((a) => a.changeScene !== undefined);
   if (cut < 0) return list;
-  // Quien llega por una puerta sale primero de su hueco.
+  // Whoever arrives by a door first comes out of its gap.
   const out = inside(list[cut]!.via);
   const before = list.slice(0, cut), dressed = before.filter((a) => a.addFlag === "foster.set"), rest = before.filter((a) => !dressed.includes(a));
-  // Entre colocarlo y el corte no hay nada que se vea.
+  // Between placing them and the cut there is nothing to be seen.
   const placed = rest.findLastIndex((a) => a.placePlayer !== undefined), arrives = placed >= 0 && rest.slice(placed + 1).every((a) => "setFlag" in a || "lockInput" in a || "wait" in a);
   const scene = arrives ? { ...list[cut]!, spawnPosition: rest[placed]!.placePlayer } : list[cut]!;
   return [...(arrives ? rest.filter((_, i) => i !== placed) : rest), scene, ...dressed, ...out, ...list.slice(cut + 1)];
 }
-/** Los pasos por dentro del hueco de una puerta, donde no hay suelo: los que da el juego. */
+/** The steps inside the gap of a door, where there is no floor: those the game takes. */
 const inside = (path: unknown) => ((path ?? []) as Px[]).map((walkTo) => ({ walkTo, straight: true }));
-/** Acciones generadas → acciones del motor: posiciones a mundo y salas por su id. \`here\` es la sala donde se compilaron. */
+/** Generated actions → actions of the engine: positions to world, and rooms by their id. \`here\` is the room where they were compiled. */
 export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics" | "texts">, self?: Self): Action[] {
   const all = leaving(list as Record<string, unknown>[]);
-  /** La acción que de verdad sigue a la `i`, saltando lo que no se ve: marcas, llamadas, bloqueos y esperas. */
+  /** The action that really follows `i`, skipping what is not seen: flags, calls, locks and waits. */
   const following = (i: number) => all.slice(i + 1).find((next) => !("setFlag" in next || "call" in next || "lockInput" in next || "wait" in next || "addFlag" in next));
   return all.map((a, i): Action => {
     const place = (p: unknown): GameVec3 => at(...(p as Px));
     const screen = (s: unknown) => (s === undefined ? undefined : s === "here" ? here : sceneId(s as number));
-    // Salir por un lado de la pantalla y entrar por él: hasta que no se le ve, y desde donde no se le ve.
+    // Leaving by one side of the screen and coming in by it: until they are out of sight, and from where they are.
     const beyond = (p: unknown): GameVec3 => at(offScreen((p as Px)[0]!), (p as Px)[1]!);
     if (a.straight) return act.walkTo(place(a.walkTo), { straight: true });
     if ("walkTo" in a) {
-      // Un paseo al borde que cierra su lista también es de salida: el cambio de sala lo hace quien la contiene.
+      // A walk to the edge that ends its list is a way out too: whoever contains it changes the room.
       const next = following(i);
       return act.walkTo(!next || next.changeScene !== undefined ? beyond(a.walkTo) : place(a.walkTo), { through: true });
     }
@@ -106,13 +106,13 @@ export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id
     return a as unknown as Action;
   });
 }
-/** Recorre todas las acciones de un bloque. */
+/** Goes through every action of a block. */
 const walk = (node: unknown, visit: (a: Record<string, unknown>) => void): void => {
   if (Array.isArray(node)) node.forEach((x) => walk(x, visit));
   else if (node && typeof node === "object") { visit(node as Record<string, unknown>); Object.values(node).forEach((x) => walk(x, visit)); }
 };
 
-/** Música por marca: cada \`fnStartMusic\` escribe \`music\` = "banco-pista". */
+/** Music by flag: each \`fnStartMusic\` writes \`music\` = "bank-track". */
 const ONE_SHOT = new Set(["1-4", "2-1", "2-4", "4-2", "4-3", "4-5", "4-6", "4-11", "5-1", "5-3", "5-4"]);
 export const musicUrl = (track: string) => `${track === "1-2" ? "/assets/demos/bass-opening" : ROOT}/music/section-${track.replace("-", "-music-")}.ogg`;
 const musicOf = (tracks: string[]): SceneMusicConfig => ({
@@ -131,7 +131,7 @@ const character = (id: string, { clips }: ActorData): CharacterDefinition => {
   return { id: `sky-${id}`, clips: { idle: rest, north: rest, south: rest, west: rest, east: rest, ...four((d) => has(d)) }, stand: four((d) => has(`st_${d}`)), speaking: has("talk_down") ?? has("talk_left") ?? rest,
     speakingByDirection: four((d) => has(`talk_${d}`)), actions: Object.fromEntries(Object.entries(clips).filter(([name]) => !WALK.test(name)).map(([name, frames]) => [name, clip(frames, false)])) };
 };
-/** Aspectos de Foster: 0 pequeño, 1 normal, 2 traje antirradiación, 3 dentro de LINC. */
+/** Foster's looks: 0 small, 1 normal, 2 radiation suit, 3 inside LINC. */
 export const FOSTERS: Record<string, CharacterDefinition> = { 1: OPENING_FOSTER, ...Object.fromEntries(Object.entries(fosters).map(([set, data]) => [set, { ...character(`foster-${set}`, data as ActorData), actions: OPENING_FOSTER.actions }])) };
 const BLANK = clip(["../bass-opening/blank.png"]);
 export const BLANK_CHARACTER: CharacterDefinition = { id: "sky-blank", clips: { idle: BLANK, north: BLANK, south: BLANK, west: BLANK, east: BLANK }, speaking: BLANK };
@@ -142,16 +142,16 @@ const clickBox = ([x0, y0, w, h]: number[], [fx, fy]: number[]): NonNullable<Gam
   halfSize: [w! / 2 * PX, kit.spriteHeight(h! * 6) / 2, 0.05], offset: [(x0! + w! / 2 - fx!) * PX, kit.spriteHeight((fy! - (y0! + h! / 2)) * 6) - 0.95, 0],
 });
 
-/** Salidas en medio del suelo, que no acaba en ellas: hacia dónde hay que ir para tomarlas. */
+/** Exits in the middle of the floor, which does not end at them: which way to go to take them. */
 const FACING: Record<string, "north"> = { stairs6: "north" };
-/** Por dónde se sale por una puerta sin sitio de uso: hacia donde anda su guion antes de cambiar de sala o, si no se aparta, al fondo. */
+/** The way out through a door without a place of use: where its script walks before changing room or, if it does not move away, the back. */
 function exitSide(script: unknown, x0: number, x1: number): "west" | "east" | "north" {
   let last: number | undefined, out: number | undefined;
   walk(script, (a) => { if (Array.isArray(a.walkTo)) last = (a.walkTo as Px)[0]; if (a.changeScene !== undefined) out ??= last; });
   const shift = (out ?? (x0 + x1) / 2) - (x0 + x1) / 2;
   return Math.abs(shift) < 8 ? "north" : shift < 0 ? "west" : "east";
 }
-/** Un punto pegado al lado de la pantalla, llevado fuera del encuadre: Foster sale entero antes del corte, y entra andando. */
+/** A point next to the side of the screen, taken outside the frame: Foster leaves whole before the cut, and comes in walking. */
 const offScreen = (x: number) => (x <= 12 ? -24 : x >= 308 ? 344 : x);
 
 export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
@@ -169,7 +169,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
     return { verbs: { look: wrap(v.look), use: wrap(v.use), talk: wrap(v.use) }, useItem: Object.fromEntries(Object.entries(v.items).map(([item, list]) => [item, wrap(list)])), useItemDefault: wrap(v.other) };
   };
   const hover = (scene: string, id: string, box: Box, name: number | null, exit?: "left" | "right", seen = visible(id)) => {
-    if (name === null) return; // zonas sin nombre: ni texto ni cursor
+    if (name === null) return; // zones without a name: neither text nor cursor
     const list = (BASS_HOVER[scene] ??= []);
     for (const alt of names[id] ?? []) list.push({ box, label: `t.${alt}`, hotspotId: id, when: cond.all(visible(id), cond.flag(`n.${id}`, { equals: alt })) });
     list.push({ box, label: `t.${name ?? EXIT_LABEL}`, hotspotId: id, when: seen, ...(exit ? { exit } : {}) });
@@ -177,7 +177,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
 
   const spritesOf = (key: string): SceneSprite[] => Object.entries(block.sprites[key] ?? {}).flatMap(([name, clips]) => Object.entries(clips).flatMap(([pose, c]): SceneSprite[] => {
     const frames = c.frames.map(([image, x, y, w, h]) => ({ image: `${ROOT}/${image}`, rect: [Number(x) / 320, Number(y) / 192, Number(w) / 320, Number(h) / 192] as [number, number, number, number] }));
-    // Los personajes con dibujos propios se ordenan por donde pisan, como cualquiera (Screen::spriteEngine).
+    // Characters with drawings of their own are sorted by where they tread, like anyone (Screen::spriteEngine).
     const feet = c.layer === "front" && name !== "foster" && block.npcs[name] ? Math.max(...c.frames.map(([, , y, , h]) => Number(y) + Number(h))) : null;
     const base = feet !== null ? { baseZ: kit.floorZ(feet * 6) } : c.layer === "front" ? { baseZ: 1000 } : c.layer === "back" ? {} : { baseZ: kit.floorZ(c.layer * 6) };
     const one = (suffix: string, list: typeof frames, loop: boolean): SceneSprite => ({ id: `${name}:${pose}${suffix}`, animation: "play", when: cond.flag(`p.${name}`, { equals: `${pose}${suffix}` }), ...base, animations: { play: { fps: c.fps ?? FPS, loop, frames: list } } });
@@ -186,7 +186,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
 
   const scenes = Object.entries(block.scenes).map(([key, data]): GameSceneConfig => {
     const id = sceneId(key), room = block.rooms[key]!, screen = Number(key);
-    // Sin zona de paso (cinemáticas, túneles): todo el suelo visible.
+    // Without a walkable area (cinematics, tunnels): all the visible floor.
     const outline = room.outline.length > 2 ? room.outline : [[2, 80], [318, 80], [318, 190], [2, 190]];
     const ground = gridGround(outline);
     const hotspots = data.hotspots.flatMap((h) => h.spots?.map((spot, i) => ({ ...h, id: i ? `${h.id}@${i}` : h.id, of: h.id, ...spot })) ?? [{ ...h, of: h.id, at: "", key: undefined }]).map((h): GameSceneHotspot => {
@@ -195,8 +195,8 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
       hover(id, h.id, area, h.name, h.exit, reachable);
       const { verbs, useItem, useItemDefault } = verbsOf(h.door ? { ...h, before: [{ lockInput: true }, ...inside(h.door), { lockInput: false }] } : h, id);
-      // El umbral: donde se para para usarla o, si la salida no lo dice, el pie de la puerta. Una salida que ocupa el lado de
-      // la pantalla se cruza por todo él.
+      // The threshold: where they stop to use it or, if the exit does not say, the foot of the door. An exit that takes the side of the screen is
+      // crossed all along it.
       const side = h.exit && (x0 <= 12 || x1 >= 308) ? outline.filter(([x, y]) => (x === 0 || x === 320) && (x === 0) === (x0 <= 12) && y! >= y0 && y! <= y1).map(([, y]) => y!) : [];
       const [top, bottom] = [Math.min(...side), Math.max(...side)];
       const walkInto = side.length > 1
@@ -207,7 +207,7 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
         ...(crossable ? { walkInto } : {}),
         ...(h.approach ? { approach: at(side.length > 1 ? offScreen(h.approach[0] as number) : h.approach[0] as number, h.approach[1] as number), approachExact: true, ...(h.approach[2] ? { approachFacing: h.approach[2] as "north" } : {}) } : {}) };
     });
-    // Desde una pasarela, una silla... no se anda libremente: el suelo de la sala es el de abajo.
+    // From a walkway, a chair... they do not walk freely: the floor of the room is the one below.
     for (const { at: place, box: [x0, y0, x1, y1], use } of data.leave ?? []) hotspots.push({ id: `leave:${place}`, label: `t.${EXIT_LABEL}`, ...kit.boxOver(x0! * 5, y0! * 6, x1! * 5, Math.min(191, y1!) * 6, Math.min(191, y1!) * 6), visibleWhen: cond.flag("foster.deck", { equals: place }), verbs: { use: [otherwise(...toActions(use, id, block))] } });
     if (data.leave) hotspots.push({ id: "deck", label: `t.${EXIT_LABEL}`, ...kit.boxOver(0, 0, 1600, 1150, 1150), visibleWhen: cond.flag("foster.deck"), verbs: { use: [], look: [], talk: [] } });
     const walkers = Object.entries(block.npcs).filter(([name]) => name !== "joey" && block.characters[name] && npcScreens[name]!.has(screen)).map(([name, npc]): GameSceneNpc => {
@@ -217,13 +217,13 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
       const pick = (get: (v: ReturnType<typeof verbsOf>) => Branch[]) => byScript.map(({ when, v }) => (when ? branch(when, ...get(v)[0]!.do) : otherwise(...get(v)[0]!.do)));
       const items = new Set(byScript.flatMap(({ v }) => Object.keys(v.useItem)));
       return { id: name, name: `t.${npc.name}`, characterId: `sky-${block.id}-${name}`, position: at(npc.at[0]!, npc.at[1]!), facing: "south", height: kit.spriteHeight(block.characters[name]!.size[1]! * 6),
-        // Rodea lo que no se pisa (el estanque, las mesas); si el destino cae fuera, el último tramo va recto.
+        // It goes around what cannot be trodden (the pond, the tables); if the destination is outside, the last stretch goes straight.
         navigationGround: room.outline.length > 2 ? ground : FREE_GROUND, navigationPadding: 0, hasCollision: false, castShadow: false, receivesLight: false, clickBox: clickBox([bx, by, bw, bh], [0, 0]),
         visibleWhen: cond.all(cond.flag(`l.${name}`, { equals: screen }), cond.any(visible(name), cond.not(cond.flag(`h.${name}`)))), drawnWhen: cond.not(cond.flag(`h.${name}`)), clickableWhen: visible(name),
         verbs: { look: pick((v) => v.verbs.look), use: pick((v) => v.verbs.use), talk: pick((v) => v.verbs.use) },
         useItem: Object.fromEntries([...items].map((item) => [item, pick((v) => v.useItem[item] ?? v.useItemDefault)])), useItemDefault: pick((v) => v.useItemDefault) };
     });
-    // Quien habla sin andar es un dibujo de la sala; su personaje, invisible, solo sitúa el texto.
+    // Whoever speaks without walking is a drawing of the room; their character, invisible, only places the text.
     const voices = Object.entries(block.statics).map(([name, s]) => [name, s.homes?.[key] ? { ...s, screen, box: s.homes[key] } : s] as const).filter(([, s]) => s.screen === screen).map(([name, s]): GameSceneNpc => ({
       id: `voice:${name}`, name: `t.${EXIT_LABEL}`, characterId: "sky-blank", position: at(s.box[0]! + s.box[2]! / 2, s.box[1]! + s.box[3]!), facing: "south", height: kit.spriteHeight(s.box[3]! * 6),
       hasCollision: false, castShadow: false, receivesLight: false, clickBox: { halfSize: [0.001, 0.001, 0.001], offset: [0, 50, 0] },
@@ -240,14 +240,14 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
   });
 
   const characters: Record<string, CharacterDefinition> = { "sky-blank": BLANK_CHARACTER, ...Object.fromEntries(Object.entries(block.characters).flatMap(([id, data]) => (data && id !== "joey" ? [[`sky-${block.id}-${id}`, character(`${block.id}-${id}`, data)]] : []))) };
-  // Foster según su aspecto (`foster.set`), con los gestos propios de cada sala.
+  // Foster by their look (`foster.set`), with the gestures of each room.
   const playerCharacters = Object.fromEntries(Object.entries(FOSTERS).map(([set, base]) => [set, Object.fromEntries(Object.keys(block.rooms).map((key) => {
     const own = block.players[key];
     return [sceneId(key), own ? { ...base, id: `${base.id}-${key}`, actions: { ...base.actions, ...Object.fromEntries(Object.entries(own.clips).map(([name, frames]) => [name, clip(frames, false)])) } } : base];
   }))]));
   const dialogues: DialogueDefinition[] = block.dialogues.map(({ id, choices }) => ({ id: `${block.id}.${id}`, start: "root", nodes: [{ id: "root", choices: choices.map((c) => ({ text: c.text, ...(c.when ? { when: c.when as Condition } : {}), do: toActions(c.do, "", block) })) }] }) as unknown as DialogueDefinition);
   const rules: GameRuleConfig[] = [...Object.entries(block.texts).map(([id, text]) => ({ key: `t.${id}`, phrases: [text] })), ...Object.keys(block.rooms).map((key) => ({ key: `sky.room.${key}`, phrases: [`Pantalla ${key}`] }))];
-  /** Sprites de una sala montada a mano que usan los guiones de este bloque. */
+  /** Sprites of a room put together by hand that the scripts of this block use. */
   const extraSprites = (key: string) => spritesOf(key);
   const script = (name: string, here: string) => toActions(block.scripts[name]!, here, block);
   return { npcScreens, extraSprites, block, scenes, characters, playerCharacters, dialogues, rules, script };

@@ -3,8 +3,8 @@ import { validateContent } from "@pointclick-engine/engine-core";
 
 import { DEMO_RUNTIME_CONFIG } from "../app/lib/engine/runtime/demoViewportOptions";
 
-describe("contenido de la demo", () => {
-  it("pasa validateContent sin errores", () => {
+describe("content of the demo", () => {
+  it("passes validateContent without errors", () => {
     const issues = validateContent({
       scenes: DEMO_RUNTIME_CONFIG.scenes ?? [],
       items: DEMO_RUNTIME_CONFIG.items ?? [],

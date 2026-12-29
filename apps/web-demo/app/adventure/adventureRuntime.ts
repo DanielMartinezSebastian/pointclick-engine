@@ -1,9 +1,8 @@
-// Composición del juego de /adventure: runtime, partida guardada propia y opciones del viewport.
+// How the game of /adventure is put together: runtime, a saved game of its own and options of the viewport.
 //
-// La partida NO comparte nada con `/`: todo `localStorage` pasa por un puerto con prefijo
-// (`adventure:`), así que la instantánea vive en `adventure:pointclick-save` y el idioma en
-// `adventure:i18n-locale`. No se importa `app/lib/gamePersistence.ts` (hidrata los stores con la
-// partida de `/` al importarse) ni `app/store/audio.ts` (persiste en `audio-settings`).
+// The saved game shares NOTHING with `/`: all `localStorage` goes through a port with a prefix (`adventure:`), so the snapshot lives in
+// `adventure:pointclick-save` and the language in `adventure:i18n-locale`. Neither `app/lib/gamePersistence.ts` (it fills the stores with the game of
+// `/` on import) nor `app/store/audio.ts` (it persists in `audio-settings`) are imported.
 import {
   clearSave,
   createAudioSettingsStore,
@@ -42,12 +41,12 @@ import { adventureUiDictionaries } from "./uiTexts";
 
 export const ADVENTURE_STORAGE_PREFIX = "adventure:";
 
-/** Clave de idioma propia de la ruta (la de `/` es `i18n-locale`). */
+/** Language key of this route (that of `/` is `i18n-locale`). */
 export const ADVENTURE_LOCALE_KEY = `${ADVENTURE_STORAGE_PREFIX}i18n-locale`;
 
 export const ADVENTURE_LOCALES = ["es", "en"];
 
-/** Puerto de almacenamiento que antepone un prefijo a todas las claves. */
+/** Storage port that puts a prefix before every key. */
 export function createPrefixedStorage(prefix: string, base: StoragePort = localStorageAdapter): StoragePort {
   return {
     getItem: (key) => base.getItem(prefix + key),
@@ -58,7 +57,7 @@ export function createPrefixedStorage(prefix: string, base: StoragePort = localS
 
 export const adventureStorage = createPrefixedStorage(ADVENTURE_STORAGE_PREFIX);
 
-/** Registra los diccionarios de la historia y de la interfaz (idempotente; el registro fusiona). */
+/** Registers the dictionaries of the story and the interface (idempotent; the registry merges). */
 let dictionariesRegistered = false;
 export function registerAdventureDictionaries(): void {
   if (dictionariesRegistered) return;
@@ -68,8 +67,8 @@ export function registerAdventureDictionaries(): void {
 }
 
 /**
- * `say` resuelve el texto en las reglas del runtime, no en los diccionarios i18n: este adaptador
- * muestra el bocadillo con la frase del idioma activo para la clave.
+ * `say` finds the text in the rules of the runtime, not in the i18n dictionaries: this adapter shows the bubble with the phrase of the active
+ * language for the key.
  */
 const ADVENTURE_DIALOG_ADAPTER: DialogUIAdapter = {
   show: (text, dialogKey, speaker) =>
@@ -77,7 +76,7 @@ const ADVENTURE_DIALOG_ADAPTER: DialogUIAdapter = {
   hide: () => useDialogStore.getState().dismiss(),
 };
 
-/** Configuración de `createGameRuntime` de la aventura. */
+/** `createGameRuntime` config of the adventure. */
 export const ADVENTURE_RUNTIME_CONFIG: GameRuntimeConfig = {
   scenes: ADVENTURE_CONTENT.scenes,
   items: ADVENTURE_CONTENT.items,
@@ -90,20 +89,20 @@ export const ADVENTURE_RUNTIME_CONFIG: GameRuntimeConfig = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Partida guardada: hidratación, guardado automático y reinicio
+// Saved game: loading, saving automatically and starting again
 // ---------------------------------------------------------------------------------------------
 
 let hydrated = false;
 let loadedSnapshot: GameSnapshot | null = null;
 
-/** Hay una partida guardada de la aventura (para ofrecer «continuar»). */
+/** There is a saved game of the adventure (to offer "continue"). */
 export function hasAdventureSave(): boolean {
   return loadGame(adventureStorage) !== null;
 }
 
 /**
- * Vuelca la partida guardada en los stores (inventario, ítems colocados, flags). La escena la
- * siembra `useSceneRuntime` con `loadSceneId`. Idempotente y SIN guardar nada.
+ * Puts the saved game into the stores (inventory, placed items, flags). `useSceneRuntime` sets the scene with `loadSceneId`. Idempotent, and it saves
+ * NOTHING.
  */
 export function hydrateAdventure(): void {
   if (hydrated || typeof window === "undefined") return;
@@ -125,12 +124,12 @@ let saveScheduled = false;
 
 function saveNow(): void {
   if (suspended) return;
-  // Sin escena todavía no hay partida que guardar.
+  // Without a scene there is no game to save yet.
   if (!useSceneStore.getState().sceneId) return;
   getGameRuntime()?.executeCommand({ type: "game:save" });
 }
 
-/** Agrupa los cambios del mismo instante en un solo guardado. */
+/** Puts the changes of the same instant into a single save. */
 function scheduleSave(): void {
   if (saveScheduled || suspended) return;
   saveScheduled = true;
@@ -145,7 +144,7 @@ function stopSubscriptions(): void {
   unsubscribers = [];
 }
 
-/** Activa el guardado automático (con contador de usos para StrictMode). Devuelve la baja. */
+/** Switches automatic saving on (counting its users, for StrictMode). Returns how to stop. */
 export function startAdventurePersistence(): () => void {
   hydrateAdventure();
   if (persistenceUsers === 0 && !suspended) {
@@ -175,7 +174,7 @@ export function startAdventurePersistence(): () => void {
   };
 }
 
-/** Borra la partida de la aventura (solo sus claves con prefijo). Después hay que recargar. */
+/** Deletes the saved game of the adventure (only its prefixed keys). The page has to be reloaded afterwards. */
 export function clearAdventureProgress(): void {
   suspended = true;
   stopSubscriptions();
@@ -189,7 +188,7 @@ export function clearAdventureProgress(): void {
 // Audio
 // ---------------------------------------------------------------------------------------------
 
-/** Ajustes de audio de la aventura: en memoria, sin persistir (la demo guarda los suyos en `audio-settings`). */
+/** Audio settings of the adventure: in memory, without persisting (the demo keeps its own in `audio-settings`). */
 export const adventureAudioSettings = createAudioSettingsStore();
 
 const ADVENTURE_AUDIO_DEFAULTS: AudioDefaultsConfig = {
@@ -203,7 +202,7 @@ const RUNTIME_SCENES: Record<string, GameScene> = Object.fromEntries(
   ADVENTURE_CONTENT.scenes.map((scene) => [scene.id, toRuntimeScene(scene)]),
 );
 const ITEM_DEFINITIONS: Record<string, ItemDefinition> = Object.fromEntries(
-  // El audio solo lee los sonidos de recoger/soltar; las reglas del ítem las evalúa el core.
+  // The audio only reads the pick-up/drop sounds; the core evaluates the rules of the item.
   ADVENTURE_CONTENT.items.map((item) => [
     item.id,
     { id: item.id, name: item.name, spriteUrl: item.spriteUrl, interactionRules: {}, defaultRule: { outcome: "return" } },
@@ -213,12 +212,12 @@ const TRANSITIONS: Record<string, GameSceneTransition> = Object.fromEntries(
   Object.values(RUNTIME_SCENES).flatMap((scene) => (scene.transitions ?? []).map((t) => [t.id, t] as const)),
 );
 
-/** Opciones propias de la aventura para `useGameViewportController`. */
+/** The adventure's own options for `useGameViewportController`. */
 export const ADVENTURE_VIEWPORT_OPTIONS: GameViewportControllerOptions = {
   initialSceneId: ADVENTURE_INITIAL_SCENE_ID,
   storage: {
     loadSceneId: () => loadedSnapshot?.sceneId ?? null,
-    // La escena se guarda con la instantánea (suscripción al sceneStore): nada que hacer aquí.
+    // The scene is saved with the snapshot (a subscription to the sceneStore): nothing to do here.
     saveSceneId: () => {},
   },
   getPhrase: (key) => getRandomPhrase(key),

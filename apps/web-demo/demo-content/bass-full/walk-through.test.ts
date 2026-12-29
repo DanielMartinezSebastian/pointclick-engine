@@ -1,4 +1,4 @@
-// Con el teclado: empujando desde cerca hacia cada puerta se cruza, sin tener que atinar con el paso del marco.
+// With the keyboard: pushing from close by towards each door crosses it, without having to find the exact gap of the frame.
 import { expect, it } from "vitest";
 import { type GameSceneHotspot, type GameVec2 } from "@pointclick-engine/engine-core";
 import { clampToWalkable, findWalkedInto, isInsideWalkable, stepInsideWalkable } from "@pointclick-engine/engine-core/advanced";
@@ -6,9 +6,9 @@ import { BASS_FULL_CONTENT } from "./index";
 import { at } from "./room";
 
 const DIRECTIONS = { west: [-1, 0], east: [1, 0], north: [0, -1], south: [0, 1] } as const;
-/** Media anchura, en unidades de mundo, a partir de la cual una puerta está de frente. */
+/** Half width, in world units, from which a door faces the front. */
 const FRONTAL = 0.88;
-/** Hacia dónde empujaría quien juega. */
+/** Which way the player would push. */
 const wayOut = (exit: GameSceneHotspot, floorX: number, footX: number): keyof typeof DIRECTIONS => {
   if (typeof exit.walkInto === "object" && exit.walkInto.facing) return exit.walkInto.facing;
   const shift = (exit.approach ?? exit.position)[0] - exit.position[0];
@@ -16,7 +16,7 @@ const wayOut = (exit: GameSceneHotspot, floorX: number, footX: number): keyof ty
   return exit.halfSize[0] > FRONTAL ? "north" : footX > floorX ? "east" : "west";
 };
 
-/** Cuántas veces se cruza una puerta empujando hacia ella desde cerca, con el joystick torcido `tilt` grados respecto a su dirección. */
+/** How many times a door is crossed by pushing towards it from close by, with the joystick slanted `tilt` degrees from its direction. */
 function push(tilt: number) {
   let tries = 0, crossed = 0;
   for (const { ground, hotspots } of BASS_FULL_CONTENT.scenes) {
@@ -32,7 +32,7 @@ function push(tilt: number) {
         let here: GameVec2 = dx ? [x - dx * back, z + side * 0.9] : [x + side * 0.35, z - dz * back * 2];
         if (!isInsideWalkable(here, walkable)) continue;
         tries++;
-        // Poco más de tres segundos empujando, a la velocidad del motor.
+        // Slightly over three seconds pushing, at the engine's speed.
         for (let frame = 0; frame < 200; frame++) {
           if (findWalkedInto(exits, [here[0], 0, here[1]], { x: jx, z: jz }, area)) { crossed++; break; }
           const step = stepInsideWalkable(here, [(jx * 7) / 60, (jz * 21) / 60], walkable);
@@ -44,13 +44,13 @@ function push(tilt: number) {
   return { tries, rate: crossed / tries };
 }
 
-it("empujando hacia la puerta se cruza", () => {
+it("pushing towards the door crosses it", () => {
   const { tries, rate } = push(0);
   expect(tries).toBeGreaterThan(800);
   expect(rate).toBeGreaterThan(0.96);
 }, 60_000);
 
-it("también con el pulgar torcido en un joystick", () => {
-  // Con 35 grados hacia el lado contrario a la pared, a veces de verdad se aleja de la puerta.
+it("with a slanted thumb on a joystick too", () => {
+  // At 35 degrees away from the wall, sometimes they really are leaving the door.
   for (const [tilt, least] of [[-20, 0.95], [20, 0.93], [-35, 0.9], [35, 0.86]] as const) expect(push(tilt).rate, `${tilt} grados`).toBeGreaterThan(least);
 }, 240_000);

@@ -34,12 +34,12 @@ async function escapeAndWake(wake = true, install?: (runtime: GameRuntime) => vo
 }
 async function choose(id: number) {
   const choice = getDialogueState().choices.find((c) => c.textKey === `t.${id}`);
-  expect(choice, `Opción original ${id} disponible`).toBeDefined();
+  expect(choice, `Original option ${id} disponible`).toBeDefined();
   await pt!.choose(choice!.index);
 }
 
 describe("BASS ampliado: Joey activo", () => {
-  it("el recorrido inicial continúa sin alterar el cierre de la demo anterior", async () => {
+  it("the opening goes on without changing the end of the previous demo", async () => {
     const original = JSON.stringify(OPENING_CONTENT);
     const game = await escapeAndWake();
     expect(game.state().sceneId).toBe(S2);
@@ -51,7 +51,7 @@ describe("BASS ampliado: Joey activo", () => {
     const oldWake = OPENING_CONTENT.scenes.find((s) => s.id === S2)!.hotspots!.find((h) => h.id === "robot_shell")!.useItem![JOEY_BOARD]!;
     expect(JSON.stringify(oldWake)).toContain(OPENING_END);
   });
-  it("la bienvenida tiene doce líneas, ocurre una vez y el humor cambia hasta aceptar otro cuerpo", async () => {
+  it("the welcome has twelve lines, happens once, and the mood changes until another body is accepted", async () => {
     const game = await escapeAndWake();
     lines.length = 0;
     await game.use("joey");
@@ -77,7 +77,7 @@ describe("BASS ampliado: Joey activo", () => {
     await game.look("joey"); await choose(4555);
     expect(lines.map((l) => l.key)).not.toContain("t.4345");
   });
-  it("enfadado contesta de forma distinta y analiza la barra sin consumirla", async () => {
+  it("angry, it answers differently and analyses the bar without spending it", async () => {
     const game = await escapeAndWake();
     await game.use("joey"); await game.use("joey");
     lines.length = 0;
@@ -94,7 +94,7 @@ describe("BASS ampliado: Joey activo", () => {
     await game.talk("joey"); await choose(4555);
     expect(game.state().flags["joey.greeted"]).toBe(true);
   });
-  it("conserva el progreso de conversación al guardar y restaurar con el motor existente", async () => {
+  it("keeps the progress of the conversation on saving and restoring with the existing engine", async () => {
     const game = await escapeAndWake();
     await game.use("joey"); await game.talk("joey"); await choose(4557); await choose(4555);
     const snapshot = game.save();
@@ -105,7 +105,7 @@ describe("BASS ampliado: Joey activo", () => {
     expect(getDialogueState().choices.map((c) => c.textKey)).not.toContain("t.4557");
     await choose(4555);
   });
-  it("valida textos y recursos reutilizados sin duplicar imágenes de Joey", () => {
+  it("validates texts and reused assets without duplicating Joey's images", () => {
     expect(validateContent(BASS_FULL_CONTENT).filter((i) => i.severity === "error")).toEqual([]);
     const keys = new Set(BASS_FULL_RULES.map((rule) => rule.key));
     expect(keys.size).toBe(BASS_FULL_RULES.length);
@@ -116,8 +116,8 @@ describe("BASS ampliado: Joey activo", () => {
   });
 });
 
-describe("BASS ampliado: taller de Hobbins", () => {
-  it("la alarma permite entrar al taller vacío y recoger los objetos mediante un recorrido real", async () => {
+describe("extended BASS: Hobbins's workshop", () => {
+  it("the alarm lets them into the empty workshop to pick up the objects, along a real route", async () => {
     const game = await escapeAndWake();
     await game.use("right_exit_rm2"); await game.use("sc4_left_exit");
     await game.use("top_lift");
@@ -128,14 +128,14 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(game.state().sceneId).toBe(S4);
     await game.use("cupboard_s4"); await game.use("spanner_s4"); await game.use("sarnie_s4");
     expect(game.state().inventory).toEqual(expect.arrayContaining([SPANNER, SANDWICH]));
-    // Los NPC siguen ejecutándose aunque la escena visible sea el taller.
+    // The NPCs keep running even if the visible scene is the workshop.
     for (let i = 0; i < 80 && game.state().flags[ALARM_PHASE] !== 0; i++) { game.clock.advance(1000); await game.settle(); }
     expect(game.state().flags[ALARM_PHASE]).toBe(0);
     expect(game.state().flags[JOBS_AWAY]).toBe(false);
     expect(game.state().flags[CUPBOARD_OPEN]).toBe(false);
     expect(game.state().inventory.filter((id) => id === SPANNER)).toHaveLength(1);
   });
-  it("perder la ventana devuelve la vigilancia y se puede provocar otra alarma", async () => {
+  it("missing the chance brings the guard back, and another alarm can be set off", async () => {
     const game = await escapeAndWake();
     await game.use("top_lift");
     await game.use("right_exit_rm2");
@@ -148,7 +148,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(game.state().flags[ALARM_ACTIVE]).toBe(true);
     expect(getInputLockState().inputLocked).toBe(false);
   });
-  it("restaurar durante la reparación reanuda su fase y no deja a Hobbins ausente para siempre", async () => {
+  it("restoring during the repair resumes its phase and does not leave Hobbins away forever", async () => {
     const game = await escapeAndWake(); await game.use("top_lift");
     const snapshot = game.save(); game.dispose();
     pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot, onRuntime: installBassAlarm });
@@ -157,7 +157,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(pt.state().flags[JOBS_AWAY]).toBe(false);
     expect(pt.state().flags[ALARM_ACTIVE]).toBe(false);
   });
-  it("restaurar antes de la charla de la alarma no deja una espera de Foster sin consumidor", async () => {
+  it("restoring before the chat of the alarm leaves no wait of Foster's without a consumer", async () => {
     const game = await escapeAndWake();
     game.runtime.executeCommand({ type: "hotspot:interact", hotspotId: "top_lift", verb: "use" });
     for (let i = 0; i < 80; i++) await Promise.resolve();
@@ -168,7 +168,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(pt.state().flags[ALARM_PHASE]).toBe(0);
     expect(pt.state().flags[JOBS_AWAY]).toBe(false);
   });
-  it("se puede entrar antes de reactivar a Joey y la bienvenida no se repite al regresar", async () => {
+  it("they can go in before bringing Joey back, and the welcome is not repeated on returning", async () => {
     const game = await escapeAndWake(false);
     lines.length = 0;
     await game.use("right_exit_rm2");
@@ -184,7 +184,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     await game.use("right_exit_rm2");
     expect(lines).toEqual([]);
     await game.talk("jobsworth");
-    await choose(4164); // La pregunta sobre reciclaje hace reaccionar a Joey enfadado.
+    await choose(4164); // The question about recycling makes an angry Joey react.
     expect(lines.map((l) => l.key)).toContain("t.4275");
     expect(game.state().flags["joey.mood"]).toBe(0);
     await choose(4312);
@@ -194,7 +194,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     await game.use("jobsworth"); await choose(4312);
     expect(lines.map((l) => l.key)).not.toContain("t.4469");
   });
-  it("el diálogo encadena Consejo, salida, guardias y taller, y el diagnóstico requiere ver el transportador", async () => {
+  it("the dialogue goes through advice, way out, guards and workshop, and the diagnosis requires having seen the transporter", async () => {
     const game = await escapeAndWake();
     await game.use("right_exit_rm2");
     await game.talk("jobsworth");
@@ -209,7 +209,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(game.state().flags["loader.diagnosed"]).toBe(true);
     expect(lines.map((l) => l.key)).toContain("t.4574");
   });
-  it("no abre el armario ni recoge objetos mientras Hobbins está presente; la palanca conserva el estado", async () => {
+  it("does not open the cupboard or pick objects up while Hobbins is there; the lever keeps its state", async () => {
     const game = await escapeAndWake();
     await game.use("right_exit_rm2");
     lines.length = 0;
@@ -229,11 +229,11 @@ describe("BASS ampliado: taller de Hobbins", () => {
     await game.use("knob_s4");
     expect(game.state().flags[LATHE_ON]).toBe(false);
   });
-  it("con la ausencia futura de Hobbins permite recoger una sola unidad y conserva armario e inventario al restaurar", async () => {
+  it("with Hobbins away later, only one unit can be picked up, and cupboard and inventory are kept on restoring", async () => {
     const game = await escapeAndWake();
     const snapshot = game.save();
     game.dispose();
-    // Fixture del estado que producirá la alarma del bloque 2; no es una salida jugable añadida.
+    // Fixture of the state that the alarm of block 2 will produce; it is not an added playable exit.
     pt = createPlaythrough(BASS_FULL_CONTENT, { snapshot: { ...snapshot, sceneId: S4,
       playerPosition: workshopAt(112, 120), flags: { ...snapshot.flags, [JOBS_AWAY]: true },
     } });
@@ -260,7 +260,7 @@ describe("BASS ampliado: taller de Hobbins", () => {
     expect(pt.state().inventory).toContain(SPANNER);
     expect(pt.state().inventory).toContain(SANDWICH);
   });
-  it("usa ambos planos de oclusión, puntos transitables y protege la palanca durante el ciclo de láser futuro", async () => {
+  it("uses both occlusion planes and walkable points, and protects the lever during the later laser cycle", async () => {
     const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === S4)!;
     expect(scene.planes).toHaveLength(2);
     expect(isInsideWalkable([scene.playerSpawn[0], scene.playerSpawn[2]], scene.ground.walkable!)).toBe(true);
@@ -277,8 +277,8 @@ describe("BASS ampliado: taller de Hobbins", () => {
   });
 });
 
-describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
-  // fnRandom es una máscara de bits: cada valor de la cola es el resultado ya enmascarado; al agotarse, 3 (no hace nada).
+describe("extended BASS: Hobbins's round (JOBS_S4)", () => {
+  // fnRandom is a bit mask: each value of the queue is the result, already masked; when they run out, 3 (it does nothing).
   const scripted = (values: number[]) => () => (values.shift() ?? 3) / 65536;
   const timeline: string[] = [];
   const sounds: string[] = [];
@@ -291,11 +291,11 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
   const run = async (game: Playthrough, ms: number) => { for (let t = 0; t < ms; t += 250) { game.clock.advance(250); await game.settle(); } };
   const hobbins = () => useNpcMotionStore.getState().actors[npcMotionKey(S4, "jobsworth")];
 
-  it("enciende el torno, arranca y detiene el láser y solo apaga el torno con el láser parado", async () => {
+  it("switches the lathe on, starts and stops the laser, and only switches the lathe off with the laser stopped", async () => {
     const game = await escapeAndWake(true, workshop([
-      0, 3, 3, 0, 1, // una vuelta sin tareas; palanca (pull) y botones: torno y láser en marcha
-      0, 2, 0, 2, 0, 1, // monitores, torno, rascarse con pausa; botones con el láser en marcha: lo para
-      0, 3, 3, 0, // torno en marcha y láser parado: empuja la palanca
+      0, 3, 3, 0, 1, // a turn without tasks; lever (pull) and buttons: lathe and laser running
+      0, 2, 0, 2, 0, 1, // monitors, lathe, scratching with a pause; buttons with the laser running: it stops it
+      0, 3, 3, 0, // lathe running and laser stopped: he pushes the lever
     ]));
     await game.use("right_exit_rm2");
     await run(game, 60_000);
@@ -304,14 +304,14 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
     expect(sounds).toContain("section-1-7-loop.wav");
     expect(getInputLockState().inputLocked).toBe(false);
   });
-  it("con el láser en marcha no toca la palanca", async () => {
+  it("with the laser running he does not touch the lever", async () => {
     const game = await escapeAndWake(true, workshop([0, 3, 3, 0, 1, ...Array(40).fill([0, 3, 3, 0]).flat()]));
     await game.use("right_exit_rm2");
     await run(game, 60_000);
     expect(timeline).toEqual([`${LATHE_ON}=true`, `${LASER_ON}=true`]);
   });
-  it("al llegar a cada puesto queda orientado hacia él (fnTurnTo del getTo original)", async () => {
-    const game = await escapeAndWake(true, workshop([0, 3, 3, 0, 1])); // palanca y luego botones: llega a ellos caminando hacia el oeste
+  it("on reaching each post he faces it (fnTurnTo of the original getTo)", async () => {
+    const game = await escapeAndWake(true, workshop([0, 3, 3, 0, 1])); // lever and then buttons: he reaches them walking west
     await game.use("right_exit_rm2");
     const facings = new Set<string>();
     for (let t = 0; t < 20_000; t += 250) {
@@ -322,7 +322,7 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
     expect([...facings]).toEqual(["north"]);
     expect(hobbins()?.position[0]).toBeCloseTo(workshopAt(136, 104)[0]);
   });
-  it("hablar con él lo detiene y la ronda sigue al terminar la conversación", async () => {
+  it("talking to him stops him, and the round goes on when the conversation ends", async () => {
     const game = await escapeAndWake(true, workshop(Array(400).fill(2)));
     await game.use("right_exit_rm2");
     await run(game, 1_000);
@@ -342,7 +342,7 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
     }
     expect(seen).toContain("jobs_look_scrn");
   });
-  it("la alarma interrumpe la ronda y al volver Hobbins la retoma", async () => {
+  it("the alarm interrupts the round, and Hobbins goes back to it on returning", async () => {
     const game = await escapeAndWake(true, workshop(Array(400).fill(2)));
     await game.use("top_lift");
     expect(game.state().flags[JOBS_AWAY]).toBe(true);
@@ -358,8 +358,8 @@ describe("BASS ampliado: ronda de Hobbins (JOBS_S4)", () => {
   });
 });
 
-describe("BASS ampliado: Joey se coloca cerca de Foster (lógica 44)", () => {
-  it("usa joey_list_s2/s4: la última caja gana y hay sitios permitidos sobre el suelo", () => {
+describe("extended BASS: Joey stays close to Foster (logic 44)", () => {
+  it("uses joey_list_s2/s4: the last box wins, and there are allowed spots on the floor", () => {
     expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(120, 112)))).toBe(true);
     expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(120, 136)))).toBe(false);
     expect(parkAllowed(JOEY_PARK_ZONES.s4, ...xz(workshopAt(184, 136)))).toBe(true);

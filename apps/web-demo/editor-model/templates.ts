@@ -3,14 +3,14 @@ import { collectionPath, freeId, getIn, type EntityRef } from "./commands";
 import type { EntityKind, SceneDoc } from "./sceneDoc";
 
 /**
- * Lo que se puede crear desde el editor (21.15): una plantilla por tipo, colocada en el centro del encuadre y en
- * el suelo cuando toca. Los textos (`label`, `name`) son claves nuevas: el contenido avisa hasta que existan.
+ * What can be created from the editor: one template per type, placed in the middle of the frame, and on the floor when it applies. The texts
+ * (`label`, `name`) are new keys: the content warns until they exist.
  */
 export interface Template {
   id: string;
   kind: EntityKind;
   label: string;
-  /** Grupo del menú «Añadir». */
+  /** Group of the "Add" menu. */
   group: "Luz" | "Escena" | "Interacción" | "Personajes";
 }
 
@@ -33,13 +33,13 @@ export const TEMPLATES: readonly Template[] = [
 const space = sceneSpace();
 const kit = space.kit;
 const r2 = (v: GameVec3): GameVec3 => v.map((n) => Math.round(n * 100) / 100) as GameVec3;
-/** Id libre por posición para lo que se identifica así (muros y atmósfera: `wall-2`). */
+/** A free id by position for what is identified that way (walls and atmosphere: `wall-2`). */
 const indexedId = (doc: SceneDoc, kind: EntityKind, prefix: string) => {
   const taken = new Set(((getIn(doc, collectionPath(kind)!) as { id: string }[] | undefined) ?? []).map((e) => e.id));
   for (let n = 0; ; n++) if (!taken.has(`${prefix}-${n}`)) return `${prefix}-${n}`;
 };
 
-/** Una entidad nueva de la plantilla, con un id libre. `context` da lo que depende del contenido (ítems, escenas). */
+/** A new entity from the template, with a free id. `context` gives what depends on the content (items, scenes). */
 export function newEntity(
   doc: SceneDoc,
   templateId: string,

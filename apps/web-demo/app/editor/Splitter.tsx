@@ -5,18 +5,18 @@ import { keyStep } from "../../editor-model/panels";
 import styles from "./editor.module.css";
 
 /**
- * Divisor arrastrable entre paneles (21.05). `direction` dice hacia dónde crece el panel al arrastrar: `1` si
- * crece hacia la derecha o abajo, `-1` si crece hacia la izquierda o arriba. Con el foco, las flechas lo mueven.
+ * Draggable splitter between panels. `direction` says which way the panel grows on dragging: `1` if it grows to the right or down, `-1` if it grows
+ * to the left or up. With the focus, the arrows move it.
  */
 export function Splitter({ label, area, orientation, value, direction, onResize, onCommit }: {
   label: string;
-  /** Área de la rejilla del editor. */
+  /** Area of the editor's grid. */
   area: string;
   orientation: "vertical" | "horizontal";
   value: number;
   direction: 1 | -1;
   onResize: (size: number) => void;
-  /** Al soltar: el momento de guardar el tamaño. */
+  /** On letting go: the time to store the size. */
   onCommit: () => void;
 }) {
   const start = useRef<{ pointer: number; size: number } | null>(null);

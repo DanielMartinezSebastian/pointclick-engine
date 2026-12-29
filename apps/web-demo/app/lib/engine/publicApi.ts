@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Public API mínima del motor de juego (barrel).
+ * Minimal public API of the game engine (barrel).
  *
- * El runtime agnóstico vive en `@pointclick-engine/engine-core`, los hooks y
- * el canvas en `@pointclick-engine/engine-renderer-r3f`. Este módulo mantiene
- * el contrato v1 estable re-exportando ambos.
+ * The runtime lives in `@pointclick-engine/engine-core`, and the hooks and the canvas in `@pointclick-engine/engine-renderer-r3f`. This module keeps
+ * the contract v1 stable by re-exporting both.
  */
 
 import { type GameSceneInteractionFull } from "@pointclick-engine/engine-core";
@@ -100,7 +99,6 @@ export {
   getGameActions,
 } from "@pointclick-engine/engine-core";
 
-// Viewport jugable (vive en el renderer). Mantiene el contrato v1: `GameViewport`
-// y `GameViewportProps` con `debug` y `onRuntimeEvent`.
+// Playable viewport (it lives in the renderer). It keeps the contract v1: `GameViewport` and `GameViewportProps` with `debug` and `onRuntimeEvent`.
 export { GameViewport } from "@pointclick-engine/engine-renderer-r3f";
 export type { GameViewportProps } from "@pointclick-engine/engine-renderer-r3f";

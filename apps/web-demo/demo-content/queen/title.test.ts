@@ -4,16 +4,16 @@ import { expect, it } from "vitest";
 import { ASSETS } from "./index";
 import { createStroll, POSES, TITLE, TITLE_SIZE } from "./title";
 
-/** Azar que se repite. */
+/** Chance that repeats. */
 const dice = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const TICKS = 6000;
 
-it("están todos los dibujos de la portada", () => {
+it("every drawing of the title screen is there", () => {
   expect(POSES.filter((pose) => !TITLE.joe[pose])).toEqual([]);
   expect(["joe", "scenery"].filter((name) => !existsSync(path.join(process.cwd(), "public", ASSETS, "title", `${name}.png`)))).toEqual([]);
 });
 
-it("Joe pasea, hace cosas distintas y no se sale de la charca", () => {
+it("Joe strolls, does different things and does not leave the pond", () => {
   const joe = createStroll(dice(7)), seen = new Set<string>();
   let walked = 0;
   for (let i = 0; i < TICKS; i++) {
@@ -27,14 +27,14 @@ it("Joe pasea, hace cosas distintas y no se sale de la charca", () => {
   expect(POSES.filter((pose) => !seen.has(pose))).toEqual([]);
 });
 
-it("no se para detrás del menú", () => {
+it("does not stop behind the menu", () => {
   const joe = createStroll(dice(5)), MENU: [number, number] = [110, 210], stops: number[] = [];
   joe.see(0, TITLE_SIZE[0], MENU);
   for (let i = 0; i < TICKS; i++) { const { pose, x } = joe.tick(); if (i > TICKS / 10 && !pose.startsWith("w")) stops.push(x); }
   expect(stops.filter((x) => x > MENU[0] && x < MENU[1])).toEqual([]);
 });
 
-it("en un móvil en vertical no se va de lo que se ve", () => {
+it("on a phone held upright he does not leave what is seen", () => {
   const joe = createStroll(dice(3)), [from, to] = [118, 202];
   joe.see(from, to);
   const xs = Array.from({ length: TICKS }, () => joe.tick().x);

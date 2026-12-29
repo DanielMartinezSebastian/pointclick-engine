@@ -1,20 +1,20 @@
-// Ajustes de quien juega, comunes a las demos de BASS. Viven en este navegador y aparte de las partidas: cargar una no los cambia.
+// The player's settings, common to the BASS demos. They live in this browser and apart from the saved games: loading one does not change them.
 import { createGameSettings } from "@pointclick-engine/engine-core";
 import { useGameSettings, webLanguages, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { frameOf, SIMPLE, type FrameId } from "../../components/monitor/monitors";
 import { NO_SCREEN, screenChoice, type ScreenChoice } from "../../components/screen-effect/screens";
 import { LANGUAGES } from "./strings";
 
-/** Lo propio de BASS. La pantalla antigua (`ScreenChoice`) también es una preferencia. */
+/** What belongs to BASS. The old screen (`ScreenChoice`) is a preference too. */
 interface BassPreferences extends Required<ScreenChoice> {
-  /** Voces de la edición en CD, en inglés. */
+  /** Voices of the CD edition, in English. */
   voices: boolean;
   largeText: boolean;
-  /** Escritorio: solo el juego, sin marco ni barra nuestros. */
+  /** Desktop: only the game, without our frame or bar. */
   bareView: boolean;
-  /** Escritorio: el juego llena la ventana y la cámara sigue a Foster, en vez de verse la sala entera. */
+  /** Desktop: the game fills the window and the camera follows Foster, instead of the whole room being seen. */
   fillView: boolean;
-  /** Escritorio: el marco de la sala entera, el nuestro o un monitor antiguo. */
+  /** Desktop: the frame of the whole room, ours or an old monitor. */
   frame: FrameId;
   /** How far from that monitor: 0, up close; 1, the whole room. */
   distance: number;

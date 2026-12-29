@@ -6,9 +6,8 @@ import { createGameRuntime, type GameRuntime } from "../lib/engine/publicApi";
 import { DEMO_RUNTIME_CONFIG } from "../lib/engine/runtime/demoViewportOptions";
 import GameTouchCanvas from "../components/GameTouchCanvas";
 
-// Mismo patron que app/page.tsx: el runtime se crea en un efecto (con dispose en
-// el cleanup) y el canvas se monta cuando ya existe. Asi /debug resuelve items,
-// emite eventos y tiene audio, igual que el juego.
+// The same pattern as app/page.tsx: the runtime is created in an effect (with dispose in the clean-up) and the canvas is mounted once it exists. That
+// way /debug resolves items, emits events and has audio, like the game.
 function DebugGame() {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
 

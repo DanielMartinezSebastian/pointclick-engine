@@ -5,7 +5,7 @@ import { SKY_CHARACTERS, SKY_PLAYER_SETS } from "./sky";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "./visuals";
 import { BASS_FULL_CONTENT } from "./index";
 
-/** Las imágenes que usa cada sala, cada personaje y cada aspecto de Foster: es decir, las que hacen falta a la vez. */
+/** The images each room, each character and each look of Foster's use: that is, those needed at once. */
 export function bassImageUsers(): Set<string>[] {
   const players = [OPENING_PLAYER_CHARACTERS, CROUCHED_PLAYER_CHARACTERS, WORKSHOP_PLAYER_CHARACTERS, FURNACE_PLAYER_CHARACTERS, ...Object.values(SKY_PLAYER_SETS)];
   const characters = [OPENING_CHARACTERS, MACHINE_CHARACTERS, SKY_CHARACTERS, ...players].flatMap((all): object[] => Object.values(all));

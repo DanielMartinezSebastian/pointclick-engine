@@ -6,14 +6,14 @@ import { EMPTY_SELECTION, pruneSelection, select, type Selection } from "./selec
 import { entityKey, type EntityRef } from "./commands";
 
 /**
- * Estado del editor (21.05): el historial del documento, la selección y lo guardado. Un reductor puro; el
- * componente solo despacha. `savedText` es el archivo tal como está en disco (o el del paquete, en solo lectura).
+ * State of the editor: the history of the document, the selection and what is saved. A pure reducer; the component only dispatches. `savedText` is
+ * the file as it is on disk (or that of the bundle, in read-only mode).
  */
 export interface EditorState {
   history: History;
   selection: Selection;
   savedText: string;
-  /** `dev`: se lee y se guarda en disco por la ruta de desarrollo; `readonly`: el JSON del paquete. */
+  /** `dev`: read from and saved to disk through the development route; `readonly`: the JSON of the bundle. */
   mode: "dev" | "readonly";
   hash?: string;
   save: { status: "idle" | "saving" | "error"; message?: string };
@@ -55,7 +55,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "select":
       return { ...state, selection: action.ref ? select(state.selection, action.ref, { additive: action.additive }) : EMPTY_SELECTION };
     case "select-many": {
-      // El recuadro y «seleccionar todo»: con `additive` se suman a lo que ya había; el activo es el último.
+      // The box and "select all": with `additive` they join what was there; the active one is the last.
       const keys = [...new Set([...(action.additive ? state.selection.keys : []), ...action.refs.map(entityKey)])];
       return { ...state, selection: { keys, active: keys.at(-1) ?? null } };
     }
@@ -68,10 +68,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   }
 }
 
-/** Cambios sin guardar: el documento ya no se escribe igual que el archivo (deshacer hasta el principio, limpio). */
+/** Unsaved changes: the document is no longer written like the file (undoing to the beginning, clean). */
 export const isDirty = (state: EditorState) => formatLayout(state.history.doc) !== state.savedText;
 
-/** El indicador de la barra: ● sin guardar, ✓ guardado, ⚠ error, … guardando. */
+/** The indicator of the bar: ● unsaved, ✓ saved, ⚠ error, … saving. */
 export function saveBadge(state: EditorState): { symbol: string; text: string } {
   if (state.save.status === "saving") return { symbol: "…", text: "Guardando" };
   if (state.save.status === "error") return { symbol: "⚠", text: state.save.message ?? "No se pudo guardar" };

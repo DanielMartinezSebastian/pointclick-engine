@@ -34,7 +34,7 @@ export const MINE_BOXES: BoxAsset[] = [
   },
 ];
 
-/** Suelo bajo el dibujo viejo y asset con alfa; la colisión se configura aparte en la escena. */
+/** Floor under the old drawing, and asset with alpha; the collision is set apart, in the scene. */
 export function placeholderPlanes(box: BoxAsset, visible: boolean, occlusion: boolean): ScenePlane[] {
   return [
     ...box.masks.map((mask, i): ScenePlane => ({ id: `${box.id}-floor-${i}`, image: box.clean, mask, depth: -0.00001 })),

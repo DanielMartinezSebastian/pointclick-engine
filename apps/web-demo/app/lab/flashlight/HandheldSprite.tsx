@@ -33,8 +33,8 @@ export default function HandheldSprite({ facing, on, onPose }: Props) {
   }, [resources]);
   useEffect(() => {
     if (!actor || !object.current || !fingers.current) return;
-    // Three lee este orden al construir su lista, tras actualizar el personaje.
-    // No depende del orden de suscripción de los useFrame ni llega un frame tarde.
+    // Three reads this order when it builds its list, after updating the character. It does not depend on the order in which the useFrame subscribe,
+    // and does not come a frame late.
     Object.defineProperty(object.current, "renderOrder", { configurable: true, get: () => actor.renderOrder + (facing.current === "north" ? -0.002 : 0.002) });
     Object.defineProperty(fingers.current, "renderOrder", { configurable: true, get: () => actor.renderOrder + 0.004 });
   }, [actor, facing]);
@@ -56,8 +56,8 @@ export default function HandheldSprite({ facing, on, onPose }: Props) {
     const anchor = frame ? frameGrip(frame, facing.current) : null;
     return actor && material?.map && anchor && frame ? { actor, material, anchor, frame } : null;
   };
-  // Se ejecuta al dibujar, después de que el runtime haya elegido el frame y actualizado
-  // la posición. Al ser hijo de la malla, la mano y el asset comparten su matriz exacta.
+  // It runs on drawing, after the runtime has chosen the frame and updated the position. As a child of the mesh, the hand and the asset share its
+  // exact matrix.
   const positionObject = () => {
     const state = current(), mesh = object.current; if (!state || !mesh) return;
     const { actor: parent, material, anchor, frame } = state;
@@ -73,7 +73,7 @@ export default function HandheldSprite({ facing, on, onPose }: Props) {
     const hand = resources.point.set(...local).applyMatrix4(parent.matrixWorld).toArray() as GameVec3;
     const tip = resources.point.set(local[0] + place.tip[0], local[1] + place.tip[1], mesh.position.z).applyMatrix4(parent.matrixWorld).toArray() as GameVec3;
     const grip = resources.grip.set(0, 0, 0).applyMatrix4(mesh.matrixWorld);
-    // El desplazamiento z es solo orden de capas; el error de agarre se mide en el plano del sprite.
+    // The z offset is only the order of the layers; the error of the grip is measured on the plane of the sprite.
     const error = Math.hypot(grip.x - hand[0], grip.y - hand[1]);
     onPose({ hand, tip, order: mesh.renderOrder, actorOrder: parent.renderOrder, scale: Math.abs(parent.scale.y), frame, error });
   };

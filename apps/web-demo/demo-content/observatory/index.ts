@@ -10,10 +10,10 @@ import {
   type GameSceneConfig,
 } from "@pointclick-engine/engine-core";
 
-// "El observatorio apagado": mini aventura original para probar en local el bucle clásico del género
-// (mirar, usar, combinar, hablar con opciones y puertas bloqueadas). Todo es dato, sin callbacks.
+// "El observatorio apagado": a small original adventure to try the classic loop of the genre locally (looking, using, combining, talking with
+// choices, and blocked doors). Everything is data, without callbacks.
 //
-//  Plaza -> tablón (pista) -> saco de granos + taza vacía -> combinar = café -> guardia -> nota -> observatorio.
+// Square -> board (hint) -> sack of beans + empty mug -> combine = coffee -> guard -> note -> observatory.
 
 export const OBSERVATORY_START = "plaza";
 const ITEMS_ROOT = "/assets/adventure/items";

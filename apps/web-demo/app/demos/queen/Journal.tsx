@@ -1,5 +1,5 @@
 "use client";
-// El diario de Joe: la pantalla original para leer y escribir partidas, con sus dibujos, sus zonas y sus diez páginas.
+// Joe's journal: the original screen to read and write saved games, with its drawings, its zones and its ten pages.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ASSETS } from "../../../demo-content/queen";
 import { TEXTS } from "../../../demo-content/queen/logic/world";
@@ -9,29 +9,29 @@ import { audio, prefer, useQueenPreferences } from "./preferences";
 import type { Strings } from "./strings";
 import own from "./journal.module.css";
 
-/** Diez páginas de diez anotaciones. */
+/** Ten pages of ten entries. */
 export const PAGES = 10, PER_PAGE = 10;
 const INK = "#000000", MIDDLE = 64, ROW = 13, NAME_WIDTH = 146, NAME_LENGTH = 31, LETTERS = "ABCDEFGHIJ";
-/** Los textos del diario, por su número en el juego. */
+/** The texts of the journal, by their number in the game. */
 const SAYS = { close: 30, giveUp: 31, write: 32, read: 33, yes: 34, no: 35 };
-/** Los dibujos de sus botones. */
+/** The drawings of its buttons. */
 const PLATE = { blue: 1, blueToo: 2, orange: 3, grey: 5 }, FIRST_TAB = 6, TICK = 16, MARK = 17, SPEED_PIN = 18, VOLUME_PIN = 19, INFO = 20;
-/** Las barras van de la columna 136 a la 266. */
+/** The bars go from column 136 to 266. */
 const BAR = 130;
 
 const box = (x: number, y: number, w?: number, h?: number): CSSProperties => ({ left: `calc(var(--px) * ${x})`, top: `calc(var(--py) * ${y})`, ...(w ? { width: `calc(var(--px) * ${w})` } : {}), ...(h ? { height: `calc(var(--py) * ${h})` } : {}) });
-/** Un dibujo del diario. */
+/** A drawing of the journal. */
 function Piece({ n, x, y, size }: { n: number; x: number; y: number; size: [number, number] }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img alt="" src={`${ASSETS}/journal/${n}.png`} style={box(x, y, ...size)} />;
 }
-/** Un trozo de la pantalla del diario, con sus piezas en las coordenadas originales. */
+/** A piece of the journal's screen, with its parts at the original coordinates. */
 const Part = ({ of, children }: { of: "plates" | "list" | "tabs" | "sound"; children: ReactNode }) => <div className={own.part} data-part={of}><div className={own.sheet}>{children}</div></div>;
-/** Una frase con su esquina en (x, y) o, con `centered`, centrada en la columna x. */
+/** A phrase with its corner at (x, y) or, with `centered`, centred on column x. */
 function Text({ x, y, centered, children }: { x: number; y: number; centered?: boolean; children: string }) {
   return <span className={own.text} data-centered={centered || undefined} style={box(x - (centered ? 0 : 1), y - 1)}><GameText text={children} color={INK} flat left /></span>;
 }
-/** Los botones de la izquierda. Los de dos palabras las llevan en dos filas. */
+/** The buttons on the left. Those of two words have them on two rows. */
 function Plate({ y, frame, text, onClick }: { y: number; frame: number; text: string; onClick?: () => void }) {
   const cut = text.indexOf(" "), lines: [string, number][] = cut < 0 ? [[text, 12]] : [[text.slice(0, cut), 7], [text.slice(cut + 1), 17]];
   const face: ReactNode = <><Piece n={frame} x={0} y={0} size={[64, 32]} />{lines.map(([line, at]) => <Text key={at} x={32} y={at} centered>{line}</Text>)}</>;
@@ -44,11 +44,11 @@ function Slide({ label, value, zone, pin, frame, onChange }: { label: string; va
   return <><input type="range" className={own.slide} aria-label={label} min={0} max={100} step={5} value={Math.round(value * 100)} style={box(136, zone, BAR, 8)} onChange={(e) => onChange(Number(e.target.value) / 100)} /><Piece n={frame} x={136 + value * BAR} y={pin} size={[10, 14]} /></>;
 }
 
-/** Lo que pone en cada anotación, o `null` si está en blanco; `readable` si se puede leer. */
+/** What each entry says, or `null` if it is blank; `readable` if it can be read. */
 export interface Entry { text: string; readable: boolean }
 export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClose, onGiveUp }: {
   entries: (Entry | null)[]; suggestion: string; t: Strings; words: Words | null;
-  /** `false` si no se ha podido guardar. */
+  /** `false` if it could not be saved. */
   onWrite: (index: number, name: string) => boolean; onRead: (index: number) => void; onClose: () => void; onGiveUp: () => void;
 }) {
   const [page, setPage] = useState(0), [row, setRow] = useState(0), [asking, setAsking] = useState<"read" | "write" | "giveUp" | null>(null), [name, setName] = useState(""), [info, setInfo] = useState(false), [failed, setFailed] = useState(false);
@@ -56,7 +56,7 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
   const index = page * PER_PAGE + row, entry = entries[index] ?? null, say = (n: number) => read(words, TEXTS.joe[n - 1]!), typing = asking === "write", voiced = !sound.voiceMuted;
   const go = (to: number) => { if (asking || info || to < 0 || to >= PAGES * PER_PAGE) return; setPage(Math.floor(to / PER_PAGE)); setRow(to % PER_PAGE); };
   const ask = (what: typeof asking) => { setFailed(false); setName(fit(entry?.readable ? entry.text : suggestion, NAME_WIDTH)); setAsking(what); };
-  // Escape cierra primero lo que esté abierto encima; antes de que lo vea la capa del menú.
+  // Escape first closes whatever is open on top, before the menu's layer sees it.
   const back = useRef<(() => void) | null>(null);
   useEffect(() => { back.current = asking || info ? () => { setAsking(null); setInfo(false); } : null; }, [asking, info]);
   useEffect(() => {
@@ -100,7 +100,7 @@ export function Journal({ entries, suggestion, t, words, onWrite, onRead, onClos
       })}
       {typing && (
         <form className={own.write} style={box(131, 7 + row * ROW, 159, 12)} onSubmit={(e) => { e.preventDefault(); yes(); }}>
-          {/* Lo escrito se ve con la letra del juego; el campo de verdad, encima, es transparente. */}
+          {/* What is written shows in the game's lettering; the real field, on top, is transparent. */}
           <span aria-hidden="true" className={own.typed} style={box(5, 2)}><GameText text={name} color="transparent" flat left /><i /></span>
           <input autoFocus aria-label={t.slots.name} value={name} maxLength={NAME_LENGTH} onChange={(e) => setName(fit(e.target.value.replace(/[^ -~¡-ÿ]/g, ""), NAME_WIDTH))} />
         </form>

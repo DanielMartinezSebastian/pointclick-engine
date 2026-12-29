@@ -1,5 +1,5 @@
-// Preparación offline (20.21): manos de los fotogramas de hablar y de enfado, a partir del detector de
-// lab-content/flashlight/prepare-anchors.mjs. Uso: node adventure-content/prepare-flashlight-anchors.mjs
+// Offline preparation: hands of the talking and angry frames, from the detector in lab-content/flashlight/prepare-anchors.mjs. Use: node
+// adventure-content/prepare-flashlight-anchors.mjs
 import fs from "node:fs";
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
@@ -35,8 +35,8 @@ for (const name of names) {
   }
   frames[name] = { width: info.width, height: info.height, ...hands };
 }
-// Se añaden a los anclajes del lab (flashlight-anchors.json): al hablar o enfadarse el personaje
-// usa otros fotogramas y el objeto en la mano debe seguir a su mano en ellos (20.21).
+// They join the anchors of the lab (flashlight-anchors.json): when talking or getting angry the character uses other frames, and the object in the
+// hand has to follow their hand in them.
 const target = new URL("flashlight-anchors.json", import.meta.url);
 const merged = { ...JSON.parse(fs.readFileSync(target, "utf8")), ...frames };
 fs.writeFileSync(target, JSON.stringify(merged, null, 2) + "\n");

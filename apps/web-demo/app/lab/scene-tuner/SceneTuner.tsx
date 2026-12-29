@@ -22,12 +22,12 @@ function saveDraft(id: string, value: Draft): string {
   try { localStorage.setItem(keyFor(id), rigJSON(id, value)); return "Borrador guardado en este navegador"; }
   catch { return "No se pudo guardar el borrador. Copia el bloque para conservarlo."; }
 }
-/** Importa el ajuste completo (o un bloque lighting antiguo) con las comprobaciones del editor y del motor. */
+/** Imports the complete settings (or an old lighting block) with the checks of the editor and the engine. */
 function importRig(text: string, source: GameSceneConfig): Draft {
   const rig = parseRig(text, source);
   return { ...rig, lighting: parseLighting(JSON.stringify(rig.lighting)) };
 }
-/** Flags que cambian lo que se ve: condiciones de luces, planos y capas de estado (sin la linterna). */
+/** Flags that change what is seen: conditions of lights, planes and state layers (without the flashlight). */
 function visualFlags(source: GameSceneConfig): string[] {
   const text = JSON.stringify({ lighting: source.lighting, planes: source.planes, overlays: source.overlays });
   return [...new Set([...text.matchAll(/"flag":"([^"]+)"/g)].map((m) => m[1]))].filter((f) => f !== FLASHLIGHT_FLAG).sort();
@@ -58,7 +58,7 @@ export default function SceneTuner({ layers }: { layers: string[] }) {
 function Editor({ source, layers, onScene }: { source: GameSceneConfig; layers: string[]; onScene: (id: string) => void }) {
   const [draft, setDraft] = useState(() => initialDraft(source));
   const [selected, setSelected] = useState(draft.lighting.lights?.[0]?.id ?? "");
-  // Las flechas (3D) van en la luz o en el emisor de partículas seleccionado: el último que se eligió.
+  // The (3D) arrows go on the selected light or particle emitter: the last one chosen.
   const [selectedEmitter, setSelectedEmitter] = useState(""), [focus, setFocus] = useState<"light" | "emitter">("light");
   const selectLight = (id: string) => { setSelected(id); setFocus("light"); };
   const selectEmitter = (id: string) => { setSelectedEmitter(id); setFocus("emitter"); };
@@ -80,7 +80,7 @@ function Editor({ source, layers, onScene }: { source: GameSceneConfig; layers: 
       const next = sample.current;
       return next.x === previous.x && next.z === previous.z && next.offset.every((v, i) => v === previous.offset[i]) ? previous : next;
     }), 150);
-    // Las luces que el renderer pintó de verdad en el último frame (las publica TunerScene).
+    // The lights the renderer really painted on the last frame (TunerScene publishes them).
     const lit = setInterval(() => {
       const value = stage.current?.getAttribute("data-lights");
       if (value === null || value === undefined) return;
@@ -94,7 +94,7 @@ function Editor({ source, layers, onScene }: { source: GameSceneConfig; layers: 
       if (!active) return;
       setPublished(isPublished(source));
       try {
-        // Los borradores antiguos ({ lighting, depthScale }) se migran: el resto sale de la escena.
+        // Old drafts ({ lighting, depthScale }) are migrated: the rest comes from the scene.
         const stored = localStorage.getItem(keyFor(source.id));
         if (stored) {
           const restored = importRig(stored, source);
@@ -120,7 +120,7 @@ function Editor({ source, layers, onScene }: { source: GameSceneConfig; layers: 
   const stateText = (id: string) => states[id] === "budget" ? `fuera del límite (${budget} en calidad ${qualityName})` : states[id] === "story" ? "apagada por la historia" : "";
   const prioritize = (step: -1 | 1) => { if (light) changeLighting({ lights: moveInList(lights, light.id, step) }); };
   const excluded = lights.filter((l) => states[l.id] === "budget").length;
-  // Luces de la escena en el código que este ajuste no tiene (borradas, o anteriores a `contentLights`).
+  // Lights of the scene in the code that these settings do not have (deleted, or older than `contentLights`).
   const missing = (source.lighting?.lights ?? []).filter((l) => !lights.some((own) => own.id === l.id));
   const add = (duplicate = false) => {
     const created = newLight(lights), next = duplicate && light ? { ...structuredClone(light), id: created.id } : created;

@@ -4,8 +4,8 @@ import { distanceToWalkableEdge, isInsideWalkable } from "@pointclick-engine/eng
 import { ADVENTURE_CONTENT } from "./index";
 import { standAt, type BgPoint } from "./layout";
 
-// Zona transitable fiel al dibujo (20.12): en cada escena, un clic sobre algo pintado que no es
-// suelo (pared, mueble, roca, valla) lleva a David al pie de eso, nunca encima.
+// Walkable area true to the drawing: in each scene, a click on something painted that is not floor (wall, furniture, rock, fence) takes David to the
+// foot of it, never on top.
 const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
   "adv-room": [
     { from: [960, 830], target: [200, 700] }, // escritorio
@@ -13,14 +13,14 @@ const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
     { from: [960, 830], target: [500, 600] }, // pared
   ],
   "adv-town": [
-    { from: [976, 712], target: [900, 350] }, // casas del fondo
-    { from: [976, 712], target: [1530, 400] }, // jardín de la casa de David
-    { from: [1300, 800], target: [1870, 1000] }, // rocas y flores de la derecha
+    { from: [976, 712], target: [900, 350] }, // houses at the back
+    { from: [976, 712], target: [1530, 400] }, // garden of David's house
+    { from: [1300, 800], target: [1870, 1000] }, // rocks and flowers on the right
   ],
   "adv-mine": [
-    { from: [960, 930], target: [250, 650] }, // cajas TODO
-    { from: [960, 930], target: [1820, 650] }, // pared de roca
-    { from: [960, 930], target: [600, 450] }, // pared del túnel
+    { from: [960, 930], target: [250, 650] }, // TODO crates
+    { from: [960, 930], target: [1820, 650] }, // rock wall
+    { from: [960, 930], target: [600, 450] }, // wall of the tunnel
   ],
   "adv-backlog": [
     { from: [960, 860], target: [500, 700] }, // pedestal
@@ -32,23 +32,23 @@ const PAINTED: Record<string, { from: BgPoint; target: BgPoint }[]> = {
     { from: [960, 900], target: [300, 600] }, // pared
   ],
   "adv-heap": [
-    { from: [900, 770], target: [900, 500] }, // río
-    { from: [900, 770], target: [100, 650] }, // roca de la izquierda, junto a la escalera
-    { from: [900, 770], target: [1800, 650] }, // pared de roca
+    { from: [900, 770], target: [900, 500] }, // river
+    { from: [900, 770], target: [100, 650] }, // rock on the left, next to the stairs
+    { from: [900, 770], target: [1800, 650] }, // rock wall
   ],
 };
 
 const scenes = ADVENTURE_CONTENT.scenes;
 const flat = ([x, , z]: number[]): [number, number] => [x!, z!];
 
-describe("zona transitable de la aventura (20.12)", () => {
-  it("todas las escenas la tienen y la validación no avisa de llegadas fuera", () => {
+describe("walkable area of the adventure", () => {
+  it("every scene has one, and the validation does not warn about arrivals outside", () => {
     for (const scene of scenes) expect(scene.ground.walkable, scene.id).toBeDefined();
     const issues = validateContent(ADVENTURE_CONTENT).filter((i) => i.code.includes("walkable"));
     expect(issues).toEqual([]);
   });
 
-  it("aparición y llegadas lejos de los bordes (el colisionador cabe)", () => {
+  it("spawn and arrivals far from the edges (the collider fits)", () => {
     for (const scene of scenes) {
       const walkable = scene.ground.walkable!;
       const points = [scene.playerSpawn, ...scenes.flatMap((s) => (s.transitions ?? [])
@@ -60,13 +60,13 @@ describe("zona transitable de la aventura (20.12)", () => {
     }
   });
 
-  it("un clic sobre lo pintado termina al pie, dentro de la zona", () => {
+  it("a click on the painting ends at its foot, inside the area", () => {
     for (const scene of scenes) {
       const walkable = scene.ground.walkable!;
       for (const { from, target } of PAINTED[scene.id] ?? []) {
         const start = standAt(...from);
         const goal = standAt(...target);
-        expect(isInsideWalkable(flat(goal), walkable), `${scene.id} ${target} debería ser pintado`).toBe(false);
+        expect(isInsideWalkable(flat(goal), walkable), `${scene.id} ${target} should be painting`).toBe(false);
         const route = findPath({
           start: { x: start[0], z: start[2] }, goal: { x: goal[0], z: goal[2] },
           bounds: scene.ground, walls: scene.walls, interactions: [], walkable,

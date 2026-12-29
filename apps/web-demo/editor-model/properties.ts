@@ -1,8 +1,8 @@
 import type { EntityKind } from "./sceneDoc";
 
 /**
- * Qué controles lleva cada propiedad en el inspector (21.07). El inspector se genera a partir del valor (número,
- * color, vector, lista, objeto) y de estas tablas: listas cerradas, rangos y propiedades opcionales por tipo.
+ * Which controls each property has in the inspector. The inspector is made from the value (number, colour, vector, list, object) and these tables:
+ * closed lists, ranges and optional properties by type.
  */
 export const ENUMS: Record<string, readonly string[]> = {
   profile: ["steady", "bulb", "flame", "led"],
@@ -10,13 +10,13 @@ export const ENUMS: Record<string, readonly string[]> = {
   layer: ["background", "foreground"],
   from: ["body", "held-tip"],
 };
-/** `kind` solo se cambia donde es seguro: el tipo de luz y de partículas. */
+/** `kind` is only changed where it is safe: the kind of light and of particles. */
 export const KIND_ENUMS: Partial<Record<EntityKind, readonly string[]>> = {
   light: ["point", "spot", "area"],
   particles: ["dust", "embers", "fireflies"],
 };
 
-/** Propiedades con rango conocido: deslizador además del número. */
+/** Properties with a known range: a slider besides the number. */
 export const RANGES: Record<string, [number, number, number]> = {
   strength: [0, 1, 0.01], softness: [0, 1, 0.01], opacity: [0, 1, 0.01], density: [0, 1, 0.01], night: [0, 1, 0.01],
   saturation: [0, 2, 0.01], exposure: [0, 3, 0.01], intensity: [0, 3, 0.01], radius: [0, 30, 0.1], depth: [-0.99, 1, 0.01],
@@ -26,13 +26,10 @@ export const RANGES: Record<string, [number, number, number]> = {
   width: [0.1, 8, 0.05], pitch: [0, 1.57, 0.01], foreshorten: [0.1, 8, 0.1], flicker: [0, 1, 0.01],
 };
 
-/** Las que no se tocan desde el inspector: el id une el JSON con su lógica (renombrar es otra herramienta). */
+/** Those the inspector does not touch: the id joins the JSON with its logic (renaming is another tool). */
 export const READONLY_KEYS = new Set(["id", "sceneId"]);
 
-/**
- * Propiedades opcionales de cada tipo, con el valor con el que se añaden. Solo estas se pueden quitar: las
- * demás son obligatorias para el motor.
- */
+/** Optional properties of each type, with the value they are added with. Only these can be removed: the engine requires the others. */
 export const OPTIONAL: Partial<Record<EntityKind, Record<string, unknown>>> = {
   light: {
     profile: "bulb", profileParams: { strength: 0.5, speed: 1 }, halo: { strength: 0.08, radius: 0.6 }, groups: ["background"],
@@ -57,7 +54,7 @@ export const OPTIONAL: Partial<Record<EntityKind, Record<string, unknown>>> = {
   atmosphere: { fog: { color: "#b9c2cc", density: 0.3 }, tint: { color: "#ffffff", strength: 0.2 }, exposure: 1, saturation: 1, night: 0 },
 };
 
-/** Etiquetas de los ejes de un vector según su propiedad. */
+/** Labels of the axes of a vector, by property. */
 export function vectorLabels(key: string, length: number): string[] {
   if (key === "rect" && length === 4) return ["x", "y", "ancho", "alto"];
   if (length === 2 && (key === "size")) return ["ancho", "alto"];
@@ -69,5 +66,5 @@ export const isNumberTuple = (value: unknown): value is number[] =>
   Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every((v) => typeof v === "number");
 export const isPointList = (value: unknown): value is number[][] =>
   Array.isArray(value) && value.length > 0 && value.every((v) => Array.isArray(v) && v.every((n) => typeof n === "number"));
-/** Paso de un campo numérico: el del rango si lo tiene; si no, según el valor. */
+/** Step of a numeric field: that of its range if it has one; if not, by its value. */
 export const stepFor = (key: string, value: number) => RANGES[key]?.[2] ?? (Math.abs(value) >= 50 ? 1 : 0.01);

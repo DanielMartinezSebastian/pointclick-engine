@@ -10,16 +10,15 @@ import GameTouchCanvas from "../components/GameTouchCanvas";
 import HtmlBridgePanel from "./HtmlBridgePanel";
 
 /**
- * Página de ejemplo que demuestra la API bidireccional de Phase 4.
+ * Example page for the two-way API.
  *
- * El panel derecho (HTML puro) envía comandos al runtime y escucha eventos
- * del juego sin conocer React Three Fiber ni el store interno.
+ * The panel on the right (pure HTML) sends commands to the runtime and listens to events of the game without knowing React Three Fiber or the inner
+ * store.
  *
  * Run: `npm run dev` → http://localhost:3000/example-bridge
  */
 export default function ExampleBridgePage() {
-  // Mismo patrón que app/page.tsx: el canvas se monta cuando el runtime ya
-  // existe, para que reciba los eventos desde el primer scene:changed.
+  // The same pattern as app/page.tsx: the canvas is mounted once the runtime exists, so that it gets the events from the first scene:changed.
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
 
   useEffect(() => {

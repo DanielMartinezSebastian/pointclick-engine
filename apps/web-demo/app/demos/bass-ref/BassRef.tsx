@@ -27,25 +27,25 @@ import { useMobileInputStore } from "../../store/mobileInputStore";
 
 const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: bassAudioSettings };
 
-// Joystick táctil: solo en cliente (nipplejs necesita `window`) y solo se muestra con puntero táctil.
+// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
 const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
-/** Pantalla nativa: 320 columnas y 192 filas de sala. Las 8 negras que el original tiene debajo no se enseñan. */
+/** Native screen: 320 columns and 192 rows of room. The 8 black ones the original has underneath are not shown. */
 const NATIVE_W = 320, ROOM_ROWS = 192;
-/** Móvil: los textos, a la mitad de los píxeles del juego (con la pantalla tan ampliada, ocupaban demasiado). */
+/** Phones: texts at half the pixels of the game (with the screen scaled up so much, they took too much room). */
 const MOBILE_TEXT_SCALE = 0.5;
-/** Texto grande (ajustes): cuánto crece. */
+/** Big text (settings): how much it grows. */
 const LARGE_TEXT = 1.5;
-/** Lo que dura la pista de la lupa al activarla (ms). */
+/** How long the hint of the magnifier lasts when it is switched on (ms). */
 const HINT_MS = 2500;
 /**
- * Colores de paleta tal cual: R3F pone tone mapping ACES por defecto, que sube contraste y saturación. Sin él, cada
- * píxel sale con el color exacto de la paleta VGA. Recompila los materiales ya creados.
+ * Palette colours as they are: R3F applies ACES tone mapping by default, which raises contrast and saturation. Without it, each pixel comes out with
+ * the exact colour of the VGA palette. It compiles again the materials that already exist.
  */
 function FlatColors() {
   const { gl, scene } = useThree();
   useEffect(() => {
-    // Three.js configura su renderer de forma imperativa, fuera del estado de React.
+    // Three.js sets its renderer up imperatively, outside React state.
     // eslint-disable-next-line react-hooks/immutability
     gl.toneMapping = NoToneMapping;
     scene.traverse((object) => {
@@ -58,11 +58,11 @@ function FlatColors() {
 
 interface ViewportProps { layer?: ReactNode; runtime: GameRuntime; port: WebAudioAdapter; start: string; rules: GameRuleConfig[]; characters: Record<string, CharacterDefinition>; playerCharacters?: Record<string, CharacterDefinition>; playerVariants?: Record<string, readonly CharacterDefinition[]>; sceneAhead?: (sceneId: string) => SceneAhead }
 
-/** Diagnóstico del recorrido, sin repintar React en cada paso ni alterar la imagen del juego. */
+/** Diagnosis of the route, without painting React again at each step or changing the picture of the game. */
 function PlayerStatus({ runtime }: { runtime: GameRuntime }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Guiones en curso por cola y animaciones pendientes: lo que retiene un bloqueo de entrada.
+    // Scripts under way by queue, and pending animations: what holds an input lock.
     const scripts = new Map<number, string>();
     const events: string[] = [];
     const record = (e: { type: string }) => { events.push(JSON.stringify(e).slice(0, 140)); events.splice(0, events.length - 20); update(); };
@@ -97,7 +97,7 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   const animating = useSceneAnimationStore((s) => Object.values(s.requests).some((r) => !r.done));
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
-    // El canvas se pinta a 1600x1152 exactos, y la ventana lo amplía entero.
+    // The canvas is painted at exactly 1600x1152, and the window scales it whole.
     <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} voice={bassVoice()} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<FlatColors />}
       spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
@@ -111,12 +111,12 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   );
 }
 
-/** `matchMedia` como estado (falso en el servidor). */
+/** `matchMedia` as state (false on the server). */
 
-/** Botón del kit: placa con su símbolo, ámbar cuando está activo; en la barra de escritorio, también con `text`. */
-function KitButton({ icon, label, text, pressed, onClick, minor }: { /** De uso ocasional: en el móvil, más pequeño. */ minor?: boolean; icon?: string; label: string; text: string; pressed?: boolean; onClick: () => void }) {
+/** Button of the kit: a plate with its symbol, amber when active; on the desktop bar, with `text` too. */
+function KitButton({ icon, label, text, pressed, onClick, minor }: { /** For occasional use: smaller on phones. */ minor?: boolean; icon?: string; label: string; text: string; pressed?: boolean; onClick: () => void }) {
   return (
-    // No se queda con el foco del ratón: la barra espaciadora o Intro no deben repetirlo mientras se juega.
+    // It does not keep the focus of the mouse: the space bar or Enter must not press it again while playing.
     <button type="button" className={own.kitButton} data-minor={minor || undefined} aria-label={label} title={label} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {icon && <img alt="" src={`/assets/demos/bass/ui/glyph-${icon}.webp`} />}
@@ -125,35 +125,35 @@ function KitButton({ icon, label, text, pressed, onClick, minor }: { /** De uso 
   );
 }
 
-/** Contenido de un juego montado sobre la interfaz de BASS (escenas, objetos y reglas, como `createGameRuntime`). */
+/** Content of a game mounted on the BASS interface (scenes, objects and rules, as in `createGameRuntime`). */
 export interface BassGameProps {
   content: Omit<Parameters<typeof createGameRuntime>[0], "rules">;
   rules: GameRuleConfig[];
   start: string;
   characters?: Record<string, CharacterDefinition>;
-  /** Versión del protagonista de cada sala (BASS alterna entre Foster grande y pequeño). */
+  /** Version of the main character in each room (BASS switches between a big and a small Foster). */
   playerCharacters?: Record<string, CharacterDefinition>;
-  /** Todos los que puede llegar a usar en cada sala, para cambiar de uno a otro sin que parpadee. */
+  /** All those they may use in each room, to change from one to another without a flicker. */
   playerVariants?: Record<string, readonly CharacterDefinition[]>;
-  /** Salas y sonidos que lanzan las rutinas del juego desde cada sala, para tenerlos listos. */
+  /** Rooms and sounds that the game's routines launch from each room, to have them ready. */
   sceneAhead?: (sceneId: string) => SceneAhead;
   title: string;
   blurb: string;
-  /** Recibe el runtime de la sesión (para escuchar sus eventos); devuelve la limpieza, si hace falta. */
+  /** Gets the runtime of the session (to listen to its events); returns the clean-up, if needed. */
   onRuntime?: (runtime: GameRuntime) => void | (() => void);
-  /** Capa propia sobre el juego (un terminal, un mapa), en el mismo encuadre. */
+  /** A layer of its own over the game (a terminal, a map), in the same frame. */
   layer?: ReactNode;
-  /** Empieza cargando la partida guardada en `content.storage` en vez de la sala inicial. */
+  /** It starts by loading the game saved in `content.storage` instead of the first room. */
   resume?: boolean;
-  /** Abre el menú de la partida: añade su botón y quita la cabecera de la página (título y enlaces están en ese menú). */
+  /** Opens the menu of the game: it adds its button and removes the header of the page (title and links are in that menu). */
   onMenu?: () => void;
-  /** Hay algo que ocupa la pantalla entera (un terminal, una ficha): se enseña sin recortar y la cámara no sigue a nadie. */
+  /** Something takes the whole screen (a terminal, a card): it is shown uncut and the camera follows nobody. */
   wholeView?: boolean;
-  /** Elemento que pasa a pantalla completa, si el juego vive dentro de otro que también debe verse (sus menús). */
+  /** Element that goes full screen, if the game lives inside another that has to be seen too (its menus). */
   fullscreenRef?: RefObject<HTMLElement | null>;
 }
 
-/** Referencia de Anchor y Travelco. */
+/** Reference of Anchor and Travelco. */
 export default function BassRef() {
   return (
     <BassGame content={BASS_CONTENT} rules={BASS_RULES} start={BASS_START} characters={BASS_CHARACTERS}
@@ -162,38 +162,38 @@ export default function BassRef() {
   );
 }
 
-/** Mover la vista con la mano ya no hace falta explicarlo. */
+/** Moving the view by hand no longer needs explaining. */
 const moved = () => doneHelp("move");
 
 /**
- * Un juego con la interfaz de BASS: escenario de pixel art, cámara que sigue a Foster en el móvil, toques como botones
- * del ratón, barra de objetos, lupa, silencio y pantalla completa.
+ * A game with the BASS interface: a pixel art stage, a camera that follows Foster on phones, touches as mouse buttons, a bar of objects, a magnifier,
+ * mute and full screen.
  */
 export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, playerCharacters, playerVariants, sceneAhead, title, blurb, onRuntime, resume = false, layer, onMenu, wholeView = false, fullscreenRef }: BassGameProps) {
   const [session, setSession] = useState<{ runtime: GameRuntime; port: WebAudioAdapter } | null>(null);
   const pointer = useBassPointer(), sceneId = useSceneStore((s) => s.sceneId);
-  // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
+  // Mute: next to the objects on phones, and in the header with a mouse.
   const t = useStrings();
   const { largeText, bareView, fillView, frame, distance, screen, tint, strength, moving, volumes: { masterMuted: muted } } = useBassPreferences();
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
-  // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
-  // o, si se elige, lo mismo que en el móvil.
+  // On a phone, the game takes the whole screen (width and height) and the view follows Foster; with a mouse, the whole room or, if chosen, the same
+  // as on phones.
   const mobile = useMediaQuery(TOUCH_SCREEN);
   const cover = mobile || fillView;
   const pageRef = useRef<HTMLElement>(null);
-  // La página entera: el juego y sus controles.
+  // The whole page: the game and its controls.
   const { can: canFullscreen, on: fullscreen, toggle: toggleFullscreen } = useFullscreen(fullscreenRef ?? pageRef);
-  // Táctil: toque = clic izquierdo (mirar); pulsación larga o dos dedos = derecho (usar); arrastre = mover la vista.
-  // Lupa: con ella activa, cada toque (o el dedo al moverse) solo apunta y enseña el nombre de lo que hay debajo.
+  // Touch: tap = left click (look); long press or two fingers = right click (use); drag = move the view. Magnifier: with it on, each tap (or the
+  // finger as it moves) only points, and shows the name of what is underneath.
   const { magnifier, menuOpen, held } = useBassButtons();
   const seen = useRef(""), wholeRef = useRef(wholeView);
-  // La sala mide 1600x1152 y se escala de forma uniforme: entera en escritorio, o llenando el hueco. Sigue a Foster o,
-  // mientras habla alguien, a quien habla; arrastrar y pellizcar mueven la vista, y a los pocos segundos vuelve.
+  // The room measures 1600x1152 and is scaled evenly: whole on a desktop, or filling the space. It follows Foster or, while someone speaks, the
+  // speaker; dragging and pinching move the view, and a few seconds later it goes back.
   const { fitRef, windowRef, roomRef: screenRef, camera, pixel: pxPerNative, press } = usePixelStage({
     grid: [NATIVE_W, ROOM_ROWS], pixel: [5, 6], zoom: cover ? 1 : 0, wheel: fillView && !mobile && !wholeView,
     touch: { enabled: cover, pinch: mobile, mouse: !mobile, hover: mobile && magnifier, aim: bassAim }, onMove: moved,
     follow: () => {
-      // Mientras carga la sala nueva se ve quieta la anterior: la cámara la espera donde estaba.
+      // While the new room loads, the previous one is seen, still: the camera waits for it where it was.
       const waiting = seen.current && screenRef.current?.querySelector<HTMLElement>("[data-curtain]")?.style.opacity === "1";
       const { sceneId } = useSceneStore.getState(), speaker = speakerFocus(), jump = sceneId !== seen.current;
       if (waiting || (wholeRef.current && !jump)) return undefined;
@@ -203,8 +203,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     },
     onView: (view) => setBassView([view.x, view.y, view.columns, view.rows]),
   });
-  // Con algo a pantalla completa (un terminal) se aleja hasta verlo entero,
-  // y al cerrarlo vuelve al zoom que hubiera.
+  // With something full screen (a terminal) it zooms out until all of it is seen, and goes back to the zoom there was on closing it.
   useEffect(() => {
     wholeRef.current = wholeView;
     if (!wholeView) return;
@@ -219,7 +218,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     const timer = setTimeout(() => setHint(false), HINT_MS);
     return () => clearTimeout(timer);
   }, [hint]);
-  // En el móvil, texto reducido.
+  // On phones, smaller text.
   useEffect(() => {
     setBassLayout((mobile ? MOBILE_TEXT_SCALE : 1) * (largeText ? LARGE_TEXT : 1));
   }, [mobile, largeText]);
@@ -227,7 +226,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   useEffect(() => { if (pxPerNative[0] > 0) setBassPixel(pxPerNative); }, [pxPerNative]);
   useEffect(() => () => setBassPixel(null), []);
 
-  // Escritorio: H quita y pone todo lo nuestro (marco, barra y avisos). El juego y su interfaz original siguen igual.
+  // Desktop: H hides and shows everything of ours (frame, bar and notices). The game and its original interface stay the same.
   const toggleBareView = useCallback(() => bassSettings.set({ bareView: !bareView }), [bareView]);
   useEffect(() => {
     if (mobile) return;
@@ -239,13 +238,13 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobile, toggleBareView]);
-  // El marco es para la sala entera; llenando la ventana, los controles van sueltos sobre el juego.
+  // The frame is for the whole room; filling the window, the controls float over the game.
   const framed = !mobile && !bareView && !fillView;
-  // Un monitor antiguo, en vez de nuestro marco. Solo en la aventura: la referencia lleva una cabecera encima.
+  // An old monitor, instead of our frame. Only in the adventure: the reference has a header on top.
   const chosen = useMonitor(frame), monitor = framed && onMenu ? chosen : null;
   useMonitorDistance(pageRef, monitor, distance, (next) => bassSettings.set({ distance: next }));
 
-  // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
+  // Touch or mouse: no cursor with a finger, and the label of the tap goes away after a while.
   useEffect(() => {
     let timer = 0;
     const onDown = (e: PointerEvent) => {
@@ -254,7 +253,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       window.clearTimeout(timer);
     };
     const onUp = (e: PointerEvent) => {
-      // Con la lupa, el nombre se queda un poco más, para leerlo.
+      // With the magnifier, the name stays a little longer, to be read.
       if (e.isTrusted && e.pointerType === "touch") timer = window.setTimeout(clearBassPointer, 2500);
     };
     window.addEventListener("pointerdown", onDown, true);
@@ -268,21 +267,21 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
     useDialogStore.getState().dismiss();
     const created = createGameRuntime({ ...content, rules });
     const cleanup = onRuntime?.(created);
-    // Una nueva sesión empieza en su sala inicial, también después del final o al cambiar de demo.
+    // A new session starts in its first room, after the end or on changing demo too.
     created.executeCommand(resume ? { type: "game:load" } : { type: "scene:set", sceneId: start });
-    // Audio propio de esta sesión: al salir de la demo se detienen música, efectos y peticiones pendientes.
+    // Audio of this session: on leaving the demo, music, effects and pending requests stop.
     const port = new WebAudioAdapter();
     let active = true;
     queueMicrotask(() => { if (active) setSession({ runtime: created, port }); });
     return () => { active = false; if (typeof cleanup === "function") cleanup(); created.dispose(); port.dispose(); resetGameState(); };
-    // El contenido se fija al montar: cambiarlo es montar otro juego.
+    // The content is set on mounting: changing it is mounting another game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Otro idioma a mitad de partida: mismas claves, otras frases.
+  // Another language halfway through a game: the same keys, other phrases.
   useEffect(() => { if (session) for (const rule of rules) registerRule(rule); }, [rules, session]);
 
-  // Objetos (la barra del juego), lupa, sonido y menú. Con ratón no hace falta lupa: el puntero ya enseña los nombres.
+  // Objects (the bar of the game), magnifier, sound and menu. With a mouse there is no need for a magnifier: the pointer already shows the names.
   const controls = (<>
     <KitButton icon="inventory" label={t.items} text={t.items} pressed={menuOpen} onClick={toggleBassMenu} />
     {mobile && <KitButton icon="explore" label={t.exploreLabel} text={t.explore} pressed={magnifier} onClick={() => { setBassMagnifier(!magnifier); setHint(!magnifier); }} />}
@@ -315,7 +314,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
       )}
       <div className={own.body}>
         <div ref={fitRef} className={own.fit}>
-          {/* La ventana mide lo que el juego; el marco y la barra salen de ella hacia fuera, sin tapar nada. */}
+          {/* The window measures what the game does; frame and bar grow outwards from it, without covering anything. */}
           <div ref={windowRef} className={own.window}>
           {framed && !monitor && (
             <div className={own.chrome} data-testid="bass-chrome">
@@ -341,12 +340,14 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
         {(fillView || monitor) && !mobile && !bareView && <div className={own.floating} role="toolbar" aria-label={t.controls} data-testid="bass-floating">{controls}{fullscreenButton}{desktopButtons}{heldChip}</div>}
         {mobile && <BassHelp top={menuOpen ? Math.round(26 * pxPerNative[1]) : 0} />}
         {mobile && hint && magnifier && <p className={own.hint} role="status"><BassLabel text={t.tapNames} /></p>}
-        {/* Móvil, abajo a la izquierda (el joystick va a la derecha): objetos y lupa, los que más se usan, al alcance del
-            pulgar; pausa, sonido y pantalla completa, encima y más pequeños. */}
+        {/*
+         * Phones, at the bottom left (the joystick goes on the right): objects and magnifier, the most used, within reach of the thumb; pause, sound
+         * and full screen, above and smaller.
+         */}
         {mobile && <div className={own.corner}>{heldChip}<div className={own.thumbButtons}>{controls}{fullscreenButton}</div></div>}
       </div>
       {press && (
-        // Pulsación larga: el anillo se completa al convertirse en «usar».
+        // Long press: the ring completes when it becomes "use".
         <div className={own.press} style={{ left: press.x, top: press.y, animationDuration: `${press.longPressMs}ms` }} />
       )}
       <div className={own.joystick}><Joystick floating={false} centered /></div>

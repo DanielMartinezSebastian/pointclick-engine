@@ -5,12 +5,12 @@ import { PLAYERS, STAGE, TEXTS, VERBS } from "./scene";
 
 const CONTENT = { scenes: [STAGE], items: [], verbs: VERBS, players: PLAYERS, dialogKeys: new Set(Object.keys(TEXTS.es!)) };
 
-test("el muelle es válido, y sus textos están en los dos idiomas", () => {
+test("the dock is valid, and its texts are in both languages", () => {
   expect(validateContent(CONTENT)).toEqual([]);
   expect(Object.keys(TEXTS.en!).sort()).toEqual(Object.keys(TEXTS.es!).sort());
 });
 
-test("se resuelve sin pantalla: palanca, placa y mozo", async () => {
+test("can be solved without a screen: lever, plate and porter", async () => {
   const game = createPlaythrough(CONTENT);
   await game.interact("pull", "lever");
   await game.interact("talk", "porter");

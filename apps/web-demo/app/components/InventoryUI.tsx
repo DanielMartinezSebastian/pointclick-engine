@@ -71,11 +71,11 @@ export function InventoryUI({
   slots: InventorySlots;
   onToggle: () => void;
   onStartDrag: (slotIndex: number, clientX: number, clientY: number) => void;
-  /** Hay un ítem arrastrado: el panel se queda visible para poder soltarlo sobre otro slot. */
+  /** An item is being dragged: the panel stays visible so that it can be dropped on another slot. */
   isDragging?: boolean;
   /**
-   * Se suelta el ítem arrastrado sobre un slot. Devuelve `true` si lo ha consumido (combinación);
-   * con `false` la suelta sigue su camino de siempre (slot vacío, el mismo slot o la escena).
+   * The dragged item is dropped on a slot. Returns `true` if that spent it (a combination); with `false` the drop goes its usual way (an empty slot,
+   * the same slot or the scene).
    */
   onDropOnSlot?: (slotIndex: number) => boolean;
 }) {
@@ -97,7 +97,7 @@ export function InventoryUI({
   const panelTweenRef = useRef<gsap.core.Tween | null>(null);
 
   const { t } = useI18n();
-  // Al empezar un arrastre el motor cierra la mochila; el panel sigue a la vista hasta soltar.
+  // On starting a drag the engine closes the backpack; the panel stays in sight until it is dropped.
   const isPanelOpen = isOpen || isDragging;
 
   useEffect(() => {
@@ -515,8 +515,8 @@ export function InventoryUI({
                   type="button"
                   onPointerDown={(event) => handlePointerDown(event, index)}
                   onPointerUp={(event) => {
-                    // Soltar sobre otro slot ocupado combina; el evento no debe llegar al
-                    // "suelta fuera de una diana" de la escena (escucha en window).
+                    // Dropping on another taken slot combines; the event must not reach the "dropped outside a target" of the scene (it listens on
+                    // window).
                     if (onDropOnSlot?.(index)) event.nativeEvent.stopPropagation();
                   }}
                   style={slotStyle(Boolean(stack))}

@@ -1,5 +1,5 @@
 "use client";
-// El puntero original, en toda la página. La hoja de estilos oculta el del sistema.
+// The original pointer, all over the page. The style sheet hides the system's.
 import { GameCursor } from "@pointclick-engine/engine-ui";
 import own from "./queen.module.css";
 

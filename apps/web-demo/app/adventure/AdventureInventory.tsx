@@ -1,8 +1,7 @@
 "use client";
 
-// Mochila de /adventure. Variante de `app/components/InventoryUI.tsx`: aquel módulo importa
-// `gamePersistence` (que hidrata los stores con la partida de `/` y borra sus claves al reiniciar),
-// así que la aventura trae la suya, con «nueva partida» sobre su propia partida.
+// Backpack of /adventure. A variant of `app/components/InventoryUI.tsx`: that module imports `gamePersistence` (which fills the stores with the game
+// of `/` and deletes its keys on starting again), so the adventure brings its own, with "new game" over its own saved game.
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -52,9 +51,9 @@ export function AdventureInventory({
   slots: Array<InventoryStack | null>;
   onToggle: () => void;
   onStartDrag: (slotIndex: number, clientX: number, clientY: number) => void;
-  /** Hay un ítem arrastrado: el panel se queda visible para poder soltarlo sobre otro slot. */
+  /** An item is being dragged: the panel stays visible so that it can be dropped on another slot. */
   isDragging?: boolean;
-  /** Se suelta el ítem arrastrado sobre un slot; `true` si lo ha consumido (combinación). */
+  /** The dragged item is dropped on a slot; `true` if that spent it (a combination). */
   onDropOnSlot?: (slotIndex: number) => boolean;
 }) {
   const { t } = useI18n();
@@ -69,8 +68,7 @@ export function AdventureInventory({
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, slotIndex: number) => {
     if (event.button !== 0) return;
     event.preventDefault();
-    // El toque captura implícitamente el puntero en el slot. La suelta debe
-    // llegar a la diana bajo el dedo, igual que con el ratón.
+    // A touch implicitly captures the pointer on the slot. The drop has to reach the target under the finger, as with the mouse.
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     onStartDrag(slotIndex, event.clientX, event.clientY);
   };
@@ -119,9 +117,8 @@ export function AdventureInventory({
         />
       </button>
       {isPanelOpen && (
-        // Mientras se arrastra, el panel se vuelve translucido y deja pasar el puntero a la escena
-        // (soltar sobre un hotspot que quede detras, p. ej. el ordenador); solo los slots lo reciben,
-        // para poder combinar.
+        // While dragging, the panel turns translucent and lets the pointer through to the scene (dropping on a hotspot behind it, the computer for
+        // example); only the slots take it, to be able to combine.
         <div
           className={styles.inventoryPanel}
           style={{
@@ -245,8 +242,8 @@ export function AdventureInventory({
                   type="button"
                   onPointerDown={(event) => handlePointerDown(event, index)}
                   onPointerUp={(event) => {
-                    // Soltar sobre otro slot ocupado combina; el evento no debe llegar al
-                    // "suelta fuera de una diana" de la escena (escucha en window).
+                    // Dropping on another taken slot combines; the event must not reach the "dropped outside a target" of the scene (it listens on
+                    // window).
                     if (onDropOnSlot?.(index)) event.nativeEvent.stopPropagation();
                   }}
                   style={{ ...slotStyle(Boolean(stack)), pointerEvents: "auto" }}
@@ -276,7 +273,7 @@ export function AdventureInventory({
   );
 }
 
-/** Copia del ítem arrastrado siguiendo al puntero. */
+/** Copy of the dragged item that follows the pointer. */
 export function AdventureDragGhost({
   stack,
   pointerX,

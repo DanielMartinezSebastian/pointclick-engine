@@ -1,4 +1,4 @@
-// JOBS_SPEECH = 4265. Condiciones de las preguntas: vars117 (Consejo),118 (salida),119 (guardias/taller).
+// JOBS_SPEECH = 4265. Conditions of the questions: vars117 (advice), 118 (way out), 119 (guards/workshop).
 import { act, cond, dialogue, type Action, type DialogueChoice } from "@pointclick-engine/engine-core";
 import { JOBS_AWAY, SANDWICH, SPANNER } from "./ids";
 

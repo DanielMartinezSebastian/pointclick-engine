@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("platform-web", () => {
-  it("LocalStorageAdapter usa fallback seguro cuando no hay window", () => {
+  it("LocalStorageAdapter uses a safe fallback when there is no window", () => {
     const adapter = new LocalStorageAdapter();
 
     expect(adapter.getItem("k")).toBeNull();
@@ -33,7 +33,7 @@ describe("platform-web", () => {
     expect(adapter.getItem("k")).toBeNull();
   });
 
-  it("BrowserRoutingAdapter lee path del navegador cuando window existe", () => {
+  it("BrowserRoutingAdapter reads the browser's path when window exists", () => {
     vi.stubGlobal("window", {
       location: {
         href: "http://localhost/",
@@ -51,7 +51,7 @@ describe("platform-web", () => {
     ).toBe("/play");
   });
 
-  it("BrowserClipboardAdapter no falla sin navigator.clipboard", async () => {
+  it("BrowserClipboardAdapter does not fail without navigator.clipboard", async () => {
     const adapter = new BrowserClipboardAdapter();
     await expect(adapter.writeText("hello")).resolves.toBeUndefined();
   });
@@ -71,7 +71,7 @@ describe("platform-web", () => {
     expect(response).toEqual({ ok: true, status: 200, data: { ok: 1 } });
   });
 
-  it("FetchNetworkAdapter devuelve status 0 cuando fetch falla", async () => {
+  it("FetchNetworkAdapter returns status 0 when fetch fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
 
     const adapter = new FetchNetworkAdapter();
@@ -79,7 +79,7 @@ describe("platform-web", () => {
     expect(response).toEqual({ ok: false, status: 0, data: null });
   });
 
-  it("BrowserTimerAdapter ejecuta y cancela timeouts", () => {
+  it("BrowserTimerAdapter runs and cancels timeouts", () => {
     vi.useFakeTimers();
     const adapter = new BrowserTimerAdapter();
     const onTimeout = vi.fn();
@@ -99,7 +99,7 @@ describe("platform-web", () => {
     adapter.clearTimeout(undefined);
   });
 
-  it("BrowserTimerAdapter ejecuta y cancela intervals", () => {
+  it("BrowserTimerAdapter runs and cancels intervals", () => {
     vi.useFakeTimers();
     const adapter = new BrowserTimerAdapter();
     const onInterval = vi.fn();
@@ -156,7 +156,7 @@ describe("platform-web", () => {
     adapter.cancelAnimationFrame(123);
   });
 
-  it("BrowserEnvironmentAdapter usa fallback SSR seguro", () => {
+  it("BrowserEnvironmentAdapter uses a safe SSR fallback", () => {
     const adapter = new BrowserEnvironmentAdapter();
     const media = adapter.matchMedia("(max-width: 768px)");
     expect(media.matches).toBe(false);

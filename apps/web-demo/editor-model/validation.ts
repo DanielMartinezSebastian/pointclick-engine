@@ -2,16 +2,16 @@ import type { ContentIssue } from "@pointclick-engine/engine-core";
 import type { EntityRef } from "./commands";
 import type { EntityKind } from "./sceneDoc";
 
-/** Los tramos de `where` de `validateContent` que nombran una entidad del editor. */
+/** The parts of `where` in `validateContent` that name an entity of the editor. */
 const KINDS: Record<string, EntityKind> = {
   hotspot: "hotspot", npc: "npc", transition: "transition", light: "light", plane: "plane", overlay: "overlay",
   item: "item", interaction: "interaction",
 };
 
 /**
- * A qué entidad de la escena `sceneId` se refiere un aviso (21.14): el último tramo `tipo:id` de su `where`
- * ("scene:adv-room > hotspot:computer > verbs.use[0]"). Las partes sin id propio van a su entrada fija: la
- * iluminación, el suelo, la escala. `null` si el aviso es de otra escena o no nombra nada que se pueda seleccionar.
+ * Which entity of the scene `sceneId` a warning is about: the last `type:id` part of its `where` ("scene:adv-room > hotspot:computer >
+ * verbs.use[0]"). Parts without an id of their own go to their fixed entry: the lighting, the floor, the scale. `null` if the warning is about
+ * another scene or names nothing that can be selected.
  */
 export function issueTarget(issue: Pick<ContentIssue, "where">, sceneId: string): EntityRef | null {
   const parts = issue.where.split(" > ").map((p) => p.trim());
@@ -29,7 +29,7 @@ export function issueTarget(issue: Pick<ContentIssue, "where">, sceneId: string)
   return null;
 }
 
-/** Los avisos de una escena, primero los errores; los de otras escenas que llegan a esta (sus salidas) también. */
+/** The warnings of a scene, errors first; those of other scenes that lead to it (their exits) too. */
 export function sceneIssues(issues: readonly ContentIssue[], sceneId: string): ContentIssue[] {
   const mine = issues.filter((i) => i.where === `scene:${sceneId}` || i.where.startsWith(`scene:${sceneId} >`) || i.message.includes(`a ${sceneId} `));
   return [...mine].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1));

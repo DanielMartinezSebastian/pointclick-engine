@@ -4,7 +4,7 @@ import { DAVID_WITH_NORMALS } from "../demo-content/characters/david-volume";
 import game from "./layout/game.json";
 
 export type CharacterSurface = { normals: boolean; normalStrength: number; rimLight: { strength: number; width: number } };
-/** La superficie de David (normales y luz de contorno), en layout/game.json: la edita el editor de escenas. */
+/** David's surface (normals and rim light), in layout/game.json: the scene editor edits it. */
 export const ADVENTURE_SURFACE: CharacterSurface = game.characterSurface;
 export function adventureCharacter(surface: CharacterSurface = ADVENTURE_SURFACE): CharacterDefinition {
   const clip = (value: CharacterClip): CharacterClip => ({ ...value, normalFrames: surface.normals ? value.normalFrames : undefined,
@@ -13,8 +13,8 @@ export function adventureCharacter(surface: CharacterSurface = ADVENTURE_SURFACE
     speaking: DAVID_WITH_NORMALS.speaking ? clip(DAVID_WITH_NORMALS.speaking) : undefined };
 }
 /**
- * El halo por defecto de las luces de la aventura (también las que se añadan en el editor sin uno). La luz de
- * la mina, la revisada por el owner en lighting/mine.json, ya está en layout/adv-mine.json (21.03).
+ * The default halo of the lights of the adventure (also of those added in the editor without one). The light of the mine, the one the owner reviewed
+ * in lighting/mine.json, is already in layout/adv-mine.json.
  */
 export function applyAdventureLighting(scene: GameSceneConfig): GameSceneConfig {
   if (!scene.lighting) return scene;

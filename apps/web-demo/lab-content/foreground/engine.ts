@@ -10,7 +10,7 @@ export const ENGINE_SPOTS: { id: string; label: string; position: GameVec3 }[] =
   { id: "center", label: "Volver al centro", position: standAt(960, 930) },
 ];
 
-/** Primer plano abierto: los huecos del panel y las espiras usan el alfa del PNG. */
+/** Open foreground: the gaps of the panel and the coils use the alpha of the PNG. */
 export function enginePlanes(settings: ForegroundSettings): ScenePlane[] {
   if (!settings.rocks) return [];
   const depth = settings.follow ? Math.max(0.00001, settings.depth) : 0.00001;

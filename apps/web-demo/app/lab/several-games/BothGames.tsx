@@ -7,7 +7,7 @@ import { GAMES } from "./content";
 import stage from "../stage-3d/stage.module.css";
 import own from "./games.module.css";
 
-/** Fuera del visor: lee lo de su juego gracias a `GameProvider`. */
+/** Outside the viewport: it reads what belongs to its game thanks to `GameProvider`. */
 function Panel({ name, runtime }: { name: string; runtime: GameRuntime }) {
   const times = useWorldStateStore((s) => Number(s.flags.times ?? 0)), x = useSceneStore((s) => s.playerPosition[0]), paused = usePauseStore((s) => s.paused);
   return (
@@ -23,13 +23,13 @@ export default function Games() {
   useEffect(() => {
     const created = GAMES.map(({ config, texts }) => {
       const runtime = createGameRuntime(config);
-      // Las mismas claves en los dos: cada uno tiene su diccionario.
+      // The same keys in both: each has its own dictionary.
       runtime.inside(() => registerDictionary("en", Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { phrases: [text] }]))));
       return runtime;
     });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- los visores solo montan con sus juegos creados
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the viewports only mount with their games created
     setRuntimes(created);
-    Object.assign(window, { games: created }); // para las pruebas en navegador
+    Object.assign(window, { games: created }); // for the browser tests
     return () => { for (const runtime of created) runtime.dispose(); setRuntimes([]); };
   }, []);
   return runtimes.map((runtime, i) => (

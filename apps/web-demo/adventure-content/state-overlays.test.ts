@@ -9,19 +9,19 @@ function visible(sceneId: string, flags: Record<string, boolean>) {
   const ctx: ConditionContext = { sceneId, flags, inventory: [], placedItems: [], visitedSceneIds: [] };
   return (scene.overlays ?? []).filter((o) => evaluateCondition(o.when, ctx)).map((o) => o.id);
 }
-/** Planos visibles (20.09: los estados de la fuga del heap son planos recortados por la abertura). */
+/** Visible planes (the states of the leak in the heap are planes cut by the opening). */
 function visiblePlanes(sceneId: string, flags: Record<string, boolean>) {
   const scene = ADVENTURE_CONTENT.scenes.find((s) => s.id === sceneId)!;
   const ctx: ConditionContext = { sceneId, flags, inventory: [], placedItems: [], visitedSceneIds: [] };
   return (scene.planes ?? []).filter((p) => evaluateCondition(p.when, ctx)).map((p) => p.id);
 }
-describe("capas de estado de aventura", () => {
-  it("cama vacia y puerta reparada pueden coexistir", () => {
+describe("state layers of the adventure", () => {
+  it("an empty bed and a repaired door can go together", () => {
     expect(visible("adv-room", {})).not.toContain("bed-empty");
     expect(visible("adv-room", { "door.fixed": true, "semicolon.found": true })).toEqual(["bed-empty"]);
   });
-  it("la puerta reparada abre el pasillo (20.07): planos solo con door.fixed", () => {
-    // La ventana del escritorio (20.16) siempre; el pasillo y su ventana, con la puerta reparada.
+  it("the repaired door opens the corridor: planes only with door.fixed", () => {
+    // The window of the desk always; the corridor and its window, with the door repaired.
     const deskWindow = ["room-window-sky", "room-window-mountains", "room-window-skyline", "room-window-frame"];
     expect(visiblePlanes("adv-room", {})).toEqual(deskWindow);
     expect(visiblePlanes("adv-room", { "door.fixed": true })).toEqual([
@@ -29,20 +29,20 @@ describe("capas de estado de aventura", () => {
       "room-hallway", "room-wall", "room-door-frame",
     ]);
   });
-  it("mina y porton se desbloquean independientemente", () => {
+  it("mine and gate unlock independently", () => {
     const doors = (flags: Record<string, boolean>) => visiblePlanes("adv-town", flags).filter((id) => ["mine-open", "gate-open"].includes(id));
     expect(doors({})).toEqual([]);
     expect(doors({ "backlog.open": true })).toEqual(["mine-open"]);
     expect(doors({ "glitch.fixed": true })).toEqual(["gate-open"]);
     expect(doors({ "glitch.fixed": true, "backlog.open": true })).toEqual(["mine-open", "gate-open"]);
   });
-  it("el cubo sustituye al goteo animado al resolver la fuga", () => {
+  it("the bucket replaces the animated drip on solving the leak", () => {
     expect(visible("adv-heap", {})).toEqual(["leak-flow"]);
     expect(visible("adv-heap", { "leak.fixed": true })).toEqual([]);
     expect(visiblePlanes("adv-heap", {})).toEqual(["heap-vista", "heap-cave", "leak-dry", "heap-rocks-left-floor", "heap-rocks-right-floor", "heap-rocks-left", "heap-rocks-right"]);
     expect(visiblePlanes("adv-heap", { "leak.fixed": true })).toEqual(["heap-vista", "heap-cave", "heap-bucket", "heap-rocks-left-floor", "heap-rocks-right-floor", "heap-rocks-left", "heap-rocks-right"]);
   });
-  it("todos los assets incluidos los frames existen y el contenido valida", () => {
+  it("every asset, frames included, exists and the content validates", () => {
     for (const scene of ADVENTURE_CONTENT.scenes) {
       for (const o of scene.overlays ?? []) {
         for (const image of [o.image, ...(o.animation?.frames ?? [])]) {

@@ -1,14 +1,13 @@
-// Escenas de la aventura "No es un bug, es una feature".
+// Scenes of the adventure "No es un bug, es una feature".
 //
-// Lo que se coloca (fondo, suelo, muros, planos, luces, hotspots, salidas, NPCs, ítems…) está en
-// layout/<id>.json, en mundo y con el formato del editor de escenas (21.03, ADR-0018); se colocó en
-// píxeles del fondo 1920×1080 y se comprobó con capturas. Aquí va la lógica de cada escena, por id:
-// condiciones, verbos, guiones y diálogos (`SceneLogic`). Ver docs/authoring/01-scenes-and-hotspots.md.
-// Cada transicion deja al jugador junto a la puerta por la que entra (`spawnPosition`).
+// What is placed (background, floor, walls, planes, lights, hotspots, exits, NPCs, items…) is in layout/<id>.json, in the world and in the format of
+// the scene editor (ADR-0018); it was placed in pixels of the 1920×1080 background and checked with screenshots. Here goes the logic of each scene,
+// by id: conditions, verbs, scripts and dialogues (`SceneLogic`). See docs/authoring/01-scenes-and-hotspots.md. Each exit leaves the player next to
+// the door they come in by (`spawnPosition`).
 //
-//   adv-room (inicial) <-> adv-town <-> adv-mine <-> adv-backlog
-//                              ^
-//                              +-> adv-engine <-> adv-heap
+// adv-room (first) <-> adv-town <-> adv-mine <-> adv-backlog
+//                      ^
+//                      +-> adv-engine <-> adv-heap
 import { act, branch, cond, otherwise, type GameSceneConfig, type GameSceneNpc } from "@pointclick-engine/engine-core";
 
 import { adventureItems } from "./items";
@@ -20,8 +19,8 @@ import { GLITCH_DIALOGUE_ID, GLITCH_FREE_DIALOGUE_ID, HELIX_DIALOGUE_ID } from "
 export const ADVENTURE_INITIAL_SCENE_ID = "adv-room";
 
 /**
- * `GameSceneNpc` no tiene `useItemDefault` (solo los hotspots): para dar una respuesta propia a
- * cualquier item sin regla se rellena `useItem` con una rama de relleno por cada item restante.
+ * `GameSceneNpc` has no `useItemDefault` (only hotspots do): to give an answer of its own to any item without a rule, `useItem` is filled in with a
+ * branch for each remaining item.
  */
 const npcItemRules = (
   rules: NonNullable<GameSceneNpc["useItem"]>,
@@ -35,31 +34,29 @@ const npcItemRules = (
   ...rules,
 });
 
-// Noche y niebla del exterior, preparadas para que el owner las pruebe (/lab/exterior, C-013):
-// la historia no pone estos flags. Cada escena con exterior tiene, por grupo, una entrada de noche,
-// una de niebla y la de día (sin condición), en ese orden.
+// Night and fog outside, ready for the owner to try them (/lab/exterior): the story does not set these flags. Each scene with an outside has, for
+// each group, an entry for night, one for fog and the daytime one (without a condition), in that order.
 const EXTERIOR_NIGHT = cond.flag("exterior.night");
 const EXTERIOR_FOG = cond.flag("exterior.fog");
-/** Las condiciones de esa atmósfera: noche y niebla de cada uno de los `groups` grupos, por posición. */
+/** The conditions of that atmosphere: night and fog of each of the `groups` groups, by position. */
 const exteriorAtmosphereLogic = (groups: number): NonNullable<SceneLogic["atmosphere"]> => Object.fromEntries([
   ...Array.from({ length: groups }, (_, i) => [`atmosphere-${i}`, { when: EXTERIOR_NIGHT }]),
   ...Array.from({ length: groups }, (_, i) => [`atmosphere-${groups + i}`, { when: EXTERIOR_FOG }]),
 ]);
 
 // ---------------------------------------------------------------------------------------------
-// adv-room: tutorial. La puerta pintada no tiene transicion hasta que se repara (puzzle 1); al
-// repararla (20.07) se abre a un pasillo: el marco y el muro son planos con hueco y linea de suelo,
-// el pasillo se ve por el hueco con parallax y David lo cruza tapado por las jambas.
+// adv-room: tutorial. The painted door has no exit until it is repaired (puzzle 1); then it opens onto a corridor: the frame and the wall are planes
+// with a gap and a floor line, the corridor is seen through the gap with parallax, and David crosses it covered by the jambs.
 // ---------------------------------------------------------------------------------------------
 const DOOR_OPEN = cond.flag("door.fixed");
-// La colocación de la habitación está en layout/adv-room.json (21.03, ADR-0018); aquí, solo su lógica.
-// Lo que hay en el JSON (ver docs/authoring/01-scenes-and-hotspots.md, «Colocación en JSON»):
-// - Ventana del escritorio: el exterior por capas (cielo, montañas y horizonte, grupos "exterior" y
-//   "exterior-far", 20.16) detrás del cristal y el marco encima.
-// - Puerta reparada (20.07): el pasillo con mapa de profundidad visto por el hueco, la ventana del pasillo
-//   con el mismo exterior, el muro y el marco con línea de suelo, que proyectan sombra de las luces del
-//   pasillo (el marco, con su silueta en U), y la pared del fondo que recibe sombras (`shadowWalls`).
-// - Zona transitable fiel al dibujo (20.12): rodea el escritorio y la cama y entra por el hueco de la puerta.
+// The layout of the room is in layout/adv-room.json (ADR-0018); here, only its logic. What is in the JSON (see
+// docs/authoring/01-scenes-and-hotspots.md):
+// - Window of the desk: the outside in layers (sky, mountains and horizon, groups "exterior" and "exterior-far") behind the glass, with the frame on
+//   top.
+// - Repaired door: the corridor with a depth map seen through the gap, the window of the corridor with the same outside, the wall and the frame with
+//   a floor line, which cast shadows from the lights of the corridor (the frame, with its U-shaped silhouette), and the back wall that receives
+//   shadows (`shadowWalls`).
+// - Walkable area true to the drawing: it goes around the desk and the bed, and in through the gap of the door.
 const ROOM_LOGIC: SceneLogic = {
   id: "adv-room",
   music: {
@@ -68,7 +65,7 @@ const ROOM_LOGIC: SceneLogic = {
     volume: 0.55,
     fadeMs: 1000,
   },
-  // Solo la primera vez: el flag, no `visited`.
+  // Only the first time: the flag, not `visited`.
   onEnter: [
     branch(
       cond.not(cond.flag("intro.done")),
@@ -77,22 +74,22 @@ const ROOM_LOGIC: SceneLogic = {
       act.say("intro.2", "programmer"),
     ),
   ],
-  // El hueco de la puerta, cerrado hasta repararla.
+  // The gap of the door, closed until it is repaired.
   walls: { "wall-0": { when: cond.not(DOOR_OPEN) } },
   overlays: { "bed-empty": { when: cond.flag("semicolon.found") } },
-  // La lámpara del pasillo y la luz que entra por la puerta abierta.
+  // The lamp of the corridor, and the light that comes in through the open door.
   lights: { "hallway-lamp": { when: DOOR_OPEN }, "hallway-spill": { when: DOOR_OPEN } },
-  // Lo que se ve y tapa por la puerta solo existe con ella reparada.
+  // What is seen, and what covers, through the door only exists once it is repaired.
   planes: Object.fromEntries(
     ["hallway-window-sky", "hallway-window-mountains", "hallway-window-skyline", "room-hallway", "room-wall", "room-door-frame"]
       .map((id) => [id, { when: DOOR_OPEN }]),
   ),
   atmosphere: exteriorAtmosphereLogic(2),
   hotspots: {
-    // El jugador se acerca a la esquina del escritorio antes de actuar (`approach`, en el JSON).
+    // The player goes to the corner of the desk before acting (`approach`, in the JSON).
     computer: {
       verbs: {
-        // Tres estados: leer el log; dar el posit (tras la pista del glitch); relleno.
+        // Three states: reading the log; giving the sticky note (after the glitch's hint); filler.
         look: [
           branch(cond.not(cond.flag("log.read")), act.setFlag("log.read"), act.say("computer.log")),
           branch(
@@ -130,8 +127,7 @@ const ROOM_LOGIC: SceneLogic = {
       },
       useItemDefault: [otherwise(act.say("bed.nothing"))],
     },
-    // La puerta pintada, mientras no está reparada: el aviso que antes daba la salida bloqueada
-    // (ahora el muro del hueco no deja llegar a ella).
+    // The painted door, while it is not repaired: the notice the blocked exit used to give (now the wall of the gap does not let them reach it).
     "room-door": {
       visibleWhen: cond.not(DOOR_OPEN),
       verbs: {
@@ -142,23 +138,22 @@ const ROOM_LOGIC: SceneLogic = {
     },
   },
   transitions: {
-    // Al fondo del pasillo (20.07): solo se llega con la puerta reparada (antes, el muro del hueco
-    // lo cierra); el `blocked` se conserva para quien dispare la transición por su id.
+    // At the far end of the corridor: it is only reached with the door repaired (before that, the wall of the gap closes it); the `blocked` stays for
+    // whoever fires the exit by its id.
     "room-to-town": { when: DOOR_OPEN, blocked: [act.say("door.blocked")] },
   },
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-town: nudo. El glitch en bucle bloquea el paso al motor (puzzles 2, 3 y 5).
-// Plaza v6 (layout/adv-town.json): casa arriba a la derecha, mina arriba a la izquierda y portón WIP
-// a la izquierda; cielo, montañas y horizonte por capas con margen para el seguimiento de cámara.
+// adv-town: the hub. The looping glitch blocks the way to the engine (puzzles 2, 3 and 5). Square (layout/adv-town.json): house at the top right,
+// mine at the top left and WIP gate on the left; sky, mountains and horizon in layers with room for the camera following.
 // ---------------------------------------------------------------------------------------------
 const TOWN_LOGIC: SceneLogic = {
   id: "adv-town",
   music: { trackUrl: "/assets/audio/music/town-loop.mp3", volume: 0.6, fadeMs: 800 },
-  // La luz cian del portón, abierto al liberar al glitch.
+  // The cyan light of the gate, open once the glitch is freed.
   lights: { "engine-door-glow": { when: cond.flag("glitch.fixed") } },
-  // La mina y el portón abiertos, con su oscuridad y su emisiva propias.
+  // The mine and the gate open, with a darkness and an emissive layer of their own.
   planes: { "mine-open": { when: cond.flag("backlog.open") }, "gate-open": { when: cond.flag("glitch.fixed") } },
   atmosphere: exteriorAtmosphereLogic(2),
   hotspots: {
@@ -174,7 +169,7 @@ const TOWN_LOGIC: SceneLogic = {
         ],
       },
       useItem: {
-        // El posit no se consume: la mina queda abierta por flag.
+        // The sticky note is not spent: the mine stays open by a flag.
         "sticky-note": [
           branch(cond.flag("backlog.open"), act.say("mine.already")),
           otherwise(act.setFlag("backlog.open"), act.say("mine.unlock")),
@@ -184,14 +179,14 @@ const TOWN_LOGIC: SceneLogic = {
     },
   },
   npcs: {
-    // El glitch en bucle, dando vueltas en el circulo de huellas. Se oculta al liberarlo; en su
-    // lugar aparece `glitch-free`, apartado (el `speaker` debe ser el id del NPC visible).
+    // The glitch in a loop, going round the circle of footprints. It is hidden once freed; `glitch-free` shows up instead, to one side (the `speaker`
+    // has to be the id of the visible NPC).
     glitch: {
       visibleWhen: cond.not(cond.flag("glitch.fixed")),
       dialogueId: GLITCH_DIALOGUE_ID,
       verbs: { look: [otherwise(act.say("glitch.look"))] },
       useItem: npcItemRules({
-        // Depuracion con pato de goma: explicarle el problema suelta la pista.
+        // Rubber duck debugging: explaining the problem to it lets the hint out.
         "duck-beak": [
           branch(cond.flag("hint.postit"), act.say("glitch.duck.again", "glitch")),
           otherwise(
@@ -200,9 +195,8 @@ const TOWN_LOGIC: SceneLogic = {
             act.say("glitch.duck.reveal", "glitch"),
           ),
         ],
-        // Sale del bucle. El cambio de estado va DESPUES del `say`: al fijar `glitch.fixed` el
-        // glitch se oculta y la frase saldria sobre David. Si se cancela el guion durante el
-        // `say`, nada ha cambiado y el jugador puede repetirlo.
+        // It leaves the loop. The change of state goes AFTER the `say`: on setting `glitch.fixed` the glitch is hidden, and the phrase would come out
+        // over David. If the script is cancelled during the `say`, nothing has changed and the player can repeat it.
         break: [
           otherwise(
             act.say("glitch.freed", "glitch"),
@@ -224,13 +218,11 @@ const TOWN_LOGIC: SceneLogic = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-mine (20.13, 20.20, 20.23): el túnel entre el pueblo y el backlog. Sin puzzles: se cruza.
-// Montada por piezas sobre un fondo vacío (assets-src/generated/mine-layers.mjs): postes y objetos son
-// planos a profundidad 0 que se pintan por sus pies (`baseZ`) y tapan a David cuando está detrás; postes
-// y cajas proyectan la sombra de la linterna y del farol (ADR-0017) sobre las paredes de roca
-// (`shadowWalls`, 20.22); las rocas de abajo siempre tapan a David. En penumbra: la linterna (20.21),
-// que espera sobre las cajas TODO, es la luz principal. La luz es la de lighting/mine.json, revisada por
-// el owner.
+// adv-mine: the tunnel between the town and the backlog. No puzzles: it is walked through. Put together from pieces over an empty background
+// (assets-src/generated/mine-layers.mjs): posts and objects are planes at depth 0 that are painted by their feet (`baseZ`) and cover David when he is
+// behind; posts and crates cast the shadow of the flashlight and the lamp (ADR-0017) on the rock walls (`shadowWalls`); the rocks at the bottom
+// always cover David. In half darkness: the flashlight, which waits on the TODO crates, is the main light. The light is that of lighting/mine.json,
+// reviewed by the owner.
 // ---------------------------------------------------------------------------------------------
 const MINE_LOGIC: SceneLogic = {
   id: "adv-mine",
@@ -241,21 +233,20 @@ const MINE_LOGIC: SceneLogic = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-backlog: el heroe importado y el material que nadie mira (puzzle 4).
+// adv-backlog: the imported hero and the material nobody looks at (puzzle 4).
 // ---------------------------------------------------------------------------------------------
 const BACKLOG_LOGIC: SceneLogic = {
   id: "adv-backlog",
   music: { trackUrl: "/assets/audio/music/dungeon-loop.mp3", volume: 0.5, fadeMs: 1200 },
   npcs: {
-    // El id `helix` se conserva (dialogos, guardado); el personaje es el heroe importado, de pie
-    // sobre el pedestal `imported_asset_FINAL_v3`.
+    // The id `helix` stays (dialogues, saved games); the character is the imported hero, standing on the pedestal `imported_asset_FINAL_v3`.
     helix: {
       visibleWhen: cond.not(cond.flag("helix.home")),
       dialogueId: HELIX_DIALOGUE_ID,
       verbs: { look: [otherwise(act.say("helix.look"))] },
       useItem: npcItemRules({
-        // Devolverle su puntero: da el `break` y se va. El `break` se entrega antes de la
-        // frase; el flag que lo oculta va DESPUES (si no, la frase saldria sobre David).
+        // Giving them their pointer back: they give the `break` and leave. The `break` is handed over before the phrase; the flag that hides them
+        // goes AFTER it (otherwise the phrase would come out over David).
         "valid-pointer": [
           otherwise(
             act.removeItem("valid-pointer"),
@@ -270,15 +261,14 @@ const BACKLOG_LOGIC: SceneLogic = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-engine: la sala de maquinas. Consola de build e interfono (puzzles 6 y 8). La puerta del
-// pueblo se ve por capas (20.18) con seguimiento de cámara.
+// adv-engine: the engine room. Build console and intercom (puzzles 6 and 8). The door to the town is seen in layers, with the camera following.
 // ---------------------------------------------------------------------------------------------
-/** Con los dos errores resueltos, la pantalla de la consola pasa de rojo a verde. */
+/** With both errors solved, the screen of the console goes from red to green. */
 const ENGINE_OK = cond.all(cond.flag("programmer.awake"), cond.flag("leak.fixed"));
 const ENGINE_LOGIC: SceneLogic = {
   id: "adv-engine",
   overlays: { "engine-ok": { when: ENGINE_OK } },
-  // La pantalla de la consola: roja con los errores, verde cuando compila. Solo una a la vez.
+  // The screen of the console: red with the errors, green when it compiles. Only one at a time.
   lights: { "console-errors": { when: cond.not(ENGINE_OK) }, "console-ok": { when: ENGINE_OK } },
   atmosphere: exteriorAtmosphereLogic(2),
   hotspots: {
@@ -286,10 +276,9 @@ const ENGINE_LOGIC: SceneLogic = {
       verbs: {
         look: [otherwise(act.say("console.look"))],
         use: [
-          // Ya compilado (esta rama lee `game.finished`).
+          // Already compiled (this branch reads `game.finished`).
           branch(cond.flag("game.finished"), act.say("console.done")),
-          // Los dos errores resueltos: compila. El flag va primero; el `call` al final, para que
-          // los creditos salgan tras el ultimo bocadillo.
+          // Both errors solved: it compiles. The flag goes first; the `call`, last, so that the credits come out after the last bubble.
           branch(
             ENGINE_OK,
             act.setFlag("game.finished"),
@@ -300,7 +289,7 @@ const ENGINE_LOGIC: SceneLogic = {
           ),
           branch(cond.flag("programmer.awake"), act.say("console.fail.heap")),
           branch(cond.flag("leak.fixed"), act.say("console.fail.sleep")),
-          // Ningun error resuelto: los lista. No cambia estado (se puede repetir sin efecto).
+          // No error solved: it lists them. It does not change the state (it can be repeated without effect).
           otherwise(act.say("console.fail")),
         ],
       },
@@ -330,14 +319,13 @@ const ENGINE_LOGIC: SceneLogic = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// adv-heap: la fuga de memoria (puzzle 7). El río de magma se ve por la abertura de la cueva
-// (ADR-0015, 20.09): la cueva es un plano con la abertura transparente y, detrás, la vista del río
-// es un plano vivo (flujo, glifos y luces) con parallax.
+// adv-heap: the memory leak (puzzle 7). The river of magma is seen through the opening of the cave (ADR-0015): the cave is a plane with a transparent
+// opening and, behind it, the view of the river is a living plane (flow, glyphs and lights) with parallax.
 // ---------------------------------------------------------------------------------------------
 const LEAK_FIXED = cond.flag("leak.fixed");
 const HEAP_LOGIC: SceneLogic = {
   id: "adv-heap",
-  // El goteo animado y la fuga seca, hasta poner el cubo.
+  // The animated drip and the dry leak, until the bucket is put down.
   overlays: { "leak-flow": { when: cond.not(LEAK_FIXED) } },
   planes: { "leak-dry": { when: cond.not(LEAK_FIXED) }, "heap-bucket": { when: LEAK_FIXED } },
   atmosphere: exteriorAtmosphereLogic(1),
@@ -366,7 +354,7 @@ const HEAP_LOGIC: SceneLogic = {
   },
 };
 
-/** La lógica de cada escena; su colocación, en `layout/<id>.json` (21.03). `validateLayout` comprueba que casen. */
+/** The logic of each scene; its layout, in `layout/<id>.json`. `validateLayout` checks that they match. */
 export const ADVENTURE_LAYOUT_LOGIC: readonly SceneLogic[] = [ROOM_LOGIC, TOWN_LOGIC, MINE_LOGIC, BACKLOG_LOGIC, ENGINE_LOGIC, HEAP_LOGIC];
 
 export const adventureScenes: GameSceneConfig[] = ADVENTURE_LAYOUT_LOGIC

@@ -26,7 +26,7 @@ function Viewport({ runtime, clockRef, quality, settings, onFrame, onReady }: {
 }) {
   const controller = useGameViewportController({ runtime, initialSceneId: CITY_SCENES[0]!.id });
   const key = sceneKey(settings);
-  // Los ajustes llegan a la escena del plano que toque (el coche la repone al cambiar de plano o de clave).
+  // The settings reach the scene of the current shot (the car puts it back on changing shot or key).
   const scenes = useMemo(() => new Map(CITY_SCENES.map((s) => [s.id, sceneWith(s, settings)])), [settings]);
   const sceneFor = useCallback((id: string): GameSceneConfig => scenes.get(id)!, [scenes]);
   const lights: CarLightOptions = { headlights: settings.headlights, headlightIntensity: settings.headlightIntensity, lensGlows: settings.lensGlows, sceneHalos: settings.sceneHalos };
@@ -37,7 +37,7 @@ function Viewport({ runtime, clockRef, quality, settings, onFrame, onReady }: {
   );
 }
 
-/** Laboratorio de los efectos nuevos: clima de pantalla, luz en el mundo, faros con halos y efectos de cámara. */
+/** Lab of the new effects: screen weather, light in the world, headlights with halos, and camera effects. */
 export default function EffectsLab() {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   const clock = useRef<CinematicClock>({ base: 9, since: nowSeconds(), speed: 1, playing: false });

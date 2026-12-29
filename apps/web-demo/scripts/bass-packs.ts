@@ -1,5 +1,5 @@
-// Junta en paquetes las imágenes pequeñas de Beneath a Steel Sky: cada sala pedía entre mil y tres mil archivos de un KB.
-// Uso: npm run pack:bass (lo hace el build).
+// Puts the small images of Beneath a Steel Sky together in packs: each room requested between one and three thousand files of a KB.
+// Use: npm run pack:bass (the build does it).
 import path from "node:path";
 import { packImages } from "@pointclick-engine/engine-renderer-r3f/tools";
 import { bassImageUsers } from "../demo-content/bass-full/packs";

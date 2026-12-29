@@ -1,7 +1,7 @@
-// Conversacion de prueba con el guia de `town` (contenido de la demo, no del motor).
+// A test conversation with the guide of `town` (content of the demo, not of the engine).
 //
-// Cubre: una opcion condicionada a tener el trofeo, opciones `once` y un efecto que pone un
-// flag y entrega un item (`key-handle`, que se combina con `key-bit`).
+// It covers: a choice that needs the trophy, `once` choices and an effect that sets a flag and hands over an item (`key-handle`, which combines with
+// `key-bit`).
 import { act, cond, dialogue, type DialogueDefinition } from "@pointclick-engine/engine-core";
 
 export const GUIDE_DIALOGUE_ID = "guide-talk";
@@ -13,15 +13,15 @@ export const guideDialogue: DialogueDefinition = dialogue.define(
     speaker: "guide",
     line: "guide.hello",
     choices: [
-      // 0: solo si se lleva el trofeo encima.
+      // 0: only if the trophy is being carried.
       dialogue.choice("guide.c.trophy", {
         when: cond.hasItem("trophy"),
         do: [act.setFlag("guide.trophyShown")],
         next: "trophy",
       }),
-      // 1: una sola vez.
+      // 1: only once.
       dialogue.choice("guide.c.who", { once: true, next: "who" }),
-      // 2: una sola vez; pone un flag y entrega el mango de la llave.
+      // 2: only once; it sets a flag and hands over the handle of the key.
       dialogue.choice("guide.c.help", {
         once: true,
         do: [act.setFlag("guide.helped"), act.giveItem("key-handle")],

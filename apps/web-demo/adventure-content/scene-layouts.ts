@@ -7,8 +7,8 @@ import room from "./layout/adv-room.json";
 import town from "./layout/adv-town.json";
 
 /**
- * Los JSON de colocación de las escenas (21.03, ADR-0018): lo que se coloca, en mundo, tal como lo escribe el
- * editor. La lógica va en `scenes.ts` y se une con `sceneFromLayout`.
+ * The layout JSON of the scenes (ADR-0018): what is placed, in the world, as the editor writes it. The logic goes in `scenes.ts` and is joined with
+ * `sceneFromLayout`.
  */
 const LAYOUTS: Record<string, unknown> = {
   "adv-room": room, "adv-town": town, "adv-mine": mine, "adv-backlog": backlog, "adv-engine": engine, "adv-heap": heap,
@@ -16,7 +16,7 @@ const LAYOUTS: Record<string, unknown> = {
 
 export const LAYOUT_SCENE_IDS: readonly string[] = Object.keys(LAYOUTS);
 
-/** El documento de colocación de una escena. La escena final la valida `validateContent`. */
+/** The layout document of a scene. `validateContent` checks the final scene. */
 export function loadLayout(id: string): SceneDoc {
   const doc = LAYOUTS[id] as SceneDoc | undefined;
   if (!doc || doc.id !== id) throw new Error(`No hay JSON de colocación para ${id}`);

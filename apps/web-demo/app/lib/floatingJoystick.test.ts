@@ -8,18 +8,18 @@ describe("joystick flotante", () => {
     expect(exceedsSlop(10, 9, 12)).toBe(true);
   });
 
-  it("dentro de la zona muerta no mueve", () => {
+  it("inside the dead zone it does not move", () => {
     expect(floatingAxes(3, 2, 56, 0.12)).toMatchObject({ x: 0, z: 0, active: false });
   });
 
-  it("abajo en pantalla es sur (z positivo) y derecha es x positivo", () => {
+  it("down the screen is south (positive z) and right is positive x", () => {
     const a = floatingAxes(28, 28, 56);
     expect(a.active).toBe(true);
     expect(a.x).toBeCloseTo(0.5);
     expect(a.z).toBeCloseTo(0.5);
   });
 
-  it("mas alla del radio el mando se queda en el borde y el eje vale 1", () => {
+  it("beyond the radius the stick stays at the edge and the axis is 1", () => {
     const a = floatingAxes(0, -200, 56);
     expect(a.knob[1]).toBeCloseTo(-56);
     expect(a.z).toBeCloseTo(-1);

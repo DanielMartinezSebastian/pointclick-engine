@@ -1,36 +1,31 @@
 /**
- * platform-web – Capa de interoperabilidad web.
+ * platform-web: how the demo talks to the web.
  *
- * Define puertos (interfaces) para las capacidades de plataforma web:
- * storage, routing, clipboard, network, timers y entorno del navegador.
+ * It defines ports (interfaces) for what the web platform can do: storage, routing, clipboard, network, timers and the browser's environment.
  *
- * El runtime consume estos puertos en lugar de llamar directamente a APIs
- * web (localStorage, navigator.clipboard, fetch, etc.), lo que permite:
- * - Fallback seguro en SSR/entornos sin window.
- * - Sustituir adapters en tests sin mockear globals.
- * - Ampliar hacia otras plataformas sin cambiar código del motor.
+ * The runtime uses these ports instead of calling web APIs directly (localStorage, navigator.clipboard, fetch, etc.), which allows:
+ * - a safe fallback in SSR/environments without window;
+ * - replacing adapters in tests without mocking globals;
+ * - reaching other platforms without changing the engine.
  *
- * Uso:
+ * Use:
  * ```ts
  * import { localStorageAdapter, browserClipboardAdapter } from "@/lib/platform-web";
  * ```
  */
 
 // ---------------------------------------------------------------------------
-// StoragePort – persistencia clave/valor
+// StoragePort: key/value storage
 // ---------------------------------------------------------------------------
 
-/** Puerto de almacenamiento persistente (clave/valor). */
+/** Persistent storage port (key/value). */
 export interface StoragePort {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
 
-/**
- * Adapter que delega en localStorage con fallback seguro para SSR.
- * No lanza en entornos sin window (Node.js, Edge runtime).
- */
+/** Adapter that delegates to localStorage with a safe fallback for SSR. It does not throw in environments without window (Node.js, Edge runtime). */
 export class LocalStorageAdapter implements StoragePort {
   private get store(): Storage | null {
     if (typeof window === "undefined") return null;
@@ -54,10 +49,10 @@ export class LocalStorageAdapter implements StoragePort {
   }
 }
 
-/** Adapter de localStorage listo para usar. */
+/** localStorage adapter, ready to use. */
 export const localStorageAdapter: StoragePort = new LocalStorageAdapter();
 
-/** Adapter noop útil para tests o entornos sin persistencia. */
+/** Noop adapter, for tests or environments without storage. */
 export class NoopStorageAdapter implements StoragePort {
   private readonly _data = new Map<string, string>();
   getItem(key: string): string | null {
@@ -75,15 +70,12 @@ export class NoopStorageAdapter implements StoragePort {
 // ClipboardPort – portapapeles
 // ---------------------------------------------------------------------------
 
-/** Puerto de escritura en portapapeles. */
+/** Port for writing to the clipboard. */
 export interface ClipboardPort {
   writeText(text: string): Promise<void>;
 }
 
-/**
- * Adapter que delega en navigator.clipboard.
- * Devuelve error silencioso si el API no está disponible (SSR, iframes sin permiso).
- */
+/** Adapter that delegates to navigator.clipboard. It fails silently if the API is not available (SSR, iframes without permission). */
 export class BrowserClipboardAdapter implements ClipboardPort {
   async writeText(text: string): Promise<void> {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
@@ -93,21 +85,21 @@ export class BrowserClipboardAdapter implements ClipboardPort {
   }
 }
 
-/** Adapter de portapapeles del navegador listo para usar. */
+/** The browser's clipboard adapter, ready to use. */
 export const browserClipboardAdapter: ClipboardPort =
   new BrowserClipboardAdapter();
 
 // ---------------------------------------------------------------------------
-// RoutingPort – navegación
+// RoutingPort: navigation
 // ---------------------------------------------------------------------------
 
-/** Puerto de navegación entre rutas. */
+/** Port for going from one route to another. */
 export interface RoutingPort {
   navigate(path: string): void;
   getCurrentPath(): string;
 }
 
-/** Adapter que delega en window.location (sólo en cliente). */
+/** Adapter that delegates to window.location (only on the client). */
 export class BrowserRoutingAdapter implements RoutingPort {
   navigate(path: string): void {
     if (typeof window === "undefined") return;
@@ -120,28 +112,28 @@ export class BrowserRoutingAdapter implements RoutingPort {
   }
 }
 
-/** Adapter de routing del navegador listo para usar. */
+/** The browser's routing adapter, ready to use. */
 export const browserRoutingAdapter: RoutingPort = new BrowserRoutingAdapter();
 
 // ---------------------------------------------------------------------------
-// NetworkPort – peticiones de red
+// NetworkPort: network requests
 // ---------------------------------------------------------------------------
 
-/** Opciones para una petición de red. */
+/** Options of a network request. */
 export type NetworkRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
   headers?: Record<string, string>;
   body?: string;
 };
 
-/** Respuesta normalizada de una petición de red. */
+/** Normalised response of a network request. */
 export type NetworkResponse<T = unknown> = {
   ok: boolean;
   status: number;
   data: T | null;
 };
 
-/** Puerto de red para peticiones HTTP. */
+/** Network port for HTTP requests. */
 export interface NetworkPort {
   request<T = unknown>(
     url: string,
@@ -149,7 +141,7 @@ export interface NetworkPort {
   ): Promise<NetworkResponse<T>>;
 }
 
-/** Adapter que delega en fetch. */
+/** Adapter that delegates to fetch. */
 export class FetchNetworkAdapter implements NetworkPort {
   async request<T = unknown>(
     url: string,
@@ -176,7 +168,7 @@ export class FetchNetworkAdapter implements NetworkPort {
   }
 }
 
-/** Adapter de red listo para usar. */
+/** Network adapter, ready to use. */
 export const fetchNetworkAdapter: NetworkPort = new FetchNetworkAdapter();
 
 // ---------------------------------------------------------------------------
@@ -185,7 +177,7 @@ export const fetchNetworkAdapter: NetworkPort = new FetchNetworkAdapter();
 
 export type TimerHandle = ReturnType<typeof globalThis.setTimeout>;
 
-/** Puerto para temporizadores (timeout/interval) desacoplado de window. */
+/** Port for timers (timeout/interval), without depending on window. */
 export interface TimerPort {
   setTimeout(callback: () => void, delayMs?: number): TimerHandle;
   clearTimeout(handle: TimerHandle | null | undefined): void;
@@ -193,7 +185,7 @@ export interface TimerPort {
   clearInterval(handle: TimerHandle | null | undefined): void;
 }
 
-/** Adapter de temporizadores usando globalThis para SSR/cliente. */
+/** Timer adapter over globalThis, for SSR/client. */
 export class BrowserTimerAdapter implements TimerPort {
   setTimeout(callback: () => void, delayMs?: number): TimerHandle {
     return globalThis.setTimeout(callback, delayMs);
@@ -214,11 +206,11 @@ export class BrowserTimerAdapter implements TimerPort {
   }
 }
 
-/** Adapter de temporizadores listo para usar. */
+/** Timer adapter, ready to use. */
 export const browserTimerAdapter: TimerPort = new BrowserTimerAdapter();
 
 // ---------------------------------------------------------------------------
-// EnvironmentPort – APIs de entorno (DOM, media, RAF, eventos)
+// EnvironmentPort: environment APIs (DOM, media, RAF, events)
 // ---------------------------------------------------------------------------
 
 export type AnimationFrameHandle = number;
@@ -228,7 +220,7 @@ export type EnvironmentMediaQuery = {
   subscribe: (listener: (matches: boolean) => void) => () => void;
 };
 
-/** Puerto para capacidades de entorno del navegador. */
+/** Port for what the browser's environment can do. */
 export interface EnvironmentPort {
   matchMedia(query: string): EnvironmentMediaQuery;
   getInnerHeight(fallback?: number): number;
@@ -251,7 +243,7 @@ export interface EnvironmentPort {
   ): () => void;
 }
 
-/** Adapter de entorno con fallback seguro para SSR. */
+/** Environment adapter with a safe fallback for SSR. */
 export class BrowserEnvironmentAdapter implements EnvironmentPort {
   matchMedia(query: string): EnvironmentMediaQuery {
     if (
@@ -340,15 +332,15 @@ export class BrowserEnvironmentAdapter implements EnvironmentPort {
   }
 }
 
-/** Adapter de entorno del navegador listo para usar. */
+/** The browser's environment adapter, ready to use. */
 export const browserEnvironmentAdapter: EnvironmentPort =
   new BrowserEnvironmentAdapter();
 
 // ---------------------------------------------------------------------------
-// Barrel: plataforma completa lista para usar
+// Barrel: the whole platform, ready to use
 // ---------------------------------------------------------------------------
 
-/** Conjunto de adapters web por defecto. Úsalo en el cliente. */
+/** The default set of web adapters. Use it on the client. */
 export const webPlatform = {
   storage: localStorageAdapter,
   clipboard: browserClipboardAdapter,
@@ -361,7 +353,7 @@ export const webPlatform = {
 export type WebPlatform = typeof webPlatform;
 
 // ---------------------------------------------------------------------------
-// Audio adapters (re-export desde platform-web-audio)
+// Audio adapters (re-exported from platform-web-audio)
 // ---------------------------------------------------------------------------
 
 export {
@@ -371,7 +363,7 @@ export {
 } from "./platform-web-audio";
 
 // ---------------------------------------------------------------------------
-// i18n adapter (re-export desde platform-web-i18n)
+// i18n adapter (re-exported from platform-web-i18n)
 // ---------------------------------------------------------------------------
 
 export {

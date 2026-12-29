@@ -6,9 +6,9 @@ import { UNIT } from "../../../adventure-content/layout";
 import { COS, floorRow, pixelToWorld, worldToPixel, type Draft, type Pixel } from "../../../lab-content/scene-tuner/model";
 import styles from "./scene-tuner.module.css";
 
-/** Lo que se arrastra: una luz o un emisor de partículas (los dos mantienen su z al arrastrar). */
+/** What is dragged: a light or a particle emitter (both keep their z on dragging). */
 type Dragged = { kind: "light" | "emitter"; id: string; position: GameVec3 };
-/** Las 12 aristas del volumen de un emisor proyectadas al fondo. */
+/** The 12 edges of the volume of an emitter, projected on the background. */
 function boxEdges([x, y, z]: GameVec3, [w, h, d]: GameVec3, offset: Pixel): string {
   const c = [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((e) => worldToPixel([x + a * w / 2, y + b * h / 2, z + e * d / 2], offset))));
   const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];

@@ -9,20 +9,20 @@ import {
   ADVENTURE_INITIAL_SCENE_ID,
 } from "./index";
 
-/** Todas las cadenas del contenido (recorrido recursivo de los datos). */
+/** Every string of the content (it goes through the data recursively). */
 function collectStrings(value: unknown, out: Set<string>): void {
   if (typeof value === "string") out.add(value);
   else if (Array.isArray(value)) value.forEach((v) => collectStrings(v, out));
   else if (value && typeof value === "object") Object.values(value).forEach((v) => collectStrings(v, out));
 }
 
-describe("textos de la aventura", () => {
-  it("es y en tienen exactamente las mismas claves", () => {
+describe("texts of the adventure", () => {
+  it("es and en have exactly the same keys", () => {
     expect(Object.keys(ADVENTURE_EN).sort()).toEqual(Object.keys(ADVENTURE_ES).sort());
     expect(ADVENTURE_DIALOG_KEYS.size).toBe(Object.keys(ADVENTURE_ES).length);
   });
 
-  it("ninguna frase esta vacia", () => {
+  it("no phrase is empty", () => {
     for (const dictionary of [ADVENTURE_ES, ADVENTURE_EN]) {
       for (const [key, entry] of Object.entries(dictionary)) {
         expect(entry.phrases.length, key).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe("textos de la aventura", () => {
     }
   });
 
-  it("toda clave de texto se usa en el contenido (sin textos huerfanos)", () => {
+  it("every text key is used in the content (no orphan texts)", () => {
     const used = new Set<string>();
     collectStrings(ADVENTURE_CONTENT.scenes, used);
     collectStrings(ADVENTURE_CONTENT.items, used);
@@ -41,13 +41,13 @@ describe("textos de la aventura", () => {
   });
 });
 
-describe("contenido de la aventura", () => {
-  it("la escena inicial es la primera y existe", () => {
+describe("content of the adventure", () => {
+  it("the initial scene is the first one, and exists", () => {
     expect(ADVENTURE_CONTENT.scenes.some((s) => s.id === ADVENTURE_INITIAL_SCENE_ID)).toBe(true);
     expect(ADVENTURE_CONTENT.scenes[0]?.id).toBe(ADVENTURE_INITIAL_SCENE_ID);
   });
 
-  it("los 6 escenarios (la mina, 20.13) y los 11 items (con la linterna, 20.21) del diseno estan", () => {
+  it("the 6 settings (the mine included) and the 11 items (the flashlight included) of the design are there", () => {
     expect(ADVENTURE_CONTENT.scenes.map((s) => s.id)).toEqual([
       "adv-room",
       "adv-town",
@@ -73,7 +73,7 @@ describe("contenido de la aventura", () => {
     );
   });
 
-  it("todo NPC con sprite tiene personaje registrado; el Programador es solo voz", () => {
+  it("every NPC with a sprite has a registered character; the Programmer is only a voice", () => {
     const needed = new Set<string>();
     for (const scene of ADVENTURE_CONTENT.scenes) {
       for (const npc of scene.npcs ?? []) needed.add(npc.characterId);
@@ -82,7 +82,7 @@ describe("contenido de la aventura", () => {
     expect(Object.keys(ADVENTURE_CHARACTERS).sort()).toEqual(["glitch", "imported"]);
   });
 
-  it("el unico call es credits", () => {
+  it("the only call is credits", () => {
     const calls = new Set<string>();
     const walk = (value: unknown): void => {
       if (Array.isArray(value)) value.forEach(walk);

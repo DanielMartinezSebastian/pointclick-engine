@@ -30,7 +30,7 @@ function canvasTexture(draw: (ctx: CanvasRenderingContext2D) => void) {
 function polygon(ctx: CanvasRenderingContext2D) {
   ctx.beginPath(); mask.forEach((p, i) => i ? ctx.lineTo(p.x * 1920, p.y * 1080) : ctx.moveTo(p.x * 1920, p.y * 1080)); ctx.closePath();
 }
-/** Render local del prototipo; sin estado ni cambios en el renderer compartido. */
+/** Local render of the prototype; without state or changes in the shared renderer. */
 export async function renderMagma(host: HTMLDivElement, settings: { current: Settings }, signal: AbortSignal) {
   const loader = new THREE.TextureLoader();
   const textures = await Promise.all([loader.loadAsync(background), loader.loadAsync("/assets/sprites/david/david_idle.png")]);
@@ -90,7 +90,7 @@ export async function renderMagma(host: HTMLDivElement, settings: { current: Set
   renderer.setSize(host.clientWidth, host.clientHeight);
   const draw = (now: number) => {
     const s = settings.current;
-    // En reposo solo repinta al cambiar un control, el tamaño o la preferencia.
+    // At rest it only paints again when a control, the size or the preference change.
     if (media.matches && lastReduced && s === lastSettings && !dirty) {
       previous = now; frame = requestAnimationFrame(draw); return;
     }

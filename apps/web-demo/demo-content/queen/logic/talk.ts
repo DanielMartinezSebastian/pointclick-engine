@@ -1,25 +1,25 @@
-// Las conversaciones (`.DOG`): un árbol con hasta cuatro respuestas por nivel, que se van gastando.
+// The conversations (`.DOG`): a tree with up to four answers per level, that get used up.
 import raw from "./dialogues.json";
 import type { World } from "./world";
 
-/** Cada nodo es [frase, siguiente, marca, valor]; el primero de un nivel es de la otra persona. */
+/** Each node is [phrase, next, flag, value]; the first one of a level is the other person's. */
 export interface Dialogue { key: number; voice: number; tree: number[][][]; joe: Record<string, string>; person: Record<string, string>; first: string; again: string[]; gifts: number[][]; cut?: [number, number, string] }
 export const DIALOGUES = raw as unknown as Record<string, Dialogue>;
 export interface Option { index: number; text: string }
 export interface TalkStage { say(who: "joe" | "person", text: string, voice: string): Promise<void>; choose(options: Option[]): Promise<number> }
 type Node = [number, number, number, number];
 
-/** La grabación de una frase, sin su número de página: conversación, frase en hexadecimal y quién habla. */
+/** The recording of a phrase, without its page number: conversation, phrase in hexadecimal and who speaks. */
 const file = (voice: number, id: "SSSS" | "XXXX" | number, who: "J" | "P") => `${String(voice).padStart(2, "0")}${typeof id === "string" ? id : (id & 0xffff).toString(16).padStart(4, "0")}${who}`;
 const MAX_TURNS = 200;
 
-/** Una conversación entera. Devuelve la escena que la sigue, si la hay. */
+/** A whole conversation. Returns the scene that follows, if any. */
 export async function converse(world: World, name: string, stage: TalkStage): Promise<string | null> {
   const talk = DIALOGUES[name]!, tree = talk.tree.map((level) => level.map((n) => [...n] as Node)), levels = tree.map((_, i) => i + 1);
   const node = (level: number, i: number): Node => tree[level - 1]?.[i] ?? [0, 0, 0, 0];
   const chosen = (i: number) => world.recall(`t${talk.key}.${i}`) ?? 0, choose = (i: number, value: number) => world.remember(`t${talk.key}.${i}`, value);
   const met = world.recall(`t${talk.key}.met`) === 1;
-  /** Una respuesta ya dada no vuelve a salir (salvo la de despedirse, en otra conversación). */
+  /** An answer already given does not come out again (except the goodbye, in another conversation). */
   const spend = (level: number, i: number) => { const n = node(level, i); if (level === 1 && n[1] !== -1) choose(i, -1); n[0] = -1; n[1] = -1; };
   for (let i = 1; i <= 4; i++) {
     const value = chosen(i), n = node(1, i);
@@ -46,7 +46,7 @@ export async function converse(world: World, name: string, stage: TalkStage): Pr
     level = levels.findLast((i) => node(i, 0)[0] === head) ?? 0;
     if (!level) { level = levels.findLast((i) => [0, 1, 2, 3, 4, 5].some((j) => node(i, j)[0] === value)) ?? 0; spend(old, pick); }
     else if (node(level, 0)[1] > 0) {
-      // Contestada, deja en su sitio la pregunta que la sigue.
+      // Once answered, it leaves the question that follows in its place.
       const follow = node(level, 0)[1];
       if (old === 1) choose(pick, follow);
       node(old, pick)[0] = follow; node(level, 0)[1] = -1;

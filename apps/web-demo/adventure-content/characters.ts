@@ -1,11 +1,11 @@
-// Personajes de los NPCs de la aventura por `characterId` (prop `characters` del viewport).
+// Characters of the NPCs of the adventure by `characterId` (the viewport's `characters` prop).
 //
-// - `glitch`: la copia corrupta de David. Lienzo comun de 97x257 con los pies alineados y la misma
-//   escala que David, asi que usa su tamano. No camina: los clips de paseo son el reposo.
-// - `imported`: el heroe importado "HERO_01" (NPC `helix`). Mismo lienzo que David (97x256, con la
-//   barra de vida y la etiqueta encima), asi que usa el mismo tamano. Sin clips de caminar: no anda.
-// - `programmer`: SIN sprite a proposito (solo voz). Un NPC con `characterId` sin registrar avisa
-//   una vez por consola y no pinta sprite, pero su bocadillo si se pinta: ver NpcSprite.tsx.
+// - `glitch`: David's corrupt copy. A common canvas of 97x257 with the feet aligned and the same scale as David, so it uses his size. It does not
+//   walk: its walking clips are the resting one.
+// - `imported`: the imported hero "HERO_01" (NPC `helix`). The same canvas as David (97x256, with the health bar and the label on top), so it uses
+//   the same size. Without walking clips: it does not walk.
+// - `programmer`: WITHOUT a sprite on purpose (only a voice). An NPC with an unregistered `characterId` warns once on the console and paints no
+//   sprite, but its bubble is painted: see NpcSprite.tsx.
 import { buildFrameUrls, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 
 const GLITCH_ROOT = "/assets/adventure/sprites/glitch";

@@ -8,15 +8,14 @@ const merge = <T,>(pick: (block: (typeof SKIES)[number]["block"]) => Record<stri
 const subs = merge((block) => block.subs), sfx = merge((block) => block.sfx);
 const dialogues = new Map(BASS_FULL_CONTENT.dialogues!.map((dialogue) => [dialogue.id, dialogue]));
 const logic = new Map(SKIES.flatMap(({ block }) => Object.entries(block.scenes).map(([key, scene]) => [sceneId(key), scene.logic] as const)));
-/** Pistas que se adelantan en cada sala: ocupan un megabyte cada una y casi siempre suena la primera que se encuentra. */
+/** Tracks loaded ahead in each room: they take a megabyte each, and the first one found is almost always the one that plays. */
 const MAX_MUSIC = 2;
 
 /**
- * Lo que puede hacer falta pronto desde una sala. El motor solo ve lo escrito en ella, y en BASS mucho lo lanzan rutinas
- * aparte que se nombran unas a otras: aquí se sigue esa cadena, primero lo más cercano. Las rutinas van sin convertir,
- * con las salas por su número de pantalla.
+ * What may be needed soon from a room. The engine only sees what is written in it, and in BASS much of it is launched by separate routines that name
+ * one another: that chain is followed here, the closest first. The routines come unconverted, with the rooms by their screen number.
  */
-export function bassAhead(id: string): Required<SceneAhead> & { /** Frases que pueden decirse, primero las más cercanas. */ lines: number[] } {
+export function bassAhead(id: string): Required<SceneAhead> & { /** Phrases that may be said, the closest first. */ lines: number[] } {
   const scene = BASS_FULL_CONTENT.scenes.find((s) => s.id === id);
   const lines = new Set<number>(), scenes = new Set<string>(), sounds = new Set<string>(), music = new Set<string>(), seen = new Set<unknown>();
   const queue: unknown[] = [scene?.onEnter, ...(logic.get(id) ?? []).map(({ routine }) => subs.get(routine ?? "")), scene?.hotspots, scene?.npcs, scene?.transitions];
@@ -37,7 +36,7 @@ export function bassAhead(id: string): Required<SceneAhead> & { /** Frases que p
   };
   for (let i = 0; i < queue.length; i++) walk(queue[i]);
   scenes.delete(id);
-  // Las salas del comienzo no cambian de música por guion: sus pistas están escritas en ellas.
+  // The rooms of the opening do not change music by script: their tracks are written in them.
   if (!logic.has(id)) for (const track of [scene?.music, ...(scene?.music?.variants ?? [])]) if (track?.trackUrl) music.add(track.trackUrl);
   return { scenes: [...scenes], audio: [...sounds, ...[...music].slice(0, MAX_MUSIC)], lines: [...lines] };
 }

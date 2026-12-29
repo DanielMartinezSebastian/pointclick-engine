@@ -20,10 +20,10 @@ export default function ExteriorLab({ scenes, nights }: { scenes: GameSceneConfi
   const [id, setId] = useState(scenes[0].id);
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (!active) return; try { const stored = localStorage.getItem("pointclick.exterior.v1.scene"); if (scenes.some((s) => s.id === stored)) setId(stored!); } catch { /* El selector sigue disponible sin almacenamiento. */ } });
+    queueMicrotask(() => { if (!active) return; try { const stored = localStorage.getItem("pointclick.exterior.v1.scene"); if (scenes.some((s) => s.id === stored)) setId(stored!); } catch { /* The selector still works without storage. */ } });
     return () => { active = false; };
   }, [scenes]);
-  const chooseScene = (next: string) => { setId(next); try { localStorage.setItem("pointclick.exterior.v1.scene", next); } catch { /* El borrador puede exportarse manualmente. */ } };
+  const chooseScene = (next: string) => { setId(next); try { localStorage.setItem("pointclick.exterior.v1.scene", next); } catch { /* The draft can be exported by hand. */ } };
   return <Editor key={id} source={scenes.find((s) => s.id === id)!} scenes={scenes} nights={nights} onScene={chooseScene} />;
 }
 function Editor({ source, scenes, nights, onScene }: { source: GameSceneConfig; scenes: GameSceneConfig[]; nights: string[]; onScene: (id: string) => void }) {

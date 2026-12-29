@@ -41,7 +41,7 @@ const SCENE_KEY = "pointclick.editor.v1.scene";
 const VIEW_KEY = "pointclick.editor.v1.views";
 const MARKERS_KEY = "pointclick.editor.v1.markers";
 const GIZMO_KEY = "pointclick.editor.v1.gizmos";
-/** Los tipos de marcador que se pueden filtrar en la vista de juego. */
+/** The kinds of marker that can be filtered in the game view. */
 const GIZMO_KINDS: EntityKind[] = ["light", "particles", "npc", "spawn", "item", "hotspot", "transition", "wall", "interaction"];
 const NUDGE: Record<string, [number, number]> = {
   "nudge-left": [-1, 0], "nudge-right": [1, 0], "nudge-up": [0, -1], "nudge-down": [0, 1],
@@ -52,7 +52,7 @@ const CONTEXT = {
   sceneIds: LAYOUT_SCENE_IDS,
   characterIds: Object.keys(ADVENTURE_CHARACTERS),
 };
-/** Ojos y candados de cada escena: preferencias de este navegador, no del documento. */
+/** Eyes and padlocks of each scene: preferences of this browser, not of the document. */
 const layersKey = (sceneId: string) => `pointclick.editor.v1.layers.${sceneId}`;
 type Layers = { hidden: string[]; locked: string[] };
 function readLayers(sceneId: string): Layers {
@@ -75,7 +75,7 @@ function readStored(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function writeStored(key: string, value: string): void {
-  try { localStorage.setItem(key, value); } catch { /* sin almacenamiento: se usan los valores por defecto */ }
+  try { localStorage.setItem(key, value); } catch { /* without storage: the defaults are used */ }
 }
 const shortcutKeys = (id: ShortcutId) => keyLabel(SHORTCUTS.find((s) => s.id === id)!.keys[0]!);
 const refOfKey = (key: string | null): EntityRef | null => {
@@ -85,13 +85,13 @@ const refOfKey = (key: string | null): EntityRef | null => {
 };
 
 type Line = { level: "info" | "warn" | "error"; text: string };
-/** Los ajustes de toda la aventura (layout/game.json): la linterna y la superficie de David. */
+/** The settings of the whole adventure (layout/game.json): the flashlight and David's surface. */
 type GameSettings = { id: "game"; playerLight: Omit<PlayerLight, "when">; characterSurface: CharacterSurface };
 const GLOBALS = (sceneId: string): DocEntity[] => [
   { kind: "player-light", id: "torch", name: "Linterna", parent: sceneId },
   { kind: "character-surface", id: "david", name: "Superficie de David", parent: sceneId },
 ];
-/** Un indicador para los dos documentos: lo peor de los dos. */
+/** One indicator for the two documents: the worst of both. */
 function combineBadges(a: { symbol: string; text: string }, b: { symbol: string; text: string }) {
   for (const symbol of ["⚠", "…", "●", "—"]) {
     const found = [a, b].find((x) => x.symbol === symbol);
@@ -100,10 +100,7 @@ function combineBadges(a: { symbol: string; text: string }, b: { symbol: string;
   return a;
 }
 
-/**
- * El editor de escenas (fase 21, ADR-0018). 21.05: el armazón — barra, jerarquía, vistas, inspector y consola,
- * con divisores, paneles plegables y un único mapa de atajos. Las vistas llegan en 21.08–21.09.
- */
+/** The scene editor (ADR-0018): bar, hierarchy, views, inspector and console, with splitters, folding panels and a single map of shortcuts. */
 export default function Editor() {
   const [sceneId, setSceneId] = useState(() => {
     const stored = readStored(SCENE_KEY);
@@ -118,15 +115,15 @@ export default function Editor() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [showMarkers, setShowMarkers] = useState(() => readStored(MARKERS_KEY) !== "off");
   const [tool, setTool] = useState<Tool>("select");
-  // Modo Jugar (21.12): la escena se juega tal cual; la edición queda bloqueada hasta parar.
+  // Play mode: the scene is played as it is; editing is locked until it stops.
   const [playing, setPlaying] = useState(false);
   const [help, setHelp] = useState(false);
-  // Estados de historia guardados por escena (21.13): flags con nombre para volver a ellos.
+  // States of the story stored by scene: named flags to go back to them.
   const [presetName, setPresetName] = useState("");
   const [presets, setPresets] = useState<{ sceneId: string; list: { name: string; flags: Record<string, boolean> }[] }>({ sceneId, list: [] });
-  // Zoom y desplazamiento de la vista de juego, por escena (al cambiar de escena, la escena entera).
+  // Zoom and offset of the game view, by scene (on changing scene, the whole scene).
   const [zoomView, setZoomView] = useState<{ sceneId: string; view: View }>({ sceneId, view: FIT_VIEW });
-  // Las imágenes de public/assets (solo en desarrollo): el autocompletado de las propiedades de imagen.
+  // The images of public/assets (only in development): the autocompletion of the image properties.
   const [assets, setAssets] = useState<string[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +143,7 @@ export default function Editor() {
   });
   const toggleMarkers = useCallback(() => setShowMarkers((on) => { writeStored(MARKERS_KEY, on ? "off" : "on"); return !on; }), []);
   const log = useCallback((line: Line) => setLines((prev) => [...prev.slice(-49), line]), []);
-  // Los ajustes de la aventura tienen su propio historial y su propio archivo.
+  // The settings of the adventure have their own history and their own file.
   const [game, dispatchGame] = useReducer(editorReducer, null, () => initialEditor(GAME_SETTINGS as unknown as SceneDoc));
   const gameDoc = game.history.doc as unknown as GameSettings;
   const [lastEdited, setLastEdited] = useState<"scene" | "game">("scene");
@@ -169,9 +166,9 @@ export default function Editor() {
   const doc = state.history.doc;
   const readonly = state.mode === "readonly" || playing;
 
-  // Al cambiar de escena: el archivo de disco por la ruta de desarrollo; si no existe (producción), el del paquete.
-  // Solo al cambiar de escena: guardar cambia el JSON y Fast Refresh vuelve a correr los efectos, y recargar
-  // aquí borraría la selección, el historial y lo que no se haya guardado.
+  // On changing scene: the file on disk through the development route; if it does not exist (production), that of the bundle. Only on changing scene:
+  // saving changes the JSON and Fast Refresh runs the effects again, and loading here would lose the selection, the history and whatever has not been
+  // saved.
   const loadedScene = useRef<string | null>(null);
   useEffect(() => {
     if (loadedScene.current === sceneId) return;
@@ -232,12 +229,12 @@ export default function Editor() {
       dispatchGame({ type: "save-failed", message: (error as Error).message });
     }
   }, [game, log]);
-  /** Guarda lo que tenga cambios: la escena, los ajustes de la aventura o los dos. */
+  /** Saves whatever has changes: the scene, the settings of the adventure or both. */
   const save = useCallback(async () => {
     if (saveBadge(state).symbol === "●") await saveScene();
     if (saveBadge(game).symbol === "●") await saveGame();
   }, [state, game, saveScene, saveGame]);
-  // Deshacer y rehacer van al documento que se editó el último (la escena o los ajustes de la aventura).
+  // Undo and redo go to the document that was edited last (the scene or the settings of the adventure).
   const undoTarget = lastEdited === "game" && (canUndo(game.history) || canRedo(game.history)) ? "game" : "scene";
   const history = undoTarget === "game" ? game.history : state.history;
   const undo = useCallback(() => (undoTarget === "game" ? dispatchGame : dispatch)({ type: "undo" }), [undoTarget]);
@@ -249,7 +246,7 @@ export default function Editor() {
     return next;
   }), []);
 
-  // Avisar antes de cerrar con cambios sin guardar.
+  // Warn before closing with unsaved changes.
   const badge = combineBadges(saveBadge(state), saveBadge(game));
   useEffect(() => {
     if (badge.symbol !== "●") return;
@@ -264,18 +261,18 @@ export default function Editor() {
   const active = refOfKey(state.selection.active);
   const seal = useCallback(() => { dispatch({ type: "seal" }); dispatchGame({ type: "seal" }); }, []);
   const activeIsGlobal = active !== null && GLOBAL_KINDS.has(active.kind);
-  // Arrastrar en una vista: un arrastre es un paso de deshacer (se cierra al soltar, `seal`).
+  // Dragging in a view: one drag is one undo step (it closes on letting go, `seal`).
   const onMove = useCallback((ref: EntityRef, position: GameVec3) => {
     dispatch({ type: "command", command: move(doc, ref, position), coalesce: `move:${ref.kind}:${ref.id}` });
     setLastEdited("scene");
   }, [doc]);
-  // Un campo del inspector: los cambios seguidos del mismo campo, un paso.
+  // A field of the inspector: consecutive changes of the same field, one step.
   const onChange = useCallback((path: DocPath, value: unknown) => {
-    // Etiqueta legible para deshacer: «intensity de desk-lamp».
+    // Readable label to undo: "intensity of desk-lamp".
     const name = [...path].reverse().find((k) => typeof k === "string") ?? "valor";
     const owner = state.selection.active?.slice(state.selection.active.indexOf(":") + 1);
     const label = `${value === undefined ? "Quitar" : "Cambiar"} ${name}${owner ? ` de ${owner}` : ""}`;
-    // Lo de la aventura (linterna, superficie) va a su documento.
+    // What belongs to the adventure (flashlight, surface) goes to its document.
     const activeKey = state.selection.active;
     if (activeKey !== null && GLOBAL_KINDS.has(activeKey.slice(0, activeKey.indexOf(":")) as EntityKind)) {
       dispatchGame({ type: "command", command: setAt(game.history.doc, path, value, label), coalesce: `prop:${path.join(".")}` });
@@ -287,7 +284,7 @@ export default function Editor() {
   }, [doc, game.history.doc, state.selection.active]);
   const onSelect = useCallback((ref: EntityRef | null, additive: boolean) => dispatch({ type: "select", ref, additive }), []);
   const onSelectMany = useCallback((refs: EntityRef[], additive: boolean) => dispatch({ type: "select-many", refs, additive }), []);
-  // Mover varias cosas (arrastre, flechas): un lote; los lotes seguidos con la misma clave se funden (un paso).
+  // Moving several things (drag, arrows): a batch; consecutive batches with the same key merge (one step).
   const onMoveMany = useCallback((moves: Move[], key = "drag") => {
     if (!moves.length || readonly) return;
     const label = moves.length === 1 ? `Mover ${moves[0]!.ref.id}` : `Mover ${moves.length} elementos`;
@@ -303,7 +300,7 @@ export default function Editor() {
     dispatch({ type: "command", command: setAt(doc, path, value, label), coalesce });
     setLastEdited("scene");
   }, [doc]);
-  // Lo que se puede duplicar o borrar: lo que está en una lista del documento (no el fondo, el suelo, la linterna…).
+  // What can be duplicated or deleted: whatever is in a list of the document (not the background, the floor, the flashlight…).
   const selectedRefs = state.selection.keys.map(refOfKey).filter((r): r is EntityRef => r !== null);
   const listRefs = selectedRefs.filter((r) => collectionPath(r.kind) !== undefined && !ALWAYS_VISIBLE.has(r.kind));
   const logicNow = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
@@ -351,7 +348,7 @@ export default function Editor() {
     const visible = placements(withoutHidden(doc, new Set(readLayers(doc.id).hidden))).filter((p) => !hiddenKinds.has(p.ref.kind));
     dispatch({ type: "select-many", refs: visible.map((p) => p.ref) });
   };
-  // F: encuadrar lo seleccionado (sus tiradores y los vértices de sus polígonos); sin selección, la escena entera.
+  // F: frame the selection (its handles and the vertices of its polygons); without one, the whole scene.
   const frameSelection = () => {
     const keys = new Set(state.selection.keys);
     const points = [
@@ -367,14 +364,14 @@ export default function Editor() {
     const list = placements(doc).filter((p) => state.selection.keys.includes(p.key) && !locked.has(p.key));
     onMoveMany(moveByPixels(list, delta).map(({ placement, position }) => ({ ref: placement.ref, position })), "nudge");
   };
-  // Un único mapa de atajos (`editor-model/keymap`); al escribir en un campo solo vale guardar.
+  // A single map of shortcuts (`editor-model/keymap`); while typing in a field, only saving works.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const shortcut = matchShortcut(event);
       if (!shortcut) return;
       const target = event.target as HTMLElement | null;
       if (!shortcutAllowed(shortcut, { tag: target?.tagName, editable: target?.isContentEditable })) return;
-      // Jugando, el teclado es del juego: solo Jugar/Parar y los paneles.
+      // While playing, the keyboard belongs to the game: only Play/Stop and the panels.
       if (playing && !["help", "play", "toggle-outliner", "toggle-inspector", "toggle-console"].includes(shortcut.id)) return;
       event.preventDefault();
       const focus = (region: "outliner" | "viewports" | "inspector" | "console") => document.getElementById(`editor-${region}`)?.focus();
@@ -412,7 +409,7 @@ export default function Editor() {
 
   const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === doc.id);
   const issues = useMemo(() => (logic ? validateLayout(logic, doc) : []), [logic, doc]);
-  // Validación en vivo (21.14): todo el contenido con esta escena como está ahora; sin bloquear al arrastrar.
+  // Live validation: all the content with this scene as it is now; without blocking a drag.
   const deferredDoc = useDeferredValue(doc);
   const contentIssues = useMemo<ContentIssue[]>(() => {
     const sceneLogic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === deferredDoc.id);
@@ -434,7 +431,7 @@ export default function Editor() {
   };
   const sceneFlags = useMemo(() => (logic ? flagsOf(logic) : []), [logic]);
 
-  // Ojos y candados de la escena abierta (si se acaba de cambiar de escena, los suyos).
+  // Eyes and padlocks of the open scene (if it has just changed, its own).
   const current = layers.sceneId === doc.id ? layers : { sceneId: doc.id, ...readLayers(doc.id) };
   const hidden = useMemo(() => new Set(current.hidden), [current.hidden]);
   const locked = useMemo(() => new Set(current.locked), [current.locked]);
@@ -444,7 +441,7 @@ export default function Editor() {
     writeStored(layersKey(doc.id), JSON.stringify({ hidden: next.hidden, locked: next.locked }));
   };
   const selected = useMemo(() => new Set(state.selection.keys), [state.selection.keys]);
-  // Lo que pintan las vistas: lo visible del documento con su lógica, como en `/adventure`.
+  // What the views paint: whatever is visible of the document with its logic, as in `/adventure`.
   const preview = useMemo(() => (logic ? applyAdventureLighting(previewScene(doc, logic, hidden)) : null), [doc, logic, hidden]);
   const visibleDoc = useMemo(() => withoutHidden(doc, hidden), [doc, hidden]);
   const chooseViews = (next: Views) => { setViews(next); writeStored(VIEW_KEY, next); };
@@ -453,7 +450,7 @@ export default function Editor() {
   const redoLabel = history.future[0]?.label;
   const globals = useMemo(() => GLOBALS(doc.id), [doc.id]);
   const view = zoomView.sceneId === doc.id ? zoomView.view : FIT_VIEW;
-  // Dónde aparece David al entrar por las salidas de las otras escenas que llevan a esta.
+  // Where David appears on coming in through the exits of other scenes that lead to this one.
   const arrivals = useMemo<Arrival[]>(() => {
     const space = sceneSpace();
     return LAYOUT_SCENE_IDS.filter((id) => id !== doc.id).flatMap((id) => (loadLayout(id).transitions ?? [])
@@ -471,7 +468,7 @@ export default function Editor() {
 
   return (
     <div className={styles.editor} data-testid="editor" data-scene={doc.id} data-mode={state.mode}>
-      {/* En desarrollo, hueco para el indicador de Next, que se pinta en esa esquina. */}
+      {/* In development, room for Next's indicator, which is painted in that corner. */}
       <datalist id="editor-assets">{assets.map((a) => <option key={a} value={a} />)}</datalist>
       <header className={styles.toolbar} data-dev={process.env.NODE_ENV === "development" || undefined}>
         <strong className={styles.brand}>Editor</strong>

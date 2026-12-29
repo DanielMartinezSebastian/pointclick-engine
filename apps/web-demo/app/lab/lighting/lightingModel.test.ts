@@ -5,8 +5,8 @@ import {
   BACKGROUNDS, buildLabScene, DEFAULT_SETTINGS, LAMP_AREA_SIZE, LAMP_KINDS, LIGHT_PROFILES, playerLightSettings,
 } from "./lightingModel";
 
-describe("escenas de iluminación con contenido real", () => {
-  it("conserva los datos visuales y excluye los guiones y las salidas de la aventura", () => {
+describe("lighting scenes with real content", () => {
+  it("keeps the visual data and leaves out the scripts and exits of the adventure", () => {
     for (const { id } of BACKGROUNDS) {
       const source = adventureScenes.find((scene) => scene.id === `adv-${id}`)!;
       const lab = buildLabScene(id, DEFAULT_SETTINGS);
@@ -21,7 +21,7 @@ describe("escenas de iluminación con contenido real", () => {
     }
   });
 
-  it("editar una copia de laboratorio no modifica el contenido de la aventura", () => {
+  it("editing a lab copy does not change the content of the adventure", () => {
     const before = JSON.stringify(adventureScenes);
     const lab = buildLabScene("room", DEFAULT_SETTINGS);
     lab.ground.minX = 0;
@@ -31,7 +31,7 @@ describe("escenas de iluminación con contenido real", () => {
     expect(JSON.stringify(adventureScenes)).toBe(before);
   });
 
-  it("las escenas y la linterna respetan el contrato del core", () => {
+  it("the scenes and the flashlight respect the contract of the core", () => {
     const issues = validateContent({
       scenes: BACKGROUNDS.map(({ id }) => buildLabScene(id, DEFAULT_SETTINGS)),
       items: adventureItems,
@@ -40,7 +40,7 @@ describe("escenas de iluminación con contenido real", () => {
     expect(issues.filter((issue) => issue.severity === "error")).toEqual([]);
   });
 
-  it("cada tipo y carácter de la lámpara y la linterna es contenido válido", () => {
+  it("each kind and character of the lamp and the flashlight is valid content", () => {
     for (const lampKind of LAMP_KINDS.map((k) => k.id)) {
       for (const profile of LIGHT_PROFILES.map((p) => p.id)) {
         const settings = { ...DEFAULT_SETTINGS, lampKind, lampProfile: profile, flashlightKind: "point" as const, flashlightProfile: profile };

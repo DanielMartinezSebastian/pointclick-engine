@@ -16,7 +16,7 @@ function Block({ at, size, color, rotation }: { at: Vec; size: Vec; color: strin
   return <mesh position={at} rotation={rotation} castShadow receiveShadow><boxGeometry args={size} /><meshStandardMaterial color={color} roughness={0.85} /></mesh>;
 }
 
-/** Perspectiva que acompaña al jugador sin girar. */
+/** A perspective camera that goes with the player without turning. */
 export function FollowCamera() {
   const camera = useRef<Camera>(null), look = useRef(new Vector3(0, 1, 0));
   useFrame((_, delta) => {
@@ -28,7 +28,7 @@ export function FollowCamera() {
   return <PerspectiveCamera ref={camera} makeDefault fov={42} position={[0, 7, 12]} />;
 }
 
-/** El muelle entero: suelo, plataforma, escalera, rampa, verja, palanca y placa. */
+/** The whole dock: floor, platform, stairs, ramp, gate, lever and plate. */
 export function StageSet() {
   const open = useWorldStateStore((s) => s.flags["gate.open"] === true), lit = useWorldStateStore((s) => s.flags["lamp.on"] === true);
   const gate = useRef<Group>(null), lever = useRef<Group>(null);
@@ -61,7 +61,7 @@ export function StageSet() {
   );
 }
 
-/** Un muñeco de mallas con el contrato de `CharacterDefinition.model`: anda, mira y habla. */
+/** A dummy made of meshes with the contract of `CharacterDefinition.model`: it walks, looks and talks. */
 function Figure({ moving, facing, speaking, coat }: CharacterModelProps & { coat: string }) {
   const body = useRef<Group>(null), left = useRef<Group>(null), right = useRef<Group>(null), head = useRef<Group>(null), clock = useRef(0);
   useFrame((_, delta) => {

@@ -9,21 +9,17 @@ import type {
 import { useEditorModeStore } from "./editorModeStore";
 
 /**
- * sceneEditorStore – estado y acciones exclusivos del editor/debug.
+ * sceneEditorStore: state and actions that belong only to the editor/debug.
  *
- * Invariantes de ownership:
- * - Este store es dueño de `selectedWallIndex` (selección de muro en editor).
- * - Las mutaciones de walls y ground se delegan a `sceneStore` para no
- *   duplicar estado de juego.
- * - sceneStore NO conoce este store (sin acoplamiento circular).
- * - La selección se resetea automáticamente al cambiar de escena vía
- *   subscripción a sceneStore.sceneId.
+ * Who owns what:
+ * - This store owns `selectedWallIndex` (the wall selected in the editor).
+ * - Changes to walls and ground are delegated to `sceneStore` so as not to duplicate state of the game.
+ * - sceneStore does NOT know this store (no circular dependency).
+ * - The selection is reset on changing scene, through a subscription to sceneStore.sceneId.
  *
- * Wall placement invariant: every wall coming in via `addWall*` or any
- * `updateWall*` mutation gets its base snapped to `ground.y` (via
- * `snapWallToGround`) unless the user opts out with
- * `editorModeStore.wallAllowBelowGround = true`. This keeps walls and the
- * floor visually coherent without having to do the math by hand.
+ * Wall placement invariant: every wall coming in via `addWall*` or any `updateWall*` mutation gets its base snapped to `ground.y` (via
+ * `snapWallToGround`) unless the user opts out with `editorModeStore.wallAllowBelowGround = true`. This keeps walls and the floor visually coherent
+ * without having to do the math by hand.
  */
 
 /**
@@ -43,10 +39,10 @@ function snapWallToGround(wall: GameSceneWall, groundY: number): GameSceneWall {
 type SceneEditorStore = {
   selectedWallIndex: number | null;
 
-  // Selección
+  // Selection
   selectWall: (index: number | null) => void;
 
-  // Mutaciones de muros (delegan a sceneStore)
+  // Changes to walls (delegated to sceneStore)
   addWall: () => void;
   addWallWithData: (wall: GameSceneWall) => void;
   removeSelectedWall: () => void;
@@ -67,10 +63,10 @@ type SceneEditorStore = {
     value: number,
   ) => void;
 
-  // Mutaciones de suelo (delegan a sceneStore)
+  // Changes to the floor (delegated to sceneStore)
   updateGround: (updater: (ground: GameScene["ground"]) => GameScene["ground"]) => void;
 
-  // Sincronización interna
+  // Internal syncing
   _syncWallSelection: (wallsLength: number) => void;
 };
 
@@ -235,9 +231,8 @@ export const useSceneEditorStore = create<SceneEditorStore>()((set, get) => ({
     },
 }));
 
-// Sincroniza la selección de muro cuando cambia la escena.
-// Usa suscripción sin selector para evitar requerir middleware en sceneStore.
-// sceneStore no conoce sceneEditorStore (sin acoplamiento circular).
+// Syncs the selected wall when the scene changes. It subscribes without a selector so as not to need a middleware in sceneStore, which does not know
+// sceneEditorStore (no circular dependency).
 let _lastSceneId = useSceneStore.getState().sceneId;
 useSceneStore.subscribe((state) => {
   if (state.sceneId !== _lastSceneId) {

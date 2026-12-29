@@ -6,13 +6,13 @@ import { expect, it } from "vitest";
 import { bassAhead } from "./ahead";
 import { BASS_FULL_CONTENT } from "./index";
 
-it("ve los destinos que lanzan las rutinas aparte", () => {
+it("sees the destinations that the separate routines launch", () => {
   const last = BASS_FULL_CONTENT.scenes.find((s) => s.id === "bass-s77")!;
   expect(reachableSceneIds(toRuntimeScene(last))).not.toContain("bass-s81");
   expect(bassAhead("bass-s77").scenes).toEqual(expect.arrayContaining(["bass-s81", "bass-s82", "bass-s85"]));
 });
 
-it("solo adelanta salas y archivos que existen, y pocas pistas de música", () => {
+it("only loads rooms and files that exist, and few music tracks", () => {
   const ids = new Set(BASS_FULL_CONTENT.scenes.map((s) => s.id));
   const files = new Set<string>();
   for (const id of ids) {

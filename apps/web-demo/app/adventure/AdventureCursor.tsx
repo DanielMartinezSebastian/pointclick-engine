@@ -13,8 +13,8 @@ type CursorName = "hand" | "look";
 const UI = "/assets/adventure/ui";
 
 /**
- * Valores de `cursor` de mas a menos moderno: `image-set` con el @2x, el prefijo de WebKit y una
- * sola imagen, todos con la punta arriba a la izquierda (0 0) y `auto` de respaldo.
+ * `cursor` values from most to least modern: `image-set` with the @2x, the WebKit prefix and a single image, all with the tip at the top left (0 0)
+ * and `auto` as a fallback.
  */
 export function cursorCandidates(name: CursorName): string[] {
   const x1 = `url("${UI}/cursor-${name}.png")`;
@@ -26,7 +26,7 @@ export function cursorCandidates(name: CursorName): string[] {
   ];
 }
 
-/** Aplica el primer valor de `cursor` que el navegador acepta. */
+/** Applies the first `cursor` value the browser takes. */
 function applyCursor(el: HTMLElement, name: CursorName): void {
   for (const value of cursorCandidates(name)) {
     el.style.cursor = "";
@@ -40,7 +40,7 @@ const local = new Ray();
 const inverse = new Matrix4();
 const hit = new Vector3();
 
-/** Si el rayo toca la caja del hotspot (los NPCs ya vienen proyectados a hotspot). */
+/** Whether the ray touches the box of the hotspot (NPCs already come as hotspots). */
 function rayHitsHotspot(ray: Ray, h: GameSceneHotspot): boolean {
   const [x, y, z] = h.position;
   const [hx, hy, hz] = h.halfSize;
@@ -52,9 +52,9 @@ function rayHitsHotspot(ray: Ray, h: GameSceneHotspot): boolean {
 }
 
 /**
- * Cursor de /adventure (va en `canvasChildren`): la mano sobre el juego y la lupa sobre los
- * hotspots y NPCs visibles. El renderer no avisa del paso del puntero por un hotspot, asi que se
- * lanza un rayo desde el puntero contra sus cajas, una vez por frame y solo si el puntero se movio.
+ * Cursor of /adventure (it goes in `canvasChildren`): the hand over the game and the magnifier over the visible hotspots and NPCs. The renderer does
+ * not tell when the pointer passes over a hotspot, so a ray is cast from the pointer against their boxes, once per frame and only if the pointer has
+ * moved.
  */
 export function AdventureCursor() {
   const { gl, camera, raycaster, pointer } = useThree();

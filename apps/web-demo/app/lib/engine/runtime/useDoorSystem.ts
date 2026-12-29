@@ -122,7 +122,7 @@ export function useDoorClickGoal(scene: Scene | undefined) {
   );
 }
 
-/** Puente de eventos + preprocesador de click en un solo hook (uso conjunto). */
+/** Event bridge + click preprocessor in a single hook (used together). */
 export function useDoorSystem({
   scene,
   passthrough,

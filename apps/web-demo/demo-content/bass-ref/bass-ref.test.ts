@@ -11,28 +11,28 @@ afterEach(() => {
 });
 
 describe("referencia Beneath a Steel Sky", () => {
-  it("ambas salas mantienen la misma pista original en bucle al cambiar de escena", () => {
+  it("both rooms keep the same original looped track on changing scene", () => {
     const music = BASS_CONTENT.scenes.map((scene) => scene.music);
     expect(music).toHaveLength(2);
     expect(music[0]).toEqual({ trackUrl: "/assets/demos/bass-ref/sfx/section-3-music-2.ogg", persistAcrossScenes: true, fadeMs: 0 });
     expect(music[1]).toEqual(music[0]);
   });
-  it("el ancla cae hasta su caja de recogida, sin congelar las coordenadas del primer frame", () => {
+  it("the anchor falls to its pickup box, without freezing the coordinates of the first frame", () => {
     const cut = actors.sprites.hook.cut;
     expect(cut.at(-1)!.rect[1]).toBeGreaterThan(cut[0]!.rect[1]);
     expect(cut.at(-1)!.rect[1]! + cut.at(-1)!.rect[3]!).toBeLessThanOrEqual(180);
   });
-  it("el contenido valida sin errores", () => {
+  it("the content validates without errors", () => {
     expect(validateContent(BASS_CONTENT).filter((i) => i.severity === "error")).toEqual([]);
   });
 
-  it("todos los textos que usa el contenido existen", () => {
+  it("every text the content uses exists", () => {
     const keys = new Set(BASS_RULES.map((r) => r.key));
     const used = JSON.stringify(BASS_CONTENT).match(/"t\.\d+"/g) ?? [];
     expect(used.map((k) => k.slice(1, -1)).filter((k) => !keys.has(k))).toEqual([]);
   });
 
-  it("Travelco: la revista por el billete, y el billete al inventario", async () => {
+  it("Travelco: the magazine for the ticket, and the ticket to the inventory", async () => {
     pt = createPlaythrough(BASS_CONTENT);
     await pt.settle();
     expect(pt.state().inventory).toEqual(["magazine"]);
@@ -44,20 +44,20 @@ describe("referencia Beneath a Steel Sky", () => {
     await pt.use("ticket");
     expect(pt.state().inventory).toEqual(["ticket"]);
   });
-  it("Joey conversa en ambas salas y analiza la revista sin consumirla", async () => {
+  it("Joey chats in both rooms and analyses the magazine without spending it", async () => {
     pt = createPlaythrough(BASS_CONTENT);
     await pt.settle();
     await pt.useItemOn("magazine", "joey");
     expect(pt.state().inventory).toContain("magazine");
     await pt.talk("joey");
-    await pt.choose(1); // La estatua, con Billy delante.
+    await pt.choose(1); // The statue, with Billy there.
     expect(pt.state().flags["anchor.cut"]).toBeUndefined();
     await pt.use("anchor-exit");
     await pt.talk("joey");
-    await pt.choose(0); // El ordenador de Travelco.
+    await pt.choose(0); // Travelco's computer.
     expect(pt.state().dialogueActive).toBe(false);
   });
-  it("Joey permite cortar el ancla desde su diálogo cuando Billy sale", async () => {
+  it("Joey can be asked to cut the anchor from his dialogue when Billy leaves", async () => {
     pt = createPlaythrough(BASS_CONTENT);
     await pt.settle();
     await pt.talk("billy");
@@ -70,11 +70,11 @@ describe("referencia Beneath a Steel Sky", () => {
     expect(pt.state().inventory).toContain("anchor");
   });
 
-  it("Anchor: Billy sale a telefonear, Joey corta el ancla y Foster la recoge", async () => {
+  it("Anchor: Billy goes out to phone, Joey cuts the anchor and Foster picks it up", async () => {
     pt = createPlaythrough(BASS_CONTENT);
     await pt.settle();
     await pt.use("statue");
-    expect(pt.state().flags["anchor.cut"]).toBeUndefined(); // con Billy delante no se puede
+    expect(pt.state().flags["anchor.cut"]).toBeUndefined(); // it cannot be done with Billy there
     await pt.talk("billy");
     await pt.choose(2); // "Quiero una de tus pólizas ESPECIALES..."
     await pt.choose(1); // "El Doctor Burke."

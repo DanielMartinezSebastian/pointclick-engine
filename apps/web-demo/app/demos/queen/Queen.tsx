@@ -1,5 +1,5 @@
 "use client";
-// *Flight of the Amazon Queen*: portada, partida y menús.
+// *Flight of the Amazon Queen*: title screen, game and menus.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion } from "../../components/game-menu/GameMenu";
 import { DebugMenu } from "../../components/debug/DebugMenu";
@@ -23,9 +23,9 @@ import { strings } from "./strings";
 import own from "./queen.module.css";
 
 type Game = SavedGame<Saved>;
-/** Una automática, que se guarda sola, y las cien anotaciones del diario; las seis primeras son las ranuras del menú. */
+/** One automatic, that saves itself, and the hundred entries of the journal; the first six are the slots of the menu. */
 const slots = createSaveSlots(webStorage, { gameId: "pointclick-queen:v1", count: PAGES * PER_PAGE, format: SAVE_FORMAT }), SLOTS = 6;
-/** Las del menú: seis, y las que hagan falta para llegar a la última que se escribió en el diario. */
+/** Those of the menu: six, and as many as it takes to reach the last one written in the journal. */
 const listed = () => { const all = slots.list(); return all.slice(0, Math.max(SLOTS, all.findLastIndex(({ status }) => status !== "empty") + 1)); };
 type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
@@ -43,7 +43,7 @@ export default function Queen() {
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   useEffect(() => { queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
-  /** Tras saltar de sala con el menú de depuración, la partida automática no se toca. */
+  /** After jumping to a room with the debug menu, the automatic save is left alone. */
   const jumped = useRef(false);
   const begin = (start: Game | null, intro = false, jump = false) => { jumped.current = jump; voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
@@ -109,7 +109,7 @@ export default function Queen() {
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
           </div>
           <ScreenSettings lang={lang} choice={look} sample="/assets/lab/monitors/queen.webp" onChange={prefer} />
-          {/* Durante la partida, lo demás está en el diario. */}
+          {/* During the game, the rest is in the journal. */}
           <SoundSettings settings={queenSettings} show={session ? ["voices", "effects"] : ["voices", "music", "effects"]} />
           {!session && <SubtitlesSetting settings={queenSettings} />}
           {!session && <MenuSlider label={t.textSpeed} value={textSpeed} onChange={(v) => prefer({ textSpeed: v })} />}

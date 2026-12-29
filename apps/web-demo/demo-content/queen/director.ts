@@ -1,4 +1,4 @@
-// Pone en escena la lógica del juego: cada paso de `logic/` se convierte en acciones del motor. No sabe de React ni del navegador.
+// Puts the logic of the game on stage: each step of `logic/` becomes actions of the engine. It does not know React or the browser.
 import { act, cond, getSceneState, getWorldState, registerRule, type GameRuntime, type NpcFacing, type SaveFormat, type Script } from "@pointclick-engine/engine-core";
 import { boxOf, placeOf, PUSH, roomOf, sceneOf, VIEW, watchedBy } from "./index";
 import { createGame, type Stage, type Subject } from "./logic/game";
@@ -8,44 +8,44 @@ import { placeName } from "./places";
 import { actOf, createTroupe } from "./troupe";
 
 export const LINE = "queen.line";
-/** Una frase en pantalla: lo que se lee, su grabación, sobre qué cabeza y de qué color. */
-/** `pinned`: un letrero, que empieza en `at` ("left") o va centrado en la pantalla desde esa fila ("middle"). Lo que dice alguien va encima de `at`. */
+/** A phrase on the screen: what is read, its recording, over which head and in what colour. */
+/** `pinned`: a sign, that starts at `at` ("left") or is centred on the screen from that row ("middle"). What someone says goes above `at`. */
 export interface Line { text: string; voice: string; at: [number, number]; ink: string; pinned?: "left" | "middle" }
 export interface DirectorUi {
   line(line: Line): void; choose(options: Option[]): Promise<number>; changed(): void; preload(urls: string[]): Promise<void>;
-  /** Una melodía o un efecto del juego. */
+  /** A tune or an effect of the game. */
   song?(id: number): void;
-  /** Un efecto suelto, por su número. */
+  /** A single effect, by its number. */
   noise?(id: number): void;
-  /** Los créditos que corren sobre una escena. */
+  /** The credits that run over a scene. */
   credits?(name: string | null): void;
-  /** Se cumple cuando han pasado enteros. */
+  /** It holds once all of them have gone by. */
   creditsOver?(): Promise<void>;
-  /** La sala se queda a oscuras (o vuelve la luz), da un fogonazo o tiembla. */
+  /** The room goes dark (or the light comes back), flashes or shakes. */
   effect?(what: "dark" | "light" | "flash" | "shake"): void;
-  /** Joe abre su diario: al terminar lo que está haciendo. */
+  /** Joe opens his journal: when he finishes what he is doing. */
   journal?(): void;
-  /** Se acabó el juego. */
+  /** The game is over. */
   end?(): void;
 }
-/** Joe ha empezado otra cosa antes de llegar. */
+/** Joe has started something else before getting there. */
 class Interrupted extends Error {}
 
 const OPPOSITE: Record<NpcFacing, NpcFacing> = { north: "south", south: "north", east: "west", west: "east" }, FACES: Record<string, NpcFacing> = { FL: "west", FR: "east", FF: "south", FB: "north" };
-/** El texto trae gestos y pausas (`*03`, `*FL`, `*XY00(237,112)`): cada uno acompaña a lo que va delante, que tiene su grabación. */
+/** The text brings gestures and pauses (`*03`, `*FL`, `*XY00(237,112)`): each one goes with what is before it, which has its recording. */
 const CUE = /\*(XY\d\d\(\d+,\d+\)|[A-Z]{2}|\d\d)/;
 export function beatsOf(text: string, recording: string): { text: string; cue: string; voice: string }[] {
   const parts = text.split(CUE), beats = [];
   for (let i = 0; i < parts.length; i += 2) beats.push({ text: parts[i]!.replaceAll("^_", "").trim(), cue: parts[i + 1] ?? "", voice: recording + (i / 2 + 1).toString(16).toUpperCase() });
   return beats.filter((beat) => beat.text || beat.cue);
 }
-const NEAR = 3, PAUSE_TICKS = 10, JOE = 0, ROOM_FADE = -1, JOE_INK = "#ffff30", PERSON_JOE = -1, GAME_OVER = 14, /** Un rótulo de una escena, centrado y sin voz. */ CAPTION = -4;
-/** Lo que dura el fundido del juego, en cada sentido: dieciséis pasos de su paleta. */
+const NEAR = 3, PAUSE_TICKS = 10, JOE = 0, ROOM_FADE = -1, JOE_INK = "#ffff30", PERSON_JOE = -1, GAME_OVER = 14, /** A caption of a scene, centred and without a voice. */ CAPTION = -4;
+/** How long the game's fade lasts, each way: sixteen steps of its palette. */
 const SCENE_FADE_MS = 340;
-/** Las salas de la presentación, entre las que el juego no funde: corta de un plano a otro. */
+/** The rooms of the introduction, between which the game does not fade: it cuts from one shot to another. */
 const CUTS: [number, number][] = [[90, 94], [115, 125]], sharp = (room: number) => CUTS.some(([from, to]) => room >= from && room <= to);
 export type Saved = [string, number][];
-/** La partida: la lista de lo que ha cambiado en el juego. Antes de usar las ranuras del motor, su ficha iba suelta al lado. */
+/** The saved game: the list of what has changed in the game. Before the slots of the engine were used, its card went loose beside it. */
 export const SAVE_FORMAT: SaveFormat<Saved> = {
   parse: (value) => (value === "incompatible" ? value : Array.isArray(value) && value.some((entry) => Array.isArray(entry) && entry[0] === "q.room") ? value as Saved : null),
   sceneId: (saved) => placeName(new Map(saved).get("q.room")!),
@@ -58,18 +58,18 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   const store = { get: (key: string) => flags()[key] as number | undefined, set: (key: string, value: number) => { if (flags()[key] !== value) runtime.executeCommand({ type: "state:setFlag", name: key, value }); } };
   const world = createWorld(store);
   let walking: { cancel(): void } | null = null, current: Promise<void> | null = null;
-  /** Ya ha pasado una escena en lo que se está haciendo: hay que llegar hasta el final. */
+  /** A scene has already gone by in what is being done: it has to get to the end. */
   let staged = false;
-  /** Ha pedido abrir el diario. */
+  /** They have asked to open the journal. */
   let reading = false;
-  /** Se está saltando la escena: nada espera. */
+  /** The scene is being skipped: nothing waits. */
   let hurry = false;
-  /** Hacia dónde mira Joe, y a quién le habla. */
+  /** Which way Joe looks, and who he is talking to. */
   let facing: NpcFacing = "south", partner = 0;
-  /** Lo que se está enseñando, que en una escena puede no ser donde está Joe. */
+  /** What is being shown, which in a scene may not be where Joe is. */
   const shown = () => Number(getSceneState().sceneId.replace("queen-", "")), place = () => placeOf(shown());
   const show = async (...script: Script) => { await runtime.runScript(script).done; };
-  /** Un paseo que el jugador puede cortar pidiendo otra cosa. */
+  /** A walk the player can cut by asking for something else. */
   const stroll = async (...script: Script) => {
     const run = runtime.runScript(script);
     walking = run;
@@ -77,7 +77,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     walking = null;
     if (result === "cancelled") throw new Interrupted();
   };
-  /** Un mapa, o una sala que solo sale en escenas: ahí no hay Joe que mover. */
+  /** A map, or a room that only appears in scenes: there is no Joe to move there. */
   const joeless = (id: number) => Boolean(roomOf(id)?.map ?? roomOf(id)?.backstage);
   const joeAt = () => place().footAt(getSceneState().playerPosition);
   const troupe = createTroupe(runtime, { preload: ui.preload, hurry: () => hurry, song: (id) => ui.song?.(id), noise: (id) => ui.noise?.(id), shake: () => ui.effect?.("shake") }, {
@@ -86,7 +86,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   }, (n) => (n > 0 ? world.get(n, "image") : 0));
   const turnTo = (from: { x: number; y: number }, to: { x: number; y: number }) => { const dx = to.x - from.x, dy = to.y - from.y; if (dx || dy) facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "west" : "east") : dy < 0 ? "north" : "south"; };
 
-  /** Alguien dice algo con sus gestos. `voice` es una voz sin cuerpo, en un sitio de la pantalla. */
+  /** Someone says something with their gestures. `voice` is a voice without a body, at a place of the screen. */
   const speak = async (n: number, text: string, recording: string, voice?: Pick<Line, "at" | "ink" | "pinned">) => {
     const ink = voice?.ink ?? (n === JOE ? JOE_INK : roomOf(shown())?.sprites.find((s) => s.person && s.object === n)?.ink ?? "#ffffff");
     for (const beat of beatsOf(text, recording)) {
@@ -105,7 +105,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       else if (beat.cue.startsWith("XY")) { const to = beat.cue.slice(5, -1).split(",").map(Number); if (n === JOE) await joeWalks(to); else await troupe.walkPerson(n, to); }
     }
   };
-  /** Joe anda dentro de una escena: no se puede cortar, pero sí saltar. */
+  /** Joe walks inside a scene: it cannot be cut, but it can be skipped. */
   const joeWalks = async ([x, y]: number[]) => {
     await troupe.releaseJoe();
     turnTo(joeAt(), { x: x!, y: y! });
@@ -117,10 +117,10 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     rush = null;
     if (hurry) await show(act.placePlayer(to));
   };
-  /** Corta lo que esté sonando o andando al saltar una escena. */
+  /** Cuts whatever is playing or walking on skipping a scene. */
   let rush: (() => void) | null = null;
 
-  /** Lo que miran los dibujos de la sala, y a quién le toca cada papel. */
+  /** What the drawings of the room look at, and who gets each role. */
   const dress = (id: number) => {
     const { objects, slots } = watchedBy(roomOf(id)!);
     for (const n of objects) for (const field of ["name", "image"] as const) store.set(objectKey(n, field), world.get(n, field));
@@ -128,7 +128,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     troupe.enter(id, (all) => all.find((s) => world.state(s.state![0]!) === s.state![1]) ?? all[0]);
     if (world.recall("bam")) troupe.setBam(true);
   };
-  /** El reparto de un paso que abre sala: solo están los que la escena nombra. */
+  /** The cast of a step that opens a room: only those the scene names are there. */
   const cast = (id: number, people: number[], joe: number[] | undefined, all: boolean) => {
     troupe.stand(JOE, people.includes(PERSON_JOE) && joe ? joe : null);
     if (all) return;
@@ -143,7 +143,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const to = via.at(-1);
       await troupe.releaseJoe();
       if (to) turnTo(via.at(-2) ?? joeAt(), to);
-      // Una escena puede dejarlo fuera del suelo, y desde ahí el motor no encuentra camino.
+      // A scene can leave him off the floor, and the engine finds no way from there.
       const from = joeAt(), start = world.onFloor(from);
       if (to && (start.x !== from.x || start.y !== from.y)) await show(act.placePlayer(place().at(start.x, start.y)));
       await stroll(...(to ? [act.walkTo(place().at(to.x, to.y), { through: true })] : []), ...(face ? [act.face(face)] : []));
@@ -189,7 +189,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
       const out = door ? world.walkOff(door) : null, joe = world.joe(), from = out ?? joe;
       await troupe.releaseJoe();
       dress(id);
-      // Si la escena ya lo ha traído aquí, la sala no se vuelve a montar: sigue mirando a donde miraba.
+      // If the scene has already brought him here, the room is not mounted again: he keeps looking where he looked.
       const here = !door && id === shown();
       if (!here) facing = door ? OPPOSITE[bits.facing(world.get(door, "state"))] : "south";
       await show(here ? act.placePlayer(placeOf(id).at(from.x, from.y)) : act.changeScene(sceneOf(id), placeOf(id).at(from.x, from.y)), act.face(facing));
@@ -201,7 +201,7 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
   };
   const game = createGame(world, stage);
 
-  /** Hace algo entero y lo deja todo en su sitio. */
+  /** Does something whole, and leaves everything in its place. */
   const run = async (what: () => Promise<void>) => {
     staged = false; hurry = false;
     if (shown() === world.room() && !joeless(world.room())) { const { x, y } = joeAt(); world.placeJoe(x, y); }
@@ -210,20 +210,20 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
     if (shown() !== world.room()) await stage.room(world.room());
     ui.credits?.(null);
     if (joeless(world.room())) { troupe.stand(JOE, null); return; }
-    // Una escena puede dejar a Joe en otro sitio.
+    // A scene can leave Joe somewhere else.
     const joe = world.joe(), now = joeAt();
     if (Math.abs(joe.x - now.x) > NEAR || Math.abs(joe.y - now.y) > NEAR) await show(act.placePlayer(place().at(joe.x, joe.y)));
   };
-  /** Andando se puede cambiar de idea; hablando o en una escena, no. */
+  /** Walking, they can change their mind; talking or in a scene, they cannot. */
   const perform = async (what: () => Promise<void>) => {
     if (current) { if (!walking) return; walking.cancel(); await current; }
-    if (current) return; // otro se ha adelantado
+    if (current) return; // someone else got there first
     current = run(what).finally(() => { current = null; hurry = false; ui.changed(); if (reading) { reading = false; ui.journal?.(); } });
     ui.changed();
     await current;
   };
 
-  /** Al empujar hacia una salida o un suelo vigilado con el teclado. La tecla sigue pulsada: hasta acabar, no mueve a Joe. */
+  /** On pushing towards an exit or a watched floor with the keyboard. The key is still down: until this ends, it does not move Joe. */
   const push = async ({ object, at }: { object?: number; at?: [number, number] }) => {
     if (current || (object && !world.get(object, "entry"))) return;
     const lock = runtime.runScript([act.lockInput(true), act.waitUntil(cond.any())], { lane: PUSH });
@@ -233,42 +233,45 @@ export function createDirector(runtime: GameRuntime, ui: DirectorUi) {
 
   return {
     world, joeAt,
-    /** Joe está hablando, andando o en una escena. */
+    /** Joe is talking, walking or in a scene. */
     busy: () => current !== null,
-    /** Atiende al jugador: no hace nada o solo anda, que se puede cortar. Hablando o en una escena, no. */
+    /** He listens to the player: he is doing nothing or just walking, which can be cut. Talking or in a scene, he does not. */
     free: () => current === null || walking !== null,
-    /** Hay una escena que se puede saltar. */
+    /** There is a scene that can be skipped. */
     inScene: () => current !== null && staged,
-    /** Salta la escena hasta el final o la próxima pregunta. */
+    /** Skips the scene to the end or to the next question. */
     skip() { if (!current || !staged) return; hurry = true; rush?.(); runtime.executeCommand({ type: "dialog:dismiss" }); },
-    /** Lo que se ve: su sala y la columna que la cámara debe tener en el centro. */
+    /** What is seen: its room and the column the camera should have in the middle. */
     view: () => ({ room: roomOf(shown()), x: troupe.camera(), framing: troupe.framing() }),
     do: (verb: QueenVerb, a: Subject, b: Subject = 0) => perform(async () => { partner = b > 0 ? b : a; await game.do(verb, a, b); }),
     walkTo: (x: number, y: number) => perform(() => game.walkTo({ x, y })),
-    /** Lo que hay bajo un punto de la sala, o 0. Unos suelos cuentan como el objeto que tienen debajo. */
+    /** What there is under a point of the room, or 0. Some floors count as the object they have underneath. */
     under(x: number, y: number): number {
       const found = world.objectsOf(world.room()).find((n) => { const [x0, y0, x1, y1] = boxOf(n); return world.get(n, "name") !== 0 && x >= x0 && x <= x1 && y >= y0 && y <= y1; });
       const object = found ?? TABLES.areas[world.room() - 1]?.find(([, x0, y0, x1, y1]) => x >= x0! && x <= x1! && y >= y0! && y <= y1!)?.[5] ?? 0;
       return object && world.visible(object) ? object : 0;
     },
-    /** Lo que se puede tocar ahora en la sala y dónde (izquierda, arriba, derecha, abajo), en el orden en que lo busca `under`. */
+    /** What can be touched now in the room and where (left, top, right, bottom), in the order in which `under` looks for it. */
     touchable: () => [
       ...world.objectsOf(world.room()).filter((n) => world.get(n, "name") !== 0).map((n) => [n, ...boxOf(n)] as const),
       ...(TABLES.areas[world.room() - 1] ?? []).map(([, x0, y0, x1, y1, n]) => [n!, x0!, y0!, x1!, y1!] as const),
     ].filter(([n]) => n > 0 && world.visible(n)),
-    /** Las salas a las que se puede ir desde esta, también por puertas aún cerradas: para tenerlas listas. */
+    /** The rooms one can go to from this one, through doors that are still closed too: to have them ready. */
     nearby: () => [...new Set(world.objectsOf(world.room()).map((n) => Math.abs(world.get(n, "entry"))).filter((door) => door > 0).map((door) => world.get(door, "room")))].filter((room) => room !== world.room() && roomOf(room)),
-    /** Lo que hace el derecho (y dice el rótulo) si no se elige otra cosa: el verbo propio de la cosa; sin él, ir si es de la sala y mirar si es de la mochila (State::findDefaultVerb y Command::grabSelectedNoun, ScummVM). */
+    /**
+     * What the right button does (and the sign says) if nothing else is chosen: the verb of the thing; without one, going if it is in the room and
+     * looking if it is in the backpack (State::findDefaultVerb and Command::grabSelectedNoun, ScummVM).
+     */
     defaultVerb: (n: Subject): QueenVerb => bits.verb(n > 0 ? world.get(n, "state") : world.item(-n, "state")) || (n > 0 ? VERB.WALK : VERB.LOOK),
-    /** Entra en una sala sin andar hasta ella (para las pruebas). */
+    /** Enters a room without walking to it (for the tests). */
     visit: (room: number) => perform(() => game.enter(room, world.objectsOf(room).find((n) => world.get(n, "entry")))),
-    /** Representa una escena suelta (para las pruebas). */
+    /** Plays a single scene (for the tests). */
     play: (scene: string) => perform(() => game.play(scene)),
-    /** Partida nueva: Joe en la recepción del hotel. Con `intro`, antes la presentación. */
+    /** New game: Joe at the hotel's reception. With `intro`, the introduction first. */
     async begin(intro = false) { if (intro) await perform(() => game.intro()); await perform(() => game.start()); },
-    /** La partida, para guardarla: solo lo que ya no está como al principio. */
+    /** The game, to save it: only what is no longer as it was at the beginning. */
     save: (): Saved => Object.entries(flags()).filter((entry): entry is [string, number] => entry[0].startsWith("q.") && typeof entry[1] === "number"),
-    /** Sigue una partida guardada. */
+    /** Goes on with a saved game. */
     async load(saved: Saved) {
       await perform(async () => {
         for (const [key] of Object.entries(flags())) if (key.startsWith("q.")) runtime.executeCommand({ type: "state:clearFlag", name: key });

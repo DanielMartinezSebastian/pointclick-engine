@@ -3,15 +3,15 @@ import path from "node:path";
 import { expect, it } from "vitest";
 import { createPair, TITLE, TITLE_SIZE } from "./title";
 
-/** Azar que se repite. */
+/** Chance that repeats. */
 const dice = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const TICKS = 12000;
 
-it("están las hojas de dibujos de la portada", () => {
+it("the sheets with the drawings of the title screen are there", () => {
   expect(["foster", "joey"].filter((name) => !existsSync(path.join(process.cwd(), "public/assets/demos/bass/title", `${name}.png`)))).toEqual([]);
 });
 
-it("Foster y Joey pasean, charlan y siguen en la pasarela, con dibujos que existen", () => {
+it("Foster and Joey stroll, chat and stay on the walkway, with drawings that exist", () => {
   const pair = createPair(dice(11)), missing = new Set<string>(), seen = new Set<string>();
   let apart = 0;
   for (let i = 0; i < TICKS; i++) {
@@ -27,11 +27,11 @@ it("Foster y Joey pasean, charlan y siguen en la pasarela, con dibujos que exist
   expect(apart).toBe(0);
 });
 
-it("en un móvil en vertical no se va de lo que se ve, ni se para detrás del menú si puede evitarlo", () => {
+it("on a phone held upright they do not leave what is seen, or stop behind the menu if it can be helped", () => {
   const phone = createPair(dice(4)), xs: number[] = [];
   phone.see(90, 146);
   for (let i = 0; i < TICKS; i++) xs.push(phone.tick().foster.x);
-  // Agachado, el dibujo va corrido.
+  // Crouching, the drawing is shifted.
   expect([Math.min(...xs) >= 90, Math.max(...xs) <= 146 + 12]).toEqual([true, true]);
   const wide = createPair(dice(4)), MENU: [number, number] = [190, 320], stops = new Set<number>();
   wide.see(0, 320, [MENU]);

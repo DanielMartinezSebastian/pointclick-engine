@@ -1,5 +1,5 @@
-// Sprites y personajes del bloque 2 (machine.json). Los estados son declarativos: cada etapa monta su sprite, y al
-// volver a la sala o restaurar una partida se ve la etapa guardada sin depender de peticiones de animación.
+// Sprites and characters of block 2 (machine.json). States are declarative: each stage mounts its sprite, and on coming back to the room or restoring
+// a game the saved stage is seen without depending on animation requests.
 import { cond, type Condition, type SceneSprite } from "@pointclick-engine/engine-core";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_FOSTER } from "../bass-opening/visuals";
@@ -20,7 +20,7 @@ const mega = (id: (typeof MEGAS)[number]): CharacterDefinition => {
 };
 const j = assets.actors.joey.clips as Clips;
 const pose = (name: string) => clip(j[name]!);
-/** Joey con sus dos trabajos (joey_jump_seq y joey_door_seq) en un mismo lienzo. */
+/** Joey with his two jobs (joey_jump_seq and joey_door_seq) on a single canvas. */
 const JOEY_WORKER: CharacterDefinition = { id: "joey-worker",
   clips: { idle: pose("st_down"), north: pose("up"), south: pose("down"), west: pose("left"), east: pose("right") },
   stand: { north: pose("st_up"), south: pose("st_down"), west: pose("st_left"), east: pose("st_right") },
@@ -44,14 +44,14 @@ const frames = (id: string, name: string) => source[id]![name]!.map(({ image, re
   image: `${ROOT}/${image}`, rect: [x! / 320, y! / 192, w! / 320, h! / 192] as [number, number, number, number],
 }));
 interface StageOptions { loop?: boolean; feet?: number; front?: boolean; first?: boolean }
-/** Un sprite visible solo en su etapa: reproduce `name` al aparecer y se queda en el último fotograma. */
+/** A sprite only visible in its stage: it plays `name` on appearing and stays on the last frame. */
 const stage = (id: string, sprite: string, name: string, when?: Condition, { loop = false, feet, front, first }: StageOptions = {}): SceneSprite => ({
   id, animation: "play", ...(when ? { when } : {}),
   ...(front ? { baseZ: 1000 } : feet !== undefined ? { baseZ: kit.floorZ(feet * 6) } : {}),
   animations: { play: { frames: first ? frames(sprite, name).slice(0, 1) : frames(sprite, name), fps: assets.fps, loop } },
 });
 const is = (flag: string, ...values: (string | number)[]) => cond.any(...values.map((equals) => cond.flag(flag, { equals })));
-/** Duración de una secuencia en ciclos de juego (un fotograma por ciclo). */
+/** Length of a sequence in cycles of the game (one frame per cycle). */
 export const framesOf = (sprite: string, name: string) => source[sprite]![name]!.length;
 
 export const CONVEYOR_SPRITES: SceneSprite[] = [
@@ -67,8 +67,8 @@ export const CONVEYOR_SPRITES: SceneSprite[] = [
 ];
 export const FACTORY_LOADER_SPRITE = stage("loader-load", "loader_load", "play", is(LOADER_PHASE, 3), { feet: 160 });
 
-// STEVE_SPY_LOGIC: el ascensor bajo tapa a Foster salvo que pise la franja de delante. En el juego es la fila 184; aquí se anda sin rejilla, y la franja
-// empieza en la 180.
+// STEVE_SPY_LOGIC: the lower lift covers Foster unless they tread the front strip. In the game it is row 184; here they walk without a grid, and the
+// strip starts at 180.
 const LOW = { feet: 179 };
 const EYE_CLIPS = [["play", "open"], ["blink", "blink"], ["shoot", "shoot"]] as const;
 export const FURNACE_SPRITES: SceneSprite[] = [

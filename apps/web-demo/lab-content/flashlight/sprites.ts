@@ -18,9 +18,9 @@ export function frameGrip(name: string, facing: NpcFacing) {
   const [x0, y0, x1, y1] = hand.box;
   return { frame, visible: hand.visible, uv: [(x0 + x1) / (2 * frame.width), (y0 + y1) / (2 * frame.height)] as const, box: [x0 / frame.width, y0 / frame.height, x1 / frame.width, y1 / frame.height] };
 }
-/** Local de la malla de David (alto 2). El espejo lo aplica su matriz, no las UV. */
+/** Local to David's mesh (2 tall). Its matrix applies the mirroring, not the UV. */
 export function handLocal(uv: readonly number[], aspect: number) { return [(uv[0] - 0.5) * 2 * aspect, (0.5 - uv[1]) * 2, 0] as const; }
-/** Compensa el espejo del padre: el asset ya tiene una vista propia para oeste. */
+/** Makes up for the mirroring of the parent: the asset already has a view of its own to the west. */
 export function imagePlacement(facing: NpcFacing, mirrored: boolean) {
   const view = VIEWS[facing], flip = mirrored ? -1 : 1;
   return { center: [0, 0] as const,

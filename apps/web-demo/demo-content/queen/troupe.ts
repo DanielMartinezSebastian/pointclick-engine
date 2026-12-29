@@ -1,41 +1,44 @@
-// Los actores de las escenas y de las conversaciones. El juego original mueve «figuras» a diez pasos por segundo: cada una
-// tiene un fotograma, un sitio y a veces un bucle o un destino. Aquí se calculan igual y el motor las dibuja con `setPoses`.
+// The actors of the scenes and the conversations. The original game moves "figures" at ten steps per second: each one has a frame, a place and
+// sometimes a loop or a destination. Here they are worked out the same way, and the engine draws them with `setPoses`.
 import { act, getSceneState, type GameRuntime, type NpcFacing, type SpritePose } from "@pointclick-engine/engine-core";
 import { depthRatioAt, getSceneAnimationState, toneAt } from "@pointclick-engine/engine-core/advanced";
 import data from "./acting.json";
 import { ASSETS, BEHIND, COATS, placeOf, roomOf, TONES, VIEW, type RoomSprite } from "./index";
 import { TABLES } from "./logic/world";
 
-/** Un gesto al hablar: cuerpo, primera cabeza, cuántas más al azar, salto a las alternas, animación previa y cierre. */
+/** A gesture when talking: body, first head, how many more at random, jump to the alternate ones, animation before it and closing. */
 interface Gesture { state: number; dir: number; body: number; bf: number; rf: number; af: number; torso?: boolean; anim?: number[]; close: number }
-/** Fotograma de una escena: [figura, dibujo, pasos, banco, destino x, y, sitio x, y, escala, sonido]. */
+/** Frame of a scene: [figure, drawing, steps, bank, destination x, y, place x, y, scale, sound]. */
 type ActFrame = [number, number, number, number, number, number, number, number, number, number?];
 export interface ActStep { to?: number[]; at?: number[]; scale?: number; type?: number; special?: number; ink?: string; people?: number[]; frames?: ActFrame[] }
 interface Act { banks: string[]; steps: ActStep[] }
-const ACTS = data.scenes as unknown as Record<string, Act>, /** Tamaño y punto de apoyo de cada dibujo. Si sus colores se mueven solos: cuántos pasos tardan en repetirse y cada cuántos cambian. */
+const ACTS = data.scenes as unknown as Record<string, Act>, /** Size and resting point of each drawing. If its colours move by themselves: how many steps they take to repeat, and how often they change. */
   FRAMES = data.frames as unknown as Record<string, [number, number, number, number, number?, number?]>, SPEECH = data.speech as unknown as Record<string, Gesture[]>;
-/** Dónde va cada objeto según el aspecto que tenga. */
+/** Where each object goes, given its look. */
 const SPOTS = data.spots as unknown as Record<string, Record<string, [number, number]>>, WALKS = data.walks as unknown as Record<string, number[]>;
-/** Tres figuras por instante [x, y, dibujo], y un sonido. La persecución y la pelea final. */
+/** Three figures per instant [x, y, drawing], and a sound. The chase and the final fight. */
 type BamBeat = [[number, number, number], [number, number, number], [number, number, number], number];
 const BAM = data.bam as unknown as Record<number, { sfx: number; runs: BamBeat[][] }>;
 export const CREDITS = data.credits as unknown as Record<string, { wait?: number; lines: [number, number, string, string][] }[]>;
 export const actOf = (scene: string): Act | undefined => ACTS[scene];
 
-/** Un paso del juego. */
+/** A step of the game. */
 export const TICK_MS = 100;
 const LANE = "queen.troupe", BAM_LANE = "queen.bam", OIL = 594, OIL_BEAT = 60, CABIN = 108, JOE = 0, SCENERY = -1000, FIRST_STILL = 20, BOMB_AT = 136, BOMB_FROM = 272, ROOM_BANK = 0, JOE_BANK_SLOT = 13, FAST_MS = 20;
-/** Joe tiene un dibujo de pie y gestos propios de lado, de frente y de espaldas. */
+/** Joe has a standing drawing and his own gestures sideways, from the front and from behind. */
 const SIDE: Record<NpcFacing, { dir: number; body: number }> = { east: { dir: 1, body: 1 }, west: { dir: 1, body: 1 }, south: { dir: 3, body: 3 }, north: { dir: 4, body: 5 } };
-/** Coger algo a media altura o del suelo: de lado, de frente y de espaldas. Arriba, siempre de espaldas. */
+/** Taking something at half height or from the floor: sideways, from the front and from behind. Up high, always from behind. */
 const GRAB: Record<"up" | "mid" | "down", Record<number, number[]>> = { up: { 1: [5, 7, 7], 3: [5, 7, 7], 4: [5, 7, 7] }, mid: { 1: [2, 2], 3: [4, 4], 4: [6, 6] }, down: { 1: [8, 8, 8], 3: [8, 8, 8], 4: [9, 9, 9] } };
 
-interface Figure { x: number; y: number; /** Dónde estaba al empezar: sin fotograma propio se ve su dibujo de siempre, corrido desde aquí. */ from: [number, number]; scale: number; flip: boolean; bank: string; chain: string | null; shown: boolean; loop: { frames: [string, number][]; i: number; left: number } | null; going: { x: number; y: number; speed: number; done: () => void } | null }
+interface Figure { x: number; y: number; /** Where it was at the beginning: without a frame of its own its usual drawing is seen, shifted from here. */ from: [number, number]; scale: number; flip: boolean; bank: string; chain: string | null; shown: boolean; loop: { frames: [string, number][]; i: number; left: number } | null; going: { x: number; y: number; speed: number; done: () => void } | null }
 export type Troupe = ReturnType<typeof createTroupe>;
-export interface TroupeUi { /** Descarga dibujos por adelantado. */ preload(urls: string[]): Promise<void>; /** Se está saltando la escena. */ hurry(): boolean; song(id: number): void; /** Un efecto por su número. */ noise(id: number): void; shake(): void }
-export interface TroupeJoe { at(): { x: number; y: number }; facing(): NpcFacing; /** Qué ropa lleva. */ coat(): number; place(x: number, y: number): Promise<void> }
+export interface TroupeUi { /** Downloads drawings ahead. */ preload(urls: string[]): Promise<void>; /** The scene is being skipped. */ hurry(): boolean; song(id: number): void; /** An effect by its number. */ noise(id: number): void; shake(): void }
+export interface TroupeJoe { at(): { x: number; y: number }; facing(): NpcFacing; /** Which clothes he is wearing. */ coat(): number; place(x: number, y: number): Promise<void> }
 
-/** La ropa de Joe tiene sus dibujos; los demás van con los colores de cada sala. Lo que pasa «donde esté Joe» va con los de la primera. */
+/**
+ * Joe's clothes have their own drawings; the others go with the colours of each room. What happens "wherever Joe is" goes with those of the first
+ * one.
+ */
 const JOE_FILE = /^(joe[du]?)_[ab]$/;
 function frameKey(room: number, bank: string, chain: string): string {
   const file = bank.replace(/\..*/, "").toLowerCase(), coat = JOE_FILE.exec(file)?.[1];
@@ -43,13 +46,13 @@ function frameKey(room: number, bank: string, chain: string): string {
   const key = `r${room}/${file}-${chain}`;
   return FRAMES[key] ? key : `r1/${file}-${chain}`;
 }
-/** El dibujo, con los colores que le tocan en ese paso del juego. */
+/** The drawing, with the colours it has at that step of the game. */
 const urlOf = (key: string, tick = 0) => { const [, , , , period = 1, every = 1] = FRAMES[key]!, turn = Math.floor((tick % period) / every) * every; return `${ASSETS}/frames/${key}${turn ? `_${turn}` : ""}.png`; };
 const urlsOf = (key: string) => { const [, , , , period = 1, every = 1] = FRAMES[key]!; return Array.from({ length: Math.ceil(period / every) }, (_, i) => urlOf(key, i * every)); };
 
-/** El gesto `state` de alguien; si no lo tiene, el de hablar normal. */
+/** Someone's gesture `state`; if they do not have it, that of talking normally. */
 const find = (name: string, state: number, dir: number) => { const all = SPEECH[name] ?? []; return all.find((g) => g.state === state && g.dir === dir) ?? all.find((g) => g.state === 0 && g.dir === dir); };
-/** Las composiciones de un gesto: una animación, un cuerpo quieto y las cabezas con que se habla. */
+/** The make-up of a gesture: an animation, a still body and the heads used to talk. */
 export function gestureOf(name: string, state: number, dir: number) {
   const g = find(name, state, dir);
   if (!g) return null;
@@ -60,32 +63,32 @@ export function gestureOf(name: string, state: number, dir: number) {
   return { anim: [] as string[], rest: base, heads: heads.map((n) => `${base}+${n}`), others: head.af ? heads.map((n) => `${base}+${head.af + n}`) : [], close: g.close ? `${base}+${g.close}` : null };
 }
 
-export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe, /** El aspecto que tiene ahora un objeto. */ lookOf: (n: number) => number) {
+export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe, /** The look an object has now. */ lookOf: (n: number) => number) {
   const figures = new Map<number, Figure>();
   let room = 0, drawn: string[] = [], ticks = 0;
-  /** A quién sigue la cámara (una figura), o la columna en la que se ha quedado. */
-  let camera: { figure: number } | { scroll: number; /** Va a la par con piezas del decorado: sin suavizar. */ exact?: boolean } = { figure: JOE };
-  /** La animación de fondo de la sala, si la tiene en marcha: sigue sola, también mientras se juega. */
+  /** Who the camera follows (a figure), or the column where it has stayed. */
+  let camera: { figure: number } | { scroll: number; /** It goes in step with pieces of the set: without smoothing. */ exact?: boolean } = { figure: JOE };
+  /** The background animation of the room, if it is running: it goes on by itself, while playing too. */
   let bam: { run: BamBeat[]; i: number; stopping: boolean; done: (() => void) | null } | null = null, acting = 0;
-  /** En la cabina del zepelín Joe es una cabeza grande, con sus propios gestos. */
+  /** In the zeppelin's cabin Joe is a big head, with gestures of its own. */
   const bigHead = () => room === CABIN;
   const joeStands = () => (bigHead() ? "1" : `${SIDE[joe.facing()].body}`);
   const joeBank = () => bigHead() ? "JOE_E.ACT" : `${COATS[joe.coat()]!.toUpperCase()}_B.BBK`;
   const sprites = () => roomOf(room)?.sprites ?? [], name = () => roomOf(room)?.name ?? "";
-  /** El actor que hace de un objeto; si hay varios, el que se ve ahora. */
+  /** The actor that plays an object; if there are several, the one seen now. */
   let casting: (candidates: RoomSprite[]) => RoomSprite | undefined = (all) => all[0];
-  /** Las piezas fijas del decorado también se mueven en algunas escenas. Son figuras con número negativo: su sitio en la lista de dibujos. */
+  /** The fixed pieces of the set move in some scenes too. They are figures with a negative number: their place in the list of drawings. */
   const scenery = (n: number) => (n <= SCENERY ? sprites()[SCENERY - n] : undefined);
   const actor = (n: number) => casting(sprites().filter((s) => s.person && s.object === n));
 
-  /** Cuánto se encoge alguien en un punto del suelo (en tanto por ciento). */
+  /** How much someone shrinks at a point of the floor (in per cent). */
   const scaleAt = (x: number, y: number) => {
     const areas = TABLES.areas[room - 1] ?? [], i = areas.findIndex(([, x0, y0, x1, y1]) => x >= x0! && x <= x1! && y >= y0! && y <= y1!), scale = roomOf(room)?.scales[i];
     if (i < 0 || !scale) return 100;
     const [y0, a, y1, b] = scale as [number, number, number, number];
     return Math.round(a + ((b - a) * (y - y0)) / Math.max(1, y1 - y0));
   };
-  /** El tamaño de Joe es el que le da el motor al andar: así no cambia al pararse a hablar. */
+  /** Joe's size is the one the engine gives him when walking: that way it does not change on stopping to talk. */
   const joeScale = ({ x, y }: { x: number; y: number }) => { if (roomOf(room)?.backstage) return scaleAt(x, y); const [wx, , z] = placeOf(room).at(x, y); return depthRatioAt(getSceneState().scene.depthScale, z, wx) * 100; };
   const figure = (n: number): Figure => {
     const known = figures.get(n);
@@ -100,7 +103,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     return made;
   };
 
-  /** Un objeto que una escena mueve sin darle otro dibujo: el suyo, con su animación. */
+  /** An object that a scene moves without giving it another drawing: its own, with its animation. */
   const drawUsual = (n: number, f: Figure, poses: Record<string, SpritePose | null | undefined>) => {
     const usual = sprites().find((s) => s.object === n && s.look === lookOf(n));
     if (!usual) return;
@@ -109,16 +112,16 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     const [image, , x, y, w, h] = usual.draws.find(([, hold]) => (left -= hold) < 0)!;
     poses[usual.id] = { image: `${ASSETS}/r${room}/${image}.png`, rect: [(f.x + (x - fromX) * k) / columns, (f.y + (y - fromY) * k) / rows, (w * k) / columns, (h * k) / rows], ...(usual.foot === undefined ? {} : { baseZ: placeOf(room).depthOf(f.y + BEHIND) }) };
   };
-  /** Lleva las figuras a la pantalla. Una sustituye al jugador o a los dibujos de su objeto. */
+  /** Takes the figures to the screen. One replaces the player or the drawings of its object. */
   const draw = () => {
     const poses: Record<string, SpritePose | null | undefined> = Object.fromEntries(drawn.map((id) => [id, undefined]));
     const [columns, rows] = roomOf(room)?.size ?? VIEW;
-    // Los colores de la ropa de Joe son los mismos en todos sus dibujos: cambian con el suelo que pisa él.
+    // The colours of Joe's clothes are the same in all his drawings: they change with the floor he treads.
     const lit = figures.get(JOE) ?? joe.at(), tones = TONES[room], tone = tones && toneAt(tones, lit.x, lit.y);
     for (const [n, f] of figures) {
       const piece = scenery(n);
       if (piece) {
-        // Lo que se guarda de ella es cuánto se ha corrido.
+        // What is kept of it is how far it has shifted.
         const [image, , x, y, w, h] = piece.draws[0]!;
         poses[piece.id] = f.shown ? { image: `${ASSETS}/r${room}/${image}.png`, rect: [(x + f.x) / columns, y / rows, w / columns, h / rows], baseZ: placeOf(room).depthOf(f.y + BEHIND) } : null;
         continue;
@@ -158,7 +161,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     draw();
   };
   const wait = async (ticks: number, ms = TICK_MS) => { acting++; for (let i = 0; i < ticks; i++) { advance(); if (!ui.hurry()) await runtime.runScript([act.wait(ms)]).done; } acting--; };
-  /** Mientras dura algo que hace el motor (una frase, un paseo), la compañía sigue moviéndose. `each` corre antes de cada paso. */
+  /** While something the engine does lasts (a phrase, a walk), the company keeps moving. `each` runs before every step. */
   const during = async (what: Promise<unknown>, each: (tick: number) => void = () => {}) => {
     let over = false;
     acting++;
@@ -174,7 +177,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     const bankOf = (b: number) => (b === ROOM_BANK ? `${name()}.BBK` : b === JOE_BANK_SLOT ? joeBank() : scripted.banks[b - 1] ?? ""), first = figure(now.frames[0]![0]), moves: Promise<void>[] = [];
     if (now.at) { [first.x, first.y] = now.at as [number, number]; first.shown = true; if (now.frames[0]![0] === JOE) first.scale = now.scale || joeScale(first); }
     if (now.type === 1) {
-      // Un bucle que sigue solo mientras pasan otras cosas.
+      // A loop that goes on by itself while other things happen.
       const [, drawn, , bank] = now.frames[0]!, frames = now.frames.map(([, n, ticks]) => [`${Math.abs(n)}`, ticks] as [string, number]);
       Object.assign(first, { bank: bankOf(bank), flip: drawn < 0, shown: true, chain: frames[0]![0], loop: { frames, i: 0, left: frames[0]![1] } });
     }
@@ -194,7 +197,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     draw();
   };
 
-  /** Alguien anda hasta un punto, con sus propios pasos. */
+  /** Someone walks to a point, with their own steps. */
   const walkPerson = async (n: number, to: number[]) => {
     const f = figure(n), w = WALKS[speaker(n)], [x, y] = to as [number, number], dx = x - f.x, dy = y - f.y;
     if (!w) return;
@@ -208,10 +211,10 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     f.loop = null; f.chain = `${range[0] === back ? standBack : stand}`; draw();
   };
 
-  /** Alguien hace el gesto `state` mientras suena `what`; sin `what`, solo el gesto. */
+  /** Someone makes the gesture `state` while `what` plays; without `what`, only the gesture. */
   const gesture = async (n: number, state: number, what: (() => Promise<void>) | null, talks: boolean) => {
     const who = speaker(n), dir = n === JOE && !bigHead() ? SIDE[joe.facing()].dir : 0, plan = gestureOf(who, state, dir);
-    // Fuera de plano se le oye, pero no se le ve.
+    // Out of shot they are heard, but not seen.
     if (!plan || (n === JOE && figures.get(JOE)?.shown === false)) { if (what) await during(what()); return; }
     if (ui.hurry()) return;
     const f = figure(n), bank = f.bank = n === JOE ? joeBank() : actor(n)!.bank!, chains = [...plan.anim, plan.rest, ...plan.heads, ...plan.others, ...(plan.close ? [plan.close] : [])];
@@ -219,7 +222,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     if (n === JOE) f.flip = joe.facing() === "west";
     await ui.preload(chains.map((chain) => frameKey(room, bank, chain)).filter((key) => FRAMES[key]).flatMap(urlsOf));
     f.chain = plan.anim[0] ?? plan.rest;
-    // La cabeza cambia cada dos pasos y, una de cada dos veces, a las alternas.
+    // The head changes every two steps and, one time in two, to the alternate ones.
     const pose = (tick: number) => {
       if (plan.anim.length) f.chain = plan.anim[Math.min(tick, plan.anim.length - 1)]!;
       else if (tick % 2 === 0) { const list = plan.others.length && tick % 4 === 0 ? plan.others : plan.heads; f.chain = talks && list.length ? list[Math.floor(Math.random() * list.length)]! : plan.rest; }
@@ -230,7 +233,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     draw();
   };
 
-  /** Las figuras tienen número: 1 a 3, las personas; desde 5, lo que se mueve; desde 20, lo quieto. Es como las nombra el código del juego. */
+  /** Figures have a number: 1 to 3, the people; from 5, what moves; from 20, what is still. It is how the game's code names them. */
   const numbered = (wanted: number): Figure | null => {
     const start = TABLES.roomStart[room - 1]! + 1, end = TABLES.roomStart[room] ?? TABLES.objects.length, all = sprites().filter((s) => !s.object && s.foot !== undefined);
     const quiet = (s: RoomSprite) => s.still || s.draws.length === 1, fixed = all.filter(quiet)[wanted - FIRST_STILL];
@@ -243,23 +246,23 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     }
     return null;
   };
-  /** Lleva la cámara a una columna, sin seguir a nadie. `each` mueve a la vez lo que haga falta. */
+  /** Takes the camera to a column, without following anyone. `each` moves whatever is needed at the same time. */
   const pan = async (to: number, speed: number, ms = TICK_MS, each: () => void = () => {}) => {
     let at = Math.min(Math.max(0, api.camera() - VIEW[0] / 2), (roomOf(room)?.size[0] ?? VIEW[0]) - VIEW[0]);
     while (at !== to) { at = at < to ? Math.min(to, at + speed) : Math.max(to, at - speed); camera = { scroll: at, exact: ms === FAST_MS }; each(); await wait(1, ms); }
     camera = { scroll: to, exact: ms === FAST_MS };
   };
   const grow = async (f: Figure | null, from: number, to: number, by: number, rise = 0) => { if (f) for (let k = from; by > 0 ? k <= to : k >= to; k += by) { f.scale = k; f.y -= rise; f.shown = true; await wait(1); } };
-  /** Pone en marcha (o para) la animación de fondo de la sala. */
+  /** Starts (or stops) the background animation of the room. */
   const setBam = (on: boolean) => {
     if (!on) { bam = null; return; }
     if (bam || !BAM[room]) return;
     bam = { run: BAM[room].runs[0]!, i: 0, stopping: false, done: null };
     const mine = bam;
-    // Si nadie está actuando, avanza sola.
+    // If nobody is acting, it goes on by itself.
     void (async () => { while (bam === mine) { if (!acting) advance(); if (await runtime.runScript([act.wait(TICK_MS)], { lane: BAM_LANE }).done === "cancelled") return; } })();
   };
-  /** Movimientos que el original lleva escritos en código. */
+  /** Movements the original has written in code. */
   const special = async (n: number): Promise<void> => {
     if (n === 7 || n === 9) setBam(true);
     else if (n === 8) { setBam(false); figure(OIL).shown = false; const sparks = numbered(SPARKS); if (sparks) sparks.shown = false; }
@@ -277,7 +280,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
     else if (n === 13) await grow(numbered(6), 100, 35, -5);
     else if (n === 34) { const f = numbered(5); if (f) { Object.assign(f, { x: 161, y: 200, loop: null }); await grow(f, 5, 100, 5, 4); } }
     else if (n === 29) {
-      // El zepelín se aleja mientras pasan los créditos.
+      // The zeppelin moves away while the credits go by.
       const blimp = numbered(7); if (!blimp) return;
       let { x } = blimp; const { y } = blimp;
       for (let z = 256; x > 0 && !ui.hurry(); z++) { Object.assign(blimp, { x: (x * 256) / z + 150, y: (y * 256) / z + 112, scale: (100 * 256) / z, shown: true }); if (z % 6 === 0) x--; await wait(1); }
@@ -291,7 +294,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
       const box = numbered(20), beam = numbered(21), crate = numbered(22), clock = numbered(23), hands = numbered(24); if (box) box.x += 560; if (beam) beam.x += 30; if (crate) crate.x += 540;
       await pan(290, 1, FAST_MS, () => { for (const [f, by] of [[box, 2], [beam, 1], [crate, 3], [clock, 2], [hands, 2]] as const) if (f) f.x -= by; });
     } else if (n === 39) { const bomb = numbered(21), other = numbered(22); 
-      // La bomba aparece cuando la cámara ya ha empezado, y sigue hasta su sitio aunque la cámara haya llegado.
+      // The bomb appears when the camera has already started, and goes on to its place even if the camera has arrived.
       let scroll = Math.max(0, api.camera() - VIEW[0] / 2);
       while (scroll > 0 || (bomb && bomb.x < BOMB_AT)) {
         scroll = Math.max(0, scroll - 5); camera = { scroll, exact: true };
@@ -301,7 +304,7 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
       }
     }
     else if (n === 28) {
-      // El rayo que derriba el avión.
+      // The lightning that brings the plane down.
       const plane = numbered(5), bolt = numbered(20), fire = numbered(6); if (!plane) return;
       let swing = 0, up = -1; Object.assign(plane, { y: 135, scale: 20, shown: true });
       for (let x = 660; x > 163; x -= 6) { plane.x = x; plane.y = 135 + swing; swing -= up; if (Math.abs(swing) > 9) up = -up; plane.scale = Math.min(100, plane.scale + 1); camera = { scroll: Math.min(320, x - 163) }; await wait(1); }
@@ -315,18 +318,18 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
   };
 
   const api = {
-    /** Se está en otra sala. */
+    /** They are in another room. */
     enter(id: number, cast: typeof casting) { if (id !== room) { camera = { figure: JOE }; bam = null; } room = id; casting = cast; figures.clear(); draw(); },
     step, walkPerson, gesture, during, wait,
     speaker,
-    /** Se gira una persona. */
+    /** A person turns. */
     turn(n: number, facing: NpcFacing) { if (n !== JOE) figure(n).flip = facing === "west"; else { const f = figures.get(JOE); if (f) { f.flip = facing === "west"; f.chain = joeStands(); f.bank = joeBank(); } } draw(); },
-    /** Coloca a alguien (o lo quita) sin que ande. */
+    /** Places someone (or removes them) without them walking. */
     stand(n: number, at: number[] | null) { const f = figure(n); if (at) [f.x, f.y] = at as [number, number]; f.shown = at !== null; if (n === JOE && at) f.scale = joeScale(f); draw(); },
     async grab(how: "down" | "up" | "mid") { const f = figure(JOE); f.bank = joeBank(); for (const n of GRAB[how][SIDE[joe.facing()].dir]!) { f.chain = `${n}`; await wait(1); } f.chain = joeStands(); draw(); },
-    /** Dónde tiene alguien la cabeza, y su altura de pies. */
+    /** Where someone's head is, and the height of their feet. */
     headOf(n: number): [number, number] { if (n === JOE && figures.get(JOE)?.shown === false) return [95, 40]; const f = figure(n), size = f.chain ? FRAMES[frameKey(room, f.bank, f.chain)] : undefined; return [f.x, f.y - ((size?.[3] ?? 40) * f.scale) / 100]; },
-    /** Joe vuelve a ser el jugador del motor, donde lo haya dejado la escena. */
+    /** Joe is the engine's player again, wherever the scene has left him. */
     async releaseJoe() {
       const f = figures.get(JOE);
       if (!f) return;
@@ -334,21 +337,21 @@ export function createTroupe(runtime: GameRuntime, ui: TroupeUi, joe: TroupeJoe,
       if (f.shown) await joe.place(Math.round(f.x), Math.round(f.y));
       draw();
     },
-    /** Todos vuelven a lo suyo. */
+    /** Everyone goes back to what they were doing. */
     dismiss() { figures.clear(); camera = { figure: JOE }; draw(); },
     special, setBam,
-    /** La escena lleva la cámara: se ve la pantalla de 320 columnas que mostraba el original, y `exact`, sin suavizarla. */
+    /** The scene has the camera: the 320-column screen the original showed is seen, and `exact`, without smoothing it. */
     framing: () => ("scroll" in camera ? { exact: camera.exact === true } : null),
-    /** La columna que debe quedar en el centro de la vista. */
+    /** The column that should be in the middle of the view. */
     camera() {
       if ("scroll" in camera) return camera.scroll + VIEW[0] / 2;
       const f = figures.get(camera.figure);
       return f ? (f.shown ? f.x : 0) : camera.figure === JOE ? joe.at().x : 0;
     },
-    /** Un objeto deja de estar en manos de la escena: vuelve a verse como diga la partida. */
+    /** An object is no longer in the scene's hands: it is seen again as the game says. */
     drop(n: number) { if (figures.delete(n)) draw(); },
     joeAt: () => { const f = figures.get(JOE); return f?.shown ? { x: Math.round(f.x), y: Math.round(f.y) } : null; },
-    /** Los dibujos de una escena en esta sala. */
+    /** The drawings of a scene in this room. */
     preload(scene: string, upTo: { room?: number }[]) {
       const scripted = ACTS[scene], urls = new Set<string>(); let where = room;
       scripted?.steps.forEach((s, i) => { where = upTo[i]?.room || where; for (const [, n, , b] of s.frames ?? []) { const key = frameKey(where, b === ROOM_BANK ? `${roomOf(where)!.name}.BBK` : b === JOE_BANK_SLOT ? joeBank() : scripted.banks[b - 1] ?? "", `${Math.abs(n)}`); if (n && FRAMES[key]) for (const url of urlsOf(key)) urls.add(url); } });

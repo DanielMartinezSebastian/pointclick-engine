@@ -1,11 +1,11 @@
 import { create } from "zustand";
 
 type MobileInputState = {
-  /** Eje horizontal normalizado: -1 (izquierda) a 1 (derecha) */
+  /** Normalised horizontal axis: -1 (left) to 1 (right) */
   x: number;
-  /** Eje de profundidad normalizado: -1 (norte/lejos) a 1 (sur/cerca) */
+  /** Normalised depth axis: -1 (north/far) to 1 (south/close) */
   z: number;
-  /** true mientras el joystick esté activo */
+  /** true while the joystick is active */
   active: boolean;
   setAxes: (x: number, z: number) => void;
   deactivate: () => void;

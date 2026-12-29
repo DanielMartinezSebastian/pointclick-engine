@@ -7,7 +7,7 @@ import { ADVENTURE_CONTENT, ADVENTURE_INITIAL_SCENE_ID } from "./index";
 let pt: Playthrough | null = null;
 let credits: unknown[] = [];
 
-/** Partida nueva de la aventura con `credits` registrado y los bocadillos anotados. */
+/** A new game of the adventure, with `credits` registered and its bubbles written down. */
 function start(snapshot?: GameSnapshot) {
   const said: string[] = [];
   const p = createPlaythrough(ADVENTURE_CONTENT, {
@@ -30,15 +30,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Lo observable de una partida que un intento equivocado no debe alterar. */
+/** What can be observed of a game and a wrong attempt must not change. */
 const observable = (p: Playthrough) => {
   const { sceneId, inventory, flags } = p.state();
   return { sceneId, inventory: [...inventory].sort(), flags };
 };
 
-// --- tramos del camino principal --------------------------------------------------------------
+// --- stretches of the main path --------------------------------------------------------------
 
-/** Puzzle 1: ordenador, cama, punto y coma; sale al pueblo. */
+/** Puzzle 1: computer, bed, semicolon; out to the town. */
 async function puzzle1(p: Playthrough) {
   await p.pickUp("duck-beak-floor");
   await p.look("computer");
@@ -47,7 +47,7 @@ async function puzzle1(p: Playthrough) {
   await p.goThrough("room-to-town");
 }
 
-/** Puzzles 2 y 3: pico sobre el glitch, pergamino del ordenador, puerta de la mina; entra al backlog. */
+/** Puzzles 2 and 3: beak on the glitch, scroll from the computer, door of the mine; into the backlog. */
 async function puzzles2and3(p: Playthrough) {
   await p.pickUp("empty-mug-floor");
   await p.useItemOn("duck-beak", "glitch");
@@ -59,7 +59,7 @@ async function puzzles2and3(p: Playthrough) {
   await p.goThrough("mine-to-backlog");
 }
 
-/** Puzzle 4: recoger, hablar con Helix, combinar y devolverle el puntero; vuelve al pueblo. */
+/** Puzzle 4: picking up, talking to Helix, combining and giving them their pointer back; back to the town. */
 async function puzzle4(p: Playthrough) {
   await p.pickUp("coffee-beans-floor");
   await p.pickUp("bucket-floor");
@@ -72,18 +72,18 @@ async function puzzle4(p: Playthrough) {
   await p.goThrough("mine-to-town");
 }
 
-/** Puzzle 5 y la taza con el saco: libera al glitch; deja el cafe hecho. Acaba en el pueblo. */
+/** Puzzle 5, and the mug with the sack: frees the glitch; leaves the coffee made. Ends in the town. */
 async function puzzle5(p: Playthrough) {
   await p.useItemOn("break", "glitch");
   await p.combine("empty-mug", "coffee-beans");
 }
 
-/** Puzzle 6: llega al motor y despierta al Programador con el cafe. */
+/** Puzzle 6: reaches the engine and wakes the Programmer up with the coffee. */
 async function puzzle6(p: Playthrough) {
   await p.useItemOn("coffee", "intercom");
 }
 
-/** Puzzle 7: va al heap, pone el cubo y vuelve al motor. */
+/** Puzzle 7: goes to the heap, puts the bucket down and goes back to the engine. */
 async function puzzle7(p: Playthrough) {
   await p.goThrough("engine-to-heap");
   await p.useItemOn("bucket", "leak");
@@ -104,14 +104,14 @@ describe("aventura: contenido", () => {
     expect(issues).toEqual([]);
   });
 
-  it("empieza en la habitacion", () => {
+  it("starts in the room", () => {
     expect(ADVENTURE_CONTENT.scenes[0]?.id).toBe(ADVENTURE_INITIAL_SCENE_ID);
     expect(ADVENTURE_INITIAL_SCENE_ID).toBe("adv-room");
   });
 });
 
 describe("aventura: recorrido completo", () => {
-  it("se resuelve de intro.done a game.finished sin tiempo real", async () => {
+  it("can be solved from intro.done to game.finished without real time", async () => {
     const t0 = performance.now();
     const { p, said } = start();
     await p.settle();
@@ -119,7 +119,7 @@ describe("aventura: recorrido completo", () => {
     expect(said).toEqual(["intro.1", "intro.2"]);
     expect(p.state().flags["intro.done"]).toBe(true);
 
-    // 1. Ordenador, cama y punto y coma: la puerta lleva al pueblo.
+    // 1. Computer, bed and semicolon: the door leads to the town.
     await p.pickUp("duck-beak-floor");
     expect(p.state().inventory).toEqual(["duck-beak"]);
     await p.look("computer");
@@ -132,10 +132,10 @@ describe("aventura: recorrido completo", () => {
     await p.goThrough("room-to-town");
     expect(p.state().sceneId).toBe("adv-town");
 
-    // 2. El glitch esta en bucle; el pico de pato suelta la pista.
+    // 2. The glitch is in a loop; the duck's beak lets the hint out.
     await p.talk("glitch");
     await p.choose(0);
-    await p.choose(1); // "¿Puedes parar?" -> glitch.nobreak, y vuelve al saludo
+    await p.choose(1); // "¿Puedes parar?" -> glitch.nobreak, and back to the greeting
     expect(p.state().dialogueActive).toBe(true);
     await p.choose(2);
     expect(p.state().dialogueActive).toBe(false);
@@ -144,7 +144,7 @@ describe("aventura: recorrido completo", () => {
     expect(p.state().flags["hint.postit"]).toBe(true);
     expect(said.slice(-2)).toEqual(["glitch.duck.david", "glitch.duck.reveal"]);
 
-    // 3. De vuelta al ordenador aparece el pergamino; abre la mina sin consumirse.
+    // 3. Back at the computer the scroll shows up; it opens the mine without being spent.
     await p.goThrough("town-to-room");
     await p.look("computer");
     expect(p.state().inventory).toContain("sticky-note");
@@ -162,7 +162,7 @@ describe("aventura: recorrido completo", () => {
     await p.goThrough("mine-to-backlog");
     expect(p.state().sceneId).toBe("adv-backlog");
 
-    // 4. Helix: puntero nulo -> valido -> break.
+    // 4. Helix: null pointer -> valid -> break.
     await p.pickUp("coffee-beans-floor");
     await p.pickUp("bucket-floor");
     await p.talk("helix");
@@ -177,10 +177,10 @@ describe("aventura: recorrido completo", () => {
     expect(p.state().flags["helix.home"]).toBe(true);
     expect(p.state().inventory).toContain("break");
     expect(p.state().inventory).not.toContain("valid-pointer");
-    await expect(p.talk("helix")).resolves.toBeUndefined(); // oculto: sin efecto
+    await expect(p.talk("helix")).resolves.toBeUndefined(); // hidden: no effect
     expect(p.state().dialogueActive).toBe(false);
 
-    // 5. El break libera al glitch; se abre el paso al motor.
+    // 5. The break frees the glitch; the way to the engine opens.
     await p.goThrough("backlog-to-mine");
     expect(p.state().sceneId).toBe("adv-mine");
     await p.goThrough("mine-to-town");
@@ -194,7 +194,7 @@ describe("aventura: recorrido completo", () => {
     await p.goThrough("town-to-engine");
     expect(p.state().sceneId).toBe("adv-engine");
 
-    // 6. Primer uso de la consola: dos errores. Cafe en el interfono.
+    // 6. First use of the console: two errors. Coffee in the intercom.
     await p.use("console");
     expect(said.at(-1)).toBe("console.fail");
     await puzzle6(p);
@@ -203,7 +203,7 @@ describe("aventura: recorrido completo", () => {
     await p.use("console");
     expect(said.at(-1)).toBe("console.fail.heap");
 
-    // 7. El cubo bajo la fuga.
+    // 7. The bucket under the leak.
     await puzzle7(p);
     expect(p.state().flags["leak.fixed"]).toBe(true);
     expect(p.state().inventory).toEqual(["duck-beak"]);
@@ -224,7 +224,7 @@ describe("aventura: recorrido completo", () => {
     expect(elapsed).toBeLessThan(3000);
   });
 
-  it("6 antes que 7 y 7 antes que 6 acaban igual", async () => {
+  it("6 before 7 and 7 before 6 end the same", async () => {
     for (const order of ["6-7", "7-6"] as const) {
       const { p, said } = start();
       await untilTownFixed(p);
@@ -234,7 +234,7 @@ describe("aventura: recorrido completo", () => {
         await puzzle7(p);
       } else {
         await puzzle7(p);
-        // Con solo la fuga resuelta, la consola dice que falta el Programador.
+        // With only the leak solved, the console says that the Programmer is missing.
         await p.use("console");
         expect(said.at(-1)).toBe("console.fail.sleep");
         expect(p.state().flags["game.finished"]).toBeUndefined();
@@ -249,24 +249,24 @@ describe("aventura: recorrido completo", () => {
   });
 });
 
-describe("aventura: intentos fuera de orden", () => {
-  it("la puerta de la habitacion no lleva a ninguna parte hasta reparar el ordenador", async () => {
+describe("adventure: attempts out of order", () => {
+  it("the door of the room leads nowhere until the computer is repaired", async () => {
     const { p, said } = start();
     await p.settle();
     const before = observable(p);
     await p.goThrough("room-to-town");
     expect(said.at(-1)).toBe("door.blocked");
-    // Items que no se tienen no hacen nada.
+    // Items that are not held do nothing.
     await p.useItemOn("semicolon", "computer");
     expect(observable(p)).toEqual(before);
-    // Mirar el ordenador sin la pista no da el pergamino.
+    // Looking at the computer without the hint does not give the scroll.
     await p.look("computer");
     await p.look("computer");
     expect(p.state().inventory).toEqual([]);
     expect(said.at(-1)).toBe("computer.idle");
   });
 
-  it("en el pueblo, ni la mina ni el motor se abren antes de tiempo", async () => {
+  it("in the town, neither the mine nor the engine open ahead of time", async () => {
     const { p, said } = start();
     await p.settle();
     await puzzle1(p);
@@ -279,11 +279,11 @@ describe("aventura: intentos fuera de orden", () => {
     await p.use("mine-door");
     await p.useItemOn("duck-beak", "mine-door");
     expect(said.at(-1)).toBe("mine.nothing");
-    await p.useItemOn("sticky-note", "mine-door"); // no se tiene
-    await p.useItemOn("break", "glitch"); // no se tiene
+    await p.useItemOn("sticky-note", "mine-door"); // not held
+    await p.useItemOn("break", "glitch"); // not held
     expect(observable(p)).toEqual(before);
 
-    // Un item equivocado sobre el glitch tiene respuesta propia y no cambia nada.
+    // A wrong item on the glitch has an answer of its own and changes nothing.
     await p.useItemOn("duck-beak", "glitch");
     expect(p.state().flags["hint.postit"]).toBe(true);
     const afterHint = observable(p);
@@ -292,7 +292,7 @@ describe("aventura: intentos fuera de orden", () => {
     expect(observable(p)).toEqual(afterHint);
   });
 
-  it("el pergamino solo aparece tras la pista del glitch y solo una vez", async () => {
+  it("the scroll only shows up after the glitch's hint, and only once", async () => {
     const { p } = start();
     await p.settle();
     await puzzle1(p);
@@ -303,7 +303,7 @@ describe("aventura: intentos fuera de orden", () => {
     expect(p.state().flags["note.given"]).toBeUndefined();
   });
 
-  it("Helix: cada intento equivocado tiene respuesta y no cambia el estado", async () => {
+  it("Helix: each wrong attempt has an answer and does not change the state", async () => {
     const { p, said } = start();
     await p.settle();
     await puzzle1(p);
@@ -313,21 +313,21 @@ describe("aventura: intentos fuera de orden", () => {
     await p.useItemOn("duck-beak", "helix");
     expect(said.at(-1)).toBe("helix.nothing");
     await p.useItemOn("sticky-note", "helix");
-    await p.useItemOn("valid-pointer", "helix"); // no se tiene
+    await p.useItemOn("valid-pointer", "helix"); // not held
     expect(observable(p)).toEqual(before);
-    // El puntero nulo solo se da una vez.
+    // The null pointer is only given once.
     await p.talk("helix");
     await p.choose(0);
-    await expect(p.choose(0)).rejects.toThrow(/no disponible/);
+    await expect(p.choose(0)).rejects.toThrow(/not available/);
     await p.choose(2);
     const holding = p.state().inventory.filter((i) => i === "null-pointer");
     expect(holding).toHaveLength(1);
-    // Combinar el pergamino con otra cosa no produce nada.
+    // Combining the scroll with something else gives nothing.
     await p.combine("sticky-note", "duck-beak");
     expect(p.state().inventory).toContain("sticky-note");
   });
 
-  it("el motor y el heap: consola y fuga sin sus requisitos no cambian nada", async () => {
+  it("the engine and the heap: console and leak without what they need change nothing", async () => {
     const { p, said } = start();
     await untilTownFixed(p);
     await p.goThrough("town-to-engine");
@@ -350,12 +350,12 @@ describe("aventura: intentos fuera de orden", () => {
     expect(observable(p)).toEqual({ ...before, sceneId: "adv-heap" });
   });
 
-  it("el cafe y el cubo no se pueden gastar dos veces", async () => {
+  it("the coffee and the bucket cannot be spent twice", async () => {
     const { p, said } = start();
     await untilTownFixed(p);
     await p.goThrough("town-to-engine");
     await puzzle6(p);
-    await p.useItemOn("coffee", "intercom"); // ya no se tiene
+    await p.useItemOn("coffee", "intercom"); // no longer held
     await puzzle7(p);
     await p.goThrough("engine-to-heap");
     await p.use("leak");
@@ -363,8 +363,8 @@ describe("aventura: intentos fuera de orden", () => {
   });
 });
 
-describe("aventura: guardar y retomar", () => {
-  it("una partida nueva desde la instantanea a mitad termina el juego", async () => {
+describe("adventure: save and go on", () => {
+  it("a new game from the snapshot halfway finishes the game", async () => {
     const first = start();
     await first.p.settle();
     await puzzle1(first.p);
@@ -376,7 +376,7 @@ describe("aventura: guardar y retomar", () => {
 
     const { p, said } = start(snapshot);
     await p.settle();
-    expect(said).toEqual([]); // restaurar no repite ningun onEnter
+    expect(said).toEqual([]); // restoring does not repeat any onEnter
     expect(p.state().sceneId).toBe("adv-town");
     expect(p.state().inventory).toContain("break");
     expect(p.state().flags["helix.home"]).toBe(true);
@@ -390,7 +390,7 @@ describe("aventura: guardar y retomar", () => {
     expect(credits).toHaveLength(1);
   });
 
-  it("dos partidas seguidas en el mismo proceso no se contaminan", async () => {
+  it("two games in a row in the same process do not mix", async () => {
     const a = start();
     await a.p.settle();
     await a.p.pickUp("duck-beak-floor");

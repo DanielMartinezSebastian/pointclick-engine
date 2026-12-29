@@ -3,8 +3,8 @@ import { adventureScenes } from "../../adventure-content/scenes";
 import { worldToPixel } from "./model";
 import { backdropQuads, backZ, FEET_Y, frontZ, planeCard, planeZ } from "./view3d";
 
-describe("vista 3D del afinador", () => {
-  it.each(adventureScenes.map((s) => [s.id, s] as const))("el fondo proyectado vuelve a su píxel en %s", (_, scene) => {
+describe("3D view of the tuner", () => {
+  it.each(adventureScenes.map((s) => [s.id, s] as const))("the projected background goes back to its pixel in %s", (_, scene) => {
     const back = backZ(scene), { floor, wall } = backdropQuads(back);
     for (const v of [...floor, ...wall]) {
       const [px, py] = worldToPixel(v.position);
@@ -14,7 +14,7 @@ describe("vista 3D del afinador", () => {
     wall.forEach((v) => expect(v.position[2]).toBe(back));
     expect(back).toBeLessThan(frontZ());
   });
-  it("los planos quedan en su línea de suelo y se ven donde están pintados", () => {
+  it("planes stay on their floor line and are seen where they are painted", () => {
     const planes = adventureScenes.flatMap((s) => (s.planes ?? []).map((p) => [s, p] as const));
     expect(planes.length).toBeGreaterThan(0);
     for (const [scene, plane] of planes) {

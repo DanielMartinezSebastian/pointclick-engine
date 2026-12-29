@@ -1,7 +1,5 @@
-// Helix: NPC de la escena de pruebas `sciFiLab`.
-// Arte: "8 Directional 2D Point and Click Male Character", de DeMoNiCaTeD (CC-BY-SA 4.0).
-// Frames recortados y escalados x4 desde la hoja original; ver `public/assets/LICENSES-art.md`.
-// Demo content: NOT part of the engine packages.
+// Helix: NPC of the test scene `sciFiLab`. Art: "8 Directional 2D Point and Click Male Character", by DeMoNiCaTeD (CC-BY-SA 4.0). Frames cut out and
+// scaled x4 from the original sheet; see `public/assets/LICENSES-art.md`. Demo content: NOT part of the engine packages.
 import {
   buildFrameUrls,
   type CharacterDefinition,
@@ -18,6 +16,6 @@ export const HELIX: CharacterDefinition = {
     west: { frames: buildFrameUrls(ROOT, "helix-walk-east", 8), fps: 10, loop: true, mirror: true },
     east: { frames: buildFrameUrls(ROOT, "helix-walk-east", 8), fps: 10, loop: true },
   },
-  // La hoja no trae clip de habla: mientras habla se queda en reposo.
+  // The sheet has no talking clip: while talking they stay at rest.
   size: [1.4, 2.94],
 };

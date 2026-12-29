@@ -1,7 +1,7 @@
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "./david";
 
-/** Variante optativa; conserva el orden (incluidas las secuencias inversas) y el espejo. */
+/** An optional variant; it keeps the order (reversed sequences included) and the mirroring. */
 const withNormals = (clip: CharacterClip): CharacterClip => ({
   ...clip,
   normalFrames: clip.frames.map((url) => url.replace("/david/", "/david-normals/").replace(/\.png$/, "_n.png")),

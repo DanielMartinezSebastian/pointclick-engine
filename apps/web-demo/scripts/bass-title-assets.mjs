@@ -1,11 +1,11 @@
-// La portada de BASS: Foster y Joey, cada uno en una hoja de dibujos a su tamaño original (las del juego van ampliadas 5 x 6).
-// Uso, desde el repositorio: node apps/web-demo/scripts/bass-title-assets.mjs
+// The title screen of BASS: Foster and Joey, each on a sheet of drawings at their original size (those of the game are scaled up 5 x 6).
+// Use, from the repository: node apps/web-demo/scripts/bass-title-assets.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
 const PUBLIC = "apps/web-demo/public", ACTORS = `${PUBLIC}/assets/demos/bass-ref/actors`, OUT = `${PUBLIC}/assets/demos/bass/title`, SCALE = [5, 6];
 const run = (name, from, to, every = 1) => Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => [name, from + i * every]);
-/** Los dibujos de cada uno, en el orden de la hoja. */
+/** The drawings of each one, in the order of the sheet. */
 const SHEETS = {
   foster: { size: [64, 56], frames: [...run("walk", 21, 50), ...run("talk_down", 1, 72, 6), ...run("talk_left", 1, 72, 6), ...run("talk_right", 1, 72, 6), ...run("get_anchor", 1, 9), ...run("get_ticket", 1, 11), ...run("give_mag", 1, 9), ...run("push_globe", 1, 6), ...run("shrug", 1, 6), ["talk_up", 1], ["walk", 11]] },
   joey: { size: [32, 28], frames: [...run("left", 1, 8), ...run("right", 1, 8), ["st_down", 1], ["st_left", 1], ["st_right", 1], ["st_up", 1], ...run("talk_down", 1, 24, 2), ...run("talk_left", 1, 24, 2), ...run("talk_right", 1, 24, 2)] },

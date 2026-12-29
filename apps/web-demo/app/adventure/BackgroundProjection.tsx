@@ -7,15 +7,14 @@ import { Euler, Vector3 } from "three";
 import { useSceneStore } from "@pointclick-engine/engine-core";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 
-/** Unidades de mundo por pixel del fondo (1920x1080 cubre la vista en reposo). */
+/** World units per pixel of the background (1920x1080 covers the view at rest). */
 const UNIT = WORLD_VIEW_HEIGHT / 1080;
 const UP = new Vector3(0, 1, 0).applyEuler(new Euler(...CAMERA_ROTATION));
 
 /**
- * Solo para los smokes (`?test=fast`): `window.__advBgToScreen(bx, by)` da el punto de pantalla
- * (px del documento) de un pixel del fondo con la camara de ahora, sea cual sea el tamano de la
- * pantalla y el seguimiento; `window.__advWorldToScreen(x, y, z)`, lo mismo para un punto del mundo
- * (p. ej. los pies del jugador). Sin efecto visual.
+ * Only for the smoke tests (`?test=fast`): `window.__advBgToScreen(bx, by)` gives the point of the screen (px of the document) of a pixel of the
+ * background with the camera as it is now, whatever the size of the screen and the following; `window.__advWorldToScreen(x, y, z)`, the same for a
+ * point of the world (the player's feet, for example). Without a visual effect.
  */
 export function BackgroundProjection() {
   const camera = useThree((s) => s.camera);

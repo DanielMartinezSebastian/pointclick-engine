@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Iconos del editor (21.05): trazos de 16 px con `currentColor`, sin dependencias. */
+/** Icons of the editor: 16 px strokes with `currentColor`, without dependencies. */
 const PATHS = {
   eye: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   eyeOff: "M2 2l12 12 M6.6 4A6.6 6.6 0 0 1 8 3.5c4.1 0 6.5 4.5 6.5 4.5a12 12 0 0 1-1.9 2.4 M4.2 5.1A11.6 11.6 0 0 0 1.5 8S3.9 12.5 8 12.5c1 0 1.9-.3 2.7-.7",

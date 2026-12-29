@@ -26,7 +26,7 @@ function raster(texture: Texture): Raster | null {
 export type Telemetry = { facing: NpcFacing; scale: number; order: number; actorOrder: number; hand: number[]; tip: number[]; body: number[]; torch: number; beacon: number; raw: number; samples: number; ready: boolean; frame: string; gripError: number; dust: DustSample };
 type Props = { settings: Settings; quality: Quality; source: Source; facing: RefObject<NpcFacing>; overlay: RefObject<HTMLDivElement | null>; onTelemetry: (value: Telemetry) => void };
 
-/** Prototipo de objeto y óptica de pantalla. No escribe materiales ni geometría del renderer. */
+/** Prototype of the object and the screen optics. It writes no materials or geometry of the renderer. */
 export default function Optics({ settings, quality, source, facing, overlay, onTelemetry }: Props) {
   const beacon = useRef<Mesh>(null), attachment = useRef<Attachment | null>(null);
   const attached = useCallback((pose: Attachment) => { attachment.current = pose; }, []);
@@ -41,7 +41,7 @@ export default function Optics({ settings, quality, source, facing, overlay, onT
   }, []);
   const memory = useRef({ torch: 0, beacon: 0, elapsed: 0 });
   const tools = useMemo(() => ({ ray: new Raycaster(), ndc: new Vector2(), point: new Vector3(), toward: new Vector3(), axis: new Vector3(), hits: [] as Intersection[] }), []);
-  // Antes del hook existente usePlayerLight: su posición es body + este offset de la punta.
+  // Before the existing hook usePlayerLight: its position is body + this offset of the tip.
   useFrame(() => {
     const body = useSceneStore.getState().playerPosition;
     const pose = attachment.current ?? handPose(body, facing.current, DEPTH);
@@ -80,7 +80,7 @@ export default function Optics({ settings, quality, source, facing, overlay, onT
         for (const { mesh, texture } of candidates) {
           if (mesh.renderOrder <= order) continue;
           tools.hits.length = 0;
-          // Los planos ignoran clics. La consulta óptica usa el raycast de Mesh sin cambiar esa regla.
+          // The planes ignore clicks. The optical query uses the raycast of Mesh without changing that rule.
           Mesh.prototype.raycast.call(mesh, tools.ray, tools.hits);
           const hit = tools.hits[0], data = hit?.uv ? raster(texture) : null;
           if (hit?.uv && data) alphas.push(textureAlpha(data.pixels, data.width, data.height, hit.uv.x, hit.uv.y));

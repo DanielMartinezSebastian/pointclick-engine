@@ -4,9 +4,9 @@ import type { HeldItemConfig } from "@pointclick-engine/engine-renderer-r3f";
 import anchors from "../../adventure-content/flashlight-anchors.json";
 import layers from "../../assets-src/generated/forest-layers.json";
 
-// El farol de mano del bosque (fase 24): se coge de encima del cajón, se lleva colgado de la mano de David y su
-// luz sale de la propia llama (`from: "held-tip"`). Mismos anclajes de mano que la linterna de la aventura (es el
-// mismo David); la imagen sale de `forest-layers.mjs` (`held/hand-lantern.png`, con el anillo en el centro).
+// The hand lantern of the forest: it is picked up from the top of the crate, hangs from David's hand, and its light comes out of the flame itself
+// (`from: "held-tip"`). The same hand anchors as the flashlight of the adventure (it is the same David); the image comes from `forest-layers.mjs`
+// (`held/hand-lantern.png`, with the ring in the middle).
 
 export const LANTERN_ITEM_ID = "hand-lantern";
 export const LANTERN_LIT = "lantern.lit";
@@ -31,7 +31,7 @@ export const lanternHeld: HeldItemConfig = {
   anchors: anchors as HeldItemConfig["anchors"],
 };
 
-/** Luz de la llama del farol: omnidireccional, cálida y con el vaivén del fuego; solo con el farol encendido. */
+/** Light of the lantern's flame: every way, warm and with the sway of the fire; only with the lantern on. */
 export const lanternLight: PlayerLight = {
   id: "hand-lantern",
   kind: "point",

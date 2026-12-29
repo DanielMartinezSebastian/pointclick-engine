@@ -11,9 +11,9 @@ const finite = (n: unknown): n is number => typeof n === "number" && Number.isFi
 export const rowToWorldZ = floorZ;
 const PROJECTION = sceneProjection();
 export const worldZToRow = (z: number) => PROJECTION.floorRow(z, -2.3);
-/** Desplazamiento relativo en píxeles de la imagen; cámara en unidades de mundo. */
+/** Relative offset in pixels of the image; camera in world units. */
 export const planeShift = (depth: number, camera: number, width = 1920) => -depth * camera / UNIT * width / 1920;
-/** En planos traseros la máscara es un hueco fijo, aunque su imagen se desplace. */
+/** In planes behind, the mask is a fixed gap, even if their image shifts. */
 export const outlineShift = (shape: Shape, camera: number, width = 1920) => shape.plane && shape.plane.depth >= 0 ? planeShift(shape.plane.depth, camera, width) : 0;
 
 export function parsePlaneMetadata(raw: unknown): PlaneMetadata {
@@ -38,7 +38,7 @@ export function toPlanes(shapes: Shape[]): ScenePlane[] {
 }
 export const exportPlanes = (shapes: Shape[]) => `planes: ${JSON.stringify(toPlanes(shapes), null, 2)},`;
 
-/** Acepta el bloque TypeScript generado o un array JSON; nunca evalúa expresiones. */
+/** It takes the generated TypeScript block or a JSON array; it never evaluates expressions. */
 export function importPlanes(text: string): Shape[] {
   const json = text.trim().replace(/^planes\s*:\s*/, "").replace(/\s+satisfies\s+ScenePlane\[\]\s*[,;]?\s*$/, "").replace(/[,;]\s*$/, "");
   let parsed: unknown; try { parsed = JSON.parse(json); } catch { throw new Error("Pega el bloque planes generado por el editor o un array JSON"); }
@@ -57,7 +57,7 @@ export function importPlanes(text: string): Shape[] {
     return { id: p.id, kind: "polygon", points: structuredClone(p.mask ?? [[0, 0], [1, 0], [1, 1], [0, 1]]), plane };
   });
 }
-/** Sustituye el bloque de planos conservando las otras formas y su orden. */
+/** Replaces the block of planes keeping the other shapes and their order. */
 export function mergePlanes(shapes: Shape[], imported: Shape[]): Shape[] {
   if (imported.some((p) => shapes.some((s) => !s.plane && s.id === p.id))) throw new Error("Un plano importado coincide con el nombre de una forma ordinaria");
   const pending = new Map(imported.map((s) => [s.id, structuredClone(s)]));

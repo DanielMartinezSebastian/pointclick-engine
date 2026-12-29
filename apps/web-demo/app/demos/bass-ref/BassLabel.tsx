@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadBassFont, renderBassText, type BassFont } from "./bassText";
 
-/** Un mensaje de la interfaz con la fuente original del juego, ampliada sin suavizar y recortada a su ancho. */
+/** A message of the interface in the original font of the game, scaled up without smoothing and cut to its width. */
 export function BassLabel({ text, color = "#eee3ce", maxWidth = 288, scale = 1.5, align = "left", className }: {
-  text: string; color?: string; /** En píxeles del juego. */ maxWidth?: number; /** Píxeles CSS por píxel del juego; `null`: lo decide el CSS. */ scale?: number | null; align?: "left" | "center"; className?: string;
+  text: string; color?: string; /** In pixels of the game. */ maxWidth?: number; /** CSS pixels per pixel of the game; `null`: CSS decides. */ scale?: number | null; align?: "left" | "center"; className?: string;
 }) {
   const [font, setFont] = useState<BassFont | null>(null);
   useEffect(() => { void loadBassFont().then(setFont); }, []);

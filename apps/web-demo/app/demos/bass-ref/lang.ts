@@ -1,5 +1,5 @@
-// Idioma y voces del port. Los textos del juego son los oficiales del CD (`public/assets/demos/bass/lang`); el español va
-// en el contenido y los demás se piden al elegirlos. Solo los usa la aventura completa: las otras demos siguen en español.
+// Language and voices of the port. The texts of the game are the official ones of the CD (`public/assets/demos/bass/lang`); Spanish is in the
+// content, and the others are requested when chosen. Only the whole adventure uses them: the other demos stay in Spanish.
 import { useSyncExternalStore } from "react";
 import type { GameRuleConfig } from "@pointclick-engine/engine-core";
 import { createSpeechVoice, createVoiceBank, type SpeechVoice, type VoiceBank } from "@pointclick-engine/engine-renderer-r3f";
@@ -11,7 +11,7 @@ let active = false;
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
-/** La aventura completa activa los idiomas al montarse. */
+/** The whole adventure switches the languages on when it mounts. */
 export function activateLang(): () => void { active = true; notify(); return () => { active = false; notify(); }; }
 export const getLang = (): Lang => (active ? bassSettings.language() : "es");
 const subscribe = (listener: () => void) => {
@@ -24,7 +24,7 @@ export const strings = () => STRINGS[getLang()];
 export const useStrings = () => STRINGS[useLang()];
 
 const texts = new Map<Lang, Promise<Record<string, string>>>();
-/** Las reglas del juego en otro idioma. Cada texto conserva su clave (`t.<número>`): solo cambia la frase. */
+/** The rules of the game in another language. Each text keeps its key (`t.<number>`): only the phrase changes. */
 export async function translateRules(rules: GameRuleConfig[], lang: Lang): Promise<GameRuleConfig[]> {
   if (lang === "es") return rules;
   let load = texts.get(lang);
@@ -41,11 +41,11 @@ export async function translateRules(rules: GameRuleConfig[], lang: Lang): Promi
 let bank: VoiceBank | null = null, voice: SpeechVoice | null = null;
 const voicesOn = () => active && bassSettings.get().voices;
 const getBank = () => (bank ??= createVoiceBank(`${ASSETS}/voices/index.json`));
-/** Las voces del juego, para el motor: la frase `t.<número>` tiene la grabación de ese número. */
+/** The voices of the game, for the engine: the phrase `t.<number>` has the recording of that number. */
 export const bassVoice = () => (voice ??= createSpeechVoice(bassSettings.volumes, (key) => { const id = lineOf(key); return id === null ? null : getBank().line(id); }));
-/** Al pulsar para jugar: pide el índice y deja la voz lista para sonar. */
+/** On pressing play: it asks for the index and leaves the voice ready to sound. */
 export function readyVoices() { if (voicesOn()) { getBank(); bassVoice().player.unlock(); } }
 const lineOf = (key: string) => { const id = /^t\.(\d+)$/.exec(key)?.[1]; return id && voicesOn() && getBank().has(Number(id)) ? Number(id) : null; };
 
-/** Bloques de voz que conviene adelantar para esas frases, como mucho `max`. */
+/** Voice blocks worth loading ahead for those phrases, `max` at most. */
 export const voiceUrls = (ids: readonly number[], max = 8) => (voicesOn() ? getBank().urls(ids).slice(0, max) : []);

@@ -13,8 +13,8 @@ const room = loadLayout("adv-room");
 const logic = ADVENTURE_LAYOUT_LOGIC.find((l) => l.id === "adv-room")!;
 const context = { itemIds: ["duck-beak"], sceneIds: ["adv-room", "adv-town"], characterIds: ["glitch"] };
 
-describe("crear desde plantillas (21.15)", () => {
-  it.each(TEMPLATES.map((t) => [t.id] as const))("%s: id libre y la escena sigue sin errores", (templateId) => {
+describe("creating from templates", () => {
+  it.each(TEMPLATES.map((t) => [t.id] as const))("%s: a free id, and the scene still has no errors", (templateId) => {
     const { ref, entity } = newEntity(room, templateId, context);
     const doc = add(room, ref.kind, entity).apply(room);
     expect(newEntity(doc, templateId, context).ref.id).not.toBe(ref.id);
@@ -23,8 +23,8 @@ describe("crear desde plantillas (21.15)", () => {
   });
 });
 
-describe("lotes y selección múltiple (21.10)", () => {
-  it("borrar dos de la misma lista en un paso; deshacer los devuelve", () => {
+describe("batches and multiple selection", () => {
+  it("deleting two of the same list in one step; undoing brings them back", () => {
     const [a, b] = room.lighting!.lights!;
     const command = batch(room, "Borrar 2", "delete", [
       (d) => remove(d, { kind: "light", id: a!.id }),
@@ -36,7 +36,7 @@ describe("lotes y selección múltiple (21.10)", () => {
     expect(command.revert(out)).toEqual(room);
   });
 
-  it("un arrastre de varios es un paso y mueve a todos lo mismo en pantalla", () => {
+  it("a drag of several is one step, and moves all of them the same on the screen", () => {
     const list = placements(room).filter((p) => p.ref.kind === "light").slice(0, 2);
     let h = createHistory(room);
     for (let i = 1; i <= 5; i++) {
@@ -49,15 +49,15 @@ describe("lotes y selección múltiple (21.10)", () => {
     expect(undo(seal(h)).doc).toEqual(room);
   });
 
-  it("duplicar varios deja copias con id nuevo detrás de cada original", () => {
+  it("duplicating several leaves copies with a new id after each original", () => {
     const ids = room.planes!.slice(0, 2).map((p) => p.id);
     const out = batch(room, "Duplicar", "dup", ids.map((id) => (d) => duplicate(d, { kind: "plane", id }))).apply(room);
     expect(out.planes).toHaveLength(room.planes!.length + 2);
   });
 });
 
-describe("polígonos (21.11) y lógica", () => {
-  it("la zona transitable y las máscaras se editan; píxel y punto van y vuelven", () => {
+describe("polygons and logic", () => {
+  it("the walkable area and the masks can be edited; pixel and point go there and back", () => {
     const ground = editablePolygons(room, "ground:ground");
     expect(ground[0]!.path).toEqual(["ground", "walkable", "outline"]);
     const p = ground[0]!.points[3]!;
@@ -70,18 +70,18 @@ describe("polígonos (21.11) y lógica", () => {
     expect(editablePolygons(room, "shadow-wall:room-back-wall").map((x) => x.closed)).toEqual([true, false]);
   });
 
-  it("logicFor dice qué tiene lógica en scenes.ts (no se borra desde el editor)", () => {
+  it("logicFor says what has logic in scenes.ts (it is not deleted from the editor)", () => {
     expect(logicFor(logic, "hotspot", "computer")).toHaveProperty("verbs");
     expect(logicFor(logic, "light", "desk-lamp")).toBeUndefined();
     expect(logicFor(logic, "wall", "wall-0")).toHaveProperty("when");
   });
 });
 
-describe("tiradores de edición (21.10)", () => {
+describe("editing handles", () => {
   const near = (a: number, b: number, d = 0.06) => expect(Math.abs(a - b)).toBeLessThan(d);
   const at = (doc: typeof room, key: string, id: string) => editHandles(doc, key).find((h) => h.id === id)!;
 
-  it("soltar un tirador donde está deja el valor igual", () => {
+  it("dropping a handle where it is leaves the value the same", () => {
     for (const key of ["hotspot:computer", "transition:room-to-town", "wall:wall-0", "light:desk-lamp", "overlay:bed-empty"]) {
       for (const handle of editHandles(room, key)) {
         const { path, value } = handle.apply(handle.pixel);
@@ -92,7 +92,7 @@ describe("tiradores de edición (21.10)", () => {
     }
   });
 
-  it("el alto de una caja del suelo crece sin despegarla", () => {
+  it("the height of a floor box grows without leaving the floor", () => {
     const handle = at(room, "transition:room-to-town", "size-y");
     const { value } = handle.apply([handle.pixel[0], handle.pixel[1] - 100]) as { value: { position: number[]; halfSize: number[] } };
     const t = room.transitions![0]!;
@@ -100,17 +100,17 @@ describe("tiradores de edición (21.10)", () => {
     expect(value.halfSize[1]).toBeGreaterThan(t.halfSize[1]);
   });
 
-  it("el radio de una luz y el acercamiento de un hotspot", () => {
+  it("the radius of a light and the approach of a hotspot", () => {
     const radius = at(room, "light:desk-lamp", "radius");
     expect(radius.apply([radius.pixel[0] + 100, radius.pixel[1]]).value).toBeGreaterThan(room.lighting!.lights![0]!.radius);
     expect(at(room, "hotspot:computer", "approach").apply([700, 900]).path).toEqual(["hotspots", 0, "approach"]);
   });
 });
 
-describe("rutas vivas y escala de profundidad (21.11)", () => {
+describe("living routes and scale by depth", () => {
   const heap = loadLayout("adv-heap");
 
-  it("el cauce y la ruta de glifos del río se editan en coordenadas de su imagen y conservan un ancho por punto", () => {
+  it("the channel and the route of glyphs of the river are edited in coordinates of their image, and keep one width per point", () => {
     const routes = editablePolygons(heap, "plane:heap-vista").filter((p) => p.key.startsWith("living-"));
     expect(routes.map((r) => r.key)).toEqual(["living-flow", "living-glyphs"]);
     const flow = routes[0]!;
@@ -126,7 +126,7 @@ describe("rutas vivas y escala de profundidad (21.11)", () => {
     expect(route.widths).toHaveLength(route.points.length);
   });
 
-  it("las filas lejana y cercana de la escala se arrastran por el suelo", () => {
+  it("the far and near rows of the scale are dragged along the floor", () => {
     const handles = editHandles(room, "depth-scale:depth-scale");
     expect(handles.map((h) => h.id)).toEqual(["depth-far", "depth-near"]);
     const far = handles[0]!;

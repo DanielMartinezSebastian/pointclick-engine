@@ -6,15 +6,15 @@ import { buildPlanesScene, DOOR, labPlanes, PLANES_SETTINGS, SPOTS, WALL_Z } fro
 
 const n = (x: number, y: number): [number, number] => [x / 1920, y / 1080];
 
-describe("laboratorio de planos", () => {
-  it("la escena es contenido válido, con o sin planos y seguimiento", () => {
+describe("planes lab", () => {
+  it("the scene is valid content, with or without planes and following", () => {
     for (const settings of [PLANES_SETTINGS, { ...PLANES_SETTINGS, planes: false, follow: false }]) {
       const issues = validateContent({ scenes: [buildPlanesScene(settings)], items: [] });
       expect(issues.filter((issue) => issue.severity === "error")).toEqual([]);
     }
   });
 
-  it("el muro tapa alrededor de la puerta, pero no el hueco; el pasillo solo se ve por el hueco", () => {
+  it("the wall covers around the door, but not the gap; the corridor is only seen through the gap", () => {
     const [hall, wall] = labPlanes();
     const { opening: o } = DOOR;
     const inHole = n((o.x0 + o.x1) / 2, 400);
@@ -24,13 +24,13 @@ describe("laboratorio de planos", () => {
     expect(pointInPolygon(n(400, 400), hall!.mask!)).toBe(false);
   });
 
-  it("delante del marco David pisa por delante de la línea del muro; detrás, por detrás", () => {
+  it("in front of the frame David treads before the line of the wall; behind, beyond it", () => {
     expect(SPOTS.front!.position[2]).toBeGreaterThan(WALL_Z);
     expect(SPOTS.behind!.position[2]).toBeLessThan(WALL_Z);
     for (const plane of labPlanes().filter((p) => p.baseZ !== undefined)) expect(plane.baseZ).toBe(WALL_Z);
   });
 
-  it("no modifica la habitación de la aventura", () => {
+  it("does not change the room of the adventure", () => {
     const before = JSON.stringify(adventureScenes);
     const scene = buildPlanesScene(PLANES_SETTINGS);
     scene.walls[0]!.position[0] = 100;

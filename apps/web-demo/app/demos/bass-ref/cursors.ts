@@ -1,5 +1,6 @@
-// Los punteros del juego (22 x 22) y su punta. Van dentro del código: como archivos sueltos se pedían al llegar a la primera puerta, y si esa petición
-// fallaba, se jugaba sin puntero. Los dibujos son los de public/assets/demos/bass-ref/mouse; la punta, la de Logic::fnCursorLeft y compañía.
+// The pointers of the game (22 x 22) and their tip. They go inside the code: as loose files they were requested on reaching the first door, and if
+// that request failed, there was no pointer. The drawings are those of public/assets/demos/bass-ref/mouse; the tip, that of Logic::fnCursorLeft and
+// company.
 export interface BassPointer { src: string; hot: [number, number] }
 export const CURSORS: Record<"normal" | "cross" | "left" | "right" | "up" | "down", BassPointer> = {
   normal: { src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAMAAADzapwJAAAACVBMVEVMaXEAAAD///8+wF/OAAAAAXRSTlMAQObYZgAAAAlwSFlzAAAD6AAAA+gBtXtSawAAAClJREFUeNpjYAQDBnTAyAQE2IUxRXGrxqoeaB0Oc0A6GLAB7KKjgAIAAGdeAD3GqccTAAAAAElFTkSuQmCC", hot: [0, 0] },

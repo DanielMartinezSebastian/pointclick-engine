@@ -24,7 +24,7 @@ function Meter({ poseRef, quality }: { poseRef: RefObject<Pose>; quality: Lighti
     const position = useSceneStore.getState().playerPosition;
     const stage = document.querySelector('[data-testid="tuner-stage"]');
     stage?.setAttribute("data-lights", readLightingFrame(quality).lights.map((l) => l.id).join(","));
-    // Telemetría mutable: el bucle no provoca renderizados de React.
+    // Mutable telemetry: the loop does not cause React renders.
     poseRef.current = { x: position[0], z: position[2], offset: [camera.position.x - CAMERA_POSITION[0],
       (camera.position.y - CAMERA_POSITION[1]) * up.current.y + (camera.position.z - CAMERA_POSITION[2]) * up.current.z] };
   });
@@ -54,8 +54,8 @@ export default function TunerScene(props: Props) {
   const { source, draft, onError } = props;
   useEffect(() => {
     let active = true;
-    // El loader compartido avisa por consola al fallar, pero no expone onError.
-    // Esta precarga permite al editor mostrar el fallo sin modificar el motor.
+    // The shared loader warns on the console when it fails, but has no onError. Loading ahead here lets the editor show the failure without changing
+    // the engine.
     const images = [source.background, draft.lighting.dark, draft.lighting.emissive].filter((url): url is string => Boolean(url)).map((url) => {
       const image = new Image();
       image.onerror = () => { if (active) onError(`No se ha podido abrir la escena: no se pudo cargar ${url}`); };
@@ -73,7 +73,7 @@ export default function TunerScene(props: Props) {
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
     queueMicrotask(() => { if (active) setRuntime(created); });
     return () => { active = false; created.dispose(); resetGameState(); };
-    // La linterna del borrador se sincroniza en Viewport; el runtime solo se recrea al cambiar de escena.
+    // The flashlight of the draft is synced in Viewport; the runtime is only created again on changing scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.source]);
   return runtime ? <Viewport {...props} runtime={runtime} /> : null;
