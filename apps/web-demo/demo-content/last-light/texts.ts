@@ -65,12 +65,16 @@ const TEXTS = {
   "top.view": ["El mar entero, y solo para mí.", "The whole sea, all to myself."],
   "top.view-more": ["Allá va, dando la vuelta. Cuarenta años y no me canso.", "There it goes, all the way round. Forty years, and I never tire of it."],
   "top.shines": ["Novecientos prismas, y todos despiertos.", "Nine hundred prisms, and all of them awake."],
+  "top.desk": ["El cuaderno del farero. La última línea dice: «Cuida de ella».", "The keeper's logbook. The last line says: “Look after her”."],
+  "top.bell": ["Para la niebla. Y para avisar de que la cena está lista.", "For the fog. And for telling everyone that dinner is ready."],
+  "top.near": ["La Golondrina. Desde aquí se le cuentan los remiendos de las velas.", "The Swallow. You can count the patches on her sails from here."],
+  "top.far": ["Ya solo es una lucecita. Va contenta.", "She's just a little light now. A happy one."],
   "top.sleep": ["Buenas noches, preciosa. Quédate tú despierta.", "Good night, beautiful. You stay awake for me."],
   // Names of what can be touched
   "name.crate": ["Caja", "Crate"], "name.gap": ["Saltar el hueco", "Jump the gap"], "name.boat": ["Barco", "Ship"], "name.barrel": ["Barril", "Barrel"], "name.door": ["Puerta del faro", "Lighthouse door"],
   "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.clips": ["Portafusibles", "Fuse holder"], "name.back": ["Volver", "Back"], "name.latch": ["Abrir el cuadro", "Open the box"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
   "name.open-door": ["Abrir la puerta", "Open the door"], "name.close-door": ["Cerrar la puerta", "Close the door"],
-  "name.hatch": ["Escalera", "Stairs"], "name.bed": ["Bajar a dormir", "Go down to sleep"], "name.lens": ["Lente", "Lens"], "name.lever": ["Telégrafo", "Telegraph"], "name.window": ["Mar", "Sea"],
+  "name.hatch": ["Escalera", "Stairs"], "name.desk": ["Escritorio", "Desk"], "name.bell": ["Campana", "Bell"], "name.telescope": ["Telescopio", "Telescope"], "name.bed": ["Bajar a dormir", "Go down to sleep"], "name.lens": ["Lente", "Lens"], "name.lever": ["Telégrafo", "Telegraph"], "name.window": ["Mar", "Sea"],
   "name.oil": ["Aceitera", "Oil can"], "name.fuse": ["Fusible", "Fuse"],
   "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.fuse-box": ["El cuadro de fusibles", "The fuse box"], "scene.lantern-room": ["La linterna", "The lantern room"],
 } as const satisfies Record<string, readonly [string, string]>;

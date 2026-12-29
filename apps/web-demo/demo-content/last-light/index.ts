@@ -41,12 +41,14 @@ export type Room = ReturnType<typeof room>;
 export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", FUSE_BOX = "fuse-box", START = PIER;
 /** Sounds and the end go to the page as events. */
 export const SOUND = "last-light.sound", END = "last-light.end";
-export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink" | "rattle";
+export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink" | "rattle" | "bell";
 export const CAPTAIN = "captain";
 
 const say = (key: TextKey, speaker?: string) => act.say(key, speaker), sound = (name: Sound) => act.emit(SOUND, name), robot = (clip: string) => act.animate("player", clip, { wait: true }), pose = (name: string) => act.setFlag("robot.pose", name);
 /** A blow, and what happens when it lands: the arm is at its longest half way through. */
 const punch = (way: "north" | "west", ...lands: Action[]): Action[] => [act.animate("player", `punch-${way}`), act.wait(330), ...lands, act.wait(380)];
+/** To another room through black, where `meanwhile` happens: he is already looking where he goes when he is seen. */
+const into = (room: string, spot: [number, number, number], ...meanwhile: Action[]): Action[] => [act.cover("fade", 500), act.changeScene(room, spot), ...meanwhile, act.uncover()];
 /** Nobody interrupts what goes in between. */
 const scripted = (...actions: Action[]): Action[] => [act.lockInput(true), ...actions, act.lockInput(false)];
 
@@ -94,7 +96,7 @@ const DOOR_OILED = cond.any(cond.flag("door.oiled"), cond.flag("door", { gte: 1 
 const swingDoor = (open: boolean): Action[] => [sound("creak"), ...[...(open ? [1, 2, 3, 4, 5] : [4, 3, 2, 1, 0])].flatMap((step) => [act.setFlag("door", step), act.wait(100)]), sound("click")];
 /** Whoever comes in by a door takes a couple of steps from its threshold; the first time, the room has its own way of doing it. */
 const arrival = (to: ReturnType<typeof at>, facing: "south" | "east"): Branch => branch(cond.flag("arriving"), ...scripted(act.setFlag("arriving", false), act.wait(200), act.walkTo(to, { straight: true, through: true, pace: 0.8 }), act.face(facing)));
-const enterDoor = (): Action[] => [act.walkTo(at(283, 119), { straight: true, through: true, pace: .7 }), act.setFlag("arriving"), act.changeScene(ENGINE_ROOM, HALL_DOOR, { transition: "fade", ms: 500 })];
+const enterDoor = (): Action[] => [act.walkTo(at(283, 119), { straight: true, through: true, pace: .7 }), act.setFlag("arriving"), ...into(ENGINE_ROOM, HALL_DOOR, act.face("east"))];
 /** The last place on each side with planks under both feet, on the row where he jumps. */
 const DECK = 131, WEST_EDGE = 127, EAST_EDGE = 184, RUN_UP = 46;
 /** He takes a run, leaps from the last whole plank, and lands on the other side, where he bends his legs for a moment. */
@@ -227,9 +229,9 @@ const engineRoom: GameSceneConfig = {
     { id: "mist-step", image: image("mist-near"), rect: hall.rect(-60, 128, LONG, 40), depth: -0.14, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
     front("engine-room"),
     near(hall, "near-engine", 0.42),
-    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
+    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]), thing(hall, "stair-rail", "stair-rail", 272, 146, [40, 48]),
   ],
-  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(40, 150), "east")],
+  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(50, 145), "east")],
   hotspots: [
     hall.spot({ id: "stool", name: "name.stool", box: [250, 128, 280, 157], foot: 156, stand: [244, 156], facing: "east", use: [otherwise(say("room.stool"))] }),
     hall.spot({ id: "generator", name: "name.generator", box: [58, 58, 162, 138], foot: 139, stand: [118, 145], facing: "north", use: [
@@ -243,12 +245,12 @@ const engineRoom: GameSceneConfig = {
     ] }),
     hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
     hall.spot({ id: "stairs", name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [262, 148], facing: "east", use: [
-      branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), act.changeScene(LANTERN_ROOM, TOP_STAIRS, { transition: "fade", ms: 500 }))), otherwise(act.face("south"), say("room.stairs")),
+      branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), ...into(LANTERN_ROOM, TOP_STAIRS, act.face("east"), pose("below")))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
     hall.spot({ id: "inside-door", name: "name.close-door", box: [2, 36, 54, 132], foot: 143, stand: [58, 151], facing: "west", when: DOOR_OPEN, use: [otherwise(...scripted(act.setFlag("door.oiled"), ...swingDoor(false)))] }),
     hall.spot({ id: "inside-door-closed", name: "name.open-door", box: [2, 36, 54, 132], foot: 143, stand: [58, 151], facing: "west", when: cond.not(DOOR_OPEN), use: [otherwise(...scripted(act.setFlag("door.oiled"), ...swingDoor(true)))] }),
     hall.spot({ id: "outside", name: "name.outside", box: [7, 134, 48, 153], foot: 143, stand: [24, 146], facing: "north", when: DOOR_OPEN, use: [otherwise(...scripted(
-      act.walkTo(HALL_DOOR, { straight: true, through: true, pace: .7 }), act.setFlag("pier.east"), pose("standing"), act.setFlag("arriving"), act.changeScene(PIER, at(283, 119), { transition: "fade", ms: 500 }),
+      act.walkTo(HALL_DOOR, { straight: true, through: true, pace: .7 }), act.setFlag("pier.east"), pose("standing"), act.setFlag("arriving"), ...into(PIER, at(283, 119), act.face("south")),
     ))] }),
   ],
 };
@@ -328,7 +330,7 @@ const lever: SceneOverlay[] = [0, 1, 2, 3, 4].map((n) => ({ id: `lever-${n}`, im
 const lanternRoom: GameSceneConfig = {
   overlays: lever,
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
-  ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
+  ground: { ...top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]), areas: [{ id: "telescope", outline: top.area(276, 138, 316, 147.5), blocked: true }] },
   lighting: { ambient: { color: "#9db0d2", intensity: 0.5 }, spriteShadows: SHADOWS, lights: [
     { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.6, radius: 22, affects: { scenery: false }, when: cond.not(lit) },
     { id: "lens", kind: "point", position: top.light(161, 78, 142), color: "#ffe2a0", intensity: 0.4, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
@@ -344,8 +346,10 @@ const lanternRoom: GameSceneConfig = {
   planes: [
     ...night(top, [36, 32], 85, [14, 26]),
     front("lantern-room"), near(top, "near-lantern", 0.45),
+    // The rail goes before whoever comes up; the rest is against the wall, and he walks before it.
+    thing(top, "hatch-rail", "hatch-rail", 34.5, 153, [54, 18]), thing(top, "desk", "keeper-desk", 103, 138, [44, 31]), thing(top, "telescope", "telescope", 298, 144, [46, 51]), thing(top, "bell", "bell", 93.6, 54.5, [16, 28], 138),
   ],
-  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(450), pose("standing"), robot("climb-out"), act.walkTo(top.at(112, 156), { through: true }), act.face("north"), act.wait(300), say("top.enter")))],
+  onEnter: [branch(cond.not(cond.flag("top.seen")), ...scripted(act.setFlag("top.seen"), pose("below"), act.wait(250), pose("standing"), robot("climb-out"), act.walkTo(top.at(122, 151), { through: true }), act.face("north"), act.wait(300), say("top.enter")))],
   hotspots: [
     top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [243, 148], facing: "west", when: cond.not(lit), use: [otherwise(...scripted(
       ...punch("west", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(420), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
@@ -359,6 +363,11 @@ const lanternRoom: GameSceneConfig = {
     top.spot({ id: "bed", name: "name.bed", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.flag("story.done"), use: [otherwise(...scripted(
       act.face("south"), say("top.sleep"), act.walkTo(TOP_STAIRS, { straight: true, through: true, pace: 0.8 }), act.face("west"), act.animate("player", "climb-down"), act.wait(900), act.emit(END), act.wait(620), pose("below"), act.wait(4000),
     ))] }),
+    top.spot({ id: "desk", name: "name.desk", box: [84, 108, 124, 138], foot: 139, stand: [104, 149], facing: "north", use: [otherwise(act.wait(400), say("top.desk"))] }),
+    top.spot({ id: "bell", name: "name.bell", box: [85, 28, 103, 55], foot: 139, stand: [97, 149], facing: "north", use: [otherwise(...scripted(...punch("north", sound("bell"))), act.face("south"), say("top.bell"))] }),
+    top.spot({ id: "telescope", name: "name.telescope", box: [277, 97, 320, 144], foot: 146, stand: [272, 151], facing: "east", use: [
+      branch(cond.flag("story.done"), act.wait(500), say("top.far")), otherwise(act.wait(500), say("top.near")),
+    ] }),
     { id: "window", label: "name.window", ...top.kit.boxOver(204 * top.scale, 18 * top.scale, 318 * top.scale, 96 * top.scale, 132 * top.scale), verbs: { use: [
       branch(cond.all(cond.flag("story.done"), cond.flag("view.seen")), act.face("north"), act.wait(700), say("top.view-more"), act.setFlag("view.seen", false)), branch(cond.flag("story.done"), act.face("north"), act.wait(700), say("top.view"), act.setFlag("view.seen")),
       otherwise(act.face("north"), say("top.ship")),

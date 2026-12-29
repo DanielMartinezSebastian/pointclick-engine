@@ -121,3 +121,23 @@ Style for all of them: clean, flat, hand-painted animation background look, big 
 
 3. Save as apps/web-demo/assets-src/generated/raw/last-light/telegraph-handle/v1.png, square. The handle of a brass ship's telegraph, seen exactly from the front, standing upright and symmetrical: a round brass hub at its lower end, whose centre is exactly at the middle of the picture (50 percent, 50 percent), a flat brass arm that goes straight up from it and widens a little, and at its top a thick turned grip of dark red wood with a brass cap. From the centre of the hub to the top of the grip it measures 40 percent of the picture height. Under the hub, only a short pointed brass tail, 8 percent of the height long.
 ```
+
+## Railings, telescope, desk and bell
+
+```text
+Use the imagegen skill (built-in image_gen mode) to make FIVE loose props, one picture each. Do not touch any other file of the repository, do not run builds or tests, do not commit.
+
+Look first at apps/web-demo/assets-src/generated/raw/last-light/lantern-room-hatch/v2.png (the top room of a lighthouse, with a stairwell at the left) and apps/web-demo/assets-src/generated/raw/last-light/engine-room/v3.png (the room below, with a spiral staircase at the right): the props have to look as if they had been painted in those rooms by the same hand, with the same light (cold moonlight from the upper left) and the same palette: dark plum iron, dull brass, dark walnut, weathered cream, deep teal. Nothing bright.
+
+Style for all of them: clean, flat, hand-painted animation background look, big simple shapes, two or three flat tones for each material. NO black outlines: things are told apart by their tones only. No texture noise, no blur, no cast shadow. Each object is alone, centred, whole, on a flat pure magenta #ff00ff background, which is also seen through every hole. No text, letters or numbers, no signature or watermark.
+
+1. Save as apps/web-demo/assets-src/generated/raw/last-light/hatch-rail/v1.png, landscape 3:2, the object filling 90 percent of the width. The FRONT railing of the stairwell of lantern-room-hatch/v2.png, that matches the one it has at its back: the same dark plum iron, the same thick round handrail and the same round posts with brass feet. Seen exactly from the front: one straight horizontal handrail, with its right end curving down into a sturdy post with a brass ball on top, four thick vertical posts evenly spaced, and nothing between them but magenta. It is 3 times as wide as it is tall. It will be reduced to 56 by 20 pixels: posts at least one twentieth of its width.
+
+2. Save as apps/web-demo/assets-src/generated/raw/last-light/stair-rail/v1.png, square, the object filling 88 percent of the height. The handrail of the first steps of the spiral staircase of engine-room/v3.png, in its same dark teal cast iron with paler worn edges: a sturdy newel post with a round brass ball on top at the lower left, from which one thick handrail climbs in a smooth curve to the upper right, held by three thick bars that get shorter at the bottom following the slope of the steps. Nothing but magenta between the bars. It will be reduced to 40 by 48 pixels.
+
+3. Save as apps/web-demo/assets-src/generated/raw/last-light/telescope/v1.png, square, the object filling 88 percent of the height. An old brass telescope of a lighthouse keeper on a sturdy walnut tripod with brass joints, seen from the side: the tube points to the upper right, with its eyepiece at the lower left. Thick tube, thick legs. It will be reduced to 44 by 50 pixels.
+
+4. Save as apps/web-demo/assets-src/generated/raw/last-light/keeper-desk/v1.png, landscape 4:3, the object filling 85 percent of the width. The small standing desk of the keeper: a low walnut cabinet with two doors and brass knobs, and on it an open logbook with cream blank pages, a brass oil lamp that is out, and a rolled up sea chart. Seen from the front and very slightly from above. It will be reduced to 44 by 38 pixels.
+
+5. Save as apps/web-demo/assets-src/generated/raw/last-light/bell/v1.png, square, the object filling 85 percent of the height. A ship's brass bell hanging from a wrought iron bracket with a scroll, with a short thick rope under it; the bracket hangs from above. It will be reduced to 22 by 30 pixels, so it has to be bold and simple.
+```

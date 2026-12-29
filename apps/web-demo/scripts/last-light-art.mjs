@@ -179,11 +179,20 @@ if (wanted("rocks")) {
 }
 /** What the light of a room leaves of each channel. A plane gets it from the engine, and a drawing that moves does not: it carries it painted. The colour of its ambient light by its strength, taken to the scale of the pictures. */
 const PIER_LIGHT = [0.715, 0.752, 0.812], BOX_LIGHT = [0.515, 0.55, 0.598], dimmed = async (data, light) => { const image = await raw(data); for (let i = 0; i < image.p.length; i += 4) for (let k = 0; k < 3; k++) image.p[i + k] = Math.round(image.p[i + k] * light[k]); return pack(image); };
-/** Furniture painted for its room, in the colours of that room: [width of the canvas, its height, width of the thing]. */
-const PAINTED = { radio: [64, 64, 58], stool: [32, 32, 27] };
-if (wanted("painted")) for (const [id, [w, h, width]] of Object.entries(PAINTED)) {
-  const [piece] = await pieces(id), tall = Math.round(width * piece.height / piece.width), own = (await coloursOf(["engine-room"])).slice(0, 60).join(" ");
-  const { data } = await drawCut(id, await compose(w, h, [{ piece, x: (w - width) / 2, y: h - 1 - tall, width }]), w, h, own, "#241a1a"); await report(id, await sharp(data).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
+/** Where a painting ends, some of its pixels come out almost black: they take the colour of whoever is next to them, so that nothing has an outline. */
+async function withoutSpecks(data) {
+  const image = await raw(data), was = Buffer.from(image.p), at = (x, y) => (x < 0 || y < 0 || x >= image.w || y >= image.h ? -1 : (y * image.w + x) * 4), dark = (i) => was[i] + was[i + 1] + was[i + 2] < 120;
+  for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
+    const i = at(x, y), around = [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => at(x + dx, y + dy)); if (!was[i + 3] || !dark(i) || !around.slice(0, 4).some((n) => n < 0 || !was[n + 3])) continue;
+    const next = around.find((n) => n >= 0 && was[n + 3] && !dark(n)); if (next !== undefined) was.copy(image.p, i, next, next + 4);
+  }
+  return pack(image);
+}
+/** Furniture painted for its room, in the colours of that room: [width of the canvas, its height, width of the thing, room]. */
+const PAINTED = { radio: [64, 64, 58, "engine-room"], stool: [32, 32, 27, "engine-room"], "stair-rail": [64, 64, 40, "engine-room"], "hatch-rail": [64, 64, 54, "lantern-room"], telescope: [64, 64, 46, "lantern-room"], "keeper-desk": [64, 64, 44, "lantern-room"], bell: [32, 32, 16, "lantern-room"] };
+if (wanted("painted")) for (const [id, [w, h, width, room]] of Object.entries(PAINTED)) {
+  const [piece] = await pieces(id), tall = Math.round(width * piece.height / piece.width), own = (await coloursOf([room])).slice(0, 60).join(" ");
+  const { data } = await drawCut(id, await compose(w, h, [{ piece, x: (w - width) / 2, y: h - 1 - tall, width }]), w, h, own, "#241a1a"); await report(id, await sharp(await withoutSpecks(data)).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
 }
 /** The barrel leans away from the blow, comes back and trembles. Its rows slide and its columns rise, whole pixels at a time: turned, its edges would blur. */
 const HIT = [[5, 3, 1], [4, 2, 2], [1, 0, 3], [-2, 0, 3], [-1, 0, 3], [1, 0, 3], [0, 0, 3]];
