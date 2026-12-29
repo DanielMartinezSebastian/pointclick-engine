@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Art originals and trials: they do not go in the repository.
     "assets-src/generated/raw/**",
+    // Decoders that come with Three.js, as they are.
+    "public/assets/lab/decoders/**",
   ]),
 ]);
 

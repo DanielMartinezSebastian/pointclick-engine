@@ -1,5 +1,5 @@
 import type { StaticImageData } from "next/image";
-import pixelCharacter from "../../public/assets/lab/index/pixel-character.webp";
+import pixelCharacter from "../../public/assets/lab/index/3d-to-pixels.webp";
 import relighting from "../../public/assets/lab/index/relighting.webp";
 import volume from "../../public/assets/lab/index/volume.webp";
 import flashlight from "../../public/assets/lab/index/flashlight.webp";
