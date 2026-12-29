@@ -49,7 +49,7 @@ try {
 
   // What stands on the deck is not walked through: he goes round it.
   page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "es-ES" }); watch(page); await page.goto(`${base}/demos/last-light?test&debug=awake`); await page.getByTestId("last-light-status").waitFor({ state: "attached" }); await page.waitForTimeout(3000);
-  const trodden = async () => (await page.getByTestId("debug-menu").innerText()).match(/· (d+), (d+)/).slice(1).map((n) => n / 1.2), rows = []; await page.keyboard.down("ArrowLeft"); for (let i = 0; i < 24; i++) { await page.waitForTimeout(100); rows.push(await trodden()); } await page.keyboard.up("ArrowLeft");
+  await page.getByTestId("debug-menu").filter({ hasText: /\d+, \d+/ }).waitFor({ timeout: 20000 }); const trodden = async () => (await page.getByTestId("debug-menu").innerText()).match(/· (\d+), (\d+)/).slice(1).map((n) => n / 1.2), rows = []; await page.keyboard.down("ArrowLeft"); for (let i = 0; i < 24; i++) { await page.waitForTimeout(100); rows.push(await trodden()); } await page.keyboard.up("ArrowLeft");
   assert(rows.every(([x, y]) => x > 58 || y > 131 || y < 125.5), JSON.stringify(rows)); pass("he goes round the crate"); await page.close();
 
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB" }); page = await phone.newPage(); watch(page); await page.goto(`${base}/demos/last-light?test`); await begin("Start"); await page.waitForTimeout(2500); assert((await read()).some((l) => /coming/.test(l)));
