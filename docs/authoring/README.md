@@ -25,6 +25,7 @@ Cómo escribir una aventura con el motor (candidato local 0.7.0): escenas, puzzl
 15. [`15-floor-areas-and-volume.md`](15-floor-areas-and-volume.md) — zonas del suelo (cerradas, con altura o con guion) y escenas en 3D.
 16. [`16-players-and-accessibility.md`](16-players-and-accessibility.md) — varios personajes jugables, `onLeave` y jugar sin ratón.
 17. [`17-several-games.md`](17-several-games.md) — varios juegos en una página.
+18. [`18-settings.md`](18-settings.md) — ajustes de quien juega: volúmenes, idioma, subtítulos y los propios.
 
 ## Ejemplos que se ejecutan
 

@@ -12,7 +12,8 @@ export type * from "./events";
 export type * from "./ports";
 
 export {
-  ACTIVE_PLAYER_FLAG, DEFAULT_VERBS, applySnapshot, captureSnapshot, clearSave, createAudioSettingsStore, createPreferences,
+  ACTIVE_PLAYER_FLAG, DEFAULT_VERBS, applySnapshot, captureSnapshot, clearSave, createAudioSettingsStore, createGameSettings,
+  createPreferences, matchLanguage,
   createSaveGuard, createSaveSlots, getDialogState, getDialogueState, getI18nStore, getInputLockState, getInventoryState,
   getInventoryUiState, getPartyState, getPauseState, getPlacedItemsState, getSceneState, getVerbState, getWorldState, loadGame,
   resetGameState, saveGame, subscribeI18n, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useInventoryUiStore,

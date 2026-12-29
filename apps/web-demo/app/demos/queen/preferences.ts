@@ -1,7 +1,8 @@
-// Cómo se ve la partida. Se recuerda aparte de las partidas guardadas.
-import { createPreferences } from "@pointclick-engine/engine-core";
-import { LYING_PHONE, useMediaQuery, usePreferences, webStorage } from "@pointclick-engine/engine-renderer-r3f";
+// Los ajustes de quien juega: volúmenes, idioma y cómo se ve la partida. Se recuerdan aparte de las partidas guardadas.
+import { createGameSettings, type AudioSettings } from "@pointclick-engine/engine-core";
+import { LYING_PHONE, useGameSettings, useMediaQuery, webLanguages, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { NO_SCREEN } from "../../components/screen-effect/screens";
+import { LANGS } from "./strings";
 
 interface QueenPreferences {
   /** La sala ocupa la ventana entera, en vez de verse entera como en el original. */
@@ -14,15 +15,18 @@ interface QueenPreferences {
   screen: string; tint: string; strength: number;
   /** Sin nada que no sea del juego original (solo con ratón). */
   bare: boolean;
-  /** Lo que se dice, también por escrito. Sin voces, se escribe siempre. */
-  subtitles: boolean;
   /** Lo rápido que pasa el texto cuando no hay voz, de 0 a 1. */
   textSpeed: number;
   /** Ya se le ha explicado cómo se juega. */
   helped: boolean;
 }
-const store = createPreferences<QueenPreferences>(webStorage, { key: "queen:view", defaults: { fill: false, wide: true, frame: "simple", ...NO_SCREEN, bare: false, subtitles: true, textSpeed: 0.5, helped: false } });
-export const preferences = store.get, prefer = store.set, useQueenPreferences = () => usePreferences(store);
+const DEFAULTS: QueenPreferences = { fill: false, wide: true, frame: "simple", ...NO_SCREEN, bare: false, textSpeed: 0.5, helped: false };
+export const queenSettings = createGameSettings(webStorage, {
+  key: "queen:view", languages: LANGS, preferred: webLanguages, defaults: DEFAULTS,
+  // El idioma y los volúmenes iban cada uno con su clave.
+  inherit: (storage) => ({ language: storage.getItem("queen:lang"), audio: JSON.parse(storage.getItem("queen:audio-settings") ?? "null") as Partial<AudioSettings> | null }),
+});
+export const preferences = queenSettings.get, prefer = queenSettings.set, audio = queenSettings.volumes, useQueenPreferences = () => useGameSettings(queenSettings);
 
 /** Si la sala ocupa la ventana entera en esta pantalla, y cómo cambiarlo. */
 export function useFill(): [boolean, (on: boolean) => void] {

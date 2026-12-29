@@ -1,6 +1,6 @@
 "use client";
 // La partida en pantalla: la sala con su cámara, lo que se dice, la orden que se está montando y el panel del juego.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { createGameRuntime, getVerbState, useVerbStore, resetGameState, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getCurtainState } from "@pointclick-engine/engine-core/advanced";
@@ -16,8 +16,8 @@ import { read, type Words } from "../../../demo-content/queen/words";
 import { Control } from "./Controls";
 import { GameText } from "./GameText";
 import { Answers, Command } from "./PanelText";
-import { prefer, preferences, useQueenPreferences, useFill } from "./preferences";
-import { audio, isMusic, playNoise, playSong, resumeMusic, silence, voice } from "./sound";
+import { audio, prefer, preferences, useQueenPreferences, useFill } from "./preferences";
+import { isMusic, playNoise, playSong, resumeMusic, silence, voice } from "./sound";
 import type { Strings } from "./strings";
 import own from "./queen.module.css";
 

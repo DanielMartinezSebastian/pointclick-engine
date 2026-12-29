@@ -1,11 +1,26 @@
 "use client";
 
-import { useCallback, useSyncExternalStore, type RefObject } from "react";
-import type { Preferences } from "@pointclick-engine/engine-core";
+import { useCallback, useEffect, useSyncExternalStore, type RefObject } from "react";
+import type { AudioSettings, CommonSettings, GameSettings, Preferences } from "@pointclick-engine/engine-core";
 
 /** Las preferencias de `createPreferences`; en el servidor y al hidratar, los valores por defecto. */
 export function usePreferences<T extends object>(preferences: Preferences<T>): Readonly<T> {
   return useSyncExternalStore(preferences.subscribe, preferences.get, () => preferences.defaults);
+}
+
+/** Los idiomas de quien juega, de más a menos: para `preferred` de `createGameSettings`. */
+export const webLanguages = (): readonly string[] => (typeof navigator === "undefined" ? [] : navigator.languages);
+
+/**
+ * Los ajustes de `createGameSettings`, al día: los valores, el idioma y los volúmenes. Al montarse recupera lo guardado. En el servidor y al
+ * hidratar, los valores por defecto y el primer idioma.
+ */
+export function useGameSettings<T extends object, L extends string>(settings: GameSettings<T, L>): Readonly<Omit<T & CommonSettings, "language">> & { language: L; volumes: AudioSettings } {
+  const values = useSyncExternalStore(settings.subscribe, settings.get, () => settings.defaults);
+  const language = useSyncExternalStore(settings.subscribe, settings.language, () => settings.languages[0]!.id);
+  const volumes = useSyncExternalStore(settings.volumes.subscribe, settings.volumes.getState, settings.volumes.getState);
+  useEffect(settings.start, [settings]);
+  return { ...values, language, volumes };
 }
 
 /** Si se cumple una consulta de CSS, y sigue los cambios. En el servidor, no. */

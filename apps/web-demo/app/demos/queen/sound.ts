@@ -1,14 +1,10 @@
 "use client";
 // Voces, efectos y música. El juego los pide por número de «canción»: unas son melodías que se encadenan y otras, un efecto.
-import { createAudioSettingsStore, usePauseStore } from "@pointclick-engine/engine-core";
-import { bindAudioPersistence, createSpeechVoice, createVoiceBank, webStorage } from "@pointclick-engine/engine-renderer-r3f";
+import { usePauseStore } from "@pointclick-engine/engine-core";
+import { createSpeechVoice, createVoiceBank } from "@pointclick-engine/engine-renderer-r3f";
 import { ASSETS, VOICES } from "../../../demo-content/queen";
+import { audio } from "./preferences";
 import table from "../../../demo-content/queen/songs.json";
-
-export const audio = createAudioSettingsStore();
-let bound = false;
-/** Recupera los volúmenes elegidos y los guarda al cambiarlos. */
-export function rememberVolumes(): void { if (!bound) { bound = true; bindAudioPersistence(audio, { getItem: (key) => webStorage.getItem(`queen:${key}`), setItem: (key, value) => webStorage.setItem(`queen:${key}`, value), removeItem: (key) => webStorage.removeItem(`queen:${key}`) }); } }
 
 const VOICE_ID = new Map(VOICES.map((name, i) => [name, i]));
 let bank: ReturnType<typeof createVoiceBank> | null = null;

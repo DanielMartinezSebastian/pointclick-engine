@@ -30,7 +30,7 @@ import { installSkies, SKY_CHARACTERS, SKY_COLORS, SKY_PLAYER_SETS } from "../..
 import { musicUrl } from "../../../demo-content/bass-full/sky/load";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
-import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
+import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
@@ -41,9 +41,9 @@ import { ScreenEffect, ScreenSettings } from "../../components/screen-effect/Scr
 import { BassCursor } from "../bass-ref/BassCursor";
 import { resetHelp } from "../bass-ref/helpTips";
 import { activateLang, readyVoices, strings, translateRules, useLang, useStrings, voiceUrls } from "../bass-ref/lang";
-import { LANGUAGES, type Lang, type Strings } from "../bass-ref/strings";
+import type { Lang, Strings } from "../bass-ref/strings";
 import { BassLabel } from "../bass-ref/BassLabel";
-import { bassAudioSettings, loadBassSettings, resetBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "../bass-ref/bassSettings";
+import { bassAudioSettings, bassSettings, useBassPreferences } from "../bass-ref/bassSettings";
 import { loadBassFont, type BassFont } from "../bass-ref/bassText";
 import { SPEECH_COLORS } from "../bass-ref/characters";
 import LincTerminal from "./LincTerminal";
@@ -123,8 +123,7 @@ export default function BassAdventure() {
   const savedPlayed = useRef<number | null>(null);
   /** «Guardar y volver»: al guardar con éxito, sale al inicio. */
   const [leaving, setLeaving] = useState(false);
-  const audio = useBassAudio();
-  const preferences = useBassPreferences(), { subtitles } = preferences;
+  const preferences = useBassPreferences(), { subtitles, volumes: audio } = preferences;
   const lang = useLang(), t = useStrings();
   const [rules, setRules] = useState(BASS_FULL_RULES);
   const phrases = useMemo(() => new Map(rules.map((rule) => [rule.key, rule.phrases[0] ?? ""])), [rules]);
@@ -134,7 +133,7 @@ export default function BassAdventure() {
   const linc = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
 
   useEffect(() => { if (!packsAsked && process.env.NODE_ENV === "production") { packsAsked = true; void loadImagePacks("/assets/packs/bass/index.json"); } }, []);
-  useEffect(() => { loadBassSettings(); void loadBassFont().then(setFont); const read = () => setSaved(slots.list()); read(); window.addEventListener("storage", read); return () => window.removeEventListener("storage", read); }, []);
+  useEffect(() => { void loadBassFont().then(setFont); const read = () => setSaved(slots.list()); read(); window.addEventListener("storage", read); return () => window.removeEventListener("storage", read); }, []);
 
   useEffect(activateLang, []);
   useEffect(() => {
@@ -362,31 +361,27 @@ function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }
 function Options({ onBack }: { onBack: () => void }) {
   const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const audio = useBassAudio(), { voices, subtitles, largeText, bareView, fillView, frame, screen, tint, strength } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
+  const { voices, largeText, bareView, fillView, frame, screen, tint, strength, volumes: audio } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
     <MenuPanel title={t.options} size="wide" onClose={onBack} closeLabel={t.back}
-      footer={<><MenuButton onClick={resetBassSettings}>{t.reset}</MenuButton><MenuButton primary onClick={onBack}>{t.done}</MenuButton></>}>
+      footer={<><MenuButton onClick={bassSettings.reset}>{t.reset}</MenuButton><MenuButton primary onClick={onBack}>{t.done}</MenuButton></>}>
       <MenuTabs tabs={[{ id: "sound", label: t.sound }, { id: "text", label: t.language }]} value={tab} onChange={setTab} />
       <div className={menuStyles.sections}>
         <MenuSection title={t.sound} active={tab === "sound"}>
-          <MenuSlider label={t.master} value={audio.masterVolume} onChange={bassAudioSettings.setMasterVolume} />
-          <MenuSlider label={t.music} value={audio.musicVolume} onChange={bassAudioSettings.setMusicVolume} />
-          <MenuSlider label={t.effects} value={audio.sfxVolume} onChange={bassAudioSettings.setSfxVolume} />
-          <MenuSlider label={t.voiceVolume} value={audio.voiceVolume ?? 1} onChange={bassAudioSettings.setVoiceVolume} />
-          <MenuToggle label={t.muteAll} value={audio.masterMuted} onChange={bassAudioSettings.setMasterMuted} />
+          <SoundSettings settings={bassSettings} />
           <MenuButton onClick={test} disabled={audio.masterMuted}>{t.testSound}</MenuButton>
         </MenuSection>
         <MenuSection title={t.languageAndText} active={tab === "text"}>
-          <MenuSelect label={t.textLanguage} options={LANGUAGES} value={lang} onChange={(id) => setBassPreferences({ language: id })} />
-          <MenuToggle label={t.voices} note={t.voicesNote} value={voices} onChange={(value) => { setBassPreferences({ voices: value }); readyVoices(); }} />
-          <MenuToggle label={t.subtitles} value={subtitles} onChange={(value) => setBassPreferences({ subtitles: value })} />
-          <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => setBassPreferences({ largeText: id === "large" })} />
-          {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => setBassPreferences({ fillView: id === "fill" })} />}
-          {desktop && <MenuSelect reveals label={frames.label} options={frames.options} value={frame} onChange={(id) => setBassPreferences({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
-          <ScreenSettings lang={lang} choice={{ screen, tint, strength }} sample="/assets/lab/monitors/bass.webp" onChange={setBassPreferences} />
-          {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => setBassPreferences({ bareView: !value })} />}
+          <LanguageSetting settings={bassSettings} />
+          <MenuToggle label={t.voices} note={t.voicesNote} value={voices} onChange={(value) => { bassSettings.set({ voices: value }); readyVoices(); }} />
+          <SubtitlesSetting settings={bassSettings} />
+          <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => bassSettings.set({ largeText: id === "large" })} />
+          {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => bassSettings.set({ fillView: id === "fill" })} />}
+          {desktop && <MenuSelect reveals label={frames.label} options={frames.options} value={frame} onChange={(id) => bassSettings.set({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
+          <ScreenSettings lang={lang} choice={{ screen, tint, strength }} sample="/assets/lab/monitors/bass.webp" onChange={bassSettings.set} />
+          {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => bassSettings.set({ bareView: !value })} />}
           <p className={theme.lead}>{t.kept}</p>
         </MenuSection>
       </div>

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `useGameSettings` and `webLanguages`, for `createGameSettings`.
+
 - **Several games on one page**: each `GameViewport` belongs to its `runtime`. `<GameProvider runtime>` for what is outside the viewport. Keyboard and gamepad
   go to the last one touched.
 

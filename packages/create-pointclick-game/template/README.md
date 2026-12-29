@@ -18,7 +18,7 @@ npm run build   # static files in dist/, for any web host
 | `public/art/` | The pictures, 1920x1080. Replace the SVGs with your own PNG, WebP or SVG |
 | `src/Game.tsx` | The viewport, the inventory and the automatic save |
 | `src/main.tsx` | Title and menus. Their look is the `--menu-*` variables of `pce-theme` |
-| `src/sound.ts` | Volumes and voices |
+| `src/settings.ts` | What the player can adjust, and the voices |
 
 The character is a stand-in drawn by the engine. Pass your own to `<GameViewport character={…}>`.
 

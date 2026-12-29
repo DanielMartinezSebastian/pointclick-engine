@@ -11,7 +11,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
 import { act, evaluateCondition, getGameRuntime, getDialogueState, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
-import { DEFAULT_SCENE_CAMERA, characterHeightAt, getConditionContext, sceneProjection, systemClock } from "@pointclick-engine/engine-core/advanced";
+import { DEFAULT_SCENE_CAMERA, characterHeightAt, getConditionContext, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { aimAtScene, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type TouchAim, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { DROP_HIT_SCALE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BASS_HOVER, BASS_ITEM_LOOK, BASS_ITEM_USE, type BassHover } from "../../../demo-content/bass-ref";

@@ -5,7 +5,7 @@ import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { forWindow, MONITORS, monitorStyle, SCENE, type Monitor, type MonitorId } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { NO_SCREEN, screenTexts, type ScreenChoice } from "../../components/screen-effect/screens";
-import { loadBassSettings, setBassPreferences } from "../../demos/bass-ref/bassSettings";
+import { bassSettings } from "../../demos/bass-ref/bassSettings";
 import { prefer } from "../../demos/queen/preferences";
 import { drawTube, fillZoom, WHOLE, type Fit } from "./tube";
 import styles from "./monitors.module.css";
@@ -62,7 +62,7 @@ export default function MonitorsLab() {
   /** Deja el monitor elegido en los ajustes del juego y lo abre. */
   const play = () => {
     if (game === "queen") prefer({ frame: id, fill: false, bare: false, ...choice });
-    else { loadBassSettings(); setBassPreferences({ frame: id, fillView: false, bareView: false, ...choice }); }
+    else bassSettings.set({ frame: id, fillView: false, bareView: false, ...choice });
     window.location.assign(GAMES[game].href);
   };
   return (

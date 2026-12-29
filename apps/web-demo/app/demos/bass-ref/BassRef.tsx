@@ -20,7 +20,7 @@ import { bassVoice, useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
 import { doneHelp } from "./helpTips";
 import { BassLabel } from "./BassLabel";
-import { bassAudioSettings, loadBassSettings, setBassPreferences, useBassAudio, useBassPreferences } from "./bassSettings";
+import { bassAudioSettings, bassSettings, useBassPreferences } from "./bassSettings";
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
 import { useMobileInputStore } from "../../store/mobileInputStore";
@@ -174,10 +174,8 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const pointer = useBassPointer();
   // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
   const t = useStrings();
-  const muted = useBassAudio().masterMuted;
+  const { largeText, bareView, fillView, frame, screen, tint, strength, volumes: { masterMuted: muted } } = useBassPreferences();
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
-  const { largeText, bareView, fillView, frame, screen, tint, strength } = useBassPreferences();
-  useEffect(loadBassSettings, []);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
   const mobile = useMediaQuery(TOUCH_SCREEN);
@@ -230,7 +228,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   useEffect(() => () => setBassPixel(null), []);
 
   // Escritorio: H quita y pone todo lo nuestro (marco, barra y avisos). El juego y su interfaz original siguen igual.
-  const toggleBareView = useCallback(() => setBassPreferences({ bareView: !bareView }), [bareView]);
+  const toggleBareView = useCallback(() => bassSettings.set({ bareView: !bareView }), [bareView]);
   useEffect(() => {
     if (mobile) return;
     const onKey = (e: KeyboardEvent) => {
@@ -292,7 +290,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   </>);
   const fullscreenButton = canFullscreen && <KitButton icon="fullscreen" label={fullscreen ? t.exitFullscreen : t.fullscreen} text={t.fullscreen} minor onClick={() => void toggleFullscreen()} />;
   const desktopButtons = (<>
-    <KitButton label={fillView ? t.seeWhole : t.fillLabel} text={fillView ? t.wholeRoom : t.fill} onClick={() => setBassPreferences({ fillView: !fillView })} />
+    <KitButton label={fillView ? t.seeWhole : t.fillLabel} text={fillView ? t.wholeRoom : t.fill} onClick={() => bassSettings.set({ fillView: !fillView })} />
     <KitButton label={t.hideLabel} text={t.hide} onClick={toggleBareView} />
   </>);
   const heldChip = held && (

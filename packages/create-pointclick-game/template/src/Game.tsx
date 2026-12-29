@@ -6,7 +6,7 @@ import {
 } from "@pointclick-engine/engine-core";
 import { GameViewport, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { CONTENT, FIRST_SCENE, TEXTS } from "./game/content";
-import { settings, voice } from "./sound";
+import { audioPort, settings, voice } from "./settings";
 
 /** One slot, saved by itself. `slots.list()` gives you numbered ones for a load menu. */
 export const slots = createSaveSlots(webStorage, { gameId: "my-adventure:v1" });
@@ -55,7 +55,7 @@ export function Game({ start, paused, names, textScale, onMenu }: { start: Saved
   if (!runtime) return null;
   return (
     <GameViewport
-      runtime={runtime} initialSceneId={FIRST_SCENE} accessible revealHotspots={names} textScale={textScale} voice={voice} audio={{ port: settings.port, settingsStore: settings.volumes, ...AUDIO_SILENT }}
+      runtime={runtime} initialSceneId={FIRST_SCENE} accessible revealHotspots={names} textScale={textScale} voice={voice} audio={{ port: audioPort, settingsStore: settings.volumes, ...AUDIO_SILENT }}
       overlay={<><Inventory /><button type="button" className="menu-button" onClick={onMenu}>Menu</button></>}
     />
   );

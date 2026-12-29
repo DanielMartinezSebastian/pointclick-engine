@@ -1,7 +1,7 @@
 "use client";
 // *Flight of the Amazon Queen*: portada, partida y menús.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, type MenuQuestion } from "../../components/game-menu/GameMenu";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion } from "../../components/game-menu/GameMenu";
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
 import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
@@ -15,10 +15,9 @@ import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { screenChoice } from "../../components/screen-effect/screens";
 import { QueenCursor } from "./QueenCursor";
 import { TitleScene } from "./TitleScene";
-import { chooseLang, currentLang, onLang } from "./language";
-import { prefer, useQueenPreferences, useFill } from "./preferences";
-import { audio, rememberVolumes, voice } from "./sound";
-import { LANGS, strings, type Lang } from "./strings";
+import { prefer, queenSettings, useQueenPreferences, useFill } from "./preferences";
+import { voice } from "./sound";
+import { strings } from "./strings";
 import own from "./queen.module.css";
 
 type Game = SavedGame<Saved>;
@@ -30,16 +29,15 @@ type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
 
 export default function Queen() {
-  const lang = useSyncExternalStore<Lang>(onLang, currentLang, () => "es"), t = strings[lang];
+  const { language: lang, frame, bare, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(listed);
-  const [fill, setFill] = useFill(), { frame, bare, subtitles, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
+  const [fill, setFill] = useFill(), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
-  const volumes = useSyncExternalStore((l) => audio.subscribe(l), audio.getState, audio.getState);
-  useEffect(() => { rememberVolumes(); queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
+  useEffect(() => { queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
   const begin = (start: Game | null, intro = false) => { voice.player.unlock(); played.current = start?.info.playedMs ?? 0; since.current = performance.now(); setMenu([]); setQuestion(null); setEnded(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start: start?.snapshot ?? null, intro })); };
   const newGame = () => {
@@ -91,7 +89,7 @@ export default function Queen() {
       {menu.includes("slots") && layer("slots", <SlotsPanel slots={list} mode="load" canSave suggestion="" onSave={() => undefined} onLoad={(index) => { const found = slots.open(index); if (found) begin(found); }} onBack={back} texts={texts} />, t.slots.title)}
       {menu.includes("settings") && layer("settings", (
         <MenuPanel title={t.settings} size="medium" onClose={back} closeLabel={t.back}>
-          <MenuChoice label={t.language} options={LANGS} value={lang} onChange={chooseLang} />
+          <LanguageSetting settings={queenSettings} />
           {screen.can && <MenuToggle label={t.full} value={screen.on} onChange={() => void screen.toggle()} />}
           <div className={own.viewChoice}><MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => setFill(id === "fill")} /></div>
           <div className={own.mouseOnly}>
@@ -99,12 +97,9 @@ export default function Queen() {
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
           </div>
           <ScreenSettings lang={lang} choice={look} sample="/assets/lab/monitors/queen.webp" onChange={prefer} />
-          <MenuSlider label={t.voice} value={volumes.voiceMuted ? 0 : volumes.voiceVolume ?? 1} onChange={(v) => { audio.setVoiceMuted(false); audio.setVoiceVolume(v); }} />
           {/* Durante la partida, lo demás está en el diario. */}
-          {!session && <MenuSlider label={t.music} value={volumes.musicMuted ? 0 : volumes.musicVolume} onChange={(v) => { audio.setMusicMuted(false); audio.setMusicVolume(v); }} />}
-          <MenuSlider label={t.sound} value={volumes.sfxMuted ? 0 : volumes.sfxVolume} onChange={(v) => { audio.setSfxMuted(false); audio.setSfxVolume(v); }} />
-          <MenuToggle label={t.muted} value={volumes.masterMuted} onChange={(v) => audio.setMasterMuted(v)} />
-          {!session && <MenuToggle label={t.subtitles} value={subtitles} onChange={(on) => prefer({ subtitles: on })} />}
+          <SoundSettings settings={queenSettings} show={session ? ["voices", "effects"] : ["voices", "music", "effects"]} />
+          {!session && <SubtitlesSetting settings={queenSettings} />}
           {!session && <MenuSlider label={t.textSpeed} value={textSpeed} onChange={(v) => prefer({ textSpeed: v })} />}
         </MenuPanel>
       ), t.settings)}

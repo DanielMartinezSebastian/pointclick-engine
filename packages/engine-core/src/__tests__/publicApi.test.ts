@@ -5,7 +5,7 @@ import * as advanced from "../advanced";
 /** Los nombres públicos del core. Quitar uno rompe juegos ajenos (versión mayor); añadirlo es prometer que se queda: ¿no basta `/advanced`? */
 const PUBLIC = `
   ACTIVE_PLAYER_FLAG DEFAULT_AUDIO_SETTINGS DEFAULT_VERBS VERSION act applySnapshot branch captureSnapshot clearSave cond
-  createAudioSettingsStore createGameRuntime createPreferences createSaveGuard createSaveSlots dialogue evaluateCondition findPath
+  createAudioSettingsStore createGameSettings matchLanguage createGameRuntime createPreferences createSaveGuard createSaveSlots dialogue evaluateCondition findPath
   getDialogState getDialogueState getGameActions getGameRuntime getGameState getI18nStore getInputLockState getInventoryState
   getInventoryUiState getPartyState getPauseState getPlacedItemsState getRandomPhrase getSceneState getVerbState getWorldState loadGame
   matchLocale otherwise registerDictionaries registerDictionary registerItem registerRule registerScene resetGameState saveGame

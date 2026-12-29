@@ -11,12 +11,14 @@ const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d1
 let failed = 0, total = 0;
 const check = (name, ok, detail = "") => { total++; if (!ok) failed++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  — ${detail}` : ""}`); };
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" }), page = await context.newPage(), errors = [];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-GB" }), page = await context.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   // Como las guardaba la versión anterior: la ficha suelta, al lado de la partida.
   await page.addInitScript(([key, saved]) => {
     if (localStorage.getItem(`${key}auto`)) return;
+    // Y los ajustes, cada uno con su clave.
+    localStorage.setItem("queen:lang", "es"); localStorage.setItem("queen:view", JSON.stringify({ helped: true, subtitles: true, textSpeed: 0.8 })); localStorage.setItem("queen:audio-settings", JSON.stringify({ masterMuted: false, musicMuted: true, musicVolume: 0.35, sfxVolume: 0.25, voiceVolume: 0.5 }));
     const old = (name) => JSON.stringify({ version: 1, saved, name, place: "Jungle", savedAt: 1700000000000, playedMs: 125000 });
     localStorage.setItem(`${key}auto`, old("")); localStorage.setItem(`${key}slot-2`, old("La cascada")); localStorage.setItem(`${key}slot-11`, "{roto");
   }, [KEY, JUNGLE]);
@@ -33,6 +35,10 @@ try {
   await page.waitForTimeout(1500);
   const room = () => page.evaluate(() => window.queen.world.room());
   check("y sigue donde estaba", (await room()) === new Map(JUNGLE).get("q.room"), `sala ${await room()}`);
+
+  // Lo que había ajustado sigue: el idioma elegido (con el navegador en otro), los silencios y los volúmenes.
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("queen:view")));
+  check("los ajustes de antes se conservan", kept.language === "es" && kept.textSpeed === 0.8 && kept.audio.musicMuted === true && kept.audio.musicVolume === 0.35 && kept.audio.sfxVolume === 0.25 && kept.audio.voiceVolume === 0.5, JSON.stringify(kept));
 
   // Las salas vecinas se adelantan: al llegar a ellas no hay que esperar.
   const early = await page.evaluate(() => ({ rooms: window.queen.nearby(), seen: performance.getEntriesByType("resource").map((r) => r.name) }));

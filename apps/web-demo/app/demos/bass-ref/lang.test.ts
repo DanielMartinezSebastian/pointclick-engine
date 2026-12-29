@@ -5,7 +5,7 @@ import introLines from "../../../demo-content/bass-opening/intro-lines.json";
 import { BASS_FULL_RULES } from "../../../demo-content/bass-full";
 import { bassAhead } from "../../../demo-content/bass-full/ahead";
 import { BASS_FULL_CONTENT } from "../../../demo-content/bass-full";
-import { detectLang } from "./lang";
+import { matchLanguage } from "@pointclick-engine/engine-core";
 import { LANGUAGES, STRINGS } from "./strings";
 
 const read = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "public/assets/demos/bass", file), "utf8")) as T;
@@ -32,8 +32,8 @@ it("casi todo lo que se dice tiene voz", () => {
 });
 
 it("elige el idioma del navegador", () => {
-  expect(detectLang(["es-ES", "en"])).toBe("es");
-  expect(detectLang(["ca", "fr"])).toBe("es");
-  expect(detectLang(["ja", "pt-BR"])).toBe("pt");
-  expect(detectLang(["ja"])).toBe("en");
+  expect(matchLanguage(["es-ES", "en"], LANGUAGES)).toBe("es");
+  expect(matchLanguage(["ca", "fr"], LANGUAGES)).toBe("es");
+  expect(matchLanguage(["ja", "pt-BR"], LANGUAGES)).toBe("pt");
+  expect(matchLanguage(["ja"], LANGUAGES)).toBe("en");
 });

@@ -16,7 +16,7 @@ export { hasSpeechSkip, registerSpeechSkip, skipSpeech } from "./speechSkip";
 export { createSpeechVoice, useSpokenLine, voiceFiles } from "./speech/spokenLine";
 export { useActionClip } from "./sprite/useActionClip";
 export { BitmapText } from "./components/BitmapText";
-export { LYING_PHONE, TOUCH_SCREEN, useFullscreen, useMediaQuery, usePreferences } from "./hooks/useScreen";
+export { LYING_PHONE, TOUCH_SCREEN, useFullscreen, useMediaQuery, useGameSettings, usePreferences, webLanguages } from "./hooks/useScreen";
 export { GameProvider } from "./game";
 export { useGamepad } from "./adapters/useGamepad";
 export { useTextScale } from "./speech/textScale";

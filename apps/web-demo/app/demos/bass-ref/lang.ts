@@ -3,29 +3,20 @@
 import { useSyncExternalStore } from "react";
 import type { GameRuleConfig } from "@pointclick-engine/engine-core";
 import { createSpeechVoice, createVoiceBank, type SpeechVoice, type VoiceBank } from "@pointclick-engine/engine-renderer-r3f";
-import { bassAudioSettings, getBassPreferences, subscribeBassPreferences } from "./bassSettings";
-import { LANGUAGES, STRINGS, type Lang } from "./strings";
+import { bassSettings } from "./bassSettings";
+import { STRINGS, type Lang } from "./strings";
 
 const ASSETS = "/assets/demos/bass";
 let active = false;
 
-const known = (id: string | undefined): Lang | undefined => LANGUAGES.find((lang) => lang.id === id)?.id;
-/** El primero que entienda quien juega, según su navegador; con los de la península, español; si no hay otro, inglés. */
-export function detectLang(wanted: readonly string[]): Lang {
-  for (const tag of wanted) {
-    const base = tag.toLowerCase().split("-")[0]!, match = known(["ca", "eu", "gl"].includes(base) ? "es" : base);
-    if (match) return match;
-  }
-  return "en";
-}
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 /** La aventura completa activa los idiomas al montarse. */
 export function activateLang(): () => void { active = true; notify(); return () => { active = false; notify(); }; }
-export const getLang = (): Lang => (active ? known(getBassPreferences().language ?? undefined) ?? detectLang(navigator.languages) : "es");
+export const getLang = (): Lang => (active ? bassSettings.language() : "es");
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  const off = subscribeBassPreferences(listener);
+  const off = bassSettings.subscribe(listener);
   return () => { listeners.delete(listener); off(); };
 };
 export const useLang = () => useSyncExternalStore(subscribe, getLang, () => "es" as const);
@@ -48,10 +39,10 @@ export async function translateRules(rules: GameRuleConfig[], lang: Lang): Promi
 
 // ── Voces ─────────────────────────────────────────────────────────────────────────────────────────────────────
 let bank: VoiceBank | null = null, voice: SpeechVoice | null = null;
-const voicesOn = () => active && getBassPreferences().voices;
+const voicesOn = () => active && bassSettings.get().voices;
 const getBank = () => (bank ??= createVoiceBank(`${ASSETS}/voices/index.json`));
 /** Las voces del juego, para el motor: la frase `t.<número>` tiene la grabación de ese número. */
-export const bassVoice = () => (voice ??= createSpeechVoice(bassAudioSettings, (key) => { const id = lineOf(key); return id === null ? null : getBank().line(id); }));
+export const bassVoice = () => (voice ??= createSpeechVoice(bassSettings.volumes, (key) => { const id = lineOf(key); return id === null ? null : getBank().line(id); }));
 /** Al pulsar para jugar: pide el índice y deja la voz lista para sonar. */
 export function readyVoices() { if (voicesOn()) { getBank(); bassVoice().player.unlock(); } }
 const lineOf = (key: string) => { const id = /^t\.(\d+)$/.exec(key)?.[1]; return id && voicesOn() && getBank().has(Number(id)) ? Number(id) : null; };
