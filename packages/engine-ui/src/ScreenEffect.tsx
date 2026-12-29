@@ -12,9 +12,10 @@ const onCalm = (changed: () => void) => { const query = matchMedia(CALM); query.
 /**
  * It goes inside the element that takes up the game's screen, which must have `isolation: isolate` (and no `filter`, `opacity` or `mask`: they
  * would cut what the layers can see). `rows`: how many lines the original picture has. `pulse`: something that changes with the scene, to shake
- * the signal. It never takes a click.
+ * the signal. `powerOn`: with it, the screen is already on when it appears, and switches on again each time it changes (a game that begins);
+ * without it, it switches on when it appears. It never takes a click.
  */
-export function ScreenEffect({ choice, rows = 200, pulse }: { choice: ScreenChoice; rows?: number; pulse?: string | number }) {
+export function ScreenEffect({ choice, rows = 200, pulse, powerOn }: { choice: ScreenChoice; rows?: number; pulse?: string | number; powerOn?: string | number }) {
   const ref = useRef<HTMLDivElement>(null), look = screenLook(choice), on = look !== null, [plain, setPlain] = useState(false);
   const calm = useSyncExternalStore(onCalm, () => matchMedia(CALM).matches, () => true);
   const line = useCallback((height: number) => { const dpr = window.devicePixelRatio || 1; return Math.round(lineHeight(height, rows, dpr) * dpr); }, [rows]), fail = useCallback(() => setPlain(true), []);
@@ -42,7 +43,7 @@ export function ScreenEffect({ choice, rows = 200, pulse }: { choice: ScreenChoi
       {look.mask > 0 && layer("mask", { opacity: look.mask })}
       {(plain || grid) && layer("lines", { opacity: motion.lines })}
       {plain ? <>{layer("shade", { opacity: motion.shade })}{layer("gloss", { opacity: motion.gloss })}</>
-        : <ScreenShader key={choice.screen} data-screen-layer={choice.screen} motion={grid ? { ...motion, lines: 0 } : motion} line={line} still={still} pulse={pulse} onFail={fail} />}
+        : <ScreenShader key={choice.screen} data-screen-layer={choice.screen} motion={grid ? { ...motion, lines: 0 } : motion} line={line} still={still} pulse={pulse} powerOn={powerOn} onFail={fail} />}
       {look.corner > 0 && <div data-screen-layer={choice.screen} aria-hidden="true" className={`${own.layer} ${own.corners}`}><i style={{ borderRadius: `${look.corner}% / ${look.corner * 1.33}%` }} /></div>}
     </>
   );

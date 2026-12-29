@@ -124,15 +124,18 @@ export interface ScreenShaderProps {
   still: boolean;
   /** When it changes, the signal shakes. */
   pulse?: string | number;
+  /** When it changes, it switches on; without it, on appearing. */
+  powerOn?: string | number;
   /** Without WebGL, whoever uses it paints something else. */
   onFail: () => void;
   "data-screen-layer": string;
 }
 
-export function ScreenShader({ motion, line, still, pulse, onFail, "data-screen-layer": kind }: ScreenShaderProps) {
-  const ref = useRef<HTMLCanvasElement>(null), repaint = useRef<() => void>(() => undefined), latest = useRef({ motion, line, onFail }), shaken = useRef(-Infinity), first = useRef(true);
+export function ScreenShader({ motion, line, still, pulse, powerOn, onFail, "data-screen-layer": kind }: ScreenShaderProps) {
+  const ref = useRef<HTMLCanvasElement>(null), repaint = useRef<() => void>(() => undefined), latest = useRef({ motion, line, onFail }), shaken = useRef(-Infinity), scene = useRef(pulse), switched = useRef<{ by: typeof powerOn; at: number | null }>({ by: powerOn, at: powerOn === undefined ? null : -Infinity });
   useEffect(() => { latest.current = { motion, line, onFail }; });
-  useEffect(() => { if (first.current) first.current = false; else shaken.current = performance.now(); }, [pulse]);
+  useEffect(() => { if (switched.current.by !== powerOn) switched.current = { by: powerOn, at: performance.now() }; }, [powerOn]);
+  useEffect(() => { if (scene.current !== pulse) { scene.current = pulse; shaken.current = performance.now(); } }, [pulse]);
   useEffect(() => {
     const canvas = ref.current, made = canvas && compile(canvas);
     if (!canvas) return;
@@ -149,7 +152,7 @@ export function ScreenShader({ motion, line, still, pulse, onFail, "data-screen-
       gl.uniform1f(at.line, tall(canvas.clientHeight));
       // It starts again every ten minutes: with bigger numbers the noise shows its seams.
       gl.uniform1f(at.time, still ? 1 : ((now - born) / 1000) % 600);
-      gl.uniform1f(at.power, still || !look.power ? 1 : Math.min(1, (now - born) / POWER_MS));
+      gl.uniform1f(at.power, still || !look.power ? 1 : Math.max(0, Math.min(1, (now - (switched.current.at ?? born)) / POWER_MS)));
       gl.uniform1f(at.pulse, still ? 0 : Math.max(0, 1 - (now - shaken.current) / PULSE_MS) * look.pulse);
       for (const name of ["lines", "shade", "gloss"] as const) gl.uniform1f(at[name], look[name]);
       for (const name of ["noise", "hum", "flicker", "crawl", "tracking", "film"] as const) gl.uniform1f(at[name], still ? 0 : look[name]);

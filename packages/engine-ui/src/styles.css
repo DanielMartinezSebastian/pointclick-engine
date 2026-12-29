@@ -178,12 +178,13 @@
 .pce-controls-button:is([aria-pressed="true"], :focus-visible) { border-image-source: var(--menu-button-on); color: var(--menu-accent); outline: none; }
 .pce-controls-button:active { border-image-source: var(--menu-button-press, var(--menu-button-on)); }
 /* Two rows: the occasional ones above, and the main ones, bigger, next to the thumb. */
-.pce-controls-thumb { position: absolute; z-index: 10; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-flow: row wrap-reverse; gap: 8px; width: 136px; pointer-events: none; }
+/* Over the old screens (11), like the menus. */
+.pce-controls-thumb { position: absolute; z-index: 12; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-flow: row wrap-reverse; gap: 8px; width: 136px; pointer-events: none; }
 .pce-controls-thumb .pce-controls-button { flex: none; width: 64px; height: 56px; pointer-events: auto; }
 .pce-controls-thumb .pce-controls-button[data-minor] { order: 1; height: 46px; }
 .pce-controls-thumb .pce-controls-button[data-minor] svg { width: 20px; height: 20px; }
 /* Its circle and a margin for the thumb, away from the edges: the system has gestures there. */
-.pce-controls-stick { --gap: 26px; position: absolute; z-index: 10; right: calc(env(safe-area-inset-right, 0px) + var(--gap)); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)); display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.pce-controls-stick { --gap: 26px; position: absolute; z-index: 12; right: calc(env(safe-area-inset-right, 0px) + var(--gap)); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)); display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .pce-controls-stick::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--menu-panel); border: 3px solid var(--menu-line); box-sizing: border-box; opacity: .5; }
 .pce-controls-stick i { position: relative; width: 46px; height: 46px; border-radius: 50%; background: var(--menu-line); border: 3px solid var(--menu-bg); box-sizing: border-box; pointer-events: none; opacity: .85; }
 .pce-controls-stick[data-on]::before { opacity: .75; } .pce-controls-stick[data-on] i { background: var(--menu-accent); opacity: 1; }
