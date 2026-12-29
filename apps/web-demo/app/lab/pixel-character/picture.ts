@@ -92,3 +92,25 @@ export function relief(picture: Bitmap, amount: number): Bitmap {
   }
   return { width, height, data: out };
 }
+
+/** Colours further apart than this are another pixel; less is the noise of a JPEG. */
+const EDGE = 40, /** The share of the edges that has to fall on the grid. */ ON_GRID = .97, /** And in how many different places, so that a drawing of a few rectangles is not taken for it. */ PLACES = 8, LARGEST_PIXEL = 16, /** The pixels of old screens were taller than wide, but not twice as much. */ STRETCHED = 1.5;
+
+/** How many times pixel art has been enlarged, across and down: [1, 1] if it does not look like it. */
+export function enlargedBy({ width, height, data }: Bitmap): [number, number] {
+  const differ = (i: number, j: number) => { const a = data[i + 3]!, b = data[j + 3]!; return a < 128 || b < 128 ? (a < 128) !== (b < 128) : Math.abs(data[i]! - data[j]!) + Math.abs(data[i + 1]! - data[j + 1]!) + Math.abs(data[i + 2]! - data[j + 2]!) > EDGE; };
+  const along = (length: number, across: number, index: (at: number, line: number) => number) => {
+    const edges = Array.from({ length }, (_, at) => { let n = 0; if (at) for (let line = 0; line < across; line++) if (differ(index(at, line) * 4, index(at - 1, line) * 4)) n++; return n; }), all = edges.reduce((a, b) => a + b, 0);
+    for (let size = LARGEST_PIXEL; size > 1; size--) { if (length % size) continue; const on = edges.filter((_, at) => at % size === 0); if (on.filter(Boolean).length >= PLACES && on.reduce((a, b) => a + b, 0) >= all * ON_GRID) return size; }
+    return 1;
+  };
+  const across = along(width, height, (x, y) => y * width + x), down = along(height, width, (y, x) => y * width + x);
+  return across > 1 && down > 1 && Math.max(across / down, down / across) <= STRETCHED ? [across, down] : [1, 1];
+}
+
+/** One pixel for each block, taken from its middle. */
+export function reducedBy({ width, height, data }: Bitmap, [across, down]: readonly [number, number]): Bitmap {
+  const w = width / across, h = height / down, out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const from = ((y * down + (down >> 1)) * width + x * across + (across >> 1)) * 4; out.set(data.subarray(from, from + 4), (y * w + x) * 4); }
+  return { width: w, height: h, data: out };
+}

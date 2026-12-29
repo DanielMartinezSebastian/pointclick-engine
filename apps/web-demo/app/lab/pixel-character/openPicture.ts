@@ -1,6 +1,6 @@
 // Opens flat pictures and stands them up as a card, so that everything the lab does to a model works on them too. Nothing leaves the browser.
 import * as THREE from "three";
-import { contentBox, crop, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import { contentBox, crop, enlargedBy, reducedBy, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
 import type { Settings } from "./settings";
 import { cutsOf, detectSheet, slice, type Box, type Cutting } from "./spriteSheet";
 
@@ -10,7 +10,7 @@ const LARGEST = 1024, LARGEST_SHEET = 4096, LARGEST_MOVING = 512, MOST_FRAMES = 
 /** The slopes are smooth: they do not need more. */
 const RELIEF_SIDE = 256;
 
-export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; /** What each row of a sheet does, if it is known. */ rows?: readonly string[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
+export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; /** What each row of a sheet does, if it is known. */ rows?: readonly string[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** How many times it was enlarged, if it was pixel art and has been reduced. */ enlarged?: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
 
 const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 export const isPicture = (file: File) => (PICTURES as readonly string[]).includes(extension(file.name)) || (!file.name.includes(".") && file.type.startsWith("image/"));
@@ -51,7 +51,8 @@ export async function openPictures(files: readonly File[]): Promise<Pictures> {
   const width = Math.max(...images.map((i) => i.naturalWidth)), height = Math.max(...images.map((i) => i.naturalHeight)), [w, h] = shrunk(width, height, images.length > 1 ? LARGEST_MOVING : LARGEST), k = w / width;
   // Frames of different sizes share their feet: the middle of the bottom edge.
   const frames = images.map((image) => { const { context } = canvasOf(w, h), iw = image.naturalWidth * k, ih = image.naturalHeight * k; context.drawImage(image, (w - iw) / 2, h - ih, iw, ih); return { width: w, height: h, data: context.getImageData(0, 0, w, h).data }; });
-  const whole = images.length > 1 ? undefined : bitmap(images[0]!, ...shrunk(width, height, LARGEST_SHEET));
+  const whole = images.length > 1 ? undefined : bitmap(images[0]!, ...shrunk(width, height, LARGEST_SHEET)), enlarged = whole && enlargedBy(whole);
+  if (enlarged && enlarged[0] > 1) { const own = reducedBy(whole, enlarged); return { frames: [own], whole: own, enlarged, name, fps: 8, size: [width, height], plain: hasPlainBackground(own), vivid: hasVividBackground(own) }; }
   return { frames, whole, name: images.length > 1 ? name.replace(/[-_ ]?\d+$/, "") || name : name, fps: 8, size: [width, height], plain: frames.every(hasPlainBackground), vivid: frames.every(hasVividBackground) };
 }
 

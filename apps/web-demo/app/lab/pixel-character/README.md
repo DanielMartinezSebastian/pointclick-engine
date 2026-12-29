@@ -25,6 +25,9 @@ A picture stands in the lab as a card, so styles, palettes, patterns, added move
 - **A sprite sheet** is cut on opening it: each row becomes an animation, to be chosen in «Movimiento», and «Todas las filas» plays them one after another. It finds equal
   cells, or drawings placed by eye, which are aligned by their feet. If it is wrong, say how many columns and rows there are; the small view shows the cuts. The kit
   can hold several rows, each one with its own frames.
+- **A sheet of a character that walks** (down, left, right, up, one row for each) can be saved as a `CharacterDefinition`: choose «Personaje que anda» in «Kit para el motor»,
+  say in which order the rows come, at which one they start, and which frame is standing still.
+- **Pixel art that has been enlarged** goes back to its size on opening it, also if it was stretched more one way than the other or has the noise of a JPEG.
 - **What already is pixel art is not stretched**: a drawing of up to 94 px comes out pixel for pixel, on the smallest canvas where it fits, without cleaning or line.
 - **Its normals are a guess**: the silhouette swells like a cushion and what is light sticks out. It is enough for the lamps of a game to go around it; «Relieve» says how much.
 - There is one direction: a picture has no back.

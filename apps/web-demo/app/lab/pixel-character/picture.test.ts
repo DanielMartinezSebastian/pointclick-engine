@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentBox, crop, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import { contentBox, crop, enlargedBy, reducedBy, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
 import { DEFAULTS, STYLES, forPicture, withStyle } from "./settings";
 
 const paint = (width: number, height: number, pixel: (x: number, y: number) => readonly number[]): Bitmap => { const data = new Uint8ClampedArray(width * height * 4); for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4); return { width, height, data }; };
@@ -27,6 +27,16 @@ describe("the background of a picture", () => {
   it("what is left is cut to its box", () => {
     const cut = removeBackground(ring, 12), box = contentBox([cut]), out = crop(cut, box); expect(box.width).toBeLessThan(22); expect([out.width, out.height]).toEqual([box.width, box.height]); expect(contentBox([out])).toEqual({ x: 0, y: 0, width: box.width, height: box.height });
     expect(contentBox([paint(5, 4, () => [0, 0, 0, 0])])).toEqual({ x: 0, y: 0, width: 5, height: 4 });
+  });
+});
+
+describe("pixel art that has been enlarged", () => {
+  const small = paint(24, 20, (x, y) => ((x * 7 + y * 5) % 3 ? [x * 9, 200 - y * 8, (x * y) % 200, 255] : [0, 0, 0, 0])), large = (across: number, down: number, noise = 0) => paint(24 * across, 20 * down, (x, y) => { const i = (Math.floor(y / down) * 24 + Math.floor(x / across)) * 4; return [0, 1, 2, 3].map((c) => small.data[i + c]! + (c < 3 ? ((x * 13 + y * 7) % 3) * noise : 0)); });
+  it("goes back to its size, exactly", () => { for (const [a, d] of [[4, 4], [3, 3], [5, 6]] as [number, number][]) { expect(enlargedBy(large(a, d))).toEqual([a, d]); expect(reducedBy(large(a, d), [a, d])).toEqual(small); } });
+  it("a little noise does not hide it", () => { expect(enlargedBy(large(4, 4, 3))).toEqual([4, 4]); });
+  it("nothing else is taken for it", () => {
+    expect(enlargedBy(small)).toEqual([1, 1]); expect(enlargedBy(ring)).toEqual([1, 1]);
+    expect(enlargedBy(paint(180, 120, (x, y) => (x >= 60 && x < 120 && y >= 40 && y < 80 ? RED : WHITE)))).toEqual([1, 1]);
   });
 });
 

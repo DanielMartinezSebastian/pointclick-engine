@@ -107,3 +107,11 @@ export function slice(picture: Bitmap, cuts: readonly (readonly Box[])[]): Bitma
 
 /** Whether the rows look like a single animation that goes on below: all of them full except the last one. */
 export const goesOn = (cuts: readonly (readonly Box[])[]) => cuts.length > 1 && cuts.at(-1)!.length < cuts[0]!.length && cuts.slice(0, -1).every((row) => row.length === cuts[0]!.length);
+
+/** In which order the sheets that are going around bring the four ways of walking, from top to bottom. */
+export const ROW_ORDERS = {
+  "south west east north": "Abajo, izquierda, derecha, arriba", "north west south east": "Arriba, izquierda, abajo, derecha", "south north west east": "Abajo, arriba, izquierda, derecha", "south east north west": "Abajo, derecha, arriba, izquierda", "north east south west": "Arriba, derecha, abajo, izquierda",
+} as const;
+export type RowOrder = keyof typeof ROW_ORDERS;
+/** The row of each direction, starting at `first`. */
+export const rowsOfWays = (order: RowOrder, first: number) => order.split(" ").map((way, i) => ({ way, row: first + i }));

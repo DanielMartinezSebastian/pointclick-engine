@@ -13,7 +13,7 @@ import { extractPalette } from "./pixels";
 import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import { DEFAULTS, LAYERS, MOTIONS, PALETTE_NAMES, PATTERNS, SHEETS, SIZES, STYLES, forModel, forPicture, paletteColors, parsePalette, withStyle, type Layer, type Settings } from "./settings";
 import { TRIMS, audit, encodeGif, enlarge, layOut, paintCell, paintSheet, type Audit, type Shot, type Trim } from "./sheet";
-import { goesOn, MOST_COLUMNS, MOST_ROWS, type Box } from "./spriteSheet";
+import { goesOn, MOST_COLUMNS, MOST_ROWS, ROW_ORDERS, rowsOfWays, type Box, type RowOrder } from "./spriteSheet";
 import type { Bitmap } from "./picture";
 import SheetView from "./SheetView";
 import OrbitViewer from "./OrbitViewer";
@@ -37,7 +37,7 @@ type FlagKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never 
 
 export default function PixelCharacterLab() {
   const [settings, setSettings] = useState<Settings>(DEFAULTS), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [busy, setBusy] = useState(false);
-  const [frame, setFrame] = useState(0), [revision, setRevision] = useState(0), [flat, setFlat] = useState(false), [counts, setCounts] = useState<Record<string, number>>({}), [sheetCuts, setSheetCuts] = useState<{ picture: Bitmap; rows: Box[][] } | null>(null), [canCut, setCanCut] = useState(false), [clips, setClips] = useState<string[]>(EXPLORER), [source, setSource] = useState<{ name: string; credit?: string; note?: string }>({ name: "Explorador", note: "modelo de prueba" });
+  const [frame, setFrame] = useState(0), [revision, setRevision] = useState(0), [flat, setFlat] = useState(false), [counts, setCounts] = useState<Record<string, number>>({}), [sheetCuts, setSheetCuts] = useState<{ picture: Bitmap; rows: Box[][] } | null>(null), [canCut, setCanCut] = useState(false), [ways, setWays] = useState<{ order: RowOrder; first: number; still: number }>({ order: "south west east north", first: 0, still: 0 }), [clips, setClips] = useState<string[]>(EXPLORER), [source, setSource] = useState<{ name: string; credit?: string; note?: string }>({ name: "Explorador", note: "modelo de prueba" });
   const [status, setStatus] = useState("Preparando el taller…"), [paletteDraft, setPaletteDraft] = useState(DEFAULTS.customPalette.join(" ")), [paletteError, setPaletteError] = useState("");
   const [layer, setLayer] = useState<Layer>("final"), [beside, setBeside] = useState<"model" | "engine">("model"), [engine, setEngine] = useState<EngineFrames | null>(null), [measure, setMeasure] = useState<Audit | null>(null), [cycleReady, setCycleReady] = useState(0);
   const [directions, setDirections] = useState<1 | 4 | 8>(1), [chosen, setChosen] = useState<string[]>([]), [trim, setTrim] = useState<Trim>("set"), [scale, setScale] = useState(1);
@@ -124,12 +124,12 @@ export default function PixelCharacterLab() {
   }
 
   /** A picture, or an animation made of several, takes the place of the model. */
-  function showPicture({ name, frames, whole, fps, size, plain, vivid }: Pictures, sample?: Sample) {
+  function showPicture({ name, frames, whole, fps, size, plain, vivid, enlarged }: Pictures, sample?: Sample) {
     const tool = studio.current!, count = frames.length, before = { ...(flat ? settings : forModel(settings)), angle: 0, elevation: 0, stretch: 100, twist: 0, motion: "none" as const, clip: "static", frames: count, ...(count > 1 ? { fps: Math.min(24, Math.max(2, Math.round(fps))) } : {}), cutout: plain, cutoutInside: vivid, sheet: "none" as const, size: settings.size === given.current ? DEFAULTS.size : settings.size };
     const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}), ...sample?.settings }, true, sample?.clip);
     if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
-    setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object");
-    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object"); setWays((w) => ({ ...w, first: 0, still: 0 }));
+    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setStatus(sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
   }
 
@@ -144,7 +144,7 @@ export default function PixelCharacterLab() {
     // What already is pixel art is respected: its own size, and no cleaning or line that it did not ask for.
     if (small && fresh) { base.size = SIZES.find((n) => n >= longest + (opaque ? 0 : 2))!; Object.assign(base, { outline: "none", orphans: false, islands: 0 }); given.current = base.size; }
     if (!same) { setClips(list.map((a) => a.id)); setChosen([]); setRoles({ rest: first.id, walk: first.id }); current.current = 0; setFrame(0); }
-    setCounts(Object.fromEntries(list.map((a) => [a.id, a.count]))); setSheetCuts(found);
+    setCounts(Object.fromEntries(list.map((a) => [a.id, a.count]))); setSheetCuts(found); if (list.length < 5) setKind("object");
     return { next: { ...base, ...tool.fit(base, [base.angle]) }, list };
   }
 
@@ -199,10 +199,13 @@ export default function PixelCharacterLab() {
   const opener = useRef(load); useEffect(() => { opener.current = load; });
   useEffect(() => { const paste = (e: ClipboardEvent) => { const files = [...e.clipboardData?.files ?? []]; if (files.length) { e.preventDefault(); void opener.current(files); } }; window.addEventListener("paste", paste); return () => window.removeEventListener("paste", paste); }, []);
 
+  /** With a sheet, a character is four of its rows. The last animation is all of them together: it does not count. */
+  const rowCount = flat && settings.sheet !== "none" ? clips.length - 1 : 0, walker = flat && kind === "character" && rowCount >= 4;
+  const walkerRows = walker ? rowsOfWays(ways.order, Math.min(ways.first, rowCount - 4)).map(({ way, row }) => ({ way, clip: clips[row]! })) : [], steps = walker ? counts[walkerRows.find(({ way }) => way === "south")!.clip] ?? 1 : 0;
   const exported = useMemo(() => kind === "character" ? [...new Set([roles.rest, roles.walk, ...chosen])] : chosen.length ? chosen : [settings.clip], [kind, roles, chosen, settings.clip]);
   /** Each row of a sheet has its own number of frames; the animation in sight, those chosen. */
   const framesOf = (clip: string) => clip !== settings.clip && flat ? counts[clip] ?? settings.frames : settings.frames;
-  const total = exported.reduce((n, clip) => n + framesOf(clip), 0) * directions;
+  const total = walker ? (steps + 1) * 4 : exported.reduce((n, clip) => n + framesOf(clip), 0) * directions;
 
   async function exportAs(what: "frame" | "sheet" | "json" | "gif" | "kit") {
     const tool = studio.current; if (!tool) return;
@@ -211,18 +214,23 @@ export default function PixelCharacterLab() {
       const id = slug(source.name), list = DIRECTIONS[directions];
       if (what === "frame") { const index = current.current % settings.frames, one = cycle.current[index] ?? tool.frame(index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
       else {
-        const shots: Shot[] = [];
-        for (const clip of what === "gif" ? [settings.clip] : exported) for (const direction of what === "gif" ? [list[0]!] : list) {
+        const shots: Shot[] = [], asWalker = walker && what === "kit";
+        if (asWalker) for (const { way, clip } of walkerRows) {
+          let previous: Frame | undefined; const one = { ...settings, clip, frames: steps };
+          for (let index = 0; index < steps; index++) { previous = tool.frame(index, one, settings.angle, previous); shots.push({ frame: previous, clip: "walk", direction: way, index }); }
+          shots.push({ frame: tool.frame(Math.min(ways.still, steps - 1), one), clip: "rest", direction: way, index: 0 });
+        }
+        else for (const clip of what === "gif" ? [settings.clip] : exported) for (const direction of what === "gif" ? [list[0]!] : list) {
           let previous: Frame | undefined;
           for (let index = 0; index < framesOf(clip); index++) { previous = tool.frame(index, { ...settings, clip, frames: framesOf(clip) }, settings.angle + direction.angle, previous); shots.push({ frame: previous, clip, direction: direction.id, index }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
         }
-        const cut: Trim = what === "gif" ? "set" : kind === "character" && what === "kit" ? "pivot" : trim, sheet = layOut(shots, cut, tool.foot(settings)), job: Job = { sheet, settings, trim: cut, scale, name: source.name, credit: source.credit, directions: list.map((d) => ({ id: d.id, angle: (settings.angle + d.angle) % 360 })) };
+        const cut: Trim = what === "gif" ? "set" : kind === "character" && what === "kit" ? "pivot" : trim, sheet = layOut(shots, cut, tool.foot(settings)), job: Job = { sheet, settings, trim: cut, scale, name: source.name, credit: source.credit, directions: (asWalker ? DIRECTIONS[4] : list).map((d) => ({ id: d.id, angle: (settings.angle + d.angle) % 360 })) };
         if (sheet.width * scale > 16384 || sheet.height * scale > 16384) throw new Error("La hoja pasaría de 16.384 píxeles de lado. Baja el aumento, los fotogramas o los movimientos.");
         setMeasure(audit(sheet, cut, scale));
         if (what === "sheet") save(await png(enlarge(paintSheet(sheet, layer), scale)), `${id}${layer === "final" ? "" : `-${layer}`}.png`, "image/png");
         else if (what === "json") save(new Blob([JSON.stringify(describe(job, { final: `${id}.png` }), null, 2)], { type: "application/json" }), `${id}.json`);
         else if (what === "gif") { const gif = encodeGif(sheet.cells.map((c) => enlarge(paintCell(c, "final"), Math.max(scale, Math.floor(320 / c.cut.height) || 1))), settings.fps); if (!gif) throw new Error("Un GIF admite 255 colores: elige una paleta."); save(gif, `${id}.gif`, "image/gif"); }
-        else save(await buildKit(job, { layers, frames: true, lit, roles: kind === "character" ? roles : null }, (done, all) => { if (done % 8 === 0) setStatus(`Guardando ${done} de ${all}…`); }), `${id}.zip`, "application/zip");
+        else save(await buildKit(job, { layers, frames: true, lit, roles: asWalker ? { rest: "rest", walk: "walk" } : kind === "character" ? roles : null }, (done, all) => { if (done % 8 === 0) setStatus(`Guardando ${done} de ${all}…`); }), `${id}.zip`, "application/zip");
       }
       if (mounted.current) setStatus(what === "kit" ? "Kit guardado: hojas, normales, fotogramas sueltos, JSON y el código para el motor." : what === "gif" ? "GIF guardado con los colores exactos." : "Guardado. Cada píxel es exacto y no sobra ni una fila.");
     } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo exportar."); }
@@ -343,9 +351,14 @@ export default function PixelCharacterLab() {
               <label>Aumento<select aria-label="Aumento" value={scale} onChange={(e) => setScale(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>× {n}</option>)}</select></label></div>
             <label>Recorte<select aria-label="Recorte" value={trim} onChange={(e) => setTrim(e.target.value as Trim)}>{Object.entries(TRIMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
             {clips.length > 1 && <details className={styles.paletteEditor}><summary>Movimientos: {exported.length}</summary><div className={styles.clipList}>{clips.map((c) => <label key={c} className={styles.check}><input type="checkbox" checked={exported.includes(c)} onChange={(e) => setChosen(e.target.checked ? [...exported, c] : exported.filter((x) => x !== c))} /> {clipName(c)}</label>)}</div></details>}
-            <p className={styles.hint}>{total} {total === 1 ? "fotograma" : "fotogramas"}: {exported.length === 1 ? `${directions} × ${settings.frames}` : `${exported.length} movimientos`}. Lo que se ve en la tira es lo que se guarda.</p>
-            <label>Kit para el motor<select aria-label="Kit para el motor" value={kind} disabled={flat} onChange={(e) => { const next = e.target.value as typeof kind; setKind(next); if (next === "character" && directions === 1) { setDirections(4); fit(settings, 4); } }}><option value="object">Objeto o decorado</option><option value="character">Personaje que anda</option></select></label>
-            {kind === "character" && <div className={styles.pair}><label>Quieto<select aria-label="Animación quieto" value={roles.rest} onChange={(e) => setRoles((r) => ({ ...r, rest: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label><label>Andando<select aria-label="Animación andando" value={roles.walk} onChange={(e) => setRoles((r) => ({ ...r, walk: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label></div>}
+            <p className={styles.hint}>{total} {total === 1 ? "fotograma" : "fotogramas"}: {walker ? "cuatro direcciones, andando y quieto" : exported.length === 1 ? `${directions} × ${settings.frames}` : `${exported.length} movimientos`}. Lo que se ve en la tira es lo que se guarda.</p>
+            <label>Kit para el motor<select aria-label="Kit para el motor" value={kind} disabled={flat && rowCount < 4} onChange={(e) => { const next = e.target.value as typeof kind; setKind(next); if (next === "character" && directions === 1 && !flat) { setDirections(4); fit(settings, 4); } }}><option value="object">Objeto o decorado</option><option value="character">Personaje que anda</option></select></label>
+            {walker && <>
+              <label>Hacia dónde anda en cada fila<select aria-label="Hacia dónde anda en cada fila" value={ways.order} onChange={(e) => setWays((w) => ({ ...w, order: e.target.value as RowOrder }))}>{Object.entries(ROW_ORDERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+              <div className={styles.pair}><label>Empieza en la fila<select aria-label="Empieza en la fila" value={Math.min(ways.first, rowCount - 4)} onChange={(e) => setWays((w) => ({ ...w, first: Number(e.target.value) }))}>{Array.from({ length: rowCount - 3 }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label>
+                <label>Fotograma quieto<select aria-label="Fotograma quieto" value={Math.min(ways.still, steps - 1)} onChange={(e) => setWays((w) => ({ ...w, still: Number(e.target.value) }))}>{Array.from({ length: steps }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label></div>
+            </>}
+            {kind === "character" && !flat && <div className={styles.pair}><label>Quieto<select aria-label="Animación quieto" value={roles.rest} onChange={(e) => setRoles((r) => ({ ...r, rest: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label><label>Andando<select aria-label="Animación andando" value={roles.walk} onChange={(e) => setRoles((r) => ({ ...r, walk: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label></div>}
             <label>Color de los fotogramas<select aria-label="Color de los fotogramas" value={lit ? "lit" : "engine"} onChange={(e) => setLit(e.target.value === "lit")}><option value="engine">Sin luz y con normales: ilumina el juego</option><option value="lit">Con esta luz pintada</option></select></label>
             <div className={styles.clipList}>{(Object.keys(LAYERS) as Layer[]).filter((l) => l !== "final").map((l) => <label key={l} className={styles.check}><input type="checkbox" checked={layers.includes(l)} onChange={(e) => setLayers((s) => e.target.checked ? [...s, l] : s.filter((x) => x !== l))} /> {LAYERS[l]}</label>)}</div>
             <button className={styles.primary} onClick={() => void exportAs("kit")}>Descargar el kit completo</button>
