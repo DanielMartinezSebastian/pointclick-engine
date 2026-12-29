@@ -82,7 +82,7 @@ const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number
 /** A hint of shadow under him, without an edge. */
 const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, contactSoftness: 1 };
 /** The storm, seen from indoors: it only falls out there, behind the walls and the glass. */
-const STORM: SceneWeather[] = [{ precipitation: { kind: "rain", intensity: 0.32, layers: [{ depth: -0.75 }, { depth: -0.3, amount: 0.9 }] }, wind: -0.35 }];
+const STORM: SceneWeather[] = [{ precipitation: { kind: "rain", intensity: 0.22, layers: [{ depth: -0.75, amount: 0.8 }, { depth: -0.3, amount: 0.6 }] }, wind: -0.35 }];
 /** The mist belongs outside: indoors, only what is seen through the glass has it. */
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
@@ -107,12 +107,12 @@ const FALL: [number, number][] = [[273, 99], [271, 91], [268, 86], [265, 85], [2
 const can: SceneSprite = { id: "can", animation: "hidden", baseZ: quay.kit.floorZ(134 * quay.scale), animations: { hidden: { frames: [] }, fall: { fps: 16, frames: FALL.map(([x, y], i) => ({ image: image(`can/${i}`), rect: quay.rect(x, y, 23, 23) })) } }, when: cond.not(cond.flag("oil.fallen")) };
 /** A piece of the picture, in pixels of the room, for the drops. */
 const patch = (...points: [number, number][]): [number, number][] => points.map(([x, y]) => [x / quay.size[0], y / quay.size[1]]);
-/** Where the rain hits: the planks, what is on them, and the water before and under the deck. */
+/** Where the rain hits: the planks, what is on them, and the water before and under the deck, always behind the mist that lies on it. */
 const LANDS: PrecipitationSplash[] = [
-  { area: patch([0, 147], [166, 147], [150, 156], [156, 165], [0, 165]), amount: 1.6 }, { area: patch([262, 147], [384, 147], [384, 165], [270, 165], [258, 156]), amount: 1.6 },
+  { area: patch([0, 147], [166, 147], [150, 156], [156, 165], [0, 165]), amount: 0.75, strength: 0.42, far: 0.7 }, { area: patch([262, 147], [384, 147], [384, 165], [270, 165], [258, 156]), amount: 0.75, strength: 0.42, far: 0.7 },
   // On the crate and the lid of the barrel, over them.
-  { area: patch([26, 133], [52, 135], [62, 138], [36, 141], [22, 139]), amount: 2, baseZ: quay.kit.floorZ(131.2 * quay.scale) }, { area: patch([279, 114], [287, 112], [300, 112], [305, 114], [296, 117], [285, 117]), amount: 2.4, baseZ: quay.kit.floorZ(129.2 * quay.scale) },
-  { kind: "ripple", area: patch([0, 128], [384, 128], [384, 150], [0, 150]), depth: -0.55, amount: 1, strength: 0.32, color: "#5f9aa8" }, { kind: "ripple", area: patch([-20, 160], [404, 160], [404, 216], [-20, 216]), depth: -0.28, amount: 1.3, strength: 0.42, color: "#86bcc8" },
+  { area: patch([26, 133], [52, 135], [62, 138], [36, 141], [22, 139]), amount: 1, strength: 0.42, baseZ: quay.kit.floorZ(131.2 * quay.scale) }, { area: patch([279, 114], [287, 112], [300, 112], [305, 114], [296, 117], [285, 117]), amount: 1.2, strength: 0.42, baseZ: quay.kit.floorZ(129.2 * quay.scale) },
+  { kind: "ripple", area: patch([0, 128], [384, 128], [384, 150], [0, 150]), depth: -0.64, amount: 0.7, strength: 0.3, far: 0.12, color: "#5f9aa8" }, { kind: "ripple", area: patch([-20, 160], [404, 160], [404, 216], [-20, 216]), depth: -0.32, amount: 0.5, strength: 0.34, far: 0.45, color: "#7fb4c0" },
 ];
 const pier: GameSceneConfig = {
   ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(34, 133),
@@ -130,7 +130,7 @@ const pier: GameSceneConfig = {
   ] },
   overlays: [1, 2, 3, 4, 5].map((n) => ({ id: `door-${n}`, image: image(`door/${n}`), rect: quay.rect(312, 58, 56, 90), when: cond.flag("door", { equals: n }) })),
   atmosphere: [{ ...HAZE, exposure: 0.8, saturation: 0.82 }],
-  weather: [{ mist: { color: "#7f9fb2", density: 0.12, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.3, layers: [{ depth: -0.8, amount: 0.8 }, { depth: -0.4, amount: 0.7 }, { depth: 0.25, amount: 0.7 }], splashes: LANDS }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
+  weather: [{ mist: { color: "#7f9fb2", density: 0.12, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.2, layers: [{ depth: -0.8, amount: 0.7 }, { depth: -0.4, amount: 0.5 }, { depth: 0.25, amount: 0.5 }], splashes: LANDS }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
   sprites: [
     rocks(quay, "rocks", 0, 152, 98, 4), rocks(quay, "rocks-small", 1, 100, 95, 3),
     { id: "boat", animation: "afloat", depth: -0.61, animations: { afloat: afloat(quay, "far-west", 203, 94, [38, 29]) } },
@@ -300,7 +300,7 @@ const lanternRoom: GameSceneConfig = {
   overlays: lever,
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
   ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
-  lighting: { ambient: { color: "#b3c4e2", intensity: 0.8 }, spriteShadows: SHADOWS, lights: [
+  lighting: { ambient: { color: "#9db0d2", intensity: 0.5 }, spriteShadows: SHADOWS, lights: [
     { id: "moon", kind: "point", position: top.light(30, 28, 160), color: "#bcd2ff", intensity: 0.6, radius: 22, affects: { scenery: false }, when: cond.not(lit) },
     { id: "lens", kind: "point", position: top.light(161, 78, 142), color: "#ffe2a0", intensity: 0.4, radius: 20, halo: { strength: 0.3, radius: 3 }, when: lit },
     // A beam that goes by him: from behind, only on his edge; from the side, on what looks that way.
