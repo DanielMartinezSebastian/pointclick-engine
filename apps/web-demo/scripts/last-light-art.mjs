@@ -1,10 +1,11 @@
 // The art of `/demos/last-light`, made by the lab `/lab/pixel-character`: painted backgrounds and 3D models go in, exact pixels come out. The same input always gives the
 // same files. It drives the page as a person would, so it needs a server.
-// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|rocks|props|barrel|fuse-box|ship|robot...]
+// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|barrel|fuse-box|ship|robot...]
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
-import { inWater } from "./last-light-water.mjs";
+import { inWater, mist } from "./last-light-water.mjs";
+import { LEANS, LEVER_BOX, LIPS, withClips, withLever, withoutLever } from "./last-light-parts.mjs";
 import { RIM, turned } from "./last-light-wheel.mjs";
 import { unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
@@ -101,6 +102,18 @@ async function gameStyle() {
   await page.getByLabel("Colores HEX").fill(chosen.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click()); await choose("Contorno", "none"); await page.waitForTimeout(500);
 }
 
+/** The lantern room without its lever, and the lever apart in each of its positions: only the pixels in which it is another picture. */
+async function lanternRoom() {
+  const [w, h] = [352, 198], fit = (image) => sharp(image).resize(1600, 900, { fit: "cover" }).png().toBuffer(), base = await withoutLever(await paintingOf("lantern-room", BACKGROUNDS["lantern-room"]), await cutOut(await fit(`${RAW}/lantern-front/v1.png`)));
+  const over = ({ painting, holes }) => sharp(painting).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer(), { data, colours } = await drawCut("lantern-room", await over(base), w, h, 32), still = await raw(data); await report("lantern-room", data);
+  const k = w / 1600, box = { left: Math.floor(LEVER_BOX.x0 * k), top: Math.floor(LEVER_BOX.y0 * k), width: Math.ceil((LEVER_BOX.x1 - LEVER_BOX.x0) * k), height: Math.ceil((LEVER_BOX.y1 - LEVER_BOX.y0) * k) }; mkdirSync(`${OUT}/lever`, { recursive: true });
+  for (const [i, lean] of LEANS.entries()) {
+    const image = await raw((await drawCut("lantern-room", await over(await withLever(base, lean)), w, h, colours)).data); for (let p = 0; p < image.p.length; p += 4) if (!image.p[p + 3] || (still.p[p + 3] && [0, 1, 2].every((c) => image.p[p + c] === still.p[p + c]))) image.p.fill(0, p, p + 4);
+    await report(`lever/${i}`, await sharp(await pack(image)).extract(box).png().toBuffer());
+  }
+  console.log("lever at", box);
+}
+if (wanted("lever") || wanted("layers")) await lanternRoom();
 if (wanted("layers")) {
   // Night: the sky as it is above the horizon, and the same dark going on below it; the sea on its own, still, and its waves apart.
   const far = await sharp(`${RAW}/pier-far/v1.png`).resize(1600, 900, { fit: "cover" }).png().toBuffer(), night = await raw(far), HORIZON = Math.round(night.h * .4885), row = (y) => { const c = [0, 1, 2].map((k) => { const all = Array.from({ length: 160 }, (_, i) => night.p[(y * night.w + i * 10) * 4 + k]).sort((a, b) => a - b); return all[80]; }); return c; };
@@ -118,7 +131,7 @@ if (wanted("layers")) {
   await belt("clouds-far", 60, [{ piece: c(0), x: 20, y: 14, width: 190 }, { piece: c(3), x: 250, y: 4, width: 170, flip: true }, { piece: c(1), x: 470, y: 18, width: 200 }, { piece: c(4), x: 700, y: 6, width: 170 }]);
   await belt("clouds-near", 100, [{ piece: c(2), x: 10, y: 10, width: 330 }, { piece: c(1), x: 380, y: 30, width: 260, flip: true }, { piece: c(4), x: 660, y: 6, width: 220 }]);
   // What stands before the sky. Its holes come from an edit of the same painting, in which nothing else has moved.
-  for (const [id, w, h] of [["pier", 384, 216], ["engine-room", 384, 216], ["lantern-room", 352, 198]]) {
+  for (const [id, w, h] of [["pier", 384, 216], ["engine-room", 384, 216]]) {
     const edit = `${RAW}/${id.replace("-room", "")}-front/v1.png`, holes = await cutOut(await sharp(edit).resize(1600, 900, { fit: "cover" }).png().toBuffer()), painting = await paintingOf(id, BACKGROUNDS[id]);
     const over = async (image) => sharp(image).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer();
     if (id !== "engine-room") { await report(id, (await drawCut(id, await over(painting), w, h, 32)).data); continue; }
@@ -142,7 +155,8 @@ const seaColours = async () => { const all = (await coloursOf(["waves"])).map((c
 const TURNS = 8;
 /** Rocks with the sea at their feet: darker than the sky behind them, and with the water going up and down over them. */
 if (wanted("rocks")) {
-  const sea = await seaColours(), found = await pieces("sea-rocks"); mkdirSync(`${OUT}/rocks`, { recursive: true });
+  const sea = await seaColours(), found = await pieces("sea-rocks"), tone = (hex) => hex.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16));
+  await report("mist-far", await pack(mist(896, 36, { thick: .3, colour: tone("#2c5a6b") }))); await report("mist-near", await pack(mist(896, 40, { thick: .34, colour: tone("#4a7a8a"), seed: .31 }))); await report("mist-pier", await pack(mist(896, 58, { thick: .34, colour: tone("#5b8c9a"), seed: .62 }))); mkdirSync(`${OUT}/rocks`, { recursive: true });
   for (const [n, width, side] of [[0, 84, 8], [1, 62, 6], [2, 46, 5]]) {
     const piece = found[n % found.length], h = Math.ceil(width * piece.height / piece.width) + 1, { data } = await drawCut(`rocks-${n}`, await compose(128, 72, [{ piece, x: 1, y: 71 - h, width }]), 128, 72, 8, "#0a1620"), rock = await raw(await sharp(data).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
     // The painted foam was a ruled line: what is left of it is rock, as dark as the rest.
@@ -159,12 +173,12 @@ if (wanted("barrel")) {
   const leaning = (lean, rise, moved) => { const W = barrel.w + M * 2, H = barrel.h + 4, p = Buffer.alloc(W * H * 4); for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const x0 = X - M + moved, y = Y - 4 + Math.round(rise * Math.min(1, Math.max(0, x0 / barrel.w))), x = x0 + Math.round(lean * (barrel.h - 1 - y) / barrel.h), i = (y * barrel.w + x) * 4; if (x < 0 || y < 0 || x >= barrel.w || y >= barrel.h || !barrel.p[i + 3]) continue; p.set([0, 1, 2].map((k) => Math.round(barrel.p[i + k] * PIER_LIGHT[k])).concat(255), (Y * W + X) * 4); } return { p, w: W, h: H }; };
   await report("barrel/still", await pack(leaning(0, 0, 0))); for (const [i, [lean, rise, moved]] of HIT.entries()) await report(`barrel/hit-${i}`, await pack(leaning(lean, rise, moved)));
 }
-/** The fuse box from close by, in the colours of its room. The fuse goes behind the front of its two clips, which are cut out of the picture. */
+/** The fuse box from close by, in the colours of its room. The fuse goes under the lips of its two clips, which are cut out of the picture. */
 if (wanted("fuse-box")) {
-  const { data } = await draw("fuse-box", await paintingOf("fuse-box", "v1"), 320, 180, 32); await report("fuse-box", data);
-  const box = { left: 112, top: 80, width: 82, height: 9 }, lips = await raw(await sharp(data).extract(box).png().toBuffer());
-  for (let y = 0; y < lips.h; y++) for (let x = 0; x < lips.w; x++) { const i = (y * lips.w + x) * 4, X = x + box.left, [r, , b] = lips.p.subarray(i, i + 3), light = (r + lips.p[i + 1] + b) / 3; if (!((X >= 123 && X <= 141) || (X >= 165 && X <= 183)) || (light > 95 && r - b < 45)) lips.p.fill(0, i, i + 4); }
-  await report("fuse-clips", await dimmed(await pack(lips), BOX_LIGHT));
+  const { data } = await draw("fuse-box", await withClips(await paintingOf("fuse-box", "v1")), 320, 180, 32); await report("fuse-box", data);
+  const [l, t, r, b] = [Math.min(...LIPS.map((o) => o[0])), Math.min(...LIPS.map((o) => o[1])), Math.max(...LIPS.map((o) => o[2])), Math.max(...LIPS.map((o) => o[3]))], lips = await raw(await sharp(data).extract({ left: l, top: t, width: r - l, height: b - t }).png().toBuffer());
+  for (let y = 0; y < lips.h; y++) for (let x = 0; x < lips.w; x++) if (!LIPS.some(([x0, y0, x1, y1]) => x + l >= x0 && x + l < x1 && y + t >= y0 && y + t < y1)) lips.p.fill(0, (y * lips.w + x) * 4, (y * lips.w + x) * 4 + 4);
+  await report("fuse-clips", await dimmed(await pack(lips), BOX_LIGHT)); console.log("clips at", l, t);
   // The fuse, drawn row by row: brass caps with their light on top, glass with a glint, and its wire inside.
   const W0 = 56, H0 = 18, CAP = 13, shades = (list) => list.map((c) => c.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16))), brass = shades(["#4a3420", "#7d5a2e", "#a97c40", "#d9b066", "#f0d39a"]), glass = shades(["#2c474d", "#5d8287", "#86abad", "#b4d0cf", "#e9f5f0"]), big = Buffer.alloc(W0 * H0 * 4);
   const ROWS = [1, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0], PANE = [0, 1, 2, 4, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0];

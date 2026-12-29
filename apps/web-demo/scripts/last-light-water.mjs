@@ -3,6 +3,20 @@
 
 /** One of two waves that never stop, one slow and long, another one short: how much the water rises at `x`, at `turn` (from 0 to 1) of its cycle. */
 const swell = (x, turn, height) => height * (.65 * Math.sin(x / 9.5 - turn * Math.PI * 2) + .35 * Math.sin(x / 4.1 + turn * Math.PI * 4 + 1.3));
+/**
+ * A bank of mist that joins its own edge. It is flat, in two layers with a clear edge, and what is behind is seen through it. `thick` is how much each layer covers, from 0 to 1;
+ * `seed` gives it another shape.
+ */
+export function mist(w, h, { thick, colour, seed = 0 }) {
+  const p = Buffer.alloc(w * h * 4), wave = (x, n, shift) => Math.sin((x / w * n + shift + seed) * Math.PI * 2);
+  for (let x = 0; x < w; x++) {
+    const swell = .5 * wave(x, 4, .1) + .3 * wave(x, 9, .37) + .2 * wave(x, 21, .7), foot = .5 * wave(x, 5, .6) + .5 * wave(x, 13, .2);
+    for (const [k, high, low] of [[0, .36, .96], [1, .62, .84]]) {
+      const top = Math.round(h * (high - .26 * swell)), bottom = Math.round(h * (low - .07 * foot)); for (let y = Math.max(0, top); y < Math.min(h, bottom); y++) { const i = (y * w + x) * 4; p.set([...colour, Math.round(255 * (k ? 1 - (1 - thick) ** 2 : thick))], i); }
+    }
+  }
+  return { p, w, h };
+}
 /** The same noise every time, from 0 to 1. */
 const grain = (x, n) => { const v = Math.sin(x * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
 
