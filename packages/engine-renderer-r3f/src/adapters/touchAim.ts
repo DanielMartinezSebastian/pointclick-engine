@@ -39,3 +39,18 @@ export function setSceneAim(aim: TouchAim): () => void {
 }
 /** What a finger at (x, y) of the window is aiming at in the scene: the corrected point, or `null` if there is nothing near. */
 export const aimAtScene: TouchAim = (x, y, target) => { for (const aim of sceneAims) { const hit = aim(x, y, target); if (hit) return hit; } return null; };
+
+/**
+ * A click on the scene underneath something that covers it (a stick, a banner) at that point of the page, corrected to what is near. `false` if there
+ * is nothing there. `secondary`: with the right button.
+ */
+export function clickScene(x: number, y: number, secondary = false): boolean {
+  const canvas = document.elementsFromPoint(x, y).find((element) => element instanceof HTMLCanvasElement), aimed = canvas ? aimAtScene(x, y, canvas) : null;
+  if (!canvas || !aimed) return false;
+  const button = secondary ? 2 : 0, init = { bubbles: true, cancelable: true, composed: true, clientX: aimed.x, clientY: aimed.y, pointerId: 1, pointerType: "mouse", isPrimary: true };
+  canvas.dispatchEvent(new PointerEvent("pointermove", init));
+  canvas.dispatchEvent(new PointerEvent("pointerdown", { ...init, button, buttons: button || 1 }));
+  canvas.dispatchEvent(new PointerEvent("pointerup", { ...init, button }));
+  canvas.dispatchEvent(new MouseEvent(button ? "contextmenu" : "click", { ...init, button }));
+  return true;
+}

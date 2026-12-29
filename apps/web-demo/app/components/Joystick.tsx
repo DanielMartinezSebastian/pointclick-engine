@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { browserEnvironmentAdapter } from "../lib/platform-web";
 import FloatingJoystick from "./FloatingJoystick";
-import { aimAtScene } from "@pointclick-engine/engine-renderer-r3f";
+import { clickScene } from "@pointclick-engine/engine-renderer-r3f";
 import { useMobileInputStore } from "../store/mobileInputStore";
 
 type JoystickMoveEvent = {
@@ -35,15 +35,9 @@ function useTouchThrough(ref: RefObject<HTMLElement | null>, enabled: boolean) {
     const onMove = (e: PointerEvent) => { if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > STILL_PX) press.still = false; };
     const onUp = (e: PointerEvent) => {
       if (press?.id !== e.pointerId) return;
-      const { x, y, at, still } = press, canvas = document.elementsFromPoint(x, y).find((element) => element instanceof HTMLCanvasElement), aimed = canvas ? aimAtScene(x, y, canvas) : null;
+      const { x, y, at, still } = press;
       press = null;
-      if (!still || !canvas || !aimed || e.type === "pointercancel") return;
-      const button = performance.now() - at >= HOLD_MS ? 2 : 0;
-      const init = { bubbles: true, cancelable: true, composed: true, clientX: aimed.x, clientY: aimed.y, pointerId: e.pointerId, pointerType: "mouse", isPrimary: true };
-      canvas.dispatchEvent(new PointerEvent("pointermove", init));
-      canvas.dispatchEvent(new PointerEvent("pointerdown", { ...init, button, buttons: button || 1 }));
-      canvas.dispatchEvent(new PointerEvent("pointerup", { ...init, button }));
-      canvas.dispatchEvent(new MouseEvent(button ? "contextmenu" : "click", { ...init, button }));
+      if (still && e.type !== "pointercancel") clickScene(x, y, performance.now() - at >= HOLD_MS);
     };
     window.addEventListener("pointerdown", onDown, true);
     window.addEventListener("pointermove", onMove, true);

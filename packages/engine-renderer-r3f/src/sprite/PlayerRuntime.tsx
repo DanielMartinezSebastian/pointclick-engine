@@ -55,6 +55,7 @@ import { RuntimeLightHalos } from "../lighting/RuntimeLightHalos";
 import { FRAME_PHASE } from "../lighting/framePhases";
 import { getActivePlayerLights, getHeldItemPose, getPlayerLightAngle, ownLightFactor } from "../lighting/playerLight";
 import { actorRenderOrder } from "../scene/cameraFollow";
+import { stickWalk } from "../adapters/stick";
 import { gamepadWalk } from "../adapters/useGamepad";
 import { useKeyboardMovementInput } from "../adapters/useKeyboardMovementInput";
 import { useWalkInto } from "../hooks/useWalkInto";
@@ -179,7 +180,7 @@ export function PlayerRuntime({
   onSpeechDismiss,
   onRuntimeEvent,
   // DI props for demo-specific dependencies
-  getMobileInput = () => ({ active: false, x: 0, z: 0 }),
+  getMobileInput = stickWalk,
   addWallWithData,
   getPhrase = () => "",
   selectedWallIndex = null,

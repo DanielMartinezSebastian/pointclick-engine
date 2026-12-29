@@ -13,6 +13,25 @@ A finger is not a pointer, and the engine knows:
 
 Hold the phone upright and `usePixelStage` moves the camera with the player instead of showing a postage stamp.
 
+For the buttons and the stick there is `PhoneControls`, of `engine-ui`. It puts them where the thumbs already are, and dresses them like your menus:
+
+```tsx
+import { clickScene, moveStick, TOUCH_SCREEN, useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
+import { GameButton, PhoneControls } from "@pointclick-engine/engine-ui";
+
+export function Thumbs({ onMenu, onNames }: { onMenu: () => void; onNames: () => void }) {
+  if (!useMediaQuery(TOUCH_SCREEN)) return null;
+  return (
+    <PhoneControls label="Controls" stick={{ label: "Walk", onMove: moveStick, onTap: clickScene }}>
+      <GameButton icon="names" label="What can be touched" onClick={onNames} />
+      <GameButton icon="menu" label="Menu" onClick={onMenu} />
+    </PhoneControls>
+  );
+}
+```
+
+The stick needs no wiring: the player follows it. Tapping it without moving it taps whatever is behind.
+
 ## Keyboard and screen reader
 
 ```tsx

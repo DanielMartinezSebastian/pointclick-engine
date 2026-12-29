@@ -172,6 +172,24 @@
 /* Inside the menu there is no monitor to fill. */
 [data-monitor] .pce-screen-sample .pce-screen-layer { inset: 0; width: auto; height: auto; }
 
+/* ── Controls over the game, for the thumbs (GameControls.tsx) ── */
+.pce-controls-button { box-sizing: border-box; display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0; border: 8px solid #0000; border-image: var(--menu-button) var(--menu-button-slice, 17 fill) / 10px stretch; background: none; color: var(--menu-text); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pce-controls-button svg { width: 24px; height: 24px; fill: currentColor; pointer-events: none; }
+.pce-controls-button:is([aria-pressed="true"], :focus-visible) { border-image-source: var(--menu-button-on); color: var(--menu-accent); outline: none; }
+.pce-controls-button:active { border-image-source: var(--menu-button-press, var(--menu-button-on)); }
+/* Two rows: the occasional ones above, and the main ones, bigger, next to the thumb. */
+.pce-controls-thumb { position: absolute; z-index: 10; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-flow: row wrap-reverse; gap: 8px; width: 136px; pointer-events: none; }
+.pce-controls-thumb .pce-controls-button { flex: none; width: 64px; height: 56px; pointer-events: auto; }
+.pce-controls-thumb .pce-controls-button[data-minor] { order: 1; height: 46px; }
+.pce-controls-thumb .pce-controls-button[data-minor] svg { width: 20px; height: 20px; }
+/* Its circle and a margin for the thumb, away from the edges: the system has gestures there. */
+.pce-controls-stick { --gap: 26px; position: absolute; z-index: 10; right: calc(env(safe-area-inset-right, 0px) + var(--gap)); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)); display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.pce-controls-stick::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--menu-panel); border: 3px solid var(--menu-line); box-sizing: border-box; opacity: .5; }
+.pce-controls-stick i { position: relative; width: 46px; height: 46px; border-radius: 50%; background: var(--menu-line); border: 3px solid var(--menu-bg); box-sizing: border-box; pointer-events: none; opacity: .85; }
+.pce-controls-stick[data-on]::before { opacity: .75; } .pce-controls-stick[data-on] i { background: var(--menu-accent); opacity: 1; }
+/* Lying down height is missing: a single low row. */
+@media (orientation: landscape) { .pce-controls-stick { --gap: 14px; } .pce-controls-thumb { flex-wrap: nowrap; width: auto; bottom: max(8px, env(safe-area-inset-bottom)); } .pce-controls-thumb .pce-controls-button, .pce-controls-thumb .pce-controls-button[data-minor] { width: 52px; height: 46px; } }
+
 /* ── Theme ── */
 /* A neutral look to start with, without files: put the class `pce-theme` on the container and change the variables you like. */
 .pce-theme {

@@ -14,11 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Rain, snow, ash and haze no longer draw a regular pattern on some phones: their chance (`/advanced`: `SHADER_CHANCE`, for shaders of your own) is
+  worked out with whole numbers, the same on every graphics card.
 - Using something while still walking to an earlier click no longer sends the player back to that click afterwards.
 - Going between two scenes with the same background image no longer waits for the curtain's limit of six seconds.
 
 ### Added
 
+- `moveStick` walks with an on-screen stick, without connecting anything else, and `clickScene` clicks on what is under something that covers it. They go with
+  `<PhoneControls>` of `engine-ui`.
 - Curtains of rain at their distance, behind or in front of planes and characters, and drops that land (`precipitation.layers` and `splashes`).
 - `/advanced`: `getLivingTime`, the clock of what drifts and flows, to go with it.
 - Scene sprites have a name in the Three.js scene (`scene-sprite:<id>`), for effects of your own on them.
