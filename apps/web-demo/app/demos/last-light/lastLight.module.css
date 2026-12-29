@@ -1,6 +1,7 @@
 .page { position: relative; height: 100dvh; margin: 0; overflow: hidden; background: #050b14; color: #f4e9cc; font-family: var(--font-last-light), ui-monospace, monospace; }
 .page button, .page a { font: inherit; color: inherit; cursor: pointer; }
-.page :is(button, a):focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+/* The menus light up by themselves what is chosen. */
+.page a:focus-visible, .page button:not([class*="pce-"], [class*="pce-"] *):focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
 
 /* The room takes the window; `usePixelStage` fits it in whole pixels and follows the robot when it does not fit. */
 .fit { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
