@@ -6,6 +6,7 @@ import {
   createSaveSlots,
   getInputLockState,
   getSceneState,
+  useWorldStateStore,
   type CutsceneSequence,
   type GameRuntime,
   type GameSnapshot,
@@ -32,14 +33,14 @@ import { installSkies, SKY_CHARACTERS, SKY_COLORS, SKY_PLAYER_SETS } from "../..
 import { musicUrl } from "../../../demo-content/bass-full/sky/load";
 import { SKY_SAVE } from "../../../demo-content/bass-full/sky/runtime";
 import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-content/bass-full/visuals";
-import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
+import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
-import { MonitorPreview } from "../../components/monitor/MonitorScene";
-import { frameChoices } from "../../components/monitor/monitors";
+import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
+import { frameChoices, monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { ScreenEffect, ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import { BassCursor } from "../bass-ref/BassCursor";
 import { resetHelp } from "../bass-ref/helpTips";
@@ -133,6 +134,10 @@ export default function BassAdventure() {
   const layer = useMemo(() => <LincTerminal texts={(id) => phrases.get(`t.${id}`) ?? ""} />, [phrases]);
   const sequence = useMemo(() => introIn(lang), [lang]);
   const playerCharacters = useFoster(FOSTER_LOOK);
+  // The introduction plays where the game will: inside the chosen monitor, or over the whole window.
+  const chosen = useMonitor(preferences.frame), monitor = preferences.fillView || preferences.bareView ? null : chosen;
+  // An animation that fills the room is seen whole, however close the view was.
+  const movie = useWorldStateStore((s) => Boolean(s.flags["p.movie"]));
   const linc = useSyncExternalStore(lincTerminal.subscribe, lincTerminal.get, lincTerminal.get);
 
   useEffect(() => { if (!packsAsked && process.env.NODE_ENV === "production") { packsAsked = true; void loadImagePacks("/assets/packs/bass/index.json"); } }, []);
@@ -276,17 +281,17 @@ export default function BassAdventure() {
   return (
     <div ref={rootRef} className={`${theme.root} ${display.variable}`}>
       {stage === "game" && session && (
-        <BassGame key={session.id} {...GAME} rules={rules} layer={layer} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} sceneAhead={sceneAhead} onRuntime={onRuntime} onMenu={pause} wholeView={linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
+        <BassGame key={session.id} {...GAME} rules={rules} layer={layer} content={content} resume={session.resume} playerCharacters={playerCharacters} playerVariants={FOSTER_VARIANTS} sceneAhead={sceneAhead} onRuntime={onRuntime} onMenu={pause} wholeView={movie || linc.open || linc.sheet !== null || linc.credits.length > 0} fullscreenRef={rootRef} />
       )}
       {stage === "intro" && (
-        <div className={theme.intro}><div>
+        <div className={theme.intro} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor, { distance: preferences.distance }) : undefined}>{monitor && <MonitorScene monitor={monitor} />}<div>
           <CutscenePlayer style={{ position: "absolute", inset: 0 }} sequence={sequence} onEnd={() => begin(new Map(), false, 0)} volumes={volumes} skipHint={<SkipHint />}
             renderSubtitle={(text, speaker) => (subtitles ? <Subtitle font={font} text={text} speaker={speaker} /> : null)} />
           <ScreenEffect choice={preferences} />
         </div></div>
       )}
       {(stage === "title" || stage === "death") && <TitleBackdrop still={stage === "death"} />}
-      {stage === "title" && panels.at(-1) === "options" && <MonitorPreview frame={preferences.frame} picture="/assets/lab/monitors/bass.webp" />}
+      {stage === "title" && panels.at(-1) === "options" && <MonitorPreview frame={preferences.frame} distance={preferences.distance} picture="/assets/lab/monitors/bass.webp" />}
       {/* Al saber si hay partidas se monta de nuevo: así empieza elegido «Continuar». */}
       {stage === "title" && (
         <MenuLayer key={String(saved !== null)} label={t.mainMenu} active={!top} dim={false} className={theme.title}>
@@ -374,7 +379,7 @@ function Help({ onBack, onReplay }: { onBack: () => void; onReplay: () => void }
 function Options({ onBack }: { onBack: () => void }) {
   const t = useStrings(), lang = useLang();
   const [tab, setTab] = useState("sound");
-  const { voices, largeText, bareView, fillView, frame, screen, tint, strength, volumes: audio } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
+  const { voices, largeText, bareView, fillView, frame, distance, screen, tint, strength, volumes: audio } = useBassPreferences(), frames = frameChoices(lang, "bass", frame);
   const [desktop] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
   const test = () => { const sound = new Audio(TEST_SOUND); sound.volume = bassAudioSettings.getEffectiveVolume("sfx"); void sound.play().catch(() => undefined); };
   return (
@@ -393,6 +398,7 @@ function Options({ onBack }: { onBack: () => void }) {
           <MenuChoice label={t.textSize} options={[{ id: "normal", label: t.normal }, { id: "large", label: t.large }]} value={largeText ? "large" : "normal"} onChange={(id) => bassSettings.set({ largeText: id === "large" })} />
           {desktop && <MenuChoice label={t.framing} options={[{ id: "room", label: t.wholeRoom }, { id: "fill", label: t.fill }]} value={fillView ? "fill" : "room"} onChange={(id) => bassSettings.set({ fillView: id === "fill" })} />}
           {desktop && <MenuSelect reveals label={frames.label} options={frames.options} value={frame} onChange={(id) => bassSettings.set({ frame: id, ...(id === "simple" ? {} : { fillView: false, bareView: false }) })} />}
+          {desktop && frame !== "simple" && <MenuSlider label={frames.distance} value={distance} onChange={(next) => bassSettings.set({ distance: next })} />}
           <ScreenSettings lang={lang} choice={{ screen, tint, strength }} sample="/assets/lab/monitors/bass.webp" onChange={bassSettings.set} />
           {desktop && <MenuToggle label={t.frameBar} value={!bareView} onChange={(value) => bassSettings.set({ bareView: !value })} />}
           <p className={theme.lead}>{t.kept}</p>

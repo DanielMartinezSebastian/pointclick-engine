@@ -11,6 +11,8 @@ interface QueenPreferences {
   wide: boolean;
   /** El marco de la vista original: el sencillo o un monitor antiguo. */
   frame: string;
+  /** How far from that monitor: 0, up close; 1, the whole room. */
+  distance: number;
   /** La pantalla antigua (components/screen-effect): cuál, de qué color y con qué intensidad. */
   screen: string; tint: string; strength: number;
   /** Sin nada que no sea del juego original (solo con ratón). */
@@ -20,7 +22,7 @@ interface QueenPreferences {
   /** Ya se le ha explicado cómo se juega. */
   helped: boolean;
 }
-const DEFAULTS: QueenPreferences = { fill: false, wide: true, frame: "simple", ...NO_SCREEN, bare: false, textSpeed: 0.5, helped: false };
+const DEFAULTS: QueenPreferences = { fill: false, wide: true, frame: "simple", distance: 0, ...NO_SCREEN, bare: false, textSpeed: 0.5, helped: false };
 export const queenSettings = createGameSettings(webStorage, {
   key: "queen:view", languages: LANGS, preferred: webLanguages, defaults: DEFAULTS,
   // El idioma y los volúmenes iban cada uno con su clave.

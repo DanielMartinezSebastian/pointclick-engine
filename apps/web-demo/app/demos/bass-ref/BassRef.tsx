@@ -14,7 +14,7 @@ import { bassAim, fosterTalks,
   releaseBassItem, resetBassSession, setBassPixel, speakerFocus, toggleBassMenu, useBassButtons, useBassPointer,
 } from "./bassUi";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
-import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { monitorStyle, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { bassVoice, useStrings } from "./lang";
 import { BassHelp } from "./BassHelp";
@@ -174,7 +174,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const pointer = useBassPointer();
   // Silenciar: junto a los objetos en el móvil y en la cabecera con ratón.
   const t = useStrings();
-  const { largeText, bareView, fillView, frame, screen, tint, strength, volumes: { masterMuted: muted } } = useBassPreferences();
+  const { largeText, bareView, fillView, frame, distance, screen, tint, strength, volumes: { masterMuted: muted } } = useBassPreferences();
   const toggleMuted = () => bassAudioSettings.setMasterMuted(!muted);
   // En un móvil, el juego ocupa toda la pantalla (ancho y alto) y la vista sigue a Foster; con ratón, la sala entera
   // o, si se elige, lo mismo que en el móvil.
@@ -243,6 +243,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   const framed = !mobile && !bareView && !fillView;
   // Un monitor antiguo, en vez de nuestro marco. Solo en la aventura: la referencia lleva una cabecera encima.
   const chosen = useMonitor(frame), monitor = framed && onMenu ? chosen : null;
+  useMonitorDistance(pageRef, monitor, distance, (next) => bassSettings.set({ distance: next }));
 
   // Táctil o ratón: sin cursor con el dedo, y la etiqueta del toque se borra al rato.
   useEffect(() => {
@@ -303,7 +304,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   );
 
   return (
-    <main ref={pageRef} className={own.page} data-mobile={mobile || undefined} data-framed={(framed && !monitor) || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor) : undefined}>
+    <main ref={pageRef} className={own.page} data-mobile={mobile || undefined} data-framed={(framed && !monitor) || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor, { distance }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       {!mobile && !bareView && !onMenu && (
         <header className={own.bar}>

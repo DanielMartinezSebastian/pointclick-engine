@@ -16,7 +16,8 @@
 
 /* La introducción, a 4:3 y lo más grande que quepa. */
 .intro { position: absolute; inset: 0; display: grid; place-items: center; }
-.intro > div { position: relative; aspect-ratio: 4 / 3; width: min(100vw, 100dvh * 4 / 3); }
+.intro > div:last-child { position: relative; aspect-ratio: 4 / 3; width: min(100vw, 100dvh * 4 / 3); }
+.intro[data-monitor] > div:last-child { width: min(var(--screen-w), var(--screen-h) * 4 / 3); }
 
 /* Fondo del inicio: la sala original cubre la ventana; los personajes van en píxeles del juego sobre ella. */
 .backdrop { position: absolute; inset: 0; overflow: hidden; background: #000; }

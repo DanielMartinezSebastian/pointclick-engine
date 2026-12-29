@@ -16,8 +16,10 @@ interface BassPreferences extends ScreenChoice {
   fillView: boolean;
   /** Escritorio: el marco de la sala entera, el nuestro o un monitor antiguo. */
   frame: FrameId;
+  /** How far from that monitor: 0, up close; 1, the whole room. */
+  distance: number;
 }
-const DEFAULTS: BassPreferences = { voices: true, largeText: false, bareView: false, fillView: false, frame: SIMPLE, ...NO_SCREEN };
+const DEFAULTS: BassPreferences = { voices: true, largeText: false, bareView: false, fillView: false, frame: SIMPLE, distance: 0, ...NO_SCREEN };
 
 export const bassSettings = createGameSettings(webStorage, {
   key: "pointclick-bass:settings", languages: LANGUAGES, preferred: webLanguages, defaults: DEFAULTS,

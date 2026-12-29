@@ -18,7 +18,7 @@ export function MonitorScene({ monitor, picture }: { monitor: Monitor; /** Una c
 }
 
 /** El monitor elegido, con una captura: para escogerlo sin partida en marcha. Va detrás del menú y llena la ventana. */
-export function MonitorPreview({ frame, picture }: { frame: FrameId; picture: string }) {
+export function MonitorPreview({ frame, picture, distance }: { frame: FrameId; picture: string; distance?: number }) {
   const monitor = useMonitor(frame);
-  return monitor && <div className={own.preview} style={monitorStyle(monitor)}><MonitorScene monitor={monitor} picture={picture} /></div>;
+  return monitor && <div className={own.preview} style={monitorStyle(monitor, { distance })}><MonitorScene monitor={monitor} picture={picture} /></div>;
 }

@@ -18,7 +18,12 @@ const open = async (path) => { const page = await browser.newPage({ viewport: { 
   check("BASS: la flecha de la puerta apunta con la punta", Math.abs(box.x - px) <= cell && Math.abs(box.y + 5 * (room.height / 192) - py) <= room.height / 192, `${Math.round(box.x - px)}, ${Math.round(box.y - py)}`);
   check("BASS: el puntero no depende de la red", await cursor.evaluate((img) => img.complete && img.naturalWidth > 0));
 
-  talk: for (const y of [128, 138, 148]) for (let x = 100; x < 200; x += 10) { await page.mouse.move(...at(x, y)); await page.mouse.click(...at(x, y), { button: "right" }); await page.waitForTimeout(600); if (await options.count()) break talk; }
+  // Joey anda por ahí: se le busca donde esté.
+  for (let i = 0; i < 12 && !(await options.count()); i++) {
+    const where = await page.getByTestId("bass-player").evaluate((e) => JSON.parse(e.dataset.npcs).joey);
+    if (where) { const spot = at(where[0] / 0.0837 + 160, (where[2] - 12.12) / 0.4225 + 140 - 4); await page.mouse.move(...spot); await page.mouse.click(...spot, { button: "right" }); }
+    await page.waitForTimeout(900);
+  }
   check("BASS: Joey ofrece qué decir", (await options.count()) > 0);
   await page.waitForTimeout(400); await page.keyboard.press("e");
   const lines = [], from = Date.now(); let last = Date.now();

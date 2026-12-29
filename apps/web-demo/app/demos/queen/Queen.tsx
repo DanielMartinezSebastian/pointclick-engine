@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSelect, MenuSlider, menuStyles, MenuToggle, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion } from "../../components/game-menu/GameMenu";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
-import { frameChoices, frameOf, monitorStyle, useMonitor } from "../../components/monitor/monitors";
+import { frameChoices, frameOf, monitorStyle, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { createSaveSlots, type SavedGame } from "@pointclick-engine/engine-core";
 import { useFullscreen, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { placeName } from "../../../demo-content/queen/places";
@@ -31,13 +31,15 @@ type Menu = "journal" | "slots" | "settings" | "about";
 interface Session { key: number; start: Saved | null; intro: boolean }
 
 export default function Queen() {
-  const { language: lang, frame, bare, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), t = strings[lang];
+  const { language: lang, frame, distance, bare, textSpeed, screen: shown, tint, strength } = useQueenPreferences(), t = strings[lang];
   const [session, setSession] = useState<Session | null>(null), [menu, setMenu] = useState<Menu[]>([]), [question, setQuestion] = useState<MenuQuestion | null>(null), [ended, setEnded] = useState(false);
   const [auto, setAuto] = useState<Game | null>(null), [list, setList] = useState(listed);
   const [fill, setFill] = useFill(), look = screenChoice({ screen: shown, tint, strength }), [entries, setEntries] = useState<(Entry | null)[]>([]);
   const [spanish, setSpanish] = useState<Words | null>(null);
   useEffect(() => { if (lang === "es") void loadWords().then(setSpanish, () => undefined); }, [lang]);
   const screen = useFullscreen(), chosen = useMonitor(frameOf(frame)), monitor = session && !fill && !bare ? chosen : null, frames = frameChoices(lang, "queen", frameOf(frame));
+  const page = useRef<HTMLElement>(null);
+  useMonitorDistance(page, monitor, distance, (next) => prefer({ distance: next }));
   const game = useRef<GameHandle | null>(null), played = useRef(0), since = useRef(0);
   useEffect(() => { queueMicrotask(() => { setAuto(slots.open("auto")); setList(listed()); }); }, []);
 
@@ -72,10 +74,10 @@ export default function Queen() {
   const top = menu.at(-1), texts = useMemo(() => t.slots, [t]);
   const layer = (name: Menu | "title", children: React.ReactNode, label: string) => <MenuLayer key={name} label={label} active={(name === "title" ? !top : top === name) && !question} onBack={name === "title" ? undefined : back} dim={name !== "title"}>{children}</MenuLayer>;
   return (
-    <main className={own.page} data-fill={fill || undefined} data-bare={bare || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor) : undefined}>
+    <main ref={page} className={own.page} data-fill={fill || undefined} data-bare={bare || undefined} data-monitor={monitor ? "" : undefined} style={monitor ? monitorStyle(monitor, { distance }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       {session && <GameScreen key={session.key} start={session.start} intro={session.intro} t={t} words={lang === "es" ? spanish : null} onReady={ready} onSettled={settled} onMenu={open} onJournal={openJournal} onEnd={() => setEnded(true)} paused={menu.length > 0 || question !== null} />}
-      {!session && top === "settings" && <MonitorPreview frame={frameOf(frame)} picture="/assets/lab/monitors/queen.webp" />}
+      {!session && top === "settings" && <MonitorPreview frame={frameOf(frame)} distance={distance} picture="/assets/lab/monitors/queen.webp" />}
       {!session && layer("title", (
         <div className={own.title}>
           <TitleScene />
@@ -103,6 +105,7 @@ export default function Queen() {
           <div className={own.viewChoice}><MenuChoice label={t.view} options={[{ id: "original", label: t.original }, { id: "fill", label: t.fill }]} value={fill ? "fill" : "original"} onChange={(id) => setFill(id === "fill")} /></div>
           <div className={own.mouseOnly}>
             <MenuSelect reveals label={frames.label} options={frames.options} value={frameOf(frame)} onChange={(id) => prefer({ frame: id, ...(id === "simple" ? {} : { fill: false, bare: false }) })} />
+            {frameOf(frame) !== "simple" && <MenuSlider label={frames.distance} value={distance} onChange={(next) => prefer({ distance: next })} />}
             <MenuToggle label={t.bare} value={bare} onChange={(on) => prefer({ bare: on })} />
           </div>
           <ScreenSettings lang={lang} choice={look} sample="/assets/lab/monitors/queen.webp" onChange={prefer} />
