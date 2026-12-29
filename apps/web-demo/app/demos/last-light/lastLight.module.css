@@ -10,9 +10,9 @@
 .poster { position: absolute; inset: 0; background-position: center; background-size: 1536px 864px, 1792px 1008px; image-rendering: pixelated; }
 
 /* Sizes in CSS pixels of the room: four for each pixel of the game. */
-.speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: 40px; line-height: 38px; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
+.speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: calc(40px * var(--letters, 1)); line-height: .95; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
 .speech[data-other] { color: #a9d8e6; }
-.pointed, .name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: 32px; line-height: 32px; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
+.pointed, .name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: calc(32px * var(--letters, 1)); line-height: 1; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
 .name { transform: translate(-50%, -50%); padding: 2px 10px; background: #0a1420d9; text-shadow: none; }
 /* The lamp of the ship: short, long. */
 .signal { position: absolute; z-index: 400; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
@@ -31,6 +31,8 @@
 .bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bag li { display: grid; place-items: center; }
 .bag img { height: 96px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
+/* On a phone the corners at the bottom are for the thumbs, and the top is his. */
+@media (pointer: coarse) { .bag { gap: 12px; } .bag img { height: 68px; } .choices button { font-size: 26px; line-height: 26px; } }
 
 .card { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; background: linear-gradient(#050b1499, #050b14cc); }
 .card h1 { margin: 0; font-size: clamp(52px, 11vmin, 120px); font-weight: 400; line-height: .95; color: #ffd27a; text-shadow: 0 .05em #7a4634; }
@@ -111,4 +113,11 @@
   .titleEyebrow { margin-bottom: 8px; }
   .titleCopy button { min-height: 40px; font-size: 24px; }
   .titleCredits small { font-size: 12px; }
+}
+/* A phone lying down: the name, and what can be done. The credits have their own page. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .titleMenu { grid-template-rows: minmax(0, 1fr); padding: 10px calc(env(safe-area-inset-right) + 3vw) 10px calc(env(safe-area-inset-left) + 3vw); grid-template-columns: minmax(0, 1fr) minmax(320px, 44%); }
+  .titleEyebrow, .titleCredits { display: none; }
+  .titleCopy h1 { max-width: none; font-size: 50px !important; white-space: nowrap; }
+  .titleBack { margin-top: 6px; }
 }

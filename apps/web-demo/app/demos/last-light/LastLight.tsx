@@ -1,17 +1,18 @@
 "use client";
 // "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { GameViewportView, loadImagePacks, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { CLOSE_UPS, END, FRAME, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
+import { GameButton, PhoneControls } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, useMonitor } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
@@ -24,8 +25,12 @@ import { createSpeakers, type Speakers } from "./sound";
 import own from "./lastLight.module.css";
 
 const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light" });
+/** How much of the room is seen up close, on a phone held upright: all of the thing. The letters over the room, which grow with it, and how big they are on a phone (CSS px). */
+const UPRIGHT_CLOSE_UP = 0.45, LETTERS = 40, PHONE_LETTERS = 27;
+/** One verb: holding is a tap too, and two fingers are for the camera. */
+const TOUCH = { longPressMs: 60000, twoFingerSecondary: false };
 /** CSS pixels of the room for each pixel of the game, before it is fitted to the screen. */
-const UPRIGHT_ZOOM = 0.45, CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
+const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
   es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
     credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex). Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
@@ -41,9 +46,9 @@ const never = () => () => undefined, reduced = () => window.matchMedia("(prefers
 function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text) => 1100 + text.length * 58 }); return null; }
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
-  const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive));
+  const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
   return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><WalkableFloor /></>}
-    overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-flags={JSON.stringify(flags)} />} />;
+    overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */
 let known = false;
@@ -104,6 +109,7 @@ export default function LastLight() {
   const showNames = (value: boolean) => { setNames(value); memory.set("names", value ? "1" : "0"); };
   const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
+  const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
   const closePanel = () => { setPanel(null); runtime?.resume(); };
   useEffect(() => {
     if (!runtime || panel || over) return;
@@ -120,10 +126,10 @@ export default function LastLight() {
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
-  // Held upright, the whole height would leave a sliver of the room.
-  const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), locked = useInputLockStore((s) => s.inputLocked);
-  const { fitRef, roomRef, roomStyle } = usePixelStage({
-    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright ? UPRIGHT_ZOOM : 1, wheel: true,
+  // On a phone the room fills the screen, upright too, and the camera goes with him.
+  const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
+  const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: true, touch: TOUCH, deadZone: closeUp ? 0 : undefined,
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
@@ -140,6 +146,7 @@ export default function LastLight() {
   const boxed = useMemo(() => spots.map((spot) => ({ ...spot, box: [spot.box[0] - origin[0], spot.box[1] - origin[1], spot.box[2] - origin[0], spot.box[3] - origin[1]] as const })), [spots, origin]);
   const point = (e: PointerEvent<HTMLElement>) => { if (e.pointerType === "touch") return; const r = roomRef.current!.getBoundingClientRect(), at = corner(), x = (e.clientX - r.left) / r.width * COLUMNS + at[0], y = (e.clientY - r.top) / r.height * ROWS + at[1]; setPointed(spots.find(({ box: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1)?.id ?? null); };
   const playing = session > 0 && !over, wide = Math.min(150, view[1] - view[0] - 8), middle = Math.min(Math.max(head[0], view[0] + wide / 2 + 4), view[1] - wide / 2 - 4), pointed = boxed.find(({ id }) => id === over_), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  const letters = phone && pixelOnScreen > 0 ? Math.min(1, PHONE_LETTERS / (LETTERS * pixelOnScreen / CELL)) : 1;
   const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;
 
   const debugRooms = useMemo(() => LAST_LIGHT.scenes!.map(({ id, label }) => ({ id, label: textOf(label as TextKey, lang) })), [lang]), debugItems = useMemo(() => LAST_LIGHT.items!.map(({ id, name }) => ({ id, label: textOf(name as TextKey, lang) })), [lang]);
@@ -155,7 +162,7 @@ export default function LastLight() {
       {monitor && <MonitorScene monitor={monitor} />}
       <div className={own.display}>
       <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
-        <div ref={roomRef} className={own.room} style={roomStyle} data-testid="last-light" data-pointing={pointed && !line && !locked ? "" : undefined}>
+        <div ref={roomRef} className={own.room} style={{ ...roomStyle, "--letters": letters } as CSSProperties} data-testid="last-light" data-pointing={pointed && !line && !locked ? "" : undefined}>
           {runtime && <Viewport key={session} runtime={runtime} still={still} first={first} />}
           {!runtime && playing && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
           {blinking && <i ref={lamp} className={own.signal} />}
@@ -169,7 +176,13 @@ export default function LastLight() {
       {playing && carried.length > 0 && <ul className={own.bag} aria-label="…">{carried.map((id) => <li key={id} title={textOf(`name.${id}` as TextKey, lang)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt={textOf(`name.${id}` as TextKey, lang)} src={`${ROOT}/${id}-item.png`} /></li>)}</ul>}
-      {playing && <nav className={own.bar}>
+      {playing && phone && !panel && !waiting && <PhoneControls label={MENU_WORDS[lang].controls} stick={closeUp ? undefined : { label: MENU_WORDS[lang].walk, onMove: moveStick, onTap: (x, y) => { clickScene(x, y); } }}>
+        <GameButton icon="names" label={t.names} aria-pressed={names} onClick={() => showNames(!names)} />
+        <GameButton icon="menu" label={MENU_WORDS[lang].options} onClick={() => openPanel("options")} />
+        <GameButton minor icon={muted ? "muted" : "sound"} label={muted ? t.sound : t.mute} aria-pressed={muted} onClick={mute} />
+        {screen.can && <GameButton minor icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} onClick={() => void screen.toggle()} />}
+      </PhoneControls>}
+      {playing && !phone && <nav className={own.bar}>
         <a href="/demos">← {t.back}</a>
         {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => showNames(!names)}>?</button>}
         <button type="button" aria-label={MENU_WORDS[lang].options} title={MENU_WORDS[lang].options} onClick={() => openPanel("options")}>☰</button>
@@ -179,7 +192,7 @@ export default function LastLight() {
       </nav>}
       {!playing && <TitleMenu lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
-        onBack={closePanel} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
+        onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       <ScreenEffect choice={presentation} />
       </div>
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
