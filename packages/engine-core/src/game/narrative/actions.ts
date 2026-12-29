@@ -18,7 +18,9 @@ export type Action =
   | { changeScene: string; spawnPosition?: GameVec3; transition?: SceneTransitionKind; ms?: number } // con `transition`, espera a que la nueva se vea
   | { cover: SceneTransitionKind; ms?: number } // cierra el telon y espera a que tape
   | { uncover: true } // espera a que la escena este entera y abre el telon
-  | { walkTo: GameVec3; through?: boolean } // espera al fin o al aborto de la caminata; con `through`, llega aunque el destino esté fuera de la zona transitable
+  // Espera al fin o al aborto de la caminata. Con `through`, llega aunque el destino esté fuera de la zona transitable; con `straight`, además va en
+  // línea recta y sin mirar el suelo: por dentro de una puerta o detrás de una pared.
+  | { walkTo: GameVec3; through?: boolean; straight?: boolean }
   | { wait: number } // ms, via ClockPort
   | { waitForFlag: string; equals?: FlagValue }
   | { waitUntil: Condition } // espera a que se cumpla; se reevalua al cambiar marcas, inventario o escena
@@ -99,7 +101,7 @@ export const act = {
   cover: (kind: SceneTransitionKind, ms?: number): Action => (ms === undefined ? { cover: kind } : { cover: kind, ms }),
   /** Destapa como se tapó, cuando la escena está entera, y espera a que se vea. */
   uncover: (): Action => ({ uncover: true }),
-  walkTo: (position: GameVec3, options: { through?: boolean } = {}): Action => ({ walkTo: position, ...options }),
+  walkTo: (position: GameVec3, options: { through?: boolean; straight?: boolean } = {}): Action => ({ walkTo: position, ...options }),
   placePlayer: (position: GameVec3): Action => ({ placePlayer: position }),
   /**
    * Pasa a manejar a otro de los `players`, donde se quedó y con lo suyo. Si está en otra escena, cambia a ella (entre `act.cover` y

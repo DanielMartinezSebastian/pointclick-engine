@@ -14,7 +14,7 @@ const ROOT = "/assets/demos/bass-full";
 const FPS = 12.5;
 type Px = [number, number];
 interface Verbs { look?: unknown[]; use: unknown[]; other: unknown[]; items: Record<string, unknown[]>; before?: unknown[]; stay?: boolean }
-interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Sitios desde los que se llega, si no son todos (0, el suelo). */ deck?: number[]; /** El camino puede acabar el clic sin usarlo. */ stay?: boolean; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
+interface HotspotData extends Verbs { id: string; name: number | null; box: number[]; approach?: (number | string)[]; /** Desde `approach`, el camino por dentro del hueco de la puerta. */ door?: number[][]; /** Sitios desde los que se llega, si no son todos (0, el suelo). */ deck?: number[]; /** El camino puede acabar el clic sin usarlo. */ stay?: boolean; spots?: { at: string | number; box: number[]; /** Marca que dice cuál vale (si no, `at.<id>`). */ key?: string }[]; on?: number; exit?: "left" | "right" }
 interface NpcData { compact: number; screen: number; at: number[]; name: number; box: number[]; color: string | null; action: number; actions: Record<string, Verbs> }
 interface ActorData { size: number[]; clips: Record<string, string[]> }
 export interface SkyBlock {
@@ -64,12 +64,16 @@ export const speakerId = (id: string, block: Pick<SkyBlock, "statics">) => (bloc
 function leaving(list: Record<string, unknown>[]): Record<string, unknown>[] {
   const cut = list.findIndex((a) => a.changeScene !== undefined);
   if (cut < 0) return list;
+  // Quien llega por una puerta sale primero de su hueco.
+  const out = inside(list[cut]!.via);
   const before = list.slice(0, cut), dressed = before.filter((a) => a.addFlag === "foster.set"), rest = before.filter((a) => !dressed.includes(a));
   // Entre colocarlo y el corte no hay nada que se vea.
   const placed = rest.findLastIndex((a) => a.placePlayer !== undefined), arrives = placed >= 0 && rest.slice(placed + 1).every((a) => "setFlag" in a || "lockInput" in a || "wait" in a);
   const scene = arrives ? { ...list[cut]!, spawnPosition: rest[placed]!.placePlayer } : list[cut]!;
-  return [...(arrives ? rest.filter((_, i) => i !== placed) : rest), scene, ...dressed, ...list.slice(cut + 1)];
+  return [...(arrives ? rest.filter((_, i) => i !== placed) : rest), scene, ...dressed, ...out, ...list.slice(cut + 1)];
 }
+/** Los pasos por dentro del hueco de una puerta, donde no hay suelo: los que da el juego. */
+const inside = (path: unknown) => ((path ?? []) as Px[]).map((walkTo) => ({ walkTo, straight: true }));
 /** Acciones generadas → acciones del motor: posiciones a mundo y salas por su id. \`here\` es la sala donde se compilaron. */
 export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id" | "statics" | "texts">, self?: Self): Action[] {
   const all = leaving(list as Record<string, unknown>[]);
@@ -80,6 +84,7 @@ export function toActions(list: unknown, here: string, block: Pick<SkyBlock, "id
     const screen = (s: unknown) => (s === undefined ? undefined : s === "here" ? here : sceneId(s as number));
     // Salir por un lado de la pantalla y entrar por él: hasta que no se le ve, y desde donde no se le ve.
     const beyond = (p: unknown): GameVec3 => at(offScreen((p as Px)[0]!), (p as Px)[1]!);
+    if (a.straight) return act.walkTo(place(a.walkTo), { straight: true });
     if ("walkTo" in a) {
       // Un paseo al borde que cierra su lista también es de salida: el cambio de sala lo hace quien la contiene.
       const next = following(i);
@@ -189,14 +194,14 @@ export function loadSky(block: SkyBlock, { joeyWhen }: SkyOptions = {}) {
       const reachable = h.deck ? cond.all(seen, cond.any(...h.deck.map((place) => (place ? cond.flag("foster.deck", { equals: place }) : cond.not(cond.flag("foster.deck")))))) : seen;
       const area = h.box as Box, [x0, y0, x1, y1] = [Math.max(0, area[0]), Math.max(0, area[1]), Math.min(320, Math.max(area[2], 1)), Math.min(191, Math.max(area[3], 1))];
       hover(id, h.id, area, h.name, h.exit, reachable);
-      const { verbs, useItem, useItemDefault } = verbsOf(h, id);
+      const { verbs, useItem, useItemDefault } = verbsOf(h.door ? { ...h, before: [{ lockInput: true }, ...inside(h.door), { lockInput: false }] } : h, id);
       // El umbral: donde se para para usarla o, si la salida no lo dice, el pie de la puerta. Una salida que ocupa el lado de
       // la pantalla se cruza por todo él.
       const side = h.exit && (x0 <= 12 || x1 >= 308) ? outline.filter(([x, y]) => (x === 0 || x === 320) && (x === 0) === (x0 <= 12) && y! >= y0 && y! <= y1).map(([, y]) => y!) : [];
       const [top, bottom] = [Math.min(...side), Math.max(...side)];
       const walkInto = side.length > 1
         ? { at: at(x0 <= 12 ? 0 : 320, (top + bottom) / 2), reach: [WALK_INTO_REACH[0], at(0, bottom)[2] - at(0, (top + bottom) / 2)[2] + 1] as [number, number], facing: x0 <= 12 ? "west" as const : "east" as const }
-        : FACING[h.id] ? { facing: FACING[h.id] } : h.approach ? true : { facing: exitSide([h.before, h.use, h.look], x0, x1) };
+        : FACING[h.id] ? { facing: FACING[h.id] } : h.door?.length === 1 ? { facing: h.door[0]![0]! < Number(h.approach![0]) ? "west" as const : "east" as const } : h.approach ? true : { facing: exitSide([h.before, h.use, h.look], x0, x1) };
       const crossable = (h.exit || DOORS.has(h.id)) && room.outline.length > 2 && !h.deck?.some(Boolean);
       return { id: h.id, label: `t.${h.name ?? EXIT_LABEL}`, ...kit.boxOver(x0 * 5, y0 * 6, x1 * 5, y1 * 6, y1 * 6), visibleWhen: reachable, verbs, useItem, useItemDefault,
         ...(crossable ? { walkInto } : {}),

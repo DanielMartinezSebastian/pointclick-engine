@@ -99,6 +99,7 @@ Sirve para quien duerme, está muerto o participa en una escena sin control.
 
 Para que un paseo acabe justo en su destino, aunque caiga en un umbral o fuera de cuadro, usa
 `act.walkTo(destino, { through: true })`, o `approachExact: true` en el hotspot. Sin ello, el jugador se aparta del borde.
+Por dentro de una puerta o detrás de una pared, donde no hay suelo, `act.walkTo(paso, { straight: true })` va en línea recta: un paso por cada esquina.
 
 En `CharacterDefinition`, `stand` conserva la última orientación; `speakingByDirection` selecciona
 el habla orientada (fallback `speaking`); `idleLoop` anima el reposo completo; `idleVariants` contiene

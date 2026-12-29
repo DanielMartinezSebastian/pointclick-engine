@@ -37,7 +37,7 @@ export type Action =
   | { changeScene: string; spawnPosition?: GameVec3; transition?: "cut" | "fade"; ms?: number }
   | { cover: "cut" | "fade"; ms?: number } // cierra el telon y espera
   | { uncover: true } // abre cuando la escena esta entera, y espera
-  | { walkTo: GameVec3 } // espera al fin o al aborto de la caminata
+  | { walkTo: GameVec3; through?: boolean; straight?: boolean } // espera al fin o al aborto de la caminata
   | { wait: number } // ms, via ClockPort
   | { playSfx: string }
   | { startDialogue: string } // tarea 07; espera al final

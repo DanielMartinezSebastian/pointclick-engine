@@ -44,3 +44,11 @@ it("en la franja de delante del horno, la plataforma no tapa a Foster", () => {
   const { sprites, ground } = scene("bass-s3"), near = Math.max(...ground.walkable!.outline.map(([, z]) => z)), strip = Math.min(...ground.walkable!.outline.map(([, z]) => z).filter((z) => near - z < at(0, 188)[2] - at(0, 178)[2]));
   for (const lift of sprites!.filter((s) => s.id.startsWith("low_lift"))) expect(lift.baseZ).toBeLessThan(strip);
 });
+
+it("a la puerta de la fábrica se sube por la rampa y se entra por detrás de la barandilla, y se sale por donde se entró", () => {
+  const door = scene("bass-s7").hotspots!.find((h) => h.id === "factory_entry")!, steps = lists(door.verbs).flat().filter((a): a is Extract<Action, { walkTo: unknown }> => Boolean(a) && typeof a === "object" && "walkTo" in a && a.straight === true).map((a) => a.walkTo);
+  expect(door.approach).toEqual(at(218, 120));
+  expect(steps.slice(0, 3)).toEqual([at(216, 112), at(216, 104), at(248, 104)]);
+  const back = toActions(industry.scenes["12"].hotspots.find((h) => h.id === "factory_exit")!.use, "bass-s12", industry as never);
+  expect(back.filter((a) => "straight" in a && a.straight).map((a) => (a as { walkTo: unknown }).walkTo)).toEqual([at(248, 104), at(216, 104), at(216, 112), at(218, 120)]);
+});

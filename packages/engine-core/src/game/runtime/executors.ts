@@ -63,7 +63,7 @@ export function registerRuntimeExecutors(
     ];
     // Un paseo de guion corto junto a un borde va recto: el margen de la ruta lo obligaría a dar un rodeo.
     const walkable = activeWalkable(state.scene.ground);
-    const straight = cmd.through && walkable && !hasRelief(activeGroundAreas(state.scene.ground)) && !state.scene.walls.length && !state.scene.interactions.length && isStraightWalk([from[0], from[2]], [cmd.position[0], cmd.position[2]], walkable);
+    const straight = cmd.straight || cmd.through && walkable && !hasRelief(activeGroundAreas(state.scene.ground)) && !state.scene.walls.length && !state.scene.interactions.length && isStraightWalk([from[0], from[2]], [cmd.position[0], cmd.position[2]], walkable);
     // Sin relieve la caminata es plana: conserva la `y` del jugador (centro del cuerpo, como `playerSpawn`). Con la
     // `y` del suelo el renderer hundia el cuerpo en el suelo al terminar.
     const pathResult: GameVec3[] | null = straight ? [[cmd.position[0], from[1], cmd.position[2]]] : planWalk({

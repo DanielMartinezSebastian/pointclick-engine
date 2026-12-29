@@ -354,3 +354,9 @@ Contrastado con los guiones originales desensamblados y visto en el navegador.
 | 10. Conversaciones con el teclado | **Hecho en el motor** | `useChoiceKeys`: flechas o W y S, y Enter, Espacio o E. Lo usan BASS, Queen y el selector de serie |
 
 Pruebas: `demo-content/bass-full/joins.test.ts`.
+
+### Puertas: el camino por dentro del hueco (29-12-2026)
+
+Visto por el owner en la sala 7: para entrar en la fábrica, Foster se paraba delante de la barandilla. El original anda por celdas libres que quedan detrás de las
+paredes; el extractor solo exportaba el suelo visible y movía cada destino al punto de suelo más cercano. Ahora `build.mjs` (fuera del repositorio) calcula ese camino con la
+rejilla del juego: `door` en las 18 salidas que lo necesitan y `via` en las llegadas. `load.ts` los anda con `straight`. Antes de tocar una puerta, mirar esos campos.
