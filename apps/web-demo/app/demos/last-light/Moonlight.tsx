@@ -1,5 +1,5 @@
 "use client";
-// The moon. Through the round window of the engine room, a shaft of light with the shadow of the bars, down to the floor, in flat steps and with some dust in it. On the pier, wide
+// The moon. Through the round window of the engine room, a shaft of light down to the floor, in flat steps and with some dust in it. On the pier, wide
 // rays, a pool of light on the deck and glints on the sea. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
 // says how much there is, from 0 to 3).
 import { useEffect, useMemo, useRef } from "react";
@@ -41,13 +41,12 @@ vec3 outside(vec2 q, bool solid) {
 }
 void main() {
   if (uOpen) { vec2 at = floor(vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) + uCorner); gl_FragColor = vec4(outside(at, texture2D(uSolid, vec2(at.x + 0.5, uRoom.y - at.y - 0.5) / uRoom).a > 0.5) * uLight * 0.5, 1.0); return; }
-  vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), q = p + uCorner, way = uFloor - uWindow, d = q - uWindow; float len = length(way), s = dot(d, way) / (len * len), side = (d.x * way.y - d.y * way.x) / len;
-  // A cone that goes from the round opening to the oval it draws on the floor, with its heart and the shadow of its bars: beam and floor are the same light.
+  vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), q = p + uCorner, way = uFloor - uWindow, d = q - uWindow; float len = length(way), s = dot(d, way) / (len * len);
+  // A cone that goes from the round opening to the oval it draws on the floor, with its heart: beam and floor are the same light.
   float wide = length(vec2(31.0 * way.y, 8.0 * way.x)) / len, half_ = mix(uHole, wide, clamp(s, 0.0, 1.0)), light = 0.0; vec2 dir = normalize(q - (uWindow - way * uHole / (wide - uHole))), f = (q - uFloor) / vec2(31.0, 8.0);
   // It is born on the curve of the opening: inside, there is only the night.
   bool shaft = s > 0.0 && length(d) > uHole && meets(q, dir, 1.0); float on = dot(f, f);
   if (shaft) light = meets(q, dir, 0.55) && (on >= 1.0 || on < 0.3025) ? 0.52 : 0.28;
-  if (shaft && (abs(side) < 1.1 || (on < 1.0 && abs(q.y - uFloor.y) < 0.8))) light = on < 1.0 ? 0.28 : 0.0;
   // Specks of dust, that only shine inside.
   if (shaft && on >= 1.0) for (float i = 0.0; i < 9.0; i += 1.0) { float life = uTime * (0.035 + 0.02 * hash(i)) + hash(i + 9.0), at = fract(life), off = (hash(i + 20.0) - 0.5) * 1.6; vec2 speck = uWindow + way * (0.22 + 0.73 * at) + vec2(way.y, -way.x) / len * half_ * (off + 0.08 * sin(uTime * 0.7 + i * 2.0)); if (floor(q) == floor(speck) && sin(uTime * 1.3 + i * 4.0) > -0.3) light = 1.0; }
   gl_FragColor = vec4(ramp(floor(light * 4.0 + 0.5)) * uLight, 1.0);

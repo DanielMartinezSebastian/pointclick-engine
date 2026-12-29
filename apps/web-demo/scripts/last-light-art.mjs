@@ -177,6 +177,15 @@ if (wanted("rocks")) {
     for (let i = 0; i < TURNS; i++) await report(`rocks/${n}-${i}`, await pack(inWater(rock, { side, line: rock.h - 6, height: 1.4, turn: i / TURNS, ...sea })));
   }
 }
+/** The engine room is painted with the night coming in by its door, on the wall and on the floor. This is what covers that light when it is shut: the same stones, without it. */
+if (wanted("shut") || wanted("layers")) {
+  const room = await raw(readFileSync(`${OUT}/engine-room.png`)), p = Buffer.alloc(room.p.length), LIT = [[0, 20, 150, 95], [0, 150, 100, 182], [285, 104, 324, 127]];
+  for (const [x0, y0, x1, y1] of LIT) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * room.w + x) * 4, [r, g, b, a] = room.p.subarray(i, i + 4); if (!a || b < r + 20 || g < 135) continue;
+    p.set([...(g > 155 ? [101, 115, 111] : [88, 108, 107]), 255], i);
+  }
+  await report("engine-room-shut", await pack({ p, w: room.w, h: room.h }));
+}
 /** The two that close the corners of the title, close to the camera: larger, darker and out of the water. */
 if (wanted("title-rocks")) {
   const found = await pieces("sea-rocks"); mkdirSync(`${OUT}/title`, { recursive: true });

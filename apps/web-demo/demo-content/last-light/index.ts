@@ -213,10 +213,13 @@ const STAIRS: [number, number] = [320, 172];
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
-  lighting: { ambient: { color: "#8ba3c6", intensity: 0.41 }, spriteShadows: SHADOWS, lights: [
+  lighting: { ambient: { color: "#8199bd", intensity: 0.15 }, spriteShadows: SHADOWS, lights: [
+    // What the night gives through the open door, less and less towards the other side. With it shut, the only light is that of the window.
+    { id: "doorlight", kind: "point", position: hall.light(24, 84, 156), color: "#9db9e2", intensity: 0.42, radius: 48, hardness: 0.5, castShadows: false, when: cond.all(cond.flag("door", { gte: 1 }), cond.not(cond.flag("power"))) },
+    { id: "powered", kind: "point", position: hall.light(161, 90, 176), color: "#b4c0d2", intensity: 0.34, radius: 80, hardness: 0.4, castShadows: false, when: cond.flag("power") },
     // Through the round window, like the moon.
     bolt(hall.light(MOON.window.at[0] / hall.scale - 6, MOON.window.at[1] / hall.scale + 10, 156), 1.2, 34, 0.3),
-    { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.75, radius: 13, affects: { scenery: false }, when: cond.not(cond.flag("power")) },
+    { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.75, radius: 13, affects: { scenery: false }, when: cond.all(cond.flag("door", { gte: 1 }), cond.not(cond.flag("power"))) },
     // It comes from behind him: it only draws his edge (`rimLight`), and sends his shadow forwards.
     ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.5, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
     // With the bulb, the whole room comes back.
@@ -225,6 +228,7 @@ const engineRoom: GameSceneConfig = {
   ] },
   atmosphere: [HAZE], weather: STORM,
   overlays: [
+    { id: "without-door-light", image: image("engine-room-shut"), rect: hall.rect(0, 0, 384, 216), when: cond.not(cond.flag("door", { gte: 1 })) },
     ...[0, 1, 2, 3, 4, 5].map((step): SceneOverlay => ({ id: `inside-door-${step}`, image: image(`door-inside/${step}`), rect: hall.rect(0, 35, 70, 144), when: step ? cond.flag("door", { equals: step }) : cond.not(cond.flag("door", { gte: 1 })) })),
     { id: "box-shut", image: image("box/room"), rect: hall.rect(196, 68, 54, 58), when: cond.not(BOX_OPEN) }, { id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
   planes: [

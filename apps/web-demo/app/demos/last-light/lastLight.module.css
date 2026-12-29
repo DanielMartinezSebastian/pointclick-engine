@@ -62,7 +62,7 @@
 /* In the pixels of the sea, which covers the screen: they grow with it, and always close its corners. */
 .titleRocks { --px: max(100cqw / 448, 100cqh / 252); position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
 .titleRocks i { position: absolute; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
-.titleRocks i:first-child { left: calc(var(--px) * -128); bottom: calc(var(--px) * -52); width: calc(var(--px) * 265); height: calc(var(--px) * 127); background-image: url(/assets/demos/last-light/title/rock-0.png); }
+.titleRocks i:first-child { left: calc(var(--px) * -152); bottom: calc(var(--px) * -52); width: calc(var(--px) * 265); height: calc(var(--px) * 127); background-image: url(/assets/demos/last-light/title/rock-0.png); }
 .titleRocks i:last-child { right: calc(var(--px) * -92); bottom: calc(var(--px) * -46); width: calc(var(--px) * 228); height: calc(var(--px) * 129); background-image: url(/assets/demos/last-light/title/rock-1.png); }
 .titleRain { position: absolute; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
 .titleRain canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
