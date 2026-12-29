@@ -1,0 +1,45 @@
+---
+title: For AI agents
+summary: How to build an adventure with a language model without ending up in a different adventure.
+---
+
+The engine suits agents well: a game is data, the validator explains what is wrong, and a test can play it from start to end with no screen. An agent can
+check its own work before you do.
+
+## Give it this
+
+- [`/llms.txt`](/llms.txt): what there is, one line per page.
+- [`/llms-full.txt`](/llms-full.txt): this whole guide as one text, ready to paste.
+- In the repository, [`AGENTS.md`](https://github.com/DanielMartinezSebastian/pointclick-engine/blob/main/AGENTS.md): the rules of the house and how to run things.
+
+## The loop that works
+
+1. Write or change the content: rooms, branches, texts.
+2. Run `validateContent(CONTENT)`. Every issue has a code, a place and a sentence. Fix them all, warnings too.
+3. Extend the playthrough test with the new puzzle, and run it. It takes milliseconds.
+4. Only then, open a browser and look at the room: a test cannot see that the door is floating.
+
+## What models get wrong
+
+| Instead of | Do |
+|---|---|
+| Inventing an `onClick` for a hotspot | `verbs: { use: [ …branches ] }` |
+| Positions in made-up world units | Pixels of the background, through `sceneAuthoring()` |
+| A sentence in `act.say` | A key, with its sentence in the dictionary |
+| `if` around the content | `when`, with `cond` |
+| A timer from the browser | `act.wait(ms)`: it stops with the pause and works in tests |
+| React state for puzzles | A flag |
+| `otherwise` first | Specific branches first, `otherwise` last: only one of them runs |
+| Importing React or Three.js in the core | Never. Not even types |
+| Reaching for `/advanced` because it was there | The main entry |
+| Saying it works | Showing the output of the test |
+
+## A prompt to start with
+
+```text
+You are writing a point and click adventure with @pointclick-engine/engine-core.
+Read /llms-full.txt first. The game is plain data: no callbacks, no React in the content.
+Positions are pixels of a 1920x1080 background, through sceneAuthoring().
+After each change, run validateContent and the playthrough test, and show me their output.
+Story: <two sentences>. Rooms: <three>. Puzzle: <what opens what>.
+```

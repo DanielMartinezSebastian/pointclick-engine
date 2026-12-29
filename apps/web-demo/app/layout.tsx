@@ -19,8 +19,8 @@ const pixelFont = VT323({
 });
 
 export const metadata: Metadata = {
-  title: "GAME TEST",
-  description: "A 2D game test built with React Three Fiber and TypeScript",
+  title: "Point & Click Engine",
+  description: "An engine for 2D and 2.5D point and click adventures in the browser, with React Three Fiber and TypeScript.",
 };
 
 export default function RootLayout({

@@ -1,0 +1,13 @@
+.live { margin: 28px 0 8px; }
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #142530 url(/assets/docs/office.svg) center / cover; box-shadow: 0 0 0 1px var(--line), 0 18px 50px -20px #000a; }
+.start { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; width: 100%; padding: 16px; border: 0; color: #fff; background: #0b161de0; cursor: pointer; text-align: center; transition: background 0.2s; }
+.start:hover, .start:focus-visible { background: #0b161da0; }
+.start strong { font: 400 clamp(30px, 5.4vw, 54px)/1 var(--font-pixel), monospace; color: #ffd27a; }
+.start span { font-size: 17px; }
+.wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: #0b161de0; color: #fff; }
+.items { position: absolute; left: 10px; bottom: 10px; z-index: 5; display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.items button { width: 60px; height: 60px; padding: 6px; border: 2px solid #ffffff66; border-radius: 6px; background: #0b161dd9; cursor: pointer; }
+.items button[aria-pressed="true"] { border-color: #ffd27a; background: #4a3a1a; }
+.items img { width: 100%; height: 100%; object-fit: contain; }
+.note { margin: 10px 0 0; color: var(--soft); font-size: 15px; }
+.note button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }

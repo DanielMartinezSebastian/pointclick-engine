@@ -1,81 +1,63 @@
-# Point & Click Game Engine
+# Point & Click Engine
 
-Engine for 2D/2.5D point-and-click adventures, with a logic core and a React Three Fiber renderer.
-**Core and renderer 0.7.0 are prepared locally as a release candidate.** Publication and the demo
-have independent validation gates; a manifest version does not confirm an npm publication.
+Adventures for the browser: rooms you walk through, puzzles, long conversations and, if you insist, a rubber duck.
 
-## Project overview
+**[Documentation](https://pointclick-engine-web-demo.vercel.app/docs)** · [Play *Beneath a Steel Sky*](https://pointclick-engine-web-demo.vercel.app/demos/bass) ·
+[Play *Flight of the Amazon Queen*](https://pointclick-engine-web-demo.vercel.app/demos/queen) · [All the demos](https://pointclick-engine-web-demo.vercel.app/docs/demos)
 
-The engine supports connected scenes, walkable geometry and obstacles, inventory puzzles,
-conditional hotspots, branching conversations, companion NPCs, background scripts, save/load,
-localization, audio, animated characters and layered lighting/composition.
+A game is plain TypeScript data. The core runs it without a screen, so a test can play the whole adventure in milliseconds, and the renderer shows it with
+React Three Fiber.
 
-| Area | Implementation and documentation |
-|---|---|
-| Core | [Package](packages/engine-core) · [Capability inventory](docs/capabilities/core.md) |
-| R3F renderer | [Package](packages/engine-renderer-r3f) · [Capability inventory](docs/capabilities/renderer.md) |
-| Demo, editor and BASS | [Application](apps/web-demo) · [Current scope and remaining work](docs/capabilities/demo.md) |
-| Current status | [Implementation overview](docs/capabilities/README.md) |
-| Upcoming library update | [0.7.0 notes, migration and validation](docs/releases/0.7.0.md) |
+```ts
+import { act, cond, otherwise, sceneAuthoring, type GameSceneHotspot } from "@pointclick-engine/engine-core";
 
-## Run locally
+const at = sceneAuthoring(); // positions are pixels of the background
 
-```powershell
-npm.cmd ci
-npm.cmd run dev
-# Debug tools:
-npm.cmd run dev:debug
+const door: GameSceneHotspot = {
+  id: "door", label: "door", ...at.boxOver(1320, 300, 1600, 780, 785),
+  verbs: { use: [{ when: cond.flag("door.open"), do: [act.changeScene("garden")] }, otherwise(act.say("door.locked"))] },
+  withItem: { use: { key: [otherwise(act.removeItem("key"), act.setFlag("door.open"), act.say("door.click"))] } },
+};
 ```
 
-The development server serves the demo at `http://localhost:3000`. `predev` builds both packages.
-After editing a package, run `npm.cmd run build:packages` again: the app consumes compiled `dist`.
-On platforms without PowerShell, use `npm` in place of `npm.cmd`.
+## What is in the box
 
-## Local examples
+- Walking with pathfinding, floors with holes, ramps and bridges, doors, companions and people with a life of their own.
+- Verbs, inventory, branching conversations, cutscenes, voices and music that follows the story.
+- Sprites, pixel art or 3D models, with light, shadows, weather and depth.
+- Mouse, touch, keyboard, gamepad and screen readers.
+- Saves, settings and menus in seven languages, and old screens: a CRT, a television, a video tape, a film projector.
+- A validator that explains what is wrong with your content, and a player for tests.
 
-| Route | Purpose |
+## Packages
+
+| Package | |
 |---|---|
-| `/` | Classic game scene, movement and inventory |
-| `/example-minimal` | Minimal host consuming only the packages |
-| `/example-bridge` | Commands/events between the host and game |
-| `/adventure` | Authored adventure with puzzles, dialogue and lighting |
-| `/editor` | Scene hierarchy, inspector, game/3D views, layout editing and play mode |
-| `/demos` | Observatory, night forest, city cinematic and BASS examples |
-| `/demos/bass` | BASS adaptation being expanded; completion and deployment pending |
+| [`engine-core`](packages/engine-core) | The game: content, state, scripts, saves. No React, no DOM |
+| [`engine-renderer-r3f`](packages/engine-renderer-r3f) | The game on screen, with React Three Fiber |
+| [`engine-ui`](packages/engine-ui) | Menus, save slots, settings and old screens |
+| [`create-pointclick-game`](packages/create-pointclick-game) | A small finished game to start from |
 
-The existing [hosted demo](https://pointclick-engine-web-demo.vercel.app/) may represent an older
-snapshot. The latest local work is not asserted to be deployed. Publishing the expanded demo is
-postponed while development continues.
+> Version 0.9 is getting ready. npm still has old previews of the first two packages: until it is published, use this repository.
 
-## Use the library
+## Run it
 
-The core owns content, state, rules, narrative, commands/events and platform ports. The renderer
-owns the visible scene and input integration. The host supplies assets, UI and concrete web adapters.
-
-Start with the [consumption guide](docs/LIBRARY_CONSUMPTION_GUIDE.md),
-[authoring guide](docs/authoring/README.md) and [API contract](docs/LIBRARY_API_CONTRACT_V1.md).
-Both packages work with bundlers and native Node ESM; the core does not need React. Multiplayer remains planned. `LayeredScene` is experimental.
-
-## Validate changes
-
-```powershell
-npm.cmd run build:packages
-npm.cmd test -w packages/engine-core
-npm.cmd test -w packages/engine-renderer-r3f
-# In a full application checkout:
-npm.cmd test -w apps/web-demo
-npm.cmd run lint
-npm.cmd run build
-# With your own demo server running:
-npm.cmd run smoke
+```bash
+git clone https://github.com/DanielMartinezSebastian/pointclick-engine
+cd pointclick-engine
+npm ci
+npm run dev
 ```
 
-For parallel sessions, use separate worktrees, dependencies and outputs. Do not stop or reuse
-another session's server. See [release workflow](docs/workflow/how-to-release.md).
-The current update's executed checks and outstanding gates are recorded in its release notes.
+`http://localhost:3000/docs` is the documentation, `/demos` the games, `/lab` the experiments and `/editor` the scene editor.
 
-## License
+## Contribute
 
-Engine code: MIT, see [LICENSE](LICENSE). Demo art, music, voice recordings and fonts have their
-own notices. BASS resources are not relicensed under MIT; original local assets ignored by git
-are needed to reproduce that demonstration. See [demo status](docs/capabilities/demo.md).
+[AGENTS.md](AGENTS.md) has the map, the commands and the rules of the house. It is written for language models, but people are welcome too.
+The [roadmap](docs/ROADMAP-1.0.md) says what is missing for 1.0.
+
+## Licence
+
+The engine is [MIT](LICENSE). Demo art, music, voices and fonts have their own notices. *Beneath a Steel Sky* (© Revolution Software) and *Flight of the
+Amazon Queen* (© John Passfield and Steven Stamatiadis) are freeware: what is here are modified versions, not official products, and their resources are not
+under MIT.
