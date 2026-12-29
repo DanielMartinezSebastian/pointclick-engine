@@ -1,11 +1,18 @@
 # Laboratorios
 
-El índice `/lab` reúne las quince rutas existentes, incluida `/lab/foreground/masks`.
+El índice `/lab` reúne las diecisiete rutas existentes, incluida `/lab/foreground/masks`.
 `catalog.ts` mantiene título, tema, descripción y ruta; las miniaturas son capturas
 reales en `public/assets/lab/index`, sin ejecutar escenas WebGL en el índice.
 `thumbnails.ts` importa las imágenes estáticamente: Next genera URLs con huella de
 contenido para invalidar la caché cuando cambian. `e2e/smoke-lab-index.mjs` compara el catálogo con
 las páginas existentes y comprueba recursos, filtros y scroll móvil.
+
+## De 3D a píxeles
+
+`/lab/pixel-character` compara un personaje 3D con su sprite a resolución nativa.
+Abre GLB, FBX, OBJ y otros siete formatos, dibuja con diez estilos y guarda un kit con hojas,
+normales, fotogramas y código para el motor. Trae doce modelos libres.
+Véase [su guía](./pixel-character/README.md). Prueba: `npm run smoke:pixel-character`.
 
 ## Escena con volumen
 

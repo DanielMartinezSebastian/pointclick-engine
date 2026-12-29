@@ -1,0 +1,160 @@
+// The 3D side of the lab: a model, its pose, its light, and a picture of each layer.
+import * as THREE from "three";
+import { loadModel, onTheSpot, type LoadedModel } from "./loadModel";
+import { Materials } from "./materials";
+import { finish, type Frame, type Passes } from "./pixels";
+import type { Layer, Settings } from "./settings";
+
+const TALL = 2.6, ALL = ["final", "albedo", "normal", "emissive", "depth", "material", "id"] as const;
+
+function disposeObject(object: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
+  object.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    geometries.add(node.geometry);
+    for (const material of Array.isArray(node.material) ? node.material : [node.material]) { materials.add(material); for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value); }
+  });
+  geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); textures.forEach((t) => t.dispose());
+}
+
+/** The figure of the lab, made of boxes, so that there is something to try without opening anything. */
+function makeExplorer() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const material = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  const coat = material("#598c8a"), skin = material("#edbb8d"), dark = material("#263b50"), leather = material("#89583f"), red = material("#c86950"), cream = material("#ebdfba");
+  const box = (parent: THREE.Object3D, size: [number, number, number], position: [number, number, number], mat: THREE.Material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat); mesh.position.set(...position); parent.add(mesh); };
+  box(body, [.68, .78, .38], [0, 1.53, 0], coat); box(body, [.72, .12, .42], [0, 1.18, 0], leather); box(body, [.12, .14, .04], [0, 1.18, .24], cream); box(body, [.51, .53, .47], [0, 2.19, .02], skin);
+  box(body, [.57, .17, .51], [0, 2.49, .01], leather); box(body, [.77, .07, .65], [0, 2.4, .08], leather); box(body, [.55, .16, .45], [0, 1.93, .02], red); box(body, [.16, .4, .08], [.17, 1.72, .25], red);
+  for (const x of [-.14, .14]) box(body, [.075, .085, .035], [x, 2.23, .27], dark);
+  box(body, [.13, .12, .11], [0, 2.12, .28], skin); box(body, [.46, .55, .22], [0, 1.56, -.3], leather); box(body, [.13, .7, .04], [-.22, 1.55, .22], leather);
+  const arms: THREE.Group[] = [], legs: THREE.Group[] = [];
+  for (const sign of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(sign * .46, 1.84, 0); body.add(arm); arms.push(arm); box(arm, [.23, .6, .28], [0, -.26, 0], coat); box(arm, [.2, .22, .24], [0, -.64, 0], skin);
+    const leg = new THREE.Group(); leg.position.set(sign * .19, 1.14, 0); root.add(leg); legs.push(leg); box(leg, [.27, .85, .3], [0, -.42, 0], dark); box(leg, [.3, .24, .48], [0, -.96, .08], leather);
+  }
+  return { root, pose(time: number, clip: string) {
+    const phase = time * Math.PI * 2, walking = clip === "walk";
+    body.position.y = walking ? Math.abs(Math.sin(phase)) * .055 : Math.sin(phase) * .014;
+    legs.forEach((leg, i) => { leg.rotation.x = walking ? Math.sin(phase + i * Math.PI) * .58 : 0; });
+    arms.forEach((arm, i) => { arm.rotation.x = walking ? -Math.sin(phase + i * Math.PI) * .48 : 0; arm.rotation.z = clip === "wave" && i === 1 ? -2.35 + Math.sin(phase * 2) * .25 : i ? -.06 : .06; });
+  } };
+}
+
+export const EXPLORER_CLIPS = ["idle", "walk", "wave"];
+
+export class PixelStudio {
+  readonly renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 14, 26);
+  private pivot = new THREE.Group();
+  private demo = makeExplorer();
+  private model: THREE.Object3D = this.demo.root;
+  private loaded: LoadedModel | null = null;
+  private mixer?: THREE.AnimationMixer;
+  private clips = new Map<string, THREE.AnimationClip>();
+  private active = "";
+  private materials = new Materials();
+  private key = new THREE.DirectionalLight();
+  private fill = new THREE.HemisphereLight();
+  private tall = TALL;
+  private dead = false;
+  private turn = 0;
+
+  constructor() {
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+    this.renderer.setPixelRatio(1); this.renderer.setClearColor(0, 0); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -.002; this.key.shadow.normalBias = .03;
+    Object.assign(this.key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: .5, far: 20 });
+    this.key.target.position.set(0, TALL / 2, 0); this.scene.add(this.fill, this.key, this.key.target, this.pivot); this.pivot.add(this.model); this.materials.adopt(this.model);
+  }
+
+  private clearModel() {
+    if (this.mixer) { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.mixer.getRoot()); }
+    this.materials.disown(); this.pivot.remove(this.model); disposeObject(this.model); this.mixer = undefined; this.clips.clear(); this.active = "";
+  }
+
+  reset() { this.turn++; this.clearModel(); this.demo = makeExplorer(); this.model = this.demo.root; this.loaded = null; this.tall = TALL; this.pivot.add(this.model); this.materials.adopt(this.model); }
+
+  /** Opens a model and returns the names of its movements, or `null` if another one was opened meanwhile. */
+  async load(files: readonly File[]): Promise<{ clips: string[]; name: string; credit?: string; triangles: number } | null> {
+    const turn = ++this.turn, loaded = await loadModel(files, this.renderer);
+    if (this.dead || turn !== this.turn) { disposeObject(loaded.scene); return null; }
+    loaded.scene.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(loaded.scene, true), size = bounds.getSize(new THREE.Vector3()), centre = bounds.getCenter(new THREE.Vector3());
+    if (![size.x, size.y, size.z].every(Number.isFinite) || Math.max(size.x, size.y, size.z) <= 0) { disposeObject(loaded.scene); throw new Error("El modelo está vacío o sus medidas no son válidas."); }
+    // A tall character and a wide street both end up filling the view.
+    const scale = TALL / Math.max(size.y, Math.hypot(size.x, size.z) * .85), wrapper = new THREE.Group(); wrapper.add(loaded.scene); wrapper.scale.setScalar(scale); wrapper.position.set(-centre.x * scale, -bounds.min.y * scale, -centre.z * scale);
+    this.clearModel(); this.model = wrapper; this.loaded = loaded; this.tall = Math.max(.2, size.y * scale); this.pivot.add(wrapper); wrapper.updateMatrixWorld(true);
+    loaded.clips.forEach((clip, i) => this.clips.set(`${i}:${clip.name || `Animación ${i + 1}`}`, clip));
+    this.mixer = new THREE.AnimationMixer(loaded.scene); this.materials.adopt(wrapper);
+    let triangles = 0; wrapper.traverse((n) => { if (n instanceof THREE.Mesh) triangles += (n.geometry.index?.count ?? n.geometry.getAttribute("position").count) / 3; });
+    return { clips: [...this.clips.keys()], name: loaded.name, credit: loaded.credit, triangles: Math.round(triangles) };
+  }
+
+  get source() { return this.loaded ? { name: this.loaded.name, credit: this.loaded.credit } : { name: "explorer", credit: undefined }; }
+
+  private pose(index: number, settings: Settings, angle: number) {
+    const time = index / settings.frames, phase = time * Math.PI * 2, amount = settings.motionAmount / 100, { motion } = settings;
+    if (this.mixer) {
+      const clip = this.clips.get(settings.clip), key = `${settings.clip}|${settings.inPlace}`;
+      if (key !== this.active) { this.mixer.stopAllAction(); if (this.active) this.mixer.uncacheRoot(this.mixer.getRoot()); if (clip) this.mixer.clipAction(settings.inPlace ? onTheSpot(clip, this.model) : clip).play(); this.active = key; }
+      this.mixer.setTime(time * (clip?.duration ?? 1));
+    } else this.demo.pose(time, settings.clip);
+    const lift = motion === "bounce" ? Math.abs(Math.sin(phase / 2 * 2)) * amount * .7 : motion === "float" ? (Math.sin(phase) + 1) * amount * .16 : 0;
+    const squash = motion === "bounce" ? 1 - (1 - Math.min(1, Math.abs(Math.sin(phase)) * 3)) * amount * .28 : 1, sway = motion === "sway" ? Math.sin(phase) * amount * .7 : 0;
+    this.pivot.position.set(motion === "shake" ? (index % 2 ? 1 : -1) * amount * .06 : 0, lift, 0);
+    // The model turns and the light stays: what a game sees when a character walks another way.
+    this.pivot.rotation.y = -THREE.MathUtils.degToRad(angle) + (motion === "spin" ? phase : 0); this.pivot.updateMatrixWorld(true);
+    this.materials.setShape(settings.grid ? this.tall / (settings.grid * 2) : 0, THREE.MathUtils.degToRad(settings.twist), sway, settings.stretch / 100 * squash, this.tall);
+    const tilt = THREE.MathUtils.degToRad(settings.elevation), half = settings.span / 2;
+    Object.assign(this.camera, { left: -half, right: half, top: half, bottom: -half });
+    this.camera.position.set(0, settings.targetY + Math.sin(tilt) * 20, Math.cos(tilt) * 20); this.camera.lookAt(0, settings.targetY, 0); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
+    const side = THREE.MathUtils.degToRad(settings.light), up = THREE.MathUtils.degToRad(settings.lightHeight);
+    this.key.position.set(Math.sin(side) * Math.cos(up) * 8, TALL / 2 + Math.sin(up) * 8, Math.cos(side) * Math.cos(up) * 8);
+    this.key.color.set(settings.keyColor); this.key.intensity = settings.keyLight / 100 * 3; this.key.castShadow = settings.castShadows;
+    this.fill.color.set(settings.fillColor); this.fill.groundColor.set(settings.fillColor).multiplyScalar(.45); this.fill.intensity = settings.fillLight / 100 * 3;
+    this.materials.setLight(settings, this.key);
+  }
+
+  private shoot(layer: Layer | "id", settings: Settings, side: number): Uint8ClampedArray {
+    this.materials.use(layer, settings); this.renderer.render(this.scene, this.camera);
+    const gl = this.renderer.getContext(), raw = new Uint8ClampedArray(side * side * 4), out = new Uint8ClampedArray(raw.length), row = side * 4;
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(raw.buffer));
+    for (let y = 0; y < side; y++) out.set(raw.subarray(y * row, y * row + row), (side - 1 - y) * row);
+    return out;
+  }
+
+  /** Every layer of a frame, `samples` times larger than it will be. */
+  private passes(index: number, settings: Settings, angle: number): Passes {
+    const side = settings.size * settings.samples; this.pose(index, settings, angle); this.renderer.setSize(side, side, false);
+    return { width: side, height: side, ...Object.fromEntries(ALL.map((layer) => [layer, this.shoot(layer, settings, side)])) } as Passes;
+  }
+
+  frame(index: number, settings: Settings, angle = settings.angle, previous?: Frame): Frame { return finish(this.passes(index, settings, angle), settings, previous); }
+
+  /** The model as it is, smooth and large, to compare. */
+  preview(canvas: HTMLCanvasElement, index: number, settings: Settings) {
+    const side = 480; this.pose(index, settings, settings.angle); this.renderer.setSize(side, side, false); this.materials.use("final", { ...settings, shading: "pbr", facets: settings.facets });
+    this.renderer.render(this.scene, this.camera); canvas.width = canvas.height = side; canvas.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
+  }
+
+  /** The tightest view in which nothing is cut, in any of these directions, at any moment. */
+  fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetY"> {
+    const side = 160, wide: Settings = { ...settings, size: side, samples: 1, span: 12, targetY: this.tall / 2 }, steps = Math.min(settings.frames, 12); let left = side, right = 0, top = side, bottom = 0;
+    this.renderer.setSize(side, side, false);
+    for (const angle of angles) for (let i = 0; i < steps; i++) {
+      this.pose(Math.floor(i * settings.frames / steps), wide, angle); const data = this.shoot("albedo", wide, side);
+      for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (data[(y * side + x) * 4 + 3]) { if (x < left) left = x; if (x + 1 > right) right = x + 1; if (y < top) top = y; if (y + 1 > bottom) bottom = y + 1; }
+    }
+    if (right <= left) return { span: settings.span, targetY: settings.targetY };
+    const unit = wide.span / side, reach = Math.max(side / 2 - left, right - side / 2) * 2, need = Math.max(reach, bottom - top) + 2, middle = side / 2 - (top + bottom) / 2;
+    // Room for the outline and a spare pixel on each side.
+    return { span: Math.round(Math.min(12, need * unit * settings.size / (settings.size - 6)) * 100) / 100, targetY: Math.round((wide.targetY + middle * unit / Math.max(.2, Math.cos(THREE.MathUtils.degToRad(settings.elevation)))) * 100) / 100 };
+  }
+
+  /** Where the point between the feet falls in a frame, in pixels. */
+  foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size) }; }
+  private pivotPoint(settings: Settings) { this.pose(0, { ...settings, motion: "none" }, settings.angle); return new THREE.Vector3(0, 0, 0).project(this.camera); }
+
+  dispose() { this.dead = true; this.turn++; this.clearModel(); this.materials.dispose(); this.key.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+}

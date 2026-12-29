@@ -1,0 +1,294 @@
+"use client";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { PixelStudio } from "./studio";
+import type { EngineFrames } from "./EngineLight";
+import type { Frame } from "./pixels";
+import { ACCEPT, FORMATS } from "./loadModel";
+import { DIRECTIONS, buildKit, describe, png, slug, toCanvas, type Job } from "./kit";
+import { extractPalette } from "./pixels";
+import { SAMPLES, type Sample } from "./samples";
+import { DEFAULTS, LAYERS, MOTIONS, PALETTE_NAMES, PATTERNS, STYLES, paletteColors, parsePalette, withStyle, type Layer, type Settings } from "./settings";
+import { TRIMS, audit, encodeGif, enlarge, layOut, paintCell, paintSheet, type Audit, type Shot, type Trim } from "./sheet";
+import OrbitViewer from "./OrbitViewer";
+import { VIEW_FIELDS, VIEW_LIMITS, wrapAngle, type ChangeView } from "./view";
+import styles from "./studio.module.css";
+
+const EngineLight = dynamic(() => import("./EngineLight"), { ssr: false });
+const EXPLORER = ["idle", "walk", "wave"], EXPLORER_NAMES: Record<string, string> = { idle: "En reposo", walk: "Caminar", wave: "Saludar", static: "Pose estática" };
+const clipName = (clip: string) => EXPLORER_NAMES[clip] ?? clip.slice(clip.indexOf(":") + 1);
+/** The first name that fits, trying the best word first. */
+const named = (names: readonly string[], ...words: RegExp[]) => words.map((w) => names.find((n) => w.test(clipName(n)))).find(Boolean);
+const RESTING = [/idle|repos/i, /^stand|rest|breath|survey/i], WALKING = [/^walk(ing)?$|andar|camin/i, /walk/i, /run|corr/i];
+
+function save(data: Blob | Uint8Array, name: string, type = "application/octet-stream") {
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart], { type })), anchor = document.createElement("a");
+  anchor.href = url; anchor.download = name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 20000);
+}
+
+type NumberKey = { [K in keyof Settings]: Settings[K] extends number ? K : never }[keyof Settings];
+type FlagKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
+
+export default function PixelCharacterLab() {
+  const [settings, setSettings] = useState<Settings>(DEFAULTS), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [busy, setBusy] = useState(false);
+  const [frame, setFrame] = useState(0), [revision, setRevision] = useState(0), [clips, setClips] = useState<string[]>(EXPLORER), [source, setSource] = useState<{ name: string; credit?: string; note?: string }>({ name: "Explorador", note: "modelo de prueba" });
+  const [status, setStatus] = useState("Preparando el taller…"), [paletteDraft, setPaletteDraft] = useState(DEFAULTS.customPalette.join(" ")), [paletteError, setPaletteError] = useState("");
+  const [layer, setLayer] = useState<Layer>("final"), [beside, setBeside] = useState<"model" | "engine">("model"), [engine, setEngine] = useState<EngineFrames | null>(null), [measure, setMeasure] = useState<Audit | null>(null), [cycleReady, setCycleReady] = useState(0);
+  const [directions, setDirections] = useState<1 | 4 | 8>(1), [chosen, setChosen] = useState<string[]>([]), [trim, setTrim] = useState<Trim>("set"), [scale, setScale] = useState(1);
+  const [layers, setLayers] = useState<Layer[]>(["final", "albedo", "normal", "emissive", "depth", "material"]), [roles, setRoles] = useState({ rest: "idle", walk: "walk" }), [kind, setKind] = useState<"object" | "character">("object"), [lit, setLit] = useState(false), [dropping, setDropping] = useState(false);
+  const studio = useRef<PixelStudio | null>(null), cycle = useRef<Frame[]>([]), current = useRef(0), mounted = useRef(false);
+  const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
+
+  const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => ({ ...s, [key]: value }));
+  const changeView: ChangeView = useCallback((update) => setSettings((s) => ({ ...s, ...update(s) })), []);
+  const colours = paletteColors(settings);
+
+  useEffect(() => {
+    let active = true; mounted.current = true;
+    import("./studio").then(({ PixelStudio: Studio }) => {
+      if (!active) return;
+      studio.current = new Studio(); const fitted = studio.current.fit(DEFAULTS, [0]); setSettings((s) => ({ ...s, ...fitted })); setReady(true); setStatus("Listo. Abre un modelo, arrástralo aquí o prueba uno de los incluidos.");
+      setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }).catch(() => { if (active) setStatus("No se pudo iniciar WebGL. Activa la aceleración gráfica y recarga la página."); });
+    return () => { active = false; mounted.current = false; studio.current?.dispose(); studio.current = null; };
+  }, []);
+
+  /** Shows a frame with whole screen pixels for each of its own, also on screens of high density. */
+  const show = useCallback((f: Frame, which: Layer) => {
+    const canvas = pixel.current; if (!canvas) return;
+    const ratio = window.devicePixelRatio || 1, room = Math.min(560, (stage.current?.clientWidth ?? 420) - 32) * ratio, zoom = Math.max(1, Math.floor(room / f.width));
+    canvas.width = f.width; canvas.height = f.height; canvas.style.width = `${f.width * zoom / ratio}px`; canvas.style.height = `${f.height * zoom / ratio}px`; canvas.dataset.zoom = String(zoom);
+    canvas.getContext("2d")!.putImageData(new ImageData(f[which].slice() as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0);
+  }, []);
+
+  const draw = useCallback((index: number) => {
+    if (!studio.current) return;
+    if (model.current) studio.current.preview(model.current, index, settings);
+    show(cycle.current[index] ?? studio.current.frame(index, settings), layer);
+  }, [settings, layer, show]);
+
+  // The frame in sight, at once; the whole cycle, a little at a time once the hand rests. What is played is what is saved.
+  useEffect(() => {
+    if (!ready || busy) return;
+    cycle.current = []; draw(current.current % settings.frames); let cancelled = false; const done: Frame[] = [];
+    const next = () => {
+      if (cancelled || !studio.current) return;
+      const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(studio.current.frame(done.length, settings, settings.angle, done.at(-1)));
+      if (done.length < settings.frames) { timer = window.setTimeout(next); return; }
+      cycle.current = done; const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
+      if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
+      setMeasure(audit(sheet, trim, scale));
+      if (beside === "engine") { const cells = layOut(shots, "pivot", studio.current.foot(settings)).cells; setEngine({ width: cells[0]!.cut.width, height: cells[0]!.cut.height, fps: settings.fps, frames: cells.map((c) => toCanvas(paintCell(c, "albedo")).toDataURL()), normals: cells.map((c) => toCanvas(paintCell(c, "normal")).toDataURL()) }); }
+      setCycleReady((n) => n + 1);
+    };
+    let timer = window.setTimeout(next, 180); return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [ready, busy, settings, revision, draw, layer, trim, scale, beside]);
+
+  useEffect(() => {
+    if (!ready || !playing || busy) return;
+    let request = 0, last = 0;
+    const tick = (now: number) => {
+      if (!document.hidden && now - last >= 1000 / settings.fps - 2) { last = now; current.current = (current.current + 1) % settings.frames; draw(current.current); setFrame(current.current); }
+      request = requestAnimationFrame(tick);
+    };
+    request = requestAnimationFrame(tick); return () => cancelAnimationFrame(request);
+  }, [ready, playing, busy, settings.fps, settings.frames, draw]);
+
+  const seek = (index: number) => { const next = ((index % settings.frames) + settings.frames) % settings.frames; setPlaying(false); current.current = next; setFrame(next); draw(next); };
+
+  /** Frames the model without cutting it in any direction that is going to be saved. */
+  const fit = (base = settings, count = directions) => { if (studio.current) { const s = studio.current; setSettings((now) => ({ ...now, ...s.fit(base, DIRECTIONS[count].map((d) => base.angle + d.angle)) })); } };
+
+  async function load(files: readonly File[], sample?: Sample) {
+    if (!files.length || !studio.current) return;
+    setBusy(true); setPlaying(false); setStatus(`Abriendo ${files[0]!.name}…`); await new Promise((r) => setTimeout(r, 30));
+    try {
+      const opened = await studio.current.load(files); if (!mounted.current || !opened) return;
+      const names = opened.clips.length ? opened.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = opened.clips.length > 0;
+      const base: Settings = { ...settings, elevation: sample ? DEFAULTS.elevation : settings.elevation, angle: 0, motion: "none", clip: first, frames: animated ? 12 : 1, ...sample?.settings }; if (base.motion !== "none" && base.frames === 1) base.frames = 12;
+      const next = { ...base, ...studio.current.fit(base, DIRECTIONS[animated ? directions : 1].map((d) => base.angle + d.angle)) };
+      // Its own colours to begin with, unless a palette has been chosen on purpose.
+      if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next); }
+      setClips(names); setChosen([]); setRoles({ rest: named(names, ...RESTING) ?? first, walk: named(names, ...WALKING) ?? first }); setKind(animated && directions >= 4 ? "character" : "object");
+      setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setStatus(animated ? `${opened.clips.length} ${opened.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
+    } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo abrir el modelo."); }
+    finally { if (mounted.current) setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
+  }
+
+  async function openSample(sample: Sample) {
+    setStatus(`Abriendo ${sample.name}…`);
+    try { const response = await fetch(sample.file); if (!response.ok) throw new Error(); await load([new File([await response.blob()], sample.file.split("/").pop()!)], sample); } catch { if (mounted.current) setStatus("No se pudo descargar el modelo de prueba. Recarga la página y vuelve a intentarlo."); }
+  }
+
+  function resetModel() {
+    if (!studio.current) return; studio.current.reset(); const base: Settings = { ...settings, clip: "walk", frames: 12, motion: "none", angle: 0 };
+    setClips(EXPLORER); setChosen([]); setRoles({ rest: "idle", walk: "walk" }); setSource({ name: "Explorador", note: "modelo de prueba" }); setSettings({ ...base, ...studio.current.fit(base, DIRECTIONS[directions].map((d) => d.angle)) });
+    current.current = 0; setFrame(0); setRevision((n) => n + 1); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
+  }
+
+  function applyPalette() {
+    try { const list = parsePalette(paletteDraft); setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); setPaletteDraft(list.join(" ")); setPaletteError(""); } catch (error) { setPaletteError(error instanceof Error ? error.message : "Revisa los colores HEX."); }
+  }
+  const editPalette = () => { const list = [...colours]; setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); setPaletteDraft(list.join(" ")); setPaletteError(""); };
+
+  /** The colours that best tell this model, looked for in several moments and from every side. */
+  function ownPalette(size: number, base = settings) {
+    if (!studio.current) return base.customPalette;
+    const free: Settings = { ...base, palette: "render", outline: "none", innerLines: 0, dither: false, orphans: false }, pictures: Uint8ClampedArray[] = [];
+    for (const { angle } of DIRECTIONS[4]) for (const i of [0, Math.floor(base.frames / 3), Math.floor(base.frames * 2 / 3)]) pictures.push(studio.current.frame(i, free, base.angle + angle).final.slice());
+    const list = extractPalette(pictures, size); setPaletteDraft(list.join(" ")); setPaletteError(""); return list;
+  }
+
+  const chooseStyle = (id: string) => {
+    const style = STYLES.find((s) => s.id === id)!, next = withStyle(settings, style.settings);
+    if (style.own) { next.palette = "custom"; next.customPalette = ownPalette(style.own, next); }
+    setSettings(next); setStatus(`${style.name}: ${style.hint.toLowerCase()}.`);
+  };
+
+  const exported = useMemo(() => kind === "character" ? [...new Set([roles.rest, roles.walk, ...chosen])] : chosen.length ? chosen : [settings.clip], [kind, roles, chosen, settings.clip]);
+  const total = exported.length * directions * settings.frames;
+
+  async function exportAs(what: "frame" | "sheet" | "json" | "gif" | "kit") {
+    const tool = studio.current; if (!tool) return;
+    setBusy(true); setPlaying(false); setStatus("Dibujando los fotogramas…"); await new Promise((r) => setTimeout(r, 40));
+    try {
+      const id = slug(source.name), list = DIRECTIONS[directions];
+      if (what === "frame") { const index = current.current % settings.frames, one = cycle.current[index] ?? tool.frame(index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
+      else {
+        const shots: Shot[] = [];
+        for (const clip of what === "gif" ? [settings.clip] : exported) for (const direction of what === "gif" ? [list[0]!] : list) {
+          let previous: Frame | undefined;
+          for (let index = 0; index < settings.frames; index++) { previous = tool.frame(index, { ...settings, clip }, settings.angle + direction.angle, previous); shots.push({ frame: previous, clip, direction: direction.id, index }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
+        }
+        const cut: Trim = what === "gif" ? "set" : kind === "character" && what === "kit" ? "pivot" : trim, sheet = layOut(shots, cut, tool.foot(settings)), job: Job = { sheet, settings, trim: cut, scale, name: source.name, credit: source.credit, directions: list.map((d) => ({ id: d.id, angle: (settings.angle + d.angle) % 360 })) };
+        if (sheet.width * scale > 16384 || sheet.height * scale > 16384) throw new Error("La hoja pasaría de 16.384 píxeles de lado. Baja el aumento, los fotogramas o los movimientos.");
+        setMeasure(audit(sheet, cut, scale));
+        if (what === "sheet") save(await png(enlarge(paintSheet(sheet, layer), scale)), `${id}${layer === "final" ? "" : `-${layer}`}.png`, "image/png");
+        else if (what === "json") save(new Blob([JSON.stringify(describe(job, { final: `${id}.png` }), null, 2)], { type: "application/json" }), `${id}.json`);
+        else if (what === "gif") { const gif = encodeGif(sheet.cells.map((c) => enlarge(paintCell(c, "final"), Math.max(scale, Math.floor(320 / c.cut.height) || 1))), settings.fps); if (!gif) throw new Error("Un GIF admite 255 colores: elige una paleta."); save(gif, `${id}.gif`, "image/gif"); }
+        else save(await buildKit(job, { layers, frames: true, lit, roles: kind === "character" ? roles : null }, (done, all) => { if (done % 8 === 0) setStatus(`Guardando ${done} de ${all}…`); }), `${id}.zip`, "application/zip");
+      }
+      if (mounted.current) setStatus(what === "kit" ? "Kit guardado: hojas, normales, fotogramas sueltos, JSON y el código para el motor." : what === "gif" ? "GIF guardado con los colores exactos." : "Guardado. Cada píxel es exacto y no sobra ni una fila.");
+    } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo exportar."); }
+    finally { if (mounted.current) { setBusy(false); setRevision((n) => n + 1); } }
+  }
+
+  // ── Controls ──
+  const range = (key: NumberKey, label: string, min: number, max: number, step = 1, unit = "") => <label key={key}>{label} <output aria-live="off">{settings[key]}{unit}</output><input type="range" aria-label={label} min={min} max={max} step={step} value={settings[key]} onChange={(e) => patch(key, Number(e.target.value))} /></label>;
+  const check = (key: FlagKey, label: string) => <label className={styles.check}><input type="checkbox" checked={settings[key]} onChange={(e) => patch(key, e.target.checked)} /> {label}</label>;
+  const select = <K extends keyof Settings>(key: K, label: string, options: Record<string, string>, disabled = false) => <label>{label}<select aria-label={label} disabled={disabled} value={String(settings[key])} onChange={(e) => patch(key, (typeof settings[key] === "number" ? Number(e.target.value) : e.target.value) as Settings[K])}>{Object.entries(options).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>;
+  const colour = (key: "keyColor" | "fillColor" | "rimColor" | "outlineHex", label: string) => <label className={styles.colour}>{label}<input type="color" aria-label={label} value={settings[key]} onChange={(e) => patch(key, e.target.value)} /></label>;
+  const section = (title: string, open: boolean, children: ReactNode) => <details className={styles.section} open={open}><summary>{title}</summary><fieldset disabled={!ready || busy}>{children}</fieldset></details>;
+  const sizes = (list: number[], unit: string) => Object.fromEntries(list.map((n) => [n, `${n}${unit}`]));
+  const visible = frame % settings.frames, ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
+
+  return <main className={styles.page} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
+    <div className={styles.shell}>
+      <header className={styles.header}><Link href="/lab">← Laboratorios</Link><span>POINT & CLICK / TALLER DE SPRITES</span><span className={styles.tag}>3D → PNG</span></header>
+      <section className={styles.intro}><h1>De 3D a píxeles<span>.</span></h1><p>Un personaje, un mueble o una calle entera, dibujados píxel a píxel y con todo lo que el motor necesita para iluminarlos.</p></section>
+
+      <div className={styles.workspace}>
+        <section className={styles.workbench} aria-label="Mesa de trabajo">
+          <div className={styles.presets} role="group" aria-label="Estilos">{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
+          <div className={styles.comparison}>
+            <figure className={styles.preview}>
+              <figcaption><span role="group" aria-label="Qué se compara" className={styles.tabs}><button aria-pressed={beside === "model"} onClick={() => setBeside("model")}>Modelo</button><button aria-pressed={beside === "engine"} onClick={() => setBeside("engine")}>En el motor</button></span><small>{beside === "engine" ? "mueve la luz con el puntero" : "sin tocar"}</small></figcaption>
+              {beside === "model" ? <OrbitViewer className={styles.stage} view={settings} onChange={changeView} disabled={!ready || busy} label="Rotar modelo original"><canvas ref={model} width={480} height={480} aria-label="Modelo 3D con sus materiales" /></OrbitViewer> : <EngineLight sprite={engine} />}
+            </figure>
+            <figure className={styles.preview}>
+              <figcaption><span>SPRITE</span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
+              <div ref={stage}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} disabled={!ready || busy} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
+            </figure>
+          </div>
+          {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>
+            {ok(measure.square, scale === 1 ? "Píxeles exactos" : `Píxeles exactos de ${scale} × ${scale}`)}{ok(measure.binary, "Bordes limpios, sin medias tintas")}{ok(!colours.length || measure.colours <= colours.length + 1, measure.colours === 1 ? "1 color" : `${measure.colours} colores`)}{ok(measure.tight, trim === "none" ? "Sin recortar" : `Recorte justo: ${measure.largest.width} × ${measure.largest.height} px`)}
+          </ul>}
+          <div className={styles.transport}>
+            <button disabled={!ready || busy || settings.frames < 2} aria-label={playing ? "Pausar animación" : "Reproducir animación"} onClick={() => setPlaying((p) => !p)}>{playing ? "Ⅱ Pausar" : "▶ Reproducir"}</button>
+            <button disabled={!ready || busy} aria-label="Fotograma anterior" onClick={() => seek(current.current - 1)}>←</button><button disabled={!ready || busy} aria-label="Fotograma siguiente" onClick={() => seek(current.current + 1)}>→</button>
+            <input aria-label="Fotograma" type="range" min={0} max={settings.frames - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {settings.frames}</output>
+          </div>
+          <div className={styles.filmScroll} aria-label="Todos los fotogramas, como se guardan"><canvas ref={strip} aria-label="Tira de fotogramas" /></div>
+          <p role="status" aria-label="Estado del laboratorio" className={styles.status}>{status}</p>
+        </section>
+
+        <aside className={styles.controls} aria-label="Opciones del laboratorio">
+          {section("Modelo", true, <>
+            <p className={styles.source}><strong>{source.name}</strong> {source.note}</p>{source.credit && <p className={styles.hint}>{source.credit}</p>}
+            <div className={styles.actions}><button className={styles.main} onClick={() => fileInput.current?.click()}>Abrir modelo…</button><button onClick={resetModel}>Explorador</button></div>
+            <input ref={fileInput} className={styles.file} type="file" multiple accept={ACCEPT} aria-label="Archivos del modelo" onChange={(e) => void load([...e.target.files ?? []])} />
+            <p className={styles.hint}>{FORMATS.slice(0, -1).map((f) => f.toUpperCase()).join(", ")} o {FORMATS.at(-1)!.toUpperCase()}, sueltos, con sus texturas al lado o en un ZIP. También se pueden arrastrar aquí. No salen de tu ordenador.</p>
+            <label>Modelos de prueba<select aria-label="Modelos de prueba" value="" onChange={(e) => { const s = SAMPLES.find((x) => x.id === e.target.value); if (s) void openSample(s); }}><option value="">Elige uno…</option>{SAMPLES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          </>)}
+          {section("Movimiento", true, <>
+            <label>Animación<select aria-label="Animación" value={settings.clip} onChange={(e) => { patch("clip", e.target.value); current.current = 0; setFrame(0); }}>{clips.map((c) => <option value={c} key={c}>{clipName(c)}</option>)}</select></label>
+            <label>Movimiento añadido<select aria-label="Movimiento añadido" value={settings.motion} onChange={(e) => setSettings((s) => ({ ...s, motion: e.target.value as Settings["motion"], frames: e.target.value !== "none" && s.frames < 6 ? 12 : s.frames }))}>{Object.entries(MOTIONS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+            {!["none", "spin"].includes(settings.motion) && range("motionAmount", "Cantidad", 5, 100, 5, " %")}
+            <div className={styles.pair}>{select("frames", "Fotogramas", sizes([1, 2, 4, 6, 8, 10, 12, 16, 24, 32], ""))}{select("fps", "Por segundo", sizes([4, 6, 8, 10, 12, 15, 24], ""))}</div>
+            {check("inPlace", "Quitar el avance: anda en el sitio")}
+          </>)}
+          {section("Cuadrícula", true, <>
+            <div className={styles.pair}>{select("size", "Lienzo", sizes([16, 24, 32, 48, 64, 96, 128, 160, 192, 256], " px"))}{select("samples", "Muestras", { 1: "1 · tosco", 2: "4 por píxel", 4: "16 por píxel", 6: "36 por píxel" })}</div>
+            {select("reduce", "Color de cada píxel", { sample: "El más representativo · nítido", average: "La media · suave" })}
+            {range("coverage", "Lo que hay que cubrir para pintar", .1, .9, .05)}
+            {range("islands", "Borrar motas de menos de", 0, 16, 1, " px")}{check("orphans", "Quitar píxeles sueltos de otro color")}{range("stability", "Estabilidad entre fotogramas", 0, 100, 5, " %")}
+          </>)}
+          {section("Vista", false, <>
+            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetY", "Altura del centro", -1, 4, .02)}
+            <div className={styles.actions}><button onClick={() => fit()}>Encuadrar</button><button aria-label="Girar 45 grados a la izquierda" onClick={() => patch("angle", wrapAngle(settings.angle - 45))}>↶ 45°</button><button aria-label="Girar 45 grados a la derecha" onClick={() => patch("angle", wrapAngle(settings.angle + 45))}>45° ↷</button></div>
+            <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; la rueda acerca. Con el visor enfocado, flechas y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
+          </>)}
+          {section("Luz", false, <>
+            {select("shading", "Sombreado", { toon: "Por bandas", pbr: "El del modelo", clay: "Arcilla", flat: "Sin luz" })}{settings.shading === "toon" && range("shadeBands", "Bandas", 2, 8)}
+            {range("light", "De dónde viene", -180, 180, 5, "°")}{range("lightHeight", "A qué altura", 0, 85, 5, "°")}{range("keyLight", "Luz principal", 0, 200, 5, " %")}{range("fillLight", "Relleno", 0, 150, 5, " %")}{range("rimLight", "Contraluz en el borde", 0, 100, 5, " %")}
+            <div className={styles.colours}>{colour("keyColor", "Principal")}{colour("fillColor", "Relleno")}{colour("rimColor", "Contraluz")}</div>{check("castShadows", "Se hace sombra a sí mismo")}
+          </>)}
+          {section("Forma", false, <>{check("facets", "Caras planas, como tallado")}{range("grid", "Encajar en bloques", 0, 32)}{range("stretch", "Alto y delgado, o bajo y ancho", 50, 150, 5, " %")}{range("twist", "Retorcer", -180, 180, 5, "°")}</>)}
+          {section("Paleta y color", true, <>
+            {select("palette", "Paleta", PALETTE_NAMES)}
+            <div className={styles.swatches} aria-label="Colores de la paleta">{colours.map((c, i) => settings.palette === "custom"
+              ? <input key={i} type="color" aria-label={`Color ${i + 1}`} title={c} value={c} onChange={(e) => { const next = [...settings.customPalette]; next[i] = e.target.value; patch("customPalette", next); setPaletteDraft(next.join(" ")); }} /> : <span key={c} title={c} style={{ backgroundColor: c }} />)}</div>
+            <p className={styles.hint}>Sacar una paleta de este modelo:</p>
+            <div className={styles.actions}>{[4, 8, 16, 32].map((n) => <button key={n} aria-label={`Paleta propia de ${n} colores`} onClick={() => { const list = ownPalette(n); setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); }}>{n}</button>)}</div>
+            <details className={styles.paletteEditor}><summary>Escribir los colores</summary>
+              <label>Colores HEX<textarea aria-label="Colores HEX" rows={4} value={paletteDraft} onChange={(e) => setPaletteDraft(e.target.value)} spellCheck={false} aria-invalid={Boolean(paletteError)} /></label>
+              <div className={styles.actions}><button onClick={applyPalette}>Usar estos</button><button disabled={!colours.length} onClick={editPalette}>Partir de la actual</button></div>{paletteError && <p role="alert" className={styles.paletteError}>{paletteError}</p>}
+            </details>
+            {select("colorMode", "Elegir el color", { perceptual: "Como lo ve el ojo", color: "Por cercanía RGB", luminance: "Solo por su luz" }, !colours.length)}
+            {range("brightness", "Brillo", -50, 50, 1)}{range("contrast", "Contraste", -50, 50, 1)}{range("saturation", "Saturación", -100, 100, 5)}{range("hue", "Tono", -180, 180, 5, "°")}
+          </>)}
+          {section("Trama", false, <>
+            {check("dither", "Mezclar colores con una trama")}
+            <fieldset className={styles.patternOptions} disabled={!settings.dither}>
+              {select("pattern", "Patrón", PATTERNS)}{select("ditherMode", "Se aplica", { color: "Al elegir el color", lighting: "A la luz, pegada a la superficie" })}
+              {range("ditherStrength", "Intensidad de la trama", 0, 100, 5, " %")}{settings.ditherMode === "lighting" ? range("surfaceDensity", "Densidad sobre la superficie", 6, 80, 2) : <div className={styles.pair}>{select("patternScale", "Escala", sizes([1, 2, 3, 4], " px"))}{select("patternRotation", "Giro", sizes([0, 90, 180, 270], "°"))}</div>}
+              {select("ditherZone", "Dónde", { all: "En todo", shadows: "En las sombras", midtones: "En los medios tonos", highlights: "En las luces" })}
+              {settings.pattern === "custom" && <div className={styles.patternGrid} role="group" aria-label="Editor de trama 4 por 4">{settings.customPattern.map((value, i) => <button key={i} aria-label={`Celda ${Math.floor(i / 4) + 1}, ${i % 4 + 1}`} aria-pressed={Boolean(value)} onClick={() => patch("customPattern", settings.customPattern.map((c, j) => i === j ? 1 - c : c))} />)}</div>}
+            </fieldset>
+          </>)}
+          {section("Línea", false, <>
+            {select("outline", "Contorno", { none: "Sin contorno", outside: "Por fuera de la silueta", inside: "Por dentro" })}{select("outlineInk", "Tinta", { palette: "El más oscuro de la paleta", shade: "Cada color, en sombra", custom: "Otro color" }, settings.outline === "none")}
+            {settings.outlineInk === "custom" && settings.outline !== "none" && colour("outlineHex", "Color de la línea")}{check("corners", "Cerrar también las esquinas")}{range("innerLines", "Líneas interiores", 0, 100, 5, " %")}
+          </>)}
+          {section("Exportar", true, <>
+            <div className={styles.pair}><label>Direcciones<select aria-label="Direcciones" value={directions} onChange={(e) => { const n = Number(e.target.value) as 1 | 4 | 8; setDirections(n); setKind(n === 4 && clips.length > 1 ? "character" : "object"); fit(settings, n); }}><option value={1}>Esta vista</option><option value={4}>4 · personaje</option><option value={8}>8 · cada 45°</option></select></label>
+              <label>Aumento<select aria-label="Aumento" value={scale} onChange={(e) => setScale(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>× {n}</option>)}</select></label></div>
+            <label>Recorte<select aria-label="Recorte" value={trim} onChange={(e) => setTrim(e.target.value as Trim)}>{Object.entries(TRIMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+            {clips.length > 1 && <details className={styles.paletteEditor}><summary>Movimientos: {exported.length}</summary><div className={styles.clipList}>{clips.map((c) => <label key={c} className={styles.check}><input type="checkbox" checked={exported.includes(c)} onChange={(e) => setChosen(e.target.checked ? [...exported, c] : exported.filter((x) => x !== c))} /> {clipName(c)}</label>)}</div></details>}
+            <p className={styles.hint}>{total} {total === 1 ? "fotograma" : "fotogramas"}: {exported.length} × {directions} × {settings.frames}. Lo que se ve en la tira es lo que se guarda.</p>
+            <label>Kit para el motor<select aria-label="Kit para el motor" value={kind} onChange={(e) => { const next = e.target.value as typeof kind; setKind(next); if (next === "character" && directions === 1) { setDirections(4); fit(settings, 4); } }}><option value="object">Objeto o decorado</option><option value="character">Personaje que anda</option></select></label>
+            {kind === "character" && <div className={styles.pair}><label>Quieto<select aria-label="Animación quieto" value={roles.rest} onChange={(e) => setRoles((r) => ({ ...r, rest: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label><label>Andando<select aria-label="Animación andando" value={roles.walk} onChange={(e) => setRoles((r) => ({ ...r, walk: e.target.value }))}>{clips.map((c) => <option key={c} value={c}>{clipName(c)}</option>)}</select></label></div>}
+            <label>Color de los fotogramas<select aria-label="Color de los fotogramas" value={lit ? "lit" : "engine"} onChange={(e) => setLit(e.target.value === "lit")}><option value="engine">Sin luz y con normales: ilumina el juego</option><option value="lit">Con esta luz pintada</option></select></label>
+            <div className={styles.clipList}>{(Object.keys(LAYERS) as Layer[]).filter((l) => l !== "final").map((l) => <label key={l} className={styles.check}><input type="checkbox" checked={layers.includes(l)} onChange={(e) => setLayers((s) => e.target.checked ? [...s, l] : s.filter((x) => x !== l))} /> {LAYERS[l]}</label>)}</div>
+            <button className={styles.primary} onClick={() => void exportAs("kit")}>Descargar el kit completo</button>
+            <div className={styles.actions}><button onClick={() => void exportAs("sheet")}>Hoja PNG</button><button onClick={() => void exportAs("frame")}>Este fotograma</button></div><div className={styles.actions}><button onClick={() => void exportAs("gif")}>GIF animado</button><button onClick={() => void exportAs("json")}>JSON</button></div>
+          </>)}
+        </aside>
+      </div>
+      <footer className={styles.footer}><p>Todo se calcula en tu navegador, siempre igual y sin IA generativa. Los modelos de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p><Link href="/lab">Volver al taller ↗</Link></footer>
+    </div>
+  </main>;
+}

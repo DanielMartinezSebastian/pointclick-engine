@@ -1,4 +1,5 @@
 import type { StaticImageData } from "next/image";
+import pixelCharacter from "../../public/assets/lab/index/pixel-character.webp";
 import relighting from "../../public/assets/lab/index/relighting.webp";
 import volume from "../../public/assets/lab/index/volume.webp";
 import flashlight from "../../public/assets/lab/index/flashlight.webp";
@@ -16,6 +17,6 @@ import magma from "../../public/assets/lab/index/magma.webp";
 import monitors from "../../public/assets/lab/index/monitors.webp";
 import effects from "../../public/assets/lab/index/effects.webp";
 
-const images: Record<string, StaticImageData> = { relighting, volume, flashlight, lighting, depth, planes, foreground, exterior, "stage-3d": stage3d, "several-games": severalGames,
+const images: Record<string, StaticImageData> = { "pixel-character": pixelCharacter, relighting, volume, flashlight, lighting, depth, planes, foreground, exterior, "stage-3d": stage3d, "several-games": severalGames,
   "scene-tuner": tuner, "mask-editor": masks, "foreground/masks": foregroundMasks, magma, monitors, effects };
 export const thumbnail = (slug: string) => images[slug];
