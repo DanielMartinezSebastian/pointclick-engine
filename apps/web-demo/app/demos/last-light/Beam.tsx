@@ -1,5 +1,5 @@
 "use client";
-// The light of the lighthouse as it turns: two beams that widen as they come round, and what a camera sees when one of them points at it. It is pixel art like the rest: six steps
+// The light of the lighthouse as it turns: a beam that widens as it comes round, and what a camera sees when it points at it. It is pixel art like the rest: six steps
 // of light in the colours of a ramp, a pattern of 4 x 4 between one and the next, hard edges, and it moves at the pace of a drawing. One pass over a canvas of 320 x 180, without
 // textures or noise: it costs less than a sprite sheet.
 import { useEffect, useMemo, useRef } from "react";
@@ -10,8 +10,8 @@ import { LANTERN_ROOM, LENS, ROOMS } from "../../../demo-content/last-light";
 import { ROOT } from "../../../demo-content/last-light/robot";
 import { corner, feet, onScreen } from "./screen";
 
-/** Seconds per turn. Each beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
-const TURN = 13, ORDER = 15000, /** How long the lamp takes to reach its full light, once it catches. */ WARM_UP = 0.4, /** How long it stays looking at the camera, and how long it takes to reach its pace. */ HOLD = 2.4, GATHER = 1.8, /** Times a second that it moves. */ PACE = 12;
+/** Seconds per turn. The beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
+const TURN = 20, ORDER = 15000, /** How long the lamp takes to reach its full light, once it catches. */ WARM_UP = 0.4, /** How long it stays looking at the camera, and how long it takes to reach its pace. */ HOLD = 2.4, GATHER = 1.8, /** Times a second that it moves. */ PACE = 12;
 
 /** What is out at sea and gets the light as a beam goes by, and which way the beam goes when it is seen over it: across the picture, and towards
  * whoever looks. */
@@ -73,11 +73,11 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), d = p - uLens; float across = cos(uAngle), towards = sin(uAngle);
   // The lamp is inside: its brass stands before it, dark against the light, and the beam comes out through the glass.
   float brass = texture2D(uFrame, vec2((p.x + uCorner.x) / uRoom.x, 1.0 - (p.y + uCorner.y) / uRoom.y)).a; bool within = length(d / vec2(41.0, 60.0)) < 1.0;
-  float beams = max(beam(d, across, towards), beam(d, -across, -towards)), lamp = max(prisms(d, across, towards), prisms(d, -across, -towards)), dazzle = max(glare(p, across, towards), glare(p, -across, -towards)), light = max(max(beams, lamp), dazzle);
+  float lamp = prisms(d, across, towards), dazzle = glare(p, across, towards), light = max(max(beam(d, across, towards), lamp), dazzle);
   // Of the beam that goes away, nothing is seen until it is past the housing.
   if (within && abs(d.x) < 20.0) light = max(lamp, dazzle);
   if (within && brass > 0.5) light = max(light * (dazzle > 0.9 ? 0.55 : 0.22), 0.0);
-  gl_FragColor = vec4(ramp(floor(min(light * uPower, 1.0) * 5.0 + order(p) * 0.92)) + (ghosts(p, across, towards) + ghosts(p, -across, -towards)) * uPower, 1.0);
+  gl_FragColor = vec4(ramp(floor(min(light * uPower, 1.0) * 5.0 + order(p) * 0.92)) + ghosts(p, across, towards) * uPower, 1.0);
 }`;
 
 export function Beam({ still }: { /** For whoever prefers less movement, it does not turn or dazzle. */ still: boolean }) {
@@ -111,11 +111,10 @@ function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
     uniforms.uAngle!.value = still && caught ? 0.12 : Math.PI / 2 + (caught ? turned(Math.floor(t * PACE) / PACE) : 0); uniforms.uPower!.value = caught ? Math.min(1, 0.35 + t / WARM_UP) * (still ? 0.75 : 1) : cough(still ? 0 : t) * 0.8;
     const angle = uniforms.uAngle!.value as number;
     // How much of a beam goes by the robot, who is on this side of the lens: the lights of the engine do the rest.
-    { const lens = uniforms.uLens!.value as Vector2, [x, y] = feet(), dx = (x - lens.x) / 110, dy = Math.max(0.15, (y - lens.y - 60) / 34), far = Math.hypot(dx, dy), facing = Math.abs(Math.cos(angle) * dx + Math.sin(angle) * dy) / far, level = still ? 1 : Math.round(Math.min(1, Math.max(0, (facing - 0.6) / 0.36)) * 3); if (getWorldState().flags.beam !== level) getWorldState().setFlag("beam", level); }
+    { const lens = uniforms.uLens!.value as Vector2, [x, y] = feet(), dx = (x - lens.x) / 110, dy = Math.max(0.15, (y - lens.y - 60) / 34), far = Math.hypot(dx, dy), facing = (Math.cos(angle) * dx + Math.sin(angle) * dy) / far, level = still ? 1 : Math.round(Math.min(1, Math.max(0, (facing - 0.6) / 0.36)) * 3); if (getWorldState().flags.beam !== level) getWorldState().setFlag("beam", level); }
     for (const [name, across, towards] of LIT) {
       let one = lit.current.get(name); if (!one?.parent) { one = scene.getObjectByName(name); if (!one) continue; lit.current.set(name, one); }
-      // Two beams, one on each side: whichever points closer to it.
-      const facing = Math.abs(Math.cos(angle) * across + Math.sin(angle) * towards), near = Math.min(1, Math.max(0, (facing - 0.66) / 0.3)), sign = still ? 0 : Math.round(near * near * (3 - 2 * near) * STEPS) / STEPS * (uniforms.uPower!.value as number);
+      const facing = Math.cos(angle) * across + Math.sin(angle) * towards, near = Math.min(1, Math.max(0, (facing - 0.66) / 0.3)), sign = still ? 0 : Math.round(near * near * (3 - 2 * near) * STEPS) / STEPS * (uniforms.uPower!.value as number);
       ((one as Mesh).material as MeshBasicMaterial).color.setRGB(1 + sign * 1.9, 1 + sign * 1.6, 1 + sign);
     }
   });

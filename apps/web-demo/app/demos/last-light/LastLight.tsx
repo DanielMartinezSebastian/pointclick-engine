@@ -68,11 +68,11 @@ function Choices({ choices, onChoose }: DialogueChoicesProps) {
 export default function LastLight() {
   /** With `?debug`, the point of the story it begins at. */
   const from = useRef<string | null>(null), pendingGo = useRef<[string, [number, number]?, boolean?] | null>(null), [first, setFirst] = useState(START);
-  const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), /** Once lit, it is lit in the title too, also another day. */ [beacon, setBeacon] = useState(false), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
+  const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
   const [panel, setPanel] = useState<MenuPanelId | null>(null), [presentation, setPresentation] = useState<Presentation>(DEFAULT_PRESENTATION);
   const monitor = useMonitor(presentation.frame);
   const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useSyncExternalStore(never, reduced, () => false);
-  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); setNames(memory.get("names") === "1"); setBeacon(memory.get("lit") === "1"); setPresentation(readPresentation(memory.get("presentation"))); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
+  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); setNames(memory.get("names") === "1"); setPresentation(readPresentation(memory.get("presentation"))); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
   useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
 
   // The build makes the packs; in development the frames are requested one by one, to see the changes.
@@ -128,8 +128,6 @@ export default function LastLight() {
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
   const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [over_, setPointed] = useState<string | null>(null), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null);
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
-  const shining = Boolean(flags.lens);
-  useEffect(() => { if (!shining) return; memory.set("lit", "1"); queueMicrotask(() => setBeacon(true)); }, [shining]);
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
   // On a phone the room fills the screen, upright too, and the camera goes with him.
@@ -196,7 +194,7 @@ export default function LastLight() {
         <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
         {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
       </nav>}
-      {!playing && <TitleMenu beacon={beacon} lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
+      {!playing && <TitleMenu lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}

@@ -16,12 +16,12 @@ export const MENU_WORDS = {
 type TitleWords = { title: string; lead: string; play: string; again: string; end: string; thanks: string; credits: string; lab: string; hint: string };
 export type MenuPanelId = "options" | "credits" | "help";
 
-export function TitleMenu({ beacon, lang, texts: t, over, panel, still, onStart, onPanel }: {
-  /** The lighthouse has been lit once. */ beacon: boolean; lang: Lang; texts: TitleWords; over: boolean; panel: MenuPanelId | null; still: boolean; onStart: () => void; onPanel: (panel: MenuPanelId) => void;
+export function TitleMenu({ lang, texts: t, over, panel, still, onStart, onPanel }: {
+  lang: Lang; texts: TitleWords; over: boolean; panel: MenuPanelId | null; still: boolean; onStart: () => void; onPanel: (panel: MenuPanelId) => void;
 }) {
   const words = MENU_WORDS[lang];
   return <>
-    <TitleSea beacon={beacon} still={still || panel !== null} />
+    <TitleSea beacon={over} still={still || panel !== null} />
     <RobotTitle still={still || panel !== null} />
     <TitleRain still={still || panel !== null} />
     <MenuLayer label={words.menu} active={!panel} dim={false} className={own.titleMenu}>

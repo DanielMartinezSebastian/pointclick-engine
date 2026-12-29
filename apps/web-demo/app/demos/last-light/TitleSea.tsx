@@ -4,24 +4,23 @@ import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced"
 import { ROOT } from "../../../demo-content/last-light/robot";
 import own from "./lastLight.module.css";
 
-const SIZE: [number, number] = [448, 252];
+const SIZE: [number, number] = [448, 252], /** The water, just before it gets darker. */ DEEPER = "#00293a";
 const IMAGES = ["sky", "sea", "waves", "clouds-far", "clouds-near", "mist-far", "mist-near"].map((name) => `${ROOT}/${name}.png`)
   .concat([0, 1, 2].flatMap((kind) => Array.from({ length: 8 }, (_, frame) => `${ROOT}/rocks/${kind}-${frame}.png`)));
 
-/** The lighthouse is out of the picture, on the side of the menu: from there, its beam goes over the sea. How many pictures it takes to go round. */
-const LAMP: [number, number] = [470, 66], ROUND = 104, LIGHT = [255, 230, 172];
+/** The lighthouse is out of the picture, on the side of the menu: from there, its beam goes over the sea. How many pictures it takes to go round, the same time as in the game. */
+const LAMP: [number, number] = [470, 66], ROUND = 160, LIGHT = [255, 230, 172];
 /** The order in which the pixels of a 4 x 4 cell light up: between two steps of light there is a pattern, as in the game (`Beam`). */
 const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
 let sheet: { canvas: HTMLCanvasElement; pixels: ImageData } | null = null;
-/** Its two beams, from the lamp to where they are lost, each one a wedge with a brighter heart. */
-function beams(context: CanvasRenderingContext2D, angle: number) {
+/** Its beam, from the lamp to where it is lost: a wedge with a brighter heart. */
+function beam(context: CanvasRenderingContext2D, angle: number) {
   const [width, height] = SIZE;
   if (!sheet) { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; sheet = { canvas, pixels: new ImageData(width, height) }; }
   const { canvas, pixels } = sheet, data = pixels.data; data.fill(0);
-  for (const turn of [angle, angle + Math.PI]) {
-    const reach = -Math.cos(turn), towards = Math.sin(turn);
-    // Only what goes over the water; behind the lamp there is land.
-    if (reach < 0.1) continue;
+  const reach = -Math.cos(angle), towards = Math.sin(angle);
+  // Only what goes over the water; behind the lamp there is land.
+  if (reach >= 0.1) {
     const open = 0.05 + 0.34 * (1 - reach) ** 1.4, far = 60 + 380 * reach, strength = (towards > 0 ? 1 : 0.65) * Math.min(1, (reach - 0.1) / 0.25);
     for (let x = 0; x < width; x++) {
       const along = LAMP[0] - x, wide = 3 + along * open, middle = LAMP[1] + along * 0.09 * Math.max(0.2, towards), left = Math.exp(-along / far) * strength;
@@ -43,15 +42,19 @@ export default function TitleSea({ still, beacon }: { still: boolean; beacon: bo
     context.drawImage(images[3], -(Math.floor(tick / 56) % 448), 24);
     context.drawImage(images[4], -(Math.floor(tick / 32) % 448), 65);
     context.drawImage(images[1], 0, 123);
+    // The water gets darker close by, with a swell and not along a straight line.
+    context.fillStyle = DEEPER; for (let x = 0; x < SIZE[0]; x += 2) context.fillRect(x, 199, 2, Math.round(9 + 5 * Math.sin(x / 41 + tick / 90) + 3 * Math.sin(x / 15 - tick / 60)));
     context.globalAlpha = .72; context.drawImage(images[2], -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
     const rock = (kind: number, x: number, y: number, pace: number) => {
       const image = images[7 + kind * 8 + Math.floor(tick / pace) % 8];
       context.drawImage(image, Math.round(x - image.naturalWidth / 2), y - image.naturalHeight);
     };
+    // Where the sea ends is not seen: two banks of mist, one over the other, behind the last rocks.
+    context.globalAlpha = .55; context.drawImage(images[5], -(Math.floor(tick / 40) % 448), 99); context.globalAlpha = .7; context.drawImage(images[5], -((Math.floor(tick / 28) + 190) % 448), 107); context.globalAlpha = 1;
     rock(2, 246, 151, 3); rock(2, 207, 134, 4); rock(2, 421, 150, 3);
     context.globalAlpha = .3; context.drawImage(images[5], -(Math.floor(tick / 24) % 448), 138); context.globalAlpha = 1;
     // Over the far water and its rocks, and behind the ones close by.
-    if (lit.current) beams(context, (tick % ROUND) / ROUND * Math.PI * 2 + 2.6);
+    if (lit.current) beam(context, (tick % ROUND) / ROUND * Math.PI * 2 + 2.6);
     rock(1, 385, 185, 2); rock(0, 89, 237, 2); rock(0, 436, 236, 2);
     context.globalAlpha = .25; context.drawImage(images[6], -(Math.floor(tick / 19) % 448), 212); context.globalAlpha = 1;
   };
