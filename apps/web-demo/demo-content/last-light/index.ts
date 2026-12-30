@@ -205,6 +205,8 @@ export const MOONS: Record<string, Moon> = {
   [ENGINE_ROOM]: MOON,
   [PIER]: { deck: { image: image("pier"), rows: [145, 167] }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
 };
+/** Where the moon is in the sky of each room, and how far. */
+export const MOON_DEPTH = -0.94, MOON_PLACES: Record<string, readonly [number, number]> = { [PIER]: [62, 34], [ENGINE_ROOM]: [262, 64], [LANTERN_ROOM]: [36, 32] };
 const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] / hall.scale, 139), MOON_TO = hall.at(MOON.floor[0] / hall.scale, MOON.floor[1] / hall.scale);
 /** The door of the fuse box swings through `box`, from 0 to 5. */
 const BOX_OPEN = cond.flag("box", { equals: 5 });

@@ -1,6 +1,6 @@
 "use client";
-// The moon. Through the round window of the engine room, a shaft of light down to the floor, in flat steps and with some dust in it. On the pier, a
-// halo around the moon, its path on the sea and a pool of light on the deck. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
+// The moon. Through the round window of the engine room, a shaft of light down to the floor, in flat steps and with some dust in it. On the pier, its
+// path on the sea and a pool of light on the deck. The moon itself is in `MoonGlow`. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
 // says how much there is, from 0 to 3).
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -27,16 +27,13 @@ vec3 ramp(float n) { return n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.060, 0.095, 0
 bool meets(vec2 q, vec2 dir, float size) { vec2 r = vec2(31.0, 8.0) * size, p = (q - uFloor) / r, w = dir / r; float a = dot(w, w), b = dot(p, w), c = dot(p, p) - 1.0; return c < 0.0 || (b < 0.0 && b * b >= a * c); }
 ${SHADER_CHANCE}
 float hash(float n) { return hash11(n); }
-/** The order in which the pixels of a 4 x 4 cell light up: between two steps of light there is a pattern, not a third colour. */
-float order(vec2 p) { vec2 c = mod(floor(p), 4.0), h = mod(c, 2.0), k = floor(c / 2.0); return (4.0 * (2.0 * abs(h.x - h.y) + h.y) + 2.0 * abs(k.x - k.y) + k.y + 0.5) / 16.0; }
 /** Out in the open. It asks whether the pier is there. */
 vec3 outside(vec2 q, bool solid) {
   float dies = 1.0 - 0.85 * smoothstep(110.0, 330.0, q.x);
   // On the deck, only on top of its planks: nothing on their edge, on the posts or under them.
   if (solid) { if (q.y < uDeck.x || q.y > uDeck.y) return vec3(0.0); vec2 e = (q - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
-  // Around the moon the damp air shines, in rings that get thinner; the moon itself is in the painting.
-  float far = length(q - uWindow) - uHole, ring = far < 0.0 ? 0.0 : 1.9 * exp(-far / 19.0); vec3 light = ramp(floor(ring + order(q) * 0.96)) * 0.8 * (1.0 - smoothstep(96.0, 112.0, q.y));
-  // And under it the sea gives it back: strokes of a few pixels that come and go, wider apart the closer they are.
+  vec3 light = vec3(0.0);
+  // Under the moon, the sea gives its light back: strokes of a few pixels that come and go, wider apart the closer they are.
   if (q.y > 106.0 && q.y < 150.0) {
     float near = (q.y - 106.0) / 44.0, tall = 2.0 + floor(near * 2.0), row = floor(q.y / tall), wide = 4.0 + floor(near * 7.0), cell = floor((q.x + hash(row) * 9.0) / wide), n = hash(row * 57.0 + cell), off = abs(q.x - uWindow.x) / (9.0 + near * 34.0);
     if (mod(floor(q.y), tall) < 1.0 && off < 1.0 && sin(uTime * (0.7 + n) + n * 40.0) > -0.1 + off * 1.0) light = max(light, ramp(off < 0.45 ? 4.0 : 3.0));

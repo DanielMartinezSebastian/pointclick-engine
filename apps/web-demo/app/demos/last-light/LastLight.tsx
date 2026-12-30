@@ -19,6 +19,7 @@ import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { DEFAULT_PRESENTATION, readPresentation, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
+import { MoonGlow } from "./MoonGlow";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
@@ -47,7 +48,7 @@ function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
-  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><WalkableFloor /></>}
+  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><MoonGlow /><Moonlight /><Beam still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */

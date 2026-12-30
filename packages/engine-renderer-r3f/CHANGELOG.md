@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `spriteShadows.contactSize` and `contactSoftness`: a smaller contact shadow, and one without a visible edge.
 - Planes that drift (`ScenePlane.drift`) and scene sprites in far layers (`SceneSprite.depth`).
 - Pixel art with a camera that follows: the camera, the parallax and the drift move in whole pixels, and planes and overlays are not smoothed.
+- `/advanced`: `spriteRenderOrder`, to paint something of your own at a distance, among the planes.
 - `/advanced`: `getCameraFollowOffset`, to place something of your own over a scene whose camera moves.
 - `/advanced`: `createJukebox` (playlists, effects, volumes and pause) and `PixelAnimation` (a pixel art canvas behind a menu), out of the two ported adventures.
 - Space (and `.`) goes past a line, like a click; `skipKeys` changes it. Choices wait an instant before taking a key.
