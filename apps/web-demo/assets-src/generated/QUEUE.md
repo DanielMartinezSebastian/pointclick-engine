@@ -1,4 +1,4 @@
-#- 2026-12-30 — ✓ e integrado: las doce comparten placa y se leen a 20 × 20 píxeles. Se dibujan con `last-light-title-ui.mjs x topbar`, apagadas en reposo; se encienden al apuntarlas o si están activas.
+# Cola de generación — Claude escribe, Codex ejecuta
 
 Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con `imagegen`). Reglas de Codex en [CODEX.md](CODEX.md), estilo en [style.md](style.md).
 
@@ -1782,7 +1782,7 @@ Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/temp
 - Deviations: native outputs are 1731 x 908 rather than 1200 x 630; originals retained without resizing. Exact 60 px crop-safe placement is not certified. Painted shading is softer than the reference rooms. Pending Claude review.
 
 **Revisión de Claude**
-- 
+- 2026-12-30 — ✓ bien pintadas, pero no se usan: el robot no es el del juego (antena y ojos de buey) y no son pixel art. La tarjeta sale del título del propio juego (`scripts/last-light-share.mjs` → `share.jpg`), con sus metadatos Open Graph y Twitter.
 
 ### LL-T03 · last-light-topbar · botones de la barra superior acordes al diseño, discretos · [✓]
 
@@ -1794,7 +1794,13 @@ Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/temp
 - **Notas**: Petición del owner (2026-12-30): que los botones de UI visibles en la parte superior estén acordes al diseño general **sin molestar demasiado**. Hoy son texto plano en `LastLight.tsx` (`?`, `☰`, `♪`/`×`, `□`/`▣`). Deben ser pequeños y apagados en reposo (unos 36 px), y solo iluminarse al apuntarlos. Claude los pasa por `/lab/pixel-character` con la paleta de las salas (como el kit del menú) y los integra con `GameButton`/CSS; en táctil siguen los de `PhoneControls`.
 
 **Informe de Codex**
-- 2026-12-30 — ✓ bien pintadas, pero no se usan: el robot no es el del juego (antena y ojos de buey) y no son pixel art. La tarjeta sale del título del propio juego (`scripts/last-light-share.mjs` → `share.jpg`), con sus metadatos Open Graph y Twitter.
+- 2026-12-30 — Twelve built-in image_gen calls, one per picture; no retries. Originals saved unchanged under `raw/last-light-topbar/{names,menu,sound,muted,full,window}-{rest,lit}/v1.png`, all 1254 x 1254. Copies verified against source hashes. No cropping, recolouring, resizing, conversion, background removal or integration.
+- References: listed `button-normal/v1.png` and `panel/v1.png` loaded with view_image before generating the names-rest master, for palette/brass/drawing only. Other rest images edit that same master plate (menu, sound, full), with muted editing sound-rest and window editing full-rest. Each of the six lit images edits its own rest image; no lit state generated independently.
+- Final prompt set: complete Style block from `prompts/last-light-title-ui.md` + the `topbar` specification from `prompts/last-light-share.md`, narrowed to ONE requested button/state per call. Repeated constraints: one whole centred square plate alone, flat pure magenta #ff00ff, generous equal margins, no labels/words, no duplicates, no sheet, no shadows or gradients on magenta, simple shapes readable at 36 px. Rest pictograms: question mark with dot (names), three equal horizontal bars (menu), speaker with two wave arcs (sound), same speaker crossed by a diagonal slash without waves (muted), four outer corner brackets (full), four inward corner brackets (window). Rest colour requested #8f9a94. The question mark is explicitly the requested pictogram, not an unwanted label.
+- Edit invariants in every rest edit: preserve exact canvas, plate shape, size, centred position, corners, frame, rivets, rust, scratches, lighting and background; change only the pictogram. Every lit prompt: change only illumination, pictogram #d9b56a and thin illuminated brass frame; preserve icon geometry and all plate invariants, one edited button only, no before/after comparison. Window orientation explicitly clarified as top-left quadrant bottom-right corner, top-right bottom-left, bottom-left top-right, bottom-right top-left.
+- Visual inspection: each output inspected after generation; all contain ONE whole centred button with magenta margins, no extra text, no cut shapes or duplicate buttons. Six matching plate designs, consistent rivets/rust/scratches and framing; lit states retain their rest geometry visually and change illumination. No retry condition occurred.
+- Deviations: despite requesting flat pure #ff00ff, native backgrounds are near-magenta rather than exact pure magenta. Top-left RGB samples: names rest/lit (242,16,241)/(241,18,241); menu (241,18,240)/(242,22,241); sound (241,18,241)/(240,20,240); muted (240,17,240)/(241,18,240); full (237,19,238)/(242,23,241); window (240,20,240)/(241,22,240). Originals remain untouched; no retry for colour because the owner limited retry reasons to text, duplicates or clipped shapes. Frame/rivets are more substantial and brighter at rest than the requested discreet hairline; pictograms are cream/brass in appearance, exact requested RGB is not certified. Painted shading and anti-aliased edges remain. Shared plate and geometry were preserved through edits, but pixel-identical registration of all plate pixels is not certified. Pending Claude review.
+- Only LL-T02/LL-T03 states and Codex reports in QUEUE.md and the fourteen requested raw PNG originals were written. No builds, tests, servers or commits.
 
 **Revisión de Claude**
-- 
+- 2026-12-30 — ✓ e integrado: las doce comparten placa y se leen a 20 × 20 píxeles. Se dibujan con `last-light-title-ui.mjs x topbar`, apagadas en reposo; se encienden al apuntarlas o si están activas.
