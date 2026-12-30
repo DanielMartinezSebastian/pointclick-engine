@@ -47,3 +47,10 @@ Una óptica de faro de orden 3–4 (la «colmena»): **un cuerpo central de pane
 - ¿Un modelo ajeno CC BY con atribución, o todo propio?
 - ¿La linterna (jaula y cristales) también se cambia, o solo la óptica que gira? Hoy la jaula son 14 barras con aros y techo.
 - ¿Estilo de la óptica: **realista y detallado** (colmena visible) o más **dibujado** (3 bandas y pocas piezas)?
+
+## Hecho (30-12-2026)
+
+- Modelada en Blender (`apps/web-demo/assets-src/blender/last-light-optic.blend` y `.glb`): ocho paneles de Fresnel con anillos de prismas, lámpara, pilares, tiers de prismas por debajo, pedestal y **cúpula de media esfera**, en **cobre viejo** (mate, oscuro, para que la luz del taller no lo lleve a marfil). Dos puntos invisibles fijan la misma caja que la jaula, así que encaja con ella.
+- `scripts/last-light-art.mjs optic` usa ese GLB si existe (si no, el OBJ hecho por código) y regenera `public/assets/demos/last-light/optic/0..47.png` y la jaula. Tarda unos 2 minutos con el servidor en marcha: `node apps/web-demo/scripts/last-light-art.mjs http://localhost:3000 apps/web-demo/assets-src/blender optic`.
+- La óptica mide unos 40 px de ancho frente a los 60 de la jaula (a propósito, como en un faro real). `LENS`, `CAGE_AT` y las 14 barras no han cambiado, así que `Beam.tsx` sigue valiendo; si se cambia la jaula, ajustar `glass()`, `bars()` y la exclusión de `air()`.
+- Pendiente: los prismas altos se leen poco a 128 px y la simetría de 8 paneles hace que se repita cada 6 giros (la rotación se nota menos que con el disco anterior); se puede subir a 12 paneles o añadir un detalle que rompa la simetría (una banda o el mecanismo de relojería en el pedestal).

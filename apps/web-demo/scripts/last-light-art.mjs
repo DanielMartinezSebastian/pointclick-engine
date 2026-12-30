@@ -1,7 +1,7 @@
 // The art of `/demos/last-light`, made by the lab `/lab/pixel-character`: painted backgrounds and 3D models go in, exact pixels come out. The same input always gives the
 // same files. It drives the page as a person would, so it needs a server.
 // Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|lighthouse|radio|coast|optic|robot...]
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { coast } from "./last-light-coast.mjs";
@@ -468,7 +468,9 @@ const OPTIC = { canvas: 128, turns: 48, span: 3.75, middle: 1.34, elevation: 4 }
 if (wanted("optic")) {
   mkdirSync(`${OUT}/optic`, { recursive: true }); const { canvas, turns, span, middle, elevation } = OPTIC;
   const ready = async (files) => { await start(); await open(files); await style("Aventura"); await gameStyle(); await choose("Recorte", "none"); await choose("Fotogramas", "1"); await settled(() => choose("Lienzo", String(canvas))); await slide("Encuadre", span); await slide("Altura del centro", middle); await slide("Elevación", elevation); await slide("Luz principal", 190); await slide("Relleno", 70); await settled(() => slide("Dirección", 180)); await page.waitForTimeout(800); };
-  await ready(optic()); for (let i = 0; i < turns; i++) { await settled(() => slide("Dirección", Math.round((270 - (i / turns) * 360 + 360) % 360))); await page.waitForTimeout(150); await report(`optic/${i}`, await save("Hoja PNG")); }
+  // Modelled in Blender (assets-src/blender/last-light-optic.blend), with the same box as the cage; without that file, the one made by code.
+  const BLENDER = new URL("../assets-src/blender/last-light-optic.glb", import.meta.url);
+  await ready(existsSync(BLENDER) ? [{ name: "optic.glb", mimeType: "model/gltf-binary", buffer: readFileSync(BLENDER) }] : optic()); for (let i = 0; i < turns; i++) { await settled(() => slide("Dirección", Math.round((270 - (i / turns) * 360 + 360) % 360))); await page.waitForTimeout(150); await report(`optic/${i}`, await save("Hoja PNG")); }
   for (const [name, side] of [["cage-back", -1], ["cage-front", 1]]) { await ready(cage(side)); await report(`optic/${name}`, await save("Hoja PNG")); }
 }
 if (wanted("robot")) {
