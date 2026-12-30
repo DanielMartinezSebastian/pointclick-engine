@@ -4,4 +4,4 @@ import { roomView } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { FRAME, ROOMS, START } from "../../../demo-content/last-light";
 
 export const roomNow = () => ROOMS[getSceneState().sceneId] ?? ROOMS[START]!;
-export const { corner, onScreen, feet } = roomView(FRAME, roomNow);
+export const { corner, onScreen, feet, look } = roomView(FRAME, roomNow);

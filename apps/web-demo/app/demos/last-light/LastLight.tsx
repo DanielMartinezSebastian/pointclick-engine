@@ -22,7 +22,7 @@ import { PICTURE, readPresentation, settings, type Presentation } from "./presen
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
 import { Moonlight } from "./Moonlight";
-import { corner, feet, onScreen } from "./screen";
+import { corner, feet, look, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
 import own from "./lastLight.module.css";
 
@@ -86,7 +86,7 @@ export default function LastLight() {
       created.on("custom", (event) => { if (event.name === SOUND) speakers.current?.play(event.payload as Sound); else if (event.name === END) setNight("falling"); }),
       created.on("scene:changed", () => speakers.current?.place(getSceneState().sceneId)),
     ];
-    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created, lastLightCorner: corner });
+    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created, lastLightCorner: corner, lastLightOnScreen: onScreen, lastLightFeet: feet });
     if (!known) { registerDictionaries(DICTIONARIES); known = true; }
     getI18nStore().setAvailableLocales([...LANGS]);
     getI18nStore().setLocale(language.current);
@@ -146,7 +146,7 @@ export default function LastLight() {
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
     grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
-    follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
+    follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line, look: look() }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
       if (line) { const [x, y] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? [fx, fy - 34] : [fx, fy - HEAD]))(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
