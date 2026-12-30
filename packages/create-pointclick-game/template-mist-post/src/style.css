@@ -5,7 +5,18 @@ main { position: fixed; inset: 0; overflow: hidden; color: #eef1fa; font: 18px/1
 .inventory button { width: 64px; height: 64px; padding: 8px; border: 2px solid #6f7894; border-radius: 10px; background: #1b2030e6; cursor: pointer; }
 .inventory button[aria-pressed="true"] { border-color: #ffc45f; background: #4a3a1ce6; }
 .inventory img { display: block; width: 100%; height: 100%; }
+.verbs { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: grid; grid-template-columns: repeat(8, auto); gap: 6px; transform: translateX(-50%); }
+.verbs button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 6px; border: 2px solid #6f7894; border-radius: 10px; background: #1b2030e6; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.verbs button[aria-pressed="true"] { border-color: #ffc45f; background: #4a3a1ce6; }
+.verbs img { width: 30px; height: 30px; }
+.verbs ~ .inventory { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); }
+@media (max-width: 900px) {
+  .verbs { width: calc(100% - 16px); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .verbs button { justify-content: center; gap: 4px; padding: 0 2px; font-size: 14px; }
+  .verbs img { width: 24px; height: 24px; }
+  .verbs ~ .inventory { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 108px); }
+}
 .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
 .end { margin: 0 0 16px; text-align: center; }
 .menu-button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 3; min-height: 44px; padding: 0 16px; border: 2px solid #6f7894; border-radius: 10px; background: #1b2030e6; color: inherit; font: inherit; cursor: pointer; }
-:is(.inventory button, .menu-button):focus-visible { outline: 2px solid #ffc45f; outline-offset: 2px; }
+:is(.inventory button, .verbs button, .menu-button):focus-visible { outline: 2px solid #ffc45f; outline-offset: 2px; }

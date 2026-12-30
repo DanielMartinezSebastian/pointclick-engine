@@ -18,6 +18,7 @@ npm run build   # static files in dist/, for any web host
 | `src/game/texts.ts` | Every text, in English and Spanish |
 | `src/game/characters.ts` | What people look like: their pictures for standing, walking and talking |
 | `src/game/playthrough.test.ts` | The solution, played by the computer. Add a line per puzzle |
+| `src/game/eightVerbs.ts`, `src/VerbBar.tsx` | The same game with the eight verbs of the classics, chosen in the settings of the title |
 | `public/art/` | The pictures. Rooms measure 1920x1080, people 256x384 and items 128x128. Replace any of them, with the same name |
 | `src/Game.tsx` | The viewport, the inventory and the automatic save |
 | `src/main.tsx` | Title and menus. Their look is the `--menu-*` variables of `pce-theme` |

@@ -19,18 +19,33 @@ async function play(name, options, language) {
   const thing = (label) => page.locator("[data-hotspot]").and(button(label)), item = (label) => page.locator(".inventory").and(page.locator("ul")).getByRole("button", { name: label, exact: true });
   const hears = (text) => page.waitForFunction((t) => document.querySelector("[aria-live]")?.textContent?.includes(t), text);
   const quiet = () => page.waitForFunction(() => document.querySelector("[aria-live]")?.textContent === "" && !document.querySelector("[data-hotspot]")?.disabled);
-  const act = async (label, verb) => { await thing(label).focus(); await page.keyboard.press("Enter"); if (verb) await page.getByRole("menuitem", { name: verb }).click(); };
+  // With the eight verbs, the verb goes first; without them, it is asked for afterwards.
+  const act = async (label, verb) => {
+    if (verb && language === "es") { await page.getByRole("toolbar").getByRole("button", { name: verb }).click(); return act(label); }
+    await thing(label).focus(); await page.keyboard.press("Enter"); if (verb) await page.getByRole("menuitem", { name: verb }).click();
+  };
   const useOn = async (what, on, says) => { await item(what).click(); await act(on); await hears(says); await shot(says.slice(0, 8).replace(/\W/g, "")); await quiet(); };
   const go = async (door, there) => { await act(door); await thing(there).waitFor({ state: "attached" }); await page.waitForFunction(() => document.querySelector("[data-curtain]")?.style.opacity === "0"); };
   const answer = async (text) => { await page.getByText(text).last().click(); };
   const USE = T("Use", "Usar"), TALK = T("Talk", "Hablar"), DRAIN = T("Drain", "Rejilla"), WORKSHOP = T("Workshop", "Taller"), LANTERN = T("Signal lantern", "Linterna de señales");
 
   await page.goto(game.url);
+  if (language === "es") {
+    // On the phone, with the eight verbs.
+    await button("Ajustes").click();
+    await button("Ocho, siempre a la vista").click();
+    await page.keyboard.press("Escape");
+  }
   await button(T("New game", "Partida nueva")).click();
   await hears(T("First day", "Primer día"));
+  // The first line is for whoever can see the room.
+  const said = Date.now();
+  await page.waitForFunction(() => document.querySelector("[data-curtain]")?.style.opacity === "0");
+  assert.ok(Date.now() - said < 800, `the curtain opens ${Date.now() - said} ms after the first line`);
+  await page.waitForTimeout(500);
   await shot("start");
   await quiet();
-  await act(T("Hook", "Gancho"), USE);
+  await act(T("Hook", "Gancho"), T("Use", "Coger"));
   await hears(T("rule number one", "Primera regla"));
   await quiet();
   await go(WORKSHOP, "Miro");

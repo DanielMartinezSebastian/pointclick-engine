@@ -7,8 +7,10 @@ import {
 import { GameViewport, webStorage } from "@pointclick-engine/engine-renderer-r3f";
 import { NARA, NEIGHBOURS } from "./game/characters";
 import { CONTENT, FIRST_SCENE, THE_END } from "./game/content";
+import { withEightVerbs } from "./game/eightVerbs";
 import { LANGUAGES, text, TEXTS } from "./game/texts";
 import { audioPort, settings, voice } from "./settings";
+import { PlainClick, VerbBar } from "./VerbBar";
 
 /** One slot, saved by itself. `slots.list()` gives you numbered ones for a load menu. */
 export const slots = createSaveSlots(webStorage, { gameId: "my-adventure:v1" });
@@ -17,12 +19,12 @@ export type Saved = SavedGame<GameSnapshot>;
 const AUDIO_SILENT = { defaults: {}, items: {}, transitions: {} };
 
 function Inventory({ runtime, language }: { runtime: GameRuntime; language: string }) {
-  const items = useInventoryStateStore((s) => s.slots), held = useVerbStore((s) => s.itemId), select = useVerbStore((s) => s.select);
+  const items = useInventoryStateStore((s) => s.slots), held = useVerbStore((s) => s.itemId), verb = useVerbStore((s) => s.selected), select = useVerbStore((s) => s.select);
   const click = (id: string) => {
     // The first click takes it in hand, and the next one on something uses it there: on a thing of the room, or on another item, to join them.
-    if (held === null) return select("use", id);
+    if (held === null && (verb === null || verb === "use" || verb === "give")) return select(verb ?? "use", id);
     select(null);
-    runtime.executeCommand(held === id ? { type: "inventory:interact", itemId: id, verb: "look" } : { type: "inventory:combine", itemId: held, withItemId: id });
+    runtime.executeCommand(held === null || held === id ? { type: "inventory:interact", itemId: id, verb: held === null && verb ? verb : "look" } : { type: "inventory:combine", itemId: held, withItemId: id });
   };
   return (
     <ul className="inventory" aria-label={text("ui.inventory", language)}>
@@ -35,15 +37,15 @@ function Inventory({ runtime, language }: { runtime: GameRuntime; language: stri
   );
 }
 
-interface GameProps { start: Saved | null; paused: boolean; names: boolean; textScale: number; language: string; onMenu: () => void; onEnd: () => void }
+interface GameProps { start: Saved | null; paused: boolean; names: boolean; textScale: number; language: string; eightVerbs: boolean; onMenu: () => void; onEnd: () => void }
 
-export function Game({ start, paused, names, textScale, language, onMenu, onEnd }: GameProps) {
+export function Game({ start, paused, names, textScale, language, eightVerbs, onMenu, onEnd }: GameProps) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null), [seen, setSeen] = useState(false);
 
   useEffect(() => {
     resetGameState();
     LANGUAGES.forEach(({ id }, i) => registerDictionary(id, Object.fromEntries(Object.entries(TEXTS).map(([key, both]) => [key, { phrases: [both[i]] }]))));
-    const created = createGameRuntime(CONTENT);
+    const created = createGameRuntime(eightVerbs ? withEightVerbs(CONTENT) : CONTENT);
     created.executeCommand({ type: "i18n:setLocale", locale: language });
     if (!start || !applySnapshot(start.snapshot)) created.executeCommand({ type: "scene:set", sceneId: FIRST_SCENE });
 
@@ -71,9 +73,9 @@ export function Game({ start, paused, names, textScale, language, onMenu, onEnd 
   if (!runtime) return null;
   return (
     <GameViewport
-      runtime={runtime} initialSceneId={FIRST_SCENE} character={NARA} characters={NEIGHBOURS} accessible revealHotspots={names} textScale={textScale} voice={voice} onBackgroundReady={() => setSeen(true)}
+      runtime={runtime} initialSceneId={FIRST_SCENE} character={NARA} characters={NEIGHBOURS} verbMenu={eightVerbs ? PlainClick : undefined} accessible revealHotspots={names} textScale={textScale} voice={voice} onBackgroundReady={() => setSeen(true)}
       audio={{ port: audioPort, settingsStore: settings.volumes, ...AUDIO_SILENT }}
-      overlay={<><Inventory runtime={runtime} language={language} /><button type="button" className="menu-button" onClick={onMenu}>{text("ui.menu", language)}</button></>}
+      overlay={<>{eightVerbs && <VerbBar language={language} />}<Inventory runtime={runtime} language={language} /><button type="button" className="menu-button" onClick={onMenu}>{text("ui.menu", language)}</button></>}
     />
   );
 }

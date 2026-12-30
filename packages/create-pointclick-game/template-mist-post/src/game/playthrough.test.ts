@@ -3,6 +3,7 @@ import { validateContent } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
 import { afterEach, expect, it } from "vitest";
 import { CONTENT, FIRST_SCENE, THE_END } from "./content";
+import { withEightVerbs } from "./eightVerbs";
 import { TEXTS } from "./texts";
 
 let game: ReturnType<typeof createPlaythrough> | null = null;
@@ -29,6 +30,31 @@ async function withTheTools() {
 it("has no mistakes: unknown items, scenes, texts…", () => {
   expect(validateContent(CONTENT)).toEqual([]);
   for (const [key, [en, es]] of Object.entries(TEXTS)) expect(en && es, key).toBeTruthy();
+});
+
+it("can also be finished with the eight verbs", async () => {
+  const content = withEightVerbs(CONTENT), told: string[] = [];
+  expect(validateContent(content)).toEqual([]);
+  const play = game = createPlaythrough(content);
+  play.runtime.on("custom", ({ name }) => told.push(name));
+  await play.settle();
+  await play.interact("take", "hook");
+  await play.interact("open", "to-workshop");
+  await play.talk("miro");
+  for (const answer of [0, 1, 2, 4]) await play.choose(answer);
+  await play.interact("take", "bench");
+  await play.combine("cord", "magnet");
+  await play.interact("open", "to-courtyard");
+  await play.useItemOn("magnetic-line", "drain");
+  await play.interact("open", "to-workshop");
+  await play.useItemOn("key", "locker");
+  await play.use("locker");
+  await play.use("to-terrace");
+  await play.useItemOn("oil-can", "beacon");
+  await play.useItemOn("crank", "beacon");
+  await play.interact("give", "dispatch", "letter");
+  await play.settle();
+  expect(told).toEqual([THE_END]);
 });
 
 it("starts with the letter, in the courtyard", async () => {

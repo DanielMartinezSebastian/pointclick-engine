@@ -16,7 +16,7 @@ function App() {
   const [session, setSession] = useState<{ key: number; start: Saved | null } | null>(null), [menu, setMenu] = useState(false), [ended, setEnded] = useState(false), [names, setNames] = useState(false);
   const saved = session ? null : slots.open("auto"), screen = useFullscreen();
   const play = (start: Saved | null) => { setMenu(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start })); };
-  const { textScale, language } = useGameSettings(settings), t = (key: string) => text(key, language);
+  const { textScale, language, eightVerbs } = useGameSettings(settings), t = (key: string) => text(key, language);
   // The Y button shows what can be touched, like H; Start is Escape.
   useGamepad({ onReveal: (on) => setNames(on && !menu) });
   const openMenu = useCallback(() => setMenu(true), []), end = useCallback(() => { setSession(null); setEnded(true); }, []);
@@ -36,7 +36,7 @@ function App() {
 
   return (
     <main className="pce-theme">
-      {session && <Game key={session.key} start={session.start} paused={menu} names={names} textScale={textScale} language={language} onMenu={openMenu} onEnd={end} />}
+      {session && <Game key={session.key} start={session.start} paused={menu} names={names} textScale={textScale} language={language} eightVerbs={eightVerbs} onMenu={openMenu} onEnd={end} />}
       {!session && <img className="cover" src={`${ART}title.webp`} alt="" />}
       {!session && ended && (
         <MenuLayer label={t("ui.end")} active onBack={() => setEnded(false)} dim={false}>
@@ -61,6 +61,8 @@ function App() {
         <MenuLayer label={t("ui.menu")} active onBack={() => setMenu(false)}>
           <SettingsPanel settings={settings} title={session ? t("ui.paused") : undefined} show={["voices", "effects"]} onBack={() => setMenu(false)}>
             <MenuChoice label={t("ui.text-size")} options={TEXT_SIZES.map(([id, key]) => ({ id, label: t(key) }))} value={String(textScale)} onChange={(size) => settings.set({ textScale: Number(size) })} />
+            {/* A game keeps the ones it started with, so this is only in the title. */}
+            {!session && <MenuChoice label={t("ui.controls")} options={[{ id: "menu", label: t("ui.controls.menu") }, { id: "bar", label: t("ui.controls.bar") }]} value={eightVerbs ? "bar" : "menu"} onChange={(id) => settings.set({ eightVerbs: id === "bar" })} />}
             {screen.can && <MenuToggle label={t("ui.full-screen")} value={screen.on} onChange={() => void screen.toggle()} />}
             {session && <div className={menuStyles.stack}><MenuButton onClick={() => { setMenu(false); setSession(null); }}>{t("ui.quit")}</MenuButton></div>}
           </SettingsPanel>

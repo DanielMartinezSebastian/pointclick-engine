@@ -5,7 +5,7 @@ import { createSpeechVoice, voiceFiles, WebAudioAdapter, webLanguages, webStorag
 
 /** Volumes, language and subtitles come with it; `defaults` are yours. The languages are those of `texts.ts`. */
 export const settings = createGameSettings(webStorage, {
-  key: "my-adventure:settings", languages: LANGUAGES, preferred: webLanguages, defaults: { textScale: 1 },
+  key: "my-adventure:settings", languages: LANGUAGES, preferred: webLanguages, defaults: { textScale: 1, eightVerbs: false },
 });
 export const audioPort = new WebAudioAdapter();
 
