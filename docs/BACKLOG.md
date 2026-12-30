@@ -1,6 +1,6 @@
 # Pendientes
 
-Lo que queda abierto. **Revisado entero el 30-12-2026**: lo hecho se ha quitado y está al final, en una línea cada cosa. El camino a la 1.0 está en [ROADMAP-1.0.md](ROADMAP-1.0.md).
+Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está al final, en una línea cada cosa. El camino a la 1.0 está en [ROADMAP-1.0.md](ROADMAP-1.0.md).
 
 **Los ports no se tocan** (*Beneath a Steel Sky* y *Flight of the Amazon Queen*), por orden del owner del 30-12-2026. Lo que dependa de cambiarlos espera a que él lo levante.
 
@@ -12,9 +12,10 @@ Lo que queda abierto. **Revisado entero el 30-12-2026**: lo hecho se ha quitado 
 | A3 | **Probar en teléfonos reales** | iPhone y Safari sin verificar nunca. La sala de la linterna y la vista del mar calculan la luz por píxel: medir ahí primero |
 | A5 | **Quitar los nombres obsoletos** | Al congelar: `useDialogStore`, `interactions`, `onRuntimeEvent`, con su guía de migración |
 
-## En marcha en otra sesión
+## En marcha
 
-- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hecho el primer paso: luces, clima y efectos apagables con `?off=`.
+- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 4: se prueba en `/demos/last-light?studio`. Siguen la API para agentes (5) y guardar (6), que esperan dos decisiones del owner.
+- [Que un agente de IA juegue y compruebe una aventura solo](handoff/ai-agents-plan.md). Plan escrito; **espera el visto bueno del owner**.
 - [Taller de sprites: cámara libre y modelos grandes](handoff/pixel-lab-camera-and-big-models.md) y [con escenarios](handoff/pixel-lab-scene-plan.md).
 
 ## Motor
@@ -39,6 +40,9 @@ Suman sin romper nada: escenas enteras como datos con JSON Schema, servidor MCP 
 
 ## Hecho en esta revisión
 
+- **Textos anclados a quien habla**: la cámara llega antes y el texto no resbala. En La última luz y en el bocadillo del motor (`createSpeechAnchor`).
+- **La última luz**: título y menús nuevos, créditos antes del final, mar hasta abajo en vertical, luz del agua bajo el haz, rocas en silueta, botones pintados y tarjeta para compartir.
+- **Cola de Codex**: vacía; todo revisado.
 - **Origen de David, la mochila y la habitación**: son obra del owner. Ya no queda arte sin aclarar.
 - **Un juego hecho solo con los paquetes y la guía**: *Mist Post*, segunda plantilla de `create-pointclick-game`, entera en inglés y español, con unos pocos verbos o con los ocho de los clásicos. Destapó tres fallos del motor, ya arreglados: bocadillos ilegibles en ventanas pequeñas, idiomas registrados que se rechazaban y `act.lookAt` sin efecto en salas normales.
 - **Botones a elegir** (accesibilidad): un toque puede hacer la acción principal y la pulsación larga se ajusta, en `createGameSettings`, `useTouchMouseButtons` y `<ButtonsSetting>`. El menú de verbos al tocar ya lo da el motor cuando una cosa tiene varios.
