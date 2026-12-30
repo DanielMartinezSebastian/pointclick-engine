@@ -69,6 +69,7 @@ export { lightPasses } from "./lighting/lightPasses";
 export { ORDERED_DITHER, orderedAt } from "./lighting/ordered";
 export { PicturePass } from "./lighting/PicturePass";
 export { roomView, type RoomPixels } from "./viewport/roomView";
+export { createSpeechAnchor, type SpeechAnchored, type SpeechAnchorOptions, type SpeechView } from "./speech/speechAnchor";
 export { keepSpeechInSight, placeSpeech, type SpeechPlace, type SpeechPlaceOptions } from "./speech/placeSpeech";
 export { createSynth, type Synth } from "./audio/synth";
 

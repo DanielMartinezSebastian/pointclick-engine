@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Jacquard_24, Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { createSpeechAnchor, keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, registerSpeechSkip, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { AT_THE_GLASS, CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
@@ -25,7 +25,7 @@ import { LookoutLight } from "./LookoutLight";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, look, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
-import { createSpeechAnchor, giveCue, useCue } from "./speechAnchor";
+import { giveCue, useCue } from "./speechCue";
 import own from "./lastLight.module.css";
 
 const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light" });
@@ -157,7 +157,7 @@ export default function LastLight() {
   // What has been asked stays in sight until it is answered.
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
-  const [anchor] = useState(createSpeechAnchor), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null), saying = useRef<HTMLParagraphElement>(null);
+  const [anchor] = useState(() => createSpeechAnchor()), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null), saying = useRef<HTMLParagraphElement>(null);
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);

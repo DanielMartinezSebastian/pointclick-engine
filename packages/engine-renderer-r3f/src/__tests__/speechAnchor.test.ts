@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSpeechAnchor } from "./speechAnchor";
+import { createSpeechAnchor } from "../speech/speechAnchor";
 
 const view = (x: number) => ({ x, y: 0, columns: 100, rows: 100 }), over = () => ({ at: [50, 20] as const, width: 80 });
 

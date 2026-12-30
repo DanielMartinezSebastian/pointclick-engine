@@ -56,6 +56,13 @@ A click, a tap, Space or `.` finishes the line, and the next one starts. `skipKe
 
 Text stays up for as long as it takes to read. With a recording, for as long as the recording: see [Sound and settings](/docs/sound-and-settings).
 
+## Where the words go
+
+A bubble stays with whoever speaks. If the camera moves on, the words go with the scene, and do not slide over the picture like a sticker on a train window.
+
+For a text of your own, `createSpeechAnchor` (of `@pointclick-engine/engine-renderer-r3f/advanced`) does the same and one thing more: it waits until the camera has got to whoever is going to
+speak. In a cutscene, take it there first with `act.lookAt`, and then say the line.
+
 ## Your own look
 
 `speechBubble` and `dialogueChoices` on `GameViewport` take your components. The keyboard is one hook away:

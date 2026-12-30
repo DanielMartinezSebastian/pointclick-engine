@@ -65,6 +65,8 @@ const BUBBLE_HEADROOM = -1;
 const OVERHEAD_WORLD = 0.35;
 /** What a bubble with its letters enlarged may take at one side. */
 const ROOM_WORLD = 9;
+/** How long the camera has to be still for the bubble to stay where it is. */
+const SETTLED_MS = 260;
 
 // ── Lectura ──────────────────────────────────────────────────────────────────
 const MS_PER_WORD_READ = 286;
@@ -307,7 +309,7 @@ export default function SpeechBubble({
 
   const bubbleGroupRef = useRef<Group | null>(null);
   /** Where the bubble starts, beside whoever speaks (negative at their left). */
-  const fitSide = useRef(0);
+  const fitSide = useRef(0), held = useRef<{ set: string; seen: [number, number]; since: number; fixed: boolean } | null>(null);
   // ── Bounce on appearing, and the "click to go on" mark ─────────────────────
   const popRef = useRef<Group | null>(null), fitRef = useRef<Group | null>(null), corner = useRef(new Vector3());
   const cueRef = useRef<Mesh | null>(null);
@@ -318,10 +320,15 @@ export default function SpeechBubble({
     if (root && fit) {
       const at = root.getWorldPosition(corner.current), unit = pixelsPerUnit(camera, size.height, at), scale = readableScale(FONT_SIZE, unit);
       at.project(camera);
+      // Once the camera has stayed still with it, it keeps its place next to whoever speaks: if the camera moves, it goes with the scene and not with the screen.
+      const seen: [number, number] = [((at.x + 1) / 2) * size.width, ((1 - at.y) / 2) * size.height], set = `${trigger} ${fitSide.current} ${bubbleWidth} ${bubbleHeight} ${size.width} ${size.height} ${unit.toFixed(2)}`, since = performance.now();
+      if (held.current?.set !== set) held.current = { set, seen, since, fixed: false };
+      else if (!held.current.fixed && Math.hypot(seen[0] - held.current.seen[0], seen[1] - held.current.seen[1]) > 2) held.current = { ...held.current, seen, since };
       const x = ((at.x + 1) / 2) * size.width + fitSide.current * unit, y = ((1 - at.y) / 2) * size.height, w = bubbleWidth * scale * unit, h = bubbleHeight * scale * unit;
       const left = fitSide.current < 0 ? x - w : x, beside = shiftInside(left, left + w, size.width);
       fit.scale.setScalar(scale);
-      if (unit > 0) {
+      if (unit > 0 && !held.current.fixed) {
+        held.current.fixed = since - held.current.since > SETTLED_MS;
         // Without room beside them it goes over their head, so as not to cover their face, and the tail points down at them.
         const over = Math.abs(beside) > SPRITE_HALF_WIDTH_WORLD * unit * 0.5, middle = ((at.x + 1) / 2) * size.width, overLeft = middle - w / 2 + shiftInside(middle - w / 2, middle + w / 2, size.width);
         const top = over ? y - h - (TAIL.length * scale + OVERHEAD_WORLD) * unit : y;

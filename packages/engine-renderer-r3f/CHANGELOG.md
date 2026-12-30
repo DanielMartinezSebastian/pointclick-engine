@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The speech bubble can always be read: its letters never measure less than 15 pixels of the screen, it stays inside the picture, it goes over the head when there is no room
-  beside it, and somebody else's opens on the side where the player is not.
+  beside it, it stays with whoever speaks if the camera moves, and somebody else's opens on the side where the player is not.
 - `act.lookAt` also works in rooms without `camera.follow`: the camera goes across to what matters.
 - `useTouchMouseButtons({ mouse: true })`: a click with the mouse reaches the game once, and not twice.
 - Rain, snow, ash and haze no longer draw a regular pattern on some phones: their chance (`/advanced`: `SHADER_CHANCE`, for shaders of your own) is
@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `/advanced`: `createSpeechAnchor`, for a text of your own that waits for the camera to get to whoever speaks and then stays with them.
 - `useTouchMouseButtons({ swap })`: the two buttons change places, with a finger and with the mouse.
 - The camera obeys `act.lookAt`, in scenes with `camera.follow` and in `usePixelStage` (`look` of what `follow` returns, from `roomView().look()`), where it can also come closer.
 - The moon of `weather.moon`.
