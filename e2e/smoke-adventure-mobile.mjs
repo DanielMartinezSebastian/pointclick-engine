@@ -115,7 +115,7 @@ try {
       await settled(page);
       const still = await player(page); await page.waitForTimeout(900); // A window to notice trembling at rest.
       assert((await player(page)).every((n, i) => Math.abs(n - still[i]) < .01), "Temblor de posición tras el paseo");
-      const joystick = page.locator(".joystick .back"); await expect(joystick).toBeVisible();
+      const joystick = page.locator(".pce-controls-stick"); await expect(joystick).toBeVisible();
       await targets(joystick);
       const jb = await joystick.boundingBox(), center = [jb.x + jb.width / 2, jb.y + jb.height / 2];
       const beforeStick = await player(page);

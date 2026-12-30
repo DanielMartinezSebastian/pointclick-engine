@@ -1,5 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
+import Joystick from "../../components/Joystick";
 import { useEffect, useState } from "react";
 import { createGameRuntime, resetGameState, useSpeechStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { DAVID } from "../../../demo-content/characters/david";
@@ -8,8 +8,6 @@ import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { OBSERVATORY_CONTENT, OBSERVATORY_RULES, OBSERVATORY_START } from "../../../demo-content/observatory";
 import styles from "./observatory.module.css";
 
-// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
-const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
 function Viewport({ runtime }: { runtime: GameRuntime }) {
   const controller = useGameViewportController({ runtime, initialSceneId: OBSERVATORY_START });
@@ -38,7 +36,7 @@ export default function Observatory() {
       <section className={styles.stage} data-testid="observatory">
         {runtime && <Viewport runtime={runtime} />}
       </section>
-      <div className={styles.joystick}><Joystick /></div>
+      <Joystick />
       <p className={styles.note}>Clic para andar y para interactuar. Pista: el tablón de la plaza, un café y alguien con mucho sueño.</p>
     </main>
   );

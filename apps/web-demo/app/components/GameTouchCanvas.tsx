@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import Joystick from "./Joystick";
 
 import {
   GameViewportView,
@@ -29,7 +29,6 @@ import { useInteractionEditorController } from "../lib/engine/runtime/useInterac
 import { useDebugPanelController } from "../lib/engine/runtime/useDebugPanelController";
 import { useDebugModeEffects } from "../lib/engine/runtime/useDebugModeEffects";
 import { useTransitionEditorController } from "../lib/engine/runtime/useTransitionEditorController";
-import { useMobileInputStore } from "../store/mobileInputStore";
 import { useSceneEditorStore } from "../store/sceneEditorStore";
 import { useInventoryStore } from "../store/inventoryStore";
 import {
@@ -38,8 +37,6 @@ import {
   useEditorModeStore,
 } from "../store/editorModeStore";
 
-// Loads the joystick only on the client (ssr: false); the component itself finds out whether the device is touch, with window guaranteed.
-const Joystick = dynamic(() => import("./Joystick"), { ssr: false });
 
 type GameTouchCanvasProps = {
   /** A runtime already created (page.tsx creates it before mounting the canvas). */
@@ -216,7 +213,6 @@ export default function GameTouchCanvas({
         wallPointResetSignal: debugPanel.wallPointResetSignal,
         speechCharsPerSecond: isFastTestMode() ? Number.POSITIVE_INFINITY : debugPanel.speechCharsPerSecond,
         onSpeechLetterSound: handleSpeechLetterSound,
-        getMobileInput: useMobileInputStore.getState,
         addWallWithData,
         selectedWallIndex,
         onSelectWall,

@@ -33,10 +33,6 @@
   .stage { position: fixed; inset: 0; max-width: none; margin: 0; aspect-ratio: auto; border: 0; }
   .back { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 10px; margin: 0; padding: 8px 12px; background: #070b14cc; border-radius: 8px; }
   .back a { font-size: 14px; }
-  .joystick { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
-  .joystick > div { pointer-events: auto; width: 100px !important; height: 100px !important; right: 28px !important; bottom: max(28px, env(safe-area-inset-bottom)) !important; }
-  .joystick :global(.front) { min-width: 44px; min-height: 44px; margin-left: -22px !important; margin-top: -22px !important; }
-  .joystick :global(.back) { border: 2px solid #8ce3ff88; background: #0a1d2d88 !important; }
 }
 
 /* Pulsación larga = joystick flotante (como en la aventura): sin selección, menú de «guardar imagen», lupa ni

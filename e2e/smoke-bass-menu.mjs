@@ -251,7 +251,7 @@ try {
     assert.equal(await m.player.getAttribute("data-events"), before, "la lupa no actúa");
     await explore.tap();
     // The controls go at the bottom left without treading on the joystick.
-    const stick = await m.page.locator(".back").boundingBox();
+    const stick = await m.page.locator(".pce-controls-stick").boundingBox();
     for (const name of ["Objetos", "Explorar: tocar solo para ver nombres", "Silenciar el sonido", "Pausa"]) {
       const b = await m.button(name).boundingBox();
       assert.ok(b.y > view.height / 2 && b.x + b.width < Math.min(stick.x, view.width / 2), `${name} lejos del joystick`);

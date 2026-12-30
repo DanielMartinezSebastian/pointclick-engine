@@ -87,36 +87,14 @@
   overflow: hidden;
 }
 
-/*
- * Táctil: joystick fijo abajo a la derecha, separado de los bordes para que el pulgar tenga recorrido alrededor (y
- * fuera de la zona de gestos del sistema).
- */
-.joystick { display: none; }
-@media (pointer: coarse) {
-  /*
-   * --joystick-gap: separación de la base dibujada con los bordes. La zona que responde es la base (72 px) más un
-   * margen de --joystick-slop para el pulgar, y nada más: no tapa lo que haya alrededor en la escena.
-   */
-  .joystick { --joystick-gap: 38px; --joystick-slop: 12px; display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none; }
-  .joystick > div {
-    pointer-events: auto; width: calc(72px + 2 * var(--joystick-slop)) !important; height: calc(72px + 2 * var(--joystick-slop)) !important;
-    border-radius: 50%;
-    /* La misma separación con el borde derecho y con el inferior (más la zona segura de cada uno). */
-    right: calc(env(safe-area-inset-right, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joystick-gap) - var(--joystick-slop)) !important;
-  }
-  /* Piel del kit: base y palanca son piezas aparte; el tamaño de la zona que responde no cambia. */
-  .joystick :global(.nipple) { filter: none !important; }
-  .joystick :global(.front), .joystick :global(.back) { border: 0 !important; box-shadow: none !important; opacity: 1 !important; }
-  .joystick :global(.front) { width: 46px !important; height: 46px !important; margin: -23px 0 0 -23px !important; background: url(/assets/demos/bass/ui/joystick-thumb.webp) center / contain no-repeat !important; }
-  .joystick :global(.back) { width: 88px !important; height: 88px !important; margin: -44px 0 0 -44px !important; background: url(/assets/demos/bass/ui/joystick-base.webp) center / contain no-repeat !important; }
-  .joystick:active :global(.front) { background-image: url(/assets/demos/bass/ui/joystick-thumb-active.webp) !important; }
-  .joystick:active :global(.back) { background-image: url(/assets/demos/bass/ui/joystick-base-active.webp) !important; }
-}
-@media (pointer: coarse) and (orientation: landscape) {
-  .joystick { --joystick-gap: 26px; }
-  .corner { flex-direction: row-reverse; align-items: flex-end; }
-}
+/* Táctil: la palanca del motor (`GameStick`), con la piel del kit: base y palanca son piezas aparte. */
+.joystick { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.joystick > :global(.pce-controls-stick) { pointer-events: auto; }
+.joystick > :global(.pce-controls-stick)::before { inset: 4px; border: 0; opacity: 1; background: url(/assets/demos/bass/ui/joystick-base.webp) center / contain no-repeat; }
+.joystick > :global(.pce-controls-stick) i { border: 0; opacity: 1; background: url(/assets/demos/bass/ui/joystick-thumb.webp) center / contain no-repeat; }
+.joystick > :global(.pce-controls-stick)[data-on]::before { opacity: 1; background-image: url(/assets/demos/bass/ui/joystick-base-active.webp); }
+.joystick > :global(.pce-controls-stick)[data-on] i { background: url(/assets/demos/bass/ui/joystick-thumb-active.webp) center / contain no-repeat; }
+@media (pointer: coarse) and (orientation: landscape) { .corner { flex-direction: row-reverse; align-items: flex-end; } }
 
 /* Dos filas: arriba las tres de uso ocasional y abajo las dos principales. */
 .thumbButtons { display: grid; grid-template-columns: repeat(6, 18px); gap: 8px; }

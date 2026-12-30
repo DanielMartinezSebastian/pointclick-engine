@@ -1,5 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
+import Joystick from "../../components/Joystick";
 import { useEffect, useState } from "react";
 import { createGameRuntime, resetGameState, useSpeechStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
@@ -8,11 +8,8 @@ import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
 import { adventureCharacter } from "../../../adventure-content/lighting";
 import { FOREST_PLAYER_LIGHT, FOREST_RULES, FOREST_SCENE } from "../../../demo-content/night-forest";
 import { lanternHeld, lanternItem } from "../../../demo-content/night-forest/held";
-import { useMobileInputStore } from "../../store/mobileInputStore";
 import styles from "./nightForest.module.css";
 
-// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
-const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
 // David with normal maps and rim light: the flashlight and the lamps model him by where the light comes from.
 const FOREST_DAVID = adventureCharacter({ normals: true, normalStrength: 0.4, rimLight: { strength: 0.3, width: 2.5 } });
@@ -21,7 +18,7 @@ function Viewport({ runtime, quality }: { runtime: GameRuntime; quality: Lightin
   const controller = useGameViewportController({ runtime, initialSceneId: FOREST_SCENE.id });
   return (
     <GameViewportView controller={controller} layout="container" character={FOREST_DAVID} characters={ADVENTURE_CHARACTERS}
-      canPickupItems={false} lightingQuality={quality} spriteRuntimeProps={{ heldItem: lanternHeld, getMobileInput: useMobileInputStore.getState }} />
+      canPickupItems={false} lightingQuality={quality} spriteRuntimeProps={{ heldItem: lanternHeld }} />
   );
 }
 
@@ -70,7 +67,7 @@ export default function NightForest() {
       <section className={styles.stage} data-testid="night-forest">
         {runtime && <Viewport runtime={runtime} quality={quality} />}
       </section>
-      <div className={styles.joystick}><Joystick /></div>
+      <Joystick />
       <p className={styles.note}>Clic para andar · clic en el santuario o en el castillo para mirarlos · con <code>?lighting=low</code> la calidad baja.</p>
     </main>
   );

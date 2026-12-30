@@ -15,7 +15,7 @@ import {
   type SaveSlot,
 } from "@pointclick-engine/engine-core";
 import { cutsceneAssets, SAVE_STORAGE_KEY, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { captureGameImage, CutscenePlayer, loadImagePacks, preloadAudio, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
+import { captureGameImage, CutscenePlayer, loadImagePacks, moveStick, preloadAudio, preloadImages, preloadScene } from "@pointclick-engine/engine-renderer-r3f";
 import { OPENING_DEATH } from "../../../demo-content/bass-opening";
 import intro from "../../../demo-content/bass-opening/intro.json";
 import introLines from "../../../demo-content/bass-opening/intro-lines.json";
@@ -38,7 +38,6 @@ import { WORKSHOP_JOBSWORTH, WORKSHOP_PLAYER_CHARACTERS } from "../../../demo-co
 import { LanguageSetting, MenuButton, MenuChoice, MenuConfirm, MenuLayer, MenuPanel, MenuSection, MenuSelect, MenuSlider, MenuTabs, MenuToggle, menuStyles, slotNumber, SlotsPanel, SoundSettings, SubtitlesSetting, type MenuQuestion, type SlotTexts } from "../../components/game-menu/GameMenu";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { localStorageAdapter } from "../../lib/platform-web";
-import { useMobileInputStore } from "../../store/mobileInputStore";
 import { fosterVariants, SkipHint, Subtitle, useFoster } from "../bass-opening/BassOpening";
 import { BassGame, type BassGameProps } from "../bass-ref/BassRef";
 import { MonitorPreview, MonitorScene } from "../../components/monitor/MonitorScene";
@@ -182,7 +181,7 @@ export default function BassAdventure() {
     if (!runtime || runtime.isPaused()) return;
     setPreview(captureGameImage());
     setCanSave(savingRef.current?.ready() ? true : strings().saveBlocked);
-    useMobileInputStore.getState().deactivate();
+    moveStick(null);
     runtime.pause();
     setPaused(true);
   }, []);

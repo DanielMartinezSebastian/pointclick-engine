@@ -1,12 +1,12 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
 import { createGameRuntime, getDialogueState, getInputLockState, getPauseState, resetGameState, registerRule, useSpeechStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import { useSceneAnimationStore, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
-import { GameViewportView, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
+import { clickScene, GameViewportView, moveStick, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
+import { GameStick } from "@pointclick-engine/engine-ui";
 import { BASS_CONTENT, BASS_RULES, BASS_START } from "../../../demo-content/bass-ref";
 import own from "./bassRef.module.css";
 import { bassAim, fosterTalks,
@@ -24,12 +24,9 @@ import { bassAudioSettings, bassSettings, useBassPreferences } from "./bassSetti
 import { BASS_CHARACTERS, FOSTER } from "./characters";
 import { WebAudioAdapter } from "../../lib/platform-web-audio";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
-import { useMobileInputStore } from "../../store/mobileInputStore";
 
 const BASS_AUDIO = { defaults: { transitionSoundUrl: "/assets/demos/bass-ref/sfx/section-3-6.wav" }, items: {}, transitions: {}, settingsStore: bassAudioSettings };
 
-// Touch joystick: only on the client (nipplejs needs `window`), and only shown with a touch pointer.
-const Joystick = dynamic(() => import("../../components/Joystick"), { ssr: false });
 
 /** Native screen: 320 columns and 192 rows of room. The 8 black ones the original has underneath are not shown. */
 const NATIVE_W = 320, ROOM_ROWS = 192;
@@ -100,7 +97,6 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   return (
     // The canvas is painted at exactly 1600x1152, and the window scales it whole.
     <GameViewportView controller={controller} layout="container" curtainColor="#000" dpr={1} voice={bassVoice()} character={playerCharacters?.[controller.sceneId] ?? FOSTER} characters={characters} playerVariants={playerVariants} sceneAhead={sceneAhead} canvasChildren={<><FlatColors /><WalkableFloor /></>}
-      spriteRuntimeProps={{ getMobileInput: useMobileInputStore.getState }}
       speechBubble={BassSpeech} verbMenu={BassVerbs} dialogueChoices={Choices} overlay={<>
         <div hidden data-testid="bass-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"}
           data-locked={locked} data-animating={animating} data-character={playerCharacters?.[controller.sceneId]?.id ?? FOSTER.id}
@@ -165,6 +161,8 @@ export default function BassRef() {
 
 /** Moving the view by hand no longer needs explaining. */
 const moved = () => doneHelp("move");
+/** The stick, that also counts as having learnt it. */
+const walkWithStick = (to: [number, number] | null) => { moveStick(to); if (to) doneHelp("stick"); };
 
 /**
  * A game with the BASS interface: a pixel art stage, a camera that follows Foster on phones, touches as mouse buttons, a bar of objects, a magnifier,
@@ -351,7 +349,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
         // Long press: the ring completes when it becomes "use".
         <div className={own.press} style={{ left: press.x, top: press.y, animationDuration: `${press.longPressMs}ms` }} />
       )}
-      <div className={own.joystick}><Joystick floating={false} centered /></div>
+      {mobile && <div className={own.joystick}><GameStick label={t.controls} onMove={walkWithStick} onTap={clickScene} /></div>}
     </main>
   );
 }

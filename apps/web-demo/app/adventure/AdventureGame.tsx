@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import Joystick from "../components/Joystick";
 
 import {
   GameViewportView,
@@ -23,7 +23,6 @@ import { PixelLoader } from "../components/PixelLoader";
 import { webAudioAdapter } from "../lib/platform-web-audio";
 import { isFastTestMode } from "../lib/fastTestMode";
 import { useInventoryStore } from "../store/inventoryStore";
-import { useMobileInputStore } from "../store/mobileInputStore";
 import { AdventureDragGhost, AdventureInventory } from "./AdventureInventory";
 import { BackgroundProjection } from "./BackgroundProjection";
 import styles from "./adventure.module.css";
@@ -34,8 +33,6 @@ import {
   hydrateAdventure,
 } from "./adventureRuntime";
 
-// Touch joystick: only on the client (nipplejs needs `window`).
-const Joystick = dynamic(() => import("../components/Joystick"), { ssr: false });
 
 /** Makes the Programmer speak: a random letter sound of the bubble. */
 function playSpeechLetter(): void {
@@ -181,14 +178,13 @@ function AdventureViewport({
           spriteRuntimeProps={{
             ...(isFastTestMode() ? { speechCharsPerSecond: Number.POSITIVE_INFINITY } : {}),
             onSpeechLetterSound: playSpeechLetter,
-            getMobileInput: useMobileInputStore.getState,
             heldItem: flashlightHeld,
           }}
           overlay={overlay}
           canvasChildren={isFastTestMode() && <BackgroundProjection />}
         />
       </div>
-      <div className={styles.joystick}><Joystick /></div>
+      <Joystick />
       <AdventureInventory
         isOpen={isInventoryOpen}
         slots={controller.inventorySlots}

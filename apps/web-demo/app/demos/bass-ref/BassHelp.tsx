@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSpeechStore, useDialogueStore, useInputLockStore, usePauseStore } from "@pointclick-engine/engine-core";
-import { useMobileInputStore } from "../../store/mobileInputStore";
 import { BASIC_HELP, doneHelp, loadBassHelp, useBassHelp, type HelpId } from "./helpTips";
 import { useStrings } from "./lang";
 import { BassLabel } from "./BassLabel";
@@ -18,7 +17,6 @@ const PAUSE_MS = 2500, STAY_MS = 14_000;
 export function BassHelp({ top }: { /** What the open bar of objects takes up at the top, in px. */ top: number }) {
   const { seen, offered } = useBassHelp(), t = useStrings();
   const { leftAt, rightAt, menuOpen, held, magnifier, items } = useBassGestures();
-  const stick = useMobileInputStore((s) => s.active);
   const locked = useInputLockStore((s) => s.inputLocked), talking = useSpeechStore((s) => s.visible), choosing = useDialogueStore((s) => s.activeDialogueId !== null);
   const paused = usePauseStore((s) => s.paused);
   /** The basic tip whose turn has come. */
@@ -28,7 +26,6 @@ export function BassHelp({ top }: { /** What the open bar of objects takes up at
   // Doing it counts as known, whether the tip came out or not.
   useEffect(() => { if (leftAt > 0) doneHelp("touch"); }, [leftAt]);
   useEffect(() => { if (rightAt > 0) doneHelp("use"); }, [rightAt]);
-  useEffect(() => { if (stick) doneHelp("stick"); }, [stick]);
   useEffect(() => { if (magnifier) doneHelp("names"); }, [magnifier]);
 
   const free = !locked && !talking && !choosing;

@@ -29,7 +29,7 @@ Pendiente documentar (crear conforme se tocan):
 
 ### UI (React, fuera del Canvas)
 - [ ] `InventoryUI` — Overlay HTML del inventario
-- [ ] `Joystick` — Touch input con nipplejs
+- [ ] `Joystick` — Mando táctil: el `GameStick` de engine-ui
 - [ ] `SpeechBubble` — Burbuja de diálogo
 - [ ] `DebugOverlayPanel` — Panel de debug
 - [ ] `PixelSelect` — Selector pixel-art
