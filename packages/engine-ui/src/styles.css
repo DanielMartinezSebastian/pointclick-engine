@@ -194,6 +194,18 @@
 /* Lying down height is missing: a single low row. */
 @media (orientation: landscape) { .pce-controls-stick { --gap: 14px; } .pce-controls-thumb { flex-wrap: nowrap; width: auto; bottom: max(8px, env(safe-area-inset-bottom)); } .pce-controls-thumb .pce-controls-button, .pce-controls-thumb .pce-controls-button[data-minor] { width: 52px; height: 46px; } }
 
+/* ── The picture as a whole ── */
+.pce-picture { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
+
+/* ── A monitor around the game ── */
+/* The measures come from `monitorStyle`. The screen is in the middle of the window. */
+.pce-monitor { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0b090c; pointer-events: none; }
+.pce-monitor img { position: absolute; left: calc(50% + var(--shift-x, 0px) + var(--scene-x)); top: calc(50% + var(--shift-y, 0px) + var(--scene-y)); width: var(--scene-w); height: var(--scene-h); max-width: none; }
+/* Where the drawing does not reach, itself, larger and out of focus. */
+.pce-monitor .pce-monitor-beyond { inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); filter: blur(28px) brightness(0.45); }
+.pce-monitor img[data-pixel] { image-rendering: pixelated; }
+.pce-monitor i { position: absolute; left: calc(50% + var(--shift-x, 0px)); top: calc(50% + var(--shift-y, 0px)); width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); background: #000 center / contain no-repeat; }
+
 /* ── Theme ── */
 /* A neutral look to start with, without files: put the class `pce-theme` on the container and change the variables you like. */
 .pce-theme {

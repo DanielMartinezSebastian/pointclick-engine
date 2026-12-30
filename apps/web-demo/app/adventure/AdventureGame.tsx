@@ -7,6 +7,7 @@ import {
   GameViewportView,
   useGameViewportController,
   useI18n,
+  usePointedHotspot,
 } from "@pointclick-engine/engine-renderer-r3f";
 import {
   createGameRuntime,
@@ -23,7 +24,6 @@ import { webAudioAdapter } from "../lib/platform-web-audio";
 import { isFastTestMode } from "../lib/fastTestMode";
 import { useInventoryStore } from "../store/inventoryStore";
 import { useMobileInputStore } from "../store/mobileInputStore";
-import { AdventureCursor } from "./AdventureCursor";
 import { AdventureDragGhost, AdventureInventory } from "./AdventureInventory";
 import { BackgroundProjection } from "./BackgroundProjection";
 import styles from "./adventure.module.css";
@@ -150,6 +150,8 @@ function AdventureViewport({
   }, [runtime]);
 
   const isInventoryOpen = useInventoryStore((s) => s.isOpen);
+  // The magnifier over what can be looked at, and the hand over the rest (`.stage canvas`).
+  const stage = useRef<HTMLDivElement>(null), pointed = usePointedHotspot(stage);
   const toggleInventory = useInventoryStore((s) => s.toggle);
 
   const overlay = (
@@ -168,7 +170,7 @@ function AdventureViewport({
 
   return (
     <main className={styles.shell}>
-      <div className={styles.stage} data-testid="adventure-stage">
+      <div ref={stage} className={styles.stage} data-over={pointed ? "" : undefined} data-testid="adventure-stage">
         <GameViewportView
           layout="container"
           controller={controller}
@@ -183,7 +185,7 @@ function AdventureViewport({
             heldItem: flashlightHeld,
           }}
           overlay={overlay}
-          canvasChildren={<><AdventureCursor />{isFastTestMode() && <BackgroundProjection />}</>}
+          canvasChildren={isFastTestMode() && <BackgroundProjection />}
         />
       </div>
       <div className={styles.joystick}><Joystick /></div>

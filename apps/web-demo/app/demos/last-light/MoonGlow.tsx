@@ -5,15 +5,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
 import { useSceneStore } from "@pointclick-engine/engine-core";
-import { spriteRenderOrder } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { ORDERED_DITHER, spriteRenderOrder } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { MOON_DEPTH, MOON_PLACES } from "../../../demo-content/last-light";
 import { onScreen } from "./screen";
-import { ORDERED } from "./ordered";
 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uSize, uMoon;
 uniform float uRadius;
-${ORDERED}
+${ORDERED_DITHER}
 /** A soft stain, from 0 to 1. */
 float stain(vec2 d, vec2 at, float size) { return smoothstep(size, size * 0.3, length(d - at)); }
 void main() {

@@ -1,4 +1,4 @@
-import type { Picture } from "../../components/debug/DebugPicture";
+import type { Picture } from "@pointclick-engine/engine-ui";
 import { frameOf, PANORAMIC, type FrameId } from "../../components/monitor/monitors";
 import { screenChoice, type ScreenChoice } from "../../components/screen-effect/screens";
 

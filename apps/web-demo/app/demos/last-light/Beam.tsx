@@ -8,7 +8,7 @@ import { Mesh, NearestFilter, PlaneGeometry, TextureLoader, type MeshBasicMateri
 import { getPauseState, getWorldState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
 import { LANTERN_ROOM, LENS, ROOMS } from "../../../demo-content/last-light";
 import { ROOT } from "../../../demo-content/last-light/robot";
-import { lightPasses } from "./lightPasses";
+import { lightPasses } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. The beam points at the camera once a turn, slowly: it dazzles, it does not flash. */

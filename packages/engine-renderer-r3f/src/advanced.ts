@@ -65,3 +65,5 @@ export { useScenePreloader } from "./viewport/useScenePreloader";
 export { createJukebox, type Jukebox, type PlaylistOrder } from "./audio/jukebox";
 export { PixelAnimation, type PixelAnimationProps, type PixelAnimationView } from "./components/PixelAnimation";
 export { SHADER_CHANCE } from "./lighting/weatherShader";
+export { lightPasses } from "./lighting/lightPasses";
+export { ORDERED_DITHER } from "./lighting/ordered";

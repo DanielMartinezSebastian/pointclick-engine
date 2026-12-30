@@ -3,12 +3,10 @@
 // out by hand, and what looks good is copied and written down there. Without `?debug`, what was tried does not count.
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
+import { PICTURE_BLENDS, PictureFilter as Filter, PLAIN_PICTURE as PLAIN, type Picture } from "@pointclick-engine/engine-ui";
 import { SCREENS, TINTS, type ScreenChoice } from "../screen-effect/screens";
 import own from "./DebugMenu.module.css";
 
-const BLENDS = ["multiply", "soft-light", "overlay", "color", "screen"] as const;
-export interface Picture { brightness: number; contrast: number; saturation: number; hue: number; tint: string; tintStrength: number; blend: (typeof BLENDS)[number] }
-export const PLAIN: Picture = { brightness: 1, contrast: 1, saturation: 1, hue: 0, tint: "#6f9fc8", tintStrength: 0, blend: "soft-light" };
 const KEY = "debug.picture";
 /** What was being tried the last time, if anything. */
 function stored(): Partial<Picture> { try { return (JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}) as Partial<Picture>; } catch { return {}; } }
@@ -25,11 +23,7 @@ const never = () => () => undefined, debugging = () => new URLSearchParams(windo
 export function PictureFilter({ base = PLAIN }: { base?: Picture }) {
   const trying = useSyncExternalStore(never, debugging, () => false), { tried, shown } = usePicture(), p = trying ? { ...base, ...tried } : base;
   if (trying && !shown) return null;
-  const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturation}) hue-rotate(${p.hue}deg)`;
-  return <>
-    <div className={own.filter} data-testid="picture-filter" style={{ backdropFilter: filter, WebkitBackdropFilter: filter }} />
-    {p.tintStrength > 0 && <div className={own.filter} style={{ background: p.tint, opacity: p.tintStrength, mixBlendMode: p.blend }} />}
-  </>;
+  return <Filter picture={p} />;
 }
 
 const SCREEN_NAMES: Record<string, string> = { off: "Ninguna", monitor: "Monitor de tubo", tv: "Televisor", vhs: "Cinta de vídeo", film: "Proyector", lcd: "LCD", color: "Natural", green: "Verde", amber: "Ámbar", white: "Blanco" };
@@ -50,7 +44,7 @@ export function DebugPicture({ base = PLAIN, screen, onScreen, onCopy }: { base?
       {slider("Matiz", "hue", -180, 180, "°")}
       <label className={own.slider}>Tinte<input type="color" value={p.tint} onChange={(e) => change({ tint: e.target.value, ...(p.tintStrength ? {} : { tintStrength: 0.25 }) })} /><output>{p.tint}</output></label>
       {slider("Fuerza", "tintStrength", 0, 1)}
-      <label>Cómo se mezcla el tinte<select value={p.blend} onChange={(e) => change({ blend: e.target.value as Picture["blend"] })}>{BLENDS.map((id) => <option key={id} value={id}>{BLEND_NAMES[id]}</option>)}</select></label>
+      <label>Cómo se mezcla el tinte<select value={p.blend} onChange={(e) => change({ blend: e.target.value as Picture["blend"] })}>{PICTURE_BLENDS.map((id) => <option key={id} value={id}>{BLEND_NAMES[id]}</option>)}</select></label>
       <label>Pantalla antigua<select value={screen.screen} onChange={(e) => onScreen({ screen: e.target.value as ScreenChoice["screen"] })}>{SCREENS.map((id) => <option key={id} value={id}>{SCREEN_NAMES[id]}</option>)}</select></label>
       {screen.screen !== "off" && <>
         <label>Color de la pantalla<select value={screen.tint} onChange={(e) => onScreen({ tint: e.target.value as ScreenChoice["tint"] })}>{TINTS.map((id) => <option key={id} value={id}>{SCREEN_NAMES[id]}</option>)}</select></label>

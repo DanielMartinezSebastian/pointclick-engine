@@ -127,5 +127,42 @@ export const Tape = ({ room }: { room: string }) => <ScreenEffect choice={{ scre
 Put it inside the box of the game, with `isolation: isolate`. `pulse` shakes the signal when it changes: give it the room. Nothing in it flashes hard, and it
 stays still for anyone whose system asks for less motion.
 
-You can see all of them in the options of [either adventure](/docs/demos), next to a set of monitors to play *inside of*. Use the wheel to step back from
-the desk.
+You can see all of them in the options of [either adventure](/docs/demos).
+
+## The picture as a whole
+
+`PictureFilter` changes the light and the colour of everything at once: to give the game its own look, or to let players choose theirs. Say only what changes:
+
+```tsx
+import { PictureFilter } from "@pointclick-engine/engine-ui";
+
+export const Look = () => <PictureFilter picture={{ brightness: 1.2, contrast: 1.05, tint: "#2b3f7a", tintStrength: 0.15 }} />;
+```
+
+It goes next to `ScreenEffect`, before it. In *The last light* you can try values out by hand: open [the game](/demos/last-light) with `?debug` in its address and unfold *Imagen*.
+
+## A room around the game
+
+The game can be seen on a drawing of an old monitor, on its desk. Bring the drawing, and say where its screen is, in its own pixels:
+
+```tsx
+import { useRef, useState, type ReactNode } from "react";
+import { MonitorScene, monitorStyle, useMonitorDistance, useMonitorHere, type Monitor } from "@pointclick-engine/engine-ui";
+
+const DESK: Monitor = { image: "/desk.webp", size: [1672, 941], screen: [455, 106, 762, 559] };
+
+export function OnTheDesk({ children }: { children: ReactNode }) {
+  const page = useRef<HTMLDivElement>(null), monitor = useMonitorHere(DESK), [distance, setDistance] = useState(0);
+  useMonitorDistance(page, monitor, distance, setDistance);
+  if (!monitor) return children;
+  return (
+    <div ref={page} style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", ...monitorStyle(monitor, { distance }) }}>
+      <MonitorScene monitor={monitor} />
+      <div style={{ position: "relative", width: "var(--screen-w)", height: "var(--screen-h)" }}>{children}</div>
+    </div>
+  );
+}
+```
+
+The wheel, and `+` and `-`, step back from the desk and closer to the screen; with `nearest: PANORAMIC`, until the game fills the window. On a phone and in small
+windows there is no monitor: the space is for the game. [Here](/lab/monitors) are the ones of the demos.

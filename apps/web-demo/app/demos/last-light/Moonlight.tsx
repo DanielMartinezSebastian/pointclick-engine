@@ -7,9 +7,8 @@ import { useFrame } from "@react-three/fiber";
 import { Mesh, NearestFilter, PlaneGeometry, type ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
 import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
-import { getCameraFollowOffset, getLivingTime, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getCameraFollowOffset, getLivingTime, lightPasses, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BOLTS, MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
-import { lightPasses } from "./lightPasses";
 import { corner, roomNow } from "./screen";
 
 /** Over the room and under whoever is in it: it comes from behind them. */
