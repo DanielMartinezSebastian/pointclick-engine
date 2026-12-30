@@ -8,7 +8,8 @@ import { useEffect, useFrame } from "../game";
 import { getCameraFollowOffset, pixelStep, spriteRenderOrder, toPixels } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
-import { Stars } from "./Stars";
+import { Moon } from "./Moon";
+import { PLAIN_ROWS, Stars } from "./Stars";
 import { areaOf, precipitationLook, precipitationRenderOrder, splashPlaces } from "./precipitation";
 import { LIGHTNING_FRAGMENT, PRECIPITATION_FRAGMENT, SPLASH_FRAGMENT, SPLASH_VERTEX, WEATHER_VERTEX } from "./weatherShader";
 
@@ -19,8 +20,6 @@ export const weatherNow = scoped(() => ({ now: CLEAR_WEATHER }));
 const TIME_WRAP_S = 4 * 3600;
 /** Pixels of the frame for each place where a drop may land, and most of them in an area. */
 const ROOM_PER_DROP = 70, MOST_DROPS: Record<LightingQuality, number> = { low: 90, medium: 260, high: 600 };
-/** Rows of the frame that a scene which is not pixel art is measured with. */
-const PLAIN_ROWS = 360;
 
 /** The active entry of the weather; worked out again when the state changes. */
 function useWeatherEntry() {
@@ -29,13 +28,14 @@ function useWeatherEntry() {
   return useMemo(() => activeWeather(entries, { flags, inventory, placedItems, sceneId, visitedSceneIds }), [entries, flags, inventory, placedItems, sceneId, visitedSceneIds]);
 }
 
-/** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), far lightning and the stars. It goes inside the frame of the background. */
+/** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), far lightning, the stars and the moon. It goes inside the frame of the background. */
 export function PrecipitationLayers({ width, height, quality }: { width: number; height: number; quality: LightingQuality }) {
   const entry = useWeatherEntry(), falling = entry?.precipitation, flashes = entry?.lightning?.depth;
-  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined && !entry?.stars) return null;
+  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined && !entry?.stars && !entry?.moon) return null;
   return (
     <>
       {entry?.stars && <Stars stars={entry.stars} height={height} />}
+      {entry?.moon && <Moon moon={entry.moon} width={width} height={height} />}
       {flashes !== undefined && <FarLightning depth={flashes} />}
       {falling?.layers?.map((layer, i) => <Curtain key={`layer-${i}`} layer={layer} index={i} width={width} height={height} />)}
       {falling?.splashes?.map((splash, i) => <Splashes key={`splash-${i}`} splash={splash} index={i} width={width} height={height} quality={quality} />)}

@@ -98,6 +98,17 @@ export const weather: SceneWeather[] = [{ stars: { amount: 0.5, height: 0.4, sho
 Each star is one pixel of your game, and the bright ones twinkle. They sit at the distance of the sky, so clouds, hills and window frames go over them. With `shooting`, one
 falls now and then. Players will tell each other they saw it.
 
+And a moon, that shines in the damp air and goes behind the clouds:
+
+```ts
+import type { SceneWeather } from "@pointclick-engine/engine-core";
+
+export const night: SceneWeather[] = [{ stars: { amount: 0.4 }, moon: { at: [0.2, 0.16], radius: 0.12 } }];
+```
+
+`at` goes from 0 to 1 across and down the background, and `radius` is in heights of it. The sky, the stars and the moon are as far as each other (`depth: -0.94`); give the clouds
+a smaller distance, and they will cross it.
+
 ## Lightning
 
 `lightning` flashes over the whole picture. With a `depth`, only what is that far away or further does, and what is closer is seen against it: a ship, the rocks, the

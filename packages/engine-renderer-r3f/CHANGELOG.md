@@ -26,7 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `/advanced`: `lightPasses`, a light that takes the colour of what it falls on instead of a veil, and `ORDERED_DITHER`, the pattern of pixel art for shaders.
+- The moon of `weather.moon`.
+- `/advanced`, for lights of your own: `PicturePass` draws shaders over the whole picture; `lightPasses`, a light that takes the colour of what it falls on instead of a veil;
+  and `ORDERED_DITHER` and `orderedAt`, the pattern of pixel art.
+- `/advanced`, for what goes over the game: `roomView`, from the pixels of a room to those of the picture, and `placeSpeech`, a text over whoever says it that keeps in sight.
+- `/advanced`: `createSynth`, sounds made on the spot, without files.
 - The stars of `weather.stars`.
 - `usePointedHotspot`: what the mouse is over in the scene. With `<PointerLabel>` and `<GameCursor state>` of `engine-ui`, its name goes next to the pointer.
 - Far lightning (`lightning.depth`), painted behind what is closer: it comes in by the windows.

@@ -2,6 +2,8 @@
 // slanted by the wind), snow and ash (specks in cells that sway), beams of light and lightning. The layers are composed in premultiplied alpha: haze
 // and precipitation cover, beams and lightning add light.
 
+import { ORDERED_DITHER } from "./ordered";
+
 export const WEATHER_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -213,6 +215,26 @@ void main() {
     if (along >= -0.5 && along < tail && aside < 0.62) light = max(light, (along < 1.5 ? 1.0 : ceil((1.0 - along / tail) * 4.0) / 4.0 * 0.75) * (1.0 - step(0.8, uFall.z) * 0.5));
   }
   gl_FragColor = vec4(uColor * min(light, 1.0) * uShow, 1.0);
+}`;
+
+/** The moon, in pixels of the game. Its light in the air is added to what is there; its disc covers it. */
+export const MOON_FRAGMENT = /* glsl */ `
+uniform vec2 uSize, uMoon;
+uniform float uRadius, uCell, uGlow;
+uniform vec3 uColor;
+${ORDERED_DITHER}
+/** A soft stain, from 0 to 1. */
+float stain(vec2 d, vec2 at, float size) { return smoothstep(size, size * 0.3, length(d - at)); }
+void main() {
+  vec2 p = floor(vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) / uCell) + 0.5, d = p - uMoon; float far = length(d);
+  if (far < uRadius) {
+    // Fullest above and to the left, thinner towards its edge, and with its seas: they are measured in a disc of radius 27.4.
+    d *= 27.4 / uRadius; float full = 4.6 - 1.8 * smoothstep(8.0, 34.0, length(d + vec2(6.0, 7.0))) - 1.5 * max(max(stain(d, vec2(-9.0, -5.0), 9.0), stain(d, vec2(8.0, 3.0), 11.0)), max(stain(d, vec2(-4.0, 13.0), 7.0), stain(d, vec2(13.0, -12.0), 6.0)));
+    gl_FragColor = vec4(min(vec3(1.0), vec3(0.690, 0.700, 0.640) + vec3(0.066, 0.064, 0.062) * floor(max(full, 0.0) + finely(p) * 0.98)) * uColor, 1.0); return;
+  }
+  // Many thin steps, close together, that end in a few loose points.
+  float left = uGlow > 0.0 ? max(0.0, 1.0 - (far - uRadius) / uGlow) : 0.0, n = floor(9.0 * pow(left, 2.6) + finely(p) * 0.99) / 9.0;
+  gl_FragColor = vec4(mix(vec3(0.115, 0.215, 0.260), vec3(0.330, 0.385, 0.350), n) * n * uColor, 0.0);
 }`;
 
 /** The sky that flashes, far away: a flat light. */

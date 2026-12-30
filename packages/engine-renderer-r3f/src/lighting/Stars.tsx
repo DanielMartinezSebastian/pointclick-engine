@@ -13,7 +13,8 @@ import { STARS_FRAGMENT, WEATHER_VERTEX } from "./weatherShader";
 /** Where they are if the scene does not say: as far as a sky. */
 export const STARS_DEPTH = -0.94;
 /** Rows of the picture that a scene which is not pixel art is measured with, and seconds they take to come out. */
-const PLAIN_ROWS = 360, COME_OUT_S = 1.5;
+export const PLAIN_ROWS = 360;
+const COME_OUT_S = 1.5;
 
 /** The stars of the sky (`SceneWeather.stars`), behind everything that is closer: the clouds that cross them, the hills, the frame of a window. */
 export function Stars({ stars, height }: { stars: WeatherStars; height: number }) {

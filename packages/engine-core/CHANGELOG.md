@@ -27,6 +27,7 @@ They still work, and go in 1.0:
 ### Added
 
 - `GameSceneHotspot.cursor`: which drawing the pointer has over it.
+- `weather.moon`: a moon that shines, behind whatever is closer.
 - `weather.stars`: a night sky with stars that twinkle and, with `shooting`, one that falls now and then. The clouds and whatever is closer go over them.
 - Lightning that lights: the light profile `storm` flashes with it and leaves a glow that dies out, and `lightning.depth` keeps the flash behind what is closer, so
   that indoors it comes in by the windows.

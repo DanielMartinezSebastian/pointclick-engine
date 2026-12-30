@@ -66,4 +66,8 @@ export { createJukebox, type Jukebox, type PlaylistOrder } from "./audio/jukebox
 export { PixelAnimation, type PixelAnimationProps, type PixelAnimationView } from "./components/PixelAnimation";
 export { SHADER_CHANCE } from "./lighting/weatherShader";
 export { lightPasses } from "./lighting/lightPasses";
-export { ORDERED_DITHER } from "./lighting/ordered";
+export { ORDERED_DITHER, orderedAt } from "./lighting/ordered";
+export { PicturePass } from "./lighting/PicturePass";
+export { roomView, type RoomPixels } from "./viewport/roomView";
+export { placeSpeech, type SpeechPlace, type SpeechPlaceOptions } from "./speech/placeSpeech";
+export { createSynth, type Synth } from "./audio/synth";

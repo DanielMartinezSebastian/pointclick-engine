@@ -81,6 +81,14 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       if (w.stars.height !== undefined) unit(w.stars.height, "stars.height");
       positive(w.stars.shooting?.intervalSec, "stars.shooting.intervalSec");
     }
+    if (w.moon) {
+      const { at: place, radius, depth, color: tint, glow } = w.moon;
+      if (!Array.isArray(place) || place.length !== 2 || !place.every(isNum)) bad("moon.at", "at must be [x, y], from 0 to 1");
+      if (!isNum(radius) || radius <= 0) bad("moon.radius", "radius must be a number > 0");
+      if (depth !== undefined && (!isNum(depth) || depth <= -1 || depth > 0)) bad("moon.depth", "depth must be in (-1, 0]");
+      if (tint !== undefined) color(tint, "moon.color");
+      if (glow !== undefined && (!isNum(glow) || glow < 0)) bad("moon.glow", "glow must be a number >= 0");
+    }
     if (w.gloom) {
       color(w.gloom.color, "gloom.color");
       unit(w.gloom.strength, "gloom.strength");

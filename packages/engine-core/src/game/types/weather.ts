@@ -108,6 +108,20 @@ export interface WeatherStars {
   shooting?: { intervalSec?: number; seed?: number };
 }
 
+/** The moon: a disc brighter than anything else in the night, with its seas, and the damp air around it. In flat steps, with a pattern between them. */
+export interface WeatherMoon {
+  /** The middle of its disc, from 0 to 1 across and down the background. */
+  at: [number, number];
+  /** In heights of the background. */
+  radius: number;
+  /** How far away, below 0, like the depth of a plane: whatever is closer, a cloud or the frame of a window, goes before it. -0.94 by default. */
+  depth?: number;
+  /** `#ffffff` by default, a warm white. It tints the disc and its light. */
+  color?: HexColor;
+  /** How far its light reaches in the air from its edge, in heights of the background; 0, nothing. 0.48 by default. */
+  glow?: number;
+}
+
 /** One setting of the weather of a scene (ADR-0023). */
 export interface SceneWeather {
   /** Without `when`, always. When the entry changes, the renderer blends them over some 1.5 s. */
@@ -117,6 +131,7 @@ export interface SceneWeather {
   shafts?: WeatherShafts;
   lightning?: WeatherLightning;
   stars?: WeatherStars;
+  moon?: WeatherMoon;
   /** In [-1, 1]: pushes haze and precipitation (positive, to the right). 0 by default. */
   wind?: number;
   /** Global veil of the weather (a leaden sky): `color` over the whole screen with opacity `strength` in [0, 1]. */

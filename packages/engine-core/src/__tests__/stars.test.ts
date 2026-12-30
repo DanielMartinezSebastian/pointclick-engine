@@ -22,3 +22,9 @@ it("the stars of a scene are checked", () => {
   expect(scene({ amount: 0.4, color: "#fff", depth: -0.9, height: 0.5, shooting: { intervalSec: 20 } })).toEqual([]);
   expect(scene({ amount: 2, color: "red", depth: 1, height: 3, shooting: { intervalSec: 0 } })).toEqual(["stars.amount", "stars.color", "stars.depth", "stars.height", "stars.shooting.intervalSec"]);
 });
+
+it("the moon of a scene is checked", () => {
+  const scene = (moon: unknown) => validateContent({ scenes: [{ id: "a", background: "a.png", playerSpawn: [0, 0, 0], ground: { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }, walls: [], weather: [{ moon }] }] } as never).filter(({ code }) => code === "invalid-weather").map(({ where }) => where.split(" > ").at(-1));
+  expect(scene({ at: [0.2, 0.15], radius: 0.12, depth: -0.9, color: "#fff", glow: 0 })).toEqual([]);
+  expect(scene({ at: [0.2], radius: 0, depth: 0.5, color: "white", glow: -1 })).toEqual(["moon.at", "moon.radius", "moon.depth", "moon.color", "moon.glow"]);
+});
