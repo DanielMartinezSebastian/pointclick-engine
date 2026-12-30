@@ -1,6 +1,8 @@
 import type { ScriptHandler } from "../runtime/types";
 import type { Action, Script, ScriptRun } from "./actions";
+import { getCameraLookState } from "../state/cameraLookStore";
 import {
+  LOOK_MS,
   applyInputLock,
   createDefaultExecutors,
   type ActionContext,
@@ -26,6 +28,8 @@ interface Entry {
   paused: { waiting: Set<() => void> } | null;
   /** true if this script left the input locked. */
   lockedByMe: boolean;
+  /** The last order this script has given the camera, if it has not let go of it. */
+  look: number | null;
   /** Pending waits of the current action; cancelling resolves them and cleans up. */
   aborts: Set<() => void>;
   resolve: (result: Result) => void;
@@ -67,6 +71,10 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       entry.lockedByMe = false;
       applyInputLock(env, [...current.values()].some((other) => other !== entry && other.lockedByMe));
     }
+    // The camera goes back to whoever it was following, unless another script has it by now.
+    const { look, order } = getCameraLookState();
+    if (entry.look !== null && look?.id === entry.look) order({ sceneId: look.sceneId, at: null, ms: LOOK_MS });
+    entry.look = null;
     if (current.get(entry.lane) === entry) current.delete(entry.lane);
     if (entry.started) env.emit({ type: "script:finished", id: entry.id, result, ...(entry.lane ? { lane: entry.lane } : {}) });
     entry.resolve(result);
@@ -83,6 +91,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
         entry.lockedByMe = locked;
         applyInputLock(env, [...current.values()].some((other) => other.lockedByMe));
       },
+      holdCamera: (look) => { entry.look = look; },
       wait: (arm) =>
         new Promise<void>((resolve) => {
           if (entry.cancelled) return resolve();
@@ -189,6 +198,7 @@ export function createSequencer(input: SequencerEnvInput): Sequencer {
       path: [],
       resuming: [...(opts?.from ?? [])],
       lockedByMe: false,
+      look: null,
       aborts: new Set(),
       resolve,
     };

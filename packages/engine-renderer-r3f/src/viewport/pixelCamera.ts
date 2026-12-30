@@ -1,3 +1,4 @@
+import { lookProgress } from "@pointclick-engine/engine-core/advanced";
 import { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom } from "./pixelWindow";
 
 export interface PixelCameraOptions {
@@ -26,6 +27,20 @@ export interface PixelCameraTarget {
   speaker?: [number, number] | null;
   /** The conversation or the scene goes on. `"waiting"`: it is waiting for the player to choose, and stays there as long as it takes. */
   conversation?: boolean | "waiting";
+  /** A script leads it (`act.lookAt`): it comes from `roomView().look()`. It goes before everything else, and the fingers do not move it meanwhile. */
+  look?: PixelCameraLook | null;
+}
+
+export interface PixelCameraLook {
+  /** Another one for each order. */
+  id: number;
+  /** What to look at, in pixels of the game; without it, the `target` itself, without letting go of it. */
+  at?: [number, number];
+  /** It goes back to following as usual; when it gets there, nobody leads it. */
+  back?: boolean;
+  /** How long it takes, and how much closer than usual it stays. */
+  ms: number;
+  zoom?: number;
 }
 
 /** What has to be painted, all of the same instant: size and position never go apart. */
@@ -69,6 +84,9 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
   let snap = 1;
   let heldUntil = 0, pinchedAt = -Infinity, last = 0;
 
+  /** The order it is obeying, since when, and the middle of the picture and the closeness it set off with. */
+  let travel: { id: number; since: number; from: [number, number]; closer: number } | null = null, closer = 1, led = false;
+
   /** Who the conversation is with: where, since when they have been silent, and where whoever is normally followed was then. */
   let talk: { at: [number, number]; since: number; home: [number, number] } | null = null;
   const attend = (now: number, { target, jump, speaker, conversation }: PixelCameraTarget): [number, number] => {
@@ -90,6 +108,25 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
   const ready = () => frame[0] > 0 && space[0] > 0 && space[1] > 0;
   const smallest = () => pixelWindowLayout(frame, space, 0).scale / pixelWindowLayout(frame, space, 1).scale;
   const drawn = (value: number) => value + (Math.round(value) - value) * snap;
+  /** The middle of the picture that shows `at` without leaving the frame. */
+  const middle = (at: [number, number], v: ReturnType<typeof measure>): [number, number] =>
+    [clampPixelWindow(at[0] - v.columns / 2, v.columns, columns) + v.columns / 2, clampPixelWindow(at[1] - v.rows / 2, v.rows, rows) + v.rows / 2];
+  /** Goes on with what a script has asked for; `false` if there is nothing, or it is already back. */
+  const obey = (now: number, target: [number, number], look: PixelCameraLook | null | undefined): boolean => {
+    if (!look) { travel = null; closer = 1; return false; }
+    const before = measure(zoom * closer);
+    if (travel?.id !== look.id) travel = { id: look.id, since: now, from: x < 0 ? middle(look.at ?? target, before) : [drawn(x) + before.columns / 2, drawn(y) + before.rows / 2], closer };
+    const done = lookProgress(now - travel.since, look.ms), was = closer;
+    closer = travel.closer + ((look.back ? 1 : look.zoom ?? 1) - travel.closer) * done;
+    if (look.back && done >= 1) return false;
+    const v = measure(zoom * closer), goal = middle(look.back ? target : look.at ?? target, v);
+    x = travel.from[0] + (goal[0] - travel.from[0]) * done - v.columns / 2;
+    y = travel.from[1] + (goal[1] - travel.from[1]) * done - v.rows / 2;
+    // While it comes closer there is no grid to keep to.
+    if (closer !== was) { pinchedAt = now; snap = 0; } else snap = 1;
+    heldUntil = 0;
+    return true;
+  };
   /** The fingers take it from where it is seen, not from the unrounded position. */
   const grab = (now: number) => { x = drawn(x); y = drawn(y); snap = 0; heldUntil = now + holdMs; };
 
@@ -102,7 +139,7 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
     /** A pinch is under way (or has just ended): not the time to repaint whatever depends on the size. */
     pinching: (now: number) => now - pinchedAt < SETTLE_MS,
     drag(dx: number, dy: number, now: number) {
-      if (!ready()) return;
+      if (!ready() || led) return;
       grab(now);
       const v = measure(zoom);
       x = clampPixelWindow(x - dx / v.px, v.columns, columns);
@@ -110,7 +147,7 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
     },
     /** A pinch step (`PinchStep`), with its middle measured from the corner of the space: what is between the fingers does not move. */
     pinch(step: { scale: number; x: number; y: number; dx: number; dy: number }, now: number) {
-      if (!ready()) return;
+      if (!ready() || led) return;
       grab(now);
       pinchedAt = now;
       const min = smallest(), current = Math.max(min, zoom), before = measure(current);
@@ -125,9 +162,11 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
       const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
       last = now;
       if (!ready()) return;
-      const v = measure(zoom);
-      if (follow) {
-        const jump = follow.jump || x < 0, urgent = follow.urgent || Boolean(follow.speaker), target = attend(now, follow);
+      const target = follow && attend(now, follow);
+      led = Boolean(target) && obey(now, target!, follow!.look);
+      const v = measure(zoom * closer);
+      if (follow && target && !led) {
+        const jump = follow.jump || x < 0, urgent = follow.urgent || Boolean(follow.speaker);
         if (jump || urgent || now >= heldUntil) {
           const goalX = pixelWindowOffset(target[0], v.columns, columns, Math.max(0, x), v.columns * deadZone);
           const goalY = pixelWindowOffset(target[1], v.rows, rows, Math.max(0, y), v.rows * deadZone);
@@ -144,7 +183,7 @@ export function createPixelCamera({ grid: [columns, rows], maxZoom = 3, holdMs =
     /** What to paint now; null if the space has not been measured yet. */
     view(): PixelCameraView | null {
       if (!ready()) return null;
-      const v = measure(zoom), device = (value: number) => Math.round(value * dpr) / dpr;
+      const v = measure(zoom * closer), device = (value: number) => Math.round(value * dpr) / dpr;
       const left = clampPixelWindow(drawn(x), v.columns, columns), top = clampPixelWindow(drawn(y), v.rows, rows);
       return {
         scale: v.scale, width: v.width, height: v.height, x: left, y: top, columns: v.columns, rows: v.rows, pixel: [v.px, v.py],

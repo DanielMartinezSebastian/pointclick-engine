@@ -36,6 +36,7 @@ exists at all, through its `when` or `visibleWhen`.
 | Handle things | `act.giveItem(id)`, `act.removeItem(id)`, `act.placeItem(item)` |
 | Move | `act.walkTo(place)`, `act.face("north")`, `act.npcWalkTo(id, place)`, `act.changeScene(id)` |
 | Stage it | `act.animate(who, clip, { wait: true })`, `act.playSfx(url)`, `act.wait(ms)`, `act.lockInput(true)` |
+| Point the camera | `act.lookAt(what, { ms, zoom })`, `act.lookBack()` |
 | Decide on the way | `act.branch(…)`, `act.loop(…)`, `act.waitUntil(condition)` |
 | Reach your own code | `act.call(name, args)`, `act.emit(name)` |
 
@@ -57,6 +58,28 @@ export const COLLAPSE: Action[] = [
   act.lockInput(false),
 ];
 ```
+
+### Show what matters
+
+On a phone held upright only a piece of the room is seen, and the ship that has just appeared may not be in it. Take the camera there:
+
+```ts
+import { act, type Action } from "@pointclick-engine/engine-core";
+
+export const OPENING: Action[] = [
+  act.lookAt("ship", { ms: 0, zoom: 1.9 }), // a cut, from close by
+  act.wait(2000),
+  act.emit("horn"),
+  act.lookAt("player", { ms: 2000 }),
+  act.say("pier.wake"),
+];
+```
+
+It takes the id of a character, a sprite or a hotspot, or a point of the background (0 to 1, across and down). The script goes on when the camera gets there; with `wait: false`,
+right away. `act.lookAt("player", { wait: false })` sticks to the player, so that they do not leave the picture in a run or a leap. When the script ends, or is skipped, the
+camera goes back on its own.
+
+It works in any scene with `camera.follow`. With `usePixelStage`, pass it on: `follow: () => ({ target: feet(), look: look() })`, with the `look` of `roomView`. `zoom` is only for these.
 
 ## Items
 

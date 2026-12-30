@@ -55,6 +55,14 @@ export {
   type ResolvedFocus,
 } from "./cameraFocusStore";
 export {
+  useCameraLookStore,
+  getCameraLookState,
+  lookPoint,
+  lookProgress,
+  type CameraLook,
+  type CameraLookStoreState,
+} from "./cameraLookStore";
+export {
   useInventoryUiStore,
   getInventoryUiState,
   type InventoryUiStoreState,

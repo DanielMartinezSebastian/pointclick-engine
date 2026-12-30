@@ -12,6 +12,7 @@ A finger is not a pointer, and the engine knows:
 - Doors work with an on-screen stick, even held at a funny angle.
 
 Hold the phone upright and `usePixelStage` moves the camera with the player instead of showing a postage stamp.
+In a cutscene, take it to what matters with [`act.lookAt`](04-puzzles.md#show-what-matters).
 
 For the buttons and the stick there is `PhoneControls`, of `engine-ui`. It puts them where the thumbs already are, and dresses them like your menus:
 

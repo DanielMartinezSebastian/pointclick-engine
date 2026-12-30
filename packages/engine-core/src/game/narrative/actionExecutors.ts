@@ -10,9 +10,10 @@ import {
   usePlacedItemsStateStore,
 } from "../state";
 import { currentFocus, useCameraFocusStore } from "../state/cameraFocusStore";
+import { getCameraLookState } from "../state/cameraLookStore";
 import { getCurtainState, useCurtainStore, type CurtainStoreState, type SceneTransitionKind } from "../state/curtainStore";
 import { getSceneAnimationState, useSceneAnimationStore } from "../state/sceneAnimationStore";
-import type { FocusRadii, GameVec3, NpcFacing } from "../types";
+import type { FocusRadii, GameVec2, GameVec3, NpcFacing } from "../types";
 import type { Action, Script } from "./actions";
 import type { NpcMotionController } from "./npcMotion";
 import { getConditionContext, evaluateCondition, type Condition } from "./conditions";
@@ -46,6 +47,8 @@ export interface ActionContext {
   wait(arm: (resolve: () => void) => () => void): Promise<void>;
   /** Sets the input lock; emits `input:lockChanged` only if it changes. */
   setInputLock(locked: boolean): void;
+  /** This script has given the camera the order `look` (`CameraLook.id`), or has let go of it (`null`). What it still holds goes back when it ends. */
+  holdCamera(look: number | null): void;
   /**
    * Runs a sub-script "inline": the same loop and the same cancellation as the current script, without `script:started`/`finished` and without
    * touching the queue. It resolves when the actions end or the script is cancelled. Safe to call from an executor. `slot` tells which of the
@@ -204,6 +207,20 @@ function focusExecutor(action: Action, ctx: ActionContext): Promise<void> | void
   return ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, ms));
 }
 
+/** How long the camera takes to go somewhere, and back, if nothing is said (ms). */
+export const LOOK_MS = 800;
+
+/** lookAt and lookBack: they write the order down for the camera of the renderer, and wait for as long as it takes to get there. */
+function lookExecutor(action: Action, ctx: ActionContext): Promise<void> | void {
+  const at = field<string | GameVec2 | undefined>(action, "lookAt") ?? null, raw = field<number | undefined>(action, "ms");
+  const ms = typeof raw === "number" && Number.isFinite(raw) ? Math.max(0, raw) : LOOK_MS;
+  const depth = field<number | undefined>(action, "depth"), zoom = field<number | undefined>(action, "zoom");
+  const id = getCameraLookState().order({ sceneId: getSceneState().sceneId, at, ms, ...(depth === undefined ? {} : { depth }), ...(zoom === undefined ? {} : { zoom }) });
+  ctx.holdCamera(at === null ? null : id);
+  if (ms === 0 || field<boolean | undefined>(action, "wait") === false) return;
+  return ctx.wait((resolve) => ctx.env.clock.setTimeout(resolve, ms));
+}
+
 /** startDialogue: the dialogue engine replaces it with `registerExecutor("startDialogue", ...)`. */
 function startDialogueFallback(action: Action): void {
   console.warn(
@@ -351,6 +368,8 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
     ["call", callExecutor],
     ["startDialogue", startDialogueFallback],
     ["focus", focusExecutor],
+    ["lookAt", lookExecutor],
+    ["lookBack", lookExecutor],
     ["animate", animateExecutor],
     ["npcWalkTo", npcWalkToExecutor],
     ["face", faceExecutor],

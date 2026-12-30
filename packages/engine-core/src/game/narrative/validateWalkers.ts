@@ -28,6 +28,8 @@ export const ACTION_KINDS = [
   "emit",
   "call",
   "focus",
+  "lookAt",
+  "lookBack",
   "animate",
   "npcWalkTo",
   "face",

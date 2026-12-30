@@ -26,6 +26,7 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `act.lookAt` and `act.lookBack`: a script takes the camera to what matters, or sticks to the player in a leap, and it goes back on its own when the script ends.
 - `GameSceneHotspot.cursor`: which drawing the pointer has over it.
 - `weather.moon`: a moon that shines, behind whatever is closer.
 - `weather.stars`: a night sky with stars that twinkle and, with `shooting`, one that falls now and then. The clouds and whatever is closer go over them.

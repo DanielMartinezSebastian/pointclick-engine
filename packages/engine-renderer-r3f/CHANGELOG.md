@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The camera obeys `act.lookAt`, in scenes with `camera.follow` and in `usePixelStage` (`look` of what `follow` returns, from `roomView().look()`), where it can also come closer.
 - The moon of `weather.moon`.
 - `/advanced`, for lights of your own: `PicturePass` draws shaders over the whole picture; `lightPasses`, a light that takes the colour of what it falls on instead of a veil;
   and `ORDERED_DITHER` and `orderedAt`, the pattern of pixel art.

@@ -13,6 +13,7 @@ import {
 } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
 import { CAMERA_POSITION, WORLD_VIEW_HEIGHT } from "./cameraConstants";
+import { currentLook, lookOffset, lookStep, type LookTravel } from "./cameraLook";
 import { pixelStep, setCameraFollowOffset, toPixels, viewToWorld, worldToView } from "./cameraFollow";
 
 export function CameraController() {
@@ -26,7 +27,7 @@ export function CameraController() {
     groundCenterXRef.current = (ground.minX + ground.maxX) / 2;
   }, [sceneId]);
 
-  const followRef = useRef<GameVec2>([0, 0]);
+  const followRef = useRef<GameVec2>([0, 0]), travelRef = useRef<LookTravel | null>(null);
   useEffect(() => () => setCameraFollowOffset([0, 0]), []);
 
   useFrame(({ camera, size }, delta) => {
@@ -45,12 +46,15 @@ export function CameraController() {
       // The limits depend on the screen: upright (or very wide) the view does not cover the background, and the camera has to be able to go all over
       // it so as not to lose the player.
       const limits = followLimits(WORLD_VIEW_HEIGHT, BACKGROUND_ASPECT, Math.max(1, size.width) / Math.max(1, size.height), follow);
-      const target = followTarget(follow, [player[0], player[1] - rest[1]], limits);
+      // A script may lead it somewhere else (`act.lookAt`).
+      const look = currentLook();
+      const target = followTarget(follow, look?.point ? lookOffset(look.point, BACKGROUND_ASPECT) : [player[0], player[1] - rest[1]], limits);
       const isSceneTransition = prevSceneIdRef.current !== sceneId;
       prevSceneIdRef.current = sceneId;
+      const led = lookStep(travelRef, look, isSceneTransition ? target : followRef.current, target, performance.now());
       followRef.current = isSceneTransition
         ? target
-        : followStep(followRef.current, target, delta * 1000, follow.smoothing);
+        : led ?? followStep(followRef.current, target, delta * 1000, follow.smoothing);
       const offset = toPixels(followRef.current, pixelStep(pixelArt, WORLD_VIEW_HEIGHT));
       const world = viewToWorld(offset);
       camera.position.set(

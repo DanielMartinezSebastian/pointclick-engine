@@ -20,10 +20,11 @@ export { CommandHandler } from "./game/commands";
 export { EventBus, emitRuntimeEvent } from "./events";
 export { HeadlessAudioAdapter, HeadlessClock, HeadlessGameLoop, HeadlessI18nAdapter, HeadlessInput, createPausableClock, systemClock } from "./ports";
 export {
-  SAVE_FORMAT_VERSION, SAVE_STORAGE_KEY, createI18nStore, currentFocus, getCameraFocusState, getCurtainState, getSceneAnimationState,
-  loadAudioSettings, migrateLegacySave, npcMotionKey, resetI18nStore, saveAudioSettings, setI18nStoreEmitter, setStoreHook,
-  useCameraFocusStore, useCurtainStore, useNpcMotionStore, useSceneAnimationStore,
+  SAVE_FORMAT_VERSION, SAVE_STORAGE_KEY, createI18nStore, currentFocus, getCameraFocusState, getCameraLookState, getCurtainState, getSceneAnimationState,
+  loadAudioSettings, lookPoint, lookProgress, migrateLegacySave, npcMotionKey, resetI18nStore, saveAudioSettings, setI18nStoreEmitter, setStoreHook,
+  useCameraFocusStore, useCameraLookStore, useCurtainStore, useNpcMotionStore, useSceneAnimationStore,
 } from "./game/state";
+export type { CameraLook, CameraLookStoreState } from "./game/state";
 export { clearRegistry, getDictionary, registerI18nExecutors } from "./game/i18n";
 export {
   bindGame, createGameScope, createInventoryRuleContext, currentGame, enterGame, holdGame, inGame, registerDialogue, scoped, scopedMap, sharedGame, toGameActions,

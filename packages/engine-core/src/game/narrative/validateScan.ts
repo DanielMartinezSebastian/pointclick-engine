@@ -121,6 +121,15 @@ function makeVisitor(ctx: ValidationCtx, scope: ScanScope): WalkVisitor {
             report(ctx, "warning", "unknown-handler", at, `call to an undeclared handler: "${a.call}"`);
           }
           break;
+        case "lookAt": {
+          const seen = a.lookAt, bad = ["ms", "zoom"].filter((k) => a[k] !== undefined && !(typeof a[k] === "number" && Number.isFinite(a[k]) && a[k] >= 0));
+          if (str(seen)) {
+            const there = seen === "player" || ctx.content.scenes.some((scene) => [scene.npcs, scene.sprites, scene.hotspots].some((list) => list?.some(({ id }) => id === seen)));
+            if (!there) report(ctx, "error", "unknown-look", at, `lookAt: there is no character, sprite or hotspot "${seen}"`);
+          } else if (!(Array.isArray(seen) && seen.length === 2 && seen.every((n) => typeof n === "number" && Number.isFinite(n)))) bad.unshift("lookAt");
+          if (bad.length > 0) report(ctx, "error", "invalid-look", at, `lookAt: ${bad.join(", ")} is not valid`);
+          break;
+        }
         case "focus": {
           const radii = (a.focus ?? {}) as Record<string, unknown>;
           const bad = ["background", "foreground", "sprites", "ms"].filter((k) => {

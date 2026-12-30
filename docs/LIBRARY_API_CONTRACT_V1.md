@@ -148,6 +148,7 @@ Solo adiciones ([ADR-0011](decisions/0011-scene-overlays.md), [ADR-0012](decisio
     - Condiciones `when` válidas. `GameContent` gana `playerLight?`, que se valida igual.
   - Foco y efectos de cámara (19.04):
     - Acción `act.focus({ background?, foreground?, sprites?, ms })` (`{ focus: FocusRadii; ms? }`); `validateContent` da `invalid-focus` con radios o `ms` negativos.
+    - Acciones `act.lookAt(target, { ms?, wait?, zoom?, depth? })` y `act.lookBack({ ms?, wait? })`; `validateContent` da `unknown-look` e `invalid-look`. En `/advanced`: `useCameraLookStore`, `lookPoint`, `lookProgress` y `roomView().look`.
     - Tipos `FocusRadii` y `ResolvedFocus`, y `SceneOverlay.layer?: "background" | "foreground"`.
     - Estado `useCameraFocusStore` / `getCameraFocusState` y funciones puras `sceneFocus`, `focusAt` y `currentFocus`.
     - `invalid-camera-effect`: viñeta, grano o aberración fuera de [0, 1], `focus.mode` distinto de `"layers"` o radios negativos.

@@ -1,4 +1,4 @@
-import type { FocusRadii, GameVec3, NpcFacing, PlacedSceneItem } from "../types";
+import type { FocusRadii, GameVec2, GameVec3, NpcFacing, PlacedSceneItem } from "../types";
 import type { FlagValue } from "../state/worldStateStore";
 import type { SceneTransitionKind } from "../state/curtainStore";
 import type { Condition } from "./conditions";
@@ -37,6 +37,10 @@ export type Action =
   | { emit: string; payload?: unknown } // evento { type: "custom", name, payload }
   | { call: string; args?: unknown } // a handler registered by the host
   | { focus: FocusRadii; ms?: number } // interpolates the radii of the layered focus; waits `ms`
+  // Takes the camera to what matters, and waits until it gets there (unless `wait` is false). It stays there, or goes with whoever it is, until
+  // `lookBack`, another room or the end of the script.
+  | { lookAt: string | GameVec2; ms?: number; wait?: boolean; zoom?: number; depth?: number }
+  | { lookBack: true; ms?: number; wait?: boolean }
   // Animation of "player", of an NPC or of a scene sprite; with `wait`, waits for it to end.
   | { animate: string; animation: string; wait?: boolean; sceneId?: string; durationMs?: number }
   // Sends an NPC to a position (or, with null, back to following the player); with `wait`, waits for it to arrive. With `sceneId`, `facing` leaves it
@@ -122,6 +126,15 @@ export const act = {
   /** Changes the layered focus to these radii (missing ones do not change) in `ms` (0: at once). */
   focus: ({ ms, ...radii }: FocusRadii & { ms?: number }): Action =>
     ms === undefined ? { focus: radii } : { focus: radii, ms },
+  /**
+   * Takes the camera to `target`, in `ms` (800; 0 is a cut), and goes on when it gets there, or right away with `wait: false`. For what the player
+   * should not miss, that on a phone held upright may be out of the picture: `"player"` (it sticks to them, for a run or a leap), the id of an NPC, a
+   * sprite or a hotspot of the scene, or a point of the background (0 to 1, across and down; with `depth`, as far as the planes that have it). `zoom`
+   * brings it closer, in rooms shown by `usePixelStage`. It goes back on its own at the end of the script, or when it is skipped.
+   */
+  lookAt: (target: string | GameVec2, options: { ms?: number; wait?: boolean; zoom?: number; depth?: number } = {}): Action => ({ lookAt: target, ...options }),
+  /** The camera goes back to whoever it was following, in `ms` (800). */
+  lookBack: (options: { ms?: number; wait?: boolean } = {}): Action => ({ lookBack: true, ...options }),
   /**
    * Plays `animation` on `target`: `"player"` (a clip of `CharacterDefinition.actions`), the id of an NPC (the same, with its character) or that of a
    * scene sprite (`SceneSprite.animations`). With `wait`, the script goes on when it ends (picking something up, pushing a balloon); without it,

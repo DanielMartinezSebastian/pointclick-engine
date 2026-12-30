@@ -54,6 +54,8 @@ Un **guion** es una lista de acciones que se ejecutan **en orden**, una a la vez
 
 `act.focus({ background?, foreground?, sprites?, ms })` anima el foco por capas de la escena (`camera.effects.focus`, ver [01](01-scenes-and-hotspots.md)) desde el vigente hasta esos radios en `ms`. Los radios que no se pasan no cambian, y la acción espera a que termine. Vale para la escena actual: al cambiar de escena vuelve el foco que declara la nueva. Ejemplo, pasar el foco del fondo a David: `act.focus({ background: 6, sprites: 0, ms: 400 })`.
 
+`act.lookAt(qué, { ms, wait, zoom, depth })` lleva la cámara a lo importante (`"player"`, un NPC, un sprite, un hotspot o un punto del fondo de 0 a 1) y espera a que llegue; `act.lookBack()` la devuelve. Al acabar o cancelarse el guion vuelve sola. Úsalo siempre que pase algo que en un móvil en vertical pueda quedar fuera de plano.
+
 `act.changeScene(id, sitio, { transition: "fade" })` pasa por negro y el guion sigue cuando la sala nueva ya se ve; con `"cut"`, corta de golpe. Para preparar la sala antes de enseñarla: `act.cover("fade")`, `act.changeScene(id)`, lo que haga falta, `act.uncover()`. Si el guion se cancela con el telón cerrado, se abre solo.
 
 Un guion lo ejecuta el secuenciador: cola FIFO, cancelable, con `ClockPort` inyectado. Desde fuera: `runtime.runScript(script, { interrupt? })` o el comando `script:run` (`interrupt` cancela el actual y vacía la cola); `script:cancelAll` los cancela todos. Eventos: `script:started`, `script:finished` (`result: "finished" | "cancelled"`).
