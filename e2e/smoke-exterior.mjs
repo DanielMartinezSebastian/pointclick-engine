@@ -48,7 +48,7 @@ try {
     await slider(page, "Densidad de niebla", 0); await slider(page, "Fuerza del tinte", 0); await slider(page, "Exposición", 1); await slider(page, "Saturación", 1); await settle(page);
     const clear = await capture(page, `${id}-clear`);
     await slider(page, "Densidad de niebla", 1); await settle(page); const fog = await capture(page, `${id}-fog`);
-    const outside = id === "adv-room" ? [.039, .135, .068, .18] : [.4, .035, .12, .12];
+    const outside = id === "adv-room" ? [.039, .135, .068, .18] : [.317, .012, .016, .05]; // the sky between two houses
     const inside = [.72, .58, .12, .10];
     const fogOutside = await difference(clear, fog, outside), fogInside = await difference(clear, fog, inside);
     assert(fogOutside > 1 && fogInside < 1, `${id}: niebla exterior/interior=${fogOutside}/${fogInside}`);
