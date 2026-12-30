@@ -157,8 +157,9 @@ export function useTouchMouseButtons(
     const gestureOf = (g: Gesture) => ({ heldMs: performance.now() - g.startedAt, movedPx: g.moved, fingers: g.fingers, latched: latchedRef.current });
 
     const onDown = (e: PointerEvent) => {
+      if (isOwn(e)) return;
       skipClick = false;
-      if (isOwn(e) || !handled(e) || !inside(e)) return;
+      if (!handled(e) || !inside(e)) return;
       const isMouse = e.pointerType === "mouse";
       if (isMouse && (e.button !== 0 || gesture)) return;
       swallow(e);
