@@ -143,3 +143,19 @@ Style for all of them: clean, flat, hand-painted animation background look, big 
 
 5. Save as apps/web-demo/assets-src/generated/raw/last-light/bell/v1.png, square, the object filling 85 percent of the height. A ship's brass bell hanging from a wrought iron bracket with a scroll, with a short thick rope under it; the bracket hangs from above. It will be reduced to 22 by 30 pixels, so it has to be bold and simple.
 ```
+
+## The lantern room without its great lens
+
+Edits of `lantern-room/v3`. The first one is the base of the room now (`BASE` in the script), with the hatch of `lantern-room-hatch/v2`; the lamp and its cage are models of the script.
+
+```text
+Use the imagegen skill (built-in image_gen mode, editing) to make TWO edits of an existing painting. Do not touch any other file of the repository, do not run builds or tests, do not commit. They keep the size and the framing of the input (1672 x 941) and its clean, flat, hand-painted animation background style: big simple shapes, flat clearly separated tones, crisp edges, no blur, no photographic texture, no grain, no black outlines. They will be reduced to 352 by 198 pixels, so every detail has to be a clear shape at least 5 pixels thick in the painting. Palette of the original: deep teal and ink-blue night, weathered cream stone, dark plum iron, dull brass. No people, no text, letters or numbers, no signature or watermark. What is not named stays pixel for pixel in the same place.
+
+Edit 1. Input: apps/web-demo/assets-src/generated/raw/last-light/lantern-room/v3.png. Save as apps/web-demo/assets-src/generated/raw/last-light/lantern-room-open/v1.png.
+The great egg-shaped glass lens, with its brass ribs, its brass cap and the rod that hangs from the ceiling, disappears completely. What was hidden behind it is now seen and goes on naturally: the tall window panes with their thin dark iron frames, the night sea with its flat horizon and the sky, and the low cream-stone wall under them, whole from side to side, with the same stones as next to it. Under the place of the lens, its brass pedestal stays, at the same spot, with the same width and the same foot, but it now ends in a flat round brass turntable seen slightly from above, wide and thin, empty, with its top at 63 percent of the picture height: a clean ellipse with a thick rim and a ring of big round bolts. Nothing stands on it. The cable that goes from it to the telegraph stays. The room is dark: there is no lamp lit and no light comes from the pedestal.
+
+Edit 2. Input: the picture of edit 1. Save as apps/web-demo/assets-src/generated/raw/last-light/lantern-front-open/v1.png.
+Replace everything that is seen through all the glass panes (sky, moon, clouds, sea, rocks) with flat pure magenta #ff00ff, without gradients. The iron frames, the ceiling, the stone wall, the pedestal, the telegraph, the stairwell and the floor stay exactly as they are, pixel for pixel in the same place as in edit 1.
+
+When you are done, look at both pictures once at 352 x 198 and say in three lines whether the frames of the windows are straight and continuous where the lens was, and whether the two pictures match.
+```

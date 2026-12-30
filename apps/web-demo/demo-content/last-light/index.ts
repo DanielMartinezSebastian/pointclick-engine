@@ -215,6 +215,8 @@ const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] /
 const BOX_OPEN = cond.flag("box", { equals: 5 });
 /** Before the first tread of the spiral stairs, in pixels of the room. */
 const STAIRS: [number, number] = [320, 172];
+/** The radio and the box of its handset, on the table. The strip of its dial glows like a small flame until its fuse is taken out. */
+const RADIO: [number, number, [number, number]] = [225, 106, [76, 38]], RADIO_ON = cond.not(cond.flag("radio.off"));
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("night"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
@@ -225,6 +227,7 @@ const engineRoom: GameSceneConfig = {
     // Through the round window, like the moon.
     bolt(hall.light(MOON.window.at[0] / hall.scale - 6, MOON.window.at[1] / hall.scale + 10, 156), 1.2, 34, 0.3),
     { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.75, radius: 13, affects: { scenery: false }, when: cond.all(cond.flag("door", { gte: 1 }), cond.not(cond.flag("power"))) },
+    { id: "radio", kind: "point", position: hall.light(210, 88, 143), color: "#ff8f33", intensity: 0.2, radius: 6, profile: "flame", castShadows: false, halo: { strength: 0.1, radius: 0.9 }, when: RADIO_ON },
     // It comes from behind him: it only draws his edge (`rimLight`), and sends his shadow forwards.
     ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.5, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
     // With the bulb, the whole room comes back.
@@ -237,6 +240,8 @@ const engineRoom: GameSceneConfig = {
     { id: "without-door-light", image: image("engine-room-shut"), rect: hall.rect(0, 0, 384, 216), when: cond.not(cond.flag("door", { gte: 1 })) },
     ...[0, 1, 2, 3, 4, 5].map((step): SceneOverlay => ({ id: `inside-door-${step}`, image: image(`door-inside/${step}`), rect: hall.rect(0, 35, 70, 144), when: step ? cond.flag("door", { equals: step }) : cond.not(cond.flag("door", { gte: 1 })) })),
     { id: "box-shut", image: image("box/room"), rect: hall.rect(196, 68, 54, 58), when: cond.not(BOX_OPEN) }, { id: "fuse-in", image: image("fuse-in"), rect: hall.rect(...FUSE_IN), when: cond.flag("fused") }, wheel("wheel-coughs", 9, cond.all(cond.flag("wheel.turns"), cond.not(cond.flag("power")))), wheel("wheel-turns", 15, cond.flag("power"))],
+  // It shines by itself: the light of the room does not touch it.
+  sprites: [{ id: "radio-glow", animation: "on", baseZ: hall.kit.floorZ(139.5 * hall.scale), animations: { on: { loop: true, frames: [{ image: image("radio-glow"), rect: hall.on(...RADIO) }] } }, when: RADIO_ON }],
   planes: [
     // One sky for the door and another one for the window, with its moon.
     ...night(hall, [130, 60], 127, [68, 70]).filter(({ id }) => id !== "clouds-near" && !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
@@ -245,7 +250,7 @@ const engineRoom: GameSceneConfig = {
     { id: "mist-step", image: image("mist-near"), rect: hall.rect(-60, 128, LONG, 40), depth: -0.14, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
     front("engine-room"),
     near(hall, "near-engine", 0.42),
-    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", 225, 106, [58, 30], 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
+    thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", ...RADIO, 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
   ],
   onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(50, 145), "east")],
   hotspots: [
@@ -259,7 +264,7 @@ const engineRoom: GameSceneConfig = {
     hall.spot({ id: "fusebox", name: "name.fusebox", box: [166, 60, 202, 100], foot: 140, stand: [182, 145], facing: "north", use: [
       otherwise(...scripted(act.wait(200), act.changeScene(FUSE_BOX, BESIDE, { transition: "fade", ms: 280 }))),
     ] }),
-    hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
+    hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [211, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
     hall.spot({ id: "stairs", go: "right", open: cond.flag("power"), name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [262, 148], facing: "east", use: [
       branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), ...into(LANTERN_ROOM, TOP_STAIRS, act.face("east"), pose("below")))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
@@ -334,6 +339,16 @@ const captain = ["call", "again", "only"].map((start) => dialogue.define(`captai
 
 // ── The lantern room ──
 const top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, /** Until the last of her stern is out of the picture. */ AWAY = 46;
+/** The coast out there, from its corner, in pixels of the room: a headland with its stacks, and a reef behind the lamp. They have their relief in `-normal`, for the beam. */
+const FAR_OFF = -0.59;
+export const COAST = [{ name: "headland", at: [-6, 57], size: [163, 54], depth: FAR_OFF }, { name: "reef", at: [168, 84], size: [101, 25], depth: FAR_OFF }] as const satisfies readonly { name: string; at: [number, number]; size: [number, number]; depth: number }[];
+const stones: SceneSprite[] = COAST.map(({ name, at: [x, y], size: [w, h], depth }) => ({ id: name, animation: "breaking", depth, animations: { breaking: { fps: 4, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`coast/${name}-${i}`), rect: top.rect(x, y, w, h) })) } } }));
+/** The lamp: an optic that turns, inside a brass cage in two halves, one behind it and one before. The three drawings have the same square. */
+export const CAGE_AT: { at: [number, number]; size: [number, number] } = { at: [112, 16], size: [128, 128] }, OPTIC_TURNS = 48;
+const cageRect = top.rect(...CAGE_AT.at, ...CAGE_AT.size), cageZ = top.kit.floorZ(154);
+/** The optic, looking at one of its `OPTIC_TURNS` places: 0 is to the right, and a quarter of them, to whoever looks. */
+export const opticAt = (turn: number) => ({ image: image(`optic/${turn}`), rect: cageRect, baseZ: cageZ + 0.01 });
+const optic: SceneSprite = { id: "optic", animation: "still", baseZ: cageZ + 0.01, animations: { still: { loop: true, frames: [opticAt(OPTIC_TURNS / 4)] }, turning: { frames: Array.from({ length: OPTIC_TURNS }, (_, i) => opticAt(i)) } } };
 const eastwards = afloat(top, "near-east", ...SHIP_AT, SHIP);
 /** On seeing the light she comes about, and then goes out to sea. */
 const turning: SceneSpriteAnimation = { fps: 2.5, loop: false, next: "east", frames: Array.from({ length: TURN }, (_, i) => ({ image: image(`ship/near-turn-${i}`), rect: top.on(...SHIP_AT, SHIP) })) };
@@ -358,12 +373,12 @@ const lanternRoom: GameSceneConfig = {
   ] },
   atmosphere: [HAZE], weather: storm(moonAt(top, 36, 32)),
   sprites: [
-    rocks(top, "rocks", 0, 30, 101, 4), rocks(top, "rocks-small", 2, 96, 98, 3),
+    ...stones, optic,
     { id: "ship", animation: "afloat", depth: SHIP_DEPTH, animations: { afloat: afloat(top, "near-west", ...SHIP_AT, SHIP), turning, east: eastwards, leaving }, when: cond.not(cond.flag("ship.gone")) },
   ],
   planes: [
     ...night(top, [36, 32], 85, [14, 26]),
-    front("lantern-room"), near(top, "near-lantern", 0.45),
+    front("lantern-room"), { id: "cage-back", image: image("optic/cage-back"), rect: cageRect, depth: 0, baseZ: cageZ }, { id: "cage-front", image: image("optic/cage-front"), rect: cageRect, depth: 0, baseZ: cageZ + 0.02 }, near(top, "near-lantern", 0.45),
     // The front of the railing goes before whoever comes up.
     { id: "hatch-rail", image: image("hatch-rail"), rect: top.rect(17, 137, 60, 29), depth: 0, baseZ: top.kit.floorZ(166) }, thing(top, "bell", "bell", 93.6, 54.5, [16, 28], 138),
   ],
@@ -404,6 +419,6 @@ export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, 
 /** Seen from close by, he is not in the picture: what he says is read at the bottom. */
 export const CLOSE_UPS: Record<string, [number, number]> = { [FUSE_BOX]: [160, 172] };
 /** Where the voice that is not the robot's comes from, in pixels of its room. */
-export const VOICES: Record<string, [number, number]> = { /** Over the radio. */ [CAPTAIN]: [270, 93] };
+export const VOICES: Record<string, [number, number]> = { /** Over the radio. */ [CAPTAIN]: [254, 86] };
 /** The middle of the lens, from which the beam comes out, and the lamp of the ship when she says thank you. */
-export const LENS: [number, number] = [177, 84], SIGNAL: { at: [number, number]; depth: number } = { at: [272, 84], depth: SHIP_DEPTH };
+export const LENS: [number, number] = [176, 87], SIGNAL: { at: [number, number]; depth: number } = { at: [272, 84], depth: SHIP_DEPTH };

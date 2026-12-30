@@ -13,7 +13,7 @@ without asking or giving credit. Most of them were generated with AI and then cu
 
 | Files | How they were made |
 |---|---|
-| `demos/last-light/*`, except `ship/` and `lighthouse/` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
+| `demos/last-light/*`, except `ship/`, `lighthouse/`, `coast/` and `radio*` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
 | `demos/night-forest/*` | Layers generated with Codex (`forest-night.md`), cut by `forest-layers.mjs` |
 | `adventure/background/*` | Generated with OpenAI `image_gen` (the `imagegen` skill of Codex) from the prompts and the style bible `style.md`, then cropped to 1920×1080 by `postprocess.mjs`. The layers of state come from edits of the approved background (`state-variants.md`): only a feathered rectangle around what changes is kept |
 | `adventure/items/*` | A sheet of 10 objects generated the same way (`items-sheet.md`), cut and reduced to 64×64, and later ones |
@@ -32,6 +32,8 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 |---|---|---|---|---|---|
 | `demos/last-light/ship/*` | Stylized Pirate Ship | [Maksim Batyrev](https://sketchfab.com/c3posw01) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/stylized-pirate-ship-1c62191534174bf7a67470fb02b97db1 | Without its water, drawn as pixel art |
 | `demos/last-light/lighthouse/*` | lighthouse on a sea rock | [Nikseno](https://sketchfab.com/Niksenek) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/lighthouse-on-a-sea-rock-497afe3edff24643a7266b19fabdd807 | Without its water, drawn as pixel art |
+| `demos/last-light/coast/*` | beach rock collection 1 | [That's Cool Jack](https://sketchfab.com/thats_cool_jack) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/beach-rock-collection-1-4621f4cdb5504affb46140242ff2e6f5 | Taken apart, piled up into a coast and drawn as pixel art |
+| `demos/last-light/radio*` | Old Style Military Radio | [Dungar Singh Balecha](https://sketchfab.com/DungarSinghBalecha) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/old-style-military-radio-d33869e8bec44de4b60d528712e6fc04 | Two of its pieces, drawn as pixel art |
 | `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Background and foreground merged; cropped to 1495×841 px from x=1880; converted to JPEG |
 | `background/town.jpg` | Town | DanielThomasArt.com, whose signature it keeps | Used here with a licence for non-commercial use only, which does not extend to others: do not reuse it | | |
 | `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames cut from the sheet (40×62 px each) and enlarged ×4 without smoothing. As a derived work, they are also under CC BY-SA 4.0 |

@@ -1,9 +1,11 @@
 // The art of `/demos/last-light`, made by the lab `/lab/pixel-character`: painted backgrounds and 3D models go in, exact pixels come out. The same input always gives the
 // same files. It drives the page as a person would, so it needs a server.
-// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|lighthouse|robot...]
+// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|lighthouse|radio|coast|optic|robot...]
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { coast } from "./last-light-coast.mjs";
+import { cage, optic } from "./last-light-optic.mjs";
 import { inWater, mist } from "./last-light-water.mjs";
 import { LEANS, LEVER_BOX, LIPS, SWINGS, swung, withClips, withLever } from "./last-light-parts.mjs";
 import { RIM, turned } from "./last-light-wheel.mjs";
@@ -14,7 +16,9 @@ const RAW = "apps/web-demo/assets-src/generated/raw/last-light", OUT = "apps/web
 /** Which of the painted variants is used. */
 const BACKGROUNDS = { pier: "v3", "engine-room": "v3", "lantern-room": "v3" };
 /** Of a later edit, only the piece that was asked for, in parts of the picture: the rest stays as it was. */
-const EDITED = { "engine-room": [{ x: .795, y: 0, w: .205, h: .83 }], "lantern-room": [{ x: .565, y: .455, w: .185, h: .375 }, { from: "lantern-room-hatch/v2", x: 0, y: .585, w: .27, h: .33 }] };
+const EDITED = { "engine-room": [{ x: .795, y: 0, w: .205, h: .83 }], "lantern-room": [{ from: "lantern-room-hatch/v2", x: 0, y: .585, w: .27, h: .33 }] };
+/** What the edits go over, if it is not the first painting: in this one, the great lens has given way to the pedestal of a lamp that turns. */
+const BASE = { "lantern-room": "lantern-room-open/v1" };
 /** `size` is the canvas: the drawing measures some six pixels less on its longest side. */
 const PROPS = {
   crate: { model: "wooden_crate_01", size: 48, angle: 25, elevation: 20 }, barrel: { model: "wine_barrel_01", size: 48, angle: 0, elevation: 12 },
@@ -56,7 +60,7 @@ const fitted = (file) => sharp(file).resize(1600, 900, { fit: "cover" }).png().t
 async function paintingOf(id, variant) {
   const edits = variant === "v3" && EDITED[id]; if (!edits) return fitted(`${RAW}/${id}/${variant}.png`);
   const parts = await Promise.all(edits.map(async ({ from = `${id}/${variant}`, x, y, w, h }) => { const box = { left: Math.round(x * 1600), top: Math.round(y * 900), width: Math.round(w * 1600), height: Math.round(h * 900) }; return { input: await sharp(await fitted(`${RAW}/${from}.png`)).extract(box).png().toBuffer(), left: box.left, top: box.top }; }));
-  return sharp(await fitted(`${RAW}/${id}/v1.png`)).composite(parts).png().toBuffer();
+  return sharp(await fitted(`${RAW}/${BASE[id] ?? `${id}/v1`}.png`)).composite(parts).png().toBuffer();
 }
 const openPicture = (id, buffer) => open([{ name: `${id}.png`, mimeType: "image/png", buffer }]);
 const save = async (button) => { const [file] = await Promise.all([page.waitForEvent("download", { timeout: 300000 }), page.getByRole("button", { name: button, exact: true }).click()]); await page.getByRole("button", { name: button, exact: true }).and(page.locator(":enabled")).waitFor(); return readFileSync(await file.path()); };
@@ -112,13 +116,29 @@ async function gameStyle() {
   await page.getByLabel("Colores HEX").fill(chosen.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click()); await choose("Contorno", "none"); await page.waitForTimeout(500);
 }
 
+/** The relief of a painting, from its own tones: what is paler stands out. For the light to have something to hold on to; it does not have to be true. */
+function reliefOf({ p, w, h }, strength = 3.2) {
+  const tone = (x, y) => { const i = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255; }, out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = [(tone(x - 1, y) - tone(x + 1, y)) * strength, (tone(x, y + 1) - tone(x, y - 1)) * strength, 1], long = Math.hypot(...n); out.set([...n.map((v) => Math.round((v / long * .5 + .5) * 255)), 255], (y * w + x) * 4); }
+  return { p: out, w, h };
+}
+/** Takes away what is left alone in a hole, of a few pixels. */
+function withoutCrumbs(image, most = 12) {
+  const { p, w, h } = image, seen = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || !p[i * 4 + 3]) continue; const piece = [i]; seen[i] = 1;
+    for (const at of piece) for (const next of [at % w ? at - 1 : -1, (at + 1) % w ? at + 1 : -1, at - w, at + w]) if (next >= 0 && next < w * h && !seen[next] && p[next * 4 + 3]) { seen[next] = 1; piece.push(next); }
+    if (piece.length <= most) for (const at of piece) p.fill(0, at * 4, at * 4 + 4);
+  }
+  return image;
+}
 /** The lantern room without the handle of its telegraph, and the handle apart in each of its positions: only the pixels in which it is another picture. */
 async function lanternRoom() {
-  const [w, h] = [352, 198], painting = await paintingOf("lantern-room", BACKGROUNDS["lantern-room"]), cut = await raw(await cutOut(await fitted(`${RAW}/lantern-front/v1.png`))), seen = await raw(painting);
+  const [w, h] = [352, 198], painting = await paintingOf("lantern-room", BACKGROUNDS["lantern-room"]), cut = await raw(await cutOut(await fitted(`${RAW}/lantern-front-open/v1.png`))), seen = await raw(painting);
   // Around the dial, what is glass is told by its colour: the holes were cut when something else stood there.
   for (let y = 410; y < 528; y++) for (let x = 990; x < 1225; x++) { const i = (y * cut.w + x) * 4, [red, green, blue] = seen.p.subarray(i, i + 3), sea = blue > red + 18 && blue > green + 4 && green < 130; cut.p[i + 3] = sea ? 0 : 255; }
   const base = { painting, holes: await pack(cut) }, handle = await cutOut(await sharp(`${RAW}/telegraph-handle/v1.png`).resize(760, 760).png().toBuffer());
-  const over = ({ painting: picture, holes }) => sharp(picture).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer(), { data, colours } = await drawCut("lantern-room", await over(base), w, h, 32), still = await raw(data); await report("lantern-room", data);
+  const over = ({ painting: picture, holes }) => sharp(picture).ensureAlpha().composite([{ input: holes, blend: "dest-in" }]).png().toBuffer(), { data, colours } = await drawCut("lantern-room", await over(base), w, h, 32), still = withoutCrumbs(await raw(data)); await report("lantern-room", await pack(still)); await report("lantern-room-normal", await pack(reliefOf(still)));
   const k = w / 1600, box = { left: Math.floor(LEVER_BOX.x0 * k), top: Math.floor(LEVER_BOX.y0 * k), width: Math.ceil((LEVER_BOX.x1 - LEVER_BOX.x0) * k), height: Math.ceil((LEVER_BOX.y1 - LEVER_BOX.y0) * k) }; mkdirSync(`${OUT}/lever`, { recursive: true });
   for (const [i, lean] of LEANS.entries()) {
     const image = await raw((await drawCut("lantern-room", await over(await withLever(base, handle, lean)), w, h, colours)).data); for (let p = 0; p < image.p.length; p += 4) if (!image.p[p + 3] || (still.p[p + 3] && [0, 1, 2].every((c) => image.p[p + c] === still.p[p + c]))) image.p.fill(0, p, p + 4);
@@ -219,7 +239,7 @@ async function withoutSpecks(data) {
   return pack(image);
 }
 /** Furniture painted for its room, in the colours of that room: [width of the canvas, its height, width of the thing, room]. */
-const PAINTED = { radio: [64, 64, 58, "engine-room"], stool: [32, 32, 27, "engine-room"], bell: [32, 32, 16, "lantern-room"] };
+const PAINTED = { stool: [32, 32, 27, "engine-room"], bell: [32, 32, 16, "lantern-room"] };
 if (wanted("painted")) for (const [id, [w, h, width, room]] of Object.entries(PAINTED)) {
   const [piece] = await pieces(id), tall = Math.round(width * piece.height / piece.width), own = (await coloursOf([room])).slice(0, 60).join(" ");
   const { data } = await drawCut(id, await compose(w, h, [{ piece, x: (w - width) / 2, y: h - 1 - tall, width }]), w, h, own, "#241a1a"); await report(id, await sharp(await withoutSpecks(data)).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
@@ -290,10 +310,6 @@ if (wanted("doors")) {
   }
 }
 /** The brass of the great lens, apart from its glass: the lamp burns behind it. The glass is blue and the frame is not. */
-if (wanted("lens")) {
-  const image = await raw(readFileSync(`${OUT}/lantern-room.png`)), p = Buffer.alloc(image.p.length); for (let i = 0; i < p.length; i += 4) { const [r, g, b, a] = image.p.subarray(i, i + 4); if (a && (r > b + 10 || .3 * r + .59 * g + .11 * b < 38)) p.set([255, 255, 255, 255], i); }
-  await report("lens-frame", await pack({ ...image, p }));
-}
 /** What is seen through the door of the engine room: the pier that goes away, without its sky or its sea, that are those of the scene. */
 if (wanted("doorway")) {
   const w = 96, h = 128, cut = await cutOut(await sharp(`${RAW}/doorway/v1.png`).resize(w * 8, h * 8, { fit: "cover", position: "south" }).png().toBuffer());
@@ -393,6 +409,68 @@ if (wanted("lighthouse")) {
   for (let i = 0; i < cut.p.length; i += 4) { const [r, g, b] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
   mkdirSync(`${OUT}/lighthouse`, { recursive: true });
   for (let i = 0; i < TURNS; i++) await report(`lighthouse/${i}`, await pack(inWater(cut, { side, line: cut.h - 5, height: 1.6, turn: i / TURNS, ...seaColours() })));
+}
+/** What the lab gives for what is open: the drawing, and which way each of its pixels looks. Both cut to the same box. */
+async function withRelief() {
+  const files = unzipSync(await save("Descargar el kit completo")), json = JSON.parse(new TextDecoder().decode(files[Object.keys(files).find((n) => n.endsWith(".json"))])), [f] = json.frames;
+  const [drawing, relief] = await Promise.all(["final", "normal"].map(async (layer) => raw(await sharp(Buffer.from(files[json.layers[layer]])).extract({ left: f.x, top: f.y, width: f.width, height: f.height }).png().toBuffer())));
+  for (let i = 3; i < relief.p.length; i += 4) if (!drawing.p[i]) relief.p[i] = 0;
+  return { drawing, relief };
+}
+/**
+ * The coast that is seen from the lantern room: stones of a scan, piled up into a headland with its stacks, and a reef. Each one has its relief, for the beam to go over it.
+ * `width` is that of the canvas. The night leaves `keep` of their colours: what gives them light is the beam.
+ */
+const COASTS = {
+  headland: { canvas: 192, places: [
+    { stone: 3, x: -5.4, z: -1.2, tall: 4.6, wide: 1.15, turn: 200, sunk: .06 }, { stone: 3, x: -2.6, z: -.6, tall: 3.3, wide: .85, turn: 40, sunk: .05 }, { stone: 2, x: -4.4, z: 1, tall: 1.9, wide: 1.5, turn: 80, sunk: .12 }, { stone: 0, x: -1.9, z: .9, tall: 1.2, wide: 1.5, turn: 130, sunk: .2 },
+    { stone: 3, x: .7, z: -.3, tall: 2.9, wide: .5, turn: 110, sunk: .05 }, { stone: 1, x: 1.7, z: .5, tall: .9, wide: 1.7, turn: 20, sunk: .2 }, { stone: 3, x: 3.1, z: 0, tall: 1.7, wide: .55, turn: 290, sunk: .08 }, { stone: 0, x: 4.3, z: .3, tall: .5, wide: 1.8, turn: 210, sunk: .25 },
+  ] },
+  reef: { canvas: 128, places: [
+    { stone: 1, x: -3.2, z: 0, tall: .8, wide: 1.9, turn: 160, sunk: .2 }, { stone: 3, x: -1.2, z: -.4, tall: 2.2, wide: .6, turn: 250, sunk: .05 }, { stone: 2, x: .1, z: .2, tall: 1.3, wide: 1.2, turn: 300, sunk: .15 }, { stone: 3, x: 1.5, z: -.2, tall: 1.5, wide: .8, turn: 20, sunk: .08 }, { stone: 0, x: 3, z: .2, tall: .5, wide: 1.9, turn: 60, sunk: .25 },
+  ] },
+};
+/**
+ * The radio, as it was set up by hand in the lab (`last-light-radio.json`), with its canvas. The set comes with a lamp on a board that is
+ * wider than the table: only the radio and the box of its handset are kept, side by side. The white strip of its front is the lamp of its dial: it is taken out into a
+ * drawing of its own, of the colour of a flame, and what is left behind is the glass when it is out.
+ */
+if (wanted("radio")) {
+  const { settings: own } = JSON.parse(readFileSync("apps/web-demo/scripts/last-light-radio.json", "utf8"));
+  /** Columns of each piece, the rows above the board, and where the strip is. */
+  const PIECES = [[32, 76], [86, 118]], ROWS = 38, STRIP = [36, 13, 71, 19];
+  await start(); await open([{ name: "radio.glb", mimeType: "model/gltf-binary", buffer: readFileSync(`${models}/radio/radio.glb`) }]); await style("Aventura"); await choose("Contorno", "none"); await choose("Recorte", "none"); await choose("Fotogramas", "1");
+  await page.getByLabel("Colores HEX").fill(own.customPalette.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click());
+  await settled(() => choose("Lienzo", String(own.size))); await slide("Encuadre", own.span); await slide("Altura del centro", own.targetY); await slide("Dirección", own.angle); await slide("Elevación", own.elevation); await slide("Luz principal", (own.light + 360) % 360); await slide("Relleno", own.fillLight); await slide("Líneas interiores", 0); await page.waitForTimeout(1200);
+  const set = await sharp(await save("Hoja PNG")).trim({ background: "#0000", threshold: 1 }).png().toBuffer(), parts = await Promise.all(PIECES.map(async ([from, to], i) => ({ input: await sharp(set).extract({ left: from, top: 0, width: to - from, height: ROWS }).png().toBuffer(), left: i ? PIECES[0][1] - PIECES[0][0] : 0, top: 0 })));
+  const whole = await raw(await sharp({ create: { width: PIECES.reduce((sum, [from, to]) => sum + to - from, 0), height: ROWS, channels: 4, background: "#0000" } }).composite(parts).png().toBuffer()), glow = { ...whole, p: Buffer.alloc(whole.p.length) };
+  for (let y = STRIP[1]; y < STRIP[3]; y++) for (let x = STRIP[0] - PIECES[0][0]; x < STRIP[2] - PIECES[0][0]; x++) {
+    // What is grey or white there is the strip; the brighter it was, the hotter it gets.
+    const i = (y * whole.w + x) * 4, [r, g, b] = whole.p.subarray(i, i + 3); if (!whole.p[i + 3] || Math.min(r, g, b) < 100 || r - b > 20) continue;
+    glow.p.set([...(g > 210 ? [255, 184, 92] : g > 180 ? [255, 140, 44] : g > 140 ? [240, 126, 40] : [196, 86, 24]), 255], i); whole.p.set([...(g > 180 ? [84, 70, 62] : [58, 47, 42]), 255], i);
+  }
+  await report("radio", await pack(whole)); await report("radio-glow", await pack(glow));
+}
+if (wanted("coast")) {
+  mkdirSync(`${OUT}/coast`, { recursive: true }); const scan = readFileSync(`${models}/rocks/rocks.glb`), KEEP = .5, HAZE_IN = .1, SIDE = 7;
+  for (const [name, { canvas, places }] of Object.entries(COASTS)) {
+    await start(); await open([{ name: `${name}.glb`, mimeType: "model/gltf-binary", buffer: coast(scan, places) }]); await style("Aventura"); await gameStyle(); await choose("Fotogramas", "1"); await slide("Dirección", 0); await slide("Elevación", 4); await slide("Luz principal", 190); await slide("Relleno", 70);
+    await settled(() => choose("Lienzo", String(canvas))); await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(1200);
+    const { drawing, relief } = await withRelief(); for (let i = 0; i < drawing.p.length; i += 4) for (let k = 0; k < 3; k++) drawing.p[i + k] = Math.round((drawing.p[i + k] * (1 - HAZE_IN) + [27, 56, 74][k] * HAZE_IN) * KEEP);
+    for (let i = 0; i < TURNS; i++) await report(`coast/${name}-${i}`, await pack(inWater(drawing, { side: SIDE, line: drawing.h - 4, height: 1.4, turn: i / TURNS, ...seaColours() })));
+    await report(`coast/${name}-normal`, await sharp({ create: { width: relief.w + SIDE * 2, height: relief.h, channels: 4, background: "#0000" } }).composite([{ input: await pack(relief), left: SIDE, top: 0 }]).png().toBuffer());
+  }
+}
+/**
+ * The lamp that turns, in `OPTIC.turns` positions (0 looks to the right, and a quarter of a turn, at whoever looks), and its cage in two halves. All in the same square, so
+ * that they fit each other.
+ */
+const OPTIC = { canvas: 128, turns: 48, span: 3.75, middle: 1.34, elevation: 4 };
+if (wanted("optic")) {
+  mkdirSync(`${OUT}/optic`, { recursive: true }); const { canvas, turns, span, middle, elevation } = OPTIC;
+  const ready = async (files) => { await start(); await open(files); await style("Aventura"); await gameStyle(); await choose("Recorte", "none"); await choose("Fotogramas", "1"); await settled(() => choose("Lienzo", String(canvas))); await slide("Encuadre", span); await slide("Altura del centro", middle); await slide("Elevación", elevation); await slide("Luz principal", 190); await slide("Relleno", 70); await settled(() => slide("Dirección", 180)); await page.waitForTimeout(800); };
+  await ready(optic()); for (let i = 0; i < turns; i++) { await settled(() => slide("Dirección", Math.round((270 - (i / turns) * 360 + 360) % 360))); await page.waitForTimeout(150); await report(`optic/${i}`, await save("Hoja PNG")); }
+  for (const [name, side] of [["cage-back", -1], ["cage-front", 1]]) { await ready(cage(side)); await report(`optic/${name}`, await save("Hoja PNG")); }
 }
 if (wanted("robot")) {
   await start(); await settled(() => choose("Modelos de prueba", "robot")); await page.waitForTimeout(800); await page.locator("aside details").evaluateAll((all) => all.forEach((d) => { d.open = true; }));
