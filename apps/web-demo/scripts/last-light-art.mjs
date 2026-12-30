@@ -27,7 +27,7 @@ const PROPS = {
  * she goes `bob` rows down in it. `night`: how much of her colours is left out there, and how much of the haze gets in. Each strip has
  * its frames side by side, all of them cut the same.
  */
-const SHIPS = { near: { canvas: 128, drowned: 0, line: 6, bob: 2, height: 1.6, side: 9, night: [.72, .17] }, far: { canvas: 48, drowned: 0, line: 3, bob: 1, height: 1, side: 4, night: [.60, .30] } }, WEST = 315, EAST = 225, TURN_STEPS = 9, SWAY = { frames: 8, amount: 10 };
+const SHIPS = { near: { canvas: 128, drowned: 0, line: 6, bob: 2, height: 1.6, side: 9, night: [.5, .07] }, far: { canvas: 48, drowned: 0, line: 3, bob: 1, height: 1, side: 4, night: [.60, .30] } }, WEST = 315, EAST = 225, TURN_STEPS = 9, SWAY = { frames: 8, amount: 10 };
 /** From one spoke of the flywheel to the next. */
 const WHEEL_FRAMES = 6;
 const WAYS = ["north", "south", "west", "east"];

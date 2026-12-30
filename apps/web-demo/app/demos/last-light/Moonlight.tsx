@@ -4,11 +4,12 @@
 // says how much there is, from 0 to 3).
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Mesh, NearestFilter, PlaneGeometry, ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
+import { Mesh, NearestFilter, PlaneGeometry, type ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
 import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
 import { getCameraFollowOffset, getLivingTime, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BOLTS, MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
+import { lightPasses } from "./lightPasses";
 import { corner, roomNow } from "./screen";
 
 /** Over the room and under whoever is in it: it comes from behind them. */
@@ -17,6 +18,8 @@ const ORDER = -90, /** Times a second that the clouds are looked at. */ LOOKS = 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uSize, uCorner, uWindow, uFloor;
 uniform float uLight, uTime, uHole;
+/** Which of the two passes it is: what the light does to things, or what is seen of it in the air. */
+uniform bool uAir;
 /** On the pier there is no window: the moon itself. */
 uniform bool uOpen;
 /** The drawing of the pier, and the first and last rows of the top of its deck. */
@@ -37,7 +40,8 @@ vec3 outside(vec2 q, bool solid) {
   if (solid) {
     // A post takes, from top to bottom, the light of the place where it stands.
     bool post = false; if (q.y < uFoot && q.y > uFoot - 20.0) for (int i = 0; i < 4; i++) if (q.x >= uPosts[i].x && q.x < uPosts[i].y) post = true;
-    if (!post && (q.y < uDeck.x || q.y > uDeck.y)) return vec3(0.0); vec2 e = (vec2(q.x, post ? uFoot : q.y) - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
+    if (!post && (q.y < uDeck.x || q.y > uDeck.y)) return vec3(0.0); vec2 e = (vec2(q.x, post ? uFoot : q.y) - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies * (uAir ? 0.35 : 5.0); }
+  if (!uAir) return vec3(0.0);
   vec3 light = vec3(0.0);
   // Under the moon, the sea gives its light back: strokes of a few pixels that come and go, wider apart the closer they are.
   if (q.y > 106.0 && q.y < 150.0) {
@@ -52,13 +56,14 @@ void main() {
   // A cone that goes from the round opening to the oval it draws on the floor, with its heart: beam and floor are the same light.
   float wide = length(vec2(31.0 * way.y, 8.0 * way.x)) / len, half_ = mix(uHole, wide, clamp(s, 0.0, 1.0)), light = 0.0; vec2 dir = normalize(q - (uWindow - way * uHole / (wide - uHole))), f = (q - uFloor) / vec2(31.0, 8.0);
   // It is born on the curve of the opening: inside, there is only the night.
-  bool shaft = s > 0.0 && length(d) > uHole && meets(q, dir, 1.0); float on = dot(f, f);
+  float dust = 0.0; bool shaft = s > 0.0 && length(d) > uHole && meets(q, dir, 1.0); float on = dot(f, f);
   if (shaft) light = meets(q, dir, 0.55) && (on >= 1.0 || on < 0.3025) ? 0.52 : 0.28;
   // On the floor, where the window is drawn, so is the cross of its frame; not on the way there.
   if (on < 0.3025 && (abs((d.x * way.y - d.y * way.x) / len) < 1.3 || abs(q.y - uFloor.y) < 0.8)) light = max(0.0, light - 0.26);
   // Specks of dust, that only shine inside.
-  if (shaft && on >= 1.0) for (float i = 0.0; i < 9.0; i += 1.0) { float life = uTime * (0.035 + 0.02 * hash(i)) + hash(i + 9.0), at = fract(life), off = (hash(i + 20.0) - 0.5) * 1.6; vec2 speck = uWindow + way * (0.22 + 0.73 * at) + vec2(way.y, -way.x) / len * half_ * (off + 0.08 * sin(uTime * 0.7 + i * 2.0)); if (floor(q) == floor(speck) && sin(uTime * 1.3 + i * 4.0) > -0.3) light = 1.0; }
-  gl_FragColor = vec4(ramp(floor(light * 4.0 + 0.5)) * uLight, 1.0);
+  if (shaft && on >= 1.0) for (float i = 0.0; i < 9.0; i += 1.0) { float life = uTime * (0.035 + 0.02 * hash(i)) + hash(i + 9.0), at = fract(life), off = (hash(i + 20.0) - 0.5) * 1.6; vec2 speck = uWindow + way * (0.22 + 0.73 * at) + vec2(way.y, -way.x) / len * half_ * (off + 0.08 * sin(uTime * 0.7 + i * 2.0)); if (floor(q) == floor(speck) && sin(uTime * 1.3 + i * 4.0) > -0.3) dust = 1.0; }
+  vec3 lit = ramp(floor(light * 4.0 + 0.5)) * uLight;
+  gl_FragColor = vec4(uAir ? max(lit * 0.42, ramp(dust * 4.0) * uLight) : min(lit * 3.4, 1.0), 1.0);
 }`;
 
 export function Moonlight() { const room = useSceneStore((s) => s.sceneId), moon = MOONS[room]; return moon ? <Light key={room} moon={moon} size={ROOMS[room]!.size} /> : null; }
@@ -88,12 +93,11 @@ function solidTexture(url: string): Texture { return new TextureLoader().load(ur
 
 function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
   const mesh = useRef<Mesh>(null), sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
-  const { geometry, material } = useMemo(() => ({
+  const { geometry, materials } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
-    material: new ShaderMaterial({ uniforms: { uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } },
-      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAGMENT, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }),
+    materials: lightPasses({ uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } }, FRAGMENT),
   }), [moon, size]);
-  useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; geometry.dispose(); (material.uniforms.uSolid!.value as Texture | null)?.dispose(); material.dispose(); }; }, [geometry, material, moon]);
+  useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; geometry.dispose(); (materials[0].uniforms.uSolid!.value as Texture | null)?.dispose(); materials.forEach((m) => m.dispose()); }; }, [geometry, materials, moon]);
   useFrame(({ gl }, delta) => {
     const now = state.current, { uniforms } = mesh.current!.material as ShaderMaterial; now.since += delta;
     // Half a moon behind a cloud is already a dark room: what is left is the glow around it.
@@ -109,5 +113,5 @@ function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
     uniforms.uLight!.value = Math.max(now.light * now.room * (moon.shine ?? 1), strike);
     const level = Math.round(now.light * 3); if (getWorldState().flags.moon !== level) getWorldState().setFlag("moon", level);
   });
-  return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={ORDER} frustumCulled={false} raycast={() => null} />;
+  return <>{materials.map((material, i) => <mesh key={i} ref={i ? undefined : mesh} geometry={geometry} material={material} renderOrder={ORDER + i * 0.01} frustumCulled={false} raycast={() => null} />)}</>;
 }
