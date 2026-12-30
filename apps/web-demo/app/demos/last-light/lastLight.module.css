@@ -25,7 +25,8 @@
 .choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
 .choices button:is(:hover, :focus-visible) { color: #ffd27a; } .choices button:is(:hover, :focus-visible)::before { content: "› "; }
 
-.bar { position: absolute; z-index: 12; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 6px; font-size: 20px; }
+/* Over everything, menus included. */
+.bar { position: absolute; z-index: 30; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 6px; font-size: 20px; }
 .bar :is(a, button) { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; box-sizing: border-box; text-decoration: none; background: #0a1420cc; border: 2px solid #2f5f6b; }
 .bar :is(a, button):hover, .bar [aria-pressed="true"] { border-color: #ffd27a; }
 /* What he carries, at the top. */
