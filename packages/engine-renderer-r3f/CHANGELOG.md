@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `useTouchMouseButtons({ mouse: true })`: a click with the mouse reaches the game once, and not twice.
 - Rain, snow, ash and haze no longer draw a regular pattern on some phones: their chance (`/advanced`: `SHADER_CHANCE`, for shaders of your own) is
   worked out with whole numbers, the same on every graphics card.
 - Using something while still walking to an earlier click no longer sends the player back to that click afterwards.
