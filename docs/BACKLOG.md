@@ -9,7 +9,7 @@ Lo que queda abierto. **Revisado entero el 30-12-2026**: lo hecho se ha quitado 
 | # | Pendiente | Estado |
 |---|---|---|
 | A1 | **Publicar la 0.9.0 en npm** | Solo falta la cuenta del owner: `npm login` y su orden expresa |
-| A2 | **Un juego hecho solo con los paquetes y la guía** | Mist Post tiene el arte listo ([plan](agents/codex/template-assets-plan.md)). Es la prueba de verdad de la 1.0 |
+| A2 | **Mist Post con ocho verbos** | La aventura está hecha y se crea con `--template mist-post`. Falta la segunda interfaz (los iconos ya están dibujados) |
 | A3 | **Probar en teléfonos reales** | iPhone y Safari sin verificar nunca. La sala de la linterna y la vista del mar calculan la luz por píxel: medir ahí primero |
 | A4 | **Aclarar el origen de David, la mochila y la habitación** | Lo sabe el owner. Es lo único del arte sin aclarar ([lista](../apps/web-demo/public/assets/LICENSES-art.md)) |
 | A5 | **Quitar los nombres obsoletos** | Al congelar: `useDialogStore`, `interactions`, `onRuntimeEvent`, con su guía de migración |
@@ -41,6 +41,7 @@ Suman sin romper nada: escenas enteras como datos con JSON Schema, servidor MCP 
 
 ## Hecho en esta revisión
 
+- **Un juego hecho solo con los paquetes y la guía**: *Mist Post*, segunda plantilla de `create-pointclick-game`, entera en inglés y español. Destapó tres fallos del motor, ya arreglados: bocadillos ilegibles en ventanas pequeñas, idiomas registrados que se rechazaban y `act.lookAt` sin efecto en salas normales.
 - **Botones a elegir** (accesibilidad): un toque puede hacer la acción principal y la pulsación larga se ajusta, en `createGameSettings`, `useTouchMouseButtons` y `<ButtonsSetting>`. El menú de verbos al tocar ya lo da el motor cuando una cosa tiene varios.
 - **Puntero y cursores**: `usePointedHotspot`, `<PointerLabel>` y `<GameCursor state>`; los usan «La última luz» y `/adventure`.
 - **Color general**: `<PictureFilter>`. **Cielo estrellado, luna y estrellas fugaces**: `weather.stars` y `weather.moon`.

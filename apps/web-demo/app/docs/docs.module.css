@@ -38,6 +38,7 @@
 .text li { margin: 6px 0; }
 .text code { padding: 0.12em 0.35em; border-radius: 4px; background: var(--panel); font: 400 0.88em/1.5 var(--font-geist-mono), monospace; overflow-wrap: anywhere; }
 .text figure { margin: 22px 0; }
+.text img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .text figcaption { padding: 6px 16px; border-radius: 6px 6px 0 0; background: var(--panel); color: var(--soft); font: 400 13px/1.5 var(--font-geist-mono), monospace; }
 .text figcaption + pre { border-radius: 0 0 6px 6px; }
 .text pre { margin: 0; overflow-x: auto; padding: 18px 20px; border-radius: 6px; background: var(--code); color: var(--code-ink); font: 400 14.5px/1.6 var(--font-geist-mono), monospace; }

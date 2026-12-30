@@ -17,6 +17,10 @@ Open `http://localhost:3000`. You need Node 20.19 or newer. On Windows, if Power
 The starter game lives in `packages/create-pointclick-game/template`: two rooms, a key, a locked door, an inventory, menus, automatic saves, and a test
 that plays the whole thing without opening a browser. `npm run smoke:create` builds a copy of it with the packages of the repository.
 
+Next to it, in `template-mist-post`, there is a whole short adventure to take apart: three rooms, two people to talk to, items to join and an ending, in two languages.
+
+![Mist Post: the courtyard, the workshop, the terrace and the game on a phone](../../apps/web-demo/public/assets/site/docs/mist-post.webp)
+
 ## From npm, soon
 
 > **Not published yet.** Version 0.9 is ready but not on npm. When it is, this is all there will be to it.
@@ -27,6 +31,8 @@ cd my-adventure
 npm install
 npm run dev
 ```
+
+For the whole adventure instead of the small one, `npm create pointclick-game my-adventure -- --template mist-post`.
 
 ## By hand, in a React app
 

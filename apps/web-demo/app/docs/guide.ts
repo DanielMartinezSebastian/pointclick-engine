@@ -19,6 +19,7 @@ export const PAGES: GuidePage[] = readdirSync(FOLDER).filter((file) => /^\d+-.*\
 export const FIRST = PAGES[0]!.slug;
 export const linkTo = (slug: string) => (slug === FIRST ? "/docs" : `/docs/${slug}`);
 
+const SITE = "../../apps/web-demo/public";
 const plain = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&#39;", "'").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
 export const anchor = (text: string) => plain(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -30,6 +31,8 @@ export function render({ markdown }: Pick<GuidePage, "markdown">): { html: strin
         if (depth === 2) headings.push({ id, text: plain(html) });
         return `<h${depth} id="${id}"><a href="#${id}">${html}</a></h${depth}>\n`;
       },
+      // The pictures of the guide are those of the site: from the file, by their path in the repository; here, by their address.
+      image({ href, text }) { return `<img src="${href.replace(SITE, "")}" alt="${text}" loading="lazy">`; },
       code({ text, lang = "" }) {
         const [name = ""] = lang.split(" "), file = /file=(\S+)/.exec(lang)?.[1];
         return `<figure>${file ? `<figcaption>${file}</figcaption>` : ""}<pre data-lang="${name}" tabindex="0"><code>${highlight(text, name)}</code></pre></figure>\n`;
