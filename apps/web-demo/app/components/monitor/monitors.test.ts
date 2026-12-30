@@ -31,6 +31,12 @@ it("coming closer, the picture ends up covering the window from side to side", (
   expect([style(PANORAMIC)["--screen-w"], style(0)["--screen-w"]]).toEqual([`min(100vw, calc(var(--unit) * ${w}))`, `calc(var(--unit) * ${w})`]);
 });
 
+it("with `cover`, from the far end the drawing is as large as the window, and moves to reach its edges", () => {
+  const style = monitorStyle(MONITORS["night-pixel"], { distance: 1, cover: true }) as Record<string, string>;
+  expect(style["--unit"]).toContain(`max(100vw / ${SCENE[0]}, 100dvh / ${SCENE[1]})`);
+  expect([style["--shift-y"], (monitorStyle(MONITORS["night-pixel"]) as Record<string, string>)["--shift-y"]]).toEqual(["clamp(100dvh / 2 - var(--unit) * 548, 0px, var(--unit) * 393 - 100dvh / 2)", "0px"]);
+});
+
 it("a stored frame that no longer exists goes back to the plain one", () => {
   expect([frameOf("night-pixel"), frameOf("otro"), frameOf(undefined)]).toEqual(["night-pixel", SIMPLE, SIMPLE]);
 });

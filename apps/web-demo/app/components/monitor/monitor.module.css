@@ -1,8 +1,8 @@
 /* Las medidas vienen de `monitorStyle` (monitors.ts). La pantalla está en el centro de la ventana. */
 .scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0b090c; pointer-events: none; }
-.scene img { position: absolute; left: calc(50% + var(--scene-x)); top: calc(50% + var(--scene-y)); width: var(--scene-w); height: var(--scene-h); max-width: none; }
+.scene img { position: absolute; left: calc(50% + var(--shift-x, 0px) + var(--scene-x)); top: calc(50% + var(--shift-y, 0px) + var(--scene-y)); width: var(--scene-w); height: var(--scene-h); max-width: none; }
 /* Donde no llega el dibujo, él mismo ampliado y desenfocado. */
 .scene .beyond { inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); filter: blur(28px) brightness(0.45); }
 .scene img[data-pixel] { image-rendering: pixelated; }
-.scene i { position: absolute; left: 50%; top: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); background: #000 center / contain no-repeat; }
+.scene i { position: absolute; left: calc(50% + var(--shift-x, 0px)); top: calc(50% + var(--shift-y, 0px)); width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); background: #000 center / contain no-repeat; }
 .preview { position: fixed; inset: 0; z-index: 10; }

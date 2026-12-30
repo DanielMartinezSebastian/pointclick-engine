@@ -112,7 +112,7 @@ export default function LastLight() {
   const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
   const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
-  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, free: `.${own.titleMenu}` });
+  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: `.${own.titleMenu}` });
   const closePanel = () => { setPanel(null); runtime?.resume(); };
   useEffect(() => {
     if (!runtime || panel || over) return;
@@ -163,7 +163,7 @@ export default function LastLight() {
   useEffect(() => { const wanted = pendingGo.current; if (!runtime || !wanted) return; pendingGo.current = null; const timer = setTimeout(() => debugGo(...wanted), 300); return () => clearTimeout(timer); }, [runtime, debugGo]);
 
   return (
-    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view }) : undefined}>
+    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view, cover: true }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       <div className={own.display}>
       <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>

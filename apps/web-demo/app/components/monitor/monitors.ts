@@ -71,13 +71,13 @@ const BUSY = "[role=dialog], select, input, textarea, [data-page-cursor]";
  * frame, without React; `save` gets the distance once it settles. `nearest`: how close one can get, down to `PANORAMIC`. `free`: what looks like a menu
  * and lets the wheel through.
  */
-export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void, { nearest = 0, free }: { nearest?: number; free?: string } = {}) {
+export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void, { nearest = 0, free, cover }: { nearest?: number; free?: string; cover?: boolean } = {}) {
   const latest = useRef({ distance, save });
   useEffect(() => { latest.current = { distance, save }; });
   useEffect(() => {
     if (!monitor) return;
     let frame = 0, now = latest.current.distance, goal = now;
-    const show = () => { for (const [name, value] of Object.entries(monitorStyle(monitor, { distance: now }))) page.current?.style.setProperty(name, String(value)); };
+    const show = () => { for (const [name, value] of Object.entries(monitorStyle(monitor, { distance: now, cover }))) page.current?.style.setProperty(name, String(value)); };
     const step = () => {
       now = Math.abs(goal - now) < 0.002 ? goal : now + (goal - now) * EASE;
       show();
@@ -92,21 +92,26 @@ export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor:
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("wheel", onWheel); window.removeEventListener("keydown", onKey); };
-  }, [monitor, page, nearest, free]);
+  }, [monitor, page, nearest, free, cover]);
 }
 
 /**
  * Measures for the style sheet: `--unit` is what a pixel of the drawing measures, and `--screen-w` and `--screen-h`, the screen. The drawing comes
  * closer until the case fills the window, with the screen in the middle. `distance` (0 to 1) steps back; below 0 it comes even closer, until at
  * `PANORAMIC` the screen covers the window from side to side and there is no monitor left. `bezel` sets how much shows around it, and `room`, the
- * space it takes, if it is not the window.
+ * space it takes, if it is not the window. With `cover`, from however far, the drawing reaches the four edges of the window: the screen leaves the
+ * middle as much as it takes (`--shift-x` and `--shift-y`, for whoever is centred on it).
  */
-export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { distance = 0, bezel = bezelAt({ size, screen: [x, y, w, h] }, Math.max(0, distance)), room = WINDOW }: { distance?: number; bezel?: { x: number; y: number }; room?: [string, string] } = {}): CSSProperties {
-  const close = Math.min(1, Math.max(0, -distance)), unit = `min(${room[0]} / ${w + 2 * bezel.x}, ${room[1]} / ${h + 2 * bezel.y})`;
+export function monitorStyle({ size = SCENE, screen: [x, y, w, h] }: Monitor, { distance = 0, bezel = bezelAt({ size, screen: [x, y, w, h] }, Math.max(0, distance)), room = WINDOW, cover = false }: { distance?: number; bezel?: { x: number; y: number }; room?: [string, string]; cover?: boolean } = {}): CSSProperties {
+  const close = Math.min(1, Math.max(0, -distance)), fitted = `min(${room[0]} / ${w + 2 * bezel.x}, ${room[1]} / ${h + 2 * bezel.y})`;
+  // As large as the window asks for, if the whole screen can still be seen.
+  const unit = cover ? `max(${fitted}, min(max(${room[0]} / ${size[0]}, ${room[1]} / ${size[1]}), ${room[0]} / ${w}, ${room[1]} / ${h}))` : fitted;
+  const shift = (length: string, middle: number, whole: number) => (cover ? `clamp(${length} / 2 - var(--unit) * ${whole - middle}, 0px, var(--unit) * ${middle} - ${length} / 2)` : "0px");
   // Closer than the case, the screen is never larger than the window: what does not fit is not part of the picture.
   const upTo = (most: string, length: string) => (close ? `min(${most}, ${length})` : length);
   return {
     "--unit": close ? `calc(${unit} * ${1 - close} + max(${room[0]} / ${w}, ${room[1]} / ${h}) * ${close})` : unit, "--screen-w": upTo(room[0], `calc(var(--unit) * ${w})`), "--screen-h": upTo(room[1], `calc(var(--unit) * ${h})`),
+    "--shift-x": shift(room[0], x + w / 2, size[0]), "--shift-y": shift(room[1], y + h / 2, size[1]),
     "--scene-x": `calc(var(--unit) * ${-(x + w / 2)})`, "--scene-y": `calc(var(--unit) * ${-(y + h / 2)})`, "--scene-w": `calc(var(--unit) * ${size[0]})`, "--scene-h": `calc(var(--unit) * ${size[1]})`,
   } as CSSProperties;
 }

@@ -9,7 +9,7 @@ const IMAGES = ["sky", "sea", "waves", "clouds-far", "clouds-near", "mist-far", 
   .concat([0, 1, 2].flatMap((kind) => Array.from({ length: 8 }, (_, frame) => `${ROOT}/rocks/${kind}-${frame}.png`)));
 
 /** The lighthouse is out of the picture, on the side of the menu: from there, its beam goes over the sea. How many pictures it takes to go round, the same time as in the game. */
-const LAMP: [number, number] = [470, 66], ROUND = 160, LIGHT = [255, 230, 172];
+const LAMP: [number, number] = [470, 66], ROUND = 80, LIGHT = [255, 230, 172];
 /** The order in which the pixels of a 4 x 4 cell light up: between two steps of light there is a pattern, as in the game (`Beam`). */
 const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
 let sheet: { canvas: HTMLCanvasElement; pixels: ImageData } | null = null;

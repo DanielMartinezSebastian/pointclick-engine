@@ -11,7 +11,7 @@ import { ROOT } from "../../../demo-content/last-light/robot";
 import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. The beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
-const TURN = 20, ORDER = 15000, /** How long the lamp takes to reach its full light, once it catches. */ WARM_UP = 0.4, /** How long it stays looking at the camera, and how long it takes to reach its pace. */ HOLD = 2.4, GATHER = 1.8, /** Times a second that it moves. */ PACE = 12;
+const TURN = 10, ORDER = 15000, /** How long the lamp takes to reach its full light, once it catches. */ WARM_UP = 0.4, /** How long it stays looking at the camera, and how long it takes to reach its pace. */ HOLD = 2.4, GATHER = 1.8, /** Times a second that it moves. */ PACE = 12;
 
 /** What is out at sea and gets the light as a beam goes by, and which way the beam goes when it is seen over it: across the picture, and towards
  * whoever looks. */

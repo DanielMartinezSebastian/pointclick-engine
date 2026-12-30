@@ -54,7 +54,7 @@
   --menu-head: linear-gradient(#254452, #132b38); --menu-foot: #0c202a; --menu-case: none; --menu-on-text: #24160a;
 }
 .display { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: size; container-name: last-light; }
-.page[data-monitor] .display { inset: auto; top: 50%; left: 50%; width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); }
+.page[data-monitor] .display { inset: auto; top: calc(50% + var(--shift-y)); left: calc(50% + var(--shift-x)); width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); }
 .titleSea { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; background: #041522; }
 .titleSea canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .titleRobot { position: absolute; z-index: 9; inset: 0 42% -2% -6%; display: grid; align-items: end; justify-items: center; overflow: hidden; pointer-events: none; }
