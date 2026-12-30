@@ -7,28 +7,60 @@ export const SIZE: [number, number] = [448, 252], /** The water, just before it 
 export const IMAGES = ["sky", "sea", "waves", "clouds-far", "clouds-near", "mist-far", "mist-near"].map((name) => `${ROOT}/${name}.png`)
   .concat([0, 1, 2].flatMap((kind) => Array.from({ length: 8 }, (_, frame) => `${ROOT}/rocks/${kind}-${frame}.png`)));
 
-const LIGHT = [255, 230, 172];
-let sheet: { canvas: HTMLCanvasElement; pixels: ImageData } | null = null;
+const LIGHT = [255, 230, 172] as const, /** The row of the horizon. */ HORIZON = 123;
+let sheet: { canvas: HTMLCanvasElement; pixels: ImageData; light: Float32Array } | null = null;
+/** Light worked out pixel by pixel, painted in flat steps of `alpha` with the pattern of the game between one and the next. */
+function paint(context: CanvasRenderingContext2D, alpha: number, work: (light: Float32Array) => void) {
+  const [width, height] = SIZE;
+  if (!sheet) { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; sheet = { canvas, pixels: new ImageData(width, height), light: new Float32Array(width * height) }; }
+  const { canvas, pixels: { data }, light } = sheet;
+  light.fill(0); work(light);
+  for (let i = 0; i < light.length; i++) {
+    const step = light[i]! > 0.02 ? Math.min(4, Math.floor((1 - Math.exp(-light[i]!)) * 4.6 + orderedAt(i % width, Math.floor(i / width)))) : 0;
+    data[i * 4] = LIGHT[0]; data[i * 4 + 1] = LIGHT[1]; data[i * 4 + 2] = LIGHT[2]; data[i * 4 + 3] = step * alpha;
+  }
+  canvas.getContext("2d")!.putImageData(sheet.pixels, 0, 0); context.drawImage(canvas, 0, 0);
+}
+
 /**
- * The beam of a lighthouse, from the `lamp` to where it is lost: a wedge with a brighter heart. `angle` 0 is to the right; a quarter of a turn, towards us.
+ * The beam of a lighthouse in the damp air, from the `lamp`. `angle` 0 is to the right; a quarter of a turn, towards us. It is a cone with depth: seen from the side it is a long
+ * wedge; as it turns away or towards us it gets shorter, wider and denser, down to a glow around the tower. It is never cut.
  */
 export function beam(context: CanvasRenderingContext2D, angle: number, lamp: readonly [number, number]) {
-  const [width, height] = SIZE;
-  if (!sheet) { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; sheet = { canvas, pixels: new ImageData(width, height) }; }
-  const { canvas, pixels } = sheet, data = pixels.data; data.fill(0);
-  const side = Math.cos(angle) < 0 ? -1 : 1, reach = Math.abs(Math.cos(angle)), towards = Math.sin(angle);
-  if (reach >= 0.1) {
-    const open = 0.05 + 0.34 * (1 - reach) ** 1.4, far = 60 + 380 * reach, strength = (towards > 0 ? 1 : 0.65) * Math.min(1, (reach - 0.1) / 0.25);
-    for (let x = 0; x < width; x++) {
-      const along = (x - lamp[0]) * side; if (along < 0) continue;
-      const wide = 3 + along * open, middle = lamp[1] + along * 0.09 * Math.max(0.2, towards), left = Math.exp(-along / far) * strength;
-      for (let y = Math.max(0, Math.round(middle - wide)); y < Math.min(height, Math.round(middle + wide)); y++) {
-        const off = Math.abs(y - middle) / wide, light = left * (off < 0.34 ? 1 : off < 0.7 ? 0.62 : 0.3), step = Math.floor(light * 4 + orderedAt(x, y)), i = (y * width + x) * 4;
-        if (step * 36 > data[i + 3]!) { [data[i], data[i + 1], data[i + 2]] = LIGHT as [number, number, number]; data[i + 3] = step * 36; }
+  const [width, height] = SIZE, across = Math.cos(angle), towards = Math.sin(angle);
+  paint(context, 36, (light) => {
+    // The cone is a row of soft balls, each one bigger and thinner than the one before.
+    for (let along = 4, size = 3; along < 440; along += size * 0.5, size = 3 + along * 0.075) {
+      // Mist gives more light forwards than back.
+      const x = lamp[0] + along * across, y = lamp[1] + along * towards * 0.07, strength = 0.42 * Math.exp(-along / 230) * (1 + 0.45 * towards), reach = size * 1.7;
+      for (let row = Math.max(0, Math.ceil(y - reach)); row <= Math.min(height - 1, y + reach); row++) for (let column = Math.max(0, Math.ceil(x - reach)); column <= Math.min(width - 1, x + reach); column++) {
+        const near = 1 - ((column - x) ** 2 + (row - y) ** 2) / (reach * reach);
+        if (near > 0) light[row * width + column]! += strength * near * near;
       }
     }
-  }
-  canvas.getContext("2d")!.putImageData(pixels, 0, 0); context.drawImage(canvas, 0, 0);
+  });
+}
+
+/** Which way something is from a lighthouse with its foot at `foot`, and how far, in heights of its picture: the rows of the sea are its distance. */
+export function bearing([x, y]: readonly [number, number], foot: readonly [number, number]): { angle: number; far: number } {
+  const depth = (foot[1] - HORIZON) / Math.max(1.5, y - HORIZON), right = (x - foot[0]) * depth, near = (1 - depth) * 130;
+  return { angle: Math.atan2(near, right), far: Math.hypot(right, near) };
+}
+/** How much of a beam that points to `angle` gets to something. */
+export function reached(angle: number, { angle: at, far }: { angle: number; far: number }): number {
+  const off = Math.atan2(Math.sin(angle - at), Math.cos(angle - at));
+  return Math.exp(-((off / 0.17) ** 2)) * Math.exp(-far / 900);
+}
+/** The sea where the beam goes by: a patch of light that runs over the water, far and wide behind the tower and close by before it. */
+export function litSea(context: CanvasRenderingContext2D, angle: number, foot: readonly [number, number]) {
+  const [width, height] = SIZE;
+  paint(context, 20, (light) => {
+    for (let y = HORIZON + 2; y < height; y++) for (let x = 0; x < width; x++) {
+      const place = bearing([x, y], foot);
+      // Broken in strokes, like all the light on this sea.
+      light[y * width + x] = reached(angle, place) * (1.1 + 0.8 * Math.sin(x / 7 + y * 1.9) * Math.sin(y * 0.9 - x / 23));
+    }
+  });
 }
 
 /** Some stars, the same ones every time: [column, row, how bright, its moment]. */

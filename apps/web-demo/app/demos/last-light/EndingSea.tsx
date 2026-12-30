@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
 import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ROOT } from "../../../demo-content/last-light/robot";
-import { beam, clouds, DEEPER, IMAGES, SIZE, stars } from "./seaDrawing";
+import { beam, bearing, clouds, DEEPER, IMAGES, litSea, reached, SIZE, stars } from "./seaDrawing";
 import own from "./lastLight.module.css";
 
 /** Where the lighthouse stands (the middle of its foot), its lamp, and how many pictures its light takes to go round. */
@@ -30,8 +30,16 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   mist(5, 40, 0, 99, .55);
   // She goes away from the rocks, with her bow to the open sea.
   const at = SHIP.from + Math.floor(tick / SHIP.pace);
-  if (at < SIZE[0] + 40) { context.save(); context.translate(at, 0); context.scale(-1, 1); context.drawImage(boat, -Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight); context.restore(); }
+  if (at < SIZE[0] + 40) {
+    context.save(); context.translate(at, 0); context.scale(-1, 1);
+    const place = [-Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight] as const, lit = Math.round(reached(angle, bearing([at, SHIP.line], FOOT)) * 5) / 3;
+    context.drawImage(boat, ...place);
+    // The light finds her as it goes by.
+    context.globalCompositeOperation = "lighter"; for (let left = lit; left > 0; left--) { context.globalAlpha = Math.min(1, left); context.drawImage(boat, ...place); }
+    context.restore();
+  }
   context.globalAlpha = .72; context.drawImage(images[2]!, -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
+  litSea(context, angle, FOOT);
   mist(5, 28, 190, 107, .5);
   // The rock stands in the mist: a bank behind it, and two before its foot, each at its own pace.
   mist(THICK, 34, 260, 146, .55);
