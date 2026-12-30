@@ -1,15 +1,29 @@
 // The frames of the title menu of The Last Light, drawn by the lab `/lab/pixel-character` from the painted pieces of `raw/last-light-title-ui`: each one goes through the lab with the
 // palette of the game, at a few dozen pixels, and comes out four times larger in exact squares.
-// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url]
+// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url] [switch]   (`switch`: only the switch and the cross, that are made of the other pieces and need no server)
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
 
-const [url = "http://localhost:3000"] = process.argv.slice(2);
+const [url = "http://localhost:3000", only] = process.argv.slice(2);
 const RAW = "apps/web-demo/assets-src/generated/raw/last-light-title-ui", ROOM = "apps/web-demo/public/assets/demos/last-light", OUT = `${ROOM}/ui`, K = 4;
 mkdirSync(OUT, { recursive: true });
 /** The brass, cream and rust of the style block, so that the frames are not left with only the dark of the rooms. */
 const STYLE = ["#0f1d2e", "#1d3a4c", "#2f5f6b", "#8f9a94", "#c9c2a5", "#3b2a2c", "#7a4634", "#b98a4a", "#d9b56a", "#f1e4bd", "#e0a64a", "#5a3a22", "#16293a", "#a8765a"];
+
+/** The painted switches do not share a plate. This one is the button, shorter, with the knob of the slider at one end or at the other; lit, it is the chosen button. */
+async function switches() {
+  const native = async (name) => { const { width, height } = await sharp(`${OUT}/${name}.png`).metadata(); return sharp(`${OUT}/${name}.png`).resize(width / K, height / K, { kernel: "nearest" }).png().toBuffer(); }, [W, H, END] = [46, 22, 23], knob = await native("slider-thumb");
+  for (const [state, plate, x] of [["off", "button-normal", 3], ["on", "button-selected", W - 19]]) {
+    const whole = await native(plate), end = async (left) => ({ input: await sharp(whole).extract({ left, top: 0, width: END, height: H }).png().toBuffer(), left: left ? END : 0, top: 0 });
+    const made = await sharp({ create: { width: W, height: H, channels: 4, background: "#0000" } }).composite([await end(0), await end(128 - END), { input: knob, left: x, top: 3 }]).png().toBuffer(); await sharp(made).resize(W * K, H * K, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/toggle-${state}.png`);
+  }
+  // The cross that closes a panel: two strokes of brass.
+  const N = 12, p = Buffer.alloc(N * N * 4), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < N && y < N) p.set([...c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16)), 255], (y * N + x) * 4); };
+  for (const [c, down] of [["7a4634", 1], ["d9b56a", 0]]) for (let i = 1; i < N - 2; i++) for (const x of [i, N - 2 - i]) { put(x, i + down, c); put(x + 1, i + down, c); }
+  await sharp(p, { raw: { width: N, height: N, channels: 4 } }).resize(N * K, N * K, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/cancel.png`);
+}
+if (only === "switch") { await switches(); process.exit(0); }
 
 const browser = await chromium.launch({ args: ["--mute-audio"] }), page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true }); page.on("pageerror", (e) => { throw e; });
 const cycle = () => page.locator("[data-cycle]").getAttribute("data-cycle").then(Number), settled = async (act) => { const before = await cycle(); await act(); await page.waitForFunction((n) => Number(document.querySelector("[data-cycle]")?.getAttribute("data-cycle")) > n, before, { timeout: 60000 }); };
@@ -61,6 +75,6 @@ const BUTTON = [128, 22], states = { normal: await one("button-normal"), selecte
 for (const [state, cut] of Object.entries(states)) await report(`button-${state}`, await draw(`button-${state}`, cut, ...BUTTON, palette));
 await report("panel", await draw("panel", await one("panel"), 72, 128, palette));
 await report("slider-thumb", await draw("slider-thumb", await one("slider-thumb"), 16, 16, palette));
-for (const state of ["off", "on"]) await report(`toggle-${state}`, await draw(`toggle-${state}`, await one(`toggle-${state}`), 48, 24, palette));
+await switches();
 for (const lang of ["es", "en"]) await report(`lettering-${lang}`, await draw(`lettering-${lang}`, await one(`lettering-${lang}`), 160, 54, palette));
 await browser.close();
