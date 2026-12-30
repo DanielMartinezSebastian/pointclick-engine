@@ -130,6 +130,9 @@ export class PixelStudio {
 
   get source() { return this.loaded ? { name: this.loaded.name, credit: this.loaded.credit } : { name: "explorer", credit: undefined }; }
 
+  /** How tall what is open is, in the units of the view. */
+  get height() { return this.tall; }
+
   private pose(index: number, settings: Settings, angle: number) {
     const time = index / settings.frames, phase = time * Math.PI * 2, amount = settings.motionAmount / 100, { motion } = settings, card = this.stand(settings);
     if (card) this.materials.wear(card.maps(settings.clip, Math.floor(index * (card.clips.get(settings.clip) ?? 1) / settings.frames)));

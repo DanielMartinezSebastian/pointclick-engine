@@ -35,3 +35,5 @@ export {
   npcToHotspot, pickBranch, resolveCombine, resolveEnterScript, resolveInitialItems,
 } from "./game/narrative";
 export { legacyRuntimeEventToGameEvent } from "./game/events";
+/** A drawing placed by hand (`setPoses`). */
+export type { SpritePose } from "./game/state";

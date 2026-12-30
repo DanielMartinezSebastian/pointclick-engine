@@ -87,6 +87,15 @@ Punto de partida: `app/lab/pixel-character` (`studio.ts`, `pixels.ts`, `settings
 
 ## Avance (30-12-2026)
 
+- **Hecho, pasos 3 y 4: piezas en la sala y ventanas, en La última luz** (`/demos/last-light?studio`; para ir a un punto, `?debug=power&studio`).
+  - Se importa un modelo o una imagen (botón, arrastre o pegado), se arrastra con el ratón, y se gira, se anima, se le cambia el estilo, se oculta, se bloquea o se quita. Ventanas: Escena, Pieza, Pixelado y Vista de trabajo.
+  - **Píxel nativo siempre**: la altura se pide en píxeles del juego y la cuadrícula sale de `pixelArt` de la escena (sin él, 640 × 360). No ha hecho falta `pixelGrid` en el core.
+  - **Los colores son los de la sala**: salen de su fondo, sus planos y sus capas, no solo del fondo, que puede ser el cielo.
+  - Las piezas se pintan con `setPoses`, que ya existía: mismo sitio y mismo orden (`baseZ`) que un `SceneSprite`, así que exportar será escribir ese mismo dato.
+  - Código: `stage/native.ts` y `stage/stage.ts` (puros, probados), `stage/drawer.ts` (navegador), `panels/` (React). Todas las órdenes responden `{ ok, value }` o `{ ok: false, error: { code, message, hint } }`, el formato del [plan para agentes](ai-agents-plan.md).
+  - Prueba: `npm run smoke:studio`, que también comprueba que quien juega no descarga el estudio.
+  - **Límites**: diez piezas abiertas a la vez (cada una tiene su lienzo WebGL); la luz de la sala no las tiñe; no hay deshacer ni zoom entero; las piezas se pierden al cerrar.
+- **Siguiente, paso 5 (`window.__studio`)**: espera a que el owner vea el [plan para agentes](ai-agents-plan.md), porque comparten formato y reglas. **Paso 6 (guardar)**: hay que decidir entre un ZIP o un endpoint solo de desarrollo.
 - **Hecho, paso 1: el motor de pixelado es un paquete.** `packages/engine-studio`, con las entradas `/pixel` (casi todo puro) y `/pixel/studio` (`PixelStudio`, que trae Three.js y se carga aparte). El taller importa de ahí; hace lo mismo que antes. Ha ido también `compose.ts`, que `studio` necesita. El paquete es `private` hasta que se decida publicarlo. Aviso para los demás en [docs/agents/NOTICES.md](../agents/NOTICES.md). Quedan para más adelante: las etiquetas en español de los ajustes y la ruta fija de los decodificadores (`decodersUrl`).
 - **Hecho, paso 2: interruptores de trabajo y hueco del estudio en el renderer** (todo en `/advanced`).
   - `setStudioOverrides({ lights, shadows, atmosphere, sky, weather, particles, cameraEffects, time, quality })`, `getStudioOverrides`, `useStudioOverrides` y, por URL, `?off=lights,shadows,atmosphere,sky,weather,particles,effects,time`. `lights` admite `"ambient"` y una lista de ids («solo la luz seleccionada»). `time: false` congela lluvia, rayos, nubes, parpadeos y dibujos en bucle; lo que espera un guion sigue. `quality` fuerza la calidad.

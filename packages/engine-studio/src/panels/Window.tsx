@@ -1,0 +1,32 @@
+"use client";
+// A window that floats over the game: it is dragged by its title, and it is where it was left the next time.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+const KEY = "pce-studio:windows";
+let topmost = 1;
+type Places = Record<string, { x: number; y: number; open: boolean }>;
+const read = (): Places => { try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Places; } catch { return {}; } };
+const write = (id: string, place: Places[string]) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: place })); } catch { /* A private window: it is not remembered. */ } };
+
+export function Window({ id, title, at: [left, top], open: starts = true, children }: { id: string; title: string; at: [number, number]; open?: boolean; children: ReactNode }) {
+  const [place, setPlace] = useState(() => read()[id] ?? { /** From the right, if it is negative. */ x: left < 0 ? innerWidth + left : left, y: top, open: starts }), held = useRef<{ pointer: number; dx: number; dy: number } | null>(null), box = useRef<HTMLElement>(null);
+  /** The last one that is touched goes in front. */
+  const [front, setFront] = useState(1);
+  useEffect(() => write(id, place), [id, place]);
+  /** Always with its title in sight. */
+  const inside = (x: number, y: number) => ({ x: Math.min(Math.max(0, x), Math.max(0, innerWidth - (box.current?.offsetWidth ?? 120))), y: Math.min(Math.max(0, y), innerHeight - 32) });
+  const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.min(place.y, innerHeight - 32) };
+  return (
+    <section ref={box} className="pce-studio-window" aria-label={title} data-studio-window={id} style={{ left: x, top: y, zIndex: front }} onPointerDownCapture={() => { if (front !== topmost) setFront(++topmost); }}>
+      <header
+        onPointerDown={(e) => { if (e.button || (e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); held.current = { pointer: e.pointerId, dx: e.clientX - x, dy: e.clientY - y }; }}
+        onPointerMove={(e) => { const from = held.current; if (from?.pointer === e.pointerId) setPlace((now) => ({ ...now, ...inside(e.clientX - from.dx, e.clientY - from.dy) })); }}
+        onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}
+      >
+        <h2>{title}</h2>
+        <button type="button" aria-expanded={place.open} aria-label={place.open ? `Plegar ${title}` : `Abrir ${title}`} onClick={() => setPlace((now) => ({ ...now, open: !now.open }))}>{place.open ? "–" : "+"}</button>
+      </header>
+      {place.open && <div>{children}</div>}
+    </section>
+  );
+}

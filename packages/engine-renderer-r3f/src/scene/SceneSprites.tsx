@@ -114,6 +114,12 @@ function PosedSprites({ width, height, pixelArt, from }: { width: number; height
       ready(tex);
     }, undefined, (err) => console.warn(`setPoses: texture load error (${image})`, err));
   }, [pixelArt]);
+  // A studio makes a new address each time that it draws: the ones that are over are let go of, because nobody will ask for them again.
+  useEffect(() => {
+    const used = new Set(Object.values(poses).map((pose) => pose?.image)), old = [...textures.current].filter(([image]) => image.startsWith("blob:") && !used.has(image));
+    const timer = old.length > 24 ? setTimeout(() => { for (const [image, tex] of old) { tex.dispose(); textures.current.delete(image); } }, 500) : undefined;
+    return () => clearTimeout(timer);
+  }, [poses]);
   return (
     <>
       {Object.entries(poses).map(([id, pose], i) => pose && <PosedMesh key={id} id={id} pose={pose} index={from + i} load={load} width={width} height={height} />)}

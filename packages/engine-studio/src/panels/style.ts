@@ -1,0 +1,20 @@
+/** The look of the windows. In the page itself, so that whoever loads the studio does not have to load a style sheet too. */
+export const STYLE = `
+.pce-studio { position: fixed; inset: 0; z-index: 10000; pointer-events: none; font: 13px/1.35 system-ui, sans-serif; color: #dfe8f5; }
+.pce-studio[data-over]::after { content: "Suéltalo aquí"; position: absolute; inset: 12px; display: grid; place-items: center; border: 3px dashed #ffc857; font-size: 28px; background: #0a1220b0; }
+.pce-studio-hands { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
+.pce-studio-hands:active { cursor: grabbing; }
+.pce-studio-window { position: absolute; box-sizing: border-box; width: 268px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100vh - 16px)); display: flex; flex-direction: column; pointer-events: auto; background: #111a2af2; border: 1px solid #35486a; border-radius: 6px; box-shadow: 0 8px 24px #0008; cursor: default; user-select: none; }
+.pce-studio-window > header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 10px; background: #1b2942; border-radius: 5px 5px 0 0; cursor: move; touch-action: none; }
+.pce-studio-window h2 { margin: 0; font-size: 13px; font-weight: 600; color: #ffc857; }
+.pce-studio-window > div { display: grid; gap: 7px; padding: 10px; overflow-y: auto; }
+.pce-studio p { margin: 0; color: #9fb2cd; font-size: 12px; } .pce-studio [role=alert] { color: #ffb4a0; }
+.pce-studio button, .pce-studio select { min-height: 28px; font: inherit; color: inherit; background: #22324f; border: 1px solid #3d5379; border-radius: 4px; cursor: pointer; }
+.pce-studio button:hover, .pce-studio button[aria-pressed=true] { border-color: #ffc857; } .pce-studio :is(button, select, input):focus-visible { outline: 2px solid #ffc857; outline-offset: 1px; }
+.pce-studio header button { min-width: 28px; background: none; border-color: #0000; }
+.pce-studio-main { min-height: 34px !important; background: #ffc857 !important; color: #1b2333 !important; font-weight: 600 !important; }
+.pce-studio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; } .pce-studio li { display: grid; grid-template-columns: 1fr 30px 30px; gap: 4px; } .pce-studio li button:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 0 8px; }
+.pce-studio-range { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; } .pce-studio-range input { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; accent-color: #ffc857; } .pce-studio-range output { color: #9fb2cd; }
+.pce-studio-check { display: flex; align-items: center; gap: 7px; min-height: 24px; } .pce-studio-check input { margin: 0; accent-color: #ffc857; }
+.pce-studio-pick { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; } .pce-studio-pick select { min-width: 0; }
+`;

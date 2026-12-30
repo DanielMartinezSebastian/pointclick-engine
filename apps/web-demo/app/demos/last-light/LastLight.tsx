@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Jacquard_24, Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { createSpeechAnchor, keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { createSpeechAnchor, keepSpeechInSight, placeSpeech, useStudioFromUrl } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, registerSpeechSkip, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { AT_THE_GLASS, CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
@@ -64,9 +64,12 @@ function Line(props: SpeechBubbleProps) {
   return null;
 }
 
+/** Only with `?studio`: nobody who plays downloads it. */
+const bringStudio = () => import("@pointclick-engine/engine-studio");
+
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
-  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
+  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} studio={useStudioFromUrl(bringStudio)} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */
