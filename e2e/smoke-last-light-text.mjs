@@ -12,6 +12,7 @@ const LINES = [
   ["pier", [[20, 131], [80, 131], [283, 126]], ["pier.dark", "pier.jumped"]],
   ["engine-room", [[24, 146], [182, 145], [285, 150]], ["room.dead", "room.purr"]],
   ["lantern-room", [[84, 156], [161, 149], [262, 158]], ["top.free", "top.light"]],
+  ["lookout", [[160, 170]], ["look.stacks", "look.moon"]],
   ["fuse-box", [[160, 170]], ["box.shut", "box.here", "room.fuse", "room.fits", "room.fused", "hint.fuse"]],
 ];
 const DIALOGUES = ["captain.call", "captain.only"];

@@ -69,6 +69,10 @@ const TEXTS = {
   "top.near": ["La Golondrina. Desde aquí se le cuentan los remiendos de las velas.", "The Swallow. You can count the patches on her sails from here."],
   "top.far": ["Ya solo es una lucecita. Va contenta.", "She's just a little light now. A happy one."],
   "top.sleep": ["Buenas noches, preciosa. Quédate tú despierta.", "Good night, beautiful. You stay awake for me."],
+  // From the window
+  "look.moon": ["La otra luz. Nunca se apaga, pero tampoco gira.", "The other light. It never goes out, but it doesn't turn either."],
+  "look.stacks": ["Las Tres Hermanas. Los barcos las temen. Yo les doy las buenas noches.", "The Three Sisters. Ships fear them. I say good night to them."],
+  "look.rocks": ["Ahí acaba la tierra. Y ahí empiezo yo.", "That is where the land ends. And where I begin."],
   // What he carries
   "hint.oil": ["Unas gotas en las bisagras, y esa puerta cantará.", "A few drops on the hinges, and that door will sing."],
   "hint.oil.far": ["La puerta oxidada está al otro lado del hueco.", "The rusty door is on the other side of the gap."],
@@ -80,8 +84,9 @@ const TEXTS = {
   "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.clips": ["Portafusibles", "Fuse holder"], "name.back": ["Volver", "Back"], "name.latch": ["Abrir el cuadro", "Open the box"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
   "name.open-door": ["Abrir la puerta", "Open the door"], "name.close-door": ["Cerrar la puerta", "Close the door"],
   "name.hatch": ["Escalera", "Stairs"], "name.bell": ["Campana", "Bell"], "name.telescope": ["Telescopio", "Telescope"], "name.bed": ["Bajar a dormir", "Go down to sleep"], "name.lens": ["Lente", "Lens"], "name.lever": ["Telégrafo", "Telegraph"], "name.window": ["Mar", "Sea"],
+  "name.moon": ["Luna", "Moon"], "name.stacks": ["Farallones", "Sea stacks"], "name.rocks": ["Acantilado", "Headland"],
   "name.oil": ["Aceitera", "Oil can"], "name.fuse": ["Fusible", "Fuse"],
-  "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.fuse-box": ["El cuadro de fusibles", "The fuse box"], "scene.lantern-room": ["La linterna", "The lantern room"],
+  "scene.lookout": ["El mar desde el faro", "The sea from the lighthouse"], "scene.pier": ["El embarcadero", "The pier"], "scene.engine-room": ["La sala de máquinas", "The engine room"], "scene.fuse-box": ["El cuadro de fusibles", "The fuse box"], "scene.lantern-room": ["La linterna", "The lantern room"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TextKey = keyof typeof TEXTS;

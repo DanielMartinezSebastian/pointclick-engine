@@ -38,7 +38,7 @@ function room(width: number, height: number) {
 }
 export type Room = ReturnType<typeof room>;
 
-export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", FUSE_BOX = "fuse-box", START = PIER;
+export const PIER = "pier", ENGINE_ROOM = "engine-room", LANTERN_ROOM = "lantern-room", FUSE_BOX = "fuse-box", LOOKOUT = "lookout", START = PIER;
 /** Sounds and the end go to the page as events. */
 export const SOUND = "last-light.sound", END = "last-light.end";
 export type Sound = "horn" | "clank" | "creak" | "jump" | "click" | "cough" | "motor" | "zap" | "static" | "success" | "blink" | "rattle" | "bell";
@@ -235,7 +235,7 @@ const engineRoom: GameSceneConfig = {
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
   // What is seen through its door is out in the moonlight.
-  atmosphere: [{ ...HAZE, exposure: 2.3, fog: { color: "#477a90", density: 0.42, near: 0.5, far: 1 } }], weather: storm(/* Through a small window, it is smaller. */ moonAt(hall, 275, 68, 17.4)),
+  atmosphere: [{ ...HAZE, exposure: 3.4, tint: { color: "#8fc3dd", strength: 0.12 }, fog: { color: "#6fa9c2", density: 0.6, near: 0.4, far: 0.95 } }], weather: storm(/* Through a small window, it is smaller. */ moonAt(hall, 275, 68, 17.4)),
   overlays: [
     { id: "without-door-light", image: image("engine-room-shut"), rect: hall.rect(0, 0, 384, 216), when: cond.not(cond.flag("door", { gte: 1 })) },
     ...[0, 1, 2, 3, 4, 5].map((step): SceneOverlay => ({ id: `inside-door-${step}`, image: image(`door-inside/${step}`), rect: hall.rect(0, 35, 70, 144), when: step ? cond.flag("door", { equals: step }) : cond.not(cond.flag("door", { gte: 1 })) })),
@@ -244,7 +244,7 @@ const engineRoom: GameSceneConfig = {
   sprites: [{ id: "radio-glow", animation: "on", baseZ: hall.kit.floorZ(139.5 * hall.scale), animations: { on: { loop: true, frames: [{ image: image("radio-glow"), rect: hall.on(...RADIO) }] } }, when: RADIO_ON }],
   planes: [
     // One sky for the door and another one for the window, with its moon.
-    ...night(hall, [130, 60], 127, [68, 70]).filter(({ id }) => id !== "clouds-near" && !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
+    ...night(hall, [130, 60], 127, [74, 34]).filter(({ id }) => !id.startsWith("mist")), { ...night(hall, [262, 64], 0, [0, 0])[0]!, id: "window" }, { ...night(hall, [0, 0], 0, [52, 0])[1]!, id: "window-clouds", rect: hall.rect(230, 62, LONG, 60) },
     // What is left of the pier out there, with the mist that comes up to the door before and behind it.
     { id: "mist-door", image: image("mist-near"), rect: hall.rect(-60, 92, LONG, 40), depth: -0.5, group: OUTSIDE, receivesLight: false, drift: [0.006, 0] }, { id: "doorway", image: image("doorway"), rect: hall.rect(-33, 44, 96, 128), depth: -0.16, group: OUTSIDE },
     { id: "mist-step", image: image("mist-near"), rect: hall.rect(-60, 128, LONG, 40), depth: -0.14, group: OUTSIDE, receivesLight: false, drift: [-0.008, 0] },
@@ -338,7 +338,7 @@ function from(start: string): typeof CAPTAIN_NODES {
 const captain = ["call", "again", "only"].map((start) => dialogue.define(`captain.${start}`, start, ...from(start)));
 
 // ── The lantern room ──
-const top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, /** Until the last of her stern is out of the picture. */ AWAY = 46;
+const view = room(448, 252), top = room(352, 198), SHIP: [number, number] = [104, 85], SHIP_AT: [number, number] = [272, 102], SHIP_DEPTH = -0.5, TURN = 9, /** Until the last of her stern is out of the picture. */ AWAY = 46;
 /** The coast out there, from its corner, in pixels of the room: a headland with its stacks, and a reef behind the lamp. They have their relief in `-normal`, for the beam. */
 const FAR_OFF = -0.59;
 export const COAST = [{ name: "headland", at: [-6, 57], size: [163, 54], depth: FAR_OFF }, { name: "reef", at: [168, 84], size: [101, 25], depth: FAR_OFF }] as const satisfies readonly { name: string; at: [number, number]; size: [number, number]; depth: number }[];
@@ -358,6 +358,8 @@ const lit = cond.flag("lens");
 const LEVER: [number, number, number, number] = [224, 91, 43, 32], leaning = (n: number) => cond.flag("lever", { equals: n }), lean = (...positions: number[]): Action[] => positions.flatMap((n) => [act.setFlag("lever", n), act.wait(45)]);
 const PULL = lean(1, 2, 3, 4), RELEASE = lean(3, 1, 0);
 const lever: SceneOverlay[] = [0, 1, 2, 3, 4].map((n) => ({ id: `lever-${n}`, image: image(`lever/${n}`), rect: top.rect(...LEVER), when: n ? leaning(n) : cond.not(cond.any(...[1, 2, 3, 4].map(leaning))) }));
+/** Where he stands to look out. */
+const WINDOW_AT: [number, number] = [276, 149], AT_THE_WINDOW = top.at(...WINDOW_AT);
 const lanternRoom: GameSceneConfig = {
   overlays: lever,
   ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("night"), playerSpawn: top.at(92, 152),
@@ -402,10 +404,46 @@ const lanternRoom: GameSceneConfig = {
     top.spot({ id: "telescope", name: "name.telescope", box: [250, 149, 320, 180], foot: 178, stand: [240, 160], facing: "east", use: [
       branch(cond.flag("story.done"), act.wait(500), say("top.far")), otherwise(act.wait(500), say("top.near")),
     ] }),
-    { id: "window", label: "name.window", ...top.kit.boxOver(204 * top.scale, 18 * top.scale, 318 * top.scale, 96 * top.scale, 132 * top.scale), verbs: { use: [
-      branch(cond.all(cond.flag("story.done"), cond.flag("view.seen")), act.face("north"), act.wait(700), say("top.view-more"), act.setFlag("view.seen", false)), branch(cond.flag("story.done"), act.face("north"), act.wait(700), say("top.view"), act.setFlag("view.seen")),
-      otherwise(act.face("north"), say("top.ship")),
-    ] } },
+    // Up to the glass, and out there.
+    top.spot({ id: "window", go: "up", name: "name.window", box: [204, 18, 318, 96], foot: 132, stand: [WINDOW_AT[0], WINDOW_AT[1]], facing: "north", use: [otherwise(...scripted(act.face("north"), act.wait(250), act.changeScene(LOOKOUT, view.at(160, 170), { transition: "fade", ms: 320 })))] }),
+  ],
+};
+
+// ── The night, from the window ──
+/** What the light of this place has to know (`LookoutLight`): the rocks from near to far, with how wide the beam is where they are, the moon and the horizon. In pixels of the room. */
+export const VIEW = {
+  size: view.size, moon: [306, 74] as [number, number], horizon: 123,
+  stones: [
+    { name: "coast/reef", at: [96, 172], size: [101, 25], depth: -0.24, wide: 70 }, { name: "coast/headland", at: [300, 112], size: [163, 54], depth: -0.4, wide: 60 },
+    { name: "lookout/spires", at: [28, 106], size: [199,40], depth: -0.52, wide: 44 }, { name: "lookout/far", at: [118, 98], size: [303,30], depth: -0.66, wide: 28 },
+  ] as { name: string; at: [number, number]; size: [number, number]; depth: number; wide: number }[],
+};
+/** Something that is looked at from there: nobody walks to it. */
+const out = (id: string, name: TextKey, [x0, y0, x1, y1]: Spot["box"], use: Branch[], when?: Condition): GameSceneHotspot => ({ id, label: name, ...view.kit.boxOver(x0, y0, x1, y1, 240), verbs: { use }, ...(when ? { visibleWhen: when } : {}) });
+const SHIP_IN_SIGHT = cond.not(cond.flag("ship.gone"));
+const lookout: GameSceneConfig = {
+  ...view.base, id: LOOKOUT, label: "scene.lookout", background: image("night"), playerSpawn: view.at(160, 170), ground: view.floor([[20, 160], [300, 160], [300, 178], [20, 178]]),
+  atmosphere: [{ ...HAZE, exposure: 0.82, saturation: 0.9, fog: { color: "#173646", density: 0.16, near: 0.55, far: 1 } }], weather: [{ stars: STARS, moon: moonAt(view, ...VIEW.moon, 23), lightning: LIGHTNING, precipitation: { kind: "rain", intensity: 0.12, layers: [{ depth: -0.75, amount: 0.6 }, { depth: 0.1, amount: 0.4 }] }, wind: -0.35 }],
+  sprites: [
+    ...VIEW.stones.map(({ name, at: [x, y], size: [w, h], depth }): SceneSprite => ({ id: name.split("/")[1]!, animation: "breaking", depth, animations: { breaking: { fps: 4, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`${name}-${i}`), rect: view.rect(x, y, w, h) })) } } })),
+    { id: "ship", animation: "afloat", depth: -0.58, animations: { afloat: { fps: 4, loop: true, frames: Array.from({ length: 8 }, (_, i) => ({ image: image(`ship/far-west-${i}`), rect: view.rect(250, 104, 38, 29) })) } }, when: SHIP_IN_SIGHT },
+  ],
+  planes: [
+    ...([["night", -0.94, 0, 0, NIGHT, 0], ["clouds-far", -0.88, -60, 30, [LONG, 60], -0.0035], ["clouds-near", -0.78, -60, 62, [LONG, 100], -0.009], ["sea", -0.7, 0, VIEW.horizon, SEA, 0], ["waves", -0.68, -60, VIEW.horizon, [LONG, SEA[1]], 0.005],
+      // The mist lies on the sea in banks, one before each row of rocks.
+      ["mist-far", -0.64, -60, 104, [LONG, 36], -0.004], ["mist-near", -0.46, -200, 122, [LONG, 40], 0.006], ["mist-far", -0.3, -80, 156, [LONG, 36], -0.008], ["mist-near", -0.12, -260, 186, [LONG, 40], 0.011]] as [string, number, number, number, [number, number], number][])
+      .map(([name, depth, x, y, size, drift], i): ScenePlane => ({ id: `${name}-${i}`, image: image(name), rect: view.rect(x, y, ...size), depth, group: OUTSIDE, receivesLight: false, ...(drift ? { drift: [drift, 0] } : {}) })),
+    // And he, from behind, looking at it.
+    { id: "looking", image: image("lookout/robot"), rect: view.rect(112, 170, 60, 54), depth: 0.2, receivesLight: false },
+  ],
+  // The camera goes along the coast while he looks.
+  onEnter: [
+    [cond.all(cond.flag("story.done"), cond.flag("view.seen")), "top.view-more", false], [cond.flag("story.done"), "top.view", true], [cond.flag("lens"), "top.view", true], [undefined, "top.ship", null],
+  ].map(([when, key, seen]): Branch => ({ ...(when ? { when: when as Condition } : {}), do: [act.lookAt([0.3, 0.5], { ms: 0 }), act.wait(900), act.lookAt([0.7, 0.5], { ms: 6500, wait: false }), act.wait(2400), say(key as TextKey), ...(seen === null ? [] : [act.setFlag("view.seen", seen as boolean)]), act.wait(1600)] })),
+  hotspots: [
+    out("ship", "name.boat", [246, 98, 292, 134], [otherwise(say("top.ship"))], SHIP_IN_SIGHT), out("moon", "name.moon", [276, 44, 336, 104], [otherwise(say("look.moon"))]),
+    out("stacks", "name.stacks", [28, 100, 215, 146], [otherwise(say("look.stacks"))]), out("headland", "name.rocks", [300, 112, 440, 168], [otherwise(say("look.rocks"))]),
+    { ...out("back", "name.back", [0, 0, 448, 252], [otherwise(...scripted(act.changeScene(LANTERN_ROOM, AT_THE_WINDOW, { transition: "fade", ms: 320 }), act.face("north")))]), cursor: "go-down" },
   ],
 };
 
@@ -414,10 +452,10 @@ export const hintOf = (id: string): Action[] => (id === "oil"
   ? [act.branch(branch(cond.flag("pier.east"), say("hint.oil")), otherwise(say("hint.oil.far")))]
   : [act.branch(branch(cond.all(cond.inScene(FUSE_BOX), BOX_OPEN), say("hint.fuse.here")), branch(cond.inScene(FUSE_BOX), say("hint.fuse.open")), otherwise(say("hint.fuse")))]);
 const item = (id: string): GameItemConfig => ({ id, name: `name.${id}`, spriteUrl: image(`${id}-item`), interactionRules: {}, defaultRule: { outcome: "return" } });
-export const LAST_LIGHT: GameContent = { scenes: [pier, engineRoom, fuseBox, lanternRoom], items: [item("oil"), item("fuse")], dialogues: captain };
-export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, [FUSE_BOX]: detail, [LANTERN_ROOM]: top };
+export const LAST_LIGHT: GameContent = { scenes: [pier, engineRoom, fuseBox, lanternRoom, lookout], items: [item("oil"), item("fuse")], dialogues: captain };
+export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, [FUSE_BOX]: detail, [LANTERN_ROOM]: top, [LOOKOUT]: view };
 /** Seen from close by, he is not in the picture: what he says is read at the bottom. */
-export const CLOSE_UPS: Record<string, [number, number]> = { [FUSE_BOX]: [160, 172] };
+export const CLOSE_UPS: Record<string, [number, number]> = { [FUSE_BOX]: [160, 172], [LOOKOUT]: [160, 168] };
 /** Where the voice that is not the robot's comes from, in pixels of its room. */
 export const VOICES: Record<string, [number, number]> = { /** Over the radio. */ [CAPTAIN]: [264, 94] };
 /** The middle of the lens, from which the beam comes out, and the lamp of the ship when she says thank you. */

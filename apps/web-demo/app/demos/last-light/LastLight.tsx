@@ -7,7 +7,7 @@ import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionari
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
+import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
@@ -21,6 +21,7 @@ import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { PICTURE, readPresentation, settings, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
+import { LookoutLight } from "./LookoutLight";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, look, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
@@ -35,9 +36,9 @@ const NIGHT_MS = 1700, /** From how far the monitor is shown. */ SHOWN = 0.45, T
 const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
   es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
-    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Faro del final: «lighthouse on a sea rock», de Nikseno (CC BY 4.0). Rocas: «beach rock collection 1», de That's Cool Jack (CC BY 4.0). Radio: «Radio with Microphone», de Dybo (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
+    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Faro del final: «lighthouse on a sea rock», de Nikseno (CC BY 4.0). Rocas: «beach rock collection 1», de That's Cool Jack, y «Sea stacks in Altanwinny Bay», de Graham Andrews (CC BY 4.0). Radio: «Radio with Microphone», de Dybo (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
   en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
-    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Lighthouse of the ending: “lighthouse on a sea rock” by Nikseno (CC BY 4.0). Rocks: “beach rock collection 1” by That's Cool Jack (CC BY 4.0). Radio: “Radio with Microphone” by Dybo (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
+    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Lighthouse of the ending: “lighthouse on a sea rock” by Nikseno (CC BY 4.0). Rocks: “beach rock collection 1” by That's Cool Jack, and “Sea stacks in Altanwinny Bay” by Graham Andrews (CC BY 4.0). Radio: “Radio with Microphone” by Dybo (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
 
@@ -56,7 +57,7 @@ function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
-  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><WalkableFloor /></>}
+  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */
@@ -155,7 +156,7 @@ export default function LastLight() {
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
-    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], /* The view from the window is not a thing to be seen whole: the camera goes along it. */ zoom: upright && closeUp && sceneId !== LOOKOUT ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line, look: look() }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
