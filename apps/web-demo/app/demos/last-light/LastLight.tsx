@@ -134,7 +134,7 @@ export default function LastLight() {
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
-    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp ? 0 : undefined,
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], zoom: upright && closeUp ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
