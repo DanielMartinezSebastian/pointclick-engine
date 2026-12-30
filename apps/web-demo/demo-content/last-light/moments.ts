@@ -8,7 +8,7 @@ const STORY: { id: string; label: string; room: string; at?: [number, number]; a
   { id: "awake", label: "Muelle, ya despierto", room: PIER, adds: { awake: true } },
   { id: "east", label: "Al otro lado del hueco", room: PIER, at: [228, 133], adds: { jumped: true, "pier.east": true } },
   { id: "oil", label: "Con la aceitera", room: PIER, at: [262, 131], adds: { "oil.fallen": true, "oil.taken": true }, items: ["oil"] },
-  { id: "hall", label: "Entrada a la sala de máquinas", room: ENGINE_ROOM, at: [21, 140], adds: { door: 5 } },
+  { id: "hall", label: "Entrada a la sala de máquinas", room: ENGINE_ROOM, adds: { door: 5 } },
   { id: "box", label: "Cuadro de fusibles, cerrado", room: FUSE_BOX, adds: { "room.seen": true } },
   { id: "fuse", label: "Con el fusible", room: ENGINE_ROOM, adds: { box: 5, "fuse.needed": true, "radio.met": true, "radio.off": true }, items: ["fuse"] },
   { id: "power", label: "Generador en marcha", room: ENGINE_ROOM, adds: { fused: true, power: true } },

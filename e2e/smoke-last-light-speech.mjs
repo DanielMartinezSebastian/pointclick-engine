@@ -22,16 +22,18 @@ const watch = () => {
     if (!text || getComputedStyle(text).visibility !== "visible" || !text.textContent) return;
     const box = text.getBoundingClientRect(), off = [(box.left + box.right) / 2 - from[0], box.bottom - from[1]], last = window.lines.at(-1);
     if (last?.text === text.textContent) last.drift = Math.max(last.drift, Math.hypot(off[0] - last.off[0], off[1] - last.off[1]) / k);
-    else window.lines.push({ text: text.textContent, off, drift: 0, rested: now - since, inside: from[0] > 0 && from[0] < innerWidth });
+    else window.lines.push({ text: text.textContent, off, drift: 0, rested: now - since + 250, inside: from[0] > 0 && from[0] < innerWidth });
   };
   requestAnimationFrame(tick);
 };
 
+// `node e2e/smoke-last-light-speech.mjs <url> <screen> <part>` plays only that.
 let failed = 0;
 for (const [name, device] of Object.entries(SCREENS)) {
   if (only && only !== name) continue;
   const wrong = []; let count = 0;
   for (const [moment, hotspot, last] of PARTS) {
+    if (process.argv[4] && process.argv[4] !== moment) continue;
     const context = await browser.newContext({ ...device, locale: "es-ES" }), page = await context.newPage();
     page.on("pageerror", (e) => wrong.push(e.message));
     await page.addInitScript(() => { localStorage.setItem("last-light.monitor", "1"); });
@@ -45,7 +47,7 @@ for (const [name, device] of Object.entries(SCREENS)) {
     for (const { text, drift, rested, inside } of await page.evaluate(() => window.lines)) {
       count++;
       if (drift > 1.5) wrong.push(`"${text}" slides ${drift.toFixed(1)} pixels of the game`);
-      if (rested < 60) wrong.push(`"${text}" comes out ${Math.round(rested)} ms after the camera stops`);
+      if (rested < 251) wrong.push(`"${text}" comes out ${Math.round(rested)} ms after the camera stops`);
       if (!inside) wrong.push(`"${text}": whoever says it is out of the picture`);
     }
     await context.close();

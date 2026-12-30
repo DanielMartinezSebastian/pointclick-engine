@@ -14,6 +14,8 @@ async function read(limit = 90000) {
   while (Date.now() < until) {
     const now = await status(), speech = await page.locator("[class*=speech]").allInnerTexts(); if (speech[0] && said.at(-1) !== speech[0]) said.push(speech[0]);
     if (await page.getByRole("option").count()) return said;
+    // The text waits for the camera.
+    if (now.speech === "on" && !speech[0]) { await page.waitForTimeout(60); continue; }
     if (now.speech === "on") { await page.waitForTimeout(250); await page.keyboard.press("Space"); quiet = 0; } else if (now.locked !== "true") { if (++quiet > 5) return said; } else quiet = 0;
     await page.waitForTimeout(120);
   }

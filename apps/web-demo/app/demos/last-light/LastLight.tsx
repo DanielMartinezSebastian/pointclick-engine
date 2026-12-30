@@ -6,7 +6,7 @@ import { Jacquard_24, Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
-import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { clickScene, GameViewportView, loadImagePacks, moveStick, registerSpeechSkip, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { AT_THE_GLASS, CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
@@ -56,7 +56,13 @@ function clearOf(text: DOMRect, page: HTMLElement, top: number, bottom: number):
 }
 
 /** The line is drawn in HTML (`Speech`); the engine only needs to know when it is over. */
-function Line(props: SpeechBubbleProps) { const cue = useCue(); useSpokenLine({ ...props, visible: props.visible && cue === props.text.trim() }, { duration: (text) => 1100 + text.length * 58 }); return null; }
+function Line(props: SpeechBubbleProps) {
+  const out = useCue() === props.text.trim(), waiting = props.visible && !out;
+  // While the camera is on its way, a click is not for the line, that nobody has read yet, nor for the room.
+  useEffect(() => (waiting ? registerSpeechSkip(() => true) : undefined), [waiting]);
+  useSpokenLine({ ...props, visible: props.visible && out }, { duration: (text) => 1100 + text.length * 58 });
+  return null;
+}
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
