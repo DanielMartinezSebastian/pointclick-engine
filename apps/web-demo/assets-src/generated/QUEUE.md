@@ -1673,7 +1673,7 @@ Bloqueado hasta aprobar Q-047: se edita la variante aprobada.
 
 Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/template-assets-step-0.md). Estilo: `style-template.md`. Un pedido abierto cada vez.
 
-### T-001 · template-player-idle-south · transparente · [ ]
+### T-001 · template-player-idle-south · transparente · [✓]
 
 - **Prompt**: [prompts/template-player-idle-south.md](prompts/template-player-idle-south.md)
 - **Estilo**: «Bloque de personaje» de [style-template.md](style-template.md)
@@ -1683,5 +1683,85 @@ Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/temp
 - **Notas**: Referencia de diseño de Nara. No generar nada más de la plantilla hasta que Claude y el owner la aprueben, vista en el juego a su tamaño.
 
 **Informe de Codex**
+- 2026-12-28 — Ejecutado tras comprobar la revisión de Claude del paso 0 y la indicación del owner en el chat. Una llamada con `image_gen` integrado, `transparent_background=true`, sin referencias ni variantes adicionales.
+- Archivo: `raw/template-player-idle-south/v1.png`, PNG RGBA 1024×1536, 1.214.113 bytes. Inspeccionado antes de copiar; original íntegro, sin recortar, retocar, reescalar ni convertir. SHA-256 de origen y copia coincidentes: `f8398938af8008f27ab2570ce95a63eb852e1fef480715fcd1f3fd07742e95c1`.
+- Prompt final exacto: `raw/template-player-idle-south/T-001-prompt.json`. Bloque de personaje de `style-template.md` + sección «Prompt» de `prompts/template-player-idle-south.md`, sin reformulaciones ni requisitos añadidos. Metadatos y comprobaciones: `raw/template-player-idle-south/T-001-output.json`.
+- Inspección visual: una figura frontal de cuerpo completo, manos vacías, pelo corto rizado, chaleco azul petróleo, camisa crema, pañuelo óxido, pantalón oscuro, botas ocre y cartera a su izquierda (derecha del espectador). Sin texto, entorno, suelo ni sombra de contacto visible. Diseño y proporciones pendientes de revisión del owner.
+- Transparencia: cuatro esquinas con alfa 0; 1.159.144 píxeles transparentes (73,70 %). Caja con alfa ≥128: `(256,69)`–`(744,1467)`, con cuerpo y botas dentro del lienzo. **Desviaciones**: alfa no binario, máximo 254 y ningún píxel con alfa 255; no se ha corregido. El corte y cualquier halo deben comprobarse sobre fondos claros/oscuros en el montaje; no se certifica limpieza final.
+- Generada, pendiente de revisión de Claude y el owner en el juego a tamaño real. Sin integración, exportación WebP, smoke ni aprobación artística; no se han generado frames ni fondos posteriores. No quedan pedidos `[ ]` ejecutables.
+- 2026-12-28 — El owner valida el diseño en la galería y ordena «valido continua». Se registra su visto bueno en `raw/template-player-idle-south/T-001-review.json` y se prepara el piloto de la revisión del paso 0: un fotograma de andar y la sala 1, de uno en uno. Este visto bueno no acredita todavía el montaje ni el smoke de la plantilla.
 
 **Revisión de Claude**
+- 2026-12-30 — ✓ v1. Diseño, silueta y corte limpios sobre blanco, negro y verde: el alfa máximo de 254 no se nota y no hay halo claro. Es el modelo de luz del resto de Nara.
+
+
+### T-002 · template-player-walk-south · piloto de un fotograma · [✓]
+
+- **Prompt**: [prompts/template-player-walk-south-pilot.md](prompts/template-player-walk-south-pilot.md)
+- **Estilo**: «Bloque de personaje» de [style-template.md](style-template.md)
+- **Tipo**: edición de la referencia aprobada por el owner en el chat
+- **Referencias**: `apps/web-demo/assets-src/generated/raw/template-player-idle-south/v1.png` (imagen a editar; identidad y encuadre)
+- **Variantes**: 1; solo el primer fotograma de andar hacia el sur
+- **Salida**: `raw/template-player-walk-south/v1.png`
+- **Notas**: Instrucción directa del owner «valido continua». Se ejecuta el piloto previsto por la revisión de Claude del paso 0, sin producir el resto del ciclo ni nuevas direcciones. Después, solo la sala 1 para revisar el conjunto.
+
+**Informe de Codex**
+- 2026-12-28 — Un fotograma generado con `image_gen` integrado, edición de `template-player-idle-south/v1.png` cargada antes con `view_image`; única referencia, sin fondos ni otros personajes. Transparencia solicitada y conservada.
+- Archivo `raw/template-player-walk-south/v1.png`, 1024×1536 RGBA, 1.232.971 bytes. Copia idéntica al original, sin recorte, retoque, reescalado ni exportación. SHA-256 `eb3ff48cc4f6e47b4034256fffa41619322fe221a0f28c8d7d057b8b1bad7593`.
+- Prompt final exacto: `raw/template-player-walk-south/T-002-prompt.json`, bloque de personaje + sección Prompt del pedido, sin añadidos. Metadatos: `raw/template-player-walk-south/T-002-output.json`.
+- Inspección: Nara frontal, misma cara, pelo y vestuario; pierna izquierda adelantada, manos vacías, cartera a su izquierda y balanceo de brazos. Cuerpo y botas enteros, sin letras, suelo ni sombra de contacto visible. Lienzo igual al de reposo.
+- Desviaciones/registro: caja alfa ≥128 `(252,69)`–`(767,1469)`, frente a `(256,69)`–`(744,1467)` de reposo: misma altura superior, suela 2 px más baja y anchura mayor por el gesto. Alfa máximo 254, no binario, sin píxeles alfa 255; no se ha corregido. Recorte y continuidad pendientes de montaje. Es un frame piloto, no una animación completa.
+- Pendiente de revisión del conjunto con sala 1. Sin integración en la plantilla ni smoke; el resto del ciclo sigue sin generar.
+
+**Revisión de Claude**
+- 2026-12-30 — ✓ con correcciones, el ciclo entero (17 de los 18 pasos). (1) **Color**: cada edición salía más pálida que la anterior (pantalón de 42,43,62 en reposo a 81,69,100 en el sexto paso); se iguala la luz de cada fotograma a la de su reposo sin tocar los tonos. (2) **Orden**: las fases venían mezcladas; sur 2-3-1-5-4-6, norte 2-3-1-6-4-5 y este 1-2-3-6-4 (el 5 repetía el 3). Nada se ha vuelto a generar. Lo hace `apps/web-demo/scripts/mist-post-art.mjs`, y lo aprobado queda en `apps/web-demo/assets-src/templates/mist-post/`.
+
+
+### T-004 · template-room-1 · patio postal · [✓]
+
+- **Prompt**: [prompts/template-room-1.md](prompts/template-room-1.md)
+- **Estilo**: «Bloque de fondos» de [style-template.md](style-template.md)
+- **Referencias**: `apps/web-demo/assets-src/generated/raw/template-player-idle-south/v1.png` (solo trazo, paleta y escala; Nara no aparece)
+- **Variantes**: 1
+- **Salida**: `raw/template-room-1/v1.png`
+- **Notas**: Segunda pieza del piloto tras la validación del owner. Fondo sin personajes ni objetos que se recogen: cordel y llave se añadirán en capas. No producir salas 2/3 hasta revisar este conjunto.
+
+**Informe de Codex**
+- 2026-12-28 — Una llamada con `image_gen` integrado y `transparent_background=false`. Única referencia: Nara frontal validada, cargada con `view_image` antes de generar, usada solo para trazo, paleta y escala. Sin usar fondos ni material de otros juegos.
+- Original `raw/template-room-1/v1.png`, 1672×941, opaco, inspeccionado y copiado sin retoque, recorte, reescalado ni conversión. Prompt exacto en `raw/template-room-1/T-004-prompt.json`; dimensiones, bytes, SHA-256 y desviaciones en `raw/template-room-1/T-004-output.json`.
+- Inspección: patio de piedra crema y madera, puerta verde agua a la derecha, sacas/paquetes a la izquierda, gancho vacío, rejilla a ras del suelo y montañas con niebla distante. Sin personas, animales, texto, llave ni cordel pintados. Centro y primer plano amplios y legibles.
+- Desviaciones: lienzo 1672×941 en lugar de 1920×1080; suelo principal desde ~63 % en vez del 55 %. Sobre coordenadas normalizadas a 1920×1080, gancho aprox. `(400,420)` en vez de `(370,500)`, rejilla aprox. `(750,735)`–`(995,790)` en vez de `(740,660)`–`(970,730)`, umbral de puerta cerca de y=680. Maceteros de borde invaden parte del contorno transitable inicial. Son estimaciones visuales, no mediciones de una máscara: hay que recalibrar hotspots y suelo antes de integrar.
+- Piloto generado, pendiente de revisar junto al frame de andar. No se aprueban fondo, escala ni colisiones; sin integración en la plantilla, exportación WebP o smoke. Salas 2/3 y ciclos completos siguen bloqueados para producción.
+- 2026-12-28 — Relevo solicitado por el owner: hilo anterior archivado. Se preparó un consumidor aislado en `raw/template-pilot/` con el motor y renderer actuales, sin modificar la plantilla de serie. Exportaciones WebP derivadas (333.216 bytes), originales intactos, pies registrados en y=383 y geometría recalibrada. Build y typecheck exit 0; verificador con 6 puntos, 30 rutas, 6 interacciones y cero problemas de contenido. Publicado en https://mist-post-art-review-20261228.dualacorn64.chatgpt.site/play/ . Una pose de andar reutilizada provisionalmente; sin inventario ni salas nuevas. Smoke visual, halo y revisión artística siguen pendientes; no se desbloquean ciclos completos ni salas 2/3. Informe: `docs/agents/codex/reports/template-assets-pilot-continuation.md`.
+- 2026-12-29 — El owner ordena «Pues sigue hasta acabar», habilitando la continuación sin pausas entre pedidos. Generación y preparación completas para revisión: 41 fotogramas (31 Nara + 5 Miro + 5 Sila), tres salas, ocho objetos, cuatro estados, portada y cabecera con imagegen integrado; UI original SVG/WebP. 81 exportaciones, 1.549.204 bytes de ejecución + 210.310 de cabecera. La cuota agotada se restableció y se completó el material. Originales intactos; prompts y desviaciones en `raw/template-*/`. Colección: https://mist-post-art-review-20261228.dualacorn64.chatgpt.site/collection/ . Piloto ampliado a tres salas con APIs existentes, sin tocar plantilla de serie. Build/typecheck y 84 rutas/12 interacciones/restauración headless pasan. Variaciones de proporción/fase, halos, juntas de capas y smoke visual pendientes; no es aprobación artística ni aventura final. Informe y tareas para Claude: `docs/agents/codex/reports/template-assets-delivery.md`.
+- 2026-12-29 — Feedback de animaciones: eliminada la normalización individual de altura, escala fija por actor en 41 frames; seis pasos este regenerados con reposo lateral como referencia, originales anteriores conservados. Manifest v2, revisión de animación 2. Dispersión de anchura de cabeza lateral 17→1 px; agachado preservado. Arte de ejecución 1.529.416 bytes. Build/typecheck y verificadores pasan; hoja de contacto inspeccionada. Revisión artística del movimiento y navegador pendientes. Informe: `docs/agents/codex/reports/template-animation-registration-fix.md`.
+
+**Revisión de Claude**
+- 2026-12-30 — ✓ las tres salas y la portada: Nara, Miro y Sila encajan en puertas, mesa y barandilla con la escala de `scale.json` v2. ✓ las cuatro capas de estado: sin juntas visibles a su tamaño. ✓ los ocho objetos, legibles a 32 px; se les ha quitado el borde morado que dejó el magenta (hasta el 8 % de sus píxeles). **Redibujados** tres iconos: «coger» y «empujar» se leían como un gesto obsceno, y el de menú era oscuro sobre transparente y se perdía. Los cursores compuestos (flecha con símbolo) se distinguen mal a 32 px: usarlos a 48 o más.
+- Pendiente fuera de esta cola: la segunda plantilla jugable (puzle, inventario, las dos interfaces y su smoke) y elegir la licencia del arte. Ningún asset se da por cerrado hasta que esa plantilla corra con él.
+
+
+## Título de «La última luz» (owner, 2026-12-29)
+
+### LL-T01 · last-light-title-ui · kit del menú: botones, panel, deslizador, interruptor y rótulo · [✓]
+
+- **Prompt**: [prompts/last-light-title-ui.md](prompts/last-light-title-ui.md)
+- **Estilo**: el bloque de estilo de ese mismo archivo (el de los fondos de `last-light`: azul verdoso oscuro, piedra crema, nogal y óxido, toques de latón)
+- **Referencias**: `raw/last-light/lantern-room/v1.png` y `raw/last-light/pier/v1.png` (solo paleta y trazo; no deben aparecer en la pieza)
+- **Variantes**: 1 de cada pieza: `button` en tres estados (`normal`, `focus`, `pressed`), `panel`, `slider-thumb`, `toggle` (`off`, `on`) y `lettering` en dos idiomas (`es`, `en`)
+- **Salida**: `raw/last-light-title-ui/button-normal/v1.png`, `button-focus/v1.png`, `button-pressed/v1.png`, `panel/v1.png`, `slider-thumb/v1.png`, `toggle-off/v1.png`, `toggle-on/v1.png`, `lettering-es/v1.png`, `lettering-en/v1.png`. Todas sobre magenta liso, salvo que se indique lo contrario
+- **Notas**: Petición del owner («pídele a Codex que genere assets para botones etc.»). Sirven para que el menú del título nuevo (cabeza del robot, mar con rocas, lluvia y menú a la derecha) quede integrado con el arte del juego. Maqueta de la composición en `docs/handoff/color-control-and-last-light-robot.md`, sección 3. Los tres estados del botón deben ser idénticos en forma, tamaño y posición. Texto solo en `lettering`, escrito exactamente como se pide. Otro agente (`investigacion`) edita ahora `TitleMenu.tsx`, `RobotTitle.tsx` y `presentation.ts`; esta cola no los toca.
+
+**Informe de Codex**
+- 2026-12-29 — Ejecutado el único pedido pendiente, LL-T01: nueve llamadas independientes con `image_gen` integrado, una por pieza/estado/idioma. Referencias cargadas con `view_image` antes de generar: únicamente `raw/last-light/lantern-room/v1.png` y `raw/last-light/pier/v1.png`, usadas para paleta y trazo. Fondo magenta opaco solicitado en las nueve llamadas.
+- Originales inspeccionados y copiados íntegros a `raw/last-light-title-ui/{button-normal,button-focus,button-pressed,panel,slider-thumb,toggle-off,toggle-on,lettering-es,lettering-en}/v1.png`. Sin sobrescrituras, recorte, retoque, eliminación de magenta, reescalado ni conversión. SHA-256 de origen y copia coincidentes en las nueve imágenes.
+- Prompts finales exactos y rutas originales: `raw/last-light-title-ui/LL-T01-prompts.json`. Bloque de estilo completo del prompt + condiciones comunes + sección de cada pieza, desglosando estados e idiomas por llamada. Se explicita que las referencias son de estilo y no escenas a reproducir; no se añaden referencias. Bytes, dimensiones, tipo PNG y hashes: `raw/last-light-title-ui/LL-T01-output.json`.
+- Inspección: paleta azul verdosa, latón y óxido, márgenes magenta, piezas completas y sin personajes. El panel tiene campo interior vacío; el mando es cuadrado con aro azul y remache central. Los dos rótulos se leen «La última luz» (tilde correcta) y «The Last Light», en una línea. No aparece texto en las otras piezas.
+- **Desviaciones**: `button-focus/v1.png` contiene dos botones apilados (el inferior iluminado), y `button-pressed/v1.png` contiene tres (el inferior más oscuro), pese al desglose por estado. `button-normal/v1.png` contiene uno; formas, tamaños, encuadres y esquinas difieren entre llamadas, por lo que NO son intercambiables directamente. No se han extraído ni corregido los estados. El botón normal es visualmente menos alargado que la proporción 6,5:1 solicitada. `toggle-off` y `toggle-on` representan las posiciones pedidas, pero cambian la forma y el encuadre del soporte; la lámpara del estado encendido es más grande de lo indicado. Los rótulos incluyen una placa decorada además de las letras. Hay sombreado suave y bordes suavizados: son originales ilustrados, no píxeles de rejilla certificados. No se ha certificado uniformidad cromática exacta del magenta ni calidad de recorte a tamaño de ejecución.
+- Generación terminada, pendiente de revisión de Claude. Sin integración en el menú, sin tocar `TitleMenu.tsx`, `RobotTitle.tsx` ni `presentation.ts`, y sin aprobar artísticamente las piezas. No quedan pedidos `[ ]` en la cola.
+
+**Revisión de Claude**
+- 2026-12-30 — ✓ e integrado: botones, panel y mando del deslizador ya estaban en el menú. Los interruptores pintados no comparten placa, así que el del juego se compone con el botón y el mando (`last-light-title-ui.mjs … switch`), y la cruz de cerrar es propia: el menú ya no usa ninguna pieza de BASS. Los rótulos valen, pero no se usan: el título se escribe con la letra del juego, que se adapta a cada pantalla.
+
+- 2026-12-29 — Corrección: SÍ ejecutar. Primero se creyó que el menú ya tenía sus botones, pero son los del menú de BASS (`/assets/demos/bass/ui/*.webp`); La última luz no tiene kit propio, como sí tienen BASS y Queen. Se amplía el pedido con deslizador e interruptor.
+- 2026-12-29 — Revisión (Claude, a la vista de las nueve piezas): paleta, latón, óxido y remaches encajan con las salas. **Usables tal cual**: `panel` (campo interior vacío), `slider-thumb`, `lettering-es` y `lettering-en` (se leen bien y con la tilde). **Hay que procesarlos**: `button-focus` trae dos botones (vale el de abajo, el iluminado), `button-pressed` trae tres (el último, el más oscuro) y `button-normal` es menos alargado; hay que recortar uno de cada, igualar tamaño y esquinas y quitar el magenta. `toggle-off` y `toggle-on` cambian de soporte y de encuadre: o se regeneran con el mismo soporte, o se usan solo como imágenes sueltas. Aviso: son ilustraciones suaves, no píxel contado; junto al mar pixelado conviene reducirlas y limpiarlas a la paleta del juego (como hace el kit de BASS) antes de integrarlas. Sin integrar en el menú.
