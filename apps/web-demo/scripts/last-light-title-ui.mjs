@@ -1,6 +1,6 @@
 // The frames of the title menu of The Last Light, drawn by the lab `/lab/pixel-character` from the painted pieces of `raw/last-light-title-ui`: each one goes through the lab with the
 // palette of the game, at a few dozen pixels, and comes out four times larger in exact squares.
-// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url] [switch]   (`switch`: only the switch and the cross, that are made of the other pieces and need no server)
+// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url] [switch]   (`switch`: only the switch, the cross and the pointer, that need no server)
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -23,7 +23,19 @@ async function switches() {
   for (const [c, down] of [["7a4634", 1], ["d9b56a", 0]]) for (let i = 1; i < N - 2; i++) for (const x of [i, N - 2 - i]) { put(x, i + down, c); put(x + 1, i + down, c); }
   await sharp(p, { raw: { width: N, height: N, channels: 4 } }).resize(N * K, N * K, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/cancel.png`);
 }
-if (only === "switch") { await switches(); process.exit(0); }
+/** The pointers: a sheet of brass with a dark edge, with its tip at the top left; a hand, for what is used; and a lit arrow for where one goes, that looks that way. */
+const ARROW = ["X        ", "XX       ", "XaX      ", "XaaX     ", "XaaaX    ", "XaaaaX   ", "XaaaaaX  ", "XaaaaaaX ", "XaaabXXXX", "XabXbX   ", "XbX XbX  ", "XX  XbX  ", "     X   "];
+const HAND = ["    XX       ", "   XaaX      ", "   XaaX      ", "   XaaX      ", "   XaaXXX    ", "   XaaXaaXXX ", " XXXaaXaaXaaX", "XaaXaaaaaaaaX", "XaaaaaaaaaaaX", " XaaaaaaaaaaX", "  XaaaaaaaabX", "  XaaaaaaabX ", "   XaaaaabbX ", "   XbbbbbbbX ", "   XXXXXXXXX "];
+const WAY = ["      X      ", "     XaX     ", "    XaaaX    ", "   XaaaaaX   ", "  XaaaaaaaX  ", " XaaaaaaaaaX ", "XXXXXaaaXXXXX", "    XaaaX    ", "    XaaaX    ", "    XbabX    ", "    XbbbX    ", "    XXXXX    ", "             "];
+async function pointers() {
+  const LIT = { X: "0b1a26", a: "ffc857", b: "c4702c" }, turned = (rows) => rows[0].split("").map((_, x) => rows.map((row) => row[x]).reverse().join(""));
+  const [up, right, down, left] = [WAY, turned(WAY), turned(turned(WAY)), turned(turned(turned(WAY)))];
+  for (const [name, rows, colours] of [["arrow", ARROW, LIT], ["hand", HAND, LIT], ["go-up", up, LIT], ["go-right", right, LIT], ["go-down", down, LIT], ["go-left", left, LIT]]) {
+    const w = rows[0].length, h = rows.length, p = Buffer.alloc(w * h * 4); rows.forEach((row, y) => [...row].forEach((c, x) => { if (colours[c]) p.set([...colours[c].match(/../g).map((v) => parseInt(v, 16)), 255], (y * w + x) * 4); }));
+    await sharp(p, { raw: { width: w, height: h, channels: 4 } }).resize(w * 3, h * 3, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/${name}.png`);
+  }
+}
+if (only === "switch") { await switches(); await pointers(); process.exit(0); }
 
 const browser = await chromium.launch({ args: ["--mute-audio"] }), page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true }); page.on("pageerror", (e) => { throw e; });
 const cycle = () => page.locator("[data-cycle]").getAttribute("data-cycle").then(Number), settled = async (act) => { const before = await cycle(); await act(); await page.waitForFunction((n) => Number(document.querySelector("[data-cycle]")?.getAttribute("data-cycle")) > n, before, { timeout: 60000 }); };
@@ -75,6 +87,6 @@ const BUTTON = [128, 22], states = { normal: await one("button-normal"), selecte
 for (const [state, cut] of Object.entries(states)) await report(`button-${state}`, await draw(`button-${state}`, cut, ...BUTTON, palette));
 await report("panel", await draw("panel", await one("panel"), 72, 128, palette));
 await report("slider-thumb", await draw("slider-thumb", await one("slider-thumb"), 16, 16, palette));
-await switches();
+await switches(); await pointers();
 for (const lang of ["es", "en"]) await report(`lettering-${lang}`, await draw(`lettering-${lang}`, await one(`lettering-${lang}`), 160, 54, palette));
 await browser.close();

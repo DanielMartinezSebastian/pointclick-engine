@@ -9,13 +9,12 @@
 .fit { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .room { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #050b14; isolation: isolate; }
 .room canvas { image-rendering: pixelated; touch-action: none; }
-.room[data-pointing] { cursor: pointer; }
 .poster { position: absolute; inset: 0; background-position: center; background-size: 1536px 864px, 1792px 1008px; image-rendering: pixelated; }
 
 /* Sizes in CSS pixels of the room: four for each pixel of the game. */
 .speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: calc(40px * var(--letters, 1)); line-height: .95; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
 .speech[data-other] { color: #a9d8e6; }
-.pointed, .name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: calc(32px * var(--letters, 1)); line-height: 1; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
+.name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: calc(32px * var(--letters, 1)); line-height: 1; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
 .name { transform: translate(-50%, -50%); padding: 2px 10px; background: #0a1420d9; text-shadow: none; }
 /* The lamp of the ship: short, long. */
 .signal { position: absolute; z-index: 400; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
@@ -27,6 +26,19 @@
 .choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
 .choices button:is(:hover, :focus-visible) { color: #ffd27a; } .choices button:is(:hover, :focus-visible)::before { content: "› "; }
 
+/* The name of what is under the mouse, next to it, and the pointer of the game, all over the page. */
+.page .pointed { font: 400 26px/1 var(--font-last-light), monospace; color: #f4e9cc; background: none; padding: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
+.cursor { width: 27px; height: 39px; background: url(/assets/demos/last-light/ui/arrow.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+/* A hand for what is used, with its finger on the point; for where one goes, an arrow that looks that way, centred on it, and that takes a step now and then. */
+.cursor[data-state="use"] { width: 39px; height: 45px; margin: -3px 0 0 -13px; background-image: url(/assets/demos/last-light/ui/hand.png); }
+.cursor[data-state^="go-"] { --x: 0px; --y: 0px; width: 39px; height: 39px; margin: -19px 0 0 -19px; animation: step .7s steps(1) infinite; }
+.cursor[data-state="go-up"] { --y: -6px; background-image: url(/assets/demos/last-light/ui/go-up.png); }
+.cursor[data-state="go-right"] { --x: 6px; background-image: url(/assets/demos/last-light/ui/go-right.png); }
+.cursor[data-state="go-down"] { --y: 6px; background-image: url(/assets/demos/last-light/ui/go-down.png); }
+.cursor[data-state="go-left"] { --x: -6px; background-image: url(/assets/demos/last-light/ui/go-left.png); }
+@keyframes step { 0%, 100% { background-position: 0 0; translate: 0 0; } 50% { translate: var(--x) var(--y); } }
+@media (prefers-reduced-motion: reduce) { .cursor[data-state^="go-"] { animation: none; } }
+@media (pointer: fine) { .page, .page * { cursor: none !important; } }
 /* What the wheel is for, the first time. */
 .lesson { position: absolute; z-index: 31; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 26px); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(620px, 92%); margin: 0; padding: 14px 26px; text-align: center; font-size: 26px; line-height: 1.15; color: var(--menu-text); pointer-events: none; border: 12px solid #0000; border-image: var(--menu-button) var(--menu-button-slice) / var(--menu-button-edge) stretch; }
 /* Over everything, menus included. */
@@ -36,10 +48,12 @@
 /* What he carries, at the top. */
 .bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bag li { display: grid; place-items: center; }
+.bag button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.bag button:active img { transform: translateY(2px); }
 /* All in the same square: their drawings have pixels of the same size, lying down or standing. */
-.bag img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
+.bag img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
 /* On a phone the corners at the bottom are for the thumbs, and the top is his. */
-@media (pointer: coarse) { .bag { gap: 12px; } .bag img { width: 68px; height: 68px; } .choices button { font-size: 26px; line-height: 26px; } }
+@media (pointer: coarse) { .bag { gap: 12px; } .bag img { width: 54px; height: 54px; } .choices button { font-size: 26px; line-height: 26px; } }
 
 .card { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; background: linear-gradient(#050b1499, #050b14cc); }
 .card h1 { margin: 0; font-size: clamp(52px, 11vmin, 120px); font-weight: 400; line-height: .95; color: #ffd27a; text-shadow: 0 .05em #7a4634; }

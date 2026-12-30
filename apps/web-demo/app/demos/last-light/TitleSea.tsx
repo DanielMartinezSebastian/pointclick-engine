@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
 import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ROOT } from "../../../demo-content/last-light/robot";
 import own from "./lastLight.module.css";
@@ -33,12 +34,18 @@ function beam(context: CanvasRenderingContext2D, angle: number) {
   canvas.getContext("2d")!.putImageData(pixels, 0, 0); context.drawImage(canvas, 0, 0);
 }
 
+/** Some stars, the same ones every time: [column, row, how bright, its moment]. */
+const STARS = Array.from({ length: 46 }, (_, i) => { const n = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; return [Math.floor(n(1) * 448), Math.floor(n(2) ** 1.5 * 96) + 2, n(3) > 0.8 ? 1 : n(3) > 0.45 ? 0.6 : 0.35, n(4) * 60] as const; });
+
 /** The actual sea, foam, mist and rocks of the pier, with no deck or building layer. */
 export default function TitleSea({ still, beacon }: { still: boolean; beacon: boolean }) {
   const lit = useRef(beacon); useEffect(() => { lit.current = beacon; }, [beacon]);
   const draw = (context: CanvasRenderingContext2D, images: readonly HTMLImageElement[], tick: number) => {
     context.globalAlpha = 1;
     context.drawImage(images[0], 0, 0);
+    context.fillStyle = "#cfe0f2"; for (const [x, y, bright, when] of STARS) { if (Math.hypot(x - 71, y - 33) < 34) continue; context.globalAlpha = bright > 0.5 && Math.floor(tick / 5 + when) % 11 === 0 ? bright * 0.4 : bright; context.fillRect(x, y, 1, 1); }
+    { const fall = shootingStarAt(tick * 125, 38, 3); if (fall) for (let k = 0; k < 26 * Math.min(1, fall.life * 4); k++) { context.globalAlpha = k < 2 ? 1 : 0.7 * (1 - k / 26); context.fillRect(Math.round(fall.x * SIZE[0] - fall.direction[0] * k), Math.round(fall.y * SIZE[1] - fall.direction[1] * k), 1, 1); } }
+    context.globalAlpha = 1;
     context.drawImage(images[3], -(Math.floor(tick / 56) % 448), 24);
     context.drawImage(images[4], -(Math.floor(tick / 32) % 448), 65);
     context.drawImage(images[1], 0, 123);

@@ -1,19 +1,19 @@
 "use client";
 // "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { CLOSE_UPS, END, FRAME, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
+import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, usePointedHotspot, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
 import { DebugPicture, PictureFilter } from "../../components/debug/DebugPicture";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
-import { GameButton, PhoneControls } from "../../components/game-menu/GameMenu";
+import { GameButton, GameCursor, PhoneControls, PointerLabel } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, PANORAMIC, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
@@ -138,10 +138,11 @@ export default function LastLight() {
   // What has been asked stays in sight until it is answered.
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
-  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [over_, setPointed] = useState<string | null>(null), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null);
+  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null);
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
+  const playing = session > 0 && !over;
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
@@ -151,7 +152,7 @@ export default function LastLight() {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
       if (line) { const [x, y] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? [fx, fy - 34] : [fx, fy - HEAD]))(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
       // The names go with the room, and the lamp of the ship with the ship.
-      if (names || over_) { const at = corner(); setOrigin((o) => (o[0] === at[0] && o[1] === at[1] ? o : at)); }
+      if (names) { const at = corner(); setOrigin((o) => (o[0] === at[0] && o[1] === at[1] ? o : at)); }
       if (lamp.current) { const [x, y] = onScreen(SIGNAL.at, SIGNAL.depth); lamp.current.style.left = `${x * CELL}px`; lamp.current.style.top = `${y * CELL}px`; }
     },
   });
@@ -160,8 +161,13 @@ export default function LastLight() {
     return (scene?.hotspots ?? []).filter(({ visibleWhen }) => evaluateCondition(visibleWhen, context as never)).map(({ id, label, position: [x, y, z], halfSize: [w, h] }) => { const [x0, y0] = projection.worldToPixel([x - w, y + h, z]), [x1, y1] = projection.worldToPixel([x + w, y - h, z]); return { id, label: label as TextKey, box: [x0, y0, x1, y1] as const }; });
   }, [sceneId, flags, bag]);
   const boxed = useMemo(() => spots.map((spot) => ({ ...spot, box: [spot.box[0] - origin[0], spot.box[1] - origin[1], spot.box[2] - origin[0], spot.box[3] - origin[1]] as const })), [spots, origin]);
-  const point = (e: PointerEvent<HTMLElement>) => { if (e.pointerType === "touch") return; const r = roomRef.current!.getBoundingClientRect(), at = corner(), x = (e.clientX - r.left) / r.width * COLUMNS + at[0], y = (e.clientY - r.top) / r.height * ROWS + at[1]; setPointed(spots.find(({ box: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1)?.id ?? null); };
-  const playing = session > 0 && !over, wide = Math.min(150, view[1] - view[0] - 8), middle = Math.min(Math.max(head[0], view[0] + wide / 2 + 4), view[1] - wide / 2 - 4), pointed = boxed.find(({ id }) => id === over_), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  /** What the mouse is over: something of the room, or something he carries. */
+  const under = usePointedHotspot(roomRef, playing && !panel && !locked), [taken, setTaken] = useState<string | null>(null);
+  /** A thing he carries, when it is pressed: he says what it is for. */
+  const hint = (id: string) => { if (!runtime || locked || line) return; void runtime.runScript([act.lockInput(true), ...(closeUp ? [] : [act.face("south")]), ...hintOf(id), act.lockInput(false)], { lane: "hint" }); };
+  /** What is said goes over whoever says it: near an edge it gets narrower, down to a point, before it moves aside. */
+  const room = 2 * Math.min(head[0] - view[0], view[1] - head[0]) - 8, wide = Math.min(150, view[1] - view[0] - 8, Math.max(86, room)), middle = Math.min(Math.max(head[0], view[0] + wide / 2 + 4), view[1] - wide / 2 - 4), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  const named = taken && carried.includes(taken) ? textOf(`name.${taken}` as TextKey, lang) : under && !line && !names ? textOf(under.label as TextKey, lang) : null;
   const letters = phone && pixelOnScreen > 0 ? Math.min(1, PHONE_LETTERS / (LETTERS * pixelOnScreen / CELL)) : 1;
   const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;
 
@@ -177,21 +183,20 @@ export default function LastLight() {
     <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view, cover: true }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       <div className={own.display}>
-      <div ref={fitRef} className={own.fit} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
-        <div ref={roomRef} className={own.room} style={{ ...roomStyle, "--letters": letters } as CSSProperties} data-testid="last-light" data-pointing={pointed && !line && !locked ? "" : undefined}>
+      <div ref={fitRef} className={own.fit}>
+        <div ref={roomRef} className={own.room} style={{ ...roomStyle, "--letters": letters } as CSSProperties} data-testid="last-light" data-pointing={under && !line ? "" : undefined}>
           {runtime && <Viewport key={session} runtime={runtime} still={still} first={first} />}
           {!runtime && playing && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
           {blinking && <i ref={lamp} className={own.signal} />}
           {names && playing && !line && boxed.map(({ id, label, box: [x0, y0, x1, y1] }) => <span key={id} className={own.name} style={{ left: (x0 + x1) / 2 * CELL, top: Math.min(ROWS - 14, (y0 + y1) / 2) * CELL }}>{textOf(label, lang)}</span>)}
           {line && text && <p className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - Math.max(34, head[1])) * CELL, width: wide * CELL }}><span>{text}</span></p>}
-          {pointed && playing && !line && !names && !locked && <span className={own.pointed} style={{ left: Math.min(Math.max((pointed.box[0] + pointed.box[2]) / 2, view[0] + 30), view[1] - 30) * CELL, top: Math.max(26, pointed.box[1] - 1) * CELL }}>{textOf(pointed.label, lang)}</span>}
         </div>
       </div>
 
       <div id={ANSWERS} />
-      {playing && carried.length > 0 && <ul className={own.bag} aria-label="…">{carried.map((id) => <li key={id} title={textOf(`name.${id}` as TextKey, lang)}>
+      {playing && carried.length > 0 && <ul className={own.bag} aria-label={MENU_WORDS[lang].carried}>{carried.map((id) => <li key={id}><button type="button" aria-label={textOf(`name.${id}` as TextKey, lang)} onMouseDown={(e) => e.preventDefault()} onPointerEnter={(e) => { if (e.pointerType === "mouse") setTaken(id); }} onPointerLeave={() => setTaken(null)} onClick={() => hint(id)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt={textOf(`name.${id}` as TextKey, lang)} src={`${ROOT}/${id}-item.png`} /></li>)}</ul>}
+        <img alt="" src={`${ROOT}/${id}-item.png`} /></button></li>)}</ul>}
       {playing && phone && !panel && !waiting && !night && <PhoneControls label={MENU_WORDS[lang].controls} stick={closeUp ? undefined : { label: MENU_WORDS[lang].walk, onMove: moveStick, onTap: (x, y) => { clickScene(x, y); } }}>
         <GameButton icon="names" label={t.names} aria-pressed={names} onClick={() => showNames(!names)} />
         <GameButton icon="menu" label={MENU_WORDS[lang].options} onClick={() => openPanel("options")} />
@@ -214,6 +219,8 @@ export default function LastLight() {
         <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
         {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
       </nav>}
+      <PointerLabel className={own.pointed}>{named}</PointerLabel>
+      <GameCursor className={own.cursor} state={named ? (taken ? "use" : under?.cursor ?? "use") : undefined} hiddenOver={(target) => target.closest("[data-page-cursor]") !== null} data-testid="last-light-cursor" />
       {lesson && playing && !panel && <p role="status" className={own.lesson}>{MENU_WORDS[lang].lesson}</p>}
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture base={PICTURE} screen={presentation} onScreen={present} onCopy={copy} />} />

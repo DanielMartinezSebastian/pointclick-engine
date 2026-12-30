@@ -31,7 +31,7 @@ void main() {
 export function MoonGlow() { const room = useSceneStore((s) => s.sceneId), place = MOON_PLACES[room]; return place ? <Glow key={room} {...place} /> : null; }
 
 function Glow({ at, radius }: { at: readonly [number, number]; radius: number }) {
-  const mesh = useRef<Mesh>(null), planes = useSceneStore((s) => s.scene.planes), order = spriteRenderOrder({ id: "moon-glow", depth: MOON_DEPTH }, 0, planes);
+  const mesh = useRef<Mesh>(null), planes = useSceneStore((s) => s.scene.planes), /** Right after the stars, that are as far. */ order = spriteRenderOrder({ id: "moon-glow", depth: MOON_DEPTH }, 1, planes);
   const { geometry, material } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
     material: new ShaderMaterial({ uniforms: { uSize: { value: new Vector2(1, 1) }, uMoon: { value: new Vector2() }, uRadius: { value: radius } }, vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAGMENT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, toneMapped: false }),

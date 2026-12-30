@@ -69,6 +69,12 @@ const TEXTS = {
   "top.near": ["La Golondrina. Desde aquí se le cuentan los remiendos de las velas.", "The Swallow. You can count the patches on her sails from here."],
   "top.far": ["Ya solo es una lucecita. Va contenta.", "She's just a little light now. A happy one."],
   "top.sleep": ["Buenas noches, preciosa. Quédate tú despierta.", "Good night, beautiful. You stay awake for me."],
+  // What he carries
+  "hint.oil": ["Unas gotas en las bisagras, y esa puerta cantará.", "A few drops on the hinges, and that door will sing."],
+  "hint.oil.far": ["La puerta oxidada está al otro lado del hueco.", "The rusty door is on the other side of the gap."],
+  "hint.fuse": ["El corazón de la radio. Su sitio está en el cuadro de fusibles.", "The heart of the radio. It belongs in the fuse box."],
+  "hint.fuse.open": ["Primero, abrir el cuadro.", "First, open the box."],
+  "hint.fuse.here": ["Justo aquí, entre las dos pinzas.", "Right here, between the two clips."],
   // Names of what can be touched
   "name.crate": ["Caja", "Crate"], "name.gap": ["Saltar el hueco", "Jump the gap"], "name.boat": ["Barco", "Ship"], "name.barrel": ["Barril", "Barrel"], "name.door": ["Puerta del faro", "Lighthouse door"],
   "name.outside": ["Salida", "Way out"], "name.generator": ["Generador", "Generator"], "name.fusebox": ["Cuadro de fusibles", "Fuse box"], "name.clips": ["Portafusibles", "Fuse holder"], "name.back": ["Volver", "Back"], "name.latch": ["Abrir el cuadro", "Open the box"], "name.radio": ["Radio", "Radio"], "name.stool": ["Taburete", "Stool"], "name.stairs": ["Escalera", "Stairs"],
