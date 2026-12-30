@@ -406,7 +406,7 @@ if (wanted("lighthouse")) {
   await choose("Fotogramas", "1"); await slide("Dirección", angle); await slide("Elevación", elevation); await slide("Luz principal", 200); await slide("Relleno", 60); await slide("Lo que hay que cubrir para pintar", .4); await settled(() => choose("Lienzo", String(canvas)));
   await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(1500);
   const whole = await raw(await sharp(await save("Este fotograma")).trim({ background: "#0000", threshold: 1 }).png().toBuffer()), h = Math.round(whole.h * (1 - sunk)), cut = await raw(await sharp(await pack(whole)).extract({ left: 0, top: 0, width: whole.w, height: h }).png().toBuffer());
-  for (let i = 0; i < cut.p.length; i += 4) { const [r, g, b] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
+  for (let i = 0; i < cut.p.length; i += 4) { const [r, g] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
   mkdirSync(`${OUT}/lighthouse`, { recursive: true });
   for (let i = 0; i < TURNS; i++) await report(`lighthouse/${i}`, await pack(inWater(cut, { side, line: cut.h - 5, height: 1.6, turn: i / TURNS, ...seaColours() })));
 }

@@ -166,19 +166,19 @@ const picture = (name: string): IUniform => ({ value: new TextureLoader().load(`
 /** `lit`: for good. If not, it is trying, and it does not turn. */
 function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
   const time = useRef(0), shown = useRef(-1);
-  const { uniforms, onThings, inTheAir } = useMemo(() => {
+  const { shared, onThings, inTheAir } = useMemo(() => {
     const uniforms: Record<string, IUniform> = {
       uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uAngle: { value: Math.PI / 2 }, uPower: { value: 0 }, uAway: { value: 0 },
       uPainting: picture("lantern-room"), uRelief: picture("lantern-room-normal"), uStones0: picture(`coast/${COAST[0].name}-normal`), uStones1: picture(`coast/${COAST[1].name}-normal`), uStonesAt0: { value: new Vector4() }, uStonesAt1: { value: new Vector4() }, uCage: picture("optic/cage-front"), uCageAt: { value: new Vector4() },
     };
     // Twice over things: on what is as dark as a rock at night, once is too little.
-    return { uniforms, onThings: [lightPasses(uniforms, ON_THINGS_SHADER)[0], lightPasses(uniforms, ON_THINGS_SHADER)[0]], inTheAir: [lightPasses(uniforms, IN_THE_AIR_SHADER)[1]] };
+    return { shared: uniforms, onThings: [lightPasses(uniforms, ON_THINGS_SHADER)[0], lightPasses(uniforms, ON_THINGS_SHADER)[0]], inTheAir: [lightPasses(uniforms, IN_THE_AIR_SHADER)[1]] };
   }, []);
-  useEffect(() => () => { for (const { value } of Object.values(uniforms)) if (value?.isTexture) value.dispose(); }, [uniforms]);
+  useEffect(() => () => { for (const { value } of Object.values(shared)) if (value?.isTexture) value.dispose(); }, [shared]);
   const ship = useRef<Object3D | null>(null), away = useRef(0);
   useEffect(() => () => { if (ship.current) ((ship.current as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); }, []);
   return <>
-    <PicturePass materials={onThings} renderOrder={ON_THINGS} onFrame={(_, { scene }, delta) => {
+    <PicturePass materials={onThings} renderOrder={ON_THINGS} onFrame={(uniforms, { scene }, delta) => {
       if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
       const t = time.current, set = (name: string, ...values: number[]) => (uniforms[name]!.value as Vector4).set(...(values as [number, number, number, number]));
       (uniforms.uLens!.value as Vector2).set(...onScreen(LENS)); (uniforms.uCorner!.value as Vector2).set(...corner());
