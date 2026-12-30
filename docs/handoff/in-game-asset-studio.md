@@ -84,3 +84,7 @@ Un panel «Vista de trabajo» con **overrides de depuración** que aplica el ren
 ## Para quien lo coja
 
 Punto de partida: `app/lab/pixel-character` (`studio.ts`, `pixels.ts`, `settings.ts`, `useStage.ts`, `PlayScene.tsx`, `sceneKit.ts`) y `app/components/debug` (`DebugMenu`, `FloatingPanel`, `editorModeStore`). Relacionado: [pixel-lab-camera-and-big-models.md](pixel-lab-camera-and-big-models.md) (cámara libre del taller, que debería pasar al paquete) y [pixel-lab-scene-plan.md](pixel-lab-scene-plan.md).
+
+## Avance (30-12-2026)
+
+- **Hecho, paso 2 (parte): interruptores de trabajo del renderer.** `engine-renderer-r3f/src/viewport/studioOverrides.ts` (exportado en `/advanced`): `setStudioOverrides({ lights, weather, particles, cameraEffects })`, `getStudioOverrides`, `useStudioOverrides` y `overridesFromSearch`. También por URL: `?off=lights,weather,particles,effects`. Luces apagadas = fondo como está pintado, con luz neutra y sin sombras. Pruebas en `__tests__/studioOverrides.test.ts`. Falta: sombras de sprites y el cielo (`Stars`) como interruptores, congelar el tiempo y el hueco `studio` en `GameViewport`.

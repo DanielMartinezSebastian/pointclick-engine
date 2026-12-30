@@ -71,3 +71,5 @@ export { PicturePass } from "./lighting/PicturePass";
 export { roomView, type RoomPixels } from "./viewport/roomView";
 export { keepSpeechInSight, placeSpeech, type SpeechPlace, type SpeechPlaceOptions } from "./speech/placeSpeech";
 export { createSynth, type Synth } from "./audio/synth";
+
+export { DEFAULT_OVERRIDES, getStudioOverrides, overridesFromSearch, resetStudioOverrides, setStudioOverrides, useStudioOverrides, type StudioOverrides } from "./viewport/studioOverrides";

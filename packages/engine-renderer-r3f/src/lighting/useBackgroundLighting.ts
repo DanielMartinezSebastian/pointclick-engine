@@ -17,6 +17,7 @@ import {
 import { CAMERA_POSITION } from "../scene/cameraConstants";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 import { lightsForFrame } from "./frameLights";
 import { getActivePlayerLights } from "./playerLight";
 import { FRAME_PHASE } from "./framePhases";
@@ -89,7 +90,8 @@ export function useBackgroundLighting(
     const { width, height, centerX } = planeRef.current;
     shared.uSize.value.set(width, height);
     // Without `lighting` (but with layered focus) the shader paints the layers as they are.
-    if (!lighting) return setNeutralUniforms(shared);
+    // A studio can work with the lights off: the background as it is painted.
+    if (!lighting || !getStudioOverrides().lights) { setFrameShadows(null); return setNeutralUniforms(shared); }
     setAmbientUniforms(shared, lighting);
     UP.set(0, 1, 0).applyQuaternion(camera.quaternion);
     // The background is fixed in the world, facing the camera at rest (`CAMERA_POSITION`): the lights are projected relative to it, not to the camera

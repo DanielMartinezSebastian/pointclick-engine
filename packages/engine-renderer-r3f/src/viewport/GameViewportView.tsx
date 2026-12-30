@@ -17,6 +17,7 @@ import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
+import { overridesFromSearch, setStudioOverrides, useStudioOverrides } from "./studioOverrides";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
 import { SceneParticleField } from "../lighting/SceneParticleField";
@@ -205,7 +206,8 @@ export function GameViewportView({
 }: GameViewportViewProps) {
   // Automatic quality until the host sets it: decided when the WebGL context is created.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
-  const lightingQuality = hostQuality ?? autoQuality;
+  const lightingQuality = hostQuality ?? autoQuality, studio = useStudioOverrides();
+  useEffect(() => { const patch = overridesFromSearch(window.location.search); if (Object.keys(patch).length) setStudioOverrides(patch); }, []);
   const paused = usePauseStore((s) => s.paused);
   // With several playable characters, the one being played (`act.playAs`).
   const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
@@ -369,11 +371,11 @@ export function GameViewportView({
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {!camera && cameraMode === "fixed" && <CameraController />}
-        <CameraEffects quality={lightingQuality} />
+        {studio.cameraEffects && <CameraEffects quality={lightingQuality} />}
         <PixelArtCharacters />
         <GameCanvasControl />
-        <SceneParticleField quality={lightingQuality} />
-        <WeatherOverlay quality={lightingQuality} />
+        {studio.particles && <SceneParticleField quality={lightingQuality} />}
+        {studio.weather && <WeatherOverlay quality={lightingQuality} />}
         {canvasChildren}
         <HotspotAim hotspots={hotspotUi.hotspots} find={findHotspot} />
         {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
