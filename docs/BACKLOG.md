@@ -15,6 +15,14 @@ el botón derecho es difícil. Posible ajuste, apagado de serie:
 
 Sería del motor: una opción de `useTouchMouseButtons` y un control en los ajustes comunes (`createGameSettings`), para que valga en cualquier juego.
 
+## Camino a la 1.0: documentación y colaboración
+
+Tareas P1–P8 (limpiar handoffs, guía para agentes de IA, guía para colaboradores, documentación de uso, todo en inglés, README enriquecido, web de documentación y publicación): [ROADMAP-1.0, sección 8](ROADMAP-1.0.md).
+
+## Código de las demos que debería ser del motor (28-12-2026)
+
+BASS y Queen repiten el envoltorio de ajustes, idioma, audio, portada y «llenar ventana». Tabla, orden y criterio: [reviews/2026-12-28-demos-duplicated-code.md](reviews/2026-12-28-demos-duplicated-code.md).
+
 ## Próximas demos (pedido del owner, 2026-12-22)
 
 1. **Cerrar Adventure**, la demo inicial, antes de activar la siguiente demo. El cierre incluye revisión funcional y visual, iluminación y editor; no basta con que una fase histórica figure como completada.
@@ -84,3 +92,19 @@ desde ella (`useScenePreloader`). La primera carga de BASS hizo 883 peticiones y
 | P4 | ~~Adelantar música y sonidos~~ | **Hecho** (`preloadAudio`, `audioSource`), detrás de las imágenes. En 4G simulada: música al continuar, de unos 4 s a 0,05 s; voces de la introducción, de 0,14 s a 0,02 s. Como mucho, dos pistas por sala. |
 
 - **Llegada corta con el equipo saturado**: con cinco navegadores a la vez, una de cinco veces Foster se paró 3,6 px antes del punto pulsado (`smoke-bass-menu`, «clic sin marco»). Falta ver si también pasa en móviles lentos.
+
+- [Taller de sprites con escenarios](handoff/pixel-lab-scene-plan.md): plan para encajar el personaje del laboratorio en un escenario ajustable (29-12-2026).
+
+- [Controlador del color general (GameLook)](handoff/color-control-and-last-light-robot.md): pendiente de decidir; hoy solo hay atmósfera por escena, efectos de cámara y pantallas antiguas (29-12-2026).
+
+- [Puntero, cursores y ratón/táctil](handoff/pointer-and-cursors.md): la etiqueta de Last Light debe seguir al ratón y usar el cursor de Queen; el hover de hotspots está duplicado en cada demo y no está en el core (30-12-2026).
+
+- **Cielo estrellado y estrella fugaz** (30-12-2026): no existe en core, renderer ni demos. Lo más cercano son las partículas (`SceneParticleEmitter`: `dust`, `embers`, `fireflies`; máx. 128 por emisor y 4 emisores, con vaivén, sin fijarse al cielo) y los rayos (`WeatherLightning`, destello de pantalla completa). Propuesta: `SceneSky` dentro de `SceneWeather` (con `when`), determinista con el reloj vivo como los rayos: `stars` (densidad, colores, tamaño en píxeles enteros, parpadeo, zona libre del cielo con `PlaneMask` o la parte alta, `depth` negativa) y `shootingStars` (`intervalSec`, `seed`, ángulo, longitud, duración, color; trazo corto con cola que se desvanece). Tipos y validación en `engine-core/.../types/weather.ts`; dibujo en `engine-renderer-r3f/src/lighting/weatherShader.ts`. Decidir si respeta la paleta (BASS y La última luz: colores de la paleta, sin degradados). Candidata para estrenarlo: el título y el exterior de La última luz.
+
+- **La última luz: lo que se ve de fuera desde dentro de la sala de máquinas, demasiado oscuro** (30-12-2026): se refiere a lo que se ve **desde el interior** de la sala de máquinas (`engine-room`, por la puerta abierta y las ventanas), no a estar fuera. Ese exterior debe verse algo más claro, iluminado levemente por la luna y por los relámpagos. Argumento del owner: si se cierra la puerta, la escena se oscurece, y con la puerta abierta ya entra luz por ella, así que lo de fuera no tiene sentido que esté tan, tan oscuro. Revisar el fondo/plano de lo visible a través de la puerta y las ventanas (`demo-content/last-light/index.ts`, `MOON`, atmósfera `night`) y que la luz de la puerta y la de la luna sumen; comprobar que al cerrar la puerta sí baja la luz, para que se note la diferencia.
+
+- [Taller de sprites: cámara libre y modelos grandes](handoff/pixel-lab-camera-and-big-models.md): pan, zoom a detalle, planos de corte, formato libre, vistas guardadas, secciones contiguas y árbol de mallas para renderizar partes de modelos 3D grandes (30-12-2026).
+
+- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md): paquete `engine-studio` cargado a demanda con `?studio`/`?debug`: importar 3D o imagen en la sala, pixelado nativo con el motor del taller, API para agentes, luces y clima apagables; empezar en La última luz (30-12-2026).
+
+- [Óptica del faro de La última luz](handoff/last-light-lamp-model.md): la lámpara que gira no gusta; opciones para sustituirla por un modelo detallado y pasarlo por el taller (30-12-2026).
