@@ -42,9 +42,10 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 | `demos/bass*`, `landing/bass/*` | *Beneath a Steel Sky* | © Revolution Software | Freeware, with its own terms: `demos/bass/readme.txt` | | Modified version, not an official product |
 | `demos/queen*` | *Flight of the Amazon Queen* | © John Passfield and Steven Stamatiadis | Freeware, with its own terms: `demos/queen/readme.txt` | | Modified version, not an official product |
 
-## Not cleared yet
+## By Daniel Martínez Sebastián, not given away
 
-Do not reuse these: their origin or their licence is not documented (see `docs/phases/phase-18-story-demo/assets.md`).
+His own work, confirmed by him on 2026-12-30. It is used in the demos with his permission, but it is not under CC0: ask him before reusing it.
 
-- `sprites/david/`, and what comes from it: `sprites/david-normals/`, `sprites/david-glitch/`, `adventure/sprites/glitch/` and `lab/volume/david-idle-normal.png`.
-- The backpack that turns, `backpack/`, and `background/personalRoom.*`: by their looks and their size they were generated for this project, but nobody wrote it down.
+- David, `sprites/david/`, and what comes from him: `sprites/david-normals/`, `sprites/david-glitch/`, `adventure/sprites/glitch/` and `lab/volume/david-idle-normal.png`.
+- The backpack that turns, `backpack/`.
+- The room, `background/personalRoom.*`.
