@@ -1,13 +1,12 @@
 "use client";
 // The moon. Through the round window of the engine room, a shaft of light down to the floor, in flat steps and with some dust in it. On the pier, its
-// path on the sea and a pool of light on the deck. The moon itself is in `MoonGlow`. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
+// path on the sea and a pool of light on the deck. The moon itself is in the weather of the rooms. When a cloud goes by, it all thins out; and so does the light that the robot gets, which is that of the engine (`moon`
 // says how much there is, from 0 to 3).
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Mesh, NearestFilter, PlaneGeometry, type ShaderMaterial, TextureLoader, Vector2, type Texture } from "three";
+import { NearestFilter, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
 import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
-import { getCameraFollowOffset, getLivingTime, lightPasses, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getCameraFollowOffset, getLivingTime, lightPasses, PicturePass, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BOLTS, MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
 import { corner, roomNow } from "./screen";
 
@@ -91,26 +90,22 @@ function covered({ window: hole, clouds, moon }: Moon, sheets: readonly Sheet[])
 function solidTexture(url: string): Texture { return new TextureLoader().load(url, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }); }
 
 function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
-  const mesh = useRef<Mesh>(null), sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
-  const { geometry, materials } = useMemo(() => ({
-    geometry: new PlaneGeometry(2, 2),
-    materials: lightPasses({ uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } }, FRAGMENT),
-  }), [moon, size]);
-  useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; geometry.dispose(); (materials[0].uniforms.uSolid!.value as Texture | null)?.dispose(); materials.forEach((m) => m.dispose()); }; }, [geometry, materials, moon]);
-  useFrame(({ gl }, delta) => {
-    const now = state.current, { uniforms } = mesh.current!.material as ShaderMaterial; now.since += delta;
+  const sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
+  const materials = useMemo(() => lightPasses({ uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } }, FRAGMENT), [moon, size]);
+  useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; (materials[0].uniforms.uSolid!.value as Texture | null)?.dispose(); }; }, [materials, moon]);
+  return <PicturePass materials={materials} renderOrder={ORDER} onFrame={(uniforms, _, delta) => {
+    const now = state.current; now.since += delta;
     // Half a moon behind a cloud is already a dark room: what is left is the glow around it.
     if (sheets.current && now.since > 1 / LOOKS) { now.since = 0; now.wanted = Math.max(0.12, 1 - covered(moon, sheets.current) * 1.7); }
     now.light += (now.wanted - now.light) * Math.min(1, delta * 0.55);
     // A bulb drowns the moon, and not all at once either.
     now.room += ((moon.window && getWorldState().flags.power ? 0.2 : 1) - now.room) * Math.min(1, delta * 2.5);
-    gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uCorner!.value.set(...corner()); uniforms.uTime!.value = Math.floor(getLivingTime() / 1000 * 8) / 8;
+    uniforms.uCorner!.value.set(...corner()); uniforms.uTime!.value = Math.floor(getLivingTime() / 1000 * 8) / 8;
     // The moon out there is far away: it hardly moves with the camera.
     if (!moon.window) { const [right, up] = getCameraFollowOffset(), { kit } = roomNow(); (uniforms.uWindow!.value as Vector2).set(moon.moon.at[0] - Math.round(moon.moon.depth * right / kit.UNIT), moon.moon.at[1] + Math.round(moon.moon.depth * up / kit.UNIT)); }
     // Lightning comes in by the same window, clouds or not.
     const strike = moon.window ? lightningGlow(getLivingTime(), BOLTS.intervalSec, BOLTS.seed, 0.3, 1.1) * STRIKE : 0;
     uniforms.uLight!.value = Math.max(now.light * now.room * (moon.shine ?? 1), strike);
     const level = Math.round(now.light * 3); if (getWorldState().flags.moon !== level) getWorldState().setFlag("moon", level);
-  });
-  return <>{materials.map((material, i) => <mesh key={i} ref={i ? undefined : mesh} geometry={geometry} material={material} renderOrder={ORDER + i * 0.01} frustumCulled={false} raycast={() => null} />)}</>;
+  }} />;
 }

@@ -1,11 +1,12 @@
 "use client";
 // "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
-import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, usePointedHotspot, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
+import { placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
@@ -17,10 +18,9 @@ import { GameButton, GameCursor, PhoneControls, PointerLabel } from "../../compo
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, PANORAMIC, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
-import { DEFAULT_PRESENTATION, PICTURE, readPresentation, type Presentation } from "./presentation";
+import { PICTURE, readPresentation, settings, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
-import { MoonGlow } from "./MoonGlow";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
@@ -40,16 +40,13 @@ const WORDS = {
     credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex). Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
-/** What is remembered between visits. It works without storage too. */
-const memory = { get: (key: string) => { try { return localStorage.getItem(`last-light.${key}`); } catch { return null; } }, set: (key: string, value: string) => { try { localStorage.setItem(`last-light.${key}`, value); } catch { /* a private window */ } } };
-const never = () => () => undefined, reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The line is drawn in HTML (`Speech`); the engine only needs to know when it is over. */
 function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text) => 1100 + text.length * 58 }); return null; }
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
-  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><MoonGlow /><Moonlight /><Beam still={still} /><WalkableFloor /></>}
+  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} canvasChildren={<><Moonlight /><Beam still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */
@@ -60,21 +57,22 @@ const ANSWERS = "last-light-answers";
 const VARIANTS = Object.fromEntries(LAST_LIGHT.scenes!.map(({ id }) => [id, [ROBOT, ...Object.values(POSES)]]));
 
 function Choices({ choices, onChoose }: DialogueChoicesProps) {
-  useEffect(() => { const key = (e: KeyboardEvent) => { const choice = choices[Number(e.key) - 1]; if (choice) onChoose(choice.index); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [choices, onChoose]);
+  const [active, point] = useChoiceKeys(choices, onChoose);
   // Outside the room, which on a phone is wider than the screen.
   const place = document.getElementById(ANSWERS);
-  return choices.length && place ? createPortal(<div className={own.choices} role="listbox" aria-label="…">{choices.map(({ index, text }) => <button key={index} type="button" role="option" aria-selected={false} onClick={() => onChoose(index)}>{text}</button>)}</div>, place) : null;
+  return choices.length && place ? createPortal(<div className={own.choices} role="listbox" aria-label="…">{choices.map(({ index, text }, i) => <button key={index} type="button" role="option" aria-selected={i === active} onPointerEnter={() => point(i)} onClick={() => onChoose(index)}>{text}</button>)}</div>, place) : null;
 }
 
 
 export default function LastLight() {
   /** With `?debug`, the point of the story it begins at. */
   const from = useRef<string | null>(null), pendingGo = useRef<[string, [number, number]?, boolean?] | null>(null), [first, setFirst] = useState(START);
-  const [lang, setLang] = useState<Lang>("es"), [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null), [muted, setMuted] = useState(false), [names, setNames] = useState(false), t = WORDS[lang];
-  const [panel, setPanel] = useState<MenuPanelId | null>(null), /** How many times a game has begun: each one switches the old screen on. */ [begun, setBegun] = useState(0), [presentation, setPresentation] = useState<Presentation>(DEFAULT_PRESENTATION);
+  const [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null);
+  const { language: lang, names, presentation, volumes: { masterMuted: muted } } = useGameSettings(settings), t = WORDS[lang];
+  const [panel, setPanel] = useState<MenuPanelId | null>(null), /** How many times a game has begun: each one switches the old screen on. */ [begun, setBegun] = useState(0);
   const monitor = useMonitor(presentation.frame);
-  const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useSyncExternalStore(never, reduced, () => false);
-  useEffect(() => { queueMicrotask(() => { setLang(memory.get("lang") === "en" || (!memory.get("lang") && !navigator.language.startsWith("es")) ? "en" : "es"); setMuted(memory.get("muted") === "1"); setNames(memory.get("names") === "1"); setPresentation(readPresentation(memory.get("presentation"))); }); return () => { speakers.current?.close(); speakers.current = null; }; }, []);
+  const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  useEffect(() => () => { speakers.current?.close(); speakers.current = null; }, []);
   useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
 
   // The build makes the packs; in development the frames are requested one by one, to see the changes.
@@ -104,14 +102,15 @@ export default function LastLight() {
   // To debug there is no title and no first scene; the sound waits for the first click, as browsers want.
   useEffect(() => {
     const asked = new URLSearchParams(location.search).get("debug"); if (asked === null) return; queueMicrotask(() => begin(MOMENTS.some(({ id }) => id === asked) ? asked : MOMENTS[0]!.id));
-    const listen = () => { speakers.current ??= createSpeakers(memory.get("muted") === "1"); speakers.current.place(getSceneState().sceneId || START); }; window.addEventListener("pointerdown", listen, { once: true }); return () => window.removeEventListener("pointerdown", listen);
+    const listen = () => { speakers.current ??= createSpeakers(settings.volumes.getState().masterMuted); speakers.current.place(getSceneState().sceneId || START); }; window.addEventListener("pointerdown", listen, { once: true }); return () => window.removeEventListener("pointerdown", listen);
   }, [begin]);
   const start = () => { setBegun((n) => n + 1); setPanel(null); from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
-  const mute = () => { const next = !muted; setMuted(next); memory.set("muted", next ? "1" : "0"); speakers.current?.mute(next); };
-  const chooseLanguage = (next: Lang) => { setLang(next); memory.set("lang", next); };
+  const mute = () => settings.volumes.setMasterMuted(!muted);
+  useEffect(() => speakers.current?.mute(muted), [muted]);
+  const chooseLanguage = (language: Lang) => settings.set({ language });
   const speak = () => chooseLanguage(lang === "es" ? "en" : "es");
-  const showNames = (value: boolean) => { setNames(value); memory.set("names", value ? "1" : "0"); };
-  const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
+  const showNames = (on: boolean) => settings.set({ names: on });
+  const present = (part: Partial<Presentation>) => settings.set({ presentation: readPresentation({ ...settings.get().presentation, ...part }) });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
   const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
   const stepTo = useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: "[role=dialog]" });
@@ -127,8 +126,8 @@ export default function LastLight() {
   // Once, when the first scene is over: the monitor is shown, and how to get to it. Whoever turns the wheel has understood.
   const awake = useWorldStateStore((s) => Boolean(s.flags.awake)), [lesson, setLesson] = useState(false), framed = monitor !== null;
   useEffect(() => {
-    if (!awake || !session || from.current !== null || !framed || memory.get("monitor") === "1") return;
-    memory.set("monitor", "1"); const timers = [setTimeout(() => { setLesson(true); if (!still) stepTo(SHOWN); }, 500)], stop = () => timers.forEach(clearTimeout), understood = () => { stop(); setLesson(false); };
+    if (!awake || !session || from.current !== null || !framed || settings.get().shown) return;
+    settings.set({ shown: true }); const timers = [setTimeout(() => { setLesson(true); if (!still) stepTo(SHOWN); }, 500)], stop = () => timers.forEach(clearTimeout), understood = () => { stop(); setLesson(false); };
     if (!still) timers.push(setTimeout(() => stepTo(PANORAMIC), 4600)); timers.push(setTimeout(() => setLesson(false), 7400)); window.addEventListener("wheel", understood, { once: true, passive: true });
     return () => { stop(); window.removeEventListener("wheel", understood); };
   }, [awake, session, framed, still, stepTo]);
@@ -156,17 +155,16 @@ export default function LastLight() {
       if (lamp.current) { const [x, y] = onScreen(SIGNAL.at, SIGNAL.depth); lamp.current.style.left = `${x * CELL}px`; lamp.current.style.top = `${y * CELL}px`; }
     },
   });
-  const spots = useMemo(() => {
-    const scene = LAST_LIGHT.scenes!.find(({ id }) => id === sceneId), { projection } = (ROOMS[sceneId] ?? ROOMS[START]!).kit, context = { flags, inventory: bag, placedItems: [], sceneId, visitedSceneIds: [] };
-    return (scene?.hotspots ?? []).filter(({ visibleWhen }) => evaluateCondition(visibleWhen, context as never)).map(({ id, label, position: [x, y, z], halfSize: [w, h] }) => { const [x0, y0] = projection.worldToPixel([x - w, y + h, z]), [x1, y1] = projection.worldToPixel([x + w, y - h, z]); return { id, label: label as TextKey, box: [x0, y0, x1, y1] as const }; });
-  }, [sceneId, flags, bag]);
+  const touchable = useVisibleHotspots(), spots = useMemo(() => {
+    const { projection } = (ROOMS[sceneId] ?? ROOMS[START]!).kit;
+    return touchable.map(({ id, label, position: [x, y, z], halfSize: [w, h] }) => { const [x0, y0] = projection.worldToPixel([x - w, y + h, z]), [x1, y1] = projection.worldToPixel([x + w, y - h, z]); return { id, label: label as TextKey, box: [x0, y0, x1, y1] as const }; });
+  }, [sceneId, touchable]);
   const boxed = useMemo(() => spots.map((spot) => ({ ...spot, box: [spot.box[0] - origin[0], spot.box[1] - origin[1], spot.box[2] - origin[0], spot.box[3] - origin[1]] as const })), [spots, origin]);
   /** What the mouse is over: something of the room, or something he carries. */
   const under = usePointedHotspot(roomRef, playing && !panel && !locked), [taken, setTaken] = useState<string | null>(null);
   /** A thing he carries, when it is pressed: he says what it is for. */
   const hint = (id: string) => { if (!runtime || locked || line) return; void runtime.runScript([act.lockInput(true), ...(closeUp ? [] : [act.face("south")]), ...hintOf(id), act.lockInput(false)], { lane: "hint" }); };
-  /** What is said goes over whoever says it: near an edge it gets narrower, down to a point, before it moves aside. */
-  const room = 2 * Math.min(head[0] - view[0], view[1] - head[0]) - 8, wide = Math.min(150, view[1] - view[0] - 8, Math.max(86, room)), middle = Math.min(Math.max(head[0], view[0] + wide / 2 + 4), view[1] - wide / 2 - 4), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  const { middle, width: wide } = placeSpeech(head[0], view), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
   const named = taken && carried.includes(taken) ? textOf(`name.${taken}` as TextKey, lang) : under && !line && !names ? textOf(under.label as TextKey, lang) : null;
   const letters = phone && pixelOnScreen > 0 ? Math.min(1, PHONE_LETTERS / (LETTERS * pixelOnScreen / CELL)) : 1;
   const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;

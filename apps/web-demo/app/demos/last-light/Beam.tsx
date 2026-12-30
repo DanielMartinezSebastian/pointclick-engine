@@ -3,12 +3,11 @@
 // of light in the colours of a ramp, a pattern of 4 x 4 between one and the next, hard edges, and it moves at the pace of a drawing. One pass over a canvas of 320 x 180, without
 // textures or noise: it costs less than a sprite sheet.
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Mesh, NearestFilter, PlaneGeometry, TextureLoader, type MeshBasicMaterial, type Object3D, type ShaderMaterial, Vector2 } from "three";
+import { type Mesh, NearestFilter, TextureLoader, type MeshBasicMaterial, type Object3D, Vector2 } from "three";
 import { getPauseState, getWorldState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
 import { LANTERN_ROOM, LENS, ROOMS } from "../../../demo-content/last-light";
 import { ROOT } from "../../../demo-content/last-light/robot";
-import { lightPasses } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { lightPasses, ORDERED_DITHER, PicturePass } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. The beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
@@ -32,8 +31,7 @@ uniform float uAway;
 /** Which of the two passes it is: what the light does to things, or what is seen of it in the air. */
 uniform bool uAir;
 
-/** The order in which the pixels of a 4 x 4 cell light up, from 0 to 1: between two steps of light there is a pattern, not a third colour. */
-float order(vec2 p) { vec2 c = mod(floor(p), 4.0), h = mod(c, 2.0), q = floor(c / 2.0); return (4.0 * (2.0 * abs(h.x - h.y) + h.y) + 2.0 * abs(q.x - q.y) + q.y + 0.5) / 16.0; }
+${ORDERED_DITHER}
 /** What each step of light adds: cold and thin in the air, brass where it thickens, almost white at the heart. */
 vec3 ramp(float n) {
   return n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.055, 0.085, 0.085) : n < 2.5 ? vec3(0.15, 0.17, 0.14) : n < 3.5 ? vec3(0.34, 0.31, 0.21) : n < 4.5 ? vec3(0.62, 0.54, 0.34) : vec3(1.0, 0.94, 0.74);
@@ -85,7 +83,7 @@ void main() {
   if (within && abs(d.x) < 20.0) light = max(lamp, dazzle);
   if (within && brass > 0.5) light = max(light * (dazzle > 0.9 ? 0.55 : 0.22), 0.0);
   // The closer it is to looking at whoever is there, the less it matters what is behind.
-  vec3 lit = ramp(floor(min(light * uPower, 1.0) * 5.0 + order(p) * 0.92));
+  vec3 lit = ramp(floor(min(light * uPower, 1.0) * 5.0 + coarsely(p) * 0.92));
   gl_FragColor = vec4(uAir ? lit * mix(0.56, 1.0, clamp(dazzle, 0.0, 1.0)) + ghosts(p, across, towards) * uPower : min(lit * 1.7, 1.0), 1.0);
 }`;
 
@@ -101,18 +99,15 @@ const cough = (t: number) => [0.25, 0.8, 0.45, 0.95, 0.35, 0.7][Math.floor(t * 1
 
 /** `lit`: for good. If not, it is trying, and it does not turn. */
 function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
-  const mesh = useRef<Mesh>(null), time = useRef(0);
-  const { geometry, materials } = useMemo(() => ({
-    geometry: new PlaneGeometry(2, 2),
-    materials: lightPasses({ uFrame: { value: new TextureLoader().load(`${ROOT}/lens-frame.png`, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 }, uAway: { value: 0 } }, FRAGMENT),
-  }), []);
-  useEffect(() => () => { geometry.dispose(); materials[0].uniforms.uFrame!.value.dispose(); materials.forEach((m) => m.dispose()); }, [geometry, materials]);
+  const time = useRef(0);
+  const materials = useMemo(() => lightPasses({ uFrame: { value: new TextureLoader().load(`${ROOT}/lens-frame.png`, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 }, uAway: { value: 0 } }, FRAGMENT), []);
+  useEffect(() => () => materials[0].uniforms.uFrame!.value.dispose(), [materials]);
   const lit = useRef(new Map<string, Object3D>()), away = useRef(0);
   useEffect(() => { const all = lit.current; return () => { for (const one of all.values()) ((one as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); all.clear(); }; }, []);
-  useFrame(({ gl, scene }, delta) => {
+  return <PicturePass materials={materials} renderOrder={ORDER} onFrame={(uniforms, { scene }, delta) => {
     if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
-    const { uniforms } = mesh.current!.material as ShaderMaterial, t = time.current;
-    gl.getDrawingBufferSize(uniforms.uSize!.value); uniforms.uLens!.value.set(...onScreen(LENS)); uniforms.uCorner!.value.set(...corner());
+    const t = time.current;
+    uniforms.uLens!.value.set(...onScreen(LENS)); uniforms.uCorner!.value.set(...corner());
     // It is lit looking at the camera, and then comes round.
     uniforms.uAngle!.value = still && caught ? 0.12 : Math.PI / 2 + (caught ? turned(Math.floor(t * PACE) / PACE) : 0); uniforms.uPower!.value = caught ? Math.min(1, 0.35 + t / WARM_UP) * (still ? 0.75 : 1) : cough(still ? 0 : t) * 0.8;
     const angle = uniforms.uAngle!.value as number;
@@ -124,6 +119,5 @@ function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
       const facing = Math.cos(angle) * across + Math.sin(angle) * towards, near = Math.min(1, Math.max(0, (facing - 0.66) / 0.3)), sign = still ? 0 : Math.round(near * near * (3 - 2 * near) * STEPS) / STEPS * (uniforms.uPower!.value as number);
       ((one as Mesh).material as MeshBasicMaterial).color.setRGB(...([1.9, 1.6, 1] as const).map((full) => 1 + sign * (name === "scene-sprite:ship" ? full + (-DIM - full) * away.current : full)) as [number, number, number]);
     }
-  });
-  return <>{materials.map((material, i) => <mesh key={i} ref={i ? undefined : mesh} geometry={geometry} material={material} renderOrder={ORDER + i} frustumCulled={false} raycast={() => null} />)}</>;
+  }} />;
 }

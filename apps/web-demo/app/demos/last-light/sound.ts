@@ -1,5 +1,6 @@
 "use client";
 // Every sound is made here, with oscillators and noise: there is nothing to download. The rain and the sea never stop; the rest comes when the game asks for it.
+import { createSynth } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import type { Sound } from "../../../demo-content/last-light";
 
 type Place = "pier" | "engine-room" | "lantern-room";
@@ -10,12 +11,7 @@ const SEA: Record<Place, number> = { pier: .16, "engine-room": .05, "lantern-roo
 const SIGNAL = [1, 1, 3, 1, 3, 1, 1, 3], UNIT = .12;
 
 export function createSpeakers(muted: boolean): Speakers {
-  const context = new AudioContext(), out = context.createGain(); out.gain.value = muted ? 0 : .8; out.connect(context.destination);
-  const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate), data = noise.getChannelData(0); let seed = 7;
-  for (let i = 0; i < data.length; i++) { seed = (seed * 16807) % 2147483647; data[i] = seed / 1073741824 - 1; }
-  const envelope = (at: number, peak: number, attack: number, length: number) => { const g = context.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + length); g.connect(out); return g; };
-  const tone = (type: OscillatorType, from: number, to: number, peak: number, length: number, delay = 0, attack = .01) => { const at = context.currentTime + delay, o = context.createOscillator(); o.type = type; o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + length); o.connect(envelope(at, peak, attack, length)); o.start(at); o.stop(at + length); };
-  const hiss = (type: BiquadFilterType, frequency: number, peak: number, length: number, delay = 0, attack = .005) => { const at = context.currentTime + delay, s = context.createBufferSource(), f = context.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = frequency; f.Q.value = 1.2; s.connect(f).connect(envelope(at, peak, attack, length)); s.start(at); s.stop(at + length); };
+  const { context, out, noise, tone, hiss, wake, mute, close } = createSynth({ muted });
 
   // The sea: slow waves of dark noise, with the rain on top.
   const sea = context.createGain(), source = context.createBufferSource(), low = context.createBiquadFilter(), swell = context.createOscillator(), depth = context.createGain(); sea.gain.value = SEA.pier;
@@ -41,10 +37,9 @@ export function createSpeakers(muted: boolean): Speakers {
     blink: () => { let at = 0; for (const n of SIGNAL) { tone("sine", 1180, 1180, .035, n * UNIT, at); at += (n + 1) * UNIT; } },
   };
   return {
-    play(sound) { if (context.state === "suspended") void context.resume(); sounds[sound](); if (sound === "motor") { running = true; settle(); } },
+    play(sound) { wake(); sounds[sound](); if (sound === "motor") { running = true; settle(); } },
     place(next) { if (next in SEA) { room = next as Place; settle(); } },
     motor(on) { running = on; settle(); },
-    mute(off) { out.gain.setTargetAtTime(off ? 0 : .8, context.currentTime, .05); },
-    close() { void context.close(); },
+    mute, close,
   };
 }

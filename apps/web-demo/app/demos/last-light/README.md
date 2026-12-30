@@ -39,7 +39,7 @@ completa, marcos de PC, distancia y los efectos de pantalla de BASS/Queen.
 Los marcos se aplican al menú y al juego, adaptando el contenedor que mide
 `usePixelStage`. En móvil se mantiene la pantalla entera.
 
-Marcos y efectos se guardan bajo `last-light.presentation`, separados de los
+Marcos y efectos se guardan con los demás ajustes (`last-light:settings`), separados de los
 ajustes de las otras demos. Las opciones durante la partida pausan el runtime;
 cerrarlas lo reanuda. Escape abre las opciones y vuelve atrás en los paneles.
 

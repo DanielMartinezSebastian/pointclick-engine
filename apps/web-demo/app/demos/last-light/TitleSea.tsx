@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
-import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { orderedAt, PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ROOT } from "../../../demo-content/last-light/robot";
 import own from "./lastLight.module.css";
 
@@ -11,8 +11,6 @@ const IMAGES = ["sky", "sea", "waves", "clouds-far", "clouds-near", "mist-far", 
 
 /** The lighthouse is out of the picture, on the side of the menu: from there, its beam goes over the sea. How many pictures it takes to go round, the same time as in the game. */
 const LAMP: [number, number] = [470, 66], ROUND = 80, LIGHT = [255, 230, 172];
-/** The order in which the pixels of a 4 x 4 cell light up: between two steps of light there is a pattern, as in the game (`Beam`). */
-const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
 let sheet: { canvas: HTMLCanvasElement; pixels: ImageData } | null = null;
 /** Its beam, from the lamp to where it is lost: a wedge with a brighter heart. */
 function beam(context: CanvasRenderingContext2D, angle: number) {
@@ -26,7 +24,7 @@ function beam(context: CanvasRenderingContext2D, angle: number) {
     for (let x = 0; x < width; x++) {
       const along = LAMP[0] - x, wide = 3 + along * open, middle = LAMP[1] + along * 0.09 * Math.max(0.2, towards), left = Math.exp(-along / far) * strength;
       for (let y = Math.max(0, Math.round(middle - wide)); y < Math.min(height, Math.round(middle + wide)); y++) {
-        const off = Math.abs(y - middle) / wide, light = left * (off < 0.34 ? 1 : off < 0.7 ? 0.62 : 0.3), step = Math.floor(light * 4 + ORDER[(y % 4) * 4 + (x % 4)]!), i = (y * width + x) * 4;
+        const off = Math.abs(y - middle) / wide, light = left * (off < 0.34 ? 1 : off < 0.7 ? 0.62 : 0.3), step = Math.floor(light * 4 + orderedAt(x, y)), i = (y * width + x) * 4;
         if (step * 36 > data[i + 3]!) { [data[i], data[i + 1], data[i + 2]] = LIGHT as [number, number, number]; data[i + 3] = step * 36; }
       }
     }

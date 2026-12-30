@@ -24,7 +24,9 @@
 /* What he can answer: only words, at the bottom. Like all that is pressed, over the old screen (11); what he carries is part of the picture. */
 .choices { position: absolute; z-index: 12; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); display: grid; justify-items: center; width: min(900px, 94%); }
 .choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
-.choices button:is(:hover, :focus-visible) { color: #ffd27a; } .choices button:is(:hover, :focus-visible)::before { content: "› "; }
+/* The one that Enter would say; with a finger there is none. */
+@media (hover: hover) { .choices button[aria-selected="true"] { color: #ffd27a; } .choices button[aria-selected="true"]::before { content: "› "; } }
+.choices button:focus-visible { color: #ffd27a; } .choices button:focus-visible:not([aria-selected="true"])::before { content: "› "; }
 
 /* The name of what is under the mouse, next to it, and the pointer of the game, all over the page. */
 .page .pointed { font: 400 26px/1 var(--font-last-light), monospace; color: #f4e9cc; background: none; padding: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }

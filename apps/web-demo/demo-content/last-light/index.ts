@@ -2,7 +2,7 @@
 // bigger, and the camera goes with the robot over them, with the sky, the clouds, the sea and what is close by each at its own pace.
 //
 // Pier: jump the gap, get the oil, open the door -> engine room: the only fuse left is the one of the radio -> lantern room: light it.
-import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneLight, type SceneOverlay, type ScenePlane, type PrecipitationSplash, type SceneSprite, type SceneSpriteAnimation, type SceneWeather } from "@pointclick-engine/engine-core";
+import { act, branch, cond, dialogue, otherwise, sceneAuthoring, type Action, type Branch, type Condition, type GameContent, type GameItemConfig, type GameSceneConfig, type GameSceneHotspot, type SceneLight, type SceneOverlay, type ScenePlane, type PrecipitationSplash, type SceneSprite, type SceneSpriteAnimation, type SceneWeather, type WeatherMoon } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
 import { ROOT } from "./robot";
 import type { TextKey } from "./texts";
@@ -85,12 +85,14 @@ const afloat = ({ on }: Room, strip: string, x: number, y: number, size: [number
 const SHADOWS = { strength: 0.2, softness: 1, contact: 0.3, contactSize: 0.62, contactSoftness: 1 };
 /** Between the clouds, a few stars; and, if one is patient, one that falls. */
 const STARS = { amount: 0.34, height: 0.52, color: "#cfe0f2", shooting: { intervalSec: 38, seed: 3 } };
+/** The moon of a room, in its pixels. Its light reaches the same everywhere. */
+const moonAt = ({ size: [w, h] }: Room, x: number, y: number, radius = 27.4): WeatherMoon => ({ at: [x / w, y / h], radius: radius / h, glow: 104 / h });
 /** Now and then there is lightning behind the ship and the rocks. In the rooms, a light with the same storm comes in with it. */
 export const BOLTS = { intervalSec: 13, seed: 4 }, LIGHTNING = { color: "#b9d4f2", strength: 0.42, depth: -0.71, ...BOLTS };
 /** `left`: how much of the flash stays, dying out. */
 const bolt = (position: SceneLight["position"], intensity: number, radius: number, left: number): SceneLight => ({ id: "bolt", kind: "point", position, color: "#c3daf7", intensity, radius, hardness: 0.7, profile: "storm", profileParams: { ...BOLTS, strength: left, afterglowSec: 1.1 } });
 /** The storm, seen from indoors: it only falls out there, behind the walls and the glass. */
-const STORM: SceneWeather[] = [{ stars: STARS, lightning: LIGHTNING, precipitation: { kind: "rain", intensity: 0.22, layers: [{ depth: -0.75, amount: 0.8 }, { depth: -0.3, amount: 0.6 }] }, wind: -0.35 }];
+const storm = (moon: WeatherMoon): SceneWeather[] => [{ stars: STARS, moon, lightning: LIGHTNING, precipitation: { kind: "rain", intensity: 0.22, layers: [{ depth: -0.75, amount: 0.8 }, { depth: -0.3, amount: 0.6 }] }, wind: -0.35 }];
 /** The mist belongs outside: indoors, only what is seen through the glass has it. */
 const HAZE = { group: OUTSIDE, fog: { color: "#27475a", density: 0.3, near: 0.55, far: 1 } };
 
@@ -149,7 +151,7 @@ const pier: GameSceneConfig = {
   ] },
   overlays: [1, 2, 3, 4, 5].map((n) => ({ id: `door-${n}`, image: image(`door/${n}`), rect: quay.rect(312, 58, 56, 90), when: cond.flag("door", { equals: n }) })),
   atmosphere: [{ ...HAZE, exposure: 0.8, saturation: 0.82 }],
-  weather: [{ stars: STARS, mist: { color: "#7f9fb2", density: 0.12, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.2, layers: [{ depth: -0.8, amount: 0.7 }, { depth: -0.4, amount: 0.5 }, { depth: 0.25, amount: 0.5 }], splashes: LANDS }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
+  weather: [{ stars: STARS, moon: moonAt(quay, 62, 34), mist: { color: "#7f9fb2", density: 0.12, scale: 1.5, height: 0.45 }, precipitation: { kind: "rain", intensity: 0.2, layers: [{ depth: -0.8, amount: 0.7 }, { depth: -0.4, amount: 0.5 }, { depth: 0.25, amount: 0.5 }], splashes: LANDS }, wind: -0.35, lightning: { strength: 0.04, intervalSec: 16 } }],
   sprites: [
     rocks(quay, "rocks", 0, 152, 98, 4), rocks(quay, "rocks-small", 1, 100, 95, 3),
     { id: "boat", animation: "afloat", depth: -0.61, animations: { afloat: afloat(quay, "far-west", 203, 94, [38, 29]) } },
@@ -207,8 +209,6 @@ export const MOONS: Record<string, Moon> = {
   [ENGINE_ROOM]: MOON,
   [PIER]: { deck: { image: image("pier"), rows: [145, 167], posts: { columns: [[9, 23], [131, 145], [244, 257], [373, 384]], foot: 149 } }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
 };
-/** Where the moon is in the sky of each room, how large, and how far. Through a small window, it is smaller. */
-export const MOON_DEPTH = -0.94, MOON_PLACES: Record<string, { at: readonly [number, number]; radius: number }> = { [PIER]: { at: [62, 34], radius: 27.4 }, [ENGINE_ROOM]: { at: [275, 68], radius: 17.4 }, [LANTERN_ROOM]: { at: [36, 32], radius: 27.4 } };
 const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] / hall.scale, 139), MOON_TO = hall.at(MOON.floor[0] / hall.scale, MOON.floor[1] / hall.scale);
 /** The door of the fuse box swings through `box`, from 0 to 5. */
 const BOX_OPEN = cond.flag("box", { equals: 5 });
@@ -231,7 +231,7 @@ const engineRoom: GameSceneConfig = {
     { id: "bulb", kind: "point", position: hall.light(161, 60, 160), color: "#ffc987", intensity: 0.95, radius: 17, profile: "bulb", halo: { strength: 0.6, radius: 2.2 }, when: cond.flag("power") },
   ] },
   // What is seen through its door is out in the moonlight.
-  atmosphere: [{ ...HAZE, exposure: 2.3, fog: { color: "#477a90", density: 0.42, near: 0.5, far: 1 } }], weather: STORM,
+  atmosphere: [{ ...HAZE, exposure: 2.3, fog: { color: "#477a90", density: 0.42, near: 0.5, far: 1 } }], weather: storm(/* Through a small window, it is smaller. */ moonAt(hall, 275, 68, 17.4)),
   overlays: [
     { id: "without-door-light", image: image("engine-room-shut"), rect: hall.rect(0, 0, 384, 216), when: cond.not(cond.flag("door", { gte: 1 })) },
     ...[0, 1, 2, 3, 4, 5].map((step): SceneOverlay => ({ id: `inside-door-${step}`, image: image(`door-inside/${step}`), rect: hall.rect(0, 35, 70, 144), when: step ? cond.flag("door", { equals: step }) : cond.not(cond.flag("door", { gte: 1 })) })),
@@ -355,7 +355,7 @@ const lanternRoom: GameSceneConfig = {
     ...[1, 2, 3].map((n): SceneLight => ({ id: `beam-${n}`, kind: "point", position: top.light(161, 84, 142), color: "#ffe2a4", intensity: 0.3, radius: 24, affects: { scenery: false }, when: cond.flag("beam", { gte: n }) })),
     { id: "flicker", kind: "point", position: top.light(161, 78, 150), color: "#ffcf80", intensity: 0.6, radius: 10, when: cond.all(cond.flag("lens.trying"), cond.not(lit)) },
   ] },
-  atmosphere: [HAZE], weather: STORM,
+  atmosphere: [HAZE], weather: storm(moonAt(top, 36, 32)),
   sprites: [
     rocks(top, "rocks", 0, 30, 101, 4), rocks(top, "rocks-small", 2, 96, 98, 3),
     { id: "ship", animation: "afloat", depth: SHIP_DEPTH, animations: { afloat: afloat(top, "near-west", ...SHIP_AT, SHIP), turning, east: eastwards, leaving }, when: cond.not(cond.flag("ship.gone")) },
