@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
@@ -35,11 +35,21 @@ const NIGHT_MS = 1700, /** From how far the monitor is shown. */ SHOWN = 0.45, T
 const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
   es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
-    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
+    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Faro del final: «lighthouse on a sea rock», de Nikseno (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
   en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
-    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
+    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Lighthouse of the ending: “lighthouse on a sea rock” by Nikseno (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
+
+/** How far down and up a line may go, in CSS px of the window: what is pressed over the picture (what he carries, the bar, the thumbs, the answers) leaves less room. */
+function clearOf(text: DOMRect, page: HTMLElement, top: number, bottom: number): [number, number] {
+  for (const thing of page.querySelectorAll("button, nav a, .pce-controls-stick")) {
+    const box = thing.getBoundingClientRect();
+    if (!box.width || box.right < text.left || box.left > text.right) continue;
+    if ((box.top + box.bottom) / 2 < (top + bottom) / 2) top = Math.max(top, box.bottom); else bottom = Math.min(bottom, box.top);
+  }
+  return [top, bottom];
+}
 
 /** The line is drawn in HTML (`Speech`); the engine only needs to know when it is over. */
 function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text) => 1100 + text.length * 58 }); return null; }
@@ -86,7 +96,7 @@ export default function LastLight() {
       created.on("custom", (event) => { if (event.name === SOUND) speakers.current?.play(event.payload as Sound); else if (event.name === END) setNight("falling"); }),
       created.on("scene:changed", () => speakers.current?.place(getSceneState().sceneId)),
     ];
-    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created, lastLightCorner: corner, lastLightOnScreen: onScreen, lastLightFeet: feet });
+    if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created, lastLightCorner: corner, lastLightOnScreen: onScreen, lastLightFeet: feet, lastLightRooms: ROOMS });
     if (!known) { registerDictionaries(DICTIONARIES); known = true; }
     getI18nStore().setAvailableLocales([...LANGS]);
     getI18nStore().setLocale(language.current);
@@ -121,7 +131,7 @@ export default function LastLight() {
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, [runtime, panel, over]);
 
-  useEffect(() => { if (!night) return; const timer = setTimeout(() => { if (night === "falling") { setOver(true); setNight("lifting"); speakers.current?.motor(false); } else setNight(null); }, night === "falling" ? NIGHT_MS : NIGHT_MS * 0.7); return () => clearTimeout(timer); }, [night]);
+  useEffect(() => { if (!night) return; const timer = setTimeout(() => { if (night === "falling") { setOver(true); setNight("lifting"); speakers.current?.motor(false); /* She says goodbye from afar. */ setTimeout(() => speakers.current?.play("horn"), 3200); } else setNight(null); }, night === "falling" ? NIGHT_MS : NIGHT_MS * 0.7); return () => clearTimeout(timer); }, [night]);
 
   // Once, when the first scene is over: the monitor is shown, and how to get to it. Whoever turns the wheel has understood.
   const awake = useWorldStateStore((s) => Boolean(s.flags.awake)), [lesson, setLesson] = useState(false), framed = monitor !== null;
@@ -137,7 +147,7 @@ export default function LastLight() {
   // What has been asked stays in sight until it is answered.
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
-  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null);
+  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null), saying = useRef<HTMLParagraphElement>(null);
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
@@ -149,7 +159,13 @@ export default function LastLight() {
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line, look: look() }; },
     onView: (now) => {
       const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
-      if (line) { const [x, y] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? [fx, fy - 34] : [fx, fy - HEAD]))(feet()); setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
+      if (line) { const [x, over] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? [fx, fy - 34] : [fx, fy - HEAD]))(feet());
+        let y = over;
+        if (saying.current && roomRef.current && page.current) {
+          const { top } = roomRef.current.getBoundingClientRect(), [from, to] = clearOf(saying.current.getBoundingClientRect(), page.current, top + now.y * now.pixel[1], top + (now.y + now.rows) * now.pixel[1]);
+          y = keepSpeechInSight(over, saying.current.offsetHeight / CELL, [(from - top) / now.pixel[1], (to - top) / now.pixel[1]]);
+        }
+        setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
       // The names go with the room, and the lamp of the ship with the ship.
       if (names) { const at = corner(); setOrigin((o) => (o[0] === at[0] && o[1] === at[1] ? o : at)); }
       if (lamp.current) { const [x, y] = onScreen(SIGNAL.at, SIGNAL.depth); lamp.current.style.left = `${x * CELL}px`; lamp.current.style.top = `${y * CELL}px`; }
@@ -187,7 +203,7 @@ export default function LastLight() {
           {!runtime && playing && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
           {blinking && <i ref={lamp} className={own.signal} />}
           {names && playing && !line && boxed.map(({ id, label, box: [x0, y0, x1, y1] }) => <span key={id} className={own.name} style={{ left: (x0 + x1) / 2 * CELL, top: Math.min(ROWS - 14, (y0 + y1) / 2) * CELL }}>{textOf(label, lang)}</span>)}
-          {line && text && <p className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - Math.max(34, head[1])) * CELL, width: wide * CELL }}><span>{text}</span></p>}
+          {line && text && <p ref={saying} className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - head[1]) * CELL, width: wide * CELL }}><span>{text}</span></p>}
         </div>
       </div>
 
@@ -201,7 +217,7 @@ export default function LastLight() {
         <GameButton minor icon={muted ? "muted" : "sound"} label={muted ? t.sound : t.mute} aria-pressed={muted} onClick={mute} />
         {screen.can && <GameButton minor icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} onClick={() => void screen.toggle()} />}
       </PhoneControls>}
-      {!playing && <TitleMenu lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
+      {!playing && <TitleMenu key={over ? "end" : "title"} lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}

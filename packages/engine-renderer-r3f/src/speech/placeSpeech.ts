@@ -9,3 +9,11 @@ export function placeSpeech(over: number, [from, to]: readonly [number, number],
   const room = 2 * Math.min(over - from, to - over) - 2 * margin, width = Math.min(widest, to - from - 2 * margin, Math.max(narrowest, room));
   return { middle: Math.min(Math.max(over, from + width / 2 + margin), to - width / 2 - margin), width };
 }
+
+/**
+ * Where the foot of a text `height` tall goes so that all of it is between `from` and `to`, as close as it can be to `foot`, over whoever says it. If it does not fit, its
+ * beginning is what is read. In any unit, the same for everything; down is more. Pure.
+ */
+export function keepSpeechInSight(foot: number, height: number, [from, to]: readonly [number, number], margin = 4): number {
+  return Math.max(from + margin + height, Math.min(foot, to - margin));
+}
