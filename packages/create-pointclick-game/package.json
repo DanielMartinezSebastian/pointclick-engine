@@ -9,6 +9,7 @@
   "files": [
     "index.mjs",
     "template",
+    "template-mist-post",
     "README.md",
     "LICENSE"
   ],

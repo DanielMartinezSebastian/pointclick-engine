@@ -1,43 +1,13 @@
 // The template as whoever starts gets it: a game is created with the packed packages, its tests pass, it is built, and it is played in the browser to
 // the end. Use: npm run smoke:create (it needs the network to install the dependencies).
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import http from "node:http";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
+import { createdGame } from "./created-game.mjs";
 
-const root = process.cwd(), dir = mkdtempSync(path.join(tmpdir(), "pointclick-create-")), game = path.join(dir, "My Game");
-const run = (command, cwd = game) => execSync(command, { cwd, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
-let server, browser;
+const root = process.cwd(), game = await createdGame();
+let browser;
 try {
-  run(`npm pack -w packages/engine-core -w packages/engine-renderer-r3f -w packages/engine-ui -w packages/create-pointclick-game --pack-destination "${dir}"`, root);
-  const packs = readdirSync(dir).filter((f) => f.endsWith(".tgz")), pack = (name) => path.join(dir, packs.find((f) => f.includes(name)));
-  // The template, taken out of its package: if a file is missing on publishing it, it shows here.
-  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "x", private: true }));
-  run(`npm i --no-audit --no-fund "${pack("create-pointclick-game")}"`, dir);
-  run('node node_modules/create-pointclick-game/index.mjs "My Game"', dir);
-  const manifest = JSON.parse(readFileSync(path.join(game, "package.json"), "utf8"));
-  assert.equal(manifest.name, "my-game");
-  assert.ok(existsSync(path.join(game, ".gitignore")));
-  const local = Object.fromEntries(["engine-core", "engine-renderer-r3f", "engine-ui"].map((name) => [`@pointclick-engine/${name}`, `file:${pack(name).replaceAll("\\", "/")}`]));
-  writeFileSync(path.join(game, "package.json"), JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, ...local }, overrides: { "@pointclick-engine/engine-core": local["@pointclick-engine/engine-core"] } }));
-  run("npm i --no-audit --no-fund");
-  assert.ok(!existsSync(path.join(game, "node_modules/@react-three/rapier")), "no instala la física pesada");
-  run("npm test");
-  console.log("pruebas de la plantilla: se termina sin pantalla");
-  run("npm run build");
-  const dist = path.join(game, "dist"), js = readdirSync(path.join(dist, "assets")).filter((f) => f.endsWith(".js"));
-  console.log(`compilada: ${Math.round(js.reduce((n, f) => n + readFileSync(path.join(dist, "assets", f)).length, 0) / 1024)} KB de JavaScript sin comprimir`);
-
-  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
-  server = http.createServer((request, response) => {
-    const file = path.join(dist, request.url === "/" ? "index.html" : decodeURIComponent(request.url));
-    if (!existsSync(file)) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
-  });
-  await new Promise((resolve) => server.listen(0, resolve));
   browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -48,7 +18,7 @@ try {
     navigator.getGamepads = () => [window.pad];
   });
   const pad = async (n) => { for (const on of [true, false]) { await page.evaluate(([i, v]) => { window.pad.buttons[i].pressed = v; }, [n, on]); await page.waitForTimeout(90); } };
-  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.goto(game.url);
   await page.waitForTimeout(500);
   await shot("title");
   // With a gamepad: to the settings, bigger text with the D-pad, and back.
@@ -104,6 +74,5 @@ try {
   console.log("jugada hasta el final en el navegador, solo con teclado y menús, y retomada tras cerrar");
 } finally {
   await browser?.close();
-  server?.close();
-  rmSync(dir, { recursive: true, force: true });
+  game.close();
 }

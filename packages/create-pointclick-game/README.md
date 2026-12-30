@@ -11,3 +11,12 @@ npm run dev
 
 You get a small game that can be finished: two rooms, a key, a door, your own verbs, an inventory, title and pause menus, automatic saves,
 keyboard and screen reader support, and a test that plays it whole without a screen. Vite, React and TypeScript.
+
+## A whole adventure to take apart
+
+```bash
+npm create pointclick-game my-adventure -- --template mist-post
+```
+
+**Mist Post**: three rooms, two people to talk to, eight items, something to combine and an ending, in English and Spanish, with its art. The art was generated with
+AI and is CC0: keep it, change it or replace it.

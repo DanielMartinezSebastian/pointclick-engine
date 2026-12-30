@@ -21,6 +21,7 @@
     "smoke:pixel-character": "node e2e/smoke-pixel-character.mjs",
     "smoke:pixel-scene": "node e2e/smoke-pixel-scene.mjs",
     "smoke:create": "node e2e/smoke-create.mjs",
+    "smoke:mist-post": "node e2e/smoke-mist-post.mjs",
     "smoke:several-games": "node e2e/smoke-several-games.mjs",
     "smoke:touch": "node e2e/smoke-touch.mjs",
     "smoke:last-light": "node e2e/smoke-last-light.mjs",
