@@ -215,8 +215,8 @@ const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] /
 const BOX_OPEN = cond.flag("box", { equals: 5 });
 /** Before the first tread of the spiral stairs, in pixels of the room. */
 const STAIRS: [number, number] = [320, 172];
-/** The radio and the box of its handset, on the table. The strip of its dial glows like a small flame until its fuse is taken out. */
-const RADIO: [number, number, [number, number]] = [225, 106, [76, 38]], RADIO_ON = cond.not(cond.flag("radio.off"));
+/** The radio on the table, with its microphone. Its dial glows like a small flame until its fuse is taken out. */
+const RADIO: [number, number, [number, number]] = [225, 106, [74, 30]], RADIO_ON = cond.not(cond.flag("radio.off"));
 const engineRoom: GameSceneConfig = {
   ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("night"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
@@ -227,7 +227,7 @@ const engineRoom: GameSceneConfig = {
     // Through the round window, like the moon.
     bolt(hall.light(MOON.window.at[0] / hall.scale - 6, MOON.window.at[1] / hall.scale + 10, 156), 1.2, 34, 0.3),
     { id: "moonlight", kind: "point", position: hall.light(18, 100, 150), color: "#a9c8ff", intensity: 0.75, radius: 13, affects: { scenery: false }, when: cond.all(cond.flag("door", { gte: 1 }), cond.not(cond.flag("power"))) },
-    { id: "radio", kind: "point", position: hall.light(210, 88, 143), color: "#ff8f33", intensity: 0.2, radius: 6, profile: "flame", castShadows: false, halo: { strength: 0.1, radius: 0.9 }, when: RADIO_ON },
+    { id: "radio", kind: "point", position: hall.light(225, 94, 143), color: "#ff7a22", intensity: 0.26, radius: 6, profile: "flame", castShadows: false, halo: { strength: 0.12, radius: 0.9 }, when: RADIO_ON },
     // It comes from behind him: it only draws his edge (`rimLight`), and sends his shadow forwards.
     ...[1, 2, 3].map((n): SceneLight => ({ id: `moon-${n}`, kind: "spot", position: MOON_FROM, direction: [0, 1, 2].map((k) => MOON_TO[k]! - MOON_FROM[k]!) as [number, number, number], angle: 0.62, softness: 0.5, color: "#bcd8f5", intensity: 0.5, radius: 30, affects: { scenery: false }, when: cond.all(cond.flag("moon", { gte: n }), cond.not(cond.flag("power"))) })),
     // With the bulb, the whole room comes back.
@@ -264,7 +264,7 @@ const engineRoom: GameSceneConfig = {
     hall.spot({ id: "fusebox", name: "name.fusebox", box: [166, 60, 202, 100], foot: 140, stand: [182, 145], facing: "north", use: [
       otherwise(...scripted(act.wait(200), act.changeScene(FUSE_BOX, BESIDE, { transition: "fade", ms: 280 }))),
     ] }),
-    hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [211, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
+    hall.spot({ id: "radio", name: "name.radio", box: [194, 62, 256, 138], foot: 140, stand: [222, 146], facing: "north", use: [branch(cond.flag("radio.off"), act.face("south"), say("room.silent")), branch(cond.all(cond.flag("radio.met"), cond.flag("fuse.needed")), sound("static"), act.startDialogue("captain.only")), branch(cond.flag("radio.met"), sound("static"), act.startDialogue("captain.again")), otherwise(sound("static"), act.startDialogue("captain.call"))] }),
     hall.spot({ id: "stairs", go: "right", open: cond.flag("power"), name: "name.stairs", box: [262, 8, 320, 144], foot: 143, stand: [262, 148], facing: "east", use: [
       branch(cond.flag("power"), ...scripted(act.walkTo(hall.kit.standAt(...STAIRS), { straight: true, through: true, pace: 0.8 }), act.animate("player", "climb-up"), act.wait(1000), ...into(LANTERN_ROOM, TOP_STAIRS, act.face("east"), pose("below")))), otherwise(act.face("south"), say("room.stairs")),
     ] }),
@@ -419,6 +419,6 @@ export const ROOMS: Record<string, Room> = { [PIER]: quay, [ENGINE_ROOM]: hall, 
 /** Seen from close by, he is not in the picture: what he says is read at the bottom. */
 export const CLOSE_UPS: Record<string, [number, number]> = { [FUSE_BOX]: [160, 172] };
 /** Where the voice that is not the robot's comes from, in pixels of its room. */
-export const VOICES: Record<string, [number, number]> = { /** Over the radio. */ [CAPTAIN]: [254, 86] };
+export const VOICES: Record<string, [number, number]> = { /** Over the radio. */ [CAPTAIN]: [264, 94] };
 /** The middle of the lens, from which the beam comes out, and the lamp of the ship when she says thank you. */
 export const LENS: [number, number] = [176, 87], SIGNAL: { at: [number, number]; depth: number } = { at: [272, 84], depth: SHIP_DEPTH };

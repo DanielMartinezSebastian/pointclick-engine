@@ -110,9 +110,9 @@ async function coloursOf(names) {
   return [...seen].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 /** The palette of the game: that of its three rooms. The robot and the props are drawn with it, and without a line around them, so that they belong there. */
-async function gameStyle() {
+async function gameStyle(/** Colours of its own that a drawing needs, and the rooms do not have. */ own = []) {
   // Of colours that can hardly be told apart, one is enough: the lab takes 64 at most.
-  const all = await coloursOf(["pier", "engine-room", "lantern-room"]), rgb = (c) => c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16)); let chosen = []; for (let apart = 6; ; apart += 2) { chosen = []; for (const c of all) if (chosen.every((o) => Math.hypot(...rgb(o).map((v, k) => v - rgb(c)[k])) > apart)) chosen.push(c); if (chosen.length <= 64) break; }
+  const all = await coloursOf(["pier", "engine-room", "lantern-room"]), rgb = (c) => c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16)); let chosen = []; for (let apart = 6; ; apart += 2) { chosen = []; for (const c of all) if (chosen.every((o) => Math.hypot(...rgb(o).map((v, k) => v - rgb(c)[k])) > apart)) chosen.push(c); if (chosen.length + own.length <= 64) break; } chosen.push(...own);
   await page.getByLabel("Colores HEX").fill(chosen.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click()); await choose("Contorno", "none"); await page.waitForTimeout(500);
 }
 
@@ -399,14 +399,14 @@ if (wanted("ship")) {
  * The lighthouse on its rock, for the end: without the disc of water it comes on, cut where the sea comes up to, and as dark as the night leaves it, but for its windows.
  * `sunk`: the part of the drawing that is under the water.
  */
-const LIGHTHOUSE = { canvas: 192, angle: 20, elevation: 6, sunk: .1, night: [.74, .1], side: 9 };
+const LIGHTHOUSE = { canvas: 192, angle: 20, elevation: 6, sunk: .1, night: [.7, .1], /** Its rock is in the shade of the night, as blue as the sea around it. */ rock: [.42, .5], side: 9 };
 if (wanted("lighthouse")) {
-  const { canvas, angle, elevation, sunk, night: [keep, haze], side } = LIGHTHOUSE;
-  await start(); await open([{ name: "lighthouse.glb", mimeType: "model/gltf-binary", buffer: without(`${models}/lighthouse/lighthouse.glb`, "Ocean_Water") }]); await style("Aventura"); await gameStyle(); await choose("Recorte", "none");
+  const { canvas, angle, elevation, sunk, night, rock, side } = LIGHTHOUSE;
+  await start(); await open([{ name: "lighthouse.glb", mimeType: "model/gltf-binary", buffer: without(`${models}/lighthouse/lighthouse.glb`, "Ocean_Water") }]); await style("Aventura"); await gameStyle(["#2a3a1e", "#3d4f26", "#566a32"]); await choose("Recorte", "none");
   await choose("Fotogramas", "1"); await slide("Dirección", angle); await slide("Elevación", elevation); await slide("Luz principal", 200); await slide("Relleno", 60); await slide("Lo que hay que cubrir para pintar", .4); await settled(() => choose("Lienzo", String(canvas)));
   await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(1500);
   const whole = await raw(await sharp(await save("Este fotograma")).trim({ background: "#0000", threshold: 1 }).png().toBuffer()), h = Math.round(whole.h * (1 - sunk)), cut = await raw(await sharp(await pack(whole)).extract({ left: 0, top: 0, width: whole.w, height: h }).png().toBuffer());
-  for (let i = 0; i < cut.p.length; i += 4) { const [r, g] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
+  for (let i = 0; i < cut.p.length; i += 4) { const down = Math.min(1, Math.max(0, (Math.floor(i / 4 / cut.w) / cut.h - .52) / .2)), [keep, haze] = night.map((v, k) => v + (rock[k] - v) * down), [r, g] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
   mkdirSync(`${OUT}/lighthouse`, { recursive: true });
   for (let i = 0; i < TURNS; i++) await report(`lighthouse/${i}`, await pack(inWater(cut, { side, line: cut.h - 5, height: 1.6, turn: i / TURNS, ...seaColours() })));
 }
@@ -431,28 +431,27 @@ const COASTS = {
   ] },
 };
 /**
- * The radio, as it was set up by hand in the lab (`last-light-radio.json`), with its canvas. The set comes with a lamp on a board that is
- * wider than the table: only the radio and the box of its handset are kept, side by side. The white strip of its front is the lamp of its dial: it is taken out into a
- * drawing of its own, of the colour of a flame, and what is left behind is the glass when it is out.
+ * The radio, as big as the table lets it be and seen from where the table is: from the front, and hardly from above. The glass of its dial, the palest thing in `dial`, and its two
+ * pilot lights are taken out into a drawing of their own, that shines, and what is left behind is how they look when it is out.
  */
+const RADIO = { canvas: 96, span: 3.4, angle: 90, elevation: 4, /** From where to where, in parts of the drawing. */ dial: [.36, .3, .63, .75], /** The cloth of its loudspeaker: the holes in it are too small to be drawn one by one, and are put in a row. */ cloth: [.01, .33, .35, .77], glass: "#a3a898", red: "#c03020", green: "#3fae48", metal: "#0d0f12 #1a1e20 #282e2e #39413e #4d5650 #646c60 #7f8574" };
 if (wanted("radio")) {
-  const { settings: own } = JSON.parse(readFileSync("apps/web-demo/scripts/last-light-radio.json", "utf8"));
-  /** Columns of each piece, the rows above the board, and where the strip is. */
-  const PIECES = [[32, 76], [86, 118]], ROWS = 38, STRIP = [36, 13, 71, 19];
-  await start(); await open([{ name: "radio.glb", mimeType: "model/gltf-binary", buffer: readFileSync(`${models}/radio/radio.glb`) }]); await style("Aventura"); await choose("Contorno", "none"); await choose("Recorte", "none"); await choose("Fotogramas", "1");
-  await page.getByLabel("Colores HEX").fill(own.customPalette.join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click());
-  await settled(() => choose("Lienzo", String(own.size))); await slide("Encuadre", own.span); await slide("Altura del centro", own.targetY); await slide("Dirección", own.angle); await slide("Elevación", own.elevation); await slide("Luz principal", (own.light + 360) % 360); await slide("Relleno", own.fillLight); await slide("Líneas interiores", 0); await page.waitForTimeout(1200);
-  const set = await sharp(await save("Hoja PNG")).trim({ background: "#0000", threshold: 1 }).png().toBuffer(), parts = await Promise.all(PIECES.map(async ([from, to], i) => ({ input: await sharp(set).extract({ left: from, top: 0, width: to - from, height: ROWS }).png().toBuffer(), left: i ? PIECES[0][1] - PIECES[0][0] : 0, top: 0 })));
-  const whole = await raw(await sharp({ create: { width: PIECES.reduce((sum, [from, to]) => sum + to - from, 0), height: ROWS, channels: 4, background: "#0000" } }).composite(parts).png().toBuffer()), glow = { ...whole, p: Buffer.alloc(whole.p.length) };
-  for (let y = STRIP[1]; y < STRIP[3]; y++) for (let x = STRIP[0] - PIECES[0][0]; x < STRIP[2] - PIECES[0][0]; x++) {
-    // What is grey or white there is the strip; the brighter it was, the hotter it gets.
-    const i = (y * whole.w + x) * 4, [r, g, b] = whole.p.subarray(i, i + 3); if (!whole.p[i + 3] || Math.min(r, g, b) < 100 || r - b > 20) continue;
-    glow.p.set([...(g > 210 ? [255, 184, 92] : g > 180 ? [255, 140, 44] : g > 140 ? [240, 126, 40] : [196, 86, 24]), 255], i); whole.p.set([...(g > 180 ? [84, 70, 62] : [58, 47, 42]), 255], i);
+  const { canvas, span, angle, elevation, dial: box, cloth, glass, red, green, metal } = RADIO, of = (hex) => hex.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16));
+  await start(); await open([{ name: "radio.glb", mimeType: "model/gltf-binary", buffer: readFileSync(`${models}/radio-mic/radio.glb`) }]); await style("Aventura"); await choose("Contorno", "none"); await page.getByLabel("Colores HEX").fill([metal, glass, red, green].join(" ")); await settled(() => page.getByRole("button", { name: "Usar estos" }).click());
+  await choose("Recorte", "none"); await choose("Fotogramas", "1"); await settled(() => choose("Lienzo", String(canvas))); await slide("Dirección", angle); await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(600); await slide("Encuadre", span); await slide("Elevación", elevation); await slide("Luz principal", 45); await slide("Relleno", 85); await page.waitForTimeout(1200);
+  const whole = await raw(await sharp(await save("Hoja PNG")).trim({ background: "#0000", threshold: 1 }).png().toBuffer()), glow = { ...whole, p: Buffer.alloc(whole.p.length) }, is = (i, hex) => of(hex).every((v, k) => whole.p[i + k] === v), inside = (at) => { const x = (at % whole.w) / whole.w, y = Math.floor(at / whole.w) / whole.h; return x > box[0] && y > box[1] && x < box[2] && y < box[3]; };
+  const dial = []; for (let i = 0; i < whole.p.length; i += 4) if (whole.p[i + 3] && is(i, glass) && inside(i / 4)) dial.push(i / 4);
+  const rows = dial.map((at) => Math.floor(at / whole.w)), columns = dial.map((at) => at % whole.w), low = Math.max(...rows), middle = (Math.min(...columns) + Math.max(...columns)) / 2, half = Math.max(1, Math.max(...columns) - middle);
+  for (let i = 0; i < whole.p.length; i += 4) {
+    if (!whole.p[i + 3]) continue; const x = (i / 4) % whole.w, y = Math.floor(i / 4 / whole.w), lit = is(i, red) ? [255, 40, 16] : is(i, green) ? [70, 232, 96] : is(i, glass) && inside(i / 4) ? null : undefined; if (lit === undefined) continue;
+    // Hotter close to its bulb, under the needle.
+    const far = Math.hypot((x - middle) / half, (low - y) / 7); glow.p.set([...(lit ?? (far < .55 ? [255, 116, 20] : far < 1 ? [244, 66, 6] : [176, 36, 2])), 255], i); whole.p.set([...(lit ? [44, 30, 28] : [46, 38, 30]), 255], i);
   }
+  for (let y = Math.round(cloth[1] * whole.h); y < cloth[3] * whole.h; y++) for (let x = Math.round(cloth[0] * whole.w); x < cloth[2] * whole.w; x++) { const i = (y * whole.w + x) * 4; if (is(i, "#4d5650") || is(i, "#39413e")) whole.p.set([...of(x % 2 && y % 2 ? "#1a1e20" : "#4d5650"), 255], i); }
   await report("radio", await pack(whole)); await report("radio-glow", await pack(glow));
 }
 if (wanted("coast")) {
-  mkdirSync(`${OUT}/coast`, { recursive: true }); const scan = readFileSync(`${models}/rocks/rocks.glb`), KEEP = .5, HAZE_IN = .1, SIDE = 7;
+  mkdirSync(`${OUT}/coast`, { recursive: true }); const scan = readFileSync(`${models}/rocks/rocks.glb`), KEEP = .36, HAZE_IN = .62, SIDE = 7;
   for (const [name, { canvas, places }] of Object.entries(COASTS)) {
     await start(); await open([{ name: `${name}.glb`, mimeType: "model/gltf-binary", buffer: coast(scan, places) }]); await style("Aventura"); await gameStyle(); await choose("Fotogramas", "1"); await slide("Dirección", 0); await slide("Elevación", 4); await slide("Luz principal", 190); await slide("Relleno", 70);
     await settled(() => choose("Lienzo", String(canvas))); await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(1200);
