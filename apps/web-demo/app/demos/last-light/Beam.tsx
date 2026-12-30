@@ -19,12 +19,16 @@ const TURN = 10, ORDER = 15000, /** How long the lamp takes to reach its full li
 const LIT = [["scene-sprite:ship", 0.98, 0.2], ["scene-sprite:rocks", -0.98, 0.2], ["scene-sprite:rocks-small", -0.95, 0.31]] as const;
 /** Few steps, as with everything that is drawn here. */
 const STEPS = 6;
+/** Seconds in which the ship gets out of reach of the light once she leaves, and how much darker than the air around her she is then. */
+const OUT_OF_REACH = 2.5, DIM = 0.45;
 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uLens, uSize, uCorner, uRoom;
 /** The brass in front of the glass. */
 uniform sampler2D uFrame;
 uniform float uAngle, uPower;
+/** From 0 to 1, how far the ship is on her way out: on her side, the beam dies before it gets to her. */
+uniform float uAway;
 /** Which of the two passes it is: what the light does to things, or what is seen of it in the air. */
 uniform bool uAir;
 
@@ -39,7 +43,7 @@ vec3 ramp(float n) {
 float beam(vec2 d, float across, float towards) {
   float along = d.x * sign(across), reach = abs(across); if (along < 0.0) return 0.0;
   float wide = 3.0 + along * (0.05 + 0.30 * pow(1.0 - reach, 1.5)), off = abs(d.y - along * 0.03 * max(towards, 0.0)) / wide;
-  float body = off < 0.34 ? 1.0 : off < 0.72 ? 0.62 : off < 1.15 ? 0.30 : 0.0, far = exp(-along / (70.0 + 330.0 * reach));
+  float body = off < 0.34 ? 1.0 : off < 0.72 ? 0.62 : off < 1.15 ? 0.30 : 0.0, far = exp(-along / (70.0 + 330.0 * reach)) * (d.x > 0.0 ? 1.0 - 0.82 * uAway * smoothstep(24.0, 78.0, along) : 1.0);
   // Light scatters forwards: the beam that comes is brighter than the one that goes.
   return body * far * (towards > 0.0 ? 0.72 + 0.4 * towards : 0.55 + 0.2 * towards) * smoothstep(0.0, 0.16, reach);
 }
@@ -100,10 +104,10 @@ function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
   const mesh = useRef<Mesh>(null), time = useRef(0);
   const { geometry, materials } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
-    materials: lightPasses({ uFrame: { value: new TextureLoader().load(`${ROOT}/lens-frame.png`, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 } }, FRAGMENT),
+    materials: lightPasses({ uFrame: { value: new TextureLoader().load(`${ROOT}/lens-frame.png`, (t) => { t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }) }, uCorner: { value: new Vector2() }, uRoom: { value: new Vector2(...ROOMS[LANTERN_ROOM]!.size) }, uLens: { value: new Vector2() }, uSize: { value: new Vector2(1, 1) }, uAngle: { value: 0 }, uPower: { value: 0 }, uAway: { value: 0 } }, FRAGMENT),
   }), []);
   useEffect(() => () => { geometry.dispose(); materials[0].uniforms.uFrame!.value.dispose(); materials.forEach((m) => m.dispose()); }, [geometry, materials]);
-  const lit = useRef(new Map<string, Object3D>());
+  const lit = useRef(new Map<string, Object3D>()), away = useRef(0);
   useEffect(() => { const all = lit.current; return () => { for (const one of all.values()) ((one as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); all.clear(); }; }, []);
   useFrame(({ gl, scene }, delta) => {
     if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
@@ -114,10 +118,11 @@ function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
     const angle = uniforms.uAngle!.value as number;
     // How much of a beam goes by the robot, who is on this side of the lens: the lights of the engine do the rest.
     { const lens = uniforms.uLens!.value as Vector2, [x, y] = feet(), dx = (x - lens.x) / 110, dy = Math.max(0.15, (y - lens.y - 60) / 34), far = Math.hypot(dx, dy), facing = (Math.cos(angle) * dx + Math.sin(angle) * dy) / far, level = still ? 1 : Math.round(Math.min(1, Math.max(0, (facing - 0.6) / 0.36)) * 3); if (getWorldState().flags.beam !== level) getWorldState().setFlag("beam", level); }
+    { const { flags } = getWorldState(), step = Math.min(delta, 0.1) / OUT_OF_REACH; away.current = Math.max(0, Math.min(1, away.current + (flags["ship.leaving"] && !flags["ship.gone"] ? step : -step))); uniforms.uAway!.value = away.current; }
     for (const [name, across, towards] of LIT) {
       let one = lit.current.get(name); if (!one?.parent) { one = scene.getObjectByName(name); if (!one) continue; lit.current.set(name, one); }
       const facing = Math.cos(angle) * across + Math.sin(angle) * towards, near = Math.min(1, Math.max(0, (facing - 0.66) / 0.3)), sign = still ? 0 : Math.round(near * near * (3 - 2 * near) * STEPS) / STEPS * (uniforms.uPower!.value as number);
-      ((one as Mesh).material as MeshBasicMaterial).color.setRGB(1 + sign * 1.9, 1 + sign * 1.6, 1 + sign);
+      ((one as Mesh).material as MeshBasicMaterial).color.setRGB(...([1.9, 1.6, 1] as const).map((full) => 1 + sign * (name === "scene-sprite:ship" ? full + (-DIM - full) * away.current : full)) as [number, number, number]);
     }
   });
   return <>{materials.map((material, i) => <mesh key={i} ref={i ? undefined : mesh} geometry={geometry} material={material} renderOrder={ORDER + i} frustumCulled={false} raycast={() => null} />)}</>;
