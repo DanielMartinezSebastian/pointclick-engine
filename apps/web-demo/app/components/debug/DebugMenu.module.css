@@ -8,7 +8,7 @@
 .debug .tab { display: block; min-height: 32px; background: #b3261ee6; font-weight: 700; white-space: nowrap; }
 .panel { display: grid; gap: 8px; width: 330px; max-width: 100%; max-height: calc(100dvh - 60px); overflow-y: auto; box-sizing: border-box; margin-top: 4px; padding: 12px; border-radius: 8px; background: #10151cf2; }
 .panel label { display: grid; gap: 4px; }
-/* 16 px: con menos, iOS amplía la página al tocarlo. */
+/* 16 px: with less, iOS zooms the page when it is touched. */
 .panel select { width: 100%; min-height: 40px; font-size: 16px; }
 .panel textarea { width: 100%; user-select: text; }
 .panel p { margin: 0; color: #cfd8e3; }

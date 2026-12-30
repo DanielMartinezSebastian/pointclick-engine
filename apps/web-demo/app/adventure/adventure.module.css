@@ -1,6 +1,6 @@
 .shell { position: fixed; inset: 0; display: grid; place-items: center; background: #070d1f; }
 .stage { position: absolute; inset: 0; }
-/* El juego recibe los gestos (joystick flotante, arrastres): el navegador no desplaza ni amplia la página. */
+/* The game gets the gestures (floating stick, drags): the browser neither scrolls nor zooms the page. */
 /* The hand, and the magnifier over what can be looked at. From the simplest to the sharpest: each browser keeps the last one it takes. */
 .stage canvas { touch-action: none; cursor: url("/assets/adventure/ui/cursor-hand.png") 0 0, auto; cursor: -webkit-image-set(url("/assets/adventure/ui/cursor-hand.png") 1x, url("/assets/adventure/ui/cursor-hand@2x.png") 2x) 0 0, auto; cursor: image-set(url("/assets/adventure/ui/cursor-hand.png") 1x, url("/assets/adventure/ui/cursor-hand@2x.png") 2x) 0 0, auto; }
 .stage[data-over] canvas { cursor: url("/assets/adventure/ui/cursor-look.png") 0 0, auto; cursor: -webkit-image-set(url("/assets/adventure/ui/cursor-look.png") 1x, url("/assets/adventure/ui/cursor-look@2x.png") 2x) 0 0, auto; cursor: image-set(url("/assets/adventure/ui/cursor-look.png") 1x, url("/assets/adventure/ui/cursor-look@2x.png") 2x) 0 0, auto; }

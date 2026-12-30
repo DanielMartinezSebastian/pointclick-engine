@@ -3,7 +3,9 @@
 Adventures for the browser: rooms you walk through, puzzles, long conversations and, if you insist, a rubber duck.
 
 **[Documentation](https://pointclick-engine-web-demo.vercel.app/docs)** · [Play *Beneath a Steel Sky*](https://pointclick-engine-web-demo.vercel.app/demos/bass) ·
-[Play *Flight of the Amazon Queen*](https://pointclick-engine-web-demo.vercel.app/demos/queen) · [All the demos](https://pointclick-engine-web-demo.vercel.app/docs/demos)
+[Play *Flight of the Amazon Queen*](https://pointclick-engine-web-demo.vercel.app/demos/queen) · [Play *The Last Light*](https://pointclick-engine-web-demo.vercel.app/demos/last-light) · [All the demos](https://pointclick-engine-web-demo.vercel.app/docs/demos)
+
+![The Last Light: a robot, a lighthouse and a ship heading for the rocks](docs/guide/images/last-light.webp)
 
 A game is plain TypeScript data. The core runs it without a screen, so a test can play the whole adventure in milliseconds, and the renderer shows it with
 React Three Fiber.
@@ -53,7 +55,8 @@ npm run dev
 
 ## Contribute
 
-[AGENTS.md](AGENTS.md) has the map, the commands and the rules of the house. It is written for language models, but people are welcome too.
+[CONTRIBUTING.md](CONTRIBUTING.md) is the way from here to your first pull request, and [AGENTS.md](AGENTS.md) has the map, the commands and the rules of the house: it is
+written for language models, but people are welcome too.
 The [roadmap](docs/ROADMAP-1.0.md) says what is missing for 1.0.
 
 ## Licence

@@ -1,4 +1,4 @@
-/* Editor de escenas (21.05): tema oscuro sobrio, distinto del verde de los laboratorios. */
+/* Scene editor (21.05): a plain dark theme, unlike the green of the labs. */
 .editor {
   --bg: #15171c;
   --panel: #1c1f26;
@@ -62,7 +62,7 @@
 .badge[data-status="—"] { color: var(--muted); }
 .saveText { color: var(--muted); font-size: 11px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Rejilla: jerarquía | vistas | inspector, y la consola debajo de todo. */
+/* Grid: hierarchy | views | inspector, and the console under all of it. */
 .main {
   display: grid;
   min-height: 0;
@@ -129,7 +129,7 @@
 }
 .viewNote { position: absolute; bottom: 6px; left: 8px; right: 8px; margin: 0; color: var(--muted); font-size: 11px; text-align: center; }
 
-/* Jerarquía */
+/* Hierarchy */
 .outliner { padding: 4px 0 12px; }
 .group { display: flex; justify-content: space-between; margin: 10px 10px 2px; color: var(--muted); font-size: 11px; }
 .row, .rowSelected, .rowActive {
@@ -172,7 +172,7 @@
 .lines li[data-level="error"] { color: var(--error); }
 .lines li[data-level="info"] { color: var(--muted); }
 
-/* Móvil: solo lectura, paneles uno debajo de otro. */
+/* Phone: read only, one panel under another. */
 @media (max-width: 900px) {
   .editor { height: auto; min-height: 100dvh; overflow: auto; }
   .main { display: flex; flex-direction: column; }
@@ -182,7 +182,7 @@
   .save { margin-left: 0; }
 }
 
-/* Vistas: juego (16:9, con marcadores encima) y 3D, una o las dos. */
+/* Views: game (16:9, with markers on top) and 3D, one or both. */
 .viewGrid { display: grid; gap: 8px; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); }
 .viewGrid[data-views="split"] { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 @media (min-aspect-ratio: 16 / 7) { .viewGrid[data-views="split"] { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -198,7 +198,7 @@
 .label3d { padding: 1px 5px; background: rgb(21 23 28 / 0.85); color: var(--text); font: 11px var(--font-geist-mono), monospace; white-space: nowrap; pointer-events: none; border-radius: 3px; }
 .label3dOn { color: #15171c; background: var(--accent); }
 
-/* Jerarquía: búsqueda, ojo y candado */
+/* Hierarchy: search, eye and padlock */
 .search { margin: 8px 10px 0; width: calc(100% - 20px); }
 .groupRow, .entityRow { display: flex; align-items: center; min-width: 0; }
 .groupRow .group { flex: 1; margin: 10px 10px 2px 4px; }
@@ -215,7 +215,7 @@
 .flagsMenu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; gap: 4px; width: 280px; max-height: 60dvh; overflow: auto; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); }
 .flagsMenu label { display: flex; gap: 6px; align-items: center; }
 
-/* Inspector: una propiedad por fila */
+/* Inspector: a property in each row */
 .props { display: grid; gap: 2px; }
 .prop { display: grid; grid-template-columns: minmax(70px, 0.8fr) minmax(0, 2fr) auto; gap: 6px; align-items: start; padding: 3px 0; border-bottom: 1px solid rgb(47 52 64 / 0.5); }
 .propName { padding-top: 5px; color: var(--muted); font: 11px var(--font-geist-mono), monospace; overflow: hidden; text-overflow: ellipsis; }
@@ -232,7 +232,7 @@
 .editor .remove { min-height: 22px; padding: 0 6px; color: var(--muted); }
 .add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 11px; }
 
-/* 21.15: barra de herramientas de la vista, iconos, menús */
+/* 21.15: toolbar of the view, icons, menus */
 .viewports { grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
 .viewToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .editor .toolButton { display: inline-flex; align-items: center; gap: 6px; }
@@ -247,7 +247,7 @@
 .vertex { fill: #15171c; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
 .vertex:hover { fill: var(--accent); }
 
-/* Jerarquía: barra con añadir, duplicar y borrar; menú contextual */
+/* Hierarchy: a bar to add, duplicate and delete; context menu */
 .outlinerBar { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; }
 .outlinerBar .search { margin: 0; width: auto; flex: 1; min-width: 0; }
 .editor .iconButton { display: inline-grid; place-items: center; width: 28px; min-height: 28px; padding: 0; }
@@ -261,7 +261,7 @@
 .contextMenu kbd { margin-left: auto; color: var(--muted); font: 10px var(--font-geist-mono), monospace; }
 .editor .toggle svg { display: block; margin: auto; }
 
-/* Inspector: la lógica, de solo lectura */
+/* Inspector: the logic, read only */
 .logic { margin-top: 10px; padding: 6px 8px; border: 1px solid #4a3f2a; border-radius: 4px; background: #1f1c16; }
 .logic summary { cursor: pointer; color: #e8d3a6; font-size: 12px; }
 .logic pre { margin: 6px 0 0; max-height: 280px; overflow: auto; font: 11px/1.4 var(--font-geist-mono), monospace; }
@@ -270,7 +270,7 @@
 .outlinerBar { position: sticky; top: 29px; z-index: 2; background: var(--panel); padding-bottom: 6px; }
 .editor .toolGroup button { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Tiradores de edición y llegadas */
+/* Editing handles and arrivals */
 .editHandle { color: #ffe27a; }
 .editHandle :is(rect, circle, path):not([fill="transparent"]) { fill: #15171c; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .guide { fill: none !important; stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
@@ -278,11 +278,11 @@
 .arrival path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .arrival text { fill: currentColor; paint-order: stroke; stroke: #0e1014; stroke-width: 3px; font-family: var(--font-geist-mono), monospace; }
 
-/* Zoom de la vista de juego */
+/* Zoom of the game view */
 .stage { position: absolute; inset: 0; transform-origin: 0 0; }
 .frame[data-panning] { cursor: grab; }
 .zoomBadge { position: absolute; right: 8px; bottom: 8px; z-index: 6; padding: 1px 6px; border-radius: 3px; background: rgb(21 23 28 / 0.85); color: var(--muted); font: 11px var(--font-geist-mono), monospace; pointer-events: none; }
-/* Solo la zona de agarre de un tirador recibe el puntero: la guía y el dibujo no tapan los marcadores. */
+/* Only where a handle is held gets the pointer: the guide and the drawing do not cover the markers. */
 .guide, .editHandle :is(rect, circle, path):not([fill="transparent"]) { pointer-events: none; }
 
 /* Reordenar arrastrando y campos de imagen */
@@ -303,7 +303,7 @@
 .editor .issueLink:hover { text-decoration: underline; }
 .lines small { color: var(--muted); margin-left: 6px; }
 
-/* Cámaras 3D y ayuda */
+/* 3D cameras and help */
 .cameraPresets { position: absolute; top: 6px; right: 8px; z-index: 2; display: flex; gap: 4px; }
 .editor .cameraPresets button { min-height: 24px; padding: 2px 8px; font-size: 11px; }
 .helpBackdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / 0.55); }

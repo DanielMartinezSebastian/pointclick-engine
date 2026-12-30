@@ -46,7 +46,7 @@ body {
   font-family: var(--font-pixel), "Courier New", monospace;
 }
 
-/* Restaurar cursor nativo en desktop */
+/* The system's cursor, back on a desktop */
 @media (hover: hover) and (pointer: fine) {
   * {
     cursor: auto !important;
