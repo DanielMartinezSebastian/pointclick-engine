@@ -414,7 +414,7 @@ const lanternRoom: GameSceneConfig = {
 export const VIEW = {
   size: view.size, moon: [306, 74] as [number, number], horizon: 123,
   stones: [
-    { name: "coast/reef", at: [96, 172], size: [101, 25], depth: -0.24, wide: 70 }, { name: "coast/headland", at: [300, 112], size: [163, 54], depth: -0.4, wide: 60 },
+    { name: "lookout/reef", at: [96, 172], size: [101, 25], depth: -0.24, wide: 70 }, { name: "lookout/headland", at: [300, 112], size: [163, 54], depth: -0.4, wide: 60 },
     { name: "lookout/spires", at: [28, 106], size: [199,40], depth: -0.52, wide: 44 }, { name: "lookout/far", at: [118, 98], size: [303,30], depth: -0.66, wide: 28 },
   ] as { name: string; at: [number, number]; size: [number, number]; depth: number; wide: number }[],
 };

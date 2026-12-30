@@ -1,6 +1,6 @@
 // The drawings of the view from the window of the lighthouse (`lookout` in `demo-content/last-light`), made by the lab `/lab/pixel-character` like the rest of the game: the sea stacks of a scanned
 // bay, seen from two sides, with their relief, and the robot from behind. The same input always gives the same files.
-// Use: node apps/web-demo/scripts/last-light-lookout.mjs <url> <folder with the models> [stacks|robot]
+// Use: node apps/web-demo/scripts/last-light-lookout.mjs <url> <folder with the models> [stacks|coast|robot]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -12,12 +12,14 @@ const ART = "apps/web-demo/public/assets/demos/last-light", OUT = `${ART}/lookou
 const TURNS = 8, MOONLIT = { crest: [128, 156, 164], under: [72, 101, 116] }, /** The dark of that sea. */ NIGHT = [20, 48, 66];
 /**
  * Each view of the bay: which way it is seen and how big. `from`-`to` are the columns that are kept and `floor` the row where the sea comes up to, in parts of the drawing; `keep` and `haze`, how
- * much of its colours is left and how much of the night gets in: what is further is paler.
+ * much of its colours is left and how much of the night gets in: they are almost only a shape, what is further a little paler, and `LookoutLight` brings out their cracks.
  */
 const VIEWS = {
-  far: { angle: 0, canvas: 320, from: .1, to: 1, floor: .56, keep: .5, haze: .8, height: 1 },
-  spires: { angle: 300, canvas: 352, from: .12, to: .74, floor: .56, keep: .4, haze: .55, height: 1.6 },
+  far: { angle: 0, canvas: 320, from: .1, to: 1, floor: .56, keep: .2, haze: .9, height: 1 },
+  spires: { angle: 300, canvas: 352, from: .12, to: .74, floor: .56, keep: .14, haze: .85, height: 1.6, /** The reef goes on beyond the drawing: over its last columns it goes down into the water. */ ends: 40 },
 };
+/** What the night leaves of the red, the green and the blue of the coast. */
+const COAST = [.3, .42, .55];
 const ROBOT = { canvas: 96, elevation: 6, /** Down to his waist. */ rows: .62, keep: .36, haze: .4 };
 
 const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true }); page.on("pageerror", (e) => { throw e; });
@@ -51,15 +53,27 @@ function onlyTheBiggest(image, least = 60) {
 if (wanted("stacks")) {
   await start(); await page.getByLabel("Archivos del modelo").setInputFiles(`${models}/stacks/stacks.glb`); await page.getByText(/triángulos/).first().waitFor({ timeout: 60000 }); await page.waitForTimeout(12000); await unfold();
   await press("Aventura"); await page.waitForTimeout(4000); await choose("Contorno", "none"); await choose("Fotogramas", "1"); await slide("Elevación", 3); await slide("Relleno", 75);
-  for (const [name, { angle, canvas, from, to, floor, keep, haze, height }] of Object.entries(VIEWS)) {
+  for (const [name, { angle, canvas, from, to, floor, keep, haze, height, ends = 0 }] of Object.entries(VIEWS)) {
     await choose("Lienzo", String(canvas)); await slide("Dirección", angle); await page.waitForTimeout(5000); await press("Encuadrar"); await page.waitForTimeout(3000);
     const { drawing, relief } = await withRelief(), left = Math.round(drawing.w * from), width = Math.round(drawing.w * (to - from)), rows = Math.round(drawing.h * floor), side = 8;
-    const stones = onlyTheBiggest(await cut(drawing, left, 0, width, rows)), looks = await cut(relief, left, 0, width, rows); inTheNight(stones, keep, haze);
+    const stones = await cut(drawing, left, 0, width, rows), looks = await cut(relief, left, 0, width, rows); 
+    for (let x = width - ends; x < width; x++) for (let y = 0; y < rows - 3 - (width - x) * .32 - 1.6 * Math.sin(x * .9) - 1.2 * Math.sin(x * .37); y++) stones.p.fill(0, (y * width + x) * 4, (y * width + x) * 4 + 4);
+    inTheNight(onlyTheBiggest(stones), keep, haze);
     for (let i = 0; i < TURNS; i++) await report(`${name}-${i}`, inWater(stones, { side, line: rows - 3, height, turn: i / TURNS, ...MOONLIT }));
     // Its relief, as wide as the drawing with its water, and only where there is stone.
     const wide = { p: Buffer.alloc((width + side * 2) * rows * 4), w: width + side * 2, h: rows };
     for (let y = 0; y < rows; y++) for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; if (stones.p[i + 3]) looks.p.copy(wide.p, (y * wide.w + x + side) * 4, i, i + 4); }
     await report(`${name}-normal`, wide);
+  }
+}
+// The rocks of the coast (`last-light-coast.mjs`), darker: they are the closest, and from here there is no lamp over them.
+if (wanted("coast")) for (const name of ["reef", "headland"]) {
+  const looks = await raw(readFileSync(`${ART}/coast/${name}-normal.png`)); writeFileSync(`${OUT}/${name}-normal.png`, readFileSync(`${ART}/coast/${name}-normal.png`));
+  for (let i = 0; i < TURNS; i++) {
+    const rock = await raw(readFileSync(`${ART}/coast/${name}-${i}.png`)); if (rock.w !== looks.w) throw new Error(name);
+    // The foam, which is pale, stays as it is.
+    for (let k = 0; k < Math.min(rock.p.length, looks.p.length); k += 4) if (looks.p[k + 3] && Math.max(rock.p[k], rock.p[k + 1], rock.p[k + 2]) < 96) COAST.forEach((left, c) => { rock.p[k + c] = Math.round(rock.p[k + c] * left); });
+    await report(`${name}-${i}`, rock);
   }
 }
 if (wanted("robot")) {
