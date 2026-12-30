@@ -32,6 +32,7 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 |---|---|---|---|---|---|
 | `demos/last-light/ship/*` | Stylized Pirate Ship | [Maksim Batyrev](https://sketchfab.com/c3posw01) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/stylized-pirate-ship-1c62191534174bf7a67470fb02b97db1 | Without its water, drawn as pixel art |
 | `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Background and foreground merged; cropped to 1495×841 px from x=1880; converted to JPEG |
+| `background/town.jpg` | Town | DanielThomasArt.com, whose signature it keeps | Used here with a licence for non-commercial use only, which does not extend to others: do not reuse it | | |
 | `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames cut from the sheet (40×62 px each) and enlarged ×4 without smoothing. As a derived work, they are also under CC BY-SA 4.0 |
 | `lab/pixel-character/*`, `lab/decoders/*` | Models, sprite sheets and decoders | see `lab/pixel-character/README.md` | CC0 1.0, CC BY 4.0 (the animation of the fox) and Apache 2.0 | in that file | in that file |
 | `demos/bass*`, `landing/bass/*` | *Beneath a Steel Sky* | © Revolution Software | Freeware, with its own terms: `demos/bass/readme.txt` | | Modified version, not an official product |
@@ -42,5 +43,5 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 Do not reuse these: their origin or their licence is not documented (see `docs/phases/phase-18-story-demo/assets.md`).
 
 - `sprites/david/`, and what comes from it: `sprites/david-normals/`, `sprites/david-glitch/`, `adventure/sprites/glitch/` and `lab/volume/david-idle-normal.png`.
-- The other backgrounds of `background/`. `town.jpg` is signed by DanielThomasArt.com.
+- The other backgrounds of `background/`.
 - The objects of the technical demo: `backpack/`, `gameboy/`, `key/`, `trophy/`, `walldoor/`, `lava.gif` and `sprites/maniac-mansion.png`.
