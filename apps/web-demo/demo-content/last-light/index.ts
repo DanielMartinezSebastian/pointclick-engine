@@ -377,9 +377,10 @@ const lanternRoom: GameSceneConfig = {
     ))] }),
     top.spot({ id: "lens", name: "name.lens", box: [120, 8, 202, 142], foot: 142, stand: [161, 149], facing: "north", use: [branch(lit, act.face("south"), say("top.shines")), otherwise(say("top.lens"))] }),
     top.spot({ id: "hatch", name: "name.hatch", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.not(cond.flag("story.done")), use: [otherwise(act.face("south"), say("top.hatch"))] }),
+    // He is down from the first step: if his drawing changed halfway, the way down would begin again.
     // Down to sleep: the page fades to black, and the title comes back with its lighthouse lit.
     top.spot({ id: "bed", go: "down", name: "name.bed", box: [10, 104, 78, 152], foot: 153, stand: [84, 156], facing: "west", when: cond.flag("story.done"), use: [otherwise(...scripted(
-      act.face("south"), say("top.sleep"), act.walkTo(TOP_STAIRS, { straight: true, through: true, pace: 0.8 }), act.face("west"), act.animate("player", "climb-down"), act.wait(900), act.emit(END), act.wait(620), pose("below"), act.wait(4000),
+      act.face("south"), say("top.sleep"), act.walkTo(TOP_STAIRS, { straight: true, through: true, pace: 0.8 }), act.face("west"), pose("below"), act.animate("player", "climb-down"), act.wait(900), act.emit(END), act.wait(4600),
     ))] }),
     top.spot({ id: "bell", name: "name.bell", box: [85, 28, 103, 55], foot: 139, stand: [97, 149], facing: "north", use: [otherwise(...scripted(...punch("north", sound("bell"))), act.face("south"), say("top.bell"))] }),
     // The one that is close to the camera.
