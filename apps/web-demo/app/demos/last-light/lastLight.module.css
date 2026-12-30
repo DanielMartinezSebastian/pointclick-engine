@@ -12,9 +12,10 @@
 .poster { position: absolute; inset: 0; background-position: center; background-size: 1536px 864px, 1792px 1008px; image-rendering: pixelated; }
 
 /* Sizes in CSS pixels of the room: four for each pixel of the game. */
-.speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: calc(40px * var(--letters, 1)); line-height: .95; color: #ffd27a; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420, 4px 4px #0a1420, -4px 4px #0a1420, 4px -4px #0a1420, -4px -4px #0a1420; }
+/* The outline of the letters is in ems, a stroke of the font: on a phone they are smaller, and in pixels it came loose from them. */
+.speech { position: absolute; z-index: 500; margin: 0; transform: translateX(-50%); text-align: center; pointer-events: none; font-size: calc(40px * var(--letters, 1)); line-height: .95; color: #ffd27a; text-shadow: 0 .1em #0a1420, .1em 0 #0a1420, -.1em 0 #0a1420, 0 -.1em #0a1420, .1em .1em #0a1420, -.1em .1em #0a1420, .1em -.1em #0a1420, -.1em -.1em #0a1420; }
 .speech[data-other] { color: #a9d8e6; }
-.name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: calc(32px * var(--letters, 1)); line-height: 1; color: #f4e9cc; text-shadow: 0 4px #0a1420, 4px 0 #0a1420, -4px 0 #0a1420, 0 -4px #0a1420; }
+.name { position: absolute; z-index: 500; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-size: calc(32px * var(--letters, 1)); line-height: 1; color: #f4e9cc; text-shadow: 0 .1em #0a1420, .1em 0 #0a1420, -.1em 0 #0a1420, 0 -.1em #0a1420; }
 .name { transform: translate(-50%, -50%); padding: 2px 10px; background: #0a1420d9; text-shadow: none; }
 /* The lamp of the ship: short, long. */
 .signal { position: absolute; z-index: 400; width: 12px; height: 12px; background: #ffe6a8; box-shadow: 0 0 0 4px #ffcf8055, 0 0 40px 16px #ffcf8066; animation: signal 1.6s steps(1) infinite; }
@@ -23,13 +24,13 @@
 
 /* What he can answer: only words, at the bottom. Like all that is pressed, over the old screen (11); what he carries is part of the picture. */
 .choices { position: absolute; z-index: 12; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); display: grid; justify-items: center; width: min(900px, 94%); }
-.choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
+.choices button { min-height: 46px; padding: 4px 14px; font-size: 30px; line-height: 30px; text-align: center; color: #c9c2a5; background: none; border: 0; text-shadow: 0 .1em #0a1420, .1em 0 #0a1420, -.1em 0 #0a1420, 0 -.1em #0a1420, .1em .1em #0a1420, -.1em .1em #0a1420, .1em -.1em #0a1420, -.1em -.1em #0a1420; }
 /* The one that Enter would say; with a finger there is none. */
 @media (hover: hover) { .choices button[aria-selected="true"] { color: #ffd27a; } .choices button[aria-selected="true"]::before { content: "› "; } }
 .choices button:focus-visible { color: #ffd27a; } .choices button:focus-visible:not([aria-selected="true"])::before { content: "› "; }
 
 /* The name of what is under the mouse, next to it, and the pointer of the game, all over the page. */
-.page .pointed { font: 400 26px/1 var(--font-last-light), monospace; color: #f4e9cc; background: none; padding: 0; text-shadow: 0 3px #0a1420, 3px 0 #0a1420, -3px 0 #0a1420, 0 -3px #0a1420, 3px 3px #0a1420, -3px 3px #0a1420, 3px -3px #0a1420, -3px -3px #0a1420; }
+.page .pointed { font: 400 26px/1 var(--font-last-light), monospace; color: #f4e9cc; background: none; padding: 0; text-shadow: 0 .1em #0a1420, .1em 0 #0a1420, -.1em 0 #0a1420, 0 -.1em #0a1420, .1em .1em #0a1420, -.1em .1em #0a1420, .1em -.1em #0a1420, -.1em -.1em #0a1420; }
 .cursor { width: 27px; height: 39px; background: url(/assets/demos/last-light/ui/arrow.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 /* A hand for what is used, with its finger on the point; for where one goes, an arrow that looks that way, centred on it, and that takes a step now and then. */
 .cursor[data-state="use"] { width: 39px; height: 45px; margin: -3px 0 0 -13px; background-image: url(/assets/demos/last-light/ui/hand.png); }
