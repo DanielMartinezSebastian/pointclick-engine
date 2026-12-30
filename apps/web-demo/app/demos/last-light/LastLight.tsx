@@ -11,13 +11,13 @@ import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
-import { DebugPicture, DebugPictureFilter } from "../../components/debug/DebugPicture";
+import { DebugPicture, PictureFilter } from "../../components/debug/DebugPicture";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { GameButton, PhoneControls } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
 import { monitorStyle, PANORAMIC, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
-import { DEFAULT_PRESENTATION, readPresentation, type Presentation } from "./presentation";
+import { DEFAULT_PRESENTATION, PICTURE, readPresentation, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
 import { Beam } from "./Beam";
 import { MoonGlow } from "./MoonGlow";
@@ -202,7 +202,7 @@ export default function LastLight() {
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}
-      <DebugPictureFilter />
+      <PictureFilter base={PICTURE} />
       <ScreenEffect choice={presentation} powerOn={begun} />
       </div>
       {/* In the corner of the window, not of the screen: always at hand, however far the monitor is. */}
@@ -216,7 +216,7 @@ export default function LastLight() {
       </nav>}
       {lesson && playing && !panel && <p role="status" className={own.lesson}>{MENU_WORDS[lang].lesson}</p>}
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
-        where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture screen={presentation} onScreen={present} onCopy={copy} />} />
+        where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture base={PICTURE} screen={presentation} onScreen={present} onCopy={copy} />} />
     </main>
   );
 }

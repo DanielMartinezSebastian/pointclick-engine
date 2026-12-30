@@ -36,9 +36,10 @@
 /* What he carries, at the top. */
 .bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bag li { display: grid; place-items: center; }
-.bag img { height: 96px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
+/* All in the same square: their drawings have pixels of the same size, lying down or standing. */
+.bag img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0a1420cc); }
 /* On a phone the corners at the bottom are for the thumbs, and the top is his. */
-@media (pointer: coarse) { .bag { gap: 12px; } .bag img { height: 68px; } .choices button { font-size: 26px; line-height: 26px; } }
+@media (pointer: coarse) { .bag { gap: 12px; } .bag img { width: 68px; height: 68px; } .choices button { font-size: 26px; line-height: 26px; } }
 
 .card { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; background: linear-gradient(#050b1499, #050b14cc); }
 .card h1 { margin: 0; font-size: clamp(52px, 11vmin, 120px); font-weight: 400; line-height: .95; color: #ffd27a; text-shadow: 0 .05em #7a4634; }

@@ -1,6 +1,6 @@
 "use client";
-// The picture of a game, to be tried out by hand in its debug menu: a general filter over everything that is drawn, and the old screen on top. What looks good is copied and written
-// down in the game: this is only a workbench, and without `?debug` it does not exist.
+// The picture of a game: a general filter over everything that is drawn, under its old screen. The game says which one is its own (`base`); in its debug menu another one can be tried
+// out by hand, and what looks good is copied and written down there. Without `?debug`, what was tried does not count.
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { SCREENS, TINTS, type ScreenChoice } from "../screen-effect/screens";
@@ -10,24 +10,24 @@ const BLENDS = ["multiply", "soft-light", "overlay", "color", "screen"] as const
 export interface Picture { brightness: number; contrast: number; saturation: number; hue: number; tint: string; tintStrength: number; blend: (typeof BLENDS)[number] }
 export const PLAIN: Picture = { brightness: 1, contrast: 1, saturation: 1, hue: 0, tint: "#6f9fc8", tintStrength: 0, blend: "soft-light" };
 const KEY = "debug.picture";
-/** What was being tried the last time, or the plain picture. */
-function stored(): Picture { try { return { ...PLAIN, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Picture>) }; } catch { return PLAIN; } }
+/** What was being tried the last time, if anything. */
+function stored(): Partial<Picture> { try { return (JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}) as Partial<Picture>; } catch { return {}; } }
 
-const usePicture = create<{ picture: Picture; shown: boolean; change: (part: Partial<Picture>) => void; show: (shown: boolean) => void }>((set, get) => ({
-  picture: typeof window === "undefined" ? PLAIN : stored(), shown: true,
-  change: (part) => { const picture = { ...get().picture, ...part }; try { localStorage.setItem(KEY, JSON.stringify(picture)); } catch { /* a private window */ } set({ picture, shown: true }); },
+const usePicture = create<{ tried: Partial<Picture>; shown: boolean; change: (part: Partial<Picture> | null) => void; show: (shown: boolean) => void }>((set, get) => ({
+  tried: typeof window === "undefined" ? {} : stored(), shown: true,
+  change: (part) => { const tried = part ? { ...get().tried, ...part } : {}; try { localStorage.setItem(KEY, JSON.stringify(tried)); } catch { /* a private window */ } set({ tried, shown: true }); },
   show: (shown) => set({ shown }),
 }));
 
 const never = () => () => undefined, debugging = () => new URLSearchParams(window.location.search).has("debug");
 
 /** The filter, over the game and under its old screen: it goes where `ScreenEffect` goes, before it. */
-export function DebugPictureFilter() {
-  const on = useSyncExternalStore(never, debugging, () => false), { picture: p, shown } = usePicture();
-  if (!on || !shown) return null;
+export function PictureFilter({ base = PLAIN }: { base?: Picture }) {
+  const trying = useSyncExternalStore(never, debugging, () => false), { tried, shown } = usePicture(), p = trying ? { ...base, ...tried } : base;
+  if (trying && !shown) return null;
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturation}) hue-rotate(${p.hue}deg)`;
   return <>
-    <div className={own.filter} data-testid="debug-filter" style={{ backdropFilter: filter, WebkitBackdropFilter: filter }} />
+    <div className={own.filter} data-testid="picture-filter" style={{ backdropFilter: filter, WebkitBackdropFilter: filter }} />
     {p.tintStrength > 0 && <div className={own.filter} style={{ background: p.tint, opacity: p.tintStrength, mixBlendMode: p.blend }} />}
   </>;
 }
@@ -36,8 +36,8 @@ const SCREEN_NAMES: Record<string, string> = { off: "Ninguna", monitor: "Monitor
 const BLEND_NAMES: Record<Picture["blend"], string> = { multiply: "Multiplicar (oscurece)", "soft-light": "Luz suave", overlay: "Superponer (contrasta)", color: "Color (cambia el tono)", screen: "Trama (aclara)" };
 
 /** The folding part of the debug menu that changes them. */
-export function DebugPicture({ screen, onScreen, onCopy }: { screen: Required<ScreenChoice>; onScreen: (part: Partial<ScreenChoice>) => void; onCopy: (text: string) => void }) {
-  const { picture: p, shown, change, show } = usePicture();
+export function DebugPicture({ base = PLAIN, screen, onScreen, onCopy }: { base?: Picture; screen: Required<ScreenChoice>; onScreen: (part: Partial<ScreenChoice>) => void; onCopy: (text: string) => void }) {
+  const { tried, shown, change, show } = usePicture(), p = { ...base, ...tried };
   const slider = (label: string, key: "brightness" | "contrast" | "saturation" | "hue" | "tintStrength", min: number, max: number, unit = "%") => (
     <label className={own.slider}>{label}<input type="range" min={min} max={max} step={key === "hue" ? 1 : 0.01} value={p[key]} onChange={(e) => change({ [key]: Number(e.target.value) })} /><output>{unit === "%" ? Math.round(p[key] * 100) : p[key]}{unit}</output></label>
   );
@@ -58,7 +58,7 @@ export function DebugPicture({ screen, onScreen, onCopy }: { screen: Required<Sc
       </>}
       <div className={own.row}>
         <button type="button" aria-pressed={!shown} onClick={() => show(!shown)}>{shown ? "Ver sin filtro" : "Ver con filtro"}</button>
-        <button type="button" onClick={() => change(PLAIN)}>Dejar como estaba</button>
+        <button type="button" onClick={() => change(null)}>Los del juego</button>
       </div>
       <button type="button" onClick={() => onCopy(JSON.stringify({ imagen: p, pantalla: { screen: screen.screen, tint: screen.tint, strength: screen.strength, moving: screen.moving } }, null, 1))}>Copiar estos valores</button>
     </details>
