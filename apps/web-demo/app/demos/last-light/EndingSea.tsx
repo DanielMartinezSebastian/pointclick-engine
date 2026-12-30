@@ -10,7 +10,7 @@ import own from "./lastLight.module.css";
 const FOOT: [number, number] = [118, 207], LAMP: [number, number] = [FOOT[0] + 20, FOOT[1] - 143], ROUND = 88;
 /** The ship goes home: from where she is seen first, one column every so many pictures. */
 const SHIP = { from: 214, line: 137, pace: 7 };
-const PICTURES = IMAGES.concat(["lighthouse", "ship/far-west"].flatMap((name) => Array.from({ length: 8 }, (_, i) => `${ROOT}/${name.includes("/") ? `${name}-${i}` : `${name}/${i}`}.png`))), LIGHTHOUSE = IMAGES.length, BOAT = LIGHTHOUSE + 8;
+const PICTURES = IMAGES.concat(["lighthouse", "ship/far-west"].flatMap((name) => Array.from({ length: 8 }, (_, i) => `${ROOT}/${name.includes("/") ? `${name}-${i}` : `${name}/${i}`}.png`)), `${ROOT}/mist-pier.png`), LIGHTHOUSE = IMAGES.length, BOAT = LIGHTHOUSE + 8, THICK = BOAT + 8;
 /** From the lamp to the whole of it, before the menu comes (ms). It is the same as in the style sheet. */
 export const FILM_MS = 9000;
 
@@ -33,12 +33,16 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   if (at < SIZE[0] + 40) { context.save(); context.translate(at, 0); context.scale(-1, 1); context.drawImage(boat, -Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight); context.restore(); }
   context.globalAlpha = .72; context.drawImage(images[2]!, -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
   mist(5, 28, 190, 107, .5);
+  // The rock stands in the mist: a bank behind it, and two before its foot, each at its own pace.
+  mist(THICK, 34, 260, 146, .55);
   // Its light goes round: behind the tower, and then before it.
   if (!towards) beam(context, angle, LAMP);
   context.drawImage(image, Math.round(FOOT[0] - image.naturalWidth / 2), FOOT[1] - image.naturalHeight);
   if (towards) beam(context, angle, LAMP);
   lamp(context, Math.max(0, Math.sin(angle)) ** 6);
-  mist(6, 19, 0, 212, .25);
+  mist(THICK, 20, 120, 157, .85);
+  mist(THICK, 11, 330, 170, 1);
+  mist(6, 7, 40, 212, .5);
 }
 
 /** The lamp itself, that dazzles when it looks at us. In flat rings. */
