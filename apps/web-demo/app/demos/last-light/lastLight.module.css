@@ -101,6 +101,14 @@
 .page .titleMenu.ending { animation: arrive 1.2s steps(8) both; }
 .page .titleMenu.film { animation: none; visibility: hidden; }
 @keyframes arrive { from { opacity: 0; } }
+/* Who made it, in the sky over the ship, before the menu. They come and go in steps, like all the light here. */
+.credit { position: absolute; z-index: 9; top: 29%; left: 44%; right: 5%; transform: translateY(-50%); text-align: center; pointer-events: none; animation: credit 4.8s steps(1) both; text-shadow: 0 .1em #0a1420, .1em 0 #0a1420, -.1em 0 #0a1420, 0 -.1em #0a1420; }
+.credit p { margin: 0 auto; max-width: 26ch; font-size: clamp(22px, 2.5cqw, 40px); line-height: 1.1; color: #c9c2a5; }
+.credit h2 { margin: .16em 0 .3em; font-size: clamp(40px, 6cqw, 104px); font-weight: 400; line-height: .9; color: #ffd27a; text-shadow: 0 .06em #695039, 0 .12em #0a1420, .06em 0 #0a1420, -.06em 0 #0a1420; text-wrap: balance; }
+@keyframes credit { 0% { opacity: 0; } 4% { opacity: .3; } 8% { opacity: .65; } 12%, 88% { opacity: 1; } 91% { opacity: .65; } 95% { opacity: .3; } 99%, 100% { opacity: 0; } }
+/* Upright, the lighthouse takes the middle: they go under it. */
+@container last-light (max-aspect-ratio: 1/1) { .credit { top: auto; bottom: 12%; left: 5%; right: 5%; transform: none; } .credit h2 { font-size: clamp(38px, 11cqw, 80px); } }
+@media (prefers-reduced-motion: reduce) { .credit { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .page .titleMenu.ending { animation: none; } }
 .titleRobot { position: absolute; z-index: 9; inset: 0 42% -2% -6%; display: grid; align-items: end; justify-items: center; overflow: hidden; pointer-events: none; }
 .titleRobot canvas, .robotStandIn { grid-area: 1 / 1; width: min(96vh, 85vw); aspect-ratio: 1; height: auto; max-width: none; }

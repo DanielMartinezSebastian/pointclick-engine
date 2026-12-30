@@ -22,17 +22,24 @@ function paint(context: CanvasRenderingContext2D, alpha: number, work: (light: F
   canvas.getContext("2d")!.putImageData(sheet.pixels, 0, 0); context.drawImage(canvas, 0, 0);
 }
 
+/** How far from us the lighthouse is, in pixels of its picture: what has turned towards us is bigger and further apart, and what goes away gets closer to the horizon. */
+const AWAY = 230, /** How wide the beam opens. */ OPENS = 0.075;
+/** How far something is, in distances to the lighthouse, `along` pixels away from it that way. The air and the water take it from here, so that the light falls right under its beam. */
+const depthOf = (angle: number, along: number) => 1 - (along * Math.sin(angle)) / AWAY;
+
 /**
  * The beam of a lighthouse in the damp air, from the `lamp`. `angle` 0 is to the right; a quarter of a turn, towards us. It is a cone with depth: seen from the side it is a long
- * wedge; as it turns away or towards us it gets shorter, wider and denser, down to a glow around the tower. It is never cut.
+ * wedge; as it turns away it goes down to the horizon, and towards us it opens and passes over our heads. It is never cut.
  */
 export function beam(context: CanvasRenderingContext2D, angle: number, lamp: readonly [number, number]) {
   const [width, height] = SIZE, across = Math.cos(angle), towards = Math.sin(angle);
   paint(context, 36, (light) => {
     // The cone is a row of soft balls, each one bigger and thinner than the one before.
-    for (let along = 4, size = 3; along < 440; along += size * 0.5, size = 3 + along * 0.075) {
-      // Mist gives more light forwards than back.
-      const x = lamp[0] + along * across, y = lamp[1] + along * towards * 0.07, strength = 0.42 * Math.exp(-along / 230) * (1 + 0.45 * towards), reach = size * 1.7;
+    for (let along = 4, size = 3; along < 700; along += size * 0.5, size = 3 + along * OPENS) {
+      const depth = depthOf(angle, along); if (depth < 0.3) break;
+      // Mist gives more light forwards than back; close to us, it is over our heads.
+      const x = lamp[0] + (along * across) / depth, y = HORIZON + (lamp[1] - HORIZON) / depth, strength = 0.42 * Math.exp(-along / 230) * (1 + 0.45 * towards) * Math.min(1, (depth - 0.3) * 4), reach = (size * 1.7) / depth;
+      if (x < -reach || x > width + reach) break;
       for (let row = Math.max(0, Math.ceil(y - reach)); row <= Math.min(height - 1, y + reach); row++) for (let column = Math.max(0, Math.ceil(x - reach)); column <= Math.min(width - 1, x + reach); column++) {
         const near = 1 - ((column - x) ** 2 + (row - y) ** 2) / (reach * reach);
         if (near > 0) light[row * width + column]! += strength * near * near;
@@ -41,21 +48,22 @@ export function beam(context: CanvasRenderingContext2D, angle: number, lamp: rea
   });
 }
 
-/** Which way something is from a lighthouse with its foot at `foot`, and how far, in heights of its picture: the rows of the sea are its distance. */
+/** Which way something on the water is from a lighthouse with its foot at `foot`, and how far, in pixels of its picture: `depthOf`, the other way round. */
 export function bearing([x, y]: readonly [number, number], foot: readonly [number, number]): { angle: number; far: number } {
-  const depth = (foot[1] - HORIZON) / Math.max(1.5, y - HORIZON), right = (x - foot[0]) * depth, near = (1 - depth) * 130;
+  const depth = (foot[1] - HORIZON) / Math.max(1.5, y - HORIZON), right = (x - foot[0]) * depth, near = (1 - depth) * AWAY;
   return { angle: Math.atan2(near, right), far: Math.hypot(right, near) };
 }
 /** How much of a beam that points to `angle` gets to something. */
 export function reached(angle: number, { angle: at, far }: { angle: number; far: number }): number {
   const off = Math.atan2(Math.sin(angle - at), Math.cos(angle - at));
-  return Math.exp(-((off / 0.17) ** 2)) * Math.exp(-far / 900);
+  // As wide as the beam, and close to the rock, where it is a thread, no less than that.
+  return Math.exp(-((off / (0.11 + 8 / (far + 40))) ** 2)) * Math.exp(-far / 700) * Math.min(1, far / 40);
 }
-/** The sea where the beam goes by: a patch of light that runs over the water, far and wide behind the tower and close by before it. */
-export function litSea(context: CanvasRenderingContext2D, angle: number, foot: readonly [number, number]) {
-  const [width, height] = SIZE;
-  paint(context, 20, (light) => {
-    for (let y = HORIZON + 2; y < height; y++) for (let x = 0; x < width; x++) {
+/** The sea under the beam, from row `from` to row `to`: a patch of light that runs over the water with it. */
+export function litSea(context: CanvasRenderingContext2D, angle: number, foot: readonly [number, number], from = HORIZON + 2, to = SIZE[1]) {
+  const [width] = SIZE;
+  paint(context, 24, (light) => {
+    for (let y = from; y < to; y++) for (let x = 0; x < width; x++) {
       const place = bearing([x, y], foot);
       // Broken in strokes, like all the light on this sea.
       light[y * width + x] = reached(angle, place) * (1.1 + 0.8 * Math.sin(x / 7 + y * 1.9) * Math.sin(y * 0.9 - x / 23));

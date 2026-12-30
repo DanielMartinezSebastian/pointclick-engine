@@ -7,12 +7,12 @@ import { beam, bearing, clouds, DEEPER, IMAGES, litSea, reached, SIZE, stars } f
 import own from "./lastLight.module.css";
 
 /** Where the lighthouse stands (the middle of its foot), its lamp, and how many pictures its light takes to go round. */
-const FOOT: [number, number] = [118, 207], LAMP: [number, number] = [FOOT[0] + 20, FOOT[1] - 143], ROUND = 88;
+const FOOT: [number, number] = [118, 207], LAMP: [number, number] = [FOOT[0] + 20, FOOT[1] - 143], /** The water right under the lamp. */ UNDER: [number, number] = [LAMP[0], FOOT[1]], ROUND = 88;
 /** The ship goes home: from where she is seen first, one column every so many pictures. */
 const SHIP = { from: 214, line: 137, pace: 7 };
 const PICTURES = IMAGES.concat(["lighthouse", "ship/far-west"].flatMap((name) => Array.from({ length: 8 }, (_, i) => `${ROOT}/${name.includes("/") ? `${name}-${i}` : `${name}/${i}`}.png`)), `${ROOT}/mist-pier.png`), LIGHTHOUSE = IMAGES.length, BOAT = LIGHTHOUSE + 8, THICK = BOAT + 8;
-/** From the lamp to the whole of it, before the menu comes (ms). It is the same as in the style sheet. */
-export const FILM_MS = 9000;
+/** From the lamp to the whole of it, before the credits come, and how long each of them stays (ms). They are the same as in the style sheet. */
+const FILM_MS = 9000, CREDIT_MS = 4800;
 
 function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageElement[], tick: number) {
   const angle = (tick % ROUND) / ROUND * Math.PI * 2 + 0.6, towards = Math.sin(angle) > 0, image = images[LIGHTHOUSE + Math.floor(tick / 3) % 8]!, boat = images[BOAT + Math.floor(tick / 2) % 8]!;
@@ -32,14 +32,14 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   const at = SHIP.from + Math.floor(tick / SHIP.pace);
   if (at < SIZE[0] + 40) {
     context.save(); context.translate(at, 0); context.scale(-1, 1);
-    const place = [-Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight] as const, lit = Math.round(reached(angle, bearing([at, SHIP.line], FOOT)) * 5) / 3;
+    const place = [-Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight] as const, lit = Math.round(reached(angle, bearing([at, SHIP.line], UNDER)) * 5) / 3;
     context.drawImage(boat, ...place);
     // The light finds her as it goes by.
     context.globalCompositeOperation = "lighter"; for (let left = lit; left > 0; left--) { context.globalAlpha = Math.min(1, left); context.drawImage(boat, ...place); }
     context.restore();
   }
   context.globalAlpha = .72; context.drawImage(images[2]!, -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
-  litSea(context, angle, FOOT);
+  litSea(context, angle, UNDER, undefined, FOOT[1]);
   mist(5, 28, 190, 107, .5);
   // The rock stands in the mist: a bank behind it, and two before its foot, each at its own pace.
   mist(THICK, 34, 260, 146, .55);
@@ -50,6 +50,8 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   lamp(context, Math.max(0, Math.sin(angle)) ** 6);
   mist(THICK, 20, 120, 157, .85);
   mist(THICK, 11, 330, 170, 1);
+  // On this side of the rock it lights the mist that lies on the water.
+  litSea(context, angle, UNDER, FOOT[1]);
   mist(6, 7, 40, 212, .5);
 }
 
@@ -63,17 +65,21 @@ function lamp(context: CanvasRenderingContext2D, facing: number) {
   context.globalAlpha = 1;
 }
 
-/** Whether the film of the end is still on: a click or a key takes it to the menu. */
-export function useFilm(still: boolean): boolean {
-  const [on, setOn] = useState(!still);
+/**
+ * Where the end is: `film`, the number of the credit that is seen, or `menu`. A click or a key goes on to the next; Escape, straight to the menu. Without movement there is no film, and the
+ * credits are still there to be read.
+ */
+export function useEnding(over: boolean, still: boolean, credits: number): "film" | "menu" | number {
+  const [stage, setStage] = useState<"film" | "menu" | number>(!over ? "menu" : still ? 0 : "film");
   useEffect(() => {
-    if (!on) return;
-    const finish = () => setOn(false), timer = setTimeout(finish, FILM_MS);
-    // The click that went to sleep is not the one that skips.
-    const ready = setTimeout(() => { window.addEventListener("pointerdown", finish); window.addEventListener("keydown", finish); }, 600);
-    return () => { clearTimeout(timer); clearTimeout(ready); window.removeEventListener("pointerdown", finish); window.removeEventListener("keydown", finish); };
-  }, [on]);
-  return on && !still;
+    if (stage === "menu") return;
+    const next = () => setStage((now) => (now === "menu" ? now : now === "film" ? 0 : now + 1 < credits ? now + 1 : "menu")), timer = setTimeout(next, stage === "film" ? FILM_MS : CREDIT_MS);
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") setStage("menu"); else if (!event.repeat) next(); };
+    // The click that went to sleep, or the one before, is not the one that goes on.
+    const ready = setTimeout(() => { window.addEventListener("pointerdown", next); window.addEventListener("keydown", key); }, 600);
+    return () => { clearTimeout(timer); clearTimeout(ready); window.removeEventListener("pointerdown", next); window.removeEventListener("keydown", key); };
+  }, [stage, credits]);
+  return stage;
 }
 
 /** The end: the lighthouse, lit, and the ship on her way home. */

@@ -4,11 +4,17 @@ import { frameChoices, PANORAMIC } from "../../components/monitor/monitors";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import type { Lang } from "../../../demo-content/last-light/texts";
 import { BEFORE_THE_MONITOR, type Presentation } from "./presentation";
-import EndingSea, { useFilm } from "./EndingSea";
+import EndingSea, { useEnding } from "./EndingSea";
 import RobotTitle from "./RobotTitle";
 import TitleRain from "./TitleRain";
 import TitleSea from "./TitleSea";
 import own from "./lastLight.module.css";
+
+/** Before the menu of the end, one after another: what for, who, and something about it. */
+const CREDITS = {
+  es: [["Una aventura de", "Daniel Martínez Sebastián"], ["Hecha con", "Point & Click Game Engine", "El motor de aventuras gráficas creado por Daniel Martínez Sebastián"]],
+  en: [["An adventure by", "Daniel Martínez Sebastián"], ["Made with", "Point & Click Game Engine", "The engine for point and click adventures created by Daniel Martínez Sebastián"]],
+} satisfies Record<Lang, string[][]>;
 
 export const MENU_WORDS = {
   es: { menu: "Menú principal", options: "Opciones", credits: "Créditos", back: "Volver", language: "Idioma", sound: "Sonido", names: "Mostrar nombres de los objetos", full: "Pantalla completa", kept: "Los ajustes se conservan en este navegador.", frameHelp: "Con la rueda del ratón te alejas del monitor o te acercas, hasta que la imagen ocupa toda la ventana. En móvil siempre la ocupa.", short: "UNA AVENTURA EN LA TORMENTA", engine: "Motor y aventura", project: "Ver proyecto", how: "Cómo se juega", made: "Creado por Daniel Martínez Sebastián", help: "Toca o haz clic para caminar y usar los objetos. El robot se acerca antes de actuar. Las flechas también lo mueven. En Opciones puedes mostrar los nombres de las cosas.", helpPhone: "En el móvil, el mando de la derecha lo mueve. Arrastra para mirar alrededor y pellizca para acercarte.", controls: "Mandos", carried: "Lo que llevas", walk: "Caminar", leave: "Salir al título", lesson: "Estás jugando en un monitor antiguo. Gira la rueda del ratón para alejarte y verlo, o para volver a acercarte." },
@@ -20,16 +26,17 @@ export type MenuPanelId = "options" | "credits" | "help";
 export function TitleMenu({ lang, texts: t, over, panel, still, onStart, onPanel }: {
   lang: Lang; texts: TitleWords; over: boolean; panel: MenuPanelId | null; still: boolean; onStart: () => void; onPanel: (panel: MenuPanelId) => void;
 }) {
-  const words = MENU_WORDS[lang], paused = still || panel !== null, film = useFilm(still || !over);
+  const words = MENU_WORDS[lang], paused = still || panel !== null, stage = useEnding(over, still, CREDITS[lang].length), waiting = stage !== "menu", credit = typeof stage === "number" ? CREDITS[lang][stage] : undefined;
   return <>
-    {over ? <EndingSea film={film} still={paused} /> : <>
+    {over ? <EndingSea film={stage === "film"} still={paused} /> : <>
       <TitleSea still={paused} />
       <RobotTitle still={paused} />
       {/* Close to the camera, in both corners: before the robot, whose legs end behind them. */}
       <div className={own.titleRocks} aria-hidden="true"><i /><i /></div>
     </>}
     <TitleRain still={paused} />
-    <MenuLayer label={words.menu} active={!panel && !film} dim={false} className={`${own.titleMenu}${over ? ` ${own.ending}` : ""}${film ? ` ${own.film}` : ""}`}>
+    {credit && <div key={stage} className={own.credit} role="status" data-testid="last-light-credit"><p>{credit[0]}</p><h2>{credit[1]}</h2>{credit[2] && <p>{credit[2]}</p>}</div>}
+    <MenuLayer label={words.menu} active={!panel && !waiting} dim={false} className={`${own.titleMenu}${over ? ` ${own.ending}` : ""}${waiting ? ` ${own.film}` : ""}`}>
       <div className={own.titleCopy}>
         <p className={own.titleEyebrow}>{words.short}</p>
         <h1>{over ? t.end : t.title}</h1>
