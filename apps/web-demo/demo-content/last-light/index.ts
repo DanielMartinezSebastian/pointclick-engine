@@ -199,11 +199,11 @@ const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id,
 /** The fuse in its place, as small as it is seen from the room. */
 const FUSE_IN: [number, number, number, number] = [209, 98, 11, 4];
 /** A moon, where its light falls and the clouds that go by it. `window`: the hole it comes in by; without one, it is out in the open. In pixels of the room. */
-export type Moon = { window?: { at: [number, number]; radius: number }; /** How bright it is, 1 by default. */ shine?: number; /** Out in the open: the drawing it falls on, and the rows of it that are lit. */ deck?: { image: string; rows: [number, number] }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
+export type Moon = { window?: { at: [number, number]; radius: number }; /** How bright it is, 1 by default. */ shine?: number; /** Out in the open: the drawing it falls on, the rows of it that are lit, and what stands on it: from which column to which, down to a row. */ deck?: { image: string; rows: [number, number]; posts: { columns: [number, number][]; foot: number } }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
 const MOON = { shine: 1.3, window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [262, 64], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
 export const MOONS: Record<string, Moon> = {
   [ENGINE_ROOM]: MOON,
-  [PIER]: { deck: { image: image("pier"), rows: [145, 167] }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
+  [PIER]: { deck: { image: image("pier"), rows: [145, 167], posts: { columns: [[9, 23], [131, 145], [244, 258], [373, 384]], foot: 149 } }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
 };
 /** Where the moon is in the sky of each room, and how far. */
 export const MOON_DEPTH = -0.94, MOON_PLACES: Record<string, readonly [number, number]> = { [PIER]: [62, 34], [ENGINE_ROOM]: [262, 64], [LANTERN_ROOM]: [36, 32] };

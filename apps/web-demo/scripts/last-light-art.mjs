@@ -186,6 +186,16 @@ if (wanted("shut") || wanted("layers")) {
   }
   await report("engine-room-shut", await pack({ p, w: room.w, h: room.h }));
 }
+/** The moon of the sky, with a clean edge: a pixel is moon or it is night, and never something dark in between. In pixels of the sky; `MoonGlow` lights this same disc. */
+const DISC = { x: 71.5, y: 33, radius: 27.4 };
+if (wanted("moon") || wanted("layers")) {
+  const sky = await raw(readFileSync(`${OUT}/sky.png`)), centre = (Math.floor(DISC.y) * sky.w + Math.floor(DISC.x)) * 4, pale = [...sky.p.subarray(centre, centre + 3)], night = [...sky.p.subarray(0, 3)];
+  for (let y = 0; y < 80; y++) for (let x = 0; x < 120; x++) {
+    const i = (y * sky.w + x) * 4, far = Math.hypot(x + 0.5 - DISC.x, y + 0.5 - DISC.y);
+    if (far < DISC.radius) sky.p.set(pale, i); else if (far < DISC.radius + 5 && sky.p[i] > 10) sky.p.set(night, i);
+  }
+  await report("sky", await pack(sky));
+}
 /** The two that close the corners of the title, close to the camera: larger, darker and out of the water. */
 if (wanted("title-rocks")) {
   const found = await pieces("sea-rocks"); mkdirSync(`${OUT}/title`, { recursive: true });

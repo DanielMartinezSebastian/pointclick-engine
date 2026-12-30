@@ -22,6 +22,9 @@ uniform bool uOpen;
 /** The drawing of the pier, and the first and last rows of the top of its deck. */
 uniform sampler2D uSolid;
 uniform vec2 uRoom, uDeck;
+/** What stands on the deck: its columns, and the row where it ends. */
+uniform vec2 uPosts[4];
+uniform float uFoot;
 vec3 ramp(float n) { return n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.060, 0.095, 0.115) : n < 2.5 ? vec3(0.125, 0.185, 0.215) : n < 3.5 ? vec3(0.200, 0.280, 0.310) : vec3(0.320, 0.410, 0.430); }
 /** Whether a line that goes through a point crosses the oval on the floor, with the point before it or inside. */
 bool meets(vec2 q, vec2 dir, float size) { vec2 r = vec2(31.0, 8.0) * size, p = (q - uFloor) / r, w = dir / r; float a = dot(w, w), b = dot(p, w), c = dot(p, p) - 1.0; return c < 0.0 || (b < 0.0 && b * b >= a * c); }
@@ -31,7 +34,7 @@ float hash(float n) { return hash11(n); }
 vec3 outside(vec2 q, bool solid) {
   float dies = 1.0 - 0.85 * smoothstep(110.0, 330.0, q.x);
   // On the deck, only on top of its planks: nothing on their edge, on the posts or under them.
-  if (solid) { if (q.y < uDeck.x || q.y > uDeck.y) return vec3(0.0); vec2 e = (q - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
+  if (solid) { if (q.y < uDeck.x || q.y > uDeck.y) return vec3(0.0); if (q.y < uFoot) for (int i = 0; i < 4; i++) if (q.x >= uPosts[i].x && q.x < uPosts[i].y) return vec3(0.0); vec2 e = (q - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
   vec3 light = vec3(0.0);
   // Under the moon, the sea gives its light back: strokes of a few pixels that come and go, wider apart the closer they are.
   if (q.y > 106.0 && q.y < 150.0) {
@@ -48,6 +51,8 @@ void main() {
   // It is born on the curve of the opening: inside, there is only the night.
   bool shaft = s > 0.0 && length(d) > uHole && meets(q, dir, 1.0); float on = dot(f, f);
   if (shaft) light = meets(q, dir, 0.55) && (on >= 1.0 || on < 0.3025) ? 0.52 : 0.28;
+  // On the floor, where the window is drawn, so is the cross of its frame; not on the way there.
+  if (on < 0.3025 && (abs((d.x * way.y - d.y * way.x) / len) < 1.3 || abs(q.y - uFloor.y) < 0.8)) light = max(0.0, light - 0.26);
   // Specks of dust, that only shine inside.
   if (shaft && on >= 1.0) for (float i = 0.0; i < 9.0; i += 1.0) { float life = uTime * (0.035 + 0.02 * hash(i)) + hash(i + 9.0), at = fract(life), off = (hash(i + 20.0) - 0.5) * 1.6; vec2 speck = uWindow + way * (0.22 + 0.73 * at) + vec2(way.y, -way.x) / len * half_ * (off + 0.08 * sin(uTime * 0.7 + i * 2.0)); if (floor(q) == floor(speck) && sin(uTime * 1.3 + i * 4.0) > -0.3) light = 1.0; }
   gl_FragColor = vec4(ramp(floor(light * 4.0 + 0.5)) * uLight, 1.0);
@@ -82,7 +87,7 @@ function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
   const mesh = useRef<Mesh>(null), sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
   const { geometry, material } = useMemo(() => ({
     geometry: new PlaneGeometry(2, 2),
-    material: new ShaderMaterial({ uniforms: { uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } },
+    material: new ShaderMaterial({ uniforms: { uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } },
       vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAGMENT, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }),
   }), [moon, size]);
   useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; geometry.dispose(); (material.uniforms.uSolid!.value as Texture | null)?.dispose(); material.dispose(); }; }, [geometry, material, moon]);

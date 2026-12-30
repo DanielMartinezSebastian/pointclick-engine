@@ -17,17 +17,15 @@ ${ORDERED}
 float stain(vec2 d, vec2 at, float size) { return smoothstep(size, size * 0.3, length(d - at)); }
 void main() {
   vec2 p = floor(vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y)) + 0.5, d = p - uMoon; float far = length(d); vec3 light;
-  if (far < 27.6) {
+  if (far < 27.4) {
     // Fullest above and to the left, thinner towards its edge, and with its seas.
     float full = 3.7 - 1.7 * smoothstep(8.0, 34.0, length(d + vec2(6.0, 7.0))) - 1.3 * max(max(stain(d, vec2(-9.0, -5.0), 9.0), stain(d, vec2(8.0, 3.0), 11.0)), max(stain(d, vec2(-4.0, 13.0), 7.0), stain(d, vec2(13.0, -12.0), 6.0)));
     light = vec3(0.090, 0.088, 0.074) * floor(max(full, 0.0) + ordered(p) * 0.96);
   } else {
     // Its light in the air: close to it almost its own colour, and then that of the night.
-    float n = floor(3.3 * exp(-(far - 27.6) / 21.0) + ordered(p) * 0.96);
+    float n = floor(3.3 * exp(-(far - 27.4) / 21.0) + ordered(p) * 0.96);
     light = n < 0.5 ? vec3(0.0) : n < 1.5 ? vec3(0.045, 0.080, 0.100) : n < 2.5 ? vec3(0.105, 0.160, 0.180) : n < 3.5 ? vec3(0.200, 0.260, 0.255) : vec3(0.320, 0.370, 0.330);
   }
-  // The edge of the painted disc is half sky: here it gets what it lacks.
-  if (far >= 26.4 && far < 28.2) light = max(light, vec3(0.250, 0.290, 0.260));
   gl_FragColor = vec4(light, 1.0);
 }`;
 
