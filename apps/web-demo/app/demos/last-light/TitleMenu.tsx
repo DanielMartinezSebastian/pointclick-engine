@@ -4,6 +4,7 @@ import { frameChoices, PANORAMIC } from "../../components/monitor/monitors";
 import { ScreenSettings } from "../../components/screen-effect/ScreenEffect";
 import type { Lang } from "../../../demo-content/last-light/texts";
 import { BEFORE_THE_MONITOR, type Presentation } from "./presentation";
+import EndingSea, { useFilm } from "./EndingSea";
 import RobotTitle from "./RobotTitle";
 import TitleRain from "./TitleRain";
 import TitleSea from "./TitleSea";
@@ -19,14 +20,16 @@ export type MenuPanelId = "options" | "credits" | "help";
 export function TitleMenu({ lang, texts: t, over, panel, still, onStart, onPanel }: {
   lang: Lang; texts: TitleWords; over: boolean; panel: MenuPanelId | null; still: boolean; onStart: () => void; onPanel: (panel: MenuPanelId) => void;
 }) {
-  const words = MENU_WORDS[lang];
+  const words = MENU_WORDS[lang], paused = still || panel !== null, film = useFilm(still || !over);
   return <>
-    <TitleSea beacon={over} still={still || panel !== null} />
-    <RobotTitle still={still || panel !== null} />
-    {/* Close to the camera, in both corners: before the robot, whose legs end behind them. */}
-    <div className={own.titleRocks} aria-hidden="true"><i /><i /></div>
-    <TitleRain still={still || panel !== null} />
-    <MenuLayer label={words.menu} active={!panel} dim={false} className={own.titleMenu}>
+    {over ? <EndingSea film={film} still={paused} /> : <>
+      <TitleSea still={paused} />
+      <RobotTitle still={paused} />
+      {/* Close to the camera, in both corners: before the robot, whose legs end behind them. */}
+      <div className={own.titleRocks} aria-hidden="true"><i /><i /></div>
+    </>}
+    <TitleRain still={paused} />
+    <MenuLayer label={words.menu} active={!panel && !film} dim={false} className={`${own.titleMenu}${over ? ` ${own.ending}` : ""}${film ? ` ${own.film}` : ""}`}>
       <div className={own.titleCopy}>
         <p className={own.titleEyebrow}>{words.short}</p>
         <h1>{over ? t.end : t.title}</h1>

@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
+import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { ROOT } from "../../../demo-content/last-light/robot";
+import { beam, clouds, DEEPER, IMAGES, SIZE, stars } from "./seaDrawing";
+import own from "./lastLight.module.css";
+
+/** Where the lighthouse stands (the middle of its foot), its lamp, and how many pictures its light takes to go round. */
+const FOOT: [number, number] = [118, 207], LAMP: [number, number] = [FOOT[0] + 20, FOOT[1] - 143], ROUND = 88;
+/** The ship goes home: from where she is seen first, one column every so many pictures. */
+const SHIP = { from: 214, line: 137, pace: 7 };
+const PICTURES = IMAGES.concat(["lighthouse", "ship/far-west"].flatMap((name) => Array.from({ length: 8 }, (_, i) => `${ROOT}/${name.includes("/") ? `${name}-${i}` : `${name}/${i}`}.png`))), LIGHTHOUSE = IMAGES.length, BOAT = LIGHTHOUSE + 8;
+/** From the lamp to the whole of it, before the menu comes (ms). It is the same as in the style sheet. */
+export const FILM_MS = 9000;
+
+function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageElement[], tick: number) {
+  const angle = (tick % ROUND) / ROUND * Math.PI * 2 + 0.6, towards = Math.sin(angle) > 0, image = images[LIGHTHOUSE + Math.floor(tick / 3) % 8]!, boat = images[BOAT + Math.floor(tick / 2) % 8]!;
+  const mist = (n: number, pace: number, shift: number, y: number, alpha: number) => { context.globalAlpha = alpha; context.drawImage(images[n]!, -((Math.floor(tick / pace) + shift) % 448), y); context.globalAlpha = 1; };
+  context.globalAlpha = 1;
+  context.drawImage(images[0]!, 0, 0);
+  stars(context, tick);
+  const fall = shootingStarAt(tick * 125, 38, 3);
+  if (fall) for (let k = 0; k < 26 * Math.min(1, fall.life * 4); k++) { context.globalAlpha = k < 2 ? 1 : 0.7 * (1 - k / 26); context.fillRect(Math.round(fall.x * SIZE[0] - fall.direction[0] * k), Math.round(fall.y * SIZE[1] - fall.direction[1] * k), 1, 1); }
+  context.globalAlpha = 1;
+  clouds(context, images, tick);
+  context.drawImage(images[1]!, 0, 123);
+  context.fillStyle = DEEPER;
+  for (let x = 0; x < SIZE[0]; x += 2) context.fillRect(x, 199, 2, SIZE[1] - 199 - Math.round(40 - 5 * Math.sin(x / 41 + tick / 90) - 3 * Math.sin(x / 15 - tick / 60)));
+  mist(5, 40, 0, 99, .55);
+  // She goes away from the rocks, with her bow to the open sea.
+  const at = SHIP.from + Math.floor(tick / SHIP.pace);
+  if (at < SIZE[0] + 40) { context.save(); context.translate(at, 0); context.scale(-1, 1); context.drawImage(boat, -Math.round(boat.naturalWidth / 2), SHIP.line - boat.naturalHeight); context.restore(); }
+  context.globalAlpha = .72; context.drawImage(images[2]!, -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
+  mist(5, 28, 190, 107, .5);
+  // Its light goes round: behind the tower, and then before it.
+  if (!towards) beam(context, angle, LAMP);
+  context.drawImage(image, Math.round(FOOT[0] - image.naturalWidth / 2), FOOT[1] - image.naturalHeight);
+  if (towards) beam(context, angle, LAMP);
+  lamp(context, Math.max(0, Math.sin(angle)) ** 6);
+  mist(6, 19, 0, 212, .25);
+}
+
+/** The lamp itself, that dazzles when it looks at us. In flat rings. */
+function lamp(context: CanvasRenderingContext2D, facing: number) {
+  context.fillStyle = "#ffe6ac";
+  for (const [radius, alpha] of [[7 + 26 * facing, .16], [5 + 15 * facing, .28], [3 + 7 * facing, .9]] as const) {
+    context.globalAlpha = alpha;
+    for (let y = -Math.floor(radius); y <= radius; y++) { const half = Math.floor(Math.sqrt(radius * radius - y * y)); context.fillRect(LAMP[0] - half, LAMP[1] + y, half * 2 + 1, 1); }
+  }
+  context.globalAlpha = 1;
+}
+
+/** Whether the film of the end is still on: a click or a key takes it to the menu. */
+export function useFilm(still: boolean): boolean {
+  const [on, setOn] = useState(!still);
+  useEffect(() => {
+    if (!on) return;
+    const finish = () => setOn(false), timer = setTimeout(finish, FILM_MS);
+    // The click that went to sleep is not the one that skips.
+    const ready = setTimeout(() => { window.addEventListener("pointerdown", finish); window.addEventListener("keydown", finish); }, 600);
+    return () => { clearTimeout(timer); clearTimeout(ready); window.removeEventListener("pointerdown", finish); window.removeEventListener("keydown", finish); };
+  }, [on]);
+  return on && !still;
+}
+
+/** The end: the lighthouse, lit, and the ship on her way home. */
+export default function EndingSea({ film, still }: { /** The camera is still going back from the lamp. */ film: boolean; still: boolean }) {
+  return <div className={own.titleSea} data-ending={film ? "film" : "menu"} aria-hidden="true"><PixelAnimation size={SIZE} fps={8} images={PICTURES} draw={draw} still={still} data-testid="last-light-ending" /></div>;
+}

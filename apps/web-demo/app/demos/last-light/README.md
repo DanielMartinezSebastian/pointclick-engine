@@ -31,6 +31,13 @@ Usa `PixelAnimation` a 448 × 252 y ocho fotogramas por segundo; también respet
 movimiento reducido y la pausa de los paneles. El fondo se adapta al marco de PC
 y a la pantalla vertical. El menú queda separado del borde derecho.
 
+## El final
+
+Al irse a dormir, `EndingSea.tsx` sustituye al robot y a su mar: el faro encendido, con su haz dando la vuelta por detrás y por delante de la torre, y el barco
+alejándose. Durante nueve segundos (`FILM_MS`, igual que en la hoja de estilos) la cámara se abre desde la lámpara y después llega el menú con «Fin»; un toque o
+una tecla lo adelantan, y con movimiento reducido no hay viaje. El faro es «lighthouse on a sea rock», de Nikseno (CC BY 4.0), dibujado por
+`scripts/last-light-art.mjs … lighthouse`. Lo que comparte con el mar del título está en `seaDrawing.ts`.
+
 ## Opciones
 
 `TitleMenu.tsx` reutiliza los paneles y la navegación con teclado del motor. Se

@@ -1,6 +1,6 @@
 // The art of `/demos/last-light`, made by the lab `/lab/pixel-character`: painted backgrounds and 3D models go in, exact pixels come out. The same input always gives the
 // same files. It drives the page as a person would, so it needs a server.
-// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|robot...]
+// Use: node apps/web-demo/scripts/last-light-art.mjs <url> <folder with the models> [layers|lever|rocks|props|painted|barrel|can|doorway|doors|lens|fuse-box|ship|lighthouse|robot...]
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -378,6 +378,21 @@ if (wanted("ship")) {
     } }
     console.log("ship", name, box.width + side * 2, box.height);
   }
+}
+/**
+ * The lighthouse on its rock, for the end: without the disc of water it comes on, cut where the sea comes up to, and as dark as the night leaves it, but for its windows.
+ * `sunk`: the part of the drawing that is under the water.
+ */
+const LIGHTHOUSE = { canvas: 192, angle: 20, elevation: 6, sunk: .1, night: [.74, .1], side: 9 };
+if (wanted("lighthouse")) {
+  const { canvas, angle, elevation, sunk, night: [keep, haze], side } = LIGHTHOUSE;
+  await start(); await open([{ name: "lighthouse.glb", mimeType: "model/gltf-binary", buffer: without(`${models}/lighthouse/lighthouse.glb`, "Ocean_Water") }]); await style("Aventura"); await gameStyle(); await choose("Recorte", "none");
+  await choose("Fotogramas", "1"); await slide("Dirección", angle); await slide("Elevación", elevation); await slide("Luz principal", 200); await slide("Relleno", 60); await slide("Lo que hay que cubrir para pintar", .4); await settled(() => choose("Lienzo", String(canvas)));
+  await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(1500);
+  const whole = await raw(await sharp(await save("Este fotograma")).trim({ background: "#0000", threshold: 1 }).png().toBuffer()), h = Math.round(whole.h * (1 - sunk)), cut = await raw(await sharp(await pack(whole)).extract({ left: 0, top: 0, width: whole.w, height: h }).png().toBuffer());
+  for (let i = 0; i < cut.p.length; i += 4) { const [r, g, b] = cut.p.subarray(i, i + 3), lit = r > 200 && g > 185; if (lit) cut.p.set([255, 217, 138], i); else for (let k = 0; k < 3; k++) cut.p[i + k] = Math.round((cut.p[i + k] * (1 - haze) + [27, 56, 74][k] * haze) * keep); }
+  mkdirSync(`${OUT}/lighthouse`, { recursive: true });
+  for (let i = 0; i < TURNS; i++) await report(`lighthouse/${i}`, await pack(inWater(cut, { side, line: cut.h - 5, height: 1.6, turn: i / TURNS, ...seaColours() })));
 }
 if (wanted("robot")) {
   await start(); await settled(() => choose("Modelos de prueba", "robot")); await page.waitForTimeout(800); await page.locator("aside details").evaluateAll((all) => all.forEach((d) => { d.open = true; }));

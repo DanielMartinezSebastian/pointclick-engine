@@ -7,12 +7,13 @@ Everything here comes out of `scripts/last-light-art.mjs`, which drives the lab 
 | `robot/` | [RobotExpressive](https://github.com/mrdoob/three.js/tree/r184/examples/models/gltf/RobotExpressive), by Tomás Laulhé (Quaternius) and Don McCurdy | CC0 1.0 |
 | `crate`, `barrel`, `stool`, `radio`, `oil`, `lamp` and their variants | `wooden_crate_01` and `wine_barrel_01` (James Ray Cock), `wooden_stool_01` (Kuutti Siitonen), `vintage_radio_transceiver` (Mateusz Sadek), `small_oil_can_01` (Raven van de Werken) and `hanging_industrial_lamp`, of [Poly Haven](https://polyhaven.com/models) | CC0 1.0 |
 | `ship/` | [Stylized Pirate Ship](https://sketchfab.com/3d-models/stylized-pirate-ship-1c62191534174bf7a67470fb02b97db1), by [Maksim Batyrev](https://sketchfab.com/c3posw01), without its water and drawn as pixel art | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `lighthouse/` | [lighthouse on a sea rock](https://sketchfab.com/3d-models/lighthouse-on-a-sea-rock-497afe3edff24643a7266b19fabdd807), by [Nikseno](https://sketchfab.com/Niksenek), without its water and drawn as pixel art | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `pier`, `engine-room`, `lantern-room`, `sky`, `sea`, `waves`, `clouds-*`, `rocks/`, `near-*`, `fuse-box`, `box/`, `fuse-clips`, `lever/`, `door/`, `doorway` | paintings generated with AI for this demo (Codex), from the prompts in `assets-src/generated/prompts/last-light.md` | made for this project, CC0 1.0 |
 | `wheel-*` | the flywheel of that painting, drawn again as it turns (`scripts/last-light-wheel.mjs`) | made for this project, CC0 1.0 |
 | `fuse-item`, `fuse-close`, `fuse-in`, `mist-*` | modelled or drawn by the script itself | made for this project, CC0 1.0 |
 | `barrel/`, `can/`, and the water of `rocks/` | the same drawings, moved by the script (`scripts/last-light-water.mjs`) | made for this project, CC0 1.0 |
 
-What is made for this project is given to the public domain with [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): use it as you like, without credit. **The ship is not**: whoever
-reuses `ship/`, whose water is also moved by that script, has to credit Maksim Batyrev, as the licence of the model asks.
+What is made for this project is given to the public domain with [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): use it as you like, without credit. **The ship and the
+lighthouse are not**: whoever reuses `ship/` has to credit Maksim Batyrev, and whoever reuses `lighthouse/`, Nikseno, as the licences of the models ask.
 
 The sounds are synthesised in the browser: there are no recordings.

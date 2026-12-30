@@ -79,6 +79,16 @@
 .page[data-monitor] .display { inset: auto; top: calc(50% + var(--shift-y)); left: calc(50% + var(--shift-x)); width: var(--screen-w); height: var(--screen-h); transform: translate(-50%, -50%); }
 .titleSea { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; background: #041522; }
 .titleSea canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+/* The end: from the lamp to the whole lighthouse, and then the menu, on the side of the sea. */
+.titleSea[data-ending] canvas { transform-origin: 28% 17%; }
+/* A wide window cuts the sky: the lamp is higher. And the rock comes down to where the credits are, which have a page of their own. */
+@media (min-aspect-ratio: 2/1) { .titleSea[data-ending] canvas { transform-origin: 28% 5%; } .ending .titleCredits small { display: none; } }
+.titleSea[data-ending="film"] canvas { animation: film 9s cubic-bezier(.45, 0, .3, 1) both; }
+@keyframes film { 0%, 22% { transform: scale(2.6); } 88%, 100% { transform: scale(1); } }
+.page .titleMenu.ending { animation: arrive 1.2s steps(8) both; }
+.page .titleMenu.film { animation: none; visibility: hidden; }
+@keyframes arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page .titleMenu.ending { animation: none; } }
 .titleRobot { position: absolute; z-index: 9; inset: 0 42% -2% -6%; display: grid; align-items: end; justify-items: center; overflow: hidden; pointer-events: none; }
 .titleRobot canvas, .robotStandIn { grid-area: 1 / 1; width: min(96vh, 85vw); aspect-ratio: 1; height: auto; max-width: none; }
 .titleRobot canvas { image-rendering: pixelated; filter: drop-shadow(10px 14px 0 #02081188); }
@@ -113,6 +123,9 @@
 .page[data-monitor]:not([data-panoramic]) .titleCredits small { font-size: 13px; }
 @media (max-width: 760px) {
   .titleRocks { display: none; }
+  /* The lighthouse over the menu; the water goes on below. */
+  .titleSea[data-ending] { background: #00293a; }
+  .titleSea[data-ending] canvas { height: 60%; object-position: 14% 0; transform-origin: 52% 20%; }
   .page .titleMenu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(180px, 1fr) auto auto; padding: 20px 22px 14px; gap: 12px; overflow-y: auto; }
   .page .titleMenu { background: linear-gradient(180deg, #07131d00 0%, #07131d25 24%, #07131de6 48%, #07131df2); }
   .titleRobot { inset: 0 0 34% -22%; align-items: start; }
