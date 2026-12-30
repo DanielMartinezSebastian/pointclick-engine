@@ -32,6 +32,28 @@ export function Thumbs({ onMenu, onNames }: { onMenu: () => void; onNames: () =>
 
 The stick needs no wiring: the player follows it. Tapping it without moving it taps whatever is behind.
 
+## Mouse
+
+`usePointedHotspot` says what the mouse is over. Name it next to the pointer, and give the pointer another drawing while it lasts:
+
+```tsx
+import { useRef } from "react";
+import { usePointedHotspot } from "@pointclick-engine/engine-renderer-r3f";
+import { GameCursor, PointerLabel } from "@pointclick-engine/engine-ui";
+
+export function Pointer({ nameOf }: { nameOf: (label: string) => string }) {
+  const page = useRef<HTMLElement>(document.body), pointed = usePointedHotspot(page);
+  return (
+    <>
+      <PointerLabel>{pointed && nameOf(pointed.label)}</PointerLabel>
+      <GameCursor className="arrow" state={pointed ? pointed.cursor ?? "use" : undefined} />
+    </>
+  );
+}
+```
+
+`cursor` is a note of yours in the hotspot, like `cursor: "exit"`: the pointer gets it as `data-state`, and your style sheet picks the drawing. Hide the system's pointer with `cursor: none` under `@media (pointer: fine)`. With a finger, none of this shows up.
+
 ## Keyboard and screen reader
 
 ```tsx

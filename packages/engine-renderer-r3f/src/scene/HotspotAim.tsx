@@ -6,17 +6,17 @@ import { Vector3 } from "three";
 import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
 import { useEffect } from "../game";
 
-import { aimAt, setSceneAim, type AimRect } from "../adapters/touchAim";
+import { aimAt, setSceneAim, setSceneLook, type AimRect } from "../adapters/touchAim";
 
 const corner = new Vector3();
 export type FindHotspot = (x: number, y: number) => { hotspot: GameSceneHotspot; x: number; y: number } | null;
 
-/** Inside the Canvas: where each hotspot is seen, to aim with a finger (`aimAt`). */
+/** Inside the Canvas: where each hotspot is seen, to aim with a finger (`aimAt`) and to know what is under the mouse (`usePointedHotspot`). */
 export function HotspotAim({ hotspots, find }: { hotspots: readonly GameSceneHotspot[]; find: RefObject<FindHotspot | null> }) {
   const { camera, gl } = useThree(), latest = useRef(hotspots);
   useEffect(() => { latest.current = hotspots; });
   useEffect(() => {
-    const look: FindHotspot = (x, y) => {
+    const seen = (x: number, y: number, size?: number) => {
       const box = gl.domElement.getBoundingClientRect();
       const rects = latest.current.map(({ position: [px, py, pz], halfSize: [hx, hy], rotationY = 0 }): AimRect => {
         const rect = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -27,12 +27,15 @@ export function HotspotAim({ hotspots, find }: { hotspots: readonly GameSceneHot
         }
         return rect;
       });
-      const hit = aimAt([x, y], rects);
+      const hit = aimAt([x, y], rects, size);
       return hit && { hotspot: latest.current[hit.index]!, x: hit.at[0], y: hit.at[1] };
     };
+    const look: FindHotspot = (x, y) => seen(x, y);
     find.current = look;
+    // The mouse needs no help: only what is right under it.
+    const offLook = setSceneLook((x, y) => seen(x, y, 0)?.hotspot ?? null);
     const off = setSceneAim((x, y, target) => (target === null || target === gl.domElement ? look(x, y) : null));
-    return () => { off(); if (find.current === look) find.current = null; };
+    return () => { off(); offLook(); if (find.current === look) find.current = null; };
   }, [camera, gl, find]);
   return null;
 }

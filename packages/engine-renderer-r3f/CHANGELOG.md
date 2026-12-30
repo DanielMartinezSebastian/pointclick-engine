@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The stars of `weather.stars`.
+- `usePointedHotspot`: what the mouse is over in the scene. With `<PointerLabel>` and `<GameCursor state>` of `engine-ui`, its name goes next to the pointer.
 - Far lightning (`lightning.depth`), painted behind what is closer: it comes in by the windows.
 - `moveStick` walks with an on-screen stick, without connecting anything else, and `clickScene` clicks on what is under something that covers it. They go with
   `<PhoneControls>` of `engine-ui`.

@@ -94,6 +94,20 @@ export interface WeatherLightning {
   depth?: number;
 }
 
+/** The stars of a night sky. Each one is a pixel of the game, and some of them twinkle. */
+export interface WeatherStars {
+  /** In [0, 1]: how many. */
+  amount: number;
+  /** `#dfe9ff` by default. */
+  color?: HexColor;
+  /** How far away, below 0, like the depth of a plane: whatever is closer covers them. -0.94 by default. */
+  depth?: number;
+  /** In (0, 1]: how much of the picture they take, from the top; towards the end there are fewer. 0.5 by default. */
+  height?: number;
+  /** Now and then one falls, deterministic with the live clock. `intervalSec`: average seconds between two, 25 by default. */
+  shooting?: { intervalSec?: number; seed?: number };
+}
+
 /** One setting of the weather of a scene (ADR-0023). */
 export interface SceneWeather {
   /** Without `when`, always. When the entry changes, the renderer blends them over some 1.5 s. */
@@ -102,6 +116,7 @@ export interface SceneWeather {
   precipitation?: WeatherPrecipitation;
   shafts?: WeatherShafts;
   lightning?: WeatherLightning;
+  stars?: WeatherStars;
   /** In [-1, 1]: pushes haze and precipitation (positive, to the right). 0 by default. */
   wind?: number;
   /** Global veil of the weather (a leaden sky): `color` over the whole screen with opacity `strength` in [0, 1]. */

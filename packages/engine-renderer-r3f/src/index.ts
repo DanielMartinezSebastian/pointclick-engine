@@ -34,6 +34,7 @@ export { useGameState } from "./hooks/useGameState";
 export { useGameActions } from "./hooks/useGameActions";
 export { aimAt, aimAtScene, clickScene, TOUCH_TARGET_PX } from "./adapters/touchAim";
 export { moveStick } from "./adapters/stick";
+export { usePointedHotspot, type PointedHotspot } from "./hooks/usePointedHotspot";
 export { useTouchMouseButtons } from "./adapters/useTouchMouseButtons";
 export { usePixelStage } from "./viewport/usePixelStage";
 export { loadImagePacks, registerImagePacks } from "./scene/imagePacks";

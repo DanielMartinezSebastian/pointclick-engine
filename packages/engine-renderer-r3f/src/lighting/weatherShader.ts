@@ -190,6 +190,31 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** The stars, in pixels of the game: `uCell` is what one measures in the canvas. */
+export const STARS_FRAGMENT = /* glsl */ `
+uniform float uTime, uCell, uAmount, uDown, uShow;
+uniform vec2 uSize, uShift, uWay;
+uniform vec3 uColor, uFall;   // head of the one that falls, and how much of its life is gone (below 0, there is none)
+${HASH}
+void main() {
+  // Rows from the top.
+  vec2 seen = floor(vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) / uCell), p = seen + vec2(uShift.x, -uShift.y); float rows = uSize.y / uCell, light = 0.0;
+  // At most one in each square of the sky, fewer and fewer towards the horizon.
+  vec2 square = floor(p / 11.0), in_ = p - square * 11.0; float n = hash21(square), few = 1.0 - smoothstep(uDown * 0.55, uDown, seen.y / rows);
+  vec2 at = floor(vec2(hash21(square + 31.0), hash21(square + 67.0)) * 9.0) + 1.0; float size = hash21(square + 113.0);
+  if (n < uAmount * 0.75 * few) {
+    // Most are dim; a few are bright, and those twinkle, in steps.
+    float bright = size > 0.93 ? 1.0 : size > 0.7 ? 0.62 : 0.32, beat = sin(uTime * (0.5 + 1.7 * hash21(square + 7.0)) + n * 90.0); if (size > 0.55) bright *= beat > 0.82 ? 0.45 : beat < -0.7 ? 1.25 : 1.0;
+    vec2 d = abs(in_ - at); if (d.x + d.y < 0.5) light = bright; else if (size > 0.965 && d.x + d.y < 1.5 && beat < 0.3) light = 0.3;
+  }
+  // The one that falls: a head and a tail that gets thinner, as long as it has come.
+  if (uFall.z >= 0.0) {
+    vec2 back = uFall.xy - seen; float along = dot(back, uWay), aside = abs(back.x * uWay.y - back.y * uWay.x), tail = rows * 0.17 * min(1.0, uFall.z * 4.0) * (1.0 - uFall.z * 0.5);
+    if (along >= -0.5 && along < tail && aside < 0.62) light = max(light, (along < 1.5 ? 1.0 : ceil((1.0 - along / tail) * 4.0) / 4.0 * 0.75) * (1.0 - step(0.8, uFall.z) * 0.5));
+  }
+  gl_FragColor = vec4(uColor * min(light, 1.0) * uShow, 1.0);
+}`;
+
 /** The sky that flashes, far away: a flat light. */
 export const LIGHTNING_FRAGMENT = /* glsl */ `
 uniform vec4 uLightning;

@@ -4,6 +4,7 @@
 
 - Old screens come alive with a shader: snow, the mains bar, the tube warming up, reflections that follow the pointer and a shaken signal when the scene
   changes (`pulse`). Two new ones, video tape and film projector. `moving: false` keeps them still, and so does the system's reduced motion.
+- `<PointerLabel>`: the name of what is under the mouse, that goes with it; and `<GameCursor state>`, for a pointer with several drawings.
 - `<ScreenEffect powerOn>`: when the old screen switches on, instead of every time it appears.
 - `<PhoneControls>`, `<GameButton>` and `<GameStick>`: what goes over the game on a phone, where the thumbs are, dressed with the variables of the menus.
 - `<SettingsPanel>` and its parts (`SoundSettings`, `LanguageSetting`, `SubtitlesSetting`) on top of `createGameSettings`, with labels in seven languages.

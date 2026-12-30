@@ -172,6 +172,9 @@
 /* Inside the menu there is no monitor to fill. */
 [data-monitor] .pce-screen-sample .pce-screen-layer { inset: 0; width: auto; height: auto; }
 
+/* ── The name next to the pointer (PointerLabel.tsx) ── */
+.pce-pointer-label { position: fixed; left: 0; top: 0; z-index: 999; box-sizing: border-box; max-width: min(360px, 80vw); padding: 3px 10px; pointer-events: none; font: 400 24px/1.1 var(--menu-font); color: var(--menu-text); background: var(--menu-bg); }
+
 /* ── Controls over the game, for the thumbs (GameControls.tsx) ── */
 .pce-controls-button { box-sizing: border-box; display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0; border: 8px solid #0000; border-image: var(--menu-button) var(--menu-button-slice, 17 fill) / 10px stretch; background: none; color: var(--menu-text); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .pce-controls-button svg { width: 24px; height: 24px; fill: currentColor; pointer-events: none; }

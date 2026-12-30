@@ -74,6 +74,13 @@ export function validateSceneWeather(ctx: ValidationCtx, scene: GameSceneConfig,
       if (w.lightning.seed !== undefined && !isNum(w.lightning.seed)) bad("lightning.seed", "seed must be a number");
       if (w.lightning.depth !== undefined && (!isNum(w.lightning.depth) || w.lightning.depth <= -1 || w.lightning.depth > 0)) bad("lightning.depth", "depth must be in (-1, 0]");
     }
+    if (w.stars) {
+      unit(w.stars.amount, "stars.amount");
+      if (w.stars.color !== undefined) color(w.stars.color, "stars.color");
+      if (w.stars.depth !== undefined && (!isNum(w.stars.depth) || w.stars.depth <= -1 || w.stars.depth > 0)) bad("stars.depth", "depth must be in (-1, 0]");
+      if (w.stars.height !== undefined) unit(w.stars.height, "stars.height");
+      positive(w.stars.shooting?.intervalSec, "stars.shooting.intervalSec");
+    }
     if (w.gloom) {
       color(w.gloom.color, "gloom.color");
       unit(w.gloom.strength, "gloom.strength");

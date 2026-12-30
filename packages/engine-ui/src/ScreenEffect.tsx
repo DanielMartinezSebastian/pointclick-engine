@@ -24,7 +24,7 @@ export function ScreenEffect({ choice, rows = 200, pulse, powerOn }: { choice: S
     if (!el) return;
     const measure = () => {
       const dpr = window.devicePixelRatio || 1;
-      for (const layer of el.parentElement!.querySelectorAll<HTMLElement>(":scope > [data-screen-layer]")) { layer.style.setProperty("--line", `${lineHeight(el.clientHeight, rows, dpr)}px`); layer.style.setProperty("--dot", `${1 / dpr}px`); }
+      for (const layer of el.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-screen-layer]") ?? []) { layer.style.setProperty("--line", `${lineHeight(el.clientHeight, rows, dpr)}px`); layer.style.setProperty("--dot", `${1 / dpr}px`); }
     };
     const observer = new ResizeObserver(measure);
     observer.observe(el);

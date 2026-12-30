@@ -42,6 +42,7 @@ type Interactive = {
   useItem?: Record<string, Branch[]>;
   useItemDefault?: Branch[];
   visibleWhen?: unknown;
+  cursor?: unknown;
   clickableWhen?: unknown;
 };
 
@@ -53,6 +54,7 @@ function checkVerb(ctx: ValidationCtx, verb: string, where: string): void {
 /** `verbs`, `withItem`, `useItem`, `useItemDefault` and `visibleWhen` are the same in hotspots and NPCs. */
 function validateInteractive(ctx: ValidationCtx, at: string, e: Interactive, scope: Scope): void {
   scanCondition(ctx, e.visibleWhen, `${at} > visibleWhen`, scope);
+  if (Array.isArray(e.cursor)) e.cursor.forEach((one: { when?: unknown }, i) => scanCondition(ctx, one?.when, `${at} > cursor[${i}].when`, scope));
   scanCondition(ctx, e.clickableWhen, `${at} > clickableWhen`, scope);
   for (const [verb, branches] of Object.entries(e.verbs ?? {})) {
     checkVerb(ctx, verb, `${at} > verbs.${verb}`);

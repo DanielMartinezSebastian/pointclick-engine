@@ -8,6 +8,7 @@ import { useEffect, useFrame } from "../game";
 import { getCameraFollowOffset, pixelStep, spriteRenderOrder, toPixels } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import type { LightingQuality } from "./backgroundLights";
+import { Stars } from "./Stars";
 import { areaOf, precipitationLook, precipitationRenderOrder, splashPlaces } from "./precipitation";
 import { LIGHTNING_FRAGMENT, PRECIPITATION_FRAGMENT, SPLASH_FRAGMENT, SPLASH_VERTEX, WEATHER_VERTEX } from "./weatherShader";
 
@@ -28,12 +29,13 @@ function useWeatherEntry() {
   return useMemo(() => activeWeather(entries, { flags, inventory, placedItems, sceneId, visitedSceneIds }), [entries, flags, inventory, placedItems, sceneId, visitedSceneIds]);
 }
 
-/** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), and far lightning. It goes inside the frame of the background. */
+/** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), far lightning and the stars. It goes inside the frame of the background. */
 export function PrecipitationLayers({ width, height, quality }: { width: number; height: number; quality: LightingQuality }) {
   const entry = useWeatherEntry(), falling = entry?.precipitation, flashes = entry?.lightning?.depth;
-  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined) return null;
+  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined && !entry?.stars) return null;
   return (
     <>
+      {entry?.stars && <Stars stars={entry.stars} height={height} />}
       {flashes !== undefined && <FarLightning depth={flashes} />}
       {falling?.layers?.map((layer, i) => <Curtain key={`layer-${i}`} layer={layer} index={i} width={width} height={height} />)}
       {falling?.splashes?.map((splash, i) => <Splashes key={`splash-${i}`} splash={splash} index={i} width={width} height={height} quality={quality} />)}

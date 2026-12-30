@@ -168,6 +168,18 @@ export function lightningFlash(timeMs: number, intervalSec: number, seed = 1): n
   return clamp01(Math.max(flashPulse(dt), 0.65 * flashPulse(dt - echo1), 0.4 * flashPulse(dt - echo2)));
 }
 
+/** Seconds that a shooting star is seen, how far it goes in them (in heights of the picture), and what a picture is wide for each of its heights. */
+const FALL_S = 0.7, FALL_FAR = 0.42, WIDE = 16 / 9;
+/** A shooting star: where its head is (fractions of the picture, from the top left), which way it goes (on the screen, of length 1) and how much of its life is gone. */
+export interface ShootingStar { x: number; y: number; direction: [number, number]; life: number }
+/** The one that is falling at `timeMs` (live clock), or `null`. There is one in each stretch of `intervalSec`, at a random point of it. */
+export function shootingStarAt(timeMs: number, intervalSec: number, seed = 1): ShootingStar | null {
+  const interval = Math.max(2, intervalSec), t = Math.max(0, timeMs) / 1000, slot = Math.floor(t / interval), life = (t - slot * interval - hash(slot, seed, 4) * (interval - FALL_S)) / FALL_S;
+  if (life < 0 || life >= 1) return null;
+  const left = hash(slot, seed, 5) < 0.5, angle = 0.35 + hash(slot, seed, 6) * 0.35, direction: [number, number] = [(left ? -1 : 1) * Math.cos(angle), Math.sin(angle)], gone = life * FALL_FAR;
+  return { x: (left ? 0.45 : 0.1) + hash(slot, seed, 7) * 0.45 + (direction[0] * gone) / WIDE, y: 0.04 + hash(slot, seed, 8) * 0.16 + direction[1] * gone, direction, life };
+}
+
 /**
  * What lightning leaves in a room, in [0, 1]: its flash and, after it, a glow that starts at `glow` and falls to about a third every `afterglowSec`.
  * With the same interval and seed, it strikes when `lightningFlash` does.

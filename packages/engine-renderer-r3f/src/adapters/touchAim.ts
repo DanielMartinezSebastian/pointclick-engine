@@ -1,3 +1,5 @@
+import type { GameSceneHotspot } from "@pointclick-engine/engine-core";
+
 /**
  * A finger's aim: it covers what it touches and misses small things. A tap close to something counts as a tap on it. There is no help with the mouse:
  * the pointer already says what is underneath.
@@ -39,6 +41,15 @@ export function setSceneAim(aim: TouchAim): () => void {
 }
 /** What a finger at (x, y) of the window is aiming at in the scene: the corrected point, or `null` if there is nothing near. */
 export const aimAtScene: TouchAim = (x, y, target) => { for (const aim of sceneAims) { const hit = aim(x, y, target); if (hit) return hit; } return null; };
+
+/** Each mounted viewport says which hotspot is seen at a point of the page, exactly there. */
+const sceneLooks = new Set<(x: number, y: number) => GameSceneHotspot | null>();
+export function setSceneLook(look: (x: number, y: number) => GameSceneHotspot | null): () => void {
+  sceneLooks.add(look);
+  return () => { sceneLooks.delete(look); };
+}
+/** The hotspot at (x, y) of the window, or `null`. */
+export function hotspotAt(x: number, y: number): GameSceneHotspot | null { for (const look of sceneLooks) { const hit = look(x, y); if (hit) return hit; } return null; }
 
 /**
  * A click on the scene underneath something that covers it (a stick, a banner) at that point of the page, corrected to what is near. `false` if there

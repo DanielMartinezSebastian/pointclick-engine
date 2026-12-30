@@ -66,6 +66,11 @@ export interface GameSceneHotspot {
   useItem?: Record<string, Branch[]>;
   /** Branches for an item without a rule of its own in `useItem`. */
   useItemDefault?: Branch[];
+  /**
+   * Which drawing the pointer has over it, by the name the game gives it (`"exit"`, `"talk"`): `usePointedHotspot` hands it over. In a list, the first one
+   * whose `when` holds: a door that is still shut had better not look like a way out.
+   */
+  cursor?: string | readonly { name: string; when?: Condition }[];
   /** Plane of the scene (`ScenePlane.id`) it belongs to: its box follows the image of the plane. */
   plane?: string;
 }

@@ -12,7 +12,7 @@ const PUBLIC = `
   buildFrameUrls captureGameImage createSpeechVoice createVoiceBank hasSpeechSkip loadImagePacks modelCharacter preloadAudio preloadImages
   preloadScene registerImagePacks registerSpeechSkip setSpeechFont skipSpeech useActionClip useDialogue useFullscreen useGameActions
   useGameState useGameViewportController useGamepad useHotspotInteractions useI18n useLocaleDetection useMediaQuery usePhysics usePixelStage
-  useChoiceKeys useGameSettings webLanguages GameProvider aimAt aimAtScene clickScene moveStick TOUCH_TARGET_PX usePreferences useSpokenLine useTextScale useTouchMouseButtons useVisibleHotspots voiceFiles webStorage
+  useChoiceKeys useGameSettings webLanguages GameProvider aimAt aimAtScene clickScene moveStick usePointedHotspot TOUCH_TARGET_PX usePreferences useSpokenLine useTextScale useTouchMouseButtons useVisibleHotspots voiceFiles webStorage
 `;
 
 /** Provisional: the city cinematic demo imports them from the root. They will go with it to `/advanced`. */

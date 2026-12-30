@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GameSceneHotspot.cursor`: which drawing the pointer has over it.
+- `weather.stars`: a night sky with stars that twinkle and, with `shooting`, one that falls now and then. The clouds and whatever is closer go over them.
 - Lightning that lights: the light profile `storm` flashes with it and leaves a glow that dies out, and `lightning.depth` keeps the flash behind what is closer, so
   that indoors it comes in by the windows.
 - `precipitation.layers`: rain, snow and ash among the planes of a scene; `precipitation.splashes`: areas in which the drops are seen to land, on hard ground or on water.
