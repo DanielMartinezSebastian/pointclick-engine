@@ -5,7 +5,8 @@ import { NO_SCREEN, screenChoice, type ScreenChoice } from "../../components/scr
 export type Presentation = Required<ScreenChoice> & { frame: FrameId; view: number };
 /** Where one stands to see a frame that has just been chosen. */
 export const BEFORE_THE_MONITOR = .1;
-export const DEFAULT_PRESENTATION: Presentation = { ...NO_SCREEN, frame: "simple", view: PANORAMIC };
+/** The picture covers the window, and there is a monitor to step back to with the wheel. */
+export const DEFAULT_PRESENTATION: Presentation = { ...NO_SCREEN, frame: "night-pixel", view: PANORAMIC };
 export function readPresentation(raw: string | null): Presentation {
   try {
     const value = JSON.parse(raw ?? "null");

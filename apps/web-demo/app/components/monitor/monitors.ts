@@ -66,6 +66,9 @@ function bezelAt({ size = SCENE, screen: [, , w, h] }: Pick<Drawing, "size" | "s
 const WHEEL_SPAN = 900, EASE = 0.22, KEY_STEP = 0.15;
 /** What keeps the wheel and the keys for itself: menus, lists and text fields. */
 const BUSY = "[role=dialog], select, input, textarea, [data-page-cursor]";
+/** Whether it is inside something that has more to show below or above: there, the wheel is for it. */
+const scrolls = (target: Element) => { for (let el: Element | null = target; el; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+
 /**
  * Stepping back from the monitor to see the room, or closer to the screen: the wheel, and + and -. The measures go straight into `page` on every
  * frame, without React; `save` gets the distance once it settles. `nearest`: how close one can get, down to `PANORAMIC`. `free`: what looks like a menu
@@ -86,7 +89,7 @@ export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor:
       latest.current.save(goal);
     };
     const go = (by: number) => { if (!frame) now = goal = latest.current.distance; goal = Math.max(nearest, Math.min(1, goal + by)); if (goal !== now && !frame) frame = requestAnimationFrame(step); };
-    const busy = (target: EventTarget | null) => target instanceof Element && target.closest(BUSY) !== null && !(free && target.closest(free));
+    const busy = (target: EventTarget | null) => target instanceof Element && target.closest(BUSY) !== null && !(free && target.closest(free) && !target.closest("select, input, textarea") && !scrolls(target));
     const onWheel = (e: WheelEvent) => { if (busy(e.target)) return; e.preventDefault(); go((e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1)) / WHEEL_SPAN); };
     const onKey = (e: KeyboardEvent) => { if (e.ctrlKey || e.metaKey || e.altKey || busy(e.target) || !["+", "-"].includes(e.key)) return; go(e.key === "-" ? KEY_STEP : -KEY_STEP); };
     window.addEventListener("wheel", onWheel, { passive: false });

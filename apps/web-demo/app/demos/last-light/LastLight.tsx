@@ -112,7 +112,7 @@ export default function LastLight() {
   const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
   const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
-  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: `.${own.titleMenu}` });
+  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: "[role=dialog]" });
   const closePanel = () => { setPanel(null); runtime?.resume(); };
   useEffect(() => {
     if (!runtime || panel || over) return;
