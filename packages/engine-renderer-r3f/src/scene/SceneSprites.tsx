@@ -24,6 +24,7 @@ import { PackedTextureLoader } from "./imagePacks";
 import { getCameraFollowOffset, pixelStep, planeRenderOrder, spriteRenderOrder, toPixels } from "./cameraFollow";
 import { posedAway, poseGone, poseShown } from "./poseRelay";
 import { releaseHiddenSprites } from "./spriteLogic";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 
 const NO_SPRITES: SceneSprite[] = [];
 const NOWHERE = [0, 0] as const;
@@ -164,7 +165,9 @@ function SpriteMesh({ sprite, index, textures, width, height }: {
   const time = useRef(0);
 
   useFrame((_, delta) => {
-    const now = (time.current += delta);
+    // Frozen for a studio: only what repeats by itself. What a script waits for has to end.
+    const idling = sprite.animations[playing.current.name]?.loop && !(request && !request.done);
+    const now = (time.current += idling && !getStudioOverrides().time ? 0 : delta);
     const mesh = meshRef.current;
     if (!mesh) return;
     const state = playing.current;

@@ -114,9 +114,9 @@ export function useBackgroundLighting(
     if (shadows > 0) {
       const shadowView = sceneShadowView(scene, planeRef.current);
       ensureReceiverMap(shared, lighting.shadowWalls, shadowView);
-      const unshadowed = new Set(active.filter((l) => l.castShadows === false).map((l) => l.id));
+      const shaded = getStudioOverrides().shadows, unshadowed = new Set(active.filter((l) => !shaded || l.castShadows === false).map((l) => l.id));
       const casting = writeShadowUniforms(shared, scene, ctx, occluderTextures, data.ids, shadowView, unshadowed);
-      setFrameShadows({ occluders: cpuOccluders(casting, occluderTextures), view: shadowView, uniforms: shared,
+      setFrameShadows(!shaded ? null : { occluders: cpuOccluders(casting, occluderTextures), view: shadowView, uniforms: shared,
         casterLights: shadowCasters(scene.planes).map((plane) => castShadowOptions(plane)?.lights) });
     } else {
       setFrameShadows(null);

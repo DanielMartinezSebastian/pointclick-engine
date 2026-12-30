@@ -18,6 +18,7 @@ import { createLightingMaterial, syncLightCount, type SharedLightingUniforms } f
 import { useShadowCount } from "../lighting/planeShadows";
 import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { filterVisibleOverlays, overlayRenderOrder } from "./visibleOverlays";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 import { overlayFrame, overlayOpacity, overlayPlacement } from "./overlayAnimation";
 
 const NO_OVERLAYS: SceneOverlay[] = [];
@@ -149,7 +150,7 @@ export function SceneOverlayPlanes({
   );
 
   useFrame((_state, delta) => {
-    if (!document.hidden) elapsed.current += Math.min(delta, 0.1) * 1000;
+    if (!document.hidden && getStudioOverrides().time) elapsed.current += Math.min(delta, 0.1) * 1000;
     const focus = focusActive ? readFocus() : null;
     const blur = BLUR_QUALITY[lightingQuality];
     for (const overlay of visible) {

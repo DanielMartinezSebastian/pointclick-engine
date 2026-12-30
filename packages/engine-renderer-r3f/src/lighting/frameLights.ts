@@ -7,6 +7,7 @@ import { particleLights, sampleSceneParticles } from "./particleSimulation";
 import { scoped, applyLightProfile } from "@pointclick-engine/engine-core/advanced";
 import { selectLightsForQuality } from "./backgroundLights";
 import { getRuntimeLights } from "./runtimeLights";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 
 // Last list of lights worked out. The background and the tint of each sprite ask for the same one on the same frame: it is worked out once. The key
 // is made of references of the stores and scalars, so it changes as soon as the state, the live time, the camera or the player's light do.
@@ -25,10 +26,10 @@ export function lightsForFrame(
   timeMs: number,
   offset: GameVec2,
 ): SceneLight[] {
-  const runtime = getRuntimeLights();
+  const runtime = getRuntimeLights(), { lights: wanted } = getStudioOverrides();
   const key: unknown[] = [
     lighting, scene.planes, scene.ground, ctx.flags, ctx.inventory, ctx.placedItems, ctx.sceneId,
-    ctx.visitedSceneIds, quality, playerLight, runtime, timeMs, offset[0], offset[1],
+    ctx.visitedSceneIds, quality, playerLight, runtime, timeMs, offset[0], offset[1], wanted,
   ];
   const cache = lastLights.get();
   if (cache && cache.key.every((v, i) => v === key[i])) return cache.lights;
@@ -37,7 +38,7 @@ export function lightsForFrame(
   const authored = collectLights(lighting, ctx, quality, playerLight, timeMs, runtime.length ? [...runtime, ...emitted] : emitted);
   // Author-controlled lights keep priority; motes use only the remaining slots.
   const particles = particleLights(sampleSceneParticles(lighting.particles, timeMs));
-  const lights = selectLightsForQuality([...authored, ...particles.map((light) => applyLightProfile(light, timeMs))], quality);
+  const all = [...authored, ...particles.map((light) => applyLightProfile(light, timeMs))], lights = selectLightsForQuality(wanted === true ? all : Array.isArray(wanted) ? all.filter(({ id }) => wanted.includes(id)) : [], quality);
   lastLights.set({ key, lights });
   return lights;
 }

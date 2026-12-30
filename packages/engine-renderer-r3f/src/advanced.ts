@@ -73,4 +73,5 @@ export { createSpeechAnchor, type SpeechAnchored, type SpeechAnchorOptions, type
 export { keepSpeechInSight, placeSpeech, type SpeechPlace, type SpeechPlaceOptions } from "./speech/placeSpeech";
 export { createSynth, type Synth } from "./audio/synth";
 
+export { studioAsked, useStudioFromUrl, type StudioModule, type StudioProps } from "./viewport/studioSlot";
 export { DEFAULT_OVERRIDES, getStudioOverrides, overridesFromSearch, resetStudioOverrides, setStudioOverrides, useStudioOverrides, type StudioOverrides } from "./viewport/studioOverrides";

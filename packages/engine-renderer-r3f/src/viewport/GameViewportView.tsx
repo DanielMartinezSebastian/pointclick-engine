@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { getPauseState, useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { getPauseState, useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore, useSceneStore } from "@pointclick-engine/engine-core";
 import { useEffect, claimEvents, GameContext, hasKeyboard, useGameScope, useLayoutEffect } from "../game";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
@@ -17,6 +17,7 @@ import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
+import type { StudioModule } from "./studioSlot";
 import { overridesFromSearch, setStudioOverrides, useStudioOverrides } from "./studioOverrides";
 import type { LightingQuality } from "../lighting/backgroundLights";
 import { CameraEffects } from "../scene/CameraEffects";
@@ -153,6 +154,10 @@ export type GameViewportViewProps = {
   physics?: PhysicsBackend;
   /** Keys that skip the phrase, like a click. By default, space and full stop; `[]`, none. */
   skipKeys?: readonly string[];
+  /**
+   * A studio over the game, for whoever makes it: `useStudioFromUrl` downloads it only when the address asks for it. Without it, nothing.
+   */
+  studio?: StudioModule | null;
   /** Colour of the curtain while a scene loads. By default, an almost black blue. */
   curtainColor?: string;
 };
@@ -203,12 +208,13 @@ export function GameViewportView({
   physics = planarPhysics,
   curtainColor = "#070d1f",
   skipKeys = SKIP_KEYS,
+  studio: Studio,
 }: GameViewportViewProps) {
   // Automatic quality until the host sets it: decided when the WebGL context is created.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
-  const lightingQuality = hostQuality ?? autoQuality, studio = useStudioOverrides();
+  const shown = useStudioOverrides(), lightingQuality = shown.quality ?? hostQuality ?? autoQuality;
   useEffect(() => { const patch = overridesFromSearch(window.location.search); if (Object.keys(patch).length) setStudioOverrides(patch); }, []);
-  const paused = usePauseStore((s) => s.paused);
+  const paused = usePauseStore((s) => s.paused), studioScene = useSceneStore((s) => s.sceneId);
   // With several playable characters, the one being played (`act.playAs`).
   const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
   const hotspotElements = useRef(new Map<string, HTMLElement>()), inputLocked = useInputLockStore((s) => s.inputLocked), talking = useDialogueStore((s) => s.activeDialogueId !== null);
@@ -371,12 +377,13 @@ export function GameViewportView({
         <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {!camera && cameraMode === "fixed" && <CameraController />}
-        {studio.cameraEffects && <CameraEffects quality={lightingQuality} />}
+        {shown.cameraEffects && <CameraEffects quality={lightingQuality} />}
         <PixelArtCharacters />
         <GameCanvasControl />
-        {studio.particles && <SceneParticleField quality={lightingQuality} />}
-        {studio.weather && <WeatherOverlay quality={lightingQuality} />}
+        {shown.particles && <SceneParticleField quality={lightingQuality} />}
+        {shown.weather && <WeatherOverlay quality={lightingQuality} />}
         {canvasChildren}
+        {Studio?.Scene && <Studio.Scene sceneId={studioScene} />}
         <HotspotAim hotspots={hotspotUi.hotspots} find={findHotspot} />
         {(accessible || revealHotspots) && <HotspotProjector elements={hotspotElements} hotspots={hotspotUi.hotspots} />}
         <PhysicsContext.Provider value={physics}><SpeechVoiceContext.Provider value={voice}><TextScaleContext.Provider value={textScale}><physics.World>
@@ -457,6 +464,7 @@ export function GameViewportView({
       {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} />}
 
       {overlay}
+      {Studio?.Page && <Studio.Page sceneId={studioScene} />}
 
       {hotspotUi.menu && (
         <VerbMenuComponent

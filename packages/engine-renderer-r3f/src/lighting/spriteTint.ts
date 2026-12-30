@@ -21,6 +21,7 @@ import { useEffect, useFrame } from "../game";
 import type { LightingQuality } from "./backgroundLights";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 import { lightsForFrame } from "./frameLights";
 import { collectLights, getActivePlayerLights } from "./playerLight";
 import { getFrameShadows, spriteShadowPoints } from "./planeShadows";
@@ -82,7 +83,7 @@ export function useSpriteLightTint(
     const color = colorOf(meshRef.current);
     if (!color || !material) return;
     const { scene } = useSceneStore.getState();
-    if (!scene.lighting) {
+    if (!scene.lighting || !getStudioOverrides().lights) {
       updateSpriteVolume(material, basis, null);
       color.setRGB(1, 1, 1);
       return;

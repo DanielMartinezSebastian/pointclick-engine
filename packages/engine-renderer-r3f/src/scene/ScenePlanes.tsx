@@ -34,6 +34,7 @@ import { readFocus, useFocusActive } from "../lighting/useCameraFocus";
 import { useShadowCount } from "../lighting/planeShadows";
 import { lightingClock } from "../lighting/playerLight";
 import { getCameraFollowOffset, pixelStep, planeRenderOrder, toPixels } from "./cameraFollow";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 import { advanceLivingTime, usePrefersReducedMotion } from "./livingClock";
 import { overlayPlacement } from "./overlayAnimation";
 import { createFlowMap, PlaneGlyphs } from "./PlaneGlyphs";
@@ -298,7 +299,7 @@ export function ScenePlaneMeshes({
     // Atmosphere by group: the active entry (`when`), blending from the previous state.
     const states = atmosphereNow.current;
     if (atmosphereGroups.size) {
-      const active = activeAtmospheres(atmosphere, getConditionContext());
+      const active = getStudioOverrides().atmosphere ? activeAtmospheres(atmosphere, getConditionContext()) : {};
       const k = 1 - Math.exp(-Math.max(0, delta) / ATMOSPHERE_FADE_S);
       for (const group of atmosphereGroups) {
         const target = atmosphereState(active[group]);
@@ -307,7 +308,7 @@ export function ScenePlaneMeshes({
       }
     }
     // Time of the living layers: still with reduced motion or with the tab hidden.
-    const t = advanceLivingTime(lightingClock().now(), !reducedMotion && !document.hidden) / 1000;
+    const t = advanceLivingTime(lightingClock().now(), !reducedMotion && !document.hidden && getStudioOverrides().time) / 1000;
     const offset = getCameraFollowOffset();
     const focus = focusActive ? readFocus() : null;
     const blur = BLUR_QUALITY[lightingQuality];

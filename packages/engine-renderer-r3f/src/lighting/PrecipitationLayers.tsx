@@ -7,6 +7,7 @@ import { activeWeather, CLEAR_WEATHER, lightningFlash, planeParallaxShift, scope
 import { useEffect, useFrame } from "../game";
 import { getCameraFollowOffset, pixelStep, spriteRenderOrder, toPixels } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
+import { useStudioOverrides } from "../viewport/studioOverrides";
 import type { LightingQuality } from "./backgroundLights";
 import { Moon } from "./Moon";
 import { PLAIN_ROWS, Stars } from "./Stars";
@@ -30,12 +31,12 @@ function useWeatherEntry() {
 
 /** What the weather paints among the planes of the scene: rain, snow or ash, where it lands (`WeatherPrecipitation.layers` and `splashes`), far lightning, the stars and the moon. It goes inside the frame of the background. */
 export function PrecipitationLayers({ width, height, quality }: { width: number; height: number; quality: LightingQuality }) {
-  const entry = useWeatherEntry(), falling = entry?.precipitation, flashes = entry?.lightning?.depth;
-  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined && !entry?.stars && !entry?.moon) return null;
+  const entry = useWeatherEntry(), shown = useStudioOverrides(), falling = shown.weather ? entry?.precipitation : undefined, flashes = shown.weather ? entry?.lightning?.depth : undefined, stars = shown.sky && entry?.stars, moon = shown.sky && entry?.moon;
+  if (!falling?.layers?.length && !falling?.splashes?.length && flashes === undefined && !stars && !moon) return null;
   return (
     <>
-      {entry?.stars && <Stars stars={entry.stars} height={height} />}
-      {entry?.moon && <Moon moon={entry.moon} width={width} height={height} />}
+      {stars && <Stars stars={stars} height={height} />}
+      {moon && <Moon moon={moon} width={width} height={height} />}
       {flashes !== undefined && <FarLightning depth={flashes} />}
       {falling?.layers?.map((layer, i) => <Curtain key={`layer-${i}`} layer={layer} index={i} width={width} height={height} />)}
       {falling?.splashes?.map((splash, i) => <Splashes key={`splash-${i}`} splash={splash} index={i} width={width} height={height} quality={quality} />)}

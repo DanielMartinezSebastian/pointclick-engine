@@ -14,6 +14,7 @@ import {
 import { useFrame } from "../game";
 
 import type { LightingQuality } from "./backgroundLights";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 import { lightsForFrame } from "./frameLights";
 import { getActivePlayerLights } from "./playerLight";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
@@ -99,7 +100,7 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
       casts.current.forEach((g) => { if (g) g.visible = false; });
       if (contact.current) contact.current.visible = false;
     };
-    if (!enabled || !mesh || !mesh.visible || !settings || !current.lighting) return hide();
+    if (!enabled || !mesh || !mesh.visible || !settings || !current.lighting || !getStudioOverrides().shadows || !getStudioOverrides().lights) return hide();
     const map = (mesh.material as Material & { map?: Texture | null }).map;
     if (!map) return hide();
     mesh.updateWorldMatrix(true, false);

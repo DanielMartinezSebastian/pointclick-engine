@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `studio` of `GameViewport`, and `/advanced`: `useStudioFromUrl`, a place for a studio over the game that is only downloaded with `?studio`; and more switches in `setStudioOverrides`: shadows, atmosphere, sky, frozen
+  time, quality, and only the ambient or only some lights.
 - `/advanced`: `createSpeechAnchor`, for a text of your own that waits for the camera to get to whoever speaks and then stays with them.
 - `useTouchMouseButtons({ swap })`: the two buttons change places, with a finger and with the mouse.
 - The camera obeys `act.lookAt`, in scenes with `camera.follow` and in `usePixelStage` (`look` of what `follow` returns, from `roomView().look()`), where it can also come closer.
