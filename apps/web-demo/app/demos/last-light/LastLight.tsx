@@ -11,6 +11,7 @@ import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
 import { DebugMenu } from "../../components/debug/DebugMenu";
+import { DebugPicture, DebugPictureFilter } from "../../components/debug/DebugPicture";
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { GameButton, PhoneControls } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
@@ -29,7 +30,7 @@ const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", va
 /** How much of the room is seen up close, on a phone held upright: all of the thing. The letters over the room, which grow with it, and how big they are on a phone (CSS px). */
 const UPRIGHT_CLOSE_UP = 0.45, LETTERS = 40, PHONE_LETTERS = 27;
 /** How long it takes to get dark at the end. And, on touch screens, one verb: holding is a tap too, and two fingers are for the camera. */
-const NIGHT_MS = 1700, TOUCH = { longPressMs: 60000, twoFingerSecondary: false };
+const NIGHT_MS = 1700, /** From how far the monitor is shown. */ SHOWN = 0.45, TOUCH = { longPressMs: 60000, twoFingerSecondary: false };
 /** CSS pixels of the room for each pixel of the game, before it is fitted to the screen. */
 const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
@@ -113,7 +114,7 @@ export default function LastLight() {
   const present = (patch: Partial<Presentation>) => setPresentation((before) => { const next = readPresentation(JSON.stringify({ ...before, ...patch })); memory.set("presentation", JSON.stringify(next)); return next; });
   const openPanel = (next: MenuPanelId) => { runtime?.pause(); setPanel(next); };
   const leave = () => { setPanel(null); setOver(false); setSession(0); speakers.current?.close(); speakers.current = null; };
-  useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: "[role=dialog]" });
+  const stepTo = useMonitorDistance(page, monitor, presentation.view, (view) => present({ view }), { nearest: PANORAMIC, cover: true, free: "[role=dialog]" });
   const closePanel = () => { setPanel(null); runtime?.resume(); };
   useEffect(() => {
     if (!runtime || panel || over) return;
@@ -122,6 +123,15 @@ export default function LastLight() {
   }, [runtime, panel, over]);
 
   useEffect(() => { if (!night) return; const timer = setTimeout(() => { if (night === "falling") { setOver(true); setNight("lifting"); speakers.current?.motor(false); } else setNight(null); }, night === "falling" ? NIGHT_MS : NIGHT_MS * 0.7); return () => clearTimeout(timer); }, [night]);
+
+  // Once, when the first scene is over: the monitor is shown, and how to get to it. Whoever turns the wheel has understood.
+  const awake = useWorldStateStore((s) => Boolean(s.flags.awake)), [lesson, setLesson] = useState(false), framed = monitor !== null;
+  useEffect(() => {
+    if (!awake || !session || from.current !== null || !framed || memory.get("monitor") === "1") return;
+    memory.set("monitor", "1"); const timers = [setTimeout(() => { setLesson(true); if (!still) stepTo(SHOWN); }, 500)], stop = () => timers.forEach(clearTimeout), understood = () => { stop(); setLesson(false); };
+    if (!still) timers.push(setTimeout(() => stepTo(PANORAMIC), 4600)); timers.push(setTimeout(() => setLesson(false), 7400)); window.addEventListener("wheel", understood, { once: true, passive: true });
+    return () => { stop(); window.removeEventListener("wheel", understood); };
+  }, [awake, session, framed, still, stepTo]);
 
   // ── The room on the screen ──
   const said = useDialogStore(), asked = useDialogueStore(), waiting = asked.choices.length > 0 && Boolean(asked.lineKey);
@@ -192,6 +202,7 @@ export default function LastLight() {
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}
+      <DebugPictureFilter />
       <ScreenEffect choice={presentation} powerOn={begun} />
       </div>
       {/* In the corner of the window, not of the screen: always at hand, however far the monitor is. */}
@@ -203,8 +214,9 @@ export default function LastLight() {
         <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
         {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
       </nav>}
+      {lesson && playing && !panel && <p role="status" className={own.lesson}>{MENU_WORDS[lang].lesson}</p>}
       <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
-        where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} />
+        where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture screen={presentation} onScreen={present} onCopy={copy} />} />
     </main>
   );
 }

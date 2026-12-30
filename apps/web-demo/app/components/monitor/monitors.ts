@@ -1,6 +1,6 @@
 // The old monitors a game can be seen on: the drawing behind it, and where its screen is. They come from `docs/design/renderer-presentation-layouts`
 // (`layouts.json`), which measures the screens in pixels of the drawing.
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 
 /** What a drawing measures, unless it says otherwise. */
 export const SCENE: [number, number] = [1672, 941];
@@ -63,7 +63,7 @@ function bezelAt({ size = SCENE, screen: [, , w, h] }: Pick<Drawing, "size" | "s
 }
 
 /** Wheel notches from one end to the other, and how much of what is left is done on each frame. */
-const WHEEL_SPAN = 900, EASE = 0.22, KEY_STEP = 0.15;
+const WHEEL_SPAN = 900, EASE = 0.22, /** On its own. */ SLOW = 0.05, KEY_STEP = 0.15;
 /** What keeps the wheel and the keys for itself: menus, lists and text fields. */
 const BUSY = "[role=dialog], select, input, textarea, [data-page-cursor]";
 /** Whether it is inside something that has more to show below or above: there, the wheel is for it. */
@@ -72,30 +72,35 @@ const scrolls = (target: Element) => { for (let el: Element | null = target; el;
 /**
  * Stepping back from the monitor to see the room, or closer to the screen: the wheel, and + and -. The measures go straight into `page` on every
  * frame, without React; `save` gets the distance once it settles. `nearest`: how close one can get, down to `PANORAMIC`. `free`: what looks like a menu
- * and lets the wheel through.
+ * and lets the wheel through. It returns how to go somewhere else unhurriedly, to show it: whoever turns the wheel takes over.
  */
-export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void, { nearest = 0, free, cover }: { nearest?: number; free?: string; cover?: boolean } = {}) {
+export function useMonitorDistance(page: RefObject<HTMLElement | null>, monitor: Monitor | null, distance: number, save: (distance: number) => void, { nearest = 0, free, cover }: { nearest?: number; free?: string; cover?: boolean } = {}): (to: number) => void {
+  const travel = useRef<((to: number) => void) | null>(null);
   const latest = useRef({ distance, save });
   useEffect(() => { latest.current = { distance, save }; });
   useEffect(() => {
     if (!monitor) return;
-    let frame = 0, now = latest.current.distance, goal = now;
+    let frame = 0, now = latest.current.distance, goal = now, ease = EASE, last = 0;
     const show = () => { for (const [name, value] of Object.entries(monitorStyle(monitor, { distance: now, cover }))) page.current?.style.setProperty(name, String(value)); };
-    const step = () => {
-      now = Math.abs(goal - now) < 0.002 ? goal : now + (goal - now) * EASE;
+    const step = (time: number) => {
+      // By the clock, not by the frames: the same on a slow computer and on a fast screen.
+      const frames = last ? Math.min(12, (time - last) / (1000 / 60)) : 1; last = time;
+      now = Math.abs(goal - now) < 0.002 ? goal : now + (goal - now) * (1 - (1 - ease) ** frames);
       show();
       if (now !== goal) { frame = requestAnimationFrame(step); return; }
-      frame = 0;
+      frame = last = 0;
       latest.current.save(goal);
     };
-    const go = (by: number) => { if (!frame) now = goal = latest.current.distance; goal = Math.max(nearest, Math.min(1, goal + by)); if (goal !== now && !frame) frame = requestAnimationFrame(step); };
+    const go = (by: number) => { ease = EASE; if (!frame) now = goal = latest.current.distance; goal = Math.max(nearest, Math.min(1, goal + by)); if (goal !== now && !frame) frame = requestAnimationFrame(step); };
+    travel.current = (to) => { if (!frame) now = latest.current.distance; ease = SLOW; goal = to; if (goal !== now && !frame) frame = requestAnimationFrame(step); };
     const busy = (target: EventTarget | null) => target instanceof Element && target.closest(BUSY) !== null && !(free && target.closest(free) && !target.closest("select, input, textarea") && !scrolls(target));
     const onWheel = (e: WheelEvent) => { if (busy(e.target)) return; e.preventDefault(); go((e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1)) / WHEEL_SPAN); };
     const onKey = (e: KeyboardEvent) => { if (e.ctrlKey || e.metaKey || e.altKey || busy(e.target) || !["+", "-"].includes(e.key)) return; go(e.key === "-" ? KEY_STEP : -KEY_STEP); };
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("wheel", onWheel); window.removeEventListener("keydown", onKey); };
+    return () => { travel.current = null; cancelAnimationFrame(frame); window.removeEventListener("wheel", onWheel); window.removeEventListener("keydown", onKey); };
   }, [monitor, page, nearest, free, cover]);
+  return useCallback((to) => travel.current?.(to), []);
 }
 
 /**

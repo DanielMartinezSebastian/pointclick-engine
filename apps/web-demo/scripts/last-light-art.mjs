@@ -164,11 +164,12 @@ if (wanted("layers")) {
   await near("near-lantern", [{ piece: inside[3], x: 322, y: 190, width: 92, flip: true }]);
 }
 /** The crests of the sea and their shadow. */
-const seaColours = async () => { const all = (await coloursOf(["waves"])).map((c) => c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16))), crest = all[0]; return { crest, under: all.find((c) => c[1] < crest[1] - 14) ?? crest.map((v) => Math.round(v * .72)) }; };
+/** The two tones of the moon on the sea, as they are seen in its path (`Moonlight`). */
+const seaColours = () => ({ crest: [128, 156, 164], under: [72, 101, 116] });
 const TURNS = 8;
 /** Rocks with the sea at their feet: darker than the sky behind them, and with the water going up and down over them. */
 if (wanted("rocks")) {
-  const sea = await seaColours(), found = await pieces("sea-rocks"), tone = (hex) => hex.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16));
+  const sea = seaColours(), found = await pieces("sea-rocks"), tone = (hex) => hex.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16));
   await report("mist-far", await pack(mist(896, 36, { thick: .3, colour: tone("#2c5a6b") }))); await report("mist-near", await pack(mist(896, 40, { thick: .34, colour: tone("#4a7a8a"), seed: .31 }))); await report("mist-pier", await pack(mist(896, 58, { thick: .34, colour: tone("#5b8c9a"), seed: .62 }))); mkdirSync(`${OUT}/rocks`, { recursive: true });
   for (const [n, width, side] of [[0, 84, 8], [1, 62, 6], [2, 46, 5]]) {
     const piece = found[n % found.length], h = Math.ceil(width * piece.height / piece.width) + 1, { data } = await drawCut(`rocks-${n}`, await compose(128, 72, [{ piece, x: 1, y: 71 - h, width }]), 128, 72, 8, "#0a1620"), rock = await raw(await sharp(data).trim({ background: "#0000", threshold: 1 }).png().toBuffer());
@@ -362,7 +363,7 @@ function without(file, material) {
 }
 if (wanted("ship")) {
   await start(); await open([{ name: "ship.glb", mimeType: "model/gltf-binary", buffer: without(`${models}/pirate_ship/pirate_ship.glb`, "Mat_Water") }]); await style("Aventura"); await gameStyle(); await choose("Recorte", "none"); await slide("Elevación", 3); await slide("Luz principal", 190); await slide("Relleno", 70); await slide("Lo que hay que cubrir para pintar", .3);
-  const sea = await seaColours();
+  const sea = seaColours();
   for (const [name, { canvas, drowned, line, bob, height, side, night: [keep, haze] }] of Object.entries(SHIPS)) {
     await choose("Movimiento añadido", "none"); await choose("Fotogramas", "1"); await slide("Dirección", 0); await settled(() => choose("Lienzo", String(canvas))); await page.getByRole("button", { name: "Encuadrar", exact: true }).click(); await page.waitForTimeout(500);
     const strips = {}, sheet = async (angle) => { await settled(() => slide("Dirección", angle)); await page.waitForTimeout(500); return save("Hoja PNG"); };

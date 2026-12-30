@@ -29,7 +29,7 @@ const begin = async (name) => { await page.waitForLoadState("networkidle"); awai
 const answer = async (text) => { await page.getByRole("option", { name: text }).click(); await page.waitForTimeout(300); return read(); };
 
 try {
-  page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "es-ES" }); watch(page); await page.goto(`${base}/demos/last-light?test`); await begin("Empezar"); await page.waitForTimeout(1500);
+  page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "es-ES" }); watch(page); await page.addInitScript(() => localStorage.setItem("last-light.monitor", "1")); await page.goto(`${base}/demos/last-light?test`); await begin("Empezar"); await page.waitForTimeout(1500);
   const waking = await read(); assert(waking.some((l) => /sirena/.test(l)) && waking.some((l) => /Ya voy/.test(l)), waking.join(" | ")); await shot("awake"); pass("he wakes up with the horn of the ship");
   assert.match((await use(34, 118)).join(), /siesta/); await use(160, 124); assert.equal((await status()).flags["pier.east"], true); await shot("jumped"); pass("he takes a run and jumps the gap");
   assert.match((await use(283, 90)).join(), /Oxidada/); assert.equal((await status()).scene, "pier"); assert.match((await use(244, 104)).join(), /aceitera/); assert.equal(await page.locator("[class*=bag] li").count(), 1); await shot("oil"); pass("the door is rusted shut, and the barrel hides an oil can");

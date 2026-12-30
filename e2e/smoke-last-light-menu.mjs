@@ -5,7 +5,7 @@ import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/last-light-menu";
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: "es-ES" });
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -30,10 +30,9 @@ try {
   await page.getByRole("button", { name: "Opciones", exact: true }).click();
   const options = page.getByRole("dialog", { name: "Opciones", exact: true });
   await expect(options).toBeVisible(); await expect(robot).toHaveAttribute("data-frame", "0");
-  await options.getByRole("group", { name: "Marco", exact: true }).getByRole("button", { name: "Marco: Estudio · píxel", exact: true }).click();
+  await options.getByRole("group", { name: "Marco", exact: true }).getByRole("button", { name: "Marco: Estudio · realista", exact: true }).click();
   await expect(page.getByTestId("monitor")).toBeVisible();
   await options.getByRole("slider", { name: "Alejarse", exact: true }).fill("35");
-  await options.getByRole("group", { name: "Pantalla", exact: true }).getByRole("button", { name: "Pantalla: Monitor de tubo", exact: true }).click();
   await options.getByRole("slider", { name: "Intensidad", exact: true }).fill("25");
   await page.keyboard.press("Escape"); await expect(options).toHaveCount(0);
   await page.screenshot({ path: `${out}/monitor-title.png` });
@@ -65,7 +64,7 @@ try {
     const k = (await status()).scene === "pier" ? 1.2 : 1.2;
     await page.mouse.click(r.x + (x * k - corner[0]) / 320 * r.width, r.y + (y * k - corner[1]) / 180 * r.height);
   }
-  await expect.poll(async () => (await status()).scene).toBe("engine-room");
+  await expect.poll(async () => (await status()).scene).toBe("engine-room"); await page.waitForTimeout(1200);
   await clickAt(24, 90);
   await expect.poll(async () => (await status()).flags.door, { timeout: 15000 }).toBe(0);
   await page.screenshot({ path: `${out}/door-closed.png` });
@@ -81,6 +80,12 @@ try {
   await clickAt(283, 90);
   await expect.poll(async () => (await status()).scene, { timeout: 15000 }).toBe("engine-room");
   assert.equal((await status()).flags["radio.off"], true, "Salir no debe reiniciar el puzle");
+  // Somebody new: an old monitor from side to side, and after the first scene it is shown whole, with how to get to it.
+  const first = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "es-ES" }); first.on("pageerror", (e) => errors.push(e.message)); await first.goto(`${base}/demos/last-light?test`);
+  await expect(first.getByTestId("screen-effect")).toBeAttached(); const wide = async () => Math.round((await first.locator("[class*=display]").first().boundingBox()).width); assert.equal(await wide(), 1440);
+  await first.waitForLoadState("networkidle"); await first.getByRole("button", { name: "Empezar", exact: true }).click(); await first.getByTestId("last-light-status").waitFor({ state: "attached" });
+  await expect.poll(async () => { await first.keyboard.press("Space"); return first.getByText("Gira la rueda").count(); }, { timeout: 60000 }).toBe(1);
+  await expect.poll(wide, { timeout: 6000 }).toBeLessThan(1000); await first.screenshot({ path: `${out}/lesson.png` }); await expect.poll(wide, { timeout: 15000 }).toBe(1440); await expect(first.getByText("Gira la rueda")).toHaveCount(0, { timeout: 6000 }); await first.close();
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB", reducedMotion: "reduce" });
   const mobile = await phone.newPage(); mobile.on("pageerror", (e) => errors.push(e.message));
   await mobile.goto(`${base}/demos/last-light`);
