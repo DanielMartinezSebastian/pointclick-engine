@@ -1,7 +1,7 @@
 "use client";
 // Hidden menu of the ported games: with `?debug` in the address one can see the room and its floor, jump to another, get objects and copy a report to tell about a bug.
 // `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { debugLink, parseDebug, reportText, type DebugSpot } from "./debugReport";
 import { useDebugFloorStore } from "../../store/debugFloorStore";
 import own from "./DebugMenu.module.css";
@@ -23,6 +23,8 @@ export interface DebugMenuProps {
   begin?: (moment: string) => void;
   /** What helps to repeat the bug: `brief`, in one line; `save`, the whole saved game. */
   state: () => { brief: Record<string, unknown>; save: unknown };
+  /** More of the game's own, in the same panel; `copy` leaves a text in the clipboard. */
+  more?: (copy: (text: string) => void) => ReactNode;
 }
 
 const never = () => () => undefined;
@@ -33,7 +35,7 @@ export function DebugMenu(props: DebugMenuProps) {
   return value === null ? null : <Panel {...props} asked={value} />;
 }
 
-function Panel({ game, rooms, where, go, items, held, give, moments, begin, state, asked: value }: DebugMenuProps & { asked: string }) {
+function Panel({ game, rooms, where, go, items, held, give, moments, begin, state, more, asked: value }: DebugMenuProps & { asked: string }) {
   const [open, setOpen] = useState(false), [here, setHere] = useState<DebugSpot | null>(null), [note, setNote] = useState(""), [text, setText] = useState("");
   const [carried, setCarried] = useState<readonly string[]>([]), [item, setItem] = useState(""), floor = useDebugFloorStore();
   const latest = useRef({ where, go, held });
@@ -53,10 +55,11 @@ function Panel({ game, rooms, where, go, items, held, give, moments, begin, stat
   const index = rooms.findIndex(({ id }) => id === here?.room), label = rooms[index]?.label;
   const jump = (id: string | undefined) => { if (id) { setNote(""); setText(""); go(id); } };
   const chosen = items.find(({ id }) => id === item), has = carried.includes(item);
+  const copyText = async (made: string) => { try { await navigator.clipboard.writeText(made); setNote("Copiado: pégalo en el chat"); setText(""); } catch { setNote("No se ha podido copiar solo: cópialo de aquí"); setText(made); } };
   const copy = async (whole: boolean) => {
     const { brief, save } = state(), spot = where();
     const report = reportText({ game, label, spot, link: spot ? debugLink(window.location.href, spot) : window.location.href, brief: { ...brief, pantalla: `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`, navegador: navigator.userAgent }, save: whole ? save : undefined });
-    try { await navigator.clipboard.writeText(report); setNote("Copiado: pégalo en el chat"); setText(""); } catch { setNote("No se ha podido copiar solo: cópialo de aquí"); setText(report); }
+    await copyText(report);
   };
   return (
     <aside className={own.debug} data-page-cursor data-testid="debug-menu" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -90,6 +93,7 @@ function Panel({ game, rooms, where, go, items, held, give, moments, begin, stat
             <button type="button" aria-pressed={floor.on} onClick={floor.toggle}>Ver suelo</button>
           </div>
           {floor.on && <p>Verde, por donde se anda; rojo, lo que está cerrado ahora.</p>}
+          {more?.((made) => void copyText(made))}
           <div className={own.row}>
             <button type="button" onClick={() => void copy(false)}>Copiar informe</button>
             <button type="button" disabled={!here} onClick={() => void copy(true)}>Copiar con la partida</button>
