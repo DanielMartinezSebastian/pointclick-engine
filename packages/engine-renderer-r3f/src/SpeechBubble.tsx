@@ -2,12 +2,13 @@
 
 import { Text } from "@react-three/drei";
 import { useContext, useMemo, useRef, useState } from "react";
-import { ShapeGeometry, type Group, type Mesh } from "three";
+import { OrthographicCamera, PerspectiveCamera, ShapeGeometry, Vector3, type Camera, type Group, type Mesh } from "three";
 
 import { getSpeechState, getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
 import { systemClock } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "./game";
 
+import { readableScale, shiftInside } from "./speech/bubbleFit";
 import { bubbleShape, inflateBubble, type BubbleShapeParams } from "./speech/bubbleShape";
 import { layoutSpeechText } from "./speech/speechLayout";
 import { speechFont, useSpeechMeasure } from "./speech/speechMeasure";
@@ -60,6 +61,10 @@ const BUBBLE_GAP_WORLD = 0.26;
 const SPRITE_HALF_WIDTH_FACTOR = 0.36;
 const SPRITE_CENTER_Y_OFFSET = -0.95;
 const BUBBLE_HEADROOM = -1;
+/** From the head to the tip of the tail, when the bubble goes over it. */
+const OVERHEAD_WORLD = 0.35;
+/** What a bubble with its letters enlarged may take at one side. */
+const ROOM_WORLD = 9;
 
 // ── Lectura ──────────────────────────────────────────────────────────────────
 const MS_PER_WORD_READ = 286;
@@ -72,6 +77,14 @@ const BUBBLE_RENDER_ORDER = 20000;
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+/** Pixels of the screen that a world unit takes at `point`. */
+function pixelsPerUnit(camera: Camera, height: number, point: Vector3) {
+  if (camera instanceof OrthographicCamera) return (height * camera.zoom) / (camera.top - camera.bottom);
+  if (!(camera instanceof PerspectiveCamera)) return 0;
+  const ahead = -point.clone().applyMatrix4(camera.matrixWorldInverse).z;
+  return ahead > 0 ? (height * camera.zoom) / (2 * ahead * Math.tan((camera.fov * Math.PI) / 360)) : 0;
 }
 
 /** A gentle bounce on appearing (easeOutBack). */
@@ -248,13 +261,20 @@ export default function SpeechBubble({
     const worldEdgePadding = 0.9;
     const spaceLeft = playerPosition[0] - ground.minX - worldEdgePadding;
     const spaceRight = ground.maxX - playerPosition[0] - worldEdgePadding;
+    // Somebody else's goes on the side where the player is not, if there is room: it would cover their face.
+    const aside = anchorPosition && Math.abs(storePlayerPosition[0] - anchorPosition[0]) < ROOM_WORLD ? Math.sign(anchorPosition[0] - storePlayerPosition[0]) : 0;
+    if (aside > 0 && spaceRight > ROOM_WORLD) return false;
+    if (aside < 0 && spaceLeft > ROOM_WORLD) return true;
     return spaceLeft > spaceRight;
-  }, [ground.maxX, ground.minX, playerPosition]);
+  }, [anchorPosition, ground.maxX, ground.minX, playerPosition, storePlayerPosition]);
 
   const depthScale = useSceneStore((state) => state.scene.depthScale);
   const spriteScale = useMemo(() => {
     return sceneSpriteScale(depthScale, playerPosition[2], undefined, playerPosition[0]);
   }, [depthScale, playerPosition]);
+
+  /** Over the head: where its tail comes out, from the middle of the bubble. Beside them, `null`. */
+  const [tailX, setTailX] = useState<number | null>(null);
 
   // ── Silhouette: fill, outline and shadow with the same path ────────────────
   const geometries = useMemo(() => {
@@ -265,7 +285,8 @@ export default function SpeechBubble({
       height: bubbleHeight,
       radius: RADIUS,
       // The tail comes out on the side of whoever speaks (the bubble goes on the other).
-      tailSide: shouldShowLeft ? "right" : "left",
+      tailSide: tailX !== null ? "bottom" : shouldShowLeft ? "right" : "left",
+      tailX: tailX ?? 0,
       tailY: Math.max(-halfH + RADIUS + TAIL.halfBase, halfH - TAIL.fromTop),
       tailHalfBase: TAIL.halfBase,
       tailLength: TAIL.length,
@@ -275,7 +296,7 @@ export default function SpeechBubble({
       fill: new ShapeGeometry(bubbleShape(params), 6),
       border: new ShapeGeometry(bubbleShape(inflateBubble(params, BORDER)), 6),
     };
-  }, [bubbleHeight, bubbleWidth, shouldShowLeft]);
+  }, [bubbleHeight, bubbleWidth, shouldShowLeft, tailX]);
   useEffect(
     () => () => {
       geometries?.fill.dispose();
@@ -284,11 +305,34 @@ export default function SpeechBubble({
     [geometries],
   );
 
+  const bubbleGroupRef = useRef<Group | null>(null);
+  /** Where the bubble starts, beside whoever speaks (negative at their left). */
+  const fitSide = useRef(0);
   // ── Bounce on appearing, and the "click to go on" mark ─────────────────────
-  const popRef = useRef<Group | null>(null);
+  const popRef = useRef<Group | null>(null), fitRef = useRef<Group | null>(null), corner = useRef(new Vector3());
   const cueRef = useRef<Mesh | null>(null);
   const ageRef = useRef(0);
-  useFrame((_, delta) => {
+  useFrame(({ camera, size }, delta) => {
+    // Big enough to be read and inside the picture, with the camera of this very frame.
+    const root = bubbleGroupRef.current, fit = fitRef.current;
+    if (root && fit) {
+      const at = root.getWorldPosition(corner.current), unit = pixelsPerUnit(camera, size.height, at), scale = readableScale(FONT_SIZE, unit);
+      at.project(camera);
+      const x = ((at.x + 1) / 2) * size.width + fitSide.current * unit, y = ((1 - at.y) / 2) * size.height, w = bubbleWidth * scale * unit, h = bubbleHeight * scale * unit;
+      const left = fitSide.current < 0 ? x - w : x, beside = shiftInside(left, left + w, size.width);
+      fit.scale.setScalar(scale);
+      if (unit > 0) {
+        // Without room beside them it goes over their head, so as not to cover their face, and the tail points down at them.
+        const over = Math.abs(beside) > SPRITE_HALF_WIDTH_WORLD * unit * 0.5, middle = ((at.x + 1) / 2) * size.width, overLeft = middle - w / 2 + shiftInside(middle - w / 2, middle + w / 2, size.width);
+        const top = over ? y - h - (TAIL.length * scale + OVERHEAD_WORLD) * unit : y;
+        const from = over ? overLeft + (fitSide.current < 0 ? w : 0) - middle : fitSide.current * unit + beside;
+        fit.position.set(from / unit, (y - top - shiftInside(top, top + h, size.height)) / unit, 0);
+        const tail = over ? Math.round(((middle - overLeft) / (scale * unit) - bubbleWidth / 2) * 20) / 20 : null;
+        // Not a frame with the tail of the other place.
+        fit.visible = tail === tailX;
+        if (tail !== tailX) setTailX(tail);
+      }
+    }
     const now = (ageRef.current += delta);
     const t = now / POP_SECONDS;
     if (popRef.current) popRef.current.scale.setScalar(instant ? 1 : popScale(t));
@@ -297,7 +341,6 @@ export default function SpeechBubble({
 
   // The bubble can always be read, even if a painted wall covers it: all its meshes go last and without a depth test (drei does not always pass those
   // flags on through JSX).
-  const bubbleGroupRef = useRef<Group | null>(null);
   useEffect(() => {
     if (!visible) return;
     const root = bubbleGroupRef.current;
@@ -323,7 +366,8 @@ export default function SpeechBubble({
   const spriteHalfWidthWorld = Math.max(SPRITE_HALF_WIDTH_WORLD, spriteScale * SPRITE_HALF_WIDTH_FACTOR);
   const sideOffset = spriteHalfWidthWorld + BUBBLE_GAP_WORLD;
   const offsetY = (2 * spriteScale) + SPRITE_CENTER_Y_OFFSET + BUBBLE_HEADROOM;
-  const bubbleCenterX = shouldShowLeft ? -sideOffset - bubbleWidth / 2 : sideOffset + bubbleWidth / 2;
+  const bubbleCenterX = shouldShowLeft ? -bubbleWidth / 2 : bubbleWidth / 2;
+  fitSide.current = shouldShowLeft ? -sideOffset : sideOffset;
   const showCue = typed && !instant && !persistent && Boolean(onDismiss);
 
   return (
@@ -337,45 +381,47 @@ export default function SpeechBubble({
     >
       {/* It grows from whoever speaks. */}
       <group ref={popRef}>
-        <group position={[bubbleCenterX, -bubbleHeight / 2, 0.03]}>
-          <mesh geometry={geometries.border} position={[SHADOW_OFFSET[0], SHADOW_OFFSET[1], -0.004]} renderOrder={BUBBLE_RENDER_ORDER}>
-            <meshBasicMaterial color={COLORS.shadow} transparent opacity={SHADOW_OPACITY} toneMapped={false} depthTest={false} />
-          </mesh>
-          <mesh geometry={geometries.border} position={[0, 0, -0.002]} renderOrder={BUBBLE_RENDER_ORDER + 1}>
-            <meshBasicMaterial color={COLORS.ink} toneMapped={false} depthTest={false} />
-          </mesh>
-          <mesh geometry={geometries.fill} renderOrder={BUBBLE_RENDER_ORDER + 2}>
-            <meshBasicMaterial color={COLORS.paper} toneMapped={false} depthTest={false} />
-          </mesh>
-          <Text
-            key={instant ? trigger : "typewriter"}
-            onSync={instant ? () => fastSyncedRef.current?.() : undefined}
-            font={speechFont()}
-            position={[-bubbleWidth / 2 + PAD_X, bubbleHeight / 2 - PAD_Y, 0.012]}
-            color={COLORS.ink}
-            anchorX="left"
-            anchorY="top"
-            whiteSpace="nowrap"
-            lineHeight={LINE_HEIGHT}
-            fontSize={fontSize}
-            textAlign="left"
-            renderOrder={BUBBLE_RENDER_ORDER + 3}
-            material-depthTest={false}
-          >
-            {renderedText}
-          </Text>
-          {showCue && (
-            // A triangle pointing down at the corner: the line waits for a click (or closes by itself).
-            <mesh
-              ref={cueRef}
-              position={[bubbleWidth / 2 - PAD_X * 0.75, -bubbleHeight / 2 + PAD_Y * 0.55, 0.014]}
-              rotation={[0, 0, -Math.PI / 2]}
-              renderOrder={BUBBLE_RENDER_ORDER + 4}
-            >
-              <circleGeometry args={[0.075, 3]} />
+        <group ref={fitRef} position={[shouldShowLeft ? -sideOffset : sideOffset, 0, 0]}>
+          <group position={[bubbleCenterX, -bubbleHeight / 2, 0.03]}>
+            <mesh geometry={geometries.border} position={[SHADOW_OFFSET[0], SHADOW_OFFSET[1], -0.004]} renderOrder={BUBBLE_RENDER_ORDER}>
+              <meshBasicMaterial color={COLORS.shadow} transparent opacity={SHADOW_OPACITY} toneMapped={false} depthTest={false} />
+            </mesh>
+            <mesh geometry={geometries.border} position={[0, 0, -0.002]} renderOrder={BUBBLE_RENDER_ORDER + 1}>
               <meshBasicMaterial color={COLORS.ink} toneMapped={false} depthTest={false} />
             </mesh>
-          )}
+            <mesh geometry={geometries.fill} renderOrder={BUBBLE_RENDER_ORDER + 2}>
+              <meshBasicMaterial color={COLORS.paper} toneMapped={false} depthTest={false} />
+            </mesh>
+            <Text
+              key={instant ? trigger : "typewriter"}
+              onSync={instant ? () => fastSyncedRef.current?.() : undefined}
+              font={speechFont()}
+              position={[-bubbleWidth / 2 + PAD_X, bubbleHeight / 2 - PAD_Y, 0.012]}
+              color={COLORS.ink}
+              anchorX="left"
+              anchorY="top"
+              whiteSpace="nowrap"
+              lineHeight={LINE_HEIGHT}
+              fontSize={fontSize}
+              textAlign="left"
+              renderOrder={BUBBLE_RENDER_ORDER + 3}
+              material-depthTest={false}
+            >
+              {renderedText}
+            </Text>
+            {showCue && (
+              // A triangle pointing down at the corner: the line waits for a click (or closes by itself).
+              <mesh
+                ref={cueRef}
+                position={[bubbleWidth / 2 - PAD_X * 0.75, -bubbleHeight / 2 + PAD_Y * 0.55, 0.014]}
+                rotation={[0, 0, -Math.PI / 2]}
+                renderOrder={BUBBLE_RENDER_ORDER + 4}
+              >
+                <circleGeometry args={[0.075, 3]} />
+                <meshBasicMaterial color={COLORS.ink} toneMapped={false} depthTest={false} />
+              </mesh>
+            )}
+          </group>
         </group>
       </group>
     </group>

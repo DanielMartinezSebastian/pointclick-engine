@@ -79,9 +79,10 @@ export function CameraController() {
     const groundCenterX = groundCenterXRef.current;
     const minCamX = ground.minX + halfViewW;
     const maxCamX = ground.maxX - halfViewW;
-    const targetX = playerPosition[0];
-    const clampedX =
-      minCamX <= maxCamX ? MathUtils.clamp(targetX, minCamX, maxCamX) : groundCenterX;
+    const within = (x: number) => (minCamX <= maxCamX ? MathUtils.clamp(x, minCamX, maxCamX) : groundCenterX);
+    // Here too a script may lead it somewhere else: across, which is the only way this camera moves.
+    const look = currentLook(), clampedX = within(look?.point ? groundCenterX + lookOffset(look.point, BACKGROUND_ASPECT)[0] : playerPosition[0]);
+    const led = lookStep(travelRef, look, [camera.position.x, 0], [clampedX, 0], performance.now());
 
     // Snap camera position when scene changes, lerp for normal movement within scene. A canvas that takes
     // the new scene's size a few frames later changes the limits: that is not movement either.
@@ -90,6 +91,8 @@ export function CameraController() {
       camera.position.setX(clampedX);
       prevSceneIdRef.current = sceneId;
       halfViewWRef.current = halfViewW;
+    } else if (led) {
+      camera.position.setX(led[0]);
     } else {
       camera.position.setX(MathUtils.lerp(camera.position.x, clampedX, 0.1));
     }

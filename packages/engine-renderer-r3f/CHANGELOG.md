@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The speech bubble can always be read: its letters never measure less than 15 pixels of the screen, it stays inside the picture, it goes over the head when there is no room
+  beside it, and somebody else's opens on the side where the player is not.
+- `act.lookAt` also works in rooms without `camera.follow`: the camera goes across to what matters.
 - `useTouchMouseButtons({ mouse: true })`: a click with the mouse reaches the game once, and not twice.
 - Rain, snow, ash and haze no longer draw a regular pattern on some phones: their chance (`/advanced`: `SHADER_CHANCE`, for shaders of your own) is
   worked out with whole numbers, the same on every graphics card.

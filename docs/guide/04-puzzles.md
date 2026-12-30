@@ -79,7 +79,7 @@ It takes the id of a character, a sprite or a hotspot, or a point of the backgro
 right away. `act.lookAt("player", { wait: false })` sticks to the player, so that they do not leave the picture in a run or a leap. When the script ends, or is skipped, the
 camera goes back on its own.
 
-It works in any scene with `camera.follow`. With `usePixelStage`, pass it on: `follow: () => ({ target: feet(), look: look() })`, with the `look` of `roomView`. `zoom` is only for these.
+It works in any scene; without `camera.follow`, the camera only moves across. With `usePixelStage`, pass it on: `follow: () => ({ target: feet(), look: look() })`, with the `look` of `roomView`. `zoom` is only for these.
 
 ## Items
 
