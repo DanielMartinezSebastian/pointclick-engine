@@ -94,7 +94,7 @@ export const SCENES: Record<string, Scene> = {
   town: {
     id: "town",
     label: "Town",
-    background: "/assets/background/town.jpg",
+    background: "/assets/site/village.jpg",
     playerSpawn: [3.08, 1.05, 13.44],
     ground: {
       minX: -12,
@@ -189,7 +189,7 @@ export const SCENES: Record<string, Scene> = {
   dungeon: {
     id: "dungeon",
     label: "Dungeon",
-    background: "/assets/background/mazmorra.jpg",
+    background: "/assets/site/dungeon.jpg",
     playerSpawn: [0, -1.1, 13.44],
     ground: {
       minX: -14.4,
@@ -326,7 +326,7 @@ export const SCENES: Record<string, Scene> = {
   volcano: {
     id: "volcano",
     label: "Volcano",
-    background: "/assets/background/volcanico.jpg",
+    background: "/assets/site/volcano.jpg",
     playerSpawn: [0, -1.1, 13.44],
     ground: {
       minX: -17,
@@ -572,7 +572,7 @@ export const SCENES: Record<string, Scene> = {
   lavaAnimated: {
     id: "lavaAnimated",
     label: "Lava Animated",
-    background: "/assets/background/lava-animated.gif",
+    background: "/assets/site/lava-cave.jpg",
     playerSpawn: [0, -1.1, 13.44],
     ground: {
       minX: -17,

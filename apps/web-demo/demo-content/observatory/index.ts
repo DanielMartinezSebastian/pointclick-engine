@@ -4,6 +4,7 @@ import {
   cond,
   dialogue,
   otherwise,
+  sceneAuthoring,
   type GameContent,
   type GameItemConfig,
   type GameRuleConfig,
@@ -18,11 +19,8 @@ import {
 export const OBSERVATORY_START = "plaza";
 const ITEMS_ROOT = "/assets/adventure/items";
 
-const ground = { minX: -12, maxX: 17, minZ: -15, maxZ: 30, y: -3.25 };
-const box = (x: number, z: number, w = 0.9): { position: [number, number, number]; halfSize: [number, number, number] } => ({
-  position: [x, 2.2, z],
-  halfSize: [w, 1.4, 0.8],
-});
+/** Every place is in pixels of the paintings (1920 x 1080). */
+const at = sceneAuthoring();
 
 const item = (id: string, sprite: string, extra: Partial<GameItemConfig> = {}): GameItemConfig => ({
   id,
@@ -36,9 +34,9 @@ const item = (id: string, sprite: string, extra: Partial<GameItemConfig> = {}): 
 const plaza: GameSceneConfig = {
   id: "plaza",
   label: "obs.scene.plaza",
-  background: "/assets/background/town.jpg",
-  playerSpawn: [3.08, 1.05, 13.44],
-  ground,
+  background: "/assets/site/village.jpg",
+  playerSpawn: at.standAt(1000, 900),
+  ground: at.groundWalk([[60, 850], [420, 792], [1000, 768], [1285, 748], [1290, 700], [1500, 700], [1515, 748], [1660, 805], [1880, 880], [1880, 1060], [60, 1060]]),
   walls: [],
   interactions: [],
   onEnter: [branch(cond.not(cond.flag("obs.intro")), act.setFlag("obs.intro"), act.say("obs.intro"))],
@@ -46,13 +44,15 @@ const plaza: GameSceneConfig = {
     {
       id: "board",
       label: "obs.board.label",
-      ...box(6, 13.4),
+      ...at.boxOver(1046, 345, 1262, 610, 780),
+      approach: at.standAt(1150, 830),
       verbs: { look: [otherwise(act.say("obs.board.look"), act.setFlag("board.seen"))] },
     },
     {
       id: "sack",
       label: "obs.sack.label",
-      ...box(-2, 12),
+      ...at.boxOver(650, 630, 840, 780, 790),
+      approach: at.standAt(750, 850),
       verbs: {
         look: [otherwise(act.say("obs.sack.look"))],
         use: [
@@ -65,7 +65,8 @@ const plaza: GameSceneConfig = {
     {
       id: "stall",
       label: "obs.stall.label",
-      ...box(0.5, 18),
+      ...at.boxOver(60, 330, 370, 680, 800),
+      approach: at.standAt(300, 890),
       verbs: {
         look: [otherwise(act.say("obs.stall.look"))],
         use: [
@@ -77,12 +78,12 @@ const plaza: GameSceneConfig = {
     },
   ],
   npcs: [
-    { id: "baker", name: "obs.baker.name", characterId: "glitch", position: [9, 1.05, 16], dialogueId: "baker-talk" },
+    { id: "baker", name: "obs.baker.name", characterId: "glitch", position: at.standAt(520, 850), dialogueId: "baker-talk" },
     {
       id: "guard",
       name: "obs.guard.name",
       characterId: "imported",
-      position: [13.5, 1.05, 12],
+      position: at.standAt(1400, 850),
       dialogueId: "guard-talk",
       verbs: { look: [otherwise(act.say("obs.guard.look"))] },
       useItem: {
@@ -103,8 +104,7 @@ const plaza: GameSceneConfig = {
       id: "to-observatory",
       kind: "collision",
       targetSceneId: "observatory",
-      position: [16, 1.05, 12],
-      halfSize: [0.8, 1.5, 2.5],
+      ...at.floorZone(1290, 700, 1500, 752),
       when: cond.flag("guard.awake"),
       blocked: [act.say("obs.gate.blocked")],
     },
@@ -114,9 +114,9 @@ const plaza: GameSceneConfig = {
 const observatory: GameSceneConfig = {
   id: "observatory",
   label: "obs.scene.observatory",
-  background: "/assets/background/sciFiLab.jpg",
-  playerSpawn: [0, 1.05, 12],
-  ground,
+  background: "/assets/site/observatory.jpg",
+  playerSpawn: at.standAt(330, 920),
+  ground: at.groundWalk([[20, 800], [200, 780], [900, 768], [1540, 768], [1900, 790], [1900, 1060], [20, 1060]]),
   walls: [],
   interactions: [],
   onEnter: [branch(cond.not(cond.flag("obs.inside")), act.setFlag("obs.inside"), act.say("obs.inside"))],
@@ -124,7 +124,8 @@ const observatory: GameSceneConfig = {
     {
       id: "telescope",
       label: "obs.telescope.label",
-      ...box(4, 8, 1.2),
+      ...at.boxOver(1010, 110, 1660, 740, 760),
+      approach: at.standAt(1300, 850),
       verbs: {
         look: [
           branch(cond.flag("game.finished"), act.say("obs.telescope.on")),
@@ -135,7 +136,8 @@ const observatory: GameSceneConfig = {
     {
       id: "console",
       label: "obs.console.label",
-      ...box(-4, 8, 1.2),
+      ...at.boxOver(460, 500, 940, 750, 760),
+      approach: at.standAt(720, 840),
       verbs: {
         look: [
           branch(cond.flag("game.finished"), act.say("obs.console.done")),
@@ -161,8 +163,7 @@ const observatory: GameSceneConfig = {
       id: "to-plaza",
       kind: "collision",
       targetSceneId: "plaza",
-      position: [-11, 1.05, 12],
-      halfSize: [0.8, 1.5, 2.5],
+      ...at.floorZone(20, 790, 160, 900),
     },
   ],
 };

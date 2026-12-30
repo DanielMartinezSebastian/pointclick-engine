@@ -14,6 +14,7 @@ without asking or giving credit. Most of them were generated with AI and then cu
 | Files | How they were made |
 |---|---|
 | `demos/last-light/*`, except `ship/`, `lighthouse/`, `coast/`, `lookout/` and `radio*` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
+| `site/*`, `trophy/`, `key/`, `gameboy/`, `walldoor/` | Backgrounds and objects of the small demos, painted from scratch with Codex (`site-backgrounds.md`) and cut by `scripts/site-art.mjs` |
 | `demos/night-forest/*` | Layers generated with Codex (`forest-night.md`), cut by `forest-layers.mjs` |
 | `adventure/background/*` | Generated with OpenAI `image_gen` (the `imagegen` skill of Codex) from the prompts and the style bible `style.md`, then cropped to 1920×1080 by `postprocess.mjs`. The layers of state come from edits of the approved background (`state-variants.md`): only a feathered rectangle around what changes is kept |
 | `adventure/items/*` | A sheet of 10 objects generated the same way (`items-sheet.md`), cut and reduced to 64×64, and later ones |
@@ -36,7 +37,6 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 | `demos/last-light/lookout/far*`, `spires*` | Sea stacks in Altanwinny Bay | [Graham Andrews](https://sketchfab.com/Gweedore) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650 | Seen from two sides, drawn as pixel art |
 | `demos/last-light/radio*` | Radio with Microphone | [Dybo](https://sketchfab.com/Dybo) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/radio-with-microphone-05363e8a6f6e408f9893c0e4551b9b3e | Drawn as pixel art |
 | `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Background and foreground merged; cropped to 1495×841 px from x=1880; converted to JPEG |
-| `background/town.jpg` | Town | DanielThomasArt.com, whose signature it keeps | Used here with a licence for non-commercial use only, which does not extend to others: do not reuse it | | |
 | `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames cut from the sheet (40×62 px each) and enlarged ×4 without smoothing. As a derived work, they are also under CC BY-SA 4.0 |
 | `lab/pixel-character/*`, `lab/decoders/*` | Models, sprite sheets and decoders | see `lab/pixel-character/README.md` | CC0 1.0, CC BY 4.0 (the animation of the fox) and Apache 2.0 | in that file | in that file |
 | `demos/bass*`, `landing/bass/*` | *Beneath a Steel Sky* | © Revolution Software | Freeware, with its own terms: `demos/bass/readme.txt` | | Modified version, not an official product |
@@ -47,5 +47,4 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 Do not reuse these: their origin or their licence is not documented (see `docs/phases/phase-18-story-demo/assets.md`).
 
 - `sprites/david/`, and what comes from it: `sprites/david-normals/`, `sprites/david-glitch/`, `adventure/sprites/glitch/` and `lab/volume/david-idle-normal.png`.
-- The other backgrounds of `background/`.
-- The objects of the technical demo: `backpack/`, `gameboy/`, `key/`, `trophy/`, `walldoor/`, `lava.gif` and `sprites/maniac-mansion.png`.
+- The backpack that turns, `backpack/`, and `background/personalRoom.*`: by their looks and their size they were generated for this project, but nobody wrote it down.

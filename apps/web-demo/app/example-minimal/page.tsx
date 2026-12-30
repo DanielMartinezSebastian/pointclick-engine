@@ -26,10 +26,10 @@ const at = sceneAuthoring();
 const SCENE_A: GameSceneConfig = {
   id: "minimal-a",
   label: "Minimal Scene A",
-  background: "/assets/background/town.jpg",
+  background: "/assets/site/village.jpg",
   playerSpawn: at.standAt(992, 846),
   // The floor, drawn over the picture: where the feet can go.
-  ground: at.groundWalk([[400, 760], [1200, 700], [1240, 660], [1440, 660], [1500, 740], [1800, 800], [1800, 1060], [400, 1060]]),
+  ground: at.groundWalk([[60, 850], [420, 792], [1000, 768], [1285, 748], [1290, 700], [1500, 700], [1515, 748], [1660, 805], [1880, 880], [1880, 1060], [60, 1060]]),
   walls: [],
   interactions: [],
   // A hotspot declared in the scene itself: with a single verb (`look`), a click runs it directly (without a menu). The script sets a flag and says a
@@ -39,7 +39,7 @@ const SCENE_A: GameSceneConfig = {
       id: "notice",
       label: "notice.label",
       // From left to right and from top to bottom; last, the row of the floor underneath.
-      ...at.boxOver(1118, 300, 1236, 575, 700),
+      ...at.boxOver(1046, 345, 1262, 610, 780),
       verbs: {
         look: [otherwise(act.setFlag("notice.seen"), act.say("notice.look"))],
       },
@@ -63,7 +63,7 @@ const SCENE_A: GameSceneConfig = {
     sceneTransitionOnCollision({
       id: "transition-a-to-b",
       targetSceneId: "minimal-b",
-      ...at.floorZone(1150, 655, 1450, 715),
+      ...at.floorZone(1290, 700, 1500, 750),
       // In scene B: they appear at the first and walk to the second.
       spawnPosition: at.standAt(960, 928),
       targetPosition: at.standAt(960, 795),
@@ -75,16 +75,16 @@ const SCENE_A: GameSceneConfig = {
 const SCENE_B: GameSceneConfig = {
   id: "minimal-b",
   label: "Minimal Scene B",
-  background: "/assets/background/mazmorra.jpg",
+  background: "/assets/site/dungeon.jpg",
   playerSpawn: at.standAt(960, 840),
-  ground: at.groundWalk([[620, 760], [760, 720], [1480, 720], [1560, 900], [1560, 1060], [500, 1060]]),
+  ground: at.groundWalk([[330, 800], [700, 772], [780, 720], [1140, 720], [1240, 772], [1580, 800], [1660, 900], [1560, 1060], [420, 1060]]),
   walls: [],
   interactions: [],
   transitions: [
     sceneTransitionOnCollision({
       id: "transition-b-to-a",
       targetSceneId: "minimal-a",
-      ...at.floorZone(1290, 705, 1480, 740),
+      ...at.floorZone(780, 720, 1140, 755),
       spawnPosition: at.standAt(992, 846),
       targetPosition: at.standAt(1050, 900),
     }),

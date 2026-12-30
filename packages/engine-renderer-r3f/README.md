@@ -52,7 +52,7 @@ const at = sceneAuthoring();
 const TOWN: GameSceneConfig = {
   id: "town",
   label: "Town",
-  background: "/assets/background/town.jpg",
+  background: "/art/village.jpg",
   playerSpawn: at.standAt(960, 860), // where the feet go
   ground: at.groundWalk([[120, 700], [1800, 700], [1800, 1060], [120, 1060]]), // the floor, as a polygon
   walls: [],

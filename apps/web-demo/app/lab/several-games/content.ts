@@ -18,6 +18,6 @@ const game = (scene: Pick<GameSceneConfig, "id" | "label" | "background">, floor
 });
 
 export const GAMES = [
-  { name: "El pueblo", start: "town", config: game({ id: "town", label: "Pueblo", background: "/assets/background/town.jpg" }, [[400, 760], [1200, 700], [1800, 800], [1800, 1060], [400, 1060]], [992, 900], [1118, 300, 1236, 575]), texts: { ...TEXTS, thing: "Carteles", who: "Los carteles del pueblo." } },
-  { name: "La mazmorra", start: "dungeon", config: game({ id: "dungeon", label: "Mazmorra", background: "/assets/background/mazmorra.jpg" }, [[620, 760], [760, 720], [1480, 720], [1560, 900], [1560, 1060], [500, 1060]], [960, 880], [900, 200, 1080, 420]), texts: { ...TEXTS, thing: "Luz", who: "La luz de la mazmorra." } },
+  { name: "El pueblo", start: "town", config: game({ id: "town", label: "Pueblo", background: "/assets/site/village.jpg" }, [[60, 850], [420, 792], [1000, 768], [1285, 748], [1290, 700], [1500, 700], [1515, 748], [1660, 805], [1880, 880], [1880, 1060], [60, 1060]], [992, 900], [1046, 345, 1262, 610]), texts: { ...TEXTS, thing: "Carteles", who: "Los carteles del pueblo." } },
+  { name: "La mazmorra", start: "dungeon", config: game({ id: "dungeon", label: "Mazmorra", background: "/assets/site/dungeon.jpg" }, [[330, 800], [700, 772], [1240, 772], [1580, 800], [1660, 900], [1560, 1060], [420, 1060]], [960, 900], [860, 200, 1070, 540]), texts: { ...TEXTS, thing: "Luz", who: "La luz de la mazmorra." } },
 ];
