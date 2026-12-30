@@ -97,7 +97,7 @@
 /* A wide window cuts the sky: the lamp is higher. */
 @media (min-aspect-ratio: 2/1) { .titleSea[data-ending] canvas { transform-origin: 28% 5%; } }
 /* Upright, the picture goes on down, and the lighthouse and the robot take the top. */
-.titleSea[data-tall] canvas { object-position: 50% 0; }
+.titleSea[data-tall] canvas { object-position: 11% 0; }
 .titleSea[data-tall][data-ending] canvas { object-position: 15% 0; transform-origin: 52% 14%; }
 .titleSea[data-ending="film"] canvas { animation: film 9s cubic-bezier(.45, 0, .3, 1) both; }
 @keyframes film { 0%, 22% { transform: scale(2.6); } 88%, 100% { transform: scale(1); } }
@@ -152,13 +152,15 @@
 @container last-light (max-aspect-ratio: 1/1) {
   .titleRocks { display: none; }
   .page .titleMenu { grid-template-columns: minmax(0, 1fr); align-content: end; padding: 24px 24px calc(env(safe-area-inset-bottom) + 3cqh); background: linear-gradient(#03101a00 30%, #03101a80 50%, #03101a99); }
-  .titleCopy { grid-column: 1; gap: 2.4cqh; }
-  .titleCopy h1 { font-size: min(17cqw, 8.4cqh); }
+  .titleCopy { grid-column: 1; gap: 1.8cqh; }
+  /* Dark all around, because it has the brass of his chest behind it. */
+  .titleCopy h1 { font-size: min(17cqw, 7.9cqh); filter: drop-shadow(0 .035em 0 #7a4634) drop-shadow(0 .035em 0 #1d1218) drop-shadow(.03em 0 0 #0a1420) drop-shadow(-.03em 0 0 #0a1420) drop-shadow(0 -.03em 0 #0a1420); }
   .ending .titleCopy h1 { font-size: min(24cqw, 12cqh); }
   .ending .titleMenu, .page .titleMenu.ending { background: none; }
   .ending .titleCopy { gap: 3.4cqh; padding-bottom: 5cqh; }
-  .titleRobot { inset: -3cqh 0 46% -6%; align-items: start; }
-  .titleRobot canvas, .robotStandIn { width: min(56cqh, 112cqw); }
+  /* Big, with the moon over his head and the name before his chest. */
+  .titleRobot { inset: 3cqh -30% 0 -30%; align-items: start; }
+  .titleRobot canvas, .robotStandIn { width: min(66cqh, 150cqw); }
 }
 /* Down to sleep. In steps, like everything here. */
 .night { position: absolute; inset: 0; z-index: 40; background: #02060a; animation: night steps(9) both; }
