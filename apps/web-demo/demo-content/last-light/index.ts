@@ -65,7 +65,7 @@ const thing = ({ on, kit, scale }: Room, id: string, name: string, x: number, y:
  * The night, from far to near: the sky with its moon at `moon`, two belts of clouds that go by, and the sea from the row `horizon` down. In pixels of the room.
  */
 const night = ({ rect }: Room, moon: [number, number], horizon: number, clouds: [number, number]): ScenePlane[] => {
-  const far = (id: string, depth: number, place: [number, number, number, number], drift?: number): ScenePlane => ({ id, image: image(id), rect: rect(...place), depth, group: OUTSIDE, receivesLight: false, ...(drift ? { drift: [drift, 0] } : {}) });
+  const far = (id: string, depth: number, place: [number, number, number, number], drift?: number): ScenePlane => ({ id, image: image(id === "sky" ? "night" : id), rect: rect(...place), depth, group: OUTSIDE, receivesLight: false, ...(drift ? { drift: [drift, 0] } : {}) });
   return [
     far("sky", -0.94, [moon[0] - 71, moon[1] - 32, ...NIGHT]), far("clouds-far", -0.88, [-60, clouds[0], LONG, 60], -0.0035), far("clouds-near", -0.78, [-60, clouds[1], LONG, 100], -0.009),
     far("sea", -0.7, [-48, horizon, ...SEA]), far("waves", -0.68, [-60, horizon, LONG, SEA[1]], 0.005),
@@ -128,7 +128,7 @@ const LANDS: PrecipitationSplash[] = [
   { kind: "ripple", area: patch([0, 128], [384, 128], [384, 150], [0, 150]), depth: -0.64, amount: 0.7, strength: 0.3, far: 0.12, color: "#5f9aa8" }, { kind: "ripple", area: patch([-20, 160], [404, 160], [404, 216], [-20, 216]), depth: -0.32, amount: 0.5, strength: 0.34, far: 0.45, color: "#7fb4c0" },
 ];
 const pier: GameSceneConfig = {
-  ...quay.base, id: PIER, label: "scene.pier", background: image("sky"), playerSpawn: at(80, 134.8),
+  ...quay.base, id: PIER, label: "scene.pier", background: image("night"), playerSpawn: at(80, 134.8),
   ground: { ...quay.floor([[8, 122.6], [136, 122.6], [136, 125], [308, 125], [308, 135], [8, 135]]), areas: [
     { id: "gap", outline: quay.area(WEST_EDGE + 2, 118, EAST_EDGE - 2, 142), blocked: true },
     // The planks closest to the camera are the shortest ones.
@@ -200,20 +200,20 @@ const wheel = (id: string, fps: number, when: Condition): SceneOverlay => ({ id,
 const FUSE_IN: [number, number, number, number] = [209, 98, 11, 4];
 /** A moon, where its light falls and the clouds that go by it. `window`: the hole it comes in by; without one, it is out in the open. In pixels of the room. */
 export type Moon = { window?: { at: [number, number]; radius: number }; /** How bright it is, 1 by default. */ shine?: number; /** Out in the open: the drawing it falls on, the rows of it that are lit, and what stands on it: from which column to which, down to a row. */ deck?: { image: string; rows: [number, number]; posts: { columns: [number, number][]; foot: number } }; floor: [number, number]; moon: { at: [number, number]; radius: number; depth: number }; clouds: { image: string; at: [number, number]; depth: number; drift: number }[] };
-const MOON = { shine: 1.3, window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [262, 64], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
+const MOON = { shine: 1.3, window: { at: [274, 74], radius: 20 }, floor: [206, 180], moon: { at: [275, 68], radius: 17, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [230, 62], depth: -0.88, drift: -0.0035 }] } satisfies Moon;
 export const MOONS: Record<string, Moon> = {
   [ENGINE_ROOM]: MOON,
-  [PIER]: { deck: { image: image("pier"), rows: [145, 167], posts: { columns: [[9, 23], [131, 145], [244, 258], [373, 384]], foot: 149 } }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
+  [PIER]: { deck: { image: image("pier"), rows: [145, 167], posts: { columns: [[9, 23], [131, 145], [244, 257], [373, 384]], foot: 149 } }, floor: [150, 160], moon: { at: [62, 34], radius: 27, depth: -0.94 }, clouds: [{ image: image("clouds-far"), at: [-60, 22], depth: -0.88, drift: -0.0035 }, { image: image("clouds-near"), at: [-60, 48], depth: -0.78, drift: -0.009 }] },
 };
-/** Where the moon is in the sky of each room, and how far. */
-export const MOON_DEPTH = -0.94, MOON_PLACES: Record<string, readonly [number, number]> = { [PIER]: [62, 34], [ENGINE_ROOM]: [262, 64], [LANTERN_ROOM]: [36, 32] };
+/** Where the moon is in the sky of each room, how large, and how far. Through a small window, it is smaller. */
+export const MOON_DEPTH = -0.94, MOON_PLACES: Record<string, { at: readonly [number, number]; radius: number }> = { [PIER]: { at: [62, 34], radius: 27.4 }, [ENGINE_ROOM]: { at: [275, 68], radius: 17.4 }, [LANTERN_ROOM]: { at: [36, 32], radius: 27.4 } };
 const MOON_FROM = hall.light(MOON.window.at[0] / hall.scale, MOON.window.at[1] / hall.scale, 139), MOON_TO = hall.at(MOON.floor[0] / hall.scale, MOON.floor[1] / hall.scale);
 /** The door of the fuse box swings through `box`, from 0 to 5. */
 const BOX_OPEN = cond.flag("box", { equals: 5 });
 /** Before the first tread of the spiral stairs, in pixels of the room. */
 const STAIRS: [number, number] = [320, 172];
 const engineRoom: GameSceneConfig = {
-  ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("sky"), playerSpawn: hall.at(24, 146),
+  ...hall.base, id: ENGINE_ROOM, label: "scene.engine-room", background: image("night"), playerSpawn: hall.at(24, 146),
   ground: hall.floor([[14, 143], [300, 143], [312, 152], [312, 176], [8, 176], [8, 150]]),
   lighting: { ambient: { color: "#8199bd", intensity: 0.15 }, spriteShadows: SHADOWS, lights: [
     // What the night gives through the open door, less and less towards the other side. With it shut, the only light is that of the window.
@@ -341,7 +341,7 @@ const PULL = lean(1, 2, 3, 4), RELEASE = lean(3, 1, 0);
 const lever: SceneOverlay[] = [0, 1, 2, 3, 4].map((n) => ({ id: `lever-${n}`, image: image(`lever/${n}`), rect: top.rect(...LEVER), when: n ? leaning(n) : cond.not(cond.any(...[1, 2, 3, 4].map(leaning))) }));
 const lanternRoom: GameSceneConfig = {
   overlays: lever,
-  ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("sky"), playerSpawn: top.at(92, 152),
+  ...top.base, id: LANTERN_ROOM, label: "scene.lantern-room", background: image("night"), playerSpawn: top.at(92, 152),
   ground: top.floor([[82, 146], [312, 146], [312, 176], [8, 176], [8, 158], [80, 158]]),
   lighting: { ambient: { color: "#94a9d0", intensity: 0.42 }, spriteShadows: SHADOWS, lights: [
     bolt(top.light(250, 40, 146), 0.42, 40, 0.16),

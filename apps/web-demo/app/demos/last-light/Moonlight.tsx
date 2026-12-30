@@ -34,7 +34,10 @@ float hash(float n) { return hash11(n); }
 vec3 outside(vec2 q, bool solid) {
   float dies = 1.0 - 0.85 * smoothstep(110.0, 330.0, q.x);
   // On the deck, only on top of its planks: nothing on their edge, on the posts or under them.
-  if (solid) { if (q.y < uDeck.x || q.y > uDeck.y) return vec3(0.0); if (q.y < uFoot) for (int i = 0; i < 4; i++) if (q.x >= uPosts[i].x && q.x < uPosts[i].y) return vec3(0.0); vec2 e = (q - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
+  if (solid) {
+    // A post takes, from top to bottom, the light of the place where it stands.
+    bool post = false; if (q.y < uFoot && q.y > uFoot - 20.0) for (int i = 0; i < 4; i++) if (q.x >= uPosts[i].x && q.x < uPosts[i].y) post = true;
+    if (!post && (q.y < uDeck.x || q.y > uDeck.y)) return vec3(0.0); vec2 e = (vec2(q.x, post ? uFoot : q.y) - uFloor) / vec2(170.0, 34.0); float on = dot(e, e); return ramp(on < 0.42 ? 2.0 : on < 1.0 ? 1.0 : 0.0) * dies; }
   vec3 light = vec3(0.0);
   // Under the moon, the sea gives its light back: strokes of a few pixels that come and go, wider apart the closer they are.
   if (q.y > 106.0 && q.y < 150.0) {

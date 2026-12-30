@@ -186,7 +186,7 @@ if (wanted("shut") || wanted("layers")) {
   }
   await report("engine-room-shut", await pack({ p, w: room.w, h: room.h }));
 }
-/** The moon of the sky, with a clean edge: a pixel is moon or it is night, and never something dark in between. In pixels of the sky; `MoonGlow` lights this same disc. */
+/** The moon of the sky, with a clean edge: a pixel is moon or it is night, and never something dark in between. In pixels of the sky. The rooms have the night without it (`night.png`): there the moon is drawn by `MoonGlow`. */
 const DISC = { x: 71.5, y: 33, radius: 27.4 };
 if (wanted("moon") || wanted("layers")) {
   const sky = await raw(readFileSync(`${OUT}/sky.png`)), centre = (Math.floor(DISC.y) * sky.w + Math.floor(DISC.x)) * 4, pale = [...sky.p.subarray(centre, centre + 3)], night = [...sky.p.subarray(0, 3)];
@@ -195,6 +195,7 @@ if (wanted("moon") || wanted("layers")) {
     if (far < DISC.radius) sky.p.set(pale, i); else if (far < DISC.radius + 5 && sky.p[i] > 10) sky.p.set(night, i);
   }
   await report("sky", await pack(sky));
+  for (let y = 0; y < 90; y++) for (let x = 0; x < 160; x++) sky.p.set(night, (y * sky.w + x) * 4); await report("night", await pack(sky));
 }
 /** The two that close the corners of the title, close to the camera: larger, darker and out of the water. */
 if (wanted("title-rocks")) {
