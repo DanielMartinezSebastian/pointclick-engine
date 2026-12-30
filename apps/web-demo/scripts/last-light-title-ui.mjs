@@ -1,6 +1,6 @@
 // The frames of the title menu of The Last Light, drawn by the lab `/lab/pixel-character` from the painted pieces of `raw/last-light-title-ui`: each one goes through the lab with the
 // palette of the game, at a few dozen pixels, and comes out four times larger in exact squares.
-// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url] [switch]   (`switch`: only the switch, the cross and the pointer, that need no server)
+// Use: node apps/web-demo/scripts/last-light-title-ui.mjs [url] [switch|topbar]   (`switch`: only the switch, the cross and the pointer, that need no server; `topbar`: only the buttons that are over the game, neither)
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -35,6 +35,18 @@ async function pointers() {
     await sharp(p, { raw: { width: w, height: h, channels: 4 } }).resize(w * 3, h * 3, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/${name}.png`);
   }
 }
+/** The small buttons over the game: 20 x 20 pixels, dim and lit, each one in the nearest colour of the style block (the lab has no canvas that small). */
+async function bar() {
+  const N = 20, colours = STYLE.map((c) => c.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16))), raws = "apps/web-demo/assets-src/generated/raw/last-light-topbar";
+  for (const id of ["names", "menu", "sound", "muted", "full", "window"]) for (const state of ["rest", "lit"]) {
+    const { data: p, info } = await sharp(`${raws}/${id}-${state}/v1.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 0; i < p.length; i += 4) if (Math.min(p[i], p[i + 2]) - p[i + 1] > 34) p.fill(0, i, i + 4);
+    const small = await sharp(await sharp(p, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer().then((d) => sharp(d).trim({ background: "#0000", threshold: 1 }).png().toBuffer())).resize(N, N, { fit: "fill", kernel: "mitchell" }).raw().toBuffer();
+    for (let i = 0; i < small.length; i += 4) { if (small[i + 3] < 150) { small.fill(0, i, i + 4); continue; } const near = colours.map((c) => [Math.hypot(...c.map((v, k) => v - small[i + k])), c]).sort((m, n) => m[0] - n[0])[0][1]; small.set([...near, 255], i); }
+    await sharp(small, { raw: { width: N, height: N, channels: 4 } }).resize(N * 2, N * 2, { kernel: "nearest" }).png({ compressionLevel: 9 }).toFile(`${OUT}/bar-${id}-${state}.png`);
+  }
+}
+if (only === "topbar") { await bar(); process.exit(0); }
 if (only === "switch") { await switches(); await pointers(); process.exit(0); }
 
 const browser = await chromium.launch({ args: ["--mute-audio"] }), page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true }); page.on("pageerror", (e) => { throw e; });
@@ -87,6 +99,6 @@ const BUTTON = [128, 22], states = { normal: await one("button-normal"), selecte
 for (const [state, cut] of Object.entries(states)) await report(`button-${state}`, await draw(`button-${state}`, cut, ...BUTTON, palette));
 await report("panel", await draw("panel", await one("panel"), 72, 128, palette));
 await report("slider-thumb", await draw("slider-thumb", await one("slider-thumb"), 16, 16, palette));
-await switches(); await pointers();
+await switches(); await pointers(); await bar();
 for (const lang of ["es", "en"]) await report(`lettering-${lang}`, await draw(`lettering-${lang}`, await one(`lettering-${lang}`), 160, 54, palette));
 await browser.close();

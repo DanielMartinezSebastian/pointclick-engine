@@ -48,6 +48,19 @@
 .bar { position: absolute; z-index: 30; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 6px; font-size: 20px; }
 .bar :is(a, button) { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; box-sizing: border-box; text-decoration: none; background: #0a1420cc; border: 2px solid #2f5f6b; }
 .bar :is(a, button):hover, .bar [aria-pressed="true"] { border-color: #ffd27a; }
+/* The words are as quiet as the drawings. */
+.bar :is(a, button):not([data-icon]) { height: 40px; min-height: 40px; align-self: center; color: #c9c2a5; background: #0f1d2eb0; border-color: #1d3a4c; opacity: .8; }
+.bar :is(a, button):not([data-icon]):is(:hover, :focus-visible) { color: #ffd27a; border-color: #b98a4a; opacity: 1; }
+/* Painted ones: small and dim, and they only light up when they are pointed at or on. What can be pressed is bigger than what is seen. */
+.bar button[data-icon] { width: 44px; padding: 0; border: 0; color: #c9c2a5; background: var(--rest) center / 40px 40px no-repeat; image-rendering: pixelated; opacity: .72; }
+.bar button[data-icon]:is(:focus-visible, [aria-pressed="true"]) { color: #ffd27a; background-image: var(--lit); opacity: 1; }
+@media (hover: hover) { .bar button[data-icon]:hover { color: #ffd27a; background-image: var(--lit); opacity: 1; } }
+.bar [data-icon="names"] { --rest: url(/assets/demos/last-light/ui/bar-names-rest.png); --lit: url(/assets/demos/last-light/ui/bar-names-lit.png); }
+.bar [data-icon="menu"] { --rest: url(/assets/demos/last-light/ui/bar-menu-rest.png); --lit: url(/assets/demos/last-light/ui/bar-menu-lit.png); }
+.bar [data-icon="sound"] { --rest: url(/assets/demos/last-light/ui/bar-sound-rest.png); --lit: url(/assets/demos/last-light/ui/bar-sound-lit.png); }
+.bar [data-icon="muted"] { --rest: url(/assets/demos/last-light/ui/bar-muted-rest.png); --lit: url(/assets/demos/last-light/ui/bar-muted-lit.png); }
+.bar [data-icon="full"] { --rest: url(/assets/demos/last-light/ui/bar-full-rest.png); --lit: url(/assets/demos/last-light/ui/bar-full-lit.png); }
+.bar [data-icon="window"] { --rest: url(/assets/demos/last-light/ui/bar-window-rest.png); --lit: url(/assets/demos/last-light/ui/bar-window-lit.png); }
 /* What he carries, at the top. */
 .bag { position: absolute; z-index: 9; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bag li { display: grid; place-items: center; }

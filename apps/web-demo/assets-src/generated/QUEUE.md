@@ -1,4 +1,4 @@
-# Cola de generación — Claude escribe, Codex ejecuta
+#- 2026-12-30 — ✓ e integrado: las doce comparten placa y se leen a 20 × 20 píxeles. Se dibujan con `last-light-title-ui.mjs x topbar`, apagadas en reposo; se encienden al apuntarlas o si están activas.
 
 Canal de trabajo entre Claude (orquesta y revisa) y Codex (genera imágenes con `imagegen`). Reglas de Codex en [CODEX.md](CODEX.md), estilo en [style.md](style.md).
 
@@ -1765,3 +1765,36 @@ Plan y revisión: [template-assets-step-0.md](../../../../docs/agents/codex/temp
 
 - 2026-12-29 — Corrección: SÍ ejecutar. Primero se creyó que el menú ya tenía sus botones, pero son los del menú de BASS (`/assets/demos/bass/ui/*.webp`); La última luz no tiene kit propio, como sí tienen BASS y Queen. Se amplía el pedido con deslizador e interruptor.
 - 2026-12-29 — Revisión (Claude, a la vista de las nueve piezas): paleta, latón, óxido y remaches encajan con las salas. **Usables tal cual**: `panel` (campo interior vacío), `slider-thumb`, `lettering-es` y `lettering-en` (se leen bien y con la tilde). **Hay que procesarlos**: `button-focus` trae dos botones (vale el de abajo, el iluminado), `button-pressed` trae tres (el último, el más oscuro) y `button-normal` es menos alargado; hay que recortar uno de cada, igualar tamaño y esquinas y quitar el magenta. `toggle-off` y `toggle-on` cambian de soporte y de encuadre: o se regeneran con el mismo soporte, o se usan solo como imágenes sueltas. Aviso: son ilustraciones suaves, no píxel contado; junto al mar pixelado conviene reducirlas y limpiarlas a la paleta del juego (como hace el kit de BASS) antes de integrarlas. Sin integrar en el menú.
+
+### LL-T02 · last-light-share · imagen para compartir (OpenGraph) de la demo · [✓]
+
+- **Prompt**: [prompts/last-light-share.md](prompts/last-light-share.md), sección `share`
+- **Estilo**: el bloque de estilo de `prompts/last-light-title-ui.md`
+- **Referencias**: `raw/last-light/pier/v1.png` y `raw/last-light/lantern-room/v1.png` (paleta y trazo); la maqueta del título (cabeza del robot a tres cuartos, luz dorada a un lado y azul verdoso al otro) está en `docs/handoff/color-control-and-last-light-robot.md`, sección 3
+- **Variantes**: 2 (para elegir)
+- **Salida**: `raw/last-light-share/v1.png`, `v2.png`, 1200 × 630, imagen completa (sin magenta)
+- **Notas**: Petición del owner (2026-12-30): «el opengraph de la demo». Hoy `app/demos/last-light/page.tsx` no tiene `openGraph` ni `twitter`; BASS sí (`app/demos/bass/page.tsx`). Claude lo pasa por el laboratorio si hace falta, escribe el título encima en código y añade los metadatos (`openGraph`, `twitter: summary_large_image`, `es_ES`/`en`). Sin texto en la imagen.
+
+**Informe de Codex**
+- 2026-12-30 — Two independent built-in image_gen calls, one per variant. Both originals visually inspected after generation and copied unchanged to `raw/last-light-share/v1.png` and `v2.png`. No retries, cropping, resizing, conversion or integration.
+- Final prompt: complete Style block of `prompts/last-light-title-ui.md` + complete `share` section of `prompts/last-light-share.md`. Added clarification: the requested robot head and three-quarter view override the generic block's no-robots/frontality restrictions; head at 28 degrees, references for palette/drawing only, one complete cover. Only the listed pier and lantern-room references were loaded with view_image and supplied.
+- Inspection: both show the robot head at lower left, warm brass and cold teal, stormy sea, wet rocks, rain, lighthouse beam and mist; quiet right third, no text, logo or watermark. No repeat condition occurred.
+- Deviations: native outputs are 1731 x 908 rather than 1200 x 630; originals retained without resizing. Exact 60 px crop-safe placement is not certified. Painted shading is softer than the reference rooms. Pending Claude review.
+
+**Revisión de Claude**
+- 
+
+### LL-T03 · last-light-topbar · botones de la barra superior acordes al diseño, discretos · [✓]
+
+- **Prompt**: [prompts/last-light-share.md](prompts/last-light-share.md), sección `topbar`
+- **Estilo**: el bloque de estilo de `prompts/last-light-title-ui.md`
+- **Referencias**: `raw/last-light-title-ui/button-normal/v1.png` y `panel/v1.png`
+- **Variantes**: 1 de cada
+- **Salida**: `raw/last-light-topbar/{names,menu,sound,muted,full,window}-{rest,lit}/v1.png` (12 imágenes), sobre magenta (#ff00ff)
+- **Notas**: Petición del owner (2026-12-30): que los botones de UI visibles en la parte superior estén acordes al diseño general **sin molestar demasiado**. Hoy son texto plano en `LastLight.tsx` (`?`, `☰`, `♪`/`×`, `□`/`▣`). Deben ser pequeños y apagados en reposo (unos 36 px), y solo iluminarse al apuntarlos. Claude los pasa por `/lab/pixel-character` con la paleta de las salas (como el kit del menú) y los integra con `GameButton`/CSS; en táctil siguen los de `PhoneControls`.
+
+**Informe de Codex**
+- 2026-12-30 — ✓ bien pintadas, pero no se usan: el robot no es el del juego (antena y ojos de buey) y no son pixel art. La tarjeta sale del título del propio juego (`scripts/last-light-share.mjs` → `share.jpg`), con sus metadatos Open Graph y Twitter.
+
+**Revisión de Claude**
+- 

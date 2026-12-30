@@ -228,11 +228,11 @@ export default function LastLight() {
       {/* In the corner of the window, not of the screen: always at hand, however far the monitor is. */}
       {playing && !phone && <nav className={own.bar}>
         <a href="/demos">← {t.back}</a>
-        {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => showNames(!names)}>?</button>}
-        <button type="button" aria-label={MENU_WORDS[lang].options} title={MENU_WORDS[lang].options} onClick={() => openPanel("options")}>☰</button>
-        <button type="button" aria-pressed={muted} aria-label={muted ? t.sound : t.mute} title={muted ? t.sound : t.mute} onClick={mute}>{muted ? "×" : "♪"}</button>
+        {playing && <button type="button" aria-pressed={names} aria-label={t.names} title={t.names} onClick={() => showNames(!names)} data-icon="names" />}
+        <button type="button" aria-label={MENU_WORDS[lang].options} title={MENU_WORDS[lang].options} onClick={() => openPanel("options")} data-icon="menu" />
+        <button type="button" aria-pressed={muted} aria-label={muted ? t.sound : t.mute} title={muted ? t.sound : t.mute} onClick={mute} data-icon={muted ? "muted" : "sound"} />
         <button type="button" lang={lang === "es" ? "en" : "es"} onClick={speak}>{t.other}</button>
-        {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()}>{screen.on ? "▣" : "□"}</button>}
+        {screen.can && <button type="button" aria-label={screen.on ? t.window : t.full} title={screen.on ? t.window : t.full} onClick={() => void screen.toggle()} data-icon={screen.on ? "window" : "full"} />}
       </nav>}
       <PointerLabel className={own.pointed}>{named}</PointerLabel>
       <GameCursor className={own.cursor} state={named ? (taken ? "use" : under?.cursor ?? "use") : undefined} hiddenOver={(target) => target.closest("[data-page-cursor]") !== null} data-testid="last-light-cursor" />
