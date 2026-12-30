@@ -5,6 +5,7 @@ import {
   resetI18nStore,
   setI18nStoreEmitter,
 } from "../game/state/i18nStore";
+import { clearRegistry, registerDictionary } from "../game/i18n/registry";
 import { HeadlessI18nAdapter } from "../ports/headlessI18n";
 
 const TEST_CONFIG = {
@@ -53,6 +54,14 @@ describe("i18nStore", () => {
     expect(store.getState().locale).toBe("es");
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("a language with its texts registered needs no other declaration", () => {
+    const store = createI18nStore(TEST_CONFIG);
+    registerDictionary("fr", { hello: { phrases: ["Bonjour"] } });
+    store.setLocale("fr");
+    expect(store.getState().locale).toBe("fr");
+    clearRegistry();
   });
 
   it("setAvailableLocales replaces the list", () => {

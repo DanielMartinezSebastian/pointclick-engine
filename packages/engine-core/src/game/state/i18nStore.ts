@@ -1,3 +1,4 @@
+import { getDictionary } from "../i18n/registry";
 import {
   DEFAULT_I18N_CONFIG,
   type I18nConfig,
@@ -66,7 +67,8 @@ export function createI18nStore(
   };
 
   const resolveSafeLocale = (next: Locale): Locale => {
-    if (state.availableLocales.includes(next)) return next;
+    // A language with its texts registered is as good as a declared one.
+    if (state.availableLocales.includes(next) || getDictionary(next)) return next;
     const safe = state.availableLocales[0] ?? state.fallbackLocale;
     if (SHOULD_WARN && typeof console !== "undefined") {
       console.warn(

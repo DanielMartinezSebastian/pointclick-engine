@@ -17,6 +17,7 @@ They still work, and go in 1.0:
 
 ### Fixed
 
+- `registerDictionary` is enough to use a language: `setLocale` turned it down unless it was also in `setAvailableLocales`.
 - A click outside the floor, next to a closed area that reaches beyond it, no longer takes the player off the floor.
 - `i18n:setLocale` and `i18n:registerDictionary` work in every game: `createGameRuntime` did not connect them, and they only warned that nobody was listening.
 
