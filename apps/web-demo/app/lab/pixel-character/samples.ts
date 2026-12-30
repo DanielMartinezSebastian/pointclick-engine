@@ -1,5 +1,5 @@
 // Free models and sprite sheets to try the lab with, reduced to a few hundred KB. Their licences are in public/assets/lab/pixel-character/README.md.
-import type { Settings } from "./settings";
+import type { Settings } from "@pointclick-engine/engine-studio/pixel";
 
 const ROOT = "/assets/lab/pixel-character";
 export type Sample = { id: string; name: string; file: string; clip?: string; settings?: Partial<Settings>; /** In a sprite sheet, what each row does. */ rows?: string[] };

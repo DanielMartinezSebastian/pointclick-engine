@@ -3,18 +3,9 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Pictures } from "./openPicture";
-import type { PixelStudio } from "./studio";
+import { ACCEPT, FORMATS, DIRECTIONS, buildKit, describe, png, slug, toCanvas, extractPalette, DEFAULTS, LAYERS, MOTIONS, PALETTE_NAMES, PATTERNS, SHEETS, SIZES, STYLES, forModel, forPicture, paletteColors, parsePalette, withStyle, TRIMS, audit, encodeGif, enlarge, layOut, paintCell, paintSheet, goesOn, MOST_COLUMNS, MOST_ROWS, ROW_ORDERS, rowsOfWays, type Pictures, type PixelStudio, type Frame, type Job, type Layer, type Settings, type Audit, type Shot, type Trim, type Box, type RowOrder, type Bitmap } from "@pointclick-engine/engine-studio/pixel";
 import type { EngineFrames } from "./EngineLight";
-import type { Frame } from "./pixels";
-import { ACCEPT, FORMATS } from "./loadModel";
-import { DIRECTIONS, buildKit, describe, png, slug, toCanvas, type Job } from "./kit";
-import { extractPalette } from "./pixels";
 import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
-import { DEFAULTS, LAYERS, MOTIONS, PALETTE_NAMES, PATTERNS, SHEETS, SIZES, STYLES, forModel, forPicture, paletteColors, parsePalette, withStyle, type Layer, type Settings } from "./settings";
-import { TRIMS, audit, encodeGif, enlarge, layOut, paintCell, paintSheet, type Audit, type Shot, type Trim } from "./sheet";
-import { goesOn, MOST_COLUMNS, MOST_ROWS, ROW_ORDERS, rowsOfWays, type Box, type RowOrder } from "./spriteSheet";
-import type { Bitmap } from "./picture";
 import SheetView from "./SheetView";
 import OrbitViewer from "./OrbitViewer";
 import SceneStage from "./SceneStage";
@@ -55,7 +46,7 @@ export default function PixelCharacterLab() {
 
   useEffect(() => {
     let active = true; mounted.current = true;
-    import("./studio").then(({ PixelStudio: Studio }) => {
+    import("@pointclick-engine/engine-studio/pixel/studio").then(({ PixelStudio: Studio }) => {
       if (!active) return;
       studio.current = new Studio(); const fitted = studio.current.fit(DEFAULTS, [0]); setSettings((s) => ({ ...s, ...fitted })); setReady(true); setStatus("Listo. Abre un modelo o una imagen, arrástralos aquí o prueba uno de los incluidos.");
       setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);

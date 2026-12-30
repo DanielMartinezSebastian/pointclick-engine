@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contentBox, crop, enlargedBy, reducedBy, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
-import { DEFAULTS, STYLES, forPicture, withStyle } from "./settings";
+import { contentBox, crop, enlargedBy, reducedBy, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "../picture";
+import { DEFAULTS, STYLES, forPicture, withStyle } from "../settings";
 
 const paint = (width: number, height: number, pixel: (x: number, y: number) => readonly number[]): Bitmap => { const data = new Uint8ClampedArray(width * height * 4); for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4); return { width, height, data }; };
 const WHITE = [250, 250, 250, 255], RED = [200, 40, 40, 255], alpha = (b: Bitmap, x: number, y: number) => b.data[(y * b.width + x) * 4 + 3];

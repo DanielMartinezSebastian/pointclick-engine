@@ -1,7 +1,7 @@
 // From a scene of the lab to one of the engine: its data, the same scene as an object (to play it here) and as code (to take it away). Pure.
 import { sceneAuthoring, type GameSceneConfig } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA } from "@pointclick-engine/engine-core/advanced";
-import { boxOf, frontsOf, hasFloor, hasGlow, rowOf, seenAt, type Backdrop, type Front, type Piece, type Space } from "./compose";
+import { boxOf, frontsOf, hasFloor, hasGlow, rowOf, seenAt, type Backdrop, type Front, type Piece, type Space } from "@pointclick-engine/engine-studio/pixel";
 import type { SceneSet } from "./sets";
 
 type Point = [number, number];

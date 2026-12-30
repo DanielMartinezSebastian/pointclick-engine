@@ -1,6 +1,6 @@
 // The sets that come with the lab, made of boxes: nothing to download and no licences. A person is 2 units tall, the floor is at height 0, and z comes towards the viewer.
 import * as THREE from "three";
-import type { Settings } from "./settings";
+import type { Settings } from "@pointclick-engine/engine-studio/pixel";
 
 export const PERSON = 2;
 export type Lamp = { x: number; y: number; z: number; color: string; /** In units. */ reach: number; strength: number };

@@ -3,8 +3,7 @@
 // The scene on the screen: what is in it is picked and dragged pixel by pixel, compared with the set before being drawn, and played.
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { boxOf, compose, pieceAt, rowOf } from "./compose";
-import { paletteColors } from "./settings";
+import { boxOf, compose, pieceAt, rowOf, paletteColors } from "@pointclick-engine/engine-studio/pixel";
 import type { Playing, Stage } from "./useStage";
 import styles from "./studio.module.css";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { removeBackground, type Bitmap } from "./picture";
-import { cutsOf, detectSheet, goesOn, slice, type Box } from "./spriteSheet";
+import { removeBackground, type Bitmap } from "../picture";
+import { cutsOf, detectSheet, goesOn, slice, type Box } from "../spriteSheet";
 
 const blank = (width: number, height: number): Bitmap => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
 const fill = (b: Bitmap, box: Box, colour = [200, 60, 40, 255]) => { for (let y = box.y; y < box.y + box.height; y++) for (let x = box.x; x < box.x + box.width; x++) b.data.set(colour, (y * b.width + x) * 4); };

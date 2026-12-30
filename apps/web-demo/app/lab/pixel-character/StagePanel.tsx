@@ -2,9 +2,8 @@
 
 // The controls of the scene: its set, what is in it, and how the set is drawn, apart from the drawing that is on the table.
 import { useRef } from "react";
-import { ACCEPT } from "./loadModel";
+import { ACCEPT, PALETTE_NAMES, PATTERNS, paletteColors, type Settings } from "@pointclick-engine/engine-studio/pixel";
 import { SETS } from "./sets";
-import { PALETTE_NAMES, PATTERNS, paletteColors, type Settings } from "./settings";
 import { FRAMES, LIVE, type Stage } from "./useStage";
 import styles from "./studio.module.css";
 

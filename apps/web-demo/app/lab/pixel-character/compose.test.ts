@@ -2,7 +2,7 @@ import * as core from "@pointclick-engine/engine-core";
 import * as advanced from "@pointclick-engine/engine-core/advanced";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { compose, floorAt, frontsOf, paintSky, pieceAt, seenAt, standingAt, type Backdrop, type Piece, type Space } from "./compose";
+import { compose, floorAt, frontsOf, paintSky, pieceAt, seenAt, standingAt, type Backdrop, type Piece, type Space } from "@pointclick-engine/engine-studio/pixel";
 import { describeScene, sceneCode, sceneOf } from "./sceneKit";
 import { SETS } from "./sets";
 

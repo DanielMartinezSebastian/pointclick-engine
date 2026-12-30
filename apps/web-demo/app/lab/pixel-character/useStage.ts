@@ -4,14 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterClip, CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { strFromU8, unzipSync, zipSync } from "three/examples/jsm/libs/fflate.module.js";
-import { baseOf, compose, hasFloor, maskGlow, paintSky, seenAt, type Backdrop, type Drawing, type Piece, type Space } from "./compose";
-import { DIRECTIONS, png, slug, toCanvas } from "./kit";
-import { extractPalette } from "./pixels";
+import { baseOf, compose, hasFloor, maskGlow, paintSky, seenAt, DIRECTIONS, png, slug, toCanvas, extractPalette, DEFAULTS, SIZES, forPicture, paletteColors, layOut, paintCell, type Backdrop, type Drawing, type Piece, type Space, type Settings, type Shot, type PixelStudio } from "@pointclick-engine/engine-studio/pixel";
 import { describeScene, sceneCode, type SceneData } from "./sceneKit";
 import { PERSON, SETS, type SceneSet } from "./sets";
-import { DEFAULTS, SIZES, forPicture, paletteColors, type Settings } from "./settings";
-import { layOut, paintCell, type Shot } from "./sheet";
-import type { PixelStudio } from "./studio";
 
 /** `set`: one of those that come with the lab, "own" if it was opened from a file, or nothing. `ambient` is that of the engine, in %. */
 export type StageLook = { set: string; width: number; height: number; top: string; bottom: string; shadows: number; floorRow: number; ambient: number; settings: Settings };
@@ -54,7 +49,7 @@ export function useStage(report: (text: string) => void) {
   useEffect(() => { wanted.current = look; }, [look]);
 
   /** The studio of the set, that is not that of the model: each one keeps what it has open. */
-  const ready = useCallback(async () => { if (!tool.current) { const { PixelStudio: Studio } = await import("./studio"); tool.current ??= new Studio(8); } return tool.current; }, []);
+  const ready = useCallback(async () => { if (!tool.current) { const { PixelStudio: Studio } = await import("@pointclick-engine/engine-studio/pixel/studio"); tool.current ??= new Studio(8); } return tool.current; }, []);
   const preset: SceneSet | undefined = SETS.find((s) => s.id === look.set);
 
   /** The colours that best tell the set, with its sky. */
@@ -142,7 +137,7 @@ export function useStage(report: (text: string) => void) {
     fronts.forEach((f, i) => { const { file, glow } = data.fronts[i]!; files[file] = toCanvas(f.picture).toDataURL(); if (glow) files[glow] = toCanvas(f.glow!).toDataURL(); });
     cast.forEach((p, i) => p.drawing.frames.forEach((frame, k) => { files[data.pieces[i]!.files[k]!] = toCanvas({ width: p.drawing.width, height: p.drawing.height, data: flipped(p, frame) }).toDataURL(); }));
     if (hero) return { data, files, character: walker(hero.tool, hero.settings, hero.roles) };
-    const { PixelStudio: Studio } = await import("./studio"), studio = new Studio();
+    const { PixelStudio: Studio } = await import("@pointclick-engine/engine-studio/pixel/studio"), studio = new Studio();
     try {
       const base: Settings = { ...DEFAULTS, elevation: 10, outline: "outside", palette: look.settings.palette, customPalette: look.settings.customPalette }, fitted = studio.fit(base, [0, 90, 180, 270]), unit = hasFloor(space) ? space.unit * 2.6 / PERSON : 2.6 / (look.height * .36), size = SIZES.find((n) => n >= fitted.span / unit) ?? 256;
       return { data, files, character: walker(studio, { ...base, size, targetY: fitted.targetY, span: size * unit }, { rest: "idle", walk: "walk" }) };

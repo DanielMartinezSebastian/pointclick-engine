@@ -95,12 +95,12 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 
 ## The files
 
-`settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js), `loadModel.ts`, `picture.ts` (pure and
-tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `kit.ts`, and the screen. The scenes: `compose.ts` and `sceneKit.ts` (pure and
-tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
+What draws is in `packages/engine-studio/src/pixel`: `settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js),
+`loadModel.ts`, `picture.ts` (pure and tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `compose.ts` (pure) to put scenes together, and `kit.ts`. Here
+are the screen and its scenes: `sceneKit.ts` (pure and tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
 
 ```bash
-npx vitest run app/lab/pixel-character                       # in apps/web-demo
+npx vitest run app/lab/pixel-character                       # in apps/web-demo, and `npx vitest run` in packages/engine-studio
 npm run smoke:pixel-character -- http://localhost:3000 [your models...]
 npm run smoke:pixel-scene -- http://localhost:3000
 ```

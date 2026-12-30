@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cleanSilhouette, drawLines, extractPalette, finish, innerEdges, quantize, reduce, removeOrphans, type Frame, type Passes } from "./pixels";
-import { DEFAULTS, PATTERNS, STYLES, paletteColors, parsePalette, withStyle, type Settings } from "./settings";
-import { audit, encodeGif, enlarge, layOut, paintCell, paintSheet, solidBox, type Shot, type Trim } from "./sheet";
+import { cleanSilhouette, drawLines, extractPalette, finish, innerEdges, quantize, reduce, removeOrphans, type Frame, type Passes } from "../pixels";
+import { DEFAULTS, PATTERNS, STYLES, paletteColors, parsePalette, withStyle, type Settings } from "../settings";
+import { audit, encodeGif, enlarge, layOut, paintCell, paintSheet, solidBox, type Shot, type Trim } from "../sheet";
 
 type Rgba = readonly number[];
 const picture = (width: number, height: number, pixel: (x: number, y: number) => Rgba) => { const data = new Uint8ClampedArray(width * height * 4); for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4); return data; };

@@ -2,9 +2,7 @@
 
 // The sprite sheet, small, with a box around each frame: a wrong cut is seen at once.
 import { useEffect, useRef } from "react";
-import { toCanvas } from "./kit";
-import type { Bitmap } from "./picture";
-import type { Box } from "./spriteSheet";
+import { toCanvas, type Bitmap, type Box } from "@pointclick-engine/engine-studio/pixel";
 import styles from "./studio.module.css";
 
 const WIDE = 560;

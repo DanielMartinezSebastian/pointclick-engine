@@ -38,6 +38,7 @@ const door: GameSceneHotspot = {
 | [`engine-core`](packages/engine-core) | The game: content, state, scripts, saves. No React, no DOM |
 | [`engine-renderer-r3f`](packages/engine-renderer-r3f) | The game on screen, with React Three Fiber |
 | [`engine-ui`](packages/engine-ui) | Menus, save slots, settings and old screens |
+| [`engine-studio`](packages/engine-studio) | Tools to make the art: 3D models and pictures drawn as pixel art. Not published yet |
 | [`create-pointclick-game`](packages/create-pointclick-game) | A small finished game to start from |
 
 > Version 0.9 is getting ready. npm still has old previews of the first two packages: until it is published, use this repository.
