@@ -45,5 +45,5 @@ no tienen efecto todavía. Se cablearán en Phase 5.
 
 ## Ver también
 
-- [`docs/architecture/05-bidirectional-communication.md`](../../../docs/architecture/05-bidirectional-communication.md)
-- [`docs/decisions/0006-command-event-architecture.md`](../../../docs/decisions/0006-command-event-architecture.md)
+- [`docs/architecture/05-bidirectional-communication.md`](../../../../docs/architecture/05-bidirectional-communication.md)
+- [`docs/decisions/0006-command-event-architecture.md`](../../../../docs/decisions/0006-command-event-architecture.md)

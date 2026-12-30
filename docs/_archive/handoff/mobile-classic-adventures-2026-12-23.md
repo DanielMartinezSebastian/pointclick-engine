@@ -1,7 +1,7 @@
 # Móvil para aventuras clásicas: mejoras y estado en el motor
 
 Fecha: 2026-12-23. Origen: adaptar la referencia de *Beneath a Steel Sky* (`/demos/bass-ref`) a móvil sin cambiar
-su interfaz original. Guía de uso: [`docs/authoring/10-touch-and-portrait.md`](../authoring/10-touch-and-portrait.md).
+su interfaz original. Guía de uso: [`docs/authoring/10-touch-and-portrait.md`](../../authoring/10-touch-and-portrait.md).
 
 ## Mejoras hechas
 

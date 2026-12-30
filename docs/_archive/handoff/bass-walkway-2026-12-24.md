@@ -1,6 +1,6 @@
 # BASS: música y rutas originales, y bloque 3a (pasarela)
 
-Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-24.
+Registro principal: [bass-full-progress.md](../../handoff/bass-full-progress.md). Fecha: 2026-12-24.
 Anterior: [bass-machine-furnace-2026-12-24.md](bass-machine-furnace-2026-12-24.md).
 
 ## Ajustes sobre los bloques 1 y 2

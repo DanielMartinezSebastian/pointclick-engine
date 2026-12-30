@@ -1,7 +1,7 @@
 # Handoff: demo BASS (`/demos/bass-ref`) y capacidades SCUMM del motor
 
 > Documento histórico. Para el cierre de la continuación con la introducción y las pantallas
-> 0–2, consultar [bass-opening-completion-2026-12-23.md](bass-opening-completion-2026-12-23.md).
+> 0–2, consultar [bass-opening-completion-2026-12-23.md](../_archive/handoff/bass-opening-completion-2026-12-23.md).
 > Las rutas temporales y la política del arte de abajo han sido sustituidas por los README actuales.
 > Para continuar la ampliación por fases del juego completo, leer primero
 > [bass-full-progress.md](bass-full-progress.md).

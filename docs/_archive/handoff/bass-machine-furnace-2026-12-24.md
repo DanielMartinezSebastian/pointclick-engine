@@ -1,6 +1,6 @@
 # BASS: checkpoint del bloque 2 (transportador, foso y horno)
 
-Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-24.
+Registro principal: [bass-full-progress.md](../../handoff/bass-full-progress.md). Fecha: 2026-12-24.
 Anterior: [bass-jobs-cycle-2026-12-24.md](bass-jobs-cycle-2026-12-24.md).
 
 ## Recorrido jugable

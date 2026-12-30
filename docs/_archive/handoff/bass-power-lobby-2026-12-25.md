@@ -1,6 +1,6 @@
 # BASS bloque 3b: Skorl, planta motriz y vestíbulo
 
-Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-25.
+Registro principal: [bass-full-progress.md](../../handoff/bass-full-progress.md). Fecha: 2026-12-25.
 Anterior: [bass-walkway-2026-12-24.md](bass-walkway-2026-12-24.md).
 
 ## Recorrido jugable

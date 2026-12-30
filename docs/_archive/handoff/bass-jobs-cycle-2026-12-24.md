@@ -1,6 +1,6 @@
 # BASS: checkpoint de la ronda de Hobbins (subfase 1d)
 
-Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-24.
+Registro principal: [bass-full-progress.md](../../handoff/bass-full-progress.md). Fecha: 2026-12-24.
 Anterior: [bass-alarm-2026-12-24.md](bass-alarm-2026-12-24.md).
 
 ## Hecho

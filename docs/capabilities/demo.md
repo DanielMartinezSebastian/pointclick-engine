@@ -55,7 +55,7 @@ como si fuese un editor completo de guiones. Detalle: [manual del editor](../aut
 
 El camino principal se ha recorrido entero sin navegador (`sky/playthrough.test.ts`) y por tramos en
 Chromium. Las ramas opcionales, el sonido y la memoria no se han revisado a fondo.
-Detalle: [bass-compiler-2026-12-26.md](../handoff/bass-compiler-2026-12-26.md).
+Detalle: [bass-compiler-2026-12-26.md](../_archive/handoff/bass-compiler-2026-12-26.md).
 
 Cambios de referencia para ubicar la ampliación:
 

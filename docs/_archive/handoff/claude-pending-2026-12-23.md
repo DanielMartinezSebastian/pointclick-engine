@@ -19,7 +19,7 @@ Consultar el detalle en:
 
 - [Progreso y validación de BASS](bass-ref-progress-2026-12-23.md).
 - [Música, conversión y pruebas](bass-ref-music-2026-12-23.md).
-- [API de animación clásica](../authoring/09-classic-animation.md).
+- [API de animación clásica](../../authoring/09-classic-animation.md).
 
 Los últimos commits de esta continuación son:
 

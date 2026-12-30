@@ -1,6 +1,6 @@
 # BASS: checkpoint de la alarma (subfase 1c)
 
-Registro principal: [bass-full-progress.md](bass-full-progress.md). Fecha: 2026-12-24.
+Registro principal: [bass-full-progress.md](../../handoff/bass-full-progress.md). Fecha: 2026-12-24.
 Commits: motor `7f256c7` (colas de NPC en core), `7482987` (renderer), `b6a3442` (`hotspotPick`);
 demo `5fad689` (hover/clic de BASS) y `054b13c` (alarma).
 

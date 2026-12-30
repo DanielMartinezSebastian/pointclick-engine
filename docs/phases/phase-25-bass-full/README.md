@@ -1,6 +1,6 @@
 # Fase 25: ampliar BASS por bloques jugables
 
-> La historia se juega entera desde el 26-12-2026. Cómo se genera y cómo se comprueba: [bass-compiler-2026-12-26.md](../../handoff/bass-compiler-2026-12-26.md).
+> La historia se juega entera desde el 26-12-2026. Cómo se genera y cómo se comprueba: [bass-compiler-2026-12-26.md](../../_archive/handoff/bass-compiler-2026-12-26.md).
 
 Registro vivo y contexto para el siguiente agente: [bass-full-progress.md](../../handoff/bass-full-progress.md).
 
