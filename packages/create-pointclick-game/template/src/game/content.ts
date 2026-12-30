@@ -43,7 +43,7 @@ const HALL: GameSceneConfig = {
   // The floor, drawn as a polygon: characters stay inside and walk around the crate.
   ground: at.groundWalk([[60, 780], [1860, 780], [1860, 1040], [60, 1040]], [[[330, 780], [690, 780], [690, 850], [330, 850]]]),
   depthScale: at.depthScaleRows({ by: 780, px: 360 }, { by: 1040, px: 470 }),
-  walls: [], interactions: [],
+  walls: [],
   overlays: [{ id: "door-open", image: ART + "door-open.svg", when: cond.flag("door.open") }],
   hotspots: [
     {
@@ -70,7 +70,7 @@ const GARDEN: GameSceneConfig = {
   playerSpawn: at.standAt(300, 900),
   ground: at.groundWalk([[60, 760], [1860, 760], [1860, 1040], [60, 1040]]),
   depthScale: at.depthScaleRows({ by: 760, px: 340 }, { by: 1040, px: 470 }),
-  walls: [], interactions: [],
+  walls: [],
   hotspots: [{
     id: "fountain", label: "fountain", ...at.boxOver(1060, 440, 1500, 800, 800), approach: at.standAt(1020, 860), approachFacing: "east",
     verbs: {

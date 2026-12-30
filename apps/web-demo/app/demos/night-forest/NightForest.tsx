@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useSpeechStore, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
@@ -31,7 +31,7 @@ export default function NightForest() {
 
   useEffect(() => {
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     // `?follow=0`: still camera (to check the composition of the layers without zoom or parallax).
     const still = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("follow") === "0";
     // `?hide=mid-a,mid-b`: removes planes by id.

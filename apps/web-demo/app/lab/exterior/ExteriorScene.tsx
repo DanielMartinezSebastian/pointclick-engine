@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useSpeechStore, useSceneStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { CAMERA_POSITION } from "@pointclick-engine/engine-renderer-r3f/advanced";
@@ -38,7 +38,7 @@ export default function ExteriorScene(props: Props) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   useEffect(() => {
     let active = true;
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     const scene = buildScene(props.source, props.draft, props.preview);
     const created = createGameRuntime({ scenes: [scene] });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));

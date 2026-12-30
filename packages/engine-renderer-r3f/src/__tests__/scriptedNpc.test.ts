@@ -11,7 +11,7 @@ vi.mock("react", () => ({ useRef: (current: unknown) => ({ current }), useEffect
 vi.mock("@react-three/fiber", () => ({ useFrame: (frame: typeof h.frame) => { h.frame = frame; } }));
 vi.mock("../game", () => ({ useEffect: (effect: () => void) => { effect(); }, useFrame: (frame: typeof h.frame) => { h.frame = frame; } }));
 vi.mock("@pointclick-engine/engine-core", () => ({
-  getDialogState: () => ({ visible: false }),
+  getSpeechState: () => ({ visible: false }),
   useSceneStore: Object.assign((select: (state: typeof h.state) => unknown) => select(h.state), { getState: () => h.state }),
 }));
 vi.mock("@pointclick-engine/engine-core/advanced", () => ({

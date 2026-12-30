@@ -14,7 +14,7 @@ const HALL: GameSceneConfig = {
   ground: at.groundWalk([[60, 780], [1860, 780], [1860, 1040], [60, 1040]]),       // el suelo; un segundo argumento, sus agujeros
   depthScale: at.depthScaleRows({ by: 780, px: 360 }, { by: 1040, px: 470 }),      // lo que mide el personaje al fondo y delante
   hotspots: [{ id: "door", label: "door", ...at.boxOver(1320, 300, 1600, 780, 785), approach: at.standAt(1460, 830) }],
-  walls: [], interactions: [],
+  walls: [],
 };
 ```
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type GameVec3 } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useSpeechStore, useSceneStore, type GameRuntime, type GameVec3 } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "../../../demo-content/characters/david";
@@ -33,7 +33,7 @@ export default function ForegroundScene(props: Props) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   useEffect(() => {
     let active = true;
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     const scene = buildReviewScene(entry, INITIAL_SETTINGS), created = createGameRuntime({ scenes: [scene] });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
     queueMicrotask(() => { if (active) setRuntime(created); });

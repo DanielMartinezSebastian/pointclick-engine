@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, useState } from "react";
-import { getDialogState, getGameRuntime, type AudioSettingsStore, type ClockPort } from "@pointclick-engine/engine-core";
+import { getSpeechState, getGameRuntime, type AudioSettingsStore, type ClockPort } from "@pointclick-engine/engine-core";
 import { systemClock } from "@pointclick-engine/engine-core/advanced";
 import { useEffect } from "../game";
 
@@ -63,7 +63,7 @@ export function useSpokenLine({ text, visible, trigger, onDismiss, onTypingDone,
   useEffect(() => { latest.current = { onDismiss, onTypingDone, persistent, options, voice }; });
   useEffect(() => {
     if (!visible || !line) return;
-    const { voice: id, ms } = getDialogState();
+    const { voice: id, ms } = getSpeechState();
     let closed = false;
     const close = () => {
       if (closed || latest.current.persistent) return;

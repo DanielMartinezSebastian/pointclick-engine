@@ -93,7 +93,7 @@ export function docFromScene(config: GameSceneConfig): SceneDoc {
     playerSpawn: clone(config.playerSpawn),
     ground: clone(config.ground),
     walls: config.walls.map(withIndexId<GameSceneWall>("wall")),
-    interactions: clone(config.interactions),
+    interactions: clone(config.interactions ?? []),
     transitions: maybe(config.transitions, placed),
     hotspots: maybe(config.hotspots, placed),
     npcs: maybe(config.npcs, placed),

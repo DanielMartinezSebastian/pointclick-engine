@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { createGameRuntime, resetGameState, useDialogStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useSpeechStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { DAVID } from "../../../demo-content/characters/david";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { ADVENTURE_CHARACTERS } from "../../../adventure-content";
@@ -21,7 +21,7 @@ export default function Observatory() {
 
   useEffect(() => {
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     const created = createGameRuntime({ ...OBSERVATORY_CONTENT, rules: OBSERVATORY_RULES });
     let active = true;
     queueMicrotask(() => { if (active) setRuntime(created); });

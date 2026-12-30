@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { useDialogStore, useSceneStore, type GameSceneHotspot } from "@pointclick-engine/engine-core";
+import { useSpeechStore, useSceneStore, type GameSceneHotspot } from "@pointclick-engine/engine-core";
 import { useFrame } from "../game";
 
 import { useI18n } from "../hooks/useI18n";
@@ -46,7 +46,7 @@ export function HotspotButtons({ hotspots, elements, reveal, disabled, onActivat
   onActivate: (hotspot: GameSceneHotspot, screenPosition: { x: number; y: number }) => void;
 }) {
   const { t } = useI18n(), [focused, setFocused] = useState<string | null>(null), root = useRef<HTMLDivElement>(null);
-  const said = useDialogStore((s) => (s.visible ? s.text : "")), speaker = useDialogStore((s) => s.speaker);
+  const said = useSpeechStore((s) => (s.visible ? s.text : "")), speaker = useSpeechStore((s) => s.speaker);
   const name = useSceneStore((s) => s.scene.npcs?.find((npc) => npc.id === speaker)?.name);
   return (
     <div ref={root} data-hotspot-buttons="" style={{ position: "absolute", inset: 0, zIndex: 2, overflow: "hidden", pointerEvents: "none" }}>

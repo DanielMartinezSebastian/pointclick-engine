@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import {
   getGameRuntime,
   getRandomPhrase as engineGetRandomPhrase,
-  useDialogStore,
+  useSpeechStore,
   useInventoryStateStore,
   useInventoryUiStore,
   usePlacedItemsStateStore,
@@ -85,8 +85,8 @@ export function useInventoryRuntime({
   itemContext = defaultItemContext,
 }: UseInventoryRuntimeOptions) {
   // Dialog state lives in the core dialog store (wirable via dialog:trigger / dialog:dismiss)
-  const showDialog = useDialogStore((s) => s.show);
-  const dismissDialog = useDialogStore((s) => s.dismiss);
+  const showDialog = useSpeechStore((s) => s.show);
+  const dismissDialog = useSpeechStore((s) => s.dismiss);
 
   // Inventory visibility lives in the core UI store (wirable via inventory:toggle)
   const isInventoryOpen = useInventoryUiStore((s) => s.isOpen);

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import {
   getGameRuntime,
-  useDialogStore,
+  useSpeechStore,
   useDialogueStore,
   useSceneStore,
   type GameScene,
@@ -83,7 +83,7 @@ export type GameViewportControllerOptions = {
   itemContext?: InventoryRuleContext;
   /** Audio through a port. Without this option there is no audio. */
   audio?: GameViewportAudioOptions;
-  /** Legacy callback of the contract v1; every event is also sent to the bus. */
+  /** @deprecated Use `runtime.on(type, …)`, which has every event. It goes in 1.0. */
   onRuntimeEvent?: RuntimeEventHandler;
   /** Which placed items are painted in the current scene. `item.sceneId === sceneId` by default. */
   filterPlacedItems?: (item: PlacedSceneItem, sceneId: string) => boolean;
@@ -295,10 +295,10 @@ export function useGameViewportController(options: GameViewportControllerOptions
   );
 
   // The state of the line lives in the core (dialog:trigger / dialog:dismiss can write it too)
-  const speechText = useDialogStore((s) => s.text);
-  const speechVisible = useDialogStore((s) => s.visible);
-  const speechTrigger = useDialogStore((s) => s.triggerCount);
-  const speechSpeaker = useDialogStore((s) => s.speaker);
+  const speechText = useSpeechStore((s) => s.text);
+  const speechVisible = useSpeechStore((s) => s.visible);
+  const speechTrigger = useSpeechStore((s) => s.triggerCount);
+  const speechSpeaker = useSpeechStore((s) => s.speaker);
 
   // Conversations with choices: the line stays in the bubble until one is picked; the choices come out once it has been typed. Without an active
   // conversation none of this changes anything.

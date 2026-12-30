@@ -2,9 +2,9 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import {
   createGameRuntime,
   getGameState,
-  getDialogState,
+  getSpeechState,
   getInventoryUiState,
-  useDialogStore,
+  useSpeechStore,
   useInventoryUiStore,
   type GameRuntime,
   type GameSceneConfig,
@@ -24,7 +24,7 @@ function makeScene(id: string, extra: Partial<GameSceneConfig> = {}): GameSceneC
 }
 
 const resetStores = () => {
-  useDialogStore.setState({ text: "", key: undefined, visible: false, triggerCount: 0 });
+  useSpeechStore.setState({ text: "", key: undefined, visible: false, triggerCount: 0 });
   useInventoryUiStore.setState({ isOpen: false });
 };
 
@@ -86,23 +86,23 @@ describe("dialog without an adapter (store of the core)", () => {
   it("dialog:trigger writes to the store of the core", () => {
     rt = createGameRuntime({ rules: [{ key: "ui.d", phrases: ["hola"] }] });
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "ui.d" });
-    expect(getDialogState()).toMatchObject({ text: "hola", key: "ui.d", visible: true });
+    expect(getSpeechState()).toMatchObject({ text: "hola", key: "ui.d", visible: true });
   });
 
   it("dialog:dismiss hides the line", () => {
     rt = createGameRuntime();
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "ui.x" });
     rt.executeCommand({ type: "dialog:dismiss" });
-    expect(getDialogState().visible).toBe(false);
+    expect(getSpeechState().visible).toBe(false);
   });
 
   it("triggerCount goes up on every trigger and not on dismiss", () => {
     rt = createGameRuntime();
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "a" });
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "a" });
-    expect(getDialogState().triggerCount).toBe(2);
+    expect(getSpeechState().triggerCount).toBe(2);
     rt.executeCommand({ type: "dialog:dismiss" });
-    expect(getDialogState().triggerCount).toBe(2);
+    expect(getSpeechState().triggerCount).toBe(2);
   });
 
   it("with dialogAdapter the store of the core is not touched", () => {
@@ -112,7 +112,7 @@ describe("dialog without an adapter (store of the core)", () => {
     rt.executeCommand({ type: "dialog:dismiss" });
     expect(adapter.show).toHaveBeenCalledWith("k", "k");
     expect(adapter.hide).toHaveBeenCalled();
-    expect(getDialogState()).toMatchObject({ visible: false, triggerCount: 0, text: "" });
+    expect(getSpeechState()).toMatchObject({ visible: false, triggerCount: 0, text: "" });
   });
 
   it("changing scene closes the open bubble and emits dialog:dismissed", () => {
@@ -122,16 +122,16 @@ describe("dialog without an adapter (store of the core)", () => {
     rt.on("dialog:dismissed", dismissed);
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "npc.line", speaker: "npc" });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-b" });
-    expect(getDialogState().visible).toBe(false);
+    expect(getSpeechState().visible).toBe(false);
     expect(dismissed).toHaveBeenCalledWith(expect.objectContaining({ dialogKey: "npc.line" }));
   });
 
   it("changing scene also closes a bubble shown directly in the store", () => {
     rt = createGameRuntime({ scenes: [makeScene("ui-a"), makeScene("ui-b")] });
     rt.executeCommand({ type: "scene:set", sceneId: "ui-a" });
-    useDialogStore.getState().show("mirar");
+    useSpeechStore.getState().show("mirar");
     rt.executeCommand({ type: "scene:set", sceneId: "ui-b" });
-    expect(getDialogState().visible).toBe(false);
+    expect(getSpeechState().visible).toBe(false);
   });
 
   it("without an open bubble, changing scene does not emit dialog:dismissed", () => {
@@ -144,8 +144,8 @@ describe("dialog without an adapter (store of the core)", () => {
   });
 
   it("show of the store keeps its shape (key is optional)", () => {
-    useDialogStore.getState().show("t");
-    expect(getDialogState()).toMatchObject({ text: "t", key: undefined, visible: true, triggerCount: 1 });
+    useSpeechStore.getState().show("t");
+    expect(getSpeechState()).toMatchObject({ text: "t", key: undefined, visible: true, triggerCount: 1 });
   });
 });
 

@@ -8,7 +8,7 @@ import {
   getInputLockState,
   getInventoryState,
   getWorldState,
-  useDialogStore,
+  useSpeechStore,
   useDialogueStore,
   type DialogueDefinition,
   type DialogueNode,
@@ -97,10 +97,10 @@ describe("linear dialogues", () => {
     await start("lin");
     expect(store().activeDialogueId).toBe("lin");
     expect(store().nodeId).toBe("a");
-    expect(useDialogStore.getState().key).toBe("l.a");
+    expect(useSpeechStore.getState().key).toBe("l.a");
     await dismiss();
     expect(store().nodeId).toBe("b");
-    expect(useDialogStore.getState().key).toBe("l.b");
+    expect(useSpeechStore.getState().key).toBe("l.b");
     await dismiss();
     expect(store().nodeId).toBe("c");
     await dismiss();
@@ -117,7 +117,7 @@ describe("linear dialogues", () => {
       "input:lockChanged",
     ]);
     expect(nodesEntered()).toEqual(["a"]);
-    expect(useDialogStore.getState().speaker).toBe("npc");
+    expect(useSpeechStore.getState().speaker).toBe("npc");
     expect(store().speaker).toBe("npc");
     expect(store().lineKey).toBe("l.a");
     const trig = ofType("dialog:triggered")[0] as { speaker?: string };
@@ -179,7 +179,7 @@ describe("choices", () => {
     ]);
     await choose(1);
     expect(store().nodeId).toBe("no");
-    expect(useDialogStore.getState().key).toBe("no.line");
+    expect(useSpeechStore.getState().key).toBe("no.line");
     expect(ofType("dialogue:choiceMade")).toEqual([
       { type: "dialogue:choiceMade", dialogueId: "br", nodeId: "q", index: 1 },
     ]);
@@ -280,7 +280,7 @@ describe("choices", () => {
     await flush();
     expect(store().nodeId).toBe("q");
     expect(ofType("dialog:dismissed")).toHaveLength(0);
-    expect(useDialogStore.getState().visible).toBe(true);
+    expect(useSpeechStore.getState().visible).toBe(true);
   });
 
   it("dialogue:advance without an active dialogue does nothing", async () => {
@@ -426,11 +426,11 @@ describe("effects (do)", () => {
       ),
     ]);
     await start("wn");
-    expect(useDialogStore.getState().visible).toBe(false);
+    expect(useSpeechStore.getState().visible).toBe(false);
     expect(store().nodeId).toBe("a");
     clock.advance(100);
     await flush();
-    expect(useDialogStore.getState().key).toBe("l.a");
+    expect(useSpeechStore.getState().key).toBe("l.a");
   });
 
   it("the do of a choice with wait delays the next node", async () => {
@@ -456,7 +456,7 @@ describe("effects (do)", () => {
       def("sy", "a", n("a", { do: [act.say("narra")], next: "b" }), n("b", { do: [act.emit("end")] })),
     ]);
     await start("sy");
-    expect(useDialogStore.getState().key).toBe("narra");
+    expect(useSpeechStore.getState().key).toBe("narra");
     expect(customNames()).toEqual([]);
     await dismiss();
     expect(customNames()).toEqual(["end"]);
@@ -468,11 +468,11 @@ describe("forced end and commands", () => {
   it("dialogue:end ends at once with reason ended and hides the bubble", async () => {
     boot([def("fe", "a", n("a", { line: "l.a", next: "b" }), n("b", { line: "l.b" }))]);
     await start("fe");
-    expect(useDialogStore.getState().visible).toBe(true);
+    expect(useSpeechStore.getState().visible).toBe(true);
     rt.executeCommand({ type: "dialogue:end" });
     await flush();
     expect(ended()).toEqual([{ type: "dialogue:ended", dialogueId: "fe", reason: "ended" }]);
-    expect(useDialogStore.getState().visible).toBe(false);
+    expect(useSpeechStore.getState().visible).toBe(false);
     expect(store().activeDialogueId).toBeNull();
     expect(nodesEntered()).toEqual(["a"]);
   });
@@ -545,7 +545,7 @@ describe("inside a script", () => {
     expect(await run.done).toBe("cancelled");
     expect(ended()).toEqual([{ type: "dialogue:ended", dialogueId: "cx", reason: "cancelled" }]);
     expect(store().activeDialogueId).toBeNull();
-    expect(useDialogStore.getState().visible).toBe(false);
+    expect(useSpeechStore.getState().visible).toBe(false);
     expect(customNames()).toEqual([]);
   });
 
@@ -714,9 +714,9 @@ describe("registry, dispose and constructors", () => {
   it("the bubble of a single line still works outside a dialogue", async () => {
     boot([]);
     rt.executeCommand({ type: "dialog:trigger", dialogKey: "suelto" });
-    expect(useDialogStore.getState().visible).toBe(true);
+    expect(useSpeechStore.getState().visible).toBe(true);
     await dismiss();
-    expect(useDialogStore.getState().visible).toBe(false);
+    expect(useSpeechStore.getState().visible).toBe(false);
     expect(store().activeDialogueId).toBeNull();
   });
 });

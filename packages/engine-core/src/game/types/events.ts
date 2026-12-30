@@ -42,4 +42,5 @@ export type RuntimeEvent =
   | RuntimeDropEvent
   | RuntimeDialogEvent;
 
+/** @deprecated Use the events of the runtime: `runtime.on("player:moved", …)`. */
 export type RuntimeEventHandler = (event: RuntimeEvent) => void;

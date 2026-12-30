@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, dialogue, getDialogState, getI18nStore, registerDictionary, registerRule } from "../index";
+import { act, dialogue, getSpeechState, getI18nStore, registerDictionary, registerRule } from "../index";
 import { registerDialogue } from "../advanced";
 import { flush, resetStores, setup, type Harness } from "./sequencerHarness";
 
@@ -9,7 +9,7 @@ afterEach(() => { h.rt.dispose(); resetStores(); });
 const said = async (...script: Parameters<typeof h.rt.runScript>[0]) => {
   h.rt.runScript(script, { interrupt: true });
   await flush();
-  const { text, voice, ms } = getDialogState();
+  const { text, voice, ms } = getSpeechState();
   return [text, voice, ms];
 };
 
@@ -17,7 +17,7 @@ it("the recording is the one the script names and, if not, that of its key", asy
   registerRule({ key: "hi", phrases: ["Hola"] });
   expect(await said(act.say("hi"))).toEqual(["Hola", "hi", undefined]);
   expect(await said(act.say("hi", "guard", { voice: "G01", ms: 900 }))).toEqual(["Hola", "G01", 900]);
-  expect(getDialogState().speaker).toBe("guard");
+  expect(getSpeechState().speaker).toBe("guard");
 });
 
 it("without a rule, the text comes from the dictionary in the current language", async () => {
@@ -41,5 +41,5 @@ it("in a conversation too", async () => {
   registerDialogue(dialogue.define("talk", "a", dialogue.node("a", { speaker: "guard", line: "hi", voice: "G02", choices: [dialogue.choice("ok")] })));
   h.rt.executeCommand({ type: "dialogue:start", dialogueId: "talk" });
   await flush();
-  expect(getDialogState().voice).toBe("G02");
+  expect(getSpeechState().voice).toBe("G02");
 });

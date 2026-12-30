@@ -6,7 +6,7 @@ import {
   act,
   createGameRuntime,
   resetGameState,
-  useDialogStore,
+  useSpeechStore,
   useSceneStore,
   type GameRuntime,
   type NpcFacing,
@@ -126,7 +126,7 @@ export default function LightingScene(props: LightingSceneProps) {
   const light = useRef<PlayerLight | null>(null);
   useEffect(() => {
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     useCameraFocusStore.getState().setAnimation(null);
     const playerLight = playerLightSettings(DEFAULT_SETTINGS);
     light.current = playerLight;

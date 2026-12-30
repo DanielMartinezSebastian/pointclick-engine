@@ -1,5 +1,5 @@
 import { setSceneStoreLogger } from "../game/state";
-import { useDialogStore } from "../game/state/dialogStore";
+import { useSpeechStore } from "../game/state/dialogStore";
 import { getDialogueState, useDialogueStore } from "../game/state/dialogueStore";
 import { useInputLockStore } from "../game/state/inputLockStore";
 import { DEFAULT_VERBS, getVerbState } from "../game/state/verbStore";
@@ -113,7 +113,7 @@ function resetGlobalState(): void {
   itemRegistry.clear();
   ruleRegistry.clear();
   dialogueRegistry.clear();
-  useDialogStore.setState({ text: "", key: undefined, speaker: undefined, visible: false, triggerCount: 0 });
+  useSpeechStore.setState({ text: "", key: undefined, speaker: undefined, visible: false, triggerCount: 0 });
   useDialogueStore.getState().clear();
   getVerbState().setVerbs(DEFAULT_VERBS);
   useInputLockStore.setState({ inputLocked: false });
@@ -204,7 +204,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
   async function settle(): Promise<void> {
     for (let i = 0; i < maxSteps; i++) {
       await flushMicrotasks();
-      if (useDialogStore.getState().visible) {
+      if (useSpeechStore.getState().visible) {
         for (let left = opts.speechMs ?? 0; left > 0; left -= stepMs) {
           clock.advance(Math.min(left, stepMs));
           await flushMicrotasks();

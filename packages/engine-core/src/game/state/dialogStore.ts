@@ -1,11 +1,11 @@
 import { create } from "./createStore";
 
 /**
- * dialogStore: state of the active line (speech bubble).
+ * What is being said now: one line, with or without a bubble. Conversations, with their answers, are in `dialogueStore`.
  *
  * Where `dialog:trigger`/`dialog:dismiss` go by default, when the runtime gets no `dialogAdapter`.
  */
-export type DialogStoreState = {
+export type SpeechStoreState = {
   text: string;
   key: string | undefined;
   /** Who speaks (optional; only the script sequencer sets it). */
@@ -21,7 +21,7 @@ export type DialogStoreState = {
   dismiss: () => void;
 };
 
-export const useDialogStore = create<DialogStoreState>((set) => ({
+export const useSpeechStore = create<SpeechStoreState>((set) => ({
   text: "",
   key: undefined,
   visible: false,
@@ -39,7 +39,14 @@ export const useDialogStore = create<DialogStoreState>((set) => ({
   dismiss: () => set({ visible: false }),
 }));
 
-/** Reads the state of the line without React. */
-export function getDialogState() {
-  return useDialogStore.getState();
+/** The same, without React. */
+export function getSpeechState() {
+  return useSpeechStore.getState();
 }
+
+/** @deprecated It is `useSpeechStore`: too close to `useDialogueStore`, the conversations. It goes in 1.0. */
+export const useDialogStore = useSpeechStore;
+/** @deprecated It is `getSpeechState`. */
+export const getDialogState = getSpeechState;
+/** @deprecated It is `SpeechStoreState`. */
+export type DialogStoreState = SpeechStoreState;

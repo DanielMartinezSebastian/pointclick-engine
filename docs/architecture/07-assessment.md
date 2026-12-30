@@ -28,8 +28,8 @@ Two complete adventures of the nineties run on them, each with a test that plays
 | All the types in a single file of 1,200 lines: 20,000 tokens to look up one field | Agents above all | **Fixed**: one file per subject in `types/`, starting with `scene.ts` |
 | The player lived in `GameTouchSpriteRuntime`, a name that says neither player nor walking | Everyone | **Fixed**: `sprite/PlayerRuntime.tsx` |
 | `AGENTS.md` only talked about Next.js | Agents | **Fixed**: map, rules and commands |
-| `PlayerRuntime.tsx` still does too much in 1,100 lines: input, walking, sprite, light and bubble | Whoever touches how the player moves | Pending: split by those five, with no change in behaviour |
-| Two ways of saying some things: `interactions` and `hotspots`, `dialog` (a line) and `dialogue` (a conversation), `onRuntimeEvent` and the bus | Models copy the old one if they find it first | Pending: mark the old ones `@deprecated` and remove them in 1.0 |
+| `PlayerRuntime.tsx` did too much in 1,100 lines: input, walking, sprite, light and bubble | Whoever touches how the player moves | **Fixed**: in parts, in `sprite/player/` |
+| Two ways of saying some things: `interactions` and `hotspots`, `dialog` (a line) and `dialogue` (a conversation), `onRuntimeEvent` and the bus | Models copy the old one if they find it first | Half: the old ones are `@deprecated`, and `dialog` is now `useSpeechStore`. Removing them is for 1.0 |
 | Very dense lines, of up to 200 characters, in the newest code | People reading a diff | Pending: agree on a width and let a formatter apply it |
 | Documents by phase, in Spanish, next to the current ones | Agents that search the whole of `docs/` | Partly: `AGENTS.md` says they are history. Moving them to `_archive` would settle it |
 

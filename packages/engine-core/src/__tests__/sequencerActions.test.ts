@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import {
   act,
-  getDialogState,
+  getSpeechState,
   getGameState,
   getInventoryState,
   getPlacedItemsState,
@@ -187,7 +187,7 @@ describe("sequencer: order and waits", () => {
     start({ record: ["dialog:triggered"] });
     const run = rt.runScript([act.say("k1", "Ana"), act.setFlag("after")]);
     await flush();
-    expect(getDialogState()).toMatchObject({ visible: true, key: "k1", text: "k1", speaker: "Ana" });
+    expect(getSpeechState()).toMatchObject({ visible: true, key: "k1", text: "k1", speaker: "Ana" });
     expect(h.events[0]).toMatchObject({ type: "dialog:triggered", dialogKey: "k1", speaker: "Ana" });
     expect(getWorldState().flags.after).toBeUndefined();
     dismissDialog(rt);
@@ -201,7 +201,7 @@ describe("sequencer: order and waits", () => {
     rt.runScript([act.say("k2")]);
     await flush();
     expect("speaker" in h.events[0]!).toBe(false);
-    expect(getDialogState().speaker).toBeUndefined();
+    expect(getSpeechState().speaker).toBeUndefined();
   });
 
   it("wait waits for the clock", async () => {

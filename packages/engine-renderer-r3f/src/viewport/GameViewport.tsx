@@ -17,6 +17,7 @@ export type GameViewportProps = Omit<GameViewportControllerOptions, "onRuntimeEv
     /**
      * Callback of runtime events (contract v1). It takes the public type (`GameRuntimeEventHandler`) and the one the engine really emits
      * (`RuntimeEventHandler`).
+     * @deprecated Use `runtime.on(type, …)`, which has every event. It goes in 1.0.
      */
     onRuntimeEvent?: GameRuntimeEventHandler | RuntimeEventHandler;
   };

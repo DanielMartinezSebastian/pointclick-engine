@@ -4,7 +4,7 @@ import { activeGroundAreas, activeWalkable, activeWalls, hasRelief, isStraightWa
 import { getConditionContext } from "../narrative/conditions";
 import {
   useSceneStore,
-  useDialogStore,
+  useSpeechStore,
   useInventoryUiStore,
   useWorldStateStore,
   applySnapshot,
@@ -116,7 +116,7 @@ export function registerRuntimeExecutors(
     if (config.dialogAdapter) {
       if (speaker !== undefined) config.dialogAdapter.show(text, cmd.dialogKey, speaker);
       else config.dialogAdapter.show(text, cmd.dialogKey);
-    } else useDialogStore.getState().show(text, cmd.dialogKey, speaker, { voice, ms: cmd.ms });
+    } else useSpeechStore.getState().show(text, cmd.dialogKey, speaker, { voice, ms: cmd.ms });
     bus.emit("dialog:triggered", {
       type: "dialog:triggered",
       text,
@@ -131,7 +131,7 @@ export function registerRuntimeExecutors(
     const key = activeDialogKey;
     activeDialogKey = undefined;
     if (config.dialogAdapter) config.dialogAdapter.hide();
-    else useDialogStore.getState().dismiss();
+    else useSpeechStore.getState().dismiss();
     bus.emit("dialog:dismissed", { type: "dialog:dismissed", dialogKey: key });
   };
   commands.register("dialog:dismiss", dismissDialog);
@@ -140,7 +140,7 @@ export function registerRuntimeExecutors(
   // the new one. It closes with `dialog:dismissed`, so a `say` that was waiting for it goes on. It is one of the first listeners of the bus: an
   // entrance script that speaks afterwards is not affected.
   const offSceneChanged = bus.on("scene:changed", () => {
-    const open = activeDialogKey !== undefined || (!config.dialogAdapter && useDialogStore.getState().visible);
+    const open = activeDialogKey !== undefined || (!config.dialogAdapter && useSpeechStore.getState().visible);
     if (open) dismissDialog();
   });
 

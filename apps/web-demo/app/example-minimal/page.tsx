@@ -7,7 +7,7 @@ import {
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useWorldStateStore,
-  useDialogStore,
+  useSpeechStore,
   act,
   otherwise,
   sceneAuthoring,
@@ -104,7 +104,7 @@ const TROPHY_ITEM: GameItemConfig = {
 
 /** Status display showing current scene and inventory count */
 function StatusOverlay() {
-  const speechVisible = useDialogStore((s) => s.visible);
+  const speechVisible = useSpeechStore((s) => s.visible);
   const sceneId = useSceneStore((s) => s.sceneId);
   const inventorySlots = useInventoryStateStore((s) => s.slots);
   const inventoryCount = inventorySlots.filter((slot) => slot !== null).length;

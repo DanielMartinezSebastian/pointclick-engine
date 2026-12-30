@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+They still work, and go in 1.0:
+
+- `interactions` of a scene, that can now be left out: use `hotspots`, with `verbs.useItem` for what an item is dropped on.
+- `useDialogStore`, `getDialogState` and `DialogStoreState` are `useSpeechStore`, `getSpeechState` and `SpeechStoreState`: too close to `useDialogueStore`, the conversations.
+- `RuntimeEventHandler`: use the events of the runtime, `runtime.on(type, …)`.
+
 ### Fixed
 
 - A click outside the floor, next to a closed area that reaches beyond it, no longer takes the player off the floor.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { getGameRuntime, useDialogStore, useSceneStore } from "@pointclick-engine/engine-core";
+import { getGameRuntime, useSpeechStore, useSceneStore } from "@pointclick-engine/engine-core";
 import {
   evaluateTransitionGate,
   getSceneRuleContext,
@@ -51,8 +51,8 @@ function passesDeclarativeGate(transition: GameSceneTransition): boolean {
 export function useTransitionSystem(opts?: UseTransitionSystemOpts) {
   const storeSetScene = useSceneStore((s) => s.setScene);
   const isTransitioningRef = useRef(false);
-  const showDialog = useDialogStore((s) => s.show);
-  const dialogVisible = useDialogStore((s) => s.visible);
+  const showDialog = useSpeechStore((s) => s.show);
+  const dialogVisible = useSpeechStore((s) => s.visible);
   const pendingTransitionRef = useRef<{ id: string; targetSceneId: string } | null>(null);
   const optsRef = useRef(opts);
   useEffect(() => { optsRef.current = opts; });

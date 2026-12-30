@@ -4,7 +4,7 @@ import { Text } from "@react-three/drei";
 import { useContext, useMemo, useRef, useState } from "react";
 import { ShapeGeometry, type Group, type Mesh } from "three";
 
-import { getDialogState, getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
+import { getSpeechState, getGameRuntime, useSceneStore } from "@pointclick-engine/engine-core";
 import { systemClock } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "./game";
 
@@ -173,7 +173,7 @@ export default function SpeechBubble({
     };
 
     // With a voice, the phrase lasts as long as the recording; the text is typed at the same time.
-    const { voice: voiceId, ms } = getDialogState(), recording = voiceId === undefined ? null : voicesRef.current?.find(voiceId) ?? null;
+    const { voice: voiceId, ms } = getSpeechState(), recording = voiceId === undefined ? null : voicesRef.current?.find(voiceId) ?? null;
     let speaking = recording !== null, heard = false, written = false;
     const silence = recording === null ? null : voicesRef.current!.player.say(recording, {
       onEnd: () => { speaking = false; heard = true; if (written) waitToRead(); },

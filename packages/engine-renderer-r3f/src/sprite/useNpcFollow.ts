@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from "react";
 import type { Group } from "three";
-import { getDialogState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
+import { getSpeechState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
 import { faceToward, getConditionContext, getSceneAnimationState, npcMotionKey, pickParkSpot, shouldRepark, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
 
@@ -88,7 +88,7 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
     } else if (follow?.park) {
       const leader = useSceneStore.getState().playerPosition;
       park.current.wait -= delta;
-      if (park.current.wait <= 0 && !getDialogState().visible) {
+      if (park.current.wait <= 0 && !getSpeechState().visible) {
         park.current.wait = (follow.park.everyMs ?? PARK_EVERY_MS) / 1000;
         if (shouldRepark(leader, park.current.leader, Math.random)) {
           const spot = pickParkSpot(leader, position.current, follow.park, Math.random);
@@ -117,7 +117,7 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
       routeKey.current = key;
       lastTarget.current = [...target];
     }
-    const waypoint = getDialogState().visible ? undefined : route.current[0];
+    const waypoint = getSpeechState().visible ? undefined : route.current[0];
     const next = stepNpcMotion(position.current, waypoint ?? position.current, delta, follow?.speed ?? npc.moveSpeed ?? DEFAULT_SPEED, 0, motionRef.current.facing);
     position.current = next.position;
     if (waypoint && next.arrived) route.current.shift();

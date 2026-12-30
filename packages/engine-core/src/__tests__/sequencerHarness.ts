@@ -6,7 +6,7 @@ import {
   getInventoryState,
   getPlacedItemsState,
   getWorldState,
-  useDialogStore,
+  useSpeechStore,
   useInputLockStore,
   useSceneStore,
   type GameEvent,
@@ -46,7 +46,7 @@ export function makeItem(id: string): GameItemConfig {
 }
 
 export function resetStores(): void {
-  useDialogStore.setState({ text: "", key: undefined, speaker: undefined, visible: false, triggerCount: 0 });
+  useSpeechStore.setState({ text: "", key: undefined, speaker: undefined, visible: false, triggerCount: 0 });
   useInputLockStore.setState({ inputLocked: false });
   getInventoryState().reset();
   getPlacedItemsState().reset();

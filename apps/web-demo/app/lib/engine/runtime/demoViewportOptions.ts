@@ -1,4 +1,4 @@
-import { useDialogStore } from "@pointclick-engine/engine-core";
+import { useSpeechStore } from "@pointclick-engine/engine-core";
 import { npcToHotspot } from "@pointclick-engine/engine-core/advanced";
 import type {
   DialogUIAdapter,
@@ -79,8 +79,8 @@ export const DEMO_VIEWPORT_OPTIONS: GameViewportControllerOptions = {
  */
 const DEMO_DIALOG_ADAPTER: DialogUIAdapter = {
   show: (text, dialogKey, speaker) =>
-    useDialogStore.getState().show(dialogKey ? getRandomPhrase(dialogKey) : text, dialogKey, speaker),
-  hide: () => useDialogStore.getState().dismiss(),
+    useSpeechStore.getState().show(dialogKey ? getRandomPhrase(dialogKey) : text, dialogKey, speaker),
+  hide: () => useSpeechStore.getState().dismiss(),
 };
 
 /** Text keys of the demo (in any language), so that `validateContent` checks them. */

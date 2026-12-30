@@ -6,7 +6,7 @@ import { Mesh, Vector3 } from "three";
 import {
   createGameRuntime,
   resetGameState,
-  useDialogStore,
+  useSpeechStore,
   useSceneStore,
   useWorldStateStore,
   type GameRuntime,
@@ -134,7 +134,7 @@ export default function RelightingScene(props: Props) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   const light = useRef(rigPlayerLight(DEFAULTS));
   useEffect(() => {
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     useWorldStateStore.getState().setFlag(TORCH_FLAG, true);
     const scene = buildScene("mine", DEFAULTS, initialLights("mine"));
     const created = createGameRuntime({ scenes: SCENES.map(([id]) => buildScene(id, DEFAULTS, initialLights(id))), playerLight: light.current });

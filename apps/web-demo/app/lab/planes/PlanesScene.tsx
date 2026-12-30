@@ -6,7 +6,7 @@ import { Vector3, type Mesh, type MeshBasicMaterial, type Object3D } from "three
 import {
   createGameRuntime,
   resetGameState,
-  useDialogStore,
+  useSpeechStore,
   useSceneStore,
   type GameRuntime,
   type GameVec3,
@@ -94,7 +94,7 @@ export default function PlanesScene(props: PlanesSceneProps) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   useEffect(() => {
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     const scene = buildPlanesScene(PLANES_SETTINGS);
     const created = createGameRuntime({ scenes: [scene] });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));

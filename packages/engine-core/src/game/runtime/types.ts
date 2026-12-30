@@ -41,7 +41,8 @@ export type GameSceneConfig = {
   playerSpawn: GameVec3;
   ground: GameSceneGround;
   walls: GameSceneWall[];
-  interactions: GameSceneInteractionFull[];
+  /** @deprecated Before hotspots. Use `hotspots`, with `verbs.useItem` for what an item is dropped on. It goes in 1.0. */
+  interactions?: GameSceneInteractionFull[];
   /** Declarative exits. */
   transitions?: GameSceneTransition[];
   music?: SceneMusicConfig;
@@ -241,7 +242,7 @@ export type GameRuntimeConfig = {
   verbs?: readonly GameVerb[];
   /** UI adapter for the inventory. Without it, inventory:toggle uses the store of the core (useInventoryUiStore). */
   inventoryAdapter?: InventoryUIAdapter;
-  /** UI adapter for dialogue. Without it, dialog:trigger/dismiss use the store of the core (useDialogStore) and emit the event. */
+  /** UI adapter for dialogue. Without it, dialog:trigger/dismiss use the store of the core (useSpeechStore) and emit the event. */
   dialogAdapter?: DialogUIAdapter;
   /** Storage for game:save / game:load / game:reset. Without it those commands only warn. */
   storage?: KeyValueStoragePort;

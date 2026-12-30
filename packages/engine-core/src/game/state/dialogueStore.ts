@@ -3,7 +3,7 @@ import { create } from "./createStore";
 /**
  * dialogueStore: state of the active conversation (dialogue tree).
  *
- * Not to be confused with dialogStore (the bubble of a single line). The dialogue engine (narrative/dialogue.ts) writes it; the store has no logic.
+ * Not to be confused with `useSpeechStore` (a single line). The dialogue engine (narrative/dialogue.ts) writes it; the store has no logic.
  */
 export type DialogueChoiceView = {
   /** ORIGINAL position in `node.choices` (stable even if others are hidden). */

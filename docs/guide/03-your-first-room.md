@@ -19,7 +19,6 @@ const hall: GameSceneConfig = {
   ground: at.groundWalk([[60, 780], [1860, 780], [1860, 1040], [60, 1040]]),
   depthScale: at.depthScaleRows({ by: 780, px: 360 }, { by: 1040, px: 470 }),
   walls: [],
-  interactions: [],
   hotspots: [
     {
       id: "crate",

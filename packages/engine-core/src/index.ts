@@ -14,9 +14,9 @@ export type * from "./ports";
 export {
   ACTIVE_PLAYER_FLAG, DEFAULT_VERBS, applySnapshot, captureSnapshot, clearSave, createAudioSettingsStore, createGameSettings,
   createPreferences, matchLanguage,
-  createSaveGuard, createSaveSlots, getDialogState, getDialogueState, getI18nStore, getInputLockState, getInventoryState,
+  createSaveGuard, createSaveSlots, getDialogState, getSpeechState, getDialogueState, getI18nStore, getInputLockState, getInventoryState,
   getInventoryUiState, getPartyState, getPauseState, getPlacedItemsState, getSceneState, getVerbState, getWorldState, loadGame,
-  resetGameState, saveGame, subscribeI18n, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useInventoryUiStore,
+  resetGameState, saveGame, subscribeI18n, useDialogStore, useDialogueStore, useSpeechStore, useInputLockStore, useInventoryStateStore, useInventoryUiStore,
   usePartyStore, usePauseStore, usePlacedItemsStateStore, useSceneStore, useVerbStore, useWorldStateStore,
 } from "./game/state";
 export { act, branch, cond, dialogue, evaluateCondition, otherwise, validateContent } from "./game/narrative";

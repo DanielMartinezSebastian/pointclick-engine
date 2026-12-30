@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { createGameRuntime, resetGameState, useDialogStore, useSceneStore, type GameRuntime, type NpcFacing } from "@pointclick-engine/engine-core";
+import { createGameRuntime, resetGameState, useSpeechStore, useSceneStore, type GameRuntime, type NpcFacing } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController } from "@pointclick-engine/engine-renderer-r3f";
 import { DAVID } from "../../../demo-content/characters/david";
@@ -43,7 +43,7 @@ export default function FlashlightScene(props: Props) {
   const [runtime, setRuntime] = useState<GameRuntime | null>(null);
   const light = useRef(playerLamp());
   useEffect(() => {
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     const scene = buildScene(), created = createGameRuntime({ scenes: [scene], playerLight: light.current });
     useSceneStore.getState().setScene(scene.id, toRuntimeScene(scene));
     let active = true; queueMicrotask(() => { if (active) setRuntime(created); });

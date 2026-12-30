@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { act, cond, createGameRuntime, dialogue, getSceneState, getWorldState, otherwise, useDialogStore, type GameEvent, type GameRuntime, type GameSceneNpc } from "../index";
+import { act, cond, createGameRuntime, dialogue, getSceneState, getWorldState, otherwise, useSpeechStore, type GameEvent, type GameRuntime, type GameSceneNpc } from "../index";
 import { getAvailableVerbs, getConditionContext, getDefaultVerb, isHotspotVisible, npcToHotspot, toRuntimeScene } from "../advanced";
 import { HeadlessClock } from "../ports/headlessClock";
 import { flush, makeScene, resetStores } from "./sequencerHarness";
@@ -175,9 +175,9 @@ describe("hotspot:interact with an NPC", () => {
     rt.executeCommand({ type: "scene:set", sceneId: "npc-d" });
     rt.executeCommand({ type: "hotspot:interact", hotspotId: "guard", verb: "talk" });
     await flush();
-    expect(useDialogStore.getState().visible).toBe(true);
-    expect(useDialogStore.getState().key).toBe("guard.hi");
-    expect(useDialogStore.getState().speaker).toBe("guard");
+    expect(useSpeechStore.getState().visible).toBe(true);
+    expect(useSpeechStore.getState().key).toBe("guard.hi");
+    expect(useSpeechStore.getState().speaker).toBe("guard");
     rt.executeCommand({ type: "dialog:dismiss" });
     await flush();
   });

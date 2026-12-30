@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { act, branch, cond, createGameRuntime, getInventoryState, getSceneState, getWorldState, otherwise, useDialogStore, type GameEvent, type GameEventType, type GameRuntime, type GameSceneConfig, type GameSceneHotspot } from "../index";
+import { act, branch, cond, createGameRuntime, getInventoryState, getSceneState, getWorldState, otherwise, useSpeechStore, type GameEvent, type GameEventType, type GameRuntime, type GameSceneConfig, type GameSceneHotspot } from "../index";
 import { getAvailableVerbs, getConditionContext, getDefaultVerb, toRuntimeScene } from "../advanced";
 import { HeadlessClock } from "../ports/headlessClock";
 import { flush, makeItem, makeScene, resetStores } from "./sequencerHarness";
@@ -95,8 +95,8 @@ describe("hotspot:interact by verb", () => {
   it("a say of the script shows the line", async () => {
     start([hs("sign", { verbs: { look: [otherwise(act.say("sign.text"))] } })]);
     await interact("sign", "look");
-    expect(useDialogStore.getState().visible).toBe(true);
-    expect(useDialogStore.getState().key).toBe("sign.text");
+    expect(useSpeechStore.getState().visible).toBe(true);
+    expect(useSpeechStore.getState().key).toBe("sign.text");
     rt.executeCommand({ type: "dialog:dismiss" });
     await flush();
   });

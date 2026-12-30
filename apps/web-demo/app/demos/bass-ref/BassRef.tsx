@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { NoToneMapping, type Material } from "three";
-import { createGameRuntime, getDialogueState, getInputLockState, getPauseState, resetGameState, registerRule, useDialogStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getDialogueState, getInputLockState, getPauseState, resetGameState, registerRule, useSpeechStore, useInputLockStore, useInventoryStateStore, useWorldStateStore, useSceneStore, type GameRuntime, type GameRuleConfig } from "@pointclick-engine/engine-core";
 import { useSceneAnimationStore, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import type { CharacterDefinition, SceneAhead } from "@pointclick-engine/engine-renderer-r3f";
 import { GameViewportView, TOUCH_SCREEN, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, type DialogueChoicesProps } from "@pointclick-engine/engine-renderer-r3f";
@@ -94,7 +94,7 @@ function Viewport({ layer, runtime, port, start, rules, characters, playerCharac
   const Choices = useCallback((props: DialogueChoicesProps) => <BassChoices {...props} rules={rules} />, [rules]);
   const controller = useGameViewportController({ runtime, initialSceneId: start, holdFrame: true, audio: { ...BASS_AUDIO, port } });
   const locked = useInputLockStore((s) => s.inputLocked);
-  const speechKey = useDialogStore((s) => s.key);
+  const speechKey = useSpeechStore((s) => s.key);
   const animating = useSceneAnimationStore((s) => Object.values(s.requests).some((r) => !r.done));
   const npcWalks = useSceneAnimationStore((s) => Object.entries(s.walks).filter(([, walk]) => !walk.done).map(([id]) => id).join(","));
   return (
@@ -265,7 +265,7 @@ export function BassGame({ content, rules, start, characters = BASS_CHARACTERS, 
   useEffect(() => {
     resetGameState();
     resetBassSession();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     const created = createGameRuntime({ ...content, rules });
     const cleanup = onRuntime?.(created);
     // A new session starts in its first room, after the end or on changing demo too.

@@ -53,7 +53,6 @@ const SCENE_A: GameSceneConfig = {
   // El suelo, trazado sobre el dibujo: por donde pueden ir los pies.
   ground: at.groundWalk([[400, 760], [1200, 700], [1240, 660], [1440, 660], [1500, 740], [1800, 800], [1800, 1060], [400, 1060]]),
   walls: [],
-  interactions: [],
   hotspots: [
     {
       id: "notice",

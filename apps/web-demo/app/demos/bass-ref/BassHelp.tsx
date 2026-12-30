@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useDialogStore, useDialogueStore, useInputLockStore, usePauseStore } from "@pointclick-engine/engine-core";
+import { useSpeechStore, useDialogueStore, useInputLockStore, usePauseStore } from "@pointclick-engine/engine-core";
 import { useMobileInputStore } from "../../store/mobileInputStore";
 import { BASIC_HELP, doneHelp, loadBassHelp, useBassHelp, type HelpId } from "./helpTips";
 import { useStrings } from "./lang";
@@ -19,7 +19,7 @@ export function BassHelp({ top }: { /** What the open bar of objects takes up at
   const { seen, offered } = useBassHelp(), t = useStrings();
   const { leftAt, rightAt, menuOpen, held, magnifier, items } = useBassGestures();
   const stick = useMobileInputStore((s) => s.active);
-  const locked = useInputLockStore((s) => s.inputLocked), talking = useDialogStore((s) => s.visible), choosing = useDialogueStore((s) => s.activeDialogueId !== null);
+  const locked = useInputLockStore((s) => s.inputLocked), talking = useSpeechStore((s) => s.visible), choosing = useDialogueStore((s) => s.activeDialogueId !== null);
   const paused = usePauseStore((s) => s.paused);
   /** The basic tip whose turn has come. */
   const [ready, setReady] = useState<HelpId>();

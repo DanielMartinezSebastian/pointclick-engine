@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import type { Group, Mesh } from "three";
-import { evaluateCondition, useDialogStore, useSceneStore, type NpcFacing } from "@pointclick-engine/engine-core";
+import { evaluateCondition, useSpeechStore, useSceneStore, type NpcFacing } from "@pointclick-engine/engine-core";
 import { getConditionContext, getSceneAnimationState, useSceneAnimationStore } from "@pointclick-engine/engine-core/advanced";
 import { useFrame } from "../../game";
 import { actorRenderOrder } from "../../scene/cameraFollow";
@@ -69,7 +69,7 @@ export function usePlayerSprite({ meshRef, character, activeCharacter, heldItem,
     [characterClips, standClips],
   );
   // `speechVisible` comes from outside the canvas, a frame late: on falling silent, the talking pose would still show.
-  const talking = useDialogStore((s) => s.visible) && speechVisible;
+  const talking = useSpeechStore((s) => s.visible) && speechVisible;
   // `act.animate("player", ...)`: the action clip rules while it plays.
   const actionClip = useActionClip("player", character);
   const actionClipRef = useRef(actionClip);

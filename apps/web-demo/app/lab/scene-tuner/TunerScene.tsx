@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { cond, createGameRuntime, resetGameState, useDialogStore, useSceneStore, useWorldStateStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
+import { cond, createGameRuntime, resetGameState, useSpeechStore, useSceneStore, useWorldStateStore, type GameRuntime, type GameSceneConfig } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { GameViewportView, useGameViewportController, type LightingQuality } from "@pointclick-engine/engine-renderer-r3f";
 import { CAMERA_POSITION, readLightingFrame } from "@pointclick-engine/engine-renderer-r3f/advanced";
@@ -66,7 +66,7 @@ export default function TunerScene(props: Props) {
   }, [source.background, draft.lighting.dark, draft.lighting.emissive, onError]);
   useEffect(() => {
     let active = true;
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     const scene = buildScene(props.source, initialDraft(props.source));
     const created = createGameRuntime({ scenes: [scene], items: adventureItems,
       playerLight: { ...structuredClone(props.draft.playerLight), when: cond.flag("tuner.flashlight") } });

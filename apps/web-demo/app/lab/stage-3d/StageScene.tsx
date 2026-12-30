@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createGameRuntime, getGameRuntime, getI18nStore, getSceneState, getWorldState, registerDictionary, resetGameState, useDialogStore, usePartyStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { createGameRuntime, getGameRuntime, getI18nStore, getSceneState, getWorldState, registerDictionary, resetGameState, useSpeechStore, usePartyStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { GameViewport, modelCharacter, useGamepad, PLACEHOLDER_CHARACTER, type CharacterDefinition } from "@pointclick-engine/engine-renderer-r3f";
 import { PLAYERS, STAGE, TEXTS, VERBS } from "../../../lab-content/stage-3d/scene";
 import styles from "./stage.module.css";
@@ -24,7 +24,7 @@ export default function StageScene({ model, barrels, names, large, debug }: Stag
   useEffect(() => { if (barrels) void import("./Barrels").then(setHeavy); }, [barrels]);
   useEffect(() => {
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     for (const [locale, texts] of Object.entries(TEXTS)) registerDictionary(locale, texts);
     getI18nStore().hydrate({ locale: "es", availableLocales: ["es"] }); // like the rest of the page
     const created = createGameRuntime({ scenes: [STAGE], verbs: VERBS, players: PLAYERS, rules: Object.entries(TEXTS.es!).map(([key, { phrases }]) => ({ key, phrases })) });

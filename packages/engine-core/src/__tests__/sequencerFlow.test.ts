@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { act, branch, cond, createGameRuntime, getWorldState, otherwise, type Branch, type ConditionContext, type GameRuntime, useDialogStore } from "../index";
+import { act, branch, cond, createGameRuntime, getWorldState, otherwise, type Branch, type ConditionContext, type GameRuntime, useSpeechStore } from "../index";
 import { getConditionContext, pickBranch } from "../advanced";
 import { HeadlessClock } from "../ports/headlessClock";
 import {
@@ -119,8 +119,8 @@ describe("sequencer: cancelling", () => {
     expect(await run.done).toBe("cancelled");
     rt.executeCommand({ type: "scene:set", sceneId: "seq-b" });
     await flush();
-    expect(useDialogStore.getState().visible).toBe(false);
-    expect(useDialogStore.getState().key).toBe("npc.line");
+    expect(useSpeechStore.getState().visible).toBe(false);
+    expect(useSpeechStore.getState().key).toBe("npc.line");
     expect(names()).toEqual([]);
   });
 
@@ -128,7 +128,7 @@ describe("sequencer: cancelling", () => {
     start({ record: ["custom"] });
     const run = rt.runScript([act.changeScene("seq-b"), act.say("arrived"), act.emit("after")]);
     await flush();
-    expect(useDialogStore.getState()).toMatchObject({ visible: true, key: "arrived" });
+    expect(useSpeechStore.getState()).toMatchObject({ visible: true, key: "arrived" });
     dismissDialog(rt);
     expect(await run.done).toBe("finished");
     expect(names()).toEqual(["after"]);

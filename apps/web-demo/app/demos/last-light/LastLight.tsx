@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Jersey_15 } from "next/font/google";
-import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useDialogStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { act, createGameRuntime, evaluateCondition, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, usePointedHotspot, useFullscreen, useGameViewportController, useMediaQuery, usePixelStage, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
@@ -82,7 +82,7 @@ export default function LastLight() {
   const language = useRef(lang); useEffect(() => { language.current = lang; }, [lang]);
   useEffect(() => {
     if (!session) return;
-    resetGameState(); useDialogStore.getState().dismiss();
+    resetGameState(); useSpeechStore.getState().dismiss();
     const moment = MOMENTS.find(({ id }) => id === from.current), room = moment?.room ?? START;
     const created = createGameRuntime(LAST_LIGHT), offs = [
       created.on("custom", (event) => { if (event.name === SOUND) speakers.current?.play(event.payload as Sound); else if (event.name === END) setNight("falling"); }),
@@ -134,7 +134,7 @@ export default function LastLight() {
   }, [awake, session, framed, still, stepTo]);
 
   // ── The room on the screen ──
-  const said = useDialogStore(), asked = useDialogueStore(), waiting = asked.choices.length > 0 && Boolean(asked.lineKey);
+  const said = useSpeechStore(), asked = useDialogueStore(), waiting = asked.choices.length > 0 && Boolean(asked.lineKey);
   // What has been asked stays in sight until it is answered.
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);

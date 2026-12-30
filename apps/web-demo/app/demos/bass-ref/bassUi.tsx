@@ -10,7 +10,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Vector3, type Group } from "three";
-import { act, evaluateCondition, getGameRuntime, getDialogueState, useDialogueStore, getInputLockState, useDialogStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
+import { act, evaluateCondition, getGameRuntime, getDialogueState, useDialogueStore, getInputLockState, useSpeechStore, useInputLockStore, useInventoryStateStore, usePauseStore, useSceneStore, useWorldStateStore, type GameRuleConfig, type InventorySlotsState } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA, characterHeightAt, getConditionContext, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { aimAtScene, useChoiceKeys, useSpokenLine, type DialogueChoicesProps, type SpeechBubbleProps, type TouchAim, type VerbMenuProps } from "@pointclick-engine/engine-renderer-r3f";
 import { DROP_HIT_SCALE } from "@pointclick-engine/engine-renderer-r3f/advanced";
@@ -161,7 +161,7 @@ const speakerHeight = (speaker: string) => {
 export const speakerFocus = (): [number, number] | null => {
   const speech = state.speech;
   if (!speech?.npc || !speech.feet) return null;
-  const speaker = useDialogStore.getState().speaker ?? "player";
+  const speaker = useSpeechStore.getState().speaker ?? "player";
   return [speech.feet[0], speech.feet[1] - speakerHeight(speaker) / 2];
 };
 
@@ -190,7 +190,7 @@ export function BassSpeech(props: SpeechBubbleProps) {
     // Logic::stdSpeak: spTime = letters + 5, with `_numLetters` starting at 2.
     duration: (said) => ([...said].length + 7) * CYCLE_MS,
     // What others say without having taken control away is background chatter: a click does not skip it, it does its own thing.
-    skippable: () => { const { speaker } = useDialogStore.getState(); return !speaker || speaker === "player" || getInputLockState().inputLocked || !!getDialogueState().activeDialogueId; },
+    skippable: () => { const { speaker } = useSpeechStore.getState(); return !speaker || speaker === "player" || getInputLockState().inputLocked || !!getDialogueState().activeDialogueId; },
   });
   useEffect(() => { if (voiced && state.speech?.id === trigger) set({ speech: { ...state.speech, voiced: true } }); }, [voiced, trigger]);
 
@@ -342,7 +342,7 @@ export function BassOverlay({ rules }: { rules: GameRuleConfig[] }) {
   const [viewX, viewY, viewW] = view;
   const sceneId = useSceneStore((s) => s.sceneId);
   // Who speaks (id of the NPC; without it, the player): their text colour and their height, to put it over their head.
-  const speaker = useDialogStore((s) => s.speaker) ?? "player";
+  const speaker = useSpeechStore((s) => s.speaker) ?? "player";
   const slots = useInventoryStateStore((s) => s.slots);
   const phrases = useMemo(() => new Map(rules.map((r) => [r.key, r.phrases[0] ?? r.key])), [rules]);
   const items = menuItems(slots);

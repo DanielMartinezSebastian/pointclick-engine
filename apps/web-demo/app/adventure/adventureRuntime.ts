@@ -11,7 +11,7 @@ import {
   loadGame,
   registerDictionaries,
   resetGameState,
-  useDialogStore,
+  useSpeechStore,
   useInventoryStateStore,
   usePlacedItemsStateStore,
   useSceneStore,
@@ -72,8 +72,8 @@ export function registerAdventureDictionaries(): void {
  */
 const ADVENTURE_DIALOG_ADAPTER: DialogUIAdapter = {
   show: (text, dialogKey, speaker) =>
-    useDialogStore.getState().show(dialogKey ? getRandomPhrase(dialogKey) : text, dialogKey, speaker),
-  hide: () => useDialogStore.getState().dismiss(),
+    useSpeechStore.getState().show(dialogKey ? getRandomPhrase(dialogKey) : text, dialogKey, speaker),
+  hide: () => useSpeechStore.getState().dismiss(),
 };
 
 /** `createGameRuntime` config of the adventure. */

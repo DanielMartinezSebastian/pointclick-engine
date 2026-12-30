@@ -53,7 +53,7 @@ export function toRuntimeScene(config: GameSceneConfig): GameScene {
     playerSpawn: config.playerSpawn,
     ground: config.ground,
     walls: config.walls,
-    interactions: config.interactions,
+    interactions: config.interactions ?? [],
     transitions: config.transitions,
     music: config.music,
     hotspots,

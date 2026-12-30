@@ -5,7 +5,7 @@ import {
   cond,
   createGameRuntime,
   resetGameState,
-  useDialogStore,
+  useSpeechStore,
   usePlacedItemsStateStore,
   useSceneStore,
   useWorldStateStore,
@@ -78,7 +78,7 @@ export function GameView(props: Props) {
   useEffect(() => {
     let active = true;
     resetGameState();
-    useDialogStore.getState().dismiss();
+    useSpeechStore.getState().dismiss();
     const created = props.play
       ? (registerAdventureDictionaries(), createGameRuntime({
         ...ADVENTURE_RUNTIME_CONFIG,

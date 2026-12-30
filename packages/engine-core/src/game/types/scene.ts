@@ -19,6 +19,7 @@ export interface GameScene {
   playerSpawn: GameVec3;
   ground: GameSceneGround;
   walls: GameSceneWall[];
+  /** @deprecated Before hotspots. Use `hotspots`, with `verbs.useItem` for what an item is dropped on. */
   interactions: GameSceneInteractionFull[];
   /** Declarative scene exit/transition zones. */
   transitions?: GameSceneTransition[];
