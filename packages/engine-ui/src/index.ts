@@ -5,7 +5,7 @@ export { GameCursor, type GameCursorProps } from "./GameCursor";
 export { PointerLabel } from "./PointerLabel";
 export { GameButton, GameStick, PhoneControls, type ControlIcon, type GameButtonProps, type GameStickProps } from "./GameControls";
 export { menuStyles } from "./classes";
-export { LanguageSetting, SettingsPanel, SoundSettings, SubtitlesSetting, type SettingsPartProps, type SoundKind } from "./Settings";
+export { ButtonsSetting, LanguageSetting, SettingsPanel, SoundSettings, SubtitlesSetting, type SettingsPartProps, type SoundKind } from "./Settings";
 export { settingsTexts, type SettingsTexts } from "./settingsTexts";
 export { MonitorScene } from "./MonitorScene";
 export { monitorForWindow, monitorStyle, PANORAMIC, useMonitorDistance, useMonitorHere, type Monitor, type MonitorDrawing } from "./monitor";

@@ -29,6 +29,12 @@ describe("touchButtons", () => {
   it("with the right button held, a short tap is the right one", () => {
     expect(touchGestureButton({ ...tap, latched: true })).toBe(2);
   });
+  it("swapped, a tap is the right button and holding the left one", () => {
+    const swapped = { ...TOUCH_BUTTONS_DEFAULTS, swap: true };
+    expect(touchGestureButton(tap, swapped)).toBe(2);
+    expect(touchGestureButton({ ...tap, heldMs: 900 }, swapped)).toBe(0);
+    expect(touchGestureButton({ ...tap, movedPx: 40 }, swapped)).toBeNull();
+  });
   it("if the finger moves there is no click, however long", () => {
     expect(touchGestureButton({ ...tap, movedPx: 40 })).toBeNull();
     expect(isSecondaryNow({ ...tap, movedPx: 40, heldMs: 2000 })).toBe(false);

@@ -53,6 +53,15 @@ describe("settings of a game", () => {
     expect(inherit).toHaveBeenCalledTimes(1);
   });
 
+  it("what each button does and how long holding takes are common, and a time that makes no sense is left out", () => {
+    const settings = make(memory({ game: JSON.stringify({ swapButtons: true, longPressMs: 5 }) }));
+    settings.start();
+    expect([settings.get().swapButtons, settings.get().longPressMs]).toEqual([true, 400]);
+    settings.set({ longPressMs: 800 });
+    settings.reset();
+    expect([settings.get().swapButtons, settings.get().longPressMs]).toEqual([false, 400]);
+  });
+
   it("a broken or blocked storage breaks nothing", () => {
     const blocked: KeyValueStoragePort = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); }, removeItem: () => {} };
     for (const storage of [memory({ game: "{broken" }), memory({ game: JSON.stringify({ audio: { musicVolume: 7 }, subtitles: "yes" }) }), blocked]) {

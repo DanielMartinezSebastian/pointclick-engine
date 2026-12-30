@@ -26,6 +26,7 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `createGameSettings`: `swapButtons` and `longPressMs`, for whoever finds it hard to hold or to use the right button.
 - `act.lookAt` and `act.lookBack`: a script takes the camera to what matters, or sticks to the player in a leap, and it goes back on its own when the script ends.
 - `GameSceneHotspot.cursor`: which drawing the pointer has over it.
 - `weather.moon`: a moon that shines, behind whatever is closer.

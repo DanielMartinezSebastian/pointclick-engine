@@ -4,6 +4,7 @@
  * - a short tap: left button (0);
  * - a long press without moving, or a second finger during the tap: right button (2);
  * - with the "right button held" (a button of the interface), the next short tap is the right one;
+ * - with `swap`, all of it the other way round: tapping is the right button and holding, the left one;
  * - if the finger moves more than `slopPx`, it is not a click (a drag or a system gesture): nothing.
  */
 export interface TouchButtonsConfig {
@@ -13,6 +14,8 @@ export interface TouchButtonsConfig {
   slopPx: number;
   /** A second finger during the tap makes it the right button. */
   twoFingerSecondary: boolean;
+  /** The two buttons change places, with a finger and with the mouse: for whoever finds it hard to hold, or to use the right one. */
+  swap?: boolean;
 }
 
 export const TOUCH_BUTTONS_DEFAULTS: TouchButtonsConfig = { longPressMs: 400, slopPx: 16, twoFingerSecondary: true };
@@ -30,7 +33,10 @@ export interface TouchGesture {
   latched: boolean;
 }
 
-/** Is it already known to be the right button, without waiting for the release? (A long press or a second finger.) */
+/** The button that a tap is, and the one that holding is. */
+export const buttonFor = (secondary: boolean, swap = false): MouseButton => (secondary !== swap ? 2 : 0);
+
+/** Is it already known to be the other button (the right one, unless they are swapped), without waiting for the release? (A long press or a second finger.) */
 export function isSecondaryNow(g: TouchGesture, config: TouchButtonsConfig = TOUCH_BUTTONS_DEFAULTS): boolean {
   if (g.movedPx > config.slopPx) return false;
   return g.heldMs >= config.longPressMs || (config.twoFingerSecondary && g.fingers >= 2);
@@ -39,6 +45,5 @@ export function isSecondaryNow(g: TouchGesture, config: TouchButtonsConfig = TOU
 /** The button of a gesture on release, or null if it was not a click. */
 export function touchGestureButton(g: TouchGesture, config: TouchButtonsConfig = TOUCH_BUTTONS_DEFAULTS): MouseButton | null {
   if (g.movedPx > config.slopPx) return null;
-  if (isSecondaryNow(g, config) || g.latched) return 2;
-  return 0;
+  return buttonFor(isSecondaryNow(g, config) || g.latched, config.swap);
 }

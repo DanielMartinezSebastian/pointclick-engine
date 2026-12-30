@@ -8,7 +8,13 @@ export interface CommonSettings {
   /** The chosen language; `null`, one the player understands. */
   language: string | null;
   subtitles: boolean;
+  /** Tapping (or the left button) does what holding (or the right one) did, and the other way round. For `useTouchMouseButtons`. */
+  swapButtons: boolean;
+  /** How long a finger has to be held to count as the other button (ms). For `useTouchMouseButtons`. */
+  longPressMs: number;
 }
+/** Between which times holding makes sense (ms): less is a slow tap, and more is tiring. */
+export const LONG_PRESS_RANGE = [200, 1200] as const;
 export type SettingsVolumes = Required<Omit<AudioSettings, "currentMusicTrackUrl">>;
 export interface GameLanguage<L extends string = string> {
   id: L;
@@ -81,12 +87,13 @@ export function createGameSettings<T extends object = object, L extends string =
 ): GameSettings<T, L> {
   type All = T & CommonSettings & { audio: SettingsVolumes | null };
   const base = volumesOf(volumes, { ...DEFAULT_AUDIO_SETTINGS, voiceMuted: false, voiceVolume: 1 });
-  const initial = { language: null, subtitles: true, ...defaults, audio: null } as unknown as All;
+  const initial = { language: null, subtitles: true, swapButtons: false, longPressMs: 400, ...defaults, audio: null } as unknown as All;
   const store = createPreferences<All>(storage, {
     key, defaults: initial,
     read: {
       ...read,
       language: (value: unknown) => (typeof value === "string" ? value : undefined),
+      longPressMs: (value: unknown) => (typeof value === "number" && value >= LONG_PRESS_RANGE[0] && value <= LONG_PRESS_RANGE[1] ? value : undefined),
       audio: (value: unknown) => (typeof value === "object" && value !== null ? volumesOf(value, base) : undefined),
     } as PreferencesOptions<All>["read"],
   });

@@ -28,6 +28,22 @@ import { settings } from "./settings";
 export const Options = ({ onBack }: { onBack: () => void }) => <SettingsPanel settings={settings} subtitles onBack={onBack} />;
 ```
 
+If your game uses two buttons, holding a finger or finding the right one is hard for some people. Add `buttons` to the panel, and pass what they choose to the gestures:
+
+```tsx
+import { useRef } from "react";
+import { useGameSettings, useTouchMouseButtons } from "@pointclick-engine/engine-renderer-r3f";
+import { settings } from "./settings";
+
+export function Room() {
+  const ref = useRef<HTMLDivElement>(null), { swapButtons, longPressMs } = useGameSettings(settings);
+  useTouchMouseButtons(ref, { swap: swapButtons, longPressMs });
+  return <div ref={ref} />;
+}
+```
+
+With `swap`, one tap does what the right button did, and holding does what the left one did. The same goes for the mouse.
+
 ## Music
 
 A room says what it plays, and conditions change it on the fly:

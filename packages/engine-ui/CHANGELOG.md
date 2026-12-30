@@ -10,6 +10,6 @@
 - `<PointerLabel>`: the name of what is under the mouse, that goes with it; and `<GameCursor state>`, for a pointer with several drawings.
 - `<ScreenEffect powerOn>`: when the old screen switches on, instead of every time it appears.
 - `<PhoneControls>`, `<GameButton>` and `<GameStick>`: what goes over the game on a phone, where the thumbs are, dressed with the variables of the menus.
-- `<SettingsPanel>` and its parts (`SoundSettings`, `LanguageSetting`, `SubtitlesSetting`) on top of `createGameSettings`, with labels in seven languages.
+- `<SettingsPanel>` and its parts (`SoundSettings`, `LanguageSetting`, `SubtitlesSetting`, `ButtonsSetting`) on top of `createGameSettings`, with labels in seven languages.
 - First version, out of the two ported adventures: menu layers with keyboard and focus, save slots, settings, questions, old-screen
   effects (CRT, TV, LCD) and the game's own pointer. A neutral theme to start with (`pce-theme`).

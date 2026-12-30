@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from "react";
 import { useEffect } from "../game";
 
-import { isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS, type MouseButton, type TouchButtonsConfig } from "./touchButtons";
+import { buttonFor, isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS, type MouseButton, type TouchButtonsConfig } from "./touchButtons";
 import { aimAtScene, type TouchAim } from "./touchAim";
 
 /** Touch under way, to paint its mark (the ring of the long press). Client coordinates. */
@@ -96,6 +96,7 @@ export function useTouchMouseButtons(
   onPinchRef.current = onPinch;
   const hoverRef = useRef(hover);
   hoverRef.current = hover;
+  const { swap = false } = partial;
   const config = useRef<TouchButtonsConfig>({ ...TOUCH_BUTTONS_DEFAULTS, ...partial });
   config.current = { ...TOUCH_BUTTONS_DEFAULTS, ...partial };
   const onDragRef = useRef(onDrag);
@@ -112,7 +113,7 @@ export function useTouchMouseButtons(
     let lastTouchEnd = -Infinity;
     /** The real `click` that follows a mouse gesture: the game has already had its own (or it was a drag). */
     let skipClick = false;
-    const handled = (e: PointerEvent) => e.pointerType === "touch" || (mouseDrag && e.pointerType === "mouse");
+    const handled = (e: PointerEvent) => e.pointerType === "touch" || ((mouseDrag || swap) && e.pointerType === "mouse");
     const slop = (g: Gesture) => (g.mouse ? MOUSE_SLOP_PX : config.current.slopPx);
     const spreadOf = (a: readonly number[], b: readonly number[]) => Math.max(1, Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!));
     const centerOf = (a: readonly number[], b: readonly number[]): [number, number] => [(a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2];
@@ -146,7 +147,7 @@ export function useTouchMouseButtons(
       if (!g.mouse) {
         const aimed = aimRef.current(g.x, g.y, g.target);
         if (aimed) { g.x = aimed.x; g.y = aimed.y; }
-        if (button === 2) navigator.vibrate?.(BUZZ_MS);
+        if (button === buttonFor(true, swap)) navigator.vibrate?.(BUZZ_MS);
       }
       mouse("pointermove", g, 0);
       mouse("pointerdown", g, button);
@@ -175,7 +176,7 @@ export function useTouchMouseButtons(
           return;
         }
         if (gesture.hover) return;
-        if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, 2);
+        if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, buttonFor(true, swap));
         return;
       }
       const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY], mouse: isMouse, second: null };
@@ -189,7 +190,7 @@ export function useTouchMouseButtons(
       g.timer = setTimeout(() => {
         g.timer = null;
         // The time is up: it is not measured again, as a rounded clock (Safari) could say a thousandth less and nothing would happen.
-        if (gesture === g && !g.fired && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, 2);
+        if (gesture === g && !g.fired && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, buttonFor(true, swap));
       }, longPressMs);
       gesture = g;
       setPress({ x: g.x, y: g.y, startedAt: g.startedAt, longPressMs });
@@ -232,7 +233,7 @@ export function useTouchMouseButtons(
       swallow(e);
       if (g.second && !g.fired) {
         // Two fingers that lift without moving: right button where the first one landed.
-        if (e.type !== "pointercancel" && !g.hover && config.current.twoFingerSecondary) fire(g, 2);
+        if (e.type !== "pointercancel" && !g.hover && config.current.twoFingerSecondary) fire(g, buttonFor(true, swap));
         g.fired = true;
       }
       if (e.pointerId !== g.id) return; // the second finger lifts
@@ -242,7 +243,7 @@ export function useTouchMouseButtons(
       setPress(null);
       if (g.moved > slop(g) && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
       if (g.fired || e.type === "pointercancel") return;
-      if (g.mouse) { if (g.moved <= slop(g)) fire(g, 0); return; }
+      if (g.mouse) { if (g.moved <= slop(g)) fire(g, buttonFor(false, swap)); return; }
       if (g.hover) {
         if (g.moved <= config.current.slopPx) point(g, g.x, g.y);
         return;
@@ -254,6 +255,12 @@ export function useTouchMouseButtons(
     const onCompat = (e: Event) => {
       if (isOwn(e) || !inside(e)) return;
       if (skipClick && e.type === "click") { skipClick = false; swallow(e); return; }
+      // The right button of a real mouse, when they are swapped, is the left one.
+      if (swap && e.type === "contextmenu" && e instanceof MouseEvent && gesture === null && performance.now() - lastTouchEnd >= 800) {
+        swallow(e);
+        e.target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX: e.clientX, clientY: e.clientY, button: 0 }));
+        return;
+      }
       if (gesture?.mouse) return;
       // A real mouse, long after any touch, goes through as it is.
       if (gesture !== null || performance.now() - lastTouchEnd < 800) swallow(e);
@@ -276,7 +283,7 @@ export function useTouchMouseButtons(
       window.removeEventListener("pointercancel", onUp, opts);
       for (const type of ["click", "contextmenu", "mousedown", "mouseup", "mousemove"]) window.removeEventListener(type, onCompat, opts);
     };
-  }, [enabled, mouseDrag, ref]);
+  }, [enabled, mouseDrag, swap, ref]);
 
   return { press, latched, setLatched };
 }

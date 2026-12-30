@@ -3,13 +3,14 @@
 // panel (and its order) is up to the game.
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { GameSettings } from "@pointclick-engine/engine-core";
+import { LONG_PRESS_RANGE } from "@pointclick-engine/engine-core/advanced";
 import { MenuButton, MenuChoice, MenuPanel, MenuSelect, MenuSlider, MenuToggle } from "./GameMenu";
 import { settingsTexts, type SettingsTexts } from "./settingsTexts";
 
 /** Any: only what is common is touched here. */
 type AnySettings = Pick<GameSettings, "volumes" | "subscribe"> & {
-  readonly languages: readonly { id: string; label: string }[]; readonly defaults: { subtitles: boolean };
-  get(): { subtitles: boolean }; set(change: { language?: string; subtitles?: boolean }): void; language(): string; reset(): void;
+  readonly languages: readonly { id: string; label: string }[]; readonly defaults: { subtitles: boolean; swapButtons: boolean; longPressMs: number };
+  get(): { subtitles: boolean; swapButtons: boolean; longPressMs: number }; set(change: { language?: string; subtitles?: boolean; swapButtons?: boolean; longPressMs?: number }): void; language(): string; reset(): void;
 };
 const useVolumes = ({ volumes }: AnySettings) => useSyncExternalStore(volumes.subscribe, volumes.getState, volumes.getState);
 const useLanguage = (settings: AnySettings) => useSyncExternalStore(settings.subscribe, settings.language, () => settings.languages[0]!.id);
@@ -59,11 +60,26 @@ export function SubtitlesSetting({ settings, texts }: SettingsPartProps) {
   return <MenuToggle label={t.subtitles} value={subtitles} onChange={(on) => settings.set({ subtitles: on })} />;
 }
 
+/** For a game of two buttons: which one a tap is, and how long holding takes. They go to `useTouchMouseButtons` as `swap` and `longPressMs`. */
+export function ButtonsSetting({ settings, texts }: SettingsPartProps) {
+  const t = useTexts(settings, texts), [least, most] = LONG_PRESS_RANGE;
+  const swap = useSyncExternalStore(settings.subscribe, () => settings.get().swapButtons, () => settings.defaults.swapButtons);
+  const hold = useSyncExternalStore(settings.subscribe, () => settings.get().longPressMs, () => settings.defaults.longPressMs);
+  return (
+    <>
+      <MenuToggle label={t.swap} value={swap} onChange={(on) => settings.set({ swapButtons: on })} />
+      <MenuSlider label={t.hold} value={(hold - least) / (most - least)} onChange={(value) => settings.set({ longPressMs: Math.round((least + value * (most - least)) / 50) * 50 })} />
+    </>
+  );
+}
+
 /** The whole panel, for a game that needs no more: language, sound, its own (`children`) and reset. */
-export function SettingsPanel({ settings, texts, show, onBack, title, subtitles = false, children }: SettingsPartProps & {
+export function SettingsPanel({ settings, texts, show, onBack, title, subtitles = false, buttons = false, children }: SettingsPartProps & {
   show?: readonly SoundKind[]; onBack: () => void; title?: string;
   /** With voices, whether it is also seen in writing. */
   subtitles?: boolean;
+  /** With two buttons, which one a tap is and how long holding takes. */
+  buttons?: boolean;
   /** The game's own settings. */
   children?: ReactNode;
 }) {
@@ -73,6 +89,7 @@ export function SettingsPanel({ settings, texts, show, onBack, title, subtitles 
       <LanguageSetting settings={settings} texts={texts} />
       <SoundSettings settings={settings} texts={texts} show={show} />
       {subtitles && <SubtitlesSetting settings={settings} texts={texts} />}
+      {buttons && <ButtonsSetting settings={settings} texts={texts} />}
       {children}
     </MenuPanel>
   );
