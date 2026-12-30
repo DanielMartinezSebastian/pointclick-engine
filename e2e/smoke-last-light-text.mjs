@@ -20,7 +20,7 @@ const DIALOGUES = ["captain.call", "captain.only"];
 /** Inside the page: what is wrong with the line that is seen now. */
 const judge = () => {
   const text = document.querySelector("[class*=speech] span");
-  if (!text) return ["there is no line"];
+  if (!text || getComputedStyle(text).visibility === "hidden") return ["there is no line"];
   const range = document.createRange();
   range.selectNodeContents(text);
   const boxes = [...range.getClientRects()], bad = [];
@@ -69,7 +69,7 @@ for (const [name, device] of Object.entries(SCREENS)) {
       await run([{ placePlayer: beside }, { wait: 1000 }, { startDialogue: id }]);
       for (let step = 0; step < 12; step++) {
         await page.waitForTimeout(700);
-        if (await page.locator("[class*=speech]").count()) await check(`${id} ${step}`);
+        if (await page.locator("[class*=speech]:visible").count()) await check(`${id} ${step}`);
         const answers = page.getByRole("option");
         if (await answers.count()) await answers.first().click();
         else if (step > 8) break;

@@ -252,7 +252,7 @@ const engineRoom: GameSceneConfig = {
     near(hall, "near-engine", 0.42),
     thing(hall, "lamp", "lamp", 161, 60, [18, 41], 139), thing(hall, "radio", "radio", ...RADIO, 139), thing(hall, "stool", "stool", 265, 156, [26, 26]),
   ],
-  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), say("radio.call", CAPTAIN))), arrival(hall.at(50, 145), "east")],
+  onEnter: [branch(cond.not(cond.flag("room.seen")), ...scripted(act.setFlag("room.seen"), act.setFlag("arriving", false), act.wait(250), act.walkTo(hall.at(22, 147), { straight: true, through: true, pace: 0.8 }), act.walkTo(hall.at(60, 154)), act.face("south"), say("room.enter"), act.wait(200), sound("static"), act.wait(700), act.face("east"), act.lookAt("radio", { ms: 900 }), say("radio.call", CAPTAIN))), arrival(hall.at(50, 145), "east")],
   hotspots: [
     hall.spot({ id: "stool", name: "name.stool", box: [250, 128, 280, 157], foot: 156, stand: [244, 156], facing: "east", use: [otherwise(say("room.stool"))] }),
     hall.spot({ id: "generator", name: "name.generator", box: [58, 58, 162, 138], foot: 139, stand: [118, 145], facing: "north", use: [
@@ -389,7 +389,7 @@ const lanternRoom: GameSceneConfig = {
     top.spot({ id: "lever", name: "name.lever", box: [206, 82, 242, 142], foot: 143, stand: [243, 148], facing: "west", when: cond.not(lit), use: [otherwise(...scripted(
       ...punch("west", ...PULL, sound("click"), act.setFlag("lens.trying"), sound("cough")), act.wait(200), act.setFlag("lens.trying", false), act.wait(250), act.setFlag("lens.trying"), act.wait(420), act.setFlag("lens.trying", false), ...RELEASE, sound("clank"), act.face("south"), say("top.come-on"),
       act.face("west"), ...punch("west", ...PULL, sound("clank"), act.setFlag("lens.trying")), act.wait(520), act.setFlag("lens.trying", false), ...RELEASE, say("top.now"), ...punch("west", ...PULL, sound("clank")), act.wait(100), sound("zap"), act.setFlag("lens"), sound("success"), act.lookAt("lens", { ms: 700 }), act.wait(1600), act.lookAt("player"),
-      act.face("south"), robot("hop"), say("top.light"), act.walkTo(top.at(262, 158)), act.face("north"), act.lookAt("ship", { ms: 1100 }), act.wait(400), act.animate("ship", "turning"), say("top.turns"), sound("horn"), act.wait(1500), act.setFlag("ship.signals"), sound("blink"), act.wait(1600), say("top.signals"), act.wait(1600), act.setFlag("ship.signals", false), say("top.thanks"),
+      act.face("south"), robot("hop"), say("top.light"), act.walkTo(top.at(262, 158)), act.face("north"), act.lookAt("ship", { ms: 1100 }), act.wait(400), act.animate("ship", "turning"), act.wait(1500), act.lookAt("player", { ms: 900 }), say("top.turns"), act.lookAt("ship", { ms: 900 }), sound("horn"), act.wait(1300), act.setFlag("ship.signals"), sound("blink"), act.wait(2200), act.lookAt("player", { ms: 900 }), say("top.signals"), act.wait(900), act.setFlag("ship.signals", false), say("top.thanks"),
       act.setFlag("ship.leaving"), act.animate("ship", "leaving"), act.lookAt("player", { wait: false }), act.face("east"), robot("wave-east"), robot("wave-east"), sound("horn"), act.wait(900), robot("wave-east"), act.wait(2600), act.setFlag("ship.gone"), act.walkTo(top.at(200, 160)), act.face("south"), say("top.awake"), sound("success"), robot("dance"), robot("dance"), act.setFlag("story.done"), say("top.free"),
     ))] }),
     top.spot({ id: "lens", name: "name.lens", box: [120, 8, 202, 142], foot: 142, stand: [161, 149], facing: "north", use: [branch(lit, act.face("south"), say("top.shines")), otherwise(say("top.lens"))] }),
@@ -418,6 +418,8 @@ export const VIEW = {
     { name: "lookout/spires", at: [28, 106], size: [199,40], depth: -0.52, wide: 44 }, { name: "lookout/far", at: [118, 98], size: [303,30], depth: -0.66, wide: 28 },
   ] as { name: string; at: [number, number]; size: [number, number]; depth: number; wide: number }[],
 };
+/** The top of his head, seen from behind: where he speaks from. */
+export const AT_THE_GLASS: { at: [number, number]; depth: number } = { at: [142, 168], depth: 0.2 };
 /** Something that is looked at from there: nobody walks to it. */
 const out = (id: string, name: TextKey, [x0, y0, x1, y1]: Spot["box"], use: Branch[], when?: Condition): GameSceneHotspot => ({ id, label: name, ...view.kit.boxOver(x0, y0, x1, y1, 240), verbs: { use }, ...(when ? { visibleWhen: when } : {}) });
 const SHIP_IN_SIGHT = cond.not(cond.flag("ship.gone"));
@@ -439,7 +441,7 @@ const lookout: GameSceneConfig = {
   // The camera goes along the coast while he looks.
   onEnter: [
     [cond.all(cond.flag("story.done"), cond.flag("view.seen")), "top.view-more", false], [cond.flag("story.done"), "top.view", true], [cond.flag("lens"), "top.view", true], [undefined, "top.ship", null],
-  ].map(([when, key, seen]): Branch => ({ ...(when ? { when: when as Condition } : {}), do: [act.lookAt([0.3, 0.5], { ms: 0 }), act.wait(900), act.lookAt([0.7, 0.5], { ms: 6500, wait: false }), act.wait(2400), say(key as TextKey), ...(seen === null ? [] : [act.setFlag("view.seen", seen as boolean)]), act.wait(1600)] })),
+  ].map(([when, key, seen]): Branch => ({ ...(when ? { when: when as Condition } : {}), do: [act.lookAt([0.3, 0.5], { ms: 0 }), act.wait(900), act.lookAt([0.7, 0.5], { ms: 5200 }), act.wait(700), act.lookAt([AT_THE_GLASS.at[0] / view.size[0], 0.5], { ms: 1900 }), say(key as TextKey), ...(seen === null ? [] : [act.setFlag("view.seen", seen as boolean)]), act.wait(600)] })),
   hotspots: [
     out("ship", "name.boat", [246, 98, 292, 134], [otherwise(say("top.ship"))], SHIP_IN_SIGHT), out("moon", "name.moon", [276, 44, 336, 104], [otherwise(say("look.moon"))]),
     out("stacks", "name.stacks", [28, 100, 215, 146], [otherwise(say("look.stacks"))]), out("headland", "name.rocks", [300, 112, 440, 168], [otherwise(say("look.rocks"))]),

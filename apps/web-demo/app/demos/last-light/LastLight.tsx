@@ -7,7 +7,7 @@ import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionari
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
-import { CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
+import { AT_THE_GLASS, CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
 import { POSES, poseOf, ROBOT, ROOT } from "../../../demo-content/last-light/robot";
 import { DICTIONARIES, LANGS, textOf, type Lang, type TextKey } from "../../../demo-content/last-light/texts";
@@ -25,6 +25,7 @@ import { LookoutLight } from "./LookoutLight";
 import { Moonlight } from "./Moonlight";
 import { corner, feet, look, onScreen } from "./screen";
 import { createSpeakers, type Speakers } from "./sound";
+import { createSpeechAnchor, giveCue, useCue } from "./speechAnchor";
 import own from "./lastLight.module.css";
 
 const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light" });
@@ -55,7 +56,7 @@ function clearOf(text: DOMRect, page: HTMLElement, top: number, bottom: number):
 }
 
 /** The line is drawn in HTML (`Speech`); the engine only needs to know when it is over. */
-function Line(props: SpeechBubbleProps) { useSpokenLine(props, { duration: (text) => 1100 + text.length * 58 }); return null; }
+function Line(props: SpeechBubbleProps) { const cue = useCue(); useSpokenLine({ ...props, visible: props.visible && cue === props.text.trim() }, { duration: (text) => 1100 + text.length * 58 }); return null; }
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
@@ -150,25 +151,32 @@ export default function LastLight() {
   // What has been asked stays in sight until it is answered.
   const line = said.visible || waiting, text = said.visible ? said.text : waiting ? textOf(asked.lineKey as TextKey, lang) : "", speaker = said.visible ? said.speaker : asked.speaker;
   const sceneId = useSceneStore((s) => s.sceneId), flags = useWorldStateStore((s) => s.flags), bag = useInventoryStateStore((s) => s.slots);
-  const [head, setHead] = useState<[number, number]>([160, 90]), [view, setView] = useState<[number, number]>([0, COLUMNS]), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null), saying = useRef<HTMLParagraphElement>(null);
+  const [anchor] = useState(createSpeechAnchor), [origin, setOrigin] = useState<[number, number]>([0, 0]), lamp = useRef<HTMLElement>(null), saying = useRef<HTMLParagraphElement>(null);
   const voice = speaker ? VOICES[speaker] : undefined, closeUp = CLOSE_UPS[sceneId];
   // From close by, he is not in the picture.
   useEffect(() => { getSceneAnimationState().setPoses({ player: closeUp ? null : undefined }); }, [closeUp, runtime]);
   const playing = session > 0 && !over;
+  /** Where what is said comes from: a voice, him from behind at the window, the foot of a close-up, or his head. */
+  const source = (): [number, number] => {
+    if (voice) return onScreen(voice); if (sceneId === LOOKOUT) return onScreen(AT_THE_GLASS.at, AT_THE_GLASS.depth); if (closeUp) return closeUp;
+    const [x, y] = feet(); return [x, y - (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? 34 : HEAD)];
+  };
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
     grid: [COLUMNS, ROWS], pixel: [CELL, CELL], /* The view from the window is not a thing to be seen whole: the camera goes along it. */ zoom: upright && closeUp && sceneId !== LOOKOUT ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
-    follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && voice ? onScreen(voice) : null, conversation: line, look: look() }; },
+    follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && (voice || sceneId === LOOKOUT) ? source() : null, urgent: line, conversation: line, look: look() }; },
     onView: (now) => {
-      const left = Math.max(0, now.x), right = Math.min(COLUMNS, now.x + now.columns); setView((v) => (Math.abs(v[0] - left) < 1 && Math.abs(v[1] - right) < 1 ? v : [left, right]));
-      if (line) { const [x, over] = voice ? onScreen(voice) : closeUp ? closeUp : (([fx, fy]) => (ASLEEP.has(String(getWorldState().flags["robot.pose"])) ? [fx, fy - 34] : [fx, fy - HEAD]))(feet());
-        let y = over;
-        if (saying.current && roomRef.current && page.current) {
-          const { top } = roomRef.current.getBoundingClientRect(), [from, to] = clearOf(saying.current.getBoundingClientRect(), page.current, top + now.y * now.pixel[1], top + (now.y + now.rows) * now.pixel[1]);
-          y = keepSpeechInSight(over, saying.current.offsetHeight / CELL, [(from - top) / now.pixel[1], (to - top) / now.pixel[1]]);
-        }
-        setHead((h) => (Math.abs(h[0] - x) < 1 && Math.abs(h[1] - y) < 1 ? h : [x, y])); }
+      const from = source(), said = saying.current, placed = anchor(line && text ? text : null, from, now, () => {
+        // Over whoever says it, narrower near an edge; and not under what is pressed.
+        const { middle, width } = placeSpeech(from[0], [Math.max(0, now.x), Math.min(COLUMNS, now.x + now.columns)]); if (!said || !roomRef.current || !page.current) return { at: [middle, from[1]], width };
+        said.style.width = `${width * CELL}px`; said.style.left = `${middle * CELL}px`;
+        const { top } = roomRef.current.getBoundingClientRect(), [high, low] = clearOf(said.getBoundingClientRect(), page.current, top + now.y * now.pixel[1], top + (now.y + now.rows) * now.pixel[1]);
+        return { at: [middle, keepSpeechInSight(from[1], said.offsetHeight / CELL, [(high - top) / now.pixel[1], (low - top) / now.pixel[1]])], width };
+      });
+      // Straight to the page, in the same frame as the room: through React it would come one late, and it would shake.
+      if (placed && said) { said.style.width = `${placed.width * CELL}px`; said.style.left = `${placed.at[0] * CELL}px`; said.style.bottom = `${(ROWS - placed.at[1]) * CELL}px`; said.style.visibility = placed.out ? "visible" : "hidden"; }
+      giveCue(placed?.out && said ? text.trim() : null);
       // The names go with the room, and the lamp of the ship with the ship.
       if (names) { const at = corner(); setOrigin((o) => (o[0] === at[0] && o[1] === at[1] ? o : at)); }
       if (lamp.current) { const [x, y] = onScreen(SIGNAL.at, SIGNAL.depth); lamp.current.style.left = `${x * CELL}px`; lamp.current.style.top = `${y * CELL}px`; }
@@ -183,7 +191,7 @@ export default function LastLight() {
   const under = usePointedHotspot(roomRef, playing && !panel && !locked), [taken, setTaken] = useState<string | null>(null);
   /** A thing he carries, when it is pressed: he says what it is for. */
   const hint = (id: string) => { if (!runtime || locked || line) return; void runtime.runScript([act.lockInput(true), ...(closeUp ? [] : [act.face("south")]), ...hintOf(id), act.lockInput(false)], { lane: "hint" }); };
-  const { middle, width: wide } = placeSpeech(head[0], view), carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
+  const carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
   const named = taken && carried.includes(taken) ? textOf(`name.${taken}` as TextKey, lang) : under && !line && !names ? textOf(under.label as TextKey, lang) : null;
   const letters = phone && pixelOnScreen > 0 ? Math.min(1, PHONE_LETTERS / (LETTERS * pixelOnScreen / CELL)) : 1;
   const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;
@@ -206,7 +214,7 @@ export default function LastLight() {
           {!runtime && playing && <div className={own.poster} style={{ backgroundImage: `url(${ROOT}/pier.png), url(${ROOT}/sky.png)` }} />}
           {blinking && <i ref={lamp} className={own.signal} />}
           {names && playing && !line && boxed.map(({ id, label, box: [x0, y0, x1, y1] }) => <span key={id} className={own.name} style={{ left: (x0 + x1) / 2 * CELL, top: Math.min(ROWS - 14, (y0 + y1) / 2) * CELL }}>{textOf(label, lang)}</span>)}
-          {line && text && <p ref={saying} className={own.speech} data-other={voice ? "" : undefined} style={{ left: middle * CELL, bottom: (ROWS - head[1]) * CELL, width: wide * CELL }}><span>{text}</span></p>}
+          {line && text && <p ref={saying} className={own.speech} data-other={voice ? "" : undefined} key={text} style={{ visibility: "hidden" }}><span>{text}</span></p>}
         </div>
       </div>
 
