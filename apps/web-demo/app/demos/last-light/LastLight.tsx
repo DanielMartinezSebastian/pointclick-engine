@@ -35,9 +35,9 @@ const NIGHT_MS = 1700, /** From how far the monitor is shown. */ SHOWN = 0.45, T
 const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
   es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
-    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex). Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
+    credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
   en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
-    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex). Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
+    credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
 

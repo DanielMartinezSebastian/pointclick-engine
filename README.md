@@ -58,6 +58,6 @@ The [roadmap](docs/ROADMAP-1.0.md) says what is missing for 1.0.
 
 ## Licence
 
-The engine is [MIT](LICENSE). Demo art, music, voices and fonts have their own notices. *Beneath a Steel Sky* (© Revolution Software) and *Flight of the
+The engine is [MIT](LICENSE). The art made for the demos is [CC0](apps/web-demo/public/assets/LICENSES-art.md); that of others, the music, the voices and the fonts have their own notices. *Beneath a Steel Sky* (© Revolution Software) and *Flight of the
 Amazon Queen* (© John Passfield and Steven Stamatiadis) are freeware: what is here are modified versions, not official products, and their resources are not
 under MIT.

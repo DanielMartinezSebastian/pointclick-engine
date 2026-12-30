@@ -1,30 +1,46 @@
-# Licencias del arte
+# Licences of the art
 
-Arte que se sirve con la demo. Las fuentes de terceros sin modificar están en `apps/web-demo/assets-src/` (ver su `README.md`). El audio tiene su propio `audio/LICENSES.md`.
+The art served with the demos. The code is MIT; the art is not, and each group has its own terms. Sounds and music are in `audio/LICENSES.md`, and the unmodified
+third-party sources in `apps/web-demo/assets-src/README.md`.
 
-## Arte generado (`/adventure`)
+**What is not listed here has no licence granted**: ask before reusing it.
 
-| Archivos | Cómo se hizo |
+## Made for this project: CC0 1.0
+
+To the extent possible under law, Daniel Martínez Sebastián waives all copyright and related rights to the files of this table, under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) ([legal text](https://creativecommons.org/publicdomain/zero/1.0/legalcode)). They can be used, changed and sold
+without asking or giving credit. Most of them were generated with AI and then cut, retouched or drawn again by scripts; in some countries such pictures may have no copyright at all.
+
+| Files | How they were made |
 |---|---|
-| `adventure/background/*` | Generados con OpenAI `image_gen` (skill `imagegen` de Codex) a partir de `apps/web-demo/assets-src/generated/prompts/` y la biblia de estilo `style.md`; postproceso con `postprocess.mjs` (recorte a 1920×1080). Las capas de estado (`bg-room-door.png`, `bg-heap-bucket.png`, `bg-engine-ok.png`) salen de ediciones del fondo aprobado (`prompts/state-variants.md`); como la edición no es idéntica píxel a píxel, se recorta un rectángulo difuminado alrededor de lo que cambia (`postprocess.mjs overlay`) |
-| `adventure/items/*.png` | Una hoja de 10 objetos generada igual (`prompts/items-sheet.md`), cortada y reducida a 64×64 |
-| `adventure/sprites/imported/*.png` | HERO_01: idle generado (`prompts/npc-imported.md`) y frames de habla por edición de ese idle (`prompts/npc-imported-speaking.md`) |
-| `adventure/sprites/glitch/*.png` | El glitch: ediciones del sprite de David (`prompts/npc-glitch.md`), un idle y cuatro frames de habla en un lienzo común |
-| `adventure/ui/*` | Mochila, cursores (mano y lupa, con @2x) y tarjeta de título (`prompts/ui-set.md`) |
+| `demos/last-light/*`, except `ship/` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
+| `demos/night-forest/*` | Layers generated with Codex (`forest-night.md`), cut by `forest-layers.mjs` |
+| `adventure/background/*` | Generated with OpenAI `image_gen` (the `imagegen` skill of Codex) from the prompts and the style bible `style.md`, then cropped to 1920×1080 by `postprocess.mjs`. The layers of state come from edits of the approved background (`state-variants.md`): only a feathered rectangle around what changes is kept |
+| `adventure/items/*` | A sheet of 10 objects generated the same way (`items-sheet.md`), cut and reduced to 64×64, and later ones |
+| `adventure/flashlight/*`, `lab/flashlight/*` | Generated the same way, with their normal maps |
+| `adventure/sprites/imported/*` | HERO_01: a generated idle (`npc-imported.md`) and its talking frames, edits of that idle (`npc-imported-speaking.md`) |
+| `adventure/ui/*` | Backpack, cursors and title card (`ui-set.md`) |
+| `lab/foreground/*`, `lab/depth/*`, `docs/*` | Variants of the backgrounds above, and vector drawings made by hand or by script |
 
-El registro de cada encargo, las variantes descartadas y el motivo de cada elección están en `apps/web-demo/assets-src/generated/QUEUE.md`. Las salidas en bruto no se versionan.
+The prompts are in `apps/web-demo/assets-src/generated/prompts/`, and the record of each order in `QUEUE.md`, next to them.
 
-## Arte de terceros (demo técnica `/`)
+The CC0 does not cover David, the main character of `/adventure`, where he is seen in one of these pictures.
 
-`/adventure` ya no usa nada de esta tabla.
+## By others
 
-| Archivos | Obra | Autor | Licencia | Origen | Cambios |
+| Files | Work | Author | Licence | Source | Changes |
 |---|---|---|---|---|---|
-| `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Capas de fondo y primer plano fundidas; recorte de 1495×841 px desde x=1880; convertido a JPEG |
-| `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames recortados de la hoja (40×62 px por celda) y escalados ×4 sin suavizado |
+| `demos/last-light/ship/*` | Stylized Pirate Ship | [Maksim Batyrev](https://sketchfab.com/c3posw01) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/stylized-pirate-ship-1c62191534174bf7a67470fb02b97db1 | Without its water, drawn as pixel art |
+| `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Background and foreground merged; cropped to 1495×841 px from x=1880; converted to JPEG |
+| `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames cut from the sheet (40×62 px each) and enlarged ×4 without smoothing. As a derived work, they are also under CC BY-SA 4.0 |
+| `lab/pixel-character/*`, `lab/decoders/*` | Models, sprite sheets and decoders | see `lab/pixel-character/README.md` | CC0 1.0, CC BY 4.0 (the animation of the fox) and Apache 2.0 | in that file | in that file |
+| `demos/bass*`, `landing/bass/*` | *Beneath a Steel Sky* | © Revolution Software | Freeware, with its own terms: `demos/bass/readme.txt` | | Modified version, not an official product |
+| `demos/queen*` | *Flight of the Amazon Queen* | © John Passfield and Steven Stamatiadis | Freeware, with its own terms: `demos/queen/readme.txt` | | Modified version, not an official product |
 
-Los frames de `sprites/helix/` son una obra derivada y se distribuyen también bajo CC-BY-SA 4.0.
+## Not cleared yet
 
-`sprites/david-glitch/` es una variante generada por código del sprite de David (tono girado y un fantasma desplazado).
+Do not reuse these: their origin or their licence is not documented (see `docs/phases/phase-18-story-demo/assets.md`).
 
-Pendiente de documentar: el origen y la licencia de los fondos de `/`, del sprite de David y de los ítems de `/` (ver `docs/phases/phase-18-story-demo/assets.md`).
+- `sprites/david/`, and what comes from it: `sprites/david-normals/`, `sprites/david-glitch/`, `adventure/sprites/glitch/` and `lab/volume/david-idle-normal.png`.
+- The other backgrounds of `background/`. `town.jpg` is signed by DanielThomasArt.com.
+- The objects of the technical demo: `backpack/`, `gameboy/`, `key/`, `trophy/`, `walldoor/`, `lava.gif` and `sprites/maniac-mansion.png`.
