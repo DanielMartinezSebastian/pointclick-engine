@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
 import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ROOT } from "../../../demo-content/last-light/robot";
-import { beam, bearing, clouds, DEEPER, IMAGES, litSea, reached, SIZE, stars } from "./seaDrawing";
+import { beam, bearing, clouds, DEEPER, IMAGES, litSea, nearMist, nearSea, reached, SIZE, stars, TALL } from "./seaDrawing";
 import own from "./lastLight.module.css";
 
 /** Where the lighthouse stands (the middle of its foot), its lamp, and how many pictures its light takes to go round. */
@@ -27,6 +27,7 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   context.drawImage(images[1]!, 0, 123);
   context.fillStyle = DEEPER;
   for (let x = 0; x < SIZE[0]; x += 2) context.fillRect(x, 199, 2, SIZE[1] - 199 - Math.round(40 - 5 * Math.sin(x / 41 + tick / 90) - 3 * Math.sin(x / 15 - tick / 60)));
+  nearSea(context, tick);
   mist(5, 40, 0, 99, .55);
   // She goes away from the rocks, with her bow to the open sea.
   const at = SHIP.from + Math.floor(tick / SHIP.pace);
@@ -53,6 +54,7 @@ function draw(context: CanvasRenderingContext2D, images: readonly HTMLImageEleme
   // On this side of the rock it lights the mist that lies on the water.
   litSea(context, angle, UNDER, FOOT[1]);
   mist(6, 7, 40, 212, .5);
+  nearMist(context, images[6]!, tick);
 }
 
 /** The lamp itself, that dazzles when it looks at us. In flat rings. */
@@ -83,6 +85,6 @@ export function useEnding(over: boolean, still: boolean, credits: number): "film
 }
 
 /** The end: the lighthouse, lit, and the ship on her way home. */
-export default function EndingSea({ film, still }: { /** The camera is still going back from the lamp. */ film: boolean; still: boolean }) {
-  return <div className={own.titleSea} data-ending={film ? "film" : "menu"} aria-hidden="true"><PixelAnimation size={SIZE} fps={8} images={PICTURES} draw={draw} still={still} data-testid="last-light-ending" /></div>;
+export default function EndingSea({ film, still, tall }: { tall: boolean; /** The camera is still going back from the lamp. */ film: boolean; still: boolean }) {
+  return <div className={own.titleSea} data-ending={film ? "film" : "menu"} data-tall={tall || undefined} aria-hidden="true"><PixelAnimation size={tall ? TALL : SIZE} fps={8} images={PICTURES} draw={draw} still={still} data-testid="last-light-ending" /></div>;
 }

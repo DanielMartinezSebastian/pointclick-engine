@@ -2,7 +2,7 @@
 // "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Jersey_15 } from "next/font/google";
+import { Jacquard_24, Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { keepSpeechInSight, placeSpeech } from "@pointclick-engine/engine-renderer-r3f/advanced";
@@ -28,6 +28,8 @@ import { createSpeakers, type Speakers } from "./sound";
 import own from "./lastLight.module.css";
 
 const lettering = Jersey_15({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light" });
+/** For the name of the game and its end. */
+const blackletter = Jacquard_24({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-last-light-title" });
 /** How much of the room is seen up close, on a phone held upright: all of the thing. The letters over the room, which grow with it, and how big they are on a phone (CSS px). */
 const UPRIGHT_CLOSE_UP = 0.45, LETTERS = 40, PHONE_LETTERS = 27;
 /** How long it takes to get dark at the end. And, on touch screens, one verb: holding is a tap too, and two fingers are for the camera. */
@@ -35,9 +37,9 @@ const NIGHT_MS = 1700, /** From how far the monitor is shown. */ SHOWN = 0.45, T
 /** CSS pixels of the room for each pixel of the game, before it is fitted to the screen. */
 const CELL = 4, [COLUMNS, ROWS] = FRAME, HEAD = 50, SPAWN: Record<string, [number, number]> = { "engine-room": [60, 154], "lantern-room": [112, 156] };
 const WORDS = {
-  es: { title: "La última luz", lead: "Un robot se ha dormido. El faro se ha apagado. Y viene un barco.", play: "Empezar", again: "Otra vez", end: "Fin", thanks: "Aquella noche, la Golondrina llegó a puerto.", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
+  es: { title: "La última luz", play: "Empezar", again: "Volver a jugar", end: "Fin", mute: "Silenciar", sound: "Con sonido", names: "Ver qué se puede tocar", full: "Pantalla completa", window: "Salir de pantalla completa", back: "Demos", other: "English",
     credits: "Robot: Tomás Laulhé y Don McCurdy (CC0). Barco: «Stylized Pirate Ship», de Maksim Batyrev (CC BY 4.0). Faro del final: «lighthouse on a sea rock», de Nikseno (CC BY 4.0). Rocas: «beach rock collection 1», de That's Cool Jack, y «Sea stacks in Altanwinny Bay», de Graham Andrews (CC BY 4.0). Radio: «Radio with Microphone», de Dybo (CC BY 4.0). Objetos: Poly Haven (CC0). Fondos generados con IA (Codex), CC0. Sprites del juego renderizados en", lab: "nuestro laboratorio", hint: "Toca o haz clic para andar y usar las cosas." },
-  en: { title: "The Last Light", lead: "A robot fell asleep. The lighthouse went dark. And a ship is coming.", play: "Start", again: "Again", end: "The End", thanks: "That night, the Swallow made it to port.", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
+  en: { title: "The Last Light", play: "Start", again: "Play again", end: "The End", mute: "Mute", sound: "Unmute", names: "Show what can be touched", full: "Full screen", window: "Leave full screen", back: "Demos", other: "Español",
     credits: "Robot: Tomás Laulhé and Don McCurdy (CC0). Ship: “Stylized Pirate Ship” by Maksim Batyrev (CC BY 4.0). Lighthouse of the ending: “lighthouse on a sea rock” by Nikseno (CC BY 4.0). Rocks: “beach rock collection 1” by That's Cool Jack, and “Sea stacks in Altanwinny Bay” by Graham Andrews (CC BY 4.0). Radio: “Radio with Microphone” by Dybo (CC BY 4.0). Props: Poly Haven (CC0). Backgrounds generated with AI (Codex), CC0. Game sprites rendered in", lab: "our lab", hint: "Tap or click to walk and to use things." },
 } as const;
 
@@ -195,7 +197,7 @@ export default function LastLight() {
   useEffect(() => { const wanted = pendingGo.current; if (!runtime || !wanted) return; pendingGo.current = null; const timer = setTimeout(() => debugGo(...wanted), 300); return () => clearTimeout(timer); }, [runtime, debugGo]);
 
   return (
-    <main ref={page} className={`${own.page} ${lettering.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view, cover: true }) : undefined}>
+    <main ref={page} className={`${own.page} ${lettering.variable} ${blackletter.variable}`} data-playing={playing || undefined} data-monitor={monitor ? "" : undefined} data-panoramic={(monitor && presentation.view === PANORAMIC) || undefined} style={monitor ? monitorStyle(monitor, { distance: presentation.view, cover: true }) : undefined}>
       {monitor && <MonitorScene monitor={monitor} />}
       <div className={own.display}>
       <div ref={fitRef} className={own.fit}>
@@ -218,7 +220,7 @@ export default function LastLight() {
         <GameButton minor icon={muted ? "muted" : "sound"} label={muted ? t.sound : t.mute} aria-pressed={muted} onClick={mute} />
         {screen.can && <GameButton minor icon={screen.on ? "window" : "full"} label={screen.on ? t.window : t.full} onClick={() => void screen.toggle()} />}
       </PhoneControls>}
-      {!playing && <TitleMenu key={over ? "end" : "title"} lang={lang} texts={t} over={over} panel={panel} still={still} onStart={start} onPanel={openPanel} />}
+      {!playing && <TitleMenu key={over ? "end" : "title"} lang={lang} texts={t} over={over} panel={panel} still={still} tall={upright} onStart={start} onPanel={openPanel} />}
       {panel && <LastLightPanel panel={panel} lang={lang} texts={t} muted={muted} names={names} presentation={presentation} fullscreen={screen.on} canFullscreen={screen.can}
         onBack={closePanel} onLeave={playing ? leave : undefined} onMute={mute} onNames={showNames} onLanguage={chooseLanguage} onPresentation={present} onFullscreen={() => void screen.toggle()} />}
       {night && <div key={night} className={own.night} data-lifting={night === "lifting" || undefined} style={{ animationDuration: `${night === "falling" ? NIGHT_MS * 0.9 : NIGHT_MS * 0.7}ms` }} />}

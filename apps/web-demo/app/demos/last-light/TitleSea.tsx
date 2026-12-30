@@ -1,11 +1,11 @@
 "use client";
 import { shootingStarAt } from "@pointclick-engine/engine-core/advanced";
 import { PixelAnimation } from "@pointclick-engine/engine-renderer-r3f/advanced";
-import { clouds, DEEPER, IMAGES, SIZE, stars } from "./seaDrawing";
+import { clouds, DEEPER, IMAGES, nearMist, nearSea, SIZE, stars, TALL } from "./seaDrawing";
 import own from "./lastLight.module.css";
 
 /** The actual sea, foam, mist and rocks of the pier, with no deck or building layer. */
-export default function TitleSea({ still }: { still: boolean }) {
+export default function TitleSea({ still, tall }: { still: boolean; tall: boolean }) {
   const draw = (context: CanvasRenderingContext2D, images: readonly HTMLImageElement[], tick: number) => {
     context.globalAlpha = 1;
     context.drawImage(images[0], 0, 0);
@@ -17,6 +17,7 @@ export default function TitleSea({ still }: { still: boolean }) {
     // The water gets darker close by, with a swell and not along a straight line.
     context.fillStyle = DEEPER; for (let x = 0; x < SIZE[0]; x += 2) context.fillRect(x, 199, 2, Math.round(9 + 5 * Math.sin(x / 41 + tick / 90) + 3 * Math.sin(x / 15 - tick / 60)));
     context.globalAlpha = .72; context.drawImage(images[2], -(Math.floor(tick / 3) % 448), 123); context.globalAlpha = 1;
+    nearSea(context, tick);
     const rock = (kind: number, x: number, y: number, pace: number) => {
       const image = images[7 + kind * 8 + Math.floor(tick / pace) % 8];
       context.drawImage(image, Math.round(x - image.naturalWidth / 2), y - image.naturalHeight);
@@ -27,6 +28,7 @@ export default function TitleSea({ still }: { still: boolean }) {
     context.globalAlpha = .3; context.drawImage(images[5], -(Math.floor(tick / 24) % 448), 138); context.globalAlpha = 1;
     rock(1, 385, 185, 2);
     context.globalAlpha = .25; context.drawImage(images[6], -(Math.floor(tick / 19) % 448), 212); context.globalAlpha = 1;
+    nearMist(context, images[6]!, tick);
   };
-  return <div className={own.titleSea} aria-hidden="true"><PixelAnimation size={SIZE} fps={8} images={IMAGES} draw={draw} still={still} data-testid="last-light-title-sea" /></div>;
+  return <div className={own.titleSea} data-tall={tall || undefined} aria-hidden="true"><PixelAnimation size={tall ? TALL : SIZE} fps={8} images={IMAGES} draw={draw} still={still} data-testid="last-light-title-sea" /></div>;
 }

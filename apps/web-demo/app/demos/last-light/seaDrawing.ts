@@ -2,7 +2,7 @@
 import { orderedAt } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ROOT } from "../../../demo-content/last-light/robot";
 
-export const SIZE: [number, number] = [448, 252], /** The water, just before it gets darker. */ DEEPER = "#00293a";
+export const SIZE: [number, number] = [448, 252], /** For a screen held upright: the same picture, with the water going on towards us. */ TALL: [number, number] = [448, 360], /** The water, just before it gets darker. */ DEEPER = "#00293a";
 /** The sky, the sea, the waves, two belts of clouds and two of mist; and the rocks, eight pictures of each. */
 export const IMAGES = ["sky", "sea", "waves", "clouds-far", "clouds-near", "mist-far", "mist-near"].map((name) => `${ROOT}/${name}.png`)
   .concat([0, 1, 2].flatMap((kind) => Array.from({ length: 8 }, (_, frame) => `${ROOT}/rocks/${kind}-${frame}.png`)));
@@ -11,8 +11,8 @@ const LIGHT = [255, 230, 172] as const, /** The row of the horizon. */ HORIZON =
 let sheet: { canvas: HTMLCanvasElement; pixels: ImageData; light: Float32Array } | null = null;
 /** Light worked out pixel by pixel, painted in flat steps of `alpha` with the pattern of the game between one and the next. */
 function paint(context: CanvasRenderingContext2D, alpha: number, work: (light: Float32Array) => void) {
-  const [width, height] = SIZE;
-  if (!sheet) { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; sheet = { canvas, pixels: new ImageData(width, height), light: new Float32Array(width * height) }; }
+  const [width] = SIZE, { height } = context.canvas;
+  if (sheet?.canvas.height !== height) { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; sheet = { canvas, pixels: new ImageData(width, height), light: new Float32Array(width * height) }; }
   const { canvas, pixels: { data }, light } = sheet;
   light.fill(0); work(light);
   for (let i = 0; i < light.length; i++) {
@@ -60,7 +60,7 @@ export function reached(angle: number, { angle: at, far }: { angle: number; far:
   return Math.exp(-((off / (0.11 + 8 / (far + 40))) ** 2)) * Math.exp(-far / 700) * Math.min(1, far / 40);
 }
 /** The sea under the beam, from row `from` to row `to`: a patch of light that runs over the water with it. */
-export function litSea(context: CanvasRenderingContext2D, angle: number, foot: readonly [number, number], from = HORIZON + 2, to = SIZE[1]) {
+export function litSea(context: CanvasRenderingContext2D, angle: number, foot: readonly [number, number], from = HORIZON + 2, to = context.canvas.height) {
   const [width] = SIZE;
   paint(context, 24, (light) => {
     for (let y = from; y < to; y++) for (let x = 0; x < width; x++) {
@@ -69,6 +69,39 @@ export function litSea(context: CanvasRenderingContext2D, angle: number, foot: r
       light[y * width + x] = reached(angle, place) * (1.1 + 0.8 * Math.sin(x / 7 + y * 1.9) * Math.sin(y * 0.9 - x / 23));
     }
   });
+}
+
+/** The swell from where the usual picture ends: [how far down it begins, how high it is, how long, how fast, its colour and that of its crest]. The closer, the bigger and the darker. */
+const SWELL = [[222, 3, 21, 34, "#03394d", "#2b7088"], [243, 4, 27, 29, "#023246", "#256479"], [268, 5, 36, 24, "#022a3c", "#1f586d"], [297, 7, 48, 20, "#012232", "#1a4c61"], [330, 8, 62, 17, "#011a28", "#164155"]] as const;
+/** The water close to us, on a screen held upright: swell, foam on the crests, and the rain falling on it. On the usual picture it does nothing. */
+export function nearSea(context: CanvasRenderingContext2D, tick: number) {
+  const { width, height } = context.canvas; if (height <= SIZE[1]) return;
+  SWELL.forEach(([top, high, long, pace, water, crest], i) => {
+    const at = (x: number) => Math.round(top + high * Math.sin(x / long + tick / pace + i * 2.1) + high * 0.55 * Math.sin(x / (long * 0.37) - tick / (pace * 0.8) + i));
+    for (let x = 0; x < width; x += 2) {
+      const y = at(x), foam = Math.sin(x / (long * 0.5) + i * 5 + tick / (pace * 1.6)) + Math.sin(x / 9.7 - tick / 21 + i);
+      context.fillStyle = water; context.fillRect(x, y, 2, height - y);
+      context.fillStyle = foam > 1.35 ? "#8fc6d4" : crest; context.fillRect(x, y, 2, foam > 1.35 ? 2 : 1);
+      // A second stroke lower on each wave, broken.
+      if (foam < -0.7) { context.fillStyle = crest; context.fillRect(x, y + 7 + i * 3, 2, 1); }
+    }
+  });
+  // Where each drop falls: a speck, and a ring that opens and goes. Closer ones are bigger.
+  for (let i = 0; i < 64; i++) {
+    const clock = tick + i * 7, life = clock % 9, turn = Math.floor(clock / 9), n = (k: number) => { const v = Math.sin((i * 31 + turn * 17) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    if (life > 3) continue;
+    const y = Math.round(232 + n(1) ** 0.8 * (height - 236)), x = Math.round(n(2) * width), wide = Math.round(((y - 200) / 90 + 1) * life);
+    context.fillStyle = life === 0 ? "#d6edf3" : life === 1 ? "#7fb4c4" : "#3f7488";
+    if (life === 0) context.fillRect(x, y - 2, 1, 3); else { context.fillRect(x - wide - 1, y, 2, 1); context.fillRect(x + wide, y, 2, 1); if (life < 3) context.fillRect(x - Math.floor(wide / 2), y + 1, wide, 1); }
+  }
+}
+/** Mist that goes by close to us, over that water. */
+export function nearMist(context: CanvasRenderingContext2D, mist: HTMLImageElement, tick: number) {
+  if (context.canvas.height <= SIZE[1]) return;
+  for (const [y, pace, shift, alpha, scale] of [[236, 9, 40, 0.34, 1], [262, 6, 250, 0.3, 2], [304, 4, 120, 0.4, 2]] as const) {
+    context.globalAlpha = alpha; const w = mist.naturalWidth * scale, x = -((Math.floor(tick / pace) + shift) * 1 % (w / 2)); context.drawImage(mist, x, y, w, mist.naturalHeight * scale);
+  }
+  context.globalAlpha = 1;
 }
 
 /** Some stars, the same ones every time: [column, row, how bright, its moment]. */
