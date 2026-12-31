@@ -17,7 +17,7 @@ describe("the MCP server", () => {
     // In a process of its own, as whoever uses it does; its editor is a false one.
     const here = (path) => JSON.stringify(new URL(path, import.meta.url).href), code = `
       import { StdioServerTransport } from "@modelcontextprotocol/server/stdio"; import { createMcpServer } from ${here("./mcp.mjs")};
-      const editor = { observe: async () => ({ ok: true, value: { scene: "hall" } }), snapshot: async () => ({ ok: true, value: { png: "data:image/png;base64,AAAA", width: 2 } }), commands: async () => ({ ok: true, value: [{ id: "edit.undo", label: "Undo", why: "Nothing yet." }] }), run: async (id, args) => (id === "bad" ? { ok: false, error: { code: "no", message: "It cannot be done." } } : { ok: true, value: args }), errors: () => ["Oh."] };
+      const editor = { observe: async () => ({ ok: true, value: { scene: "hall" } }), snapshot: async () => ({ ok: true, value: { png: "data:image/png;base64,AAAA", width: 2 } }), commands: async () => ({ ok: true, value: [{ id: "edit.undo", label: "Undo", why: "Nothing yet." }] }), run: async (id, args) => (id === "bad" ? { ok: false, error: { code: "no", message: "It cannot be done." } } : { ok: true, value: args }), batch: async (orders) => (orders.some(({ id }) => id === "bad") ? { ok: false, error: { code: "no", message: "Order 2, bad: It cannot be done." } } : { ok: true, value: orders.map(({ args }) => args) }), errors: () => ["Oh."] };
       await createMcpServer(async () => editor).connect(new StdioServerTransport());`;
     const child = spawn(process.execPath, ["--input-type=module", "-e", code], { cwd: fileURLToPath(new URL(".", import.meta.url)), stdio: ["pipe", "pipe", "inherit"] }), waiting = new Map(); let rest = "", next = 1;
     child.stdout.on("data", (data) => { rest += data; const lines = rest.split("\n"); rest = lines.pop(); for (const line of lines.filter(Boolean)) { const message = JSON.parse(line); waiting.get(message.id)?.(message); } });
@@ -28,7 +28,7 @@ describe("the MCP server", () => {
       const seen = await call("look"); expect(seen.content[0]).toEqual({ type: "image", data: "AAAA", mimeType: "image/png" }); expect(JSON.parse(seen.content[1].text).value).toMatchObject({ scene: "hall", picture: { width: 2 }, errors: ["Oh."] });
       expect(JSON.parse((await call("commands")).content[0].text).value).toEqual([{ id: "edit.undo", label: "Undo", not_now: "Nothing yet." }]);
       expect(JSON.parse((await call("run", { id: "content.set", args: { path: "a", value: 1 } })).content[0].text)).toEqual({ ok: true, value: { path: "a", value: 1 } });
-      const stopped = await call("batch", { orders: [{ id: "a", args: { n: 1 } }, { id: "bad" }, { id: "c" }] }); expect(stopped.isError).toBe(true); expect(JSON.parse(stopped.content[0].text)).toMatchObject({ ok: false, error: { message: "Order 2, bad: It cannot be done." }, done: [{ n: 1 }] });
+      const stopped = await call("batch", { orders: [{ id: "a", args: { n: 1 } }, { id: "bad" }, { id: "c" }] }); expect(stopped.isError).toBe(true); expect(JSON.parse(stopped.content[0].text)).toMatchObject({ ok: false, error: { message: "Order 2, bad: It cannot be done." } }); expect(JSON.parse((await call("batch", { orders: [{ id: "a", args: { n: 1 } }] })).content[0].text)).toEqual({ ok: true, value: [{ n: 1 }] });
     } finally { child.kill(); }
   }, 30_000);
 });

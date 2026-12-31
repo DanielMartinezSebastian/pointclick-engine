@@ -16,7 +16,7 @@ export async function openEditor(address, { show = false, size = [1600, 950] } =
     // The curtain of the first room, and the first frames.
     await page.waitForTimeout(1500);
     const call = (name, ...args) => page.evaluate(([name, args]) => window.__editor[name](...args), [name, args]);
-    return { observe: () => call("observe"), commands: (menu) => call("commands", menu), run: (id, args) => call("run", id, args), batch: (orders) => call("batch", orders), snapshot: () => call("snapshot"), compare: (args) => call("compare", args), errors: () => wrong.splice(0), close: () => browser.close() };
+    return { observe: () => call("observe"), commands: (menu) => call("commands", menu), run: (id, args) => call("run", id, args), batch: (orders) => page.evaluate((orders) => window.__editor.batch?.(orders) ?? { ok: false, error: { code: "no-batch", message: "This editor takes its orders one by one.", hint: "Give each of them with `run`." } }, orders), snapshot: () => call("snapshot"), compare: (args) => call("compare", args), errors: () => wrong.splice(0), close: () => browser.close() };
   } catch (error) { await browser.close(); throw error; }
 }
 
