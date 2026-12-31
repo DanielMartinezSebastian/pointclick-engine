@@ -91,9 +91,10 @@ describe("the pieces of a room", () => {
     await open("crate.glb", { id: "crate", x: 100, y: 200, height: 40 }); await stage.change("crate", { angle: 30, settings: { frames: 2 } });
     const made = await stage.zip(); if (!made.ok) throw new Error(made.error.message);
     const files = unzipSync(made.value), code = strFromU8(files["sprites.ts"]!), image = poses["studio:crate"]!;
-    expect(Object.keys(files).sort()).toEqual(["README.md", "art/crate/0001.png", "art/crate/0002.png", "sources/crate/crate.glb", "sprites.ts", "studio.json"]);
+    expect(Object.keys(files).sort()).toEqual(["README.md", "art/crate/0001.png", "art/crate/0002.png", "game.json", "history.json", "sources/crate/crate.glb", "sprites.ts", "studio.json"]);
     const sprites = new Function(ts.transpile(code.replace(/^import.*$/gm, "").replace("export const SPRITES", "const SPRITES")) + "\nreturn SPRITES;")() as Record<string, SceneSprite[]>, [sprite] = sprites.hall!;
     expect(sprite).toMatchObject({ id: "crate", baseZ: image.baseZ }); expect(sprite!.animations.main!.frames[1]).toEqual({ image: "/studio/art/crate/0002.png", rect: image.rect });
+    expect(JSON.parse(strFromU8(files["game.json"]!))).toEqual({ version: 1, changes: {}, sprites: JSON.parse(JSON.stringify(sprites)) });
     const zip = openZip(made.value)!; expect(openZip(zipSync({ "a.txt": strToU8("a") }))).toBeNull();
     const before = stage.getState().pieces; stage.remove("crate");
     expect(await stage.restore(zip.session, { crate: zip.sources.crate!.map(({ name, data }) => new File([data as BlobPart], name)) })).toEqual({ ok: true, value: ["crate"] });

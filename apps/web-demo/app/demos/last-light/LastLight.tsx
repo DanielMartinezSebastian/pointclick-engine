@@ -1,11 +1,11 @@
 "use client";
 // "The Last Light": title, game and end. The canvas is 320 x 180, a pixel of the game for each of its own, and it grows whole on the screen; the letters go over it, in HTML.
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Jacquard_24, Jersey_15 } from "next/font/google";
 import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
-import { getSceneAnimationState, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
-import { createSpeechAnchor, keepSpeechInSight, placeSpeech, useStudioFromUrl } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getSceneAnimationState, textsWithWork, toRuntimeScene, withWork } from "@pointclick-engine/engine-core/advanced";
+import { createSpeechAnchor, editorAsked, keepSpeechInSight, placeSpeech, useGameWork, useStudioFromUrl } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, registerSpeechSkip, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
 import { AT_THE_GLASS, CLOSE_UPS, END, FRAME, hintOf, LANTERN_ROOM, LAST_LIGHT, LOOKOUT, ROOMS, SIGNAL, SOUND, START, VOICES, type Sound } from "../../../demo-content/last-light";
 import { MOMENTS } from "../../../demo-content/last-light/moments";
@@ -72,6 +72,9 @@ function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: bool
   return <GameViewportView controller={controller} layout="container" accessible dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} studio={useStudioFromUrl(bringStudio)} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
+/** What was done in `?editor` and saved goes over the content. While developing, the editor puts it itself, to go on with it. */
+const WORK = "/assets/studio/last-light/game.json", PROJECT = process.env.NODE_ENV === "development" ? "/api/studio/last-light" : undefined;
+const noChange = () => () => undefined, workUrl = () => (PROJECT && editorAsked(window.location.search) ? null : WORK);
 /** The texts are given to the engine once, however many times it is played. */
 let known = false;
 /** Lying down: he speaks from lower. */
@@ -93,7 +96,7 @@ export default function LastLight() {
   const [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null);
   const { language: lang, names, presentation, volumes: { masterMuted: muted } } = useGameSettings(settings), t = WORDS[lang];
   const [panel, setPanel] = useState<MenuPanelId | null>(null), /** How many times a game has begun: each one switches the old screen on. */ [begun, setBegun] = useState(0);
-  const monitor = useMonitor(presentation.frame);
+  const monitor = useMonitor(presentation.frame), work = useGameWork(useSyncExternalStore(noChange, workUrl, () => null));
   const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useMediaQuery("(prefers-reduced-motion: reduce)");
   useEffect(() => () => { speakers.current?.close(); speakers.current = null; }, []);
   useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
@@ -102,24 +105,24 @@ export default function LastLight() {
   useEffect(() => { if (process.env.NODE_ENV === "production") void loadImagePacks("/assets/packs/last-light/index.json"); }, []);
   const language = useRef(lang); useEffect(() => { language.current = lang; }, [lang]);
   useEffect(() => {
-    if (!session) return;
-    resetGameState(); useSpeechStore.getState().dismiss();
+    if (!session || work === undefined) return;
+    const content = withWork(LAST_LIGHT, work); resetGameState(); useSpeechStore.getState().dismiss();
     const moment = MOMENTS.find(({ id }) => id === from.current), room = moment?.room ?? START;
-    const created = createGameRuntime(LAST_LIGHT), offs = [
+    const created = createGameRuntime(content), offs = [
       created.on("custom", (event) => { if (event.name === SOUND) speakers.current?.play(event.payload as Sound); else if (event.name === END) setNight("falling"); }),
       created.on("scene:changed", () => speakers.current?.place(getSceneState().sceneId)),
     ];
     if (new URLSearchParams(location.search).has("test")) Object.assign(window, { lastLight: created, lastLightCorner: corner, lastLightOnScreen: onScreen, lastLightFeet: feet, lastLightRooms: ROOMS });
-    if (!known) { registerDictionaries(DICTIONARIES); known = true; }
+    if (!known) { registerDictionaries(textsWithWork(DICTIONARIES, work)); known = true; }
     getI18nStore().setAvailableLocales([...LANGS]);
     getI18nStore().setLocale(language.current);
     // The viewport only looks for the first room if there is none: after an earlier game, the last one is still there.
-    if (getSceneState().sceneId) getSceneState().setScene(room, toRuntimeScene(LAST_LIGHT.scenes!.find(({ id }) => id === room)!));
+    if (getSceneState().sceneId) getSceneState().setScene(room, toRuntimeScene(content.scenes!.find(({ id }) => id === room)!));
     // What has happened, before anybody enters the room: its first visit is over.
     if (moment) { for (const [flag, value] of Object.entries(moment.flags)) getWorldState().setFlag(flag, value); void created.runScript([act.setFlag("robot.pose", moment.flags["robot.pose"] ?? "standing"), ...moment.items.map((id) => act.giveItem(id))], { lane: "debug" }); if (moment.at) pendingGo.current = [room, moment.at, true]; }
     let active = true; queueMicrotask(() => { if (active) { setFirst(room); setRuntime(created); } });
     return () => { active = false; offs.forEach((off) => off()); created.dispose(); setRuntime(null); resetGameState(); };
-  }, [session]);
+  }, [session, work]);
 
   const begin = useCallback((moment: string) => { from.current = moment; setOver(false); setRuntime(null); setSession((n) => n + 1); }, []);
   // To debug there is no title and no first scene; the sound waits for the first click, as browsers want.
@@ -256,7 +259,7 @@ export default function LastLight() {
       <PointerLabel className={own.pointed}>{named}</PointerLabel>
       <GameCursor className={own.cursor} state={named ? (taken ? "use" : under?.cursor ?? "use") : undefined} hiddenOver={(target) => target.closest("[data-page-cursor]") !== null} data-testid="last-light-cursor" />
       {lesson && playing && !panel && <p role="status" className={own.lesson}>{MENU_WORDS[lang].lesson}</p>}
-      <DebugMenu studio game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
+      <DebugMenu studio project={PROJECT} game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture base={PICTURE} screen={presentation} onScreen={present} onCopy={copy} />} />
     </main>
   );

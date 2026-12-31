@@ -34,6 +34,8 @@ export {
   evaluateTransitionGate, getAvailableVerbs, getConditionContext, getDeclaredScene, getDefaultVerb, getSceneRuleContext, isHotspotVisible,
   npcToHotspot, pickBranch, resolveCombine, resolveEnterScript, resolveInitialItems,
 } from "./game/narrative";
+/** What was done in an editor, over what is written in a game. */
+export { childAt, HIDDEN, namesOf, pathOf, placeIn, readAt, readWork, textsWithWork, withChanges, withWork, type ContentChanges, type GameWork } from "./game/narrative";
 export { legacyRuntimeEventToGameEvent } from "./game/events";
 /** A drawing placed by hand (`setPoses`). */
 export type { SpritePose } from "./game/state";

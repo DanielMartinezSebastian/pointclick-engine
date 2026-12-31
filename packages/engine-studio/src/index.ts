@@ -6,9 +6,11 @@ export { gridOf, nativeView, rectAt, trimmed, type Grid, type NativeView } from 
 export { createDrawer } from "./stage/drawer";
 export { roomLightAt } from "./stage/roomLight";
 export { setDecodersUrl } from "./pixel/loadModel";
-export { folderOf, openZip, packZip, spritesCode, type Packed } from "./stage/pack";
+export { folderOf, openZip, packZip, spritesCode, spritesOf, type Packed } from "./stage/pack";
 export { createStudioApi, type StudioApi } from "./api";
 export { commandsOf, runCommand, type Command, type Desk } from "./editor/commands";
+export { createKeeper, type Keeper, type Kept } from "./editor/keeper";
+export { createDrafts, type Draft, type Drafts } from "./editor/drafts";
 export type { EditorApi } from "./editor/api";
 export { measure, measureLayers, watchPerformance, type Costs, type Report } from "./perf/meter";
 export type { Figures } from "./perf/figures";

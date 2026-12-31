@@ -26,6 +26,8 @@ export interface DebugMenuProps {
   state: () => { brief: Record<string, unknown>; save: unknown };
   /** More of the game's own, in the same panel; `copy` leaves a text in the clipboard. */
   more?: (copy: (text: string) => void) => ReactNode;
+  /** Where the editor saves what is done to this game, while developing. */
+  project?: string;
   /** The game can open the studio: then this goes in a window of it. */
   studio?: boolean;
 }
@@ -58,17 +60,17 @@ function reportOf({ game, rooms, where, state }: DebugMenuProps, whole: boolean)
 
 /** Nothing of its own: it tells the studio what this game has. */
 function InStudio(props: DebugMenuProps & { asked: string | null }) {
-  const floor = useDebugFloorStore(), latest = useRef(props), { game, rooms, items, moments, begin, held, more } = props, carried = held().join();
+  const floor = useDebugFloorStore(), latest = useRef(props), { game, rooms, items, moments, begin, held, more, project } = props, carried = held().join();
   useOpening(props.asked, props);
   useEffect(() => { latest.current = props; });
   const extra = more?.((text) => void navigator.clipboard?.writeText(text).catch(() => window.prompt("Cópialo de aquí", text)));
   useEffect(() => {
     setStudioGame({
-      name: game, rooms, items, ...(moments ? { moments } : {}), floor, more: extra, ...(begin ? { begin } : {}),
+      name: game, ...(project ? { project } : {}), rooms, items, ...(moments ? { moments } : {}), floor, more: extra, ...(begin ? { begin } : {}),
       held: () => latest.current.held(), where: () => latest.current.where(), go: (room, at) => latest.current.go(room, at), give: (id) => latest.current.give(id), report: (save) => reportOf(latest.current, save),
     });
     // `extra` is another one each time that the game is drawn: it goes with whatever else changes in it.
-  }, [game, rooms, items, moments, begin, floor, carried, extra]);
+  }, [game, rooms, items, moments, begin, floor, carried, extra, project]);
   useEffect(() => () => setStudioGame(null), []);
   return null;
 }

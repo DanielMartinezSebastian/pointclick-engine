@@ -75,5 +75,6 @@ export { createSynth, type Synth } from "./audio/synth";
 
 export { getStudioGame, setStudioGame, useStudioGame, type StudioGame } from "./viewport/studioGame";
 export type { PageAgent } from "./viewport/agentBridge";
+export { loadGameWork, useGameWork } from "./viewport/gameWork";
 export { editorAsked, studioAsked, useStudioFromUrl, type StudioModule, type StudioProps } from "./viewport/studioSlot";
 export { DEFAULT_OVERRIDES, getStudioOverrides, overridesFromSearch, resetStudioOverrides, setStudioOverrides, useStudioOverrides, type StudioOverrides } from "./viewport/studioOverrides";

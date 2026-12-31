@@ -19,6 +19,8 @@ import { gridOf } from "../stage/native";
 import { openZip } from "../stage/pack";
 import { roomLightAt } from "../stage/roomLight";
 import { createStage, type Piece, type Stage } from "../stage/stage";
+import { createDrafts } from "../editor/drafts";
+import { createKeeper, type Keeper, type Kept } from "../editor/keeper";
 import { createLive, type Live } from "../editor/live";
 import { layersOf } from "../editor/layers";
 import { AssetPanel } from "./AssetWindow";
@@ -41,7 +43,9 @@ function rowOf(scene: GameScene, baseZ: number): number { const [columns, rows] 
 function roomOf(id: string) { const room = getDeclaredScene(id) as Partial<GameScene> | undefined; return room?.ground ? { ground: room.ground, pixelArt: room.pixelArt } : null; }
 
 /** The stage of the game that is open: the part in the canvas and the one in the page share it, and so does whoever gives it orders. */
-let open: Stage | null = null, live: Live | null = null;
+let open: Stage | null = null, live: Live | null = null, keeper: Keeper | null = null;
+/** What keeps what is being done in the editor. */
+const getKeeper = () => (keeper ??= createKeeper({ stage: getStage(), key: window.location.pathname, drafts: createDrafts() }));
 export function getStage(): Stage {
   live ??= createLive(); const game = live;
   open ??= createStage({ content: { written: () => game.written(), show: (edits) => game.show(edits) }, scene: () => { const { sceneId, scene } = getSceneState(); return { id: sceneId, scene }; }, onScene: (tell) => useSceneStore.subscribe((now, before) => { if (now.sceneId !== before.sceneId) tell(); }), sceneById: roomOf, pose: (poses) => getSceneAnimationState().setPoses(poses), light: (place) => roomLightAt(getSceneState().scene.lighting, place, getConditionContext()) }, createDrawer());
@@ -60,11 +64,12 @@ const PLACES: Record<string, Spot> = { scene: "left/0", layers: "left/0", conten
 const BAR = 32; let table: LayoutStore | null = null;
 const getTable = () => (table ??= createLayout("editor"));
 
+const NOT_KEPT: Kept = { opening: false, project: false, dirty: false, recovered: false };
 let users = 0;
 /** Keeps the stage while somebody uses it. React takes a component away and brings it back at once while developing: that is not leaving. */
 function hold() {
   users++;
-  return () => { users--; setTimeout(() => { if (users) return; open?.dispose(); open = live = null; }, 500); };
+  return () => { users--; setTimeout(() => { if (users) return; keeper?.dispose(); open?.dispose(); open = live = keeper = null; }, 500); };
 }
 
 /** Inside the canvas: how it is looked at, and the pieces that move. */
@@ -82,6 +87,13 @@ export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
   const editor = editorAsked(typeof window === "undefined" ? "" : window.location.search), game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
   const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
+  // What was left the last time, as soon as the game has said where it is saved.
+  const saved = useSyncExternalStore((told) => (editor ? getKeeper().subscribe(told) : () => {}), () => (editor ? getKeeper().getState() : NOT_KEPT), () => NOT_KEPT), known = game !== null, address = game?.project;
+  useEffect(() => {
+    if (!editor) return; const keep = getKeeper(), begin = (url?: string) => void keep.open(url).then((made) => { if (!made.ok) setSaid([made.error.message, made.error.hint].filter(Boolean).join(" ")); });
+    if (known) { begin(address); return; } const timer = setTimeout(() => begin(), 3000); return () => clearTimeout(timer);
+  }, [editor, known, address]);
+  useEffect(() => { if (!editor) return; const leave = () => { if (document.visibilityState === "hidden") void getKeeper().flush(); }; document.addEventListener("visibilitychange", leave); return () => document.removeEventListener("visibilitychange", leave); }, [editor]);
   /** Whole pixels of the screen for each one of the game, from the first that is bigger than what is seen. */
   const [zooms, setZooms] = useState<number[]>([]), measure = () => setZooms(zoomsNow());
   useEffect(hold, []);
@@ -139,14 +151,15 @@ export function Page({ sceneId }: StudioProps) {
     written: live?.written() ?? null, openLayer,
     t, stage, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     download: () => save(), leave: () => { const url = new URL(window.location.href); url.searchParams.delete("editor"); window.location.assign(url); },
+    saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
   }, desks = useRef(desk);
   useEffect(() => { desks.current = desk; });
-  const order = (id: string, args: Record<string, unknown> = {}) => { setSaid(""); void runCommand(commandsOf({ ...desks.current, written: live?.written() ?? null, view: getWorkView() }), id, args).then((result) => { if (!result.ok) setSaid([result.error.message, result.error.hint].filter(Boolean).join(" ")); }); };
+  const order = (id: string, args: Record<string, unknown> = {}) => { setSaid(""); void runCommand(commandsOf({ ...desks.current, written: live?.written() ?? null, view: getWorkView(), saved: getKeeper().getState() }), id, args).then((result) => { if (!result.ok) setSaid([result.error.message, result.error.hint].filter(Boolean).join(" ")); }); };
   useEffect(() => {
     if (!editor) return;
     // An order just after another finds what that one left: the desk is always today's, and not that of the last drawing.
-    const api = window.__editor = createEditorApi(() => ({ ...desks.current, view: getWorkView(), overrides: getStudioOverrides(), game: getStudioGame(), zooms: zoomsNow(), written: live?.written() ?? null, sceneId: getSceneState().sceneId }));
+    const api = window.__editor = createEditorApi(() => ({ ...desks.current, view: getWorkView(), overrides: getStudioOverrides(), game: getStudioGame(), zooms: zoomsNow(), written: live?.written() ?? null, sceneId: getSceneState().sceneId, saved: getKeeper().getState() }), { ready: getKeeper().ready, saved: () => getKeeper().getState() });
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest("textarea, [contenteditable], select, input:not([type=range]):not([type=checkbox])")) return;
       const command = commandsOf(desks.current).find(({ keys }) => keys && pressed(keys, e)); if (!command || (command.soft && (command.why !== undefined || command.id === "edit.paste" || window.getSelection()?.toString()))) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) order(command.id);
@@ -253,7 +266,7 @@ export function Page({ sceneId }: StudioProps) {
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
     <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
-    {editor && <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [game?.rooms.find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : ""].filter(Boolean).join(" · ")} />}
+    {editor && <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [game?.rooms.find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")} />}
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {outlined && <div ref={marks} className="pce-studio-marks" aria-hidden />}
     {((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}

@@ -12,9 +12,12 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 - **Asset, primera versión de E3 y E5**: visor con cada capa y su mapa de entorno, animaciones con su tira de fotogramas, y lápiz, goma, cubo, cuentagotas, línea y rectángulos. Las hojas de sprites se cortan solas al abrirlas. Lo que ya está en la sala se abre como pieza con ✎, en su sitio.
 - **Pixelado**: todos los controles del taller, en desplegables, sacados de una sola lista (`editor/fields.ts`).
 - **Fuera del navegador, hecho**: `pointclick edit <dirección>` y `pointclick mcp <dirección>` (`engine-cli`) dan las mismas órdenes. Adelanta la pieza 8 del [plan de agentes](ai-agents-plan.md).
-- **Lo que no hace**: escribir en los archivos del juego. `content.changes` y el `changes.json` del ZIP dicen qué ruta vale cuánto, y una persona o un agente lo lleva al código.
 - **El taller `/lab/pixel-character`, hecho**: es una aplicación con la misma barra y los mismos paneles; se pinta sobre lo que dibuja el modelo, se deshace, y acepta órdenes por su nombre, también por CLI y MCP. Los muebles están en `@pointclick-engine/engine-studio/panels`.
-- **Siguiente**: E1 (assets aparte de las piezas) y E2 (grupos).
+- **E1, hecho en lo que hacía falta**: un solo lienzo 3D dibuja todas las piezas y las copias comparten el modelo (se acabó el tope de 10); `batch` hace varias órdenes o ninguna; lo que se hace se guarda solo en el navegador (`editor/keeper.ts`, `editor/drafts.ts`).
+- **E2, hecho**: selección múltiple, grupos (de un nivel), alinear, delante y detrás, copiar y pegar entre salas, renombrar. Falta: grupos dentro de grupos y opacidad.
+- **Historial por pieza (de E4), hecho**: ventana Historial, volver a cualquier paso sin tocar las demás, nombres y variantes (`stage/history.ts`). Se guarda con la pieza. Falta: capas pintadas con ojo y opacidad.
+- **Guardar en el proyecto (de E8), hecho**: Ctrl+S con `next dev`. Escribe `public/assets/studio/last-light/` (`game.json` y dibujos: lo que carga el juego) y `studio/last-light/` (para seguir otro día). **El código no se toca**: el juego lee `game.json` encima de su contenido (`withWork`). Los modelos de origen (`sources/`) y los historiales están en `.gitignore`: en otro ordenador, sin ellos, el editor se niega a guardar para no perder piezas. Prueba: `npm run smoke:studio-save`.
+- **Siguiente**: E3 en lo que falta (selección, mover píxeles, elipse), capas pintadas (E4) y animación (E5).
 
 ## La idea que lo sostiene
 
@@ -100,7 +103,7 @@ Lo que necesita alguien que no ve la pantalla ni mueve un ratón:
 
 ## Lo que decide el owner
 
-1. **¿Empiezo por los cimientos (E1)?** Propuesta: sí, aunque durante esa fase no se vea nada nuevo.
-2. **Guardar en el proyecto**: ¿desde un servidor de desarrollo, o seguir solo con ZIP? Propuesta: guardado automático en el navegador en E1, y servidor de desarrollo en E8. El ZIP se queda siempre.
+1. ~~Empezar por los cimientos~~: hecho el 31-12-2026.
+2. ~~Guardar en el proyecto~~: hecho el 31-12-2026, con guardado automático en el navegador, servidor de desarrollo y ZIP.
 3. **Color de los assets que reaccionan a la luz**: ¿los de la sala, como hoy, o los suyos propios de entrada? Propuesta: los suyos; en el muelle, un robot naranja sale gris.
 4. **¿`?studio` desaparece cuando `?editor` lo tenga todo?** Propuesta: sí, en E4, dejando la dirección vieja como atajo.

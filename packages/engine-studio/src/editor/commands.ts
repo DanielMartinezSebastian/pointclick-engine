@@ -13,6 +13,7 @@ import { SECTIONS } from "./fields";
 import { layersOf } from "./layers";
 import { flagsOf, playAt, playDialogue, stopScripts } from "./live";
 import type { Args, Command } from "./command";
+import type { Kept } from "./keeper";
 import type { WorkView } from "./view";
 
 export { pressed, runCommand, type Args, type Command } from "./command";
@@ -48,6 +49,10 @@ export interface Desk {
   download(): Promise<Result<unknown>>;
   copy(text: string): Promise<Result<unknown>>;
   leave(): void;
+  /** Whether it can be saved, and there is something to. */
+  saved: Kept;
+  saveWork(force: boolean): Promise<Result<unknown>>;
+  discardWork(): Promise<Result<unknown>>;
 }
 
 export const LAYERS = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]] as const satisfies readonly (readonly [Exclude<keyof StudioOverrides, "quality">, Word])[];
@@ -76,7 +81,9 @@ export function commandsOf(desk: Desk): Command[] {
 
   return [
     { id: "file.import", menu: "file", section: "open", label: t("Importar modelo o imagen"), keys: "Ctrl+O", args: "{ url, id?, x?, y?, height? }", run: (args) => { if (args.url !== undefined) return desk.fetch(args); desk.pick(); return say(); } },
-    { id: "file.download", menu: "file", section: "save", label: t("Descargar todo (ZIP)"), keys: "Ctrl+S", why: pieces.length ? undefined : t("No hay piezas."), run: () => desk.download() },
+    { id: "file.save", menu: "file", section: "save", label: t("Guardar en el proyecto"), keys: "Ctrl+S", why: desk.saved.project ? undefined : t("Solo se puede mientras se desarrolla. Lo que haces se queda guardado en este navegador; para llevártelo, descarga el ZIP."), args: "{ force? } → which files were written. The game reads them the next time that it is opened. force: over what somebody else has saved", run: ({ force }) => desk.saveWork(force === true) },
+    { id: "file.discard", menu: "file", section: "save", label: t(desk.saved.project ? "Volver a lo guardado en el proyecto" : "Empezar de cero"), why: desk.saved.dirty || desk.saved.project ? undefined : t("No hay nada que deshacer."), run: () => desk.discardWork() },
+    { id: "file.download", menu: "file", section: "save", label: t("Descargar todo (ZIP)"), keys: "Ctrl+Shift+S", why: pieces.length ? undefined : t("No hay piezas."), run: () => desk.download() },
     ...(game?.report ? [{ id: "file.report", menu: "file", section: "report", label: t("Copiar informe"), run: () => desk.copy(game.report!(false)) }, { id: "file.report-save", menu: "file", section: "report", label: t("Copiar informe con la partida"), run: () => desk.copy(game.report!(true)) }] satisfies Command[] : []),
     { id: "file.leave", menu: "file", section: "leave", label: t("Salir del editor"), run: () => { desk.leave(); return say(); } },
 
@@ -138,7 +145,7 @@ export function commandsOf(desk: Desk): Command[] {
     order("content.find", "{ text } → the paths where that is said, in a name or in a value", onContent((tree, { text = "" }) => done(found(tree, String(text))))),
     order("content.set", "{ path, value }: changes it in the game that is running. What would break it is refused", ({ path, value }) => (typeof path !== "string" || value === undefined ? failed("bad-value", "It needs a `path` and a `value`.") : stage.edit(path, value))),
     order("content.reset", "{ path? }: back to what was written; without a path, everything", ({ path = "" }) => stage.edit(String(path), undefined)),
-    order("content.changes", "() → what has been changed, by its paths: this is what has to be written in the files of the game", () => done(stage.getState().edits)),
+    order("content.changes", "() → what has been changed, by its paths. `file.save` writes it in the project, or it can be taken to the source of the game by hand", () => done(stage.getState().edits)),
     order("content.open", "{ path }: shows it in its window", ({ path = "" }) => { setView({ path: String(path) }); desk.showPanel("content", true); return say(); }),
     order("layers.list", "{ room? } → its planes, sprites, overlays and lights, with their paths", ({ room = desk.sceneId }) => (written ? done(layersOf(written, stage.getState().edits, String(room))) : noGame())),
     order("layers.open", "{ path }: opens a plane, a sprite or an overlay as a piece, in its place, to be painted", ({ path }) => desk.openLayer(String(path))),

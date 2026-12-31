@@ -7,6 +7,9 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- Several pieces at once: groups, lining up, front and back, copying to another room. A history for each piece, with names and variants. `batch`: several orders, or none.
+- Saving: by itself in the browser, and in the files of the project with Ctrl+S (`/project`, `createProjectRoutes`). The ZIP has `game.json`, that the game reads.
+- One canvas draws every piece, and the copies share their model: there is no longer a limit of ten.
 - `/panels`: the bar, the panels and the tools to paint, for a page of one's own. The sprite lab is made with them.
 - The editor has its panels at both sides (`Workspace`), and changes anything that is written in the game while it goes on: each value has a path (`content.set`), and what would break the game is refused.
 - Layers of the room, dialogues, and playing any script, dialogue or flag of the game.

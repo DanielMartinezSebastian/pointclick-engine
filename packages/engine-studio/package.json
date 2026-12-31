@@ -20,6 +20,10 @@
     "./panels": {
       "import": "./dist/panels/index.js",
       "types": "./dist/panels/index.d.ts"
+    },
+    "./project": {
+      "import": "./dist/project/index.js",
+      "types": "./dist/project/index.d.ts"
     }
   },
   "sideEffects": false,

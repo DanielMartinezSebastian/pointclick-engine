@@ -1,6 +1,9 @@
 // What is downloaded: the drawings, the code that puts them in the game, and what is needed to go on another day. The part that writes is pure.
 import { strFromU8, strToU8, unzipSync, zipSync } from "three/examples/jsm/libs/fflate.module.js";
+import type { SceneSprite } from "@pointclick-engine/engine-core";
+import type { GameWork } from "@pointclick-engine/engine-core/advanced";
 import type { Rect } from "../pixel/sheet";
+import type { History } from "./history";
 import type { Piece, StudioFile } from "./stage";
 
 /** The light behind it, one pixel wide. */
@@ -14,13 +17,24 @@ const four = (n: number) => String(n).padStart(4, "0");
 /** One folder for each, that says what it is and cannot be that of another. */
 export const folderOf = ({ name, id }: Pick<Piece, "name" | "id">) => (slug(name) === slug(id) ? slug(id) : `${slug(name)}-${slug(id)}`);
 
+/** Where the drawings go, unless it is said. */
+export const ART_ROOT = "/studio/art";
+/** The sprites of each room, as the game takes them. Hidden pieces are not in it. */
+export function spritesOf(packed: readonly Packed[]): Record<string, SceneSprite[]> {
+  const out: Record<string, SceneSprite[]> = {};
+  for (const { piece, grid: [columns, rows], baseZ, frames } of packed) if (!piece.hidden && frames.length) (out[piece.scene] ??= []).push({
+    id: folderOf(piece), animation: "main", baseZ, ...(frames[0]!.normal ? { receivesLight: true, castShadow: true, rimLight: rimOf(piece, frames[0]!.at.height) } : {}),
+    animations: { main: { fps: piece.settings.fps, loop: true, frames: frames.map(({ normal, at }, i) => { const file = `${ART_ROOT}/${folderOf(piece)}/${four(i + 1)}`; return { image: `${file}.png`, ...(normal ? { normal: `${file}_normal.png` } : {}), rect: [at.x / columns, at.y / rows, at.width / columns, at.height / rows] as [number, number, number, number] }; }) } },
+  });
+  return out;
+}
 /** The sprites of each room, written so that they can be read and changed by hand. */
 export function spritesCode(packed: readonly Packed[]): string {
   const rooms = [...new Set(packed.map(({ piece }) => piece.scene))], text = JSON.stringify;
   return `import type { SceneSprite } from "@pointclick-engine/engine-core";
 
 // Copy the folder "art" to public/studio, or change this path. Every place is in pixels of the room.
-const ROOT = "/studio/art";
+const ROOT = "${ART_ROOT}";
 const drawn = (columns: number, rows: number) => (folder: string, places: [x: number, y: number, width: number, height: number][], lit = false) =>
   places.map(([x, y, width, height], i) => ({ image: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}.png\`, ...(lit ? { normal: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}_normal.png\` } : {}), rect: [x / columns, y / rows, width / columns, height / rows] as [number, number, number, number] }));
 
@@ -40,15 +54,17 @@ const README = `# Pieces from the studio
 
 - \`art/\`: the drawings, one folder for each piece. Copy it to \`public/studio\`.
 - \`sprites.ts\`: where each one goes, ready for the \`sprites\` of its room.
+- \`game.json\`: the same places and changes as a file that the game reads: \`withWork(CONTENT, work)\`, of \`engine-core/advanced\`.
 - \`changes.json\`, if something of the game itself was changed: the path of each value in its content, and what it is worth now.
-- \`studio.json\` and \`sources/\`: to go on another day. Open this same ZIP in the studio.
+- \`studio.json\`, \`history.json\` and \`sources/\`: to go on another day. Open this same ZIP in the studio.
 
 The models and pictures in \`sources/\` keep the licence of whoever made them.
 `;
 
 /** Everything in a ZIP. */
-export function packZip(session: StudioFile, packed: readonly Packed[]): Uint8Array {
-  const files: Record<string, Uint8Array> = { "studio.json": strToU8(JSON.stringify(session, null, 2)), "sprites.ts": strToU8(spritesCode(packed)), "README.md": strToU8(README) };
+export function packZip({ histories, ...session }: StudioFile, packed: readonly Packed[]): Uint8Array {
+  const work: GameWork = { version: 1, changes: session.edits ?? {}, sprites: spritesOf(packed) };
+  const files: Record<string, Uint8Array> = { "studio.json": strToU8(JSON.stringify(session, null, 2)), ...(histories ? { "history.json": strToU8(JSON.stringify(histories)) } : {}), "game.json": strToU8(JSON.stringify(work, null, 2)), "sprites.ts": strToU8(spritesCode(packed)), "README.md": strToU8(README) };
   if (session.edits) files["changes.json"] = strToU8(JSON.stringify(session.edits, null, 2));
   for (const { piece, frames, sources } of packed) {
     frames.forEach(({ png, normal }, i) => { const file = `art/${folderOf(piece)}/${four(i + 1)}`; files[`${file}.png`] = png; if (normal) files[`${file}_normal.png`] = normal; });
@@ -63,5 +79,6 @@ export function openZip(data: Uint8Array): { session: StudioFile; sources: Recor
   const session = JSON.parse(strFromU8(text)) as StudioFile, sources: Record<string, { name: string; data: Uint8Array }[]> = {};
   if (session?.version !== 1 || !Array.isArray(session.pieces)) return null;
   for (const [path, bytes] of Object.entries(files)) { const [, id, name] = /^sources\/([^/]+)\/(.+)$/.exec(path) ?? []; if (id && name && bytes.length) (sources[id] ??= []).push({ name, data: bytes }); }
+  if (files["history.json"]) try { session.histories = JSON.parse(strFromU8(files["history.json"])) as Record<string, History>; } catch { /* The pieces are what matters. */ }
   return { session, sources };
 }

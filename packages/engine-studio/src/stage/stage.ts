@@ -379,7 +379,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     async restore(session: StudioFile, files: Readonly<Record<string, readonly File[]>>): Promise<Result<string[]>> {
       if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
       remember(""); quiet = true; stage.removeAll(state.pieces.map(({ id }) => id)); quiet = false; set({ histories: {} });
-      if (session.edits) { set({ edits: session.edits }); host.content?.show(session.edits); }
+      if (session.edits || state.edits !== NOTHING) { const edits = session.edits ?? NOTHING; set({ edits }); host.content?.show(edits); }
       const lost: string[] = [], lists = new Map<string, readonly File[]>();
       // Copies of the same thing are made of the same files again.
       const same = async (all: readonly File[]) => { const key = JSON.stringify(await Promise.all(all.map(async (file) => [file.name, file.size, await printOf(file)]))); if (!lists.has(key)) lists.set(key, all); return lists.get(key)!; };
@@ -393,8 +393,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       return lost.length ? failed("some-missing", `These could not be opened: ${lost.join(", ")}.`, "The rest are in their place.") : done(state.pieces.map(({ id }) => id));
     },
     /** Everything to take it to the game, and to go on another day, in a ZIP. */
-    async zip(): Promise<Result<Uint8Array>> {
-      if (!state.pieces.length && !Object.keys(state.edits).length) return failed("nothing-to-save", "There are no pieces, and nothing has been changed.", "Open something first.");
+    async zip(/** Also if there is nothing in it: that is what has to be saved. */ empty = false): Promise<Result<Uint8Array>> {
+      if (!empty && !state.pieces.length && !Object.keys(state.edits).length) return failed("nothing-to-save", "There are no pieces, and nothing has been changed.", "Open something first.");
       if (state.busy.length) return failed("busy", "Something is still being drawn.", "Try again in a moment.");
       const packed: Packed[] = [], { id: seen, scene: here } = host.scene();
       for (const piece of state.pieces) {
@@ -407,6 +407,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       }
       return done(packZip(stage.save(), packed));
     },
+    /** What it was opened with. */
+    filesOf: (id: string): readonly File[] => filesOf(id),
     /** Everything as text. The files are not in it: only the addresses of those that have one. */
     save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })), ...(Object.keys(state.edits).length ? { edits: state.edits } : {}), ...(state.pieces.length ? { histories: Object.fromEntries(state.pieces.flatMap(({ id }) => (state.histories[id] ? [[id, state.histories[id]]] : []))) } : {}) }),
     /** From here on there is nothing to undo: this is how it was opened. */

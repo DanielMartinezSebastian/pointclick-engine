@@ -3,6 +3,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 
 export interface StudioGame {
   name: string;
+  /** Where the editor saves in the files of the project, while it is being developed (`createProjectRoutes`, of `engine-studio/project`). */
+  project?: string;
   rooms: readonly { id: string; label: string }[];
   /** Points of the story to begin from, with everything ready. */
   moments?: readonly { id: string; label: string }[];

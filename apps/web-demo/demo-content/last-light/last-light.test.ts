@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { validateContent } from "@pointclick-engine/engine-core";
-import { isInsideWalkable } from "@pointclick-engine/engine-core/advanced";
+import { isInsideWalkable, readWork, textsWithWork, withWork } from "@pointclick-engine/engine-core/advanced";
 import { FRAME, LAST_LIGHT, PIER } from "./index";
 import { robotImages } from "./robot";
 import { DICTIONARIES, LANGS } from "./texts";
@@ -13,6 +13,12 @@ const sizeOf = (url: string) => { const data = readFileSync(file(url)); return [
 
 it("the content has nothing loose", () => {
   const dialogKeys = new Set(Object.keys(DICTIONARIES.es!)); expect(validateContent({ scenes: LAST_LIGHT.scenes!, items: LAST_LIGHT.items!, dialogues: LAST_LIGHT.dialogues!, dialogKeys } as Parameters<typeof validateContent>[0]).filter(({ severity }) => severity === "error")).toEqual([]);
+});
+
+it("what was saved in the editor fits the game, and its pictures are there", () => {
+  const work = readWork(JSON.parse(readFileSync(file("/assets/studio/last-light/game.json"), "utf8")))!; expect(work).not.toBeNull(); const { scenes, items, dialogues } = withWork(LAST_LIGHT, work), dialogKeys = new Set(Object.keys(textsWithWork(DICTIONARIES, work).es!));
+  expect(validateContent({ scenes: scenes!, items: items!, dialogues: dialogues!, dialogKeys } as Parameters<typeof validateContent>[0]).filter(({ severity }) => severity === "error")).toEqual([]);
+  for (const sprite of Object.values(work.sprites).flat()) for (const { frames } of Object.values(sprite.animations)) for (const { image, normal } of frames) for (const url of [image, ...(normal ? [normal] : [])]) expect(existsSync(file(url)), url).toBe(true);
 });
 
 it("every text is in both languages, and they are not the same", () => {

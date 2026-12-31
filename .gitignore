@@ -60,3 +60,7 @@ apps/web-demo/output/
 
 # Paquetes de imágenes: los genera el build de la demo (scripts/bass-packs.ts)
 apps/web-demo/public/assets/packs/
+
+# De lo que guarda ?editor: los modelos y las imágenes de origen (con la licencia de cada uno) y los historiales
+apps/web-demo/studio/*/sources/
+apps/web-demo/studio/*/history.json

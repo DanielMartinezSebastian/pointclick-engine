@@ -60,7 +60,7 @@ pointclick edit http://localhost:5173
 pointclick mcp http://localhost:5173
 ```
 
-It looks for a word (`content.find`), changes a light or a line (`content.set`), hears it (`play.dialogue`), looks at the picture (`snapshot`) and, when it is good, takes `content.changes` to the files of the game. What would break the game is refused.
+It looks for a word (`content.find`), changes a light or a line (`content.set`), hears it (`play.dialogue`), looks at the picture (`snapshot`) and, when it is good, saves it in the project (`file.save`). What would break the game is refused, and `batch` does several orders or none.
 
 ### In the browser
 

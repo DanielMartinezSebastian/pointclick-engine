@@ -22,7 +22,31 @@ What is done can be undone (Ctrl+Z), the room can be seen with whole pixels up t
 
 `?editor` is the studio with a bar over the game: files, editing, assets, what is seen, the game (its moments, rooms and items) and the windows. The game says what it has with `setStudioGame`, and leaves room for the bar with the CSS variable `--pce-editor-bar`.
 
-Every order has a name, and `window.__editor` gives the same ones to an agent: `commands()` tells what there is and what can be done now, and `run("edit.duplicate", { id: "chair" })` does it.
+Every order has a name, and `window.__editor` gives the same ones to an agent: `commands()` tells what there is and what can be done now, and `run("edit.duplicate", { id: "chair" })` does it. `batch([…])` does several, or none.
+
+Several pieces are selected with Ctrl or Shift, grouped (Ctrl+G), lined up, and copied to another room. Each one has its history: going back in one leaves the rest as they are.
+
+### Saving in the project
+
+What is done is kept in the browser by itself. **Ctrl+S** writes it in the project, if its development server has somewhere to:
+
+```ts
+// app/api/studio/route.ts (Next.js). Any server that speaks Request and Response will do.
+import { createProjectRoutes } from "@pointclick-engine/engine-studio/project";
+const routes = createProjectRoutes({ work: "studio", game: "public/studio", url: "/studio" }), dev = process.env.NODE_ENV === "development";
+export const GET = () => (dev ? routes.GET() : new Response(null, { status: 404 }));
+export const PUT = (request: Request) => (dev ? routes.PUT(request) : new Response(null, { status: 404 }));
+```
+
+**Never in a published site**: whoever reaches it writes in the disk. Then the game tells where it is (`project: "/api/studio"` in `setStudioGame`) and reads what is saved over its content:
+
+```tsx
+const editing = dev && editorAsked(location.search);
+const work = useGameWork(editing ? null : "/studio/game.json"); // undefined while it arrives
+createGameRuntime(withWork(CONTENT, work)); registerDictionaries(textsWithWork(DICTIONARIES, work));
+```
+
+`studio/sources` has the models as they came, with the licence of whoever made them: it is better out of a public repository.
 
 ## For agents
 

@@ -49,3 +49,4 @@ export {
 export { createSequencer, type Sequencer, type SequencerEnvInput } from "./sequencer";
 export type { ActionContext, ActionExecutor, SequencerEnv } from "./actionExecutors";
 export { validateContent, type ContentIssue, type GameContent } from "./validateContent";
+export { childAt, HIDDEN, namesOf, pathOf, placeIn, readAt, readWork, textsWithWork, withChanges, withWork, type ContentChanges, type GameWork } from "./work";

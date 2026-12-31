@@ -5,9 +5,10 @@ import * as z from "zod/v4";
 const HOW = `This is a point and click adventure that is running, with its editor. Everything in it can be changed while it goes on, and undone with the order edit.undo.
 Start with \`look\`. Then \`commands\` tells every order there is. The ones that do most:
 - content.find { text }, content.list { path? }, content.get { path }, content.set { path, value }, content.reset { path? }: any value of the game (rooms, lights, things, dialogues, texts, items) by its path. What would break the game is refused.
-- content.changes: what has been changed. That is what has to be written in the source files of the game when it is good: nothing here writes them.
+- file.save: writes what has been done in the files of the project, if the game is being developed. content.changes: what has been changed of its content. What is not saved is lost when this ends.
 - layers.list, layers.open { path }: the pictures and lights of the room; opening one lets it be painted.
 - assets.settings, assets.change, assets.read, assets.paint, assets.palette, assets.animate: drawings, to the pixel, as text.
+- edit.group, edit.duplicate, edit.move, edit.align { ids }: several pieces at once. history.list, history.go { id, step }: another moment of one piece.
 - play.see, play.can, play.act { action }: playing as a player would. play.at { path }, play.dialogue { id, node? }, play.stop, play.flag { name, value }: any scene of the game.
 - game.room.<id>, game.moment.<id>: going to a room or to a point of the story. perf.measure, perf.layers: what it takes to draw.`;
 
@@ -24,8 +25,8 @@ export function createMcpServer(editor, { version = "0.0.0" } = {}) {
     const list = await (await editor()).commands(menu); return answer(list.ok ? { ok: true, value: list.value.map(({ id, label, args, why, on }) => ({ id, ...(label === id ? {} : { label }), ...(args ? { args } : {}), ...(why ? { not_now: why } : {}), ...(on === undefined ? {} : { on }) })) } : list);
   });
   server.registerTool("run", { description: "Gives an order. The answer is { ok, value } or { ok, error: { code, message, hint } }.", inputSchema: z.object({ id: z.string().describe("The name of the order, such as content.set"), args: z.record(z.string(), z.unknown()).optional().describe("What it takes") }) }, async ({ id, args = {} }) => answer(await (await editor()).run(id, args)));
-  server.registerTool("batch", { description: "Several orders, one after another. It stops at the first one that cannot be done, and tells which.", inputSchema: z.object({ orders: z.array(z.object({ id: z.string(), args: z.record(z.string(), z.unknown()).optional() })).min(1).max(100) }) }, async ({ orders }) => {
-    const game = await editor(), done = []; for (const [i, { id, args = {} }] of orders.entries()) { const result = await game.run(id, args); if (!result.ok) return answer({ ok: false, error: { ...result.error, message: `Order ${i + 1}, ${id}: ${result.error.message}` }, done }); done.push(result.value ?? null); } return answer({ ok: true, value: done });
+  server.registerTool("batch", { description: "Several orders that are one: all of them are done, or none, and a single edit.undo takes them back. It tells which one could not be done. What was played is not undone.", inputSchema: z.object({ orders: z.array(z.object({ id: z.string(), args: z.record(z.string(), z.unknown()).optional() })).min(1).max(100) }) }, async ({ orders }) => {
+    return answer(await (await editor()).batch(orders));
   });
   return server;
 }
