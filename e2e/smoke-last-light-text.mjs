@@ -29,6 +29,8 @@ const judge = () => {
   if (bottom > innerHeight) bad.push(`${Math.round(bottom - innerHeight)} px below`);
   if (left < 0 || right > innerWidth) bad.push("off the sides");
   for (const other of document.querySelectorAll("main button, main nav a, .pce-controls-stick")) {
+    // Those of the keyboard, over each thing, are not seen while somebody speaks.
+    if (other.closest("[data-hotspot-buttons]")) continue;
     const b = other.getBoundingClientRect();
     if (b.width && boxes.some((a) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1)) bad.push(`under "${other.getAttribute("aria-label") ?? other.textContent}"`);
   }

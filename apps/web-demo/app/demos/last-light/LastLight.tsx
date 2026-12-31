@@ -45,9 +45,10 @@ const WORDS = {
 } as const;
 
 
-/** How far down and up a line may go, in CSS px of the window: what is pressed over the picture (what he carries, the bar, the thumbs, the answers) leaves less room. */
+/** How far down and up a line may go, in CSS px of the window: what is pressed over the picture (what he carries, the bar, the thumbs, the answers) leaves less room. Not so the buttons of the things of the room, for whoever plays with the keyboard: they are not seen. */
 function clearOf(text: DOMRect, page: HTMLElement, top: number, bottom: number): [number, number] {
   for (const thing of page.querySelectorAll("button, nav a, .pce-controls-stick")) {
+    if (thing.closest("[data-hotspot-buttons]")) continue;
     const box = thing.getBoundingClientRect();
     if (!box.width || box.right < text.left || box.left > text.right) continue;
     if ((box.top + box.bottom) / 2 < (top + bottom) / 2) top = Math.max(top, box.bottom); else bottom = Math.min(bottom, box.top);
