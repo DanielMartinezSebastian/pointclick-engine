@@ -74,5 +74,5 @@ try {
   console.log("jugada hasta el final en el navegador, solo con teclado y menús, y retomada tras cerrar");
 } finally {
   await browser?.close();
-  game.close();
+  await game.close();
 }

@@ -107,5 +107,5 @@ try {
   await play("phone", { viewport: { width: 390, height: 844 }, locale: "es-ES", hasTouch: true, isMobile: true }, "es");
 } finally {
   await browser.close();
-  game.close();
+  await game.close();
 }

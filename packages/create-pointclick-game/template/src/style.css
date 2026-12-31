@@ -1,5 +1,8 @@
 html, body, #root { height: 100%; margin: 0; background: #0d1018; }
-main { position: fixed; inset: 0; overflow: hidden; color: #eef1fa; font: 18px/1.4 system-ui, sans-serif; user-select: none; }
+/* `--pce-editor-…`: what the editor takes at each side, with `?editor`. */
+main { position: fixed; inset: var(--pce-editor-bar, 0px) var(--pce-editor-right, 0px) 0 var(--pce-editor-left, 0px); overflow: hidden; color: #eef1fa; font: 18px/1.4 system-ui, sans-serif; user-select: none; }
+/* The room is seen whole while it is edited. */
+main[data-editing] { --w: calc(100vw - var(--pce-editor-left, 0px) - var(--pce-editor-right, 0px)); --h: calc(100dvh - var(--pce-editor-bar, 0px)); --wide: min(var(--w), calc(var(--h) * 16 / 9)); right: auto; bottom: auto; left: calc(var(--pce-editor-left, 0px) + (var(--w) - var(--wide)) / 2); top: calc(var(--pce-editor-bar, 0px) + (var(--h) - var(--wide) * 9 / 16) / 2); width: var(--wide); height: calc(var(--wide) * 9 / 16); }
 /* Over the game, under the menus. */
 .inventory { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; transform: translateX(-50%); }
 .inventory button { width: 64px; height: 64px; padding: 8px; border: 2px solid #6f7894; border-radius: 10px; background: #1b2030e6; cursor: pointer; }

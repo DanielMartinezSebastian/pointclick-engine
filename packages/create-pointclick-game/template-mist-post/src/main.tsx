@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MenuButton, MenuChoice, MenuLayer, MenuPanel, menuStyles, MenuToggle, SettingsPanel } from "@pointclick-engine/engine-ui";
 import "@pointclick-engine/engine-ui/styles.css";
 import { useFullscreen, useGameSettings, useGamepad } from "@pointclick-engine/engine-renderer-r3f";
+import { editing } from "./editor";
 import { Game, slots, type Saved } from "./Game";
 import { ART } from "./game/content";
 import { text } from "./game/texts";
@@ -13,7 +14,7 @@ import "./style.css";
 const TEXT_SIZES = [["1", "ui.normal"], ["1.5", "ui.large"], ["2", "ui.huge"]] as const;
 
 function App() {
-  const [session, setSession] = useState<{ key: number; start: Saved | null } | null>(null), [menu, setMenu] = useState(false), [ended, setEnded] = useState(false), [names, setNames] = useState(false);
+  const [session, setSession] = useState<{ key: number; start: Saved | null } | null>(/* To edit it, there is no title. */ editing ? { key: 0, start: null } : null), [menu, setMenu] = useState(false), [ended, setEnded] = useState(false), [names, setNames] = useState(false);
   const saved = session ? null : slots.open("auto"), screen = useFullscreen();
   const play = (start: Saved | null) => { setMenu(false); setSession((s) => ({ key: (s?.key ?? 0) + 1, start })); };
   const { textScale, language, eightVerbs } = useGameSettings(settings), t = (key: string) => text(key, language);
@@ -35,7 +36,7 @@ function App() {
   }, [session, menu]);
 
   return (
-    <main className="pce-theme">
+    <main className="pce-theme" data-editing={editing || undefined}>
       {session && <Game key={session.key} start={session.start} paused={menu} names={names} textScale={textScale} language={language} eightVerbs={eightVerbs} onMenu={openMenu} onEnd={end} />}
       {!session && <img className="cover" src={`${ART}title.webp`} alt="" />}
       {!session && ended && (
