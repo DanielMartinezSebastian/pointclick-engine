@@ -42,6 +42,15 @@ else console.log(result.error.message, result.error.hint);
 - What cannot be done is not an exception: the answer has a `code`, and a `hint` with what can.
 - The same `seed` is the same game.
 
+### From a terminal
+
+The same in lines of JSON, for an agent that writes no code. It is in the repository, `packages/engine-cli`:
+
+```bash
+pointclick explore src/game/content.ts --end the-end
+pointclick play src/game/content.ts --texts src/game/texts.ts#TEXTS
+```
+
 ### In the browser
 
 Any game answers the same questions on its page, if the address has `?agent`:

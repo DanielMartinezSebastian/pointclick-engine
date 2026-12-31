@@ -1,0 +1,49 @@
+{
+  "name": "@pointclick-engine/engine-cli",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Check, play and solve a Point & Click Game Engine game from a terminal, with answers in JSON",
+  "type": "module",
+  "bin": {
+    "pointclick": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "cli.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pointclick-engine/engine-core": "^0.7.0",
+    "jiti": "^2.7.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  },
+  "keywords": [
+    "game",
+    "point-and-click",
+    "cli",
+    "ai-agents"
+  ],
+  "author": "Daniel Martínez Sebastián",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanielMartinezSebastian/pointclick-engine.git",
+    "directory": "packages/engine-cli"
+  },
+  "bugs": {
+    "url": "https://github.com/DanielMartinezSebastian/pointclick-engine/issues"
+  },
+  "homepage": "https://github.com/DanielMartinezSebastian/pointclick-engine#readme",
+  "engines": {
+    "node": ">=18.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
