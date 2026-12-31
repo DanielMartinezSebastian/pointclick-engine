@@ -6,11 +6,14 @@ import { useThree } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
 import { getSceneState, useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
 import { getConditionContext, getDeclaredScene, getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
-import { setStudioOverrides, useStudioGame, useStudioOverrides, type StudioOverrides, type StudioProps } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { editorAsked, setStudioOverrides, getStudioGame, getStudioOverrides, useStudioGame, useStudioOverrides, type StudioProps } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ACCEPT } from "../pixel/loadModel";
 import { PALETTE_NAMES, SHEETS, STYLES, type Settings } from "../pixel/settings";
 import { createStudioApi } from "../api";
-import { failed, type Result } from "../result";
+import { createEditorApi } from "../editor/api";
+import { commandsOf, LAYERS, pressed, runCommand, type Desk } from "../editor/commands";
+import { getWorkView, resetWorkView, setWorkView, useWorkView } from "../editor/view";
+import { done, failed, type Result } from "../result";
 import { createDrawer } from "../stage/drawer";
 import { gridOf } from "../stage/native";
 import { openZip } from "../stage/pack";
@@ -18,9 +21,10 @@ import { roomLightAt } from "../stage/roomLight";
 import { createStage, type Piece, type Stage } from "../stage/stage";
 import { DebugPanel } from "./DebugWindow";
 import { fitted, look, moveZoom, roomPoint, zoomTo } from "./eye";
+import { MenuBar } from "./MenuBar";
 import { STYLE } from "./style";
 import { Window } from "./Window";
-import { useWords, type Word } from "./words";
+import { useWords } from "./words";
 
 /** Any room of the game, as it was written. */
 function roomOf(id: string) { const room = getDeclaredScene(id) as Partial<GameScene> | undefined; return room?.ground ? { ground: room.ground, pixelArt: room.pixelArt } : null; }
@@ -31,6 +35,9 @@ export function getStage(): Stage {
   open ??= createStage({ scene: () => { const { sceneId, scene } = getSceneState(); return { id: sceneId, scene }; }, onScene: (tell) => useSceneStore.subscribe((now, before) => { if (now.sceneId !== before.sceneId) tell(); }), sceneById: roomOf, pose: (poses) => getSceneAnimationState().setPoses(poses), light: (place) => roomLightAt(getSceneState().scene.lighting, place, getConditionContext()) }, createDrawer());
   return open;
 }
+
+/** Zooms that make the game bigger in this window. */
+function zoomsNow(): number[] { const own = fitted(); return own ? [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32].filter((n) => n > own).slice(0, 8) : []; }
 
 let users = 0;
 /** Keeps the stage while somebody uses it. React takes a component away and brings it back at once while developing: that is not leaving. */
@@ -51,16 +58,17 @@ const Range = ({ label, value, min, max, step = 1, unit = "", onChange }: { labe
   <label className="pce-studio-range"><span>{label}</span><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /><output>{Math.round(value * 100) / 100}{unit}</output></label>
 );
 const Check = ({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) => <label className="pce-studio-check"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />{label}</label>;
-const LAYERS: [Exclude<keyof StudioOverrides, "quality">, Word][] = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]];
 
 /** Over the game: the windows. */
 export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), { pieces, selected, busy, clips, undo, redo } = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
-  const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [moving, setMoving] = useState(true), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
-  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir") }, [zoom, setZoom] = useState(0), [grid, setGrid] = useState(false), lines = useRef<HTMLDivElement>(null);
+  const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
+  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null);
+  /** Whole pixels of the screen for each one of the game, from the first that is bigger than what is seen. */
+  const [zooms, setZooms] = useState<number[]>([]), measure = () => setZooms(zoomsNow());
   useEffect(hold, []);
   useEffect(() => { zoomTo(zoom || null); }, [zoom, sceneId]);
-  useEffect(() => () => zoomTo(null), []);
+  useEffect(() => () => { zoomTo(null); resetWorkView(); }, []);
   // The grid goes with the camera of the game, that moves by itself.
   useEffect(() => {
     if (!grid) return; let request = 0;
@@ -78,13 +86,39 @@ export function Page({ sceneId }: StudioProps) {
       return zip ? stage.restore(zip.session, Object.fromEntries(Object.entries(zip.sources).map(([id, all]) => [id, all.map(({ name, data }) => new File([data as BlobPart], name))]))) : stage.open(files);
     })().catch((error: unknown) => failed("cannot-open", error instanceof Error ? error.message : String(error))));
   };
-  const download = () => tell(stage.zip().then((made) => {
+  const save = () => stage.zip().then((made) => {
     if (made.ok) { const url = URL.createObjectURL(new Blob([made.value as BlobPart], { type: "application/zip" })), a = document.createElement("a"); a.href = url; a.download = `studio-${sceneId}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }
-    return made;
-  }));
+    return made.ok ? done({ bytes: made.value.length }) : made;
+  }), download = () => tell(save());
   const change = (patch: Parameters<Stage["change"]>[1]) => { if (piece) tell(stage.change(piece.id, patch)); }, draw = (settings: Partial<Settings>) => change({ settings });
 
+  // ── The editor: the same, and more, from its bar, its keys and its orders ──
+  const editor = editorAsked(typeof window === "undefined" ? "" : window.location.search);
   useEffect(() => {
+    if (!editor) return; const root = document.documentElement;
+    // The game leaves it room (`--pce-editor-bar`), and measures itself again.
+    root.style.setProperty("--pce-editor-bar", "32px"); return () => { root.style.removeProperty("--pce-editor-bar"); };
+  }, [editor]);
+  const desk: Desk = {
+    t, stage, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
+    download: () => save(), leave: () => { const url = new URL(window.location.href); url.searchParams.delete("editor"); window.location.assign(url); },
+    copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
+  }, desks = useRef(desk);
+  useEffect(() => { desks.current = desk; });
+  const order = (id: string) => { setSaid(""); void runCommand(commandsOf(desks.current), id).then((result) => { if (!result.ok) setSaid([result.error.message, result.error.hint].filter(Boolean).join(" ")); }); };
+  useEffect(() => {
+    if (!editor) return;
+    // An order just after another finds what that one left: the desk is always today's, and not that of the last drawing.
+    const api = window.__editor = createEditorApi(() => ({ ...desks.current, view: getWorkView(), overrides: getStudioOverrides(), game: getStudioGame(), zooms: zoomsNow(), sceneId: getSceneState().sceneId }));
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("textarea, [contenteditable], select, input:not([type=range]):not([type=checkbox])")) return;
+      const command = commandsOf(desks.current).find(({ keys }) => keys && pressed(keys, e)); if (!command) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) order(command.id);
+    };
+    window.addEventListener("keydown", key, true); return () => { window.removeEventListener("keydown", key, true); if (window.__editor === api) delete window.__editor; };
+  }, [editor]);
+
+  useEffect(() => {
+    if (editor) return;
     const key = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.target instanceof HTMLElement && e.target.closest("textarea, [contenteditable], input:not([type=range]):not([type=checkbox])"))) return;
       const again = e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey); if (!again && e.key.toLowerCase() !== "z") return; e.preventDefault(); tell(again ? stage.redo() : stage.undo());
@@ -108,19 +142,20 @@ export function Page({ sceneId }: StudioProps) {
   };
   const drag = (e: ReactPointerEvent) => { const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (from && at) tell(stage.change(from.id, { x: Math.round(at.x + from.dx), y: Math.round(at.y + from.dy) })); };
   const drop = () => { held.current = walked.current = null; };
-  /** Whole pixels of the screen for each one of the game, from the first that is bigger than what is seen. */
-  const [zooms, setZooms] = useState<number[]>([]); const measure = () => { const own = fitted(); if (own) setZooms([2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32].filter((n) => n > own).slice(0, 8)); };
+
+  const shown = (id: string) => !editor || !view.closed.includes(id), away = editor ? (id: string) => setWorkView({ closed: [...view.closed, id] }) : undefined;
 
   if (typeof document === "undefined") return null;
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
+    <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
+    {editor && <MenuBar commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [game?.rooms.find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, zoom ? `× ${zoom}` : ""].filter(Boolean).join(" · ")} />}
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
-    <Window words={folding} id="scene" title={t("Escena")} at={[12, 56]}>
+    {shown("scene") && <Window words={folding} onClose={away} id="scene" title={t("Escena")} at={[12, 56]}>
       <button type="button" className="pce-studio-main" onClick={() => file.current?.click()}>{t("Importar modelo o imagen")}</button>
-      <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
       <p>{t("También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.")}</p>
-      {here.length > 0 && <Check label={t("Mover piezas con el ratón")} value={moving} onChange={setMoving} />}
+      {here.length > 0 && <Check label={t("Mover piezas con el ratón")} value={moving} onChange={(hands) => setWorkView({ hands })} />}
       <ul>{here.map((one) => <li key={one.id} data-selected={one.id === selected || undefined}>
         <button type="button" aria-pressed={one.id === selected} onClick={() => stage.select(one.id)}>{one.name}{busy.includes(one.id) ? " …" : ""}</button>
         <button type="button" aria-label={one.hidden ? `${t("Mostrar")} ${one.name}` : `${t("Ocultar")} ${one.name}`} aria-pressed={one.hidden} onClick={() => tell(stage.change(one.id, { hidden: !one.hidden }))}>{one.hidden ? "○" : "●"}</button>
@@ -128,9 +163,9 @@ export function Page({ sceneId }: StudioProps) {
       </li>)}</ul>
       {(undo || redo) && <div className="pce-studio-two"><button type="button" disabled={!undo} title="Ctrl+Z" onClick={() => tell(stage.undo())}>{t("Deshacer")}</button><button type="button" disabled={!redo} title="Ctrl+Shift+Z" onClick={() => tell(stage.redo())}>{t("Rehacer")}</button></div>}
       {pieces.length > 0 && <button type="button" onClick={download}>{t("Descargar todo (ZIP)")}</button>}
-      {said && <p role="alert">{said}</p>}
-    </Window>
-    {piece && <Window words={folding} id="piece" title={t("Pieza")} at={[-280, 108]}>
+      {said && !editor && <p role="alert">{said}</p>}
+    </Window>}
+    {piece && shown("piece") && <Window words={folding} onClose={away} id="piece" title={t("Pieza")} at={[-280, 108]}>
       <Range label={t("Altura")} unit=" px" min={4} max={rows} value={piece.height} onChange={(height) => change({ height })} />
       <Range label={t("Giro")} unit="°" min={0} max={359} value={piece.angle} onChange={(angle) => change({ angle })} />
       <Range label={t("Vista desde arriba")} unit="°" min={0} max={60} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} />
@@ -142,7 +177,7 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Reacciona a la luz de la sala")} value={Boolean(piece.lit)} onChange={(lit) => change({ lit })} />
       <Check label={t("Bloqueada")} value={piece.locked} onChange={(locked) => change({ locked })} />
     </Window>}
-    {piece && <Window words={folding} id="pixels" title={t("Pixelado")} at={[-556, 108]} open={false}>
+    {piece && shown("pixels") && <Window words={folding} onClose={away} id="pixels" title={t("Pixelado")} at={[-556, 108]} open={false}>
       <label className="pce-studio-pick"><span>{t("Estilo")}</span><select aria-label={t("Estilo")} defaultValue="" key={piece.id} onChange={(e) => tell(stage.style(piece.id, e.target.value))}><option value="" disabled>{t("Elige uno…")}</option>{STYLES.map(({ id, name }) => <option key={id} value={id}>{t(name)}</option>)}</select></label>
       <label className="pce-studio-pick"><span>{t("Colores")}</span><select aria-label={t("Colores")} value={piece.settings.palette} onChange={(e) => draw({ palette: e.target.value as Settings["palette"] })}>{Object.entries(PALETTE_NAMES).map(([id, name]) => <option key={id} value={id}>{t(id === "custom" ? "Los de esta sala" : name)}</option>)}</select></label>
       <label className="pce-studio-pick"><span>{t("Contorno")}</span><select aria-label={t("Contorno")} value={piece.settings.outline} onChange={(e) => draw({ outline: e.target.value as Settings["outline"] })}><option value="none">{t("Sin contorno")}</option><option value="outside">{t("Por fuera")}</option><option value="inside">{t("Por dentro")}</option></select></label>
@@ -166,13 +201,13 @@ export function Page({ sceneId }: StudioProps) {
       {!piece.lit && <><div className="pce-studio-two"><button type="button" onClick={() => tell(stage.light(piece.id))}>{t("Teñir con la luz de la sala")}</button><button type="button" disabled={piece.settings.tint.every((n) => n === 1)} onClick={() => tell(stage.light(piece.id, false))}>{t("Sin teñir")}</button></div>
       <p>{t("La luz se queda pintada: si la mueves, vuelve a teñirla.")}</p></>}
     </Window>}
-    {game && <Window words={folding} id="debug" title={t("Debug")} at={[12, 400]} open={false}><DebugPanel game={game} /></Window>}
-    <Window words={folding} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
-      <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setZoom(Number(e.target.value))}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>
+    {game && shown("debug") && <Window words={folding} onClose={away} id="debug" title={t("Debug")} at={[12, 400]} open={false}><DebugPanel game={game} /></Window>}
+    {shown("view") && <Window words={folding} onClose={away} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
+      <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setWorkView({ zoom: Number(e.target.value) })}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>
       {zoom > 0 && <p>{t("Arrastra el fondo, o con el botón central, para moverte.")}</p>}
-      <Check label={t("Cuadrícula de píxeles")} value={grid} onChange={setGrid} />
+      <Check label={t("Cuadrícula de píxeles")} value={grid} onChange={(on) => setWorkView({ grid: on })} />
       {LAYERS.map(([key, label]) => <Check key={key} label={t(label)} value={overrides[key] !== false} onChange={(on) => setStudioOverrides({ [key]: on })} />)}
       <Check label={t("Calidad baja, para ir ligero")} value={overrides.quality === "low"} onChange={(low) => setStudioOverrides({ quality: low ? "low" : null })} />
-    </Window>
+    </Window>}
   </div>, document.body);
 }

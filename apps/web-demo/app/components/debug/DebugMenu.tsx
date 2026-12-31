@@ -31,7 +31,7 @@ export interface DebugMenuProps {
 }
 
 const never = () => () => undefined;
-const studying = () => studioAsked(window.location.search), asked = () => new URLSearchParams(window.location.search).get("debug");
+const studying = () => studioAsked(window.location.search), asked = () => { const query = new URLSearchParams(window.location.search); return query.get("debug") ?? query.get("editor"); };
 
 export function DebugMenu(props: DebugMenuProps) {
   const value = useSyncExternalStore(never, asked, () => null), studio = useSyncExternalStore(never, studying, () => false) && props.studio;

@@ -15,6 +15,7 @@ Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está
 ## En marcha
 
 - [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 6: se prueba en `/demos/last-light?studio`, guarda en un ZIP y tiene `window.__studio`. También deshacer, zoom entero, tinte con la luz de la sala e inglés.
+- [**El editor del motor**](handoff/editor-plan.md) (`?editor`). Hecha la barra superior con el debug dentro; siguen assets y piezas por separado, grupos, pintar píxeles e historial por asset.
 - [Que un agente de IA juegue y compruebe una aventura solo](handoff/ai-agents-plan.md). Hechas las piezas 1 a 7: jugar sin saber la solución, comprobar si se puede terminar, en la página (`?agent`), en la línea de comandos (`engine-cli`) y capturas con datos. Queda MCP, tras la 1.0.
 - [Taller de sprites con escenarios](handoff/pixel-lab-scene-plan.md). La [cámara libre y los modelos grandes](handoff/pixel-lab-camera-and-big-models.md) están hechos.
 
@@ -25,6 +26,7 @@ Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está
 | M2 | **Reloj determinista (21.00d)** | En la rama local `wip/21-00d-deterministic-clock` (1557704): funciona, pero `smoke-flashlight-adventure` baja de 12 a 10 y no se aísla con un solo archivo. Falta pasar las esperas de `smoke-adventure` a tiempo de juego |
 | M4 | **Rendimiento de sombras y luz** | Hornear las sombras de las luces que no se mueven. Medir antes en un móvil real (A3) |
 | M5 | **Llegada corta con el equipo saturado** | Con cinco navegadores a la vez, una de cada cinco veces el jugador se para 3,6 px antes. Ver si pasa en móviles lentos |
+| M6 | **Investigar `ply2d`** | Pedido del owner (31-12-2026): https://github.com/danielwh2/ply2d. Según el owner, sirve para construir assets en 3D y girarlos capa a capa (apilado de capas 2D, como el «sprite stacking»); funciona muy bien en vistas isométricas y juegos de carreras. Mirar: licencia, formato de capas, si el giro se puede hacer a 48 vueltas como la óptica del faro, y si encaja en el estudio de assets (`engine-studio`) como otro tipo de pieza junto a modelos 3D e imágenes. Solo anotado, sin mirar aún |
 
 ## Contenido
 
@@ -33,6 +35,7 @@ Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está
 | C1 | Sombra del marco de la ventana en la habitación de `/adventure` | Necesita la luz fuera, detrás del cristal |
 | C3 | `lighting/mine.json` duplica la luz de la mina de `layout/adv-mine.json` | Unificar al retirar los laboratorios (21.18) |
 | C6 | [Demo de cinemática urbana](phases/phase-23-city-cinematic-demo/README.md) | Preproducción hecha. Ninguna sesión la toca sin permiso |
+| C7 | [Cáusticas y mar más real en La última luz](handoff/last-light-sea-caustics.md) | Investigado (31-12-2026): Voronoi F2−F1 en dos capas, a la cuadrícula del juego y tramado, bajo el muelle, en los pilotes y en la torre. Sin código aún |
 
 ## Después de la 1.0
 

@@ -153,6 +153,16 @@ export function createStage(host: StageHost, drawer: Drawer) {
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
     },
+    /** Another one like it, beside it. */
+    async duplicate(id: string): Promise<Result<Piece>> {
+      const piece = find(id); if (!piece) return missing(id);
+      let copy = `piece-${++count}`; while (find(copy)) copy = `piece-${++count}`;
+      const base = piece.name.replace(/ \d+$/, ""), names = new Set(state.pieces.map(({ name }) => name)); let n = 2; while (names.has(`${base} ${n}`)) n++;
+      try {
+        const from = sources.get(id) ?? drawer.files(id), opened = await drawer.open(copy, from);
+        remember(""); sources.set(copy, from); set({ pieces: [...state.pieces, { ...piece, id: copy, name: `${base} ${n}`, x: piece.x + 12, locked: false }], selected: copy, clips: { ...state.clips, [copy]: opened.clips } }); return await draw(copy);
+      } catch (error) { drawer.close(copy); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
+    },
     /** Moves it, turns it or draws it some other way. What is not said stays as it is. */
     async change(id: string, { settings, ...rest }: PieceChange): Promise<Result<Piece>> {
       const before = find(id); if (!before) return missing(id);

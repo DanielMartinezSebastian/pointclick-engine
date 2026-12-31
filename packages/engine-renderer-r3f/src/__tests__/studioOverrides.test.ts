@@ -46,7 +46,7 @@ describe("studio overrides", () => {
   });
 
   it("the studio is only brought when the address asks for it", () => {
-    expect(["?studio", "?debug&assets=1"].map(studioAsked)).toEqual([true, true]);
+    expect(["?studio", "?debug&assets=1", "?editor=power"].map(studioAsked)).toEqual([true, true, true]);
     expect(["", "?debug", "?studio=0"].map(studioAsked)).toEqual([false, false, false]);
   });
 });

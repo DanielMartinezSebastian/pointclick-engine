@@ -14,6 +14,7 @@ const COMMANDS = {
   observe: "() → the room that is seen, its pixels, its pieces and what is switched off",
   open: "({ url, id?, x?, y?, height? }) → opens a model or a picture and stands it in the room. x and y are the pixel of its foot",
   change: "(id, { x?, y?, height?, angle?, depthRow?, hidden?, locked?, lit?, scene?, settings? }) → what is not said stays as it is. `lit`: the lights of the room light it, as they are at each moment",
+  duplicate: "(id) → another one like it, beside it",
   style: "(id, name) → one of the styles of `help`",
   light: "(id, on = true) → paints on it, once and for all, the light that there is now where it stands. For one that is alive, `change(id, { lit: true })`",
   remove: "(id)",
@@ -70,6 +71,7 @@ export function createStudioApi(stage: Stage) {
       } catch (error) { return wrong(error, "cannot-fetch", "It has to be on this site, or on one that allows it."); }
     },
     change: (id: string, change: PieceChange) => stage.change(id, change),
+    duplicate: (id: string) => stage.duplicate(id),
     style: (id: string, name: string) => stage.style(id, name),
     light: (id: string, on = true) => stage.light(id, on),
     remove: async (id: string) => stage.remove(id),

@@ -18,6 +18,12 @@ What is done can be undone (Ctrl+Z), the room can be seen with whole pixels up t
 
 **Download everything (ZIP)** saves the drawings, the `SceneSprite`s that put them in each room, and what is needed to go on another day: open the same ZIP.
 
+## The editor
+
+`?editor` is the studio with a bar over the game: files, editing, assets, what is seen, the game (its moments, rooms and items) and the windows. The game says what it has with `setStudioGame`, and leaves room for the bar with the CSS variable `--pce-editor-bar`.
+
+Every order has a name, and `window.__editor` gives the same ones to an agent: `commands()` tells what there is and what can be done now, and `run("edit.duplicate", { id: "chair" })` does it.
+
 ## For agents
 
 While it is open, `window.__studio` does the same with orders. They answer `{ ok: true, value }` or `{ ok: false, error: { code, message, hint } }`.

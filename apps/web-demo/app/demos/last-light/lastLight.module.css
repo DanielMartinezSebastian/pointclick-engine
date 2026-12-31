@@ -1,4 +1,5 @@
-.page { position: relative; height: 100dvh; margin: 0; overflow: hidden; background: #050b14; color: #f4e9cc; font-family: var(--font-last-light), ui-monospace, monospace; }
+/* `--pce-editor-bar`: what the bar of the editor takes, with `?editor`. */
+.page { position: relative; top: var(--pce-editor-bar, 0px); height: calc(100dvh - var(--pce-editor-bar, 0px)); margin: 0; overflow: hidden; background: #050b14; color: #f4e9cc; font-family: var(--font-last-light), ui-monospace, monospace; }
 .page button, .page a { font: inherit; color: inherit; cursor: pointer; }
 /* What is chosen is told by its button, without a lamp at each side. */
 .page [class*="pce-menu-button"] { --menu-lamps: none; }

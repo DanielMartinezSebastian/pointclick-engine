@@ -7,4 +7,6 @@ export { roomLightAt } from "./stage/roomLight";
 export { setDecodersUrl } from "./pixel/loadModel";
 export { folderOf, openZip, packZip, spritesCode, type Packed } from "./stage/pack";
 export { createStudioApi, type StudioApi } from "./api";
+export { commandsOf, runCommand, type Command, type Desk } from "./editor/commands";
+export type { EditorApi } from "./editor/api";
 export type { Result } from "./result";

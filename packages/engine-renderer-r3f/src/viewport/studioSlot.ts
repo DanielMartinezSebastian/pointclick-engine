@@ -14,8 +14,10 @@ export interface StudioModule {
   Page?: ComponentType<StudioProps>;
 }
 
-const ASKED = ["studio", "assets"] as const;
-/** Whether the address asks for the studio: `?studio` or `?assets`. Pure. */
+const ASKED = ["studio", "assets", "editor"] as const;
+/** Whether it asks for the whole editor, with its bar: `?editor`. Pure. */
+export const editorAsked = (search: string): boolean => { const value = new URLSearchParams(search).get("editor"); return value !== null && value !== "0"; };
+/** Whether the address asks for the studio: `?studio`, `?assets` or `?editor`. Pure. */
 export const studioAsked = (search: string): boolean => { const query = new URLSearchParams(search); return ASKED.some((name) => query.has(name) && query.get(name) !== "0"); };
 
 /**

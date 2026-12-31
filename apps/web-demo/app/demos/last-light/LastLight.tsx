@@ -124,7 +124,7 @@ export default function LastLight() {
   const begin = useCallback((moment: string) => { from.current = moment; setOver(false); setRuntime(null); setSession((n) => n + 1); }, []);
   // To debug there is no title and no first scene; the sound waits for the first click, as browsers want.
   useEffect(() => {
-    const asked = new URLSearchParams(location.search).get("debug"); if (asked === null) return; queueMicrotask(() => begin(MOMENTS.some(({ id }) => id === asked) ? asked : MOMENTS[0]!.id));
+    const query = new URLSearchParams(location.search), asked = query.get("debug") ?? query.get("editor"); if (asked === null) return; queueMicrotask(() => begin(MOMENTS.some(({ id }) => id === asked) ? asked : MOMENTS[0]!.id));
     const listen = () => { speakers.current ??= createSpeakers(settings.volumes.getState().masterMuted); speakers.current.place(getSceneState().sceneId || START); }; window.addEventListener("pointerdown", listen, { once: true }); return () => window.removeEventListener("pointerdown", listen);
   }, [begin]);
   const start = () => { setBegun((n) => n + 1); setPanel(null); from.current = null; speakers.current ??= createSpeakers(muted); speakers.current.motor(false); speakers.current.place(START); setOver(false); setRuntime(null); setSession((n) => n + 1); };
