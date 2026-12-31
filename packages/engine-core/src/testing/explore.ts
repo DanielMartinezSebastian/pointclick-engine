@@ -75,7 +75,7 @@ export async function explore(content: GameContent, { finished, maxStates = 4000
           continue;
         }
         const known = ends ? undefined : seen.get(key);
-        if (known !== undefined) { if (known !== at) nodes[at]!.next.add(known); else fresh = !Object.keys(outcome).length; continue; }
+        if (known !== undefined) { if (known !== at) nodes[at]!.next.add(known); continue; }
         nodes.push({ snapshot: agent.play.save(), from: at, steps, next: new Set(), ends }); nodes[at]!.next.add(nodes.length - 1);
         if (ends) { if (end < 0) end = nodes.length - 1; } else seen.set(key, nodes.length - 1);
       }
