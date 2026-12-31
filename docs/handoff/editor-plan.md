@@ -108,5 +108,5 @@ Lo que necesita alguien que no ve la pantalla ni mueve un ratón:
 
 1. ~~Empezar por los cimientos~~: hecho el 31-12-2026.
 2. ~~Guardar en el proyecto~~: hecho el 31-12-2026, con guardado automático en el navegador, servidor de desarrollo y ZIP.
-3. **Color de los assets que reaccionan a la luz**: ¿los de la sala, como hoy, o los suyos propios de entrada? Propuesta: los suyos; en el muelle, un robot naranja sale gris.
-4. **¿`?studio` desaparece cuando `?editor` lo tenga todo?** Propuesta: sí, en E4, dejando la dirección vieja como atajo.
+3. ~~Color de los assets que reaccionan a la luz~~: decidido el 31-12-2026. Los de la sala de entrada, y se pueden quitar por pieza («Colores de la sala»).
+4. ~~`?studio`~~: quitado el 31-12-2026. Esa dirección abre el editor.

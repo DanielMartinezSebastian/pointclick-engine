@@ -14,7 +14,7 @@ Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está
 
 ## En marcha
 
-- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 6: se prueba en `/demos/last-light?studio`, guarda en un ZIP y tiene `window.__studio`. También deshacer, zoom entero, tinte con la luz de la sala e inglés.
+- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 6: se prueba en `/demos/last-light?editor`, guarda en un ZIP y tiene `window.__studio`. También deshacer, zoom entero, tinte con la luz de la sala e inglés.
 - [**El editor del motor**](handoff/editor-plan.md) (`?editor`). Hechos: paneles, cualquier valor del juego en vivo, capas, diálogos, pintar píxeles, rendimiento, y lo mismo por CLI y MCP. Siguen assets y piezas por separado, grupos, historial por asset y guardar en los archivos.
 - [Que un agente de IA juegue y compruebe una aventura solo](handoff/ai-agents-plan.md). Hechas las piezas 1 a 7: jugar sin saber la solución, comprobar si se puede terminar, en la página (`?agent`), en la línea de comandos (`engine-cli`) y capturas con datos. Queda MCP, tras la 1.0.
 - [Taller de sprites con escenarios](handoff/pixel-lab-scene-plan.md). La [cámara libre y los modelos grandes](handoff/pixel-lab-camera-and-big-models.md) están hechos.

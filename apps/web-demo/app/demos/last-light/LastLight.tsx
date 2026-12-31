@@ -65,7 +65,7 @@ function Line(props: SpeechBubbleProps) {
   return null;
 }
 
-/** Only with `?studio`: nobody who plays downloads it. */
+/** Only with `?editor`: nobody who plays downloads it. */
 const bringStudio = () => import("@pointclick-engine/engine-studio");
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {

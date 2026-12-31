@@ -107,7 +107,8 @@ export class PixelStudio {
       this.clearModel(); this.model = new THREE.Group(); this.pivot.add(this.model); this.loaded = null; this.pictures = pictures;
       return { clips: [], name: pictures.name, triangles: 0, pictures };
     }
-    const loaded = await loadModel(given, this.renderer);
+    // Whatever reads each format says what it finds in its own words: a file cut short, or that is something else.
+    const loaded = await loadModel(given, this.renderer).catch((error: unknown) => { throw error instanceof SyntaxError || error instanceof RangeError || error instanceof TypeError ? new Error(`${given.map(({ name }) => name).join(", ")}: no se puede leer. Está dañado, o no es lo que dice su nombre.`) : error; });
     if (this.dead || turn !== this.turn) { disposeObject(loaded.scene); return null; }
     loaded.scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(loaded.scene, true), size = bounds.getSize(new THREE.Vector3());

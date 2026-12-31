@@ -7,6 +7,8 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- `?studio` and `?assets` open the editor: there is no longer another studio with loose windows.
+- A piece has the colours of its room when it is opened (`Piece.roomColours`), and its own if they are taken away (`stage.wearRoom`, `assets.room-colours`).
 - What is painted goes in layers (`Piece.paint`), that are hidden, locked, mixed, joined and ordered. What was painted before is opened as one of them.
 - Pixels are selected, moved, turned and copied; an ellipse, and a tool that brings back what is under. `createEasel` and `pixelCommands` do it in a page of one's own, as in the sprite lab.
 - The frames of an animation are repeated, moved, taken away or kept for longer (`Piece.timeline`), and those before and after can be seen behind.

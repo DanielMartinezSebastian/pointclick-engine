@@ -5,11 +5,12 @@ import { MOST_STEPS, noted, type History } from "../history";
 import { createStage, type Drawer, type Piece, type Stage } from "../stage";
 
 const ROOM = { background: "/room.png", pixelArt: { frame: [448, 252], scale: [1, 1] }, ground: { minX: -10, maxX: 10, minZ: 0, maxZ: 10, y: -2.5 } } as unknown as GameScene;
+const palettes: Record<string, string[]> = { hall: ["#101010", "#f0f0f0"], attic: ["#200000", "#ff8080"] };
 let stage: Stage, scene: string, opened: Map<string, readonly File[]>;
 beforeEach(() => {
   scene = "hall"; opened = new Map();
   const drawer: Drawer = {
-    open: async (id, files) => { opened.set(id, files); return { name: files[0]!.name.split(".")[0]!, kind: "model", clips: [] }; }, close: (id) => { opened.delete(id); }, files: (id) => opened.get(id) ?? [], colours: async () => [], read: async () => new Uint8Array(),
+    open: async (id, files) => { opened.set(id, files); return { name: files[0]!.name.split(".")[0]!, kind: "model", clips: [] }; }, close: (id) => { opened.delete(id); }, files: (id) => opened.get(id) ?? [], colours: async () => palettes[scene] ?? [], read: async () => new Uint8Array(),
     draw: async ({ height, settings }) => Array.from({ length: settings.frames }, () => ({ url: "blob:", box: { x: 0, y: 0, width: height / 2, height }, foot: { x: height / 4, y: height } })),
   };
   stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), sceneById: () => ROOM, onScene: () => () => {}, pose: () => {} }, drawer);
@@ -36,6 +37,12 @@ describe("several pieces at once", () => {
   });
   it("are copied to another room, in the same place", async () => {
     await stage.group(["chair", "table"], "salón"); stage.copy(["chair", "table"]); scene = "attic"; expect(await stage.paste()).toMatchObject({ ok: true, value: [{ scene: "attic", x: 100, group: "salón" }, { x: 140 }] }); scene = "hall"; stage.removeAll(["chair", "table"]); expect(await stage.paste()).toMatchObject({ ok: true, value: [{ scene: "hall", x: 112 }, {}] });
+  });
+  it("have the colours of their room, until they are taken away or others are chosen", async () => {
+    const worn = (id = "chair") => { const { roomColours = false, settings } = piece(id); return [roomColours, settings.palette, settings.palette === "custom" ? settings.customPalette[0] : ""]; }; expect(worn()).toEqual([true, "custom", "#101010"]);
+    await stage.wearRoom(["chair", "table"], false); expect([worn(), worn("table"), worn("lamp")]).toEqual([[false, "render", ""], [false, "render", ""], [true, "custom", "#101010"]]); await stage.change("chair", { angle: 20 }); expect(worn()[0]).toBe(false); await stage.undo(); await stage.undo(); expect(worn()).toEqual([true, "custom", "#101010"]);
+    await stage.change("chair", { settings: { customPalette: ["#123456", "#abcdef"] } }); expect(worn()).toEqual([false, "custom", "#123456"]); await stage.wearRoom(["chair"]); expect(worn()[0]).toBe(true); await stage.change("chair", { x: 3 }); expect(worn()[0]).toBe(true);
+    stage.copy(["chair"]); scene = "attic"; const made = await stage.paste(); if (!made.ok) throw new Error(made.error.message); expect(worn(made.value[0]!.id)).toEqual([true, "custom", "#200000"]); expect(await stage.wearRoom(["chair"])).toMatchObject({ ok: false, error: { code: "other-room" } });
   });
   it("several orders are one, and if one fails, none has been done", async () => {
     await stage.batch(async () => { await stage.move(["chair"], 1, 0); await stage.change("lamp", { angle: 90 }); return done(undefined); }); expect(piece("lamp").angle).toBe(90); await stage.undo(); expect([piece("lamp").angle, piece("chair").x]).toEqual([0, 100]);

@@ -3,14 +3,14 @@ import { getI18nStore } from "@pointclick-engine/engine-core";
 import { useSyncExternalStore } from "react";
 
 export const EN = {
-  "Escena": "Scene", "Pieza": "Piece", "Pixelado": "Pixels", "Vista de trabajo": "Work view", "Plegar": "Fold", "Abrir": "Open",
+  "Escena": "Scene", "Pieza": "Piece", "Pixelado": "Pixels", "Plegar": "Fold", "Abrir": "Open",
   "Suéltalo aquí": "Drop it here", "Importar modelo o imagen": "Open a model or a picture", "Archivos de la pieza": "Files of the piece",
   "También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.": "You can also drag it here or paste it. With the ZIP of the studio, you go on where you left it.",
   "Arrastra una pieza para moverla. Con el botón central, gira.": "Drag a piece to move it. With the middle button, it turns.",
   "Mover piezas con el ratón": "Move pieces with the mouse", "Mostrar": "Show", "Ocultar": "Hide", "Quitar": "Remove", "Descargar todo (ZIP)": "Download everything (ZIP)", "Deshacer": "Undo", "Rehacer": "Redo",
   "Altura": "Height", "Giro": "Turn", "Vista desde arriba": "Seen from above", "Columna": "Column", "Fila del pie": "Row of the foot", "Profundidad propia": "Its own depth", "Fila de profundidad": "Row of its depth",
   "Movimiento": "Movement", "Quieta": "Still", "Bloqueada": "Locked",
-  "Estilo": "Style", "Elige uno…": "Choose one…", "Colores": "Colours", "Los de esta sala": "Those of this room", "Contorno": "Outline", "Sin contorno": "None", "Por fuera": "Outside", "Por dentro": "Inside",
+  "Estilo": "Style", "Elige uno…": "Choose one…", "Colores": "Colours", "Colores de la sala": "Colours of the room", "Los de esta sala": "Those of this room", "Contorno": "Outline", "Sin contorno": "None", "Por fuera": "Outside", "Por dentro": "Inside",
   "Tonos de luz": "Tones of light", "De dónde viene la luz": "Where the light comes from", "Luz principal": "Main light", "Relleno": "Fill", "Contraluz": "Light from behind", "Líneas interiores": "Inner lines", "Quitar el fondo": "Take the background away", "Hoja de sprites": "Sprite sheet",
   "Brillo": "Brightness", "Saturación": "Saturation", "Trama": "Dither", "Teñir con la luz de la sala": "Tint with the light of the room", "Sin teñir": "Untinted",
   "La luz se queda pintada: si la mueves, vuelve a teñirla.": "The light stays painted: if you move it, tint it again.", "Reacciona a la luz de la sala": "The lights of the room light it",

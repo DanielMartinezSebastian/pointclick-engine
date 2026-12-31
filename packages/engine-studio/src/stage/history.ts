@@ -4,7 +4,7 @@ import { asLayers } from "../paint/layers";
 import type { Piece } from "./stage";
 
 /** What a step keeps: where it stands and how it is drawn. Its name, its group and whether it is hidden are not part of it. */
-const LOOK = ["x", "y", "depthRow", "height", "angle", "lit", "settings", "paint", "timeline"] as const;
+const LOOK = ["x", "y", "depthRow", "height", "angle", "lit", "settings", "paint", "timeline", "roomColours"] as const;
 export type PieceLook = Pick<Piece, (typeof LOOK)[number]>;
 export interface Step { /** What changed: `angle`, `paint`, `settings.outline`… None, how it came. */ keys: readonly string[]; /** When, in milliseconds. */ at: number; look: PieceLook; /** The one that was given to it, to find it again. */ name?: string }
 /** `at`: the step where it is now. Those after it are still there until something else is done. */

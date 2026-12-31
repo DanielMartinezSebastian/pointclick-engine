@@ -1,8 +1,8 @@
 "use client";
 // Hidden menu of the ported games: with `?debug` in the address one can see the room and its floor, jump to another, get objects and copy a report to tell about a bug.
-// `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point. With `studio`, and `?studio` in the address, it is one more window of the studio.
+// `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point. With `studio`, and `?editor` in the address, it is one more panel of the editor.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { setStudioGame, studioAsked } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { editorAsked, setStudioGame } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { debugLink, parseDebug, reportText, type DebugSpot } from "./debugReport";
 import { useDebugFloorStore } from "../../store/debugFloorStore";
 import own from "./DebugMenu.module.css";
@@ -28,12 +28,12 @@ export interface DebugMenuProps {
   more?: (copy: (text: string) => void) => ReactNode;
   /** Where the editor saves what is done to this game, while developing. */
   project?: string;
-  /** The game can open the studio: then this goes in a window of it. */
+  /** The game can open the studio: then this goes in a panel of it. */
   studio?: boolean;
 }
 
 const never = () => () => undefined;
-const studying = () => studioAsked(window.location.search), asked = () => { const query = new URLSearchParams(window.location.search); return query.get("debug") ?? query.get("editor"); };
+const studying = () => editorAsked(window.location.search), asked = () => { const query = new URLSearchParams(window.location.search); return query.get("debug") ?? query.get("editor"); };
 
 export function DebugMenu(props: DebugMenuProps) {
   const value = useSyncExternalStore(never, asked, () => null), studio = useSyncExternalStore(never, studying, () => false) && props.studio;

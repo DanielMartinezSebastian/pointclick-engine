@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `editorAsked` answers for `?editor`, and for `?studio` and `?assets`, that open the same (`EDITOR_NAMES`); it takes the place of `studioAsked`.
 - `/advanced`: `useGameWork` and `loadGameWork`, what was saved in the editor, before the game begins; `StudioGame.project`, where it is saved.
 - `PlayerRuntime` is in parts, in `sprite/player/`: how they move, which drawing is seen, their light, where they come in and the walls of the editor. It does the same.
 - `/advanced`: `GameTouchSpriteRuntime` is now `PlayerRuntime`.

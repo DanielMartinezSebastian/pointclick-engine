@@ -12,7 +12,7 @@ const studio = useStudioFromUrl(() => import("@pointclick-engine/engine-studio")
 return <GameViewport runtime={runtime} studio={studio} />;
 ```
 
-With `?studio` in the address, its windows open: bring a model or a picture, and it stands in the room with the pixels and the colours of the game.
+With `?editor` in the address, it opens over the game: bring a model or a picture, and it stands in the room with its pixels and its colours. **Colours of the room** can be taken away from any piece, that is then seen with its own.
 
 What is done can be undone (Ctrl+Z), the room can be seen with whole pixels up to ×32 and with their grid, and the lights of the room light the pieces as they are at each moment, like the characters.
 
@@ -20,7 +20,7 @@ What is done can be undone (Ctrl+Z), the room can be seen with whole pixels up t
 
 ## The editor
 
-`?editor` is the studio with a bar over the game: files, editing, assets, what is seen, the game (its moments, rooms and items) and the windows. The game says what it has with `setStudioGame`, and leaves room for the bar with the CSS variable `--pce-editor-bar`.
+It has a bar over the game: files, editing, assets, what is seen, the game (its moments, rooms and items) and the windows. The game says what it has with `setStudioGame`, and leaves room for the bar with the CSS variable `--pce-editor-bar`.
 
 Every order has a name, and `window.__editor` gives the same ones to an agent: `commands()` tells what there is and what can be done now, and `run("edit.duplicate", { id: "chair" })` does it. `batch([…])` does several, or none.
 

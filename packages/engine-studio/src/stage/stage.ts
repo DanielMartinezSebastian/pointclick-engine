@@ -37,6 +37,8 @@ export interface Piece {
   locked: boolean;
   /** The lights of the room light it as they are at each moment, instead of the light it is drawn with. */
   lit?: boolean;
+  /** Its palette is that of its room. Any other palette takes it away. */
+  roomColours?: true;
   /** What is painted by hand over its drawing, in layers from back to front (`paint/layers.ts`). */
   paint?: Layers;
   /** Its frames in another order, or some for longer than others (`paint/timeline.ts`). */
@@ -85,7 +87,7 @@ export interface StageHost {
   content?: { written(): ContentTree | null; show(edits: Edits): void };
 }
 export interface StageState { pieces: readonly Piece[]; selected: string | null; /** All those that are selected; `selected` is the last one. */ picked: readonly string[]; /** What has been done to each one. */ histories: Readonly<Record<string, History>>; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean; /** What has been changed of the game itself, by its paths (`editor/content.ts`). */ edits: Edits }
-export type PieceChange = Partial<Omit<Piece, "id" | "kind" | "settings">> & { settings?: Partial<Settings> };
+export type PieceChange = Partial<Omit<Piece, "id" | "kind" | "settings" | "roomColours">> & { settings?: Partial<Settings> };
 
 /** Pieces and the files they came from. */
 interface Moment { pieces: readonly Piece[]; files: ReadonlyMap<string, readonly File[]>; selected: string | null; picked: readonly string[]; edits: Edits }
@@ -193,6 +195,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
     return Number.isInteger(index) && index >= 0 && index < count ? done(piece) : failed("no-such-frame", `"${id}" has no frame ${String(index)}.`, `It has ${count}, from 0.`);
   }
 
+  /** The palettes that were taken from a room: a piece that is drawn with one of them has its colours. */
+  const roomPalettes = new WeakSet<readonly string[]>();
+  /** Those of the room that is seen, or nothing if they cannot be read. */
+  async function coloursHere(): Promise<string[] | null> { const colours = await drawer.colours(picturesOf(host.scene().scene), 48).catch(() => []); if (colours.length < 2) return null; roomPalettes.add(colours); return colours; }
+
   const filesOf = (id: string) => sources.get(id) ?? drawer.files(id);
   /** What was copied. */
   let kept: { piece: Piece; files: readonly File[] }[] = [];
@@ -204,6 +211,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
     if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
     const wrong = settings && wrongSettings(settings, DEFAULTS); if (wrong) return wrong;
     let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings }; if ("paint" in rest) { after = { ...after, paint: asLayers(rest.paint) }; if (!after.paint) delete after.paint; }
+    // Whoever changes its colours decides them; `wearRoom` says when they are those of the room.
+    if (after.settings.palette !== before.settings.palette || after.settings.customPalette !== before.settings.customPalette) { delete after.roomColours; if (after.settings.palette === "custom" && roomPalettes.has(after.settings.customPalette)) after.roomColours = true; } else if (before.roomColours) after.roomColours = true; else delete after.roomColours;
     // Cut another way, a picture has other animations.
     if (after.kind === "picture" && settings && CUTS.some((key) => key in settings)) {
       const seen = drawer.look?.(after), same = seen?.clips.find((clip) => clip.id === after.settings.clip) ?? seen?.clips[0];
@@ -243,8 +252,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const id = where.id ?? `piece-${++count}`; if (find(id)) return failed("id-taken", `There is already a piece "${id}".`);
       try {
         const opened = await drawer.open(id, files), [columns, rows] = gridOf(room), style = STYLES[0]!, picture = opened.kind === "picture";
-        const colours = await drawer.colours(picturesOf(room), 48).catch(() => []);
-        const settings: Settings = { ...withStyle(DEFAULTS, style.settings), clip: opened.clips[0] ?? "", frames: 1, fps: 8, outline: "none", rimLight: room.lighting ? 50 : 0, ...(picture ? { shading: "flat" as const, elevation: 0 } : {}), ...(colours.length > 1 ? { palette: "custom" as const, customPalette: colours } : {}) };
+        const colours = await coloursHere();
+        const settings: Settings = { ...withStyle(DEFAULTS, style.settings), clip: opened.clips[0] ?? "", frames: 1, fps: 8, outline: "none", rimLight: room.lighting ? 50 : 0, ...(picture ? { shading: "flat" as const, elevation: 0 } : {}), ...(colours ? { palette: "custom" as const, customPalette: colours } : {}) };
         let piece: Piece = { id, name: where.name ?? opened.name, scene, kind: opened.kind, ...(where.url ? { url: where.url } : {}), x: where.x ?? Math.round(columns / 2), y: where.y ?? Math.round(rows * 0.85), height: where.height ?? Math.min(opened.height ?? Infinity, Math.round(rows * 0.3)), angle: 0, settings, hidden: false, locked: false, lit: room.lighting !== undefined };
         let clips: readonly string[] = opened.clips;
         if (picture) {
@@ -261,6 +270,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
           }
         }
         if (where.depthRow !== undefined) piece = { ...piece, depthRow: where.depthRow };
+        if (colours && piece.settings.palette === "custom") piece = { ...piece, roomColours: true };
         remember(""); sources.set(id, files); put([piece], false, { selected: id, picked: [id], clips: { ...state.clips, [id]: clips } });
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
@@ -276,7 +286,9 @@ export function createStage(host: StageHost, drawer: Drawer) {
     /** In the room that is seen, in the same place; if they are from this one, a little aside. */
     async paste(): Promise<Result<Piece[]>> {
       const { id: scene } = host.scene(); if (!kept.length) return failed("nothing-copied", "Nothing has been copied.", "Copy a piece first."); if (!scene) return failed("no-scene", "There is no room to put it in.");
-      return copies(kept.map(({ piece, files }) => ({ files, piece: { ...piece, scene } })), kept.some(({ piece }) => piece.scene === scene) ? 12 : 0);
+      // One that has the colours of its room takes those of the other.
+      const colours = kept.some(({ piece }) => piece.roomColours && piece.scene !== scene) ? await coloursHere() : null;
+      return copies(kept.map(({ piece, files }) => ({ files, piece: { ...piece, scene, ...(colours && piece.roomColours && piece.scene !== scene ? { settings: { ...piece.settings, customPalette: colours } } : {}) } })), kept.some(({ piece }) => piece.scene === scene) ? 12 : 0);
     },
     /** What there is to paste. */
     kept: () => kept.length,
@@ -318,7 +330,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     async go(id: string, step: number): Promise<Result<Piece>> {
       const piece = find(id), history = state.histories[id]; if (!piece || !history) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
       const wanted = history.steps[step]; if (!wanted) return failed("no-such-step", `"${id}" has no step ${String(step)}.`, `It has ${history.steps.length}, from 0, and it is at ${history.at}.`);
-      const after: Piece = { ...piece, ...wanted.look }; for (const key of ["depthRow", "lit", "paint", "timeline"] as const) if (after[key] === undefined) delete after[key]; remember("");
+      const after: Piece = { ...piece, ...wanted.look }; for (const key of ["depthRow", "lit", "paint", "timeline", "roomColours"] as const) if (after[key] === undefined) delete after[key]; remember("");
       const cut = CUTS.some((key) => piece.settings[key] !== after.settings[key]); set({ pieces: state.pieces.map((one) => (one.id === id ? after : one)), histories: { ...state.histories, [id]: { ...history, at: step } }, ...(cut ? { clips: { ...state.clips, [id]: clipsOf(after) ?? state.clips[id] ?? [] } } : {}) });
       if (redraws(piece, after)) return draw(id); place(); return done(after);
     },
@@ -367,8 +379,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const piece = find(id); if (!piece) return missing(id); if (!Number.isInteger(count) || count < 2 || count > 64) return failed("bad-value", "A palette has from 2 to 64 colours.");
       const colours = drawer.own?.(piece, count) ?? []; if (wear && colours.length > 1) { const made = await stage.change(id, { settings: { palette: "custom", customPalette: colours } }); if (!made.ok) return made; } return done(colours);
     },
-    /** Drawn again with the colours of its room. */
-    async wearRoom(id: string): Promise<Result<Piece>> { const colours = await drawer.colours(picturesOf(host.scene().scene), 48).catch(() => []); return colours.length > 1 ? stage.change(id, { settings: { palette: "custom", customPalette: colours } }) : failed("no-colours", "The colours of the room could not be read."); },
+    /** Drawn with the colours of their room; `false`, with their own. */
+    async wearRoom(ids: readonly string[], on = true): Promise<Result<Piece[]>> {
+      if (!on) return stage.changeAll(ids, { settings: { palette: "render" } }); const list = several(ids); if (!list.ok) return list; const here = host.scene().id, away = list.value.find((piece) => piece.scene !== here); if (away) return failed("other-room", `"${away.id}" is in another room.`, `Go to "${away.scene}" first.`);
+      const colours = await coloursHere(); return colours ? stage.changeAll(ids, { settings: { palette: "custom", customPalette: colours } }) : failed("no-colours", "The colours of the room could not be read.");
+    },
     /** Paints some pixels of a frame, from its foot, on a layer (without one, the one in front); `null`, takes away what was painted on it, in that layer or in all. `stroke`: those with the same name are undone together. */
     async paint(id: string, index: number, pixels: PixelChange | null, stroke = "", layer?: string): Promise<Result<Piece>> {
       const found = framed(id, index); if (!found.ok) return found; const piece = found.value, one = layerOf(piece.paint, layer);
@@ -419,13 +434,15 @@ export function createStage(host: StageHost, drawer: Drawer) {
       if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
       remember(""); quiet = true; stage.removeAll(state.pieces.map(({ id }) => id)); quiet = false; set({ histories: {} });
       if (session.edits || state.edits !== NOTHING) { const edits = session.edits ?? NOTHING; set({ edits }); host.content?.show(edits); }
+      // What was saved before a piece said that it has the colours of its room.
+      const here = host.scene().id, room = session.pieces.some((piece) => piece.roomColours === undefined && piece.scene === here && piece.settings?.palette === "custom") ? JSON.stringify(await coloursHere()) : "";
       const lost: string[] = [], lists = new Map<string, readonly File[]>();
       // Copies of the same thing are made of the same files again.
       const same = async (all: readonly File[]) => { const key = JSON.stringify(await Promise.all(all.map(async (file) => [file.name, file.size, await printOf(file)]))); if (!lists.has(key)) lists.set(key, all); return lists.get(key)!; };
       for (const saved of session.pieces) {
         if (!files[saved.id]?.length) { lost.push(saved.name); continue; }
         try {
-          const from = await same(files[saved.id]!), opened = await drawer.open(saved.id, from), { paint: before, ...rest } = saved, paint = asLayers(before), piece: Piece = { ...rest, ...(paint ? { paint } : {}), kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } }, history = revived(session.histories?.[piece.id], piece);
+          const from = await same(files[saved.id]!), opened = await drawer.open(saved.id, from), { paint: before, ...rest } = saved, paint = asLayers(before), piece: Piece = { ...rest, ...(paint ? { paint } : {}), ...(room && rest.scene === here && rest.settings.palette === "custom" && JSON.stringify(rest.settings.customPalette) === room ? { roomColours: true as const } : {}), kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } }, history = revived(session.histories?.[piece.id], piece);
           sources.set(piece.id, from); if (history) set({ histories: { ...state.histories, [piece.id]: history } }); put([piece], false, { clips: { ...state.clips, [piece.id]: clipsOf(piece) ?? opened.clips } }); await draw(piece.id);
         } catch { drawer.close(saved.id); lost.push(saved.name); }
       }

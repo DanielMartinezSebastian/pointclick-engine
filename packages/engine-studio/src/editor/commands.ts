@@ -129,6 +129,7 @@ export function commandsOf(desk: Desk): Command[] {
     order("history.name", "{ id?, step?, name }: a name for a step, to find it again", onPiece((one, { step, name }) => stage.nameStep(one.id, step === undefined ? stage.getState().histories[one.id]?.at ?? 0 : Number(step), String(name ?? ""))), "edit"),
 
     mark("assets.lit", "Reacciona a la luz de la sala", "lit"), mark("assets.hidden", "Oculta", "hidden"), mark("assets.locked", "Bloqueada", "locked"),
+    { id: "assets.room-colours", menu: "assets", section: "piece", label: t("Colores de la sala"), on: Boolean(piece?.roomColours), why: noPiece, args: "{ id? | ids? | group?, on? }: drawn with the colours of its room, as everything that is opened, or with its own", run: onPieces((ids, { on }) => stage.wearRoom(ids, typeof on === "boolean" ? on : !stage.getState().pieces.filter(({ id }) => ids.includes(id)).every((one) => one.roomColours))) },
     { id: "assets.tint", menu: "assets", section: "light", label: t("Teñir con la luz de la sala"), why: noPiece, args: "{ id? }", run: onPiece((one) => stage.light(one.id)) },
     ...STYLES.map(({ id, name }): Command => ({ id: `assets.style.${id}`, menu: "assets", section: "Estilo", label: t(name), why: noPiece, args: "{ id? }", run: onPiece((one) => stage.style(one.id, id)) })),
 

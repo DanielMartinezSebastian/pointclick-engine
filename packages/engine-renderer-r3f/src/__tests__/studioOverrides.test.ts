@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameScene, SceneLight, SceneLighting } from "@pointclick-engine/engine-core";
 import type { ConditionContext } from "@pointclick-engine/engine-core/advanced";
 import { lightsForFrame } from "../lighting/frameLights";
-import { studioAsked } from "../viewport/studioSlot";
+import { editorAsked } from "../viewport/studioSlot";
 import { DEFAULT_OVERRIDES, getStudioOverrides, overridesFromSearch, resetStudioOverrides, setStudioOverrides } from "../viewport/studioOverrides";
 
 describe("studio overrides", () => {
@@ -46,7 +46,7 @@ describe("studio overrides", () => {
   });
 
   it("the studio is only brought when the address asks for it", () => {
-    expect(["?studio", "?debug&assets=1", "?editor=power"].map(studioAsked)).toEqual([true, true, true]);
-    expect(["", "?debug", "?studio=0"].map(studioAsked)).toEqual([false, false, false]);
+    expect(["?studio", "?debug&assets=1", "?editor=power"].map(editorAsked)).toEqual([true, true, true]);
+    expect(["", "?debug", "?studio=0"].map(editorAsked)).toEqual([false, false, false]);
   });
 });
