@@ -6,7 +6,7 @@ import { useThree } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
 import { getSceneState, useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
 import { getConditionContext, getDeclaredScene, getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
-import { setStudioOverrides, useStudioOverrides, type StudioOverrides, type StudioProps } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { setStudioOverrides, useStudioGame, useStudioOverrides, type StudioOverrides, type StudioProps } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ACCEPT } from "../pixel/loadModel";
 import { PALETTE_NAMES, SHEETS, STYLES, type Settings } from "../pixel/settings";
 import { createStudioApi } from "../api";
@@ -16,6 +16,7 @@ import { gridOf } from "../stage/native";
 import { openZip } from "../stage/pack";
 import { roomLightAt } from "../stage/roomLight";
 import { createStage, type Piece, type Stage } from "../stage/stage";
+import { DebugPanel } from "./DebugWindow";
 import { fitted, look, moveZoom, roomPoint, zoomTo } from "./eye";
 import { STYLE } from "./style";
 import { Window } from "./Window";
@@ -55,7 +56,7 @@ const LAYERS: [Exclude<keyof StudioOverrides, "quality">, Word][] = [["lights", 
 /** Over the game: the windows. */
 export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), { pieces, selected, busy, clips, undo, redo } = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
-  const overrides = useStudioOverrides(), [said, setSaid] = useState(""), [moving, setMoving] = useState(true), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
+  const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [moving, setMoving] = useState(true), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
   const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir") }, [zoom, setZoom] = useState(0), [grid, setGrid] = useState(false), lines = useRef<HTMLDivElement>(null);
   useEffect(hold, []);
   useEffect(() => { zoomTo(zoom || null); }, [zoom, sceneId]);
@@ -111,7 +112,7 @@ export function Page({ sceneId }: StudioProps) {
   const [zooms, setZooms] = useState<number[]>([]); const measure = () => { const own = fitted(); if (own) setZooms([2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32].filter((n) => n > own).slice(0, 8)); };
 
   if (typeof document === "undefined") return null;
-  return createPortal(<div className="pce-studio" data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
+  return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
@@ -165,6 +166,7 @@ export function Page({ sceneId }: StudioProps) {
       {!piece.lit && <><div className="pce-studio-two"><button type="button" onClick={() => tell(stage.light(piece.id))}>{t("Teñir con la luz de la sala")}</button><button type="button" disabled={piece.settings.tint.every((n) => n === 1)} onClick={() => tell(stage.light(piece.id, false))}>{t("Sin teñir")}</button></div>
       <p>{t("La luz se queda pintada: si la mueves, vuelve a teñirla.")}</p></>}
     </Window>}
+    {game && <Window words={folding} id="debug" title={t("Debug")} at={[12, 400]} open={false}><DebugPanel game={game} /></Window>}
     <Window words={folding} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
       <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setZoom(Number(e.target.value))}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>
       {zoom > 0 && <p>{t("Arrastra el fondo, o con el botón central, para moverte.")}</p>}

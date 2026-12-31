@@ -18,6 +18,7 @@
 .picture summary { min-height: 28px; font-weight: 700; cursor: pointer; }
 .picture > * + * { margin-top: 8px; }
 .picture > button { width: 100%; }
-.panel .slider { grid-template-columns: 78px minmax(0, 1fr) 58px; align-items: center; gap: 8px; }
+.picture label { display: grid; gap: 4px; }
+:is(.panel, .picture) .slider { grid-template-columns: 78px minmax(0, 1fr) 58px; align-items: center; gap: 8px; }
 .slider input { width: 100%; min-height: 28px; margin: 0; accent-color: #ff6b5e; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; }

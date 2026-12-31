@@ -7,6 +7,7 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- The debug menu of the game, in a window like the rest: whatever the game says with `setStudioGame` (`engine-renderer-r3f/advanced`).
 - The lights of the room light the pieces (`lit`), as they are at each moment, and they cast a shadow on the floor: what is downloaded has its normals and does the same in the game.
 - Undo and redo (`undo`, `redo`, Ctrl+Z), whole pixels bigger with their grid, `light` to tint a piece with the light of the room, and windows in English for games that are not in Spanish.
 - `setDecodersUrl`, for the decoders of Draco and KTX2; `tint` in the settings of a drawing.

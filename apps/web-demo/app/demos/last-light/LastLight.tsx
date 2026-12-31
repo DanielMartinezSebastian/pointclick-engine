@@ -256,7 +256,7 @@ export default function LastLight() {
       <PointerLabel className={own.pointed}>{named}</PointerLabel>
       <GameCursor className={own.cursor} state={named ? (taken ? "use" : under?.cursor ?? "use") : undefined} hiddenOver={(target) => target.closest("[data-page-cursor]") !== null} data-testid="last-light-cursor" />
       {lesson && playing && !panel && <p role="status" className={own.lesson}>{MENU_WORDS[lang].lesson}</p>}
-      <DebugMenu game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
+      <DebugMenu studio game="The Last Light" moments={MOMENTS} begin={begin} rooms={debugRooms} go={debugGo} items={debugItems} held={() => carried} give={(id) => { runtime?.runScript([act.giveItem(id)], { lane: "debug" }); }}
         where={() => { if (!runtime) return null; const [x, y] = feet(), at = corner(); return { room: getSceneState().sceneId, x: Math.round(x + at[0]), y: Math.round(y + at[1]) }; }} state={() => ({ brief: { idioma: lang }, save: flags })} more={(copy) => <DebugPicture base={PICTURE} screen={presentation} onScreen={present} onCopy={copy} />} />
     </main>
   );

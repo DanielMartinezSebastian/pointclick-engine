@@ -1,9 +1,10 @@
 "use client";
 // The picture of a game: a general filter over everything that is drawn, under its old screen. The game says which one is its own (`base`); in its debug menu another one can be tried
-// out by hand, and what looks good is copied and written down there. Without `?debug`, what was tried does not count.
+// out by hand, and what looks good is copied and written down there. Without `?debug` or a studio, what was tried does not count.
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { PICTURE_BLENDS, PictureFilter as Filter, PLAIN_PICTURE as PLAIN, type Picture } from "@pointclick-engine/engine-ui";
+import { studioAsked } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { SCREENS, TINTS, type ScreenChoice } from "../screen-effect/screens";
 import own from "./DebugMenu.module.css";
 
@@ -17,7 +18,7 @@ const usePicture = create<{ tried: Partial<Picture>; shown: boolean; change: (pa
   show: (shown) => set({ shown }),
 }));
 
-const never = () => () => undefined, debugging = () => new URLSearchParams(window.location.search).has("debug");
+const never = () => () => undefined, debugging = () => new URLSearchParams(window.location.search).has("debug") || studioAsked(window.location.search);
 
 /** The filter, over the game and under its old screen: it goes where `ScreenEffect` goes, before it. */
 export function PictureFilter({ base = PLAIN }: { base?: Picture }) {

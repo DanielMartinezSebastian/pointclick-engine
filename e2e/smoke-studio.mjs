@@ -17,6 +17,11 @@ try {
   const plain = await start(""); assert.equal(await plain.brought(), false, "whoever plays does not download it"); assert.equal(await plain.page.locator(".pce-studio").count(), 0); await plain.page.close(); pass("whoever plays does not download the studio");
 
   const { page, brought } = await start("&studio&test"), scene = page.locator("[data-studio-window=scene]"), piece = page.locator("[data-studio-window=piece]"); await scene.waitFor(); assert.equal(await brought(), true);
+  // The debug menu of the game is one more window.
+  const debug = page.locator("[data-studio-window=debug]"); assert.equal(await page.getByTestId("debug-menu").count(), 0); await debug.getByRole("button", { name: "Abrir Debug" }).click(); assert.match(await debug.getByTestId("debug-where").innerText(), /engine-room · d+, d+/);
+  await debug.getByLabel("Suelo por donde se anda").check(); await debug.getByLabel("Suelo por donde se anda").uncheck(); await debug.getByLabel("Objeto").selectOption({ index: 1 }); await debug.getByRole("button", { name: "Dar objeto" }).click(); await debug.getByRole("button", { name: "Ya lo llevas" }).waitFor();
+  await debug.getByRole("button", { name: "Siguiente →" }).click(); await page.waitForFunction(() => !/engine-room/.test(document.querySelector("[data-testid=debug-where]").textContent)); await debug.getByLabel("Momento").selectOption("power"); await page.waitForFunction(() => /engine-room/.test(document.querySelector("[data-testid=debug-where]")?.textContent ?? ""), null, { timeout: 30000 }); await page.waitForTimeout(3000);
+  await debug.getByRole("button", { name: "Plegar Debug" }).click(); pass("the debug menu is a window of the studio: moments, rooms, items and floor");
   const idle = async () => { await page.waitForTimeout(300); await page.waitForFunction(() => !/…$/m.test(document.querySelector("[data-studio-window=scene] ul")?.innerText ?? ""), null, { timeout: 60000 }); await page.waitForTimeout(400); };
   const open = async (file) => { const before = await scene.locator("li").count(); await page.getByLabel("Archivos de la pieza").setInputFiles(`${LAB}/${file}`); await scene.locator("li").nth(before).waitFor({ timeout: 60000 }); await idle(); };
   /** How much of the picture changes, between the windows. */

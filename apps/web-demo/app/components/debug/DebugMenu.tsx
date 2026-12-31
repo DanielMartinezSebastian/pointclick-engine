@@ -1,7 +1,8 @@
 "use client";
 // Hidden menu of the ported games: with `?debug` in the address one can see the room and its floor, jump to another, get objects and copy a report to tell about a bug.
-// `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point.
+// `?debug=18` opens that room directly, and `?debug=18,150,136`, with the main character at that point. With `studio`, and `?studio` in the address, it is one more window of the studio.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { setStudioGame, studioAsked } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { debugLink, parseDebug, reportText, type DebugSpot } from "./debugReport";
 import { useDebugFloorStore } from "../../store/debugFloorStore";
 import own from "./DebugMenu.module.css";
@@ -25,14 +26,51 @@ export interface DebugMenuProps {
   state: () => { brief: Record<string, unknown>; save: unknown };
   /** More of the game's own, in the same panel; `copy` leaves a text in the clipboard. */
   more?: (copy: (text: string) => void) => ReactNode;
+  /** The game can open the studio: then this goes in a window of it. */
+  studio?: boolean;
 }
 
 const never = () => () => undefined;
-const asked = () => new URLSearchParams(window.location.search).get("debug");
+const studying = () => studioAsked(window.location.search), asked = () => new URLSearchParams(window.location.search).get("debug");
 
 export function DebugMenu(props: DebugMenuProps) {
-  const value = useSyncExternalStore(never, asked, () => null);
-  return value === null ? null : <Panel {...props} asked={value} />;
+  const value = useSyncExternalStore(never, asked, () => null), studio = useSyncExternalStore(never, studying, () => false) && props.studio;
+  return studio ? <InStudio {...props} asked={value} /> : value === null ? null : <Panel {...props} asked={value} />;
+}
+
+/** The room in the address opens only once. A point of the story is the business of the game, that starts there. */
+function useOpening(value: string | null, { rooms, moments, go }: DebugMenuProps) {
+  const started = useRef(false), latest = useRef(go);
+  useEffect(() => { latest.current = go; });
+  useEffect(() => {
+    if (started.current || value === null) return;
+    started.current = true;
+    if (moments?.some(({ id }) => id === value)) return;
+    const spot = parseDebug(value);
+    if (spot && rooms.some(({ id }) => id === spot.room)) queueMicrotask(() => latest.current(spot.room, spot.at));
+  }, [value, rooms, moments]);
+}
+
+function reportOf({ game, rooms, where, state }: DebugMenuProps, whole: boolean): string {
+  const { brief, save } = state(), spot = where();
+  return reportText({ game, label: rooms.find(({ id }) => id === spot?.room)?.label, spot, link: spot ? debugLink(window.location.href, spot) : window.location.href, brief: { ...brief, pantalla: `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`, navegador: navigator.userAgent }, ...(whole ? { save } : {}) });
+}
+
+/** Nothing of its own: it tells the studio what this game has. */
+function InStudio(props: DebugMenuProps & { asked: string | null }) {
+  const floor = useDebugFloorStore(), latest = useRef(props), { game, rooms, items, moments, begin, held, more } = props, carried = held().join();
+  useOpening(props.asked, props);
+  useEffect(() => { latest.current = props; });
+  const extra = more?.((text) => void navigator.clipboard?.writeText(text).catch(() => window.prompt("Cópialo de aquí", text)));
+  useEffect(() => {
+    setStudioGame({
+      name: game, rooms, items, ...(moments ? { moments } : {}), floor, more: extra, ...(begin ? { begin } : {}),
+      held: () => latest.current.held(), where: () => latest.current.where(), go: (room, at) => latest.current.go(room, at), give: (id) => latest.current.give(id), report: (save) => reportOf(latest.current, save),
+    });
+    // `extra` is another one each time that the game is drawn: it goes with whatever else changes in it.
+  }, [game, rooms, items, moments, begin, floor, carried, extra]);
+  useEffect(() => () => setStudioGame(null), []);
+  return null;
 }
 
 function Panel({ game, rooms, where, go, items, held, give, moments, begin, state, more, asked: value }: DebugMenuProps & { asked: string }) {
