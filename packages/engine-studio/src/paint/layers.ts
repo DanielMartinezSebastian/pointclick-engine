@@ -1,8 +1,8 @@
 // What is painted, in layers over the drawing: each one is seen, locked, mixed and ordered by itself. Pure.
 import type { Frame } from "../pixel/pixels";
-import { applyPixels, painted, pixelsOf, type Paint, type PixelChange, type Pixels, type Seen } from "./paint";
+import { applyPixels, applyRelief, painted, pixelsOf, type Paint, type PixelChange, type Pixels, type Seen } from "./paint";
 
-export interface PaintLayer { id: string; name: string; hidden?: true; locked?: true; /** Up to 100, that is what it is without it. */ opacity?: number; pixels: Paint }
+export interface PaintLayer { id: string; name: string; hidden?: true; locked?: true; /** Up to 100, that is what it is without it. */ opacity?: number; /** What is painted is not its colour, but which way it looks (`lookingTo`): how the lights of the room find it. */ relief?: true; pixels: Paint }
 /** From the one at the back to the one in front. Under them all there is the drawing of the model or of the picture. */
 export type Layers = readonly PaintLayer[];
 export type LayerPatch = { name?: string; hidden?: boolean; locked?: boolean; opacity?: number };
@@ -18,8 +18,8 @@ export const layerOf = (layers: Layers | undefined, id?: string | null): PaintLa
 const changed = (layers: Layers, id: string, change: (layer: PaintLayer) => PaintLayer): Layers => layers.map((layer) => (layer.id === id ? change(layer) : layer));
 
 /** One more, empty, over that one or in front of them all. */
-export function layerAdded(layers: Layers = [], { name, over }: { name?: string; over?: string } = {}): { layers: Layers; id: string } {
-  const id = free(layers, "layer-", (layer) => layer.id), fresh: PaintLayer = { id, name: name?.trim() || free(layers, "Capa ", (layer) => layer.name), pixels: {} }, at = layers.findIndex((layer) => layer.id === over);
+export function layerAdded(layers: Layers = [], { name, over, relief }: { name?: string; over?: string; relief?: boolean } = {}): { layers: Layers; id: string } {
+  const id = free(layers, "layer-", (layer) => layer.id), fresh: PaintLayer = { id, name: name?.trim() || free(layers, relief ? "Relieve " : "Capa ", (layer) => layer.name), ...(relief ? { relief: true as const } : {}), pixels: {} }, at = layers.findIndex((layer) => layer.id === over);
   return { id, layers: at < 0 ? [...layers, fresh] : [...layers.slice(0, at + 1), fresh, ...layers.slice(at + 1)] };
 }
 /** Painted on one of them; if there is none, on the first one, that is made now. */
@@ -40,7 +40,7 @@ export function layerCopied(layers: Layers, id: string): { layers: Layers; id: s
 }
 /** Joined to the one under it, in every frame and seen from every side; `null`, there is none. A hole over something painted is a hole. */
 export function layerMerged(layers: Layers, id: string): Layers | null {
-  const at = layers.findIndex((layer) => layer.id === id), over = layers[at], under = layers[at - 1]; if (!over || !under) return null;
+  const at = layers.findIndex((layer) => layer.id === id), over = layers[at], under = layers[at - 1]; if (!over || !under || Boolean(over.relief) !== Boolean(under.relief)) return null;
   const both = <T>(a: Readonly<Record<string, T>> = {}, b: Readonly<Record<string, T>> = {}, join: (a: T | undefined, b: T | undefined) => T): Record<string, T> => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((key) => [key, join(a[key], b[key])]));
   const pixels = both(under.pixels, over.pixels, (a, b) => both(a, b, (c, d): Pixels => ({ ...c, ...d }))); return changed(layerRemoved(layers, id), under.id, () => ({ ...under, pixels }));
 }
@@ -51,7 +51,7 @@ export const frameCopied = (layers: Layers, from: string, to: string): Layers =>
 
 /** The drawing with every layer that is seen over it. */
 export function applyLayers<F extends Pick<Frame, "width" | "height" | "final" | "albedo" | "normal">>(frame: F, foot: { x: number; y: number }, layers: Layers | undefined, piece: Seen, index: number): F {
-  return (layers ?? []).reduce((made, layer) => (layer.hidden ? made : applyPixels(made, foot, pixelsOf(layer.pixels, piece, index), layer.opacity)), frame);
+  return (layers ?? []).reduce((made, layer) => (layer.hidden ? made : (layer.relief ? applyRelief : applyPixels)(made, foot, pixelsOf(layer.pixels, piece, index), layer.opacity)), frame);
 }
 /** How many pixels are painted on a frame, in all of them. */
 export const countPainted = (layers: Layers | undefined, piece: Seen, index: number): number => new Set((layers ?? []).flatMap((layer) => Object.keys(pixelsOf(layer.pixels, piece, index) ?? {}))).size;

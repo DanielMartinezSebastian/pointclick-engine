@@ -2,7 +2,6 @@
 // A piece from close: each layer of its drawing, its animations, and the tools to paint on it. What is painted is seen in the room at once.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Easel } from "../paint/easel";
-import { countPainted } from "../paint/layers";
 import { pixelsOf, viewOf, type Point } from "../paint/paint";
 import { beatsOf, LONGEST_HOLD } from "../paint/timeline";
 import { environment } from "../pixel/kit";
@@ -11,7 +10,8 @@ import type { Result } from "../result";
 import type { Spotted } from "../stage/easelOf";
 import type { Inspected, Piece, Stage } from "../stage/stage";
 import { Check, PaletteEditor, Pick, Range } from "./controls";
-import { arrowMoves, Chosen, LayerList, ToolBar, TOOLS, useBrush, useEasel, withLive, type Tool } from "./painting";
+import { countPainted, layerOf } from "../paint/layers";
+import { arrowMoves, BrushSettings, Chosen, LayerList, ToolBar, TOOLS, useBrush, useEasel, withLive, type Tool } from "./painting";
 import { useWords } from "./words";
 
 type Shown = Layer | "environment";
@@ -20,9 +20,11 @@ const GHOST = 90;
 
 export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, tell }: { stage: Stage; easel: Easel<Spotted>; piece: Piece; clips: readonly string[]; /** The one that is seen, and that the orders work on. */ frame: number; onFrame: (index: number) => void; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
   const t = useWords(), canvas = useRef<HTMLCanvasElement>(null), viewer = useRef<HTMLDivElement>(null), [layer, setLayer] = useState<Shown>(piece.lit ? "albedo" : "final"), [turning, setTurning] = useState<number | null>(null), [zoom, setZoom] = useState(4), [tool, setTool] = useState<Tool>("look"), [size, setSize] = useState(1), [ghosts, setGhosts] = useState(false), [seenAs, setSeenAs] = useState<Pick<Inspected, "width" | "height" | "foot"> | null>(null);
-  const { settings } = piece, beats = beatsOf(piece), count = beats.length, playing = turning !== null, index = Math.min(turning ?? at, count - 1), [spot, setSpot] = useState<Point | null>(null), target = useMemo(() => ({ id: piece.id, frame: index }), [piece.id, index]), { colour, selection, of } = useEasel(easel);
-  const draw = useRef(() => {}), colours = useMemo(() => paletteColors(settings), [settings]), painting = piece.lit ? "albedo" as const : "final" as const;
-  const seek = (next: number) => { setTurning(null); onFrame(next); }, pickTool = (id: Tool) => { setTool(id); if (id !== "look") { if (playing) seek(index); if (layer !== "final" && layer !== "albedo") setLayer(painting); } };
+  const { settings } = piece, beats = beatsOf(piece), count = beats.length, playing = turning !== null, index = Math.min(turning ?? at, count - 1), [spot, setSpot] = useState<Point | null>(null), target = useMemo(() => ({ id: piece.id, frame: index }), [piece.id, index]), { colour, selection, of, layer: wanted, mirror } = useEasel(easel), relief = Boolean(layerOf(piece.paint, wanted)?.relief);
+  const draw = useRef(() => {}), colours = useMemo(() => paletteColors(settings), [settings]), painting = relief ? "normal" as const : piece.lit ? "albedo" as const : "final" as const;
+  // What is painted is what is seen.
+  useEffect(() => { if (tool !== "look") setLayer(painting); /* Only when the layer changes. */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [painting]);
+  const seek = (next: number) => { setTurning(null); onFrame(next); }, pickTool = (id: Tool) => { setTool(id); if (id !== "look") { if (playing) seek(index); if (relief ? layer !== "normal" : layer !== "final" && layer !== "albedo") setLayer(painting); } };
 
   // It is seen in the room while it is painted.
   const brush = useBrush({ easel, target, tool, onTool: setTool, size, redraw: () => draw.current(), eager: true, tell }), brushed = useRef(brush);
@@ -48,19 +50,18 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, tel
     <ToolBar label={t("Herramientas")} t={t} tool={tool} onTool={pickTool} />
     <div ref={viewer} className="pce-studio-viewer" data-pixels tabIndex={0} role="group" aria-label={t("El dibujo, de cerca")} onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }} onPointerDownCapture={() => viewer.current?.focus({ preventScroll: true })}
       onKeyDown={(e) => { const moved = arrowMoves(easel, target, e), found = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && TOOLS.find(([, , , key]) => key === e.key.toLowerCase()); if (moved) tell(moved); else if (found) pickTool(found[0]); else return; e.preventDefault(); e.stopPropagation(); }}>
-      <div className="pce-studio-paper"><canvas ref={canvas} data-testid="asset-canvas" data-tool={tool} onPointerDown={(e) => brush.down(e, e.currentTarget)} onPointerMove={(e) => setSpot(brush.move(e, e.currentTarget))} onPointerUp={brush.up} onPointerCancel={brush.up} onPointerLeave={() => setSpot(null)} /><Chosen selection={chosen} picture={seenAs} /></div>
+      <div className="pce-studio-paper"><canvas ref={canvas} data-testid="asset-canvas" data-tool={tool} onPointerDown={(e) => brush.down(e, e.currentTarget)} onPointerMove={(e) => setSpot(brush.move(e, e.currentTarget))} onPointerUp={brush.up} onPointerCancel={brush.up} onPointerLeave={() => setSpot(null)} /><Chosen selection={chosen} picture={seenAs} mirror={mirror?.of === piece.id ? mirror.at : null} /></div>
     </div>
     <p>× {zoom}{spot && ` · ${spot[0]}, ${spot[1]}`}{chosen && ` · ${chosen.size} ${t("seleccionados")}`}{touched > 0 && ` · ${touched} ${t("píxeles pintados")}`}</p>
-    <Pick label={t("Se ve")} value={layer} options={[...Object.entries(LAYERS).map(([id, name]) => ({ id, label: t(name) })), { id: "environment", label: t("Mapa de entorno") }]} onChange={(id) => { setLayer(id as Shown); if (!["final", "albedo"].includes(id)) setTool("look"); }} />
+    <Pick label={t("Se ve")} value={layer} options={[...Object.entries(LAYERS).map(([id, name]) => ({ id, label: t(name) })), { id: "environment", label: t("Mapa de entorno") }]} onChange={(id) => { setLayer(id as Shown); if (!["final", "albedo", ...(relief ? ["normal"] : [])].includes(id)) setTool("look"); }} />
     {tool !== "look" && <>
-      <label className="pce-studio-pick"><span>{t("Color")}</span><input type="color" aria-label={t("Color para pintar")} value={colour} onChange={(e) => easel.dye(e.target.value)} /></label>
-      <Range label={t("Tamaño del pincel")} unit=" px" min={1} max={6} value={size} onChange={setSize} />
-      {colours.length > 0 && <PaletteEditor colours={colours} chosen={colour} onChoose={easel.dye} onColours={() => {}} onOwn={() => {}} />}
-      <p>{t(["select", "lasso", "wand"].includes(tool) ? "Con Mayús se añade a lo seleccionado; con Alt, se quita." : tool === "move" ? "Arrastra, o usa las flechas (con Mayús, de ocho en ocho). Con Alt, deja una copia." : "Con Alt, cualquier herramienta coge el color de debajo.")}</p>
+      <BrushSettings easel={easel} target={target} tool={tool} size={size} onSize={setSize} tell={tell} t={t} />
+      {colours.length > 0 && !relief && <PaletteEditor colours={colours} chosen={colour} onChoose={easel.dye} onColours={() => {}} onOwn={() => {}} />}
+      <p>{t(["select", "lasso", "wand"].includes(tool) ? "Con Mayús se añade a lo seleccionado; con Alt, se quita." : tool === "move" ? "Arrastra, o usa las flechas (con Mayús, de ocho en ocho). Con Alt, deja una copia." : tool === "gradient" ? "Arrastra de un color al otro: llena lo seleccionado, o lo que esté unido a donde empiezas." : "Con Alt, cualquier herramienta coge el color de debajo.")}</p>
     </>}
     {elsewhere && <p>{t("Hay algo pintado con otro giro o tamaño: vuelve a él y lo verás.")}</p>}
     <details className="pce-studio-section" open><summary>{t("Capas pintadas")}</summary>
-      <LayerList easel={easel} target={target} layers={piece.paint} frames={count} index={index} has={(id, i) => pixelsOf(piece.paint?.find((one) => one.id === id)?.pixels, piece, i) !== undefined} onFrame={seek} tell={tell} t={t} />
+      <LayerList lit={Boolean(piece.lit)} easel={easel} target={target} layers={piece.paint} frames={count} index={index} has={(id, i) => pixelsOf(piece.paint?.find((one) => one.id === id)?.pixels, piece, i) !== undefined} onFrame={seek} tell={tell} t={t} />
       {touched > 0 && <button type="button" onClick={() => tell(stage.paint(piece.id, index, null))}>{t("Quitar lo pintado en este fotograma")}</button>}
     </details>
     <details className="pce-studio-section" open><summary>{t("Animación")}</summary>

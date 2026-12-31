@@ -28,6 +28,6 @@ export default function NewAdventure() {
     setRuntime(created); return () => { created.dispose(); setRuntime(null); };
   }, [begun]);
   const spanish = typeof navigator !== "undefined" && navigator.language.startsWith("es"), begin = useCallback(() => setBegun((n) => n + 1), []);
-  useEditedGame(runtime, { name: spanish ? "Aventura nueva" : "New adventure", people: [{ id: "person", label: spanish ? "Figura de prueba" : "Stand-in figure" }], moments: [{ id: "beginning", label: spanish ? "Desde el principio" : "From the beginning" }], begin, leave: () => window.location.assign("/") }, true);
+  useEditedGame(runtime, { name: spanish ? "Aventura nueva" : "New adventure", people: [{ id: "person", label: spanish ? "Figura de prueba" : "Stand-in figure" }], moments: [{ id: "beginning", label: spanish ? "Desde el principio" : "From the beginning" }], begin, opens: "room", leave: () => window.location.assign("/") }, true);
   return <main className={styles.page} data-testid="new-adventure"><div className={styles.stage}>{runtime && studio && <GameViewport key={begun} runtime={runtime} initialSceneId={FIRST} layout="container" accessible characters={PEOPLE} studio={studio} overlay={<Bag />} />}</div></main>;
 }

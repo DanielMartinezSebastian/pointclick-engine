@@ -21,6 +21,8 @@ export interface StudioGame {
   give: (item: string) => void;
   /** What has to be told about a bug; with `save`, the whole saved game too. */
   report?: (save: boolean) => string;
+  /** The panel that is in sight the first time, by its name in the editor (`"room"`). */
+  opens?: string;
   /** Where one goes on closing the editor, if the game is not to be seen without it. */
   leave?: () => void;
   /** Whether it is shown where one can walk. */

@@ -158,6 +158,8 @@ export function Page({ sceneId }: StudioProps) {
   };
   useSyncExternalStore(brushes.subscribe, brushes.getState, brushes.getState); useEffect(() => { setWorkView({ frame: 0 }); }, [selected]);
   const layout = getTable(), arrangement = useLayout(layout);
+  // The first time, whoever makes something new begins by its room.
+  const first = game?.opens; useEffect(() => { const spot = first && PLACES[first]; if (spot && layout.get().tabs[spot] === undefined) layout.show({ id: first, spot }, true); }, [first, layout]);
   const desk: Desk = {
     panels: [], showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,

@@ -1,8 +1,9 @@
 // Whoever paints, with a hand or by name: what is chosen, on which layer, and what is being moved over the rest. The editor of a game and the sprite lab have one each. Pure.
 import { done, failed, type Result } from "../result";
 import { layerAdded, layerChanged, layerCopied, layerMerged, layerMoved, layerOf, layerRemoved, paintedOn, type LayerPatch, type Layers, type PaintLayer } from "./layers";
-import { hexAt, isHex, pixelsOf, type PixelChange, type Seen } from "./paint";
-import { boxOf, joined, turning, type Joining, type Selection, type Turn } from "./select";
+import { colourPoints, edgePoints, gradient, lookingTo, mirrored, mirrorOf, type Mirror, type MirrorKind } from "./fine";
+import { fillPoints, hexAt, isHex, pixelsOf, type Point, type PixelChange, type Seen } from "./paint";
+import { boxOf, joined, keyOf, pointOf, turning, type Joining, type Selection, type Turn } from "./select";
 
 /** The drawing that is painted on: its pixels, and where its foot is. */
 export interface Paintable { width: number; height: number; data: Uint8ClampedArray; foot: { x: number; y: number } }
@@ -28,8 +29,16 @@ export interface EaselState {
   only: boolean;
   /** How many pixels there are to paste. */
   kept: number;
-  /** The one that paints. */
-  colour: string;
+  /** The one that paints, and the other one: where a gradient goes, and what is changed for the first. */
+  colour: string; other: string;
+  /** On a layer of relief, what paints instead: which way it looks. */
+  look: string;
+  /** What is done at one side is done at the other. */
+  mirror: { kind: MirrorKind; of: string; at: Mirror } | null;
+  /** The pencil leaves no corners. */
+  tidy: boolean;
+  /** How many of the pixels under the brush are painted, over 100. */
+  grain: number;
 }
 /** What is over the rest until something else is done: moving it again does not take what it is passing over. */
 interface Floating { board: string; index: number; layer: string | null; base: Layers | undefined; pixels: Readonly<Record<string, string>>; shape: Selection; dx: number; dy: number; result: Layers | undefined; stroke: string }
@@ -37,8 +46,10 @@ interface Floating { board: string; index: number; layer: string | null; base: L
 const shift = (dx: number, dy: number) => (key: string) => { const at = key.indexOf(","); return `${Number(key.slice(0, at)) + dx},${Number(key.slice(at + 1)) + dy}`; };
 const nothing = () => failed("nothing-chosen", "Nothing is selected in the drawing.", "Select something first: `pixels.select`.");
 
-export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
-  let state: EaselState = { selection: null, of: null, layer: null, only: false, kept: 0, colour: "#ffc857" }, floating: Floating | null = null, copied: Pick<Floating, "pixels" | "shape"> | null = null, count = 0;
+/** `find`: the drawing, as it is seen for that layer. */
+export function createEasel<Target>(find: (target: Target, layer: string | null) => Board | null) {
+  const boardOf = (target: Target) => find(target, state.layer);
+  let state: EaselState = { selection: null, of: null, layer: null, only: false, kept: 0, colour: "#ffc857", other: "#1b2333", look: lookingTo(0, 0), mirror: null, tidy: true, grain: 100 }, floating: Floating | null = null, copied: Pick<Floating, "pixels" | "shape"> | null = null, count = 0;
   const listeners = new Set<() => void>(), set = (patch: Partial<EaselState>) => { state = { ...state, ...patch }; listeners.forEach((tell) => tell()); };
   const chosen = (id: string) => (state.of === id && state.selection?.size ? state.selection : null);
   const missing = () => failed("nothing-to-paint", "There is no drawing there.", "Is that frame in it?");
@@ -64,6 +75,8 @@ export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
     const to = shift(next.dx, next.dy), result = paintedOn(next.base, next.layer, board.piece, board.index, Object.fromEntries(Object.entries(next.pixels).map(([key, hex]) => [to(key), hex])));
     floating = { ...next, layer: next.layer ?? layerOf(result)!.id, result }; set({ selection: new Set([...next.shape].map(to)), of: board.id }); return board.put(result, next.stroke);
   }
+  /** That, and what sees it at the other side. */
+  const doubled = (board: Board, change: PixelChange): PixelChange => { const { mirror } = state; if (mirror?.of !== board.id) return change; const out: Record<string, string | null> = {}; for (const [key, colour] of Object.entries(change)) for (const point of mirrored([pointOf(key)], mirror.at)) out[keyOf(point)] ??= colour; return { ...out, ...change }; };
   const known = (board: Board, id: string | undefined): Result<PaintLayer> => {
     const layer = id === undefined ? layerOf(board.layers, state.layer) : board.layers?.find((one) => one.id === id || one.name === id);
     return layer ? done(layer) : failed("no-such-layer", id === undefined ? "Nothing has been painted yet." : `There is no layer "${id}".`, board.layers?.length ? `There are: ${board.layers.map((one) => one.id).join(", ")}.` : "Add one with `pixels.layer.add`.");
@@ -79,6 +92,22 @@ export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
     selection: chosen,
     only: (only: boolean) => { floating = null; set({ only }); },
     dye: (colour: string) => set({ colour }),
+    dyeOther: (other: string) => set({ other }),
+    look: (look: string) => set({ look }),
+    /** Whether what is painted now is which way it looks. */
+    relief: (target: Target): boolean => Boolean(layerOf(boardOf(target)?.layers, state.layer)?.relief),
+    /** What paints on the layer in use. */
+    ink: (target: Target): string => (easel.relief(target) ? state.look : state.colour),
+    swap: () => set({ colour: state.other, other: state.colour }),
+    tidy: (tidy: boolean) => set({ tidy }),
+    grain: (grain: number) => set({ grain: Math.max(5, Math.min(100, Math.round(grain))) }),
+    /** By the middle of what is selected or, if nothing is, of the drawing; `null`, no more. */
+    mirror(target: Target, kind: MirrorKind | null): Result<Mirror | null> {
+      if (!kind) { set({ mirror: null }); return done(null); } const board = boardOf(target); if (!board) return missing(); const { width, height, data, foot } = board.picture, inside = chosen(board.id), drawn: string[] = []; if (!inside) for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) drawn.push(`${x - foot.x},${y - foot.y}`);
+      const box = boxOf(inside ?? drawn); if (!box) return failed("nothing-there", "There is nothing drawn yet."); const at = mirrorOf(kind, box); set({ mirror: { kind, of: board.id, at } }); return done(at);
+    },
+    /** Those places, and what sees them at the other side. */
+    reflected: (id: string, points: readonly Point[]): readonly Point[] => (state.mirror?.of === id ? mirrored(points, state.mirror.at) : points),
 
     // ── Choosing ──
     select(target: Target, keys: Iterable<string>, how: Joining = "new"): Result<number> { const board = boardOf(target); if (!board) return missing(); floating = null; const selection = joined(chosen(board.id), keys, how); set({ selection: selection.size ? selection : null, of: board.id }); return done(selection.size); },
@@ -91,7 +120,20 @@ export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
     /** On the layer in use, and only inside what is chosen; `null`, takes away what is painted there. */
     paint(target: Target, change: PixelChange, stroke = ""): Answer {
       const board = boardOf(target); if (!board) return missing(); const at = ground(board); if (!at.ok) return at;
-      const inside = chosen(board.id), list = inside ? Object.entries(change).filter(([key]) => inside.has(key)) : Object.entries(change); return list.length ? board.put(paintedOn(board.layers, at.value?.id, board.piece, board.index, Object.fromEntries(list)), stroke) : done(undefined);
+      const inside = chosen(board.id), whole = Object.entries(doubled(board, change)), list = inside ? whole.filter(([key]) => inside.has(key)) : whole; return list.length ? board.put(paintedOn(board.layers, at.value?.id, board.piece, board.index, Object.fromEntries(list)), stroke) : done(undefined);
+    },
+    /** From one colour to the other, woven, along that line: in what is chosen or, without it, in whatever is joined to where it begins. */
+    gradient(target: Target, from: Point, to: Point, stroke = ""): Answer {
+      const board = boardOf(target); if (!board) return missing(); if (easel.relief(target)) return failed("no-colours", "That layer says which way it looks: it has no colours.", "Choose another layer."); const { picture } = board, { foot } = picture, inside = chosen(board.id), keys = inside ?? fillPoints(picture, [from[0] + foot.x, from[1] + foot.y]).map(([x, y]) => keyOf([x - foot.x, y - foot.y])); return easel.paint(target, gradient(keys, from, to, state.colour, state.other), stroke);
+    },
+    /** A line around what is drawn, or around what is chosen of it. */
+    outline(target: Target, { colour = state.colour, inside = false, corners = false }: { colour?: string; inside?: boolean; corners?: boolean } = {}): Answer {
+      const board = boardOf(target); if (!board) return missing(); if (!isHex(colour)) return failed("bad-value", "A colour is like \"#ffc857\"."); const at = ground(board); if (!at.ok) return at; const keys = edgePoints(board.picture, { inside, corners, only: chosen(board.id) }); if (!keys.length) return failed("nothing-there", "There is nothing drawn there.");
+      return board.put(paintedOn(board.layers, at.value?.id, board.piece, board.index, Object.fromEntries(keys.map((key) => [key, colour]))), "");
+    },
+    /** One colour for another, in what is chosen or in all of it. */
+    replace(target: Target, from = state.other, to = state.colour): Answer {
+      const board = boardOf(target); if (!board) return missing(); if (!isHex(from) || (to !== "" && !isHex(to))) return failed("bad-value", "A colour is like \"#ffc857\"."); const keys = colourPoints(board.picture, from).filter((key) => chosen(board.id)?.has(key) ?? true); return keys.length ? easel.paint(target, Object.fromEntries(keys.map((key) => [key, to]))) : failed("nothing-there", `There is nothing of the colour ${from}.`, "`assets.read` tells which ones there are.");
     },
     /** All of what is chosen, of that colour; without one, away. */
     fill(target: Target, colour: string): Answer {
@@ -117,7 +159,7 @@ export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
 
     // ── Layers ──
     use(layer: string | null) { floating = null; set({ layer }); },
-    async addLayer(target: Target, name?: string): Promise<Result<unknown>> { const board = boardOf(target); return board ? made(board, layerAdded(board.layers, { name, over: layerOf(board.layers, state.layer)?.id })) : missing(); },
+    async addLayer(target: Target, name?: string, relief = false): Promise<Result<unknown>> { const board = boardOf(target); return board ? made(board, layerAdded(board.layers, { name, relief, over: layerOf(board.layers, state.layer)?.id })) : missing(); },
     /** `to`: its place, counting from the back. */
     changeLayer(target: Target, id: string | undefined, { to, ...patch }: LayerPatch & { to?: number }): Answer {
       const board = boardOf(target); if (!board) return missing(); const found = known(board, id); if (!found.ok) return found; const layers = layerChanged(board.layers!, found.value.id, patch); return board.put(to === undefined ? layers : layerMoved(layers, found.value.id, to), patch.opacity === undefined || to !== undefined ? "" : `opacity ${found.value.id}`);
@@ -127,7 +169,7 @@ export function createEasel<Target>(boardOf: (target: Target) => Board | null) {
     /** With the one under it. */
     mergeLayer(target: Target, id?: string): Answer {
       const board = boardOf(target); if (!board) return missing(); const found = known(board, id); if (!found.ok) return found; const over = found.value, under = board.layers![board.layers!.indexOf(over) - 1]; if (!under) return failed("nothing-under", "There is no layer under it.", "Under it there is only the drawing.");
-      if (over.hidden || under.hidden || (over.opacity ?? 100) < 100 || (under.opacity ?? 100) < 100) return failed("not-alike", "They would not look the same together.", "Both have to be seen, at 100 % of opacity."); if (over.locked || under.locked) return failed("layer-locked", "One of them is locked.", "Unlock it first."); return board.put(layerMerged(board.layers!, over.id)!, "");
+      if (Boolean(over.relief) !== Boolean(under.relief)) return failed("not-alike", "One is painted with colours, and the other one says which way it looks."); if (over.hidden || under.hidden || (over.opacity ?? 100) < 100 || (under.opacity ?? 100) < 100) return failed("not-alike", "They would not look the same together.", "Both have to be seen, at 100 % of opacity."); if (over.locked || under.locked) return failed("layer-locked", "One of them is locked.", "Unlock it first."); return board.put(layerMerged(board.layers!, over.id)!, "");
     },
   };
   return easel;

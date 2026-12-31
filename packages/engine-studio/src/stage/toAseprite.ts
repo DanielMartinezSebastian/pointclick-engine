@@ -26,7 +26,9 @@ function stacked(under: readonly AseCel[], layers: Layers, pixelsIn: (layer: Lay
   return layers.reduce<AseCel[]>((made, layer, i) => { const pixels = pixelsIn(layer); if (!pixels) return made; const cel = celOf(pixels, at, first + i), rest = layer.hidden || (layer.opacity ?? 100) < 50 ? made : pierced(made, pixels, at); return cel ? [...rest, cel] : rest; }, [...under]);
 }
 
-export function toAseprite({ piece, layers = [], pictures, foot, name, origin }: { piece: Seen; layers?: Layers; /** The frames as they are drawn, before anybody paints on them. */ pictures: readonly Bitmap[]; foot: { x: number; y: number }; name: string; origin?: Origin }): Exported {
+export function toAseprite({ piece, layers: all = [], pictures, foot, name, origin }: { piece: Seen; layers?: Layers; /** The frames as they are drawn, before anybody paints on them. */ pictures: readonly Bitmap[]; foot: { x: number; y: number }; name: string; origin?: Origin }): Exported {
+  // Which way it looks is not something to be seen.
+  const layers = all.filter(({ relief }) => !relief);
   const view = viewOf(piece), beats = beatsOf(piece);
   if (origin) {
     const file = readAseprite(origin.bytes), painted = new Map<number, Map<string, Pixels>>(); let same = true;

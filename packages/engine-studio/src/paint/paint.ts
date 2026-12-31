@@ -53,6 +53,13 @@ export function applyPixels<F extends Pick<Frame, "width" | "height" | "final" |
   return { ...frame, final, albedo, normal };
 }
 
+/** The drawing with some of its pixels looking somewhere else. Where there is nothing drawn, nothing changes. */
+export function applyRelief<F extends Pick<Frame, "width" | "height" | "albedo" | "normal">>(frame: F, foot: { x: number; y: number }, pixels: Pixels | undefined, opacity = 100): F {
+  if (!pixels || opacity <= 0) return frame; const { width, height, albedo } = frame, normal = frame.normal.slice(), k = Math.min(1, opacity / 100);
+  for (const [at, colour] of Object.entries(pixels)) { const [dx, dy] = at.split(",").map(Number) as [number, number], x = foot.x + dx, y = foot.y + dy, i = (y * width + x) * 4; if (!colour || x < 0 || y < 0 || x >= width || y >= height || !albedo[i + 3]) continue; for (let c = 0; c < 3; c++) normal[i + c] = Math.round(channel(colour, c) * k + normal[i + c]! * (1 - k)); normal[i + 3] = 255; }
+  return { ...frame, normal };
+}
+
 // ── The tools ──
 /** The pixels of a line, without gaps. */
 export function linePoints([x0, y0]: Point, [x1, y1]: Point): Point[] {

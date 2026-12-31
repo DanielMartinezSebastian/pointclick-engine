@@ -9,7 +9,7 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
-import { applyLayers, arrowMoves, Chosen, countPainted, createEasel, createLayout, done, failed, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, createEasel, createLayout, done, failed, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
 import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
 import { useHistory } from "./useHistory";
@@ -501,7 +501,7 @@ export default function PixelCharacterLab() {
       <div className={styles.presets} role="group" aria-label="Estilos"><Link href="/lab">← Laboratorios</Link>{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
       <div className={styles.paintBar}>
         <div className="pce-studio"><ToolBar label="Herramientas" t={(word) => word} tool={tool} onTool={pickTool} /></div>
-        {tool !== "look" && <><input type="color" aria-label="Color para pintar" value={colour_} onChange={(e) => easel.dye(e.target.value)} /><label>Pincel <select aria-label="Tamaño del pincel" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))}>{[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>{n} px</option>)}</select></label>
+        {tool !== "look" && <><div className="pce-studio" data-brush><BrushSettings easel={easel} target={visible} tool={tool} size={brushSize} onSize={setBrushSize} tell={(answer) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); })} t={(word) => word} /></div>
           <div className={styles.inks} role="group" aria-label="Pintar con la paleta">{colours.slice(0, 64).map((c, i) => <button key={`${i} ${c}`} type="button" title={c} aria-label={`Pintar con ${c}`} aria-pressed={c === colour_} style={{ background: c }} onClick={() => easel.dye(c)} />)}</div></>}
         {selection && <small>{selection.size} seleccionados</small>}{touched > 0 && <small>{touched} píxeles pintados</small>}
       </div>
