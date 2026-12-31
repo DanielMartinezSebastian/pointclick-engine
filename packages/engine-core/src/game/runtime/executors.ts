@@ -107,9 +107,9 @@ export function registerRuntimeExecutors(
 
   commands.register("dialog:trigger", (cmd) => {
     const rule = ruleRegistry.get(cmd.dialogKey), phrases = rule?.phrases ?? [];
-    const chosen = Math.floor(Math.random() * phrases.length);
+    const chosen = Math.floor((config.random ?? Math.random)() * phrases.length);
     // Without a rule, the text is the one in the dictionary, in the current language; without that, the key.
-    const text = phrases[chosen] ?? getRandomPhrase(cmd.dialogKey);
+    const text = phrases[chosen] ?? getRandomPhrase(cmd.dialogKey, { random: config.random });
     const voice = rule?.voices?.[chosen] ?? cmd.voice ?? cmd.dialogKey;
     activeDialogKey = cmd.dialogKey;
     const speaker = cmd.speaker;

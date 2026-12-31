@@ -39,6 +39,12 @@ function itemBranches(hotspot: GameSceneHotspot, verb: Verb, itemId: string): Br
   return find(hotspot.useItem, itemId) ?? find(own, itemId) ?? hotspot.useItemDefault ?? find(own, "*");
 }
 
+/** Whether the hotspot has something of its own to say of that verb with that item, and not what it says of any other. */
+export function hasItemRule(hotspot: GameSceneHotspot, verb: Verb, itemId: string, ctx: ConditionContext): boolean {
+  const own = hotspot.withItem?.[verb], branches = (verb === "use" && hotspot.useItem && hasOwn(hotspot.useItem, itemId) ? hotspot.useItem[itemId] : undefined) ?? (own && hasOwn(own, itemId) ? own[itemId] : undefined);
+  return pickBranch(branches, ctx) !== null;
+}
+
 /** What a verb answers when the thing it is applied to says nothing; `null` if the verb does not either. */
 export function verbFallback(verb: Verb, ctx: ConditionContext): Script | null {
   return pickBranch(getVerbState().verbs.find(({ id }) => id === verb)?.fallback, ctx);

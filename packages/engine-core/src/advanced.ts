@@ -37,3 +37,4 @@ export {
 export { legacyRuntimeEventToGameEvent } from "./game/events";
 /** A drawing placed by hand (`setPoses`). */
 export type { SpritePose } from "./game/state";
+export { seededRandom } from "./game/logic/seededRandom";

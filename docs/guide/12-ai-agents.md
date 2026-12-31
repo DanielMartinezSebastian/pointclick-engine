@@ -19,6 +19,31 @@ check its own work before you do.
 3. Extend the playthrough test with the new puzzle, and run it. It takes milliseconds.
 4. Only then, open a browser and look at the room: a test cannot see that the door is floating.
 
+## Playing without knowing the solution
+
+An agent that only reads the content knows the answer. One that plays finds out whether the puzzle makes sense:
+
+```ts
+import type { GameContent } from "@pointclick-engine/engine-core";
+import { createAgent } from "@pointclick-engine/engine-core/testing";
+
+declare const CONTENT: GameContent, TEXTS: Record<string, string>; // your game, and its words by key
+
+const agent = await createAgent(CONTENT, { texts: TEXTS });
+agent.observe(); // the room, what is in it, what is carried, and the conversation if there is one
+agent.legalActions(); // [{ action: { do: "interact", verb: "use", on: "crate" }, text: "use: Crate" }, …]
+const result = await agent.act({ do: "interact", verb: "use", on: "crate" });
+if (result.ok) console.log(result.value.said, result.value.gained);
+else console.log(result.error.message, result.error.hint);
+```
+
+- Everything is JSON, and takes milliseconds.
+- It sees what a player sees. `inside: true` adds the flags, and only offers the uses of an item that have an answer: for whoever is checking, not for whoever is playing.
+- What cannot be done is not an exception: the answer has a `code`, and a `hint` with what can.
+- The same `seed` is the same game.
+
+To know whether it can be finished at all, there is [`explore`](09-saving-and-testing.md#can-it-be-finished).
+
 ## What models get wrong
 
 | Instead of | Do |

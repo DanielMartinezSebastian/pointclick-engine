@@ -6,3 +6,5 @@ export {
   type PlaythroughOptions,
   type PlaythroughState,
 } from "./playthrough";
+export { createAgent, type Agent, type AgentAction, type AgentErrorCode, type AgentLine, type AgentOptions, type AgentResult, type Observation, type Outcome } from "./agent";
+export { explore, replay, type Exploration, type ExploreOptions } from "./explore";

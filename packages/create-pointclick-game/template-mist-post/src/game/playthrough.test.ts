@@ -1,6 +1,6 @@
 // Plays the whole game without a screen, in milliseconds. Keep it passing: it tells you when a puzzle breaks.
 import { validateContent } from "@pointclick-engine/engine-core";
-import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
+import { createPlaythrough, explore } from "@pointclick-engine/engine-core/testing";
 import { afterEach, expect, it } from "vitest";
 import { CONTENT, FIRST_SCENE, THE_END } from "./content";
 import { withEightVerbs } from "./eightVerbs";
@@ -74,6 +74,12 @@ it("can be finished", async () => {
   await play.settle();
   expect(play.state().inventory).toEqual(["receipt"]);
   expect(told).toEqual([THE_END]);
+});
+
+it("can be finished whatever one does: the computer tries everything", async () => {
+  const found = await explore(CONTENT, { finished: ({ events }) => events.includes(THE_END) });
+  // `deadEnds` tells where one is left without a way out, and `unseen`, what nobody gets to. `path` is the shortest solution.
+  expect(found).toMatchObject({ finishable: true, complete: true, deadEnds: [], broken: [], unseen: { scenes: [], items: [] } });
 });
 
 it("nothing is lost by trying things in the wrong order", async () => {

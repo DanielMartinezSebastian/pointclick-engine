@@ -27,6 +27,9 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `/testing`: `createAgent`, a game for somebody who does not know the solution (`observe`, `legalActions`, `act`); `explore`, that tries everything and says whether it can be finished, how, and where
+  one is left without a way out; and `replay`, a game written down as data.
+- `/testing`: `seed` in `createPlaythrough`, and `restore`, back to a moment that was saved. `/advanced`: `seededRandom`, for the `random` of `createGameRuntime`, that now also chooses among the phrases of a line.
 - `createGameSettings`: `swapButtons` and `longPressMs`, for whoever finds it hard to hold or to use the right button.
 - `act.lookAt` and `act.lookBack`: a script takes the camera to what matters, or sticks to the player in a leap, and it goes back on its own when the script ends.
 - `GameSceneHotspot.cursor`: which drawing the pointer has over it.

@@ -39,6 +39,35 @@ Keep it green and nobody will ever write to you because the key can be thrown do
 | `settle()` | lets everything that is under way finish |
 | `state()` | where they are, what they carry, and every flag |
 
+## Can it be finished?
+
+A test plays the solution. The computer can also look for it, and for what you did not think of:
+
+```ts
+import type { GameContent } from "@pointclick-engine/engine-core";
+import { explore } from "@pointclick-engine/engine-core/testing";
+import { expect, it } from "vitest";
+
+declare const CONTENT: GameContent; // your game
+
+it("can be finished, whatever one does", async () => {
+  const found = await explore(CONTENT, { finished: ({ events }) => events.includes("the-end") });
+  expect(found).toMatchObject({ finishable: true, complete: true, deadEnds: [], broken: [] });
+});
+```
+
+It tries everything that can be done from every place it gets to. For a game of ten minutes, that is half a second.
+
+| It says | |
+|---|---|
+| `finishable` | `true`, `false` or `"unknown"`, if it gave up before seeing everything (`maxStates`, `maxMs`) |
+| `path` | the shortest solution, as data: `replay` plays it again |
+| `deadEnds` | where one is left without a way out, and how to get there. Dropping the only key down a drain, for example |
+| `unseen` | rooms and items that nobody gets to |
+| `broken` | what made a script stop for ever |
+
+`finished` is the end of *your* game: an `act.emit("the-end")`, a scene, an item.
+
 ## Saving
 
 ```ts

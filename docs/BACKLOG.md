@@ -14,8 +14,8 @@ Lo que queda abierto. **Revisado el 31-12-2026**: lo hecho se ha quitado y está
 
 ## En marcha
 
-- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 4: se prueba en `/demos/last-light?studio`. Siguen la API para agentes (5) y guardar (6), que esperan dos decisiones del owner.
-- [Que un agente de IA juegue y compruebe una aventura solo](handoff/ai-agents-plan.md). Plan escrito; **espera el visto bueno del owner**.
+- [Estudio de assets dentro del juego](handoff/in-game-asset-studio.md) (`engine-studio`). Hechos los pasos 1 a 6: se prueba en `/demos/last-light?studio`, guarda en un ZIP y tiene `window.__studio`. Quedan mejoras sueltas (deshacer, zoom entero, que la luz tiña las piezas).
+- [Que un agente de IA juegue y compruebe una aventura solo](handoff/ai-agents-plan.md). Hechas las piezas 1 a 4: jugar sin saber la solución y comprobar si se puede terminar. Siguen la página, la línea de comandos y las capturas con datos.
 - [Taller de sprites: cámara libre y modelos grandes](handoff/pixel-lab-camera-and-big-models.md) y [con escenarios](handoff/pixel-lab-scene-plan.md).
 
 ## Motor

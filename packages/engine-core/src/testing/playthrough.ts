@@ -22,6 +22,7 @@ import {
 import type { GameContent } from "../game/narrative/validateContent";
 import type { Verb } from "../game/types";
 import { HeadlessClock } from "../ports/headlessClock";
+import { seededRandom } from "../game/logic/seededRandom";
 
 /** Options of `createPlaythrough`. */
 export interface PlaythroughOptions {
@@ -41,6 +42,8 @@ export interface PlaythroughOptions {
   snapshot?: GameSnapshot;
   /** How long each line lasts before closing by itself (0): for background scripts that count on that time. */
   speechMs?: number;
+  /** The seed of whatever the content leaves to chance. The same one, the same game. */
+  seed?: number;
   /** How far the clock moves on each turn of `settle`; `SETTLE_STEP_MS` by default. */
   stepMs?: number;
 }
@@ -84,6 +87,8 @@ export interface Playthrough {
   settle(): Promise<void>;
   state(): PlaythroughState;
   save(): GameSnapshot;
+  /** Back to a moment that was saved, in this same game: whatever was under way is forgotten. */
+  restore(snapshot: GameSnapshot): Promise<void>;
   dispose(): void;
 }
 
@@ -163,6 +168,7 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       storage: memoryStorage(),
       clock,
       instantWalk: true,
+      ...(opts.seed === undefined ? {} : { random: seededRandom(opts.seed) }),
       validate: "throw",
     });
   } catch (error) {
@@ -221,8 +227,8 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
     throw new Error(
       `[playthrough] settle() does not converge after ${maxSteps} turns ` +
         `(${stepMs} virtual ms each): scripts under way=${running}, ` +
-        `temporizadores pendientes=${clock.pending()}, ` +
-        `dialogo=${activeDialogueId ?? "ninguno"}${nodeId ? `/${nodeId}` : ""}`,
+        `timers pending=${clock.pending()}, ` +
+        `conversation=${activeDialogueId ?? "none"}${nodeId ? `/${nodeId}` : ""}`,
     );
   }
 
@@ -316,6 +322,21 @@ export function createPlaythrough(content: GameContent, opts: PlaythroughOptions
       };
     },
     save: () => captureSnapshot(),
+    async restore(snapshot) {
+      runtime.executeCommand({ type: "script:cancelAll" });
+      runtime.executeCommand({ type: "dialog:dismiss" });
+      await flushMicrotasks();
+      useDialogueStore.getState().clear();
+      useInputLockStore.setState({ inputLocked: false });
+      running = 0;
+      restoring = true;
+      try {
+        if (!applySnapshot(snapshot)) throw new Error(`[playthrough] the scene of the saved game does not exist: "${snapshot.sceneId}"`);
+      } finally {
+        restoring = false;
+      }
+      await flushMicrotasks();
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

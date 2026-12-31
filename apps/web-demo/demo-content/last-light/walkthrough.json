@@ -1,0 +1,18 @@
+[
+  {"do":"interact","verb":"use","on":"gap-east"},
+  {"do":"interact","verb":"use","on":"barrel"},
+  {"do":"interact","verb":"use","on":"door"},
+  {"do":"interact","verb":"use","on":"fusebox"},
+  {"do":"interact","verb":"use","on":"latch"},
+  {"do":"interact","verb":"use","on":"back"},
+  {"do":"interact","verb":"use","on":"radio"},
+  {"do":"choose","answer":0},
+  {"do":"choose","answer":1},
+  {"do":"choose","answer":0},
+  {"do":"interact","verb":"use","on":"fusebox"},
+  {"do":"interact","verb":"use","on":"clips"},
+  {"do":"interact","verb":"use","on":"generator"},
+  {"do":"interact","verb":"use","on":"stairs"},
+  {"do":"interact","verb":"use","on":"lever"},
+  {"do":"interact","verb":"use","on":"bed"}
+]
