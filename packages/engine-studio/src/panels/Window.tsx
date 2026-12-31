@@ -9,7 +9,7 @@ const read = (): Places => { try { return JSON.parse(localStorage.getItem(KEY) ?
 const write = (id: string, place: Places[string]) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: place })); } catch { /* A private window: it is not remembered. */ } };
 
 export function Window({ id, title, at: [left, top], open: starts = true, words, onClose, children }: { id: string; words: { fold: string; unfold: string; close: string }; /** In the editor they can be put away: its menu brings them back. */ onClose?: (id: string) => void; title: string; at: [number, number]; open?: boolean; children: ReactNode }) {
-  const [place, setPlace] = useState(() => read()[id] ?? { /** From the right, if it is negative. */ x: left < 0 ? innerWidth + left : left, y: top, open: starts }), held = useRef<{ pointer: number; dx: number; dy: number } | null>(null), box = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState(() => read()[id] ?? { /** From the right and from the bottom, if they are negative. */ x: left < 0 ? innerWidth + left : left, y: top < 0 ? innerHeight + top : top, open: starts }), held = useRef<{ pointer: number; dx: number; dy: number } | null>(null), box = useRef<HTMLElement>(null);
   /** The last one that is touched goes in front. */
   const [front, setFront] = useState(0);
   useEffect(() => write(id, place), [id, place]);

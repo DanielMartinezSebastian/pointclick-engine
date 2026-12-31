@@ -216,8 +216,8 @@ export function Page({ sceneId }: StudioProps) {
       {!piece.lit && <><div className="pce-studio-two"><button type="button" onClick={() => tell(stage.light(piece.id))}>{t("Teñir con la luz de la sala")}</button><button type="button" disabled={piece.settings.tint.every((n) => n === 1)} onClick={() => tell(stage.light(piece.id, false))}>{t("Sin teñir")}</button></div>
       <p>{t("La luz se queda pintada: si la mueves, vuelve a teñirla.")}</p></>}
     </Window>}
-    {game && shown("debug") && <Window words={folding} onClose={away} id="debug" title={t("Debug")} at={[12, 400]} open={false}><DebugPanel game={game} /></Window>}
-    {shown("perf") && <Window words={folding} onClose={away} id="perf" title={t("Rendimiento")} at={[12, 440]} open={false}><PerfPanel tell={(answer) => tell(answer)} /></Window>}
+    {game && shown("debug") && <Window words={folding} onClose={away} id="debug" title={t("Debug")} at={[12, -84]} open={false}><DebugPanel game={game} /></Window>}
+    {shown("perf") && <Window words={folding} onClose={away} id="perf" title={t("Rendimiento")} at={[12, -44]} open={false}><PerfPanel tell={(answer) => tell(answer)} /></Window>}
     {shown("view") && <Window words={folding} onClose={away} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
       <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setWorkView({ zoom: Number(e.target.value) })}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>
       {zoom > 0 && <p>{t("Arrastra el fondo, o con el botón central, para moverte.")}</p>}
