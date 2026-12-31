@@ -6,6 +6,10 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- Whole adventures are made in the editor: rooms, things to touch, people, exits, objects, floors, walls and lights, over the game itself; what happens with each thing, conversations, and a check of what is wrong. All of it by orders too (`room.*`, `things.*`, `story.*`, `dialogue.*`, `items.*`, `game.check`).
+- Backgrounds, icons and sounds are brought to the game, and saved in its `files/`.
+- `@pointclick-engine/engine-studio/vite`: the server of a project made with Vite saves what is done.
+- Symmetry, a clean line, a woven brush, gradients of two colours, outlines, one colour for another, and layers that say which way each part looks, for the light.
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
 - `?studio` and `?assets` open the editor: there is no longer another studio with loose windows.
 - A piece has the colours of its room when it is opened (`Piece.roomColours`), and its own if they are taken away (`stage.wearRoom`, `assets.room-colours`).

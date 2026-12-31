@@ -1,54 +1,31 @@
-# El editor de escenas (`/editor`)
+# El editor
 
-Colocar y ajustar todo lo que admiten el motor y el renderer, viendo el resultado final, y guardarlo en el repo
-(fase 21, [ADR-0018](../decisions/0018-scene-editor.md)). Solo guarda con `next dev`; en producción abre en
-solo lectura. F1 muestra todos los atajos.
+Hay uno solo, y va encima del juego mientras se juega. El antiguo editor de escenas de `/editor` (fase 21) se quitó el 1-1-2027: todo lo que colocaba se coloca ahora con este.
+
+| Dónde | Qué se edita |
+|---|---|
+| `/editor` | Una aventura nueva, desde una sala vacía. Se queda en el navegador y se descarga en un ZIP |
+| `/demos/last-light?editor` | «La última luz» |
+| `/adventure?editor` | La aventura de Backlog Town |
+| `http://localhost:5173/?editor` | Un juego de `npm create pointclick-game`: guarda en sus archivos |
+
+Con `npm run dev`, **Ctrl+S** guarda en el proyecto. En la web publicada, lo hecho se queda en el navegador.
+
+## Hacer una aventura
+
+1. **Sala** (`Mayús+E`): se arrastra lo que se quiera mover; las esquinas cambian el tamaño; los puntos huecos del suelo añaden esquinas. «Añadir» trae cosas que se tocan, personajes, salidas, objetos, luces, muros y zonas.
+2. **Historia** (doble clic sobre algo): qué pasa al usarlo, mirarlo o hablarle, y al usar un objeto con ello. Cada caso tiene su condición («solo si…») y sus pasos, en orden.
+3. **Diálogos**: frases, quién las dice, respuestas y adónde lleva cada una.
+4. **Objetos**: lo que se lleva, su imagen y lo que pasa con ello.
+5. **Comprobar**: salas a las que nadie llega, objetos que nadie da, textos que faltan.
+6. **Reproducir** y **Solo el juego** (`Mayús+Tab`): se juega sin salir.
+
+Lo que no tiene un control propio está en **Contenido**: cualquier valor del juego, por su ruta.
 
 ## Qué se guarda dónde
 
-- `adventure-content/layout/<escena>.json`: lo que se coloca (fondo, suelo, muros, planos, luces, partículas,
-  hotspots, salidas, NPCs, ítems, capas, cámara, escala, atmósfera, iluminación). Lo escribe el editor.
-- `adventure-content/layout/game.json`: la linterna y la superficie de David (toda la aventura).
-- `adventure-content/scenes.ts`: la lógica (condiciones, verbos, diálogos). El inspector la enseña en solo
-  lectura; un elemento con lógica no se borra desde el editor.
+- `public/…/studio/`: lo que carga el juego: `game.json`, `art/` (piezas dibujadas) y `files/` (fondos, iconos y sonidos traídos).
+- `studio/`: lo necesario para seguir otro día.
+- El código no se toca: `withWork` pone lo hecho encima del contenido.
 
-## Paneles
-
-- **Jerarquía**: por tipo, con búsqueda. Ojo (ocultar en las vistas, sin tocar el JSON) y candado (no se
-  selecciona ni se arrastra en las vistas), por elemento y por grupo. **+** añade desde 13 plantillas;
-  duplicar, borrar; clic derecho, menú; arrastrar una fila la reordena (el orden de planos y capas es el de
-  pintado). Arriba, «Linterna» y «Superficie de David».
-- **Vistas**: Juego (la escena pintada por el motor), 3D (perspectiva, planta o alzado) o las dos.
-- **Inspector**: un control por propiedad; «Añadir propiedad» con las opcionales del tipo; las imágenes se
-  eligen de `public/assets` con miniatura.
-- **Consola**: la validación de todo el contenido con la escena como está; un clic en un aviso selecciona su
-  elemento.
-
-## Herramientas en la vista de juego
-
-| Gesto | Qué hace |
-|---|---|
-| Q · W o G | Seleccionar · Mover |
-| Clic · Mayús o Ctrl+clic · arrastrar en vacío | Seleccionar · añadir · recuadro |
-| Arrastrar algo seleccionado | Mover la selección (un paso de deshacer). Mayús: un eje. Ctrl: imán de 10 px |
-| Flechas · Mayús+flechas | Mover 1 px · 10 px |
-| Tiradores amarillos | Tamaño de cajas, esquinas de rectángulos, radio y dirección de luces, acercamiento, filas de la escala |
-| Vértices (zona transitable, máscaras, siluetas, paredes de sombra, rutas vivas) | Arrastrar · doble clic añade · clic derecho quita |
-| Rueda · espacio o botón central · F · Inicio | Zoom · desplazar · encuadrar la selección · la escena entera |
-| Ctrl+D · Supr · Ctrl+A · Esc | Duplicar · borrar · seleccionar todo · quitar la selección |
-| M · menú Marcadores | Ocultar todos los marcadores · elegir qué tipos se ven |
-
-Cada tipo se mueve a su manera: personajes e ítems por el suelo; salidas y muros por su base; luces, partículas y
-hotspots a su profundidad. Los rombos verdes son las llegadas desde otras escenas (solo se ven).
-
-## Estado de la historia y Jugar
-
-- **Historia**: las flags de la escena para ver cada estado (la puerta reparada, la noche…); se guardan con nombre.
-- **Linterna**: la enciende en la vista.
-- **▶ Jugar** (Ctrl+P): la aventura con esta escena tal como está, con textos, verbos, diálogos e ítems, sin
-  guardar partida. La edición se bloquea hasta **Parar**.
-
-## Guardar
-
-Ctrl+S guarda la escena y, si cambió, `game.json`. El indicador: ● cambios, ✓ guardado, ⚠ error (la consola
-dice cuál). Si el archivo cambió fuera del editor, no se pisa: hay que recargar la escena.
+Los agentes de IA tienen las mismas órdenes en `window.__editor`: [guía](../guide/12-ai-agents.md). Detalle: [README de engine-studio](../../packages/engine-studio/README.md) y [plan](../handoff/editor-plan.md).

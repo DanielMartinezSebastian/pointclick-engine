@@ -13,7 +13,7 @@ y cualquier avance posterior necesitan revisión al integrar. La publicación de
 | `/example-bridge` | Comunicación bidireccional entre aplicación y juego |
 | `/adventure` | Aventura de autoría propia: habitaciones conectadas, puzles, diálogos, objetos y linterna |
 | `/debug` | Instrumentación de desarrollo; requiere habilitar debug |
-| `/editor` | Edición visual de escenas y vista de juego |
+| `/editor` | Hacer una aventura desde una sala vacía; en otras rutas, `?editor` lo abre sobre el juego |
 | `/demos` | Índice de demostraciones |
 | `/demos/observatory` | Miniaventura de observatorio con puzles y conversación |
 | `/demos/night-forest` | Bosque/castillo con capas, parallax, niebla, luciérnagas e iluminación |

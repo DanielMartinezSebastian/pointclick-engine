@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 They still work, and go in 1.0:
 
+- `withWork` brings what is new in an editor, and not only what changes: rooms, objects, conversations, and entries of any list by their `id`. Its new texts are added to `dialogKeys`.
 - `interactions` of a scene, that can now be left out: use `hotspots`, with `verbs.useItem` for what an item is dropped on.
 - `useDialogStore`, `getDialogState` and `DialogStoreState` are `useSpeechStore`, `getSpeechState` and `SpeechStoreState`: too close to `useDialogueStore`, the conversations.
 - `RuntimeEventHandler`: use the events of the runtime, `runtime.on(type, …)`.

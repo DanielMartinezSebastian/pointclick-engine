@@ -38,7 +38,7 @@ That is a working door. It has no classes, no callbacks and no opinion about you
 
 ## What it is not
 
-- **Not a visual editor.** There is a [scene editor](/editor) in the repository, but the source of truth is your code.
+- **Not only a visual editor.** There is [one](/editor), over the game itself, and it can make a whole adventure; but a game is data in your code, and you can use either, or both.
 - **Not a general 2D engine.** If your game has a jump button, you want something else. If it has a talking parrot, stay.
 - **Not finished.** It is on its way to 1.0. Two adventures of the nineties already run on it from start to end: [see for yourself](/docs/demos).
 

@@ -53,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-`http://localhost:3000/docs` is the documentation, `/demos` the games, `/lab` the experiments and `/editor` the scene editor.
+`http://localhost:3000/docs` is the documentation, `/demos` the games, `/lab` the experiments and `/editor` the editor, to make an adventure from an empty room.
 
 ## Contribute
 

@@ -10,7 +10,7 @@ A monorepo with an engine for point and click adventures and the games that prov
 | `packages/engine-core` | The game without a screen: state, scripts, rules, saves. **Never imports React, Three.js or the browser** |
 | `packages/engine-renderer-r3f` | The game on screen. Start at `src/viewport/GameViewportView.tsx` |
 | `packages/engine-ui` | Menus, slots, settings, old screens. Depends on the core and React only |
-| `packages/engine-studio` | Tools to make the art: the pixel engine of `/lab/pixel-character`. No game imports it |
+| `packages/engine-studio` | The editor over a game (`?editor`, `/editor`) and the pixel engine of `/lab/pixel-character`. Games only bring it when somebody edits them |
 | `packages/engine-cli` | `pointclick validate · play · walk · explore`: the agent of `engine-core/testing` from a terminal, in JSON |
 | `packages/create-pointclick-game` | The starter game, copied as it is |
 | `apps/web-demo` | Next.js: demos, labs, the editor and the documentation site (`/docs`) |

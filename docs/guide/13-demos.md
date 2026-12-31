@@ -35,4 +35,4 @@ Single ideas with sliders, to see what a number does before you type it: [all th
 | [New effects](/lab/effects) | Rain, snow, haze and lightning |
 | [Magma](/lab/magma) | Still not a metaphor |
 
-And the [scene editor](/editor), which places things with the mouse and writes the numbers down.
+And the [editor](/editor): an empty room to make an adventure from nothing, without writing code. It opens over a game too: [The Last Light](/demos/last-light?editor).

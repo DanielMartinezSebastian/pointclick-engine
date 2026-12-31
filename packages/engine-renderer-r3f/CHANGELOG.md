@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+- `useEditedGame` and `editedGame` (`/advanced`): a game tells the editor what it has.
+- An NPC that is written somewhere else while the game goes on moves there.
 - `onRuntimeEvent`: use `runtime.on(type, …)`, which has every event.
 
 ### Changed
