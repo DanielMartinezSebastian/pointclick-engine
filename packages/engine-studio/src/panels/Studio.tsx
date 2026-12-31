@@ -22,6 +22,8 @@ import { createStage, type Piece, type Stage } from "../stage/stage";
 import { DebugPanel } from "./DebugWindow";
 import { fitted, look, moveZoom, roomPoint, zoomTo } from "./eye";
 import { MenuBar } from "./MenuBar";
+import { setMeasured } from "../perf/meter";
+import { PerfPanel } from "./PerfWindow";
 import { STYLE } from "./style";
 import { Window } from "./Window";
 import { useWords } from "./words";
@@ -50,6 +52,7 @@ function hold() {
 export function Scene(_: StudioProps) {
   const camera = useThree((s) => s.camera), gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   useEffect(() => { look(camera as OrthographicCamera, gl, scene); return () => look(null); }, [camera, gl, scene]);
+  useEffect(() => { setMeasured(gl, scene); return () => setMeasured(null); }, [gl, scene]);
   useEffect(() => { const timer = setInterval(() => getStage().tick(), 1000 / 24); return () => clearInterval(timer); }, []);
   return null;
 }
@@ -133,15 +136,26 @@ export function Page({ sceneId }: StudioProps) {
   });
 
   // ── With the mouse, over the room ──
-  const held = useRef<{ id: string; dx: number; dy: number } | null>(null), walked = useRef<{ x: number; y: number } | null>(null), [columns, rows] = gridOf(getSceneState().scene), poses = getSceneAnimationState().poses;
+  const held = useRef<{ id: string; dx: number; dy: number } | null>(null), walked = useRef<{ x: number; y: number } | null>(null),
+    /** With the middle button, the piece turns: from where, and where to. It is drawn as fast as it can be, and no faster. */
+    turned = useRef<{ id: string; x: number; y: number; angle: number; elevation: number; to: { angle: number; elevation: number } | null; drawing: boolean } | null>(null), [columns, rows] = gridOf(getSceneState().scene), poses = getSceneAnimationState().poses;
   const under = (x: number, y: number): Piece | undefined => here.filter(({ id, hidden, locked }) => { const rect = poses[`studio:${id}`]?.rect; return !hidden && !locked && rect && x >= rect[0] * columns && x <= (rect[0] + rect[2]) * columns && y >= rect[1] * rows && y <= (rect[1] + rect[3]) * rows; }).sort((a, b) => (b.depthRow ?? b.y) - (a.depthRow ?? a.y))[0];
   const grab = (e: ReactPointerEvent) => {
-    const at = roomPoint(e.clientX, e.clientY), found = moving && e.button === 0 && at && under(at.x, at.y); e.currentTarget.setPointerCapture(e.pointerId);
+    const at = roomPoint(e.clientX, e.clientY), found = moving && e.button < 2 && at && under(at.x, at.y); e.currentTarget.setPointerCapture(e.pointerId);
+    if (found && e.button === 1) { stage.select(found.id); turned.current = { id: found.id, x: e.clientX, y: e.clientY, angle: found.angle, elevation: found.settings.elevation, to: null, drawing: false }; return; }
     if (!found) { if (e.button === 0) stage.select(null); if (e.button < 2) walked.current = { x: e.clientX, y: e.clientY }; return; }
     stage.select(found.id); held.current = { id: found.id, dx: found.x - at.x, dy: found.y - at.y };
   };
-  const drag = (e: ReactPointerEvent) => { const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (from && at) tell(stage.change(from.id, { x: Math.round(at.x + from.dx), y: Math.round(at.y + from.dy) })); };
-  const drop = () => { held.current = walked.current = null; };
+  const turn = async (from: NonNullable<typeof turned.current>) => {
+    if (from.drawing) return; from.drawing = true;
+    while (from.to) { const { angle, elevation } = from.to, flat = stage.getState().pieces.find(({ id }) => id === from.id)?.kind === "picture"; from.to = null; tell(await stage.change(from.id, { angle, ...(flat ? {} : { settings: { elevation } }) }, true)); }
+    from.drawing = false; if (turned.current !== from) void stage.finish(from.id);
+  };
+  const drag = (e: ReactPointerEvent) => {
+    const round = turned.current; if (round) { round.to = { angle: (((Math.round(round.angle + (e.clientX - round.x) * 0.6)) % 360) + 360) % 360, elevation: Math.max(-85, Math.min(85, Math.round(round.elevation + (e.clientY - round.y) * 0.4))) }; void turn(round); return; }
+    const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (from && at) tell(stage.change(from.id, { x: Math.round(at.x + from.dx), y: Math.round(at.y + from.dy) }));
+  };
+  const drop = () => { const round = turned.current; if (round && !round.drawing && stage.getState().pieces.some(({ id }) => id === round.id)) void stage.finish(round.id); held.current = walked.current = turned.current = null; };
 
   const shown = (id: string) => !editor || !view.closed.includes(id), away = editor ? (id: string) => setWorkView({ closed: [...view.closed, id] }) : undefined;
 
@@ -156,6 +170,7 @@ export function Page({ sceneId }: StudioProps) {
       <button type="button" className="pce-studio-main" onClick={() => file.current?.click()}>{t("Importar modelo o imagen")}</button>
       <p>{t("También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.")}</p>
       {here.length > 0 && <Check label={t("Mover piezas con el ratón")} value={moving} onChange={(hands) => setWorkView({ hands })} />}
+      {here.length > 0 && moving && <p>{t("Arrastra una pieza para moverla. Con el botón central, gira.")}</p>}
       <ul>{here.map((one) => <li key={one.id} data-selected={one.id === selected || undefined}>
         <button type="button" aria-pressed={one.id === selected} onClick={() => stage.select(one.id)}>{one.name}{busy.includes(one.id) ? " …" : ""}</button>
         <button type="button" aria-label={one.hidden ? `${t("Mostrar")} ${one.name}` : `${t("Ocultar")} ${one.name}`} aria-pressed={one.hidden} onClick={() => tell(stage.change(one.id, { hidden: !one.hidden }))}>{one.hidden ? "○" : "●"}</button>
@@ -168,7 +183,7 @@ export function Page({ sceneId }: StudioProps) {
     {piece && shown("piece") && <Window words={folding} onClose={away} id="piece" title={t("Pieza")} at={[-280, 108]}>
       <Range label={t("Altura")} unit=" px" min={4} max={rows} value={piece.height} onChange={(height) => change({ height })} />
       <Range label={t("Giro")} unit="°" min={0} max={359} value={piece.angle} onChange={(angle) => change({ angle })} />
-      <Range label={t("Vista desde arriba")} unit="°" min={0} max={60} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} />
+      <Range label={t("Vista desde arriba")} unit="°" min={-85} max={85} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} />
       <Range label={t("Columna")} min={0} max={columns} value={piece.x} onChange={(x) => change({ x })} />
       <Range label={t("Fila del pie")} min={0} max={rows + 40} value={piece.y} onChange={(y) => change({ y })} />
       <Check label={t("Profundidad propia")} value={piece.depthRow !== undefined} onChange={(own) => change({ depthRow: own ? piece.y : undefined })} />
@@ -202,6 +217,7 @@ export function Page({ sceneId }: StudioProps) {
       <p>{t("La luz se queda pintada: si la mueves, vuelve a teñirla.")}</p></>}
     </Window>}
     {game && shown("debug") && <Window words={folding} onClose={away} id="debug" title={t("Debug")} at={[12, 400]} open={false}><DebugPanel game={game} /></Window>}
+    {shown("perf") && <Window words={folding} onClose={away} id="perf" title={t("Rendimiento")} at={[12, 440]} open={false}><PerfPanel tell={(answer) => tell(answer)} /></Window>}
     {shown("view") && <Window words={folding} onClose={away} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
       <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setWorkView({ zoom: Number(e.target.value) })}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>
       {zoom > 0 && <p>{t("Arrastra el fondo, o con el botón central, para moverte.")}</p>}

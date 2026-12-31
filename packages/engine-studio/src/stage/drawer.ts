@@ -8,6 +8,8 @@ import type { Drawer, Drawn, Piece } from "./stage";
 
 /** Browsers allow some sixteen canvases with WebGL at once, and the game needs its own. */
 const MOST = 10;
+/** Units from one corner to the other of the biggest model, with some room. */
+const WHOLE = 4.4;
 /** The picture that is being replaced is still seen for a moment. */
 const KEEP_MS = 4000;
 
@@ -25,9 +27,10 @@ export function createDrawer(): Drawer {
   const forget = (id: string) => { const old = urls.get(id) ?? []; urls.delete(id); if (old.length) setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), KEEP_MS); };
 
   /** Its settings for the room: the size it has there, and the whole of it in sight. */
-  function settingsOf(piece: Piece, studio: PixelStudio): Settings {
+  function settingsOf(piece: Piece, studio: PixelStudio, rough: boolean): Settings {
     const settings: Settings = { ...(piece.kind === "picture" ? forPicture(piece.settings, studio.opaque(piece.settings)) : piece.settings), angle: piece.angle, size: 160 };
-    const { span, targetY } = studio.fit(settings, [piece.angle]);
+    // While it turns it is not measured each time: this holds any model (`PixelStudio.load` makes them that size), whichever way it looks.
+    const { span, targetY } = rough ? { span: WHOLE, targetY: studio.height / 2 } : studio.fit(settings, [piece.angle]);
     return { ...settings, ...nativeView({ span, targetY, tall: studio.height, elevation: settings.elevation }, piece.height) };
   }
 
@@ -39,14 +42,13 @@ export function createDrawer(): Drawer {
       if (!loaded) throw new Error("It was closed before it had opened.");
       return { name: loaded.name, kind: loaded.pictures ? "picture" : "model", clips: loaded.clips, ...(loaded.pictures ? { height: loaded.pictures.frames[0]?.height } : {}) };
     },
-    async draw(piece) {
+    async draw(piece, rough = false) {
       const studio = studios.get(piece.id); if (!studio) return [];
-      const settings = settingsOf(piece, studio), foot = studio.foot(settings), out: Drawn[] = [], made: string[] = [];
+      const settings = { ...settingsOf(piece, studio, rough), ...(rough ? { samples: 1 } : {}) }, foot = studio.foot(settings), out: Drawn[] = [], made: string[] = [];
       let previous: ReturnType<PixelStudio["frame"]> | undefined;
       for (let i = 0; i < settings.frames; i++) {
         const frame = previous = studio.frame(i, settings, piece.angle, previous), cut = trimmed({ width: frame.width, height: frame.height, data: frame.final }); if (!cut) continue;
-        const layer = (data: Uint8ClampedArray) => urlOf(toCanvas(cropped({ width: frame.width, height: frame.height, data }, cut.box))), url = await (piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture))); made.push(url);
-        const normal = piece.lit ? await layer(frame.normal) : undefined; if (normal) made.push(normal); out.push({ url, ...(normal ? { normal } : {}), box: cut.box, foot });
+        const layer = (data: Uint8ClampedArray) => urlOf(toCanvas(cropped({ width: frame.width, height: frame.height, data }, cut.box))), [url, normal] = await Promise.all([piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture)), piece.lit ? layer(frame.normal) : undefined]); made.push(url); if (normal) made.push(normal); out.push({ url, ...(normal ? { normal } : {}), box: cut.box, foot });
       }
       if (!studios.has(piece.id)) { made.forEach((url) => URL.revokeObjectURL(url)); return []; }
       forget(piece.id); urls.set(piece.id, made); return out;

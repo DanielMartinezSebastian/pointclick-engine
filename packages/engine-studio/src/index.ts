@@ -9,4 +9,6 @@ export { folderOf, openZip, packZip, spritesCode, type Packed } from "./stage/pa
 export { createStudioApi, type StudioApi } from "./api";
 export { commandsOf, runCommand, type Command, type Desk } from "./editor/commands";
 export type { EditorApi } from "./editor/api";
+export { measure, measureLayers, watchPerformance, type Costs, type Report } from "./perf/meter";
+export type { Figures } from "./perf/figures";
 export type { Result } from "./result";

@@ -4,6 +4,7 @@ import { STYLES } from "../pixel/settings";
 import { done, failed, type Result } from "../result";
 import type { Piece, Stage } from "../stage/stage";
 import type { Word } from "../panels/words";
+import { measure, measureLayers } from "../perf/meter";
 import type { WorkView } from "./view";
 
 export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["assets", "Assets"], ["view", "Vista"], ["game", "Juego"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
@@ -48,7 +49,7 @@ export interface Desk {
   leave(): void;
 }
 
-export const WINDOWS = [["scene", "Escena"], ["piece", "Pieza"], ["pixels", "Pixelado"], ["view", "Vista de trabajo"], ["debug", "Debug"]] as const satisfies readonly (readonly [string, Word])[];
+export const WINDOWS = [["scene", "Escena"], ["piece", "Pieza"], ["pixels", "Pixelado"], ["view", "Vista de trabajo"], ["debug", "Debug"], ["perf", "Rendimiento"]] as const satisfies readonly (readonly [string, Word])[];
 export const LAYERS = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]] as const satisfies readonly (readonly [Exclude<keyof StudioOverrides, "quality">, Word])[];
 
 export function commandsOf(desk: Desk): Command[] {
@@ -85,6 +86,9 @@ export function commandsOf(desk: Desk): Command[] {
     ...desk.zooms.map((n): Command => ({ id: `view.zoom.${n}`, menu: "view", section: "Zoom", label: `× ${n}`, on: view.zoom === n, run: () => { setView({ zoom: n }); return say(); } })),
     ...LAYERS.map(([key, label]) => flip(`view.layer.${key}`, "Capas del juego", label, overrides[key] !== false, (on) => setOverrides({ [key]: on }))),
     flip("view.low", "Capas del juego", "Calidad baja, para ir ligero", overrides.quality === "low", (low) => setOverrides({ quality: low ? "low" : null })),
+
+    { id: "perf.measure", menu: "view", section: "Rendimiento", label: t("Medir tres segundos y copiarlo"), args: "{ seconds? } → frames per second, milliseconds of the processor and of the card, draw calls, triangles and memory", run: async ({ seconds }) => { const made = await measure(typeof seconds === "number" ? seconds : 3); if (made.ok) await desk.copy(JSON.stringify(made.value, null, 1)); return made; } },
+    { id: "perf.layers", menu: "view", section: "Rendimiento", label: t("Medir qué cuesta cada capa"), args: "{ seconds? } → what each layer of the picture costs, the dearest first. It takes about twenty seconds", run: async ({ seconds }) => { const made = await measureLayers(undefined, typeof seconds === "number" ? seconds : 1); if (made.ok) await desk.copy(JSON.stringify(made.value, null, 1)); return made; } },
 
     ...(game?.begin ? (game.moments ?? []).map((moment): Command => ({ id: `game.moment.${moment.id}`, menu: "game", section: "Momento", label: moment.label, run: () => { game.begin!(moment.id); return say(); } })) : []),
     ...(game?.rooms ?? []).map((room): Command => ({ id: `game.room.${room.id}`, menu: "game", section: "Sala", label: room.label, on: room.id === desk.sceneId, args: "{ at?: [x, y] }", run: ({ at }) => { game!.go(room.id, Array.isArray(at) ? [Number(at[0]), Number(at[1])] : undefined); return say(); } })),

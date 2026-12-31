@@ -7,6 +7,8 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- A window of performance, that only measures while it is open: frames per second, milliseconds of the processor and of the graphics card, draw calls, textures and what each layer costs. By order, `perf.measure` and `perf.layers`.
+- With the middle button, a piece turns freely.
 - `?editor`: a bar with every order of the studio and of the debug menu, their keys, and `window.__editor`, that gives them to an agent by their name. `duplicate` for a piece.
 - The debug menu of the game, in a window like the rest: whatever the game says with `setStudioGame` (`engine-renderer-r3f/advanced`).
 - The lights of the room light the pieces (`lit`), as they are at each moment, and they cast a shadow on the floor: what is downloaded has its normals and does the same in the game.

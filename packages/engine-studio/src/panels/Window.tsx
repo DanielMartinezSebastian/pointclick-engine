@@ -15,6 +15,12 @@ export function Window({ id, title, at: [left, top], open: starts = true, words,
   useEffect(() => write(id, place), [id, place]);
   /** Always with its title in sight. */
   const inside = (x: number, y: number) => ({ x: Math.min(Math.max(0, x), Math.max(0, innerWidth - (box.current?.offsetWidth ?? 120))), y: Math.min(Math.max(0, y), innerHeight - 32) });
+  // One that is opened near the bottom goes up until it is seen whole. It grows with what is in it: it is looked at again.
+  useEffect(() => {
+    const node = box.current; if (!place.open || !node) return;
+    const fit = () => { if (held.current) return; const { bottom, top } = node.getBoundingClientRect(), over = bottom - (innerHeight - 8); if (over > 0 && top > 40) setPlace((now) => ({ ...now, y: Math.max(40, Math.min(now.y, innerHeight - 32) - over) })); };
+    const watch = new ResizeObserver(fit); watch.observe(node); return () => watch.disconnect();
+  }, [place.open]);
   const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.min(place.y, innerHeight - 32) };
   return (
     <section ref={box} className="pce-studio-window" aria-label={title} data-studio-window={id} style={{ left: x, top: y, zIndex: front }} onPointerDownCapture={() => { if (front !== topmost) setFront(++topmost); }}>

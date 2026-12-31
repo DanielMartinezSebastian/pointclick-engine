@@ -37,7 +37,8 @@ export interface Opened { name: string; kind: Piece["kind"]; clips: string[]; /*
 /** Whoever opens files and draws them (`createDrawer`, in the browser). */
 export interface Drawer {
   open(id: string, files: readonly File[]): Promise<Opened>;
-  draw(piece: Piece): Promise<Drawn[]>;
+  /** `rough`: faster and coarser, while it is being turned. */
+  draw(piece: Piece, rough?: boolean): Promise<Drawn[]>;
   /** The colours of some pictures, from dark to light. */
   colours(urls: readonly string[], count: number): Promise<string[]>;
   /** The files it was opened with. */
@@ -124,11 +125,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
   const offScene = host.onScene(() => place());
 
   /** Draws it again. If it is asked for something else meanwhile, only the last one counts. */
-  async function draw(id: string): Promise<Result<Piece>> {
+  async function draw(id: string, rough = false): Promise<Result<Piece>> {
     const piece = find(id); if (!piece) return missing(id);
     const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn); set({ busy: [...new Set([...state.busy, id])] });
     try {
-      const frames = await drawer.draw(piece); if (turns.get(id) !== turn || !find(id)) return done(piece);
+      const frames = await drawer.draw(piece, rough); if (turns.get(id) !== turn || !find(id)) return done(piece);
       drawn.set(id, frames); place(); return frames.length ? done(find(id)!) : failed("nothing-drawn", `"${id}" has nothing to be seen with these settings.`, "Its background may have been taken away whole: try `cutout: false`.");
     } catch (error) { return failed("cannot-draw", error instanceof Error ? error.message : String(error)); }
     finally { if (turns.get(id) === turn) set({ busy: state.busy.filter((one) => one !== id) }); }
@@ -164,16 +165,18 @@ export function createStage(host: StageHost, drawer: Drawer) {
       } catch (error) { drawer.close(copy); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
     },
     /** Moves it, turns it or draws it some other way. What is not said stays as it is. */
-    async change(id: string, { settings, ...rest }: PieceChange): Promise<Result<Piece>> {
+    async change(id: string, { settings, ...rest }: PieceChange, rough = false): Promise<Result<Piece>> {
       const before = find(id); if (!before) return missing(id);
       if (before.locked && rest.locked !== false) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
       for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
       if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
       const after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings };
       remember(`${id} ${[...Object.keys(rest), ...Object.keys(settings ?? {})].sort().join()}`); set({ pieces: state.pieces.map((piece) => (piece.id === id ? after : piece)) });
-      if (redraws(before, after)) return draw(id);
+      if (redraws(before, after)) return draw(id, rough);
       place(); return done(after);
     },
+    /** Draws it well, after having been drawn rough. */
+    finish: (id: string) => draw(id),
     /** One of the styles of the lab, by its name. */
     async style(id: string, name: string): Promise<Result<Piece>> {
       const piece = find(id), style = STYLES.find((one) => one.id === name); if (!piece) return missing(id);

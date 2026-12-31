@@ -5,6 +5,8 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 ## Avance
 
 - **E0, hecho**: `/demos/last-light?editor` (o `?editor=power`, para empezar en ese momento). Barra con Archivo, Edición, Assets, Vista, Juego y Ventanas; el debug es una ventana más; duplicar; cada orden tiene nombre, atajo y motivo cuando no se puede. `window.__editor` da las mismas órdenes a un agente. Prueba: `npm run smoke:studio-editor`.
+- **Rendimiento, hecho**: una ventana con fotogramas por segundo, milisegundos de gráfica y procesador, llamadas de dibujo, texturas y lo que cuesta cada capa del juego; por orden, `perf.measure` y `perf.layers`. Solo mide mientras está abierta. Se miró lo que se usa en R3F: `r3f-perf` (sin versión nueva desde 2024), `stats-gl`, `stats.js` y `PerformanceMonitor` de Drei. Miden lo mismo que esto (`renderer.info` y `EXT_disjoint_timer_query_webgl2`), pero pintan su propio recuadro y no dan datos a un agente. El inspector nuevo de Three.js es para WebGPU.
+- **Girar con el botón central, hecho**: mientras gira se dibuja más basto, y fino al soltar. Va a unos 26 dibujos por segundo en desarrollo; el tope lo pone hacer un PNG cada vez, que quita la textura viva de E3.
 - **Siguiente**: E1.
 
 ## La idea que lo sostiene
