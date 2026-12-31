@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { LocaleSwitcher, useI18n, useLocaleDetection } from "@pointclick-engine/engine-renderer-r3f";
 
+import { editorAsked } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { createWebI18nAdapter } from "../lib/platform-web-i18n";
 import { AdventureCredits } from "./AdventureCredits";
 import { AdventureGame } from "./AdventureGame";
@@ -115,6 +116,9 @@ export default function AdventurePage() {
   useLocaleDetection({ port: i18nPort, config: I18N_CONFIG });
 
   const [started, setStarted] = useState(false);
+  // To edit it there is no title.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL after mounting
+  useEffect(() => { if (editorAsked(window.location.search)) setStarted(true); }, []);
   const [showCredits, setShowCredits] = useState(false);
   // `?debug` (only with NEXT_PUBLIC_ENABLE_DEBUG=true) paints the volumes of hotspots and NPCs.
   const [debug, setDebug] = useState(false);

@@ -1,8 +1,7 @@
 {
   "name": "@pointclick-engine/engine-studio",
   "version": "0.7.0",
-  "private": true,
-  "description": "Tools to make the art of a Point & Click Game Engine game: 3D models and pictures drawn as pixel art",
+  "description": "The editor of Point & Click Game Engine: rooms, characters, conversations and pixel art, made over the game itself",
   "type": "module",
   "exports": {
     ".": {
@@ -24,6 +23,10 @@
     "./project": {
       "import": "./dist/project/index.js",
       "types": "./dist/project/index.d.ts"
+    },
+    "./vite": {
+      "import": "./dist/vite/index.js",
+      "types": "./dist/vite/index.d.ts"
     }
   },
   "sideEffects": false,

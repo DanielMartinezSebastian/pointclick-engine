@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { registerScene, useSceneStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { editorAsked } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ADVENTURE_CONTENT } from "../../adventure-content";
 import { flashlightPlayerLight } from "../../adventure-content/flashlight";
 import { adventureCharacter, ADVENTURE_SURFACE } from "../../adventure-content/lighting";
@@ -15,6 +16,8 @@ export function publishedAdventureScenes() {
 export function useAdventureLighting(runtime: GameRuntime) {
   const [surface, setSurface] = useState(ADVENTURE_SURFACE);
   useEffect(() => {
+    // While it is edited, what is seen is what is being done to it, and not what the light tuner left.
+    if (editorAsked(window.location.search)) return;
     let activeId = "";
     const apply = () => {
       const current = useSceneStore.getState(), source = ADVENTURE_CONTENT.scenes.find((s) => s.id === current.sceneId);

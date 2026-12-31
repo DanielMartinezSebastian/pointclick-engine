@@ -1,4 +1,5 @@
-.shell { position: fixed; inset: 0; display: grid; place-items: center; background: #070d1f; }
+/* `--pce-editor-…`: what the editor takes at each side, with `?editor`. */
+.shell { position: fixed; inset: var(--pce-editor-bar, 0px) var(--pce-editor-right, 0px) 0 var(--pce-editor-left, 0px); display: grid; place-items: center; background: #070d1f; }
 .stage { position: absolute; inset: 0; }
 /* The game gets the gestures (floating stick, drags): the browser neither scrolls nor zooms the page. */
 /* The hand, and the magnifier over what can be looked at. From the simplest to the sharpest: each browser keeps the last one it takes. */

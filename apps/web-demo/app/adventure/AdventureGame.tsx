@@ -12,11 +12,14 @@ import {
 import {
   createGameRuntime,
   getGameRuntime,
+  registerDictionaries,
   useSceneStore,
   type GameRuntime,
 } from "@pointclick-engine/engine-core";
 
-import { ADVENTURE_CHARACTERS } from "../../adventure-content";
+import { textsWithWork, withWork } from "@pointclick-engine/engine-core/advanced";
+import { editorAsked, useEditedGame, useGameWork, useStudioFromUrl } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { ADVENTURE_CHARACTERS, adventureDictionaries } from "../../adventure-content";
 import { FLASHLIGHT_ITEM_ID, flashlightHeld } from "../../adventure-content/flashlight";
 import { publishedAdventureScenes, useAdventureLighting } from "./useAdventureLighting";
 import { PixelLoader } from "../components/PixelLoader";
@@ -33,6 +36,11 @@ import {
   hydrateAdventure,
 } from "./adventureRuntime";
 
+
+/** Only with `?editor`: nobody who plays downloads it. */
+const bringStudio = () => import("@pointclick-engine/engine-studio"), PEOPLE = Object.keys(ADVENTURE_CHARACTERS).map((id) => ({ id, label: id }));
+/** What was done in `?editor` and saved goes over the content. While developing, the editor puts it itself, to go on with it. */
+const WORK = "/assets/studio/adventure/game.json", PROJECT = process.env.NODE_ENV === "development" ? "/api/studio/adventure" : undefined;
 
 /** Makes the Programmer speak: a random letter sound of the bubble. */
 function playSpeechLetter(): void {
@@ -68,7 +76,8 @@ function AdventureViewport({
   runtime: GameRuntime;
   debug: boolean;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n(), studio = useStudioFromUrl(bringStudio);
+  useEditedGame(runtime, { name: "Backlog Town", people: PEOPLE, ...(PROJECT ? { project: PROJECT } : {}) });
   const character = useAdventureLighting(runtime);
   const [sceneReady, setSceneReady] = useState(false);
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
@@ -174,6 +183,7 @@ function AdventureViewport({
             character={character}
           characters={ADVENTURE_CHARACTERS}
           debug={debug}
+          studio={studio}
           onSceneReady={handleSceneReady}
           spriteRuntimeProps={{
             ...(isFastTestMode() ? { speechCharsPerSecond: Number.POSITIVE_INFINITY } : {}),
@@ -217,12 +227,13 @@ export function AdventureGame({
   /** Called when the script fires the handler `credits`. */
   onCredits: () => void;
 }) {
-  const [runtime, setRuntime] = useState<GameRuntime | null>(null);
+  const [runtime, setRuntime] = useState<GameRuntime | null>(null), [editing] = useState(() => typeof window !== "undefined" && editorAsked(window.location.search)), work = useGameWork(editing && PROJECT ? null : WORK);
 
   useEffect(() => {
+    if (work === undefined) return; if (work) registerDictionaries(textsWithWork(adventureDictionaries, work));
     // The saved game (if there is one) fills the inventory, the items and the flags before mounting.
     hydrateAdventure();
-    const created = createGameRuntime({ ...ADVENTURE_RUNTIME_CONFIG, scenes: publishedAdventureScenes(),
+    const { scenes, items, dialogues } = ADVENTURE_RUNTIME_CONFIG, content = withWork({ scenes: scenes && publishedAdventureScenes(), items, dialogues }, work), created = createGameRuntime({ ...ADVENTURE_RUNTIME_CONFIG, ...content,
       playerLight: structuredClone(ADVENTURE_RUNTIME_CONFIG.playerLight) });
     const offCredits = created.registerHandler("credits", () => onCredits());
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the runtime so that the viewport mounts once it exists
@@ -232,7 +243,7 @@ export function AdventureGame({
       created.dispose();
       setRuntime(null);
     };
-  }, [onCredits]);
+  }, [onCredits, work]);
 
   return runtime ? <AdventureViewport runtime={runtime} debug={debug} /> : null;
 }

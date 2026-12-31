@@ -36,7 +36,7 @@ export function createLive(): Live {
       // One that is no longer there cannot be looked at.
       if (sceneId && !next.scenes[sceneId] && before.scenes[sceneId]) { const first = Object.keys(next.scenes)[0]; if (first) runtime?.executeCommand({ type: "scene:set", sceneId: first }); shown = next; return; }
       lay(before.scenes[sceneId], next.scenes[sceneId]);
-      const room = next.scenes[sceneId]; if (room && (room !== before.scenes[sceneId] || (shown === null && room !== from.scenes[sceneId]))) useSceneStore.setState({ scene: { ...scene, ...toRuntimeScene(room as never) } });
+      const room = next.scenes[sceneId]; if (room && (room !== before.scenes[sceneId] || (shown === null && room !== from.scenes[sceneId]))) /* Whoever has walked says again where they are: their boxes are those that were written. */ useSceneStore.setState({ scene: { ...scene, ...toRuntimeScene(room as never) }, npcPositions: {} });
       shown = next;
     },
   };
