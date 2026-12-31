@@ -1,16 +1,19 @@
 // Opens flat pictures and stands them up as a card, so that everything the lab does to a model works on them too. Nothing leaves the browser.
 import * as THREE from "three";
 import { contentBox, crop, enlargedBy, reducedBy, hasPlainBackground, hasVividBackground, isOpaque, relief, removeBackground, type Bitmap } from "./picture";
+import { flattened, framesOfTag, readAseprite } from "./aseprite";
 import type { Settings } from "./settings";
 import { cutsOf, detectSheet, slice, type Box, type Cutting } from "./spriteSheet";
 
-export const PICTURES = ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "svg"] as const;
+export const PICTURES = ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "svg", "aseprite", "ase"] as const;
 /** The largest side that is kept: one picture, or each one of an animation. */
-const LARGEST = 1024, LARGEST_SHEET = 4096, LARGEST_MOVING = 512, MOST_FRAMES = 32;
+const LARGEST = 1024, LARGEST_SHEET = 4096, LARGEST_MOVING = 512, MOST_FRAMES = 32, MOST_ASEPRITE = 256;
 /** The slopes are smooth: they do not need more. */
 const RELIEF_SIDE = 256;
 
-export type Pictures = { frames: Bitmap[]; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; /** What each row of a sheet does, if it is known. */ rows?: readonly string[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** How many times it was enlarged, if it was pixel art and has been reduced. */ enlarged?: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
+/** An animation that has a name: which frames it goes through, and how long each one lasts. */
+export type NamedClip = { name: string; frames: number[]; ms: number[] };
+export type Pictures = { frames: Bitmap[]; /** Those that the file says. */ clips?: NamedClip[]; /** The file itself, if it is one of Aseprite: it is pixel art, and has layers. `left`, what could not be read. */ aseprite?: { bytes: Uint8Array; left: string[] }; /** A single picture at its size, in case it is a sprite sheet. */ whole?: Bitmap; /** What each row of a sheet does, if it is known. */ rows?: readonly string[]; name: string; fps: number; /** What it measured before being opened. */ size: [number, number]; /** How many times it was enlarged, if it was pixel art and has been reduced. */ enlarged?: [number, number]; /** On a single colour, and on one of those used to be cut out. */ plain: boolean; vivid: boolean };
 
 const extension = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 export const isPicture = (file: File) => (PICTURES as readonly string[]).includes(extension(file.name)) || (!file.name.includes(".") && file.type.startsWith("image/"));
@@ -42,8 +45,17 @@ async function still(file: File): Promise<HTMLImageElement> {
   catch { throw new Error(`La imagen ${file.name} no se puede leer.`); } finally { URL.revokeObjectURL(url); }
 }
 
+/** One of Aseprite: its frames as they are seen, and an animation for each tag. */
+async function aseprite(file: File): Promise<Pictures> {
+  const bytes = new Uint8Array(await file.arrayBuffer()), read = readAseprite(bytes), count = Math.min(MOST_ASEPRITE, read.frames.length), frames = Array.from({ length: count }, (_, i) => flattened(read, i)), all = frames.map((_, i) => i);
+  const clip = (name: string, list: number[]): NamedClip => ({ name, frames: list, ms: list.map((i) => read.frames[i]!.ms) }), tags = read.tags.map((tag) => clip(tag.name, framesOfTag(tag).filter((i) => i < count))).filter((one) => one.frames.length);
+  const clips = count < 2 ? undefined : tags.length ? [...tags, clip("Todo", all)] : [clip("Animación", all)], fps = 1000 / (read.frames[0]?.ms ?? 100);
+  return { frames, ...(count < 2 ? { whole: frames[0]! } : {}), ...(clips ? { clips } : {}), aseprite: { bytes, left: read.left }, name: file.name.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "") || "dibujo", fps, size: [read.width, read.height], plain: false, vivid: false };
+}
+
 /** One picture, or several that are the frames of an animation, in the order of their names. */
 export async function openPictures(files: readonly File[]): Promise<Pictures> {
+  const own = files.find((file) => /^ase(prite)?$/.test(extension(file.name))); if (own) return aseprite(own);
   const name = files[0]!.name.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "") || "imagen", animated = files.length === 1 ? await moving(files[0]!) : null;
   if (animated) return { ...animated, name, plain: animated.frames.every(hasPlainBackground), vivid: animated.frames.every(hasVividBackground) };
   const ordered = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, MOST_FRAMES), images: HTMLImageElement[] = [];
@@ -88,9 +100,11 @@ export function wholeOf(pictures: Pictures, { cutout, cutoutTolerance, cutoutIns
 export const detect = (pictures: Pictures, background: Background): Cutting => { const whole = wholeOf(pictures, background); return whole ? detectSheet(whole) : { sheet: "none", columns: 1, rows: 1 }; };
 export function cuts(pictures: Pictures, settings: Background & Cutting): { picture: Bitmap; rows: Box[][] } | null { const picture = settings.sheet === "none" ? null : wholeOf(pictures, settings); return picture && { picture, rows: cutsOf(picture, settings) }; }
 
-/** The animations: those of the rows of a sheet and, if there are several, all of them in a row. */
+export const clipId = ({ name }: Pick<NamedClip, "name">, i: number) => `${i}:${name}`;
+/** The animations: those that the file says, those of the rows of a sheet and, if there are several, all of them in a row. */
 function animations(pictures: Pictures, settings: Background & Cutting): Map<string, Bitmap[]> {
   const sheet = cuts(pictures, settings);
+  if (pictures.clips && !sheet?.rows.length) { const frames = settings.cutout ? pictures.frames.map((f) => removeBackground(f, settings.cutoutTolerance, settings.cutoutInside)) : pictures.frames; return new Map(pictures.clips.map((clip, i) => [clipId(clip, i), clip.frames.map((n) => frames[n]!)])); }
   if (!sheet?.rows.length) return new Map([["static", settings.cutout ? pictures.frames.map((f) => removeBackground(f, settings.cutoutTolerance, settings.cutoutInside)) : pictures.frames]]);
   const rows = slice(sheet.picture, sheet.rows); if (rows.length === 1) return new Map([["0:Animación", rows[0]!]]);
   return new Map([...rows.map((frames, i): [string, Bitmap[]] => [`${i}:${pictures.rows?.length === rows.length ? pictures.rows[i] : `Fila ${i + 1}`}`, frames]), [`${rows.length}:Todas las filas`, rows.flat()]]);

@@ -1,9 +1,10 @@
 // What has been done to each piece, step by step: any of them can be gone back to, without touching the rest. Pure.
 import { DEFAULTS } from "../pixel/settings";
+import { asLayers } from "../paint/layers";
 import type { Piece } from "./stage";
 
 /** What a step keeps: where it stands and how it is drawn. Its name, its group and whether it is hidden are not part of it. */
-const LOOK = ["x", "y", "depthRow", "height", "angle", "lit", "settings", "paint"] as const;
+const LOOK = ["x", "y", "depthRow", "height", "angle", "lit", "settings", "paint", "timeline"] as const;
 export type PieceLook = Pick<Piece, (typeof LOOK)[number]>;
 export interface Step { /** What changed: `angle`, `paint`, `settings.outline`… None, how it came. */ keys: readonly string[]; /** When, in milliseconds. */ at: number; look: PieceLook; /** The one that was given to it, to find it again. */ name?: string }
 /** `at`: the step where it is now. Those after it are still there until something else is done. */
@@ -39,6 +40,6 @@ export function named(history: History, step: number, name: string): History {
 /** As it was saved, for the piece that has just been opened: what is the same is the same object again. */
 export function revived(history: History | undefined, piece: Piece): History | undefined {
   if (!Array.isArray(history?.steps) || !history.steps.length || !history.steps[history.at]) return undefined;
-  const known = new Map<string, unknown>([[JSON.stringify(piece.settings), piece.settings], ...(piece.paint ? [[JSON.stringify(piece.paint), piece.paint] as const] : [])]), one = <T>(value: T): T => { const key = JSON.stringify(value); if (!known.has(key)) known.set(key, value); return known.get(key) as T; };
-  return followed({ at: history.at, steps: history.steps.map((step) => ({ ...step, look: lookOf({ ...step.look, settings: one({ ...DEFAULTS, ...step.look.settings }), ...(step.look.paint ? { paint: one(step.look.paint) } : {}) }) })) }, piece);
+  const known = new Map<string, unknown>([[JSON.stringify(piece.settings), piece.settings], ...(piece.paint ? [[JSON.stringify(piece.paint), piece.paint] as const] : []), ...(piece.timeline ? [[JSON.stringify(piece.timeline), piece.timeline] as const] : [])]), one = <T>(value: T): T => { const key = JSON.stringify(value); if (!known.has(key)) known.set(key, value); return known.get(key) as T; };
+  return followed({ at: history.at, steps: history.steps.map((step) => ({ ...step, look: lookOf({ ...step.look, settings: one({ ...DEFAULTS, ...step.look.settings }), paint: one(asLayers(step.look.paint)), ...(step.look.timeline ? { timeline: one(step.look.timeline) } : {}) }) })) }, piece);
 }

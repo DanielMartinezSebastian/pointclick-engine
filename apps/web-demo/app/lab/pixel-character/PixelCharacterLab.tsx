@@ -9,7 +9,7 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
-import { applyPixels, createLayout, done, failed, fromText, MenuBar, painted, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, ToolBar, toText, TOOLS, useBrush, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Command, type Paint, type Panel, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { applyLayers, arrowMoves, Chosen, countPainted, createEasel, createLayout, done, failed, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
 import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
 import { useHistory } from "./useHistory";
@@ -32,7 +32,7 @@ const BAR = 32, table = createLayout("pixel-lab");
 const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["tools", "Herramientas"], ["styles", "Estilos"], ["view", "Vista"], ["export", "Exportar"], ["windows", "Ventanas"]] as const;
 const WORDS = { fold: "Plegar", unfold: "Abrir", close: "Cerrar", loose: "Soltar como ventana", dock: "Volver a su sitio", side: "Paneles" };
 /** The layers that show what is painted. */
-const PAINTED: readonly Layer[] = ["final", "albedo"];
+const PAINTED: readonly Layer[] = ["final", "albedo"], UNPAINTED: Layers = [];
 const RESTING = [/idle|repos/i, /^stand|rest|breath|survey/i], WALKING = [/^walk(ing)?$|andar|camin/i, /walk/i, /run|corr/i];
 
 function save(data: Blob | Uint8Array, name: string, type = "application/octet-stream") {
@@ -57,27 +57,28 @@ export default function PixelCharacterLab() {
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
 
   // ── What is painted by hand, over what the model draws ──
-  const narrow = useMediaQuery("(max-width: 900px)"), arrangement = useLayout(table), [paint, setPaint] = useState<Paint>({}), [tool, setTool] = useState<Tool>("look"), [colour_, setColour] = useState("#ffc857"), [brushSize, setBrushSize] = useState(1), [alone, setAlone] = useState(false), said = useRef(""), history = useHistory(settings, setSettings, paint, setPaint);
+  const narrow = useMediaQuery("(max-width: 900px)"), arrangement = useLayout(table), [paint, setPainted] = useState<Layers>(UNPAINTED), [tool, setTool] = useState<Tool>("look"), [paper, setPaper] = useState<Pick<Paintable, "width" | "height" | "foot"> | null>(null), [brushSize, setBrushSize] = useState(1), [alone, setAlone] = useState(false), said = useRef(""), stroke = useRef(""), /** What is painted now, also before it is drawn. */ paintNow = useRef(paint);
+  const setPaint = useCallback((layers: Layers, name = "") => { stroke.current = name; paintNow.current = layers; setPainted(layers); }, []), history = useHistory(settings, setSettings, paint, setPaint, stroke);
+  const board = useRef<(index: number) => Board | null>(() => null), [easel] = useState(() => createEasel<number>((index) => board.current(index))), { colour: colour_, selection } = useEasel(easel);
   useEffect(() => { said.current = status; }, [status]);
   /** The frames as the model draws them: painting does not draw them again. They are those of these settings and of this model. */
   const bare = useRef<{ settings: Settings; revision: number; frames: Map<number, Frame> } | null>(null);
   /** How it is seen: what is painted belongs to it. */
   const seenOf = useCallback((s: Settings, angle = s.angle) => ({ kind: flat ? ("picture" as const) : ("model" as const), height: 0, angle: ((angle % 360) + 360) % 360, settings: s, frame: [s.size, s.height, s.span, s.targetX, s.targetY, s.targetZ, s.sizing, s.tallUnits].join(" ") }), [flat]);
   /** Any frame, with what is painted on it. */
-  const drawnWith = useCallback((tool: PixelStudio, index: number, s: Settings, angle = s.angle, previous?: Frame): Frame => { const pixels = pixelsOf(paint, seenOf(s, angle), index), frame = tool.frame(index, s, angle, previous); return pixels ? applyPixels(frame, tool.foot(s), pixels) : frame; }, [paint, seenOf]);
-  /** One of those that are seen, from those already drawn. */
-  const finished = useCallback((index: number, previous?: Frame): Frame | null => {
+  const drawnWith = useCallback((tool: PixelStudio, index: number, s: Settings, angle = s.angle, previous?: Frame): Frame => { return applyLayers(tool.frame(index, s, angle, previous), tool.foot(s), paint, seenOf(s, angle), index); }, [paint, seenOf]);
+  /** One of those that are seen, from those already drawn, before anybody paints on it. */
+  const bareFrame = useCallback((index: number, previous?: Frame): Frame | null => {
     const tool = studio.current; if (!tool) return null; if (bare.current?.settings !== settings || bare.current.revision !== revision) bare.current = { settings, revision, frames: new Map() };
-    const { frames } = bare.current; let frame = frames.get(index); if (!frame) { frame = tool.frame(index, settings, settings.angle, previous); frames.set(index, frame); }
-    const pixels = pixelsOf(paint, seenOf(settings), index); return pixels ? applyPixels(frame, tool.foot(settings), pixels) : frame;
-  }, [settings, revision, paint, seenOf]);
+    const { frames } = bare.current; let frame = frames.get(index); if (!frame) { frame = tool.frame(index, settings, settings.angle, previous); frames.set(index, frame); } return frame;
+  }, [settings, revision]);
+  const finished = useCallback((index: number, previous?: Frame): Frame | null => { const frame = bareFrame(index, previous); return frame && applyLayers(frame, studio.current!.foot(settings), paint, seenOf(settings), index); }, [bareFrame, settings, paint, seenOf]);
   const redrawn = useRef(() => {});
-  const brush = useBrush({
-    seen: () => { const index = current.current % settings.frames, one = finished(index); return one && studio.current ? { width: one.width, height: one.height, data: one[layer === "albedo" ? "albedo" : "final"], foot: studio.current.foot(settings) } : null; },
-    tool, onTool: setTool, colour: colour_, onColour: setColour, size: brushSize, redraw: () => redrawn.current(),
-    paint: (pixels, _, over) => { if (over) setPaint((all) => painted(all, seenOf(settings), current.current % settings.frames, pixels)); },
-  }), brushed = useRef(brush);
-  useEffect(() => { brushed.current = brush; });
+  const visible = frame % settings.frames, brush = useBrush({ easel, target: visible, tool, onTool: setTool, size: brushSize, redraw: () => redrawn.current(), eager: false, tell: (answer) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); }) }), brushed = useRef(brush);
+  useEffect(() => {
+    brushed.current = brush;
+    board.current = (index) => { const one = Number.isInteger(index) && index >= 0 && index < settings.frames ? finished(index) : null; return one && studio.current ? { id: "drawing", piece: seenOf(settings), index, layers: paintNow.current, picture: { width: one.width, height: one.height, data: one[layer === "albedo" ? "albedo" : "final"], foot: studio.current.foot(settings) }, put: (layers, name) => { setPaint(layers, name); return done(null); } } : null; };
+  });
   const pickTool = (next: Tool) => { setTool(next); if (next !== "look") { setPlaying(false); if (!PAINTED.includes(layer)) setLayer("final"); } };
 
   const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const format = key === "size" ? formatOf(s) : null, next = { ...s, [key]: value, ...(format ? { height: heightIn(format, value as number) } : {}) }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
@@ -109,7 +110,8 @@ export default function PixelCharacterLab() {
     if (!studio.current) return;
     if (model.current) studio.current.preview(model.current, index, settings);
     const one = cycle.current[index] ?? (heavy ? studio.current.frame(index, { ...settings, samples: 1, castShadows: false }) : finished(index)); if (!one) return;
-    const live = brushed.current.live(); show(live && PAINTED.includes(layer) ? { ...one, [layer]: withLive({ width: one.width, height: one.height, data: one[layer], foot: studio.current.foot(settings) }, live) } : one, layer);
+    const foot = studio.current.foot(settings); setPaper((had) => (had && had.width === one.width && had.height === one.height && had.foot.x === foot.x && had.foot.y === foot.y ? had : { width: one.width, height: one.height, foot }));
+    const live = brushed.current.live(); show(live && PAINTED.includes(layer) ? { ...one, [layer]: withLive({ width: one.width, height: one.height, data: one[layer], foot }, live) } : one, layer);
   }, [settings, layer, show, heavy, finished]);
   useEffect(() => { redrawn.current = () => draw(current.current % settings.frames); }, [draw, settings.frames]);
   // As big as there is room for it, in whole pixels.
@@ -167,20 +169,20 @@ export default function PixelCharacterLab() {
       // Its own colours to begin with, unless a palette has been chosen on purpose.
       if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next); }
       setFlat(false); setClips(names); setChosen([]); setRoles({ rest: named(names, ...RESTING) ?? first, walk: named(names, ...WALKING) ?? first }); setKind(animated && directions >= 4 ? "character" : "object");
-      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setStatus(animated ? `${opened.clips.length} ${opened.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
     } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo abrir el archivo."); }
     finally { if (mounted.current) setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
   }
 
   /** A picture, or an animation made of several, takes the place of the model. */
-  function showPicture({ name, frames, whole, fps, size, plain, vivid, enlarged }: Pictures, sample?: Sample) {
+  function showPicture({ name, frames, whole, fps, size, plain, vivid, enlarged, clips: tags, aseprite }: Pictures, sample?: Sample) {
     const tool = studio.current!, count = frames.length, before = { ...(flat ? settings : forModel(settings)), angle: 0, elevation: 0, stretch: 100, twist: 0, motion: "none" as const, clip: "static", frames: count, ...(count > 1 ? { fps: Math.min(24, Math.max(2, Math.round(fps))) } : {}), cutout: plain, cutoutInside: vivid, sheet: "none" as const, size: settings.size === given.current ? DEFAULTS.size : settings.size };
     const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}), ...sample?.settings }, true, sample?.clip);
-    if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
+    if (aseprite) next.palette = "render"; else if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
     setBody(null); setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object"); setWays((w) => ({ ...w, first: 0, still: 0 }));
-    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    setStatus(sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
+    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setStatus(aseprite ? `Archivo de Aseprite abierto, con sus colores${tags ? ` y ${list.length === 1 ? "su animación" : `${list.length} animaciones`}` : ""}.${aseprite.left.length ? ` No se han podido leer estas capas de mosaicos: ${aseprite.left.join(", ")}.` : ""}` : sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
   }
 
   const describeCuts = (list: { id: string; count: number }[]) => list.length > 1 ? `${list.length - 1} filas y ${list.at(-1)!.count} fotogramas` : `${list[0]!.count} fotogramas`;
@@ -220,7 +222,7 @@ export default function PixelCharacterLab() {
   function resetModel() {
     if (!studio.current) return; studio.current.reset(); setBody(null); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), ...AS_IT_COMES, clip: "walk", frames: 12, motion: "none", angle: 0 };
     setClips(EXPLORER); setChosen([]); setRoles({ rest: "idle", walk: "walk" }); setSource({ name: "Explorador", note: "modelo de prueba" }); setSettings({ ...base, ...studio.current.fit(base, DIRECTIONS[directions].map((d) => d.angle)) });
-    current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
+    current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
   }
 
   function applyPalette() {
@@ -331,7 +333,7 @@ export default function PixelCharacterLab() {
   const far = body && body.big !== 1 ? Math.ceil(Math.max(...body.size)) : 0, fine = far > 40 ? .1 : .02;
   /** A measure in pixels, that is taken when it is finished writing. */
   const measureOf = (label: string, value: number, take: (n: number) => void) => <label>{label}<input key={value} type="number" aria-label={label} min={8} max={1024} defaultValue={value} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 8 && n <= 1024 && n !== value) take(n); else e.target.value = String(value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>;
-  const visible = frame % settings.frames, ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
+  const ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
 
   const inPanel = (children: ReactNode) => <div className={styles.controls}>{children}</div>;
   const panels: Panel[] = [
@@ -435,12 +437,13 @@ export default function PixelCharacterLab() {
             <div className={styles.actions}><button onClick={() => void exportAs("sheet")}>Hoja PNG</button><button onClick={() => void exportAs("frame")}>Este fotograma</button></div><div className={styles.actions}><button onClick={() => void exportAs("gif")}>GIF animado</button><button onClick={() => void exportAs("json")}>JSON</button></div>
           </>)}
     </>) },
+    { id: "paint", title: "Capas", spot: "right/1", render: () => <LayerList easel={easel} target={visible} layers={paint} frames={settings.frames} index={visible} has={(id, i) => pixelsOf(paint.find((one) => one.id === id)?.pixels, seenOf(settings), i) !== undefined} onFrame={seek} tell={told} t={(word) => word} /> },
     { id: "scene", title: "Escena", spot: "right/1", render: () => inPanel(<>
           {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
     </>) },
   ];
   const sides = sidesOf(arrangement, panels); useRoom(BAR, sides, !narrow);
-  const touched = pixelsOf(paint, seenOf(settings), visible);
+  const touched = countPainted(paint, seenOf(settings), visible), told = (answer: Result<unknown> | Promise<Result<unknown>>) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); });
 
   // ── What can be done, for the bar, the keys and whoever gives orders by name ──
   const say = (value: unknown = null) => done(value), now = (condition: boolean, why: string) => (condition ? {} : { why }), idle = ready && !busy;
@@ -451,8 +454,13 @@ export default function PixelCharacterLab() {
     ...([["kit", "Kit completo (ZIP)", "Ctrl+S"], ["sheet", "Hoja PNG"], ["frame", "Este fotograma"], ["gif", "GIF animado"], ["json", "JSON"]] as const).map(([what, label, keys]): Command => ({ id: `export.${what}`, menu: "export", section: "export", label, ...(keys ? { keys } : {}), ...now(idle, "Espera un momento."), run: async () => { await exportAs(what); return say(); } })),
     { id: "edit.undo", menu: "edit", section: "history", label: "Deshacer", keys: "Ctrl+Z", ...now(history.undo, "No hay nada que deshacer."), run: () => { history.go(-1); return say(); } },
     { id: "edit.redo", menu: "edit", section: "history", label: "Rehacer", keys: "Ctrl+Shift+Z", ...now(history.redo, "No hay nada que rehacer."), run: () => { history.go(1); return say(); } },
-    { id: "edit.unpaint", menu: "edit", section: "paint", label: "Quitar lo pintado en este fotograma", ...now(touched !== undefined, "Aquí no hay nada pintado."), run: () => { setPaint((all) => painted(all, seenOf(settings), visible, null)); return say(); } },
-    { id: "edit.unpaint-all", menu: "edit", section: "paint", label: "Quitar todo lo pintado", ...now(Object.keys(paint).length > 0, "No hay nada pintado."), run: () => { setPaint({}); return say(); } },
+    { id: "edit.unpaint", menu: "edit", section: "paint", label: "Quitar lo pintado en este fotograma", ...now(touched > 0, "Aquí no hay nada pintado."), run: () => { setPaint(frameCleared(paintNow.current, seenOf(settings), visible)); return say(); } },
+    { id: "edit.unpaint-all", menu: "edit", section: "paint", label: "Quitar todo lo pintado", ...now(paint.length > 0, "No hay nada pintado."), run: () => { setPaint(UNPAINTED); return say(); } },
+    { id: "export.aseprite", menu: "export", section: "export", label: "Archivo de Aseprite", ...now(idle, "Espera un momento."), args: "{ data? } → its layers and its frames. data: the file itself too, in base64", run: ({ data }) => {
+      const tool = studio.current, pictures = Array.from({ length: settings.frames }, (_, i) => bareFrame(i)); if (!tool || pictures.some((one) => !one)) return failed("not-ready", "Nothing is open yet."); const { bytes, ...made } = toAseprite({ piece: seenOf(settings), layers: paint, foot: tool.foot(settings), name: source.name, pictures: pictures.map((one) => ({ width: one!.width, height: one!.height, data: one!.final })) });
+      if (data === true) return done({ ...made, data: btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")) }); save(bytes, `${slug(source.name)}.aseprite`); setStatus("Guardado para Aseprite: el dibujo debajo y cada capa pintada en la suya."); return done(made);
+    } },
+    ...pixelCommands({ easel, t: (word) => word, menu: "tools", which: "frame?", now: idle ? visible : null, target: ({ frame: index = visible }) => done(Number(index)) }),
     ...TOOLS.map(([id, label, , key]): Command => ({ id: `tool.${id}`, menu: "tools", section: "tools", label, keys: key, on: tool === id, run: () => { pickTool(id); return say(); } })),
     ...STYLES.map((style): Command => ({ id: `style.${style.id}`, menu: "styles", section: "styles", label: style.name, ...now(idle, "Espera un momento."), run: () => { chooseStyle(style.id); return say(); } })),
     ...Object.entries(LAYERS).map(([id, label]): Command => ({ id: `view.layer.${id}`, menu: "view", section: "Capa a la vista", label, on: layer === id, run: () => { setLayer(id as Layer); if (!PAINTED.includes(id as Layer)) setTool("look"); return say(); } })),
@@ -467,7 +475,7 @@ export default function PixelCharacterLab() {
       ["draw.controls", "() → every control, with its limits", () => done(SECTIONS.map(({ id, fields }) => ({ id, fields: fields.map((field) => ({ ...field, when: undefined, now: settings[field.key] })) })))],
       ["draw.palette", "{ count }: its own colours, and it is drawn with them", ({ count = 16 }) => { const list = ownPalette(Math.max(2, Math.min(64, Number(count)))); setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); return done(list); }],
       ["draw.read", "{ frame?, layer? } → { rows, legend, foot }: a frame as text, one letter for each pixel", ({ frame: index = visible, layer: which = "final" }) => { const one = finished(Number(index)); return !one ? failed("not-ready", "Nothing is open yet.") : !(String(which) in LAYERS) ? failed("bad-value", `There is no layer "${String(which)}".`, `There are: ${Object.keys(LAYERS).join(", ")}.`) : done({ ...toText({ width: one.width, height: one.height, data: one[which as Layer] }), foot: studio.current!.foot(settings), frames: settings.frames }); }],
-      ["draw.paint", "{ frame?, rows, legend, at? }: as `draw.read` gives it; a space leaves what there is and a dot takes it away", (args) => { const list = fromText(args as unknown as TextPicture, (args.at as [number, number] | undefined) ?? [0, 0]); if (typeof list === "string") return failed("bad-value", list); const foot = studio.current!.foot(settings), index = Number(args.frame ?? visible); setPaint((all) => painted(all, seenOf(settings), index, Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour])))); return say(); }],
+      ["draw.paint", "{ frame?, rows, legend, at? }: as `draw.read` gives it; a space leaves what there is and a dot takes it away. On the layer in use (`pixels.layers`), and only inside what is selected", (args) => { const list = fromText(args as unknown as TextPicture, (args.at as [number, number] | undefined) ?? [0, 0]); if (typeof list === "string") return failed("bad-value", list); const foot = studio.current!.foot(settings), index = Number(args.frame ?? visible); return easel.paint(index, Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour]))); }],
     ] as [string, string, Command["run"]][]).map(([id, args, run]): Command => ({ id, menu: "edit", section: "orders", label: id, args, silent: true, run })),
   ];
   const latest = useRef(commands); useEffect(() => { latest.current = commands; });
@@ -477,9 +485,9 @@ export default function PixelCharacterLab() {
     const list = () => latest.current.map((command) => ({ ...command, run: undefined, can: command.why === undefined }));
     const api = { help: () => done({ how: "`commands()` tells what there is; `run(id, args)` does it.", menus: MENUS.map(([id]) => id) }), observe: () => done({ scene: "pixel-lab", status: said.current }), commands: (menu?: string) => done(list().filter((command) => menu === undefined || command.menu === menu)), run: order, snapshot: async () => { const canvas = pixel.current; return canvas ? done({ png: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height }) : failed("nothing-to-see", "Nothing is drawn yet."); } };
     Object.assign(window, { __editor: api });
-    const key = (e: KeyboardEvent) => { if (e.target instanceof HTMLElement && e.target.closest("textarea, select, button, [role=group], input:not([type=range]):not([type=checkbox])") && !(e.ctrlKey || e.metaKey)) return; const command = latest.current.find(({ keys }) => keys && pressed(keys, e)); if (!command) return; e.preventDefault(); if (!e.repeat) void order(command.id); };
+    const key = (e: KeyboardEvent) => { if (e.target instanceof HTMLElement && e.target.closest("textarea, select, button, [role=group]:not([aria-disabled=true]), input:not([type=range]):not([type=checkbox])") && !(e.ctrlKey || e.metaKey)) return; const moved = arrowMoves(easel, current.current, e); if (moved) { e.preventDefault(); return; } const command = latest.current.find(({ keys }) => keys && pressed(keys, e)); if (!command) return; e.preventDefault(); if (!e.repeat) void order(command.id); };
     window.addEventListener("keydown", key); return () => { window.removeEventListener("keydown", key); if ((window as unknown as { __editor?: unknown }).__editor === api) delete (window as unknown as { __editor?: unknown }).__editor; };
-  }, [order]);
+  }, [order, easel]);
   const press = (id: string) => void order(id).then((answer) => { if (!answer.ok) setStatus(answer.error.message); });
 
   return <main className={styles.page} data-narrow={narrow || undefined} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
@@ -493,9 +501,9 @@ export default function PixelCharacterLab() {
       <div className={styles.presets} role="group" aria-label="Estilos"><Link href="/lab">← Laboratorios</Link>{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
       <div className={styles.paintBar}>
         <div className="pce-studio"><ToolBar label="Herramientas" t={(word) => word} tool={tool} onTool={pickTool} /></div>
-        {tool !== "look" && <><input type="color" aria-label="Color para pintar" value={colour_} onChange={(e) => setColour(e.target.value)} /><label>Pincel <select aria-label="Tamaño del pincel" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))}>{[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>{n} px</option>)}</select></label>
-          <div className={styles.inks} role="group" aria-label="Pintar con la paleta">{colours.slice(0, 64).map((c, i) => <button key={`${i} ${c}`} type="button" title={c} aria-label={`Pintar con ${c}`} aria-pressed={c === colour_} style={{ background: c }} onClick={() => setColour(c)} />)}</div></>}
-        {touched && <small>{Object.keys(touched).length} píxeles pintados</small>}
+        {tool !== "look" && <><input type="color" aria-label="Color para pintar" value={colour_} onChange={(e) => easel.dye(e.target.value)} /><label>Pincel <select aria-label="Tamaño del pincel" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))}>{[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>{n} px</option>)}</select></label>
+          <div className={styles.inks} role="group" aria-label="Pintar con la paleta">{colours.slice(0, 64).map((c, i) => <button key={`${i} ${c}`} type="button" title={c} aria-label={`Pintar con ${c}`} aria-pressed={c === colour_} style={{ background: c }} onClick={() => easel.dye(c)} />)}</div></>}
+        {selection && <small>{selection.size} seleccionados</small>}{touched > 0 && <small>{touched} píxeles pintados</small>}
       </div>
       {staged && <SceneStage stage={stageTool} moving={playing} playing={played} onPlay={() => void playScene()} onStop={() => setPlayed(null)} busy={!ready || busy || stageTool.working} />}
       <div className={styles.comparison} data-alone={alone || undefined}>
@@ -505,7 +513,7 @@ export default function PixelCharacterLab() {
             </figure>
             <figure className={styles.preview}>
               <figcaption><span>SPRITE <small>{settings.size} × {settings.height || settings.size}</small></span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
-              <div ref={stage} data-tool={tool} className={styles.paintable} onPointerDownCapture={(e) => { if (tool !== "look" && pixel.current) brush.down(e, pixel.current); }} onPointerMoveCapture={(e) => { if (tool !== "look" && pixel.current) brush.move(e, pixel.current); }} onPointerUpCapture={brush.up} onPointerCancelCapture={brush.up}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy || tool !== "look"} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
+              <div ref={stage} data-tool={tool} className={styles.paintable} onPointerDownCapture={(e) => { if (tool !== "look" && pixel.current) brush.down(e, pixel.current); }} onPointerMoveCapture={(e) => { if (tool !== "look" && pixel.current) brush.move(e, pixel.current); }} onPointerUpCapture={brush.up} onPointerCancelCapture={brush.up}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy || tool !== "look"} label="Rotar sprite final"><div className="pce-studio-paper"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /><Chosen selection={selection} picture={paper} /></div></OrbitViewer></div>
             </figure>
       </div>
           {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>

@@ -23,6 +23,7 @@
     "smoke:pixel-camera": "node e2e/smoke-pixel-camera.mjs",
     "smoke:pixel-paint": "node e2e/smoke-pixel-paint.mjs",
     "smoke:studio": "node e2e/smoke-studio.mjs",
+    "smoke:studio-pixels": "node e2e/smoke-studio-pixels.mjs",
     "smoke:studio-save": "node e2e/smoke-studio-save.mjs",
     "smoke:studio-editor": "node e2e/smoke-studio-editor.mjs",
     "smoke:agent": "node e2e/smoke-agent.mjs",

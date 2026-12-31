@@ -5,7 +5,12 @@ import { done, failed, type Result } from "../result";
 import type { Align, Piece, PieceChange, Stage } from "../stage/stage";
 import type { Word } from "../panels/words";
 import { getPauseState, getWorldState, getGameRuntime } from "@pointclick-engine/engine-core";
+import type { Easel } from "../paint/easel";
+import type { Spotted } from "../stage/easelOf";
+import { countPainted } from "../paint/layers";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
+import { beatsOf } from "../paint/timeline";
+import { pixelCommands } from "./pixelCommands";
 import { measure, measureLayers } from "../perf/meter";
 import { LAYERS as DRAWN, type Layer } from "../pixel/settings";
 import { applied, childrenOf, found, playable, readAt, type ContentTree } from "./content";
@@ -18,12 +23,14 @@ import type { WorkView } from "./view";
 
 export { pressed, runCommand, type Args, type Command } from "./command";
 
-export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["assets", "Assets"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
+export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
 export type MenuId = (typeof MENUS)[number][0];
 /** What the commands work on. */
 export interface Desk {
   t: (word: Word | (string & {})) => string;
   stage: Stage;
+  /** Whoever paints on the pieces. */
+  easel: Easel<Spotted>;
   sceneId: string;
   view: WorkView;
   setView: (patch: Partial<WorkView>) => void;
@@ -47,6 +54,8 @@ export interface Desk {
   /** Opens what is at an address. */
   fetch(args: Args): Promise<Result<unknown>>;
   download(): Promise<Result<unknown>>;
+  /** Gives the person a file. */
+  give(name: string, bytes: Uint8Array): void;
   copy(text: string): Promise<Result<unknown>>;
   leave(): void;
   /** Whether it can be saved, and there is something to. */
@@ -76,6 +85,10 @@ export function commandsOf(desk: Desk): Command[] {
   const onContent = (what: (tree: ContentTree, args: Args) => Result<unknown>) => (args: Args) => { const tree = now(); return tree ? what(tree, args) : noGame(); };
   const order = (id: string, args: string, run: Command["run"], menu: MenuId = "game"): Command => ({ id, menu, section: "orders", label: id, args, silent: true, run });
   const picture = (one: Piece, { frame = 0, layer }: Args) => { const seen = stage.inspect(one.id, Number(frame)), wanted = (layer ?? (one.lit ? "albedo" : "final")) as Layer; return !seen ? failed("no-such-frame", `There is no frame ${String(frame)}.`) : !(wanted in DRAWN) ? failed("bad-value", `There is no layer "${String(layer)}".`, `There are: ${Object.keys(DRAWN).join(", ")}.`) : done({ seen, data: { width: seen.width, height: seen.height, data: seen.layers[wanted] } }); };
+  const frames = piece ? beatsOf(piece).length : 0, seen = Math.min(view.frame, Math.max(0, frames - 1)), noFrame = noPiece ?? (frames > 1 ? undefined : t("Solo hay un fotograma."));
+  /** On a frame: the one that is told or, in the piece that is seen, the one that is seen. */
+  const onFrame = (what: (piece: Piece, frame: number, args: Args) => Result<unknown> | Promise<Result<unknown>>) => onPiece((one, args) => what(one, args.frame === undefined ? (one.id === piece?.id ? seen : 0) : Number(args.frame), args));
+  const frameOrder = (id: string, label: Word, why: string | undefined, what: (frame: number, count: number) => Parameters<Stage["frame"]>[2]): Command => ({ id: `frames.${id}`, menu: "draw", section: "Fotogramas", label: t(label), why, args: "{ id?, frame? } → the frame that it is now, and how many there are", run: onFrame(async (one, frame) => { const made = await stage.frame(one.id, frame, what(frame, beatsOf(one).length)); if (made.ok && one.id === piece?.id) setView({ frame: made.value.frame }); return made; }) });
   const flip = (id: string, section: string, label: Word, on: boolean, set: (on: boolean) => void, keys?: string): Command => ({ id, menu: "view", section, label: t(label), on, ...(keys ? { keys } : {}), args: "{ on? }", run: (args) => { set(typeof args.on === "boolean" ? args.on : !on); return say(); } });
   const mark = (id: string, label: Word, key: "lit" | "hidden" | "locked"): Command => ({ id, menu: "assets", section: "piece", label: t(label), on: Boolean(piece?.[key]), why: noPiece, args: "{ id? | ids? | group?, on? }", run: onPieces((ids, { on }) => { const all = stage.getState().pieces.filter(({ id }) => ids.includes(id)); return stage.changeAll(ids, { [key]: typeof on === "boolean" ? on : !all.every((one) => one[key]) }); }) });
 
@@ -84,6 +97,9 @@ export function commandsOf(desk: Desk): Command[] {
     { id: "file.save", menu: "file", section: "save", label: t("Guardar en el proyecto"), keys: "Ctrl+S", why: desk.saved.project ? undefined : t("Solo se puede mientras se desarrolla. Lo que haces se queda guardado en este navegador; para llevártelo, descarga el ZIP."), args: "{ force? } → which files were written. The game reads them the next time that it is opened. force: over what somebody else has saved", run: ({ force }) => desk.saveWork(force === true) },
     { id: "file.discard", menu: "file", section: "save", label: t(desk.saved.project ? "Volver a lo guardado en el proyecto" : "Empezar de cero"), why: desk.saved.dirty || desk.saved.project ? undefined : t("No hay nada que deshacer."), run: () => desk.discardWork() },
     { id: "file.download", menu: "file", section: "save", label: t("Descargar todo (ZIP)"), keys: "Ctrl+Shift+S", why: pieces.length ? undefined : t("No hay piezas."), run: () => desk.download() },
+    { id: "file.aseprite", menu: "file", section: "save", label: t("Guardar la pieza como .aseprite"), why: noPiece, args: "{ id?, data? } → its layers, its frames and its tags. `whole`: those of the file it came from are in it. data: also the file itself, in base64", run: onPiece((one, { data }) => {
+      const made = stage.aseprite(one.id); if (!made.ok) return made; const { bytes, ...said } = made.value, name = `${one.name.normalize("NFD").replace(/[^\w-]+/g, "-") || one.id}.aseprite`; if (data !== true) desk.give(name, bytes); let text = ""; if (data === true) for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return done({ name, bytes: bytes.length, ...said, ...(data === true ? { data: btoa(text) } : {}) });
+    }) },
     ...(game?.report ? [{ id: "file.report", menu: "file", section: "report", label: t("Copiar informe"), run: () => desk.copy(game.report!(false)) }, { id: "file.report-save", menu: "file", section: "report", label: t("Copiar informe con la partida"), run: () => desk.copy(game.report!(true)) }] satisfies Command[] : []),
     { id: "file.leave", menu: "file", section: "leave", label: t("Salir del editor"), run: () => { desk.leave(); return say(); } },
 
@@ -116,6 +132,12 @@ export function commandsOf(desk: Desk): Command[] {
     { id: "assets.tint", menu: "assets", section: "light", label: t("Teñir con la luz de la sala"), why: noPiece, args: "{ id? }", run: onPiece((one) => stage.light(one.id)) },
     ...STYLES.map(({ id, name }): Command => ({ id: `assets.style.${id}`, menu: "assets", section: "Estilo", label: t(name), why: noPiece, args: "{ id? }", run: onPiece((one) => stage.style(one.id, id)) })),
 
+    ...pixelCommands({ easel: desk.easel, t, menu: "draw", which: "id?, frame?", near: true, now: piece ? { id: piece.id, frame: seen } : null, target: ({ id = piece?.id, frame }) => { const one = pieces.find((other) => other.id === id); return !one ? failed("no-such-piece", id === undefined ? "No piece is selected." : `There is no piece "${String(id)}".`) : done({ id: one.id, frame: frame === undefined ? (one.id === piece?.id ? seen : 0) : Number(frame) }); } }),
+    frameOrder("repeat", "Repetir el fotograma", noPiece, () => ({ repeat: true })), frameOrder("earlier", "Adelantar el fotograma", noFrame, (frame) => ({ to: frame - 1 })), frameOrder("later", "Retrasar el fotograma", noFrame, (frame) => ({ to: frame + 1 })), frameOrder("remove", "Quitar el fotograma", noFrame, () => ({ remove: true })),
+    order("frames.list", "{ id? } → each frame of its animation: which one of those that are drawn it is, for how many times it is seen and how many pixels are painted on it", onPiece((one) => done({ clip: one.settings.clip, perSecond: one.settings.fps, frames: beatsOf(one).map(({ of, hold }, frame) => ({ frame, of, hold, painted: countPainted(one.paint, one, frame) })) })), "draw"),
+    order("frames.hold", "{ id?, frame?, times }: how long it is seen, from 1 to 60 times", onFrame((one, frame, { times }) => stage.frame(one.id, frame, { hold: Number(times) })), "draw"),
+    order("frames.move", "{ id?, frame?, to }: its place in the animation", onFrame((one, frame, { to }) => stage.frame(one.id, frame, { to: Number(to) })), "draw"),
+
     flip("view.hands", "work", "Mover piezas con el ratón", view.hands, (hands) => setView({ hands }), "Shift+M"), flip("view.grid", "work", "Cuadrícula de píxeles", view.grid, (grid) => setView({ grid }), "Shift+G"),
     ...(game?.floor ? [flip("view.floor", "work", "Suelo por donde se anda", game.floor.on, (on) => { if (on !== game.floor!.on) game.floor!.toggle(); }, "Shift+F")] : []),
     { id: "view.zoom", menu: "view", section: "Zoom", label: t("Ajustado"), on: view.zoom === 0, args: "{ pixels?: whole number, 0 for fitted }", run: ({ pixels = 0 }) => { if (typeof pixels !== "number" || !Number.isInteger(pixels) || pixels < 0 || pixels > 64) return failed("bad-value", "`pixels` is a whole number from 0 to 64."); setView({ zoom: pixels }); return say(); } },
@@ -129,13 +151,13 @@ export function commandsOf(desk: Desk): Command[] {
     // What is drawn, to the pixel.
     order("assets.change", "{ id?, name?, x?, y?, height?, angle?, depthRow?, lit?, hidden?, locked?, settings? }: `assets.settings` tells what there is", onPiece((one, { id: _, ...change }) => stage.change(one.id, change as PieceChange)), "assets"),
     order("assets.settings", "() → every control of the drawing, with its limits and what it is worth in the piece that is selected", () => done(SECTIONS.map(({ id, fields, when }) => ({ id, ...(piece ? { here: !when || when(piece) } : {}), fields: fields.map(({ when: only, label: _, ...field }) => ({ ...field, ...(piece ? { now: piece.settings[field.key], here: !only || only(piece) } : {}) })) }))), "assets"),
-    order("assets.read", "{ id?, frame?, layer? } → { rows, legend, foot }: the drawing as text, one letter for each pixel", onPiece((one, args) => { const made = picture(one, args); return made.ok ? done({ ...toText(made.value.data), foot: made.value.seen.foot, frames: one.settings.frames }) : made; }), "assets"),
-    order("assets.paint", "{ id?, frame?, rows, legend, at? }: as `assets.read` gives it; a space leaves what there is and a dot takes it away. at: where its corner goes, [0, 0] by default. Or { pixels: [[x, y, \"#rrggbb\"], …] }", onPiece((one, args) => {
+    order("assets.read", "{ id?, frame?, layer? } → { rows, legend, foot }: the drawing as text, one letter for each pixel", onPiece((one, args) => { const made = picture(one, args); return made.ok ? done({ ...toText(made.value.data), foot: made.value.seen.foot, frames: beatsOf(one).length }) : made; }), "assets"),
+    order("assets.paint", "{ id?, frame?, rows, legend, at? }: as `assets.read` gives it; a space leaves what there is and a dot takes it away. at: where its corner goes, [0, 0] by default. Or { pixels: [[x, y, \"#rrggbb\"], …] }. layer: one of `pixels.layers`; without it, the one in use, and only inside what is selected", onPiece((one, args) => {
       const made = picture(one, args); if (!made.ok) return made; const { foot } = made.value.seen, list = Array.isArray(args.pixels) ? (args.pixels as [number, number, string][]).map(([x, y, colour]) => ({ at: [x, y] as const, colour })) : fromText(args as unknown as TextPicture, (args.at as [number, number] | undefined) ?? [0, 0]);
       if (typeof list === "string") return failed("bad-value", list, "Ask for `assets.read` to see how it is written."); if (list.some(({ at: [x, y], colour }) => !Number.isInteger(x) || !Number.isInteger(y) || (colour !== "" && !isHex(colour)))) return failed("bad-value", "Each pixel is [x, y, \"#rrggbb\"], with whole numbers; an empty colour takes it away.");
-      return stage.paint(one.id, Number(args.frame ?? 0), Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour])));
+      const pixels = Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour])), frame = Number(args.frame ?? 0); return typeof args.layer === "string" ? stage.paint(one.id, frame, pixels, "", args.layer) : one.locked ? stage.paint(one.id, frame, pixels) : desk.easel.paint({ id: one.id, frame }, pixels);
     }), "assets"),
-    order("assets.unpaint", "{ id?, frame? }: takes away what was painted on a frame", onPiece((one, { frame = 0 }) => stage.paint(one.id, Number(frame), null)), "assets"),
+    order("assets.unpaint", "{ id?, frame?, layer? }: takes away what was painted on a frame, on a layer or on all", onPiece((one, { frame = 0, layer }) => stage.paint(one.id, Number(frame), null, "", typeof layer === "string" ? layer : undefined)), "assets"),
     order("assets.animate", "{ id?, clip, frames? }: one of its animations; clip: null, still", onPiece((one, { clip, frames }) => stage.animate(one.id, clip === null || clip === undefined ? null : String(clip), typeof frames === "number" ? frames : undefined)), "assets"),
     order("assets.palette", "{ id?, count } → its own colours, and it is drawn with them", onPiece((one, { count = 16 }) => stage.palette(one.id, Number(count))), "assets"),
 

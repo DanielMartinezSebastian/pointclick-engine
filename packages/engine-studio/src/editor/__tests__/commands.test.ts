@@ -2,18 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameScene } from "@pointclick-engine/engine-core";
 import { DEFAULT_OVERRIDES, type StudioGame } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { done } from "../../result";
+import { easelOf } from "../../stage/easelOf";
 import { createStage, type Stage } from "../../stage/stage";
 import { EN, inLanguage } from "../../panels/words";
 import { commandsOf, MENUS, pressed, runCommand, type Desk } from "../commands";
 import type { WorkView } from "../view";
 
 const ROOM = { background: "/room.png", pixelArt: { frame: [448, 252], scale: [1, 1] }, ground: { minX: -10, maxX: 10, minZ: 0, maxZ: 10, y: -2.5 } } as unknown as GameScene;
-let stage: Stage, view: WorkView, game: StudioGame, desk: () => Desk, picked: number, language: string, shownPanel: boolean;
+let easel: ReturnType<typeof easelOf>, stage: Stage, view: WorkView, game: StudioGame, desk: () => Desk, picked: number, language: string, shownPanel: boolean;
 beforeEach(() => {
-  picked = 0; language = "es"; shownPanel = false; view = { zoom: 0, grid: false, hands: true, path: "" };
+  picked = 0; language = "es"; shownPanel = false; view = { zoom: 0, grid: false, hands: true, path: "", frame: 0 };
   stage = createStage({ scene: () => ({ id: "hall", scene: ROOM }), sceneById: () => ROOM, onScene: () => () => {}, pose: () => {} }, { open: async () => ({ name: "crate", kind: "model", clips: [] }), draw: async () => [{ url: "blob:1", box: { x: 0, y: 0, width: 4, height: 4 }, foot: { x: 2, y: 4 } }], colours: async () => [], files: () => [], read: async () => new Uint8Array(), close: () => {} });
-  game = { name: "Test", rooms: [{ id: "hall", label: "The hall" }, { id: "attic", label: "The attic" }], moments: [{ id: "start", label: "The start" }], items: [{ id: "key", label: "Key" }], held: () => [], where: () => null, go: vi.fn(), begin: vi.fn(), give: vi.fn(), report: (save) => `report ${save}` };
-  desk = () => ({ t: inLanguage(language), stage, sceneId: "hall", view, setView: (patch) => { view = { ...view, ...patch }; }, overrides: DEFAULT_OVERRIDES, setOverrides: () => {}, game, zooms: [6, 8], panels: [{ id: "debug", title: "Debug", seen: shownPanel }], showPanel: (_, on) => { shownPanel = on; }, showSides: () => {}, bare: false, written: null, openLayer: async () => done(undefined), pick: () => { picked++; }, fetch: async () => done("fetched"), download: async () => done(undefined), copy: async (text) => done(text), leave: () => {}, saved: { opening: false, project: true, dirty: true, recovered: false }, saveWork: async (force) => done(force), discardWork: async () => done(undefined) });
+  easel = easelOf(stage); game = { name: "Test", rooms: [{ id: "hall", label: "The hall" }, { id: "attic", label: "The attic" }], moments: [{ id: "start", label: "The start" }], items: [{ id: "key", label: "Key" }], held: () => [], where: () => null, go: vi.fn(), begin: vi.fn(), give: vi.fn(), report: (save) => `report ${save}` };
+  desk = () => ({ t: inLanguage(language), stage, easel, give: () => {}, sceneId: "hall", view, setView: (patch) => { view = { ...view, ...patch }; }, overrides: DEFAULT_OVERRIDES, setOverrides: () => {}, game, zooms: [6, 8], panels: [{ id: "debug", title: "Debug", seen: shownPanel }], showPanel: (_, on) => { shownPanel = on; }, showSides: () => {}, bare: false, written: null, openLayer: async () => done(undefined), pick: () => { picked++; }, fetch: async () => done("fetched"), download: async () => done(undefined), copy: async (text) => done(text), leave: () => {}, saved: { opening: false, project: true, dirty: true, recovered: false }, saveWork: async (force) => done(force), discardWork: async () => done(undefined) });
 });
 const run = (id: string, args?: Record<string, unknown>) => runCommand(commandsOf(desk()), id, args);
 
@@ -25,7 +26,7 @@ describe("the orders of the editor", () => {
     const own = new Set([...game.rooms, ...game.moments!, ...game.items].map(({ label }) => label)), spanish = list.map(({ label }) => label); language = "en"; const english = commandsOf(desk()).filter(({ silent }) => !silent).map(({ label }) => label);
     expect(spanish.filter((label, i) => label === english[i] && !own.has(label) && !/^(×|PICO-8|Game Boy|Commodore 64|Debug|Asset)/.test(label))).toEqual([]);
   });
-  it("two orders do not share their keys", () => { const keys = commandsOf(desk()).flatMap((command) => command.keys ?? []); expect(new Set(keys).size).toBe(keys.length); });
+  it("two orders do not share their keys", () => { for (const near of [true, undefined]) { const keys = commandsOf(desk()).filter((command) => command.near === near).flatMap((command) => command.keys ?? []); expect(keys.length).toBeGreaterThan(5); expect(new Set(keys).size).toBe(keys.length); } });
   it("says why something cannot be done, and what there is", async () => {
     expect(await run("edit.duplicate")).toMatchObject({ ok: false, error: { code: "not-now", message: "Elige antes una pieza." } }); expect(await run("edit.undo")).toMatchObject({ ok: false, error: { code: "not-now" } });
     expect(await run("edit.fly")).toMatchObject({ ok: false, error: { code: "no-such-command", hint: expect.stringContaining("edit.undo") } });

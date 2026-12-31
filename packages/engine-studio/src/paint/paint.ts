@@ -1,23 +1,27 @@
 // What is painted by hand over a drawing: which pixels, with which tools, and as text for whoever cannot see it. Pure.
 import type { Frame } from "../pixel/pixels";
 import type { Settings } from "../pixel/settings";
+import { beatAt, type Timeline } from "./timeline";
 
 /** Pixels from the foot of the drawing (`"-3,-12"`: three to the left and twelve up), with their colour; `""`, taken away. */
 export type Pixels = Readonly<Record<string, string>>;
+/** What changes in them; `null`, nothing is painted there any more, and what is under it is seen again. */
+export type PixelChange = Readonly<Record<string, string | null>>;
 /** What is painted belongs to the way the piece is seen, and there to each frame: `{ [view]: { [frame]: pixels } }`. */
 export type Paint = Readonly<Record<string, Readonly<Record<string, Pixels>>>>;
 export type Point = readonly [x: number, y: number];
 
-type Seen = { kind: "model" | "picture"; height: number; angle: number; settings: Settings; /** Whatever else moves its pixels, for whoever draws it some other way. */ frame?: string };
+export type Seen = { kind: "model" | "picture"; height: number; angle: number; settings: Settings; timeline?: Timeline; /** Whatever else moves its pixels, for whoever draws it some other way. */ frame?: string };
 /** Everything that moves the pixels of a drawing. If any of it changes, what is painted would fall somewhere else: it waits until it is as it was. */
 export function viewOf({ kind, height, angle, settings: s, frame }: Seen): string {
   return [height, angle, ...(kind === "picture" ? [s.sheet, s.columns, s.rows] : [s.elevation, s.cutNear, s.cutFar, s.leanX, s.leanZ, s.originX, s.originY, s.originZ]), s.stretch, s.twist, s.grid, ...(frame === undefined ? [] : [frame])].join(" ");
 }
-export const frameOf = ({ clip, frames }: Pick<Settings, "clip" | "frames">, index: number) => `${clip}/${frames}#${index}`;
-export const pixelsOf = (paint: Paint | undefined, piece: Seen, index: number): Pixels | undefined => paint?.[viewOf(piece)]?.[frameOf(piece.settings, index)];
+export const frameOf = (piece: Pick<Seen, "settings" | "timeline">, index: number) => `${piece.settings.clip}/${piece.settings.frames}#${beatAt(piece, index).key}`;
+export const pixelsOf = (paint: Paint | undefined, piece: Seen, index: number): Pixels | undefined => paint?.[viewOf(piece)]?.[frameOf(piece, index)];
 /** With those pixels added; an empty frame disappears. */
-export function painted(paint: Paint | undefined, piece: Seen, index: number, pixels: Pixels | null): Paint {
-  const view = viewOf(piece), frame = frameOf(piece.settings, index), frames = { ...paint?.[view] }, next = pixels && { ...frames[frame], ...pixels };
+export function painted(paint: Paint | undefined, piece: Seen, index: number, pixels: PixelChange | null): Paint {
+  const view = viewOf(piece), frame = frameOf(piece, index), frames = { ...paint?.[view] }, next: Record<string, string> | null = pixels && { ...frames[frame] };
+  if (next) for (const [at, colour] of Object.entries(pixels!)) if (colour === null) delete next[at]; else next[at] = colour;
   if (next && Object.keys(next).length) frames[frame] = next; else delete frames[frame];
   const { [view]: _, ...rest } = paint ?? {}; return Object.keys(frames).length ? { ...rest, [view]: frames } : rest;
 }
@@ -25,15 +29,19 @@ export function painted(paint: Paint | undefined, piece: Seen, index: number, pi
 const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export const isHex = (text: unknown): text is string => typeof text === "string" && /^#[\da-f]{6}$/i.test(text);
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-/** The drawing with what is painted on it. A new pixel looks the way its neighbours do, so that the light finds it where it is. The given one is left as it was. */
-export function applyPixels<F extends Pick<Frame, "width" | "height" | "final" | "albedo" | "normal">>(frame: F, foot: { x: number; y: number }, pixels: Pixels | undefined): F {
-  if (!pixels) return frame;
+/**
+ * The drawing with what is painted on it. A new pixel looks the way its neighbours do, so that the light finds it where it is. The given one is left as it was.
+ * `opacity`, up to 100: its colours are mixed with those under it. Where there is nothing to mix with, a pixel is never half seen: from 50 on it is there.
+ */
+export function applyPixels<F extends Pick<Frame, "width" | "height" | "final" | "albedo" | "normal">>(frame: F, foot: { x: number; y: number }, pixels: Pixels | undefined, opacity = 100): F {
+  if (!pixels || opacity <= 0) return frame; const k = Math.min(1, opacity / 100);
   const { width, height } = frame, final = frame.final.slice(), albedo = frame.albedo.slice(), normal = frame.normal.slice(), fresh: [number, number][] = [];
   for (const [at, colour] of Object.entries(pixels)) {
     const [dx, dy] = at.split(",").map(Number) as [number, number], x = foot.x + dx, y = foot.y + dy, i = (y * width + x) * 4; if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    if (k < 0.5 && (!colour || !albedo[i + 3])) continue;
     if (!colour) { for (const layer of [final, albedo, normal]) layer.fill(0, i, i + 4); continue; }
     if (!albedo[i + 3]) fresh.push([x, y]);
-    for (const layer of [final, albedo]) { for (let c = 0; c < 3; c++) layer[i + c] = channel(colour, c); layer[i + 3] = 255; }
+    for (const layer of [final, albedo]) { const mix = layer[i + 3] ? k : 1; for (let c = 0; c < 3; c++) layer[i + c] = Math.round(channel(colour, c) * mix + layer[i + c]! * (1 - mix)); layer[i + 3] = 255; }
   }
   // From the edge inwards, as many times as it takes: those in the middle of a new patch have no neighbours to ask at first.
   for (let left = fresh, again = true; left.length && again;) {
@@ -54,6 +62,14 @@ export function linePoints([x0, y0]: Point, [x1, y1]: Point): Point[] {
 export function boxPoints([x0, y0]: Point, [x1, y1]: Point, filled = false): Point[] {
   const [left, right] = x0 < x1 ? [x0, x1] : [x1, x0], [top, bottom] = y0 < y1 ? [y0, y1] : [y1, y0], out: Point[] = [];
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) if (filled || y === top || y === bottom || x === left || x === right) out.push([x, y]); return out;
+}
+/** The one that touches the four sides of that box, whichever its corners. */
+export function ellipsePoints([x0, y0]: Point, [x1, y1]: Point, filled = false): Point[] {
+  const [left, right] = x0 < x1 ? [x0, x1] : [x1, x0], [top, bottom] = y0 < y1 ? [y0, y1] : [y1, y0], a = (right - left + 1) / 2, b = (bottom - top + 1) / 2, tiny = a === 1.5 && b === 1.5;
+  // How far from the middle, that is one row or two: that way it always gets to its sides.
+  const away = (at: number, from: number, half: number) => (Math.abs(at + 0.5 - from - half) - (half % 1 ? 0 : 0.5)) / half;
+  const inside = (x: number, y: number) => { if (x < left || x > right || y < top || y > bottom) return false; const u = away(x, left, a), v = away(y, top, b); return u * u + v * v <= 1 && !(tiny && u && v); }, out: Point[] = [];
+  for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) if (inside(x, y) && (filled || AROUND.some(([u, v]) => !inside(x + u, y + v)))) out.push([x, y]); return out;
 }
 /** Each point, as wide as the brush. */
 export function brushed(points: readonly Point[], size: number): Point[] {

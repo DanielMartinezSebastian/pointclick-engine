@@ -1,12 +1,14 @@
 // Who draws the pieces: a `PixelStudio` for each model that is open, however many pieces are made of it, and one canvas for all of them. Browser only.
 import { WebGLRenderer } from "three";
-import { applyPixels, pixelsOf } from "../paint/paint";
+import { applyLayers } from "../paint/layers";
+import { beatAt, beatsOf } from "../paint/timeline";
 import { PixelStudio } from "../pixel/studio";
 import { DIRECTIONS, toCanvas } from "../pixel/kit";
 import { extractPalette, type Frame } from "../pixel/pixels";
 import { forPicture, LAYERS, type Layer, type Settings } from "../pixel/settings";
 import type { Rect } from "../pixel/sheet";
 import { cropped, nativeView, trimmed } from "./native";
+import { toAseprite, type Origin } from "./toAseprite";
 import type { Drawer, Drawn, Inspected, Opened, Piece } from "./stage";
 
 /** Units from one corner to the other of the biggest model, with some room. */
@@ -48,7 +50,12 @@ export function createDrawer(): Drawer {
     const made = { key, frames, foot: studio.foot(settings) }; bare.set(piece.id, made); return made;
   }
   /** With what is painted on it. */
-  const finished = (piece: Piece, { frames, foot }: Bare, index: number) => applyPixels(frames[index % frames.length]!, foot, pixelsOf(piece.paint, piece, index));
+  const finished = (piece: Piece, { frames, foot }: Bare, index: number) => applyLayers(frames[beatAt(piece, index).of % frames.length]!, foot, piece.paint, piece, index);
+  /** The file of Aseprite that it came from, if it is still seen as it is there. */
+  function originOf(piece: Piece, studio: PixelStudio): Origin | undefined {
+    const { aseprite } = studio, { settings: s } = piece, taken = aseprite && studio.taken(s); if (!aseprite || !taken || s.sheet !== "none" || s.cutout || s.palette !== "render" || piece.angle || s.stretch !== 100 || s.twist || s.grid || piece.height !== taken.height) return undefined;
+    return { bytes: aseprite.bytes, at: { x: taken.box.x + taken.width / 2, y: taken.box.y + taken.height }, clips: aseprite.clips };
+  }
 
   return {
     async open(id, files) {
@@ -66,10 +73,12 @@ export function createDrawer(): Drawer {
     },
     async draw(piece, rough = false) {
       const made = framesOf(piece, rough); if (!made) return []; const out: Drawn[] = [], kept: string[] = [];
-      for (let i = 0; i < made.frames.length; i++) {
-        const frame = finished(piece, made, i), cut = trimmed({ width: frame.width, height: frame.height, data: frame.final }); if (!cut) continue;
+      const cuts = beatsOf(piece).map(({ hold }, i) => { const frame = finished(piece, made, i); return { hold, frame, cut: trimmed({ width: frame.width, height: frame.height, data: frame.final }) }; }); if (cuts.every(({ cut }) => !cut)) { forget(piece.id); return []; }
+      for (const { hold, frame, cut: seen } of cuts) {
+        // One with nothing in it is seen as nothing for as long as it lasts.
+        const cut = seen ?? { box: { x: made.foot.x, y: made.foot.y - 1, width: 1, height: 1 }, picture: { width: 1, height: 1, data: new Uint8ClampedArray(4) } };
         const layer = (data: Uint8ClampedArray) => urlOf(toCanvas(cropped({ width: frame.width, height: frame.height, data }, cut.box)));
-        const [url, normal] = await Promise.all([piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture)), piece.lit ? layer(frame.normal) : undefined]); kept.push(url); if (normal) kept.push(normal); out.push({ url, ...(normal ? { normal } : {}), box: cut.box, foot: made.foot });
+        const [url, normal] = await Promise.all([piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture)), piece.lit ? layer(frame.normal) : undefined]); kept.push(url); if (normal) kept.push(normal); out.push({ url, ...(normal ? { normal } : {}), ...(hold > 1 ? { hold } : {}), box: cut.box, foot: made.foot });
       }
       if (!studios.has(piece.id)) { kept.forEach((url) => URL.revokeObjectURL(url)); return []; }
       forget(piece.id); urls.set(piece.id, kept); return out;
@@ -77,12 +86,16 @@ export function createDrawer(): Drawer {
     look(piece, fresh = false) {
       const studio = studios.get(piece.id); if (!studio) return null; if (piece.kind === "model") return { clips: [] };
       const sheet = fresh ? studio.detect(piece.settings) : undefined, settings = { ...piece.settings, ...sheet }, taken = studio.taken(settings);
-      return { clips: studio.animations(settings), ...(sheet ? { sheet } : {}), ...(taken ? { height: taken.height, box: taken.box, whole: taken.whole } : {}) };
+      return { clips: studio.animations(settings), ...(studio.aseprite ? { exact: true } : {}), ...(sheet ? { sheet } : {}), ...(taken ? { height: taken.height, box: taken.box, whole: taken.whole } : {}) };
     },
     inspect(piece, index): Inspected | null {
       const made = framesOf(piece); if (!made) return null; const frame = finished(piece, made, index), { width, height } = frame, solid = trimmed({ width, height, data: frame.final })?.box ?? { x: made.foot.x - 8, y: made.foot.y - 16, width: 16, height: 16 };
       const x = Math.max(0, solid.x - AROUND), y = Math.max(0, solid.y - AROUND), box: Rect = { x, y, width: Math.min(width, solid.x + solid.width + AROUND) - x, height: Math.min(height, solid.y + solid.height + AROUND) - y };
       return { width: box.width, height: box.height, foot: { x: made.foot.x - x, y: made.foot.y - y }, layers: Object.fromEntries((Object.keys(LAYERS) as Layer[]).map((layer) => [layer, cropped({ width, height, data: frame[layer] }, box).data])) as Inspected["layers"] };
+    },
+    aseprite(piece) {
+      const made = framesOf(piece), studio = studios.get(piece.id); if (!made || !studio) return null;
+      return toAseprite({ piece, layers: piece.paint, foot: made.foot, name: piece.name, origin: originOf(piece, studio), pictures: made.frames.map((frame) => ({ width: frame.width, height: frame.height, data: piece.lit ? frame.albedo : frame.final })) });
     },
     own(piece, count) {
       const studio = studios.get(piece.id); if (!studio) return []; const settings = settingsOf(piece, studio, false), free: Settings = { ...settings, palette: "render", outline: "none", innerLines: 0, dither: false, orphans: false, tint: [1, 1, 1] }, layer = piece.lit ? "albedo" : "final", pictures: Uint8ClampedArray[] = [];

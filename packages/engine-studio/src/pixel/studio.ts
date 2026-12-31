@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { pan, turned, type Target } from "./camera";
 import { loadModel, onlyPictures, onTheSpot, unpack, type LoadedModel } from "./loadModel";
 import { Materials } from "./materials";
-import { cuts, detect, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
+import { clipId, cuts, detect, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
 import { finish, type Frame, type Passes } from "./pixels";
 import { DEFAULTS, type Layer, type Settings } from "./settings";
 import type { Space } from "./compose";
@@ -158,7 +158,9 @@ export class PixelStudio {
   opaque(settings: Settings) { return this.stand(settings)?.opaque ?? false; }
 
   /** The animations of a picture and how many frames each one has. */
-  animations(settings: Settings) { return [...this.stand(settings)?.clips ?? []].map(([id, count]) => ({ id, count })); }
+  animations(settings: Settings): { id: string; count: number; /** How long each frame lasts, if the file says it. */ ms?: number[] }[] { const said = new Map((this.pictures?.clips ?? []).map((clip, i) => [clipId(clip, i), clip.ms])); return [...this.stand(settings)?.clips ?? []].map(([id, count]) => { const ms = said.get(id); return { id, count, ...(ms?.length === count ? { ms } : {}) }; }); }
+  /** The file of Aseprite that is open, with the frames of it that each animation takes. */
+  get aseprite() { const file = this.pictures?.aseprite; return file && { ...file, clips: Object.fromEntries((this.pictures!.clips ?? [{ name: "", frames: [0], ms: [100] }]).map((clip, i): [string, number[]] => [this.pictures!.clips ? clipId(clip, i) : "static", clip.frames])) }; }
   /** How a picture should be cut, if it is a sprite sheet. */
   detect(settings: Settings) { return this.pictures ? detect(this.pictures, settings) : { sheet: "none" as const, columns: 1, rows: 1 }; }
   /** The sheet and where it is cut. */

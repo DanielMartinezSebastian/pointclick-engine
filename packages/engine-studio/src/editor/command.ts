@@ -17,6 +17,8 @@ export interface Command {
   why?: string;
   /** If it cannot be done, its key is left to the page (copying a text). */
   soft?: true;
+  /** Its key is only for whoever is on the drawing (`data-pixels`); there, it goes before the rest. */
+  near?: true;
   /** What it takes, for whoever gives the order by name. Without it, it works on the piece that is selected. */
   args?: string;
   /** It needs to be told something: it is for whoever gives orders by name, and is in no menu. */

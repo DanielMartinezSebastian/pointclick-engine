@@ -22,6 +22,8 @@ import { createStage, type Piece, type Stage } from "../stage/stage";
 import { createDrafts } from "../editor/drafts";
 import { createKeeper, type Keeper, type Kept } from "../editor/keeper";
 import { createLive, type Live } from "../editor/live";
+import type { Easel } from "../paint/easel";
+import { easelOf, type Spotted } from "../stage/easelOf";
 import { layersOf } from "../editor/layers";
 import { AssetPanel } from "./AssetWindow";
 import { Check, PaletteEditor, Pick, PixelControls, Range } from "./controls";
@@ -43,7 +45,9 @@ function rowOf(scene: GameScene, baseZ: number): number { const [columns, rows] 
 function roomOf(id: string) { const room = getDeclaredScene(id) as Partial<GameScene> | undefined; return room?.ground ? { ground: room.ground, pixelArt: room.pixelArt } : null; }
 
 /** The stage of the game that is open: the part in the canvas and the one in the page share it, and so does whoever gives it orders. */
-let open: Stage | null = null, live: Live | null = null, keeper: Keeper | null = null;
+let open: Stage | null = null, live: Live | null = null, keeper: Keeper | null = null, easel: Easel<Spotted> | null = null;
+/** Whoever paints on the pieces of that stage. */
+const getEasel = () => (easel ??= easelOf(getStage()));
 /** What keeps what is being done in the editor. */
 const getKeeper = () => (keeper ??= createKeeper({ stage: getStage(), key: window.location.pathname, drafts: createDrafts() }));
 export function getStage(): Stage {
@@ -69,7 +73,7 @@ let users = 0;
 /** Keeps the stage while somebody uses it. React takes a component away and brings it back at once while developing: that is not leaving. */
 function hold() {
   users++;
-  return () => { users--; setTimeout(() => { if (users) return; keeper?.dispose(); open?.dispose(); open = live = keeper = null; }, 500); };
+  return () => { users--; setTimeout(() => { if (users) return; keeper?.dispose(); open?.dispose(); open = live = keeper = easel = null; }, 500); };
 }
 
 /** Inside the canvas: how it is looked at, and the pieces that move. */
@@ -84,7 +88,7 @@ export function Scene(_: StudioProps) {
 
 /** Over the game: the windows. */
 export function Page({ sceneId }: StudioProps) {
-  const stage = useMemo(getStage, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
+  const stage = useMemo(getStage, []), brushes = useMemo(getEasel, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
   const editor = editorAsked(typeof window === "undefined" ? "" : window.location.search), game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
   const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
   // What was left the last time, as soon as the game has said where it is saved.
@@ -145,12 +149,13 @@ export function Page({ sceneId }: StudioProps) {
       return made.ok ? (stage.edit(`${path}/$hidden`, true), made) : made;
     } catch (error) { return failed("cannot-fetch", error instanceof Error ? error.message : String(error)); }
   };
+  useSyncExternalStore(brushes.subscribe, brushes.getState, brushes.getState); useEffect(() => { setWorkView({ frame: 0 }); }, [selected]);
   const layout = getTable(), arrangement = useLayout(layout);
   const desk: Desk = {
     panels: [], showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
-    t, stage, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
-    download: () => save(), leave: () => { const url = new URL(window.location.href); url.searchParams.delete("editor"); window.location.assign(url); },
+    t, stage, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
+    give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { const url = new URL(window.location.href); url.searchParams.delete("editor"); window.location.assign(url); },
     saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
   }, desks = useRef(desk);
@@ -162,7 +167,8 @@ export function Page({ sceneId }: StudioProps) {
     const api = window.__editor = createEditorApi(() => ({ ...desks.current, view: getWorkView(), overrides: getStudioOverrides(), game: getStudioGame(), zooms: zoomsNow(), written: live?.written() ?? null, sceneId: getSceneState().sceneId, saved: getKeeper().getState() }), { ready: getKeeper().ready, saved: () => getKeeper().getState() });
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest("textarea, [contenteditable], select, input:not([type=range]):not([type=checkbox])")) return;
-      const command = commandsOf(desks.current).find(({ keys }) => keys && pressed(keys, e)); if (!command || (command.soft && (command.why !== undefined || command.id === "edit.paste" || window.getSelection()?.toString()))) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) order(command.id);
+      // On the drawing, its orders go first: there, copying is copying pixels.
+      const inside = e.target instanceof HTMLElement && e.target.closest("[data-pixels]") !== null, able = commandsOf(desks.current).filter(({ keys, near }) => keys && pressed(keys, e) && (!near || inside)), command = able.find(({ near }) => near) ?? able[0]; if (!command || (command.soft && (command.why !== undefined || command.id === "edit.paste" || window.getSelection()?.toString()))) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) order(command.id);
     };
     window.addEventListener("keydown", key, true); return () => { window.removeEventListener("keydown", key, true); if (window.__editor === api) delete window.__editor; };
   }, [editor]);
@@ -236,7 +242,7 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Reacciona a la luz de la sala")} value={Boolean(piece.lit)} onChange={(lit) => change({ lit })} />
       <Check label={t("Bloqueada")} value={piece.locked} onChange={(locked) => change({ locked })} />
     </> }) : []),
-    ...(piece ? one({ id: "asset", title: t("Asset"), at: [292, 56], folded: true, render: () => <><AssetPanel key={piece.id} stage={stage} piece={piece} clips={clips[piece.id] ?? []} tell={tell} /></> }) : []),
+    ...(piece ? one({ id: "asset", title: t("Asset"), at: [292, 56], folded: true, render: () => <><AssetPanel key={piece.id} stage={stage} easel={brushes} piece={piece} clips={clips[piece.id] ?? []} frame={view.frame} onFrame={(frame) => setWorkView({ frame })} tell={tell} /></> }) : []),
     ...(piece ? one({ id: "pixels", title: t("Pixelado"), at: [-556, 108], folded: true, render: () => <>
       <Pick label={t("Estilo")} value="" first={t("Elige uno…")} options={STYLES.map(({ id, name }) => ({ id, label: t(name) }))} onChange={(id) => { if (id) tell(stage.style(piece.id, id)); }} />
       {piece.lit && piece.kind === "model" && <p>{t("La sombrean las luces del juego, también cuando cambian. Para darle una luz fija, quita «Reacciona a la luz de la sala».")}</p>}

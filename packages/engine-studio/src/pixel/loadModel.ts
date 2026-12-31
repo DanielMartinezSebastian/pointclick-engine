@@ -36,7 +36,7 @@ export const onlyPictures = (files: readonly File[]) => mainOf(files) ? [] : fil
 
 export async function loadModel(files: readonly File[], renderer: THREE.WebGLRenderer): Promise<LoadedModel> {
   const main = mainOf(files);
-  if (!main) throw new Error(`No hay ningún modelo ni imagen entre los archivos. Se abren PNG, JPG, WebP, GIF, AVIF, BMP, SVG, ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
+  if (!main) throw new Error(`No hay ningún modelo ni imagen entre los archivos. Se abren PNG, JPG, WebP, GIF, AVIF, BMP, SVG, ASEPRITE, ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
   const beside = new Map(files.map((f) => [base(f.name), f])), urls: string[] = [], missing = new Set<string>(), manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => {
     if (/^(blob:|data:)/.test(url) || url.startsWith(decoders)) return url;

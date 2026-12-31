@@ -32,7 +32,7 @@ export function Tree({ stage, here, state: { selected, picked, busy }, tell }: {
   })}{here.filter(({ group }) => !group).map(row)}</ul>;
 }
 
-const PLAIN: Record<string, Word> = { x: "Sitio", y: "Sitio", depthRow: "Profundidad", height: "Altura", angle: "Giro", lit: "Reacciona a la luz de la sala", paint: "Pintado", "settings.elevation": "Vista desde arriba", "settings.clip": "Movimiento", "settings.frames": "Fotogramas", "settings.fps": "Por segundo", "settings.tint": "Teñido", "settings.customPalette": "Paleta" };
+const PLAIN: Record<string, Word> = { x: "Sitio", y: "Sitio", depthRow: "Profundidad", height: "Altura", angle: "Giro", lit: "Reacciona a la luz de la sala", paint: "Pintado", timeline: "Orden de los fotogramas", "settings.elevation": "Vista desde arriba", "settings.clip": "Movimiento", "settings.frames": "Fotogramas", "settings.fps": "Por segundo", "settings.tint": "Teñido", "settings.customPalette": "Paleta" };
 const FIELD = new Map(SECTIONS.flatMap(({ fields }) => fields.map(({ key, label }) => [`settings.${key}`, label])));
 /** What a step did, in a few words. */
 export function stepName(keys: readonly string[], t: (word: string) => string): string {

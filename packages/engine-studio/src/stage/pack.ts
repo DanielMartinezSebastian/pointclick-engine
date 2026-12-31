@@ -10,7 +10,7 @@ import type { Piece, StudioFile } from "./stage";
 export const rimOf = ({ settings }: Pick<Piece, "settings">, height: number) => ({ strength: Math.round(settings.rimLight * 1.2) / 100, width: Math.round((256 / height) * 100) / 100 });
 
 /** A piece as it goes to the game: its pictures, and where each one is in the room, in its pixels. */
-export interface Packed { piece: Piece; grid: readonly [number, number]; baseZ: number; frames: { png: Uint8Array; /** Its normals, if the lights of the room light it. */ normal?: Uint8Array; at: Rect }[]; sources: { name: string; data: Uint8Array }[] }
+export interface Packed { piece: Piece; grid: readonly [number, number]; baseZ: number; frames: { png: Uint8Array; /** Its normals, if the lights of the room light it. */ normal?: Uint8Array; /** For how many frames it is seen, if it is not one. */ hold?: number; at: Rect }[]; sources: { name: string; data: Uint8Array }[] }
 
 const slug = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "piece";
 const four = (n: number) => String(n).padStart(4, "0");
@@ -24,7 +24,7 @@ export function spritesOf(packed: readonly Packed[]): Record<string, SceneSprite
   const out: Record<string, SceneSprite[]> = {};
   for (const { piece, grid: [columns, rows], baseZ, frames } of packed) if (!piece.hidden && frames.length) (out[piece.scene] ??= []).push({
     id: folderOf(piece), animation: "main", baseZ, ...(frames[0]!.normal ? { receivesLight: true, castShadow: true, rimLight: rimOf(piece, frames[0]!.at.height) } : {}),
-    animations: { main: { fps: piece.settings.fps, loop: true, frames: frames.map(({ normal, at }, i) => { const file = `${ART_ROOT}/${folderOf(piece)}/${four(i + 1)}`; return { image: `${file}.png`, ...(normal ? { normal: `${file}_normal.png` } : {}), rect: [at.x / columns, at.y / rows, at.width / columns, at.height / rows] as [number, number, number, number] }; }) } },
+    animations: { main: { fps: piece.settings.fps, loop: true, frames: frames.flatMap(({ normal, hold = 1, at }, i) => { const file = `${ART_ROOT}/${folderOf(piece)}/${four(i + 1)}`; const one = { image: `${file}.png`, ...(normal ? { normal: `${file}_normal.png` } : {}), rect: [at.x / columns, at.y / rows, at.width / columns, at.height / rows] as [number, number, number, number] }; return Array.from({ length: hold }, () => one); }) } },
   });
   return out;
 }
@@ -35,15 +35,15 @@ export function spritesCode(packed: readonly Packed[]): string {
 
 // Copy the folder "art" to public/studio, or change this path. Every place is in pixels of the room.
 const ROOT = "${ART_ROOT}";
-const drawn = (columns: number, rows: number) => (folder: string, places: [x: number, y: number, width: number, height: number][], lit = false) =>
-  places.map(([x, y, width, height], i) => ({ image: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}.png\`, ...(lit ? { normal: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}_normal.png\` } : {}), rect: [x / columns, y / rows, width / columns, height / rows] as [number, number, number, number] }));
+const drawn = (columns: number, rows: number) => (folder: string, places: [x: number, y: number, width: number, height: number, times?: number][], lit = false) =>
+  places.flatMap(([x, y, width, height, times = 1], i) => Array.from({ length: times }, () => ({ image: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}.png\`, ...(lit ? { normal: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}_normal.png\` } : {}), rect: [x / columns, y / rows, width / columns, height / rows] as [number, number, number, number] })));
 
 /** By room: \`sprites: [...SPRITES["the-room"]!, …]\` in its \`GameSceneConfig\`. */
 export const SPRITES: Record<string, SceneSprite[]> = {${rooms.map((room) => {
     const here = packed.filter(({ piece }) => piece.scene === room);
     return `\n  ${text(room)}: [${here.map(({ piece, grid, baseZ, frames }) => `
     // Its foot is on (${piece.x}, ${piece.y}). \`baseZ\` puts it in front of or behind who walks by.
-    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ},${frames[0]?.normal ? ` receivesLight: true, castShadow: true, rimLight: ${text(rimOf(piece, frames[0].at.height))},` : ""} animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}]`).join(", ")}]${frames[0]?.normal ? ", true" : ""}) } } },`).join("")}
+    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ},${frames[0]?.normal ? ` receivesLight: true, castShadow: true, rimLight: ${text(rimOf(piece, frames[0].at.height))},` : ""} animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at, hold = 1 }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}${hold > 1 ? `, ${hold}` : ""}]`).join(", ")}]${frames[0]?.normal ? ", true" : ""}) } } },`).join("")}
   ],`;
   }).join("")}
 };

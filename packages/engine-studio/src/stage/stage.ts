@@ -7,10 +7,13 @@ import { done, failed, type Result } from "../result";
 import { gridOf, rectAt } from "./native";
 import { edited, type ContentTree, type Edits } from "../editor/content";
 import { wrongSettings } from "../editor/fields";
-import { painted, type Paint, type Pixels } from "../paint/paint";
+import { asLayers, frameCleared, frameCopied, layerOf, paintedOn, type Layers } from "../paint/layers";
+import { frameOf, type PixelChange } from "../paint/paint";
+import { beatAfter, beatsOf, LONGEST_HOLD, moved, MOST_BEATS, repeated, timed, withBeats, type Beat, type Timeline } from "../paint/timeline";
 import type { Frame } from "../pixel/pixels";
 import { followed, lookOf, named, noted, revived, type History } from "./history";
 import { packZip, rimOf, type Packed } from "./pack";
+import type { Exported } from "./toAseprite";
 
 /** A piece: what it is, where it stands and how it is drawn. All of it can be written as JSON. */
 export interface Piece {
@@ -34,16 +37,18 @@ export interface Piece {
   locked: boolean;
   /** The lights of the room light it as they are at each moment, instead of the light it is drawn with. */
   lit?: boolean;
-  /** What is painted by hand over its drawing (`paint/paint.ts`). */
-  paint?: Paint;
+  /** What is painted by hand over its drawing, in layers from back to front (`paint/layers.ts`). */
+  paint?: Layers;
+  /** Its frames in another order, or some for longer than others (`paint/timeline.ts`). */
+  timeline?: Timeline;
   /** The name of its group, in its room. */
   group?: string;
 }
 /** A drawing already made: its picture (and its normals, if it is `lit`), what part of the canvas it takes and where its foot was. */
-export interface Drawn { url: string; normal?: string; box: Rect; foot: { x: number; y: number } }
+export interface Drawn { url: string; normal?: string; /** For how many frames it is seen, if it is not one. */ hold?: number; box: Rect; foot: { x: number; y: number } }
 /** What has been opened. */
 export interface Opened { name: string; kind: Piece["kind"]; clips: string[]; /** Its own height in pixels, if it is a picture. */ height?: number }
-export interface Look { clips: { id: string; count: number }[]; sheet?: Pick<Settings, "sheet" | "columns" | "rows">; /** In its own pixels. */ height?: number; box?: Rect; whole?: [number, number] }
+export interface Look { clips: { id: string; count: number; /** How long each frame lasts. */ ms?: number[] }[]; /** It is pixel art already: it is seen as it comes, pixel by pixel. */ exact?: boolean; sheet?: Pick<Settings, "sheet" | "columns" | "rows">; /** In its own pixels. */ height?: number; box?: Rect; whole?: [number, number] }
 /** A frame to be looked at from close: `foot` is where its foot is in it. */
 export interface Inspected { width: number; height: number; foot: { x: number; y: number }; layers: Omit<Frame, "width" | "height"> }
 /** Whoever opens files and draws them (`createDrawer`, in the browser). */
@@ -55,6 +60,8 @@ export interface Drawer {
   look?(piece: Piece, fresh?: boolean): Look | null;
   /** One frame, layer by layer, with what is painted on it. */
   inspect?(piece: Piece, index: number): Inspected | null;
+  /** It, as a file of Aseprite. */
+  aseprite?(piece: Piece): Exported | null;
   /** The colours that best tell it, from dark to light. */
   own?(piece: Piece, count: number): string[];
   /** The colours of some pictures, from dark to light. */
@@ -153,7 +160,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     const { id, scene } = host.scene(), poses: Record<string, SpritePose | undefined> = {}, seen = new Set<string>();
     for (const piece of state.pieces) {
       const frames = drawn.get(piece.id); if (piece.scene !== id || piece.hidden || !frames?.length) continue;
-      const frame = frames[Math.floor(((time - started) / 1000) * piece.settings.fps) % frames.length]!;
+      const frame = frames[beatAfter(frames.map(({ hold = 1 }) => hold), Math.floor(((time - started) / 1000) * piece.settings.fps))]!;
       poses[NAME + piece.id] = { image: frame.url, ...(frame.normal ? { normal: frame.normal, receivesLight: true, castShadow: true, rimLight: rimOf(piece, frame.box.height) } : {}), rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
     }
     for (const gone of posed) if (!seen.has(gone)) poses[gone] = undefined;
@@ -174,7 +181,17 @@ export function createStage(host: StageHost, drawer: Drawer) {
   }
 
   /** What makes the drawing itself another one, and not only its place. */
-  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit) || before.paint !== after.paint;
+  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit) || before.paint !== after.paint || before.timeline !== after.timeline;
+  /** What is drawn on it: other layers. */
+  function wear(piece: Piece, layers: Layers | undefined, stroke: string): Promise<Result<Piece>> { const { paint: _, ...rest } = piece; if (stroke && last.what === stroke) last.at = Date.now(); put([layers?.length ? { ...rest, paint: layers } : rest], remember(stroke)); return draw(piece.id); }
+  /** The frames of an animation that says how long each one lasts. */
+  const timing = (settings: Settings, ms: readonly number[] | undefined): Pick<Piece, "timeline"> & { fps?: number } => { if (!ms?.length) return {}; const { fps, holds } = timed(ms.slice(0, settings.frames)), timeline = withBeats({ settings }, holds.map((hold, of) => ({ of, key: String(of), hold }))); return { fps, ...(timeline ? { timeline } : {}) }; };
+
+  /** That piece, if it can be painted and has that frame. */
+  function framed(id: string, index: number): Result<Piece> {
+    const piece = find(id); if (!piece) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`."); const count = beatsOf(piece).length;
+    return Number.isInteger(index) && index >= 0 && index < count ? done(piece) : failed("no-such-frame", `"${id}" has no frame ${String(index)}.`, `It has ${count}, from 0.`);
+  }
 
   const filesOf = (id: string) => sources.get(id) ?? drawer.files(id);
   /** What was copied. */
@@ -186,7 +203,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
     if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
     const wrong = settings && wrongSettings(settings, DEFAULTS); if (wrong) return wrong;
-    let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings };
+    let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings }; if ("paint" in rest) { after = { ...after, paint: asLayers(rest.paint) }; if (!after.paint) delete after.paint; }
     // Cut another way, a picture has other animations.
     if (after.kind === "picture" && settings && CUTS.some((key) => key in settings)) {
       const seen = drawer.look?.(after), same = seen?.clips.find((clip) => clip.id === after.settings.clip) ?? seen?.clips[0];
@@ -233,6 +250,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
         if (picture) {
           const seen = drawer.look?.(piece, where.over === undefined), first = seen?.clips[0];
           if (seen && first) { clips = seen.clips.length > 1 || first.count > 1 ? seen.clips.map((clip) => clip.id) : []; piece = { ...piece, height: where.height ?? Math.min(seen.height ?? Infinity, Math.round(rows * 0.3)), settings: { ...piece.settings, ...seen.sheet, clip: first.id, frames: Math.min(64, first.count), fps: where.fps ?? 10 } }; }
+          if (seen?.exact && first) {
+            // As it was drawn, pixel by pixel, unless it does not fit in the room.
+            const settings: Settings = { ...piece.settings, palette: "render", outline: "none", islands: 0, orphans: false, relief: 0, rimLight: 0, cutout: false }, { timeline, fps } = timing(settings, first.ms);
+            piece = { ...piece, height: where.height ?? Math.min(seen.height ?? rows, rows), settings: { ...settings, ...(fps ? { fps: where.fps ?? fps } : {}) }, ...(timeline ? { timeline } : {}) };
+          }
           if (where.over && seen?.box && seen.whole) {
             const { over } = where, [w, h] = seen.whole, { box } = seen;
             piece = { ...piece, x: Math.round(over.x + ((box.x + box.width / 2) / w) * over.width), y: Math.round(over.y + ((box.y + box.height) / h) * over.height), height: Math.max(2, Math.round((box.height / h) * over.height)), settings: { ...piece.settings, palette: "render", outline: "none", islands: 0, orphans: false, relief: 0, rimLight: 0 } };
@@ -296,7 +318,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     async go(id: string, step: number): Promise<Result<Piece>> {
       const piece = find(id), history = state.histories[id]; if (!piece || !history) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
       const wanted = history.steps[step]; if (!wanted) return failed("no-such-step", `"${id}" has no step ${String(step)}.`, `It has ${history.steps.length}, from 0, and it is at ${history.at}.`);
-      const after: Piece = { ...piece, ...wanted.look }; for (const key of ["depthRow", "lit", "paint"] as const) if (after[key] === undefined) delete after[key]; remember("");
+      const after: Piece = { ...piece, ...wanted.look }; for (const key of ["depthRow", "lit", "paint", "timeline"] as const) if (after[key] === undefined) delete after[key]; remember("");
       const cut = CUTS.some((key) => piece.settings[key] !== after.settings[key]); set({ pieces: state.pieces.map((one) => (one.id === id ? after : one)), histories: { ...state.histories, [id]: { ...history, at: step } }, ...(cut ? { clips: { ...state.clips, [id]: clipsOf(after) ?? state.clips[id] ?? [] } } : {}) });
       if (redraws(piece, after)) return draw(id); place(); return done(after);
     },
@@ -313,7 +335,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       try { made = await orders(); } catch (error) { made = failed("cannot-do", error instanceof Error ? error.message : String(error)); } finally { quiet = false; }
       if (state.pieces === was.pieces && state.edits === was.edits) { if (past.at(-1) === before) past.pop(); told(); } else if (!made.ok) { await travel(past, future); future.pop(); set({ histories: { ...was.histories } }); told(); }
       last = { what: "", at: -Infinity }; return made;
-    },    /** Draws it well, after having been drawn rough. */
+    },
+    /** Draws it well, after having been drawn rough. */
     finish: (id: string) => draw(id),
     /** One of the styles of the lab, by its name. */
     async style(id: string, name: string): Promise<Result<Piece>> {
@@ -333,7 +356,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
     async animate(id: string, clip: string | null, frames?: number): Promise<Result<Piece>> {
       const piece = find(id); if (!piece) return missing(id); if (clip === null) return stage.change(id, { settings: { frames: 1 } });
       const known = piece.kind === "picture" ? drawer.look?.(piece)?.clips ?? [] : (state.clips[id] ?? []).map((one) => ({ id: one, count: 8 })), found = known.find((one) => one.id === clip || one.id.replace(/^\d+:/, "") === clip);
-      return found ? stage.change(id, { settings: { clip: found.id, frames: Math.max(1, Math.min(64, frames ?? (piece.kind === "picture" ? found.count : 8))) } }) : failed("no-such-clip", `"${id}" has no animation "${clip}".`, `It has: ${known.map((one) => one.id).join(", ") || "none"}.`);
+      const settings = found && { clip: found.id, frames: Math.max(1, Math.min(64, frames ?? (piece.kind === "picture" ? found.count : 8))) }, own = settings && !piece.timeline?.[`${settings.clip}/${settings.frames}`] ? timing({ ...piece.settings, ...settings }, (found as Look["clips"][number]).ms) : {};
+      return settings ? stage.change(id, { settings: { ...settings, ...(own.fps ? { fps: own.fps } : {}) }, ...(own.timeline ? { timeline: { ...piece.timeline, ...own.timeline } } : {}) }) : failed("no-such-clip", `"${id}" has no animation "${clip}".`, `It has: ${known.map((one) => one.id).join(", ") || "none"}.`);
     },
     /** A frame to be looked at from close, layer by layer. */
     inspect(id: string, index = 0): Inspected | null { const piece = find(id); return piece ? drawer.inspect?.(piece, index) ?? null : null; },
@@ -345,13 +369,28 @@ export function createStage(host: StageHost, drawer: Drawer) {
     },
     /** Drawn again with the colours of its room. */
     async wearRoom(id: string): Promise<Result<Piece>> { const colours = await drawer.colours(picturesOf(host.scene().scene), 48).catch(() => []); return colours.length > 1 ? stage.change(id, { settings: { palette: "custom", customPalette: colours } }) : failed("no-colours", "The colours of the room could not be read."); },
-    /** Paints some pixels of a frame, from its foot; `null`, takes away what was painted on it. `stroke`: those with the same name are undone together. */
-    async paint(id: string, index: number, pixels: Pixels | null, stroke = ""): Promise<Result<Piece>> {
-      const piece = find(id); if (!piece) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
-      if (!Number.isInteger(index) || index < 0 || index >= piece.settings.frames) return failed("no-such-frame", `"${id}" has no frame ${String(index)}.`, `It has ${piece.settings.frames}, from 0.`);
-      const after = { ...piece, paint: painted(piece.paint, piece, index, pixels) };
-      if (stroke && last.what === stroke) last.at = Date.now(); put([after], remember(stroke)); return draw(id);
+    /** Paints some pixels of a frame, from its foot, on a layer (without one, the one in front); `null`, takes away what was painted on it, in that layer or in all. `stroke`: those with the same name are undone together. */
+    async paint(id: string, index: number, pixels: PixelChange | null, stroke = "", layer?: string): Promise<Result<Piece>> {
+      const found = framed(id, index); if (!found.ok) return found; const piece = found.value, one = layerOf(piece.paint, layer);
+      if (layer !== undefined && one?.id !== layer) return failed("no-such-layer", `"${id}" has no layer "${layer}".`, `It has: ${piece.paint?.map((one) => one.id).join(", ") || "none"}.`);
+      if (one?.locked && (pixels || layer)) return failed("layer-locked", `The layer "${one.name}" is locked.`, "Unlock it, or choose another one.");
+      return wear(piece, pixels || layer ? paintedOn(piece.paint, layer, piece, index, pixels) : frameCleared(piece.paint ?? [], piece, index), stroke);
     },
+    /** Its painted layers, all of them, as they are given. */
+    async wear(id: string, layers: Layers | undefined, stroke = ""): Promise<Result<Piece>> { const found = framed(id, 0); return found.ok ? wear(found.value, layers, stroke) : found; },
+    /** What is done with one of its frames. A repeated one is painted apart from the first. */
+    async frame(id: string, index: number, what: { repeat: true } | { remove: true } | { hold: number } | { to: number }): Promise<Result<{ frame: number; frames: number }>> {
+      const found = framed(id, index); if (!found.ok) return found; const piece = found.value, beats = beatsOf(piece); let next: readonly Beat[], at = index, { paint } = piece;
+      if ("repeat" in what) {
+        if (beats.length >= MOST_BEATS) return failed("too-many", `An animation has up to ${MOST_BEATS} frames.`); const made = repeated(beats, index, new Set((paint ?? []).flatMap(({ pixels }) => Object.values(pixels).flatMap((frames) => Object.keys(frames).map((name) => name.split("#").pop()!))))); next = made.beats; at = index + 1;
+        if (paint) paint = frameCopied(paint, frameOf(piece, index), frameOf({ settings: piece.settings, timeline: withBeats(piece, next) }, at));
+      } else if ("remove" in what) { if (beats.length < 2) return failed("only-one", "It is the only frame that it has."); next = beats.filter((_, i) => i !== index); at = Math.min(index, next.length - 1); }
+      else if ("hold" in what) { if (!Number.isInteger(what.hold) || what.hold < 1 || what.hold > LONGEST_HOLD) return failed("bad-value", `A frame lasts from 1 to ${LONGEST_HOLD} times.`); next = beats.map((beat, i) => (i === index ? { ...beat, hold: what.hold } : beat)); }
+      else { if (!Number.isInteger(what.to) || what.to < 0 || what.to >= beats.length) return failed("bad-value", `Its places go from 0 to ${beats.length - 1}.`); next = moved(beats, index, what.to); at = what.to; }
+      const { timeline: _, ...rest } = piece, timeline = withBeats(piece, next); put([{ ...rest, ...(paint ? { paint } : {}), ...(timeline ? { timeline } : {}) }], remember("hold" in what ? `${id} hold ${index}` : "")); const made = await draw(id); return made.ok ? done({ frame: at, frames: next.length }) : made;
+    },
+    /** It, as a file of Aseprite, with its layers. */
+    aseprite(id: string): Result<Exported> { const piece = find(id); if (!piece) return missing(id); const made = drawer.aseprite?.(piece); return made ? done(made) : failed("nothing-drawn", `"${id}" is not drawn yet.`, "Wait until it is."); },
     /** Changes what is written in the game, while it goes on; `undefined`, back to what was written. */
     edit(path: string, value: unknown): Result<Edits> {
       const written = host.content?.written(); if (!written) return failed("no-game", "There is no game under way.", "Begin it first.");
@@ -386,7 +425,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
       for (const saved of session.pieces) {
         if (!files[saved.id]?.length) { lost.push(saved.name); continue; }
         try {
-          const from = await same(files[saved.id]!), opened = await drawer.open(saved.id, from), piece: Piece = { ...saved, kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } }, history = revived(session.histories?.[piece.id], piece);
+          const from = await same(files[saved.id]!), opened = await drawer.open(saved.id, from), { paint: before, ...rest } = saved, paint = asLayers(before), piece: Piece = { ...rest, ...(paint ? { paint } : {}), kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } }, history = revived(session.histories?.[piece.id], piece);
           sources.set(piece.id, from); if (history) set({ histories: { ...state.histories, [piece.id]: history } }); put([piece], false, { clips: { ...state.clips, [piece.id]: clipsOf(piece) ?? opened.clips } }); await draw(piece.id);
         } catch { drawer.close(saved.id); lost.push(saved.name); }
       }
@@ -401,7 +440,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
         const room = piece.scene === seen ? here : host.sceneById(piece.scene); if (!room) return failed("no-scene", `The room "${piece.scene}" of "${piece.name}" is not in this game.`);
         packed.push({
           piece, grid: gridOf(room), baseZ: authoringOf(room).floorZ(piece.depthRow ?? piece.y),
-          frames: await Promise.all((drawn.get(piece.id) ?? []).map(async (frame) => ({ png: await drawer.read(frame.url), ...(frame.normal ? { normal: await drawer.read(frame.normal) } : {}), at: boxIn(piece, frame) }))),
+          frames: await Promise.all((drawn.get(piece.id) ?? []).map(async (frame) => ({ png: await drawer.read(frame.url), ...(frame.normal ? { normal: await drawer.read(frame.normal) } : {}), ...(frame.hold ? { hold: frame.hold } : {}), at: boxIn(piece, frame) }))),
           sources: await Promise.all(drawer.files(piece.id).map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
         });
       }

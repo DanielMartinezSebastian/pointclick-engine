@@ -1,48 +1,113 @@
 "use client";
 // The tools to paint on a drawing, whoever shows it: the editor of a game or the sprite lab.
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { boxPoints, brushed, fillPoints, hexAt, linePoints, type Pixels, type Point } from "../paint/paint";
+import { useEffect, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import type { Easel, EaselState, Paintable } from "../paint/easel";
+import { layerOf, type Layers } from "../paint/layers";
+import { boxPoints, brushed, ellipsePoints, fillPoints, hexAt, linePoints, type PixelChange, type Point } from "../paint/paint";
+import { keyOf, lassoPoints, outlineOf, type Joining, type Selection } from "../paint/select";
+import type { Result } from "../result";
+import { Range } from "./controls";
 
-export const TOOLS = [["look", "Mirar", "✥", "v"], ["pencil", "Lápiz", "✎", "b"], ["eraser", "Goma", "▱", "e"], ["fill", "Cubo", "◪", "g"], ["picker", "Cuentagotas", "⌖", "i"], ["line", "Línea", "╱", "l"], ["box", "Rectángulo", "▭", "u"], ["block", "Rectángulo lleno", "▬", "j"]] as const;
+export type { Paintable } from "../paint/easel";
+export const TOOLS = [
+  ["look", "Mirar", "✥", "v"], ["pencil", "Lápiz", "✎", "b"], ["eraser", "Goma", "▱", "e"], ["restore", "Recuperar lo de debajo", "↺", "r"], ["fill", "Cubo", "◪", "g"], ["picker", "Cuentagotas", "⌖", "i"], ["line", "Línea", "╱", "l"], ["box", "Rectángulo", "▭", "u"],
+  ["block", "Rectángulo lleno", "▬", "j"], ["ellipse", "Elipse", "◯", "o"], ["disc", "Elipse llena", "⬤", "c"], ["select", "Seleccionar un rectángulo", "⬚", "m"], ["lasso", "Seleccionar a mano (lazo)", "◌", "q"], ["wand", "Seleccionar un color (varita)", "✦", "w"], ["move", "Mover lo seleccionado", "✢", "t"],
+] as const;
 export type Tool = (typeof TOOLS)[number][0];
-/** The drawing that is painted on: its pixels, and where its foot is. */
-export interface Paintable { width: number; height: number; data: Uint8ClampedArray; foot: { x: number; y: number } }
+/** Those that choose, and do not paint. */
+const CHOOSING: readonly Tool[] = ["select", "lasso", "wand"];
+type Tell = (answer: Result<unknown> | Promise<Result<unknown>>) => void;
 
 export function ToolBar({ tool, onTool, label, t }: { tool: Tool; onTool: (tool: Tool) => void; label: string; t: (word: string) => string }) {
   return <div className="pce-studio-tools" role="toolbar" aria-label={label}>{TOOLS.map(([id, name, sign, key]) => <button key={id} type="button" title={`${t(name)} (${key.toUpperCase()})`} aria-label={t(name)} aria-pressed={tool === id} onClick={() => onTool(id)}>{sign}</button>)}</div>;
 }
+export const useEasel = <T,>(easel: Easel<T>): EaselState => useSyncExternalStore(easel.subscribe, easel.getState, easel.getState);
 
 export interface Brush {
   /** What is being painted now, until the button is let go. */
-  live: () => Pixels | null;
+  live: () => PixelChange | null;
   down(e: ReactPointerEvent, canvas: HTMLCanvasElement): void;
   move(e: ReactPointerEvent, canvas: HTMLCanvasElement): Point | null;
   up(): void;
 }
-/** `paint` takes the pixels of a stroke: the same `stroke` again is that stroke, longer; \`over\`, it has ended. */
-export function useBrush({ seen, tool, onTool, colour, onColour, size, redraw, paint }: { seen: () => Paintable | null; tool: Tool; onTool: (tool: Tool) => void; colour: string; onColour: (colour: string) => void; size: number; redraw: () => void; paint: (pixels: Pixels, stroke: string, over: boolean) => void }): Brush {
-  const now = useRef<{ stroke: string; from: Point; last: Point; pixels: Record<string, string>; pointer: number } | null>(null), count = useRef(0);
+interface Stroke { name: string; from: Point; last: Point; pixels: Record<string, string | null>; pointer: number; /** What was chosen when it began. */ had: Selection | null; how: Joining; path: Point[]; copy: boolean; moved: Point }
+let strokes = 0;
+/** `eager`: what is painted is put in the drawing while it is painted, and not only at the end. */
+export function useBrush<T>({ easel, target, tool, onTool, size, redraw, eager, tell }: { easel: Easel<T>; target: T; tool: Tool; onTool: (tool: Tool) => void; size: number; redraw: () => void; eager: boolean; tell: Tell }): Brush {
+  const now = useRef<Stroke | null>(null), seen = () => easel.board(target)?.picture ?? null, ink = () => easel.getState().colour, value = () => (tool === "eraser" ? "" : tool === "restore" ? null : ink());
   const placeOf = (e: ReactPointerEvent, canvas: HTMLCanvasElement): Point | null => { const box = canvas.getBoundingClientRect(), on = seen(); return on ? [Math.floor(((e.clientX - box.left) / box.width) * on.width) - on.foot.x, Math.floor(((e.clientY - box.top) / box.height) * on.height) - on.foot.y] : null; };
-  const put = (points: readonly Point[], hex: string) => { if (now.current) for (const [x, y] of brushed(points, size)) now.current.pixels[`${x},${y}`] = hex; redraw(); };
+  const put = (points: readonly Point[], colour: string | null) => { if (now.current) for (const [x, y] of brushed(points, size)) now.current.pixels[`${x},${y}`] = colour; redraw(); };
+  const choose = (stroke: Stroke, points: readonly Point[]) => { if (stroke.how === "new" || !stroke.had) easel.none(); if (stroke.how !== "new" && stroke.had) easel.select(target, stroke.had); easel.select(target, points.map(keyOf), stroke.how); };
+  /** The middle and the corners of what is drawn: with Shift, as wide as it is tall. */
+  const corner = ([x0, y0]: Point, [x, y]: Point, even: boolean): Point => { if (!even) return [x, y]; const side = Math.max(Math.abs(x - x0), Math.abs(y - y0)); return [x0 + Math.sign(x - x0 || 1) * side, y0 + Math.sign(y - y0 || 1) * side]; };
   return {
-    live: () => now.current?.pixels ?? null,
+    live: () => { const pixels = now.current?.pixels, board = pixels && easel.board(target), inside = board && easel.selection(board.id); return !pixels ? null : inside ? Object.fromEntries(Object.entries(pixels).filter(([key]) => inside.has(key))) : pixels; },
     down(e, canvas) {
-      const point = placeOf(e, canvas), on = seen(); if (!point || !on || tool === "look" || e.button) return; e.preventDefault(); e.stopPropagation(); const x = point[0] + on.foot.x, y = point[1] + on.foot.y;
-      if (tool === "picker" || e.altKey) { const hex = hexAt(on, x, y); if (hex) onColour(hex); if (tool === "picker") onTool("pencil"); return; }
-      if (tool === "fill") { paint(Object.fromEntries(fillPoints(on, [x, y]).map(([px, py]) => [`${px - on.foot.x},${py - on.foot.y}`, colour])), `stroke ${++count.current}`, true); return; }
-      e.currentTarget.setPointerCapture(e.pointerId); now.current = { stroke: `stroke ${Date.now()} ${++count.current}`, from: point, last: point, pixels: {}, pointer: e.pointerId }; put([point], tool === "eraser" ? "" : colour);
+      const point = placeOf(e, canvas), board = easel.board(target); if (!point || !board || tool === "look" || e.button) return; e.preventDefault(); e.stopPropagation(); const { picture } = board, x = point[0] + picture.foot.x, y = point[1] + picture.foot.y;
+      const choosing = CHOOSING.includes(tool), had = easel.selection(board.id), how: Joining = !choosing ? "new" : e.shiftKey && e.altKey ? "cross" : e.shiftKey ? "add" : e.altKey ? "take" : "new";
+      if (tool === "picker" || (e.altKey && !choosing && tool !== "move")) { const hex = hexAt(picture, x, y); if (hex) easel.dye(hex); if (tool === "picker") onTool("pencil"); return; }
+      if (tool === "fill" || tool === "wand") {
+        const keys = fillPoints(picture, [x, y]).map(([px, py]) => `${px - picture.foot.x},${py - picture.foot.y}`);
+        if (tool === "wand") easel.select(target, keys, how); else tell(easel.paint(target, Object.fromEntries(keys.map((key) => [key, ink()])), `stroke ${++strokes}`)); return;
+      }
+      if (tool === "move" && !had) easel.selectAll(target);
+      e.currentTarget.setPointerCapture(e.pointerId); now.current = { name: `stroke ${Date.now()} ${++strokes}`, from: point, last: point, pixels: {}, pointer: e.pointerId, had, how, path: [point], copy: tool === "move" && (e.altKey || e.ctrlKey || e.metaKey), moved: [0, 0] };
+      if (choosing) { if (how === "new") easel.none(); } else if (tool !== "move") put([point], value());
     },
     move(e, canvas) {
-      const point = placeOf(e, canvas), on = now.current; if (!point || !on || on.pointer !== e.pointerId) return point;
-      if (tool === "pencil" || tool === "eraser") { put(linePoints(on.last, point), tool === "eraser" ? "" : colour); on.last = point; paint({ ...on.pixels }, on.stroke, false); }
-      else { on.pixels = {}; put(tool === "line" ? linePoints(on.from, point) : boxPoints(on.from, point, tool === "block"), colour); }
-      return point;
+      const point = placeOf(e, canvas), on = now.current; if (!point || !on || on.pointer !== e.pointerId || (point[0] === on.last[0] && point[1] === on.last[1])) return point;
+      if (tool === "move") { tell(easel.move(target, point[0] - on.last[0], point[1] - on.last[1], on.copy)); on.copy = false; }
+      else if (tool === "select") choose(on, boxPoints(on.from, corner(on.from, point, e.shiftKey && on.how === "new"), true));
+      else if (tool === "lasso") { on.path.push(...linePoints(on.last, point).slice(1)); choose(on, lassoPoints(on.path)); }
+      else if (tool === "pencil" || tool === "eraser" || tool === "restore") { put(linePoints(on.last, point), value()); if (eager) tell(easel.paint(target, { ...on.pixels }, on.name)); }
+      else { const to = corner(on.from, point, e.shiftKey && tool !== "line"); on.pixels = {}; put(tool === "line" ? linePoints(on.from, point) : tool === "ellipse" || tool === "disc" ? ellipsePoints(on.from, to, tool === "disc") : boxPoints(on.from, to, tool === "block"), ink()); }
+      on.last = point; return point;
     },
-    up() { const on = now.current; now.current = null; if (on) paint(on.pixels, on.stroke, true); },
+    up() { const on = now.current; now.current = null; if (on && Object.keys(on.pixels).length) tell(easel.paint(target, on.pixels, on.name)); },
   };
 }
 /** A drawing with what is being painted on it, that is not in it yet. */
-export function withLive({ width, data, foot }: Paintable, live: Pixels | null): Uint8ClampedArray {
-  const out = data.slice(); for (const [place, hex] of Object.entries(live ?? {})) { const [dx, dy] = place.split(",").map(Number) as [number, number], x = dx + foot.x, i = ((dy + foot.y) * width + x) * 4; if (x < 0 || x >= width || i < 0 || i >= out.length) continue; if (hex) { for (let c = 0; c < 3; c++) out[i + c] = parseInt(hex.slice(1 + c * 2, 3 + c * 2), 16); out[i + 3] = 255; } else out[i + 3] = 0; }
+export function withLive({ width, data, foot }: Paintable, live: PixelChange | null): Uint8ClampedArray {
+  const out = data.slice(); for (const [place, hex] of Object.entries(live ?? {})) { if (hex === null) continue; const [dx, dy] = place.split(",").map(Number) as [number, number], x = dx + foot.x, i = ((dy + foot.y) * width + x) * 4; if (x < 0 || x >= width || i < 0 || i >= out.length) continue; if (hex) { for (let c = 0; c < 3; c++) out[i + c] = parseInt(hex.slice(1 + c * 2, 3 + c * 2), 16); out[i + 3] = 255; } else out[i + 3] = 0; }
   return out;
+}
+/** The arrows move what is chosen, one pixel or eight. Whether it was one of them. */
+export function arrowMoves<T>(easel: Easel<T>, target: T, e: { key: string; shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): Result<unknown> | Promise<Result<unknown>> | null {
+  const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key], board = step && !e.ctrlKey && !e.metaKey && !e.altKey ? easel.board(target) : null; if (!step || !board || !easel.selection(board.id)) return null;
+  const far = e.shiftKey ? 8 : 1; return easel.move(target, step[0] * far, step[1] * far);
+}
+
+/** The edge of what is chosen, over the canvas that it is beside: both in the same cell of `pce-studio-paper`. */
+export function Chosen({ selection, picture }: { selection: Selection | null; picture: Pick<Paintable, "width" | "height" | "foot"> | null }) {
+  if (!selection?.size || !picture) return null; const path = outlineOf(selection, picture.foot);
+  return <svg className="pce-studio-chosen" viewBox={`0 0 ${picture.width} ${picture.height}`} preserveAspectRatio="none" aria-hidden data-chosen={selection.size}><path d={path} /><path d={path} /></svg>;
+}
+
+/** The painted layers, the one in front first, with what each one has in each frame. */
+export function LayerList<T>({ easel, target, layers = [], frames, index, has, onFrame, tell, t }: { easel: Easel<T>; target: T; layers: Layers | undefined; frames: number; index: number; /** Whether there is something painted on that layer in that frame. */ has: (layer: string, frame: number) => boolean; onFrame: (index: number) => void; tell: Tell; t: (word: string) => string }) {
+  const { layer: wanted, only } = useEasel(easel), used = layerOf(layers, wanted), row = useRef<HTMLUListElement>(null), change = (id: string, patch: Parameters<Easel<T>["changeLayer"]>[2]) => tell(easel.changeLayer(target, id, patch)), at = used ? layers.indexOf(used) : -1;
+  useEffect(() => { row.current?.querySelectorAll("[aria-current=true]").forEach((cell) => { const line = cell.parentElement!; line.scrollLeft = (cell as HTMLElement).offsetLeft - line.clientWidth / 2; }); }, [index]);
+  return <>
+    <ul ref={row} className="pce-studio-layers" aria-label={t("Capas pintadas")}>
+      {[...layers].reverse().map((layer) => <li key={layer.id} data-selected={layer.id === used?.id || undefined}>
+        <button type="button" aria-label={`${t(layer.hidden ? "Mostrar" : "Ocultar")} ${layer.name}`} aria-pressed={!layer.hidden} onClick={() => change(layer.id, { hidden: !layer.hidden })}>{layer.hidden ? "○" : "●"}</button>
+        <button type="button" aria-pressed={layer.id === used?.id} onClick={() => easel.use(layer.id)}><span>{layer.name}</span><small>{layer.locked ? "⚿ " : ""}{layer.opacity === undefined ? "" : `${layer.opacity} %`}</small></button>
+        {frames > 1 && <div className="pce-studio-cells">{Array.from({ length: frames }, (_, i) => <button key={i} type="button" tabIndex={-1} aria-label={`${layer.name}, ${t("Fotograma")} ${i + 1}`} aria-current={i === index} data-full={has(layer.id, i) || undefined} onClick={() => { easel.use(layer.id); onFrame(i); }} />)}</div>}
+      </li>)}
+      <li data-base=""><i aria-hidden>●</i><span>{t("El dibujo")}</span></li>
+    </ul>
+    <div className="pce-studio-four">
+      <button type="button" title={t("Nueva capa")} aria-label={t("Nueva capa")} onClick={() => tell(easel.addLayer(target))}>＋</button>
+      <button type="button" title={t("Subir")} aria-label={t("Subir la capa")} disabled={!used || at === layers.length - 1} onClick={() => change(used!.id, { to: at + 1 })}>↑</button>
+      <button type="button" title={t("Bajar")} aria-label={t("Bajar la capa")} disabled={!used || at === 0} onClick={() => change(used!.id, { to: at - 1 })}>↓</button>
+      <button type="button" title={t("Quitar")} aria-label={t("Quitar la capa")} disabled={!used} onClick={() => tell(easel.removeLayer(target, used!.id))}>×</button>
+    </div>
+    {used && <>
+      <label className="pce-studio-pick"><span>{t("Nombre")}</span><input key={`${used.id} ${used.name}`} type="text" aria-label={t("Nombre de la capa")} defaultValue={used.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== used.name) change(used.id, { name }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
+      <Range label={t("Opacidad")} unit=" %" min={0} max={100} value={used.opacity ?? 100} onChange={(opacity) => change(used.id, { opacity })} />
+      <div className="pce-studio-two"><button type="button" onClick={() => tell(easel.copyLayer(target, used.id))}>{t("Duplicar")}</button><button type="button" disabled={at === 0} onClick={() => tell(easel.mergeLayer(target, used.id))}>{t("Unir con la de abajo")}</button></div>
+      <label className="pce-studio-check"><input type="checkbox" checked={Boolean(used.locked)} onChange={(e) => change(used.id, { locked: e.target.checked })} />{t("Bloqueada")}</label>
+      <label className="pce-studio-check"><input type="checkbox" checked={only} onChange={(e) => easel.only(e.target.checked)} />{t("Mover y copiar solo lo de esta capa")}</label>
+    </>}
+  </>;
 }

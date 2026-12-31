@@ -15,7 +15,7 @@ It is an application: a bar with every order, panels at both sides (each can be 
 
 1. **Abrir modelo o imagen…**, or drop the file on the page. GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ and VOX, alone, with their textures beside them, or in a ZIP.
    Draco, Meshopt and KTX2 are supported, up to 400 MB. Twelve free models and nine sprite sheets are included.
-   Pictures too: PNG, JPG, WebP, GIF, AVIF, BMP and SVG. They can also be pasted.
+   Pictures too: PNG, JPG, WebP, GIF, AVIF, BMP, SVG and the files of Aseprite or LibreSprite (`.aseprite`), with an animation for each tag. They can also be pasted.
 2. Choose a style. It changes how it is drawn, never the model, its movement or the camera.
 3. **En el motor** shows the drawing as a game will: move the lamp with the pointer.
 4. **Descargar el kit completo**.

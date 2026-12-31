@@ -10,8 +10,10 @@ export interface WorkView {
   hands: boolean;
   /** Where one is in the content of the game. */
   path: string;
+  /** The frame of the piece that is seen from close. */
+  frame: number;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, path: "" };
+const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0 };
 
 let current = START;
 const listeners = new Set<() => void>();
