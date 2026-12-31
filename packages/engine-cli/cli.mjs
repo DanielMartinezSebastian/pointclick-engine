@@ -11,17 +11,20 @@ export const COMMANDS = {
   validate: "<content.ts> → the loose ends of the content",
   play: "<content.ts> → reads one order from each line: \"observe\", \"legalActions\" or an action, { \"do\": \"interact\", \"verb\": \"use\", \"on\": \"crate\" }",
   walk: "<content.ts> <walkthrough.json> → plays a list of actions. With --end, it has to get there",
+  edit: "<address of the game> → opens it with its editor, and reads one order from each line: content.set { \"path\": …, \"value\": … }, observe, commands, snapshot { \"file\": \"now.png\" }",
+  mcp: "<address of the game> → the same, as an MCP server",
   explore: "<content.ts> --end <the-end> → tries everything: whether it can be finished, how, and where one is left without a way out",
 };
 const OPTIONS = {
   end: { type: "string" }, export: { type: "string" }, texts: { type: "string" }, scene: { type: "string" }, seed: { type: "string" }, inside: { type: "boolean" },
-  "max-states": { type: "string" }, "max-ms": { type: "string" }, help: { type: "boolean", short: "h" },
+  show: { type: "boolean" }, "max-states": { type: "string" }, "max-ms": { type: "string" }, help: { type: "boolean", short: "h" },
 };
 const HELP = {
   commands: COMMANDS,
   options: {
     "--end": "what finishes the game: the name of an `act.emit`, `scene:<id>` or `item:<id>`", "--export": "the name of the content in its file. Without it, the first one with scenes",
     "--texts": "<file.ts>#<NAME>: the words, by key, or a dictionary with its phrases, or one of each language (`#NAME.en`)", "--scene": "the first room", "--seed": "a number: the same one, the same game",
+    "--show": "`edit` and `mcp` open the browser where it can be seen",
     "--inside": "`play` shows the flags too, and only the uses of an item that have an answer", "--max-states": "`explore` gives up there (4000)", "--max-ms": "or there (60000)",
   },
 };
@@ -64,6 +67,22 @@ export async function run(argv, { input, write }) {
     const [command, file, second] = positionals;
     if (values.help || !command) { done(HELP); return 0; }
     if (!Object.hasOwn(COMMANDS, command)) throw new Wrong("no-such-command", `There is no "${command}".`, `There are: ${Object.keys(COMMANDS).join(", ")}.`);
+
+    if (command === "edit" || command === "mcp") {
+      if (!/^https?:\/\//.test(file ?? "")) throw new Wrong("no-address", "Which game? It needs its address, with the game running.", `pointclick ${command} http://localhost:5173`);
+      const { give, openEditor, orderOf } = await import("./editor.mjs"), start = () => openEditor(file, { show: values.show ?? false }).catch((error) => { throw error.code ? new Wrong(error.code, error.message, error.hint) : error; });
+      if (command === "mcp") {
+        const [{ createMcpServer }, { StdioServerTransport }] = await Promise.all([import("./mcp.mjs"), import("@modelcontextprotocol/server/stdio")]); let opened = null;
+        await createMcpServer(() => (opened ??= start().catch((error) => { opened = null; throw error; }))).connect(new StdioServerTransport());
+        await new Promise((over) => input.once("close", over)); await (await opened?.catch(() => null))?.close(); return 0;
+      }
+      const editor = await start(); let code = 0;
+      try {
+        done((await editor.observe()).value);
+        for await (const line of createInterface({ input })) { if (!line.trim()) continue; const order = orderOf(line), result = typeof order === "string" ? { ok: false, error: { code: "bad-order", message: order } } : await give(editor, order); if (!result.ok) code = 1; say(result); }
+        return code;
+      } finally { await editor.close(); }
+    }
 
     const content = await contentOf(file, values.export);
     if (command === "validate") {

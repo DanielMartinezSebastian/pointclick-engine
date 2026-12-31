@@ -163,6 +163,8 @@ export class PixelStudio {
   detect(settings: Settings) { return this.pictures ? detect(this.pictures, settings) : { sheet: "none" as const, columns: 1, rows: 1 }; }
   /** The sheet and where it is cut. */
   cuts(settings: Settings) { return this.pictures && cuts(this.pictures, settings); }
+  /** What the pictures measure, and what part of them the drawing takes. */
+  taken(settings: Settings) { const card = this.stand(settings); return card && { box: card.box, whole: card.whole, height: card.size[1], width: card.size[0] }; }
   /** What a drawing measures in its own pixels, on its longest side. */
   native(settings: Settings) { const card = this.stand(settings); return card ? Math.max(...card.size) : 0; }
 

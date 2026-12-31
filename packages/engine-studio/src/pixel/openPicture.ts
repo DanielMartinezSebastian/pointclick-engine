@@ -73,7 +73,7 @@ function texture(data: Uint8ClampedArray, width: number, height: number, colour:
 
 type Maps = { map: THREE.Texture; normalMap: THREE.Texture };
 export type Card = {
-  mesh: THREE.Mesh; tall: number; opaque: boolean; /** What the drawing measures, in its own pixels. */ size: [number, number];
+  mesh: THREE.Mesh; tall: number; opaque: boolean; /** What the drawing measures, in its own pixels. */ size: [number, number]; /** What part of each picture that is, and what the picture measures. */ box: Box; whole: [number, number];
   /** How many frames each animation has. */ clips: Map<string, number>; maps(clip: string, index: number): Maps; dispose(): void;
 };
 type Background = Pick<Settings, "cutout" | "cutoutTolerance" | "cutoutInside">;
@@ -112,7 +112,7 @@ export function makeCard(pictures: Pictures, settings: Background & Cutting & Pi
   };
   const geometry = new THREE.PlaneGeometry(across * k, tall, 1, 32).translate(0, tall / 2, 0), first = maps([...all.keys()][0]!, 0);
   return {
-    mesh: new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...first, alphaTest: opaque ? 0 : .5, roughness: 1, side: THREE.DoubleSide })), tall, opaque, size: [across, height],
+    mesh: new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...first, alphaTest: opaque ? 0 : .5, roughness: 1, side: THREE.DoubleSide })), tall, opaque, size: [across, height], box, whole: ((first) => [first.width, first.height] as [number, number])([...all.values()][0]![0]!),
     clips: new Map([...all].map(([id, frames]) => [id, frames.length])), maps, dispose() { for (const { map, normalMap } of made.values()) { map.dispose(); normalMap.dispose(); } made.clear(); },
   };
 }

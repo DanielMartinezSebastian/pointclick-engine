@@ -8,22 +8,22 @@ import { commandsOf, MENUS, pressed, runCommand, type Desk } from "../commands";
 import type { WorkView } from "../view";
 
 const ROOM = { background: "/room.png", pixelArt: { frame: [448, 252], scale: [1, 1] }, ground: { minX: -10, maxX: 10, minZ: 0, maxZ: 10, y: -2.5 } } as unknown as GameScene;
-let stage: Stage, view: WorkView, game: StudioGame, desk: () => Desk, picked: number, language: string;
+let stage: Stage, view: WorkView, game: StudioGame, desk: () => Desk, picked: number, language: string, shownPanel: boolean;
 beforeEach(() => {
-  picked = 0; language = "es"; view = { zoom: 0, grid: false, hands: true, closed: [] };
+  picked = 0; language = "es"; shownPanel = false; view = { zoom: 0, grid: false, hands: true, path: "" };
   stage = createStage({ scene: () => ({ id: "hall", scene: ROOM }), sceneById: () => ROOM, onScene: () => () => {}, pose: () => {} }, { open: async () => ({ name: "crate", kind: "model", clips: [] }), draw: async () => [{ url: "blob:1", box: { x: 0, y: 0, width: 4, height: 4 }, foot: { x: 2, y: 4 } }], colours: async () => [], files: () => [], read: async () => new Uint8Array(), close: () => {} });
   game = { name: "Test", rooms: [{ id: "hall", label: "The hall" }, { id: "attic", label: "The attic" }], moments: [{ id: "start", label: "The start" }], items: [{ id: "key", label: "Key" }], held: () => [], where: () => null, go: vi.fn(), begin: vi.fn(), give: vi.fn(), report: (save) => `report ${save}` };
-  desk = () => ({ t: inLanguage(language), stage, sceneId: "hall", view, setView: (patch) => { view = { ...view, ...patch }; }, overrides: DEFAULT_OVERRIDES, setOverrides: () => {}, game, zooms: [6, 8], pick: () => { picked++; }, fetch: async () => done("fetched"), download: async () => done(undefined), copy: async (text) => done(text), leave: () => {} });
+  desk = () => ({ t: inLanguage(language), stage, sceneId: "hall", view, setView: (patch) => { view = { ...view, ...patch }; }, overrides: DEFAULT_OVERRIDES, setOverrides: () => {}, game, zooms: [6, 8], panels: [{ id: "debug", title: "Debug", seen: shownPanel }], showPanel: (_, on) => { shownPanel = on; }, showSides: () => {}, bare: false, written: null, openLayer: async () => done(undefined), pick: () => { picked++; }, fetch: async () => done("fetched"), download: async () => done(undefined), copy: async (text) => done(text), leave: () => {} });
 });
 const run = (id: string, args?: Record<string, unknown>) => runCommand(commandsOf(desk()), id, args);
 
 describe("the orders of the editor", () => {
   it("each has a name of its own, a menu and an English word", async () => {
-    await stage.open([], { id: "crate" }); const list = commandsOf(desk()), ids = list.map(({ id }) => id); expect(new Set(ids).size).toBe(ids.length);
+    await stage.open([], { id: "crate" }); const every = commandsOf(desk()), list = every.filter(({ silent }) => !silent), ids = every.map(({ id }) => id); expect(new Set(ids).size).toBe(ids.length);
     const menus = MENUS.map(([id]) => id); expect(list.every(({ menu }) => menus.includes(menu))).toBe(true); expect(MENUS.every(([, name]) => name in EN)).toBe(true);
     // Whatever changes with the language is in the dictionary; the names of the game are the game's.
-    const own = new Set([...game.rooms, ...game.moments!, ...game.items].map(({ label }) => label)), spanish = list.map(({ label }) => label); language = "en"; const english = commandsOf(desk()).map(({ label }) => label);
-    expect(spanish.filter((label, i) => label === english[i] && !own.has(label) && !/^(×|PICO-8|Game Boy|Commodore 64|Debug)/.test(label))).toEqual([]);
+    const own = new Set([...game.rooms, ...game.moments!, ...game.items].map(({ label }) => label)), spanish = list.map(({ label }) => label); language = "en"; const english = commandsOf(desk()).filter(({ silent }) => !silent).map(({ label }) => label);
+    expect(spanish.filter((label, i) => label === english[i] && !own.has(label) && !/^(×|PICO-8|Game Boy|Commodore 64|Debug|Asset)/.test(label))).toEqual([]);
   });
   it("two orders do not share their keys", () => { const keys = commandsOf(desk()).flatMap((command) => command.keys ?? []); expect(new Set(keys).size).toBe(keys.length); });
   it("says why something cannot be done, and what there is", async () => {
@@ -42,7 +42,7 @@ describe("the orders of the editor", () => {
   });
   it("the view is changed, and importing asks for a file or for an address", async () => {
     await run("view.grid"); expect(view.grid).toBe(true); await run("view.grid", { on: true }); expect(view.grid).toBe(true); await run("view.zoom", { pixels: 8 }); expect(view.zoom).toBe(8); expect(await run("view.zoom", { pixels: 1.5 })).toMatchObject({ ok: false, error: { code: "bad-value" } });
-    await run("windows.debug"); expect(view.closed).toEqual(["debug"]); await run("windows.debug"); expect(view.closed).toEqual([]);
+    await run("windows.debug"); expect(shownPanel).toBe(true); await run("windows.debug"); expect(shownPanel).toBe(false); await run("windows.debug", { on: false }); expect(shownPanel).toBe(false);
     await run("file.import"); expect(picked).toBe(1); expect(await run("file.import", { url: "/a.glb" })).toEqual({ ok: true, value: "fetched" }); expect(picked).toBe(1);
   });
   it("knows the keys", () => {

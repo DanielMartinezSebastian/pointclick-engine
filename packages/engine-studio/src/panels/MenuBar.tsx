@@ -7,7 +7,8 @@ import type { Word } from "./words";
 /** Those with a capital are the name of a group, that is read; the rest only draw a line. */
 const titled = (section: string) => /^\p{Lu}/u.test(section);
 
-export function MenuBar({ commands, run, onOpen, t, status }: { commands: readonly Command[]; run: (id: string) => void; /** A menu is going to be read. */ onOpen: () => void; t: (word: Word | (string & {})) => string; status: string }) {
+export function MenuBar({ commands: all, run, onOpen, t, status }: { commands: readonly Command[]; run: (id: string) => void; /** A menu is going to be read. */ onOpen: () => void; t: (word: Word | (string & {})) => string; status: string }) {
+  const commands = all.filter(({ silent }) => !silent);
   const [open, setOpen] = useState<MenuId | null>(null), bar = useRef<HTMLElement>(null), menus = MENUS.filter(([id]) => commands.some((command) => command.menu === id));
   useEffect(() => {
     if (!open) return;

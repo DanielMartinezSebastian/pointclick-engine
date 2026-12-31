@@ -10,6 +10,8 @@
   "files": [
     "index.mjs",
     "cli.mjs",
+    "editor.mjs",
+    "mcp.mjs",
     "README.md",
     "LICENSE"
   ],
@@ -17,8 +19,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@pointclick-engine/engine-core": "^0.7.0",
-    "jiti": "^2.7.0"
+    "jiti": "^2.7.0",
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "vitest": "^3.2.4"
@@ -41,9 +45,17 @@
   },
   "homepage": "https://github.com/DanielMartinezSebastian/pointclick-engine#readme",
   "engines": {
-    "node": ">=18.3.0"
+    "node": ">=20"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "peerDependencies": {
+    "playwright": "^1.60.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   }
 }

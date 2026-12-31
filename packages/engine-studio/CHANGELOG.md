@@ -7,6 +7,10 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- The editor has its panels at both sides (`Workspace`), and changes anything that is written in the game while it goes on: each value has a path (`content.set`), and what would break the game is refused.
+- Layers of the room, dialogues, and playing any script, dialogue or flag of the game.
+- A piece from close: its layers, its environment map, its animations, and tools to paint it, also as text for agents (`assets.read`, `assets.paint`). Sprite sheets are cut on their own when they are opened.
+- Every control of the pixel engine, from a single list that also refuses wrong values; palettes that are changed colour by colour.
 - A window of performance, that only measures while it is open: frames per second, milliseconds of the processor and of the graphics card, draw calls, textures and what each layer costs. By order, `perf.measure` and `perf.layers`.
 - With the middle button, a piece turns freely.
 - `?editor`: a bar with every order of the studio and of the debug menu, their keys, and `window.__editor`, that gives them to an agent by their name. `duplicate` for a piece.

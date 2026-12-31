@@ -3,11 +3,12 @@ import { seededRandom, setChance } from "@pointclick-engine/engine-core/advanced
 import type { GameScope } from "@pointclick-engine/engine-core";
 import { boundTo, useEffect } from "../game";
 import type { GoThrough } from "./agentBridge";
+import { editorAsked } from "./studioSlot";
 
-/** What the address asks for: `?agent`, `?agent=inside` (the flags too) and `?seed=7` (the same chance every time). Pure. */
+/** What the address asks for: `?agent` (or the editor), `?agent=inside` (the flags too) and `?seed=7` (the same chance every time). Pure. */
 export function agentAsked(search: string): { agent: boolean; inside: boolean; seed: number | null } {
   const query = new URLSearchParams(search), agent = query.get("agent"), seed = query.get("seed");
-  return { agent: agent !== null && agent !== "0", inside: agent === "inside", seed: seed !== null && /^\d+$/.test(seed) ? Number(seed) : null };
+  return { agent: (agent !== null && agent !== "0") || (agent === null && editorAsked(search)), inside: agent === "inside", seed: seed !== null && /^\d+$/.test(seed) ? Number(seed) : null };
 }
 
 /** Puts `window.__pointclick` while the game is on the page. */

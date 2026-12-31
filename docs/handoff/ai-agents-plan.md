@@ -10,7 +10,7 @@
 - **6**: `window.__pointclick` con `?agent` (`viewport/agentBridge.ts`), sobre el mismo `agentOver` que la partida sin pantalla; `?seed=`; y salidas e inventario en la capa accesible, que La última luz ya usa. `npm run smoke:agent` la juega entera en el navegador desde su `walkthrough.json`.
 - **5**: `packages/engine-cli`, privado: `pointclick validate · play · walk · explore`. Lee el contenido en TypeScript tal cual, con `jiti`; se ha probado con *Mist Post* y con La última luz.
 - **7**: en `window.__studio` (`?studio`), `snapshot()` da la imagen y dónde está todo en ella (piezas, lo que se toca, contorno del suelo y pies del jugador), y `compare()` cuánto ha cambiado y dónde. Con `view({ time: false })`, dos capturas iguales son idénticas.
-- **Sigue**, tras la 1.0: 8 (MCP).
+- **8, adelantada**: `pointclick mcp <dirección>` abre el juego con su editor y da sus órdenes por MCP (`engine-cli/mcp.mjs`). Queda el JSON Schema de `GameContent`.
 
 ## La idea en una frase
 

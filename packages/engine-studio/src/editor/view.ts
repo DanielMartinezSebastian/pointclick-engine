@@ -8,10 +8,10 @@ export interface WorkView {
   grid: boolean;
   /** Whether the mouse moves the pieces, or plays the game. */
   hands: boolean;
-  /** The windows that have been closed. */
-  closed: readonly string[];
+  /** Where one is in the content of the game. */
+  path: string;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, closed: [] };
+const START: WorkView = { zoom: 0, grid: false, hands: true, path: "" };
 
 let current = START;
 const listeners = new Set<() => void>();

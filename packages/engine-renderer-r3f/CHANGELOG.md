@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `setStudioGame`: what a game gives to whoever works on it (rooms, moments, items), for the menus of `?editor`.
 - Scene sprites with `receivesLight` are lit by the lights of the scene as if they stood at their `baseZ`, and so are the drawings placed by hand (`setPoses`).
 - An agent can play on the page: with `?agent` in the address there is `window.__pointclick` (`observe`, `legalActions`, `act`), and with `?seed=7` chance is the same every time. `agent={false}`, never.
 - `accessible` also gives a button for each exit and a list of what is carried.

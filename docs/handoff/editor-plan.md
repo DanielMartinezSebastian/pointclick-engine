@@ -7,7 +7,13 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 - **E0, hecho**: `/demos/last-light?editor` (o `?editor=power`, para empezar en ese momento). Barra con Archivo, Edición, Assets, Vista, Juego y Ventanas; el debug es una ventana más; duplicar; cada orden tiene nombre, atajo y motivo cuando no se puede. `window.__editor` da las mismas órdenes a un agente. Prueba: `npm run smoke:studio-editor`.
 - **Rendimiento, hecho**: una ventana con fotogramas por segundo, milisegundos de gráfica y procesador, llamadas de dibujo, texturas y lo que cuesta cada capa del juego; por orden, `perf.measure` y `perf.layers`. Solo mide mientras está abierta. Se miró lo que se usa en R3F: `r3f-perf` (sin versión nueva desde 2024), `stats-gl`, `stats.js` y `PerformanceMonitor` de Drei. Miden lo mismo que esto (`renderer.info` y `EXT_disjoint_timer_query_webgl2`), pero pintan su propio recuadro y no dan datos a un agente. El inspector nuevo de Three.js es para WebGPU.
 - **Girar con el botón central, hecho**: mientras gira se dibuja más basto, y fino al soltar. Va a unos 26 dibujos por segundo en desarrollo; el tope lo pone hacer un PNG cada vez, que quita la textura viva de E3.
-- **Siguiente**: E1.
+- **Todo el juego se puede tocar en marcha, hecho** (pedido por el owner el 31-12-2026). Cada valor del contenido tiene una ruta (`scenes/pier/lighting/lights/moon/intensity`, `texts/es/door.look`): se busca, se cambia en vivo, se deshace, y lo que rompería el juego se rechaza con el validador del motor. `editor/content.ts` (puro) y `editor/live.ts`.
+- **Paneles acoplados, hecho**: `panels/Workspace.tsx`, con pestañas a los dos lados y el juego libre en el centro; cualquiera se suelta como ventana. Escena, Capas, Contenido, Diálogos, Reproducir, Debug · Pieza, Asset, Pixelado, Rendimiento, Vista.
+- **Asset, primera versión de E3 y E5**: visor con cada capa y su mapa de entorno, animaciones con su tira de fotogramas, y lápiz, goma, cubo, cuentagotas, línea y rectángulos. Las hojas de sprites se cortan solas al abrirlas. Lo que ya está en la sala se abre como pieza con ✎, en su sitio.
+- **Pixelado**: todos los controles del taller, en desplegables, sacados de una sola lista (`editor/fields.ts`).
+- **Fuera del navegador, hecho**: `pointclick edit <dirección>` y `pointclick mcp <dirección>` (`engine-cli`) dan las mismas órdenes. Adelanta la pieza 8 del [plan de agentes](ai-agents-plan.md).
+- **Lo que no hace**: escribir en los archivos del juego. `content.changes` y el `changes.json` del ZIP dicen qué ruta vale cuánto, y una persona o un agente lo lleva al código.
+- **Siguiente**: el mismo sistema en el taller `/lab/pixel-character` (pedido el 31-12-2026), y E1.
 
 ## La idea que lo sostiene
 
@@ -65,8 +71,8 @@ Lo que necesita alguien que no ve la pantalla ni mueve un ratón:
 |---|---|
 | Saber qué puede hacer | `commands()`: cada orden, qué datos lleva y si se puede ahora (hecho). En E1, con su JSON Schema |
 | Ver | `snapshot()` con dónde está todo, y `compare()` (hecho) |
-| **Leer píxeles sin imagen** | E3: `asset.read({ id, region })` devuelve la zona como texto, un carácter por píxel y su paleta. Un modelo de lenguaje la entiende y la puede devolver corregida |
-| **Pintar sin ratón** | E3: `asset.paint({ id, pixels })` con ese mismo texto, y las herramientas por coordenadas: `asset.line({ from, to, color })` |
+| **Leer píxeles sin imagen** | Hecho: `assets.read { id, frame }` devuelve la zona como texto, un carácter por píxel y su paleta. Un modelo de lenguaje la entiende y la puede devolver corregida |
+| **Pintar sin ratón** | Hecho: `assets.paint` con ese mismo texto, o con una lista de píxeles |
 | Probar sin miedo | E1: `batch([...])`, todo o nada y un solo paso al deshacer; `{ dry: true }` dice qué pasaría |
 | Trabajar a la vez que una persona | E4: cada operación lleva su autor. Se ve en el historial y se puede deshacer solo lo del agente |
 | Sin navegador | El dibujo es puro (sin DOM): con E3, `engine-cli` podrá pintar y exportar imágenes y hojas. Los modelos 3D siguen necesitando WebGL |

@@ -69,6 +69,9 @@ describe("the pieces of a room", () => {
     await stage.redo(); await stage.redo(); expect(stage.getState().pieces[0]!.angle).toBe(30);
     await stage.change("crate", { x: 5 }); expect(stage.getState().redo).toBe(false);
   });
+  it("nothing is left waiting for a piece that is gone", async () => {
+    await open("crate.glb", { id: "crate" }); slow = []; const drawing = stage.change("crate", { angle: 10 }); await Promise.resolve(); expect(stage.getState().busy).toEqual(["crate"]); stage.remove("crate"); expect(stage.getState().busy).toEqual([]); slow[0]!(); await drawing; expect(stage.getState().busy).toEqual([]);
+  });
   it("what is dragged is a single thing to undo", async () => {
     await open("crate.glb", { id: "crate", x: 100 }); for (let x = 101; x < 140; x++) await stage.change("crate", { x, y: 180 });
     await stage.undo(); expect(stage.getState().pieces[0]!.x).toBe(100);

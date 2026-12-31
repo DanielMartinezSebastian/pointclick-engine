@@ -51,6 +51,17 @@ pointclick explore src/game/content.ts --end the-end
 pointclick play src/game/content.ts --texts src/game/texts.ts#TEXTS
 ```
 
+### With the game running
+
+Anything can be changed while the game goes on, from its editor. An agent does it from a terminal, or through MCP:
+
+```bash
+pointclick edit http://localhost:5173
+pointclick mcp http://localhost:5173
+```
+
+It looks for a word (`content.find`), changes a light or a line (`content.set`), hears it (`play.dialogue`), looks at the picture (`snapshot`) and, when it is good, takes `content.changes` to the files of the game. What would break the game is refused.
+
 ### In the browser
 
 Any game answers the same questions on its page, if the address has `?agent`:
