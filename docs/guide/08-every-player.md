@@ -65,7 +65,7 @@ export const Room = (props: GameViewportProps) => <GameViewport {...props} acces
 
 | Prop | What it does |
 |---|---|
-| `accessible` | Puts a real button over everything that can be touched. Tab goes through them, Enter uses them, and a screen reader says their name and every line |
+| `accessible` | Puts a real button over everything that can be touched. Tab goes through them, Enter uses them, and a screen reader says their name and every line. The exits and what is carried are there too |
 | `revealHotspots` | Shows the name of everything, for the classic "what is in this room" key |
 | `textScale` | Bigger letters everywhere at once |
 

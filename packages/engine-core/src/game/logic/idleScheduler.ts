@@ -1,7 +1,9 @@
+import { chance } from "./chance";
+
 export interface IdleTiming { weight: number; durationMs: number }
 
 /** Random fidgeting, independent of the renderer; `random` returns a value in [0, 1). */
-export function createIdleScheduler(variants: readonly IdleTiming[], pause: readonly [number, number], random = Math.random) {
+export function createIdleScheduler(variants: readonly IdleTiming[], pause: readonly [number, number], random = chance) {
   if (pause.some((n) => !Number.isFinite(n) || n < 0) || pause[1] < pause[0]
     || variants.some((v) => !Number.isFinite(v.weight) || v.weight < 0 || !Number.isFinite(v.durationMs) || v.durationMs <= 0)) {
     throw new Error("Idle: invalid weights, durations or pauses");

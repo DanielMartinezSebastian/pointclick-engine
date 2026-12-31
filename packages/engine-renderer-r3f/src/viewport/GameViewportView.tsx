@@ -17,6 +17,7 @@ import { SceneDropTargets } from "../inventory/SceneDropTargets";
 import { CAMERA_POSITION, CAMERA_ROTATION, WORLD_VIEW_HEIGHT } from "../scene/cameraConstants";
 import { installSceneRayEvents } from "../scene/cameraRay";
 import { autoLightingQuality, readQualityEnvironment } from "../lighting/autoQuality";
+import { useAgentFromUrl } from "./agentSlot";
 import type { StudioModule } from "./studioSlot";
 import { overridesFromSearch, setStudioOverrides, useStudioOverrides } from "./studioOverrides";
 import type { LightingQuality } from "../lighting/backgroundLights";
@@ -105,7 +106,7 @@ export type GameViewportViewProps = {
   /** Called every time the image of the active background finishes loading. */
   onBackgroundReady?: () => void;
   /**
-   * Playing without a mouse: each thing that can be touched has its button (Tab and Enter), and a screen reader reads the names and whatever is said.
+   * Playing without a mouse: each thing that can be touched has its button (Tab and Enter), and a screen reader reads the names, the exits, what is carried and whatever is said.
    * Nothing changes for the mouse or the finger. Off by default.
    */
   accessible?: boolean;
@@ -158,6 +159,11 @@ export type GameViewportViewProps = {
    * A studio over the game, for whoever makes it: `useStudioFromUrl` downloads it only when the address asks for it. Without it, nothing.
    */
   studio?: StudioModule | null;
+  /**
+   * Whether an agent (an AI, a test) can play on the page when the address asks for it: with `?agent`, `window.__pointclick` tells what is seen and what can be done, and does it; with `?seed=7`,
+   * chance is the same every time. `false`, never. Whoever plays downloads nothing of it.
+   */
+  agent?: boolean;
   /** Colour of the curtain while a scene loads. By default, an almost black blue. */
   curtainColor?: string;
 };
@@ -209,6 +215,7 @@ export function GameViewportView({
   curtainColor = "#070d1f",
   skipKeys = SKIP_KEYS,
   studio: Studio,
+  agent = true,
 }: GameViewportViewProps) {
   // Automatic quality until the host sets it: decided when the WebGL context is created.
   const [autoQuality, setAutoQuality] = useState<LightingQuality>("medium");
@@ -316,6 +323,7 @@ export function GameViewportView({
   }, []);
 
   const scope = useGameScope(), rootRef = useRef<HTMLDivElement>(null);
+  useAgentFromUrl(scope, handleTransitionTriggered, agent);
   useLayoutEffect(() => claimEvents(rootRef.current!, scope), [scope]);
   // With answers in sight, those keys pick one (`useChoiceKeys`).
   const skipKeysRef = useRef(skipKeys);
@@ -461,7 +469,7 @@ export function GameViewportView({
         </GameContext.Provider>
       </Canvas>
 
-      {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} />}
+      {(accessible || revealHotspots) && <HotspotButtons hotspots={hotspotUi.hotspots} elements={hotspotElements} reveal={revealHotspots} disabled={inputLocked || talking || paused} onActivate={hotspotUi.activate} onGo={handleTransitionTriggered} />}
 
       {overlay}
       {Studio?.Page && <Studio.Page sceneId={studioScene} />}

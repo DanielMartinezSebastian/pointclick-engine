@@ -42,6 +42,17 @@ else console.log(result.error.message, result.error.hint);
 - What cannot be done is not an exception: the answer has a `code`, and a `hint` with what can.
 - The same `seed` is the same game.
 
+### In the browser
+
+Any game answers the same questions on its page, if the address has `?agent`:
+
+```js
+await window.__pointclick.act({ do: "interact", verb: "use", on: "crate" });
+```
+
+`help()`, `observe()`, `legalActions()` and `act()` always answer with `ok`. The walks are real, so it takes seconds. `?seed=7` makes chance the same every time, and `?agent=inside` adds the flags. Whoever plays downloads
+nothing of it; `<GameViewport agent={false} />` closes the door for good.
+
 To know whether it can be finished at all, there is [`explore`](09-saving-and-testing.md#can-it-be-finished).
 
 ## What models get wrong

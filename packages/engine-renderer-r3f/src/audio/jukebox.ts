@@ -1,3 +1,4 @@
+import { chance } from "@pointclick-engine/engine-core/advanced";
 import { getPauseState, usePauseStore, type AudioSettingsStore } from "@pointclick-engine/engine-core";
 
 /** `repeat` goes around the list, `shuffle` never plays the same one twice in a row, and `once` stops at the end. */
@@ -23,7 +24,7 @@ interface Playlist { urls: readonly string[]; order: PlaylistOrder }
  * Music in playlists and loose effects, for a game that decides by itself what to play. A game whose scenes say their own `music` does not need
  * it: the viewport already plays that. It follows the volumes as they change, and falls silent while the game is paused.
  */
-export function createJukebox(volumes: AudioSettingsStore, { random = Math.random }: { random?: () => number } = {}): Jukebox {
+export function createJukebox(volumes: AudioSettingsStore, { random = chance }: { random?: () => number } = {}): Jukebox {
   const EMPTY: Playlist = { urls: [], order: "repeat" };
   let list = EMPTY, previous = EMPTY, at = 0, music: HTMLAudioElement | null = null, wanted = false;
   const effects = new Set<HTMLAudioElement>();

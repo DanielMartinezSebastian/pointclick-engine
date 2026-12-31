@@ -69,7 +69,7 @@ const bringStudio = () => import("@pointclick-engine/engine-studio");
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
   const controller = useGameViewportController({ runtime, initialSceneId: first }), flags = useWorldStateStore((s) => s.flags), pose = flags["robot.pose"], locked = useInputLockStore((s) => s.inputLocked), walking = useSceneStore((s) => Boolean(s.playerWalkingState?.isActive)), at = useSceneStore((s) => s.playerPosition[0].toFixed(2));
-  return <GameViewportView controller={controller} layout="container" dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} studio={useStudioFromUrl(bringStudio)} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
+  return <GameViewportView controller={controller} layout="container" accessible dpr={1 / CELL} curtainColor="#050b14" character={poseOf(pose)} playerVariants={VARIANTS} speechBubble={Line} dialogueChoices={Choices} studio={useStudioFromUrl(bringStudio)} canvasChildren={<><Moonlight /><Beam still={still} /><LookoutLight still={still} /><WalkableFloor /></>}
     overlay={<div hidden data-testid="last-light-status" data-scene={controller.sceneId} data-speech={controller.speechVisible ? "on" : "off"} data-locked={locked} data-walking={walking} data-at={at} data-flags={JSON.stringify(flags)} />} />;
 }
 /** The texts are given to the engine once, however many times it is played. */

@@ -1,3 +1,4 @@
+import { chance } from "../logic/chance";
 import type { ClockPort } from "../../ports/clock";
 import type { GameCommand } from "../commands/types";
 import type { GameEvent, GameEventHandler, GameEventType } from "../events/types";
@@ -356,7 +357,7 @@ export function createDefaultExecutors(): Map<string, ActionExecutor> {
       ctx.env.execute({ type: "state:setFlag", name, value: (typeof now === "number" ? now : 0) + field<number>(action, "by") });
     }],
     ["setRandom", (action, ctx) => ctx.env.execute({ type: "state:setFlag", name: field<string>(action, "setRandom"),
-      value: Math.floor((ctx.env.random ?? Math.random)() * (field<number>(action, "max") + 1)) })],
+      value: Math.floor((ctx.env.random ?? chance)() * (field<number>(action, "max") + 1)) })],
     ["loop", loopExecutor],
     ["leave", (action, ctx) => { ctx.jump = { to: field<string | true>(action, "leave"), again: field<boolean | undefined>(action, "again") === true }; }],
     ["say", sayExecutor],

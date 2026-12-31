@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An agent can play on the page: with `?agent` in the address there is `window.__pointclick` (`observe`, `legalActions`, `act`), and with `?seed=7` chance is the same every time. `agent={false}`, never.
+- `accessible` also gives a button for each exit and a list of what is carried.
 - `studio` of `GameViewport`, and `/advanced`: `useStudioFromUrl`, a place for a studio over the game that is only downloaded with `?studio`; and more switches in `setStudioOverrides`: shadows, atmosphere, sky, frozen
   time, quality, and only the ambient or only some lights.
 - `/advanced`: `createSpeechAnchor`, for a text of your own that waits for the camera to get to whoever speaks and then stays with them.

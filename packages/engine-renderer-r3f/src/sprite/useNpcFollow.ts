@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from "react";
 import type { Group } from "three";
 import { getSpeechState, useSceneStore, type GameSceneNpc, type GameVec3, type NpcFacing } from "@pointclick-engine/engine-core";
-import { faceToward, getConditionContext, getSceneAnimationState, npcMotionKey, pickParkSpot, shouldRepark, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
+import { chance, faceToward, getConditionContext, getSceneAnimationState, npcMotionKey, pickParkSpot, shouldRepark, useNpcMotionStore } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
 
 import { FRAME_PHASE } from "../lighting/framePhases";
@@ -90,8 +90,8 @@ export function useNpcFollow(npc: GameSceneNpc, groupRef: RefObject<Group | null
       park.current.wait -= delta;
       if (park.current.wait <= 0 && !getSpeechState().visible) {
         park.current.wait = (follow.park.everyMs ?? PARK_EVERY_MS) / 1000;
-        if (shouldRepark(leader, park.current.leader, Math.random)) {
-          const spot = pickParkSpot(leader, position.current, follow.park, Math.random);
+        if (shouldRepark(leader, park.current.leader, chance)) {
+          const spot = pickParkSpot(leader, position.current, follow.park, chance);
           if (spot) park.current = { ...park.current, spot, leader: [...leader] };
         }
       }

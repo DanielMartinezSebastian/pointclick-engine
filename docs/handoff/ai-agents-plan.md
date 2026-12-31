@@ -1,13 +1,14 @@
 # Plan: un motor que los agentes de IA puedan usar solos
 
-**Estado, 31-12-2026: aprobado por el owner. Hechas las piezas 1, 2, 3 y 4.** Sale de [ai-autonomy.md](ai-autonomy.md) (la investigación), contrastado con el código.
+**Estado, 31-12-2026: aprobado por el owner. Hechas las piezas 1, 2, 3, 4 y 6.** Sale de [ai-autonomy.md](ai-autonomy.md) (la investigación), contrastado con el código.
 
 ## Avance
 
-- **1 y 2**: `createAgent` (`observe`, `legalActions`, `act`), `seed` y `seededRandom`. En la página, el azar de los NPC (`useNpcFollow.ts`) y `?seed=` quedan para la pieza 6.
+- **1 y 2**: `createAgent` (`observe`, `legalActions`, `act`), `seed` y `seededRandom`.
 - **3 y 4**: `replay` y `explore`. El explorador encuentra solo la solución de *Mist Post* (128 estados, medio segundo) y de *La última luz* (77 estados, 73 ms), y ninguna tiene callejones sin salida. Las dos lo comprueban en sus pruebas, y con ellas la CI; `last-light/walkthrough.json` es su partida.
 - **Límite del explorador**: no cuenta como estado distinto qué respuestas `once` se han gastado ya; si un juego dependiera de eso, podría no ver un callejón.
-- **Siguen**: 6 (la página), 5 (línea de comandos), 7 (ver sin ojos) y, tras la 1.0, 8 (MCP).
+- **6**: `window.__pointclick` con `?agent` (`viewport/agentBridge.ts`), sobre el mismo `agentOver` que la partida sin pantalla; `?seed=`; y salidas e inventario en la capa accesible, que La última luz ya usa. `npm run smoke:agent` la juega entera en el navegador desde su `walkthrough.json`.
+- **Siguen**: 5 (línea de comandos), 7 (ver sin ojos) y, tras la 1.0, 8 (MCP).
 
 ## La idea en una frase
 

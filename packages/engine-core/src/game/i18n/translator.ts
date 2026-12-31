@@ -1,3 +1,4 @@
+import { chance } from "../logic/chance";
 import type { DialogKey, Locale } from "../types";
 import { getI18nStore } from "../state/i18nStore";
 import { getDictionary } from "./registry";
@@ -68,7 +69,7 @@ export function getRandomPhrase(
 ): string {
   const { locale, fallbackLocale } = getI18nStore().getState();
   const active = opts.locale ?? locale;
-  const rng = opts.random ?? Math.random;
+  const rng = opts.random ?? chance;
 
   const dict =
     getDictionary(active) ??
