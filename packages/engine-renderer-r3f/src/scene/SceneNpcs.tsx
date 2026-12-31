@@ -77,7 +77,8 @@ export function SceneNpcs({
     <Suspense fallback={null}>
       {npcs.map((npc) => (
         <NpcSprite
-          key={npc.id}
+          // Written somewhere else (in the editor, while it goes on), it begins from there.
+          key={`${npc.id} ${npc.position.join()} ${npc.facing ?? ""}`}
           npc={npc}
           character={characters?.[npc.characterId]}
           debug={debug}

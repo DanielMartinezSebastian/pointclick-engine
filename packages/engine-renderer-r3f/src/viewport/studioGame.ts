@@ -21,6 +21,8 @@ export interface StudioGame {
   give: (item: string) => void;
   /** What has to be told about a bug; with `save`, the whole saved game too. */
   report?: (save: boolean) => string;
+  /** Where one goes on closing the editor, if the game is not to be seen without it. */
+  leave?: () => void;
   /** Whether it is shown where one can walk. */
   floor?: { on: boolean; toggle: () => void };
   /** More of the game's own, in a window. */

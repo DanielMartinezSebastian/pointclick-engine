@@ -74,6 +74,7 @@ export { keepSpeechInSight, placeSpeech, type SpeechPlace, type SpeechPlaceOptio
 export { createSynth, type Synth } from "./audio/synth";
 
 export { getStudioGame, setStudioGame, useStudioGame, type StudioGame } from "./viewport/studioGame";
+export { editedGame, useEditedGame, type EditedGame } from "./viewport/useEditedGame";
 export type { PageAgent } from "./viewport/agentBridge";
 export { loadGameWork, useGameWork } from "./viewport/gameWork";
 export { EDITOR_NAMES, editorAsked, useStudioFromUrl, type StudioModule, type StudioProps } from "./viewport/studioSlot";

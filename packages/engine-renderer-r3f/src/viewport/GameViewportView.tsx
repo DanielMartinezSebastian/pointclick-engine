@@ -323,7 +323,7 @@ export function GameViewportView({
   }, []);
 
   const scope = useGameScope(), rootRef = useRef<HTMLDivElement>(null);
-  useAgentFromUrl(scope, handleTransitionTriggered, agent);
+  useAgentFromUrl(scope, handleTransitionTriggered, agent, Boolean(Studio));
   useLayoutEffect(() => claimEvents(rootRef.current!, scope), [scope]);
   // With answers in sight, those keys pick one (`useChoiceKeys`).
   const skipKeysRef = useRef(skipKeys);

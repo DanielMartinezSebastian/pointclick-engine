@@ -12,12 +12,12 @@ export function agentAsked(search: string): { agent: boolean; inside: boolean; s
 }
 
 /** Puts `window.__pointclick` while the game is on the page. */
-export function useAgentFromUrl(scope: GameScope, go: GoThrough, allowed: boolean): void {
+export function useAgentFromUrl(scope: GameScope, go: GoThrough, allowed: boolean, /** The game is being edited, whatever the address says. */ edited = false): void {
   useEffect(() => {
-    const { agent, inside, seed } = agentAsked(window.location.search); if (!allowed || (!agent && seed === null)) return;
+    const { inside, seed, ...asked } = agentAsked(window.location.search), agent = asked.agent || edited; if (!allowed || (!agent && seed === null)) return;
     if (seed !== null) setChance(seededRandom(seed));
     let gone = false, take = () => {};
     if (agent) import("./agentBridge").then(({ createPageAgent }) => { if (gone) return; const page = createPageAgent(go, inside), api = boundTo(scope, page.api); api.observe(); window.__pointclick = api; take = () => { page.dispose(); if (window.__pointclick === api) delete window.__pointclick; }; }, (error) => console.error("[agent] it could not be loaded", error));
     return () => { gone = true; take(); if (seed !== null) setChance(null); };
-  }, [scope, go, allowed]);
+  }, [scope, go, allowed, edited]);
 }
