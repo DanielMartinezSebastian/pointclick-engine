@@ -11,7 +11,7 @@ const write = (id: string, place: Places[string]) => { try { localStorage.setIte
 export function Window({ id, title, at: [left, top], open: starts = true, words, onClose, children }: { id: string; words: { fold: string; unfold: string; close: string }; /** In the editor they can be put away: its menu brings them back. */ onClose?: (id: string) => void; title: string; at: [number, number]; open?: boolean; children: ReactNode }) {
   const [place, setPlace] = useState(() => read()[id] ?? { /** From the right, if it is negative. */ x: left < 0 ? innerWidth + left : left, y: top, open: starts }), held = useRef<{ pointer: number; dx: number; dy: number } | null>(null), box = useRef<HTMLElement>(null);
   /** The last one that is touched goes in front. */
-  const [front, setFront] = useState(1);
+  const [front, setFront] = useState(0);
   useEffect(() => write(id, place), [id, place]);
   /** Always with its title in sight. */
   const inside = (x: number, y: number) => ({ x: Math.min(Math.max(0, x), Math.max(0, innerWidth - (box.current?.offsetWidth ?? 120))), y: Math.min(Math.max(0, y), innerHeight - 32) });
