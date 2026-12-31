@@ -44,12 +44,14 @@ export function createKeeper({ stage, key, drafts, ask = (url, init) => fetch(ur
   }
   /** Puts it in the stage. */
   async function take(found: { session: StudioFile; files: Record<string, readonly File[]> } | null): Promise<Result<unknown>> {
-    const { session, files } = found ?? { session: { version: 1, pieces: [] } as StudioFile, files: {} }, made = await stage.restore(session, files); lost = session.pieces.filter(({ id }) => !files[id]?.length).map(({ name }) => name); return made;
+    const { session, files } = found ?? { session: { version: 1, pieces: [] } as StudioFile, files: {} }, made = await stage.restore(session, files); lost = [...session.pieces.filter(({ id }) => !files[id]?.length).map(({ name }) => name), ...(session.files ?? []).filter((id) => !files[id]?.length)]; return made;
   }
+  /** The files of the game itself. The same list for the same one: it is not written again. */
+  const lists = new WeakMap<File, readonly File[]>(), brought = ({ files = [] }: StudioFile) => files.flatMap((id) => { const file = stage.attached(id); if (!file) return []; if (!lists.has(file)) lists.set(file, [file]); return [[id, lists.get(file)!] as const]; });
   function keep(): Promise<void> {
     if (timer) clearTimeout(timer); timer = null; if (!state.dirty) return writing;
     // Without room, or in a private window: it is still in the page.
-    writing = writing.then(() => { const now = stage.getState(); return drafts.write(key, { session: stage.save(), files: Object.fromEntries(now.pieces.map(({ id }) => [id, stage.filesOf(id)])), base }); }).catch((error) => console.warn("[studio] what is being done could not be kept in the browser", error)); return writing;
+    writing = writing.then(() => { const now = stage.getState(), session = stage.save(); return drafts.write(key, { session, files: Object.fromEntries([...now.pieces.map(({ id }) => [id, stage.filesOf(id)] as const), ...brought(session)]), base }); }).catch((error) => console.warn("[studio] what is being done could not be kept in the browser", error)); return writing;
   }
   const off = stage.subscribe(() => { if (state.opening || gone) return; const now = markOf(stage.getState()); if (equal(now, mark)) return; mark = now; if (!state.dirty) set({ dirty: true }); if (timer) clearTimeout(timer); timer = setTimeout(() => void keep(), WAIT_MS); });
   /** Until nothing is being drawn. */

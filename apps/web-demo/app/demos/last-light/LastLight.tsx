@@ -16,7 +16,7 @@ import { DebugPicture, PictureFilter } from "../../components/debug/DebugPicture
 import { WalkableFloor } from "../../components/debug/WalkableFloor";
 import { GameButton, GameCursor, PhoneControls, PointerLabel } from "../../components/game-menu/GameMenu";
 import { MonitorScene } from "../../components/monitor/MonitorScene";
-import { monitorStyle, PANORAMIC, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
+import { monitorStyle, PANORAMIC, SIMPLE, useMonitor, useMonitorDistance } from "../../components/monitor/monitors";
 import { ScreenEffect } from "../../components/screen-effect/ScreenEffect";
 import { PICTURE, readPresentation, settings, type Presentation } from "./presentation";
 import { LastLightPanel, MENU_WORDS, TitleMenu, type MenuPanelId } from "./TitleMenu";
@@ -75,7 +75,7 @@ function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: bool
 }
 /** What was done in `?editor` and saved goes over the content. While developing, the editor puts it itself, to go on with it. */
 const WORK = "/assets/studio/last-light/game.json", PROJECT = process.env.NODE_ENV === "development" ? "/api/studio/last-light" : undefined;
-const noChange = () => () => undefined, workUrl = () => (PROJECT && editorAsked(window.location.search) ? null : WORK);
+const noChange = () => () => undefined, isEdited = () => editorAsked(window.location.search), workUrl = () => (PROJECT && editorAsked(window.location.search) ? null : WORK);
 /** The texts are given to the engine once, however many times it is played. */
 let known = false;
 /** Lying down: he speaks from lower. */
@@ -97,7 +97,8 @@ export default function LastLight() {
   const [session, setSession] = useState(0), [over, setOver] = useState(false), /** The black that goes from the last room to the title. */ [night, setNight] = useState<"falling" | "lifting" | null>(null), [runtime, setRuntime] = useState<GameRuntime | null>(null);
   const { language: lang, names, presentation, volumes: { masterMuted: muted } } = useGameSettings(settings), t = WORDS[lang];
   const [panel, setPanel] = useState<MenuPanelId | null>(null), /** How many times a game has begun: each one switches the old screen on. */ [begun, setBegun] = useState(0);
-  const monitor = useMonitor(presentation.frame), work = useGameWork(useSyncExternalStore(noChange, workUrl, () => null));
+  /** While it is edited, the room is seen whole, without a screen around it. */
+  const editing = useSyncExternalStore(noChange, isEdited, () => false), monitor = useMonitor(editing ? SIMPLE : presentation.frame), work = useGameWork(useSyncExternalStore(noChange, workUrl, () => null));
   const page = useRef<HTMLElement>(null), speakers = useRef<Speakers | null>(null), screen = useFullscreen(page), still = useMediaQuery("(prefers-reduced-motion: reduce)");
   useEffect(() => () => { speakers.current?.close(); speakers.current = null; }, []);
   useEffect(() => { document.documentElement.lang = lang; if (runtime) getI18nStore().setLocale(lang); }, [lang, runtime]);
@@ -177,7 +178,7 @@ export default function LastLight() {
   // On a phone the room fills the screen, upright too, and the camera goes with him.
   const upright = useMediaQuery("(max-aspect-ratio: 1/1)"), phone = useMediaQuery(TOUCH_SCREEN), locked = useInputLockStore((s) => s.inputLocked);
   const { fitRef, roomRef, roomStyle, pixel: [pixelOnScreen] } = usePixelStage({
-    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], /* The view from the window is not a thing to be seen whole: the camera goes along it. */ zoom: upright && closeUp && sceneId !== LOOKOUT ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
+    grid: [COLUMNS, ROWS], pixel: [CELL, CELL], /* The view from the window is not a thing to be seen whole: the camera goes along it. */ zoom: editing ? 0 : upright && closeUp && sceneId !== LOOKOUT ? UPRIGHT_CLOSE_UP : 1, wheel: !monitor && !editing, touch: TOUCH, deadZone: closeUp || phone ? 0 : undefined,
     follow: () => { const [x, y] = closeUp ? [COLUMNS / 2, ROWS / 2 + 24] : feet(); return { target: [x, y - 24], speaker: line && (voice || sceneId === LOOKOUT) ? source() : null, urgent: line, conversation: line, look: look() }; },
     onView: (now) => {
       const from = source(), said = saying.current, placed = anchor(line && text ? text : null, from, now, () => {

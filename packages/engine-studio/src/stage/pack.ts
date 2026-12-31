@@ -3,6 +3,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "three/examples/jsm/libs/
 import type { SceneSprite } from "@pointclick-engine/engine-core";
 import type { GameWork } from "@pointclick-engine/engine-core/advanced";
 import type { Rect } from "../pixel/sheet";
+import { FILES_ROOT, withFiles } from "./files";
 import type { History } from "./history";
 import type { Piece, StudioFile } from "./stage";
 
@@ -56,16 +57,17 @@ const README = `# Pieces from the studio
 - \`sprites.ts\`: where each one goes, ready for the \`sprites\` of its room.
 - \`game.json\`: the same places and changes as a file that the game reads: \`withWork(CONTENT, work)\`, of \`engine-core/advanced\`.
 - \`changes.json\`, if something of the game itself was changed: the path of each value in its content, and what it is worth now.
+- \`files/\`, if there is one: backgrounds, icons and sounds that were brought to the editor. Copy it to \`public/studio\` too.
 - \`studio.json\`, \`history.json\` and \`sources/\`: to go on another day. Open this same ZIP in the studio.
 
 The models and pictures in \`sources/\` keep the licence of whoever made them.
 `;
 
 /** Everything in a ZIP. */
-export function packZip({ histories, ...session }: StudioFile, packed: readonly Packed[]): Uint8Array {
-  const work: GameWork = { version: 1, changes: session.edits ?? {}, sprites: spritesOf(packed) };
+export function packZip({ histories, ...session }: StudioFile, packed: readonly Packed[], attached: Readonly<Record<string, Uint8Array>> = {}): Uint8Array {
+  const changes = withFiles(session.edits ?? {}, (id) => `${FILES_ROOT}/${id}`), work: GameWork = { version: 1, changes, sprites: spritesOf(packed) };
   const files: Record<string, Uint8Array> = { "studio.json": strToU8(JSON.stringify(session, null, 2)), ...(histories ? { "history.json": strToU8(JSON.stringify(histories)) } : {}), "game.json": strToU8(JSON.stringify(work, null, 2)), "sprites.ts": strToU8(spritesCode(packed)), "README.md": strToU8(README) };
-  if (session.edits) files["changes.json"] = strToU8(JSON.stringify(session.edits, null, 2));
+  if (session.edits) files["changes.json"] = strToU8(JSON.stringify(changes, null, 2)); for (const [id, data] of Object.entries(attached)) files[`files/${id}`] = data;
   for (const { piece, frames, sources } of packed) {
     frames.forEach(({ png, normal }, i) => { const file = `art/${folderOf(piece)}/${four(i + 1)}`; files[`${file}.png`] = png; if (normal) files[`${file}_normal.png`] = normal; });
     for (const { name, data } of sources) files[`sources/${piece.id}/${name.split(/[\\/]/).pop()!}`] = data;
@@ -78,7 +80,7 @@ export function openZip(data: Uint8Array): { session: StudioFile; sources: Recor
   const files = unzipSync(data), text = files["studio.json"]; if (!text) return null;
   const session = JSON.parse(strFromU8(text)) as StudioFile, sources: Record<string, { name: string; data: Uint8Array }[]> = {};
   if (session?.version !== 1 || !Array.isArray(session.pieces)) return null;
-  for (const [path, bytes] of Object.entries(files)) { const [, id, name] = /^sources\/([^/]+)\/(.+)$/.exec(path) ?? []; if (id && name && bytes.length) (sources[id] ??= []).push({ name, data: bytes }); }
+  for (const [path, bytes] of Object.entries(files)) { const [, id, name] = /^sources\/([^/]+)\/(.+)$/.exec(path) ?? []; if (id && name && bytes.length) (sources[id] ??= []).push({ name, data: bytes }); const file = /^files\/([^/]+)$/.exec(path)?.[1]; if (file && bytes.length) sources[file] = [{ name: file, data: bytes }]; }
   if (files["history.json"]) try { session.histories = JSON.parse(strFromU8(files["history.json"])) as Record<string, History>; } catch { /* The pieces are what matters. */ }
   return { session, sources };
 }

@@ -5,11 +5,12 @@ import path from "node:path";
 import { strFromU8, strToU8, unzipSync, zipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { readWork } from "@pointclick-engine/engine-core/advanced";
 import { ART_ROOT } from "../stage/pack";
+import { FILES_ROOT, isFileId } from "../stage/files";
 
 export interface ProjectPlaces {
   /** What is needed to go on another day: `studio.json`, `history.json` and `sources/`. It is not for whoever plays. */
   work: string;
-  /** What the game loads: `game.json` and `art/`. In the public folder. */
+  /** What the game loads: `game.json`, `art/` and `files/`. In the public folder. */
   game: string;
   /** The address of that folder: `/assets/studio/my-game`. */
   url: string;
@@ -45,17 +46,17 @@ export function createProjectRoutes({ work, game, url }: ProjectPlaces): { GET()
     let files: Record<string, Uint8Array>; try { files = unzipSync(body); } catch { return problem(400, "bad-zip", "It is not a ZIP of the studio."); }
     const text = (name: string) => { try { return JSON.parse(strFromU8(files[name]!)) as unknown; } catch { return null; } }, session = text("studio.json") as { version?: unknown; pieces?: unknown } | null, made = readWork(text("game.json"));
     if (session?.version !== 1 || !Array.isArray(session.pieces) || !made) return problem(400, "bad-zip", "It is not a ZIP of the studio.");
-    const art = new Map<string, Uint8Array>(), sources = new Map<string, Uint8Array>();
+    const art = new Map<string, Uint8Array>(), sources = new Map<string, Uint8Array>(), own = new Map<string, Uint8Array>();
     for (const [name, data] of Object.entries(files)) {
-      const [folder, ...rest] = name.split("/"); if ((folder !== "art" && folder !== "sources") || !rest.length || name.endsWith("/")) continue;
+      const [folder, ...rest] = name.split("/"); if (folder === "files" && !name.endsWith("/")) { if (rest.length !== 1 || !isFileId(rest[0]!)) return problem(400, "bad-path", `"${name}" is not a place where the studio saves.`); own.set(rest[0]!, data); continue; } if ((folder !== "art" && folder !== "sources") || !rest.length || name.endsWith("/")) continue;
       if (rest.length !== 2 || !rest.every(plain) || (folder === "art" && !/^\d{4}(_normal)?\.png$/.test(rest[1]!))) return problem(400, "bad-path", `"${name}" is not a place where the studio saves.`); (folder === "art" ? art : sources).set(rest.join("/"), data);
     }
-    const written = `${JSON.stringify(JSON.parse(JSON.stringify(made).split(`"${ART_ROOT}/`).join(`"${url.replace(/\/$/, "")}/art/`)), null, 2)}\n`;
+    const written = `${JSON.stringify(JSON.parse(JSON.stringify(made).split(`"${ART_ROOT}/`).join(`"${url.replace(/\/$/, "")}/art/`).split(`"${FILES_ROOT}/`).join(`"${url.replace(/\/$/, "")}/files/`)), null, 2)}\n`;
     // First what is pointed at, and last what is not needed any more: whoever is playing always finds it.
-    for (const [name, data] of art) await write(path.join(game, "art", name), data); for (const [name, data] of sources) await write(path.join(work, "sources", name), data);
+    for (const [name, data] of own) await write(path.join(game, "files", name), data); for (const [name, data] of art) await write(path.join(game, "art", name), data); for (const [name, data] of sources) await write(path.join(work, "sources", name), data);
     await write(path.join(game, "game.json"), strToU8(written)); if (files["history.json"]) await write(path.join(work, "history.json"), files["history.json"]); else await rm(path.join(work, "history.json"), { force: true });
     await write(path.join(work, "studio.json"), strToU8(`${JSON.stringify(session, null, 2)}\n`));
-    await only(path.join(game, "art"), new Set(art.keys())); await only(path.join(work, "sources"), new Set(sources.keys()));
+    await only(path.join(game, "files"), new Set(own.keys())); await only(path.join(game, "art"), new Set(art.keys())); await only(path.join(work, "sources"), new Set(sources.keys()));
     return Response.json({ pieces: session.pieces.length, changes: Object.keys(made.changes).length, files: [path.join(game, "game.json"), path.join(work, "studio.json")].map((file) => path.relative(process.cwd(), file).split(path.sep).join("/")) }, { headers: { [HASH]: await hashNow() } });
   }
   return {
@@ -63,6 +64,7 @@ export function createProjectRoutes({ work, game, url }: ProjectPlaces): { GET()
       const headers = { [HASH]: await hashNow(), "cache-control": "no-store" }, session = await readOr(path.join(work, "studio.json")); if (!session) return new Response(null, { status: 204, headers });
       const files: Record<string, Uint8Array> = { "studio.json": session }, history = await readOr(path.join(work, "history.json")); if (history) files["history.json"] = history;
       for (const name of await filesIn(path.join(work, "sources"))) files[`sources/${name}`] = await readFile(path.join(work, "sources", name));
+      for (const name of await filesIn(path.join(game, "files"))) files[`files/${name}`] = await readFile(path.join(game, "files", name));
       return new Response(zipSync(files, { level: 0 }) as BodyInit, { headers: { ...headers, "content-type": "application/zip" } });
     },
     /** One at a time. */

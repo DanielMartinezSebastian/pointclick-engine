@@ -2,6 +2,7 @@
 import { createStudioApi } from "../api";
 import type { Kept } from "./keeper";
 import { done, failed, type Result } from "../result";
+import { roomsOf } from "./adventureCommands";
 import { MENUS, runCommand, type Args, type Desk, commandsOf } from "./commands";
 
 /** `ready`: when what was left the last time has been opened. No order is done before. */
@@ -11,11 +12,11 @@ export function createEditorApi(desk: () => Desk, { ready = Promise.resolve(), s
   return {
     help: () => done({
       how: "`commands()` tells what there is and what can be done now; `run(id, args)` does it. Every answer is { ok: true, value } or { ok: false, error: { code, message, hint } }. `__studio` places and draws the pieces with more detail.",
-      menus: MENUS.map(([id]) => id), also: { observe: "() → the room, the pieces, what is seen, and the game", commands: "(menu?) → the orders", run: "(id, args?)", batch: "([{ id, args? }, …]) → all of them or none: if one cannot be done, those before it are undone. A single thing to undo. Playing the game is not undone", snapshot: "() → the picture and where everything is in it", start: "commands that are worth knowing: file.save, content.find, content.set, content.changes, edit.group, history.list, history.go, layers.list, layers.open, assets.read, assets.paint, pixels.select, pixels.move, pixels.layers, frames.list, file.aseprite, play.see, play.act, play.at, perf.measure", compare: "({ png?, tolerance? }) → what has changed since" },
+      menus: MENUS.map(([id]) => id), also: { observe: "() → the room, the pieces, what is seen, and the game", commands: "(menu?) → the orders", run: "(id, args?)", batch: "([{ id, args? }, …]) → all of them or none: if one cannot be done, those before it are undone. A single thing to undo. Playing the game is not undone", snapshot: "() → the picture and where everything is in it", start: "commands that are worth knowing: file.save, room.new, things.list, things.add.hotspots, things.move, story.read, story.write, dialogue.new, items.new, game.check, content.find, content.set, content.changes, edit.group, history.list, history.go, layers.list, layers.open, assets.read, assets.paint, pixels.select, pixels.move, pixels.layers, frames.list, file.aseprite, play.see, play.act, play.at, perf.measure", compare: "({ png?, tolerance? }) → what has changed since" },
     }),
     observe() {
       const { view, game } = desk(), seen = studio.observe();
-      return seen.ok ? done({ ...seen.value, work: view, ...(saved ? { saved: saved() } : {}), changes: Object.keys(desk().stage.getState().edits).length, game: game && { name: game.name, where: game.where(), held: game.held(), rooms: game.rooms, moments: game.moments ?? [], items: game.items } }) : seen;
+      return seen.ok ? done({ ...seen.value, work: view, ...(saved ? { saved: saved() } : {}), changes: Object.keys(desk().stage.getState().edits).length, game: game && { name: game.name, where: game.where(), held: game.held(), rooms: roomsOf(desk().stage.content(), game.rooms, desk().locale), moments: game.moments ?? [], items: game.items } }) : seen;
     },
     commands: (menu?: string) => done(listed().filter((command) => menu === undefined || command.menu === menu)),
     run: (id: string, args?: Args): Promise<Result<unknown>> => ready.then(() => runCommand(commandsOf(desk()), id, args)),

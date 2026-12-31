@@ -11,6 +11,7 @@ import { countPainted } from "../paint/layers";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
 import { beatsOf } from "../paint/timeline";
 import { pixelCommands } from "./pixelCommands";
+import { adventureCommands, goTo, roomsOf, type AdventureDesk } from "./adventureCommands";
 import { measure, measureLayers } from "../perf/meter";
 import { LAYERS as DRAWN, type Layer } from "../pixel/settings";
 import { applied, childrenOf, found, playable, readAt, type ContentTree } from "./content";
@@ -23,27 +24,19 @@ import type { WorkView } from "./view";
 
 export { pressed, runCommand, type Args, type Command } from "./command";
 
-export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
+export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["room", "Sala"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
 export type MenuId = (typeof MENUS)[number][0];
 /** What the commands work on. */
-export interface Desk {
-  t: (word: Word | (string & {})) => string;
-  stage: Stage;
+export interface Desk extends AdventureDesk {
   /** Whoever paints on the pieces. */
   easel: Easel<Spotted>;
-  sceneId: string;
-  view: WorkView;
-  setView: (patch: Partial<WorkView>) => void;
   overrides: Readonly<StudioOverrides>;
   setOverrides: (patch: Partial<StudioOverrides>) => void;
   game: StudioGame | null;
-  /** What is written in the game that is running. */
-  written: ContentTree | null;
   /** Opens one of the layers of the game as a piece, in its place. */
   openLayer(path: string): Promise<Result<unknown>>;
   /** The panels that there are now, and whether each one is seen. */
   panels: readonly { id: string; title: string; seen: boolean }[];
-  showPanel(id: string, on: boolean): void;
   showSides(on: boolean): void;
   /** Whether the sides are put away. */
   bare: boolean;
@@ -162,12 +155,15 @@ export function commandsOf(desk: Desk): Command[] {
     order("assets.animate", "{ id?, clip, frames? }: one of its animations; clip: null, still", onPiece((one, { clip, frames }) => stage.animate(one.id, clip === null || clip === undefined ? null : String(clip), typeof frames === "number" ? frames : undefined)), "assets"),
     order("assets.palette", "{ id?, count } → its own colours, and it is drawn with them", onPiece((one, { count = 16 }) => stage.palette(one.id, Number(count))), "assets"),
 
+    ...adventureCommands(desk),
+
     // What is written in the game. Each value has a path.
     order("content.list", "{ path? } → what there is inside: `scenes/<room>/lighting/lights`. Without a path, the whole", onContent((tree, { path = "" }) => { const value = path === "" ? tree : readAt(tree, String(path)); return value === undefined ? failed("no-such-path", `There is no "${String(path)}".`, "Go in step by step, or look for it with `content.find`.") : typeof value === "object" && value !== null ? done(childrenOf(value, String(path))) : done(value); })),
     order("content.get", "{ path } → the whole value, as JSON", onContent((tree, { path = "" }) => { const value = readAt(tree, String(path)); return value === undefined ? failed("no-such-path", `There is no "${String(path)}".`) : done(value); })),
     order("content.find", "{ text } → the paths where that is said, in a name or in a value", onContent((tree, { text = "" }) => done(found(tree, String(text))))),
-    order("content.set", "{ path, value }: changes it in the game that is running. What would break it is refused", ({ path, value }) => (typeof path !== "string" || value === undefined ? failed("bad-value", "It needs a `path` and a `value`.") : stage.edit(path, value))),
+    order("content.set", "{ path, value }: changes it in the game that is running. What would break it is refused. In a list, or among the rooms, the objects and the conversations, something whole with an `id` of its own is new", ({ path, value }) => (typeof path !== "string" || value === undefined ? failed("bad-value", "It needs a `path` and a `value`.") : stage.edit(path, value))),
     order("content.reset", "{ path? }: back to what was written; without a path, everything", ({ path = "" }) => stage.edit(String(path), undefined)),
+    order("content.remove", "{ path }: takes something whole out of the game", ({ path }) => stage.drop(String(path))),
     order("content.changes", "() → what has been changed, by its paths. `file.save` writes it in the project, or it can be taken to the source of the game by hand", () => done(stage.getState().edits)),
     order("content.open", "{ path }: shows it in its window", ({ path = "" }) => { setView({ path: String(path) }); desk.showPanel("content", true); return say(); }),
     order("layers.list", "{ room? } → its planes, sprites, overlays and lights, with their paths", ({ room = desk.sceneId }) => (written ? done(layersOf(written, stage.getState().edits, String(room))) : noGame())),
@@ -187,7 +183,7 @@ export function commandsOf(desk: Desk): Command[] {
     order("play.act", "{ action }: does one of `play.can`, walking included, and tells what was said and what changed", ({ action }) => (window.__pointclick?.act(action as never) ?? noGame()) as Promise<Result<unknown>>, "play"),
 
     ...(game?.begin ? (game.moments ?? []).map((moment): Command => ({ id: `game.moment.${moment.id}`, menu: "game", section: "Momento", label: moment.label, run: () => { game.begin!(moment.id); return say(); } })) : []),
-    ...(game?.rooms ?? []).map((room): Command => ({ id: `game.room.${room.id}`, menu: "game", section: "Sala", label: room.label, on: room.id === desk.sceneId, args: "{ at?: [x, y] }", run: ({ at }) => { game!.go(room.id, Array.isArray(at) ? [Number(at[0]), Number(at[1])] : undefined); return say(); } })),
+    ...roomsOf(now(), game?.rooms ?? [], desk.locale).map((room): Command => ({ id: `game.room.${room.id}`, menu: "game", section: "Sala", label: room.label, on: room.id === desk.sceneId, args: "{ at?: [x, y] }", run: ({ at }) => { if (!game?.rooms.some(({ id }) => id === room.id)) return goTo(room.id); game.go(room.id, Array.isArray(at) ? [Number(at[0]), Number(at[1])] : undefined); return say(); } })),
     ...(game?.items ?? []).map((item): Command => ({ id: `game.item.${item.id}`, menu: "game", section: "Dar objeto", label: item.label, on: held.includes(item.id), why: held.includes(item.id) ? t("Ya lo llevas.") : undefined, run: () => { game!.give(item.id); return say(); } })),
 
     ...desk.panels.map(({ id, title, seen }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: seen, args: "{ on? }", run: ({ on }) => { desk.showPanel(id, typeof on === "boolean" ? on : !seen); return say(); } })),

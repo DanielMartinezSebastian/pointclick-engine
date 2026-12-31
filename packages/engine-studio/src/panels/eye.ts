@@ -1,6 +1,7 @@
 // How the room is being looked at: from a point of the page to a pixel of the room. The part of the studio that is inside the canvas keeps it up to date.
 import { Vector3, type OrthographicCamera, type Scene, type WebGLRenderer } from "three";
 import { getSceneState } from "@pointclick-engine/engine-core";
+import { getCameraLookState } from "@pointclick-engine/engine-core/advanced";
 import { getCameraFollowOffset, WORLD_VIEW_HEIGHT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { gridOf } from "../stage/native";
 
@@ -37,6 +38,20 @@ export function zoomTo(pixels: number | null): void {
   const { canvas } = seen, own = fitted(), scale = pixels && own ? Math.max(1, pixels / own) : 1, { width, height } = base(canvas), k = scale / zoom.scale; show(canvas, scale, width / 2 - (width / 2 - zoom.x) * k, height / 2 - (height / 2 - zoom.y) * k);
 }
 export function moveZoom(dx: number, dy: number): void { if (seen && zoom.scale > 1) show(seen.canvas, zoom.scale, zoom.x + dx, zoom.y + dy); }
+
+/** The middle of what is seen of the room, between the panels. */
+function middleSeen(): { x: number; y: number; wide: number; high: number; pixel: number } | null {
+  if (!seen) return null; const box = seen.canvas.getBoundingClientRect(), size = (name: string) => parseFloat(document.documentElement.style.getPropertyValue(`--pce-editor-${name}`)) || 0;
+  const left = Math.max(box.left, size("left")), right = Math.min(box.right, innerWidth - size("right")), top = Math.max(box.top, size("bar")), bottom = Math.min(box.bottom, innerHeight), at = roomPoint((left + right) / 2, (top + bottom) / 2); return at && { ...at, wide: (right - left) / at.pixel, high: (bottom - top) / at.pixel };
+}
+/** The camera of the game goes to a pixel of the room, that may be far from who is played; `null`, back to whom it follows. */
+export function lookAtPixel(at: readonly [number, number] | null, ms = 0): void {
+  const { sceneId, scene } = getSceneState(), [columns, rows] = gridOf(scene), part = (n: number, all: number) => Math.min(1, Math.max(0, n / all)); if (at || getCameraLookState().look?.at) getCameraLookState().order({ sceneId, at: at && [part(at[0], columns), part(at[1], rows)], ms });
+}
+/** Where the camera is, to drag it from there. */
+export const lookingAt = (): [number, number] | null => { const now = middleSeen(); return now && [now.x, now.y]; };
+/** Goes to a place of the room only if it is not seen. */
+export function bringInSight([x, y]: readonly [number, number]): void { const now = middleSeen(); if (now && (Math.abs(x - now.x) > now.wide / 2 - 6 || Math.abs(y - now.y) > now.high / 2 - 6)) lookAtPixel([x, y], 300); }
 
 /** The pixel of the room under a point of the page, and how much a pixel of the room measures there. */
 export function roomPoint(clientX: number, clientY: number): { x: number; y: number; pixel: number } | null {

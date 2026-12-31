@@ -1,6 +1,6 @@
 // Puts the changes in the game that is running, without beginning it again: the room that is seen, and what will be read later (other rooms, items, dialogues and texts).
-import { getGameRuntime, getI18nStore, registerDictionary, registerItem, registerScene, useInputLockStore, useSceneStore, type GameRuntime, type Script } from "@pointclick-engine/engine-core";
-import { getDictionary, registerDialogue, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { getGameRuntime, getI18nStore, getPlacedItemsState, registerDictionary, registerItem, registerScene, useInputLockStore, useSceneStore, useVerbStore, type GameRuntime, type GameSceneConfig, type Script } from "@pointclick-engine/engine-core";
+import { getConditionContext, getDictionary, registerDialogue, resolveInitialItems, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { done, failed, type Result } from "../result";
 import { applied, playable, readAt, type ContentTree, type Edits } from "./content";
 
@@ -20,7 +20,7 @@ export function createLive(): Live {
     // Another game: it brings its rooms as they were written. The texts are those of the page, and are only looked at once.
     if (!written) for (const locale of getI18nStore().getState().availableLocales) phrases[locale] = { ...getDictionary(locale) };
     runtime = now; const texts = Object.fromEntries(Object.entries(phrases).map(([locale, all]) => [locale, Object.fromEntries(Object.entries(all).map(([key, entry]) => [key, entry.phrases[0] ?? ""]))]));
-    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), texts } as unknown as ContentTree; shown = null; return written;
+    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), texts, verbs: useVerbStore.getState().verbs } as unknown as ContentTree; shown = null; return written;
   }
   return {
     written: take,
@@ -33,10 +33,22 @@ export function createLive(): Live {
       for (const id of others(next.dialogues, before.dialogues)) registerDialogue(next.dialogues[id] as never);
       for (const locale of Object.keys(next.texts)) { const now = next.texts[locale]!, was = before.texts[locale] ?? {}, keys = others(now, was); if (keys.length) registerDictionary(locale, Object.fromEntries(keys.map((key) => [key, now[key] === from.texts[locale]?.[key] ? phrases[locale]![key]! : { phrases: [now[key]!] }]))); }
       // The room that is seen may have come straight from what was written (a game that begins, or that is loaded).
+      // One that is no longer there cannot be looked at.
+      if (sceneId && !next.scenes[sceneId] && before.scenes[sceneId]) { const first = Object.keys(next.scenes)[0]; if (first) runtime?.executeCommand({ type: "scene:set", sceneId: first }); shown = next; return; }
+      lay(before.scenes[sceneId], next.scenes[sceneId]);
       const room = next.scenes[sceneId]; if (room && (room !== before.scenes[sceneId] || (shown === null && room !== from.scenes[sceneId]))) useSceneStore.setState({ scene: { ...scene, ...toRuntimeScene(room as never) } });
       shown = next;
     },
   };
+}
+
+type Placed = NonNullable<GameSceneConfig["initialItems"]>;
+/** The objects that a room has from the start were put in it when it was entered: those that are new, that move or that go are put in their place. What has been taken stays taken. */
+function lay(before: unknown, next: unknown): void {
+  const of = (room: unknown) => ((room as GameSceneConfig | undefined)?.initialItems ?? []) as Placed, was = of(before), now = of(next); if (was === now || !next) return;
+  const { id } = next as GameSceneConfig, state = getPlacedItemsState(), old = new Map(was.map(({ item }) => [item.id, item])), wanted = new Map((resolveInitialItems(id, now, { ...getConditionContext(), sceneId: id }) ?? []).map((item) => [item.id, item]));
+  const kept = state.items.flatMap((item) => { if (item.sceneId !== id || !old.has(item.id)) return [item]; const other = wanted.get(item.id); return other ? [{ ...item, ...other, sceneId: id }] : []; });
+  state.setItems([...kept, ...[...wanted.values()].filter((item) => !old.has(item.id) && !kept.some((one) => one.id === item.id && one.sceneId === id))]);
 }
 
 /** After stopping a script half-way, nobody is left without being able to move. */

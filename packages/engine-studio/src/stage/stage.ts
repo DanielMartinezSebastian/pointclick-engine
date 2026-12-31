@@ -1,11 +1,12 @@
 // The pieces that are being placed in the rooms of a game. It knows nothing of windows or of Three.js: whoever draws comes from outside, so it can be tested and used by an agent.
-import { DEFAULT_SCENE_CAMERA, sceneAuthoring, type GameScene } from "@pointclick-engine/engine-core";
+import type { GameScene } from "@pointclick-engine/engine-core";
 import type { SpritePose } from "@pointclick-engine/engine-core/advanced";
 import type { Rect } from "../pixel/sheet";
 import { DEFAULTS, STYLES, withStyle, type Settings } from "../pixel/settings";
 import { done, failed, type Result } from "../result";
-import { gridOf, rectAt } from "./native";
-import { edited, type ContentTree, type Edits } from "../editor/content";
+import { authoringOf, gridOf, rectAt } from "./native";
+import { applied, edited, editedAll, removed, type ContentTree, type Edits } from "../editor/content";
+import { fileId, fileUrl, usedFiles, withFiles } from "./files";
 import { wrongSettings } from "../editor/fields";
 import { asLayers, frameCleared, frameCopied, layerOf, paintedOn, type Layers } from "../paint/layers";
 import { frameOf, type PixelChange } from "../paint/paint";
@@ -85,8 +86,11 @@ export interface StageHost {
   light?(place: [number, number, number]): [number, number, number] | null;
   /** What is written in the game, and how it is seen with some changes. */
   content?: { written(): ContentTree | null; show(edits: Edits): void };
+  /** Where the page finds a file that was brought (a background, a sound), and when it is not needed any more. */
+  address?(file: File): string;
+  forget?(url: string): void;
 }
-export interface StageState { pieces: readonly Piece[]; selected: string | null; /** All those that are selected; `selected` is the last one. */ picked: readonly string[]; /** What has been done to each one. */ histories: Readonly<Record<string, History>>; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean; /** What has been changed of the game itself, by its paths (`editor/content.ts`). */ edits: Edits }
+export interface StageState { pieces: readonly Piece[]; selected: string | null; /** All those that are selected; `selected` is the last one. */ picked: readonly string[]; /** What has been done to each one. */ histories: Readonly<Record<string, History>>; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean; /** What has been changed of the game itself, by its paths (`editor/content.ts`). */ edits: Edits; /** Pictures and sounds that were brought for the game, by their name (`stage/files.ts`). */ files: Readonly<Record<string, string>> }
 export type PieceChange = Partial<Omit<Piece, "id" | "kind" | "settings" | "roomColours">> & { settings?: Partial<Settings> };
 
 /** Pieces and the files they came from. */
@@ -95,16 +99,13 @@ interface Moment { pieces: readonly Piece[]; files: ReadonlyMap<string, readonly
 const SAME_MS = 800, MOST_MOMENTS = 100;
 
 const FORMAT = 1, NAME = "studio:";
-export type StudioFile = { version: typeof FORMAT; pieces: Piece[]; edits?: Edits; histories?: Record<string, History> };
+export type StudioFile = { version: typeof FORMAT; pieces: Piece[]; edits?: Edits; /** The names of the files that they use (`stage/files.ts`). */ files?: string[]; histories?: Record<string, History> };
 export type Align = "left" | "middle" | "right" | "top" | "centre" | "bottom";
 /** How a picture is cut: it changes which animations it has. */
 const CUTS = ["sheet", "columns", "rows", "cutout", "cutoutTolerance", "cutoutInside"] as const;
 /** The same name with the next number that is free. */
 const another = (name: string, taken: ReadonlySet<string>) => { const base = name.replace(/ \d+$/, ""); let n = 2; while (taken.has(`${base} ${n}`)) n++; return `${base} ${n}`; };
 const NOTHING: Edits = {};
-
-/** A room without pixel art may have a floor lower than usual; and the projection has to be that of its pixels. */
-const authoringOf = (scene: Pick<GameScene, "pixelArt" | "ground">) => { const [columns, rows] = gridOf(scene); return sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [columns, rows] }, groundY: scene.ground.y }); };
 
 /** What a room is painted with: its colours are not only those of its background, which may be just the sky. */
 const picturesOf = ({ background, planes, overlays }: GameScene) => [...new Set([background, ...(planes ?? []).map((plane) => plane.image), ...(overlays ?? []).map((overlay) => overlay.image)].filter((url): url is string => Boolean(url)))].slice(0, 24);
@@ -116,7 +117,7 @@ async function printOf(file: File): Promise<string> { const data = new Uint8Arra
 const boxIn = ({ x, y }: Piece, { foot, box }: Drawn): Rect => ({ x: Math.round(x) - foot.x + box.x, y: Math.round(y) - foot.y + box.y, width: box.width, height: box.height });
 
 export function createStage(host: StageHost, drawer: Drawer) {
-  let state: StageState = { pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }, count = 0;
+  let state: StageState = { pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING, files: {} }, count = 0;
   const listeners = new Set<() => void>(), drawn = new Map<string, Drawn[]>(), turns = new Map<string, number>(), started = Date.now();
   const set = (patch: Partial<StageState>) => { state = { ...state, ...patch }; listeners.forEach((tell) => tell()); };
   const find = (id: string) => state.pieces.find((piece) => piece.id === id);
@@ -136,6 +137,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
     const by = new Map(after.map((piece) => [piece.id, piece])), fresh = after.filter(({ id }) => !find(id)), histories = { ...state.histories }; for (const piece of after) histories[piece.id] = noted(histories[piece.id], piece, merge);
     set({ pieces: [...state.pieces.map((piece) => by.get(piece.id) ?? piece), ...fresh], histories, ...more });
   }
+  /** The game with those changes: each file of its own, at its address in this page. */
+  const show = (edits: Edits) => host.content?.show(withFiles(edits, (id) => state.files[id] ?? ""));
   const follow = () => { const histories = { ...state.histories }; for (const piece of state.pieces) { const known = histories[piece.id]; histories[piece.id] = known ? followed(known, piece) : noted(undefined, piece, false); } return histories; };
   /** The animations of a picture that is cut some other way. */
   const clipsOf = (piece: Piece): string[] | null => { const seen = piece.kind === "picture" ? drawer.look?.(piece) : null; return seen ? (seen.clips.length > 1 || (seen.clips[0]?.count ?? 0) > 1 ? seen.clips.map((clip) => clip.id) : []) : null; };
@@ -150,7 +153,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
       for (const { id, name } of gone) try { clips[id] = (await drawer.open(id, moment.files.get(id) ?? [])).clips; } catch { drawer.close(id); lost.push(name); }
       sources.clear(); moment.files.forEach((all, id) => sources.set(id, all));
       const other2 = moment.edits !== state.edits; for (const piece of moment.pieces) { const old = before.get(piece.id); if (old && CUTS.some((key) => old.settings[key] !== piece.settings[key])) clips[piece.id] = clipsOf(piece) ?? clips[piece.id] ?? []; }
-      set({ pieces: moment.pieces, selected: moment.selected, picked: moment.picked, clips, edits: moment.edits }); set({ histories: follow() }); if (other2) host.content?.show(moment.edits); told();
+      set({ pieces: moment.pieces, selected: moment.selected, picked: moment.picked, clips, edits: moment.edits }); set({ histories: follow() }); if (other2) show(moment.edits); told();
       await Promise.all(moment.pieces.filter((piece) => { const old = before.get(piece.id); return !old || redraws(old, piece); }).map((piece) => draw(piece.id))); place();
       return lost.length ? failed("some-missing", `These could not be opened again: ${lost.join(", ")}.`) : done(state.pieces.map(({ id }) => id));
     } finally { travelling = false; }
@@ -169,7 +172,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     posed.clear(); seen.forEach((name) => posed.add(name));
     if (Object.keys(poses).length) host.pose(poses);
   }
-  const offScene = host.onScene(() => { if (state.edits !== NOTHING) host.content?.show(state.edits); place(); });
+  const offScene = host.onScene(() => { if (state.edits !== NOTHING) show(state.edits); place(); });
 
   /** Draws it again. If it is asked for something else meanwhile, only the last one counts. */
   async function draw(id: string, rough = false): Promise<Result<Piece>> {
@@ -200,6 +203,9 @@ export function createStage(host: StageHost, drawer: Drawer) {
   /** Those of the room that is seen, or nothing if they cannot be read. */
   async function coloursHere(): Promise<string[] | null> { const colours = await drawer.colours(picturesOf(host.scene().scene), 48).catch(() => []); if (colours.length < 2) return null; roomPalettes.add(colours); return colours; }
 
+  /** Pictures and sounds of the game itself. They stay while the editor is open: what is undone may want them again. */
+  const attached = new Map<string, File>();
+  const keepFile = (id: string, file: File) => { const old = state.files[id]; if (old) host.forget?.(old); attached.set(id, file); set({ files: { ...state.files, [id]: host.address?.(file) ?? fileUrl(id) } }); };
   const filesOf = (id: string) => sources.get(id) ?? drawer.files(id);
   /** What was copied. */
   let kept: { piece: Piece; files: readonly File[] }[] = [];
@@ -410,8 +416,24 @@ export function createStage(host: StageHost, drawer: Drawer) {
     edit(path: string, value: unknown): Result<Edits> {
       const written = host.content?.written(); if (!written) return failed("no-game", "There is no game under way.", "Begin it first.");
       const made = edited(written, state.edits, path, value); if (!made.ok) return made; if (Object.keys(made.value).length === Object.keys(state.edits).length && Object.entries(made.value).every(([key, one]) => state.edits[key] === one)) return made;
-      remember(`edit ${path}`); set({ edits: made.value }); host.content!.show(made.value); return made;
+      remember(`edit ${path}`); set({ edits: made.value }); show(made.value); return made;
     },
+    /** Several changes that are one: all of them, or none. `stroke`: those with the same name, one after another, are undone together. */
+    editAll(changes: readonly (readonly [path: string, value: unknown])[], stroke = ""): Result<Edits> {
+      const written = host.content?.written(); if (!written) return failed("no-game", "There is no game under way.", "Begin it first."); const made = editedAll(written, state.edits, changes); if (!made.ok) return made; const edits = made.value;
+      if (edits === state.edits) return done(edits); /* While it goes on, however slowly, it is the same. */ if (stroke && last.what === `edit ${stroke}`) last.at = Date.now(); remember(stroke && `edit ${stroke}`); set({ edits }); show(edits); return done(edits);
+    },
+    /** Takes something of the game away. */
+    drop(path: string): Result<Edits> { const written = host.content?.written(); if (!written) return failed("no-game", "There is no game under way.", "Begin it first."); const made = removed(written, state.edits, path); if (!made.ok) return made; remember(""); set({ edits: made.value }); show(made.value); return made; },
+    /** What is written in the game, with everything that has been changed. */
+    content(): ContentTree | null { const written = host.content?.written(); return written ? applied(written, state.edits) : null; },
+    /** Brings a picture or a sound for the game. What it gives is written wherever an address goes. */
+    async attach(file: File): Promise<Result<string>> {
+      for (const [id, one] of attached) if (one.size === file.size && one.type === file.type && (await printOf(one)) === (await printOf(file))) return done(fileUrl(id));
+      const id = fileId(file, new Set(attached.keys())); if (!id) return failed("bad-file", `"${file.name}" is neither a picture nor a sound that a browser knows.`, "PNG, WebP, JPEG, GIF, AVIF, SVG, MP3, OGG, WAV or M4A."); keepFile(id, file); return done(fileUrl(id));
+    },
+    /** One that was brought. */
+    attached: (id: string): File | undefined => attached.get(id),
     undo: () => travel(past, future),
     redo: () => travel(future, past),
     select: (id: string | null): Result => stage.pick(id === null ? [] : [id]),
@@ -433,10 +455,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
     async restore(session: StudioFile, files: Readonly<Record<string, readonly File[]>>): Promise<Result<string[]>> {
       if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
       remember(""); quiet = true; stage.removeAll(state.pieces.map(({ id }) => id)); quiet = false; set({ histories: {} });
-      if (session.edits || state.edits !== NOTHING) { const edits = session.edits ?? NOTHING; set({ edits }); host.content?.show(edits); }
+      for (const id of session.files ?? []) { const [file] = files[id] ?? []; if (file) keepFile(id, file); }
+      if (session.edits || state.edits !== NOTHING) { const edits = session.edits ?? NOTHING; set({ edits }); show(edits); }
       // What was saved before a piece said that it has the colours of its room.
       const here = host.scene().id, room = session.pieces.some((piece) => piece.roomColours === undefined && piece.scene === here && piece.settings?.palette === "custom") ? JSON.stringify(await coloursHere()) : "";
-      const lost: string[] = [], lists = new Map<string, readonly File[]>();
+      const lost: string[] = (session.files ?? []).filter((id) => !attached.has(id)), lists = new Map<string, readonly File[]>();
       // Copies of the same thing are made of the same files again.
       const same = async (all: readonly File[]) => { const key = JSON.stringify(await Promise.all(all.map(async (file) => [file.name, file.size, await printOf(file)]))); if (!lists.has(key)) lists.set(key, all); return lists.get(key)!; };
       for (const saved of session.pieces) {
@@ -461,15 +484,15 @@ export function createStage(host: StageHost, drawer: Drawer) {
           sources: await Promise.all(drawer.files(piece.id).map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
         });
       }
-      return done(packZip(stage.save(), packed));
+      const session = stage.save(); return done(packZip(session, packed, Object.fromEntries(await Promise.all((session.files ?? []).map(async (id) => [id, new Uint8Array(await attached.get(id)!.arrayBuffer())] as const)))));
     },
     /** What it was opened with. */
     filesOf: (id: string): readonly File[] => filesOf(id),
     /** Everything as text. The files are not in it: only the addresses of those that have one. */
-    save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })), ...(Object.keys(state.edits).length ? { edits: state.edits } : {}), ...(state.pieces.length ? { histories: Object.fromEntries(state.pieces.flatMap(({ id }) => (state.histories[id] ? [[id, state.histories[id]]] : []))) } : {}) }),
+    save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })), ...(Object.keys(state.edits).length ? { edits: state.edits } : {}), ...(usedFiles(state.edits, attached).length ? { files: usedFiles(state.edits, attached) } : {}), ...(state.pieces.length ? { histories: Object.fromEntries(state.pieces.flatMap(({ id }) => (state.histories[id] ? [[id, state.histories[id]]] : []))) } : {}) }),
     /** From here on there is nothing to undo: this is how it was opened. */
     settle() { past.length = future.length = 0; last = { what: "", at: -Infinity }; told(); },
-    dispose() { offScene(); if (state.edits !== NOTHING) host.content?.show(NOTHING); for (const { id } of state.pieces) drawer.close(id); past.length = future.length = 0; sources.clear(); kept = []; set({ pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }); place(); listeners.clear(); },
+    dispose() { offScene(); if (state.edits !== NOTHING) show(NOTHING); for (const url of Object.values(state.files)) host.forget?.(url); attached.clear(); for (const { id } of state.pieces) drawer.close(id); past.length = future.length = 0; sources.clear(); kept = []; set({ pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING, files: {} }); place(); listeners.clear(); },
   };
   return stage;
 }

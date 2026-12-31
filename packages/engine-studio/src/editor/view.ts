@@ -12,8 +12,16 @@ export interface WorkView {
   path: string;
   /** The frame of the piece that is seen from close. */
   frame: number;
+  /** Whether the mouse moves what the room has besides its pictures: things to touch, exits, floor, lights. */
+  room: boolean;
+  /** The one that is selected, by its path. */
+  thing: string | null;
+  /** A place is being asked for: the next click in the room is written there. */
+  aim: string | null;
+  /** Whose story is seen, by its path; which conversation; and which object. */
+  story: string | null; dialogue: string | null; item: string | null;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0 };
+const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, story: null, dialogue: null, item: null };
 
 let current = START;
 const listeners = new Set<() => void>();

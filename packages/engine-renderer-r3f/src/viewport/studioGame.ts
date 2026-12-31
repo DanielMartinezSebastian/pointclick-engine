@@ -6,6 +6,8 @@ export interface StudioGame {
   /** Where the editor saves in the files of the project, while it is being developed (`createProjectRoutes`, of `engine-studio/project`). */
   project?: string;
   rooms: readonly { id: string; label: string }[];
+  /** The characters of its viewport (`characters`), for whoever is put in a room. */
+  people?: readonly { id: string; label: string }[];
   /** Points of the story to begin from, with everything ready. */
   moments?: readonly { id: string; label: string }[];
   /** Every object of the game. */

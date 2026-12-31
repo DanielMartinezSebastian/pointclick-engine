@@ -1,0 +1,81 @@
+"use client";
+// Over the room while it is being edited: what can be touched, who is in it, its exits, its floor and its lights, to be dragged, made bigger and given another shape.
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { kitOf, nameOf } from "../editor/adventureCommands";
+import type { ContentTree } from "../editor/content";
+import { approachedAt, movedBy, outlined, PICTURED, sizedTo, thingsOf, under, type Box, type Change, type Spot, type Thing, type ThingKind } from "../editor/room";
+import { setWorkView, type WorkView } from "../editor/view";
+import type { Result } from "../result";
+import type { Stage } from "../stage/stage";
+import { bringInSight, lookAtPixel, lookingAt, moveZoom, roomPoint } from "./eye";
+import { useLocale, useWords } from "./words";
+
+/** One colour for each kind, as in its list. */
+export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "#b58cff", transitions: "#4fe0ff", initialItems: "#ffb36b", spawn: "#7fd88f", floor: "#7fd88f", holes: "#ff7a8a", areas: "#e8d36b", walls: "#ff7a8a", lights: "#ffc857", particles: "#d9c7ff", overlays: "#c9ced8", planes: "#c9ced8" };
+/** What is dragged of it. */
+type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "view" };
+interface Held { part: Part; thing: Thing | null; tree: ContentTree; from: Spot; client: [number, number]; name: string; moved: boolean; pointer: number; /** Where the camera was. */ eye: Spot | null }
+let drags = 0;
+
+export function RoomLayer({ stage, now, sceneId, view, zooms, tell }: { stage: Stage; now: ContentTree; sceneId: string; view: WorkView; /** Those that make sense in this window. */ zooms: () => readonly number[]; tell: (answer: Result<unknown>) => void }) {
+  const t = useWords(), locale = useLocale(), scene = now.scenes[sceneId], kit = useMemo(() => (scene ? kitOf(now, sceneId) : null), [now, scene, sceneId]), things = useMemo(() => (kit ? thingsOf(now, sceneId, kit) : []), [now, sceneId, kit]), chosen = things.find(({ path }) => path === view.thing);
+  const paper = useRef<SVGGElement>(null), layer = useRef<SVGSVGElement>(null), held = useRef<Held | null>(null), waiting = useRef<Spot | null>(null), [pixel, setPixel] = useState(4), [over, setOver] = useState<string | null>(null), px = 1 / pixel;
+  // It goes with the camera of the game, that moves by itself.
+  useEffect(() => { let request = 0; const follow = () => { request = requestAnimationFrame(follow); const at = roomPoint(0, 0); if (!at || !paper.current) return; paper.current.setAttribute("transform", `translate(${-at.x * at.pixel} ${-at.y * at.pixel}) scale(${at.pixel})`); setPixel((had) => (Math.abs(had - at.pixel) < 0.01 ? had : at.pixel)); }; follow(); return () => cancelAnimationFrame(request); }, []);
+  // What is chosen in its list may be out of the picture; and once it is over, the camera goes back to whom it follows.
+  const spot = useRef<Spot | null>(null); useEffect(() => { spot.current = chosen?.spot ?? null; }); useEffect(() => { if (view.thing && spot.current && !held.current) bringInSight(spot.current); }, [view.thing]);
+  useEffect(() => () => lookAtPixel(null), [sceneId]);
+  if (!kit) return null;
+  const frame = kit.projection.camera.frame as Spot, editing = view.room;
+
+  const write = (changes: Change[], stroke = "") => { if (changes.length) tell(stage.editAll(changes, stroke)); };
+  const place = (e: { clientX: number; clientY: number }): Spot | null => { const at = roomPoint(e.clientX, e.clientY); return at ? [at.x, at.y] : null; };
+  const grab = (e: ReactPointerEvent, part: Part, thing: Thing | null) => { const from = place(e); if (!from) return; e.preventDefault(); e.stopPropagation(); layer.current?.focus({ preventScroll: true }); layer.current?.setPointerCapture(e.pointerId); held.current = { part, thing, tree: now, from, client: [e.clientX, e.clientY], name: `drag ${++drags}`, moved: false, pointer: e.pointerId, eye: lookingAt() }; };
+  const down = (e: ReactPointerEvent) => {
+    const at = place(e); if (!at) return; if (view.aim) { e.preventDefault(); if (e.button === 0) tell(stage.edit(view.aim, kit.standAt(Math.round(at[0]), Math.round(at[1])))); setWorkView({ aim: null }); return; }
+    if (e.button > 1) return; if (e.button === 1) { grab(e, { what: "view" }, null); return; }
+    // The one that is selected keeps being it, though something smaller is over it: Alt, the next one under the mouse.
+    const all = under(things, at, frame), own = all.findIndex(({ path }) => path === view.thing), found = e.altKey ? all[(own + 1) % all.length] : own >= 0 ? all[own] : all[0]; setWorkView({ thing: found?.path ?? null }); grab(e, { what: found ? "all" : "view" }, found ?? null);
+  };
+  /** What is asked for while something is dragged, worked out from how it was when it was taken. */
+  const changesOf = ({ part, thing, tree, from }: Held, to: Spot): Change[] => {
+    if (!thing) return []; const dx = Math.round(to[0] - from[0]), dy = Math.round(to[1] - from[1]);
+    if (part.what === "all") return movedBy(tree, sceneId, thing, dx, dy, kit); if (part.what === "approach") return approachedAt(thing, [Math.round(to[0]), Math.round(to[1])], kit);
+    if (part.what === "point") { const points = [...thing.outline!], next: Spot = [Math.round(to[0]), Math.round(to[1])]; points.splice(part.index, part.fresh ? 0 : 1, next); return outlined(tree, sceneId, thing, points, kit); }
+    if (part.what !== "corner") return []; const { box } = thing, x0 = part.x ? box.x : Math.round(to[0]), x1 = part.x ? Math.round(to[0]) : box.x + box.width, y0 = part.y ? box.y : Math.round(to[1]), y1 = part.y ? Math.round(to[1]) : box.y + box.height;
+    // A light grows the same to all its sides.
+    const grown: Box = thing.kind === "lights" ? (([cx, cy]) => { const reach = Math.max(2, Math.hypot(to[0] - cx, to[1] - cy)); return { x: cx - reach, y: cy - reach, width: reach * 2, height: reach * 2 }; })(thing.spot) : { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }; return sizedTo(tree, thing, grown, kit);
+  };
+  const move = (e: ReactPointerEvent) => {
+    const now = held.current, at = place(e); if (!at) return; if (!now) { if (editing && !view.aim) setOver(under(things, at, frame)[0]?.path ?? null); return; } if (now.pointer !== e.pointerId) return;
+    if (now.part.what === "view") { if (view.zoom) { moveZoom(e.clientX - now.client[0], e.clientY - now.client[1]); now.client = [e.clientX, e.clientY]; } else if (now.eye) lookAtPixel([now.eye[0] - (e.clientX - now.client[0]) / pixel, now.eye[1] - (e.clientY - now.client[1]) / pixel]); return; }
+    if (!now.moved && Math.hypot(e.clientX - now.client[0], e.clientY - now.client[1]) < 3) return; now.moved = true;
+    // Once for each frame of the screen: the whole game is looked at each time.
+    const first = waiting.current === null; waiting.current = at; if (first) requestAnimationFrame(() => { const to = waiting.current; waiting.current = null; if (to) write(changesOf(now, to), now.name); });
+  };
+  const drop = () => { const now = held.current, to = waiting.current; held.current = null; if (now?.moved && to) { waiting.current = null; write(changesOf(now, to), now.name); } };
+  const cut = (thing: Thing, index: number) => { if (thing.outline!.length > 3) write(outlined(now, sceneId, thing, thing.outline!.filter((_, i) => i !== index), kit)); };
+  const wheel = (e: React.WheelEvent) => { const all = [0, ...zooms()], next = all[Math.max(0, all.indexOf(view.zoom)) + (e.deltaY < 0 ? 1 : -1)]; if (e.deltaY && next !== undefined) setWorkView({ zoom: next }); };
+  const keys = (e: React.KeyboardEvent) => { const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]; if (!step || !chosen || e.altKey || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); const far = e.shiftKey ? 8 : 1; write(movedBy(now, sceneId, chosen, step[0] * far, step[1] * far, kit), `nudge ${chosen.path}`); };
+
+  const shape = (thing: Thing) => {
+    const { kind, box, outline, path, spot, approach } = thing, on = thing === chosen, name = nameOf(now, thing, locale), full = box.width >= frame[0] * 0.98 && box.height >= frame[1] * 0.98; if (!on && (full || (PICTURED.includes(kind) && path !== over))) return null;
+    const line = { fill: COLOURS[kind], fillOpacity: on ? 0.16 : path === over ? 0.12 : 0.04, stroke: COLOURS[kind], strokeWidth: on ? 2 : 1, strokeOpacity: on ? 1 : 0.7, vectorEffect: "non-scaling-stroke", strokeDasharray: thing.conditional ? "4 3" : undefined } as const;
+    return <g key={path} data-thing={path} data-on={on || undefined}>
+      {kind === "lights" ? <>{on && <circle cx={spot[0]} cy={spot[1]} r={box.width / 2} {...line} fillOpacity={0.05} />}<circle cx={spot[0]} cy={spot[1]} r={6 * px} {...line} fillOpacity={0.5} /></> : outline ? <polygon points={outline.map((p) => p.join()).join(" ")} {...line} /> : <rect x={box.x} y={box.y} width={box.width} height={box.height} {...line} />}
+      {approach && on && <line x1={spot[0]} y1={spot[1]} x2={approach[0]} y2={approach[1]} stroke={COLOURS[kind]} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
+      {(on || path === over || ["hotspots", "npcs", "transitions"].includes(kind)) && <text x={kind === "lights" ? spot[0] + 9 * px : Math.max(box.x, 0) + 3 * px} y={kind === "lights" ? spot[1] + 4 * px : Math.max(box.y, 0) + 13 * px} fontSize={12 * px} fill={COLOURS[kind]} stroke="#0a1220" strokeWidth={3 * px} paintOrder="stroke">{kind === "spawn" || kind === "floor" ? t(kind === "spawn" ? "Donde se empieza" : "Suelo") : name}</text>}
+    </g>;
+  };
+  const knob = (key: string, [x, y]: Spot, part: Part, more: { soft?: boolean; round?: boolean; title: string; cut?: () => void }) => <rect key={key} data-knob={key} x={x - 5 * px} y={y - 5 * px} width={10 * px} height={10 * px} rx={more.round ? 5 * px : 0} fill={more.soft ? "#0a1220" : "#ffc857"} fillOpacity={more.soft ? 0.7 : 1} stroke={more.soft ? "#ffc857" : "#0a1220"} strokeWidth={1.5} vectorEffect="non-scaling-stroke" style={{ cursor: "grab" }} onPointerDown={(e) => { if (e.button === 0 && e.altKey && more.cut) { e.stopPropagation(); more.cut(); } else if (e.button === 0) grab(e, part, chosen!); }} onContextMenu={(e) => { if (more.cut) { e.preventDefault(); e.stopPropagation(); more.cut(); } }}><title>{more.title}</title></rect>;
+
+  return <svg ref={layer} className="pce-studio-room" data-room-things data-aim={view.aim ? "" : undefined} tabIndex={0} role="application" aria-label={t("La sala, para editarla")} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => setOver(null)} onWheel={wheel} onKeyDown={keys} onDoubleClick={() => { if (chosen && ["hotspots", "npcs", "areas"].includes(chosen.kind)) setWorkView({ story: chosen.path }); }} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onContextMenu={(e) => e.preventDefault()}>
+    <g ref={paper}>{editing && <>
+      {[...things].sort((a, b) => Number(a === chosen) - Number(b === chosen) || b.box.width * b.box.height - a.box.width * a.box.height).map(shape)}
+      {chosen?.sized && (chosen.kind === "lights" ? knob("size", [chosen.box.x + chosen.box.width, chosen.spot[1]], { what: "corner", x: 1, y: 1 }, { title: t("Alcance") }) : ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([x, y]) => knob(`corner-${x}${y}`, [chosen.box.x + x * chosen.box.width, chosen.box.y + y * chosen.box.height], { what: "corner", x, y }, { title: t("Arrastra para cambiar su tamaño") })))}
+      {chosen?.outline?.map((point, i, all) => { const [nx, ny] = all[(i + 1) % all.length]!; return knob(`between-${i}`, [(point[0] + nx) / 2, (point[1] + ny) / 2], { what: "point", index: i + 1, fresh: true }, { soft: true, round: true, title: t("Arrastra para añadir una esquina") }); })}
+      {chosen?.outline?.map((point, i) => knob(`point-${i}`, point, { what: "point", index: i }, { title: t("Arrastra la esquina; con el botón derecho, se quita"), cut: () => cut(chosen, i) }))}
+      {chosen?.approach && knob("approach", chosen.approach, { what: "approach" }, { round: true, title: t("Adónde se va antes de usarlo") })}
+    </>}</g>
+  </svg>;
+}

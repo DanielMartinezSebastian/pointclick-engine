@@ -1,5 +1,5 @@
 // Native pixels: each pixel of a piece is one of the game. Pure.
-import type { GameScene } from "@pointclick-engine/engine-core";
+import { DEFAULT_SCENE_CAMERA, sceneAuthoring, type GameScene } from "@pointclick-engine/engine-core";
 import type { Rect } from "../pixel/sheet";
 
 /** Columns and rows of the game. */
@@ -16,6 +16,9 @@ export function gridOf({ pixelArt }: Pick<GameScene, "pixelArt">): Grid {
 /** The biggest canvas a piece is drawn on. */
 export const LARGEST = 1024;
 export interface NativeView { size: number; span: number; targetY: number }
+/** From the pixels of a room to its world, and back. One without pixel art may have a floor lower than usual; and the projection has to be that of its pixels. */
+export const authoringOf = (scene: Pick<GameScene, "pixelArt" | "ground">) => { const [columns, rows] = gridOf(scene); return sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [columns, rows] }, groundY: scene.ground.y }); };
+
 /**
  * The view in which something `tall` units high measures `wanted` pixels, with its foot on a whole pixel. `span` is how much has to be seen for nothing to be cut (`PixelStudio.fit`),
  * `middle` where it looks, and `elevation` from how far up (degrees).
