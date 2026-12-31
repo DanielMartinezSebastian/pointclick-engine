@@ -22,9 +22,12 @@ export const placeIn = (list: readonly unknown[], name: string) => { const by = 
 export const childAt = (value: unknown, name: string): unknown => (Array.isArray(value) ? value[placeIn(value, name)] : isObject(value) && has(value, name) ? value[name] : undefined);
 export const readAt = (tree: unknown, path: string): unknown => namesOf(path).reduce<unknown>((value, name) => (value === undefined ? undefined : childAt(value, name)), tree);
 
+/** Something whole that says who it is: it can be new in its list. */
+const isEntry = (value: unknown, name: string) => isObject(value) && value.id === name;
 function withValue(value: unknown, [name, ...rest]: readonly string[], next: unknown): unknown {
   if (name === undefined) return next;
-  if (Array.isArray(value)) { const at = placeIn(value, name); if (at < 0) return value; const list = [...(value as unknown[])]; list[at] = withValue(list[at], rest, next); return list; }
+  if (value === undefined && !rest.length && isEntry(next, name)) return [next];
+  if (Array.isArray(value)) { const at = placeIn(value, name); if (at < 0) return !rest.length && isEntry(next, name) ? [...(value as unknown[]), next] : value; const list = [...(value as unknown[])]; list[at] = withValue(list[at], rest, next); return list; }
   return isObject(value) && name !== "__proto__" ? { ...value, [name]: withValue(value[name], rest, next) } : value;
 }
 /** Without the entries that were taken away. Only the lists they were in are other ones. */
@@ -49,7 +52,9 @@ export function readWork(value: unknown): GameWork | null {
 export function withWork<T extends Partial<GameContent>>(content: T, work: GameWork | null | undefined): T {
   if (!work) return content;
   const { scenes, items, dialogues } = withChanges({ scenes: content.scenes, items: content.items, dialogues: content.dialogues }, Object.fromEntries(Object.entries(work.changes).filter(([path]) => !path.startsWith("texts/"))));
-  return { ...content, ...(scenes ? { scenes: scenes.map((scene): GameSceneConfig => { const more = work.sprites[scene.id]; return more?.length ? { ...scene, sprites: [...(scene.sprites ?? []), ...more] } : scene; }) } : {}), ...(items ? { items } : {}), ...(dialogues ? { dialogues } : {}) };
+  // Texts that are new are known too.
+  const keys = content.dialogKeys && Object.keys(work.changes).flatMap((path) => { const [kind, , key] = namesOf(path); return kind === "texts" && key ? [key] : []; });
+  return { ...content, ...(keys?.length ? { dialogKeys: new Set([...content.dialogKeys!, ...keys]) } : {}), ...(scenes ? { scenes: scenes.map((scene): GameSceneConfig => { const more = work.sprites[scene.id]; return more?.length ? { ...scene, sprites: [...(scene.sprites ?? []), ...more] } : scene; }) } : {}), ...(items ? { items } : {}), ...(dialogues ? { dialogues } : {}) };
 }
 /** And its texts: `registerDictionaries(textsWithWork(DICTIONARIES, work))`. */
 export function textsWithWork(dictionaries: LocaleDictionaries, work: GameWork | null | undefined): LocaleDictionaries {
