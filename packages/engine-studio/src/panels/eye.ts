@@ -1,11 +1,22 @@
 // How the room is being looked at: from a point of the page to a pixel of the room. The part of the studio that is inside the canvas keeps it up to date.
-import type { OrthographicCamera } from "three";
+import type { OrthographicCamera, Scene, WebGLRenderer } from "three";
 import { getSceneState } from "@pointclick-engine/engine-core";
 import { getCameraFollowOffset, WORLD_VIEW_HEIGHT } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { gridOf } from "../stage/native";
 
-let seen: { camera: OrthographicCamera; canvas: HTMLCanvasElement } | null = null;
-export const look = (camera: OrthographicCamera | null, canvas?: HTMLCanvasElement) => { seen = camera && canvas ? { camera, canvas } : null; };
+let seen: { camera: OrthographicCamera; canvas: HTMLCanvasElement; gl: WebGLRenderer; scene: Scene } | null = null;
+export const look = (camera: OrthographicCamera | null, gl?: WebGLRenderer, scene?: Scene) => { seen = camera && gl && scene ? { camera, canvas: gl.domElement, gl, scene } : null; };
+
+/** What is seen, at the size of the canvas, and where each pixel of the room falls in it. */
+export async function picture(): Promise<{ png: string; width: number; height: number; at(x: number, y: number): [number, number] } | null> {
+  // The game paints first: what an order has just changed takes a frame to be there.
+  await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+  if (!seen) return null;
+  const { camera, canvas, gl, scene } = seen; gl.render(scene, camera);
+  const png = canvas.toDataURL("image/png"), { width, height } = canvas, { scene: room } = getSceneState(), [columns, rows] = gridOf(room), unit = WORLD_VIEW_HEIGHT / rows;
+  const high = (camera.top - camera.bottom) / camera.zoom, wide = (camera.right - camera.left) / camera.zoom, middle = (room.ground.minX + room.ground.maxX) / 2, right = camera.position.x - middle, up = getCameraFollowOffset()[1];
+  return { png, width, height, at: (x, y) => [((((x - columns / 2) * unit - right) / wide) + 0.5) * width, (0.5 - ((rows / 2 - y) * unit - up) / high) * height] };
+}
 
 /** The pixel of the room under a point of the page, and how much a pixel of the room measures there. */
 export function roomPoint(clientX: number, clientY: number): { x: number; y: number; pixel: number } | null {

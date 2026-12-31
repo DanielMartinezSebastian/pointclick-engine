@@ -4,23 +4,28 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Pointe
 import { createPortal } from "react-dom";
 import { useThree } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
-import { getSceneState, useSceneStore } from "@pointclick-engine/engine-core";
-import { getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
+import { getSceneState, useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
+import { getDeclaredScene, getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
 import { setStudioOverrides, useStudioOverrides, type StudioOverrides, type StudioProps } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { ACCEPT } from "../pixel/loadModel";
 import { PALETTE_NAMES, SHEETS, STYLES, type Settings } from "../pixel/settings";
-import type { Result } from "../result";
+import { createStudioApi } from "../api";
+import { failed, type Result } from "../result";
 import { createDrawer } from "../stage/drawer";
 import { gridOf } from "../stage/native";
+import { openZip } from "../stage/pack";
 import { createStage, type Piece, type Stage } from "../stage/stage";
 import { look, roomPoint } from "./eye";
 import { STYLE } from "./style";
 import { Window } from "./Window";
 
+/** Any room of the game, as it was written. */
+function roomOf(id: string) { const room = getDeclaredScene(id) as Partial<GameScene> | undefined; return room?.ground ? { ground: room.ground, pixelArt: room.pixelArt } : null; }
+
 /** The stage of the game that is open: the part in the canvas and the one in the page share it, and so does whoever gives it orders. */
 let open: Stage | null = null;
 export function getStage(): Stage {
-  open ??= createStage({ scene: () => { const { sceneId, scene } = getSceneState(); return { id: sceneId, scene }; }, onScene: (tell) => useSceneStore.subscribe((now, before) => { if (now.sceneId !== before.sceneId) tell(); }), pose: (poses) => getSceneAnimationState().setPoses(poses) }, createDrawer());
+  open ??= createStage({ scene: () => { const { sceneId, scene } = getSceneState(); return { id: sceneId, scene }; }, onScene: (tell) => useSceneStore.subscribe((now, before) => { if (now.sceneId !== before.sceneId) tell(); }), sceneById: roomOf, pose: (poses) => getSceneAnimationState().setPoses(poses) }, createDrawer());
   return open;
 }
 
@@ -33,8 +38,8 @@ function hold() {
 
 /** Inside the canvas: how it is looked at, and the pieces that move. */
 export function Scene(_: StudioProps) {
-  const camera = useThree((s) => s.camera), gl = useThree((s) => s.gl);
-  useEffect(() => { look(camera as OrthographicCamera, gl.domElement); return () => look(null); }, [camera, gl]);
+  const camera = useThree((s) => s.camera), gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
+  useEffect(() => { look(camera as OrthographicCamera, gl, scene); return () => look(null); }, [camera, gl, scene]);
   useEffect(() => { const timer = setInterval(() => getStage().tick(), 1000 / 24); return () => clearInterval(timer); }, []);
   return null;
 }
@@ -50,9 +55,21 @@ export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), { pieces, selected, busy, clips } = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
   const overrides = useStudioOverrides(), [said, setSaid] = useState(""), [moving, setMoving] = useState(true), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
   useEffect(hold, []);
+  useEffect(() => { const api = window.__studio = createStudioApi(stage); return () => { if (window.__studio === api) delete window.__studio; }; }, [stage]);
   /** What went wrong is told; what went well can be seen. */
   const tell = (answer: Result<unknown> | Promise<Result<unknown>>) => { void Promise.resolve(answer).then((result) => setSaid(result.ok ? "" : [result.error.message, result.error.hint].filter(Boolean).join(" "))); };
-  const bring = (files: readonly File[]) => { if (files.length) tell(stage.open(files)); };
+  /** A model, a picture, or a ZIP that came out of here. */
+  const bring = (files: readonly File[]) => {
+    if (!files.length) return;
+    tell((async () => {
+      const zip = files.length === 1 && /\.zip$/i.test(files[0]!.name) ? openZip(new Uint8Array(await files[0]!.arrayBuffer())) : null;
+      return zip ? stage.restore(zip.session, Object.fromEntries(Object.entries(zip.sources).map(([id, all]) => [id, all.map(({ name, data }) => new File([data as BlobPart], name))]))) : stage.open(files);
+    })().catch((error: unknown) => failed("cannot-open", error instanceof Error ? error.message : String(error))));
+  };
+  const download = () => tell(stage.zip().then((made) => {
+    if (made.ok) { const url = URL.createObjectURL(new Blob([made.value as BlobPart], { type: "application/zip" })), a = document.createElement("a"); a.href = url; a.download = `studio-${sceneId}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }
+    return made;
+  }));
   const change = (patch: Parameters<Stage["change"]>[1]) => { if (piece) tell(stage.change(piece.id, patch)); }, draw = (settings: Partial<Settings>) => change({ settings });
 
   useEffect(() => {
@@ -76,16 +93,17 @@ export function Page({ sceneId }: StudioProps) {
     <Window id="scene" title="Escena" at={[12, 56]}>
       <button type="button" className="pce-studio-main" onClick={() => file.current?.click()}>Importar modelo o imagen</button>
       <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label="Archivos de la pieza" onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
-      <p>También puedes arrastrarlo aquí o pegarlo.</p>
+      <p>También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.</p>
       {here.length > 0 && <Check label="Mover piezas con el ratón" value={moving} onChange={setMoving} />}
       <ul>{here.map((one) => <li key={one.id} data-selected={one.id === selected || undefined}>
         <button type="button" aria-pressed={one.id === selected} onClick={() => stage.select(one.id)}>{one.name}{busy.includes(one.id) ? " …" : ""}</button>
         <button type="button" aria-label={one.hidden ? `Mostrar ${one.name}` : `Ocultar ${one.name}`} aria-pressed={one.hidden} onClick={() => tell(stage.change(one.id, { hidden: !one.hidden }))}>{one.hidden ? "○" : "●"}</button>
         <button type="button" aria-label={`Quitar ${one.name}`} onClick={() => tell(stage.remove(one.id))}>×</button>
       </li>)}</ul>
+      {pieces.length > 0 && <button type="button" onClick={download}>Descargar todo (ZIP)</button>}
       {said && <p role="alert">{said}</p>}
     </Window>
-    {piece && <Window id="piece" title="Pieza" at={[12, 262]}>
+    {piece && <Window id="piece" title="Pieza" at={[-280, 108]}>
       <Range label="Altura" unit=" px" min={4} max={rows} value={piece.height} onChange={(height) => change({ height })} />
       <Range label="Giro" unit="°" min={0} max={359} value={piece.angle} onChange={(angle) => change({ angle })} />
       <Range label="Vista desde arriba" unit="°" min={0} max={60} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} />
@@ -96,7 +114,7 @@ export function Page({ sceneId }: StudioProps) {
       {(clips[piece.id]?.length ?? 0) > 0 && <label className="pce-studio-pick"><span>Movimiento</span><select aria-label="Movimiento" value={piece.settings.frames > 1 ? piece.settings.clip : ""} onChange={(e) => draw(e.target.value ? { clip: e.target.value, frames: 8 } : { frames: 1 })}><option value="">Quieta</option>{clips[piece.id]!.map((clip) => <option key={clip} value={clip}>{clip.replace(/^\d+:/, "")}</option>)}</select></label>}
       <Check label="Bloqueada" value={piece.locked} onChange={(locked) => change({ locked })} />
     </Window>}
-    {piece && <Window id="pixels" title="Pixelado" at={[-280, 108]}>
+    {piece && <Window id="pixels" title="Pixelado" at={[-556, 108]} open={false}>
       <label className="pce-studio-pick"><span>Estilo</span><select aria-label="Estilo" defaultValue="" key={piece.id} onChange={(e) => tell(stage.style(piece.id, e.target.value))}><option value="" disabled>Elige uno…</option>{STYLES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label className="pce-studio-pick"><span>Colores</span><select aria-label="Colores" value={piece.settings.palette} onChange={(e) => draw({ palette: e.target.value as Settings["palette"] })}>{Object.entries(PALETTE_NAMES).map(([id, name]) => <option key={id} value={id}>{id === "custom" ? "Los de esta sala" : name}</option>)}</select></label>
       <label className="pce-studio-pick"><span>Contorno</span><select aria-label="Contorno" value={piece.settings.outline} onChange={(e) => draw({ outline: e.target.value as Settings["outline"] })}><option value="none">Sin contorno</option><option value="outside">Por fuera</option><option value="inside">Por dentro</option></select></label>

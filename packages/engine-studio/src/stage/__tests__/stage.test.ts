@@ -1,7 +1,10 @@
-import type { GameScene } from "@pointclick-engine/engine-core";
+import type { GameScene, SceneSprite } from "@pointclick-engine/engine-core";
+import { strFromU8, strToU8, unzipSync, zipSync } from "three/examples/jsm/libs/fflate.module.js";
+import ts from "typescript";
 import type { SpritePose } from "@pointclick-engine/engine-core/advanced";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStage, type Drawer, type Stage } from "../stage";
+import { openZip } from "../pack";
 
 const ROOM = { background: "/room.png", pixelArt: { frame: [448, 252], scale: [1, 1] }, ground: { minX: -10, maxX: 10, minZ: 0, maxZ: 10, y: -2.5 } } as unknown as GameScene;
 
@@ -11,9 +14,9 @@ beforeEach(() => {
   const drawer: Drawer = {
     open: async (_, files) => { if (files[0]!.name === "bad.glb") throw new Error("It is not a model."); return { name: "crate", kind: "model", clips: ["idle", "open"] }; },
     draw: async ({ height, settings }) => { draws++; const n = draws; if (slow) await new Promise<void>((go) => slow!.push(go)); return Array.from({ length: settings.frames }, (_, i) => ({ url: `blob:${n}-${i}`, box: { x: 2, y: 1, width: 10, height }, foot: { x: 7, y: height + 1 } })); },
-    colours: async () => ["#101010", "#f0f0f0"], close: () => {},
+    colours: async () => ["#101010", "#f0f0f0"], files: (id) => [new File([id], `${id}.glb`)], read: async (url) => new TextEncoder().encode(url), close: () => {},
   };
-  stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), onScene: (tell) => { changed = tell; return () => {}; }, pose: (next) => { for (const [id, pose] of Object.entries(next)) if (pose) poses[id] = pose; else delete poses[id]; } }, drawer);
+  stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), sceneById: (id) => (id === "nowhere" ? null : ROOM), onScene: (tell) => { changed = tell; return () => {}; }, pose: (next) => { for (const [id, pose] of Object.entries(next)) if (pose) poses[id] = pose; else delete poses[id]; } }, drawer);
 });
 const open = (name = "crate.glb", where = {}) => stage.open([new File([], name)], where);
 
@@ -57,5 +60,18 @@ describe("the pieces of a room", () => {
     await open("crate.glb", { id: "crate", url: "/crate.glb" });
     expect(JSON.parse(JSON.stringify(stage.save()))).toMatchObject({ version: 1, pieces: [{ id: "crate", url: "/crate.glb" }] });
     expect(stage.remove("crate").ok).toBe(true); expect(poses).toEqual({}); expect(stage.getState().selected).toBeNull();
+  });
+  it("goes to a ZIP with its drawings and its code, and comes back as it was", async () => {
+    await open("crate.glb", { id: "crate", x: 100, y: 200, height: 40 }); await stage.change("crate", { angle: 30, settings: { frames: 2 } });
+    const made = await stage.zip(); if (!made.ok) throw new Error(made.error.message);
+    const files = unzipSync(made.value), code = strFromU8(files["sprites.ts"]!), image = poses["studio:crate"]!;
+    expect(Object.keys(files).sort()).toEqual(["README.md", "art/crate/0001.png", "art/crate/0002.png", "sources/crate/crate.glb", "sprites.ts", "studio.json"]);
+    const sprites = new Function(ts.transpile(code.replace(/^import.*$/gm, "").replace("export const SPRITES", "const SPRITES")) + "\nreturn SPRITES;")() as Record<string, SceneSprite[]>, [sprite] = sprites.hall!;
+    expect(sprite).toMatchObject({ id: "crate", baseZ: image.baseZ }); expect(sprite!.animations.main!.frames[1]).toEqual({ image: "/studio/art/crate/0002.png", rect: image.rect });
+    const zip = openZip(made.value)!; expect(openZip(zipSync({ "a.txt": strToU8("a") }))).toBeNull();
+    const before = stage.getState().pieces; stage.remove("crate");
+    expect(await stage.restore(zip.session, { crate: zip.sources.crate!.map(({ name, data }) => new File([data as BlobPart], name)) })).toEqual({ ok: true, value: ["crate"] });
+    expect(stage.getState().pieces).toEqual(before); expect(poses["studio:crate"]!.rect).toEqual(image.rect);
+    expect(await stage.restore(zip.session, {})).toMatchObject({ ok: false, error: { code: "some-missing" } });
   });
 });

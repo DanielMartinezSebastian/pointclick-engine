@@ -14,6 +14,20 @@ return <GameViewport runtime={runtime} studio={studio} />;
 
 With `?studio` in the address, its windows open: bring a model or a picture, and it stands in the room with the pixels and the colours of the game.
 
+**Descargar todo (ZIP)** saves the drawings, the `SceneSprite`s that put them in each room, and what is needed to go on another day: open the same ZIP.
+
+## For agents
+
+While it is open, `window.__studio` does the same with orders. They answer `{ ok: true, value }` or `{ ok: false, error: { code, message, hint } }`.
+
+```js
+await __studio.open({ url: "/models/chair.glb", id: "chair", x: 200, y: 190, height: 44 });
+__studio.view({ time: false }); // what moves by itself stops, so that two pictures can be compared
+const { value } = await __studio.snapshot(); // { png, width, height, pieces: [{ id, x, y, width, height }] }
+```
+
+`__studio.help()` lists the rest.
+
 ## Entries
 
 | Entry | What it has |

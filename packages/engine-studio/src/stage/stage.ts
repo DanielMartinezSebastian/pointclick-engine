@@ -5,6 +5,7 @@ import type { Rect } from "../pixel/sheet";
 import { DEFAULTS, STYLES, withStyle, type Settings } from "../pixel/settings";
 import { done, failed, type Result } from "../result";
 import { gridOf, rectAt } from "./native";
+import { packZip, type Packed } from "./pack";
 
 /** A piece: what it is, where it stands and how it is drawn. All of it can be written as JSON. */
 export interface Piece {
@@ -37,11 +38,17 @@ export interface Drawer {
   draw(piece: Piece): Promise<Drawn[]>;
   /** The colours of some pictures, from dark to light. */
   colours(urls: readonly string[], count: number): Promise<string[]>;
+  /** The files it was opened with. */
+  files(id: string): readonly File[];
+  /** What there is at the address of a drawing. */
+  read(url: string): Promise<Uint8Array>;
   close(id: string): void;
 }
 /** The game, for what the stage needs of it. */
 export interface StageHost {
   scene(): { id: string; scene: GameScene };
+  /** Any other room, to know its pixels. */
+  sceneById(id: string): Pick<GameScene, "pixelArt" | "ground"> | null;
   onScene(tell: () => void): () => void;
   pose(poses: Record<string, SpritePose | undefined>): void;
 }
@@ -52,10 +59,13 @@ const FORMAT = 1, NAME = "studio:";
 export type StudioFile = { version: typeof FORMAT; pieces: Piece[] };
 
 /** A room without pixel art may have a floor lower than usual; and the projection has to be that of its pixels. */
-const authoringOf = (scene: GameScene) => { const [columns, rows] = gridOf(scene); return sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [columns, rows] }, groundY: scene.ground.y }); };
+const authoringOf = (scene: Pick<GameScene, "pixelArt" | "ground">) => { const [columns, rows] = gridOf(scene); return sceneAuthoring({ camera: { ...DEFAULT_SCENE_CAMERA, frame: [columns, rows] }, groundY: scene.ground.y }); };
 
 /** What a room is painted with: its colours are not only those of its background, which may be just the sky. */
 const picturesOf = ({ background, planes, overlays }: GameScene) => [...new Set([background, ...(planes ?? []).map((plane) => plane.image), ...(overlays ?? []).map((overlay) => overlay.image)].filter((url): url is string => Boolean(url)))].slice(0, 24);
+
+/** Where a drawing falls in the room, in its pixels. */
+const boxIn = ({ x, y }: Piece, { foot, box }: Drawn): Rect => ({ x: Math.round(x) - foot.x + box.x, y: Math.round(y) - foot.y + box.y, width: box.width, height: box.height });
 
 export function createStage(host: StageHost, drawer: Drawer) {
   let state: StageState = { pieces: [], selected: null, busy: [], clips: {} }, count = 0;
@@ -136,8 +146,40 @@ export function createStage(host: StageHost, drawer: Drawer) {
     },
     /** The next picture of those that move. Call it now and then. */
     tick() { if (state.pieces.some((piece) => (drawn.get(piece.id)?.length ?? 0) > 1)) place(); },
-    /** The drawings of a piece, to save them. */
-    drawings: (id: string): Result<readonly Drawn[]> => { const frames = drawn.get(id); return frames ? done(frames) : missing(id); },
+    /** What each piece of the room that is seen takes of it, in its pixels. */
+    boxes(): ({ id: string } & Rect)[] {
+      const { id } = host.scene();
+      return state.pieces.flatMap((piece) => { const frame = drawn.get(piece.id)?.[0]; return piece.scene === id && !piece.hidden && frame ? [{ id: piece.id, ...boxIn(piece, frame) }] : []; });
+    },
+    /** Goes on from another day: the pieces as they were, each with its files. What was here is taken away. */
+    async restore(session: StudioFile, files: Readonly<Record<string, readonly File[]>>): Promise<Result<string[]>> {
+      if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
+      for (const { id } of [...state.pieces]) stage.remove(id);
+      const lost: string[] = [];
+      for (const saved of session.pieces) {
+        if (!files[saved.id]?.length) { lost.push(saved.name); continue; }
+        try {
+          const opened = await drawer.open(saved.id, files[saved.id]!), piece: Piece = { ...saved, kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } };
+          set({ pieces: [...state.pieces, piece], clips: { ...state.clips, [piece.id]: opened.clips } }); await draw(piece.id);
+        } catch { drawer.close(saved.id); lost.push(saved.name); }
+      }
+      return lost.length ? failed("some-missing", `These could not be opened: ${lost.join(", ")}.`, "The rest are in their place.") : done(state.pieces.map(({ id }) => id));
+    },
+    /** Everything to take it to the game, and to go on another day, in a ZIP. */
+    async zip(): Promise<Result<Uint8Array>> {
+      if (!state.pieces.length) return failed("nothing-to-save", "There are no pieces.", "Open something first.");
+      if (state.busy.length) return failed("busy", "Something is still being drawn.", "Try again in a moment.");
+      const packed: Packed[] = [], { id: seen, scene: here } = host.scene();
+      for (const piece of state.pieces) {
+        const room = piece.scene === seen ? here : host.sceneById(piece.scene); if (!room) return failed("no-scene", `The room "${piece.scene}" of "${piece.name}" is not in this game.`);
+        packed.push({
+          piece, grid: gridOf(room), baseZ: authoringOf(room).floorZ(piece.depthRow ?? piece.y),
+          frames: await Promise.all((drawn.get(piece.id) ?? []).map(async (frame) => ({ png: await drawer.read(frame.url), at: boxIn(piece, frame) }))),
+          sources: await Promise.all(drawer.files(piece.id).map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
+        });
+      }
+      return done(packZip(stage.save(), packed));
+    },
     /** Everything as text. The files are not in it: only the addresses of those that have one. */
     save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })) }),
     dispose() { offScene(); for (const { id } of state.pieces) drawer.close(id); set({ pieces: [], selected: null, busy: [], clips: {} }); place(); listeners.clear(); },

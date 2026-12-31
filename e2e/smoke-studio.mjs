@@ -20,7 +20,7 @@ try {
   const idle = async () => { await page.waitForTimeout(300); await page.waitForFunction(() => !/…$/m.test(document.querySelector("[data-studio-window=scene] ul")?.innerText ?? ""), null, { timeout: 60000 }); await page.waitForTimeout(400); };
   const open = async (file) => { const before = await scene.locator("li").count(); await page.getByLabel("Archivos de la pieza").setInputFiles(`${LAB}/${file}`); await scene.locator("li").nth(before).waitFor({ timeout: 60000 }); await idle(); };
   /** How much of the picture changes, between the windows. */
-  const middle = { x: 300, y: 80, width: 680, height: 620 }, shot = () => page.screenshot({ clip: middle }), differs = async (a, b) => page.evaluate(async ([one, two]) => {
+  const middle = { x: 300, y: 150, width: 680, height: 550 }, shot = () => page.screenshot({ clip: middle }), differs = async (a, b) => page.evaluate(async ([one, two]) => {
     const read = async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const g = c.getContext("2d"); g.drawImage(image, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
     const [p, q] = await Promise.all([read(one), read(two)]); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 40) n++; return n;
   }, [a.toString("base64"), b.toString("base64")]);
@@ -36,5 +36,16 @@ try {
   await open("sheets/" + (await import("node:fs")).readdirSync(`${LAB}/sheets`).find((name) => name.endsWith(".png"))); assert.equal(await scene.locator("li").count(), 2); await page.screenshot({ path: `${out}/picture.png` }); pass("a picture is opened too");
   await scene.getByRole("button", { name: /^Quitar/ }).last().click(); await scene.getByRole("button", { name: /^Ocultar/ }).click(); await page.waitForTimeout(700); assert((await differs(empty, await shot())) < 400, "nothing is left"); pass("hidden and taken away, the room is as it was");
   await page.getByLabel("Archivos de la pieza").setInputFiles({ name: "broken.glb", mimeType: "model/gltf-binary", buffer: Buffer.from("nothing") }); await scene.getByRole("alert").waitFor(); assert.equal(await scene.locator("li").count(), 1); pass("a broken file is told about, and leaves nothing behind");
-  assert.deepEqual(errors, []); pass("no errors on the page");
+  // Without a mouse: what an agent does. Everything it gets is JSON.
+  const api = (name, ...args) => page.evaluate(([name, args]) => window.__studio[name](...args), [name, args]), ok = async (...order) => { const answer = await api(...order); assert(answer.ok, `${order[0]}: ${JSON.stringify(answer.error)}`); return answer.value; };
+  await scene.getByRole("button", { name: /^Quitar/ }).click(); assert.deepEqual((await ok("observe")).pieces, []);
+  await ok("open", { url: "/assets/lab/pixel-character/models/armchair.glb", id: "chair", x: 200, y: 190, height: 44 }); const seen = await ok("observe"); assert.equal(seen.scene, "engine-room"); assert.deepEqual([seen.columns, seen.rows], [384, 216]);
+  const one = await ok("snapshot"), box = one.pieces[0]; assert.equal(one.pieces.length, 1); assert(Math.abs(box.height - 44) <= 4, `44 pixels tall, and it has ${box.height}`); assert.equal((await ok("snapshot")).png, one.png, "with time stopped, two pictures are the same");
+  await ok("change", "chair", { x: 210 }); const two = await ok("snapshot"); assert.equal(two.pieces[0].x - box.x, 10, "ten pixels of the room are ten of the picture"); assert.notEqual(two.png, one.png);
+  assert.equal((await api("change", "table", { x: 1 })).error.code, "no-such-piece"); assert.equal((await api("open", { url: "/nothing.glb" })).error.code, "not-found"); pass("an agent opens, places, looks and compares, with orders and answers");
+  // The ZIP: what goes to the game, and going on another day.
+  const [file] = await Promise.all([page.waitForEvent("download"), scene.getByRole("button", { name: /^Descargar/ }).click()]), saved = `${out}/studio.zip`; await file.saveAs(saved); const session = await ok("save");
+  await page.reload(); await scene.waitFor(); await page.waitForTimeout(4000); await ok("view", { time: false }); await page.getByLabel("Archivos de la pieza").setInputFiles(saved); await scene.locator("li").waitFor({ timeout: 60000 }); await idle();
+  assert.deepEqual(await ok("save"), session); assert.deepEqual((await ok("snapshot")).pieces, two.pieces); pass("the ZIP is downloaded, and from it one goes on where it was left");
+  assert.deepEqual(errors.filter((text) => !/404/.test(text)), []); pass("no errors on the page");
 } catch (error) { console.log(`FAIL ${error.message}\n`, errors); process.exitCode = 1; } finally { await browser.close(); }

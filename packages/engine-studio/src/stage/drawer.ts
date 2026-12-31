@@ -21,7 +21,7 @@ async function pixelsOf(url: string) {
 }
 
 export function createDrawer(): Drawer {
-  const studios = new Map<string, PixelStudio>(), urls = new Map<string, string[]>(), palettes = new Map<string, Promise<string[]>>();
+  const studios = new Map<string, PixelStudio>(), opened = new Map<string, readonly File[]>(), urls = new Map<string, string[]>(), palettes = new Map<string, Promise<string[]>>();
   const forget = (id: string) => { const old = urls.get(id) ?? []; urls.delete(id); if (old.length) setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), KEEP_MS); };
 
   /** Its settings for the room: the size it has there, and the whole of it in sight. */
@@ -34,7 +34,7 @@ export function createDrawer(): Drawer {
   return {
     async open(id, files) {
       if (studios.size >= MOST) throw new Error(`There are already ${MOST} pieces open, the most that a browser holds. Take one away first.`);
-      const studio = new PixelStudio(); studios.set(id, studio);
+      const studio = new PixelStudio(); studios.set(id, studio); opened.set(id, files);
       const loaded = files.length ? await studio.load(files) : { clips: ["idle", "walk", "wave"], name: "explorer", pictures: undefined };
       if (!loaded) throw new Error("It was closed before it had opened.");
       return { name: loaded.name, kind: loaded.pictures ? "picture" : "model", clips: loaded.clips, ...(loaded.pictures ? { height: loaded.pictures.frames[0]?.height } : {}) };
@@ -59,6 +59,8 @@ export function createDrawer(): Drawer {
       })();
       palettes.set(key, reading); return reading;
     },
-    close(id) { studios.get(id)?.dispose(); studios.delete(id); forget(id); },
+    files: (id) => opened.get(id) ?? [],
+    read: async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()),
+    close(id) { studios.get(id)?.dispose(); studios.delete(id); opened.delete(id); forget(id); },
   };
 }
