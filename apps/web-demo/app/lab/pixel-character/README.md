@@ -41,8 +41,8 @@ A street, a house or a whole map, looked at from wherever you like.
 | To | Do |
 |---|---|
 | go round it | drag, or the arrows |
-| move over it | Shift and drag, the middle button, or W A S D |
-| come closer | the wheel, towards the pointer |
+| move over it | Shift and drag, the middle button, W A S D, or two fingers |
+| come closer | the wheel, towards the pointer, or two fingers |
 | look at a place | two clicks on it |
 | take away a wall or a roof | «Quitar por delante» and «por detrás», in «Vista», or hide its pieces in «Piezas del modelo»: then the light comes in too |
 | keep its real size | «Tamaño y origen» |

@@ -7,7 +7,8 @@ Petición del owner: el laboratorio `/lab/pixel-character` es ya base para crear
 - **Pasos 1 a 6 hechos**, en `packages/engine-studio/src/pixel` (`camera.ts`, `views.ts`, `studio.ts`) y `app/lab/pixel-character` (`OrbitViewer.tsx`, `BigModel.tsx`). Lo que hacía el taller sigue igual: los campos nuevos valen 0.
 - **Secciones**: dos seguidas son idénticas, píxel a píxel, a una imagen del doble de ancho (lo comprueba `npm run smoke:pixel-camera`). Se dibujan con 4 píxeles de margen que se recortan, y la trama sigue de una a otra. Con sombras propias cambia cerca del 1 % de los píxeles, repartidos y no en la junta: el mapa de sombras sigue a lo que se ve.
 - **No encaja entre piezas** la trama «Floyd», que arrastra el error de un píxel al siguiente; el taller avisa.
-- **Quedó fuera**: girar el modelo a cualquier ángulo (se tumba de 90° en 90°), gizmo para moverlo, luces y cámaras propias de los archivos, y pellizcar con dos dedos.
+- **Añadido después**: tumbar el modelo a cualquier ángulo, y acercar y mover con dos dedos.
+- **Quedó fuera**: un gizmo para mover el modelo, y las luces y cámaras propias de los archivos.
 - El estudio dentro del juego (`?studio`) no enseña aún nada de esto; el motor de dibujo ya lo tiene.
 
 ## Qué hay hoy (lo que limita)

@@ -13,6 +13,10 @@ export default function OrbitViewer({ view, onChange, onPick, disabled, label, c
 }) {
   const element = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; view: View; moving: boolean; width: number } | null>(null);
+  /** Two fingers: closer or further, and to one side. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ far: number; x: number; y: number; view: View } | null>(null);
+  const both = () => { const [a, b] = [...fingers.current.values()]; return a && b ? { far: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null; };
+  const lift = (id: number) => { fingers.current.delete(id); pinch.current = null; if (!fingers.current.size || drag.current?.id === id) { drag.current = null; setDragging(false); } };
   const [dragging, setDragging] = useState(false);
   /** The picture, that does not fill its frame. */
   const picture = () => element.current!.querySelector("canvas")!.getBoundingClientRect();
@@ -35,13 +39,24 @@ export default function OrbitViewer({ view, onChange, onPick, disabled, label, c
   return <div ref={element} className={`${className} ${styles.interactive}`} role="group" aria-label={label}
     aria-describedby="pixel-view-help" aria-disabled={disabled} tabIndex={disabled ? -1 : 0} data-dragging={dragging}
     onPointerDown={(event) => {
-      if (disabled || !event.isPrimary || event.button > 1) return;
+      if (disabled || event.button > 1) return;
+      if (event.pointerType === "touch") {
+        if (event.isPrimary) fingers.current.clear(); fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const two = both(); if (two) { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); drag.current = null; pinch.current = { ...two, view: { ...view } }; return; }
+      }
+      if (!event.isPrimary) return;
       event.preventDefault(); event.currentTarget.focus({ preventScroll: true });
       event.currentTarget.setPointerCapture(event.pointerId);
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, view: { ...view }, moving: event.shiftKey || event.button === 1, width: picture().width };
       setDragging(true);
     }}
     onPointerMove={(event) => {
+      if (fingers.current.has(event.pointerId)) fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const from = pinch.current, two = from && both();
+      if (from && two && !disabled) {
+        const box = picture(), closer = { ...from.view, ...zoomAt(from.view, from.far / two.far, (from.x - box.left) / box.width - .5, .5 - (from.y - box.top) / box.height, box.height / box.width) }, unit = closer.span / box.width;
+        onChange(() => ({ span: closer.span, ...pan(closer, (from.x - two.x) * unit, (two.y - from.y) * unit) })); return;
+      }
       const start = drag.current;
       if (disabled || !start || start.id !== event.pointerId) return;
       const x = event.clientX - start.x, y = event.clientY - start.y;
@@ -50,12 +65,11 @@ export default function OrbitViewer({ view, onChange, onPick, disabled, label, c
       onChange(() => ({ angle, elevation }));
     }}
     onPointerUp={(event) => {
-      if (drag.current?.id !== event.pointerId) return;
-      drag.current = null; setDragging(false);
+      lift(event.pointerId);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     }}
-    onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
-    onPointerCancel={() => { drag.current = null; setDragging(false); }}
+    onLostPointerCapture={(event) => lift(event.pointerId)}
+    onPointerCancel={(event) => lift(event.pointerId)}
     onDoubleClick={(event) => { if (disabled || !onPick) return; const box = picture(); onPick((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height); }}
     onKeyDown={(event) => {
       if (disabled || event.ctrlKey || event.metaKey || event.altKey) return;

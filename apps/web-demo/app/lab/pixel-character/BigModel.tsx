@@ -9,7 +9,7 @@ import styles from "./studio.module.css";
 export type Body = { size: readonly [number, number, number]; big: number };
 type Tool = () => PixelStudio | null;
 const SIZINGS: Record<Settings["sizing"], string> = { fit: "Ajustado a la vista", real: "El de su archivo", own: "A medida" };
-const TURNS = [0, 90, 180, -90], tidy = (n: number) => n.toLocaleString("es", { maximumFractionDigits: n < 10 ? 2 : 0 });
+const tidy = (n: number) => n.toLocaleString("es", { maximumFractionDigits: n < 10 ? 2 : 0 });
 const HEAVY = 1_500_000, SHOWN = 60, MARGIN = 4;
 
 /** A number that is taken when it is finished writing. */
@@ -24,7 +24,7 @@ export function SizePanel({ settings, body, triangles, onChange }: { settings: S
     <label>Tamaño del modelo<select aria-label="Tamaño del modelo" value={settings.sizing} onChange={(e) => onChange({ sizing: e.target.value as Settings["sizing"], ...(e.target.value === "own" ? { tallUnits: Math.max(.01, Math.round(body.size[1] * 100) / 100) } : {}), originX: 0, originY: 0, originZ: 0 }, true)}>{Object.entries(SIZINGS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
     {settings.sizing === "own" && <Measure label="Alto, en unidades" value={settings.tallUnits} min={.01} max={1000} take={(tallUnits) => onChange({ tallUnits }, true)} />}
     <p className={styles.hint}>Mide {tidy(body.size[0])} × {tidy(body.size[1])} × {tidy(body.size[2])} (ancho, alto, fondo).{triangles > HEAVY ? ` Tiene ${triangles.toLocaleString("es")} triángulos: mientras te mueves se dibuja más basto, y fino al parar.` : ""}</p>
-    <div className={styles.pair}>{([["leanX", "Tumbar hacia delante"], ["leanZ", "Tumbar de lado"]] as const).map(([key, label]) => <label key={key}>{label}<select aria-label={label} value={settings[key]} onChange={(e) => onChange({ [key]: Number(e.target.value), originX: 0, originY: 0, originZ: 0 }, true)}>{TURNS.map((n) => <option key={n} value={n}>{n}°</option>)}</select></label>)}</div>
+    <div className={styles.pair}>{([["leanX", "Tumbar hacia delante"], ["leanZ", "Tumbar de lado"]] as const).map(([key, label]) => <Measure key={key} label={`${label} (°)`} value={settings[key]} min={-180} max={180} take={(n) => onChange({ [key]: n, originX: 0, originY: 0, originZ: 0 }, true)} />)}</div>
     <div className={styles.actions}><button onClick={() => onChange({ originX: settings.originX + settings.targetX, originY: settings.originY + settings.targetY, originZ: settings.originZ + settings.targetZ, targetX: 0, targetY: 0, targetZ: 0 }, false)}>Origen en el centro de la vista</button><button disabled={!moved} onClick={() => onChange({ originX: 0, originY: 0, originZ: 0, targetX: settings.targetX + settings.originX, targetY: settings.targetY + settings.originY, targetZ: settings.targetZ + settings.originZ }, false)}>Origen en el suelo</button></div>
     <p className={styles.hint}>El origen es el punto que se apoya en el suelo del juego y sobre el que gira.</p>
   </>;
