@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { NearestFilter, TextureLoader, Vector2, type Texture } from "three";
 import { getWorldState, useSceneStore } from "@pointclick-engine/engine-core";
 import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
-import { getCameraFollowOffset, getLivingTime, lightPasses, PicturePass, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getCameraFollowOffset, getLivingTime, getStudioOverrides, lightPasses, PicturePass, SHADER_CHANCE } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BOLTS, MOONS, ROOMS, type Moon } from "../../../demo-content/last-light";
 import { corner, roomNow } from "./screen";
 
@@ -93,7 +93,8 @@ function Light({ moon, size }: { moon: Moon; size: [number, number] }) {
   const sheets = useRef<Sheet[] | null>(null), state = useRef({ light: 0, wanted: 1, since: 1, room: moon.window && getWorldState().flags.power ? 0.2 : 1 });
   const materials = useMemo(() => lightPasses({ uSolid: { value: moon.deck ? solidTexture(moon.deck.image) : null }, uDeck: { value: new Vector2(...(moon.deck?.rows ?? [0, 0])) }, uPosts: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(moon.deck?.posts.columns[i] ?? [0, 0]))) }, uFoot: { value: moon.deck?.posts.foot ?? 0 }, uRoom: { value: new Vector2(...size) }, uSize: { value: new Vector2(1, 1) }, uCorner: { value: new Vector2() }, uOpen: { value: !moon.window }, uWindow: { value: new Vector2(...(moon.window ?? moon.moon).at) }, uFloor: { value: new Vector2(...moon.floor) }, uHole: { value: (moon.window ?? moon.moon).radius + 0.5 }, uLight: { value: 0 }, uTime: { value: 0 } }, FRAGMENT), [moon, size]);
   useEffect(() => { let here = true; void Promise.all(moon.clouds.map(({ image }) => solidOf(image))).then((all) => { if (here) sheets.current = all; }).catch(() => undefined); return () => { here = false; (materials[0].uniforms.uSolid!.value as Texture | null)?.dispose(); }; }, [materials, moon]);
-  return <PicturePass materials={materials} renderOrder={ORDER} onFrame={(uniforms, _, delta) => {
+  return <PicturePass materials={materials} renderOrder={ORDER} onFrame={(uniforms, _, passed) => {
+    const delta = getStudioOverrides().time ? passed : 0;
     const now = state.current; now.since += delta;
     // Half a moon behind a cloud is already a dark room: what is left is the glow around it.
     if (sheets.current && now.since > 1 / LOOKS) { now.since = 0; now.wanted = Math.max(0.12, 1 - covered(moon, sheets.current) * 1.7); }

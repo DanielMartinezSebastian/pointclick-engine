@@ -8,7 +8,7 @@ import { getPauseState, getWorldState, useSceneStore, useWorldStateStore } from 
 import { getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
 import { CAGE_AT, COAST, LANTERN_ROOM, LENS, OPTIC_TURNS, opticAt, ROOMS } from "../../../demo-content/last-light";
 import { ROOT } from "../../../demo-content/last-light/robot";
-import { lightPasses, ORDERED_DITHER, PicturePass } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getStudioOverrides, lightPasses, ORDERED_DITHER, PicturePass } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { corner, feet, onScreen } from "./screen";
 
 /** Seconds per turn. The beam points at the camera once a turn, slowly: it dazzles, it does not flash. */
@@ -179,7 +179,7 @@ function Light({ still, lit: caught }: { still: boolean; lit: boolean }) {
   useEffect(() => () => { if (ship.current) ((ship.current as Mesh).material as MeshBasicMaterial).color.set(1, 1, 1); }, []);
   return <>
     <PicturePass materials={onThings} renderOrder={ON_THINGS} onFrame={(uniforms, { scene }, delta) => {
-      if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
+      if (!getPauseState().paused && getStudioOverrides().time) time.current += Math.min(delta, 0.1);
       const t = time.current, set = (name: string, ...values: number[]) => (uniforms[name]!.value as Vector4).set(...(values as [number, number, number, number]));
       (uniforms.uLens!.value as Vector2).set(...onScreen(LENS)); (uniforms.uCorner!.value as Vector2).set(...corner());
       set("uCageAt", ...onScreen(CAGE_AT.at), ...CAGE_AT.size); COAST.forEach(({ at, size, depth }, i) => set(`uStonesAt${i}`, ...onScreen(at, depth), ...size));

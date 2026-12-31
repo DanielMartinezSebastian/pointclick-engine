@@ -16,6 +16,7 @@ import { validateSpriteSurface } from "./character";
 import { holdTextures, spriteTexture, useCharacterTextures } from "./characterTextures";
 import { setSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume, type SpriteVolumeLighting } from "../lighting/spriteVolume";
 import { FRAME_PHASE } from "../lighting/framePhases";
+import { getStudioOverrides } from "../viewport/studioOverrides";
 
 const SHOULD_LOG_SPRITE_STATE = process.env.NODE_ENV !== "production";
 let spriteInstanceCounter = 0;
@@ -221,6 +222,18 @@ const CharacterSprite = forwardRef<CharacterSpriteHandle, CharacterSpriteProps>(
         hadExplicitLighting.current = false;
       }
       if (isPaused || textures.length <= 1) {
+        return;
+      }
+      // Frozen for a studio: what repeats stays on its first drawing, always the same one.
+      if (!getStudioOverrides().time && (animation.loop ?? true)) {
+        frameTimeRef.current = 0;
+        const first = textures[0];
+        if (materialRef.current && first && frameCursorRef.current !== 0) {
+          frameCursorRef.current = 0;
+          materialRef.current.map = first;
+          setSpriteNormalFrame(materialRef.current, normalTextures?.[0] ?? null, animation.normalStrength, animation.rimLight);
+          materialRef.current.needsUpdate = true;
+        }
         return;
       }
 

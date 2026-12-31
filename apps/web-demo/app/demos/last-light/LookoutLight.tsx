@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { NearestFilter, TextureLoader, type IUniform, Vector2, Vector3, Vector4 } from "three";
 import { getPauseState, useSceneStore, useWorldStateStore } from "@pointclick-engine/engine-core";
 import { lightningGlow } from "@pointclick-engine/engine-core/advanced";
-import { getLivingTime, lightPasses, ORDERED_DITHER, PicturePass } from "@pointclick-engine/engine-renderer-r3f/advanced";
+import { getLivingTime, getStudioOverrides, lightPasses, ORDERED_DITHER, PicturePass } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { BOLTS, LOOKOUT, VIEW } from "../../../demo-content/last-light";
 import { ROOT } from "../../../demo-content/last-light/robot";
 import { onScreen } from "./screen";
@@ -96,7 +96,7 @@ function Light({ still, lit }: { still: boolean; lit: boolean }) {
   useEffect(() => () => { for (const { value } of Object.values(shared)) if (value?.isTexture) value.dispose(); }, [shared]);
   return <>
     <PicturePass materials={things} renderOrder={ON_THINGS} onFrame={(u, _, delta) => {
-      if (!getPauseState().paused) time.current += Math.min(delta, 0.1);
+      if (!getPauseState().paused && getStudioOverrides().time) time.current += Math.min(delta, 0.1);
       const t = Math.floor(time.current * PACE) / PACE, angle = still ? 0.35 : (t / TURN) * Math.PI * 2 - 1.1, ahead = Math.cos(angle), middle = VIEW.size[0] / 2;
       u.uBolt!.value = still ? 0 : Math.min(1, lightningGlow(getLivingTime(), BOLTS.intervalSec, BOLTS.seed, 0.3, 1.1));
       u.uTime!.value = still ? 0 : Math.floor(t * 4) / 4;

@@ -18,7 +18,7 @@ export interface StudioOverrides {
   particles: boolean;
   /** Vignette, grain and chromatic aberration. */
   cameraEffects: boolean;
-  /** Whether what lives by itself moves: rain, lightning, lights that flicker, clouds, waves and drawings that repeat. `false` freezes it, for captures that can be compared. The game goes on. */
+  /** Whether what lives by itself moves: rain, lightning, lights that flicker, clouds, waves and drawings that repeat, those of the characters too. `false` freezes it, for captures that can be compared. The game goes on. */
   time: boolean;
   /** A quality of light other than that of the game. */
   quality: LightingQuality | null;
