@@ -28,7 +28,7 @@ it("every example of the guide compiles", () => {
 
 it("every link of the guide leads somewhere", () => {
   const known = new Set([...PAGES.map(({ slug }) => linkTo(slug)), "/docs/reference"]), app = path.join(process.cwd(), "app");
-  const dead = PAGES.flatMap(({ slug, markdown }) => [...render({ markdown }).html.matchAll(/href="(\/[^"#]*)/g)].map(([, href]) => href!).filter((href) => !known.has(href) && !["page.tsx", "route.ts"].some((file) => existsSync(path.join(app, href, file)))).map((href) => `${slug}: ${href}`));
+  const dead = PAGES.flatMap(({ slug, markdown }) => [...render({ markdown }).html.matchAll(/href="(\/[^"#?]*)/g)].map(([, href]) => href!).filter((href) => !known.has(href) && !["page.tsx", "route.ts"].some((file) => existsSync(path.join(app, href, file)))).map((href) => `${slug}: ${href}`));
   expect(dead).toEqual([]);
 });
 
