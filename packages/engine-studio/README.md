@@ -26,6 +26,14 @@ Every order has a name, and `window.__editor` gives the same ones to an agent: `
 
 Several pieces are selected with Ctrl or Shift, grouped (Ctrl+G), lined up, and copied to another room. Each one has its history: going back in one leaves the rest as they are.
 
+### Painting
+
+The panel **Asset** shows a piece from close. What is painted goes in layers over its drawing, that is never touched: each one is hidden, locked, mixed and ordered by itself. Pixels are selected (rectangle, lasso, colour), and moved, turned and copied between frames and pieces. A frame can be repeated, to paint it in another way, kept for longer, moved or taken away.
+
+Files of Aseprite and LibreSprite (`.aseprite`) are opened pixel by pixel, with an animation for each tag, and any piece is saved as one, with its painted layers. One that came from there gets its own layers and tags back too, as long as it is still at its size and with its frames in order; otherwise its drawing goes in a single layer. Not read: layers of tiles.
+
+By orders: `pixels.select`, `pixels.move`, `pixels.layers`, `frames.list`, `file.aseprite`.
+
 ### Saving in the project
 
 What is done is kept in the browser by itself. **Ctrl+S** writes it in the project, if its development server has somewhere to:

@@ -7,6 +7,10 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- What is painted goes in layers (`Piece.paint`), that are hidden, locked, mixed, joined and ordered. What was painted before is opened as one of them.
+- Pixels are selected, moved, turned and copied; an ellipse, and a tool that brings back what is under. `createEasel` and `pixelCommands` do it in a page of one's own, as in the sprite lab.
+- The frames of an animation are repeated, moved, taken away or kept for longer (`Piece.timeline`), and those before and after can be seen behind.
+- `.aseprite` files are opened, with their tags and their times, and saved, with their layers.
 - Several pieces at once: groups, lining up, front and back, copying to another room. A history for each piece, with names and variants. `batch`: several orders, or none.
 - Saving: by itself in the browser, and in the files of the project with Ctrl+S (`/project`, `createProjectRoutes`). The ZIP has `game.json`, that the game reads.
 - One canvas draws every piece, and the copies share their model: there is no longer a limit of ten.
