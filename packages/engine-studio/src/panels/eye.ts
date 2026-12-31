@@ -5,7 +5,7 @@ import { getCameraFollowOffset, WORLD_VIEW_HEIGHT } from "@pointclick-engine/eng
 import { gridOf } from "../stage/native";
 
 let seen: { camera: OrthographicCamera; canvas: HTMLCanvasElement; gl: WebGLRenderer; scene: Scene } | null = null;
-export const look = (camera: OrthographicCamera | null, gl?: WebGLRenderer, scene?: Scene) => { seen = camera && gl && scene ? { camera, canvas: gl.domElement, gl, scene } : null; };
+export const look = (camera: OrthographicCamera | null, gl?: WebGLRenderer, scene?: Scene) => { if (!camera) zoomTo(null); seen = camera && gl && scene ? { camera, canvas: gl.domElement, gl, scene } : null; };
 
 const point = new Vector3();
 /** What is seen, at the size of the canvas; where each pixel of the room falls in it (`at`), and each point of the world (`of`). */
@@ -18,6 +18,25 @@ export async function picture(): Promise<{ png: string; width: number; height: n
   const high = (camera.top - camera.bottom) / camera.zoom, wide = (camera.right - camera.left) / camera.zoom, middle = (room.ground.minX + room.ground.maxX) / 2, right = camera.position.x - middle, up = getCameraFollowOffset()[1];
   return { png, width, height, of: (place) => { point.set(...place).project(camera); return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height]; }, at: (x, y) => [((((x - columns / 2) * unit - right) / wide) + 0.5) * width, (0.5 - ((rows / 2 - y) * unit - up) / high) * height] };
 }
+
+/** The game, bigger: only the page changes, and the game does not know. */
+let zoom = { scale: 1, x: 0, y: 0 };
+const base = (canvas: HTMLCanvasElement) => { const box = canvas.getBoundingClientRect(); return { left: box.left - zoom.x, top: box.top - zoom.y, width: box.width / zoom.scale, height: box.height / zoom.scale }; };
+function show(canvas: HTMLCanvasElement, scale: number, x: number, y: number) {
+  const { left, top, width, height } = base(canvas), step = devicePixelRatio || 1;
+  // It always fills its frame, and its corner is on a whole pixel of the screen.
+  const inside = (at: number, size: number, corner: number) => Math.round((corner + Math.min(0, Math.max(size - size * scale, at))) * step) / step - corner;
+  zoom = scale === 1 ? { scale, x: 0, y: 0 } : { scale, x: inside(x, width, left), y: inside(y, height, top) };
+  Object.assign(canvas.style, scale === 1 ? { transform: "", transformOrigin: "", imageRendering: "" } : { transformOrigin: "0 0", transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${scale})`, imageRendering: "pixelated" });
+}
+/** How many pixels of the screen one of the room takes when the game is not enlarged. */
+export function fitted(): number { const at = roomPoint(0, 0); return at ? (at.pixel / zoom.scale) * (devicePixelRatio || 1) : 0; }
+/** `pixels` of the screen for each one of the room, a whole number; `null`, as the game wants. What is in the middle stays there. */
+export function zoomTo(pixels: number | null): void {
+  if (!seen) { zoom = { scale: 1, x: 0, y: 0 }; return; }
+  const { canvas } = seen, own = fitted(), scale = pixels && own ? Math.max(1, pixels / own) : 1, { width, height } = base(canvas), k = scale / zoom.scale; show(canvas, scale, width / 2 - (width / 2 - zoom.x) * k, height / 2 - (height / 2 - zoom.y) * k);
+}
+export function moveZoom(dx: number, dy: number): void { if (seen && zoom.scale > 1) show(seen.canvas, zoom.scale, zoom.x + dx, zoom.y + dy); }
 
 /** The pixel of the room under a point of the page, and how much a pixel of the room measures there. */
 export function roomPoint(clientX: number, clientY: number): { x: number; y: number; pixel: number } | null {

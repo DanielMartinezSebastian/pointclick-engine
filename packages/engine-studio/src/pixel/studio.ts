@@ -124,7 +124,10 @@ export class PixelStudio {
   private arrange(settings: Settings) {
     const { natural } = this; if (!natural) return;
     const { sizing, tallUnits, leanX, leanZ, originX, originY, originZ } = settings, key = [sizing, tallUnits, leanX, leanZ, originX, originY, originZ].join(); if (key === this.arranged) return;
-    const wrapper = this.model, lean = new THREE.Euler(THREE.MathUtils.degToRad(leanX), 0, THREE.MathUtils.degToRad(leanZ)), box = natural.clone(); if (leanX || leanZ) box.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(lean));
+    const wrapper = this.model, lean = new THREE.Euler(THREE.MathUtils.degToRad(leanX), 0, THREE.MathUtils.degToRad(leanZ)), box = natural.clone(); if (leanX % 90 || leanZ % 90) {
+      // At any other angle its box says nothing of where it rests: it is measured again.
+      const parent = wrapper.parent; wrapper.removeFromParent(); wrapper.rotation.copy(lean); wrapper.scale.setScalar(1); wrapper.position.set(0, 0, 0); wrapper.updateMatrixWorld(true); box.setFromObject(wrapper, true); parent?.add(wrapper);
+    } else if (leanX || leanZ) box.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(lean));
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     // A tall character and a wide street both end up filling the view, unless they are wanted as big as they are.
     const usual = TALL / Math.max(size.y, Math.hypot(size.x, size.z) * .85), scale = sizing === "real" ? 1 : sizing === "own" ? tallUnits / Math.max(size.y, 1e-6) : usual;

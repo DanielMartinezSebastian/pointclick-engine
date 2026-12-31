@@ -8,7 +8,7 @@ type Places = Record<string, { x: number; y: number; open: boolean }>;
 const read = (): Places => { try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Places; } catch { return {}; } };
 const write = (id: string, place: Places[string]) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: place })); } catch { /* A private window: it is not remembered. */ } };
 
-export function Window({ id, title, at: [left, top], open: starts = true, children }: { id: string; title: string; at: [number, number]; open?: boolean; children: ReactNode }) {
+export function Window({ id, title, at: [left, top], open: starts = true, words, children }: { id: string; words: { fold: string; unfold: string }; title: string; at: [number, number]; open?: boolean; children: ReactNode }) {
   const [place, setPlace] = useState(() => read()[id] ?? { /** From the right, if it is negative. */ x: left < 0 ? innerWidth + left : left, y: top, open: starts }), held = useRef<{ pointer: number; dx: number; dy: number } | null>(null), box = useRef<HTMLElement>(null);
   /** The last one that is touched goes in front. */
   const [front, setFront] = useState(1);
@@ -24,7 +24,7 @@ export function Window({ id, title, at: [left, top], open: starts = true, childr
         onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}
       >
         <h2>{title}</h2>
-        <button type="button" aria-expanded={place.open} aria-label={place.open ? `Plegar ${title}` : `Abrir ${title}`} onClick={() => setPlace((now) => ({ ...now, open: !now.open }))}>{place.open ? "–" : "+"}</button>
+        <button type="button" aria-expanded={place.open} aria-label={`${place.open ? words.fold : words.unfold} ${title}`} onClick={() => setPlace((now) => ({ ...now, open: !now.open }))}>{place.open ? "–" : "+"}</button>
       </header>
       {place.open && <div>{children}</div>}
     </section>

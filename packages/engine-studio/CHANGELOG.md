@@ -7,6 +7,8 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- Undo and redo (`undo`, `redo`, Ctrl+Z), whole pixels bigger with their grid, `light` to tint a piece with the light of the room, and windows in English for games that are not in Spanish.
+- `setDecodersUrl`, for the decoders of Draco and KTX2; `tint` in the settings of a drawing.
 - `/pixel`: a free camera (`pan`, `zoomAt`, `lookAt`), a canvas of any shape (`height`), the front or the back of a model cut away, its real size, its origin and which way up it is, its parts hidden,
   views that are kept, and big pictures in sections that fit together (`sections`, `gridFor`, `joined`).
 - `snapshot` also tells where everything is in the picture (what can be touched, the floor and the feet of the player), and `compare`, how much it has changed and where.

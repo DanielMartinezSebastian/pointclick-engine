@@ -71,6 +71,8 @@ export type Settings = {
   rimLight: number; rimColor: string; castShadows: boolean;
   // Colour
   brightness: number; contrast: number; saturation: number; hue: number;
+  /** What the light where it stands multiplies red, green and blue by. */
+  tint: number[];
   palette: keyof typeof PALETTE_NAMES; customPalette: string[]; colorMode: "perceptual" | "color" | "luminance";
   // Pattern
   dither: boolean; ditherMode: "color" | "lighting"; patternSpace: "surface" | "screen"; surfaceDensity: number; pattern: keyof typeof PATTERNS; ditherStrength: number;
@@ -88,7 +90,7 @@ export const DEFAULTS: Settings = {
   clip: "walk", frames: 12, fps: 12, inPlace: true, motion: "none", motionAmount: 50,
   stretch: 100, twist: 0, grid: 0, facets: false,
   shading: "toon", shadeBands: 4, light: -45, lightHeight: 45, keyLight: 80, keyColor: "#ffefd7", fillLight: 38, fillColor: "#d9e9ff", rimLight: 0, rimColor: "#9fd8ff", castShadows: true,
-  brightness: 0, contrast: 0, saturation: 0, hue: 0,
+  brightness: 0, contrast: 0, saturation: 0, hue: 0, tint: [1, 1, 1],
   palette: "expedition", customPalette: [...PALETTES.expedition], colorMode: "perceptual",
   dither: false, ditherMode: "color", patternSpace: "surface", surfaceDensity: 24, pattern: "bayer4", ditherStrength: 35, patternScale: 1, patternRotation: 0, ditherZone: "all",
   customPattern: [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0],

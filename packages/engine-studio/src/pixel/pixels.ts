@@ -139,6 +139,14 @@ export function adjust(data: Uint8ClampedArray, { brightness, contrast, saturati
   }
 }
 
+const encoded = (n: number) => 255 * (n <= .0031308 ? n * 12.92 : 1.055 * Math.min(1, n) ** (1 / 2.4) - .055);
+/** Lights a drawing with a colour, as the engine does with a character. */
+export function tinted(data: Uint8ClampedArray, tint: readonly number[]): void {
+  if (tint.every((t) => t === 1)) return;
+  const tables = tint.map((t) => Uint8ClampedArray.from({ length: 256 }, (_, c) => Math.round(encoded(linear[c]! * t))));
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3]) for (let c = 0; c < 3; c++) data[i + c] = tables[c]![data[i + c]!]!;
+}
+
 function chooser(palette: readonly Rgb[], mode: Settings["colorMode"]) {
   const labs = palette.map((c) => oklab(...c)), lights = palette.map((c) => luminance(...c)), known = new Map<number, number>();
   return (r: number, g: number, b: number) => {
@@ -276,7 +284,7 @@ export function finish(source: Passes, settings: Settings, previous?: Frame, at?
   rim(passes, settings);
   const frame: Frame = passes;
   for (const key of ["final", "albedo"] as const) {
-    adjust(frame[key], settings); quantize(frame[key], width, height, settings, at);
+    adjust(frame[key], settings); if (key === "final") tinted(frame[key], settings.tint); quantize(frame[key], width, height, settings, at);
     steady(frame[key], previous?.[key], settings.stability);
     if (settings.orphans) removeOrphans(frame[key], width, height);
   }

@@ -3,6 +3,8 @@ export { getStage, Page, Scene } from "./panels/Studio";
 export { createStage, type Drawer, type Drawn, type Opened, type Piece, type PieceChange, type Stage, type StageHost, type StageState, type StudioFile } from "./stage/stage";
 export { gridOf, nativeView, rectAt, trimmed, type Grid, type NativeView } from "./stage/native";
 export { createDrawer } from "./stage/drawer";
+export { roomLightAt } from "./stage/roomLight";
+export { setDecodersUrl } from "./pixel/loadModel";
 export { folderOf, openZip, packZip, spritesCode, type Packed } from "./stage/pack";
 export { createStudioApi, type StudioApi } from "./api";
 export type { Result } from "./result";

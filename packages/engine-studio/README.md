@@ -14,7 +14,9 @@ return <GameViewport runtime={runtime} studio={studio} />;
 
 With `?studio` in the address, its windows open: bring a model or a picture, and it stands in the room with the pixels and the colours of the game.
 
-**Descargar todo (ZIP)** saves the drawings, the `SceneSprite`s that put them in each room, and what is needed to go on another day: open the same ZIP.
+What is done can be undone (Ctrl+Z), the room can be seen with whole pixels up to ×32 and with their grid, and a piece can be tinted with the light that there is where it stands.
+
+**Download everything (ZIP)** saves the drawings, the `SceneSprite`s that put them in each room, and what is needed to go on another day: open the same ZIP.
 
 ## For agents
 

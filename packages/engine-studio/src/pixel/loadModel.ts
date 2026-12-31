@@ -5,7 +5,10 @@ import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
 export const FORMATS = ["glb", "gltf", "fbx", "obj", "dae", "stl", "ply", "3mf", "usdz", "vox"] as const;
 export const ACCEPT = [...FORMATS.map((f) => `.${f}`), ...PICTURES.map((f) => `.${f}`), ".zip", ".bin", ".mtl", ".tga", ".ktx2"].join(",");
-const LIMIT = 400 * 1024 * 1024, DECODERS = "/assets/lab/decoders";
+const LIMIT = 400 * 1024 * 1024;
+let decoders = "/assets/lab/decoders";
+/** Where the decoders of Draco (`draco/`) and KTX2 (`basis/`) are, those that come with Three.js. */
+export function setDecodersUrl(url: string) { decoders = url.replace(/\/$/, ""); }
 
 export type LoadedModel = { scene: THREE.Object3D; clips: THREE.AnimationClip[]; name: string; credit?: string };
 
@@ -36,7 +39,7 @@ export async function loadModel(files: readonly File[], renderer: THREE.WebGLRen
   if (!main) throw new Error(`No hay ningún modelo ni imagen entre los archivos. Se abren PNG, JPG, WebP, GIF, AVIF, BMP, SVG, ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
   const beside = new Map(files.map((f) => [base(f.name), f])), urls: string[] = [], missing = new Set<string>(), manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => {
-    if (/^(blob:|data:)/.test(url) || url.startsWith(DECODERS)) return url;
+    if (/^(blob:|data:)/.test(url) || url.startsWith(decoders)) return url;
     const file = beside.get(base(url)); if (!file) { missing.add(base(url)); return "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="; }
     const made = URL.createObjectURL(file); urls.push(made); return made;
   });
@@ -48,7 +51,7 @@ export async function loadModel(files: readonly File[], renderer: THREE.WebGLRen
     switch (extension(main.name)) {
       case "glb": case "gltf": {
         const [{ GLTFLoader }, { DRACOLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/loaders/DRACOLoader.js"), import("three/examples/jsm/loaders/KTX2Loader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js")]);
-        const draco = new DRACOLoader().setDecoderPath(`${DECODERS}/draco/`), ktx2 = new KTX2Loader().setTranscoderPath(`${DECODERS}/basis/`).detectSupport(renderer);
+        const draco = new DRACOLoader().setDecoderPath(`${decoders}/draco/`), ktx2 = new KTX2Loader().setTranscoderPath(`${decoders}/basis/`).detectSupport(renderer);
         try {
           const gltf = await new GLTFLoader(manager).setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(data, "");
           const extras = (gltf.asset as { extras?: Record<string, string>; copyright?: string }).extras, about = [extras?.title, extras?.author, extras?.license, extras?.source, (gltf.asset as { copyright?: string }).copyright].filter(Boolean).join(" · ");

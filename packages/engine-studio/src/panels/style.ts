@@ -1,9 +1,11 @@
 /** The look of the windows. In the page itself, so that whoever loads the studio does not have to load a style sheet too. */
 export const STYLE = `
 .pce-studio { position: fixed; inset: 0; z-index: 10000; pointer-events: none; font: 13px/1.35 system-ui, sans-serif; color: #dfe8f5; }
-.pce-studio[data-over]::after { content: "Suéltalo aquí"; position: absolute; inset: 12px; display: grid; place-items: center; border: 3px dashed #ffc857; font-size: 28px; background: #0a1220b0; }
+.pce-studio[data-over]::after { content: attr(data-drop); position: absolute; inset: 12px; display: grid; place-items: center; border: 3px dashed #ffc857; font-size: 28px; background: #0a1220b0; }
 .pce-studio-hands { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
 .pce-studio-hands:active { cursor: grabbing; }
+.pce-studio-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, #fff3 1px, transparent 1px), linear-gradient(to bottom, #fff3 1px, transparent 1px); mix-blend-mode: difference; }
+.pce-studio-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pce-studio button:disabled { opacity: .45; cursor: default; }
 .pce-studio-window { position: absolute; box-sizing: border-box; width: 268px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100vh - 16px)); display: flex; flex-direction: column; pointer-events: auto; background: #111a2af2; border: 1px solid #35486a; border-radius: 6px; box-shadow: 0 8px 24px #0008; cursor: default; user-select: none; }
 .pce-studio-window > header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 10px; background: #1b2942; border-radius: 5px 5px 0 0; cursor: move; touch-action: none; }
 .pce-studio-window h2 { margin: 0; font-size: 13px; font-weight: 600; color: #ffc857; }

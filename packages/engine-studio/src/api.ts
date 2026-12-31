@@ -15,7 +15,10 @@ const COMMANDS = {
   open: "({ url, id?, x?, y?, height? }) → opens a model or a picture and stands it in the room. x and y are the pixel of its foot",
   change: "(id, { x?, y?, height?, angle?, depthRow?, hidden?, locked?, scene?, settings? }) → what is not said stays as it is",
   style: "(id, name) → one of the styles of `help`",
+  light: "(id, on = true) → tints it with the light that there is where it stands. If it is moved, it has to be asked for again",
   remove: "(id)",
+  undo: "() → the pieces as they were before the last order",
+  redo: "()",
   view: "({ lights?, shadows?, atmosphere?, sky?, weather?, particles?, cameraEffects?, time?, quality? }) → what is seen. `time: false` freezes what moves by itself, so that two pictures can be compared",
   snapshot: "() → { png, width, height, pieces, things, floor, player }: what is seen, as a data URL, and where everything is in it, in its pixels: the box of each piece and of each thing that can be touched, the outline of the floor (and its holes), and the feet of the player",
   compare: "({ png?, tolerance? }) → { pixels, share, box }: how much of what is seen now is different from `png` (without it, from the last `snapshot`), and where",
@@ -68,7 +71,10 @@ export function createStudioApi(stage: Stage) {
     },
     change: (id: string, change: PieceChange) => stage.change(id, change),
     style: (id: string, name: string) => stage.style(id, name),
+    light: (id: string, on = true) => stage.light(id, on),
     remove: async (id: string) => stage.remove(id),
+    undo: () => stage.undo(),
+    redo: () => stage.redo(),
     view(change: Partial<StudioOverrides> = {}) {
       const known = getStudioOverrides(), odd = Object.keys(change).find((key) => !(key in known));
       return odd ? failed("no-such-layer", `There is no layer "${odd}".`, `There are: ${Object.keys(known).join(", ")}.`) : done({ ...setStudioOverrides(change) });

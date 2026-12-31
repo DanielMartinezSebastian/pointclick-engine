@@ -51,9 +51,16 @@ export interface StageHost {
   sceneById(id: string): Pick<GameScene, "pixelArt" | "ground"> | null;
   onScene(tell: () => void): () => void;
   pose(poses: Record<string, SpritePose | undefined>): void;
+  /** What the light multiplies each channel by at a place of the room that is seen; `null`, it has none. */
+  light?(place: [number, number, number]): [number, number, number] | null;
 }
-export interface StageState { pieces: readonly Piece[]; selected: string | null; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>> }
+export interface StageState { pieces: readonly Piece[]; selected: string | null; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean }
 export type PieceChange = Partial<Omit<Piece, "id" | "kind" | "settings">> & { settings?: Partial<Settings> };
+
+/** Pieces and the files they came from. */
+interface Moment { pieces: readonly Piece[]; files: ReadonlyMap<string, readonly File[]>; selected: string | null }
+/** What is dragged, or a slider, is one thing to undo and not a hundred. */
+const SAME_MS = 800, MOST_MOMENTS = 100;
 
 const FORMAT = 1, NAME = "studio:";
 export type StudioFile = { version: typeof FORMAT; pieces: Piece[] };
@@ -68,26 +75,51 @@ const picturesOf = ({ background, planes, overlays }: GameScene) => [...new Set(
 const boxIn = ({ x, y }: Piece, { foot, box }: Drawn): Rect => ({ x: Math.round(x) - foot.x + box.x, y: Math.round(y) - foot.y + box.y, width: box.width, height: box.height });
 
 export function createStage(host: StageHost, drawer: Drawer) {
-  let state: StageState = { pieces: [], selected: null, busy: [], clips: {} }, count = 0;
+  let state: StageState = { pieces: [], selected: null, busy: [], clips: {}, undo: false, redo: false }, count = 0;
   const listeners = new Set<() => void>(), drawn = new Map<string, Drawn[]>(), turns = new Map<string, number>(), started = Date.now();
   const set = (patch: Partial<StageState>) => { state = { ...state, ...patch }; listeners.forEach((tell) => tell()); };
   const find = (id: string) => state.pieces.find((piece) => piece.id === id);
   const missing = (id: string) => failed("no-such-piece", `There is no piece "${id}".`, state.pieces.length ? `There are: ${state.pieces.map((piece) => piece.id).join(", ")}.` : "Open something first, with `open`.");
 
+  // ── What has been done ──
+  const sources = new Map<string, readonly File[]>(), past: Moment[] = [], future: Moment[] = []; let last = { what: "", at: -Infinity }, quiet = false, travelling = false;
+  const now = (): Moment => ({ pieces: state.pieces, files: new Map(sources), selected: state.selected });
+  const told = () => set({ undo: past.length > 0, redo: future.length > 0 });
+  /** Before changing something. */
+  function remember(what: string) {
+    if (quiet) return; const at = Date.now(), same = what !== "" && what === last.what && at - last.at < SAME_MS; last = { what, at }; if (same) return;
+    past.push(now()); if (past.length > MOST_MOMENTS) past.shift(); future.length = 0; told();
+  }
+  async function travel(from: Moment[], to: Moment[]): Promise<Result<string[]>> {
+    if (travelling) return failed("busy", "It is still going to another moment.", "Wait for its answer.");
+    const moment = from.pop(); if (!moment) return failed("nothing-to-do", from === past ? "There is nothing to undo." : "There is nothing to do again.");
+    travelling = true; to.push(now()); last = { what: "", at: -Infinity };
+    try {
+      const before = new Map(state.pieces.map((piece) => [piece.id, piece])), other = (id: string) => sources.get(id) !== moment.files.get(id);
+      for (const { id } of state.pieces) if (!moment.pieces.some((piece) => piece.id === id) || other(id)) { drawer.close(id); drawn.delete(id); turns.set(id, (turns.get(id) ?? 0) + 1); before.delete(id); }
+      const gone = moment.pieces.filter(({ id }) => !before.has(id)), clips = { ...state.clips }, lost: string[] = [];
+      for (const { id, name } of gone) try { clips[id] = (await drawer.open(id, moment.files.get(id) ?? [])).clips; } catch { drawer.close(id); lost.push(name); }
+      sources.clear(); moment.files.forEach((all, id) => sources.set(id, all));
+      set({ pieces: moment.pieces, selected: moment.selected, clips }); told();
+      await Promise.all(moment.pieces.filter((piece) => { const old = before.get(piece.id); return !old || redraws(old, piece); }).map((piece) => draw(piece.id))); place();
+      return lost.length ? failed("some-missing", `These could not be opened again: ${lost.join(", ")}.`) : done(state.pieces.map(({ id }) => id));
+    } finally { travelling = false; }
+  }
+
   /** Takes the pieces of the room that is seen to where they are, and the rest away. */
   const posed = new Set<string>();
-  function place(now = Date.now()) {
+  function place(time = Date.now()) {
     const { id, scene } = host.scene(), poses: Record<string, SpritePose | undefined> = {}, seen = new Set<string>();
     for (const piece of state.pieces) {
       const frames = drawn.get(piece.id); if (piece.scene !== id || piece.hidden || !frames?.length) continue;
-      const frame = frames[Math.floor(((now - started) / 1000) * piece.settings.fps) % frames.length]!;
+      const frame = frames[Math.floor(((time - started) / 1000) * piece.settings.fps) % frames.length]!;
       poses[NAME + piece.id] = { image: frame.url, rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
     }
     for (const gone of posed) if (!seen.has(gone)) poses[gone] = undefined;
     posed.clear(); seen.forEach((name) => posed.add(name));
     if (Object.keys(poses).length) host.pose(poses);
   }
-  const offScene = host.onScene(place);
+  const offScene = host.onScene(() => place());
 
   /** Draws it again. If it is asked for something else meanwhile, only the last one counts. */
   async function draw(id: string): Promise<Result<Piece>> {
@@ -115,7 +147,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
         const colours = await drawer.colours(picturesOf(room), 48).catch(() => []);
         const settings: Settings = { ...withStyle(DEFAULTS, style.settings), clip: opened.clips[0] ?? "", frames: 1, fps: 8, outline: "none", ...(picture ? { shading: "flat" as const, elevation: 0 } : {}), ...(colours.length > 1 ? { palette: "custom" as const, customPalette: colours } : {}) };
         const piece: Piece = { id, name: opened.name, scene, kind: opened.kind, ...(where.url ? { url: where.url } : {}), x: where.x ?? Math.round(columns / 2), y: where.y ?? Math.round(rows * 0.85), height: where.height ?? Math.min(opened.height ?? Infinity, Math.round(rows * 0.3)), angle: 0, settings, hidden: false, locked: false };
-        set({ pieces: [...state.pieces, piece], selected: id, clips: { ...state.clips, [id]: opened.clips } });
+        remember(""); sources.set(id, files); set({ pieces: [...state.pieces, piece], selected: id, clips: { ...state.clips, [id]: opened.clips } });
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
     },
@@ -126,7 +158,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
       for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
       if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
       const after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings };
-      set({ pieces: state.pieces.map((piece) => (piece.id === id ? after : piece)) });
+      remember(`${id} ${[...Object.keys(rest), ...Object.keys(settings ?? {})].sort().join()}`); set({ pieces: state.pieces.map((piece) => (piece.id === id ? after : piece)) });
       if (redraws(before, after)) return draw(id);
       place(); return done(after);
     },
@@ -138,10 +170,18 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const { palette, customPalette } = piece.settings, next = withStyle(piece.settings, style.settings);
       return stage.change(id, { settings: style.settings.palette ? next : { ...next, palette, customPalette } });
     },
+    /** Tints it with the light that there is where it stands; `false`, as it was. */
+    async light(id: string, on = true): Promise<Result<Piece>> {
+      const piece = find(id); if (!piece) return missing(id); if (!on) return stage.change(id, { settings: { tint: [1, 1, 1] } });
+      const { id: seen, scene } = host.scene(); if (piece.scene !== seen) return failed("other-room", `"${id}" is in another room.`, `Go to "${piece.scene}" first.`);
+      const kit = authoringOf(scene), tint = host.light?.([kit.projection.viewX(piece.x), kit.FEET_Y, kit.floorZ(piece.depthRow ?? piece.y)]); return tint ? stage.change(id, { settings: { tint } }) : failed("no-light", "This room has no light of its own.", "Its pieces are seen as they are drawn.");
+    },
+    undo: () => travel(past, future),
+    redo: () => travel(future, past),
     select(id: string | null): Result { if (id !== null && !find(id)) return missing(id); set({ selected: id }); return done(undefined); },
     remove(id: string): Result {
       if (!find(id)) return missing(id);
-      drawer.close(id); drawn.delete(id); turns.delete(id); const { [id]: _, ...clips } = state.clips;
+      remember(""); sources.delete(id); drawer.close(id); drawn.delete(id); turns.delete(id); const { [id]: _, ...clips } = state.clips;
       set({ pieces: state.pieces.filter((piece) => piece.id !== id), selected: state.selected === id ? null : state.selected, clips }); place(); return done(undefined);
     },
     /** The next picture of those that move. Call it now and then. */
@@ -154,13 +194,13 @@ export function createStage(host: StageHost, drawer: Drawer) {
     /** Goes on from another day: the pieces as they were, each with its files. What was here is taken away. */
     async restore(session: StudioFile, files: Readonly<Record<string, readonly File[]>>): Promise<Result<string[]>> {
       if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
-      for (const { id } of [...state.pieces]) stage.remove(id);
+      remember(""); quiet = true; for (const { id } of [...state.pieces]) stage.remove(id); quiet = false;
       const lost: string[] = [];
       for (const saved of session.pieces) {
         if (!files[saved.id]?.length) { lost.push(saved.name); continue; }
         try {
           const opened = await drawer.open(saved.id, files[saved.id]!), piece: Piece = { ...saved, kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } };
-          set({ pieces: [...state.pieces, piece], clips: { ...state.clips, [piece.id]: opened.clips } }); await draw(piece.id);
+          sources.set(piece.id, files[piece.id]!); set({ pieces: [...state.pieces, piece], clips: { ...state.clips, [piece.id]: opened.clips } }); await draw(piece.id);
         } catch { drawer.close(saved.id); lost.push(saved.name); }
       }
       return lost.length ? failed("some-missing", `These could not be opened: ${lost.join(", ")}.`, "The rest are in their place.") : done(state.pieces.map(({ id }) => id));
@@ -182,7 +222,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     },
     /** Everything as text. The files are not in it: only the addresses of those that have one. */
     save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })) }),
-    dispose() { offScene(); for (const { id } of state.pieces) drawer.close(id); set({ pieces: [], selected: null, busy: [], clips: {} }); place(); listeners.clear(); },
+    dispose() { offScene(); for (const { id } of state.pieces) drawer.close(id); past.length = future.length = 0; sources.clear(); set({ pieces: [], selected: null, busy: [], clips: {}, undo: false, redo: false }); place(); listeners.clear(); },
   };
   return stage;
 }

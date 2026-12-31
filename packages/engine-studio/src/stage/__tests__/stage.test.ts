@@ -16,7 +16,7 @@ beforeEach(() => {
     draw: async ({ height, settings }) => { draws++; const n = draws; if (slow) await new Promise<void>((go) => slow!.push(go)); return Array.from({ length: settings.frames }, (_, i) => ({ url: `blob:${n}-${i}`, box: { x: 2, y: 1, width: 10, height }, foot: { x: 7, y: height + 1 } })); },
     colours: async () => ["#101010", "#f0f0f0"], files: (id) => [new File([id], `${id}.glb`)], read: async (url) => new TextEncoder().encode(url), close: () => {},
   };
-  stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), sceneById: (id) => (id === "nowhere" ? null : ROOM), onScene: (tell) => { changed = tell; return () => {}; }, pose: (next) => { for (const [id, pose] of Object.entries(next)) if (pose) poses[id] = pose; else delete poses[id]; } }, drawer);
+  stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), sceneById: (id) => (id === "nowhere" ? null : ROOM), onScene: (tell) => { changed = tell; return () => {}; }, pose: (next) => { for (const [id, pose] of Object.entries(next)) if (pose) poses[id] = pose; else delete poses[id]; }, light: () => [0.5, 0.25, 1] }, drawer);
 });
 const open = (name = "crate.glb", where = {}) => stage.open([new File([], name)], where);
 
@@ -60,6 +60,22 @@ describe("the pieces of a room", () => {
     await open("crate.glb", { id: "crate", url: "/crate.glb" });
     expect(JSON.parse(JSON.stringify(stage.save()))).toMatchObject({ version: 1, pieces: [{ id: "crate", url: "/crate.glb" }] });
     expect(stage.remove("crate").ok).toBe(true); expect(poses).toEqual({}); expect(stage.getState().selected).toBeNull();
+  });
+  it("undoes and does again, also what was taken away", async () => {
+    expect(stage.getState()).toMatchObject({ undo: false, redo: false }); expect(await stage.undo()).toMatchObject({ ok: false, error: { code: "nothing-to-do" } });
+    await open("crate.glb", { id: "crate", x: 100, y: 200, height: 40 }); await stage.change("crate", { angle: 30 }); stage.remove("crate"); expect(poses).toEqual({});
+    expect(await stage.undo()).toEqual({ ok: true, value: ["crate"] }); expect(stage.getState()).toMatchObject({ redo: true, selected: "crate", pieces: [{ angle: 30 }] }); expect(poses["studio:crate"]).toBeDefined();
+    await stage.undo(); expect(stage.getState().pieces[0]!.angle).toBe(0); await stage.undo(); expect(stage.getState()).toMatchObject({ pieces: [], undo: false }); expect(poses).toEqual({});
+    await stage.redo(); await stage.redo(); expect(stage.getState().pieces[0]!.angle).toBe(30);
+    await stage.change("crate", { x: 5 }); expect(stage.getState().redo).toBe(false);
+  });
+  it("what is dragged is a single thing to undo", async () => {
+    await open("crate.glb", { id: "crate", x: 100 }); for (let x = 101; x < 140; x++) await stage.change("crate", { x, y: 180 });
+    await stage.undo(); expect(stage.getState().pieces[0]!.x).toBe(100);
+  });
+  it("tints it with the light where it stands", async () => {
+    await open("crate.glb", { id: "crate" }); expect(await stage.light("crate")).toMatchObject({ ok: true, value: { settings: { tint: [0.5, 0.25, 1] } } });
+    expect(await stage.light("crate", false)).toMatchObject({ ok: true, value: { settings: { tint: [1, 1, 1] } } }); scene = "pier"; expect(await stage.light("crate")).toMatchObject({ ok: false, error: { code: "other-room" } });
   });
   it("goes to a ZIP with its drawings and its code, and comes back as it was", async () => {
     await open("crate.glb", { id: "crate", x: 100, y: 200, height: 40 }); await stage.change("crate", { angle: 30, settings: { frames: 2 } });

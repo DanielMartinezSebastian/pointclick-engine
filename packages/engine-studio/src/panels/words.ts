@@ -1,0 +1,27 @@
+// The words of the windows, in the language of the game: Spanish, or English for any other.
+import { getI18nStore } from "@pointclick-engine/engine-core";
+import { useSyncExternalStore } from "react";
+
+export const EN = {
+  "Escena": "Scene", "Pieza": "Piece", "Pixelado": "Pixels", "Vista de trabajo": "Work view", "Plegar": "Fold", "Abrir": "Open",
+  "Suéltalo aquí": "Drop it here", "Importar modelo o imagen": "Open a model or a picture", "Archivos de la pieza": "Files of the piece",
+  "También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.": "You can also drag it here or paste it. With the ZIP of the studio, you go on where you left it.",
+  "Mover piezas con el ratón": "Move pieces with the mouse", "Mostrar": "Show", "Ocultar": "Hide", "Quitar": "Remove", "Descargar todo (ZIP)": "Download everything (ZIP)", "Deshacer": "Undo", "Rehacer": "Redo",
+  "Altura": "Height", "Giro": "Turn", "Vista desde arriba": "Seen from above", "Columna": "Column", "Fila del pie": "Row of the foot", "Profundidad propia": "Its own depth", "Fila de profundidad": "Row of its depth",
+  "Movimiento": "Movement", "Quieta": "Still", "Bloqueada": "Locked",
+  "Estilo": "Style", "Elige uno…": "Choose one…", "Colores": "Colours", "Los de esta sala": "Those of this room", "Contorno": "Outline", "Sin contorno": "None", "Por fuera": "Outside", "Por dentro": "Inside",
+  "Tonos de luz": "Tones of light", "De dónde viene la luz": "Where the light comes from", "Luz principal": "Main light", "Relleno": "Fill", "Líneas interiores": "Inner lines", "Quitar el fondo": "Take the background away", "Hoja de sprites": "Sprite sheet",
+  "Brillo": "Brightness", "Saturación": "Saturation", "Trama": "Dither", "Teñir con la luz de la sala": "Tint with the light of the room", "Sin teñir": "Untinted",
+  "Si la mueves, vuelve a teñirla.": "If you move it, tint it again.",
+  "Luces": "Lights", "Sombras": "Shadows", "Atmósfera": "Atmosphere", "Luna y estrellas": "Moon and stars", "Lluvia y niebla": "Rain and fog", "Partículas": "Particles", "Efectos de cámara": "Camera effects", "Tiempo en marcha": "Time running",
+  "Calidad baja, para ir ligero": "Low quality, to go light", "Zoom": "Zoom", "Ajustado": "Fitted", "Cuadrícula de píxeles": "Grid of pixels", "Arrastra el fondo, o con el botón central, para moverte.": "Drag the background, or with the middle button, to move.",
+  // The names of the pixel engine.
+  "Aventura": "Adventure", "Compacto": "Compact", "VGA de los noventa": "Nineties VGA", "Línea suave": "Soft line", "Tinta y puntos": "Ink and dots", "Ámbar grabado": "Engraved amber", "Piedra tallada": "Carved stone",
+  "Colores del render": "Colours of the render", "Mi paleta": "My palette", "Expedición · 16": "Expedition · 16", "Neón · 12": "Neon · 12", "Cobre · 8": "Copper · 8", "Océano · 8": "Ocean · 8", "Grafito · 4": "Graphite · 4", "Fósforo · 4": "Phosphor · 4",
+  "Ámbar · 4": "Amber · 4", "Tinta · 2": "Ink · 2", "No: es un solo dibujo": "No: it is a single drawing", "En cuadrícula": "In a grid", "Dibujos sueltos": "Loose drawings",
+} as const;
+export type Word = keyof typeof EN;
+
+/** `word` is the one in Spanish. A name that is the same in both (PICO-8) is left as it is. */
+export const inLanguage = (locale: string) => (word: Word | (string & {})): string => (locale.startsWith("es") ? word : (EN as Record<string, string>)[word] ?? word);
+export function useWords() { const store = getI18nStore(); return inLanguage(useSyncExternalStore(store.subscribe, () => store.getState().locale, () => "es")); }
