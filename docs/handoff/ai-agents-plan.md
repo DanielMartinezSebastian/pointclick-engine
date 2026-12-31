@@ -1,6 +1,6 @@
 # Plan: un motor que los agentes de IA puedan usar solos
 
-**Estado, 31-12-2026: aprobado por el owner. Hechas las piezas 1 a 6.** Sale de [ai-autonomy.md](ai-autonomy.md) (la investigación), contrastado con el código.
+**Estado, 31-12-2026: aprobado por el owner. Hechas las piezas 1 a 7; la 8 (MCP), tras la 1.0.** Sale de [ai-autonomy.md](ai-autonomy.md) (la investigación), contrastado con el código.
 
 ## Avance
 
@@ -9,7 +9,8 @@
 - **Límite del explorador**: no cuenta como estado distinto qué respuestas `once` se han gastado ya; si un juego dependiera de eso, podría no ver un callejón.
 - **6**: `window.__pointclick` con `?agent` (`viewport/agentBridge.ts`), sobre el mismo `agentOver` que la partida sin pantalla; `?seed=`; y salidas e inventario en la capa accesible, que La última luz ya usa. `npm run smoke:agent` la juega entera en el navegador desde su `walkthrough.json`.
 - **5**: `packages/engine-cli`, privado: `pointclick validate · play · walk · explore`. Lee el contenido en TypeScript tal cual, con `jiti`; se ha probado con *Mist Post* y con La última luz.
-- **Siguen**: 7 (ver sin ojos) y, tras la 1.0, 8 (MCP).
+- **7**: en `window.__studio` (`?studio`), `snapshot()` da la imagen y dónde está todo en ella (piezas, lo que se toca, contorno del suelo y pies del jugador), y `compare()` cuánto ha cambiado y dónde. Con `view({ time: false })`, dos capturas iguales son idénticas.
+- **Sigue**, tras la 1.0: 8 (MCP).
 
 ## La idea en una frase
 
