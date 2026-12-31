@@ -15,18 +15,20 @@ export function Window({ id, title, at: [left, top], open: starts = true, words,
   useEffect(() => write(id, place), [id, place]);
   /** Always with its title in sight. */
   const inside = (x: number, y: number) => ({ x: Math.min(Math.max(0, x), Math.max(0, innerWidth - (box.current?.offsetWidth ?? 120))), y: Math.min(Math.max(0, y), innerHeight - 32) });
+  /** Only while it is open: folded, it goes back to its place. */
+  const [lift, setLift] = useState(0);
   // One that is opened near the bottom goes up until it is seen whole. It grows with what is in it: it is looked at again.
   useEffect(() => {
     const node = box.current; if (!place.open || !node) return;
-    const fit = () => { if (held.current) return; const { bottom, top } = node.getBoundingClientRect(), over = bottom - (innerHeight - 8); if (over > 0 && top > 40) setPlace((now) => ({ ...now, y: Math.max(40, Math.min(now.y, innerHeight - 32) - over) })); };
-    const watch = new ResizeObserver(fit); watch.observe(node); return () => watch.disconnect();
+    const fit = () => { if (held.current) return; const { bottom, top } = node.getBoundingClientRect(), over = bottom - (innerHeight - 8); if (over > 0 && top > 40) setLift((now) => now + Math.min(over, top - 40)); };
+    const watch = new ResizeObserver(fit); watch.observe(node); return () => { watch.disconnect(); setLift(0); };
   }, [place.open]);
-  const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.min(place.y, innerHeight - 32) };
+  const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.min(place.y, innerHeight - 32) - lift };
   return (
     <section ref={box} className="pce-studio-window" aria-label={title} data-studio-window={id} style={{ left: x, top: y, zIndex: front }} onPointerDownCapture={() => { if (front !== topmost) setFront(++topmost); }}>
       <header
         onPointerDown={(e) => { if (e.button || (e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); held.current = { pointer: e.pointerId, dx: e.clientX - x, dy: e.clientY - y }; }}
-        onPointerMove={(e) => { const from = held.current; if (from?.pointer === e.pointerId) setPlace((now) => ({ ...now, ...inside(e.clientX - from.dx, e.clientY - from.dy) })); }}
+        onPointerMove={(e) => { const from = held.current; if (from?.pointer !== e.pointerId) return; setLift(0); setPlace((now) => ({ ...now, ...inside(e.clientX - from.dx, e.clientY - from.dy) })); }}
         onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}
       >
         <h2>{title}</h2>
