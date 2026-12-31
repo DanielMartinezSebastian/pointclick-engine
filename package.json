@@ -20,6 +20,7 @@
     "smoke:pixel-stage": "node e2e/smoke-pixel-stage.mjs",
     "smoke:pixel-character": "node e2e/smoke-pixel-character.mjs",
     "smoke:pixel-scene": "node e2e/smoke-pixel-scene.mjs",
+    "smoke:pixel-camera": "node e2e/smoke-pixel-camera.mjs",
     "smoke:studio": "node e2e/smoke-studio.mjs",
     "smoke:agent": "node e2e/smoke-agent.mjs",
     "smoke:create": "node e2e/smoke-create.mjs",

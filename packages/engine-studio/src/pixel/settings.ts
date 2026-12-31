@@ -44,9 +44,14 @@ export type Layer = keyof typeof LAYERS;
 
 export type Settings = {
   // Grid
-  size: number; samples: number; coverage: number; reduce: "sample" | "average";
+  /** Width of the canvas, and its height; with 0, as high as it is wide. */
+  size: number; height: number; samples: number; coverage: number; reduce: "sample" | "average";
   // Camera
   angle: number; elevation: number; span: number; targetY: number;
+  /** Where it looks, from the middle of the model. */
+  targetX: number; targetZ: number;
+  /** How much of the model is taken away, from the front and from the back (0 to 100): a wall, or a roof seen from above. */
+  cutNear: number; cutFar: number;
   // Only for flat pictures: their background, and how much they stand out
   cutout: boolean; cutoutTolerance: number; cutoutInside: boolean; relief: number;
   // How a sprite sheet is cut
@@ -70,8 +75,8 @@ export type Settings = {
 };
 
 export const DEFAULTS: Settings = {
-  size: 96, samples: 4, coverage: .5, reduce: "sample",
-  angle: 0, elevation: 10, span: 3.4, targetY: 1.3,
+  size: 96, height: 0, samples: 4, coverage: .5, reduce: "sample",
+  angle: 0, elevation: 10, span: 3.4, targetY: 1.3, targetX: 0, targetZ: 0, cutNear: 0, cutFar: 0,
   cutout: false, cutoutTolerance: 12, cutoutInside: false, relief: 35, sheet: "none", columns: 1, rows: 1,
   clip: "walk", frames: 12, fps: 12, inPlace: true, motion: "none", motionAmount: 50,
   stretch: 100, twist: 0, grid: 0, facets: false,

@@ -7,6 +7,7 @@ import { ACCEPT, FORMATS, DIRECTIONS, buildKit, describe, png, slug, toCanvas, e
 import type { EngineFrames } from "./EngineLight";
 import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
+import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import OrbitViewer from "./OrbitViewer";
 import SceneStage from "./SceneStage";
 import StagePanel from "./StagePanel";
@@ -40,8 +41,11 @@ export default function PixelCharacterLab() {
   const stageTool = useStage(setStatus), { on: staged, setLive, reopen } = stageTool, [played, setPlayed] = useState<Playing | null>(null);
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
 
-  const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const next = { ...s, [key]: value }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
+  const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const format = key === "size" ? formatOf(s) : null, next = { ...s, [key]: value, ...(format ? { height: heightIn(format, value as number) } : {}) }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
   const changeView: ChangeView = useCallback((update) => setSettings((s) => ({ ...s, ...update(s) })), []);
+  /** Two clicks on the model: that place goes to the middle. */
+  const centre = (x: number, y: number) => { const at = studio.current?.pick(current.current % settings.frames, settings, x, y); if (at) setSettings((s) => ({ ...s, ...lookAt(s, at) })); };
+  const reshape = (measures: { size: number; height: number }) => setSettings((s) => { const next = { ...s, ...measures }; return studio.current ? { ...next, ...studio.current.fit(next, DIRECTIONS[flat ? 1 : directions].map((d) => next.angle + d.angle)) } : next; });
   const colours = paletteColors(settings);
 
   useEffect(() => {
@@ -237,7 +241,7 @@ export default function PixelCharacterLab() {
   // ── In the scene ──
   /** Draws the model with pixels of `unit`, on the smallest canvas where it fits. */
   function drawnAt(base: Settings, unit: number) {
-    const room = studio.current!.fit(base, DIRECTIONS[directions].map((d) => base.angle + d.angle)), size = SIZES.find((n) => n >= room.span / unit) ?? SIZES.at(-1)!; return { ...base, size, targetY: room.targetY, span: size * unit };
+    const room = studio.current!.fit(base, DIRECTIONS[directions].map((d) => base.angle + d.angle)), size = SIZES.find((n) => n >= room.span / unit) ?? SIZES.at(-1)!; return { ...base, ...room, size, height: 0, span: size * unit };
   }
   function drawTall(pixels: number) { const tall = stageTool.live?.drawing.height; if (tall && studio.current) setSettings((s) => drawnAt(s, s.span / s.size * tall / pixels)); }
   // The figure of the lab is a person: in a set, as tall as one.
@@ -267,6 +271,9 @@ export default function PixelCharacterLab() {
   const section = (title: string, open: boolean, children: ReactNode) => <details className={styles.section} open={open}><summary>{title}</summary><fieldset disabled={!ready || busy}>{children}</fieldset></details>;
   /** The usual ones, and the one there is: an animation can bring any number of frames. */
   const sizes = (list: number[], unit: string, now?: number) => Object.fromEntries([...new Set(now === undefined ? list : [...list, now])].sort((a, b) => a - b).map((n) => [n, `${n}${unit}`]));
+  const format = formatOf(settings);
+  /** A measure in pixels, that is taken when it is finished writing. */
+  const measureOf = (label: string, value: number, take: (n: number) => void) => <label>{label}<input key={value} type="number" aria-label={label} min={8} max={1024} defaultValue={value} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 8 && n <= 1024 && n !== value) take(n); else e.target.value = String(value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>;
   const visible = frame % settings.frames, ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
 
   return <main className={styles.page} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
@@ -281,11 +288,11 @@ export default function PixelCharacterLab() {
           <div className={styles.comparison}>
             <figure className={styles.preview}>
               <figcaption><span role="group" aria-label="Qué se compara" className={styles.tabs}><button aria-pressed={beside === "model"} onClick={() => setBeside("model")}>{flat ? "Imagen" : "Modelo"}</button><button aria-pressed={beside === "engine"} onClick={() => setBeside("engine")}>En el motor</button></span><small>{beside === "engine" ? "mueve la luz con el puntero" : "sin tocar"}</small></figcaption>
-              {beside === "model" ? <OrbitViewer className={styles.stage} view={settings} onChange={changeView} disabled={!ready || busy} label={flat ? "Imagen original" : "Rotar modelo original"}><canvas ref={model} width={480} height={480} aria-label={flat ? "Imagen sin tocar" : "Modelo 3D con sus materiales"} /></OrbitViewer> : <EngineLight sprite={engine} />}
+              {beside === "model" ? <OrbitViewer className={styles.stage} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy} label={flat ? "Imagen original" : "Rotar modelo original"}><canvas ref={model} width={480} height={480} aria-label={flat ? "Imagen sin tocar" : "Modelo 3D con sus materiales"} /></OrbitViewer> : <EngineLight sprite={engine} />}
             </figure>
             <figure className={styles.preview}>
-              <figcaption><span>SPRITE</span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
-              <div ref={stage}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} disabled={!ready || busy} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
+              <figcaption><span>SPRITE <small>{settings.size} × {settings.height || settings.size}</small></span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
+              <div ref={stage}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
             </figure>
           </div>
           {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>
@@ -328,15 +335,18 @@ export default function PixelCharacterLab() {
             {check("inPlace", "Quitar el avance: anda en el sitio")}
           </>)}
           {section("Cuadrícula", true, <>
-            <div className={styles.pair}>{select("size", "Lienzo", sizes(SIZES, " px"))}{select("samples", "Muestras", { 1: "1 · tosco", 2: "4 por píxel", 4: "16 por píxel", 6: "36 por píxel" })}</div>
+            <label>Formato<select aria-label="Formato" value={format ?? "own"} onChange={(e) => { const to = e.target.value; reshape({ size: settings.size, height: to === "own" ? (settings.height || settings.size) - 1 : heightIn(to as CanvasFormat, settings.size) }); }}>{Object.entries(FORMATS_OF_CANVAS).map(([id, [name]]) => <option key={id} value={id}>{name}</option>)}<option value="own">A medida</option></select></label>
+            {!format && <div className={styles.pair}>{measureOf("Ancho", settings.size, (size) => reshape({ size, height: settings.height }))}{measureOf("Alto", settings.height, (height) => reshape({ size: settings.size, height }))}</div>}
+            <div className={styles.pair}>{select("size", format === "square" ? "Lienzo" : "Ancho del lienzo", sizes(SIZES, " px", settings.size))}{select("samples", "Muestras", { 1: "1 · tosco", 2: "4 por píxel", 4: "16 por píxel", 6: "36 por píxel" })}</div>
             {select("reduce", "Color de cada píxel", { sample: "El más representativo · nítido", average: "La media · suave" })}
             {range("coverage", "Lo que hay que cubrir para pintar", .1, .9, .05)}
             {range("islands", "Borrar motas de menos de", 0, 16, 1, " px")}{check("orphans", "Quitar píxeles sueltos de otro color")}{range("stability", "Estabilidad entre fotogramas", 0, 100, 5, " %")}
           </>)}
           {section("Vista", false, <>
-            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetY", "Altura del centro", -1, 4, .02)}
+            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetX", "Centro, a los lados", -4, 4, .02)}{range("targetY", "Altura del centro", -1, 4, .02)}{range("targetZ", "Centro, al fondo", -4, 4, .02)}
+            {!flat && <>{range("cutNear", "Quitar por delante", 0, 95, 1, " %")}{range("cutFar", "Quitar por detrás", 0, 95, 1, " %")}</>}
             <div className={styles.actions}><button onClick={() => fit()}>Encuadrar</button><button aria-label="Girar 45 grados a la izquierda" onClick={() => patch("angle", wrapAngle(settings.angle - 45))}>↶ 45°</button><button aria-label="Girar 45 grados a la derecha" onClick={() => patch("angle", wrapAngle(settings.angle + 45))}>45° ↷</button></div>
-            <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; la rueda acerca. Con el visor enfocado, flechas y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
+            <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; con Mayús o el botón central, para moverte. La rueda acerca hacia el puntero y dos clics centran ese punto. Con el visor enfocado, flechas, W A S D y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
           </>)}
           {section("Luz", false, <>
             {select("shading", "Sombreado", { toon: "Por bandas", pbr: "El del modelo", clay: "Arcilla", flat: "Sin luz" })}{settings.shading === "toon" && range("shadeBands", "Bandas", 2, 8)}

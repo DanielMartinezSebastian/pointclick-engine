@@ -25,6 +25,8 @@
 .stage canvas { display: block; max-width: 100%; height: auto; }
 .stage.pixelStage canvas { image-rendering: pixelated; max-width: none; flex-shrink: 0; }
 .page .interactive, .page .interactive canvas { cursor: grab !important; }
+/* What will be drawn, to the pixel. */
+.interactive canvas { outline: 1px dashed rgb(255 255 255 / 30%); }
 .page .interactive[data-dragging=true], .page .interactive[data-dragging=true] canvas { cursor: grabbing !important; }
 /* A finger that goes up or down scrolls the page; sideways, it turns the model. */
 .interactive { touch-action: pan-y; user-select: none; }

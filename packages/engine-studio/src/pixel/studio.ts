@@ -1,5 +1,6 @@
 // The 3D side of the lab: a model, its pose, its light, and a picture of each layer.
 import * as THREE from "three";
+import { turned } from "./camera";
 import { loadModel, onlyPictures, onTheSpot, unpack, type LoadedModel } from "./loadModel";
 import { Materials } from "./materials";
 import { cuts, detect, makeCard, openPictures, type Card, type Pictures } from "./openPicture";
@@ -64,8 +65,12 @@ export class PixelStudio {
   private tall = TALL;
   private dead = false;
   private turn = 0;
-  /** Height of the picture for each unit of its width: a drawing is square, a scene is not. */
+  /** Height of the picture for each unit of its width, for settings that do not say theirs: a drawing is square, a scene is not. */
   ratio = 1;
+  private ratioOf({ size, height }: Settings) { return height ? height / size : this.ratio; }
+  /** What is cut from the front and from the back. */
+  private cuts3D = [new THREE.Plane(), new THREE.Plane()];
+  private ray = new THREE.Raycaster();
 
   /** `reach`: how far from the middle there are shadows. */
   constructor(private reach = 3.4) {
@@ -147,14 +152,36 @@ export class PixelStudio {
     // The model turns and the light stays: what a game sees when a character walks another way.
     this.pivot.rotation.y = -THREE.MathUtils.degToRad(angle) + (motion === "spin" ? phase : 0); this.pivot.updateMatrixWorld(true);
     this.materials.setShape(settings.grid ? this.tall / (settings.grid * 2) : 0, THREE.MathUtils.degToRad(settings.twist), sway, settings.stretch / 100 * squash, this.tall);
-    const tilt = THREE.MathUtils.degToRad(settings.elevation), half = settings.span / 2;
-    Object.assign(this.camera, { left: -half, right: half, top: half * this.ratio, bottom: -half * this.ratio });
-    this.camera.position.set(0, settings.targetY + Math.sin(tilt) * 20, Math.cos(tilt) * 20); this.camera.lookAt(0, settings.targetY, 0); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
+    const tilt = THREE.MathUtils.degToRad(settings.elevation), half = settings.span / 2, ratio = this.ratioOf(settings);
+    // The other directions of a character look at the same place of the world, and not of the model: their feet do not move.
+    const [x, z] = turned(settings.targetX, settings.targetZ, settings.angle), y = settings.targetY;
+    Object.assign(this.camera, { left: -half, right: half, top: half * ratio, bottom: -half * ratio });
+    this.camera.position.set(x, y + Math.sin(tilt) * 20, z + Math.cos(tilt) * 20); this.camera.lookAt(x, y, z); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     const side = THREE.MathUtils.degToRad(settings.light), up = THREE.MathUtils.degToRad(settings.lightHeight);
     const away = this.reach * 2.4; this.key.position.set(Math.sin(side) * Math.cos(up) * away, TALL / 2 + Math.sin(up) * away, Math.cos(side) * Math.cos(up) * away);
     this.key.color.set(settings.keyColor); this.key.intensity = settings.keyLight / 100 * 3; this.key.castShadow = settings.castShadows;
     this.fill.color.set(settings.fillColor); this.fill.groundColor.set(settings.fillColor).multiplyScalar(.45); this.fill.intensity = settings.fillLight / 100 * 3;
-    this.materials.setLight(settings, this.key);
+    this.materials.setLight(settings, this.key); this.cut(settings, tilt);
+  }
+
+  /** Two planes that go with the camera. The shadows are still those of the whole model. */
+  private cut({ cutNear, cutFar }: Settings, tilt: number) {
+    const planes: THREE.Plane[] = [];
+    if (cutNear || cutFar) {
+      const ahead = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)), box = new THREE.Box3().setFromObject(this.pivot), corner = new THREE.Vector3(); let front = -Infinity, back = Infinity;
+      for (let i = 0; i < 8; i++) { const at = corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).dot(ahead); front = Math.max(front, at); back = Math.min(back, at); }
+      const deep = front - back;
+      if (cutNear) planes.push(this.cuts3D[0]!.set(ahead.clone().negate(), front - deep * cutNear / 100));
+      if (cutFar) planes.push(this.cuts3D[1]!.set(ahead, -(back + deep * cutFar / 100)));
+    }
+    this.renderer.clippingPlanes = planes;
+  }
+
+  /** The place of the model that is seen at a point of the picture (from 0 to 1), in the world of the view; `null`, there is nothing there. */
+  pick(index: number, settings: Settings, x: number, y: number): [number, number, number] | null {
+    this.pose(index, settings, settings.angle); this.ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.camera);
+    const hit = this.ray.intersectObject(this.pivot, true).find(({ point }) => this.renderer.clippingPlanes.every((plane) => plane.distanceToPoint(point) >= 0));
+    return hit ? [hit.point.x, hit.point.y, hit.point.z] : null;
   }
 
   private shoot(layer: Layer | "id", settings: Settings, width: number, height = width): Uint8ClampedArray {
@@ -167,7 +194,7 @@ export class PixelStudio {
 
   /** Every layer of a frame, `samples` times larger than it will be. */
   private passes(index: number, settings: Settings, angle: number): Passes {
-    const width = settings.size * settings.samples, height = Math.round(settings.size * this.ratio) * settings.samples; this.pose(index, settings, angle); this.renderer.setSize(width, height, false);
+    const width = settings.size * settings.samples, height = Math.round(settings.size * this.ratioOf(settings)) * settings.samples; this.pose(index, settings, angle); this.renderer.setSize(width, height, false);
     return { width, height, ...Object.fromEntries(ALL.map((layer) => [layer, this.shoot(layer, settings, width, height)])) } as Passes;
   }
 
@@ -175,42 +202,42 @@ export class PixelStudio {
 
   /** The model as it is, smooth and large, to compare. */
   preview(canvas: HTMLCanvasElement, index: number, settings: Settings, width = 480) {
-    const height = Math.round(width * this.ratio); this.pose(index, settings, settings.angle); this.renderer.setSize(width, height, false); this.materials.use("final", { ...settings, shading: this.pictures ? "flat" : "pbr" });
+    const height = Math.round(width * this.ratioOf(settings)); this.pose(index, settings, settings.angle); this.renderer.setSize(width, height, false); this.materials.use("final", { ...settings, shading: this.pictures ? "flat" : "pbr" });
     this.renderer.render(this.scene, this.camera); canvas.width = width; canvas.height = height; canvas.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
   }
 
   /** The view in which an opaque picture fills a scene from edge to edge, or any other thing is seen whole. */
   whole(settings: Settings): Pick<Settings, "span" | "targetY"> {
     const card = this.stand(settings), { ratio } = this; if (card?.opaque) { const k = TALL / Math.max(...card.size); return { span: Math.min(card.size[0] * k, card.size[1] * k / ratio), targetY: card.tall / 2 }; }
-    this.ratio = 1; try { const { span, targetY } = this.fit(settings, [settings.angle]); return { span: Math.min(14, span / Math.min(1, ratio)), targetY }; } finally { this.ratio = ratio; }
+    this.ratio = 1; try { const { span, targetY } = this.fit({ ...settings, height: 0 }, [settings.angle]); return { span: Math.min(14, span / Math.min(1, ratio)), targetY }; } finally { this.ratio = ratio; }
   }
   /** How a scene is being looked at, to know what is in front of what. */
   space({ span, size, elevation, targetY }: Settings): Space { return { unit: span / size, tilt: THREE.MathUtils.degToRad(elevation), targetY, width: size, height: Math.round(size * this.ratio) }; }
 
   /** The tightest view in which nothing is cut, in any of these directions, at any moment. */
-  fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetY"> {
-    const card = this.stand(settings);
+  fit(settings: Settings, angles: readonly number[]): Pick<Settings, "span" | "targetX" | "targetY" | "targetZ"> {
+    const card = this.stand(settings), ratio = settings.height ? settings.height / settings.size : 1, middle0 = { targetX: 0, targetZ: 0 };
     if (card && settings.motion === "none" && !settings.elevation && angles.every((a) => !a)) {
       // A drawing smaller than the canvas is not stretched: each of its pixels is one of the result, and they fall in the same place.
       const longest = Math.max(...card.size), margin = card.opaque ? 0 : 2, pixel = TALL / longest;
-      if (longest + margin <= settings.size) return { span: settings.size * pixel, targetY: Math.ceil(card.size[1] / 2) * pixel };
+      if (Math.max(card.size[0], card.size[1] / ratio) + margin <= settings.size) return { ...middle0, span: settings.size * pixel, targetY: Math.ceil(card.size[1] / 2) * pixel };
       // A whole picture takes the canvas from edge to edge; the rest leave room for the line.
-      return { span: card.opaque ? TALL : TALL * settings.size / (settings.size - 4), targetY: this.tall / 2 };
+      const wide = ratio === 1 ? TALL : Math.max(card.size[0], card.size[1] / ratio) * pixel; return { ...middle0, span: card.opaque ? wide : wide * settings.size / (settings.size - 4), targetY: this.tall / 2 };
     }
-    const side = 160, wide: Settings = { ...settings, size: side, samples: 1, span: 12, targetY: this.tall / 2 }, steps = Math.min(settings.frames, 12); let left = side, right = 0, top = side, bottom = 0;
+    const side = 160, wide: Settings = { ...settings, ...middle0, size: side, height: side, samples: 1, span: 12, targetY: this.tall / 2 }, steps = Math.min(settings.frames, 12); let left = side, right = 0, top = side, bottom = 0;
     this.renderer.setSize(side, side, false);
     for (const angle of angles) for (let i = 0; i < steps; i++) {
       this.pose(Math.floor(i * settings.frames / steps), wide, angle); const data = this.shoot("albedo", wide, side);
       for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (data[(y * side + x) * 4 + 3]) { if (x < left) left = x; if (x + 1 > right) right = x + 1; if (y < top) top = y; if (y + 1 > bottom) bottom = y + 1; }
     }
-    if (right <= left) return { span: settings.span, targetY: settings.targetY };
-    const unit = wide.span / side, reach = Math.max(side / 2 - left, right - side / 2) * 2, need = Math.max(reach, bottom - top) + 2, middle = side / 2 - (top + bottom) / 2;
+    if (right <= left) return { ...middle0, span: settings.span, targetY: settings.targetY };
+    const unit = wide.span / side, reach = Math.max(side / 2 - left, right - side / 2) * 2, need = Math.max(reach, (bottom - top) / ratio) + 2, middle = side / 2 - (top + bottom) / 2;
     // Room for the outline and a spare pixel on each side.
-    return { span: Math.round(Math.min(12, need * unit * settings.size / (settings.size - 6)) * 100) / 100, targetY: Math.round((wide.targetY + middle * unit / Math.max(.2, Math.cos(THREE.MathUtils.degToRad(settings.elevation)))) * 100) / 100 };
+    return { ...middle0, span: Math.round(Math.min(12, need * unit * settings.size / (settings.size - 6)) * 100) / 100, targetY: Math.round((wide.targetY + middle * unit / Math.max(.2, Math.cos(THREE.MathUtils.degToRad(settings.elevation)))) * 100) / 100 };
   }
 
   /** Where the point between the feet falls in a frame, in pixels. */
-  foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size * this.ratio) }; }
+  foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size * this.ratioOf(settings)) }; }
   private pivotPoint(settings: Settings) { this.pose(0, { ...settings, motion: "none" }, settings.angle); return new THREE.Vector3(0, 0, 0).project(this.camera); }
 
   dispose() { this.dead = true; this.turn++; this.clearModel(); this.materials.dispose(); this.key.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
