@@ -1,61 +1,46 @@
 "use client";
 // A piece from close: each layer of its drawing, its animations, and the tools to paint on it. What is painted is seen in the room at once.
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { boxPoints, brushed, fillPoints, frameOf, hexAt, linePoints, pixelsOf, viewOf, type Pixels, type Point } from "../paint/paint";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { frameOf, pixelsOf, viewOf, type Point } from "../paint/paint";
 import { environment } from "../pixel/kit";
 import { LAYERS, paletteColors, type Layer } from "../pixel/settings";
 import type { Result } from "../result";
 import type { Inspected, Piece, Stage } from "../stage/stage";
 import { PaletteEditor, Pick, Range } from "./controls";
+import { ToolBar, useBrush, withLive, type Tool } from "./painting";
 import { useWords } from "./words";
 
-const TOOLS = [["look", "Mirar", "✥"], ["pencil", "Lápiz", "✎"], ["eraser", "Goma", "▱"], ["fill", "Cubo", "◪"], ["picker", "Cuentagotas", "⌖"], ["line", "Línea", "╱"], ["box", "Rectángulo", "▭"], ["block", "Rectángulo lleno", "▬"]] as const;
-type Tool = (typeof TOOLS)[number][0];
 type Shown = Layer | "environment";
 
 export function AssetPanel({ stage, piece, clips, tell }: { stage: Stage; piece: Piece; clips: readonly string[]; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
   const t = useWords(), canvas = useRef<HTMLCanvasElement>(null), frame = useRef<HTMLDivElement>(null), [layer, setLayer] = useState<Shown>(piece.lit ? "albedo" : "final"), [at, setAt] = useState(0), [playing, setPlaying] = useState(false), [zoom, setZoom] = useState(4), [tool, setTool] = useState<Tool>("look"), [colour, setColour] = useState("#ffc857"), [size, setSize] = useState(1), [version, setVersion] = useState(0);
   const { settings } = piece, count = settings.frames, index = Math.min(at, count - 1), [spot, setSpot] = useState<Point | null>(null);
-  /** What there is now, and what is being painted over it until the button is let go. */
-  const seen = useRef<Inspected | null>(null), stroke = useRef<{ id: string; from: Point; last: Point; pixels: Record<string, string>; pointer: number } | null>(null), strokes = useRef(0);
+  /** What there is now. */
+  const seen = useRef<Inspected | null>(null), draw = useRef(() => {});
   const colours = useMemo(() => { const own = paletteColors(settings); return own.length ? own : []; }, [settings]);
 
+  const brush = useBrush({
+    seen: () => (seen.current ? { width: seen.current.width, height: seen.current.height, foot: seen.current.foot, data: seen.current.layers[piece.lit ? "albedo" : "final"] } : null), tool, onTool: setTool, colour, onColour: setColour, size, redraw: () => draw.current(),
+    // It is seen in the room while it is painted.
+    paint: (pixels, stroke, over) => { setPlaying(false); tell(stage.paint(piece.id, index, pixels, `${piece.id} ${stroke}`).then((answer) => { if (over) setVersion((n) => n + 1); return answer; })); },
+  }), brushed = useRef(brush);
+  useEffect(() => { brushed.current = brush; });
   const paint = useCallback(() => {
     const node = canvas.current; if (!node) return; const paper = node.getContext("2d")!;
     if (layer === "environment") { const made = environment(settings); node.width = made.width; node.height = made.height; node.style.width = `${made.width * 2}px`; paper.putImageData(new ImageData(made.data as Uint8ClampedArray<ArrayBuffer>, made.width, made.height), 0, 0); seen.current = null; return; }
     const made = stage.inspect(piece.id, index); seen.current = made; if (!made) return;
-    node.width = made.width; node.height = made.height; node.style.width = `${made.width * zoom}px`; const data = made.layers[layer].slice();
-    for (const [place, hex] of Object.entries(stroke.current?.pixels ?? {})) { const [x, y] = place.split(",").map(Number) as [number, number], i = ((y + made.foot.y) * made.width + x + made.foot.x) * 4; if (x + made.foot.x < 0 || x + made.foot.x >= made.width || i < 0 || i >= data.length) continue; if (hex) { for (let c = 0; c < 3; c++) data[i + c] = parseInt(hex.slice(1 + c * 2, 3 + c * 2), 16); data[i + 3] = 255; } else data[i + 3] = 0; }
+    node.width = made.width; node.height = made.height; node.style.width = `${made.width * zoom}px`; const data = withLive({ ...made, data: made.layers[layer] }, brushed.current.live());
     paper.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, made.width, made.height), 0, 0);
   }, [stage, piece.id, layer, index, settings, zoom]);
   // The piece is another object at every change: whatever changes in it is looked at again.
-  useEffect(paint, [paint, piece, version]);
+  useEffect(() => { draw.current = paint; paint(); }, [paint, piece, version]);
   useEffect(() => { if (!playing || count < 2) return; const timer = setInterval(() => setAt((now) => (now + 1) % count), 1000 / settings.fps); return () => clearInterval(timer); }, [playing, count, settings.fps]);
-
-  const placeOf = (e: ReactPointerEvent): Point | null => { const box = canvas.current!.getBoundingClientRect(), made = seen.current; return made ? [Math.floor(((e.clientX - box.left) / box.width) * made.width) - made.foot.x, Math.floor(((e.clientY - box.top) / box.height) * made.height) - made.foot.y] : null; };
-  const put = (points: readonly Point[], hex: string) => { const now = stroke.current; if (now) for (const [x, y] of brushed(points, size)) now.pixels[`${x},${y}`] = hex; paint(); };
-  const down = (e: ReactPointerEvent) => {
-    const point = placeOf(e), made = seen.current; if (!point || !made || tool === "look" || e.button) return; e.preventDefault(); setPlaying(false);
-    const picture = { width: made.width, height: made.height, data: made.layers[piece.lit ? "albedo" : "final"] }, [x, y] = [point[0] + made.foot.x, point[1] + made.foot.y];
-    if (tool === "picker" || e.altKey) { const hex = hexAt(picture, x, y); if (hex) setColour(hex); if (tool === "picker") setTool("pencil"); return; }
-    if (tool === "fill") { const pixels: Pixels = Object.fromEntries(fillPoints(picture, [x, y]).map(([px, py]) => [`${px - made.foot.x},${py - made.foot.y}`, colour])); tell(stage.paint(piece.id, index, pixels, `stroke ${++strokes.current}`)); return; }
-    e.currentTarget.setPointerCapture(e.pointerId); stroke.current = { id: `stroke ${piece.id} ${++strokes.current}`, from: point, last: point, pixels: {}, pointer: e.pointerId }; put([point], tool === "eraser" ? "" : colour);
-  };
-  const move = (e: ReactPointerEvent) => {
-    const point = placeOf(e), now = stroke.current; setSpot(point); if (!point || !now || now.pointer !== e.pointerId) return;
-    if (tool === "pencil" || tool === "eraser") {
-      put(linePoints(now.last, point), tool === "eraser" ? "" : colour); now.last = point;
-      // It is seen in the room while it is painted.
-      tell(stage.paint(piece.id, index, { ...now.pixels }, now.id));
-    } else { now.pixels = {}; put(tool === "line" ? linePoints(now.from, point) : boxPoints(now.from, point, tool === "block"), colour); }
-  };
-  const up = () => { const now = stroke.current; stroke.current = null; if (now) tell(stage.paint(piece.id, index, now.pixels, now.id).then((answer) => { setVersion((n) => n + 1); return answer; })); };
 
   const touched = pixelsOf(piece.paint, piece, index), elsewhere = Object.keys(piece.paint ?? {}).some((view) => view !== viewOf(piece));
   return <>
-    <div className="pce-studio-tools" role="toolbar" aria-label={t("Herramientas")}>{TOOLS.map(([id, label, sign]) => <button key={id} type="button" title={t(label)} aria-label={t(label)} aria-pressed={tool === id} onClick={() => { setTool(id); if (layer === "environment" || (id !== "look" && !["final", "albedo"].includes(layer))) setLayer(piece.lit ? "albedo" : "final"); }}>{sign}</button>)}</div>
+    <ToolBar label={t("Herramientas")} t={t} tool={tool} onTool={(id) => { setTool(id); if (layer === "environment" || (id !== "look" && !["final", "albedo"].includes(layer))) setLayer(piece.lit ? "albedo" : "final"); }} />
     <div ref={frame} className="pce-studio-viewer" onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }}>
-      <canvas ref={canvas} data-testid="asset-canvas" aria-label={t("El dibujo, de cerca")} data-tool={tool} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setSpot(null)} />
+      <canvas ref={canvas} data-testid="asset-canvas" aria-label={t("El dibujo, de cerca")} data-tool={tool} onPointerDown={(e) => brush.down(e, e.currentTarget)} onPointerMove={(e) => setSpot(brush.move(e, e.currentTarget))} onPointerUp={brush.up} onPointerCancel={brush.up} onPointerLeave={() => setSpot(null)} />
     </div>
     <p>× {zoom}{spot && ` · ${spot[0]}, ${spot[1]}`}{touched && ` · ${Object.keys(touched).length} ${t("píxeles pintados")}`}</p>
     <Pick label={t("Capa")} value={layer} options={[...Object.entries(LAYERS).map(([id, name]) => ({ id, label: t(name) })), { id: "environment", label: t("Mapa de entorno") }]} onChange={(id) => { setLayer(id as Shown); if (!["final", "albedo"].includes(id)) setTool("look"); }} />

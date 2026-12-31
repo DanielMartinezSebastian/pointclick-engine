@@ -7,6 +7,7 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 ### Added
 
 - `window.__studio` while the studio is open, and `createStudioApi`: the studio with orders and answers in JSON, for agents and tests.
+- `/panels`: the bar, the panels and the tools to paint, for a page of one's own. The sprite lab is made with them.
 - The editor has its panels at both sides (`Workspace`), and changes anything that is written in the game while it goes on: each value has a path (`content.set`), and what would break the game is refused.
 - Layers of the room, dialogues, and playing any script, dialogue or flag of the game.
 - A piece from close: its layers, its environment map, its animations, and tools to paint it, also as text for agents (`assets.read`, `assets.paint`). Sprite sheets are cut on their own when they are opened.

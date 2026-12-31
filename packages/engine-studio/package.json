@@ -16,6 +16,10 @@
     "./pixel/studio": {
       "import": "./dist/pixel/studio.js",
       "types": "./dist/pixel/studio.d.ts"
+    },
+    "./panels": {
+      "import": "./dist/panels/index.js",
+      "types": "./dist/panels/index.d.ts"
     }
   },
   "sideEffects": false,

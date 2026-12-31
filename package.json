@@ -21,6 +21,7 @@
     "smoke:pixel-character": "node e2e/smoke-pixel-character.mjs",
     "smoke:pixel-scene": "node e2e/smoke-pixel-scene.mjs",
     "smoke:pixel-camera": "node e2e/smoke-pixel-camera.mjs",
+    "smoke:pixel-paint": "node e2e/smoke-pixel-paint.mjs",
     "smoke:studio": "node e2e/smoke-studio.mjs",
     "smoke:studio-editor": "node e2e/smoke-studio-editor.mjs",
     "smoke:agent": "node e2e/smoke-agent.mjs",

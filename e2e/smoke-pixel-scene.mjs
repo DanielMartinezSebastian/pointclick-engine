@@ -20,7 +20,7 @@ const place = async () => [Number(await field("X en la escena").inputValue()), N
 const chooseSet = async (id) => { await field("Escenario").selectOption(id); await status.filter({ hasText: "Arrastra el dibujo" }).waitFor(); await page.waitForTimeout(900); };
 
 try {
-  await page.goto(`${base}/lab/pixel-character`); await page.waitForFunction(() => document.querySelector("[data-cycle]"), null, { timeout: 60000 }); if (await page.getByRole("button", { name: "Pausar animación" }).count()) await page.getByRole("button", { name: "Pausar animación" }).click();
+  await page.goto(`${base}/lab/pixel-character`); await page.waitForFunction(() => document.querySelector("[data-cycle]"), null, { timeout: 60000 }); await page.locator("[data-tab=scene]").click(); if (await page.getByRole("button", { name: "Pausar animación" }).count()) await page.getByRole("button", { name: "Pausar animación" }).click();
   const seen = new Set(); for (const id of ["dock", "street", "night", "crypt", "reference", "room"]) { await chooseSet(id); const now = await still(); assert.deepEqual([now.width, now.height], [320, 180]); const colours = new Set(); for (let i = 0; i < now.data.length; i += 4) colours.add(now.data.slice(i, i + 3).join()); assert(colours.size > 6 && colours.size <= 24 + 17, `${id}: ${colours.size} colours`); seen.add([...colours].sort().join()); }
   assert.equal(seen.size, 6); pass("six sets, each one with its few colours");
   const tall = Number(await field("Alto del dibujo en la escena").inputValue()); assert(Math.abs(tall - 62) < 6, `the figure measures ${tall}`); pass(`the figure takes the size of a person there: ${tall} px`);
@@ -49,7 +49,7 @@ try {
   await press("Colocar"); await canvas.waitFor(); await page.waitForTimeout(800);
 
   // Opened again, in another visit.
-  const second = await browser.newPage({ viewport: { width: 1500, height: 1100 } }); listen(second); await second.goto(`${base}/lab/pixel-character`); await second.waitForFunction(() => document.querySelector("[data-cycle]"), null, { timeout: 60000 });
+  const second = await browser.newPage({ viewport: { width: 1500, height: 1100 } }); listen(second); await second.goto(`${base}/lab/pixel-character`); await second.waitForFunction(() => document.querySelector("[data-cycle]"), null, { timeout: 60000 }); await second.locator("[data-tab=scene]").click();
   await field("Archivos del modelo", second).setInputFiles([{ name: "room.zip", mimeType: "application/zip", buffer: zip }]); await second.getByRole("status", { name: "Estado del laboratorio" }).filter({ hasText: "Escena abierta" }).waitFor({ timeout: 30000 }); await second.waitForTimeout(1200); if (await second.getByRole("button", { name: "Pausar animación" }).count()) await second.getByRole("button", { name: "Pausar animación" }).click();
   const again = await still(second); let moved = 0; for (let i = 0; i < preview.length; i += 4) if ([0, 1, 2].some((c) => preview[i + c] !== again.data[i + c])) moved++; assert(moved < 1200, `${moved} pixels are different on opening it again`); await second.close(); pass("the ZIP opens again as it was");
 

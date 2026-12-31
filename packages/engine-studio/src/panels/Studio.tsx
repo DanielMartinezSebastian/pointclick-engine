@@ -11,7 +11,7 @@ import { ACCEPT } from "../pixel/loadModel";
 import { paletteColors, STYLES, type Settings } from "../pixel/settings";
 import { createStudioApi } from "../api";
 import { createEditorApi } from "../editor/api";
-import { commandsOf, LAYERS, pressed, runCommand, type Desk } from "../editor/commands";
+import { commandsOf, LAYERS, MENUS, pressed, runCommand, type Desk } from "../editor/commands";
 import { getWorkView, resetWorkView, setWorkView, useWorkView } from "../editor/view";
 import { done, failed, type Result } from "../result";
 import { createDrawer } from "../stage/drawer";
@@ -238,7 +238,7 @@ export function Page({ sceneId }: StudioProps) {
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
     <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
-    {editor && <MenuBar commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [game?.rooms.find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : ""].filter(Boolean).join(" · ")} />}
+    {editor && <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [game?.rooms.find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : ""].filter(Boolean).join(" · ")} />}
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
     {editor ? <Workspace store={layout} panels={panels.map(({ id, title, render }): Panel => ({ id, title, render, spot: PLACES[id]! }))} top={BAR} words={folding} />

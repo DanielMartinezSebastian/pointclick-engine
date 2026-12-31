@@ -8,10 +8,10 @@ export type Pixels = Readonly<Record<string, string>>;
 export type Paint = Readonly<Record<string, Readonly<Record<string, Pixels>>>>;
 export type Point = readonly [x: number, y: number];
 
-type Seen = { kind: "model" | "picture"; height: number; angle: number; settings: Settings };
+type Seen = { kind: "model" | "picture"; height: number; angle: number; settings: Settings; /** Whatever else moves its pixels, for whoever draws it some other way. */ frame?: string };
 /** Everything that moves the pixels of a drawing. If any of it changes, what is painted would fall somewhere else: it waits until it is as it was. */
-export function viewOf({ kind, height, angle, settings: s }: Seen): string {
-  return [height, angle, ...(kind === "picture" ? [s.sheet, s.columns, s.rows] : [s.elevation, s.cutNear, s.cutFar, s.leanX, s.leanZ, s.originX, s.originY, s.originZ]), s.stretch, s.twist, s.grid].join(" ");
+export function viewOf({ kind, height, angle, settings: s, frame }: Seen): string {
+  return [height, angle, ...(kind === "picture" ? [s.sheet, s.columns, s.rows] : [s.elevation, s.cutNear, s.cutFar, s.leanX, s.leanZ, s.originX, s.originY, s.originZ]), s.stretch, s.twist, s.grid, ...(frame === undefined ? [] : [frame])].join(" ");
 }
 export const frameOf = ({ clip, frames }: Pick<Settings, "clip" | "frames">, index: number) => `${clip}/${frames}#${index}`;
 export const pixelsOf = (paint: Paint | undefined, piece: Seen, index: number): Pixels | undefined => paint?.[viewOf(piece)]?.[frameOf(piece.settings, index)];

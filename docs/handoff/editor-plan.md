@@ -13,7 +13,8 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 - **Pixelado**: todos los controles del taller, en desplegables, sacados de una sola lista (`editor/fields.ts`).
 - **Fuera del navegador, hecho**: `pointclick edit <dirección>` y `pointclick mcp <dirección>` (`engine-cli`) dan las mismas órdenes. Adelanta la pieza 8 del [plan de agentes](ai-agents-plan.md).
 - **Lo que no hace**: escribir en los archivos del juego. `content.changes` y el `changes.json` del ZIP dicen qué ruta vale cuánto, y una persona o un agente lo lleva al código.
-- **Siguiente**: el mismo sistema en el taller `/lab/pixel-character` (pedido el 31-12-2026), y E1.
+- **El taller `/lab/pixel-character`, hecho**: es una aplicación con la misma barra y los mismos paneles; se pinta sobre lo que dibuja el modelo, se deshace, y acepta órdenes por su nombre, también por CLI y MCP. Los muebles están en `@pointclick-engine/engine-studio/panels`.
+- **Siguiente**: E1 (assets aparte de las piezas) y E2 (grupos).
 
 ## La idea que lo sostiene
 

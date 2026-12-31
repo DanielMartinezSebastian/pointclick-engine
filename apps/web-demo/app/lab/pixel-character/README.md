@@ -3,6 +3,14 @@
 `/lab/pixel-character`: any 3D model (a character, a chair, a whole street) or flat picture drawn as pixel art, with everything the engine needs to light it. It all runs in
 the browser, gives the same result every time, and uses no generative AI. The interface is in Spanish.
 
+## The table
+
+It is an application: a bar with every order, panels at both sides (each can be let loose as a window, and `Shift+Tab` leaves only the canvas) and the drawing in the middle. Its furniture is that of the editor of a game (`@pointclick-engine/engine-studio/panels`).
+
+- **Paint** over what the model draws: pencil (B), eraser (E), fill (G), picker (I, or Alt with any tool), line (L), boxes (U, J). It goes to everything that is saved. What is painted belongs to the way the model is seen: turn it and it waits; go back and it is there.
+- **Undo** (Ctrl+Z) takes back a stroke, or a setting.
+- **Orders by name**: `window.__editor.run("draw.set", { shadeBands: 3 })`, `draw.read` and `draw.paint` (a frame as text), `file.open`, `export.kit`… Also from a terminal or through MCP: `pointclick edit http://localhost:3000/lab/pixel-character`.
+
 ## In two minutes
 
 1. **Abrir modelo o imagen…**, or drop the file on the page. GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ and VOX, alone, with their textures beside them, or in a ZIP.
@@ -114,13 +122,14 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 
 What draws is in `packages/engine-studio/src/pixel`: `settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js),
 `loadModel.ts`, `picture.ts` (pure and tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `compose.ts` (pure) to put scenes together, and `kit.ts`;
-`camera.ts` and `views.ts` (pure and tested) move over a model and cut a big picture into sections. Here are the screen (`OrbitViewer.tsx`, `BigModel.tsx`) and its scenes: `sceneKit.ts` (pure and tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
+`camera.ts` and `views.ts` (pure and tested) move over a model and cut a big picture into sections. Here are the screen (`PixelCharacterLab.tsx`, `OrbitViewer.tsx`, `BigModel.tsx`, `useHistory.ts`) and its scenes: `sceneKit.ts` (pure and tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
 
 ```bash
 npx vitest run app/lab/pixel-character                       # in apps/web-demo, and `npx vitest run` in packages/engine-studio
 npm run smoke:pixel-character -- http://localhost:3000 [your models...]
 npm run smoke:pixel-scene -- http://localhost:3000
 npm run smoke:pixel-camera -- http://localhost:3000
+npm run smoke:pixel-paint -- http://localhost:3000
 ```
 
 The second one opens the saved files and checks every pixel, and the third one builds, plays, saves and opens a scene. The last one moves over a block of a city and checks that two sections are the same picture as one twice as wide. The models and their licences are in `public/assets/lab/pixel-character/README.md`.

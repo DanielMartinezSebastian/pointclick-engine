@@ -9,7 +9,10 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
+import { applyPixels, createLayout, done, failed, fromText, MenuBar, painted, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, ToolBar, toText, TOOLS, useBrush, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Command, type Paint, type Panel, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
+import { useHistory } from "./useHistory";
 import SceneStage from "./SceneStage";
 import StagePanel from "./StagePanel";
 import { drawingOf, useStage, type Playing } from "./useStage";
@@ -25,6 +28,11 @@ const named = (names: readonly string[], ...words: RegExp[]) => words.map((w) =>
 const HEAVY = 300_000;
 /** Every model starts as big as the view, on the floor. */
 const AS_IT_COMES = { sizing: "fit", leanX: 0, leanZ: 0, originX: 0, originY: 0, originZ: 0, cutNear: 0, cutFar: 0 } as const satisfies Partial<Settings>;
+const BAR = 32, table = createLayout("pixel-lab");
+const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["tools", "Herramientas"], ["styles", "Estilos"], ["view", "Vista"], ["export", "Exportar"], ["windows", "Ventanas"]] as const;
+const WORDS = { fold: "Plegar", unfold: "Abrir", close: "Cerrar", loose: "Soltar como ventana", dock: "Volver a su sitio", side: "Paneles" };
+/** The layers that show what is painted. */
+const PAINTED: readonly Layer[] = ["final", "albedo"];
 const RESTING = [/idle|repos/i, /^stand|rest|breath|survey/i], WALKING = [/^walk(ing)?$|andar|camin/i, /walk/i, /run|corr/i];
 
 function save(data: Blob | Uint8Array, name: string, type = "application/octet-stream") {
@@ -48,6 +56,30 @@ export default function PixelCharacterLab() {
   const stageTool = useStage(setStatus), { on: staged, setLive, reopen } = stageTool, [played, setPlayed] = useState<Playing | null>(null);
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
 
+  // ── What is painted by hand, over what the model draws ──
+  const narrow = useMediaQuery("(max-width: 900px)"), arrangement = useLayout(table), [paint, setPaint] = useState<Paint>({}), [tool, setTool] = useState<Tool>("look"), [colour_, setColour] = useState("#ffc857"), [brushSize, setBrushSize] = useState(1), [alone, setAlone] = useState(false), said = useRef(""), history = useHistory(settings, setSettings, paint, setPaint);
+  useEffect(() => { said.current = status; }, [status]);
+  /** The frames as the model draws them: painting does not draw them again. They are those of these settings and of this model. */
+  const bare = useRef<{ settings: Settings; revision: number; frames: Map<number, Frame> } | null>(null);
+  /** How it is seen: what is painted belongs to it. */
+  const seenOf = useCallback((s: Settings, angle = s.angle) => ({ kind: flat ? ("picture" as const) : ("model" as const), height: 0, angle: ((angle % 360) + 360) % 360, settings: s, frame: [s.size, s.height, s.span, s.targetX, s.targetY, s.targetZ, s.sizing, s.tallUnits].join(" ") }), [flat]);
+  /** Any frame, with what is painted on it. */
+  const drawnWith = useCallback((tool: PixelStudio, index: number, s: Settings, angle = s.angle, previous?: Frame): Frame => { const pixels = pixelsOf(paint, seenOf(s, angle), index), frame = tool.frame(index, s, angle, previous); return pixels ? applyPixels(frame, tool.foot(s), pixels) : frame; }, [paint, seenOf]);
+  /** One of those that are seen, from those already drawn. */
+  const finished = useCallback((index: number, previous?: Frame): Frame | null => {
+    const tool = studio.current; if (!tool) return null; if (bare.current?.settings !== settings || bare.current.revision !== revision) bare.current = { settings, revision, frames: new Map() };
+    const { frames } = bare.current; let frame = frames.get(index); if (!frame) { frame = tool.frame(index, settings, settings.angle, previous); frames.set(index, frame); }
+    const pixels = pixelsOf(paint, seenOf(settings), index); return pixels ? applyPixels(frame, tool.foot(settings), pixels) : frame;
+  }, [settings, revision, paint, seenOf]);
+  const redrawn = useRef(() => {});
+  const brush = useBrush({
+    seen: () => { const index = current.current % settings.frames, one = finished(index); return one && studio.current ? { width: one.width, height: one.height, data: one[layer === "albedo" ? "albedo" : "final"], foot: studio.current.foot(settings) } : null; },
+    tool, onTool: setTool, colour: colour_, onColour: setColour, size: brushSize, redraw: () => redrawn.current(),
+    paint: (pixels, _, over) => { if (over) setPaint((all) => painted(all, seenOf(settings), current.current % settings.frames, pixels)); },
+  }), brushed = useRef(brush);
+  useEffect(() => { brushed.current = brush; });
+  const pickTool = (next: Tool) => { setTool(next); if (next !== "look") { setPlaying(false); if (!PAINTED.includes(layer)) setLayer("final"); } };
+
   const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const format = key === "size" ? formatOf(s) : null, next = { ...s, [key]: value, ...(format ? { height: heightIn(format, value as number) } : {}) }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
   const changeView: ChangeView = useCallback((update) => setSettings((s) => ({ ...s, ...update(s) })), []);
   /** Two clicks on the model: that place goes to the middle. */
@@ -68,7 +100,7 @@ export default function PixelCharacterLab() {
   /** Shows a frame with whole screen pixels for each of its own, also on screens of high density. */
   const show = useCallback((f: Frame, which: Layer) => {
     const canvas = pixel.current; if (!canvas) return;
-    const ratio = window.devicePixelRatio || 1, room = Math.min(560, (stage.current?.clientWidth ?? 420) - 32) * ratio, zoom = Math.max(1, Math.floor(room / f.width));
+    const ratio = window.devicePixelRatio || 1, box = stage.current, wide = (box?.clientWidth ?? 420) - 34, high = box && box.closest("main")?.dataset.narrow === undefined ? box.clientHeight - 34 : 560, zoom = Math.max(1, Math.floor(Math.min((wide * ratio) / f.width, (high * ratio) / f.height)));
     canvas.width = f.width; canvas.height = f.height; canvas.style.width = `${f.width * zoom / ratio}px`; canvas.style.height = `${f.height * zoom / ratio}px`; canvas.dataset.zoom = String(zoom);
     canvas.getContext("2d")!.putImageData(new ImageData(f[which].slice() as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0);
   }, []);
@@ -76,8 +108,12 @@ export default function PixelCharacterLab() {
   const draw = useCallback((index: number) => {
     if (!studio.current) return;
     if (model.current) studio.current.preview(model.current, index, settings);
-    show(cycle.current[index] ?? studio.current.frame(index, heavy ? { ...settings, samples: 1, castShadows: false } : settings), layer);
-  }, [settings, layer, show, heavy]);
+    const one = cycle.current[index] ?? (heavy ? studio.current.frame(index, { ...settings, samples: 1, castShadows: false }) : finished(index)); if (!one) return;
+    const live = brushed.current.live(); show(live && PAINTED.includes(layer) ? { ...one, [layer]: withLive({ width: one.width, height: one.height, data: one[layer], foot: studio.current.foot(settings) }, live) } : one, layer);
+  }, [settings, layer, show, heavy, finished]);
+  useEffect(() => { redrawn.current = () => draw(current.current % settings.frames); }, [draw, settings.frames]);
+  // As big as there is room for it, in whole pixels.
+  useEffect(() => { const box = stage.current; if (!box) return; const watch = new ResizeObserver(() => redrawn.current()); watch.observe(box); return () => watch.disconnect(); }, []);
 
   // The frame in sight, at once; the whole cycle, a little at a time once the hand rests. What is played is what is saved.
   useEffect(() => {
@@ -85,7 +121,7 @@ export default function PixelCharacterLab() {
     cycle.current = []; draw(current.current % settings.frames); let cancelled = false; const done: Frame[] = [];
     const next = () => {
       if (cancelled || !studio.current) return;
-      const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(studio.current.frame(done.length, settings, settings.angle, done.at(-1)));
+      const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(finished(done.length, done.at(-1))!);
       if (done.length < settings.frames) { timer = window.setTimeout(next); return; }
       cycle.current = done; if (heavy) show(done[current.current % done.length]!, layer); const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
       if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
@@ -95,7 +131,7 @@ export default function PixelCharacterLab() {
       setCycleReady((n) => n + 1);
     };
     let timer = window.setTimeout(next, 180); return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [ready, busy, settings, revision, draw, show, heavy, layer, trim, scale, beside, staged, setLive, source]);
+  }, [ready, busy, settings, revision, draw, finished, show, heavy, layer, trim, scale, beside, staged, setLive, source]);
 
   useEffect(() => {
     if (!ready || !playing || busy) return;
@@ -131,7 +167,7 @@ export default function PixelCharacterLab() {
       // Its own colours to begin with, unless a palette has been chosen on purpose.
       if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next); }
       setFlat(false); setClips(names); setChosen([]); setRoles({ rest: named(names, ...RESTING) ?? first, walk: named(names, ...WALKING) ?? first }); setKind(animated && directions >= 4 ? "character" : "object");
-      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setStatus(animated ? `${opened.clips.length} ${opened.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
     } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo abrir el archivo."); }
     finally { if (mounted.current) setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
@@ -143,7 +179,7 @@ export default function PixelCharacterLab() {
     const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}), ...sample?.settings }, true, sample?.clip);
     if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
     setBody(null); setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object"); setWays((w) => ({ ...w, first: 0, still: 0 }));
-    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setStatus(sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
   }
 
@@ -184,7 +220,7 @@ export default function PixelCharacterLab() {
   function resetModel() {
     if (!studio.current) return; studio.current.reset(); setBody(null); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), ...AS_IT_COMES, clip: "walk", frames: 12, motion: "none", angle: 0 };
     setClips(EXPLORER); setChosen([]); setRoles({ rest: "idle", walk: "walk" }); setSource({ name: "Explorador", note: "modelo de prueba" }); setSettings({ ...base, ...studio.current.fit(base, DIRECTIONS[directions].map((d) => d.angle)) });
-    current.current = 0; setFrame(0); setRevision((n) => n + 1); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
+    current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint({}); history.clear(); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
   }
 
   function applyPalette() {
@@ -226,17 +262,17 @@ export default function PixelCharacterLab() {
     setBusy(true); setPlaying(false); setStatus("Dibujando los fotogramas…"); await new Promise((r) => setTimeout(r, 40));
     try {
       const id = slug(source.name), list = DIRECTIONS[directions];
-      if (what === "frame") { const index = current.current % settings.frames, one = cycle.current[index] ?? tool.frame(index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
+      if (what === "frame") { const index = current.current % settings.frames, one = cycle.current[index] ?? drawnWith(tool, index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
       else {
         const shots: Shot[] = [], asWalker = walker && what === "kit";
         if (asWalker) for (const { way, clip } of walkerRows) {
           let previous: Frame | undefined; const one = { ...settings, clip, frames: steps };
-          for (let index = 0; index < steps; index++) { previous = tool.frame(index, one, settings.angle, previous); shots.push({ frame: previous, clip: "walk", direction: way, index }); }
-          shots.push({ frame: tool.frame(Math.min(ways.still, steps - 1), one), clip: "rest", direction: way, index: 0 });
+          for (let index = 0; index < steps; index++) { previous = drawnWith(tool, index, one, settings.angle, previous); shots.push({ frame: previous, clip: "walk", direction: way, index }); }
+          shots.push({ frame: drawnWith(tool, Math.min(ways.still, steps - 1), one), clip: "rest", direction: way, index: 0 });
         }
         else for (const clip of what === "gif" ? [settings.clip] : exported) for (const direction of what === "gif" ? [list[0]!] : list) {
           let previous: Frame | undefined;
-          for (let index = 0; index < framesOf(clip); index++) { previous = tool.frame(index, { ...settings, clip, frames: framesOf(clip) }, settings.angle + direction.angle, previous); shots.push({ frame: previous, clip, direction: direction.id, index }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
+          for (let index = 0; index < framesOf(clip); index++) { previous = drawnWith(tool, index, { ...settings, clip, frames: framesOf(clip) }, settings.angle + direction.angle, previous); shots.push({ frame: previous, clip, direction: direction.id, index }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
         }
         const cut: Trim = what === "gif" ? "set" : kind === "character" && what === "kit" ? "pivot" : trim, sheet = layOut(shots, cut, tool.foot(settings)), job: Job = { sheet, settings, trim: cut, scale, name: source.name, credit: source.credit, directions: (asWalker ? DIRECTIONS[4] : list).map((d) => ({ id: d.id, angle: (settings.angle + d.angle) % 360 })) };
         if (sheet.width * scale > 16384 || sheet.height * scale > 16384) throw new Error("La hoja pasaría de 16.384 píxeles de lado. Baja el aumento, los fotogramas o los movimientos.");
@@ -297,38 +333,9 @@ export default function PixelCharacterLab() {
   const measureOf = (label: string, value: number, take: (n: number) => void) => <label>{label}<input key={value} type="number" aria-label={label} min={8} max={1024} defaultValue={value} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 8 && n <= 1024 && n !== value) take(n); else e.target.value = String(value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>;
   const visible = frame % settings.frames, ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
 
-  return <main className={styles.page} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
-    <div className={styles.shell}>
-      <header className={styles.header}><Link href="/lab">← Laboratorios</Link><span>POINT & CLICK / TALLER DE SPRITES</span><span className={styles.tag}>3D · FOTO → PNG</span></header>
-      <section className={styles.intro}><h1>De 3D o imagen a píxeles<span>.</span></h1><p>Un personaje, un mueble, una calle entera o una foto, dibujados píxel a píxel y con todo lo que el motor necesita para iluminarlos.</p></section>
-
-      <div className={styles.workspace}>
-        <section className={styles.workbench} aria-label="Mesa de trabajo">
-          <div className={styles.presets} role="group" aria-label="Estilos">{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
-          {staged && <SceneStage stage={stageTool} moving={playing} playing={played} onPlay={() => void playScene()} onStop={() => setPlayed(null)} busy={!ready || busy || stageTool.working} />}
-          <div className={styles.comparison}>
-            <figure className={styles.preview}>
-              <figcaption><span role="group" aria-label="Qué se compara" className={styles.tabs}><button aria-pressed={beside === "model"} onClick={() => setBeside("model")}>{flat ? "Imagen" : "Modelo"}</button><button aria-pressed={beside === "engine"} onClick={() => setBeside("engine")}>En el motor</button></span><small>{beside === "engine" ? "mueve la luz con el puntero" : "sin tocar"}</small></figcaption>
-              {beside === "model" ? <OrbitViewer className={styles.stage} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy} label={flat ? "Imagen original" : "Rotar modelo original"}><canvas ref={model} width={480} height={480} aria-label={flat ? "Imagen sin tocar" : "Modelo 3D con sus materiales"} /></OrbitViewer> : <EngineLight sprite={engine} />}
-            </figure>
-            <figure className={styles.preview}>
-              <figcaption><span>SPRITE <small>{settings.size} × {settings.height || settings.size}</small></span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
-              <div ref={stage}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
-            </figure>
-          </div>
-          {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>
-            {ok(measure.square, scale === 1 ? "Píxeles exactos" : `Píxeles exactos de ${scale} × ${scale}`)}{ok(measure.binary, "Bordes limpios, sin medias tintas")}{ok(!colours.length || measure.colours <= colours.length + 1, measure.colours === 1 ? "1 color" : `${measure.colours} colores`)}{ok(measure.tight, trim === "none" ? "Sin recortar" : `Recorte justo: ${measure.largest.width} × ${measure.largest.height} px`)}
-          </ul>}
-          <div className={styles.transport}>
-            <button disabled={!ready || busy || settings.frames < 2} aria-label={playing ? "Pausar animación" : "Reproducir animación"} onClick={() => setPlaying((p) => !p)}>{playing ? "Ⅱ Pausar" : "▶ Reproducir"}</button>
-            <button disabled={!ready || busy} aria-label="Fotograma anterior" onClick={() => seek(current.current - 1)}>←</button><button disabled={!ready || busy} aria-label="Fotograma siguiente" onClick={() => seek(current.current + 1)}>→</button>
-            <input aria-label="Fotograma" type="range" min={0} max={settings.frames - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {settings.frames}</output>
-          </div>
-          <div className={styles.filmScroll} aria-label="Todos los fotogramas, como se guardan"><canvas ref={strip} aria-label="Tira de fotogramas" /></div>
-          <p role="status" aria-label="Estado del laboratorio" className={styles.status}>{status}</p>
-        </section>
-
-        <aside className={styles.controls} aria-label="Opciones del laboratorio">
+  const inPanel = (children: ReactNode) => <div className={styles.controls}>{children}</div>;
+  const panels: Panel[] = [
+    { id: "model", title: flat ? "Imagen" : "Modelo", spot: "left/0", render: () => inPanel(<>
           {section(flat ? "Imagen" : "Modelo", true, <>
             <p className={styles.source}><strong>{source.name}</strong> {source.note}</p>{source.credit && <p className={styles.hint}>{source.credit}</p>}
             <div className={styles.actions}><button className={styles.main} onClick={() => fileInput.current?.click()}>Abrir modelo o imagen…</button><button onClick={resetModel}>Explorador</button></div>
@@ -347,7 +354,8 @@ export default function PixelCharacterLab() {
             </>}
             {([["Modelos de prueba", SAMPLES], ["Hojas de sprites de prueba", SHEET_SAMPLES]] as const).map(([label, samples]) => <label key={label}>{label}<select aria-label={label} value="" onChange={(e) => { const s = samples.find((x) => x.id === e.target.value); if (s) void openSample(s); }}><option value="">Elige {samples === SAMPLES ? "uno" : "una"}…</option>{samples.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
           </>)}
-          {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
+          {body && section("Tamaño y origen", false, <SizePanel settings={settings} body={body} triangles={body.triangles} onChange={resize} />)}
+          {body && section("Piezas del modelo", false, <PartsPanel key={source.name + body.triangles} tool={() => studio.current} onChange={() => setRevision((n) => n + 1)} />)}
           {section("Movimiento", true, <>
             <label>Animación<select aria-label="Animación" value={settings.clip} onChange={(e) => { const clip = e.target.value; setSettings((s) => ({ ...s, clip, ...(flat && counts[clip] ? { frames: counts[clip] } : {}) })); if (flat && (counts[clip] ?? 1) > 1) setPlaying(true); current.current = 0; setFrame(0); }}>{clips.map((c) => <option value={c} key={c}>{clipName(c)}</option>)}</select></label>
             <label>Movimiento añadido<select aria-label="Movimiento añadido" value={settings.motion} onChange={(e) => setSettings((s) => ({ ...s, motion: e.target.value as Settings["motion"], frames: e.target.value !== "none" && s.frames < 6 ? 12 : s.frames }))}>{Object.entries(MOTIONS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
@@ -355,6 +363,17 @@ export default function PixelCharacterLab() {
             <div className={styles.pair}>{select("frames", "Fotogramas", sizes([1, 2, 4, 6, 8, 10, 12, 16, 24, 32], "", settings.frames))}{select("fps", "Por segundo", sizes([4, 6, 8, 10, 12, 15, 24], "", settings.fps))}</div>
             {check("inPlace", "Quitar el avance: anda en el sitio")}
           </>)}
+    </>) },
+    { id: "view", title: "Vista", spot: "left/1", render: () => inPanel(<>
+          {section("Vista", false, <>
+            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, key === "span" ? Math.max(14, far * 2) : VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetX", "Centro, a los lados", -Math.max(4, far), Math.max(4, far), fine)}{range("targetY", "Altura del centro", -Math.max(1, far), Math.max(4, far), fine)}{range("targetZ", "Centro, al fondo", -Math.max(4, far), Math.max(4, far), fine)}
+            {!flat && <>{range("cutNear", "Quitar por delante", 0, 95, 1, " %")}{range("cutFar", "Quitar por detrás", 0, 95, 1, " %")}</>}
+            <div className={styles.actions}><button onClick={() => fit()}>Encuadrar</button><button aria-label="Girar 45 grados a la izquierda" onClick={() => patch("angle", wrapAngle(settings.angle - 45))}>↶ 45°</button><button aria-label="Girar 45 grados a la derecha" onClick={() => patch("angle", wrapAngle(settings.angle + 45))}>45° ↷</button></div>
+            <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; con Mayús o el botón central, para moverte. La rueda acerca hacia el puntero y dos clics centran ese punto. Con el visor enfocado, flechas, W A S D y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
+          </>)}
+          {!flat && section("Vistas y secciones", false, <ViewsPanel tool={() => studio.current} settings={settings} setSettings={setSettings} name={source.name} frame={visible} layers={layers} run={run} save={(data, name) => save(data, name, "application/zip")} />)}
+    </>) },
+    { id: "drawing", title: "Dibujo", spot: "right/0", render: () => inPanel(<>
           {section("Cuadrícula", true, <>
             <label>Formato<select aria-label="Formato" value={format ?? "own"} onChange={(e) => { const to = e.target.value; reshape({ size: settings.size, height: to === "own" ? (settings.height || settings.size) - 1 : heightIn(to as CanvasFormat, settings.size) }); }}>{Object.entries(FORMATS_OF_CANVAS).map(([id, [name]]) => <option key={id} value={id}>{name}</option>)}<option value="own">A medida</option></select></label>
             {!format && <div className={styles.pair}>{measureOf("Ancho", settings.size, (size) => reshape({ size, height: settings.height }))}{measureOf("Alto", settings.height, (height) => reshape({ size: settings.size, height }))}</div>}
@@ -363,21 +382,6 @@ export default function PixelCharacterLab() {
             {range("coverage", "Lo que hay que cubrir para pintar", .1, .9, .05)}
             {range("islands", "Borrar motas de menos de", 0, 16, 1, " px")}{check("orphans", "Quitar píxeles sueltos de otro color")}{range("stability", "Estabilidad entre fotogramas", 0, 100, 5, " %")}
           </>)}
-          {section("Vista", false, <>
-            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, key === "span" ? Math.max(14, far * 2) : VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetX", "Centro, a los lados", -Math.max(4, far), Math.max(4, far), fine)}{range("targetY", "Altura del centro", -Math.max(1, far), Math.max(4, far), fine)}{range("targetZ", "Centro, al fondo", -Math.max(4, far), Math.max(4, far), fine)}
-            {!flat && <>{range("cutNear", "Quitar por delante", 0, 95, 1, " %")}{range("cutFar", "Quitar por detrás", 0, 95, 1, " %")}</>}
-            <div className={styles.actions}><button onClick={() => fit()}>Encuadrar</button><button aria-label="Girar 45 grados a la izquierda" onClick={() => patch("angle", wrapAngle(settings.angle - 45))}>↶ 45°</button><button aria-label="Girar 45 grados a la derecha" onClick={() => patch("angle", wrapAngle(settings.angle + 45))}>45° ↷</button></div>
-            <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; con Mayús o el botón central, para moverte. La rueda acerca hacia el puntero y dos clics centran ese punto. Con el visor enfocado, flechas, W A S D y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
-          </>)}
-          {body && section("Tamaño y origen", false, <SizePanel settings={settings} body={body} triangles={body.triangles} onChange={resize} />)}
-          {body && section("Piezas del modelo", false, <PartsPanel key={source.name + body.triangles} tool={() => studio.current} onChange={() => setRevision((n) => n + 1)} />)}
-          {!flat && section("Vistas y secciones", false, <ViewsPanel tool={() => studio.current} settings={settings} setSettings={setSettings} name={source.name} frame={visible} layers={layers} run={run} save={(data, name) => save(data, name, "application/zip")} />)}
-          {section("Luz", false, <>
-            {select("shading", "Sombreado", { toon: "Por bandas", pbr: "El del modelo", clay: "Arcilla", flat: "Sin luz" })}{settings.shading === "toon" && range("shadeBands", "Bandas", 2, 8)}
-            {range("light", "De dónde viene", -180, 180, 5, "°")}{range("lightHeight", "A qué altura", 0, 85, 5, "°")}{range("keyLight", "Luz principal", 0, 200, 5, " %")}{range("fillLight", "Relleno", 0, 150, 5, " %")}{range("rimLight", "Contraluz en el borde", 0, 100, 5, " %")}
-            <div className={styles.colours}>{colour("keyColor", "Principal")}{colour("fillColor", "Relleno")}{colour("rimColor", "Contraluz")}</div>{check("castShadows", "Se hace sombra a sí mismo")}
-          </>)}
-          {section("Forma", false, <>{check("facets", "Caras planas, como tallado")}{range("grid", "Encajar en bloques", 0, 32)}{range("stretch", "Alto y delgado, o bajo y ancho", 50, 150, 5, " %")}{range("twist", "Retorcer", -180, 180, 5, "°")}</>)}
           {section("Paleta y color", true, <>
             {select("palette", "Paleta", PALETTE_NAMES)}
             <div className={styles.swatches} aria-label="Colores de la paleta">{colours.map((c, i) => settings.palette === "custom"
@@ -391,6 +395,12 @@ export default function PixelCharacterLab() {
             {select("colorMode", "Elegir el color", { perceptual: "Como lo ve el ojo", color: "Por cercanía RGB", luminance: "Solo por su luz" }, !colours.length)}
             {range("brightness", "Brillo", -50, 50, 1)}{range("contrast", "Contraste", -50, 50, 1)}{range("saturation", "Saturación", -100, 100, 5)}{range("hue", "Tono", -180, 180, 5, "°")}
           </>)}
+          {section("Luz", false, <>
+            {select("shading", "Sombreado", { toon: "Por bandas", pbr: "El del modelo", clay: "Arcilla", flat: "Sin luz" })}{settings.shading === "toon" && range("shadeBands", "Bandas", 2, 8)}
+            {range("light", "De dónde viene", -180, 180, 5, "°")}{range("lightHeight", "A qué altura", 0, 85, 5, "°")}{range("keyLight", "Luz principal", 0, 200, 5, " %")}{range("fillLight", "Relleno", 0, 150, 5, " %")}{range("rimLight", "Contraluz en el borde", 0, 100, 5, " %")}
+            <div className={styles.colours}>{colour("keyColor", "Principal")}{colour("fillColor", "Relleno")}{colour("rimColor", "Contraluz")}</div>{check("castShadows", "Se hace sombra a sí mismo")}
+          </>)}
+          {section("Forma", false, <>{check("facets", "Caras planas, como tallado")}{range("grid", "Encajar en bloques", 0, 32)}{range("stretch", "Alto y delgado, o bajo y ancho", 50, 150, 5, " %")}{range("twist", "Retorcer", -180, 180, 5, "°")}</>)}
           {section("Trama", false, <>
             {check("dither", "Mezclar colores con una trama")}
             <fieldset className={styles.patternOptions} disabled={!settings.dither}>
@@ -404,6 +414,8 @@ export default function PixelCharacterLab() {
             {select("outline", "Contorno", { none: "Sin contorno", outside: "Por fuera de la silueta", inside: "Por dentro" })}{select("outlineInk", "Tinta", { palette: "El más oscuro de la paleta", shade: "Cada color, en sombra", custom: "Otro color" }, settings.outline === "none")}
             {settings.outlineInk === "custom" && settings.outline !== "none" && colour("outlineHex", "Color de la línea")}{check("corners", "Cerrar también las esquinas")}{range("innerLines", "Líneas interiores", 0, 100, 5, " %")}
           </>)}
+    </>) },
+    { id: "export", title: "Exportar", spot: "right/1", render: () => inPanel(<>
           {section("Exportar", true, <>
             <div className={styles.pair}><label>Direcciones<select aria-label="Direcciones" value={directions} disabled={flat} onChange={(e) => { const n = Number(e.target.value) as 1 | 4 | 8; setDirections(n); setKind(n === 4 && clips.length > 1 ? "character" : "object"); fit(settings, n); }}><option value={1}>Esta vista</option><option value={4}>4 · personaje</option><option value={8}>8 · cada 45°</option></select></label>
               <label>Aumento<select aria-label="Aumento" value={scale} onChange={(e) => setScale(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>× {n}</option>)}</select></label></div>
@@ -422,9 +434,92 @@ export default function PixelCharacterLab() {
             <button className={styles.primary} onClick={() => void exportAs("kit")}>Descargar el kit completo</button>
             <div className={styles.actions}><button onClick={() => void exportAs("sheet")}>Hoja PNG</button><button onClick={() => void exportAs("frame")}>Este fotograma</button></div><div className={styles.actions}><button onClick={() => void exportAs("gif")}>GIF animado</button><button onClick={() => void exportAs("json")}>JSON</button></div>
           </>)}
-        </aside>
-      </div>
-      <footer className={styles.footer}><p>Todo se calcula en tu navegador, siempre igual y sin IA generativa. Los modelos y las hojas de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p><Link href="/lab">Volver al taller ↗</Link></footer>
+    </>) },
+    { id: "scene", title: "Escena", spot: "right/1", render: () => inPanel(<>
+          {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
+    </>) },
+  ];
+  const sides = sidesOf(arrangement, panels); useRoom(BAR, sides, !narrow);
+  const touched = pixelsOf(paint, seenOf(settings), visible);
+
+  // ── What can be done, for the bar, the keys and whoever gives orders by name ──
+  const say = (value: unknown = null) => done(value), now = (condition: boolean, why: string) => (condition ? {} : { why }), idle = ready && !busy;
+  const commands: Command[] = [
+    { id: "file.open", menu: "file", section: "open", label: "Abrir modelo o imagen…", keys: "Ctrl+O", args: "{ url }", run: async ({ url }) => { if (typeof url !== "string") { fileInput.current?.click(); return say(); } const answer = await fetch(url).catch(() => null); if (!answer?.ok) return failed("not-found", `${url}: ${answer?.status ?? "it could not be reached"}.`); await load([new File([await answer.blob()], url.split("/").pop()!.split("?")[0]!)]); return say(); } },
+    { id: "file.explorer", menu: "file", section: "open", label: "Volver al Explorador", ...now(idle, "Espera un momento."), run: () => { resetModel(); return say(); } },
+    ...([["Modelos de prueba", SAMPLES], ["Hojas de prueba", SHEET_SAMPLES]] as const).flatMap(([section, samples]) => samples.map((sample): Command => ({ id: `file.sample.${sample.id}`, menu: "file", section, label: sample.name, ...now(idle, "Espera un momento."), run: async () => { await openSample(sample); return say(); } }))),
+    ...([["kit", "Kit completo (ZIP)", "Ctrl+S"], ["sheet", "Hoja PNG"], ["frame", "Este fotograma"], ["gif", "GIF animado"], ["json", "JSON"]] as const).map(([what, label, keys]): Command => ({ id: `export.${what}`, menu: "export", section: "export", label, ...(keys ? { keys } : {}), ...now(idle, "Espera un momento."), run: async () => { await exportAs(what); return say(); } })),
+    { id: "edit.undo", menu: "edit", section: "history", label: "Deshacer", keys: "Ctrl+Z", ...now(history.undo, "No hay nada que deshacer."), run: () => { history.go(-1); return say(); } },
+    { id: "edit.redo", menu: "edit", section: "history", label: "Rehacer", keys: "Ctrl+Shift+Z", ...now(history.redo, "No hay nada que rehacer."), run: () => { history.go(1); return say(); } },
+    { id: "edit.unpaint", menu: "edit", section: "paint", label: "Quitar lo pintado en este fotograma", ...now(touched !== undefined, "Aquí no hay nada pintado."), run: () => { setPaint((all) => painted(all, seenOf(settings), visible, null)); return say(); } },
+    { id: "edit.unpaint-all", menu: "edit", section: "paint", label: "Quitar todo lo pintado", ...now(Object.keys(paint).length > 0, "No hay nada pintado."), run: () => { setPaint({}); return say(); } },
+    ...TOOLS.map(([id, label, , key]): Command => ({ id: `tool.${id}`, menu: "tools", section: "tools", label, keys: key, on: tool === id, run: () => { pickTool(id); return say(); } })),
+    ...STYLES.map((style): Command => ({ id: `style.${style.id}`, menu: "styles", section: "styles", label: style.name, ...now(idle, "Espera un momento."), run: () => { chooseStyle(style.id); return say(); } })),
+    ...Object.entries(LAYERS).map(([id, label]): Command => ({ id: `view.layer.${id}`, menu: "view", section: "Capa a la vista", label, on: layer === id, run: () => { setLayer(id as Layer); if (!PAINTED.includes(id as Layer)) setTool("look"); return say(); } })),
+    ...([["both", "Modelo y sprite"], ["sprite", "Solo el sprite"]] as const).map(([id, label]): Command => ({ id: `view.${id}`, menu: "view", section: "Mesa", label, on: alone === (id === "sprite"), run: () => { setAlone(id === "sprite"); return say(); } })),
+    { id: "view.play", menu: "view", section: "Mesa", label: playing ? "Pausar" : "Reproducir", keys: " ", on: playing, ...now(settings.frames > 1, "Solo hay un fotograma."), run: () => { setPlaying((on) => !on); return say(); } },
+    ...panels.map(({ id, title, spot }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id), args: "{ on? }", run: ({ on }) => { table.show({ id, spot }, typeof on === "boolean" ? on : !table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id)); return say(); } })),
+    { id: "windows.all", menu: "windows", section: "all", label: "Solo el lienzo", keys: "Shift+Tab", on: arrangement.away.length === 2, run: () => { table.set({ away: arrangement.away.length === 2 ? [] : ["left", "right"] }); return say(); } },
+    // For whoever gives orders by name.
+    ...([
+      ["draw.get", "() → every setting of the drawing, and what is open", () => done({ settings, source, clips, flat, layers: Object.keys(LAYERS) })],
+      ["draw.set", "{ …settings }: changes some of them. What is wrong is refused", (args) => { const wrong = wrongSettings(args, DEFAULTS); if (wrong) return wrong; setSettings((s) => ({ ...s, ...args })); return say(); }],
+      ["draw.controls", "() → every control, with its limits", () => done(SECTIONS.map(({ id, fields }) => ({ id, fields: fields.map((field) => ({ ...field, when: undefined, now: settings[field.key] })) })))],
+      ["draw.palette", "{ count }: its own colours, and it is drawn with them", ({ count = 16 }) => { const list = ownPalette(Math.max(2, Math.min(64, Number(count)))); setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); return done(list); }],
+      ["draw.read", "{ frame?, layer? } → { rows, legend, foot }: a frame as text, one letter for each pixel", ({ frame: index = visible, layer: which = "final" }) => { const one = finished(Number(index)); return !one ? failed("not-ready", "Nothing is open yet.") : !(String(which) in LAYERS) ? failed("bad-value", `There is no layer "${String(which)}".`, `There are: ${Object.keys(LAYERS).join(", ")}.`) : done({ ...toText({ width: one.width, height: one.height, data: one[which as Layer] }), foot: studio.current!.foot(settings), frames: settings.frames }); }],
+      ["draw.paint", "{ frame?, rows, legend, at? }: as `draw.read` gives it; a space leaves what there is and a dot takes it away", (args) => { const list = fromText(args as unknown as TextPicture, (args.at as [number, number] | undefined) ?? [0, 0]); if (typeof list === "string") return failed("bad-value", list); const foot = studio.current!.foot(settings), index = Number(args.frame ?? visible); setPaint((all) => painted(all, seenOf(settings), index, Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour])))); return say(); }],
+    ] as [string, string, Command["run"]][]).map(([id, args, run]): Command => ({ id, menu: "edit", section: "orders", label: id, args, silent: true, run })),
+  ];
+  const latest = useRef(commands); useEffect(() => { latest.current = commands; });
+  const order = useCallback((id: string, args: Args = {}) => runCommand(latest.current, id, args), []);
+  useEffect(() => {
+    // The same door as the editor of a game: `pointclick edit` and `pointclick mcp` (`engine-cli`) open this one too.
+    const list = () => latest.current.map((command) => ({ ...command, run: undefined, can: command.why === undefined }));
+    const api = { help: () => done({ how: "`commands()` tells what there is; `run(id, args)` does it.", menus: MENUS.map(([id]) => id) }), observe: () => done({ scene: "pixel-lab", status: said.current }), commands: (menu?: string) => done(list().filter((command) => menu === undefined || command.menu === menu)), run: order, snapshot: async () => { const canvas = pixel.current; return canvas ? done({ png: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height }) : failed("nothing-to-see", "Nothing is drawn yet."); } };
+    Object.assign(window, { __editor: api });
+    const key = (e: KeyboardEvent) => { if (e.target instanceof HTMLElement && e.target.closest("textarea, select, button, [role=group], input:not([type=range]):not([type=checkbox])") && !(e.ctrlKey || e.metaKey)) return; const command = latest.current.find(({ keys }) => keys && pressed(keys, e)); if (!command) return; e.preventDefault(); if (!e.repeat) void order(command.id); };
+    window.addEventListener("keydown", key); return () => { window.removeEventListener("keydown", key); if ((window as unknown as { __editor?: unknown }).__editor === api) delete (window as unknown as { __editor?: unknown }).__editor; };
+  }, [order]);
+  const press = (id: string) => void order(id).then((answer) => { if (!answer.ok) setStatus(answer.error.message); });
+
+  return <main className={styles.page} data-narrow={narrow || undefined} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
+    <style>{STYLE}</style>
+    <h1 className={styles.hidden}>Taller de sprites</h1>
+    <div className={`pce-studio ${styles.furniture}`}>
+      <MenuBar menus={MENUS} commands={commands} run={press} onOpen={() => {}} t={(word) => word} status={`${source.name} · ${settings.size} × ${settings.height || settings.size}`} />
+      {!narrow && <Workspace store={table} panels={panels} top={BAR} words={WORDS} />}
     </div>
+    <section className={styles.workbench} aria-label="Mesa de trabajo">
+      <div className={styles.presets} role="group" aria-label="Estilos"><Link href="/lab">← Laboratorios</Link>{STYLES.map((s) => <button key={s.id} disabled={!ready || busy} title={s.hint} onClick={() => chooseStyle(s.id)}>{s.name}</button>)}</div>
+      <div className={styles.paintBar}>
+        <div className="pce-studio"><ToolBar label="Herramientas" t={(word) => word} tool={tool} onTool={pickTool} /></div>
+        {tool !== "look" && <><input type="color" aria-label="Color para pintar" value={colour_} onChange={(e) => setColour(e.target.value)} /><label>Pincel <select aria-label="Tamaño del pincel" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))}>{[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>{n} px</option>)}</select></label>
+          <div className={styles.inks} role="group" aria-label="Pintar con la paleta">{colours.slice(0, 64).map((c, i) => <button key={`${i} ${c}`} type="button" title={c} aria-label={`Pintar con ${c}`} aria-pressed={c === colour_} style={{ background: c }} onClick={() => setColour(c)} />)}</div></>}
+        {touched && <small>{Object.keys(touched).length} píxeles pintados</small>}
+      </div>
+      {staged && <SceneStage stage={stageTool} moving={playing} playing={played} onPlay={() => void playScene()} onStop={() => setPlayed(null)} busy={!ready || busy || stageTool.working} />}
+      <div className={styles.comparison} data-alone={alone || undefined}>
+            <figure className={styles.preview}>
+              <figcaption><span role="group" aria-label="Qué se compara" className={styles.tabs}><button aria-pressed={beside === "model"} onClick={() => setBeside("model")}>{flat ? "Imagen" : "Modelo"}</button><button aria-pressed={beside === "engine"} onClick={() => setBeside("engine")}>En el motor</button></span><small>{beside === "engine" ? "mueve la luz con el puntero" : "sin tocar"}</small></figcaption>
+              {beside === "model" ? <OrbitViewer className={styles.stage} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy} label={flat ? "Imagen original" : "Rotar modelo original"}><canvas ref={model} width={480} height={480} aria-label={flat ? "Imagen sin tocar" : "Modelo 3D con sus materiales"} /></OrbitViewer> : <EngineLight sprite={engine} />}
+            </figure>
+            <figure className={styles.preview}>
+              <figcaption><span>SPRITE <small>{settings.size} × {settings.height || settings.size}</small></span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
+              <div ref={stage} data-tool={tool} className={styles.paintable} onPointerDownCapture={(e) => { if (tool !== "look" && pixel.current) brush.down(e, pixel.current); }} onPointerMoveCapture={(e) => { if (tool !== "look" && pixel.current) brush.move(e, pixel.current); }} onPointerUpCapture={brush.up} onPointerCancelCapture={brush.up}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy || tool !== "look"} label="Rotar sprite final"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /></OrbitViewer></div>
+            </figure>
+      </div>
+          {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>
+            {ok(measure.square, scale === 1 ? "Píxeles exactos" : `Píxeles exactos de ${scale} × ${scale}`)}{ok(measure.binary, "Bordes limpios, sin medias tintas")}{ok(!colours.length || measure.colours <= colours.length + 1, measure.colours === 1 ? "1 color" : `${measure.colours} colores`)}{ok(measure.tight, trim === "none" ? "Sin recortar" : `Recorte justo: ${measure.largest.width} × ${measure.largest.height} px`)}
+          </ul>}
+          <div className={styles.transport}>
+            <button disabled={!ready || busy || settings.frames < 2} aria-label={playing ? "Pausar animación" : "Reproducir animación"} onClick={() => setPlaying((p) => !p)}>{playing ? "Ⅱ Pausar" : "▶ Reproducir"}</button>
+            <button disabled={!ready || busy} aria-label="Fotograma anterior" onClick={() => seek(current.current - 1)}>←</button><button disabled={!ready || busy} aria-label="Fotograma siguiente" onClick={() => seek(current.current + 1)}>→</button>
+            <input aria-label="Fotograma" type="range" min={0} max={settings.frames - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {settings.frames}</output>
+          </div>
+          <div className={styles.filmScroll} aria-label="Todos los fotogramas, como se guardan"><canvas ref={strip} aria-label="Tira de fotogramas" /></div>
+      <p role="status" aria-label="Estado del laboratorio" className={styles.status}>{status}</p>
+      {narrow && <div className={styles.stack}>{panels.map(({ id, title, render }) => <section key={id} aria-label={title}><h2>{title}</h2>{render()}</section>)}</div>}
+      <footer className={styles.footer}><p>Todo se calcula en tu navegador, sin IA generativa. Los modelos y las hojas de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p></footer>
+    </section>
   </main>;
 }
