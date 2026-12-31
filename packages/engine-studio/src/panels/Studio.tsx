@@ -138,17 +138,22 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Profundidad propia")} value={piece.depthRow !== undefined} onChange={(own) => change({ depthRow: own ? piece.y : undefined })} />
       {piece.depthRow !== undefined && <Range label={t("Fila de profundidad")} min={0} max={rows + 40} value={piece.depthRow} onChange={(depthRow) => change({ depthRow })} />}
       {(clips[piece.id]?.length ?? 0) > 0 && <label className="pce-studio-pick"><span>{t("Movimiento")}</span><select aria-label={t("Movimiento")} value={piece.settings.frames > 1 ? piece.settings.clip : ""} onChange={(e) => draw(e.target.value ? { clip: e.target.value, frames: 8 } : { frames: 1 })}><option value="">{t("Quieta")}</option>{clips[piece.id]!.map((clip) => <option key={clip} value={clip}>{clip.replace(/^\d+:/, "")}</option>)}</select></label>}
+      <Check label={t("Reacciona a la luz de la sala")} value={Boolean(piece.lit)} onChange={(lit) => change({ lit })} />
       <Check label={t("Bloqueada")} value={piece.locked} onChange={(locked) => change({ locked })} />
     </Window>}
     {piece && <Window words={folding} id="pixels" title={t("Pixelado")} at={[-556, 108]} open={false}>
       <label className="pce-studio-pick"><span>{t("Estilo")}</span><select aria-label={t("Estilo")} defaultValue="" key={piece.id} onChange={(e) => tell(stage.style(piece.id, e.target.value))}><option value="" disabled>{t("Elige uno…")}</option>{STYLES.map(({ id, name }) => <option key={id} value={id}>{t(name)}</option>)}</select></label>
       <label className="pce-studio-pick"><span>{t("Colores")}</span><select aria-label={t("Colores")} value={piece.settings.palette} onChange={(e) => draw({ palette: e.target.value as Settings["palette"] })}>{Object.entries(PALETTE_NAMES).map(([id, name]) => <option key={id} value={id}>{t(id === "custom" ? "Los de esta sala" : name)}</option>)}</select></label>
       <label className="pce-studio-pick"><span>{t("Contorno")}</span><select aria-label={t("Contorno")} value={piece.settings.outline} onChange={(e) => draw({ outline: e.target.value as Settings["outline"] })}><option value="none">{t("Sin contorno")}</option><option value="outside">{t("Por fuera")}</option><option value="inside">{t("Por dentro")}</option></select></label>
+      {piece.lit && <p>{t("La sombrean las luces del juego, también cuando cambian. Para darle una luz fija, quita «Reacciona a la luz de la sala».")}</p>}
       {piece.kind === "model" ? <>
+        {!piece.lit && <>
         <Range label={t("Tonos de luz")} min={2} max={8} value={piece.settings.shadeBands} onChange={(shadeBands) => draw({ shadeBands })} />
         <Range label={t("De dónde viene la luz")} unit="°" min={-180} max={180} value={piece.settings.light} onChange={(light) => draw({ light })} />
         <Range label={t("Luz principal")} unit=" %" min={0} max={200} value={piece.settings.keyLight} onChange={(keyLight) => draw({ keyLight })} />
         <Range label={t("Relleno")} unit=" %" min={0} max={200} value={piece.settings.fillLight} onChange={(fillLight) => draw({ fillLight })} />
+        </>}
+        <Range label={t("Contraluz")} unit=" %" min={0} max={100} value={piece.settings.rimLight} onChange={(rimLight) => draw({ rimLight })} />
         <Range label={t("Líneas interiores")} unit=" %" min={0} max={100} value={piece.settings.innerLines} onChange={(innerLines) => draw({ innerLines })} />
       </> : <>
         <Check label={t("Quitar el fondo")} value={piece.settings.cutout} onChange={(cutout) => draw({ cutout })} />
@@ -157,8 +162,8 @@ export function Page({ sceneId }: StudioProps) {
       <Range label={t("Brillo")} min={-100} max={100} value={piece.settings.brightness} onChange={(brightness) => draw({ brightness })} />
       <Range label={t("Saturación")} min={-100} max={100} value={piece.settings.saturation} onChange={(saturation) => draw({ saturation })} />
       <Check label={t("Trama")} value={piece.settings.dither} onChange={(dither) => draw({ dither })} />
-      <div className="pce-studio-two"><button type="button" onClick={() => tell(stage.light(piece.id))}>{t("Teñir con la luz de la sala")}</button><button type="button" disabled={piece.settings.tint.every((n) => n === 1)} onClick={() => tell(stage.light(piece.id, false))}>{t("Sin teñir")}</button></div>
-      <p>{t("Si la mueves, vuelve a teñirla.")}</p>
+      {!piece.lit && <><div className="pce-studio-two"><button type="button" onClick={() => tell(stage.light(piece.id))}>{t("Teñir con la luz de la sala")}</button><button type="button" disabled={piece.settings.tint.every((n) => n === 1)} onClick={() => tell(stage.light(piece.id, false))}>{t("Sin teñir")}</button></div>
+      <p>{t("La luz se queda pintada: si la mueves, vuelve a teñirla.")}</p></>}
     </Window>}
     <Window words={folding} id="view" title={t("Vista de trabajo")} at={[-280, 64]} open={false}>
       <label className="pce-studio-pick"><span>{t("Zoom")}</span><select aria-label={t("Zoom")} value={zoom} onPointerDown={measure} onFocus={measure} onChange={(e) => setZoom(Number(e.target.value))}><option value={0}>{t("Ajustado")}</option>{[...new Set([...zooms, ...(zoom ? [zoom] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>× {n}</option>)}</select></label>

@@ -133,7 +133,7 @@ describe("shader patch composition", () => {
     expect(shader.vertexShader).toContain("modelMatrix * vec4(position, 1.0)");
     expect(shader.uniforms).toHaveProperty("uVolumeNormal");
     expect(shader.uniforms).toHaveProperty("uSpriteBlur");
-    expect(key).toContain("sprite-volume-v2");
+    expect(key).toContain("sprite-volume-v3");
     expect(key).toContain("pointclick-sprite-blur");
     ensureSpriteVolume(material); ensureSpriteBlur(material);
     expect(material.customProgramCacheKey()).toBe(key);

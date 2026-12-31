@@ -3,6 +3,8 @@ import type { Condition } from "../narrative/conditions";
 /** A frame of a scene sprite: its image and where it goes in the frame of the background (normalised). */
 export interface SceneSpriteFrame {
   image: string;
+  /** Its normals, a picture of the same size: with `receivesLight`, each light reaches the side that looks at it. */
+  normal?: string;
   /** [x, y, width, height] normalised to the frame of the background, like `ScenePlane.rect`. */
   rect: [number, number, number, number];
 }
@@ -34,6 +36,15 @@ export interface SceneSprite {
    * ship on the horizon. Without it, it stays with the background.
    */
   depth?: number;
+  /**
+   * The lights of the scene light it, like a character standing at `baseZ`: those that move, flicker or are switched on too. Its pictures have to come without light. Off by default: what is painted
+   * already has its own.
+   */
+  receivesLight?: boolean;
+  /** With `receivesLight` and normals: the lights behind it draw its edge. `strength`, 0 to 1 or more; `width`, in pixels of a drawing 256 high (1.5). */
+  rimLight?: { strength: number; width?: number };
+  /** Its shadow on the floor, if the scene has `lighting.spriteShadows`. */
+  castShadow?: boolean;
   /** Without `when`, always visible. */
   when?: Condition;
 }

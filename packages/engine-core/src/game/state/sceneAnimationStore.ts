@@ -33,6 +33,11 @@ export interface SpritePose {
   baseZ?: number;
   /** What is added to each colour channel, from -255 to 255 (see `toneAt`). */
   tone?: [number, number, number] | null;
+  /** The lights of the scene light it, as in `SceneSprite.receivesLight`; and its normals, if it has them. */
+  receivesLight?: boolean;
+  normal?: string;
+  rimLight?: { strength: number; width?: number };
+  castShadow?: boolean;
 }
 
 export type SceneAnimationStoreState = {

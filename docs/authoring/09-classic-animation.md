@@ -25,6 +25,10 @@ sprites: [{
 }]
 ```
 
+Con `receivesLight: true` lo iluminan las luces de la escena, como a un personaje de pie en `baseZ`: también las que se
+mueven, parpadean o se encienden. Su dibujo debe venir sin luz. Con `normal` en cada frame, la luz llega por su lado;
+`rimLight` dibuja el borde a contraluz y `castShadow` da su sombra en el suelo. El estudio (`?studio`) lo exporta así.
+
 Cada frame contiene una URL `image` y un `rect` normalizado `[x, y, ancho, alto]` con origen
 arriba a la izquierda del fondo. `fps` vale 12 por defecto. `loop` vale false; al terminar se
 mantiene el último frame, o se pasa a `next`. Una lista vacía oculta el sprite. `when` controla

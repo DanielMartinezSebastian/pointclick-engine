@@ -13,7 +13,7 @@ beforeEach(() => {
   poses = {}; scene = "hall"; draws = 0; slow = null;
   const drawer: Drawer = {
     open: async (_, files) => { if (files[0]!.name === "bad.glb") throw new Error("It is not a model."); return { name: "crate", kind: "model", clips: ["idle", "open"] }; },
-    draw: async ({ height, settings }) => { draws++; const n = draws; if (slow) await new Promise<void>((go) => slow!.push(go)); return Array.from({ length: settings.frames }, (_, i) => ({ url: `blob:${n}-${i}`, box: { x: 2, y: 1, width: 10, height }, foot: { x: 7, y: height + 1 } })); },
+    draw: async ({ height, settings, lit }) => { draws++; const n = draws; if (slow) await new Promise<void>((go) => slow!.push(go)); return Array.from({ length: settings.frames }, (_, i) => ({ url: `blob:${n}-${i}`, ...(lit ? { normal: `blob:${n}-${i}-n` } : {}), box: { x: 2, y: 1, width: 10, height }, foot: { x: 7, y: height + 1 } })); },
     colours: async () => ["#101010", "#f0f0f0"], files: (id) => [new File([id], `${id}.glb`)], read: async (url) => new TextEncoder().encode(url), close: () => {},
   };
   stage = createStage({ scene: () => ({ id: scene, scene: ROOM }), sceneById: (id) => (id === "nowhere" ? null : ROOM), onScene: (tell) => { changed = tell; return () => {}; }, pose: (next) => { for (const [id, pose] of Object.entries(next)) if (pose) poses[id] = pose; else delete poses[id]; }, light: () => [0.5, 0.25, 1] }, drawer);
@@ -76,6 +76,13 @@ describe("the pieces of a room", () => {
   it("tints it with the light where it stands", async () => {
     await open("crate.glb", { id: "crate" }); expect(await stage.light("crate")).toMatchObject({ ok: true, value: { settings: { tint: [0.5, 0.25, 1] } } });
     expect(await stage.light("crate", false)).toMatchObject({ ok: true, value: { settings: { tint: [1, 1, 1] } } }); scene = "pier"; expect(await stage.light("crate")).toMatchObject({ ok: false, error: { code: "other-room" } });
+  });
+  it("one that the room lights takes its normals to the game, and one with its own light does not", async () => {
+    await open("crate.glb", { id: "crate", height: 40 }); expect(poses["studio:crate"]!.receivesLight).toBeUndefined();
+    await stage.change("crate", { lit: true, settings: { rimLight: 50 } }); expect(poses["studio:crate"]).toMatchObject({ receivesLight: true, castShadow: true, normal: expect.stringMatching(/-n$/), rimLight: { strength: 0.6, width: 6.4 } });
+    const made = await stage.zip(); if (!made.ok) throw new Error(made.error.message); const files = unzipSync(made.value), sprites = new Function(ts.transpile(strFromU8(files["sprites.ts"]!).replace(/^import.*$/gm, "").replace("export const SPRITES", "const SPRITES")) + "\nreturn SPRITES;")() as Record<string, SceneSprite[]>;
+    expect(files["art/crate/0001_normal.png"]).toBeDefined(); expect(sprites.hall![0]).toMatchObject({ receivesLight: true, castShadow: true, rimLight: { strength: 0.6, width: 6.4 }, animations: { main: { frames: [{ normal: "/studio/art/crate/0001_normal.png" }] } } });
+    await stage.light("crate"); expect(stage.getState().pieces[0]!.lit).toBe(false); expect(poses["studio:crate"]!.receivesLight).toBeUndefined();
   });
   it("goes to a ZIP with its drawings and its code, and comes back as it was", async () => {
     await open("crate.glb", { id: "crate", x: 100, y: 200, height: 40 }); await stage.change("crate", { angle: 30, settings: { frames: 2 } });

@@ -3,8 +3,11 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "three/examples/jsm/libs/
 import type { Rect } from "../pixel/sheet";
 import type { Piece, StudioFile } from "./stage";
 
+/** The light behind it, one pixel wide. */
+export const rimOf = ({ settings }: Pick<Piece, "settings">, height: number) => ({ strength: Math.round(settings.rimLight * 1.2) / 100, width: Math.round((256 / height) * 100) / 100 });
+
 /** A piece as it goes to the game: its pictures, and where each one is in the room, in its pixels. */
-export interface Packed { piece: Piece; grid: readonly [number, number]; baseZ: number; frames: { png: Uint8Array; at: Rect }[]; sources: { name: string; data: Uint8Array }[] }
+export interface Packed { piece: Piece; grid: readonly [number, number]; baseZ: number; frames: { png: Uint8Array; /** Its normals, if the lights of the room light it. */ normal?: Uint8Array; at: Rect }[]; sources: { name: string; data: Uint8Array }[] }
 
 const slug = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "piece";
 const four = (n: number) => String(n).padStart(4, "0");
@@ -18,15 +21,15 @@ export function spritesCode(packed: readonly Packed[]): string {
 
 // Copy the folder "art" to public/studio, or change this path. Every place is in pixels of the room.
 const ROOT = "/studio/art";
-const drawn = (columns: number, rows: number) => (folder: string, places: [x: number, y: number, width: number, height: number][]) =>
-  places.map(([x, y, width, height], i) => ({ image: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}.png\`, rect: [x / columns, y / rows, width / columns, height / rows] as [number, number, number, number] }));
+const drawn = (columns: number, rows: number) => (folder: string, places: [x: number, y: number, width: number, height: number][], lit = false) =>
+  places.map(([x, y, width, height], i) => ({ image: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}.png\`, ...(lit ? { normal: \`\${ROOT}/\${folder}/\${String(i + 1).padStart(4, "0")}_normal.png\` } : {}), rect: [x / columns, y / rows, width / columns, height / rows] as [number, number, number, number] }));
 
 /** By room: \`sprites: [...SPRITES["the-room"]!, …]\` in its \`GameSceneConfig\`. */
 export const SPRITES: Record<string, SceneSprite[]> = {${rooms.map((room) => {
     const here = packed.filter(({ piece }) => piece.scene === room);
     return `\n  ${text(room)}: [${here.map(({ piece, grid, baseZ, frames }) => `
     // Its foot is on (${piece.x}, ${piece.y}). \`baseZ\` puts it in front of or behind who walks by.
-    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ}, animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}]`).join(", ")}]) } } },`).join("")}
+    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ},${frames[0]?.normal ? ` receivesLight: true, castShadow: true, rimLight: ${text(rimOf(piece, frames[0].at.height))},` : ""} animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}]`).join(", ")}]${frames[0]?.normal ? ", true" : ""}) } } },`).join("")}
   ],`;
   }).join("")}
 };
@@ -46,7 +49,7 @@ The models and pictures in \`sources/\` keep the licence of whoever made them.
 export function packZip(session: StudioFile, packed: readonly Packed[]): Uint8Array {
   const files: Record<string, Uint8Array> = { "studio.json": strToU8(JSON.stringify(session, null, 2)), "sprites.ts": strToU8(spritesCode(packed)), "README.md": strToU8(README) };
   for (const { piece, frames, sources } of packed) {
-    frames.forEach(({ png }, i) => { files[`art/${folderOf(piece)}/${four(i + 1)}.png`] = png; });
+    frames.forEach(({ png, normal }, i) => { const file = `art/${folderOf(piece)}/${four(i + 1)}`; files[`${file}.png`] = png; if (normal) files[`${file}_normal.png`] = normal; });
     for (const { name, data } of sources) files[`sources/${piece.id}/${name.split(/[\\/]/).pop()!}`] = data;
   }
   return zipSync(files, { level: 0 });

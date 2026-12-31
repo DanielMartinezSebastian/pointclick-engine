@@ -3,7 +3,7 @@ import { PixelStudio } from "../pixel/studio";
 import { toCanvas } from "../pixel/kit";
 import { extractPalette } from "../pixel/pixels";
 import { forPicture, type Settings } from "../pixel/settings";
-import { nativeView, trimmed } from "./native";
+import { cropped, nativeView, trimmed } from "./native";
 import type { Drawer, Drawn, Piece } from "./stage";
 
 /** Browsers allow some sixteen canvases with WebGL at once, and the game needs its own. */
@@ -45,7 +45,8 @@ export function createDrawer(): Drawer {
       let previous: ReturnType<PixelStudio["frame"]> | undefined;
       for (let i = 0; i < settings.frames; i++) {
         const frame = previous = studio.frame(i, settings, piece.angle, previous), cut = trimmed({ width: frame.width, height: frame.height, data: frame.final }); if (!cut) continue;
-        const url = await urlOf(toCanvas(cut.picture)); made.push(url); out.push({ url, box: cut.box, foot });
+        const layer = (data: Uint8ClampedArray) => urlOf(toCanvas(cropped({ width: frame.width, height: frame.height, data }, cut.box))), url = await (piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture))); made.push(url);
+        const normal = piece.lit ? await layer(frame.normal) : undefined; if (normal) made.push(normal); out.push({ url, ...(normal ? { normal } : {}), box: cut.box, foot });
       }
       if (!studios.has(piece.id)) { made.forEach((url) => URL.revokeObjectURL(url)); return []; }
       forget(piece.id); urls.set(piece.id, made); return out;

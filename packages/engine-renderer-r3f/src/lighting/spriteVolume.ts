@@ -1,4 +1,4 @@
-import { Color, DataTexture, Matrix3, MeshBasicMaterial, NoColorSpace, Vector2, Vector3, Vector4, type Material, type Texture } from "three";
+import { Color, DataTexture, Matrix3, Matrix4, MeshBasicMaterial, NoColorSpace, Vector2, Vector3, Vector4, type Material, type Texture } from "three";
 import { type SceneAmbientLight, type SceneLight } from "@pointclick-engine/engine-core";
 import { DEFAULT_AREA_SOFTNESS, DEFAULT_SPOT_ANGLE, DEFAULT_SPOT_SOFTNESS } from "@pointclick-engine/engine-core/advanced";
 import { MAX_SHADER_LIGHTS } from "./backgroundLights";
@@ -94,6 +94,8 @@ function createUniforms() {
     uVolumeAlpha: { value: normal as Texture },
     uVolumeRim: { value: new Vector3() },
     uVolumeOn: { value: 0 },
+    uVolumePlaced: { value: 0 },
+    uVolumePlace: { value: new Matrix4() },
     uVolumeStrength: { value: 1 },
     uVolumeBasis: { value: new Matrix3() },
     uVolumeAmbient: { value: new Color(1, 1, 1) },
@@ -121,10 +123,10 @@ export function ensureSpriteVolume(material: MeshBasicMaterial): SpriteVolumeUni
   material.onBeforeCompile = function (shader, renderer) {
     previousCompile.call(this, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = VARYINGS + shader.vertexShader.replace("#include <begin_vertex>", /* glsl */ `
+    shader.vertexShader = `${VARYINGS}uniform float uVolumePlaced;\nuniform mat4 uVolumePlace;\n` + shader.vertexShader.replace("#include <begin_vertex>", /* glsl */ `
       #include <begin_vertex>
       vVolumeUv = uv;
-      vVolumePosition = (modelMatrix * vec4(position, 1.0)).xyz;
+      vVolumePosition = uVolumePlaced > 0.5 ? (uVolumePlace * vec4(position, 1.0)).xyz : (modelMatrix * vec4(position, 1.0)).xyz;
     `);
     shader.fragmentShader = VARYINGS + DECLARATIONS + shader.fragmentShader.replace("#include <color_fragment>", /* glsl */ `
       #include <color_fragment>
@@ -134,7 +136,7 @@ export function ensureSpriteVolume(material: MeshBasicMaterial): SpriteVolumeUni
       }
     `);
   };
-  material.customProgramCacheKey = () => `${previousKey}|sprite-volume-v2`;
+  material.customProgramCacheKey = () => `${previousKey}|sprite-volume-v3`;
   // `dispose` frees the GPU, but Three lets the material be reused; keep the patch.
   material.addEventListener("dispose", () => { fallback.dispose(); });
   states.set(material, { uniforms, normal: null });
@@ -157,6 +159,12 @@ export function setSpriteNormalFrame(material: MeshBasicMaterial, normal: Textur
 
 export function hasSpriteNormalFrame(material: Material): boolean {
   return states.get(material)?.normal != null;
+}
+
+/** Where the light finds it, if it is not where it is painted (`standingPlace`). */
+export function setSpriteVolumePlace(material: Material, place: Matrix4 | null): void {
+  const u = states.get(material)?.uniforms; if (!u) return;
+  u.uVolumePlaced.value = place ? 1 : 0; if (place) u.uVolumePlace.value.copy(place);
 }
 
 /** Without a map it goes back to the old tint. The base includes the X reflection only once. */

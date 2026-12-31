@@ -10,9 +10,10 @@ export const EN = {
   "Altura": "Height", "Giro": "Turn", "Vista desde arriba": "Seen from above", "Columna": "Column", "Fila del pie": "Row of the foot", "Profundidad propia": "Its own depth", "Fila de profundidad": "Row of its depth",
   "Movimiento": "Movement", "Quieta": "Still", "Bloqueada": "Locked",
   "Estilo": "Style", "Elige uno…": "Choose one…", "Colores": "Colours", "Los de esta sala": "Those of this room", "Contorno": "Outline", "Sin contorno": "None", "Por fuera": "Outside", "Por dentro": "Inside",
-  "Tonos de luz": "Tones of light", "De dónde viene la luz": "Where the light comes from", "Luz principal": "Main light", "Relleno": "Fill", "Líneas interiores": "Inner lines", "Quitar el fondo": "Take the background away", "Hoja de sprites": "Sprite sheet",
+  "Tonos de luz": "Tones of light", "De dónde viene la luz": "Where the light comes from", "Luz principal": "Main light", "Relleno": "Fill", "Contraluz": "Light from behind", "Líneas interiores": "Inner lines", "Quitar el fondo": "Take the background away", "Hoja de sprites": "Sprite sheet",
   "Brillo": "Brightness", "Saturación": "Saturation", "Trama": "Dither", "Teñir con la luz de la sala": "Tint with the light of the room", "Sin teñir": "Untinted",
-  "Si la mueves, vuelve a teñirla.": "If you move it, tint it again.",
+  "La luz se queda pintada: si la mueves, vuelve a teñirla.": "The light stays painted: if you move it, tint it again.", "Reacciona a la luz de la sala": "The lights of the room light it",
+  "La sombrean las luces del juego, también cuando cambian. Para darle una luz fija, quita «Reacciona a la luz de la sala».": "The lights of the game shade it, also when they change. To give it a fixed light, take away “The lights of the room light it”.",
   "Luces": "Lights", "Sombras": "Shadows", "Atmósfera": "Atmosphere", "Luna y estrellas": "Moon and stars", "Lluvia y niebla": "Rain and fog", "Partículas": "Particles", "Efectos de cámara": "Camera effects", "Tiempo en marcha": "Time running",
   "Calidad baja, para ir ligero": "Low quality, to go light", "Zoom": "Zoom", "Ajustado": "Fitted", "Cuadrícula de píxeles": "Grid of pixels", "Arrastra el fondo, o con el botón central, para moverte.": "Drag the background, or with the middle button, to move.",
   // The names of the pixel engine.

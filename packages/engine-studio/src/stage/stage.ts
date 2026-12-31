@@ -5,7 +5,7 @@ import type { Rect } from "../pixel/sheet";
 import { DEFAULTS, STYLES, withStyle, type Settings } from "../pixel/settings";
 import { done, failed, type Result } from "../result";
 import { gridOf, rectAt } from "./native";
-import { packZip, type Packed } from "./pack";
+import { packZip, rimOf, type Packed } from "./pack";
 
 /** A piece: what it is, where it stands and how it is drawn. All of it can be written as JSON. */
 export interface Piece {
@@ -27,9 +27,11 @@ export interface Piece {
   settings: Settings;
   hidden: boolean;
   locked: boolean;
+  /** The lights of the room light it as they are at each moment, instead of the light it is drawn with. */
+  lit?: boolean;
 }
-/** A drawing already made: its picture, what part of the canvas it takes and where its foot was. */
-export interface Drawn { url: string; box: Rect; foot: { x: number; y: number } }
+/** A drawing already made: its picture (and its normals, if it is `lit`), what part of the canvas it takes and where its foot was. */
+export interface Drawn { url: string; normal?: string; box: Rect; foot: { x: number; y: number } }
 /** What has been opened. */
 export interface Opened { name: string; kind: Piece["kind"]; clips: string[]; /** Its own height in pixels, if it is a picture. */ height?: number }
 /** Whoever opens files and draws them (`createDrawer`, in the browser). */
@@ -113,7 +115,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     for (const piece of state.pieces) {
       const frames = drawn.get(piece.id); if (piece.scene !== id || piece.hidden || !frames?.length) continue;
       const frame = frames[Math.floor(((time - started) / 1000) * piece.settings.fps) % frames.length]!;
-      poses[NAME + piece.id] = { image: frame.url, rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
+      poses[NAME + piece.id] = { image: frame.url, ...(frame.normal ? { normal: frame.normal, receivesLight: true, castShadow: true, rimLight: rimOf(piece, frame.box.height) } : {}), rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
     }
     for (const gone of posed) if (!seen.has(gone)) poses[gone] = undefined;
     posed.clear(); seen.forEach((name) => posed.add(name));
@@ -133,7 +135,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
   }
 
   /** What makes the drawing itself another one, and not only its place. */
-  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings;
+  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit);
 
   const stage = {
     getState: () => state,
@@ -145,8 +147,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       try {
         const opened = await drawer.open(id, files), [columns, rows] = gridOf(room), style = STYLES[0]!, picture = opened.kind === "picture";
         const colours = await drawer.colours(picturesOf(room), 48).catch(() => []);
-        const settings: Settings = { ...withStyle(DEFAULTS, style.settings), clip: opened.clips[0] ?? "", frames: 1, fps: 8, outline: "none", ...(picture ? { shading: "flat" as const, elevation: 0 } : {}), ...(colours.length > 1 ? { palette: "custom" as const, customPalette: colours } : {}) };
-        const piece: Piece = { id, name: opened.name, scene, kind: opened.kind, ...(where.url ? { url: where.url } : {}), x: where.x ?? Math.round(columns / 2), y: where.y ?? Math.round(rows * 0.85), height: where.height ?? Math.min(opened.height ?? Infinity, Math.round(rows * 0.3)), angle: 0, settings, hidden: false, locked: false };
+        const settings: Settings = { ...withStyle(DEFAULTS, style.settings), clip: opened.clips[0] ?? "", frames: 1, fps: 8, outline: "none", rimLight: room.lighting ? 50 : 0, ...(picture ? { shading: "flat" as const, elevation: 0 } : {}), ...(colours.length > 1 ? { palette: "custom" as const, customPalette: colours } : {}) };
+        const piece: Piece = { id, name: opened.name, scene, kind: opened.kind, ...(where.url ? { url: where.url } : {}), x: where.x ?? Math.round(columns / 2), y: where.y ?? Math.round(rows * 0.85), height: where.height ?? Math.min(opened.height ?? Infinity, Math.round(rows * 0.3)), angle: 0, settings, hidden: false, locked: false, lit: room.lighting !== undefined };
         remember(""); sources.set(id, files); set({ pieces: [...state.pieces, piece], selected: id, clips: { ...state.clips, [id]: opened.clips } });
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
@@ -170,11 +172,11 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const { palette, customPalette } = piece.settings, next = withStyle(piece.settings, style.settings);
       return stage.change(id, { settings: style.settings.palette ? next : { ...next, palette, customPalette } });
     },
-    /** Tints it with the light that there is where it stands; `false`, as it was. */
+    /** Paints on it, once and for all, the light that there is now where it stands; `false`, as it was. For one that is alive, `lit`. */
     async light(id: string, on = true): Promise<Result<Piece>> {
       const piece = find(id); if (!piece) return missing(id); if (!on) return stage.change(id, { settings: { tint: [1, 1, 1] } });
       const { id: seen, scene } = host.scene(); if (piece.scene !== seen) return failed("other-room", `"${id}" is in another room.`, `Go to "${piece.scene}" first.`);
-      const kit = authoringOf(scene), tint = host.light?.([kit.projection.viewX(piece.x), kit.FEET_Y, kit.floorZ(piece.depthRow ?? piece.y)]); return tint ? stage.change(id, { settings: { tint } }) : failed("no-light", "This room has no light of its own.", "Its pieces are seen as they are drawn.");
+      const kit = authoringOf(scene), tint = host.light?.([kit.projection.viewX(piece.x), kit.FEET_Y, kit.floorZ(piece.depthRow ?? piece.y)]); return tint ? stage.change(id, { lit: false, settings: { tint } }) : failed("no-light", "This room has no light of its own.", "Its pieces are seen as they are drawn.");
     },
     undo: () => travel(past, future),
     redo: () => travel(future, past),
@@ -214,7 +216,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
         const room = piece.scene === seen ? here : host.sceneById(piece.scene); if (!room) return failed("no-scene", `The room "${piece.scene}" of "${piece.name}" is not in this game.`);
         packed.push({
           piece, grid: gridOf(room), baseZ: authoringOf(room).floorZ(piece.depthRow ?? piece.y),
-          frames: await Promise.all((drawn.get(piece.id) ?? []).map(async (frame) => ({ png: await drawer.read(frame.url), at: boxIn(piece, frame) }))),
+          frames: await Promise.all((drawn.get(piece.id) ?? []).map(async (frame) => ({ png: await drawer.read(frame.url), ...(frame.normal ? { normal: await drawer.read(frame.normal) } : {}), at: boxIn(piece, frame) }))),
           sources: await Promise.all(drawer.files(piece.id).map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
         });
       }

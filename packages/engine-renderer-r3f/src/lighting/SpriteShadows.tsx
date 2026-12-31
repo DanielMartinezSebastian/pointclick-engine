@@ -20,6 +20,7 @@ import { getActivePlayerLights } from "./playerLight";
 import { getCameraFollowOffset } from "../scene/cameraFollow";
 import { getLivingTime } from "../scene/livingClock";
 import { FRAME_PHASE } from "./framePhases";
+import type { StandingPlace } from "./standingPlace";
 
 const MAX_CASTS = 3;
 
@@ -74,7 +75,7 @@ const box = new Box3();
  * from the light (`spriteShadowCasts` of the core), and there is a contact shadow under the feet. They are painted right before the sprite (the
  * planes in front cover them). Without settings in the scene, or with a false `enabled`, there is nothing. At low quality, only the contact one.
  */
-export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "medium", ownLights = false, target = "characters" }: {
+export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "medium", ownLights = false, target = "characters", getPlace }: {
   meshRef: RefObject<Mesh | null>;
   getFeet: () => GameVec3;
   enabled?: boolean;
@@ -83,6 +84,8 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
   ownLights?: boolean;
   /** What it is: only the lights that light it cast one (`SceneLight.affects`). */
   target?: "characters" | "items";
+  /** Where it stands, if that is not where its mesh is (`standingPlace`). */
+  getPlace?: () => StandingPlace;
 }) {
   const scene = useThree((s) => s.scene);
   const materials = useMemo(() => Array.from({ length: MAX_CASTS }, shadowMaterial), []);
@@ -103,8 +106,9 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
     if (!enabled || !mesh || !mesh.visible || !settings || !current.lighting || !getStudioOverrides().shadows || !getStudioOverrides().lights) return hide();
     const map = (mesh.material as Material & { map?: Texture | null }).map;
     if (!map) return hide();
-    mesh.updateWorldMatrix(true, false);
-    box.setFromObject(mesh);
+    const place = getPlace?.(), across = place?.matrix.elements[0];
+    if (place) { const wide = Math.abs(across!) / 2, [x, y, z] = place.feet; box.min.set(x - wide, y, z); box.max.set(x + wide, y + place.matrix.elements[5]!, z); }
+    else { mesh.updateWorldMatrix(true, false); box.setFromObject(mesh); }
     const height = Math.max(0.1, box.max.y - box.min.y), width = Math.max(0.1, box.max.x - box.min.x);
     // The foot is the lower edge of the drawing: an item on top of something leaves its shadow on top of it.
     const [fx, , fz] = getFeet();
@@ -130,7 +134,7 @@ export function SpriteShadows({ meshRef, getFeet, enabled = true, quality = "med
       playerLights, getLivingTime(), getCameraFollowOffset());
     const lights = own ? all.filter((l) => !own.has(l.id)) : all;
     const list = spriteShadowCasts(lights, feet, height, current.lighting.ambient, settings, target);
-    const flip = mesh.matrixWorld.elements[0]! < 0 ? 1 : 0;
+    const flip = (across ?? mesh.matrixWorld.elements[0]!) < 0 ? 1 : 0;
     map.updateMatrix();
     for (let i = 0; i < MAX_CASTS; i++) {
       const group = casts.current[i];

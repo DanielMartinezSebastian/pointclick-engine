@@ -25,14 +25,20 @@ export function nativeView({ span, targetY, tall, elevation }: { span: number; t
   return { size, span: size * unit, targetY: (Math.round((targetY * lean) / unit) * unit) / lean };
 }
 
+/** A part of a picture. */
+export function cropped({ width, data }: Pixels, box: Rect): Pixels {
+  const out = new Uint8ClampedArray(box.width * box.height * 4);
+  for (let y = 0; y < box.height; y++) { const from = ((box.y + y) * width + box.x) * 4; out.set(data.subarray(from, from + box.width * 4), y * box.width * 4); }
+  return { width: box.width, height: box.height, data: out };
+}
+
 /** Only what is drawn, and where it was. */
 export function trimmed({ width, height, data }: Pixels): { box: Rect; picture: Pixels } | null {
   let left = width, right = -1, top = height, bottom = -1;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) { if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y; }
   if (right < 0) return null;
-  const box = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }, out = new Uint8ClampedArray(box.width * box.height * 4);
-  for (let y = 0; y < box.height; y++) out.set(data.subarray(((top + y) * width + left) * 4, ((top + y) * width + left + box.width) * 4), y * box.width * 4);
-  return { box, picture: { width: box.width, height: box.height, data: out } };
+  const box = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+  return { box, picture: cropped({ width, height, data }, box) };
 }
 
 /** Where a drawing goes in the room (as `SceneSprite` and `SpritePose` ask for it) so that its foot, `foot` in its own pixels, is on the pixel `x`, `y`. */

@@ -27,6 +27,7 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `SceneSprite.receivesLight`: the lights of the scene light it like a character, with the normals of each frame (`normal`), the light behind it (`rimLight`) and its shadow (`castShadow`).
 - `/advanced`: `agentOver`, the look and the orders of `createAgent` over any game that is running; `chance` and `setChance`, where all the chance of the engine comes from.
 - `/testing`: `createAgent`, a game for somebody who does not know the solution (`observe`, `legalActions`, `act`); `explore`, that tries everything and says whether it can be finished, how, and where
   one is left without a way out; and `replay`, a game written down as data.

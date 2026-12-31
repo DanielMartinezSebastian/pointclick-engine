@@ -41,6 +41,8 @@ export const lighting: GameSceneConfig["lighting"] = {
 Lights can be steady, flicker like a flame, drop out like a dying bulb, and go off with a condition. Characters cast shadows, and a flashlight can be an item.
 Try them in the [labs](/lab): rain, fog, parallax, depth of field, magma. The magma is not a metaphor.
 
+The animated objects of a room (`sprites`) are painted with their own light. With `receivesLight: true` the lamps of the room light them too, like a character that stands at `baseZ`; `normal` in each frame gives them relief.
+
 ## Pixel art
 
 `pixelArt: { frame: [1600, 1200], scale: [5, 6] }` in a scene snaps everything to the grid of the original: `frame` is the size of the background and

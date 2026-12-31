@@ -2,7 +2,7 @@
 
 import { useMemo, type RefObject } from "react";
 import { Matrix3, type Color, type Material, type Matrix4 } from "three";
-import { hasSpriteNormalFrame, spriteVolumeBasis, updateSpriteVolume } from "./spriteVolume";
+import { hasSpriteNormalFrame, setSpriteVolumePlace, spriteVolumeBasis, updateSpriteVolume } from "./spriteVolume";
 import {
   useSceneStore,
   type ConditionContext,
@@ -68,6 +68,8 @@ export function useSpriteLightTint(
   target: "characters" | "items" = "characters",
   /** `false`: only the ambient, no light (`receivesLight`). */
   receivesLight = true,
+  /** Where it stands in the world, if that is not where its mesh is: a drawing on the plane of the background (`standingPlace`). */
+  getPlace?: () => Matrix4,
 ): void {
   const hasLighting = useSceneStore((s) => s.scene.lighting !== undefined);
   const basis = useMemo(() => new Matrix3(), []);
@@ -111,8 +113,9 @@ export function useSpriteLightTint(
       ? (light: SceneLight) => (own?.ids.includes(light.id) ? own.factor : 1) * (shadowed ? shadowed(light) : 1)
       : undefined;
     if (mesh?.matrixWorld && hasSpriteNormalFrame(material)) {
-      mesh.updateWorldMatrix?.(true, false);
-      if (updateSpriteVolume(material, spriteVolumeBasis(mesh.matrixWorld, basis), { ambient: scene.lighting.ambient, lights }, transmission)) {
+      const place = getPlace?.() ?? null; setSpriteVolumePlace(material, place);
+      if (!place) mesh.updateWorldMatrix?.(true, false);
+      if (updateSpriteVolume(material, spriteVolumeBasis(place ?? mesh.matrixWorld, basis), { ambient: scene.lighting.ambient, lights }, transmission)) {
         color.setRGB(1, 1, 1);
         return;
       }

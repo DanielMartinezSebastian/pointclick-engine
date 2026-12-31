@@ -182,7 +182,7 @@ export function SceneBackgroundPlane({
         hasLighting={lighting !== null}
         lightingQuality={lightingQuality}
       />
-      <SceneSpriteMeshes width={width} height={height} />
+      <SceneSpriteMeshes width={width} height={height} quality={lightingQuality} />
       <PrecipitationLayers width={width} height={height} quality={lightingQuality} />
     </mesh>
   );
