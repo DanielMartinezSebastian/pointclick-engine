@@ -6,17 +6,18 @@ export type CameraView = Pick<Settings, "angle" | "elevation" | "span" | "target
 export type Target = Pick<Settings, "targetX" | "targetY" | "targetZ">;
 
 /** Units of the model that are seen from side to side, from a detail of a street to the whole of it. */
-export const SPAN = { min: .05, max: 200 } as const;
+export const SPAN = { min: .01, max: 2000 } as const;
 const rad = (degrees: number) => degrees * Math.PI / 180, clean = (n: number) => Math.round(n * 1e4) / 1e4 || 0;
 export const clampSpan = (span: number) => clean(Math.max(SPAN.min, Math.min(SPAN.max, span)));
 
 /** From the model to the world, when it is seen turned `angle` degrees. */
 export function turned(x: number, z: number, angle: number): [x: number, z: number] { const c = Math.cos(rad(angle)), s = Math.sin(rad(angle)); return [x * c - z * s || 0, x * s + z * c || 0]; }
 
-/** Takes the camera `right` and `up`, in units, as it sees them. */
-export function pan(view: CameraView, right: number, up: number): Target {
+/** Takes the camera `right` and `up`, in units, as it sees them. `exact`, without rounding: for pieces that have to fit together. */
+export function pan(view: CameraView, right: number, up: number, exact = false): Target {
+  const tidy = exact ? (n: number) => n || 0 : clean;
   const [x, z] = turned(right, -up * Math.sin(rad(view.elevation)), -view.angle);
-  return { targetX: clean(view.targetX + x), targetY: clean(view.targetY + up * Math.cos(rad(view.elevation))), targetZ: clean(view.targetZ + z) };
+  return { targetX: tidy(view.targetX + x), targetY: tidy(view.targetY + up * Math.cos(rad(view.elevation))), targetZ: tidy(view.targetZ + z) };
 }
 
 /** Closer or further (`factor` under 1, closer), without moving what is under the pointer. `u` goes from -0.5 (left) to 0.5, and `v` from -0.5 (below) to 0.5; `ratio` is the height of the picture for its width. */

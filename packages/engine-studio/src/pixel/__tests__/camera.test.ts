@@ -26,7 +26,7 @@ describe("the camera of a model", () => {
     const [x, z] = [pan(view, .3 * 4, -.2 * 4 * .5)].flatMap(({ targetX, targetZ }) => [targetX, targetZ]) as [number, number], y = pan(view, 0, -.2 * 4 * .5).targetY, [u, v] = seen(closer, [x, y, z]);
     expect(u).toBeCloseTo(.3, 3); expect(v).toBeCloseTo(-.1, 3);
   });
-  it("does not go through the model, nor to the end of the world", () => { expect(clampSpan(0)).toBe(.05); expect(clampSpan(1e6)).toBe(200); });
+  it("does not go through the model, nor to the end of the world", () => { expect(clampSpan(0)).toBe(.01); expect(clampSpan(1e6)).toBe(2000); });
   it("looks at a place, and goes on looking at it when it turns", () => {
     const view = { ...VIEW, angle: 50, elevation: 20 }, [wx, wz] = turned(.8, -.3, 50), at = { ...view, ...lookAt(view, [wx, 2, wz]) };
     expect(at).toMatchObject({ targetX: .8, targetY: 2, targetZ: -.3 }); const [u, v] = seen({ ...at, angle: 170 }, [.8, 2, -.3]); expect(u).toBeCloseTo(0); expect(v).toBeCloseTo(0);

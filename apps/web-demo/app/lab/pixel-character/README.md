@@ -34,6 +34,23 @@ A picture stands in the lab as a card, so styles, palettes, patterns, added move
 
 For a whole background, raise «Lienzo» to 320 px: a 16:9 picture comes out at 320 × 180.
 
+## Big models
+
+A street, a house or a whole map, looked at from wherever you like.
+
+| To | Do |
+|---|---|
+| go round it | drag, or the arrows |
+| move over it | Shift and drag, the middle button, or W A S D |
+| come closer | the wheel, towards the pointer |
+| look at a place | two clicks on it |
+| take away a wall or a roof | «Quitar por delante» and «por detrás», in «Vista», or hide its pieces in «Piezas del modelo»: then the light comes in too |
+| keep its real size | «Tamaño y origen» |
+| draw several places the same way | «Vistas y secciones»: keep each view, and draw them all at once |
+| draw a picture bigger than the canvas | the sections: pieces that fit together to the pixel, with a `sections.json` that says where each goes |
+
+Choose the palette first: it is the same for every view and every section. The «Floyd» pattern does not go on from one section to the next; the others do.
+
 ## A whole scene
 
 «Escenario» puts the drawings in a set, to see whether they fit, or to build a scene and take it to the engine.
@@ -96,13 +113,14 @@ For a character, leave its face towards you at 0°. Characters use the normals; 
 ## The files
 
 What draws is in `packages/engine-studio/src/pixel`: `settings.ts` (options, palettes and styles), `pixels.ts` and `sheet.ts` (pure and tested), `materials.ts` and `studio.ts` (Three.js),
-`loadModel.ts`, `picture.ts` (pure and tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `compose.ts` (pure) to put scenes together, and `kit.ts`. Here
-are the screen and its scenes: `sceneKit.ts` (pure and tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
+`loadModel.ts`, `picture.ts` (pure and tested) and `openPicture.ts` for flat pictures, `spriteSheet.ts` (pure and tested) to cut sheets, `compose.ts` (pure) to put scenes together, and `kit.ts`;
+`camera.ts` and `views.ts` (pure and tested) move over a model and cut a big picture into sections. Here are the screen (`OrbitViewer.tsx`, `BigModel.tsx`) and its scenes: `sceneKit.ts` (pure and tested), `sets.ts`, `useStage.ts`, `SceneStage.tsx`, `StagePanel.tsx` and `PlayScene.tsx`.
 
 ```bash
 npx vitest run app/lab/pixel-character                       # in apps/web-demo, and `npx vitest run` in packages/engine-studio
 npm run smoke:pixel-character -- http://localhost:3000 [your models...]
 npm run smoke:pixel-scene -- http://localhost:3000
+npm run smoke:pixel-camera -- http://localhost:3000
 ```
 
-The second one opens the saved files and checks every pixel, and the third one builds, plays, saves and opens a scene. The models and their licences are in `public/assets/lab/pixel-character/README.md`.
+The second one opens the saved files and checks every pixel, and the third one builds, plays, saves and opens a scene. The last one moves over a block of a city and checks that two sections are the same picture as one twice as wide. The models and their licences are in `public/assets/lab/pixel-character/README.md`.

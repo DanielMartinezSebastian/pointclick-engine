@@ -154,14 +154,15 @@ function chooser(palette: readonly Rgb[], mode: Settings["colorMode"]) {
 }
 
 /** Takes every solid pixel to a colour of the palette, with the pattern if there is one. Without a palette it leaves the colours alone. */
-export function quantize(data: Uint8ClampedArray, width: number, height: number, settings: Settings): void {
+/** `at`: where its corner is in a bigger picture, for the pattern to go on from one piece to the next. */
+export function quantize(data: Uint8ClampedArray, width: number, height: number, settings: Settings, at: readonly [number, number] = [0, 0]): void {
   const palette = paletteColors(settings).map(rgb); if (!palette.length) return;
   // The pattern of the light has already been laid on the surface by the shader: never twice.
   const strength = settings.dither && settings.ditherMode === "color" ? settings.ditherStrength / 100 : 0, spread = settings.pattern === "floyd" && strength > 0;
   const errors = spread ? new Float32Array(data.length) : null, choose = chooser(palette, settings.colorMode);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = (y * width + x) * 4; if (!data[i + 3]) continue;
-    const zone = zoneWeight(luminance(data[i]!, data[i + 1]!, data[i + 2]!), settings.ditherZone), d = strength > 0 && !spread ? (patternThreshold(x, y, settings) - .5) * 192 * strength * zone : 0;
+    const zone = zoneWeight(luminance(data[i]!, data[i + 1]!, data[i + 2]!), settings.ditherZone), d = strength > 0 && !spread ? (patternThreshold(x + at[0], y + at[1], settings) - .5) * 192 * strength * zone : 0;
     const wanted = [0, 1, 2].map((c) => clamp(data[i + c]! + d + (errors?.[i + c] ?? 0) * zone, 0, 255)), chosen = palette[choose(wanted[0]!, wanted[1]!, wanted[2]!)]!;
     data[i] = chosen[0]; data[i + 1] = chosen[1]; data[i + 2] = chosen[2];
     if (!errors || zone <= 0) continue;
@@ -268,14 +269,14 @@ export function steady(data: Uint8ClampedArray, previous: Uint8ClampedArray | un
 }
 
 /** The whole way, from the render to a finished frame. `previous` is the one before it, for `stability`. */
-export function finish(source: Passes, settings: Settings, previous?: Frame): Frame {
+export function finish(source: Passes, settings: Settings, previous?: Frame, at?: readonly [number, number]): Frame {
   const passes = reduce(source, settings.samples, settings), { width, height } = passes;
   cleanSilhouette(passes, settings.islands);
   const edges = innerEdges(passes, settings.innerLines);
   rim(passes, settings);
   const frame: Frame = passes;
   for (const key of ["final", "albedo"] as const) {
-    adjust(frame[key], settings); quantize(frame[key], width, height, settings);
+    adjust(frame[key], settings); quantize(frame[key], width, height, settings, at);
     steady(frame[key], previous?.[key], settings.stability);
     if (settings.orphans) removeOrphans(frame[key], width, height);
   }

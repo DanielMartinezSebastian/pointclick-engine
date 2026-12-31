@@ -10,4 +10,5 @@ export * from "./pixels";
 export * from "./settings";
 export * from "./sheet";
 export * from "./spriteSheet";
+export * from "./views";
 export type { PixelStudio } from "./studio";

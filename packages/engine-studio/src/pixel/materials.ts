@@ -152,14 +152,15 @@ export class Materials {
 
   setShape(block: number, twist: number, sway: number, stretch: number, tall: number) { this.shape.uShape.value.set(block, twist, sway, stretch); this.shape.uTall.value = tall; }
 
-  setLight(settings: Settings, key: THREE.DirectionalLight) {
+  /** `big`: how many times bigger than usual the model is. The pattern is drawn on it at the same size. */
+  setLight(settings: Settings, key: THREE.DirectionalLight, big = 1) {
     const id = JSON.stringify([settings.pattern, settings.patternScale, settings.patternRotation, settings.customPattern]), light = this.light;
     if (id !== this.patternKey) {
       const { data, size } = buildPatternTile(settings); this.pattern.dispose(); this.pattern = new THREE.DataTexture(data, size, size, THREE.RedFormat);
       this.pattern.minFilter = this.pattern.magFilter = THREE.NearestFilter; this.pattern.wrapS = this.pattern.wrapT = THREE.RepeatWrapping; this.pattern.unpackAlignment = 1; this.pattern.needsUpdate = true;
       light.uPattern.value = this.pattern; light.uPatternSize.value = size; this.patternKey = id;
     }
-    light.uPatternSpace.value = settings.patternSpace === "screen" ? settings.samples : 0; light.uDensity.value = settings.surfaceDensity; light.uBands.value = settings.shadeBands;
+    light.uPatternSpace.value = settings.patternSpace === "screen" ? settings.samples : 0; light.uDensity.value = settings.surfaceDensity / big; light.uBands.value = settings.shadeBands;
     light.uPatternForce.value = settings.dither && settings.ditherMode === "lighting" ? settings.ditherStrength / 100 : 0;
     light.uZone.value = ["all", "shadows", "midtones", "highlights"].indexOf(settings.ditherZone);
     const c = light.uKeyColor.value.copy(key.color).multiplyScalar(key.intensity); light.uKeyEnergy.value = Math.max(c.r, c.g, c.b);

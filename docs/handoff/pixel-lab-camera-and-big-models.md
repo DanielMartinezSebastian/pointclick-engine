@@ -1,6 +1,14 @@
 # Taller de sprites: cámara libre y modelos grandes (30-12-2026)
 
-Petición del owner: el laboratorio `/lab/pixel-character` es ya base para crear y homogeneizar los assets del motor, pero solo renderiza sprites de una proporción, no deja hacer zoom ni reposicionar el 3D en el previsualizador, y no sirve para construir varias escenas desde un 3D grande. Quiere que sea más útil: renderizar **por secciones**, **navegar por modelos 3D** y renderizar en el punto que más guste, no solo modelos pequeños. Solo investigación: no se ha tocado código.
+Petición del owner: el laboratorio `/lab/pixel-character` es ya base para crear y homogeneizar los assets del motor, pero solo renderiza sprites de una proporción, no deja hacer zoom ni reposicionar el 3D en el previsualizador, y no sirve para construir varias escenas desde un 3D grande. Quiere que sea más útil: renderizar **por secciones**, **navegar por modelos 3D** y renderizar en el punto que más guste, no solo modelos pequeños. Hecho entero el 31-12-2026.
+
+## Avance
+
+- **Pasos 1 a 6 hechos**, en `packages/engine-studio/src/pixel` (`camera.ts`, `views.ts`, `studio.ts`) y `app/lab/pixel-character` (`OrbitViewer.tsx`, `BigModel.tsx`). Lo que hacía el taller sigue igual: los campos nuevos valen 0.
+- **Secciones**: dos seguidas son idénticas, píxel a píxel, a una imagen del doble de ancho (lo comprueba `npm run smoke:pixel-camera`). Se dibujan con 4 píxeles de margen que se recortan, y la trama sigue de una a otra. Con sombras propias cambia cerca del 1 % de los píxeles, repartidos y no en la junta: el mapa de sombras sigue a lo que se ve.
+- **No encaja entre piezas** la trama «Floyd», que arrastra el error de un píxel al siguiente; el taller avisa.
+- **Quedó fuera**: girar el modelo a cualquier ángulo (se tumba de 90° en 90°), gizmo para moverlo, luces y cámaras propias de los archivos, y pellizcar con dos dedos.
+- El estudio dentro del juego (`?studio`) no enseña aún nada de esto; el motor de dibujo ya lo tiene.
 
 ## Qué hay hoy (lo que limita)
 

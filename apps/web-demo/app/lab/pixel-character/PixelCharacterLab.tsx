@@ -8,6 +8,7 @@ import type { EngineFrames } from "./EngineLight";
 import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
+import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
 import OrbitViewer from "./OrbitViewer";
 import SceneStage from "./SceneStage";
 import StagePanel from "./StagePanel";
@@ -20,6 +21,10 @@ const EXPLORER = ["idle", "walk", "wave"], EXPLORER_NAMES: Record<string, string
 const clipName = (clip: string) => EXPLORER_NAMES[clip] ?? clip.slice(clip.indexOf(":") + 1);
 /** The first name that fits, trying the best word first. */
 const named = (names: readonly string[], ...words: RegExp[]) => words.map((w) => names.find((n) => w.test(clipName(n)))).find(Boolean);
+/** Triangles from which moving the camera draws it rougher, until it stops. */
+const HEAVY = 300_000;
+/** Every model starts as big as the view, on the floor. */
+const AS_IT_COMES = { sizing: "fit", leanX: 0, leanZ: 0, originX: 0, originY: 0, originZ: 0, cutNear: 0, cutFar: 0 } as const satisfies Partial<Settings>;
 const RESTING = [/idle|repos/i, /^stand|rest|breath|survey/i], WALKING = [/^walk(ing)?$|andar|camin/i, /walk/i, /run|corr/i];
 
 function save(data: Blob | Uint8Array, name: string, type = "application/octet-stream") {
@@ -37,6 +42,8 @@ export default function PixelCharacterLab() {
   const [layer, setLayer] = useState<Layer>("final"), [beside, setBeside] = useState<"model" | "engine">("model"), [engine, setEngine] = useState<EngineFrames | null>(null), [measure, setMeasure] = useState<Audit | null>(null), [cycleReady, setCycleReady] = useState(0);
   const [directions, setDirections] = useState<1 | 4 | 8>(1), [chosen, setChosen] = useState<string[]>([]), [trim, setTrim] = useState<Trim>("set"), [scale, setScale] = useState(1);
   const [layers, setLayers] = useState<Layer[]>(["final", "albedo", "normal", "emissive", "depth", "material"]), [roles, setRoles] = useState({ rest: "idle", walk: "walk" }), [kind, setKind] = useState<"object" | "character">("object"), [lit, setLit] = useState(false), [dropping, setDropping] = useState(false);
+  /** What the model measures; `null`, there is none of its own. */
+  const [body, setBody] = useState<(Body & { triangles: number }) | null>(null), heavy = (body?.triangles ?? 0) > HEAVY;
   const studio = useRef<PixelStudio | null>(null), cycle = useRef<Frame[]>([]), current = useRef(0), mounted = useRef(false), taken = useRef(""), /** The canvas a small drawing was given, which is not for the next one. */ given = useRef(0);
   const stageTool = useStage(setStatus), { on: staged, setLive, reopen } = stageTool, [played, setPlayed] = useState<Playing | null>(null);
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
@@ -69,8 +76,8 @@ export default function PixelCharacterLab() {
   const draw = useCallback((index: number) => {
     if (!studio.current) return;
     if (model.current) studio.current.preview(model.current, index, settings);
-    show(cycle.current[index] ?? studio.current.frame(index, settings), layer);
-  }, [settings, layer, show]);
+    show(cycle.current[index] ?? studio.current.frame(index, heavy ? { ...settings, samples: 1, castShadows: false } : settings), layer);
+  }, [settings, layer, show, heavy]);
 
   // The frame in sight, at once; the whole cycle, a little at a time once the hand rests. What is played is what is saved.
   useEffect(() => {
@@ -80,7 +87,7 @@ export default function PixelCharacterLab() {
       if (cancelled || !studio.current) return;
       const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(studio.current.frame(done.length, settings, settings.angle, done.at(-1)));
       if (done.length < settings.frames) { timer = window.setTimeout(next); return; }
-      cycle.current = done; const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
+      cycle.current = done; if (heavy) show(done[current.current % done.length]!, layer); const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
       if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
       setMeasure(audit(sheet, trim, scale));
       if (staged) setLive(drawingOf(shots, studio.current.foot(settings), settings.fps), source.name, source.credit);
@@ -88,7 +95,7 @@ export default function PixelCharacterLab() {
       setCycleReady((n) => n + 1);
     };
     let timer = window.setTimeout(next, 180); return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [ready, busy, settings, revision, draw, layer, trim, scale, beside, staged, setLive, source]);
+  }, [ready, busy, settings, revision, draw, show, heavy, layer, trim, scale, beside, staged, setLive, source]);
 
   useEffect(() => {
     if (!ready || !playing || busy) return;
@@ -105,6 +112,12 @@ export default function PixelCharacterLab() {
   /** Frames the model without cutting it in any direction that is going to be saved. */
   const fit = (base = settings, count = directions) => { if (studio.current) { const s = studio.current; setSettings((now) => ({ ...now, ...s.fit(base, DIRECTIONS[count].map((d) => base.angle + d.angle)) })); } };
 
+  /** Another size, another way up or another origin. */
+  function resize(change: Partial<Settings>, refit: boolean) {
+    const tool = studio.current; if (!tool) return; const next = { ...settings, ...change }; if (refit) Object.assign(next, tool.fit(next, DIRECTIONS[directions].map((d) => next.angle + d.angle)));
+    setBody((b) => b && { ...b, ...tool.measure(next) }); setSettings(next);
+  }
+
   async function load(files: readonly File[], sample?: Sample) {
     if (!files.length || !studio.current) return;
     setBusy(true); setPlaying(false); setStatus(`Abriendo ${files[0]!.name}…`); await new Promise((r) => setTimeout(r, 30));
@@ -113,12 +126,12 @@ export default function PixelCharacterLab() {
       const opened = await studio.current.load(files); if (!mounted.current || !opened) return;
       if (opened.pictures) { showPicture(Object.assign(opened.pictures, { rows: sample?.rows }), sample); return; }
       const names = opened.clips.length ? opened.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = opened.clips.length > 0;
-      const before = flat ? forModel(settings) : settings, base: Settings = { ...before, elevation: sample ? DEFAULTS.elevation : before.elevation, angle: 0, motion: "none", clip: first, frames: animated ? 12 : 1, ...sample?.settings }; if (base.motion !== "none" && base.frames === 1) base.frames = 12;
+      const before = flat ? forModel(settings) : settings, base: Settings = { ...before, ...AS_IT_COMES, elevation: sample ? DEFAULTS.elevation : before.elevation, angle: 0, motion: "none", clip: first, frames: animated ? 12 : 1, ...sample?.settings }; if (base.motion !== "none" && base.frames === 1) base.frames = 12;
       const next = { ...base, ...studio.current.fit(base, DIRECTIONS[animated ? directions : 1].map((d) => base.angle + d.angle)) };
       // Its own colours to begin with, unless a palette has been chosen on purpose.
       if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next); }
       setFlat(false); setClips(names); setChosen([]); setRoles({ rest: named(names, ...RESTING) ?? first, walk: named(names, ...WALKING) ?? first }); setKind(animated && directions >= 4 ? "character" : "object");
-      setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setStatus(animated ? `${opened.clips.length} ${opened.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
     } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo abrir el archivo."); }
     finally { if (mounted.current) setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
@@ -129,7 +142,7 @@ export default function PixelCharacterLab() {
     const tool = studio.current!, count = frames.length, before = { ...(flat ? settings : forModel(settings)), angle: 0, elevation: 0, stretch: 100, twist: 0, motion: "none" as const, clip: "static", frames: count, ...(count > 1 ? { fps: Math.min(24, Math.max(2, Math.round(fps))) } : {}), cutout: plain, cutoutInside: vivid, sheet: "none" as const, size: settings.size === given.current ? DEFAULTS.size : settings.size };
     const cutting = tool.detect(before), sheet = cutting.sheet !== "none", { next, list } = arrange({ ...before, ...cutting, ...(sheet ? { fps: 10 } : {}), ...sample?.settings }, true, sample?.clip);
     if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next, true, list.map((a) => a.id)); }
-    setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object"); setWays((w) => ({ ...w, first: 0, still: 0 }));
+    setBody(null); setFlat(true); setCanCut(Boolean(whole)); setDirections(1); setKind("object"); setWays((w) => ({ ...w, first: 0, still: 0 }));
     setSettings(next); setSource({ name: sample?.name ?? name, note: `${size[0]} × ${size[1]} px${count > 1 ? ` · ${count} fotogramas` : ""}${enlarged ? ` · estaba ampliada × ${enlarged[0]}` : ""}` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setStatus(sheet ? `Hoja de sprites: ${describeCuts(list)}. Si no está bien cortada, corrígela en «Imagen».` : plain ? "Imagen abierta. Tenía un fondo liso y se lo he quitado: puedes recuperarlo en «Imagen»." : count > 1 ? `Animación abierta, con ${count} fotogramas.` : "Imagen abierta. Sube el «Lienzo» para tener más detalle, o quítale el fondo en «Imagen».");
   }
@@ -169,7 +182,7 @@ export default function PixelCharacterLab() {
   }
 
   function resetModel() {
-    if (!studio.current) return; studio.current.reset(); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), clip: "walk", frames: 12, motion: "none", angle: 0 };
+    if (!studio.current) return; studio.current.reset(); setBody(null); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), ...AS_IT_COMES, clip: "walk", frames: 12, motion: "none", angle: 0 };
     setClips(EXPLORER); setChosen([]); setRoles({ rest: "idle", walk: "walk" }); setSource({ name: "Explorador", note: "modelo de prueba" }); setSettings({ ...base, ...studio.current.fit(base, DIRECTIONS[directions].map((d) => d.angle)) });
     current.current = 0; setFrame(0); setRevision((n) => n + 1); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
   }
@@ -238,6 +251,12 @@ export default function PixelCharacterLab() {
     finally { if (mounted.current) { setBusy(false); setRevision((n) => n + 1); } }
   }
 
+  /** Something slow of the panels, with the lab waiting. */
+  async function run(what: (tell: (text: string) => Promise<void>) => Promise<string>) {
+    setBusy(true); setPlaying(false); const tell = async (text: string) => { setStatus(text); await new Promise((r) => setTimeout(r, 20)); };
+    try { setStatus(await what(tell)); } catch (error) { setStatus(error instanceof Error ? error.message : "No se pudo dibujar."); } finally { if (mounted.current) { setBusy(false); setRevision((n) => n + 1); } }
+  }
+
   // ── In the scene ──
   /** Draws the model with pixels of `unit`, on the smallest canvas where it fits. */
   function drawnAt(base: Settings, unit: number) {
@@ -272,6 +291,8 @@ export default function PixelCharacterLab() {
   /** The usual ones, and the one there is: an animation can bring any number of frames. */
   const sizes = (list: number[], unit: string, now?: number) => Object.fromEntries([...new Set(now === undefined ? list : [...list, now])].sort((a, b) => a - b).map((n) => [n, `${n}${unit}`]));
   const format = formatOf(settings);
+  /** How far the camera can go: a real street is longer than a drawing. */
+  const far = body && body.big !== 1 ? Math.ceil(Math.max(...body.size)) : 0, fine = far > 40 ? .1 : .02;
   /** A measure in pixels, that is taken when it is finished writing. */
   const measureOf = (label: string, value: number, take: (n: number) => void) => <label>{label}<input key={value} type="number" aria-label={label} min={8} max={1024} defaultValue={value} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 8 && n <= 1024 && n !== value) take(n); else e.target.value = String(value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>;
   const visible = frame % settings.frames, ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
@@ -343,11 +364,14 @@ export default function PixelCharacterLab() {
             {range("islands", "Borrar motas de menos de", 0, 16, 1, " px")}{check("orphans", "Quitar píxeles sueltos de otro color")}{range("stability", "Estabilidad entre fotogramas", 0, 100, 5, " %")}
           </>)}
           {section("Vista", false, <>
-            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetX", "Centro, a los lados", -4, 4, .02)}{range("targetY", "Altura del centro", -1, 4, .02)}{range("targetZ", "Centro, al fondo", -4, 4, .02)}
+            {VIEW_FIELDS.map(({ key, label, unit }) => range(key, label, VIEW_LIMITS[key].min, key === "span" ? Math.max(14, far * 2) : VIEW_LIMITS[key].max, VIEW_LIMITS[key].step, unit))}{range("targetX", "Centro, a los lados", -Math.max(4, far), Math.max(4, far), fine)}{range("targetY", "Altura del centro", -Math.max(1, far), Math.max(4, far), fine)}{range("targetZ", "Centro, al fondo", -Math.max(4, far), Math.max(4, far), fine)}
             {!flat && <>{range("cutNear", "Quitar por delante", 0, 95, 1, " %")}{range("cutFar", "Quitar por detrás", 0, 95, 1, " %")}</>}
             <div className={styles.actions}><button onClick={() => fit()}>Encuadrar</button><button aria-label="Girar 45 grados a la izquierda" onClick={() => patch("angle", wrapAngle(settings.angle - 45))}>↶ 45°</button><button aria-label="Girar 45 grados a la derecha" onClick={() => patch("angle", wrapAngle(settings.angle + 45))}>45° ↷</button></div>
             <p id="pixel-view-help" className={styles.hint}>Arrastra sobre cualquiera de los visores para girar e inclinar; con Mayús o el botón central, para moverte. La rueda acerca hacia el puntero y dos clics centran ese punto. Con el visor enfocado, flechas, W A S D y + / −. Para un personaje, deja 0° con la cara hacia ti.</p>
           </>)}
+          {body && section("Tamaño y origen", false, <SizePanel settings={settings} body={body} triangles={body.triangles} onChange={resize} />)}
+          {body && section("Piezas del modelo", false, <PartsPanel key={source.name + body.triangles} tool={() => studio.current} onChange={() => setRevision((n) => n + 1)} />)}
+          {!flat && section("Vistas y secciones", false, <ViewsPanel tool={() => studio.current} settings={settings} setSettings={setSettings} name={source.name} frame={visible} layers={layers} run={run} save={(data, name) => save(data, name, "application/zip")} />)}
           {section("Luz", false, <>
             {select("shading", "Sombreado", { toon: "Por bandas", pbr: "El del modelo", clay: "Arcilla", flat: "Sin luz" })}{settings.shading === "toon" && range("shadeBands", "Bandas", 2, 8)}
             {range("light", "De dónde viene", -180, 180, 5, "°")}{range("lightHeight", "A qué altura", 0, 85, 5, "°")}{range("keyLight", "Luz principal", 0, 200, 5, " %")}{range("fillLight", "Relleno", 0, 150, 5, " %")}{range("rimLight", "Contraluz en el borde", 0, 100, 5, " %")}

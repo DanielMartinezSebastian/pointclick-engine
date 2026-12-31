@@ -52,6 +52,12 @@ export type Settings = {
   targetX: number; targetZ: number;
   /** How much of the model is taken away, from the front and from the back (0 to 100): a wall, or a roof seen from above. */
   cutNear: number; cutFar: number;
+  /** How big a model is: as the view (every one the same), as its file says, or `tallUnits` high. */
+  sizing: "fit" | "real" | "own"; tallUnits: number;
+  /** How it is laid down, in degrees: some come lying on their back. */
+  leanX: number; leanZ: number;
+  /** The place of the model that is its origin, where its feet are: from the middle of its base. */
+  originX: number; originY: number; originZ: number;
   // Only for flat pictures: their background, and how much they stand out
   cutout: boolean; cutoutTolerance: number; cutoutInside: boolean; relief: number;
   // How a sprite sheet is cut
@@ -77,6 +83,7 @@ export type Settings = {
 export const DEFAULTS: Settings = {
   size: 96, height: 0, samples: 4, coverage: .5, reduce: "sample",
   angle: 0, elevation: 10, span: 3.4, targetY: 1.3, targetX: 0, targetZ: 0, cutNear: 0, cutFar: 0,
+  sizing: "fit", tallUnits: 2, leanX: 0, leanZ: 0, originX: 0, originY: 0, originZ: 0,
   cutout: false, cutoutTolerance: 12, cutoutInside: false, relief: 35, sheet: "none", columns: 1, rows: 1,
   clip: "walk", frames: 12, fps: 12, inPlace: true, motion: "none", motionAmount: 50,
   stretch: 100, twist: 0, grid: 0, facets: false,

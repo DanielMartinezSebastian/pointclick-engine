@@ -127,3 +127,8 @@
 .sceneFoot { width: 9px; height: 9px; margin: -4px 0 0 -4px; background: linear-gradient(#ff5d5d, #ff5d5d) center / 1px 100% no-repeat, linear-gradient(#ff5d5d, #ff5d5d) center / 100% 1px no-repeat; }
 .cast { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .cast li { display: flex; gap: 4px; } .page .cast button { padding: 6px 9px; font-size: 11px; } .cast li button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; } .page .cast li[data-chosen=true] button:first-child { background: #227e86; border-color: #227e86; color: #fff; }
 .cast + .actions { margin-top: 8px; } .sub { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid #c0cfd8; font-size: 12px; font-weight: 700; } .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .spaced { margin-top: 12px !important; } .page .low { align-self: end; }
+.parts { list-style: none; margin: 10px 0 0; padding: 0; max-height: 260px; overflow: auto; border-block: 1px solid #c0cfd8; }
+.parts li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; } .parts li + li { border-top: 1px solid #dbe4ea; }
+.parts li > label, .parts li > input { flex: 1; min-width: 0; margin: 0 !important; } .parts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts small { font-variant-numeric: tabular-nums; opacity: .7; } .parts button { flex: none; padding: 4px 9px; font-size: 11px; }
+.pair + .actions { margin-top: 10px; }
