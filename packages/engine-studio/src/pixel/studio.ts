@@ -79,9 +79,9 @@ export class PixelStudio {
   private cuts3D = [new THREE.Plane(), new THREE.Plane()];
   private ray = new THREE.Raycaster();
 
-  /** `reach`: how far from the middle there are shadows. */
-  constructor(private reach = 3.4) {
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+  /** `reach`: how far from the middle there are shadows. `shared`: a renderer that others draw with too, and that is not this one's to throw away. Each picture is read as soon as it is drawn. */
+  constructor(private reach = 3.4, private shared?: THREE.WebGLRenderer) {
+    this.renderer = shared ?? new THREE.WebGLRenderer({ alpha: true, antialias: false });
     this.renderer.setPixelRatio(1); this.renderer.setClearColor(0, 0); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.key.shadow.mapSize.setScalar(reach > 4 ? 2048 : 1024); this.key.shadow.bias = -.002; this.key.shadow.normalBias = .03;
     Object.assign(this.key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: .5, far: reach * 6 });
@@ -305,5 +305,5 @@ export class PixelStudio {
   foot(settings: Settings) { const p = this.pivotPoint(settings); return { x: Math.round((p.x + 1) / 2 * settings.size), y: Math.round((1 - p.y) / 2 * settings.size * this.ratioOf(settings)) }; }
   private pivotPoint(settings: Settings) { this.pose(0, { ...settings, motion: "none" }, settings.angle); return new THREE.Vector3(0, 0, 0).project(this.camera); }
 
-  dispose() { this.dead = true; this.turn++; this.clearModel(); this.materials.dispose(); this.key.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.dead = true; this.turn++; this.clearModel(); this.materials.dispose(); this.key.dispose(); if (this.shared) return; this.renderer.dispose(); this.renderer.forceContextLoss(); }
 }

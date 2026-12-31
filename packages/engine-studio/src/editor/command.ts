@@ -15,6 +15,8 @@ export interface Command {
   on?: boolean;
   /** Why it cannot be done now. */
   why?: string;
+  /** If it cannot be done, its key is left to the page (copying a text). */
+  soft?: true;
   /** What it takes, for whoever gives the order by name. Without it, it works on the piece that is selected. */
   args?: string;
   /** It needs to be told something: it is for whoever gives orders by name, and is in no menu. */
@@ -33,6 +35,6 @@ export async function runCommand(list: readonly Command[], id: string, args: Arg
   const command = list.find((one) => one.id === id);
   if (!command) { const menu = String(id).split(".")[0], alike = list.filter((one) => one.id.startsWith(`${menu}.`)); return failed("no-such-command", `There is no command "${id}".`, `There are: ${(alike.length ? alike : list).slice(0, 24).map((one) => one.id).join(", ")}.`); }
   // On a piece that is named, it does not matter which one is selected.
-  if (command.why !== undefined && !(typeof args.id === "string" && command.args?.includes("id"))) return failed("not-now", command.why, "`commands()` tells which can be done now.");
+  if (command.why !== undefined && !((typeof args.id === "string" || Array.isArray(args.ids) || typeof args.group === "string") && command.args?.includes("id"))) return failed("not-now", command.why, "`commands()` tells which can be done now.");
   return command.run(args);
 }

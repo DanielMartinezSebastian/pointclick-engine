@@ -1,6 +1,7 @@
 // The studio that goes over a game: `useStudioFromUrl(() => import("@pointclick-engine/engine-studio"))`.
 export { getStage, Page, Scene } from "./panels/Studio";
-export { createStage, type Drawer, type Drawn, type Opened, type Piece, type PieceChange, type Stage, type StageHost, type StageState, type StudioFile } from "./stage/stage";
+export { createStage, type Drawer, type Drawn, type Opened, type Piece, type PieceChange, type Align, type Stage, type StageHost, type StageState, type StudioFile } from "./stage/stage";
+export type { History, PieceLook, Step } from "./stage/history";
 export { gridOf, nativeView, rectAt, trimmed, type Grid, type NativeView } from "./stage/native";
 export { createDrawer } from "./stage/drawer";
 export { roomLightAt } from "./stage/roomLight";

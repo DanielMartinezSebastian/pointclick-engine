@@ -9,6 +9,7 @@ import { edited, type ContentTree, type Edits } from "../editor/content";
 import { wrongSettings } from "../editor/fields";
 import { painted, type Paint, type Pixels } from "../paint/paint";
 import type { Frame } from "../pixel/pixels";
+import { followed, lookOf, named, noted, revived, type History } from "./history";
 import { packZip, rimOf, type Packed } from "./pack";
 
 /** A piece: what it is, where it stands and how it is drawn. All of it can be written as JSON. */
@@ -35,6 +36,8 @@ export interface Piece {
   lit?: boolean;
   /** What is painted by hand over its drawing (`paint/paint.ts`). */
   paint?: Paint;
+  /** The name of its group, in its room. */
+  group?: string;
 }
 /** A drawing already made: its picture (and its normals, if it is `lit`), what part of the canvas it takes and where its foot was. */
 export interface Drawn { url: string; normal?: string; box: Rect; foot: { x: number; y: number } }
@@ -74,16 +77,21 @@ export interface StageHost {
   /** What is written in the game, and how it is seen with some changes. */
   content?: { written(): ContentTree | null; show(edits: Edits): void };
 }
-export interface StageState { pieces: readonly Piece[]; selected: string | null; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean; /** What has been changed of the game itself, by its paths (`editor/content.ts`). */ edits: Edits }
+export interface StageState { pieces: readonly Piece[]; selected: string | null; /** All those that are selected; `selected` is the last one. */ picked: readonly string[]; /** What has been done to each one. */ histories: Readonly<Record<string, History>>; /** Those that are being drawn. */ busy: readonly string[]; clips: Readonly<Record<string, readonly string[]>>; /** Whether there is something to undo, and to do again. */ undo: boolean; redo: boolean; /** What has been changed of the game itself, by its paths (`editor/content.ts`). */ edits: Edits }
 export type PieceChange = Partial<Omit<Piece, "id" | "kind" | "settings">> & { settings?: Partial<Settings> };
 
 /** Pieces and the files they came from. */
-interface Moment { pieces: readonly Piece[]; files: ReadonlyMap<string, readonly File[]>; selected: string | null; edits: Edits }
+interface Moment { pieces: readonly Piece[]; files: ReadonlyMap<string, readonly File[]>; selected: string | null; picked: readonly string[]; edits: Edits }
 /** What is dragged, or a slider, is one thing to undo and not a hundred. */
 const SAME_MS = 800, MOST_MOMENTS = 100;
 
 const FORMAT = 1, NAME = "studio:";
-export type StudioFile = { version: typeof FORMAT; pieces: Piece[]; edits?: Edits };
+export type StudioFile = { version: typeof FORMAT; pieces: Piece[]; edits?: Edits; histories?: Record<string, History> };
+export type Align = "left" | "middle" | "right" | "top" | "centre" | "bottom";
+/** How a picture is cut: it changes which animations it has. */
+const CUTS = ["sheet", "columns", "rows", "cutout", "cutoutTolerance", "cutoutInside"] as const;
+/** The same name with the next number that is free. */
+const another = (name: string, taken: ReadonlySet<string>) => { const base = name.replace(/ \d+$/, ""); let n = 2; while (taken.has(`${base} ${n}`)) n++; return `${base} ${n}`; };
 const NOTHING: Edits = {};
 
 /** A room without pixel art may have a floor lower than usual; and the projection has to be that of its pixels. */
@@ -92,11 +100,14 @@ const authoringOf = (scene: Pick<GameScene, "pixelArt" | "ground">) => { const [
 /** What a room is painted with: its colours are not only those of its background, which may be just the sky. */
 const picturesOf = ({ background, planes, overlays }: GameScene) => [...new Set([background, ...(planes ?? []).map((plane) => plane.image), ...(overlays ?? []).map((overlay) => overlay.image)].filter((url): url is string => Boolean(url)))].slice(0, 24);
 
+/** To know whether two files are the same one. */
+async function printOf(file: File): Promise<string> { const data = new Uint8Array(await file.arrayBuffer()); let a = 0x811c9dc5, b = 5381; for (const byte of data) { a = Math.imul(a ^ byte, 0x01000193); b = (Math.imul(b, 33) + byte) | 0; } return `${a >>> 0}.${b >>> 0}`; }
+
 /** Where a drawing falls in the room, in its pixels. */
 const boxIn = ({ x, y }: Piece, { foot, box }: Drawn): Rect => ({ x: Math.round(x) - foot.x + box.x, y: Math.round(y) - foot.y + box.y, width: box.width, height: box.height });
 
 export function createStage(host: StageHost, drawer: Drawer) {
-  let state: StageState = { pieces: [], selected: null, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }, count = 0;
+  let state: StageState = { pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }, count = 0;
   const listeners = new Set<() => void>(), drawn = new Map<string, Drawn[]>(), turns = new Map<string, number>(), started = Date.now();
   const set = (patch: Partial<StageState>) => { state = { ...state, ...patch }; listeners.forEach((tell) => tell()); };
   const find = (id: string) => state.pieces.find((piece) => piece.id === id);
@@ -104,13 +115,21 @@ export function createStage(host: StageHost, drawer: Drawer) {
 
   // ── What has been done ──
   const sources = new Map<string, readonly File[]>(), past: Moment[] = [], future: Moment[] = []; let last = { what: "", at: -Infinity }, quiet = false, travelling = false;
-  const now = (): Moment => ({ pieces: state.pieces, files: new Map(sources), selected: state.selected, edits: state.edits });
+  const now = (): Moment => ({ pieces: state.pieces, files: new Map(sources), selected: state.selected, picked: state.picked, edits: state.edits });
   const told = () => set({ undo: past.length > 0, redo: future.length > 0 });
-  /** Before changing something. */
-  function remember(what: string) {
-    if (quiet) return; const at = Date.now(), same = what !== "" && what === last.what && at - last.at < SAME_MS; last = { what, at }; if (same) return;
-    past.push(now()); if (past.length > MOST_MOMENTS) past.shift(); future.length = 0; told();
+  /** Before changing something. Whether it goes on with what was being done. */
+  function remember(what: string): boolean {
+    const at = Date.now(), same = what !== "" && what === last.what && at - last.at < SAME_MS; last = { what, at }; if (same || quiet) return same;
+    past.push(now()); if (past.length > MOST_MOMENTS) past.shift(); future.length = 0; told(); return false;
   }
+  /** Those pieces as they are now, in the list and in the history of each one. */
+  function put(after: readonly Piece[], merge = false, more: Partial<StageState> = {}) {
+    const by = new Map(after.map((piece) => [piece.id, piece])), fresh = after.filter(({ id }) => !find(id)), histories = { ...state.histories }; for (const piece of after) histories[piece.id] = noted(histories[piece.id], piece, merge);
+    set({ pieces: [...state.pieces.map((piece) => by.get(piece.id) ?? piece), ...fresh], histories, ...more });
+  }
+  const follow = () => { const histories = { ...state.histories }; for (const piece of state.pieces) { const known = histories[piece.id]; histories[piece.id] = known ? followed(known, piece) : noted(undefined, piece, false); } return histories; };
+  /** The animations of a picture that is cut some other way. */
+  const clipsOf = (piece: Piece): string[] | null => { const seen = piece.kind === "picture" ? drawer.look?.(piece) : null; return seen ? (seen.clips.length > 1 || (seen.clips[0]?.count ?? 0) > 1 ? seen.clips.map((clip) => clip.id) : []) : null; };
   async function travel(from: Moment[], to: Moment[]): Promise<Result<string[]>> {
     if (travelling) return failed("busy", "It is still going to another moment.", "Wait for its answer.");
     const moment = from.pop(); if (!moment) return failed("nothing-to-do", from === past ? "There is nothing to undo." : "There is nothing to do again.");
@@ -121,7 +140,8 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const gone = moment.pieces.filter(({ id }) => !before.has(id)), clips = { ...state.clips }, lost: string[] = [];
       for (const { id, name } of gone) try { clips[id] = (await drawer.open(id, moment.files.get(id) ?? [])).clips; } catch { drawer.close(id); lost.push(name); }
       sources.clear(); moment.files.forEach((all, id) => sources.set(id, all));
-      const other2 = moment.edits !== state.edits; set({ pieces: moment.pieces, selected: moment.selected, clips, edits: moment.edits }); if (other2) host.content?.show(moment.edits); told();
+      const other2 = moment.edits !== state.edits; for (const piece of moment.pieces) { const old = before.get(piece.id); if (old && CUTS.some((key) => old.settings[key] !== piece.settings[key])) clips[piece.id] = clipsOf(piece) ?? clips[piece.id] ?? []; }
+      set({ pieces: moment.pieces, selected: moment.selected, picked: moment.picked, clips, edits: moment.edits }); set({ histories: follow() }); if (other2) host.content?.show(moment.edits); told();
       await Promise.all(moment.pieces.filter((piece) => { const old = before.get(piece.id); return !old || redraws(old, piece); }).map((piece) => draw(piece.id))); place();
       return lost.length ? failed("some-missing", `These could not be opened again: ${lost.join(", ")}.`) : done(state.pieces.map(({ id }) => id));
     } finally { travelling = false; }
@@ -156,6 +176,47 @@ export function createStage(host: StageHost, drawer: Drawer) {
   /** What makes the drawing itself another one, and not only its place. */
   const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit) || before.paint !== after.paint;
 
+  const filesOf = (id: string) => sources.get(id) ?? drawer.files(id);
+  /** What was copied. */
+  let kept: { piece: Piece; files: readonly File[] }[] = [];
+  function several(ids: readonly string[]): Result<Piece[]> { const out: Piece[] = []; for (const id of new Set(ids)) { const piece = find(id); if (!piece) return missing(id); out.push(piece); } return done(out); }
+  /** A piece with what is asked of it, if it makes sense. */
+  function asked(before: Piece, { settings, ...rest }: PieceChange): Result<{ piece: Piece; clips?: string[] }> {
+    const { id } = before; if (before.locked && rest.locked !== false) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
+    for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
+    if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
+    const wrong = settings && wrongSettings(settings, DEFAULTS); if (wrong) return wrong;
+    let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings };
+    // Cut another way, a picture has other animations.
+    if (after.kind === "picture" && settings && CUTS.some((key) => key in settings)) {
+      const seen = drawer.look?.(after), same = seen?.clips.find((clip) => clip.id === after.settings.clip) ?? seen?.clips[0];
+      if (seen && same) { after = { ...after, settings: { ...after.settings, clip: same.id, frames: Math.min(64, same.count) } }; return done({ piece: after, clips: seen.clips.length > 1 || same.count > 1 ? seen.clips.map((clip) => clip.id) : [] }); }
+    }
+    return done({ piece: after });
+  }
+  /** Others like those, that much aside. They are made of the same model: it is not opened again. */
+  async function copies(list: readonly { piece: Piece; files: readonly File[] }[], aside: number): Promise<Result<Piece[]>> {
+    const names = new Set(state.pieces.map(({ name }) => name)), made: Piece[] = [], clips: Record<string, readonly string[]> = {}, groups = new Map<string, string>(), ids = new Set(list.map(({ piece }) => piece.id));
+    try {
+      for (const { piece, files } of list) {
+        let id = `piece-${++count}`; while (find(id)) id = `piece-${++count}`; const opened = await drawer.open(id, files), name = names.has(piece.name) ? another(piece.name, names) : piece.name; names.add(name);
+        const { group, ...rest } = piece, here = state.pieces.filter((one) => one.scene === piece.scene && one.group === group); let into = group;
+        // A group that is copied whole is another group; one of its pieces alone stays in it.
+        if (group && here.length && here.every((one) => ids.has(one.id))) { if (!groups.has(group)) groups.set(group, another(group, new Set(state.pieces.flatMap((one) => one.group ?? [])))); into = groups.get(group)!; }
+        const copy: Piece = { ...rest, ...(into ? { group: into } : {}), id, name, x: piece.x + aside, locked: false }; made.push(copy); sources.set(id, files); clips[id] = clipsOf(copy) ?? opened.clips;
+      }
+    } catch (error) { for (const { id } of made) { drawer.close(id); sources.delete(id); } return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
+    // What was there before did not have their files.
+    for (const { id } of made) sources.delete(id); remember(""); made.forEach(({ id }, i) => sources.set(id, list[i]!.files));
+    put(made, false, { selected: made.at(-1)?.id ?? null, picked: made.map(({ id }) => id), clips: { ...state.clips, ...clips } });
+    const drawn = await Promise.all(made.map(({ id }) => draw(id))), wrong = drawn.find((one) => !one.ok); return wrong && !wrong.ok ? wrong : done(made.map(({ id }) => find(id)!).filter(Boolean));
+  }
+  /** Being in a group does not depend on being locked. */
+  async function together(ids: readonly string[], group: string | undefined): Promise<Result<Piece[]>> {
+    const list = several(ids); if (!list.ok) return list; remember(""); const inside = new Set(ids);
+    set({ pieces: state.pieces.map((piece) => { if (!inside.has(piece.id)) return piece; const { group: _, ...rest } = piece; return group ? { ...rest, group } : rest; }) }); return done(state.pieces.filter(({ id }) => inside.has(id)));
+  }
+
   const stage = {
     getState: () => state,
     subscribe(tell: () => void) { listeners.add(tell); return () => { listeners.delete(tell); }; },
@@ -178,38 +239,81 @@ export function createStage(host: StageHost, drawer: Drawer) {
           }
         }
         if (where.depthRow !== undefined) piece = { ...piece, depthRow: where.depthRow };
-        remember(""); sources.set(id, files); set({ pieces: [...state.pieces, piece], selected: id, clips: { ...state.clips, [id]: clips } });
+        remember(""); sources.set(id, files); put([piece], false, { selected: id, picked: [id], clips: { ...state.clips, [id]: clips } });
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
     },
     /** Another one like it, beside it. */
     async duplicate(id: string): Promise<Result<Piece>> {
-      const piece = find(id); if (!piece) return missing(id);
-      let copy = `piece-${++count}`; while (find(copy)) copy = `piece-${++count}`;
-      const base = piece.name.replace(/ \d+$/, ""), names = new Set(state.pieces.map(({ name }) => name)); let n = 2; while (names.has(`${base} ${n}`)) n++;
-      try {
-        const from = sources.get(id) ?? drawer.files(id), opened = await drawer.open(copy, from);
-        remember(""); sources.set(copy, from); set({ pieces: [...state.pieces, { ...piece, id: copy, name: `${base} ${n}`, x: piece.x + 12, locked: false }], selected: copy, clips: { ...state.clips, [copy]: opened.clips } }); return await draw(copy);
-      } catch (error) { drawer.close(copy); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
+      const made = await stage.duplicateAll([id]); return made.ok ? done(made.value[0]!) : made;
     },
+    /** All of them, side by side as they are. A whole group makes another group. */
+    async duplicateAll(ids: readonly string[]): Promise<Result<Piece[]>> { const list = several(ids); return list.ok ? copies(list.value.map((piece) => ({ piece, files: filesOf(piece.id) })), 12) : list; },
+    /** Kept, to be pasted in any room. */
+    copy(ids: readonly string[]): Result<string[]> { const list = several(ids); if (!list.ok) return list; kept = list.value.map((piece) => ({ piece, files: filesOf(piece.id) })); return done(kept.map(({ piece }) => piece.name)); },
+    /** In the room that is seen, in the same place; if they are from this one, a little aside. */
+    async paste(): Promise<Result<Piece[]>> {
+      const { id: scene } = host.scene(); if (!kept.length) return failed("nothing-copied", "Nothing has been copied.", "Copy a piece first."); if (!scene) return failed("no-scene", "There is no room to put it in.");
+      return copies(kept.map(({ piece, files }) => ({ files, piece: { ...piece, scene } })), kept.some(({ piece }) => piece.scene === scene) ? 12 : 0);
+    },
+    /** What there is to paste. */
+    kept: () => kept.length,
     /** Moves it, turns it or draws it some other way. What is not said stays as it is. */
-    async change(id: string, { settings, ...rest }: PieceChange, rough = false): Promise<Result<Piece>> {
-      const before = find(id); if (!before) return missing(id);
-      if (before.locked && rest.locked !== false) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
-      for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
-      if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
-      const wrong = settings && wrongSettings(settings, DEFAULTS); if (wrong) return wrong;
-      let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings };
-      // Cut another way, a picture has other animations.
-      if (after.kind === "picture" && settings && ["sheet", "columns", "rows", "cutout", "cutoutTolerance", "cutoutInside"].some((key) => key in settings)) {
-        const seen = drawer.look?.(after), same = seen?.clips.find((clip) => clip.id === after.settings.clip) ?? seen?.clips[0];
-        if (seen && same) { after = { ...after, settings: { ...after.settings, clip: same.id, frames: Math.min(64, same.count) } }; set({ clips: { ...state.clips, [id]: seen.clips.length > 1 || same.count > 1 ? seen.clips.map((clip) => clip.id) : [] } }); }
-      }
-      remember(`${id} ${[...Object.keys(rest), ...Object.keys(settings ?? {})].sort().join()}`); set({ pieces: state.pieces.map((piece) => (piece.id === id ? after : piece)) });
-      if (redraws(before, after)) return draw(id, rough);
-      place(); return done(after);
+    async change(id: string, change: PieceChange, rough = false): Promise<Result<Piece>> { const made = await stage.changeAll([id], change, rough); return made.ok ? done(made.value[0]!) : made; },
+    /** Several at once: all of them change, or none does. `change` can be another one for each. */
+    async changeAll(ids: readonly string[], change: PieceChange | ((piece: Piece) => PieceChange), rough = false): Promise<Result<Piece[]>> {
+      const list = several(ids); if (!list.ok) return list; const after: Piece[] = [], clips: Record<string, readonly string[]> = {}, keys = new Set<string>();
+      for (const piece of list.value) { const one = typeof change === "function" ? change(piece) : change, made = asked(piece, one); if (!made.ok) return made; after.push(made.value.piece); if (made.value.clips) clips[piece.id] = made.value.clips; [...Object.keys(one), ...Object.keys(one.settings ?? {})].forEach((key) => { if (key !== "settings") keys.add(key); }); }
+      const merge = remember(`${ids.join()} ${[...keys].sort().join()}`), before = new Map(list.value.map((piece) => [piece.id, piece])); put(after, merge, Object.keys(clips).length ? { clips: { ...state.clips, ...clips } } : {});
+      const drawn = await Promise.all(after.filter((piece) => redraws(before.get(piece.id)!, piece)).map((piece) => draw(piece.id, rough))); place();
+      const wrong = drawn.find((one) => !one.ok); return wrong && !wrong.ok ? wrong : done(after.map((piece) => find(piece.id) ?? piece));
     },
-    /** Draws it well, after having been drawn rough. */
+    /** All of them, as far as each other as they are. */
+    move: (ids: readonly string[], dx: number, dy: number): Promise<Result<Piece[]>> => stage.changeAll(ids, ({ x, y }) => ({ x: x + dx, y: y + dy })),
+    /** By their edges, as they are seen. */
+    async align(ids: readonly string[], how: Align): Promise<Result<Piece[]>> {
+      const boxes = new Map(stage.boxes().filter(({ id }) => ids.includes(id)).map((box) => [box.id, box])); if (boxes.size < 2) return failed("too-few", "It takes two pieces that are seen, or more, to line them up.");
+      const across = how === "left" || how === "middle" || how === "right", ends = [...boxes.values()].map((box) => (across ? [box.x, box.x + box.width] : [box.y, box.y + box.height])), from = Math.min(...ends.map(([a]) => a!)), to = Math.max(...ends.map(([, b]) => b!));
+      return stage.changeAll([...boxes.keys()], ({ id, x, y }) => { const box = boxes.get(id)!, at = across ? box.x : box.y, size = across ? box.width : box.height, by = Math.round((how === "left" || how === "top" ? from : how === "right" || how === "bottom" ? to - size : (from + to - size) / 2) - at); return across ? { x: x + by } : { y: y + by }; });
+    },
+    /** In front of every other piece of its room, or behind them all, whatever row their feet are on. */
+    async order(ids: readonly string[], where: "front" | "back"): Promise<Result<Piece[]>> {
+      const list = several(ids); if (!list.ok) return list; const rowOf = ({ depthRow, y }: Piece) => depthRow ?? y, sorted = [...list.value].sort((a, b) => rowOf(a) - rowOf(b)), rest = state.pieces.filter((piece) => piece.scene === sorted[0]?.scene && !ids.includes(piece.id)).map(rowOf); if (!rest.length) return done([...sorted]);
+      const start = where === "front" ? Math.max(...rest) + 1 : Math.min(...rest) - sorted.length; return stage.changeAll(sorted.map(({ id }) => id), ({ id }) => ({ depthRow: start + sorted.findIndex((piece) => piece.id === id) }));
+    },
+    /** Together: they are selected, moved, hidden and duplicated as one. */
+    async group(ids: readonly string[], name?: string): Promise<Result<string>> {
+      const list = several(ids); if (!list.ok) return list; if (!list.value.length) return failed("too-few", "A group has at least one piece."); const { scene } = list.value[0]!; if (list.value.some((piece) => piece.scene !== scene)) return failed("other-room", "They are in different rooms.");
+      const taken = new Set(state.pieces.filter((piece) => piece.scene === scene && !ids.includes(piece.id)).flatMap(({ group }) => group ?? [])), wanted = name?.trim(); let called = wanted || "Grupo 1"; if (!wanted) for (let n = 2; taken.has(called); n++) called = `Grupo ${n}`;
+      const made = await together(ids, called); return made.ok ? done(called) : made;
+    },
+    ungroup: (ids: readonly string[]): Promise<Result<Piece[]>> => together(ids, undefined),
+    async renameGroup(scene: string, group: string, name: string): Promise<Result<string>> {
+      const inside = state.pieces.filter((piece) => piece.scene === scene && piece.group === group).map(({ id }) => id), to = name.trim(); if (!inside.length) return failed("no-such-group", `There is no group "${group}" in "${scene}".`); if (!to) return failed("bad-value", "A group needs a name.");
+      if (to !== group && state.pieces.some((piece) => piece.scene === scene && piece.group === to)) return failed("name-taken", `There is already a group "${to}".`); const made = await together(inside, to); return made.ok ? done(to) : made;
+    },
+    /** Another moment of one piece; the rest stay as they are. */
+    async go(id: string, step: number): Promise<Result<Piece>> {
+      const piece = find(id), history = state.histories[id]; if (!piece || !history) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
+      const wanted = history.steps[step]; if (!wanted) return failed("no-such-step", `"${id}" has no step ${String(step)}.`, `It has ${history.steps.length}, from 0, and it is at ${history.at}.`);
+      const after: Piece = { ...piece, ...wanted.look }; for (const key of ["depthRow", "lit", "paint"] as const) if (after[key] === undefined) delete after[key]; remember("");
+      const cut = CUTS.some((key) => piece.settings[key] !== after.settings[key]); set({ pieces: state.pieces.map((one) => (one.id === id ? after : one)), histories: { ...state.histories, [id]: { ...history, at: step } }, ...(cut ? { clips: { ...state.clips, [id]: clipsOf(after) ?? state.clips[id] ?? [] } } : {}) });
+      if (redraws(piece, after)) return draw(id); place(); return done(after);
+    },
+    /** A name for one of its steps; empty, none. */
+    nameStep(id: string, step: number, name: string): Result { const history = state.histories[id]; if (!find(id) || !history) return missing(id); if (!history.steps[step]) return failed("no-such-step", `"${id}" has no step ${String(step)}.`); set({ histories: { ...state.histories, [id]: named(history, step, name.trim()) } }); return done(undefined); },
+    /** Another piece, as this one was at that step. This one stays as it is. */
+    async variant(id: string, step: number): Promise<Result<Piece>> {
+      const piece = find(id), wanted = state.histories[id]?.steps[step]; if (!piece) return missing(id); if (!wanted) return failed("no-such-step", `"${id}" has no step ${String(step)}.`);
+      const made = await copies([{ files: filesOf(id), piece: { ...piece, ...wanted.look, x: piece.x, y: piece.y } }], 12); return made.ok ? done(made.value[0]!) : made;
+    },
+    /** Several orders that are one: a single thing to undo, and if one of them fails, none has been done. */
+    async batch<T>(orders: () => Promise<Result<T>>): Promise<Result<T>> {
+      if (quiet || travelling) return failed("busy", "There is already something under way.", "Wait for its answer."); remember(""); const before = past.at(-1), was = state; quiet = true; let made: Result<T>;
+      try { made = await orders(); } catch (error) { made = failed("cannot-do", error instanceof Error ? error.message : String(error)); } finally { quiet = false; }
+      if (state.pieces === was.pieces && state.edits === was.edits) { if (past.at(-1) === before) past.pop(); told(); } else if (!made.ok) { await travel(past, future); future.pop(); set({ histories: { ...was.histories } }); told(); }
+      last = { what: "", at: -Infinity }; return made;
+    },    /** Draws it well, after having been drawn rough. */
     finish: (id: string) => draw(id),
     /** One of the styles of the lab, by its name. */
     async style(id: string, name: string): Promise<Result<Piece>> {
@@ -246,7 +350,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
       const piece = find(id); if (!piece) return missing(id); if (piece.locked) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
       if (!Number.isInteger(index) || index < 0 || index >= piece.settings.frames) return failed("no-such-frame", `"${id}" has no frame ${String(index)}.`, `It has ${piece.settings.frames}, from 0.`);
       const after = { ...piece, paint: painted(piece.paint, piece, index, pixels) };
-      if (stroke && last.what === stroke) last.at = Date.now(); remember(stroke); set({ pieces: state.pieces.map((one) => (one.id === id ? after : one)) }); return draw(id);
+      if (stroke && last.what === stroke) last.at = Date.now(); put([after], remember(stroke)); return draw(id);
     },
     /** Changes what is written in the game, while it goes on; `undefined`, back to what was written. */
     edit(path: string, value: unknown): Result<Edits> {
@@ -256,11 +360,13 @@ export function createStage(host: StageHost, drawer: Drawer) {
     },
     undo: () => travel(past, future),
     redo: () => travel(future, past),
-    select(id: string | null): Result { if (id !== null && !find(id)) return missing(id); set({ selected: id }); return done(undefined); },
-    remove(id: string): Result {
-      if (!find(id)) return missing(id);
-      remember(""); sources.delete(id); drawer.close(id); drawn.delete(id); turns.delete(id); const { [id]: _, ...clips } = state.clips;
-      set({ pieces: state.pieces.filter((piece) => piece.id !== id), selected: state.selected === id ? null : state.selected, clips, busy: state.busy.filter((one) => one !== id) }); place(); return done(undefined);
+    select: (id: string | null): Result => stage.pick(id === null ? [] : [id]),
+    /** Several at once. The last one is the one whose controls are seen. */
+    pick(ids: readonly string[]): Result { const list = several(ids); if (!list.ok) return list; const picked = list.value.map(({ id }) => id); set({ selected: picked.at(-1) ?? null, picked }); return done(undefined); },
+    remove: (id: string): Result => stage.removeAll([id]),
+    removeAll(ids: readonly string[]): Result {
+      const list = several(ids); if (!list.ok) return list; remember(""); const gone = new Set(ids), clips = { ...state.clips }; for (const id of gone) { sources.delete(id); drawer.close(id); drawn.delete(id); turns.delete(id); delete clips[id]; }
+      const picked = state.picked.filter((id) => !gone.has(id)); set({ pieces: state.pieces.filter((piece) => !gone.has(piece.id)), selected: state.selected && gone.has(state.selected) ? picked.at(-1) ?? null : state.selected, picked, clips, busy: state.busy.filter((one) => !gone.has(one)) }); place(); return done(undefined);
     },
     /** The next picture of those that move. Call it now and then. */
     tick() { if (state.pieces.some((piece) => (drawn.get(piece.id)?.length ?? 0) > 1)) place(); },
@@ -272,14 +378,16 @@ export function createStage(host: StageHost, drawer: Drawer) {
     /** Goes on from another day: the pieces as they were, each with its files. What was here is taken away. */
     async restore(session: StudioFile, files: Readonly<Record<string, readonly File[]>>): Promise<Result<string[]>> {
       if (session?.version !== FORMAT || !Array.isArray(session.pieces)) return failed("bad-session", "This is not a session of the studio.", "It has to be what `save` gives.");
-      remember(""); quiet = true; for (const { id } of [...state.pieces]) stage.remove(id); quiet = false;
+      remember(""); quiet = true; stage.removeAll(state.pieces.map(({ id }) => id)); quiet = false; set({ histories: {} });
       if (session.edits) { set({ edits: session.edits }); host.content?.show(session.edits); }
-      const lost: string[] = [];
+      const lost: string[] = [], lists = new Map<string, readonly File[]>();
+      // Copies of the same thing are made of the same files again.
+      const same = async (all: readonly File[]) => { const key = JSON.stringify(await Promise.all(all.map(async (file) => [file.name, file.size, await printOf(file)]))); if (!lists.has(key)) lists.set(key, all); return lists.get(key)!; };
       for (const saved of session.pieces) {
         if (!files[saved.id]?.length) { lost.push(saved.name); continue; }
         try {
-          const opened = await drawer.open(saved.id, files[saved.id]!), piece: Piece = { ...saved, kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } };
-          sources.set(piece.id, files[piece.id]!); set({ pieces: [...state.pieces, piece], clips: { ...state.clips, [piece.id]: opened.clips } }); await draw(piece.id);
+          const from = await same(files[saved.id]!), opened = await drawer.open(saved.id, from), piece: Piece = { ...saved, kind: opened.kind, settings: { ...DEFAULTS, ...saved.settings } }, history = revived(session.histories?.[piece.id], piece);
+          sources.set(piece.id, from); if (history) set({ histories: { ...state.histories, [piece.id]: history } }); put([piece], false, { clips: { ...state.clips, [piece.id]: clipsOf(piece) ?? opened.clips } }); await draw(piece.id);
         } catch { drawer.close(saved.id); lost.push(saved.name); }
       }
       return lost.length ? failed("some-missing", `These could not be opened: ${lost.join(", ")}.`, "The rest are in their place.") : done(state.pieces.map(({ id }) => id));
@@ -300,8 +408,10 @@ export function createStage(host: StageHost, drawer: Drawer) {
       return done(packZip(stage.save(), packed));
     },
     /** Everything as text. The files are not in it: only the addresses of those that have one. */
-    save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })), ...(Object.keys(state.edits).length ? { edits: state.edits } : {}) }),
-    dispose() { offScene(); if (state.edits !== NOTHING) host.content?.show(NOTHING); for (const { id } of state.pieces) drawer.close(id); past.length = future.length = 0; sources.clear(); set({ pieces: [], selected: null, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }); place(); listeners.clear(); },
+    save: (): StudioFile => ({ version: FORMAT, pieces: state.pieces.map((piece) => ({ ...piece })), ...(Object.keys(state.edits).length ? { edits: state.edits } : {}), ...(state.pieces.length ? { histories: Object.fromEntries(state.pieces.flatMap(({ id }) => (state.histories[id] ? [[id, state.histories[id]]] : []))) } : {}) }),
+    /** From here on there is nothing to undo: this is how it was opened. */
+    settle() { past.length = future.length = 0; last = { what: "", at: -Infinity }; told(); },
+    dispose() { offScene(); if (state.edits !== NOTHING) host.content?.show(NOTHING); for (const { id } of state.pieces) drawer.close(id); past.length = future.length = 0; sources.clear(); kept = []; set({ pieces: [], selected: null, picked: [], histories: {}, busy: [], clips: {}, undo: false, redo: false, edits: NOTHING }); place(); listeners.clear(); },
   };
   return stage;
 }

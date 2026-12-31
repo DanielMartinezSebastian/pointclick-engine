@@ -2,7 +2,7 @@
 import type { StudioGame, StudioOverrides } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { STYLES } from "../pixel/settings";
 import { done, failed, type Result } from "../result";
-import type { Piece, PieceChange, Stage } from "../stage/stage";
+import type { Align, Piece, PieceChange, Stage } from "../stage/stage";
 import type { Word } from "../panels/words";
 import { getPauseState, getWorldState, getGameRuntime } from "@pointclick-engine/engine-core";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
@@ -53,19 +53,26 @@ export interface Desk {
 export const LAYERS = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]] as const satisfies readonly (readonly [Exclude<keyof StudioOverrides, "quality">, Word])[];
 
 export function commandsOf(desk: Desk): Command[] {
-  const { t, stage, view, setView, overrides, setOverrides, game } = desk, { pieces, selected, undo, redo } = stage.getState(), here = pieces.filter((piece) => piece.scene === desk.sceneId), piece = here.find(({ id }) => id === selected);
+  const { t, stage, view, setView, overrides, setOverrides, game } = desk, { pieces, selected, picked, histories, undo, redo } = stage.getState(), here = pieces.filter((piece) => piece.scene === desk.sceneId), piece = here.find(({ id }) => id === selected);
   const say = (value: unknown = undefined) => done(value), noPiece = piece ? undefined : t("Elige antes una pieza."), held = game?.held() ?? [];
   /** On the piece that is told, or on the one that is selected. */
   const onPiece = (what: (piece: Piece, args: Args) => Result<unknown> | Promise<Result<unknown>>) => (args: Args) => {
     const id = args.id ?? piece?.id, found = stage.getState().pieces.find((one) => one.id === id);
     return found ? what(found, args) : failed("no-such-piece", id === undefined ? "No piece is selected." : `There is no piece "${String(id)}".`, pieces.length ? `There are: ${pieces.map((one) => one.id).join(", ")}.` : "Open something first, with `file.import`.");
   };
+  /** On those that are told (`ids`, a `group` of this room, or one `id`), or on all those that are selected. */
+  const onPieces = (what: (ids: string[], args: Args) => Result<unknown> | Promise<Result<unknown>>) => (args: Args) => {
+    const all = stage.getState(), ids = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.group === "string" ? all.pieces.filter((one) => one.scene === desk.sceneId && one.group === args.group).map(({ id }) => id) : args.id !== undefined ? [String(args.id)] : [...all.picked];
+    return ids.length ? what(ids, args) : typeof args.group === "string" ? failed("no-such-group", `There is no group "${args.group}" in this room.`, `There are: ${[...new Set(all.pieces.filter((one) => one.scene === desk.sceneId).flatMap(({ group }) => group ?? []))].join(", ") || "none"}.`) : failed("no-such-piece", "No piece is selected.");
+  };
+  const THOSE = "{ id? | ids? | group? }", chosen = here.filter(({ id }) => picked.includes(id)), few = chosen.length > 1 ? undefined : t("Elige antes varias piezas."), history = piece && histories[piece.id];
+  const lineUp = (how: Align, label: Word): Command => ({ id: `edit.align.${how}`, menu: "edit", section: "Alinear", label: t(label), why: few, args: THOSE, run: onPieces((ids) => stage.align(ids, how)) });
   const { written } = desk, now = () => written && applied(written, stage.getState().edits), noGame = () => failed("no-game", "There is no game under way.", "Begin it first.");
   const onContent = (what: (tree: ContentTree, args: Args) => Result<unknown>) => (args: Args) => { const tree = now(); return tree ? what(tree, args) : noGame(); };
   const order = (id: string, args: string, run: Command["run"], menu: MenuId = "game"): Command => ({ id, menu, section: "orders", label: id, args, silent: true, run });
   const picture = (one: Piece, { frame = 0, layer }: Args) => { const seen = stage.inspect(one.id, Number(frame)), wanted = (layer ?? (one.lit ? "albedo" : "final")) as Layer; return !seen ? failed("no-such-frame", `There is no frame ${String(frame)}.`) : !(wanted in DRAWN) ? failed("bad-value", `There is no layer "${String(layer)}".`, `There are: ${Object.keys(DRAWN).join(", ")}.`) : done({ seen, data: { width: seen.width, height: seen.height, data: seen.layers[wanted] } }); };
   const flip = (id: string, section: string, label: Word, on: boolean, set: (on: boolean) => void, keys?: string): Command => ({ id, menu: "view", section, label: t(label), on, ...(keys ? { keys } : {}), args: "{ on? }", run: (args) => { set(typeof args.on === "boolean" ? args.on : !on); return say(); } });
-  const mark = (id: string, label: Word, key: "lit" | "hidden" | "locked"): Command => ({ id, menu: "assets", section: "piece", label: t(label), on: Boolean(piece?.[key]), why: noPiece, args: "{ id?, on? }", run: onPiece((one, { on }) => stage.change(one.id, { [key]: typeof on === "boolean" ? on : !one[key] })) });
+  const mark = (id: string, label: Word, key: "lit" | "hidden" | "locked"): Command => ({ id, menu: "assets", section: "piece", label: t(label), on: Boolean(piece?.[key]), why: noPiece, args: "{ id? | ids? | group?, on? }", run: onPieces((ids, { on }) => { const all = stage.getState().pieces.filter(({ id }) => ids.includes(id)); return stage.changeAll(ids, { [key]: typeof on === "boolean" ? on : !all.every((one) => one[key]) }); }) });
 
   return [
     { id: "file.import", menu: "file", section: "open", label: t("Importar modelo o imagen"), keys: "Ctrl+O", args: "{ url, id?, x?, y?, height? }", run: (args) => { if (args.url !== undefined) return desk.fetch(args); desk.pick(); return say(); } },
@@ -75,10 +82,28 @@ export function commandsOf(desk: Desk): Command[] {
 
     { id: "edit.undo", menu: "edit", section: "history", label: t("Deshacer"), keys: "Ctrl+Z", why: undo ? undefined : t("No hay nada que deshacer."), run: () => stage.undo() },
     { id: "edit.redo", menu: "edit", section: "history", label: t("Rehacer"), keys: "Ctrl+Shift+Z", why: redo ? undefined : t("No hay nada que rehacer."), run: () => stage.redo() },
-    { id: "edit.duplicate", menu: "edit", section: "piece", label: t("Duplicar"), keys: "Ctrl+D", why: noPiece, args: "{ id? }", run: onPiece((one) => stage.duplicate(one.id)) },
-    { id: "edit.remove", menu: "edit", section: "piece", label: t("Quitar"), keys: "Delete", why: noPiece, args: "{ id? }", run: onPiece((one) => stage.remove(one.id)) },
+    { id: "edit.duplicate", menu: "edit", section: "piece", label: t("Duplicar"), keys: "Ctrl+D", why: noPiece, args: THOSE, run: onPieces(async (ids) => { const made = await stage.duplicateAll(ids); return made.ok && made.value.length === 1 ? done(made.value[0]) : made; }) },
+    { id: "edit.copy", menu: "edit", section: "piece", label: t("Copiar"), keys: "Ctrl+C", soft: true, why: noPiece, args: THOSE, run: onPieces((ids) => stage.copy(ids)) },
+    { id: "edit.paste", menu: "edit", section: "piece", label: t("Pegar en esta sala"), keys: "Ctrl+V", soft: true, why: stage.kept() ? undefined : t("No has copiado nada."), run: () => stage.paste() },
+    { id: "edit.remove", menu: "edit", section: "piece", label: t("Quitar"), keys: "Delete", why: noPiece, args: THOSE, run: onPieces((ids) => stage.removeAll(ids)) },
+    { id: "edit.group", menu: "edit", section: "group", label: t("Agrupar"), keys: "Ctrl+G", why: noPiece, args: "{ ids?, name? }", run: onPieces((ids, { name }) => stage.group(ids, typeof name === "string" ? name : undefined)) },
+    { id: "edit.ungroup", menu: "edit", section: "group", label: t("Desagrupar"), keys: "Ctrl+Shift+G", why: noPiece ?? (chosen.some(({ group }) => group) ? undefined : t("No están en ningún grupo.")), args: THOSE, run: onPieces((ids) => stage.ungroup(ids)) },
+    { id: "edit.front", menu: "edit", section: "group", label: t("Traer delante"), keys: "Shift+PageUp", why: noPiece, args: THOSE, run: onPieces((ids) => stage.order(ids, "front")) },
+    { id: "edit.back", menu: "edit", section: "group", label: t("Enviar detrás"), keys: "Shift+PageDown", why: noPiece, args: THOSE, run: onPieces((ids) => stage.order(ids, "back")) },
+    lineUp("left", "Por la izquierda"), lineUp("middle", "Por el centro"), lineUp("right", "Por la derecha"), lineUp("top", "Por arriba"), lineUp("centre", "Por la mitad"), lineUp("bottom", "Por el pie"),
+    order("edit.move", "{ id? | ids? | group?, dx?, dy? }: as many pixels of the room", onPieces((ids, { dx = 0, dy = 0 }) => stage.move(ids, Number(dx), Number(dy))), "edit"),
+    order("edit.rename-group", "{ group, name }", ({ group, name }) => stage.renameGroup(desk.sceneId, String(group), String(name ?? "")), "edit"),
+    { id: "edit.all", menu: "edit", section: "select", label: t("Seleccionar todas"), keys: "Ctrl+A", why: here.length ? undefined : t("No hay piezas."), run: () => stage.pick(here.map(({ id }) => id)) },
     { id: "edit.next", menu: "edit", section: "select", label: t("Seleccionar la siguiente"), keys: "Alt+ArrowDown", why: here.length ? undefined : t("No hay piezas."), run: () => stage.select(here[(here.findIndex(({ id }) => id === selected) + 1) % here.length]?.id ?? null) },
-    { id: "edit.select", menu: "edit", section: "select", label: t("No seleccionar nada"), why: noPiece, args: "{ id: a piece, or null }", run: (args) => stage.select(typeof args.id === "string" ? args.id : null) },
+    { id: "edit.select", menu: "edit", section: "select", label: t("No seleccionar nada"), why: noPiece, args: "{ id: a piece, or null; ids: several; group: a whole one }", run: (args) => (args.id === undefined && args.ids === undefined && args.group === undefined) || args.id === null ? stage.select(null) : onPieces((ids) => stage.pick(ids))(args) },
+
+    // What has been done to one piece. The rest of the editor does not go back with it.
+    { id: "history.undo", menu: "edit", section: "Solo esta pieza", label: t("Un paso atrás"), keys: "Ctrl+Alt+Z", why: noPiece ?? (history && history.at > 0 ? undefined : t("No hay nada que deshacer.")), args: "{ id? }", run: onPiece((one) => stage.go(one.id, (stage.getState().histories[one.id]?.at ?? 0) - 1)) },
+    { id: "history.redo", menu: "edit", section: "Solo esta pieza", label: t("Un paso adelante"), keys: "Ctrl+Alt+Shift+Z", why: noPiece ?? (history && history.at < history.steps.length - 1 ? undefined : t("No hay nada que rehacer.")), args: "{ id? }", run: onPiece((one) => stage.go(one.id, (stage.getState().histories[one.id]?.at ?? 0) + 1)) },
+    { id: "history.variant", menu: "edit", section: "Solo esta pieza", label: t("Sacar una variante"), why: noPiece, args: "{ id?, step? } → another piece, as it was at that step", run: onPiece((one, { step }) => stage.variant(one.id, step === undefined ? stage.getState().histories[one.id]?.at ?? 0 : Number(step))) },
+    order("history.list", "{ id? } → { at, steps }: what was changed at each step, and the names that were given", onPiece((one) => { const known = stage.getState().histories[one.id]; return done({ at: known?.at ?? 0, steps: (known?.steps ?? []).map(({ keys, at, name }, step) => ({ step, keys, when: new Date(at).toISOString(), ...(name ? { name } : {}) })) }); }), "edit"),
+    order("history.go", "{ id?, step }: this piece as it was then", onPiece((one, { step }) => stage.go(one.id, Number(step))), "edit"),
+    order("history.name", "{ id?, step?, name }: a name for a step, to find it again", onPiece((one, { step, name }) => stage.nameStep(one.id, step === undefined ? stage.getState().histories[one.id]?.at ?? 0 : Number(step), String(name ?? ""))), "edit"),
 
     mark("assets.lit", "Reacciona a la luz de la sala", "lit"), mark("assets.hidden", "Oculta", "hidden"), mark("assets.locked", "Bloqueada", "locked"),
     { id: "assets.tint", menu: "assets", section: "light", label: t("Teñir con la luz de la sala"), why: noPiece, args: "{ id? }", run: onPiece((one) => stage.light(one.id)) },

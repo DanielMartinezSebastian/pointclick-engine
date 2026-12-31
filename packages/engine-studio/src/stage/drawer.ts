@@ -1,4 +1,5 @@
-// Who draws the pieces: a `PixelStudio` for each one, that keeps its model open. Browser only.
+// Who draws the pieces: a `PixelStudio` for each model that is open, however many pieces are made of it, and one canvas for all of them. Browser only.
+import { WebGLRenderer } from "three";
 import { applyPixels, pixelsOf } from "../paint/paint";
 import { PixelStudio } from "../pixel/studio";
 import { DIRECTIONS, toCanvas } from "../pixel/kit";
@@ -6,10 +7,8 @@ import { extractPalette, type Frame } from "../pixel/pixels";
 import { forPicture, LAYERS, type Layer, type Settings } from "../pixel/settings";
 import type { Rect } from "../pixel/sheet";
 import { cropped, nativeView, trimmed } from "./native";
-import type { Drawer, Drawn, Inspected, Piece } from "./stage";
+import type { Drawer, Drawn, Inspected, Opened, Piece } from "./stage";
 
-/** Browsers allow some sixteen canvases with WebGL at once, and the game needs its own. */
-const MOST = 10;
 /** Units from one corner to the other of the biggest model, with some room. */
 const WHOLE = 4.4;
 /** The picture that is being replaced is still seen for a moment. */
@@ -28,9 +27,12 @@ async function imageData(url: string) {
 
 /** The frames of a piece before anybody paints on them: painting does not draw the model again. */
 interface Bare { key: string; frames: Frame[]; foot: { x: number; y: number } }
+/** What has been opened, and the pieces that are made of it. */
+interface Model { studio: PixelStudio; opened: Promise<Opened>; users: Set<string> }
 
 export function createDrawer(): Drawer {
-  const studios = new Map<string, PixelStudio>(), opened = new Map<string, readonly File[]>(), urls = new Map<string, string[]>(), palettes = new Map<string, Promise<string[]>>(), bare = new Map<string, Bare>();
+  const studios = new Map<string, PixelStudio>(), models = new Map<readonly File[], Model>(), opened = new Map<string, readonly File[]>(), urls = new Map<string, string[]>(), palettes = new Map<string, Promise<string[]>>(), bare = new Map<string, Bare>();
+  let renderer: WebGLRenderer | null = null;
   const forget = (id: string) => { const old = urls.get(id) ?? []; urls.delete(id); if (old.length) setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), KEEP_MS); };
 
   /** Its settings for the room: the size it has there, and the whole of it in sight. */
@@ -50,11 +52,17 @@ export function createDrawer(): Drawer {
 
   return {
     async open(id, files) {
-      if (studios.size >= MOST) throw new Error(`There are already ${MOST} pieces open, the most that a browser holds. Take one away first.`);
-      const studio = new PixelStudio(); studios.set(id, studio); opened.set(id, files);
-      const loaded = files.length ? await studio.load(files) : { clips: ["idle", "walk", "wave"], name: "explorer", pictures: undefined };
-      if (!loaded) throw new Error("It was closed before it had opened.");
-      return { name: loaded.name, kind: loaded.pictures ? "picture" : "model", clips: loaded.clips, ...(loaded.pictures ? { height: loaded.pictures.frames[0]?.height } : {}) };
+      let model = models.get(files);
+      if (!model) {
+        const studio = new PixelStudio(undefined, (renderer ??= new WebGLRenderer({ alpha: true, antialias: false })));
+        model = { studio, users: new Set(), opened: (async () => {
+          const loaded = files.length ? await studio.load(files) : { clips: ["idle", "walk", "wave"], name: "explorer", pictures: undefined };
+          if (!loaded) throw new Error("It was closed before it had opened.");
+          return { name: loaded.name, kind: loaded.pictures ? "picture" as const : "model" as const, clips: loaded.clips, ...(loaded.pictures ? { height: loaded.pictures.frames[0]?.height } : {}) };
+        })() };
+        models.set(files, model);
+      }
+      model.users.add(id); studios.set(id, model.studio); opened.set(id, files); return model.opened;
     },
     async draw(piece, rough = false) {
       const made = framesOf(piece, rough); if (!made) return []; const out: Drawn[] = [], kept: string[] = [];
@@ -93,6 +101,10 @@ export function createDrawer(): Drawer {
     },
     files: (id) => opened.get(id) ?? [],
     read: async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()),
-    close(id) { studios.get(id)?.dispose(); studios.delete(id); opened.delete(id); bare.delete(id); forget(id); },
+    close(id) {
+      const files = opened.get(id), model = files && models.get(files); studios.delete(id); opened.delete(id); bare.delete(id); forget(id); if (!model) return;
+      model.users.delete(id); if (model.users.size) return; model.studio.dispose(); models.delete(files);
+      if (!models.size && renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer = null; }
+    },
   };
 }

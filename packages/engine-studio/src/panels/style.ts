@@ -5,6 +5,9 @@ export const STYLE = `
 .pce-studio-hands { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
 .pce-studio-hands:active { cursor: grabbing; }
 .pce-studio-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, #fff3 1px, transparent 1px), linear-gradient(to bottom, #fff3 1px, transparent 1px); mix-blend-mode: difference; }
+.pce-studio-marks { position: absolute; inset: 0; overflow: hidden; } .pce-studio-marks i { position: absolute; top: 0; left: 0; box-sizing: border-box; border: 1px dashed #ffc857; } .pce-studio-marks i[data-group=true] { border-style: solid; }
+.pce-studio-pieces li[data-inside] > button:first-child { margin-left: 14px; } .pce-studio-pieces li[data-group] > button:first-child { color: #ffc857; background: none; }
+.pce-studio .pce-studio-steps { gap: 2px; max-height: 320px; overflow-y: auto; } .pce-studio-steps button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 0 8px; text-align: left; background: none; } .pce-studio-steps span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pce-studio-steps small { flex: none; color: #9fb2cd; } .pce-studio-steps [aria-current] { background: #22324f; border-color: #ffc857; } .pce-studio-steps [data-later] { opacity: .5; }
 .pce-studio-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pce-studio button:disabled { opacity: .45; cursor: default; }
 .pce-studio .pce-studio-bar { position: absolute; inset: 0 0 auto; z-index: 2147483000; display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 6px; pointer-events: auto; background: #111a2a; border-bottom: 1px solid #35486a; user-select: none; }
 .pce-studio .pce-studio-bar ul { display: flex; gap: 0; } .pce-studio .pce-studio-bar li { display: block; position: relative; }
