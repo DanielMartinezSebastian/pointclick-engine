@@ -7,7 +7,7 @@ export {
   createIdleScheduler, createWalkIntoTracker, cutsceneAssets, cutsceneFrameRect, cutsceneStepKind, depthRatioAt, distanceToWalkableEdge,
   evaluateCinematic, evaluateLight, faceToward, facingToDirection, findWalkedInto, fitBitmapText, flickerFactor, floorAt, followLimits,
   followParallaxOffset, followStep, followTarget, followViewHeight, frameToReceiver, frameToWallReceiver, glyphAt, glyphCount, groundRiseAt,
-  groupBit, hasWeather, inventoryRuleMessages, isInsideWalkable, layoutBitmapText, lightAffects, lightContribution, lightGroupMask,
+  groundWithModels, groupBit, hasWeather, hullOf, modelArea, modelCorners, modelOutline, modelPoint, modelScale, inventoryRuleMessages, isInsideWalkable, layoutBitmapText, lightAffects, lightContribution, lightGroupMask,
   lightTransmission, lightningFlash, lightningGlow, shootingStarAt, measureBitmapText, nearestOnPolyline, onWalkBoxes, outlineBitmap, parkAllowed, parseHexColor,
   pickParkSpot, planNpcPath, planWalk, planeEmittedLights, planeFocusRadius, planeGroups, planeParallaxShift, plotBitmapText,
   pointInPolygon, receiverAt, removeOneFromSlot, resolveAudioEvents, resolveInventoryDropHitDecision, resolveInventoryDropMissDialogKey,

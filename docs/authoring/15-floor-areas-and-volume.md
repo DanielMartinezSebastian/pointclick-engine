@@ -31,7 +31,26 @@ ground: {
 - `onEnter` corta lo que se estuviera haciendo. No salta al aparecer dentro ni mientras un guion bloquea la entrada.
 - Eventos: `ground:areaEntered` y `ground:areaLeft`. En depuración se ven: azul, a otra altura; rojo, cerrada; amarillo, con guion.
 
-## Una escena con volumen
+## Modelos y cámara en el contenido
+
+Lo normal es hacerlo en el editor («Nueva sala 3D», [guía](08-scene-editor.md)). Escrito es esto ([ADR-0029](../decisions/0029-volume-as-content.md)):
+
+```ts
+background: "",
+models: [
+  { id: "chair", src: "/models/chair.glb", position: [2, 0, 1], rotation: [0, 30, 0], scale: 1.2, size: [0.8, 1, 0.8], solid: [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]] },
+  { id: "deck", shape: "box", position: [4, 0, 0], size: [3, 1.2, 2], climb: true },
+  { id: "way-up", shape: "stairs", position: [4, 0, 2], size: [1.4, 1.2, 2], climb: true },
+],
+camera: { view: { position: [0, 5, 12], target: [0, 1, 0], fov: 40, follow: { x: 2.5, z: 1 } } },
+```
+
+- `position` es el centro del pie. `solid: true` cierra lo que ocupa; con una lista, ese contorno, medido como vino el modelo. `climb`: se anda por encima; una rampa y una escalera suben hacia el fondo.
+- `size` es lo que mide antes de `scale`. De un GLB, apúntalo: las comprobaciones lo usan sin abrir el archivo.
+- Las luces de `lighting` iluminan los modelos. Solo una da sombras: un foco si lo hay y, si no, la más fuerte.
+- El visor abre GLB, también con Meshopt. Draco y KTX2, no: el editor los convierte al traerlos.
+
+## Una escena con volumen, con código
 
 ```tsx
 import { GameViewport, modelCharacter } from "@pointclick-engine/engine-renderer-r3f";

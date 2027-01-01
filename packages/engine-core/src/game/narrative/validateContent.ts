@@ -2,8 +2,10 @@ import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
 import { validateScenePlanes } from "./validatePlanes";
+import { validateSceneModels } from "./validateModels";
 import { validateSceneWeather } from "./validateWeather";
 import { activeWalkable } from "../logic/groundAreas";
+import { groundWithModels } from "../logic/models";
 import { isInsideWalkable } from "../logic/walkable";
 import { DEFAULT_VERBS } from "../state/verbStore";
 import {
@@ -164,6 +166,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
   validateSceneLighting(ctx, scene, base);
   validateSceneCamera(ctx, scene, base);
   validateSceneDepthScale(ctx, scene, base);
+  validateSceneModels(ctx, scene, base);
   validateScenePlanes(ctx, scene, base);
   validateSceneWeather(ctx, scene, base);
   scene.music?.variants?.forEach((variant, index) => scanCondition(ctx, variant.when, `${base} > music.variants[${index}] > when`, { sceneId: scene.id }));
@@ -176,7 +179,7 @@ function validateScene(ctx: ValidationCtx, scene: GameSceneConfig): void {
  * its edges).
  */
 function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
-  const areas = scene.ground.areas ?? [];
+  const areas = scene.ground.areas ?? [], ground = groundWithModels(scene);
   checkDuplicates(ctx, "area of the floor", `${base} > ground.areas`, areas.map((area) => area.id));
   for (const area of areas) {
     const where = `${base} > ground.area:${area.id}`;
@@ -187,7 +190,7 @@ function validateWalkable(ctx: ValidationCtx, scene: GameSceneConfig, base: stri
     scanBranches(ctx, area.onEnter, `${where} > onEnter`, { sceneId: scene.id });
   }
   // Those that open at times can have the spawn inside: only the ones that are always closed count.
-  const walkable = activeWalkable({ ...scene.ground, areas: areas.filter((area) => area.when === undefined) });
+  const walkable = activeWalkable({ ...ground, areas: (ground.areas ?? []).filter((area) => area.when === undefined) });
   if (!walkable) return;
   const at = `${base} > ground.walkable`;
   const rings = [walkable.outline, ...(walkable.holes ?? [])];

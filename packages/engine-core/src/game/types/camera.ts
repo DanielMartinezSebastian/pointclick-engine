@@ -1,3 +1,5 @@
+import type { GameVec3 } from "./vectors";
+
 /** Blur radii in px at 1080p for the layered focus. */
 /** Blur radii of the layered focus, in px at 1080p (0 = sharp). */
 export interface FocusRadii {
@@ -11,6 +13,18 @@ export interface FocusRadii {
 
 export interface SceneCameraFocusLayers extends FocusRadii {
   mode: "layers";
+}
+
+/**
+ * A camera in perspective, for a scene with volume: where it is and where it looks. Without it, the fixed one, that is made for painted backgrounds.
+ */
+export interface SceneCameraView {
+  position: GameVec3;
+  target: GameVec3;
+  /** In (0, 180): how much it takes in from top to bottom, in degrees. 42 by default. */
+  fov?: number;
+  /** It goes with the player, without turning: how far at most from its place, across (x) and in depth (z), in world units. Without it, it does not move. */
+  follow?: { x?: number; z?: number; /** >= 0. Seconds it takes, more or less. 0.35 by default. */ smoothing?: number };
 }
 
 export interface SceneCameraEffects {
@@ -36,4 +50,6 @@ export interface SceneCameraFollow {
 export interface SceneCameraConfig {
   effects?: SceneCameraEffects;
   follow?: SceneCameraFollow;
+  /** In perspective, for a scene with volume. `follow` is then that of the view. */
+  view?: SceneCameraView;
 }

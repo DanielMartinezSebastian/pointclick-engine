@@ -8,6 +8,7 @@ export * from "./hotspots";
 export * from "./weather";
 export * from "./light";
 export * from "./camera";
+export * from "./models";
 export * from "./planes";
 export * from "./sprites";
 export * from "./audio";

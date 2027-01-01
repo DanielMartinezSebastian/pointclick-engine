@@ -1,6 +1,7 @@
 import type { GameScene } from "../types";
 import { scopedMap } from "./gameScope";
 import { npcToHotspot } from "../narrative/npcs";
+import { groundWithModels } from "../logic/models";
 import type { DialogueDefinition } from "../narrative/dialogueTypes";
 import type {
   GameSceneConfig,
@@ -36,7 +37,7 @@ export function registerDialogue(def: DialogueDefinition): void {
 
 /**
  * Turns the public config into a full `GameScene`. The only place where that happens: it keeps `transitions`, `music`, `overlays`, `lighting`,
- * `camera`, `depthScale`, `planes`, `atmosphere` and `weather`.
+ * `camera`, `depthScale`, `models`, `planes`, `atmosphere` and `weather`.
  */
 export function toRuntimeScene(config: GameSceneConfig): GameScene {
   // An NPC is a hotspot with a sprite: it joins `hotspots` so that `hotspot:interact` can see it. Without NPCs, `hotspots` is the very list of the
@@ -51,7 +52,7 @@ export function toRuntimeScene(config: GameSceneConfig): GameScene {
     label: config.label,
     background: config.background,
     playerSpawn: config.playerSpawn,
-    ground: config.ground,
+    ground: groundWithModels(config),
     walls: config.walls,
     interactions: config.interactions ?? [],
     transitions: config.transitions,
@@ -64,6 +65,7 @@ export function toRuntimeScene(config: GameSceneConfig): GameScene {
     lighting: config.lighting,
     camera: config.camera,
     depthScale: config.depthScale,
+    models: config.models,
     planes: config.planes,
     sprites: config.sprites,
     pixelArt: config.pixelArt,

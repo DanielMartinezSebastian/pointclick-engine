@@ -49,6 +49,25 @@ The animated objects of a room (`sprites`) are painted with their own light. Wit
 `scale`, how much each of its pixels was enlarged. `usePixelStage` fits the room in its place in whole pixels, follows the player on a phone, and
 moves with fingers and the wheel.
 
+## Real depth
+
+A room does not have to be painted. Give it `models` and a camera in perspective, and it is a place with volume: GLB files, or plain boxes, ramps and stairs until they are ready.
+
+```ts
+import type { GameSceneConfig } from "@pointclick-engine/engine-core";
+
+export const attic: Partial<GameSceneConfig> = {
+  background: "",
+  models: [
+    { id: "chair", src: "/models/chair.glb", position: [2, 0, 1], rotation: [0, 30, 0], size: [0.8, 1, 0.8], solid: true },
+    { id: "stairs", shape: "stairs", position: [-3, 0, 0], size: [1.4, 1.2, 2], climb: true },
+  ],
+  camera: { view: { position: [0, 5, 12], target: [0, 1, 0], follow: { x: 2 } } },
+};
+```
+
+`solid` closes the way and `climb` lets one walk on top: routes know of both. The lights of the room light them. The editor makes all of this with the mouse: «New 3D room», or `Shift+D` to see any room from any side.
+
 ## Depth
 
 A scene can be a stack of `planes`, each one with a `depth`: 0 is the room, `-0.9` almost the sky, `0.5` something close to the camera. With `camera.follow`, the camera

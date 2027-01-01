@@ -5,6 +5,7 @@ import type { GameSceneGround, GameSceneWall } from "./ground";
 import type { GameSceneHotspot, GameSceneNpc } from "./hotspots";
 import type { GameSceneInteractionFull, SceneInitialItem } from "./items";
 import type { SceneLighting } from "./light";
+import type { SceneModel } from "./models";
 import type { ScenePlane, SceneOverlay } from "./planes";
 import type { SceneSprite, ScenePixelArt, SceneDepthScale } from "./sprites";
 import type { GameSceneTransition } from "./transitions";
@@ -50,6 +51,8 @@ export interface GameScene {
   camera?: SceneCameraConfig;
   /** Size of the characters by depth. Without it, the global scale of the renderer. */
   depthScale?: SceneDepthScale;
+  /** Things with volume. Those that are `solid` or can be climbed are part of the floor: `toRuntimeScene` adds them to `ground.areas`. */
+  models?: SceneModel[];
   /** Planes with depth, gaps and order by the feet (ADR-0015). */
   planes?: ScenePlane[];
   /**

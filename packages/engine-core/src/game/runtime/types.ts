@@ -15,6 +15,7 @@ import type {
   SceneDepthScale,
   SceneAtmosphere,
   SceneWeather,
+  SceneModel,
   ScenePlane,
   ScenePixelArt,
   SceneSprite,
@@ -67,6 +68,8 @@ export type GameSceneConfig = {
   camera?: SceneCameraConfig;
   /** Size of the characters by depth. */
   depthScale?: SceneDepthScale;
+  /** Things with volume: GLB models and plain shapes. */
+  models?: SceneModel[];
   /** Planes of the scene. */
   planes?: ScenePlane[];
   /** Animated objects. */

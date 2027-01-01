@@ -28,6 +28,9 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `GameScene.models`: things with volume, GLB files or plain shapes (`box`, `cylinder`, `ramp`, `stairs`). What is `solid` closes the way and what can be climbed is another height of the floor, for routes, for the keyboard and without a screen.
+- `camera.view`: a camera in perspective, written in the scene, that can go with the player.
+- `/advanced`: `groundWithModels`, `modelArea`, `modelOutline`, `modelCorners`, `modelPoint`, `modelScale` and `hullOf`.
 - `/advanced`: `withWork` and `textsWithWork`, a game with what was done to it in the editor (`GameWork`); `withChanges`, `readAt` and `pathOf`, any value of the content by its path.
 - `SceneSprite.receivesLight`: the lights of the scene light it like a character, with the normals of each frame (`normal`), the light behind it (`rimLight`) and its shadow (`castShadow`).
 - `/advanced`: `agentOver`, the look and the orders of `createAgent` over any game that is running; `chance` and `setChance`, where all the chance of the engine comes from.
