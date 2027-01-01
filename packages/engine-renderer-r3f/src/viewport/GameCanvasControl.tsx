@@ -5,8 +5,8 @@ import { useEffect } from "../game";
 
 import { disposeSpriteTextures } from "../sprite/characterTextures";
 
-/** R3F state of the mounted viewport of each game. */
-const canvases = scoped<RootState | null>(() => null);
+/** R3F state of the mounted viewport of each game. It is asked for each time: a scene can bring another camera. */
+const canvases = scoped<(() => RootState) | null>(() => null);
 
 /**
  * Inside the `<Canvas>`: it registers it for `captureGameImage` and, while paused, paints the stopped frame again if the size changes (resizing a
@@ -18,10 +18,9 @@ export function GameCanvasControl() {
   const dpr = useThree((s) => s.viewport.dpr);
   const paused = usePauseStore((s) => s.paused);
   useEffect(() => {
-    const state = get();
-    canvases.set(state);
+    canvases.set(get);
     return () => {
-      if (canvases.get() === state) canvases.set(null);
+      if (canvases.get() === get) canvases.set(null);
       disposeSpriteTextures();
     };
   }, [get]);
@@ -35,15 +34,15 @@ export function GameCanvasControl() {
 
 /** The canvas already measures what its space does: on a change of size the room takes a few frames. Without a canvas or a space, yes. */
 export function gameCanvasFits(): boolean {
-  const canvas = canvases.get()?.gl.domElement, space = canvas?.parentElement?.parentElement;
+  const canvas = canvases.get()?.().gl.domElement, space = canvas?.parentElement?.parentElement;
   return !canvas || !space?.clientWidth || (Math.abs(canvas.clientWidth - space.clientWidth) < 2 && Math.abs(canvas.clientHeight - space.clientHeight) < 2);
 }
 /** What the canvas takes up on the screen. */
-export const gameCanvasRect = () => canvases.get()?.gl.domElement.getBoundingClientRect() ?? null;
+export const gameCanvasRect = () => canvases.get()?.().gl.domElement.getBoundingClientRect() ?? null;
 
 /** Copies what is seen now into `target` (at its real size). Returns whether it could. */
 export function copyGameFrame(target: HTMLCanvasElement): boolean {
-  const current = canvases.get();
+  const current = canvases.get()?.();
   if (!current) return false;
   const { gl, scene, camera } = current;
   const source = gl.domElement, ctx = target.getContext("2d");
@@ -65,7 +64,7 @@ export interface CaptureGameImageOptions {
 
 /** Picture of what is seen in the game (without the HTML interface), as a `data:` URL: the thumbnail of a saved game. */
 export function captureGameImage({ width = 160, type = "image/jpeg", quality = 0.7 }: CaptureGameImageOptions = {}): string | null {
-  const current = canvases.get();
+  const current = canvases.get()?.();
   if (!current) return null;
   const { gl, scene, camera } = current;
   const source = gl.domElement;

@@ -17,6 +17,10 @@ export { selectNpcAnimation } from "./sprite/npcAnimation";
 export { spriteScaleAtDepth, DEPTH_FAR_Z, DEPTH_NEAR_Z } from "./sprite/depthScale";
 export { SceneGround } from "./scene/SceneGround";
 export { SceneWalls } from "./scene/SceneWalls";
+export { SceneModels } from "./scene/SceneModels";
+export { DEFAULT_VIEW_FOV, fovFor, SceneViewCamera, SceneVolumeLights } from "./scene/SceneVolume";
+export { loadSceneModel, type LoadedSceneModel } from "./scene/modelLoader";
+export { shapeGeometry } from "./scene/shapeGeometry";
 export { SceneWallPlane } from "./scene/SceneWallPlane";
 export { computeWallSegments } from "./scene/wallSegments";
 export { SceneWallPointPreview } from "./scene/SceneWallPointPreview";
@@ -61,6 +65,7 @@ export { clampPixelWindow, pixelWindowLayout, pixelWindowOffset, pixelWindowZoom
 export { collectImageUrls, sceneAssetUrls, reachableSceneIds } from "./scene/scenePreload";
 export { createVoicePlayer } from "./audio/voicePlayer";
 export { audioSource } from "./audio/preloadAudio";
+export { copyGameFrame } from "./viewport/GameCanvasControl";
 export { useScenePreloader } from "./viewport/useScenePreloader";
 export { createJukebox, type Jukebox, type PlaylistOrder } from "./audio/jukebox";
 export { PixelAnimation, type PixelAnimationProps, type PixelAnimationView } from "./components/PixelAnimation";

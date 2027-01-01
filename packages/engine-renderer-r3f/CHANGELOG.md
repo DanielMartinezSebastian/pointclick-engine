@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The thumbnail of a saved game is seen through the camera of now, also if its scene brought another one.
 - The speech bubble can always be read: its letters never measure less than 15 pixels of the screen, it stays inside the picture, it goes over the head when there is no room
   beside it, it stays with whoever speaks if the camera moves, and somebody else's opens on the side where the player is not.
 - `act.lookAt` also works in rooms without `camera.follow`: the camera goes across to what matters.
@@ -34,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The models of a scene and its camera in perspective (`GameScene.models`, `camera.view`) are drawn, loaded before the curtain goes up and lit by `lighting`. Whoever has no models downloads nothing for them.
+- `/advanced`: `SceneModels`, `SceneViewCamera`, `SceneVolumeLights`, `loadSceneModel`, `shapeGeometry` and `copyGameFrame`.
 - `setStudioGame`: what a game gives to whoever works on it (rooms, moments, items), for the menus of `?editor`.
 - Scene sprites with `receivesLight` are lit by the lights of the scene as if they stood at their `baseZ`, and so are the drawings placed by hand (`setPoses`).
 - An agent can play on the page: with `?agent` in the address there is `window.__pointclick` (`observe`, `legalActions`, `act`), and with `?seed=7` chance is the same every time. `agent={false}`, never.

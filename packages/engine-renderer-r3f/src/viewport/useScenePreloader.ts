@@ -4,6 +4,7 @@ import { useSceneStore, type GameScene } from "@pointclick-engine/engine-core";
 import { useEffect } from "../game";
 
 import { preloadAudio } from "../audio/preloadAudio";
+import { preloadModels } from "../scene/modelLoader";
 import { preloadImages, reachableSceneIds, sceneAssetUrls } from "../scene/scenePreload";
 import type { CharacterDefinition } from "../sprite/character";
 import { characterFrameUrls, loadCharacterTextures } from "../sprite/characterTextures";
@@ -34,7 +35,7 @@ export interface ScenePreloaderOptions {
  * or an introduction): what has loaded is not asked for again. Never rejects.
  */
 export async function preloadScene(scene: GameScene, { characters, player }: Pick<ScenePreloaderOptions, "characters" | "player"> = {}): Promise<void> {
-  await preloadImages(sceneAssetUrls(scene, characters, player));
+  await Promise.all([preloadImages(sceneAssetUrls(scene, characters, player)), preloadModels(scene)]);
   const shown = [...(scene.npcs ?? []).map((npc) => characters?.[npc.characterId]), player].filter((c) => c !== undefined);
   await loadCharacterTextures(shown.flatMap(characterFrameUrls));
 }
@@ -68,7 +69,7 @@ export function useScenePreloader({ characters, player, playerVariants, sceneAhe
         const ahead = options.current.sceneAhead?.(sceneId);
         const nearby = [...new Set([...reachableSceneIds(scene), ...(ahead?.scenes ?? [])])].flatMap((id) => {
           const next = options.current.resolveScene(id);
-          return [next ? preloadImages(sceneAssetUrls(next, chars, me)) : undefined, looks(id)];
+          return [next ? preloadImages(sceneAssetUrls(next, chars, me)) : undefined, next ? preloadModels(next) : undefined, looks(id)];
         });
         if (ahead?.audio?.length) void Promise.all(nearby).then(() => preloadAudio(ahead.audio!, leave.signal));
       }), NEIGHBOR_DELAY_MS);

@@ -35,7 +35,9 @@ import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { HotspotAim, type FindHotspot } from "../scene/HotspotAim";
 import { SceneHotspots } from "../scene/SceneHotspots";
+import { SceneModels } from "../scene/SceneModels";
 import { SceneNpcs, useVisibleNpcs } from "../scene/SceneNpcs";
+import { SceneViewCamera, SceneVolumeLights } from "../scene/SceneVolume";
 import { resolveSpeakingNpcId } from "../scene/visibleNpcs";
 import { SceneTransitions } from "../scene/SceneTransitions";
 import type { CharacterDefinition } from "../sprite/character";
@@ -190,7 +192,7 @@ export function GameViewportView({
   sceneAhead,
   debug = controller.debug,
   cameraMode = "fixed",
-  camera,
+  camera: hostCamera,
   shadows = false,
   spriteRuntimeProps,
   canPickupItems = true,
@@ -222,6 +224,8 @@ export function GameViewportView({
   const shown = useStudioOverrides(), lightingQuality = shown.quality ?? hostQuality ?? autoQuality;
   useEffect(() => { const patch = overridesFromSearch(window.location.search); if (Object.keys(patch).length) setStudioOverrides(patch); }, []);
   const paused = usePauseStore((s) => s.paused), studioScene = useSceneStore((s) => s.sceneId);
+  // A scene with volume may bring its own camera and its own light.
+  const view = useSceneStore((s) => s.scene.camera?.view), volume = useSceneStore((s) => Boolean(s.scene.camera?.view || s.scene.models?.length)), camera = hostCamera ?? (view && <SceneViewCamera view={view} />);
   // With several playable characters, the one being played (`act.playAs`).
   const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
   const hotspotElements = useRef(new Map<string, HTMLElement>()), inputLocked = useInputLockStore((s) => s.inputLocked), talking = useDialogueStore((s) => s.activeDialogueId !== null);
@@ -381,8 +385,7 @@ export function GameViewportView({
          */}
         {camera ?? <OrthographicCamera makeDefault position={CAMERA_POSITION} rotation={CAMERA_ROTATION} near={-20} far={120} />}
         {!camera && cameraMode === "fixed" && <CameraFitHeight desiredWorldHeight={WORLD_VIEW_HEIGHT} />}
-        <ambientLight intensity={1.1} color="#8bc2ff" />
-        <directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" />
+        {volume && !hostCamera ? <SceneVolumeLights quality={lightingQuality} /> : <><ambientLight intensity={1.1} color="#8bc2ff" /><directionalLight position={[3, 9, 6]} intensity={1.5} color="#d8ecff" /></>}
         <SceneBackgroundPlane url={sceneBackground} onReady={backgroundReady} lightingQuality={lightingQuality} />
         {!camera && cameraMode === "fixed" && <CameraController />}
         {shown.cameraEffects && <CameraEffects quality={lightingQuality} />}
@@ -460,6 +463,7 @@ export function GameViewportView({
             canPickup={!isInventoryOpen && canPickupItems && !speechVisible}
             lightingQuality={lightingQuality}
           />
+          <SceneModels />
           {children}
           <SceneTransitions
             debug={debug}
