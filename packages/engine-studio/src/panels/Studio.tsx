@@ -1,6 +1,6 @@
 "use client";
 // The editor over a game: its bar, its panels, and the pieces that are moved with the mouse. It goes in `studio` of `GameViewport`.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useThree } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
@@ -29,6 +29,7 @@ import { AssetPanel } from "./AssetWindow";
 import { Check, PaletteEditor, Pick, PixelControls, Range } from "./controls";
 import { DebugPanel } from "./DebugWindow";
 import { goTo, roomsOf } from "../editor/adventureCommands";
+import { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./ContextMenu";
 import { CheckPanel, DialoguesPanel, ItemsPanel, RoomPanel } from "./AdventureWindows";
 import { RoomLayer } from "./RoomLayer";
 import { StoryPanel, type MakingDesk } from "./StoryWindow";
@@ -188,12 +189,22 @@ export function Page({ sceneId }: StudioProps) {
     return () => { kinds.forEach((kind) => window.removeEventListener(kind, drag)); window.removeEventListener("paste", paste); };
   });
 
+  // ── With the right button ──
+  const [menu, setMenu] = useState<MenuAsked | null>(null), closeMenu = useCallback(() => setMenu(null), []), openMenu: OpenMenu = (e, title, entries) => { e.preventDefault(); measure(); setMenu({ x: e.clientX, y: e.clientY, title, entries }); };
+  /** What can be done with a piece, and with those that are selected with it. */
+  const pieceMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, one: Piece) => {
+    const ids = picked.includes(one.id) ? [...picked] : withGroup(here, one); stage.pick([...ids.filter((id) => id !== one.id), one.id]);
+    const entries: Entry[] = [["windows.asset", { on: true }, t("Editar su dibujo")], ["assets.room-colours", { ids }], ["assets.lit", { ids }], null, ["edit.duplicate", { ids }], ["edit.copy", { ids }], ["history.variant", { id: one.id }], null, ...(ids.length > 1 ? [["edit.group", { ids }] as const] : []), ...(one.group ? [["edit.ungroup", { ids }] as const] : []), ["edit.front", { ids }], ["edit.back", { ids }], null, ["assets.hidden", { ids }], ["assets.locked", { ids }], ["edit.remove", { ids }]];
+    openMenu(e, ids.length > 1 ? `${ids.length} ${t("piezas a la vez")}` : one.name, entries);
+  };
   // ── With the mouse, over the room ──
   const held = useRef<{ x: number; y: number; from: Map<string, { x: number; y: number }> } | null>(null), walked = useRef<{ x: number; y: number } | null>(null),
     /** With the middle button, the piece turns: from where, and where to. It is drawn as fast as it can be, and no faster. */
     turned = useRef<{ id: string; x: number; y: number; angle: number; elevation: number; to: { angle: number; elevation: number } | null; drawing: boolean } | null>(null), [columns, rows] = gridOf(getSceneState().scene), poses = getSceneAnimationState().poses;
-  const under = (x: number, y: number): Piece | undefined => here.filter(({ id, hidden, locked }) => { const rect = poses[`studio:${id}`]?.rect; return !hidden && !locked && rect && x >= rect[0] * columns && x <= (rect[0] + rect[2]) * columns && y >= rect[1] * rows && y <= (rect[1] + rect[3]) * rows; }).sort((a, b) => (b.depthRow ?? b.y) - (a.depthRow ?? a.y))[0];
+  const under = (x: number, y: number, /** The right button reaches them too: to unlock them. */ fixed = false): Piece | undefined => here.filter(({ id, hidden, locked }) => { const rect = poses[`studio:${id}`]?.rect; return !hidden && (fixed || !locked) && rect && x >= rect[0] * columns && x <= (rect[0] + rect[2]) * columns && y >= rect[1] * rows && y <= (rect[1] + rect[3]) * rows; }).sort((a, b) => (b.depthRow ?? b.y) - (a.depthRow ?? a.y))[0];
+  const handsMenu = (e: ReactMouseEvent) => { e.preventDefault(); const at = roomPoint(e.clientX, e.clientY), found = at && under(at.x, at.y, true); if (!at) return; if (found) pieceMenu(e, found); else openMenu(e, t("Escena"), [["edit.paste", { at: [Math.round(at.x), Math.round(at.y)] }, t("Pegar aquí")], ["file.import"], ["edit.all"], null, ["room.edit", { on: true }], ["view.hands"]]); };
   const grab = (e: ReactPointerEvent) => {
+    if (e.button === 2) return;
     const at = roomPoint(e.clientX, e.clientY), found = moving && e.button < 2 && at && under(at.x, at.y); e.currentTarget.setPointerCapture(e.pointerId);
     if (found && e.button === 1) { stage.select(found.id); turned.current = { id: found.id, x: e.clientX, y: e.clientY, angle: found.angle, elevation: found.settings.elevation, to: null, drawing: false }; return; }
     if (!found) { if (e.button === 0) stage.select(null); if (e.button < 2) walked.current = { x: e.clientX, y: e.clientY }; return; }
@@ -217,7 +228,7 @@ export function Page({ sceneId }: StudioProps) {
   const written = live?.written() ?? null, gameNow = useMemo(() => written && live!.now(edits), [written, edits]), gameDesk: GameDesk | null = written && gameNow && { written, now: gameNow, edits, sceneId, run: order };
 
   // ── Making an adventure ──
-  const making: MakingDesk | null = gameNow && { now: gameNow, sceneId, run: order, write: (changes) => tell(stage.editAll(changes)), see: (url) => { const id = typeof url === "string" && url.startsWith("studio:file/") ? url.slice(12) : null; return id ? state.files[id] ?? "" : String(url ?? ""); }, aim: (path) => { setWorkView({ aim: path }); setSaid(t("Haz clic en la sala, donde quieras que sea.")); },
+  const making: MakingDesk | null = gameNow && { now: gameNow, sceneId, run: order, menu: openMenu, write: (changes) => tell(stage.editAll(changes)), see: (url) => { const id = typeof url === "string" && url.startsWith("studio:file/") ? url.slice(12) : null; return id ? state.files[id] ?? "" : String(url ?? ""); }, aim: (path) => { setWorkView({ aim: path }); setSaid(t("Haz clic en la sala, donde quieras que sea.")); },
     bring: async (what) => { const made = await bringFile(what); if (made && !made.ok) tell(made); return made?.ok ? made.value : null; } };
   const people = game?.people ?? [];
 
@@ -227,7 +238,7 @@ export function Page({ sceneId }: StudioProps) {
       <p>{t("También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.")}</p>
       {here.length > 0 && <Check label={t("Mover piezas con el ratón")} value={moving} onChange={(hands) => setWorkView({ hands })} />}
       {here.length > 0 && moving && <p>{t("Arrastra una pieza para moverla. Con el botón central, gira.")}</p>}
-      <Tree stage={stage} here={here} state={state} tell={tell} />
+      <Tree onMenu={pieceMenu} stage={stage} here={here} state={state} tell={tell} />
       {picked.length > 1 && <><p>{picked.length} {t("piezas a la vez")}</p><div className="pce-studio-two"><button type="button" title="Ctrl+G" onClick={() => order("edit.group")}>{t("Agrupar")}</button><button type="button" title="Ctrl+D" onClick={() => order("edit.duplicate")}>{t("Duplicar")}</button></div></>}
       {here.length > 1 && picked.length < 2 && <p>{t("Con Ctrl o Mayús eliges varias; con Ctrl+G se agrupan.")}</p>}
       {(undo || redo) && <div className="pce-studio-two"><button type="button" disabled={!undo} title="Ctrl+Z" onClick={() => tell(stage.undo())}>{t("Deshacer")}</button><button type="button" disabled={!redo} title="Ctrl+Shift+Z" onClick={() => tell(stage.redo())}>{t("Rehacer")}</button></div>}
@@ -247,7 +258,7 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Colores de la sala")} value={Boolean(piece.roomColours)} onChange={(on) => tell(stage.wearRoom([piece.id], on))} />
       <Check label={t("Bloqueada")} value={piece.locked} onChange={(locked) => change({ locked })} />
     </> }) : []),
-    ...(piece ? one({ id: "asset", title: t("Asset"), render: () => <><AssetPanel key={piece.id} stage={stage} easel={brushes} piece={piece} clips={clips[piece.id] ?? []} frame={view.frame} onFrame={(frame) => setWorkView({ frame })} tell={tell} /></> }) : []),
+    ...(piece ? one({ id: "asset", title: t("Asset"), render: () => <><AssetPanel onMenu={openMenu} key={piece.id} stage={stage} easel={brushes} piece={piece} clips={clips[piece.id] ?? []} frame={view.frame} onFrame={(frame) => setWorkView({ frame })} tell={tell} /></> }) : []),
     ...(piece ? one({ id: "pixels", title: t("Pixelado"), render: () => <>
       <Pick label={t("Estilo")} value="" first={t("Elige uno…")} options={STYLES.map(({ id, name }) => ({ id, label: t(name) }))} onChange={(id) => { if (id) tell(stage.style(piece.id, id)); }} />
       {piece.lit && piece.kind === "model" && <p>{t("La sombrean las luces del juego, también cuando cambian. Para darle una luz fija, quita «Reacciona a la luz de la sala».")}</p>}
@@ -285,8 +296,9 @@ export function Page({ sceneId }: StudioProps) {
     <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")} />
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {outlined && <div ref={marks} className="pce-studio-marks" aria-hidden />}
-    {(view.room || view.aim) && gameNow?.scenes[sceneId] && <RoomLayer stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
-    {!view.room && !view.aim && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
+    {(view.room || view.aim) && gameNow?.scenes[sceneId] && <RoomLayer onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
+    {!view.room && !view.aim && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
+    {menu && <ContextMenu t={t} asked={menu} commands={commandsOf(desk)} run={order} onClose={closeMenu} />}
     <Workspace store={layout} panels={panels.map(({ id, title, render }): Panel => ({ id, title, render, spot: PLACES[id]! }))} top={BAR} words={folding} />
   </div>, document.body);
 }

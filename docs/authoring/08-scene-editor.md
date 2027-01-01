@@ -22,6 +22,18 @@ Con `npm run dev`, **Ctrl+S** guarda en el proyecto. En la web publicada, lo hec
 
 Lo que no tiene un control propio está en **Contenido**: cualquier valor del juego, por su ruta.
 
+## El botón derecho
+
+| Sobre… | Hace |
+|---|---|
+| Algo de la sala (`Mayús+E`), o su fila en la lista | Abre su menú: qué pasa con ello, duplicar, quitar, y elegir lo que hay debajo |
+| Un hueco de la sala | Añade algo en ese punto |
+| Una esquina del suelo, de una zona o de un recorte | La quita |
+| Una pieza, o su fila en la lista | Abre su menú: editar su dibujo, duplicar, agrupar, delante o detrás, bloquear… |
+| El dibujo, pintando | Pinta con el segundo color; con la goma, recupera lo de debajo; con el cuentagotas, coge el segundo color |
+| El dibujo, seleccionando | Copiar, cortar, rellenar, voltear… |
+| El juego, sin editar | Lo que haga el juego |
+
 ## Qué se guarda dónde
 
 - `public/…/studio/`: lo que carga el juego: `game.json`, `art/` (piezas dibujadas) y `files/` (fondos, iconos y sonidos traídos).

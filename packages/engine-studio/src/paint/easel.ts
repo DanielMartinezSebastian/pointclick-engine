@@ -97,7 +97,7 @@ export function createEasel<Target>(find: (target: Target, layer: string | null)
     /** Whether what is painted now is which way it looks. */
     relief: (target: Target): boolean => Boolean(layerOf(boardOf(target)?.layers, state.layer)?.relief),
     /** What paints on the layer in use. */
-    ink: (target: Target): string => (easel.relief(target) ? state.look : state.colour),
+    ink: (target: Target, /** With the right button: the other colour or, on a layer of relief, looking at you. */ second = false): string => (easel.relief(target) ? (second ? lookingTo(0, 0) : state.look) : second ? state.other : state.colour),
     swap: () => set({ colour: state.other, other: state.colour }),
     tidy: (tidy: boolean) => set({ tidy }),
     grain: (grain: number) => set({ grain: Math.max(5, Math.min(100, Math.round(grain))) }),
@@ -123,8 +123,8 @@ export function createEasel<Target>(find: (target: Target, layer: string | null)
       const inside = chosen(board.id), whole = Object.entries(doubled(board, change)), list = inside ? whole.filter(([key]) => inside.has(key)) : whole; return list.length ? board.put(paintedOn(board.layers, at.value?.id, board.piece, board.index, Object.fromEntries(list)), stroke) : done(undefined);
     },
     /** From one colour to the other, woven, along that line: in what is chosen or, without it, in whatever is joined to where it begins. */
-    gradient(target: Target, from: Point, to: Point, stroke = ""): Answer {
-      const board = boardOf(target); if (!board) return missing(); if (easel.relief(target)) return failed("no-colours", "That layer says which way it looks: it has no colours.", "Choose another layer."); const { picture } = board, { foot } = picture, inside = chosen(board.id), keys = inside ?? fillPoints(picture, [from[0] + foot.x, from[1] + foot.y]).map(([x, y]) => keyOf([x - foot.x, y - foot.y])); return easel.paint(target, gradient(keys, from, to, state.colour, state.other), stroke);
+    gradient(target: Target, from: Point, to: Point, stroke = "", /** From the other colour to the first. */ back = false): Answer {
+      const board = boardOf(target); if (!board) return missing(); if (easel.relief(target)) return failed("no-colours", "That layer says which way it looks: it has no colours.", "Choose another layer."); const { picture } = board, { foot } = picture, inside = chosen(board.id), keys = inside ?? fillPoints(picture, [from[0] + foot.x, from[1] + foot.y]).map(([x, y]) => keyOf([x - foot.x, y - foot.y])); return easel.paint(target, back ? gradient(keys, from, to, state.other, state.colour) : gradient(keys, from, to, state.colour, state.other), stroke);
     },
     /** A line around what is drawn, or around what is chosen of it. */
     outline(target: Target, { colour = state.colour, inside = false, corners = false }: { colour?: string; inside?: boolean; corners?: boolean } = {}): Answer {

@@ -17,6 +17,8 @@ export const TOOLS = [
 export type Tool = (typeof TOOLS)[number][0];
 /** Those that choose, and do not paint. */
 const CHOOSING: readonly Tool[] = ["select", "lasso", "wand"];
+/** Those whose right button has nothing of its own to do: it opens a menu. */
+export const opensMenu = (tool: Tool) => tool === "look" || tool === "move" || CHOOSING.includes(tool);
 type Tell = (answer: Result<unknown> | Promise<Result<unknown>>) => void;
 
 export function ToolBar({ tool, onTool, label, t }: { tool: Tool; onTool: (tool: Tool) => void; label: string; t: (word: string) => string }) {
@@ -35,7 +37,7 @@ interface Stroke { name: string; from: Point; last: Point; pixels: Record<string
 let strokes = 0;
 /** `eager`: what is painted is put in the drawing while it is painted, and not only at the end. */
 export function useBrush<T>({ easel, target, tool, onTool, size, redraw, eager, tell }: { easel: Easel<T>; target: T; tool: Tool; onTool: (tool: Tool) => void; size: number; redraw: () => void; eager: boolean; tell: Tell }): Brush {
-  const now = useRef<Stroke | null>(null), seen = () => easel.board(target)?.picture ?? null, ink = () => easel.ink(target), value = () => (tool === "eraser" ? (easel.relief(target) ? null : "") : tool === "restore" ? null : ink());
+  const now = useRef<Stroke | null>(null), /** It is done with the right button. */ second = useRef(false), seen = () => easel.board(target)?.picture ?? null, ink = () => easel.ink(target, second.current), value = () => (tool === "eraser" ? (second.current || easel.relief(target) ? null : "") : tool === "restore" ? null : ink());
   const placeOf = (e: ReactPointerEvent, canvas: HTMLCanvasElement): Point | null => { const box = canvas.getBoundingClientRect(), on = seen(); return on ? [Math.floor(((e.clientX - box.left) / box.width) * on.width) - on.foot.x, Math.floor(((e.clientY - box.top) / box.height) * on.height) - on.foot.y] : null; };
   const put = (points: readonly Point[], colour: string | null) => { const { grain } = easel.getState(), board = easel.board(target); if (now.current && board) for (const point of easel.reflected(board.id, brushed(points, size).filter((one) => grained(one, grain)))) now.current.pixels[keyOf(point)] = colour; redraw(); };
   /** By hand: a thin line leaves no corners. What may still change is not in the drawing yet. */
@@ -46,9 +48,9 @@ export function useBrush<T>({ easel, target, tool, onTool, size, redraw, eager, 
   return {
     live: () => { const pixels = now.current?.pixels, board = pixels && easel.board(target), inside = board && easel.selection(board.id); return !pixels ? null : inside ? Object.fromEntries(Object.entries(pixels).filter(([key]) => inside.has(key))) : pixels; },
     down(e, canvas) {
-      const point = placeOf(e, canvas), board = easel.board(target); if (!point || !board || tool === "look" || e.button) return; e.preventDefault(); e.stopPropagation(); const { picture } = board, x = point[0] + picture.foot.x, y = point[1] + picture.foot.y;
+      const point = placeOf(e, canvas), board = easel.board(target); if (!point || !board || tool === "look" || e.button === 1 || e.button > 2 || (e.button === 2 && opensMenu(tool)) || now.current) return; second.current = e.button === 2; e.preventDefault(); e.stopPropagation(); const { picture } = board, x = point[0] + picture.foot.x, y = point[1] + picture.foot.y;
       const choosing = CHOOSING.includes(tool), had = easel.selection(board.id), how: Joining = !choosing ? "new" : e.shiftKey && e.altKey ? "cross" : e.shiftKey ? "add" : e.altKey ? "take" : "new";
-      if (tool === "picker" || (e.altKey && !choosing && tool !== "move")) { const hex = hexAt(picture, x, y); if (hex) easel.dye(hex); if (tool === "picker") onTool("pencil"); return; }
+      if (tool === "picker" || (e.altKey && !choosing && tool !== "move")) { const hex = hexAt(picture, x, y); if (hex) (second.current ? easel.dyeOther : easel.dye)(hex); if (tool === "picker") onTool("pencil"); return; }
       if (tool === "fill" || tool === "wand") {
         const keys = fillPoints(picture, [x, y]).map(([px, py]) => `${px - picture.foot.x},${py - picture.foot.y}`);
         if (tool === "wand") easel.select(target, keys, how); else tell(easel.paint(target, Object.fromEntries(keys.map((key) => [key, ink()])), `stroke ${++strokes}`)); return;
@@ -63,7 +65,7 @@ export function useBrush<T>({ easel, target, tool, onTool, size, redraw, eager, 
       else if (tool === "select") choose(on, boxPoints(on.from, corner(on.from, point, e.shiftKey && on.how === "new"), true));
       else if (tool === "lasso") { on.path.push(...linePoints(on.last, point).slice(1)); choose(on, lassoPoints(on.path)); }
       else if (tool === "pencil" || tool === "eraser" || tool === "restore") { const line = linePoints(on.last, point).slice(1); on.path.push(...line); on.fresh = line.length + 1; const sure = trace(on); if (eager && Object.keys(sure).length) tell(easel.paint(target, sure, on.name)); }
-      else if (tool === "gradient") tell(easel.gradient(target, on.from, point, on.name));
+      else if (tool === "gradient") tell(easel.gradient(target, on.from, point, on.name, second.current));
       else { const to = corner(on.from, point, e.shiftKey && tool !== "line"); on.pixels = {}; put(tool === "line" ? linePoints(on.from, point) : tool === "ellipse" || tool === "disc" ? ellipsePoints(on.from, to, tool === "disc") : boxPoints(on.from, to, tool === "block"), ink()); }
       on.last = point; return point;
     },

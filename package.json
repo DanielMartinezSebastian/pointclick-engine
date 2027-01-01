@@ -26,6 +26,7 @@
     "smoke:studio-pixels": "node e2e/smoke-studio-pixels.mjs",
     "smoke:studio-adventure": "node e2e/smoke-studio-adventure.mjs",
     "smoke:studio-template": "node e2e/smoke-studio-template.mjs",
+    "smoke:studio-menus": "node e2e/smoke-studio-menus.mjs",
     "smoke:studio-save": "node e2e/smoke-studio-save.mjs",
     "smoke:studio-editor": "node e2e/smoke-studio-editor.mjs",
     "smoke:agent": "node e2e/smoke-agent.mjs",

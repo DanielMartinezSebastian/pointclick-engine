@@ -290,11 +290,12 @@ export function createStage(host: StageHost, drawer: Drawer) {
     /** Kept, to be pasted in any room. */
     copy(ids: readonly string[]): Result<string[]> { const list = several(ids); if (!list.ok) return list; kept = list.value.map((piece) => ({ piece, files: filesOf(piece.id) })); return done(kept.map(({ piece }) => piece.name)); },
     /** In the room that is seen, in the same place; if they are from this one, a little aside. */
-    async paste(): Promise<Result<Piece[]>> {
+    async paste(/** Where the foot of the first one goes. */ at?: readonly [number, number]): Promise<Result<Piece[]>> {
       const { id: scene } = host.scene(); if (!kept.length) return failed("nothing-copied", "Nothing has been copied.", "Copy a piece first."); if (!scene) return failed("no-scene", "There is no room to put it in.");
       // One that has the colours of its room takes those of the other.
       const colours = kept.some(({ piece }) => piece.roomColours && piece.scene !== scene) ? await coloursHere() : null;
-      return copies(kept.map(({ piece, files }) => ({ files, piece: { ...piece, scene, ...(colours && piece.roomColours && piece.scene !== scene ? { settings: { ...piece.settings, customPalette: colours } } : {}) } })), kept.some(({ piece }) => piece.scene === scene) ? 12 : 0);
+      const [dx, dy] = at ? [Math.round(at[0]) - kept[0]!.piece.x, Math.round(at[1]) - kept[0]!.piece.y] : [0, 0];
+      return copies(kept.map(({ piece, files }) => ({ files, piece: { ...piece, scene, x: piece.x + dx, y: piece.y + dy, ...(colours && piece.roomColours && piece.scene !== scene ? { settings: { ...piece.settings, customPalette: colours } } : {}) } })), !at && kept.some(({ piece }) => piece.scene === scene) ? 12 : 0);
     },
     /** What there is to paste. */
     kept: () => kept.length,

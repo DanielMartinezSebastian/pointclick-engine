@@ -1,12 +1,14 @@
 "use client";
 // Over the room while it is being edited: what can be touched, who is in it, its exits, its floor and its lights, to be dragged, made bigger and given another shape.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { kitOf, nameOf } from "../editor/adventureCommands";
-import type { ContentTree } from "../editor/content";
+import { kitOf, nameOf, THING_NAMES } from "../editor/adventureCommands";
+import { readAt, type ContentTree } from "../editor/content";
 import { approachedAt, movedBy, outlined, PICTURED, sizedTo, thingsOf, under, type Box, type Change, type Spot, type Thing, type ThingKind } from "../editor/room";
 import { setWorkView, type WorkView } from "../editor/view";
 import type { Result } from "../result";
 import type { Stage } from "../stage/stage";
+import type { Entry, OpenMenu } from "./ContextMenu";
+import { MAKEABLE } from "../editor/making";
 import { bringInSight, lookAtPixel, lookingAt, moveZoom, roomPoint } from "./eye";
 import { useLocale, useWords } from "./words";
 
@@ -16,10 +18,18 @@ export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "
 type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "view" };
 interface Held { part: Part; thing: Thing | null; tree: ContentTree; from: Spot; client: [number, number]; name: string; moved: boolean; pointer: number; /** Where the camera was. */ eye: Spot | null }
 let drags = 0;
+/** What can be done with something of the room, for the right button. `below`: what else there is there. */
+export function thingEntries(now: ContentTree, thing: Thing, below: readonly Thing[], locale: string, t: (word: string) => string, /** Where it was pressed. */ at?: Spot): Entry[] {
+  const { kind, path: id } = thing, to = kind === "transitions" ? String((readAt(now, id) as { targetSceneId?: string } | undefined)?.targetSceneId) : null, only = kind === "spawn" || kind === "floor", called = (one: Thing) => (one.kind === "spawn" || one.kind === "floor" ? t(THING_NAMES[one.kind]) : nameOf(now, one, locale));
+  return [
+    ...(["hotspots", "npcs", "areas"].includes(kind) ? [["things.story", { id }] as const] : []), ...(to ? [[`game.room.${to}`, {}, t("Ir a esa sala")] as const] : []), ...(kind === "floor" ? [["things.add.holes", at ? { at: [Math.round(at[0]), Math.round(at[1])] } : {}, `${t("Añadir")}: ${t(THING_NAMES.holes)}`] as const] : []), ...(kind === "hotspots" || kind === "npcs" ? [["things.approach", { id, at: thing.approach ? null : [Math.round(thing.spot[0]), Math.round(thing.box.y + thing.box.height + 4)] }, t(thing.approach ? "Usarlo desde donde se esté" : "Acercarse antes de usarlo")] as const] : []), null,
+    ...(only ? [] : [["things.duplicate", { id }], ["things.remove", { id }]] as const), ["content.open", { path: id }, t("Verlo todo")], null, ...below.slice(0, 6).map((one) => ["things.select", { id: one.path }, `${t("Elegir")}: ${called(one)}`] as const),
+  ];
+}
 
-export function RoomLayer({ stage, now, sceneId, view, zooms, tell }: { stage: Stage; now: ContentTree; sceneId: string; view: WorkView; /** Those that make sense in this window. */ zooms: () => readonly number[]; tell: (answer: Result<unknown>) => void }) {
+export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, tell }: { onMenu: OpenMenu; /** What happens with something: it is shown. */ onStory: (path: string) => void; stage: Stage; now: ContentTree; sceneId: string; view: WorkView; /** Those that make sense in this window. */ zooms: () => readonly number[]; tell: (answer: Result<unknown>) => void }) {
   const t = useWords(), locale = useLocale(), scene = now.scenes[sceneId], kit = useMemo(() => (scene ? kitOf(now, sceneId) : null), [now, scene, sceneId]), things = useMemo(() => (kit ? thingsOf(now, sceneId, kit) : []), [now, sceneId, kit]), chosen = things.find(({ path }) => path === view.thing);
-  const paper = useRef<SVGGElement>(null), layer = useRef<SVGSVGElement>(null), held = useRef<Held | null>(null), waiting = useRef<Spot | null>(null), [pixel, setPixel] = useState(4), [over, setOver] = useState<string | null>(null), px = 1 / pixel;
+  const paper = useRef<SVGGElement>(null), layer = useRef<SVGSVGElement>(null), held = useRef<Held | null>(null), waiting = useRef<Spot | null>(null), /** The right button has just said that no place is wanted. */ refused = useRef(false), [pixel, setPixel] = useState(4), [over, setOver] = useState<string | null>(null), px = 1 / pixel;
   // It goes with the camera of the game, that moves by itself.
   useEffect(() => { let request = 0; const follow = () => { request = requestAnimationFrame(follow); const at = roomPoint(0, 0); if (!at || !paper.current) return; paper.current.setAttribute("transform", `translate(${-at.x * at.pixel} ${-at.y * at.pixel}) scale(${at.pixel})`); setPixel((had) => (Math.abs(had - at.pixel) < 0.01 ? had : at.pixel)); }; follow(); return () => cancelAnimationFrame(request); }, []);
   // What is chosen in its list may be out of the picture; and once it is over, the camera goes back to whom it follows.
@@ -32,7 +42,7 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, tell }: { stage: S
   const place = (e: { clientX: number; clientY: number }): Spot | null => { const at = roomPoint(e.clientX, e.clientY); return at ? [at.x, at.y] : null; };
   const grab = (e: ReactPointerEvent, part: Part, thing: Thing | null) => { const from = place(e); if (!from) return; e.preventDefault(); e.stopPropagation(); layer.current?.focus({ preventScroll: true }); layer.current?.setPointerCapture(e.pointerId); held.current = { part, thing, tree: now, from, client: [e.clientX, e.clientY], name: `drag ${++drags}`, moved: false, pointer: e.pointerId, eye: lookingAt() }; };
   const down = (e: ReactPointerEvent) => {
-    const at = place(e); if (!at) return; if (view.aim) { e.preventDefault(); if (e.button === 0) tell(stage.edit(view.aim, kit.standAt(Math.round(at[0]), Math.round(at[1])))); setWorkView({ aim: null }); return; }
+    const at = place(e); refused.current = false; if (!at) return; if (view.aim) { e.preventDefault(); refused.current = e.button === 2; if (e.button === 0) tell(stage.edit(view.aim, kit.standAt(Math.round(at[0]), Math.round(at[1])))); setWorkView({ aim: null }); return; }
     if (e.button > 1) return; if (e.button === 1) { grab(e, { what: "view" }, null); return; }
     // The one that is selected keeps being it, though something smaller is over it: Alt, the next one under the mouse.
     const all = under(things, at, frame), own = all.findIndex(({ path }) => path === view.thing), found = e.altKey ? all[(own + 1) % all.length] : own >= 0 ? all[own] : all[0]; setWorkView({ thing: found?.path ?? null }); grab(e, { what: found ? "all" : "view" }, found ?? null);
@@ -54,6 +64,13 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, tell }: { stage: S
     const first = waiting.current === null; waiting.current = at; if (first) requestAnimationFrame(() => { const to = waiting.current; waiting.current = null; if (to) write(changesOf(now, to), now.name); });
   };
   const drop = () => { const now = held.current, to = waiting.current; held.current = null; if (now?.moved && to) { waiting.current = null; write(changesOf(now, to), now.name); } };
+  const menu = (e: React.MouseEvent) => {
+    e.preventDefault(); if (refused.current || held.current) { refused.current = false; return; } const at = place(e); if (!at) return; const all = under(things, at, frame), found = all.find(({ path }) => path === view.thing) ?? all[0];
+    if (found) { setWorkView({ thing: found.path }); onMenu(e, found.kind === "spawn" || found.kind === "floor" ? t(THING_NAMES[found.kind]) : nameOf(now, found, locale), [...thingEntries(now, found, all.filter((one) => one !== found), locale, t, at), ...(found.kind === "floor" ? [null, ...adding(at)] : [])]); }
+    else { setWorkView({ thing: null }); onMenu(e, t("La sala"), [...adding(at), null, ["room.background"], ["room.new"], ["story.open", { path: `scenes/${sceneId}` }, t("Qué pasa con ello")]]); }
+  };
+  /** Something new, right there. */
+  const adding = ([x, y]: Spot): Entry[] => MAKEABLE.filter((kind) => (kind !== "initialItems" || Object.keys(now.items).length > 0) && (kind !== "transitions" || Object.keys(now.scenes).length > 1) && kind !== "holes").map((kind) => [`things.add.${kind}`, { at: [Math.round(x), Math.round(y)] }, `${t("Añadir")}: ${t(THING_NAMES[kind])}`]);
   const cut = (thing: Thing, index: number) => { if (thing.outline!.length > 3) write(outlined(now, sceneId, thing, thing.outline!.filter((_, i) => i !== index), kit)); };
   const wheel = (e: React.WheelEvent) => { const all = [0, ...zooms()], next = all[Math.max(0, all.indexOf(view.zoom)) + (e.deltaY < 0 ? 1 : -1)]; if (e.deltaY && next !== undefined) setWorkView({ zoom: next }); };
   const keys = (e: React.KeyboardEvent) => { const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]; if (!step || !chosen || e.altKey || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); const far = e.shiftKey ? 8 : 1; write(movedBy(now, sceneId, chosen, step[0] * far, step[1] * far, kit), `nudge ${chosen.path}`); };
@@ -69,7 +86,7 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, tell }: { stage: S
   };
   const knob = (key: string, [x, y]: Spot, part: Part, more: { soft?: boolean; round?: boolean; title: string; cut?: () => void }) => <rect key={key} data-knob={key} x={x - 5 * px} y={y - 5 * px} width={10 * px} height={10 * px} rx={more.round ? 5 * px : 0} fill={more.soft ? "#0a1220" : "#ffc857"} fillOpacity={more.soft ? 0.7 : 1} stroke={more.soft ? "#ffc857" : "#0a1220"} strokeWidth={1.5} vectorEffect="non-scaling-stroke" style={{ cursor: "grab" }} onPointerDown={(e) => { if (e.button === 0 && e.altKey && more.cut) { e.stopPropagation(); more.cut(); } else if (e.button === 0) grab(e, part, chosen!); }} onContextMenu={(e) => { if (more.cut) { e.preventDefault(); e.stopPropagation(); more.cut(); } }}><title>{more.title}</title></rect>;
 
-  return <svg ref={layer} className="pce-studio-room" data-room-things data-aim={view.aim ? "" : undefined} tabIndex={0} role="application" aria-label={t("La sala, para editarla")} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => setOver(null)} onWheel={wheel} onKeyDown={keys} onDoubleClick={() => { if (chosen && ["hotspots", "npcs", "areas"].includes(chosen.kind)) setWorkView({ story: chosen.path }); }} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onContextMenu={(e) => e.preventDefault()}>
+  return <svg ref={layer} className="pce-studio-room" data-room-things data-aim={view.aim ? "" : undefined} tabIndex={0} role="application" aria-label={t("La sala, para editarla")} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={() => setOver(null)} onWheel={wheel} onKeyDown={keys} onDoubleClick={() => { if (chosen && ["hotspots", "npcs", "areas"].includes(chosen.kind)) onStory(chosen.path); }} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onContextMenu={menu}>
     <g ref={paper}>{editing && <>
       {[...things].sort((a, b) => Number(a === chosen) - Number(b === chosen) || b.box.width * b.box.height - a.box.width * a.box.height).map(shape)}
       {chosen?.sized && (chosen.kind === "lights" ? knob("size", [chosen.box.x + chosen.box.width, chosen.spot[1]], { what: "corner", x: 1, y: 1 }, { title: t("Alcance") }) : ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([x, y]) => knob(`corner-${x}${y}`, [chosen.box.x + x * chosen.box.width, chosen.box.y + y * chosen.box.height], { what: "corner", x, y }, { title: t("Arrastra para cambiar su tamaño") })))}

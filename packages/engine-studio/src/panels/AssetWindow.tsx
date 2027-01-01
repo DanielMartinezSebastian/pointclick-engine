@@ -11,14 +11,17 @@ import type { Spotted } from "../stage/easelOf";
 import type { Inspected, Piece, Stage } from "../stage/stage";
 import { Check, PaletteEditor, Pick, Range } from "./controls";
 import { countPainted, layerOf } from "../paint/layers";
-import { arrowMoves, BrushSettings, Chosen, LayerList, ToolBar, TOOLS, useBrush, useEasel, withLive, type Tool } from "./painting";
+import type { Entry, OpenMenu } from "./ContextMenu";
+import { arrowMoves, BrushSettings, Chosen, LayerList, opensMenu, ToolBar, TOOLS, useBrush, useEasel, withLive, type Tool } from "./painting";
 import { useWords } from "./words";
 
 type Shown = Layer | "environment";
 /** How much is seen of the frames before and after, over 255. */
 const GHOST = 90;
+/** What can be done with what is selected. */
+const CHOICE: readonly Entry[] = [["pixels.copy"], ["pixels.cut"], ["pixels.paste"], ["pixels.clear"], null, ["pixels.fill"], ["pixels.outline"], ["pixels.replace"], null, ["pixels.flip-x"], ["pixels.flip-y"], ["pixels.right"], null, ["pixels.all"], ["pixels.invert"], ["pixels.none"]];
 
-export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, tell }: { stage: Stage; easel: Easel<Spotted>; piece: Piece; clips: readonly string[]; /** The one that is seen, and that the orders work on. */ frame: number; onFrame: (index: number) => void; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
+export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, onMenu, tell }: { onMenu: OpenMenu; stage: Stage; easel: Easel<Spotted>; piece: Piece; clips: readonly string[]; /** The one that is seen, and that the orders work on. */ frame: number; onFrame: (index: number) => void; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
   const t = useWords(), canvas = useRef<HTMLCanvasElement>(null), viewer = useRef<HTMLDivElement>(null), [layer, setLayer] = useState<Shown>(piece.lit ? "albedo" : "final"), [turning, setTurning] = useState<number | null>(null), [zoom, setZoom] = useState(4), [tool, setTool] = useState<Tool>("look"), [size, setSize] = useState(1), [ghosts, setGhosts] = useState(false), [seenAs, setSeenAs] = useState<Pick<Inspected, "width" | "height" | "foot"> | null>(null);
   const { settings } = piece, beats = beatsOf(piece), count = beats.length, playing = turning !== null, index = Math.min(turning ?? at, count - 1), [spot, setSpot] = useState<Point | null>(null), target = useMemo(() => ({ id: piece.id, frame: index }), [piece.id, index]), { colour, selection, of, layer: wanted, mirror } = useEasel(easel), relief = Boolean(layerOf(piece.paint, wanted)?.relief);
   const draw = useRef(() => {}), colours = useMemo(() => paletteColors(settings), [settings]), painting = relief ? "normal" as const : piece.lit ? "albedo" as const : "final" as const;
@@ -48,7 +51,7 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, tel
   const touched = countPainted(piece.paint, piece, index), elsewhere = (piece.paint ?? []).some(({ pixels }) => Object.keys(pixels).some((view) => view !== viewOf(piece))), chosen = of === piece.id ? selection : null, does = (answer: Promise<Result<{ frame: number }>>) => { setTurning(null); tell(answer.then((made) => { if (made.ok) onFrame(made.value.frame); return made; })); };
   return <>
     <ToolBar label={t("Herramientas")} t={t} tool={tool} onTool={pickTool} />
-    <div ref={viewer} className="pce-studio-viewer" data-pixels tabIndex={0} role="group" aria-label={t("El dibujo, de cerca")} onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }} onPointerDownCapture={() => viewer.current?.focus({ preventScroll: true })}
+    <div ref={viewer} className="pce-studio-viewer" data-pixels tabIndex={0} role="group" aria-label={t("El dibujo, de cerca")} onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }} onContextMenu={(e) => { e.preventDefault(); if (opensMenu(tool)) onMenu(e, t("Píxeles"), CHOICE); }} onPointerDownCapture={() => viewer.current?.focus({ preventScroll: true })}
       onKeyDown={(e) => { const moved = arrowMoves(easel, target, e), found = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && TOOLS.find(([, , , key]) => key === e.key.toLowerCase()); if (moved) tell(moved); else if (found) pickTool(found[0]); else return; e.preventDefault(); e.stopPropagation(); }}>
       <div className="pce-studio-paper"><canvas ref={canvas} data-testid="asset-canvas" data-tool={tool} onPointerDown={(e) => brush.down(e, e.currentTarget)} onPointerMove={(e) => setSpot(brush.move(e, e.currentTarget))} onPointerUp={brush.up} onPointerCancel={brush.up} onPointerLeave={() => setSpot(null)} /><Chosen selection={chosen} picture={seenAs} mirror={mirror?.of === piece.id ? mirror.at : null} /></div>
     </div>
@@ -57,7 +60,7 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, tel
     {tool !== "look" && <>
       <BrushSettings easel={easel} target={target} tool={tool} size={size} onSize={setSize} tell={tell} t={t} />
       {colours.length > 0 && !relief && <PaletteEditor colours={colours} chosen={colour} onChoose={easel.dye} onColours={() => {}} onOwn={() => {}} />}
-      <p>{t(["select", "lasso", "wand"].includes(tool) ? "Con Mayús se añade a lo seleccionado; con Alt, se quita." : tool === "move" ? "Arrastra, o usa las flechas (con Mayús, de ocho en ocho). Con Alt, deja una copia." : tool === "gradient" ? "Arrastra de un color al otro: llena lo seleccionado, o lo que esté unido a donde empiezas." : "Con Alt, cualquier herramienta coge el color de debajo.")}</p>
+      <p>{t(["select", "lasso", "wand"].includes(tool) ? "Con Mayús se añade a lo seleccionado; con Alt, se quita." : tool === "move" ? "Arrastra, o usa las flechas (con Mayús, de ocho en ocho). Con Alt, deja una copia." : tool === "gradient" ? "Arrastra de un color al otro: llena lo seleccionado, o lo que esté unido a donde empiezas." : "El botón derecho pinta con el segundo color. Con Alt, cualquier herramienta coge el de debajo.")}</p>
     </>}
     {elsewhere && <p>{t("Hay algo pintado con otro giro o tamaño: vuelve a él y lo verás.")}</p>}
     <details className="pce-studio-section" open><summary>{t("Capas pintadas")}</summary>

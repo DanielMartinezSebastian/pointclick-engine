@@ -8,6 +8,7 @@ import { namesOf, pathOf, readAt, type ContentTree } from "../editor/content";
 import { freeKey, phrased } from "../editor/making";
 import { thingsOf, type Change } from "../editor/room";
 import { conditionOf, orderOf, ORDERS, slotsOf, speakersOf, storyChange, testsOf, verbsOf, type Order, type Slot, type StoryField, type Test } from "../editor/story";
+import type { OpenMenu } from "./ContextMenu";
 import { Check, Measure, Pick, Written } from "./controls";
 import { useLocale, useWords, type Word } from "./words";
 
@@ -23,6 +24,8 @@ export interface MakingDesk {
   bring: (what: "image" | "audio") => Promise<string | null>;
   /** Where the page finds what is at an address of the studio. */
   see: (url: unknown) => string;
+  /** What the right button opens. */
+  menu: OpenMenu;
   /** Asks for a place: the next click in the room is written at that path. */
   aim: (path: string) => void;
 }

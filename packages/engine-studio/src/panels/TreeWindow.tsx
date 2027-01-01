@@ -1,6 +1,6 @@
 "use client";
 // The pieces of the room, with their groups, and what has been done to one of them.
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { SECTIONS } from "../editor/fields";
 import type { Result } from "../result";
 import type { Piece, Stage, StageState } from "../stage/stage";
@@ -10,12 +10,12 @@ type Tell = (answer: Result<unknown> | Promise<Result<unknown>>) => void;
 /** Those that go with a piece when it is touched: its whole group. */
 export const withGroup = (here: readonly Piece[], piece: Piece): string[] => (piece.group ? here.filter(({ group }) => group === piece.group).map(({ id }) => id) : [piece.id]);
 
-export function Tree({ stage, here, state: { selected, picked, busy }, tell }: { stage: Stage; here: readonly Piece[]; state: StageState; tell: Tell }) {
+export function Tree({ stage, here, state: { selected, picked, busy }, onMenu, tell }: { /** With the right button, on one of them. */ onMenu: (e: MouseEvent, piece: Piece) => void; stage: Stage; here: readonly Piece[]; state: StageState; tell: Tell }) {
   const t = useWords(), [naming, setNaming] = useState<string | null>(null), chosen = new Set(picked);
   /** With Ctrl or Shift, besides those that already are. */
   const choose = (ids: readonly string[], add: boolean) => { const all = ids.every((id) => chosen.has(id)); stage.pick(!add ? ids : all ? picked.filter((id) => !ids.includes(id)) : [...picked.filter((id) => !ids.includes(id)), ...ids]); };
   const eye = (list: readonly Piece[], name: string) => { const hidden = list.every((piece) => piece.hidden); return <button type="button" aria-label={`${t(hidden ? "Mostrar" : "Ocultar")} ${name}`} aria-pressed={hidden} onClick={() => tell(stage.changeAll(list.map(({ id }) => id), { hidden: !hidden }))}>{hidden ? "○" : "●"}</button>; };
-  const row = (piece: Piece) => <li key={piece.id} data-selected={piece.id === selected || undefined} data-inside={piece.group ? "" : undefined}>
+  const row = (piece: Piece) => <li key={piece.id} data-selected={piece.id === selected || undefined} data-inside={piece.group ? "" : undefined} onContextMenu={(e) => onMenu(e, piece)}>
     <button type="button" aria-pressed={chosen.has(piece.id)} onClick={(e) => choose([piece.id], e.ctrlKey || e.metaKey || e.shiftKey)}>{piece.name}{piece.locked ? " ⚿" : ""}{busy.includes(piece.id) ? " …" : ""}</button>
     {eye([piece], piece.name)}
     <button type="button" aria-label={`${t("Quitar")} ${piece.name}`} onClick={() => tell(stage.remove(piece.id))}>×</button>

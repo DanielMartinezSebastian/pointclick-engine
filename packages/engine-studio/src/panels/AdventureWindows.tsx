@@ -8,7 +8,7 @@ import { charactersOf, MAKEABLE, phrased } from "../editor/making";
 import { thingsOf, THING_KINDS, type Thing } from "../editor/room";
 import type { WorkView } from "../editor/view";
 import { Check, Colour, Pick, Range, Written } from "./controls";
-import { COLOURS } from "./RoomLayer";
+import { COLOURS, thingEntries } from "./RoomLayer";
 import { namesIn, Script, When, type MakingDesk } from "./StoryWindow";
 import { useLocale, useWords, type Word } from "./words";
 
@@ -28,7 +28,7 @@ export function RoomPanel({ desk, view, setView, people }: { desk: MakingDesk; v
     <Pick label={t("Añadir")} value="" first={t("Elige qué…")} options={MAKEABLE.filter((kind) => kind !== "initialItems" || Object.keys(now.items).length > 0).filter((kind) => kind !== "transitions" || Object.keys(now.scenes).length > 1).map((kind) => ({ id: kind, label: t(THING_NAMES[kind]) }))} onChange={(kind) => { if (kind) run(`things.add.${kind}`); }} />
     {!things.some(({ kind }) => kind === "floor") && <button type="button" onClick={() => run("room.floor")}>{t("Dibujar el suelo")}</button>}
     {chosen && <div className="pce-studio-inner" data-testid="room-thing"><b style={{ color: COLOURS[chosen.kind] }}>{title(chosen)}</b><small>{t(THING_NAMES[chosen.kind])}</small><ThingFields key={chosen.path} desk={desk} thing={chosen} people={people} /></div>}
-    <ul className="pce-studio-things" aria-label={t("Lo que hay en la sala")}>{THING_KINDS.flatMap((kind) => things.filter((one) => one.kind === kind)).map((thing) => <li key={thing.path} data-selected={thing.path === view.thing || undefined}>
+    <ul className="pce-studio-things" aria-label={t("Lo que hay en la sala")}>{THING_KINDS.flatMap((kind) => things.filter((one) => one.kind === kind)).map((thing) => <li key={thing.path} data-selected={thing.path === view.thing || undefined} onContextMenu={(e) => { setView({ thing: thing.path, room: true }); desk.menu(e, title(thing), thingEntries(now, thing, [], locale, t)); }}>
       <button type="button" aria-pressed={thing.path === view.thing} onClick={() => setView({ thing: thing.path === view.thing ? null : thing.path, room: true })}><i style={{ background: COLOURS[thing.kind] }} aria-hidden /><span>{title(thing)}</span><small>{thing.kind === "spawn" || thing.kind === "floor" ? "" : t(THING_NAMES[thing.kind])}</small></button>
       {thing.kind !== "spawn" && thing.kind !== "floor" && <button type="button" aria-label={`${t("Quitar")} ${title(thing)}`} onClick={() => run("things.remove", { id: thing.path })}>×</button>}
     </li>)}</ul>
