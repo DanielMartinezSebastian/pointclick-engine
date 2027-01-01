@@ -45,6 +45,8 @@ type FlagKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never 
 
 export default function PixelCharacterLab() {
   const [settings, setSettings] = useState<Settings>(DEFAULTS), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [busy, setBusy] = useState(false);
+  /** Where each frame is in the strip, in pixels of the page. */
+  const [film, setFilm] = useState<{ left: number; top: number; width: number; height: number }[]>([]), filmRow = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState(0), [revision, setRevision] = useState(0), [flat, setFlat] = useState(false), [counts, setCounts] = useState<Record<string, number>>({}), [sheetCuts, setSheetCuts] = useState<{ picture: Bitmap; rows: Box[][] } | null>(null), [canCut, setCanCut] = useState(false), [ways, setWays] = useState<{ order: RowOrder; first: number; still: number }>({ order: "south west east north", first: 0, still: 0 }), [clips, setClips] = useState<string[]>(EXPLORER), [source, setSource] = useState<{ name: string; credit?: string; note?: string }>({ name: "Explorador", note: "modelo de prueba" });
   const [status, setStatus] = useState("Preparando el taller…"), [paletteDraft, setPaletteDraft] = useState(DEFAULTS.customPalette.join(" ")), [paletteError, setPaletteError] = useState("");
   const [layer, setLayer] = useState<Layer>("final"), [beside, setBeside] = useState<"model" | "engine">("model"), [engine, setEngine] = useState<EngineFrames | null>(null), [measure, setMeasure] = useState<Audit | null>(null), [cycleReady, setCycleReady] = useState(0);
@@ -126,7 +128,7 @@ export default function PixelCharacterLab() {
       const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(finished(done.length, done.at(-1))!);
       if (done.length < settings.frames) { timer = window.setTimeout(next); return; }
       cycle.current = done; if (heavy) show(done[current.current % done.length]!, layer); const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
-      if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
+      if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; setFilm(sheet.cells.map(({ at }) => ({ left: at.x * up, top: at.y * up, width: at.width * up, height: at.height * up }))); strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
       setMeasure(audit(sheet, trim, scale));
       if (staged) setLive(drawingOf(shots, studio.current.foot(settings), settings.fps), source.name, source.credit);
       if (beside === "engine") { const cells = layOut(shots, "pivot", studio.current.foot(settings)).cells; setEngine({ width: cells[0]!.cut.width, height: cells[0]!.cut.height, fps: settings.fps, frames: cells.map((c) => toCanvas(paintCell(c, "albedo")).toDataURL()), normals: cells.map((c) => toCanvas(paintCell(c, "normal")).toDataURL()) }); }
@@ -145,6 +147,13 @@ export default function PixelCharacterLab() {
     request = requestAnimationFrame(tick); return () => cancelAnimationFrame(request);
   }, [ready, playing, busy, settings.fps, settings.frames, draw]);
 
+  // The one that has been chosen is always in sight in the strip.
+  useEffect(() => { const row = filmRow.current, cell = film[frame % settings.frames]; if (playing || !row || !cell) return; if (cell.left < row.scrollLeft || cell.left + cell.width > row.scrollLeft + row.clientWidth) row.scrollLeft = cell.left - (row.clientWidth - cell.width) / 2; }, [frame, film, playing, settings.frames]);
+  /** One of the sprites of a sheet: still, in its animation. Seeing them all in a row, it stays so. */
+  const pickSprite = (row: number, column: number) => {
+    const whole = clips.length > 1 && settings.clip === clips.at(-1), clip = whole ? settings.clip : clips[row] ?? settings.clip, before = sheetCuts?.rows.slice(0, row).reduce((n, one) => n + one.length, 0) ?? 0, count = counts[clip] ?? settings.frames, index = Math.min(count - 1, whole || !clips[row] ? before + column : column);
+    setPlaying(false); current.current = index; setFrame(index); if (clip !== settings.clip || settings.frames !== count) setSettings((s) => ({ ...s, clip, frames: count })); else draw(index);
+  };
   const seek = (index: number) => { const next = ((index % settings.frames) + settings.frames) % settings.frames; setPlaying(false); current.current = next; setFrame(next); draw(next); };
 
   /** Frames the model without cutting it in any direction that is going to be saved. */
@@ -349,7 +358,7 @@ export default function PixelCharacterLab() {
               {canCut && <>
                 <label>Hoja de sprites<select aria-label="Hoja de sprites" value={settings.sheet} onChange={(e) => { const sheet = e.target.value as Settings["sheet"], found = sheet === "grid" ? studio.current?.detect(settings) : null; cutSheet(found?.sheet === "grid" ? found : { sheet, ...(sheet === "grid" && settings.columns * settings.rows === 1 ? { columns: 4 } : {}) }); }}>{Object.entries(SHEETS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
                 {settings.sheet === "grid" && <div className={styles.pair}>{([["columns", "Columnas", MOST_COLUMNS], ["rows", "Filas", MOST_ROWS]] as const).map(([key, label, most]) => <label key={key}>{label}<input type="number" aria-label={label} min={1} max={most} value={settings[key]} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= most) cutSheet({ [key]: n }); }} /></label>)}</div>}
-                {settings.sheet !== "none" && sheetCuts && <><SheetView {...sheetCuts} /><p className={styles.hint}>Cada fila es una animación: elígela en «Movimiento».</p></>}
+                {settings.sheet !== "none" && sheetCuts && <><SheetView {...sheetCuts} onPick={pickSprite} /><p className={styles.hint}>Cada fila es una animación. Pulsa un sprite para verlo, parado.</p></>}
                 <div className={styles.actions}><button onClick={detectCuts}>Detectar los cortes</button></div>
               </>}
               {range("relief", "Relieve para la luz del motor", 0, 100, 5, " %")}
@@ -524,7 +533,7 @@ export default function PixelCharacterLab() {
             <button disabled={!ready || busy} aria-label="Fotograma anterior" onClick={() => seek(current.current - 1)}>←</button><button disabled={!ready || busy} aria-label="Fotograma siguiente" onClick={() => seek(current.current + 1)}>→</button>
             <input aria-label="Fotograma" type="range" min={0} max={settings.frames - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {settings.frames}</output>
           </div>
-          <div className={styles.filmScroll} aria-label="Todos los fotogramas, como se guardan"><canvas ref={strip} aria-label="Tira de fotogramas" /></div>
+          <div ref={filmRow} className={styles.filmScroll} role="group" aria-label="Todos los fotogramas, como se guardan"><div><canvas ref={strip} aria-label="Tira de fotogramas" />{settings.frames > 1 && film.length === settings.frames && film.map((cell, i) => <button key={i} type="button" style={cell} title={`Fotograma ${i + 1}`} aria-label={`Ver el fotograma ${i + 1}`} aria-pressed={i === visible} disabled={!ready || busy} onClick={() => seek(i)} />)}</div></div>
       <p role="status" aria-label="Estado del laboratorio" className={styles.status}>{status}</p>
       {narrow && <div className={styles.stack}>{panels.map(({ id, title, render }) => <section key={id} aria-label={title}><h2>{title}</h2>{render()}</section>)}</div>}
       <footer className={styles.footer}><p>Todo se calcula en tu navegador, sin IA generativa. Los modelos y las hojas de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p></footer>

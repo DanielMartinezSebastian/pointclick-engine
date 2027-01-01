@@ -42,6 +42,8 @@
 .sectionTitle h2 { font-size: 13px; font-weight: 650; margin: 0; }
 .sectionTitle span { font: 10px var(--font-geist-mono), monospace; color: #9fb2cd; }
 .filmScroll { overflow-x: auto; background: #0c1422; padding: 12px 0; scrollbar-color: #35486a #0c1422; }
+.filmScroll > div { position: relative; width: max-content; }
+.page .filmScroll button { position: absolute; box-sizing: border-box; min-height: 0; padding: 0; background: none; border: 1px solid #0000; border-radius: 2px; } .page .filmScroll button:hover:not(:disabled) { background: #ffc85722; border-color: #ffc857; } .page .filmScroll button[aria-pressed=true] { border: 2px solid #ffc857; }
 .filmScroll canvas { display: block; image-rendering: pixelated; max-width: none; }
 .film > p { font-size: 11px; line-height: 1.7; color: #9fb2cd; margin: 12px 0 0; }
 .status { min-height: 48px; margin: 18px 0 0; padding: 12px 14px; border-left: 3px solid #ffc857; background: #1b2942; color: #dfe8f5; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
