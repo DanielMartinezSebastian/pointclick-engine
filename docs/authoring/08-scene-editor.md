@@ -7,6 +7,7 @@ Hay uno solo, y va encima del juego mientras se juega. El antiguo editor de esce
 | `/editor` | Una aventura nueva, desde una sala vacía. Se queda en el navegador y se descarga en un ZIP |
 | `/demos/last-light?editor` | «La última luz» |
 | `/adventure?editor` | La aventura de Backlog Town |
+| `/lab/stage-3d?editor` | Un muelle con volumen, con el decorado hecho con código |
 | `http://localhost:5173/?editor` | Un juego de `npm create pointclick-game`: guarda en sus archivos |
 
 Con `npm run dev`, **Ctrl+S** guarda en el proyecto. En la web publicada, lo hecho se queda en el navegador.
@@ -17,10 +18,31 @@ Con `npm run dev`, **Ctrl+S** guarda en el proyecto. En la web publicada, lo hec
 2. **Historia** (doble clic sobre algo): qué pasa al usarlo, mirarlo o hablarle, y al usar un objeto con ello. Cada caso tiene su condición («solo si…») y sus pasos, en orden.
 3. **Diálogos**: frases, quién las dice, respuestas y adónde lleva cada una.
 4. **Objetos**: lo que se lleva, su imagen y lo que pasa con ello.
-5. **Comprobar**: salas a las que nadie llega, objetos que nadie da, textos que faltan.
+5. **Comprobar**: salas y sitios a los que no se llega, objetos que nadie da, textos que faltan, modelos que se atraviesan o que tapan al personaje.
 6. **Reproducir** y **Solo el juego** (`Mayús+Tab`): se juega sin salir.
 
 Lo que no tiene un control propio está en **Contenido**: cualquier valor del juego, por su ruta.
+
+## La vista 3D
+
+`Mayús+D`, o «Ver en 3D» en el panel **Sala**. Vale para cualquier sala: una pintada se ve con su suelo, su pared y cada capa a su profundidad.
+
+| Para… | Se hace |
+|---|---|
+| Girar, moverse, acercarse | Arrastrar el fondo, el botón central (o el derecho), la rueda |
+| Libre, planta, frente, lado, cámara del juego | `5`, `7`, `1`, `3`, `0` |
+| Mover, girar, cambiar el tamaño | `W`, `E`, `R` y las flechas de lo elegido. Con el teclado, las flechas; con `Alt`, arriba y abajo |
+| Ir de cuarto en cuarto y de 15 en 15 grados | `X` |
+| Encuadrar lo elegido | `F` |
+| Cambiar la forma del suelo, de una zona o de lo que cierra un modelo | Arrastrar sus esquinas; con el botón derecho se quitan |
+| Elegir lo que hay debajo | `Alt` y clic |
+
+Abajo a la derecha se ve siempre lo que verá quien juegue. En una sala pintada, cambiar la profundidad de una capa no la mueve en el dibujo: solo decide qué tapa.
+
+**Una sala 3D** se hace con «Nueva sala 3D»: trae suelo, pared, una lámpara y una cámara en perspectiva. Con el botón derecho se añaden modelos (GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ o VOX, también arrastrados) y
+formas sencillas para montarla antes de tener los modelos: caja, cilindro, rampa y escalera. Cada modelo cierra el paso por donde ocupa y se puede marcar para subir encima. Para la cámara, se busca el encuadre en «Libre» y se pulsa «Poner aquí la cámara del juego».
+
+El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
 ## El botón derecho
 
@@ -42,7 +64,7 @@ Lo que no tiene un control propio está en **Contenido**: cualquier valor del ju
 
 ## Qué se guarda dónde
 
-- `public/…/studio/`: lo que carga el juego: `game.json`, `art/` (piezas dibujadas) y `files/` (fondos, iconos y sonidos traídos).
+- `public/…/studio/`: lo que carga el juego: `game.json`, `art/` (piezas dibujadas) y `files/` (fondos, iconos, sonidos y modelos traídos).
 - `studio/`: lo necesario para seguir otro día.
 - El código no se toca: `withWork` pone lo hecho encima del contenido.
 

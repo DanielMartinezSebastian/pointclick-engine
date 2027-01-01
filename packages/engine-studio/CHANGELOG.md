@@ -6,6 +6,9 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- The view in three dimensions (`Shift+D`), for any room: free, from above, from the front, from the side and as in the game, with arrows to move, turn and resize, the corners of the floor, and the picture of the game in a corner. By orders, `space.*`.
+- Rooms with volume: «New 3D room», models that are brought in any format and become GLB, plain shapes, what each one closes, and the camera of the game (`room.new3d`, `things.add.models`, `things.shape.*`, `room.camera`).
+- `game.check` walks the rooms: places nobody gets to, models that are walked through, and those that hide who is played.
 - `StepList`, in `/panels`: what has been done, step by step, for a page of one's own. The sprite lab has its history with it.
 - Panels are as wide as they are wanted, and loose windows are made bigger by their edges. What is in them makes room, what is shortened is read by leaving the mouse on it, and their letters have four sizes.
 - The right button: a menu for what is under the mouse, in the room, on a piece, in their lists and on selected pixels; while painting, it paints with the second colour.

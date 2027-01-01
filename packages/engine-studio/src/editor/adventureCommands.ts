@@ -1,13 +1,16 @@
 // The orders to make an adventure: its rooms, what there is in each one, what happens, its conversations and its objects.
-import { getGameRuntime, type Branch, type GameScene } from "@pointclick-engine/engine-core";
+import { getGameRuntime, type Branch, type GameScene, type GameVec2, type GameVec3, type SceneShape } from "@pointclick-engine/engine-core";
 import { done, failed, type Result } from "../result";
 import { authoringOf } from "../stage/native";
 import type { Stage } from "../stage/stage";
 import type { Word } from "../panels/words";
 import type { Args, Command } from "./command";
 import { issuesOf, pathOf, readAt, namesOf, type ContentTree } from "./content";
-import { charactersOf, copiedThing, madeChoice, madeDialogue, madeItem, madeLine, madeRoom, madeThing, MAKEABLE, phrased, restOf, withoutLine, type Made, type Makeable, type Wanted } from "./making";
-import { approachedAt, movedBy, outlined, sizedTo, thingsOf, type Change, type Spot, type Thing } from "./room";
+import { charactersOf, copiedThing, madeChoice, madeDialogue, madeItem, madeLine, madeRoom, madeThing, madeVolume, MAKEABLE, phrased, restOf, withoutLine, type Made, type Makeable, type Wanted } from "./making";
+import { approachedAt, movedBy, outlined, SINGLE, sizedTo, thingsOf, type Change, type Spot, type Thing } from "./room";
+import { reachIssues } from "./reach";
+import { bodiesOf, carried, extentOf, hasVolume, tallAt } from "./space";
+import { spaceCommands, type SpaceHands } from "./spaceCommands";
 import { slotsOf, storyChange } from "./story";
 import type { WorkView } from "./view";
 
@@ -22,9 +25,15 @@ export interface AdventureDesk {
   written: ContentTree | null;
   /** The file that the person chooses, or what is at an address, to be written in the game; `null`, none. */
   bring(what: "image" | "audio", url?: string): Promise<Result<string> | null>;
+  /** A model that the person chooses, or that is at an address, with what it measures next to somebody that tall; `null`, none. */
+  bringModel?(tall: number, url?: string): Promise<Result<{ name: string; src: string; size: GameVec3; scale: number; solid: GameVec2[] | true; clips: string[] }> | null>;
+  /** Whoever looks at the room from any side. */
+  space?: SpaceHands;
   showPanel(id: string, on: boolean): void;
+  /** Something more in a room. The orders do it themselves. */
+  addThing(kind: Makeable, wanted: Wanted & { room: string }): Result<{ id: string; path: string }>;
 }
-export const THING_NAMES: Record<Thing["kind"], Word> = { hotspots: "Cosa que se toca", npcs: "Personaje", transitions: "Salida", initialItems: "Objeto en la sala", spawn: "Donde se empieza", floor: "Suelo", holes: "Hueco del suelo", areas: "Zona del suelo", walls: "Muro", lights: "Luz", particles: "Partículas", overlays: "Imagen encima", planes: "Plano" };
+export const THING_NAMES: Record<Thing["kind"], Word> = { hotspots: "Cosa que se toca", npcs: "Personaje", transitions: "Salida", initialItems: "Objeto en la sala", spawn: "Donde se empieza", floor: "Suelo", holes: "Hueco del suelo", areas: "Zona del suelo", walls: "Muro", lights: "Luz", particles: "Partículas", overlays: "Imagen encima", planes: "Plano", models: "Modelo 3D", camera: "Cámara" };
 
 /** What a text says in the language that is seen; one that is not in the dictionary is what it says. */
 export const wordsOf = (tree: ContentTree, key: unknown, locale: string): string => (typeof key === "string" ? tree.texts[locale]?.[key] ?? key : "");
@@ -36,20 +45,30 @@ export const goTo = (room: string): Result => { const runtime = getGameRuntime()
 
 const isSpot = (value: unknown): value is Spot => Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number" && Number.isFinite(n));
 
-export function adventureCommands(desk: AdventureDesk): Command[] {
+const isPlace = (value: unknown): value is GameVec3 => Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === "number" && Number.isFinite(n));
+export const SHAPES: readonly (readonly [SceneShape, string])[] = [["box", "Caja"], ["cylinder", "Cilindro"], ["ramp", "Rampa"], ["stairs", "Escalera"]];
+
+export function adventureCommands(given: Omit<AdventureDesk, "addThing">): Command[] {
+  const desk: AdventureDesk = { ...given, get view() { return given.view; }, addThing: (kind, { room, ...wants }) => { const now = given.stage.content(); return now ? make(madeThing(now, room, kind, kitOf(now, room), wants, given.locale), room === given.sceneId ? select : undefined) : failed("no-game", "There is no game under way."); } };
   const { t, stage, view, setView, locale, sceneId } = desk, noGame = desk.written ? undefined : t("No hay ninguna partida en marcha."), tree = () => stage.content(), none = () => failed("no-game", "There is no game under way.", "Begin it first.");
   /** In the room that is told, or in the one that is seen. */
   const inRoom = (what: (tree: ContentTree, room: string, args: Args) => Result<unknown> | Promise<Result<unknown>>) => (args: Args) => { const now = tree(), room = String(args.room ?? sceneId); return !now ? none() : !now.scenes[room] ? failed("no-such-room", `There is no room "${room}".`, `There are: ${Object.keys(now.scenes).join(", ")}.`) : what(now, room, args); };
   const make = (made: Result<Made>, then?: (made: Made) => void): Result<{ id: string; path: string }> => { if (!made.ok) return made; const put = stage.editAll(made.value.changes); if (!put.ok) return put; then?.(made.value); return done({ id: made.value.id, path: made.value.path }); };
   const write = (changes: Result<Change[]>, stroke = ""): Result => { if (!changes.ok) return changes; const put = stage.editAll(changes.value, stroke); return put.ok ? done(undefined) : put; };
-  const wanted = ({ name, id, at, to, item, character }: Args, image?: string): Wanted => ({ ...(typeof name === "string" ? { name } : {}), ...(typeof id === "string" ? { id } : {}), ...(isSpot(at) ? { at } : {}), ...(image ? { image } : {}), ...(typeof to === "string" ? { to } : {}), ...(typeof item === "string" ? { item } : {}), ...(typeof character === "string" ? { character } : {}) });
+  const wanted = ({ name, id, at, place, to, item, character }: Args, image?: string): Wanted => ({ ...(isPlace(place) ? { place } : {}), ...(typeof name === "string" ? { name } : {}), ...(typeof id === "string" ? { id } : {}), ...(isSpot(at) ? { at } : {}), ...(image ? { image } : {}), ...(typeof to === "string" ? { to } : {}), ...(typeof item === "string" ? { item } : {}), ...(typeof character === "string" ? { character } : {}) });
   /** One of the things of the room: the one that is told (its path, or its name in the room), or the one that is selected. */
   const onThing = (what: (tree: ContentTree, room: string, thing: Thing, args: Args) => Result<unknown> | Promise<Result<unknown>>) => (args: Args) => {
     const now = tree(); if (!now) return none(); const asked = args.id ?? view.thing, room = typeof asked === "string" && asked.startsWith("scenes/") ? namesOf(asked)[1]! : sceneId; if (!now.scenes[room]) return failed("no-such-room", `There is no room "${room}".`); if (asked === null || asked === undefined) return failed("no-such-thing", "Nothing is selected in the room.", "`things.list` tells what there is.");
     const all = thingsOf(now, room, kitOf(now, room)), thing = all.find(({ path }) => path === asked) ?? all.find(({ id }) => id === asked); return thing ? what(now, room, thing, args) : failed("no-such-thing", `There is no "${String(asked)}" in "${room}".`, `There are: ${all.map(({ path }) => path).join(", ")}.`);
   };
   const { thing: chosen } = view, nothing = noGame ?? (chosen ? undefined : t("Elige antes algo de la sala.")), PICTURED: readonly Makeable[] = ["overlays"], select = ({ path }: Made) => setView({ thing: path, room: true });
-  const adding = (kind: Makeable) => inRoom(async (_, room, args) => {
+  /** A GLB of whoever is making it, or a plain shape. */
+  const addingModel = inRoom(async (now, room, args) => {
+    const scene = now.scenes[room] as unknown as GameScene, { shape, url } = args; if (shape !== undefined) return SHAPES.some(([one]) => one === shape) ? make(madeThing(now, room, "models", kitOf(now, room), { ...wanted(args), name: typeof args.name === "string" ? args.name : t(SHAPES.find(([one]) => one === shape)![1]), model: { shape: shape as SceneShape } }, locale), room === sceneId ? select : undefined) : failed("bad-value", `There is no shape "${String(shape)}".`, `There are: ${SHAPES.map(([one]) => one).join(", ")}.`);
+    const brought = await desk.bringModel?.(tallAt(scene, scene.playerSpawn[2], scene.playerSpawn[0]), typeof url === "string" ? url : undefined); if (!brought) return done(null); if (!brought.ok) return brought; const { name, src, size, scale, solid, clips } = brought.value;
+    return make(madeThing(tree()!, room, "models", kitOf(tree()!, room), { ...wanted(args), name: typeof args.name === "string" ? args.name : name, model: { src, size, ...(scale === 1 ? {} : { scale }), solid, ...(clips.length ? { animation: clips[0]! } : {}) } }, locale), room === sceneId ? select : undefined);
+  });
+  const adding = (kind: Makeable) => kind === "models" ? addingModel : inRoom(async (_, room, args) => {
     let image: string | undefined; if (typeof args.url === "string" || PICTURED.includes(kind)) { const file = await desk.bring("image", typeof args.url === "string" ? args.url : undefined); if (!file) return done(null); if (!file.ok) return file; image = file.value; }
     const now = tree()!; return make(madeThing(now, room, kind, kitOf(now, room), wanted(args, image), locale), room === sceneId ? select : undefined);
   });
@@ -57,22 +76,26 @@ export function adventureCommands(desk: AdventureDesk): Command[] {
   const flat = (thing: Thing, now: ContentTree) => ({ path: thing.path, kind: thing.kind, id: thing.id, name: nameOf(now, thing, locale), at: thing.spot.map(Math.round), box: [thing.box.x, thing.box.y, thing.box.width, thing.box.height].map(Math.round), ...(thing.outline ? { points: thing.outline.map((p) => p.map(Math.round)) } : {}), ...(thing.approach ? { approach: thing.approach.map(Math.round) } : {}), conditional: thing.conditional });
 
   return [
-    { id: "room.edit", menu: "room", section: "room", label: t("Editar la sala con el ratón"), keys: "Shift+E", on: view.room, why: noGame, args: "{ on? }", run: ({ on }) => { const now = typeof on === "boolean" ? on : !view.room; setView({ room: now, ...(now ? {} : { thing: null }) }); if (now) desk.showPanel("room", true); return done(undefined); } },
+    { id: "room.edit", menu: "room", section: "room", label: t("Editar la sala con el ratón"), keys: "Shift+E", on: view.room, why: noGame, args: "{ on? }", run: ({ on }) => { const now = typeof on === "boolean" ? on : !view.room; setView({ room: now, ...(now ? (hasVolume(tree()?.scenes[sceneId]) && !view.space ? { space: "free" } : {}) : { thing: null, space: null }) }); if (now) desk.showPanel("room", true); return done(undefined); } },
     { id: "room.new", menu: "room", section: "room", label: t("Nueva sala"), why: noGame, args: "{ name?, id?, url?: its background, go?: false } → { id, path }", run: async (args) => {
       const now = tree(); if (!now) return none(); let image: string | undefined; if (typeof args.url === "string") { const file = await desk.bring("image", args.url); if (!file?.ok) return file ?? done(null); image = file.value; }
       const like = now.scenes[sceneId] ?? Object.values(now.scenes)[0]!; return make(madeRoom(now, like as unknown as GameScene, authoringOf(like as unknown as GameScene), wanted(args, image), locale), ({ id }) => { if (args.go !== false) { goTo(id); setView({ room: true, thing: null }); desk.showPanel("room", true); } });
     } },
+    { id: "room.new3d", menu: "room", section: "room", label: t("Nueva sala 3D"), why: noGame, args: "{ name?, id?, go?: false } → { id, path }: a room with volume, with a floor, a wall, a lamp and a camera in perspective", run: (args) => { const now = tree(); return now ? make(madeVolume(now, wanted(args), locale), ({ id }) => { if (args.go !== false) { goTo(id); setView({ room: true, thing: null, space: "free" }); desk.showPanel("room", true); } }) : none(); } },
     { id: "room.background", menu: "room", section: "room", label: t("Cambiar el fondo"), why: noGame, args: "{ room?, url? }", run: inRoom(async (_, room, { url }) => { const file = await desk.bring("image", typeof url === "string" ? url : undefined); return !file ? done(null) : file.ok ? write(done([[pathOf("scenes", room, "background"), file.value]])) : file; }) },
     { id: "room.floor", menu: "room", section: "room", label: t("Dibujar el suelo"), why: noGame, args: "{ room?, points?: [[x, y], …] }: where one can walk, in pixels of the room", run: inRoom((now, room, { points }) => {
       const kit = kitOf(now, room), [w, h] = kit.projection.camera.frame, had = readAt(now, pathOf("scenes", room, "ground", "walkable")); if (points !== undefined && !(Array.isArray(points) && points.length > 2 && points.every(isSpot))) return failed("bad-value", "`points` is a list of at least three places: [[x, y], …].");
       const made = points || !had ? write(done([[pathOf("scenes", room, "ground"), { ...(now.scenes[room]!.ground as object), ...kit.groundWalk((points as [number, number][] | undefined) ?? [[w * 0.05, h * 0.68], [w * 0.95, h * 0.68], [w * 0.95, h * 0.96], [w * 0.05, h * 0.96]]), y: (now.scenes[room]!.ground as { y: number }).y }]])) : done(undefined); if (made.ok && room === sceneId) setView({ room: true, thing: pathOf("scenes", room, "ground", "walkable") }); return made;
     }) },
     { id: "room.remove", menu: "room", section: "room", label: t("Quitar esta sala del juego"), why: noGame ?? (Object.keys(tree()?.scenes ?? {}).length > 1 ? undefined : t("Es la única que hay.")), args: "{ room? }", run: inRoom((now, room) => { if (Object.keys(now.scenes).length < 2) return failed("only-one", "It is the only room of the game."); setView({ thing: null }); return stage.drop(pathOf("scenes", room)); }) },
-    ...MAKEABLE.map((kind): Command => ({ id: `things.add.${kind}`, menu: "room", section: "Añadir", label: t(THING_NAMES[kind]), why: noGame, args: "{ room?, name?, id?, at?: [x, y], url?: its picture, to?: the room of an exit, item?: the object that is laid, character? } → { id, path }", run: adding(kind) })),
-    { id: "things.duplicate", menu: "room", section: "Lo elegido", label: t("Duplicar"), keys: "Ctrl+D", near: "room", why: nothing, args: "{ id? }", run: onThing((now, room, thing) => { const made = copiedThing(now, room, thing.kind, thing.id); if (!made.ok) return made; const put = make(made); if (!put.ok) return put; const next = tree()!, twin = thingsOf(next, room, kitOf(next, room)).find(({ path }) => path === made.value.path); setView({ thing: made.value.path }); if (twin) stage.editAll(movedBy(next, room, twin, twin.box.width / 2 + 4, 0, kitOf(next, room))); return put; }) },
-    { id: "things.remove", menu: "room", section: "Lo elegido", label: t("Quitar"), keys: "Delete", near: "room", why: nothing, args: "{ id? }", run: onThing((now, room, thing) => { if (thing.kind === "spawn" || thing.kind === "floor") return failed("always-there", "Every room has one."); const rest = restOf(now, room, thing.kind, thing.id), made = rest ? stage.editAll(rest) : stage.drop(thing.path); if (made.ok) setView({ thing: null }); return made.ok ? done(undefined) : made; }) },
+    ...MAKEABLE.map((kind): Command => ({ id: `things.add.${kind}`, menu: "room", section: "Añadir", label: t(THING_NAMES[kind]), why: noGame, args: "{ room?, name?, id?, at?: [x, y] in its pixels | place?: [x, y, z] on its floor, url?: its picture, or its model, shape?: box, cylinder, ramp or stairs, to?: the room of an exit, item?: the object that is laid, character? } → { id, path }", run: adding(kind) })),
+    ...SHAPES.map(([shape, label]): Command => ({ id: `things.shape.${shape}`, menu: "room", section: "Añadir un volumen", label: t(label), why: noGame, args: "{ room?, name?, id?, place? } → { id, path }", run: (args) => addingModel({ ...args, shape }) })),
+    { id: "things.duplicate", menu: "room", section: "Lo elegido", label: t("Duplicar"), keys: "Ctrl+D", near: "room", why: nothing, args: "{ id? }", run: onThing((now, room, thing) => { const made = copiedThing(now, room, thing.kind, thing.id); if (!made.ok) return made; const put = make(made); if (!put.ok) return put; const next = tree()!, twin = thingsOf(next, room, kitOf(next, room)).find(({ path }) => path === made.value.path); setView({ thing: made.value.path }); if (twin?.kind === "models" || (twin && hasVolume(next.scenes[room]))) { const body = bodiesOf(next, room, kitOf(next, room)).find(({ path }) => path === twin.path); if (body) stage.editAll(carried(next, room, body, [body.at[0] + extentOf(body).reach, body.at[1], body.at[2]], kitOf(next, room))); } else if (twin) stage.editAll(movedBy(next, room, twin, twin.box.width / 2 + 4, 0, kitOf(next, room))); return put; }) },
+    { id: "things.remove", menu: "room", section: "Lo elegido", label: t("Quitar"), keys: "Delete", near: "room", why: nothing, args: "{ id? }", run: onThing((now, room, thing) => { if (thing.kind === "camera") { const { view: _, ...rest } = (now.scenes[room] as unknown as GameScene).camera ?? {}; if (!now.scenes[room]!.background) return failed("always-there", "This room has no painted background: without its camera nothing would be seen."); const put = stage.editAll([[pathOf("scenes", room, "camera"), rest]]); if (put.ok) setView({ thing: null }); return put.ok ? done(undefined) : put; } if (SINGLE.includes(thing.kind)) return failed("always-there", "Every room has one."); const rest = restOf(now, room, thing.kind, thing.id), made = rest ? stage.editAll(rest) : stage.drop(thing.path); if (made.ok) setView({ thing: null }); return made.ok ? done(undefined) : made; }) },
     { id: "things.none", menu: "room", section: "Lo elegido", label: t("No seleccionar nada"), keys: "Escape", near: "room", why: nothing, run: () => { setView({ thing: null, aim: null }); return done(undefined); } },
     { id: "things.story", menu: "room", section: "Lo elegido", label: t("Qué pasa con ello"), keys: "Enter", near: "room", why: nothing, args: "{ id? }", run: onThing((_, __, { path }) => { setView({ story: path }); desk.showPanel("story", true); return done(undefined); }) },
+
+    ...spaceCommands(desk),
 
     order("room.list", "room", "() → every room, with what it is called", () => { const now = tree(); return now ? done(roomsOf(now, [], locale)) : none(); }),
     order("things.list", "room", "{ room? } → what there is in a room besides its pictures, where it is in its pixels, and its paths", inRoom((now, room) => done({ frame: kitOf(now, room).projection.camera.frame, things: thingsOf(now, room, kitOf(now, room)).map((thing) => flat(thing, now)) }))),
@@ -107,7 +130,7 @@ export function adventureCommands(desk: AdventureDesk): Command[] {
     }),
     order("items.remove", "room", "{ id }", ({ id }) => stage.drop(pathOf("items", String(id)))),
 
-    { id: "game.check", menu: "game", section: "check", label: t("Comprobar la aventura"), why: noGame, args: "() → what is wrong: rooms nobody gets to, objects nobody gives, flags nobody sets, texts that are missing…", run: () => { const { written } = desk, now = tree(); if (!written || !now) return none(); desk.showPanel("check", true); return done([...issuesOf(written, stage.getState().edits), ...missingTexts(now)]); } },
+    { id: "game.check", menu: "game", section: "check", label: t("Comprobar la aventura"), why: noGame, args: "() → what is wrong: rooms and places nobody gets to, models that are walked through or that hide who is played, objects nobody gives, flags nobody sets, texts that are missing…", run: () => { const { written } = desk, now = tree(); if (!written || !now) return none(); desk.showPanel("check", true); return done([...issuesOf(written, stage.getState().edits), ...reachIssues(now), ...missingTexts(now)]); } },
     order("game.people", "game", "() → the characters that are used in the game, by the name that the viewport knows them by", () => { const now = tree(); return now ? done(charactersOf(now)) : none(); }),
   ];
 }

@@ -34,7 +34,10 @@ import { CheckPanel, DialoguesPanel, ItemsPanel, RoomPanel } from "./AdventureWi
 import { RoomLayer } from "./RoomLayer";
 import { StoryPanel, type MakingDesk } from "./StoryWindow";
 import { ContentPanel, LayersPanel, PlayPanel, type GameDesk } from "./GameWindows";
-import { fitted, look, moveZoom, roomPoint, zoomTo } from "./eye";
+import { fitted, inPerspective, look, moveZoom, roomPoint, zoomTo } from "./eye";
+import { SpaceLayer, spaceHands } from "./SpaceLayer";
+import { hasVolume } from "../editor/space";
+import { asGlb, measured, MODELS } from "../stage/glb";
 import { MenuBar } from "./MenuBar";
 import { setMeasured } from "../perf/meter";
 import { PerfPanel } from "./PerfWindow";
@@ -90,7 +93,7 @@ export function Scene(_: StudioProps) {
 /** Over the game: the windows. */
 export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), brushes = useMemo(getEasel, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
-  const locale = useLocale(), asking = useRef<{ input: HTMLInputElement | null; told: ((file: File | null) => void) | null }>({ input: null, told: null });
+  const locale = useLocale(), asking = useRef<{ input: HTMLInputElement | null; told: ((files: readonly File[] | null) => void) | null }>({ input: null, told: null });
   const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
   const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles"), size: t("Arrastra para cambiar el tamaño; dos clics, el de siempre") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
   // What was left the last time, as soon as the game has said where it is saved.
@@ -104,6 +107,8 @@ export function Page({ sceneId }: StudioProps) {
   const [zooms, setZooms] = useState<number[]>([]), measure = () => setZooms(zoomsNow());
   useEffect(hold, []);
   useEffect(() => { zoomTo(zoom || null); }, [zoom, sceneId]);
+  // A room with volume has no pixels to be edited on: it is edited in three dimensions.
+  useEffect(() => { const { room, space } = getWorkView(); if (room && !space && hasVolume(getSceneState().scene)) setWorkView({ space: "free" }); }, [sceneId, view.room, view.aim]);
   useEffect(() => () => { zoomTo(null); resetWorkView(); }, []);
   // The grid goes with the camera of the game, that moves by itself.
   useEffect(() => {
@@ -128,6 +133,8 @@ export function Page({ sceneId }: StudioProps) {
   /** A model, a picture, or a ZIP that came out of here. */
   const bring = (files: readonly File[]) => {
     if (!files.length) return;
+    // In a room with volume, a model is a model, and not a drawing of it.
+    if (hasVolume(getSceneState().scene) && files.some(({ name }) => /\.(glb|gltf|fbx|obj|dae|stl|ply|3mf|usdz|vox)$/i.test(name))) { dropped.current = files; order("things.add.models"); return; }
     tell((async () => {
       const zip = files.length === 1 && /\.zip$/i.test(files[0]!.name) ? openZip(new Uint8Array(await files[0]!.arrayBuffer())) : null;
       return zip ? stage.restore(zip.session, Object.fromEntries(Object.entries(zip.sources).map(([id, all]) => [id, all.map(({ name, data }) => new File([data as BlobPart], name))]))) : stage.open(files);
@@ -143,7 +150,22 @@ export function Page({ sceneId }: StudioProps) {
   const bringFile = async (what: "image" | "audio", url?: string): Promise<Result<string> | null> => {
     if (url !== undefined && /^(\/(?!\/)|\.\.?\/|data:(image|audio)\/|studio:file\/)/.test(url)) return done(url);
     if (url !== undefined) try { const answer = await fetch(url); if (!answer.ok) throw new Error(`${url}: ${answer.status}`); const blob = await answer.blob(); return await stage.attach(new File([blob], url.split(/[?#]/)[0]!.split("/").pop() || "file", { type: blob.type })); } catch (error) { return failed("cannot-fetch", error instanceof Error ? error.message : String(error)); }
-    const { input } = asking.current; if (!input) return null; asking.current.told?.(null); input.accept = `${what}/*`; input.value = ""; const file = await new Promise<File | null>((told) => { asking.current.told = told; input.click(); }); return file ? stage.attach(file) : null;
+    const [file] = (await askFor(`${what}/*`)) ?? []; return file ? stage.attach(file) : null;
+  };
+  /** The files that the person chooses; `null`, none. */
+  async function askFor(accept: string, several = false): Promise<readonly File[] | null> { const { input } = asking.current; if (!input) return null; asking.current.told?.(null); input.accept = accept; input.multiple = several; input.value = ""; return new Promise((told) => { asking.current.told = told; input.click(); }); }
+  /** What has just been dropped on the page, for the order that takes it. */
+  const dropped = useRef<readonly File[] | null>(null);
+  /** A 3D model for a room, as the game will open it. */
+  const bringModel: NonNullable<Desk["bringModel"]> = async (tall, url) => {
+    let files = dropped.current; dropped.current = null; let src = url ?? "", name = src.split(/[?#]/)[0]!.split("/").pop()!.replace(/\.[^.]*$/, "");
+    try {
+      if (url === undefined || !/^(\/(?!\/)|\.\.?\/|studio:file\/).*\.glb$/i.test(url)) {
+        if (url !== undefined) { const answer = await fetch(url); if (!answer.ok) throw new Error(`${url}: ${answer.status}`); files = [new File([await answer.blob()], url.split(/[?#]/)[0]!.split("/").pop() || "model.glb")]; }
+        files ??= await askFor(MODELS, true); if (!files?.length) return null; setSaid(t("Abriendo el modelo…")); const glb = await asGlb(files), kept = await stage.attach(glb); if (!kept.ok) return kept; src = kept.value; name = glb.name.replace(/\.[^.]*$/, "");
+      }
+      const made = await measured(src.startsWith("studio:file/") ? stage.getState().files[src.slice(12)]! : src, tall); setSaid(""); return done({ name, src, ...made });
+    } catch (error) { return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
   };
   // ── From its bar, its keys and its orders ──
   /** One of the layers of the game, as a piece in its place; the one that was there is put away. */
@@ -164,7 +186,7 @@ export function Page({ sceneId }: StudioProps) {
   const desk: Desk = {
     panels: [], table: layout, showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
-    t, stage, locale, bring: bringFile, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
+    t, stage, locale, bring: bringFile, bringModel, space: spaceHands, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
     saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
@@ -292,12 +314,13 @@ export function Page({ sceneId }: StudioProps) {
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
     <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
-    <input ref={(node) => { asking.current.input = node; if (node) node.oncancel = () => { asking.current.told?.(null); asking.current.told = null; }; }} type="file" hidden data-testid="studio-ask" aria-label={t("Archivo para el juego")} onChange={(e) => { asking.current.told?.(e.target.files?.[0] ?? null); asking.current.told = null; }} />
+    <input ref={(node) => { asking.current.input = node; if (node) node.oncancel = () => { asking.current.told?.(null); asking.current.told = null; }; }} type="file" hidden data-testid="studio-ask" aria-label={t("Archivo para el juego")} onChange={(e) => { asking.current.told?.(e.target.files?.length ? [...e.target.files] : null); asking.current.told = null; }} />
     <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")} />
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {outlined && <div ref={marks} className="pce-studio-marks" aria-hidden />}
-    {(view.room || view.aim) && gameNow?.scenes[sceneId] && <RoomLayer onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
-    {!view.room && !view.aim && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
+    {view.space && gameNow?.scenes[sceneId] && <SpaceLayer stage={stage} state={state} now={gameNow} sceneId={sceneId} view={view} run={order} onMenu={openMenu} tell={tell} />}
+    {!view.space && (view.room || view.aim) && !inPerspective() && gameNow?.scenes[sceneId] && <RoomLayer onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
+    {!view.space && !view.room && !view.aim && !inPerspective() && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
     {menu && <ContextMenu t={t} asked={menu} commands={commandsOf(desk)} run={order} onClose={closeMenu} />}
     <Workspace store={layout} panels={panels.map(({ id, title, render }): Panel => ({ id, title, render, spot: PLACES[id]! }))} top={BAR} words={folding} />
   </div>, document.body);

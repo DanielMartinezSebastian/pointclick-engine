@@ -1,16 +1,19 @@
 // What a room has besides what is drawn: what can be touched, who is in it, its exits, its floor, its walls and its lights. Where each thing is in the pixels of the room, and what has to be
 // written to move it, to make it bigger or to change its outline. Pure.
-import type { GameScene, GameVec2, GameVec3, SceneAuthoring } from "@pointclick-engine/engine-core";
+import type { GameScene, GameVec2, GameVec3, SceneAuthoring, SceneModel } from "@pointclick-engine/engine-core";
+import { modelCorners } from "@pointclick-engine/engine-core/advanced";
 import { pathOf, readAt, type ContentTree } from "./content";
 
 export type Spot = readonly [x: number, y: number];
 export interface Box { x: number; y: number; width: number; height: number }
 /** A path of the content, and what is written there. */
 export type Change = readonly [path: string, value: unknown];
-export const THING_KINDS = ["hotspots", "npcs", "transitions", "initialItems", "spawn", "floor", "holes", "areas", "walls", "lights", "particles", "overlays", "planes"] as const;
+export const THING_KINDS = ["hotspots", "npcs", "transitions", "initialItems", "spawn", "floor", "holes", "areas", "walls", "lights", "particles", "overlays", "planes", "models", "camera"] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 /** Where each kind is written, inside its room. */
-const PLACES: Partial<Record<ThingKind, readonly string[]>> = { lights: ["lighting", "lights"], particles: ["lighting", "particles"], areas: ["ground", "areas"], holes: ["ground", "walkable", "holes"], floor: ["ground", "walkable"], spawn: ["playerSpawn"] };
+const PLACES: Partial<Record<ThingKind, readonly string[]>> = { lights: ["lighting", "lights"], particles: ["lighting", "particles"], areas: ["ground", "areas"], holes: ["ground", "walkable", "holes"], floor: ["ground", "walkable"], spawn: ["playerSpawn"], camera: ["camera", "view"] };
+/** Those that a room has once, and that have no name of their own. */
+export const SINGLE: readonly ThingKind[] = ["spawn", "floor", "camera"];
 export interface Thing {
   kind: ThingKind;
   /** In a list whose things have no name (walls, holes), its place in it. */
@@ -55,7 +58,7 @@ const person = (kit: Kit, room: Room, at: GameVec3, height?: number): Box => { c
 /** Everything that there is in a room to be put somewhere else. */
 export function thingsOf(tree: ContentTree, room: string, kit: Kit): Thing[] {
   const scene = tree.scenes[room] as unknown as GameScene | undefined, out: Thing[] = []; if (!scene) return out; const [wide, high] = kit.projection.camera.frame;
-  const add = (kind: ThingKind, id: string, box: Box, more: Partial<Thing> = {}, when?: unknown) => out.push({ kind, id, path: kind === "spawn" || kind === "floor" ? listPath(room, kind) : `${listPath(room, kind)}/${pathOf(id)}`, box, spot: middle(box), sized: false, conditional: when !== undefined, ...more });
+  const add = (kind: ThingKind, id: string, box: Box, more: Partial<Thing> = {}, when?: unknown) => out.push({ kind, id, path: SINGLE.includes(kind) ? listPath(room, kind) : `${listPath(room, kind)}/${pathOf(id)}`, box, spot: middle(box), sized: false, conditional: when !== undefined, ...more });
   const each = (kind: ThingKind, what: (entry: Entry, id: string) => void) => listOf(tree, room, kind).forEach((entry, i) => what(entry, NAMELESS.includes(kind) ? String(i) : entry.id!));
   each("hotspots", (one, id) => add("hotspots", id, frontOf(kit, one.position!, one.halfSize!), { sized: true, ...(one.approach ? { approach: feetOf(kit, one.approach as GameVec3) } : {}) }, one.visibleWhen));
   each("npcs", (one, id) => add("npcs", id, person(kit, scene, one.position!, one.height as number | undefined), { spot: feetOf(kit, one.position!), ...(one.approach ? { approach: feetOf(kit, one.approach as GameVec3) } : {}) }, one.visibleWhen));
@@ -68,6 +71,8 @@ export function thingsOf(tree: ContentTree, room: string, kit: Kit): Thing[] {
   each("walls", (one, id) => add("walls", id, footOf(kit, one.position!, one.halfSize!), { sized: !one.rotationY }, one.when));
   each("lights", (one, id) => { const [x, y] = kit.projection.worldToPixel(one.position!), reach = (one.radius as number) / kit.UNIT; add("lights", id, { x: x - reach, y: y - reach, width: reach * 2, height: reach * 2 }, { sized: true }, one.when); });
   each("particles", (one, id) => add("particles", id, frontOf(kit, one.position!, (one.spread as GameVec3).map((n) => n / 2) as GameVec3), { sized: true }));
+  each("models", (one, id) => { const model = one as unknown as SceneModel, outline = modelCorners(model).map((corner) => kit.projection.worldToPixel(corner)); add("models", id, boxOf(outline), { spot: kit.projection.worldToPixel(model.position) }, model.when); });
+  if (scene.camera?.view) add("camera", "camera", { x: wide / 2, y: high / 2, width: 0, height: 0 });
   for (const kind of ["overlays", "planes"] as const) each(kind, (one, id) => {
     const mask = one.mask as GameVec2[] | undefined, [x, y, w, h] = (one.rect as [number, number, number, number] | undefined) ?? [0, 0, 1, 1], outline = mask?.map(([u, v]): Spot => [u * wide, v * high]);
     add(kind, id, outline ? boxOf(outline) : { x: x * wide, y: y * high, width: w * wide, height: h * high }, { ...(outline ? { outline } : { sized: true }) }, one.when);
@@ -101,6 +106,9 @@ export function movedBy(tree: ContentTree, room: string, thing: Thing, dx: numbe
     case "initialItems": { const at = (entry.item as { worldPosition: GameVec3 }).worldPosition; return [[`${path}/item/worldPosition`, Math.abs(at[1] - kit.ITEM_Y) < 0.02 ? kit.itemAt(to[0], to[1]) : hanging(at)]]; }
     case "transitions": case "walls": { const { y } = thing.box, z = two((kit.floorZ(y + dy) + kit.floorZ(y + thing.box.height + dy)) / 2); return [[`${path}/position`, [two(kit.projection.viewX(to[0])), entry.position![1], z]]]; }
     case "lights": case "particles": return [[`${path}/position`, hanging(entry.position!)]];
+    // It goes along the floor, as high as it was.
+    case "models": return [[`${path}/position`, [two(kit.projection.viewX(to[0])), entry.position![1], two(kit.projection.floorZ(to[1], entry.position![1]))]]];
+    case "camera": return [];
     default: { const [x, y, w, h] = (entry.rect as number[] | undefined) ?? [0, 0, 1, 1]; return [[`${path}/rect`, inFrame(thing.kind, [x! + dx / wide, y! + dy / high, w!, h!])]]; }
   }
 }

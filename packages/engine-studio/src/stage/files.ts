@@ -5,7 +5,7 @@ import type { Edits } from "../editor/content";
 /** Where they go, unless it is said. */
 export const FILES_ROOT = "/studio/files";
 const OURS = "studio:file/";
-const KINDS: Readonly<Record<string, string>> = { png: "image/png", webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", avif: "image/avif", svg: "image/svg+xml", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4" };
+const KINDS: Readonly<Record<string, string>> = { png: "image/png", webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", avif: "image/avif", svg: "image/svg+xml", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4", glb: "model/gltf-binary" };
 
 export const fileUrl = (id: string) => OURS + id;
 /** A name that can be that of a file anywhere, and leads nowhere else. */

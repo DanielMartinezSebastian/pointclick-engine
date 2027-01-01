@@ -22,7 +22,7 @@ export default function NewAdventure() {
   useEffect(() => { let gone = false; void import("@pointclick-engine/engine-studio").then((module) => { if (!gone) setStudio(module); }); return () => { gone = true; }; }, []);
   useEffect(() => {
     resetGameState(); registerDictionaries(TEXTS); const languages = getI18nStore(); languages.setAvailableLocales(["es", "en"]); languages.setLocale(navigator.language.startsWith("es") ? "es" : "en");
-    const created = createGameRuntime(BLANK); if (new URLSearchParams(location.search).has("test")) Object.assign(window, { newAdventure: created });
+    const created = createGameRuntime(BLANK); if (new URLSearchParams(location.search).has("test")) Object.assign(window, { newAdventure: created, newAdventureAt: () => getSceneState().playerPosition });
     if (getSceneState().sceneId) created.executeCommand({ type: "scene:set", sceneId: FIRST });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the viewport is mounted once there is a game
     setRuntime(created); return () => { created.dispose(); setRuntime(null); };

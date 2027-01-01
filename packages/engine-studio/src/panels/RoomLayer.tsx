@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { kitOf, nameOf, THING_NAMES } from "../editor/adventureCommands";
 import { readAt, type ContentTree } from "../editor/content";
-import { approachedAt, movedBy, outlined, PICTURED, sizedTo, thingsOf, under, type Box, type Change, type Spot, type Thing, type ThingKind } from "../editor/room";
+import { approachedAt, movedBy, outlined, PICTURED, SINGLE, sizedTo, thingsOf, under, type Box, type Change, type Spot, type Thing, type ThingKind } from "../editor/room";
 import { setWorkView, type WorkView } from "../editor/view";
 import type { Result } from "../result";
 import type { Stage } from "../stage/stage";
@@ -13,14 +13,14 @@ import { bringInSight, lookAtPixel, lookingAt, moveZoom, roomPoint } from "./eye
 import { useLocale, useWords } from "./words";
 
 /** One colour for each kind, as in its list. */
-export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "#b58cff", transitions: "#4fe0ff", initialItems: "#ffb36b", spawn: "#7fd88f", floor: "#7fd88f", holes: "#ff7a8a", areas: "#e8d36b", walls: "#ff7a8a", lights: "#ffc857", particles: "#d9c7ff", overlays: "#c9ced8", planes: "#c9ced8" };
+export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "#b58cff", transitions: "#4fe0ff", initialItems: "#ffb36b", spawn: "#7fd88f", floor: "#7fd88f", holes: "#ff7a8a", areas: "#e8d36b", walls: "#ff7a8a", lights: "#ffc857", particles: "#d9c7ff", overlays: "#c9ced8", planes: "#c9ced8", models: "#ff9f5a", camera: "#f4f6fb" };
 /** What is dragged of it. */
 type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "view" };
 interface Held { part: Part; thing: Thing | null; tree: ContentTree; from: Spot; client: [number, number]; name: string; moved: boolean; pointer: number; /** Where the camera was. */ eye: Spot | null }
 let drags = 0;
 /** What can be done with something of the room, for the right button. `below`: what else there is there. */
 export function thingEntries(now: ContentTree, thing: Thing, below: readonly Thing[], locale: string, t: (word: string) => string, /** Where it was pressed. */ at?: Spot): Entry[] {
-  const { kind, path: id } = thing, to = kind === "transitions" ? String((readAt(now, id) as { targetSceneId?: string } | undefined)?.targetSceneId) : null, only = kind === "spawn" || kind === "floor", called = (one: Thing) => (one.kind === "spawn" || one.kind === "floor" ? t(THING_NAMES[one.kind]) : nameOf(now, one, locale));
+  const { kind, path: id } = thing, to = kind === "transitions" ? String((readAt(now, id) as { targetSceneId?: string } | undefined)?.targetSceneId) : null, only = SINGLE.includes(kind), called = (one: Thing) => (SINGLE.includes(one.kind) ? t(THING_NAMES[one.kind]) : nameOf(now, one, locale));
   return [
     ...(["hotspots", "npcs", "areas"].includes(kind) ? [["things.story", { id }] as const] : []), ...(to ? [[`game.room.${to}`, {}, t("Ir a esa sala")] as const] : []), ...(kind === "floor" ? [["things.add.holes", at ? { at: [Math.round(at[0]), Math.round(at[1])] } : {}, `${t("Añadir")}: ${t(THING_NAMES.holes)}`] as const] : []), ...(kind === "hotspots" || kind === "npcs" ? [["things.approach", { id, at: thing.approach ? null : [Math.round(thing.spot[0]), Math.round(thing.box.y + thing.box.height + 4)] }, t(thing.approach ? "Usarlo desde donde se esté" : "Acercarse antes de usarlo")] as const] : []), null,
     ...(only ? [] : [["things.duplicate", { id }], ["things.remove", { id }]] as const), ["content.open", { path: id }, t("Verlo todo")], null, ...below.slice(0, 6).map((one) => ["things.select", { id: one.path }, `${t("Elegir")}: ${called(one)}`] as const),
@@ -66,11 +66,11 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, t
   const drop = () => { const now = held.current, to = waiting.current; held.current = null; if (now?.moved && to) { waiting.current = null; write(changesOf(now, to), now.name); } };
   const menu = (e: React.MouseEvent) => {
     e.preventDefault(); if (refused.current || held.current) { refused.current = false; return; } const at = place(e); if (!at) return; const all = under(things, at, frame), found = all.find(({ path }) => path === view.thing) ?? all[0];
-    if (found) { setWorkView({ thing: found.path }); onMenu(e, found.kind === "spawn" || found.kind === "floor" ? t(THING_NAMES[found.kind]) : nameOf(now, found, locale), [...thingEntries(now, found, all.filter((one) => one !== found), locale, t, at), ...(found.kind === "floor" ? [null, ...adding(at)] : [])]); }
-    else { setWorkView({ thing: null }); onMenu(e, t("La sala"), [...adding(at), null, ["room.background"], ["room.new"], ["story.open", { path: `scenes/${sceneId}` }, t("Qué pasa con ello")]]); }
+    if (found) { setWorkView({ thing: found.path }); onMenu(e, SINGLE.includes(found.kind) ? t(THING_NAMES[found.kind]) : nameOf(now, found, locale), [...thingEntries(now, found, all.filter((one) => one !== found), locale, t, at), ...(found.kind === "floor" ? [null, ...adding(at)] : [])]); }
+    else { setWorkView({ thing: null }); onMenu(e, t("La sala"), [...adding(at), null, ["space.open"], ["room.background"], ["room.new"], ["story.open", { path: `scenes/${sceneId}` }, t("Qué pasa con ello")]]); }
   };
   /** Something new, right there. */
-  const adding = ([x, y]: Spot): Entry[] => MAKEABLE.filter((kind) => (kind !== "initialItems" || Object.keys(now.items).length > 0) && (kind !== "transitions" || Object.keys(now.scenes).length > 1) && kind !== "holes").map((kind) => [`things.add.${kind}`, { at: [Math.round(x), Math.round(y)] }, `${t("Añadir")}: ${t(THING_NAMES[kind])}`]);
+  const adding = ([x, y]: Spot): Entry[] => MAKEABLE.filter((kind) => (kind !== "initialItems" || Object.keys(now.items).length > 0) && (kind !== "transitions" || Object.keys(now.scenes).length > 1) && kind !== "holes" && kind !== "models").map((kind) => [`things.add.${kind}`, { at: [Math.round(x), Math.round(y)] }, `${t("Añadir")}: ${t(THING_NAMES[kind])}`]);
   const cut = (thing: Thing, index: number) => { if (thing.outline!.length > 3) write(outlined(now, sceneId, thing, thing.outline!.filter((_, i) => i !== index), kit)); };
   const wheel = (e: React.WheelEvent) => { const all = [0, ...zooms()], next = all[Math.max(0, all.indexOf(view.zoom)) + (e.deltaY < 0 ? 1 : -1)]; if (e.deltaY && next !== undefined) setWorkView({ zoom: next }); };
   const keys = (e: React.KeyboardEvent) => { const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]; if (!step || !chosen || e.altKey || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); const far = e.shiftKey ? 8 : 1; write(movedBy(now, sceneId, chosen, step[0] * far, step[1] * far, kit), `nudge ${chosen.path}`); };

@@ -28,7 +28,7 @@ export { pressed, runCommand, type Args, type Command } from "./command";
 export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["room", "Sala"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
 export type MenuId = (typeof MENUS)[number][0];
 /** What the commands work on. */
-export interface Desk extends AdventureDesk {
+export interface Desk extends Omit<AdventureDesk, "addThing"> {
   /** Whoever paints on the pieces. */
   easel: Easel<Spotted>;
   overrides: Readonly<StudioOverrides>;

@@ -14,7 +14,7 @@ import { getWorkView, resetWorkView, setWorkView } from "../view";
 const at = sceneAuthoring({ camera: { position: [0, 5.4, 25], tilt: -0.24, viewHeight: 19.28, frame: [320, 180] } });
 const HALL = { id: "hall", label: "room.hall", background: "/hall.png", pixelArt: { frame: [320, 180], scale: [1, 1] }, playerSpawn: at.standAt(160, 150), ground: at.groundWalk([[10, 120], [310, 120], [310, 175], [10, 175]]), walls: [], hotspots: [{ id: "door", label: "name.door", ...at.boxOver(100, 40, 140, 120, 122), approach: at.standAt(120, 130), verbs: { look: [{ do: [{ say: "door.look" }] }] } }], lighting: { ambient: { color: "#203040", intensity: 0.4 }, lights: [{ id: "bulb", kind: "point", position: at.lightAt(200, 30, 140), color: "#ffaa00", intensity: 1, radius: 5 }] } };
 const WRITTEN = { scenes: { hall: HALL }, items: {}, dialogues: {}, texts: { es: { "room.hall": "Vestíbulo", "name.door": "Puerta", "door.look": "Una puerta." }, en: { "room.hall": "Hall", "name.door": "Door", "door.look": "A door." } } } as unknown as ContentTree;
-let stage: Stage, desk: AdventureDesk;
+let stage: Stage, desk: Omit<AdventureDesk, "addThing">;
 beforeEach(() => {
   resetWorkView();
   stage = createStage({ content: { written: () => WRITTEN, show: () => {} }, scene: () => ({ id: "hall", scene: HALL as unknown as GameScene }), sceneById: () => HALL as unknown as GameScene, onScene: () => () => {}, pose: () => {} }, { open: async () => ({ name: "", kind: "model", clips: [] }), draw: async () => [], colours: async () => [], files: () => [], read: async () => new Uint8Array(), close: () => {} });
