@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `GameScene.models` are seen in a painted room: they take their turn among its planes by the line of the floor where they are, as the characters do.
 - What has volume in a scene casts its shadow also after the viewport is drawn again.
 - The thumbnail of a saved game is seen through the camera of now, also if its scene brought another one.
 - The speech bubble can always be read: its letters never measure less than 15 pixels of the screen, it stays inside the picture, it goes over the head when there is no room
