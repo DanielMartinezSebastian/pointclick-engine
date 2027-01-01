@@ -54,7 +54,7 @@ export function Workspace({ store, panels, top, words }: { store: LayoutStore; p
     return <section key={spot} className="pce-dock-half" data-spot={spot} data-folded={shown ? undefined : ""} style={shown ? { flex: `${height} 1 0` } : undefined}>
       <header role="tablist" aria-label={`${words.side} ${spot}`}>
         {here.map(({ id, title }) => <button key={id} type="button" role="tab" id={`pce-tab-${id}`} aria-selected={shown?.id === id} aria-controls={`pce-panel-${id}`} data-tab={id} onClick={() => store.set({ tabs: { ...layout.tabs, [spot]: shown?.id === id ? null : id } })}>{title}</button>)}
-        {shown && <button type="button" className="pce-dock-loose" aria-label={`${words.loose} ${shown.title}`} title={words.loose} onClick={() => store.set({ loose: [...layout.loose, shown.id], tabs: { ...layout.tabs, [spot]: here.find(({ id }) => id !== shown.id)?.id ?? null } })}>⧉</button>}
+        {shown && <button type="button" className="pce-dock-loose" aria-label={`${words.loose} ${shown.title}`} title={words.loose} onClick={() => store.set({ loose: [...layout.loose, shown.id], tabs: { ...layout.tabs, [spot]: here.find(({ id }) => id !== shown.id)?.id } })}>⧉</button>}
       </header>
       {shown && <div key={shown.id} role="tabpanel" id={`pce-panel-${shown.id}`} aria-labelledby={`pce-tab-${shown.id}`} data-studio-panel={shown.id}>{shown.render()}</div>}
     </section>;
@@ -62,15 +62,16 @@ export function Workspace({ store, panels, top, words }: { store: LayoutStore; p
   const column = (side: Side) => {
     if (!sides[side]) return null; const both = ([0, 1] as const).every((n) => panels.some((panel) => panel.spot === `${side}/${n}` && !layout.loose.includes(panel.id))) && layout.tabs[`${side}/0`] !== null && layout.tabs[`${side}/1`] !== null, split = layout.split[side];
     return <aside key={side} className="pce-dock" data-side={side} style={{ top, [side]: 0, width: sides[side] } as CSSProperties}>
-      {half(`${side}/0`, String(split))}
+      {/* One that is alone takes the whole side: less than 1 would leave the rest empty. */}
+      {half(`${side}/0`, both ? String(split) : "1")}
       {both && <div className="pce-dock-split" role="separator" aria-orientation="horizontal" onPointerDown={(e) => { const box = e.currentTarget.parentElement!.getBoundingClientRect(); drag(e, (_, dy) => store.set({ split: { ...store.get().split, [side]: Math.min(0.85, Math.max(0.15, split + dy / box.height)) } })); }} />}
-      {half(`${side}/1`, String(1 - split))}
+      {half(`${side}/1`, both ? String(1 - split) : "1")}
       <div className="pce-dock-edge" role="separator" aria-orientation="vertical" onPointerDown={(e) => { const from = layout.width[side]; drag(e, (dx) => store.set({ width: { ...store.get().width, [side]: Math.min(WIDE, Math.max(NARROW, from + (side === "left" ? dx : -dx))) } })); }} />
     </aside>;
   };
   return <>
     {column("left")}{column("right")}
-    {panels.filter(({ id }) => layout.loose.includes(id)).map(({ id, title, render }, i) => <Window key={id} words={words} id={`loose-${id}`} panel={id} title={title} at={[sides.left + 24 + i * 28, top + 24 + i * 28]} onDock={() => store.show(panels.find((one) => one.id === id)!, false)} dockLabel={words.dock} onClose={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: layout.tabs[spot] ?? null } }); }}>{render()}</Window>)}
+    {panels.filter(({ id }) => layout.loose.includes(id)).map(({ id, title, render }, i) => <Window key={id} words={words} id={`loose-${id}`} panel={id} title={title} at={[sides.left + 24 + i * 28, top + 24 + i * 28]} onDock={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: id }, away: layout.away.filter((one) => one !== spot.split("/")[0]) }); }} dockLabel={words.dock} onClose={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: layout.tabs[spot] !== undefined ? layout.tabs[spot] : panels.find((one) => one.spot === spot && one.id !== id && !layout.loose.includes(one.id))?.id ?? null } }); }}>{render()}</Window>)}
   </>;
 }
 
