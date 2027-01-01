@@ -12,12 +12,13 @@ import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
 import { beatsOf } from "../paint/timeline";
 import { layoutCommands, type Arrangement } from "./layoutCommands";
 import { pixelCommands } from "./pixelCommands";
-import { adventureCommands, goTo, roomsOf, type AdventureDesk } from "./adventureCommands";
+import { adventureCommands, goTo, kitOf, roomsOf, type AdventureDesk } from "./adventureCommands";
 import { measure, measureLayers } from "../perf/meter";
 import { LAYERS as DRAWN, type Layer } from "../pixel/settings";
 import { applied, childrenOf, found, playable, readAt, type ContentTree } from "./content";
 import { SECTIONS } from "./fields";
 import { layersOf } from "./layers";
+import { bodiesOf, rotated } from "./space";
 import { flagsOf, playAt, playDialogue, stopScripts } from "./live";
 import type { Args, Command } from "./command";
 import type { Kept } from "./keeper";
@@ -88,6 +89,16 @@ export function commandsOf(desk: Desk): Command[] {
   const flip = (id: string, section: string, label: Word, on: boolean, set: (on: boolean) => void, keys?: string): Command => ({ id, menu: "view", section, label: t(label), on, ...(keys ? { keys } : {}), args: "{ on? }", run: (args) => { set(typeof args.on === "boolean" ? args.on : !on); return say(); } });
   const mark = (id: string, label: Word, key: "lit" | "hidden" | "locked"): Command => ({ id, menu: "assets", section: "piece", label: t(label), on: Boolean(piece?.[key]), why: noPiece, args: "{ id? | ids? | group?, on? }", run: onPieces((ids, { on }) => { const all = stage.getState().pieces.filter(({ id }) => ids.includes(id)); return stage.changeAll(ids, { [key]: typeof on === "boolean" ? on : !all.every((one) => one[key]) }); }) });
 
+  /** Something of the room (a model, a thing to touch), if it is told or if it is what is being edited. */
+  const inRoom = ({ id, ids, group }: Args) => (typeof id === "string" ? (/^scenes\//.test(id) ? id : null) : ids === undefined && group === undefined && !piece ? view.thing : null);
+  const turn = (args: Args, by?: number): Result<unknown> | Promise<Result<unknown>> => {
+    const path = inRoom(args), to = args.to, more = by ?? args.by; if (typeof (to ?? more) !== "number" || !Number.isFinite(to ?? more)) return failed("bad-value", "It needs `by` or `to`, in degrees."); /* The angle of a piece is that of whoever looks at it: it goes the other way round. */ const turned = (from: number, way = 1) => (((typeof to === "number" ? to : from + (more as number) * way) % 360) + 360) % 360;
+    if (path === null) return onPieces((ids) => stage.changeAll(ids, ({ angle }) => ({ angle: turned(angle, -1) })))(args);
+    const tree = now(), room = path.split("/")[1]!, body = tree?.scenes[room] && bodiesOf(tree, room, kitOf(tree, room)).find((one) => one.path === path); if (!tree || !body) return failed("no-such-thing", `There is no "${path}".`, "`things.list` tells what there is.");
+    return body.turns[1] ? stage.editAll(rotated(tree, body, [body.turn[0], turned(body.turn[1]), body.turn[2]]), `turn ${path}`) : failed("cannot-turn", t("Eso no gira."));
+  };
+  const noTurn = piece || view.thing ? undefined : t("Elige antes una pieza."), turning = (id: string, label: Word, keys: string, by: number): Command => ({ id: `edit.turn.${id}`, menu: "edit", section: "piece", label: t(label), keys, why: noTurn, args: "{ id? | ids? | group? }: fifteen degrees", run: (args) => turn(args, by) });
+
   return [
     { id: "file.import", menu: "file", section: "open", label: t("Importar modelo o imagen"), keys: "Ctrl+O", args: "{ url, id?, x?, y?, height? }", run: (args) => { if (args.url !== undefined) return desk.fetch(args); desk.pick(); return say(); } },
     { id: "file.save", menu: "file", section: "save", label: t("Guardar en el proyecto"), keys: "Ctrl+S", why: desk.saved.project ? undefined : t("Solo se puede mientras se desarrolla. Lo que haces se queda guardado en este navegador; para llevártelo, descarga el ZIP."), args: "{ force? } → which files were written. The game reads them the next time that it is opened. force: over what somebody else has saved", run: ({ force }) => desk.saveWork(force === true) },
@@ -110,6 +121,8 @@ export function commandsOf(desk: Desk): Command[] {
     { id: "edit.front", menu: "edit", section: "group", label: t("Traer delante"), keys: "Shift+PageUp", why: noPiece, args: THOSE, run: onPieces((ids) => stage.order(ids, "front")) },
     { id: "edit.back", menu: "edit", section: "group", label: t("Enviar detrás"), keys: "Shift+PageDown", why: noPiece, args: THOSE, run: onPieces((ids) => stage.order(ids, "back")) },
     lineUp("left", "Por la izquierda"), lineUp("middle", "Por el centro"), lineUp("right", "Por la derecha"), lineUp("top", "Por arriba"), lineUp("centre", "Por la mitad"), lineUp("bottom", "Por el pie"),
+    turning("left", "Girar a la izquierda", ",", -15), turning("right", "Girar a la derecha", ".", 15),
+    order("edit.turn", "{ id? | ids? | group?, by? | to? }: degrees. With `by`, its front goes to the right; `to` is its own angle. `id`: a piece, or the path of something of the room", (args) => turn(args), "edit"),
     order("edit.move", "{ id? | ids? | group?, dx?, dy? }: as many pixels of the room", onPieces((ids, { dx = 0, dy = 0 }) => stage.move(ids, Number(dx), Number(dy))), "edit"),
     order("edit.rename-group", "{ group, name }", ({ group, name }) => stage.renameGroup(desk.sceneId, String(group), String(name ?? "")), "edit"),
     { id: "edit.all", menu: "edit", section: "select", label: t("Seleccionar todas"), keys: "Ctrl+A", why: here.length ? undefined : t("No hay piezas."), run: () => stage.pick(here.map(({ id }) => id)) },

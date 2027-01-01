@@ -99,7 +99,7 @@ export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), brushes = useMemo(getEasel, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
   const locale = useLocale(), asking = useRef<{ input: HTMLInputElement | null; told: ((files: readonly File[] | null) => void) | null }>({ input: null, told: null });
   const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
-  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles"), size: t("Arrastra para cambiar el tamaño; dos clics, el de siempre") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
+  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles"), size: t("Arrastra para cambiar el tamaño; dos clics, el de siempre") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null), turner = useRef<HTMLButtonElement>(null);
   // What was left the last time, as soon as the game has said where it is saved.
   const saved = useSyncExternalStore((told) => getKeeper().subscribe(told), () => getKeeper().getState(), () => NOT_KEPT), known = game !== null, address = game?.project;
   useEffect(() => {
@@ -128,6 +128,7 @@ export function Page({ sceneId }: StudioProps) {
       const at = roomPoint(0, 0), node = marks.current; request = requestAnimationFrame(follow); if (!at || !node) return; const { picked: now, pieces: all } = stage.getState(), chosen = new Set(now), grouped = new Set(all.flatMap(({ id, group }) => (group && chosen.has(id) ? [group] : []))), boxes = stage.boxes().filter(({ id }) => chosen.has(id));
       while (node.children.length < boxes.length) node.append(document.createElement("i")); while (node.children.length > boxes.length) node.lastChild!.remove();
       boxes.forEach((box, i) => { const one = node.children[i] as HTMLElement, edge = at.pixel; one.dataset.group = String(grouped.size > 0 && all.some(({ id, group }) => id === box.id && group)); Object.assign(one.style, { transform: `translate(${(box.x - at.x) * edge - 2}px, ${(box.y - at.y) * edge - 2}px)`, width: `${box.width * edge + 4}px`, height: `${box.height * edge + 4}px` }); });
+      const round = turner.current, [box] = boxes; if (round && box) round.style.transform = `translate(${Math.max(8, Math.min(window.innerWidth - 40, (box.x + box.width / 2 - at.x) * at.pixel - 16))}px, ${Math.max(40, (box.y - at.y) * at.pixel - 42)}px)`;
     };
     follow(); return () => cancelAnimationFrame(request);
   }, [outlined, stage]);
@@ -232,13 +233,13 @@ export function Page({ sceneId }: StudioProps) {
   /** What can be done with a piece, and with those that are selected with it. */
   const pieceMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, one: Piece) => {
     const ids = picked.includes(one.id) ? [...picked] : withGroup(here, one); stage.pick([...ids.filter((id) => id !== one.id), one.id]);
-    const entries: Entry[] = [["windows.asset", { on: true }, t("Editar su dibujo")], ["assets.room-colours", { ids }], ["assets.lit", { ids }], null, ["edit.duplicate", { ids }], ["edit.copy", { ids }], ["history.variant", { id: one.id }], null, ...(ids.length > 1 ? [["edit.group", { ids }] as const] : []), ...(one.group ? [["edit.ungroup", { ids }] as const] : []), ["edit.front", { ids }], ["edit.back", { ids }], null, ["assets.hidden", { ids }], ["assets.locked", { ids }], ["edit.remove", { ids }]];
+    const entries: Entry[] = [["windows.asset", { on: true }, t("Editar su dibujo")], ["assets.room-colours", { ids }], ["assets.lit", { ids }], null, ["edit.turn.left", { ids }], ["edit.turn.right", { ids }], null, ["edit.duplicate", { ids }], ["edit.copy", { ids }], ["history.variant", { id: one.id }], null, ...(ids.length > 1 ? [["edit.group", { ids }] as const] : []), ...(one.group ? [["edit.ungroup", { ids }] as const] : []), ["edit.front", { ids }], ["edit.back", { ids }], null, ["assets.hidden", { ids }], ["assets.locked", { ids }], ["edit.remove", { ids }]];
     openMenu(e, ids.length > 1 ? `${ids.length} ${t("piezas a la vez")}` : one.name, entries);
   };
   // ── With the mouse, over the room ──
   const held = useRef<{ x: number; y: number; from: Map<string, { x: number; y: number }> } | null>(null), walked = useRef<{ x: number; y: number } | null>(null),
     /** With the middle button, the piece turns: from where, and where to. It is drawn as fast as it can be, and no faster. */
-    turned = useRef<{ id: string; x: number; y: number; angle: number; elevation: number; to: { angle: number; elevation: number } | null; drawing: boolean } | null>(null), [columns, rows] = gridOf(getSceneState().scene), poses = getSceneAnimationState().poses;
+    turned = useRef<{ id: string; x: number; y: number; angle: number; elevation: number; /** Only round: it is not seen from higher. */ level?: true; to: { angle: number; elevation: number } | null; drawing: boolean } | null>(null), [columns, rows] = gridOf(getSceneState().scene), poses = getSceneAnimationState().poses;
   const under = (x: number, y: number, /** The right button reaches them too: to unlock them. */ fixed = false): Piece | undefined => here.filter(({ id, hidden, locked }) => { const rect = poses[`studio:${id}`]?.rect; return !hidden && (fixed || !locked) && rect && x >= rect[0] * columns && x <= (rect[0] + rect[2]) * columns && y >= rect[1] * rows && y <= (rect[1] + rect[3]) * rows; }).sort((a, b) => (b.depthRow ?? b.y) - (a.depthRow ?? a.y))[0];
   const handsMenu = (e: ReactMouseEvent) => { e.preventDefault(); const at = roomPoint(e.clientX, e.clientY), found = at && under(at.x, at.y, true); if (!at) return; if (found) pieceMenu(e, found); else openMenu(e, t("Escena"), [["edit.paste", { at: [Math.round(at.x), Math.round(at.y)] }, t("Pegar aquí")], ["file.import"], ["edit.all"], null, ["room.edit", { on: true }], ["view.hands"]]); };
   const grab = (e: ReactPointerEvent) => {
@@ -258,7 +259,7 @@ export function Page({ sceneId }: StudioProps) {
     from.drawing = false; if (turned.current !== from) void stage.finish(from.id);
   };
   const drag = (e: ReactPointerEvent) => {
-    const round = turned.current; if (round) { round.to = { angle: (((Math.round(round.angle + (e.clientX - round.x) * 0.6)) % 360) + 360) % 360, elevation: Math.max(-85, Math.min(85, Math.round(round.elevation + (e.clientY - round.y) * 0.4))) }; void turn(round); return; }
+    const round = turned.current; if (round) { round.to = { angle: (((Math.round(round.angle - (e.clientX - round.x) * 0.6)) % 360) + 360) % 360, elevation: round.level ? round.elevation : Math.max(-85, Math.min(85, Math.round(round.elevation + (e.clientY - round.y) * 0.4))) }; void turn(round); return; }
     const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (!from || !at) return; const dx = Math.round(at.x - from.x), dy = Math.round(at.y - from.y); if (from.from.size && [...from.from].some(([id, was]) => { const now = stage.getState().pieces.find((one) => one.id === id); return now && (now.x !== was.x + dx || now.y !== was.y + dy); })) tell(stage.changeAll([...from.from.keys()], ({ id }) => ({ x: from.from.get(id)!.x + dx, y: from.from.get(id)!.y + dy })));
   };
   const drop = () => { const round = turned.current; if (round && !round.drawing && stage.getState().pieces.some(({ id }) => id === round.id)) void stage.finish(round.id); held.current = walked.current = turned.current = null; };
@@ -275,7 +276,7 @@ export function Page({ sceneId }: StudioProps) {
       <button type="button" className="pce-studio-main" onClick={() => file.current?.click()}>{t("Importar modelo o imagen")}</button>
       <p>{t("También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.")}</p>
       {here.length > 0 && <Check label={t("Mover piezas con el ratón")} value={moving} onChange={(hands) => setWorkView({ hands })} />}
-      {here.length > 0 && moving && <p>{t("Arrastra una pieza para moverla. Con el botón central, gira.")}</p>}
+      {here.length > 0 && moving && <p>{t("Arrastra una pieza para moverla. Para girarla, arrastra ↻ a los lados, o pulsa la coma y el punto.")}</p>}
       <Tree onMenu={pieceMenu} stage={stage} here={here} state={state} tell={tell} />
       {picked.length > 1 && <><p>{picked.length} {t("piezas a la vez")}</p><div className="pce-studio-two"><button type="button" title="Ctrl+G" onClick={() => order("edit.group")}>{t("Agrupar")}</button><button type="button" title="Ctrl+D" onClick={() => order("edit.duplicate")}>{t("Duplicar")}</button></div></>}
       {here.length > 1 && picked.length < 2 && <p>{t("Con Ctrl o Mayús eliges varias; con Ctrl+G se agrupan.")}</p>}
@@ -338,6 +339,7 @@ export function Page({ sceneId }: StudioProps) {
     {view.space && gameNow?.scenes[sceneId] && <SpaceLayer stage={stage} state={state} now={gameNow} sceneId={sceneId} view={view} run={order} onMenu={openMenu} tell={tell} />}
     {!view.space && (view.room || view.aim) && !inPerspective() && gameNow?.scenes[sceneId] && <RoomLayer onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
     {!view.space && !view.room && !view.aim && !inPerspective() && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
+    {piece?.kind === "model" && picked.length === 1 && !piece.locked && !piece.hidden && !view.space && !view.room && !view.aim && !inPerspective() && <button ref={turner} type="button" className="pce-studio-turner" data-testid="studio-turner" aria-label={t("Girar")} title={t("Arrastra a los lados para girarlo")} onPointerDown={(e) => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); turned.current = { id: piece.id, x: e.clientX, y: e.clientY, angle: piece.angle, elevation: piece.settings.elevation, level: true, to: null, drawing: false }; }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={(e) => { const by = e.key === "ArrowLeft" ? -15 : e.key === "ArrowRight" ? 15 : 0; if (by) { e.preventDefault(); order("edit.turn", { by }); } }}>↻</button>}
     {menu && <ContextMenu t={t} asked={menu} commands={commandsOf(desk)} run={order} onClose={closeMenu} />}
     <Workspace store={layout} panels={panels.map(({ id, title, render }): Panel => ({ id, title, render, spot: PLACES[id]! }))} top={BAR} words={folding} />
   </div>, document.body);

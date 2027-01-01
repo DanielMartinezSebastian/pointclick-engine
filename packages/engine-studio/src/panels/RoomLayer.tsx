@@ -9,13 +9,14 @@ import type { Result } from "../result";
 import type { Stage } from "../stage/stage";
 import type { Entry, OpenMenu } from "./ContextMenu";
 import { MAKEABLE } from "../editor/making";
+import { bodiesOf, rotated } from "../editor/space";
 import { bringInSight, lookAtPixel, lookingAt, moveZoom, roomPoint } from "./eye";
 import { useLocale, useWords } from "./words";
 
 /** One colour for each kind, as in its list. */
 export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "#b58cff", transitions: "#4fe0ff", initialItems: "#ffb36b", spawn: "#7fd88f", floor: "#7fd88f", holes: "#ff7a8a", areas: "#e8d36b", walls: "#ff7a8a", lights: "#ffc857", particles: "#d9c7ff", overlays: "#c9ced8", planes: "#c9ced8", models: "#ff9f5a", camera: "#f4f6fb" };
 /** What is dragged of it. */
-type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "view" };
+type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "turn" } | { what: "view" };
 interface Held { part: Part; thing: Thing | null; tree: ContentTree; from: Spot; client: [number, number]; name: string; moved: boolean; pointer: number; /** Where the camera was. */ eye: Spot | null }
 let drags = 0;
 /** What can be done with something of the room, for the right button. `below`: what else there is there. */
@@ -23,7 +24,7 @@ export function thingEntries(now: ContentTree, thing: Thing, below: readonly Thi
   const { kind, path: id } = thing, to = kind === "transitions" ? String((readAt(now, id) as { targetSceneId?: string } | undefined)?.targetSceneId) : null, only = SINGLE.includes(kind), called = (one: Thing) => (SINGLE.includes(one.kind) ? t(THING_NAMES[one.kind]) : nameOf(now, one, locale));
   return [
     ...(["hotspots", "npcs", "areas"].includes(kind) ? [["things.story", { id }] as const] : []), ...(to ? [[`game.room.${to}`, {}, t("Ir a esa sala")] as const] : []), ...(kind === "floor" ? [["things.add.holes", at ? { at: [Math.round(at[0]), Math.round(at[1])] } : {}, `${t("Añadir")}: ${t(THING_NAMES.holes)}`] as const] : []), ...(kind === "hotspots" || kind === "npcs" ? [["things.approach", { id, at: thing.approach ? null : [Math.round(thing.spot[0]), Math.round(thing.box.y + thing.box.height + 4)] }, t(thing.approach ? "Usarlo desde donde se esté" : "Acercarse antes de usarlo")] as const] : []), null,
-    ...(only ? [] : [["things.duplicate", { id }], ["things.remove", { id }]] as const), ["content.open", { path: id }, t("Verlo todo")], null, ...below.slice(0, 6).map((one) => ["things.select", { id: one.path }, `${t("Elegir")}: ${called(one)}`] as const),
+    ...(kind === "models" ? [["edit.turn.left", { id }], ["edit.turn.right", { id }]] as const : []), ...(only ? [] : [["things.duplicate", { id }], ["things.remove", { id }]] as const), ["content.open", { path: id }, t("Verlo todo")], null, ...below.slice(0, 6).map((one) => ["things.select", { id: one.path }, `${t("Elegir")}: ${called(one)}`] as const),
   ];
 }
 
@@ -51,6 +52,7 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, t
   const changesOf = ({ part, thing, tree, from }: Held, to: Spot): Change[] => {
     if (!thing) return []; const dx = Math.round(to[0] - from[0]), dy = Math.round(to[1] - from[1]);
     if (part.what === "all") return movedBy(tree, sceneId, thing, dx, dy, kit); if (part.what === "approach") return approachedAt(thing, [Math.round(to[0]), Math.round(to[1])], kit);
+    if (part.what === "turn") { const body = bodiesOf(tree, sceneId, kit).find(({ path }) => path === thing.path); return body ? rotated(tree, body, [body.turn[0], (((Math.round(body.turn[1] + (to[0] - from[0]) * pixel * 0.6)) % 360) + 360) % 360, body.turn[2]]) : []; }
     if (part.what === "point") { const points = [...thing.outline!], next: Spot = [Math.round(to[0]), Math.round(to[1])]; points.splice(part.index, part.fresh ? 0 : 1, next); return outlined(tree, sceneId, thing, points, kit); }
     if (part.what !== "corner") return []; const { box } = thing, x0 = part.x ? box.x : Math.round(to[0]), x1 = part.x ? Math.round(to[0]) : box.x + box.width, y0 = part.y ? box.y : Math.round(to[1]), y1 = part.y ? Math.round(to[1]) : box.y + box.height;
     // A light grows the same to all its sides.
@@ -92,6 +94,7 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, t
       {chosen?.sized && (chosen.kind === "lights" ? knob("size", [chosen.box.x + chosen.box.width, chosen.spot[1]], { what: "corner", x: 1, y: 1 }, { title: t("Alcance") }) : ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([x, y]) => knob(`corner-${x}${y}`, [chosen.box.x + x * chosen.box.width, chosen.box.y + y * chosen.box.height], { what: "corner", x, y }, { title: t("Arrastra para cambiar su tamaño") })))}
       {chosen?.outline?.map((point, i, all) => { const [nx, ny] = all[(i + 1) % all.length]!; return knob(`between-${i}`, [(point[0] + nx) / 2, (point[1] + ny) / 2], { what: "point", index: i + 1, fresh: true }, { soft: true, round: true, title: t("Arrastra para añadir una esquina") }); })}
       {chosen?.outline?.map((point, i) => knob(`point-${i}`, point, { what: "point", index: i }, { title: t("Arrastra la esquina; con el botón derecho, se quita"), cut: () => cut(chosen, i) }))}
+      {chosen?.kind === "models" && <g data-knob="turn" transform={`translate(${chosen.box.x + chosen.box.width / 2} ${Math.max(chosen.box.y - 24 * px, 20 * px)}) scale(${px})`} style={{ cursor: "ew-resize" }} onPointerDown={(e) => { if (e.button === 0) grab(e, { what: "turn" }, chosen); }}><circle r={14} fill="#111a2a" stroke="#ffc857" strokeWidth={1.5} /><text textAnchor="middle" dominantBaseline="central" fontSize={17} fill="#ffc857">↻</text><title>{t("Arrastra a los lados para girarlo")}</title></g>}
       {chosen?.approach && knob("approach", chosen.approach, { what: "approach" }, { round: true, title: t("Adónde se va antes de usarlo") })}
     </>}</g>
   </svg>;

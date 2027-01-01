@@ -46,6 +46,10 @@ Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotsp
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
+## Girar
+
+Una pieza o un modelo elegidos tienen encima un botón ↻: se arrastra a los lados. También con la coma y el punto (15°), en su menú del botón derecho, o con el número exacto: «Giro» en el panel **Pieza**, o «Giro (x, y, z)» en **Sala**. Por orden, `edit.turn`.
+
 ## ¿Se puede terminar?
 
 En **Comprobar**, «Jugarla hasta el final». El editor la juega solo y prueba todo lo que se puede hacer desde cada momento. Va aparte: la partida que está en marcha no cambia.

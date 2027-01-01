@@ -7,7 +7,7 @@ export const EN = {
   "Escena": "Scene", "Pieza": "Piece", "Pixelado": "Pixels", "Plegar": "Fold", "Abrir": "Open",
   "Suéltalo aquí": "Drop it here", "Importar modelo o imagen": "Open a model or a picture", "Archivos de la pieza": "Files of the piece",
   "También puedes arrastrarlo aquí o pegarlo. Con el ZIP del estudio, sigues donde lo dejaste.": "You can also drag it here or paste it. With the ZIP of the studio, you go on where you left it.",
-  "Arrastra una pieza para moverla. Con el botón central, gira.": "Drag a piece to move it. With the middle button, it turns.",
+  "Arrastra una pieza para moverla. Para girarla, arrastra ↻ a los lados, o pulsa la coma y el punto.": "Drag a piece to move it. To turn it, drag ↻ sideways, or press the comma and the full stop.", "Arrastra a los lados para girarlo": "Drag sideways to turn it", "Eso no gira.": "That does not turn.",
   "Mover piezas con el ratón": "Move pieces with the mouse", "Mostrar": "Show", "Ocultar": "Hide", "Quitar": "Remove", "Descargar todo (ZIP)": "Download everything (ZIP)", "Deshacer": "Undo", "Rehacer": "Redo",
   "Altura": "Height", "Giro": "Turn", "Vista desde arriba": "Seen from above", "Columna": "Column", "Fila del pie": "Row of the foot", "Profundidad propia": "Its own depth", "Fila de profundidad": "Row of its depth",
   "Movimiento": "Movement", "Quieta": "Still", "Bloqueada": "Locked",

@@ -6,10 +6,12 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Fixed
 
+- With the middle button, the front of a piece goes where the mouse goes, and not the other way.
 - The first light of a painted room that had none can be added.
 
 ### Added
 
+- Pieces and models have a handle to be turned by, over them; also with `,` and `.`, in their menu, and by order (`edit.turn`).
 - Whether the adventure can be finished: «Check» plays it by itself, in a worker, and tells the shortest way, where one is left without a way out and what hangs; each step can be gone to. By orders, `game.ends`, `game.explore` and `game.step`.
 - What is touched of a model goes with it when it is moved, turned, resized, copied or taken away, and stays with whoever it becomes.
 - 3D characters: a model and its movements, in one file or in several, seen from close, to be played or to stand in a room (window «Characters», and by orders, `characters.*` and `models.person`).

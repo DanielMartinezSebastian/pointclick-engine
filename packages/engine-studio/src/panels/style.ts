@@ -4,6 +4,7 @@ export const STYLE = `
 .pce-studio[data-over]::after { content: attr(data-drop); position: absolute; inset: 12px; display: grid; place-items: center; border: 3px dashed #ffc857; font-size: 28px; background: #0a1220b0; }
 .pce-studio-hands { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
 .pce-studio-hands:active { cursor: grabbing; }
+.pce-studio .pce-studio-turner { position: absolute; top: 0; left: 0; width: 32px; min-height: 32px; height: 32px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: ew-resize; font-size: 19px; line-height: 1; color: #ffc857; background: #111a2a; border: 1px solid #ffc857; }
 .pce-studio-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, #fff3 1px, transparent 1px), linear-gradient(to bottom, #fff3 1px, transparent 1px); mix-blend-mode: difference; }
 .pce-studio-marks { position: absolute; inset: 0; overflow: hidden; } .pce-studio-marks i { position: absolute; top: 0; left: 0; box-sizing: border-box; border: 1px dashed #ffc857; } .pce-studio-marks i[data-group=true] { border-style: solid; }
 .pce-studio-pieces li[data-inside] > button:first-child { margin-left: 14px; } .pce-studio-pieces li[data-group] > button:first-child { color: #ffc857; background: none; }
