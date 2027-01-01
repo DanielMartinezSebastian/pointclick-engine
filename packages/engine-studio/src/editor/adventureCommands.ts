@@ -12,6 +12,8 @@ import { reachIssues } from "./reach";
 import { bodiesOf, carried, extentOf, hasVolume, tallAt } from "./space";
 import { castOf, type Brought } from "./cast";
 import { castCommands } from "./castCommands";
+import { exploreCommands } from "./exploreCommands";
+import type { Explorer } from "../explore/explorer";
 import { touchesOf } from "./touches";
 import { spaceCommands, type SpaceHands } from "./spaceCommands";
 import { slotsOf, storyChange } from "./story";
@@ -34,6 +36,8 @@ export interface AdventureDesk {
   bringCharacter?(url?: string, onto?: string): Promise<Result<Brought> | null>;
   /** Whoever looks at the room from any side. */
   space?: SpaceHands;
+  /** Who plays the game by itself. */
+  explorer?: Explorer;
   showPanel(id: string, on: boolean): void;
   /** Something more in a room. The orders do it themselves. */
   addThing(kind: Makeable, wanted: Wanted & { room: string }): Result<{ id: string; path: string }>;
@@ -137,6 +141,7 @@ export function adventureCommands(given: Omit<AdventureDesk, "addThing">): Comma
     order("items.remove", "room", "{ id }", ({ id }) => stage.drop(pathOf("items", String(id)))),
 
     { id: "game.check", menu: "game", section: "check", label: t("Comprobar la aventura"), why: noGame, args: "() → what is wrong: rooms and places nobody gets to, models that are walked through or that hide who is played, objects nobody gives, flags nobody sets, texts that are missing…", run: () => { const { written } = desk, now = tree(); if (!written || !now) return none(); desk.showPanel("check", true); return done([...issuesOf(written, stage.getState().edits), ...reachIssues(now), ...missingTexts(now)]); } },
+    ...(desk.explorer ? exploreCommands({ ...desk, explorer: desk.explorer }) : []),
     order("game.people", "game", "() → the characters that are used in the game, by the name that the viewport knows them by", () => { const now = tree(); return now ? done([...new Set([...castOf(now).map(({ id }) => id), ...charactersOf(now)])]) : none(); }),
   ];
 }

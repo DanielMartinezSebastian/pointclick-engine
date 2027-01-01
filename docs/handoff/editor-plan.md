@@ -26,7 +26,8 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 - **E9, hecho** (1-1-2027): vista 3D de cualquier sala (`editor/space.ts`, puro; `panels/spaceViewer.ts`, otro lienzo sobre la misma escena de three), modelos y cámara como contenido ([ADR-0029](../decisions/0029-volume-as-content.md)) y comprobaciones que andan la sala (`editor/reach.ts`). Prueba: `npm run smoke:studio-space`. Falta: que lo que se toca siga a su modelo, y convertir en contenido un decorado hecho con código.
 - **E10, hecho** (1-1-2027): personajes 3D traídos desde el editor (`editor/cast.ts` y `castCommands.ts`, puros; `stage/gait.ts`; `panels/PeopleWindow.tsx`), como contenido ([ADR-0030](../decisions/0030-characters-as-content.md)). Prueba: `npm run smoke:studio-people`, con las figuras de `e2e/fixtures` (`make-figure.mjs`).
 - **E11, hecho** (1-1-2027): lo que se toca sigue a su modelo (`GameSceneHotspot.model`, `editor/touches.ts`, puro). Solo lo usa el editor: al jugar no cambia nada.
-- **Queda**: grupos dentro de grupos, crear etiquetas de animación, capas de mosaicos de Aseprite, hacer personajes que andan desde el editor, y comprobar desde él si el juego se puede terminar (`explore`, que hoy solo va en Node).
+- **E12, hecho** (1-1-2027): el editor juega la aventura solo y dice si se puede terminar (`explore/look.ts`, puro; `explore/worker.ts`, aparte de la página, con su propio motor; `editor/exploreCommands.ts`; `panels/EndingSection.tsx`). Prueba: `npm run smoke:studio-ending`, y en un juego de Vite, `smoke:studio-template`.
+- **Queda**: grupos dentro de grupos, crear etiquetas de animación, capas de mosaicos de Aseprite, hacer personajes que andan desde el editor.
 
 ## La idea que lo sostiene
 

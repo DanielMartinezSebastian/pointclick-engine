@@ -29,7 +29,7 @@ export function LayersPanel({ written, edits, sceneId, run }: GameDesk) {
   </>;
 }
 
-const ROOTS = { scenes: "Salas", items: "Objetos", dialogues: "Diálogos", characters: "Personajes", texts: "Textos" } as const satisfies Record<Exclude<keyof ContentTree, "verbs">, Word>, rootName = (name: string) => (name in ROOTS ? ROOTS[name as keyof typeof ROOTS] : name);
+const ROOTS = { scenes: "Salas", items: "Objetos", dialogues: "Diálogos", characters: "Personajes", texts: "Textos" } as const satisfies Record<Exclude<keyof ContentTree, "verbs" | "players">, Word>, rootName = (name: string) => (name in ROOTS ? ROOTS[name as keyof typeof ROOTS] : name);
 /** Everything that is written in the game, one step at a time. */
 export function ContentPanel({ written, now, edits, sceneId, run, path, onPath }: GameDesk & { path: string; onPath: (path: string) => void }) {
   const t = useWords(), [words, setWords] = useState(""), value = path === "" ? now : readAt(now, path), names = namesOf(path), results = useMemo(() => (words.trim() ? found(now, words) : []), [now, words]), changes = Object.entries(edits);
@@ -45,7 +45,7 @@ export function ContentPanel({ written, now, edits, sceneId, run, path, onPath }
       <nav className="pce-studio-path" aria-label={t("Dónde estás")}><button type="button" onClick={() => onPath("")}>{t("Todo")}</button>{names.map((name, i) => <button key={i} type="button" aria-current={i === names.length - 1 || undefined} onClick={() => onPath(pathOf(...names.slice(0, i + 1)))}>{i === 0 ? t(rootName(name)) : name}</button>)}</nav>
       {path === "" && <button type="button" onClick={() => onPath(pathOf("scenes", sceneId))}>{t("Ir a la sala que se ve")}</button>}
       {playable(value) && <button type="button" onClick={() => run("play.at", { path })}>▶ {t("Reproducir esto")}</button>}
-      <ul className="pce-studio-tree" aria-label={t("Contenido")}>{childrenOf(value, path).filter(({ path: at }) => at !== "verbs").map((child) => row(child))}{value === undefined && <li><i>{t("Ya no está.")}</i></li>}</ul>
+      <ul className="pce-studio-tree" aria-label={t("Contenido")}>{childrenOf(value, path).filter(({ path: at }) => at !== "verbs" && at !== "players").map((child) => row(child))}{value === undefined && <li><i>{t("Ya no está.")}</i></li>}</ul>
       {names.length > 2 && !path.startsWith("texts/") && typeof readAt(now, `${path}/id`) === "string" && <button type="button" onClick={() => { run("content.remove", { path }); onPath(pathOf(...names.slice(0, -1))); }}>{t("Quitarlo del juego")}</button>}
     </>}
     {changes.length > 0 && <details className="pce-studio-section"><summary>{t("Cambios")} ({changes.length})</summary><ul className="pce-studio-tree">{changes.map(([at, next]) => <li key={at}><button type="button" title={at} onClick={() => { setWords(""); onPath(pathOf(...namesOf(at).slice(0, -1))); }}><span>{at}</span><small>{JSON.stringify(next)?.slice(0, 24)}</small></button><button type="button" aria-label={`${t("Como estaba")}: ${at}`} onClick={() => run("content.reset", { path: at })}>×</button></li>)}</ul><button type="button" onClick={() => run("content.reset", {})}>{t("Quitar todos los cambios")}</button></details>}

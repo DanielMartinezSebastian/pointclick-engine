@@ -32,6 +32,8 @@ import { goTo, roomsOf } from "../editor/adventureCommands";
 import { castOf } from "../editor/cast";
 import { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./ContextMenu";
 import { CheckPanel, DialoguesPanel, ItemsPanel, RoomPanel } from "./AdventureWindows";
+import { EndingSection } from "./EndingSection";
+import { getExplorer } from "../explore/explorer";
 import { RoomLayer } from "./RoomLayer";
 import { StoryPanel, type MakingDesk } from "./StoryWindow";
 import { ContentPanel, LayersPanel, PlayPanel, type GameDesk } from "./GameWindows";
@@ -200,7 +202,7 @@ export function Page({ sceneId }: StudioProps) {
   const desk: Desk = {
     panels: [], table: layout, showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
-    t, stage, locale, bring: bringFile, bringModel, bringCharacter, space: spaceHands, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
+    t, stage, locale, bring: bringFile, bringModel, bringCharacter, space: spaceHands, explorer: getExplorer(), easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
     saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
@@ -308,7 +310,7 @@ export function Page({ sceneId }: StudioProps) {
     ...(making ? one({ id: "people", title: t("Personajes"), render: () => <><PeoplePanel desk={making} id={view.who} onId={(who) => setWorkView({ who })} /></> }) : []),
     ...(making ? one({ id: "items", title: t("Objetos"), render: () => <><ItemsPanel desk={making} id={view.item} onId={(item) => setWorkView({ item })} /></> }) : []),
     ...(making ? one({ id: "story", title: t("Historia"), render: () => <><StoryPanel desk={making} owner={view.story ?? view.thing} onOwner={(story) => setWorkView({ story })} /></> }) : []),
-    ...(making && written ? one({ id: "check", title: t("Comprobar"), render: () => <><CheckPanel desk={making} written={written} edits={edits} /></> }) : []),
+    ...(making && written ? one({ id: "check", title: t("Comprobar"), render: () => <><CheckPanel desk={making} written={written} edits={edits} /><EndingSection desk={making} edits={edits} /></> }) : []),
     ...(gameDesk ? one({ id: "layers", title: t("Capas"), render: () => <><LayersPanel {...gameDesk} /></> }) : []),
     ...(gameDesk ? one({ id: "content", title: t("Contenido"), render: () => <><ContentPanel {...gameDesk} path={view.path} onPath={(path) => setWorkView({ path })} /></> }) : []),
     ...(making ? one({ id: "dialogues", title: t("Diálogos"), render: () => <><DialoguesPanel desk={making} id={view.dialogue} onId={(dialogue) => setWorkView({ dialogue })} /></> }) : []),

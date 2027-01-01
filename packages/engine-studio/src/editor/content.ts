@@ -1,11 +1,11 @@
 // Everything that is written in a game, with one way to look at it and to change it: each value has a path, like that of a file. What was written is never touched: what is kept are the changes. Pure.
-import { validateContent, type GameContent, type GameVerb } from "@pointclick-engine/engine-core";
+import { validateContent, type GameContent, type GamePlayerConfig, type GameVerb } from "@pointclick-engine/engine-core";
 import { childAt, HIDDEN, namesOf, pathOf, placeIn, readAt, withChanges, type ContentChanges } from "@pointclick-engine/engine-core/advanced";
 import { done, failed, type Result } from "../result";
 
 type Entry = Record<string, unknown>;
 /** The content by its ids. `texts`: by language and key, the first phrase of each. */
-export interface ContentTree { scenes: Record<string, Entry>; items: Record<string, Entry>; dialogues: Record<string, Entry>; /** Who is made of a 3D model. */ characters?: Record<string, Entry>; texts: Record<string, Record<string, string>>; /** Those of the game, that are not changed here. */ verbs?: readonly GameVerb[] }
+export interface ContentTree { scenes: Record<string, Entry>; items: Record<string, Entry>; dialogues: Record<string, Entry>; /** Who is made of a 3D model. */ characters?: Record<string, Entry>; texts: Record<string, Record<string, string>>; /** Those of the game, that are not changed here. */ verbs?: readonly GameVerb[]; /** Who can be played, if there is more than one. */ players?: readonly GamePlayerConfig[] }
 /** What has been changed, by its paths (`withChanges`, in the core). */
 export type Edits = ContentChanges;
 export { HIDDEN, namesOf, pathOf, readAt };
@@ -18,7 +18,7 @@ const idOf = (value: unknown) => (isObject(value) && typeof value.id === "string
 export const applied = (written: ContentTree, edits: Edits): ContentTree => withChanges(written, edits);
 
 /** Whole, as the checks of the engine take it: with its own verbs, if the game has them. */
-export const contentOf = ({ scenes, items, dialogues, characters, verbs }: ContentTree) => ({ scenes: Object.values(scenes), items: Object.values(items), dialogues: Object.values(dialogues), ...(characters ? { characters: Object.values(characters) } : {}), ...(verbs ? { verbs } : {}) }) as unknown as GameContent;
+export const contentOf = ({ scenes, items, dialogues, characters, verbs, players }: ContentTree) => ({ scenes: Object.values(scenes), items: Object.values(items), dialogues: Object.values(dialogues), ...(characters ? { characters: Object.values(characters) } : {}), ...(verbs ? { verbs } : {}), ...(players?.length ? { players } : {}) }) as unknown as GameContent;
 const kindOf = (value: unknown) => (Array.isArray(value) ? "list" : value === null ? "null" : typeof value === "object" ? "object" : typeof value);
 const plain = (value: unknown): boolean => value === null || ["string", "boolean"].includes(typeof value) || (typeof value === "number" && Number.isFinite(value)) || (Array.isArray(value) ? value.every(plain) : isObject(value) && Object.values(value).every(plain));
 

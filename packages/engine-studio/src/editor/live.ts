@@ -20,7 +20,7 @@ export function createLive(): Live {
     // Another game: it brings its rooms as they were written. The texts are those of the page, and are only looked at once.
     if (!written) for (const locale of getI18nStore().getState().availableLocales) phrases[locale] = { ...getDictionary(locale) };
     runtime = now; const texts = Object.fromEntries(Object.entries(phrases).map(([locale, all]) => [locale, Object.fromEntries(Object.entries(all).map(([key, entry]) => [key, entry.phrases[0] ?? ""]))]));
-    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), characters: now.getCharacters(), texts, verbs: useVerbStore.getState().verbs } as unknown as ContentTree; shown = null; return written;
+    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), characters: now.getCharacters(), texts, verbs: useVerbStore.getState().verbs, players: now.getPlayers() } as unknown as ContentTree; shown = null; return written;
   }
   return {
     written: take,

@@ -31,7 +31,8 @@ export interface MakingDesk {
   aim: (path: string) => void;
 }
 export const namesIn = (tree: ContentTree, kind: "items" | "scenes", locale: string) => Object.values(tree[kind]).map((one) => ({ id: String(one.id), label: wordsOf(tree, one.name ?? one.label, locale) || String(one.id) }));
-const FACINGS: Record<string, Word> = { north: "Hacia el fondo", south: "Hacia ti", west: "A la izquierda", east: "A la derecha" }, VERBS: Record<string, Word> = { use: "Usar", look: "Mirar", talk: "Hablar" };
+const FACINGS: Record<string, Word> = { north: "Hacia el fondo", south: "Hacia ti", west: "A la izquierda", east: "A la derecha" };
+export const VERBS: Readonly<Record<string, Word>> = { use: "Usar", look: "Mirar", talk: "Hablar" };
 /** Any value, as text: what has no control of its own. */
 function Raw({ label, value, onChange }: { label: string; value: unknown; onChange: (value: never) => void }) {
   const t = useWords(), [wrong, setWrong] = useState(false), text = JSON.stringify(value, null, 1);

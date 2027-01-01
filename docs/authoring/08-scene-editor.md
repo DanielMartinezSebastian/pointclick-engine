@@ -46,6 +46,17 @@ Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotsp
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
+## ¿Se puede terminar?
+
+En **Comprobar**, «Jugarla hasta el final». El editor la juega solo y prueba todo lo que se puede hacer desde cada momento. Va aparte: la partida que está en marcha no cambia.
+
+- **«Se acaba cuando»** dice cuál es el final: llegar a una sala, conseguir un objeto, un aviso (`emit`) o algo que ha pasado (una bandera). Si alguno se llama como un final (`the-end`, `game.over`…), sale elegido.
+- **El camino más corto**, paso a paso. Al pulsar un paso, la partida va a ese momento. Dentro de una conversación no se puede.
+- **Sin salida**: después de qué ya no se puede terminar. Por ejemplo, perder la única llave.
+- **Se queda colgado**: guiones que esperan algo que no llega. Y las salas y los objetos que nadie ve.
+
+No ejecuta el código propio del juego (`call`): si lo hay, lo avisa. Tampoco mira si se llega andando; eso lo hace el resto de «Comprobar». Por orden: `game.ends`, `game.explore` y `game.step`. Desde la terminal o en las pruebas, `explore`.
+
 ## Los personajes 3D
 
 Panel **Personajes**, «Traer un personaje 3D»: un modelo con esqueleto, en cualquiera de los formatos de arriba. Si cada movimiento viene en su archivo (Mixamo), se eligen todos a la vez; más adelante, «Añadir movimientos de otros archivos». Han de tener el mismo esqueleto.

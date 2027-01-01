@@ -10,6 +10,7 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- Whether the adventure can be finished: «Check» plays it by itself, in a worker, and tells the shortest way, where one is left without a way out and what hangs; each step can be gone to. By orders, `game.ends`, `game.explore` and `game.step`.
 - What is touched of a model goes with it when it is moved, turned, resized, copied or taken away, and stays with whoever it becomes.
 - 3D characters: a model and its movements, in one file or in several, seen from close, to be played or to stand in a room (window «Characters», and by orders, `characters.*` and `models.person`).
 - The view in three dimensions (`Shift+D`), for any room: free, from above, from the front, from the side and as in the game, with arrows to move, turn and resize, the corners of the floor, and the picture of the game in a corner. By orders, `space.*`.

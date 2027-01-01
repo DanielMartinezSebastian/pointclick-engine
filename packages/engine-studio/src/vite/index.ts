@@ -20,7 +20,7 @@ export function pointclickStudio({ work = "studio", game = "public/studio", url 
   return {
     name: "pointclick-studio", apply: "serve" as const,
     // Prepared with the rest: if it came later, there would be two engines on the page.
-    config: () => ({ optimizeDeps: { include: ["@pointclick-engine/engine-studio"] } }),
+    config: () => ({ optimizeDeps: { include: ["@pointclick-engine/engine-studio", /* Whoever plays the game by itself goes apart, and asks for it later. */ "@pointclick-engine/engine-core/testing"] } }),
     configureServer({ config: { root }, middlewares }: Server) {
       const routes = createProjectRoutes({ work: path.resolve(root, work), game: path.resolve(root, game), url });
       middlewares.use(STUDIO_ADDRESS, (request, response) => {

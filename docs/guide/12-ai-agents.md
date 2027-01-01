@@ -60,7 +60,7 @@ pointclick edit http://localhost:5173
 pointclick mcp http://localhost:5173
 ```
 
-It looks for a word (`content.find`), changes a light or a line (`content.set`), hears it (`play.dialogue`), looks at the picture (`snapshot`) and, when it is good, saves it in the project (`file.save`). What would break the game is refused, and `batch` does several orders or none. It makes games too: `room.new`, `things.add.*`, `things.move`, `story.write`, `dialogue.new`, `items.new` and `game.check`. It paints too: `assets.read` gives a drawing as text, `pixels.select` and `pixels.move` work on part of it, and `file.aseprite` gives it as a file with its layers.
+It looks for a word (`content.find`), changes a light or a line (`content.set`), hears it (`play.dialogue`), looks at the picture (`snapshot`) and, when it is good, saves it in the project (`file.save`). What would break the game is refused, and `batch` does several orders or none. It makes games too: `room.new`, `things.add.*`, `things.move`, `story.write`, `dialogue.new`, `items.new` and `game.check`. And `game.explore` plays the whole game by itself, to tell whether it can still be finished. It paints too: `assets.read` gives a drawing as text, `pixels.select` and `pixels.move` work on part of it, and `file.aseprite` gives it as a file with its layers.
 
 ### In the browser
 
