@@ -28,6 +28,8 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `GameRuntime.getPlayers()`: the playable characters of the game.
+- `explore` tells how far it has got (`onState`).
 - `GameSceneHotspot.model`: the model of the scene that a hotspot is part of, for the editor to take them together. `validateContent` warns if it is not there (`unknown-model`).
 - `characters` in the content (`GameCharacter`): who is made of a GLB, with the clip for each moment, gestures for the scripts and who is played (`lead`). `GameRuntime.getCharacters()`; `withWork` and `validateContent` know of them.
 - `/advanced`: `useCharacterStore` and `getCharacterState`.

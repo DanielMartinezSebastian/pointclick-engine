@@ -200,6 +200,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
     getRules: () => Object.fromEntries(ruleRegistry),
     getDialogues: () => Object.fromEntries(dialogueRegistry),
     getCharacters: () => ({ ...getCharacterState().characters }),
+    getPlayers: () => config.players ?? [],
     getPlayerLight: () => config.playerLight,
     getClock: () => clock,
     executeCommand: (cmd) => commands.execute(cmd),

@@ -12,6 +12,8 @@ export interface ExploreOptions extends Omit<AgentOptions, "inside" | "snapshot"
   maxStates?: number;
   /** How long it can take (ms). 60 000 by default. */
   maxMs?: number;
+  /** Called with each new state, with how many there are. */
+  onState?(states: number): void;
 }
 export interface Exploration {
   /** `"unknown"`: it gave up before seeing everything. */
@@ -49,7 +51,7 @@ export async function replay(agent: Agent, actions: readonly AgentAction[]): Pro
  * Looks for the end of a game by trying everything, and says how to get there, where one is left without a way out, and what nobody gets to see. It takes the shortest way first. It knows what
  * the game knows (`inside`): it does not try an item where it has no answer of its own.
  */
-export async function explore(content: GameContent, { finished, maxStates = 4000, maxMs = 60_000, ...options }: ExploreOptions): Promise<Exploration> {
+export async function explore(content: GameContent, { finished, maxStates = 4000, maxMs = 60_000, onState, ...options }: ExploreOptions): Promise<Exploration> {
   const agent = await createAgent(content, { ...options, inside: true });
   const nodes: Node[] = [{ snapshot: agent.play.save(), from: -1, steps: [], next: new Set(), ends: false }], seen = new Map([[keyOf(agent), 0]]), broken: Exploration["broken"] = [], started = Date.now();
   const scenes = new Set([agent.play.state().sceneId]), items = new Set(agent.play.state().inventory), pathTo = (at: number): AgentAction[] => { const path: AgentAction[] = []; for (let i = at; i > 0; i = nodes[i]!.from) path.unshift(...nodes[i]!.steps); return path; };
@@ -76,7 +78,7 @@ export async function explore(content: GameContent, { finished, maxStates = 4000
         }
         const known = ends ? undefined : seen.get(key);
         if (known !== undefined) { if (known !== at) nodes[at]!.next.add(known); continue; }
-        nodes.push({ snapshot: agent.play.save(), from: at, steps, next: new Set(), ends }); nodes[at]!.next.add(nodes.length - 1);
+        nodes.push({ snapshot: agent.play.save(), from: at, steps, next: new Set(), ends }); nodes[at]!.next.add(nodes.length - 1); onState?.(nodes.length);
         if (ends) { if (end < 0) end = nodes.length - 1; } else seen.set(key, nodes.length - 1);
       }
     }

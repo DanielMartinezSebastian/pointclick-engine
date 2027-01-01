@@ -68,6 +68,8 @@ It tries everything that can be done from every place it gets to. For a game of 
 
 `finished` is the end of *your* game: an `act.emit("the-end")`, a scene, an item.
 
+The editor does the same without writing a test: open «Check» and press «Play it to the end». Each step of the solution, and of each dead end, can be pressed to take the game there.
+
 ## Saving
 
 ```ts

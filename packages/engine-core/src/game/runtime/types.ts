@@ -180,6 +180,8 @@ export type GameRuntime = {
   getDialogues: () => Record<string, DialogueDefinition>;
   /** Those of the content (`GameRuntimeConfig.characters`). */
   getCharacters: () => Record<string, GameCharacter>;
+  /** The playable characters (`GameRuntimeConfig.players`), as they begin. */
+  getPlayers: () => readonly GamePlayerConfig[];
   /** The light the player carries (`GameRuntimeConfig.playerLight`), or `undefined`. */
   getPlayerLight: () => PlayerLight | undefined;
   /** The clock of the game (over `GameRuntimeConfig.clock`, `systemClock` by default): it stops with the pause. */
