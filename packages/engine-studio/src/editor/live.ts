@@ -1,6 +1,6 @@
 // Puts the changes in the game that is running, without beginning it again: the room that is seen, and what will be read later (other rooms, items, dialogues and texts).
 import { getGameRuntime, getI18nStore, getPlacedItemsState, registerDictionary, registerItem, registerScene, useInputLockStore, useSceneStore, useVerbStore, type GameRuntime, type GameSceneConfig, type Script } from "@pointclick-engine/engine-core";
-import { getConditionContext, getDictionary, registerDialogue, resolveInitialItems, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
+import { getCharacterState, getConditionContext, getDictionary, registerDialogue, resolveInitialItems, toRuntimeScene } from "@pointclick-engine/engine-core/advanced";
 import { done, failed, type Result } from "../result";
 import { applied, playable, readAt, type ContentTree, type Edits } from "./content";
 
@@ -20,7 +20,7 @@ export function createLive(): Live {
     // Another game: it brings its rooms as they were written. The texts are those of the page, and are only looked at once.
     if (!written) for (const locale of getI18nStore().getState().availableLocales) phrases[locale] = { ...getDictionary(locale) };
     runtime = now; const texts = Object.fromEntries(Object.entries(phrases).map(([locale, all]) => [locale, Object.fromEntries(Object.entries(all).map(([key, entry]) => [key, entry.phrases[0] ?? ""]))]));
-    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), texts, verbs: useVerbStore.getState().verbs } as unknown as ContentTree; shown = null; return written;
+    written = { scenes: now.getScenes(), items: now.getItems(), dialogues: now.getDialogues(), characters: now.getCharacters(), texts, verbs: useVerbStore.getState().verbs } as unknown as ContentTree; shown = null; return written;
   }
   return {
     written: take,
@@ -31,6 +31,7 @@ export function createLive(): Live {
       for (const id of others(next.scenes, before.scenes)) registerScene(next.scenes[id] as never);
       for (const id of others(next.items, before.items)) registerItem(next.items[id] as never);
       for (const id of others(next.dialogues, before.dialogues)) registerDialogue(next.dialogues[id] as never);
+      if (next.characters !== before.characters) getCharacterState().setCharacters((next.characters ?? {}) as never);
       for (const locale of Object.keys(next.texts)) { const now = next.texts[locale]!, was = before.texts[locale] ?? {}, keys = others(now, was); if (keys.length) registerDictionary(locale, Object.fromEntries(keys.map((key) => [key, now[key] === from.texts[locale]?.[key] ? phrases[locale]![key]! : { phrases: [now[key]!] }]))); }
       // The room that is seen may have come straight from what was written (a game that begins, or that is loaded).
       // One that is no longer there cannot be looked at.

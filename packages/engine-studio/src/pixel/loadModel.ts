@@ -34,7 +34,8 @@ const mainOf = (files: readonly File[]) => FORMATS.map((format) => files.find((f
 /** The pictures, if they came on their own: beside a model they are its textures. */
 export const onlyPictures = (files: readonly File[]) => mainOf(files) ? [] : files.filter(isPicture);
 
-export async function loadModel(files: readonly File[], renderer: THREE.WebGLRenderer): Promise<LoadedModel> {
+/** `bare`: one that only has movements is good too. */
+export async function loadModel(files: readonly File[], renderer: THREE.WebGLRenderer, bare = false): Promise<LoadedModel> {
   const main = mainOf(files);
   if (!main) throw new Error(`No hay ningún modelo ni imagen entre los archivos. Se abren PNG, JPG, WebP, GIF, AVIF, BMP, SVG, ASEPRITE, ${FORMATS.map((f) => f.toUpperCase()).join(", ")} y ZIP.`);
   const beside = new Map(files.map((f) => [base(f.name), f])), urls: string[] = [], missing = new Set<string>(), manager = new THREE.LoadingManager();
@@ -73,7 +74,7 @@ export async function loadModel(files: readonly File[], renderer: THREE.WebGLRen
       default: { const { VOXLoader, buildMesh } = await import("three/examples/jsm/loaders/VOXLoader.js"), loaded = new VOXLoader().parse(data) as unknown as { chunks?: unknown[] } | unknown[], group = new THREE.Group(); for (const chunk of Array.isArray(loaded) ? loaded : loaded.chunks ?? []) group.add(buildMesh(chunk as never)); model = done(group); }
     }
     if (missing.size) model.credit = [model.credit, `Faltan archivos: ${[...missing].slice(0, 4).join(", ")}`].filter(Boolean).join(" · ");
-    return tidy(model);
+    return tidy(model, bare);
   } catch (error) {
     if (missing.size) throw new Error(`Al modelo le faltan archivos: ${[...missing].slice(0, 4).join(", ")}. Ábrelos todos a la vez o en un ZIP.`);
     const head = strFromU8(new Uint8Array(data.slice(0, 60))); if (/^version https:\/\/git-lfs/.test(head)) throw new Error("Es un puntero de Git LFS, no el modelo. Descárgalo desde su página.");
@@ -82,14 +83,14 @@ export async function loadModel(files: readonly File[], renderer: THREE.WebGLRen
 }
 
 /** Drops what is not to be painted (lights, cameras, lines) and makes sure the rest can be lit. */
-function tidy(model: LoadedModel): LoadedModel {
+function tidy(model: LoadedModel, bare: boolean): LoadedModel {
   const out: THREE.Object3D[] = []; let meshes = 0;
   model.scene.traverse((node) => {
     if (node instanceof THREE.Light || node instanceof THREE.Camera || node instanceof THREE.Line || node instanceof THREE.Points) out.push(node);
     else if (node instanceof THREE.Mesh) { meshes++; const g = node.geometry as THREE.BufferGeometry; if (!g.getAttribute("normal")) g.computeVertexNormals(); }
   });
   for (const node of out) if (!node.children.length) node.removeFromParent();
-  if (!meshes) throw new Error("El archivo no tiene mallas: solo líneas, puntos o luces.");
+  if (!meshes && !(bare && model.clips.length)) throw new Error("El archivo no tiene mallas: solo líneas, puntos o luces.");
   return model;
 }
 

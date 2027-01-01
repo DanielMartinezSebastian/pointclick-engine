@@ -31,8 +31,10 @@ export interface WorkView {
   unseen: readonly SpaceLayer[];
   /** Whose story is seen, by its path; which conversation; and which object. */
   story: string | null; dialogue: string | null; item: string | null;
+  /** Somebody with volume, by the name that the game knows them by. */
+  who: string | null;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, unseen: [], story: null, dialogue: null, item: null };
+const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, unseen: [], story: null, dialogue: null, item: null, who: null };
 
 let current = START;
 const listeners = new Set<() => void>();

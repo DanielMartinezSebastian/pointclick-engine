@@ -44,6 +44,22 @@ formas sencillas para montarla antes de tener los modelos: caja, cilindro, rampa
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
+## Los personajes 3D
+
+Panel **Personajes**, «Traer un personaje 3D»: un modelo con esqueleto, en cualquiera de los formatos de arriba. Si cada movimiento viene en su archivo (Mixamo), se eligen todos a la vez; más adelante, «Añadir movimientos de otros archivos». Han de tener el mismo esqueleto.
+
+- El editor adivina por el nombre cuál es estar quieto, andar y hablar. Se ven de cerca en la ventana y se cambian ahí.
+- También lee de sus pies hacia dónde mira y lo que avanza en cada paso. Si se equivoca: «Girarlo 90°» y «Paso».
+- «Es quien se maneja» lo pone en lugar del personaje del juego. «Ponerlo en la sala» lo deja para hablar con él.
+- **Gestos para la historia**: los movimientos que se añadan ahí salen por su nombre en el paso «Animar». El guion espera lo que duran.
+- Un modelo que ya está en una sala pasa a ser alguien con «Que sea un personaje».
+
+Valen también en una sala pintada: se ordenan con las capas por su línea de suelo, les da la luz de la sala y su sombra cae por donde se anda. Escrito es esto ([ADR-0030](../decisions/0030-characters-as-content.md)):
+
+```ts
+characters: [{ id: "robot", src: "/models/robot.glb", turn: 90, pace: 0.8, clips: { idle: "Idle", walk: "Walking" }, actions: { wave: { clip: "Wave", seconds: 1.5 } }, lead: true }],
+```
+
 ## El botón derecho
 
 | Sobre… | Hace |

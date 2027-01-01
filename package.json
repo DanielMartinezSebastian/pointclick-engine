@@ -29,6 +29,7 @@
     "smoke:studio-menus": "node e2e/smoke-studio-menus.mjs",
     "smoke:studio-panels": "node e2e/smoke-studio-panels.mjs",
     "smoke:studio-space": "node e2e/smoke-studio-space.mjs",
+    "smoke:studio-people": "node e2e/smoke-studio-people.mjs",
     "smoke:studio-save": "node e2e/smoke-studio-save.mjs",
     "smoke:studio-editor": "node e2e/smoke-studio-editor.mjs",
     "smoke:agent": "node e2e/smoke-agent.mjs",

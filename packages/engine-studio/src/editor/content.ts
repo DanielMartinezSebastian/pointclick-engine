@@ -5,18 +5,20 @@ import { done, failed, type Result } from "../result";
 
 type Entry = Record<string, unknown>;
 /** The content by its ids. `texts`: by language and key, the first phrase of each. */
-export interface ContentTree { scenes: Record<string, Entry>; items: Record<string, Entry>; dialogues: Record<string, Entry>; texts: Record<string, Record<string, string>>; /** Those of the game, that are not changed here. */ verbs?: readonly GameVerb[] }
+export interface ContentTree { scenes: Record<string, Entry>; items: Record<string, Entry>; dialogues: Record<string, Entry>; /** Who is made of a 3D model. */ characters?: Record<string, Entry>; texts: Record<string, Record<string, string>>; /** Those of the game, that are not changed here. */ verbs?: readonly GameVerb[] }
 /** What has been changed, by its paths (`withChanges`, in the core). */
 export type Edits = ContentChanges;
 export { HIDDEN, namesOf, pathOf, readAt };
 
+/** What goes by its name in the game, and has more things inside. */
+const KINDS: readonly string[] = ["scenes", "items", "dialogues", "characters"];
 const coded = (name: string) => pathOf(name), isObject = (value: unknown): value is Entry => typeof value === "object" && value !== null && !Array.isArray(value), step = childAt;
 const idOf = (value: unknown) => (isObject(value) && typeof value.id === "string" ? value.id : null);
 /** What was written, with the changes on. */
 export const applied = (written: ContentTree, edits: Edits): ContentTree => withChanges(written, edits);
 
 /** Whole, as the checks of the engine take it: with its own verbs, if the game has them. */
-export const contentOf = ({ scenes, items, dialogues, verbs }: ContentTree) => ({ scenes: Object.values(scenes), items: Object.values(items), dialogues: Object.values(dialogues), ...(verbs ? { verbs } : {}) }) as unknown as GameContent;
+export const contentOf = ({ scenes, items, dialogues, characters, verbs }: ContentTree) => ({ scenes: Object.values(scenes), items: Object.values(items), dialogues: Object.values(dialogues), ...(characters ? { characters: Object.values(characters) } : {}), ...(verbs ? { verbs } : {}) }) as unknown as GameContent;
 const kindOf = (value: unknown) => (Array.isArray(value) ? "list" : value === null ? "null" : typeof value === "object" ? "object" : typeof value);
 const plain = (value: unknown): boolean => value === null || ["string", "boolean"].includes(typeof value) || (typeof value === "number" && Number.isFinite(value)) || (Array.isArray(value) ? value.every(plain) : isObject(value) && Object.values(value).every(plain));
 
@@ -30,10 +32,10 @@ export function editedAll(written: ContentTree, edits: Edits, changes: readonly 
 function put(written: ContentTree, edits: Edits, path: string, value: unknown): Result<Edits> {
   const names = namesOf(path), now = applied(written, Object.fromEntries(Object.entries(edits).filter(([one]) => !one.endsWith(HIDDEN)))), parent = readAt(now, pathOf(...names.slice(0, -1))), name = names.at(-1);
   if (value === undefined) { const next = Object.fromEntries(Object.entries(edits).filter(([one]) => one !== path && !one.startsWith(`${path}/`) && path !== "")); return done(next); }
-  const parted = names.length === 2 && ["scenes", "items", "dialogues"].includes(names[0]!), fresh = isObject(value) && value.id === name && name !== "" && !name?.startsWith("$");
-  if (fresh && plain(value) && (parted ? !(name! in (parent as Entry)) : names.length > 3 && (Array.isArray(parent) ? placeIn(parent, name!) < 0 : parent === undefined && isObject(readAt(now, pathOf(...names.slice(0, -2))))))) return done({ ...edits, [path]: value });
-  if (name === HIDDEN && names.length === 3 && ["scenes", "items", "dialogues"].includes(names[0]!)) { const next = { ...edits }; if (value === true) next[path] = true; else delete next[path]; return done(next); }
-  if (names.length < 3 || name === undefined || !["scenes", "items", "dialogues", "texts"].includes(names[0]!)) return failed("bad-path", `"${path}" cannot be changed whole.`, "Go further in: `scenes/<room>/…`, `items/<item>/…`, `dialogues/<dialogue>/…` or `texts/<language>/<key>`.");
+  const parted = names.length === 2 && KINDS.includes(names[0]!), fresh = isObject(value) && value.id === name && name !== "" && !name?.startsWith("$");
+  if (fresh && plain(value) && (parted ? !(name! in ((parent ?? {}) as Entry)) : names.length > 3 && (Array.isArray(parent) ? placeIn(parent, name!) < 0 : parent === undefined && isObject(readAt(now, pathOf(...names.slice(0, -2))))))) return done({ ...edits, [path]: value });
+  if (name === HIDDEN && names.length === 3 && KINDS.includes(names[0]!)) { const next = { ...edits }; if (value === true) next[path] = true; else delete next[path]; return done(next); }
+  if (names.length < 3 || name === undefined || ![...KINDS, "texts"].includes(names[0]!)) return failed("bad-path", `"${path}" cannot be changed whole.`, "Go further in: `scenes/<room>/…`, `items/<item>/…`, `dialogues/<dialogue>/…`, `characters/<character>/…` or `texts/<language>/<key>`.");
   if (parent === undefined || (!Array.isArray(parent) && !isObject(parent))) { let deep = names.length - 1; while (deep > 0 && readAt(now, pathOf(...names.slice(0, deep))) === undefined) deep--; const near = readAt(now, pathOf(...names.slice(0, deep))); return failed("no-such-path", `There is no "${path}".`, `In "${pathOf(...names.slice(0, deep))}" there are: ${childrenOf(near).slice(0, 40).map((one) => one.name).join(", ")}.`); }
   if (name === HIDDEN) { const next = { ...edits }; if (value === true) next[path] = true; else delete next[path]; return done(next); }
   if (Array.isArray(parent) && placeIn(parent, name) < 0) return failed("no-such-path", `There is no "${name}" in that list.`, `There are: ${childrenOf(parent).slice(0, 40).map((one) => one.name).join(", ")}.`);

@@ -29,7 +29,7 @@ export function LayersPanel({ written, edits, sceneId, run }: GameDesk) {
   </>;
 }
 
-const ROOTS = { scenes: "Salas", items: "Objetos", dialogues: "Diálogos", texts: "Textos" } as const satisfies Record<Exclude<keyof ContentTree, "verbs">, Word>, rootName = (name: string) => (name in ROOTS ? ROOTS[name as keyof typeof ROOTS] : name);
+const ROOTS = { scenes: "Salas", items: "Objetos", dialogues: "Diálogos", characters: "Personajes", texts: "Textos" } as const satisfies Record<Exclude<keyof ContentTree, "verbs">, Word>, rootName = (name: string) => (name in ROOTS ? ROOTS[name as keyof typeof ROOTS] : name);
 /** Everything that is written in the game, one step at a time. */
 export function ContentPanel({ written, now, edits, sceneId, run, path, onPath }: GameDesk & { path: string; onPath: (path: string) => void }) {
   const t = useWords(), [words, setWords] = useState(""), value = path === "" ? now : readAt(now, path), names = namesOf(path), results = useMemo(() => (words.trim() ? found(now, words) : []), [now, words]), changes = Object.entries(edits);

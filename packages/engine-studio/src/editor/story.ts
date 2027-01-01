@@ -28,7 +28,7 @@ export function storyChange(tree: ContentTree, owner: string, slot: string, bran
 }
 
 /** What is asked for in each part of an order. `text`: the key of a phrase, that is written there. `place`: feet on the floor, that is pointed at in the room (`room`: which one). */
-export type FieldKind = "text" | "who" | "flag" | "value" | "item" | "room" | "dialogue" | "place" | "number" | "check" | "facing" | "sound" | "words" | "person" | "json";
+export type FieldKind = "text" | "who" | "flag" | "value" | "item" | "room" | "dialogue" | "place" | "number" | "check" | "facing" | "sound" | "words" | "gesture" | "person" | "json";
 export interface StoryField { key: string; label: string; kind: FieldKind; optional?: true; min?: number; max?: number; step?: number }
 export interface Order { key: string; label: string; make(with_: { line: string; item: string; room: string; dialogue: string; place: [number, number, number]; person: string }): Action; fields: readonly StoryField[] }
 const f = (key: string, label: string, kind: FieldKind, more: Partial<StoryField> = {}): StoryField => ({ key, label, kind, ...more }), optional = { optional: true } as const;
@@ -45,7 +45,7 @@ export const ORDERS: readonly Order[] = [
   { key: "face", label: "Mirar hacia", make: () => ({ face: "north" }), fields: [f("face", "Lado", "facing")] },
   { key: "npcWalkTo", label: "Que alguien vaya", make: ({ person, place }) => ({ npcWalkTo: person, position: place, wait: true }), fields: [f("npcWalkTo", "Quién", "person"), f("position", "Hasta", "place"), f("wait", "Esperar a que llegue", "check", optional)] },
   { key: "wait", label: "Esperar", make: () => ({ wait: 500 }), fields: [f("wait", "Milisegundos", "number", { min: 0, max: 10000, step: 100 })] },
-  { key: "animate", label: "Animar", make: ({ person }) => ({ animate: person, animation: "", wait: true }), fields: [f("animate", "Quién o qué", "words"), f("animation", "Animación", "words"), f("wait", "Esperar a que acabe", "check", optional)] },
+  { key: "animate", label: "Animar", make: ({ person }) => ({ animate: person, animation: "", wait: true }), fields: [f("animate", "Quién o qué", "words"), f("animation", "Animación", "gesture"), f("wait", "Esperar a que acabe", "check", optional)] },
   { key: "playSfx", label: "Hacer un sonido", make: () => ({ playSfx: "" }), fields: [f("playSfx", "Sonido", "sound")] },
   { key: "lockInput", label: "Quitar o dar el mando", make: () => ({ lockInput: true }), fields: [f("lockInput", "Sin mando", "check")] },
   { key: "emit", label: "Avisar al juego", make: () => ({ emit: "" }), fields: [f("emit", "Aviso", "words")] },

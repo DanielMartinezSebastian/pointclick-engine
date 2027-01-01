@@ -1,9 +1,11 @@
 // A model for a scene with volume: whatever it came in, it goes in the game as a GLB that opens by itself, and it is known what it measures and what it takes of the floor.
-import { Mesh, Vector3, WebGLRenderer, type Object3D } from "three";
+import { Mesh, SkinnedMesh, Vector3, WebGLRenderer, type AnimationClip, type Object3D } from "three";
 import type { GameVec2, GameVec3 } from "@pointclick-engine/engine-core";
 import { hullOf } from "@pointclick-engine/engine-core/advanced";
 import { loadSceneModel } from "@pointclick-engine/engine-renderer-r3f/advanced";
-import { loadModel, unpack } from "../pixel/loadModel";
+import { clipsFor, type Brought } from "../editor/cast";
+import { FORMATS, loadModel, unpack } from "../pixel/loadModel";
+import { gaitOf } from "./gait";
 
 export const MODELS = ".glb,.gltf,.fbx,.obj,.dae,.stl,.ply,.3mf,.usdz,.vox,.zip,.bin,.mtl,.png,.jpg,.jpeg,.webp,.tga";
 /** What the game would need something else for. */
@@ -41,4 +43,35 @@ export interface Measured { size: GameVec3; /** How many times it has to be made
 export async function measured(url: string, tall: number): Promise<Measured> {
   const { scene, clips, size } = await loadSceneModel(url), most = Math.max(...size) || 1, scale = most > tall * 8 || most < tall * 0.15 ? Math.round((tall / most) * 10000) / 10000 || 0.0001 : 1, solid = footprint(scene, (tall * 0.9) / scale);
   return { size: size.map((n) => Math.max(0.001, Math.round(n * 1000) / 1000)) as GameVec3, scale, solid: solid.length > 2 ? solid : true, clips: clips.map(({ name }) => name) };
+}
+
+const FILE = /\.([a-z0-9]+)$/i, isModel = ({ name }: File) => (FORMATS as readonly string[]).includes(FILE.exec(name)?.[1]?.toLowerCase() ?? ""), called = ({ name }: File) => name.split(/[\\/]/).pop()!.replace(FILE, "");
+/** A clip that does not say what it is: that of a program, with the same name in every file. */
+const NAMELESS = /mixamo\.com|^take[ _]?\d+|^(armature\|)?(animation|action|scene|default)?[ _.]?\d*$|^$/i;
+/** What is done by one skeleton, for another one with the same bones: only what it has, and as far as its own size. */
+function adapted(clip: AnimationClip, from: Object3D, to: Object3D): AnimationClip | null {
+  const copy = clip.clone(), bone = (track: string) => track.slice(0, track.lastIndexOf(".")), known = copy.tracks.filter(({ name }) => to.getObjectByName(bone(name))); if (!known.length || known.length < copy.tracks.length * 0.3) return null;
+  copy.tracks = known.filter(({ name }) => !name.endsWith(".scale"));
+  for (const track of copy.tracks) { if (!track.name.endsWith(".position")) continue; const own = to.getObjectByName(bone(track.name))!.position.length(), other = from.getObjectByName(bone(track.name))?.position.length() ?? 0, times = other > 0 && own > 0 ? own / other : 1; if (Math.abs(times - 1) > 0.02) track.values = track.values.map((n) => n * times); }
+  return copy;
+}
+/** Somebody, as a GLB with all their clips inside: their model, and the files that only bring movements (each movement is called as its file). `onto`: one that is already in the game. */
+export async function asCharacter(given: readonly File[], onto?: File): Promise<File> {
+  const files = await unpack(given), models = files.filter(isModel), beside = files.filter((file) => !isModel(file)), renderer = new WebGLRenderer();
+  try {
+    if (!models.length) throw new Error("No hay ningún modelo entre los archivos."); const all = []; for (const file of models) all.push({ file, ...(await loadModel([file, ...beside], renderer, true)) });
+    const holds = (object: Object3D, kind: typeof Mesh) => { let found = false; object.traverse((node) => { found ||= node instanceof kind; }); return found; };
+    const whole = onto ? { file: onto, ...(await loadModel([onto], renderer)) } : all.find(({ scene }) => holds(scene, SkinnedMesh)) ?? all.find(({ scene }) => holds(scene, Mesh)); if (!whole) throw new Error("Solo traen movimientos. Trae también el modelo del personaje.");
+    if (!onto && all.length === 1 && whole.clips.every(({ name }) => !NAMELESS.test(name))) return await asGlb(files);
+    const clips: AnimationClip[] = [], add = (clip: AnimationClip, file: File) => { const base = NAMELESS.test(clip.name) ? called(file) : clip.name, one = clip.clone(); let name = base; for (let n = 2; clips.some((other) => other.name === name); n++) name = `${base} ${n}`; one.name = name; clips.push(one); };
+    whole.clips.forEach((clip) => add(clip, whole.file));
+    for (const other of all) if (other.file !== whole.file) for (const clip of other.clips) { const fits = adapted(clip, other.scene, whole.scene); if (!fits) throw new Error(`«${called(other.file)}» es de otro esqueleto: sus huesos no se llaman igual.`); add(fits, other.file); }
+    const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js"); whole.scene.updateMatrixWorld(true);
+    const data = (await new GLTFExporter().parseAsync(whole.scene, { binary: true, animations: clips, onlyVisible: false })) as ArrayBuffer; return new File([data], `${called(whole.file)}.glb`, { type: "model/gltf-binary" });
+  } finally { renderer.dispose(); renderer.forceContextLoss(); }
+}
+/** What somebody can do, and how they walk. */
+export async function opened(url: string): Promise<Pick<Brought, "clips" | "pace" | "turn" | "scale">> {
+  const model = await loadSceneModel(url), walk = clipsFor(model.clips.map(({ name }) => name)).walk, clip = model.clips.find(({ name }) => name === walk), gait = clip ? gaitOf(model.copy(), clip, model.size[1]) : null;
+  return { clips: model.clips.map(({ name, duration }) => ({ name, seconds: Math.max(0.05, Math.round(duration * 100) / 100) })), ...(gait ?? {}), ...(Math.max(model.size[0], model.size[2]) > model.size[1] * 1.3 ? { scale: 0.5 } : {}) };
 }

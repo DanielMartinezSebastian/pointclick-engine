@@ -7,6 +7,7 @@ import { kitOf, nameOf, wordsOf } from "../editor/adventureCommands";
 import { namesOf, pathOf, readAt, type ContentTree } from "../editor/content";
 import { freeKey, phrased } from "../editor/making";
 import { thingsOf, type Change } from "../editor/room";
+import { gesturesOf } from "../editor/cast";
 import { conditionOf, orderOf, ORDERS, slotsOf, speakersOf, storyChange, testsOf, verbsOf, type Order, type Slot, type StoryField, type Test } from "../editor/story";
 import type { OpenMenu } from "./ContextMenu";
 import { Check, Measure, Pick, Written } from "./controls";
@@ -115,6 +116,7 @@ function Field({ desk, field: { key, label, kind, optional, min, max, step }, ac
     case "item": return choice(items); case "room": return choice(rooms); case "dialogue": return choice(talks.map((id) => ({ id, label: id }))); case "facing": return choice(Object.entries(FACINGS).map(([id, word]) => ({ id, label: t(word) })));
     case "flag": return row(<Flag label={name} value={String(value ?? "")} flags={flagsOf(now)} onChange={set} />);
     case "value": return row(<Plain label={name} value={value ?? true} onChange={(next) => set(next === true ? undefined : next)} />);
+    case "gesture": { const own = gesturesOf(now, String((action as { animate?: string }).animate ?? "")); if (own.length) return choice([...(value ? [] : [{ id: "", label: "—" }]), ...own.map((id) => ({ id, label: id }))]); return row(<Written label={name} value={String(value ?? "")} onChange={set} />); }
     case "words": return row(<Written label={name} value={String(value ?? "")} onChange={set} />);
     case "check": return <Check label={name} value={Boolean(value)} onChange={(on) => set(on || !optional ? on : undefined)} />;
     case "number": return row(<Measure label={name} value={Number(value ?? (key === "pace" ? 1 : 0))} onChange={(n) => set(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, step === 1 ? Math.round(n) : n)))} />);

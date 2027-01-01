@@ -29,6 +29,7 @@ import { AssetPanel } from "./AssetWindow";
 import { Check, PaletteEditor, Pick, PixelControls, Range } from "./controls";
 import { DebugPanel } from "./DebugWindow";
 import { goTo, roomsOf } from "../editor/adventureCommands";
+import { castOf } from "../editor/cast";
 import { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./ContextMenu";
 import { CheckPanel, DialoguesPanel, ItemsPanel, RoomPanel } from "./AdventureWindows";
 import { RoomLayer } from "./RoomLayer";
@@ -37,7 +38,8 @@ import { ContentPanel, LayersPanel, PlayPanel, type GameDesk } from "./GameWindo
 import { fitted, inPerspective, look, moveZoom, roomPoint, zoomTo } from "./eye";
 import { SpaceLayer, spaceHands } from "./SpaceLayer";
 import { hasVolume } from "../editor/space";
-import { asGlb, measured, MODELS } from "../stage/glb";
+import { PeoplePanel } from "./PeopleWindow";
+import { asCharacter, asGlb, measured, MODELS, opened } from "../stage/glb";
 import { MenuBar } from "./MenuBar";
 import { setMeasured } from "../perf/meter";
 import { PerfPanel } from "./PerfWindow";
@@ -68,7 +70,7 @@ function zoomsNow(): number[] { const own = fitted(); return own ? [2, 3, 4, 5, 
 
 interface Pane { id: string; title: string; render: () => ReactNode }
 /** Where each panel goes, and in what order. */
-const PLACES: Record<string, Spot> = { scene: "left/0", room: "left/0", items: "left/0", layers: "left/0", story: "right/0", dialogues: "right/0", check: "right/1", content: "left/1", play: "left/1", debug: "left/1", piece: "right/0", asset: "right/0", pixels: "right/1", history: "right/1", view: "right/1", perf: "right/1" };
+const PLACES: Record<string, Spot> = { scene: "left/0", room: "left/0", items: "left/0", people: "left/0", layers: "left/0", story: "right/0", dialogues: "right/0", check: "right/1", content: "left/1", play: "left/1", debug: "left/1", piece: "right/0", asset: "right/0", pixels: "right/1", history: "right/1", view: "right/1", perf: "right/1" };
 const BAR = 32; let table: LayoutStore | null = null;
 const getTable = () => (table ??= createLayout("editor"));
 
@@ -167,6 +169,18 @@ export function Page({ sceneId }: StudioProps) {
       const made = await measured(src.startsWith("studio:file/") ? stage.getState().files[src.slice(12)]! : src, tall); setSaid(""); return done({ name, src, ...made });
     } catch (error) { return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
   };
+  /** Somebody with volume: their model and their movements, in one file or in several. */
+  const bringCharacter: NonNullable<Desk["bringCharacter"]> = async (url, onto) => {
+    const ours = (src: string) => (src.startsWith("studio:file/") ? stage.getState().files[src.slice(12)]! : src), nameIn = (src: string) => src.split(/[?#]/)[0]!.split("/").pop() || "model.glb", fetched = async (src: string) => { const answer = await fetch(ours(src)); if (!answer.ok) throw new Error(`${src}: ${answer.status}`); return new File([await answer.blob()], nameIn(src)); };
+    try {
+      let src = url ?? "", name = nameIn(src).replace(/\.[^.]*$/, "");
+      if (onto !== undefined || url === undefined || !/^(\/(?!\/)|\.\.?\/|studio:file\/).*\.glb$/i.test(url)) {
+        const files = url !== undefined ? [await fetched(url)] : await askFor(MODELS, true); if (!files?.length) return null; setSaid(t("Abriendo el modelo…"));
+        const glb = await asCharacter(files, onto === undefined ? undefined : await fetched(onto)), kept = await stage.attach(glb); if (!kept.ok) return kept; src = kept.value; name = glb.name.replace(/\.[^.]*$/, "");
+      }
+      const made = await opened(ours(src)); setSaid(""); return done({ name, src, ...made });
+    } catch (error) { return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
+  };
   // ── From its bar, its keys and its orders ──
   /** One of the layers of the game, as a piece in its place; the one that was there is put away. */
   const openLayer = async (path: string): Promise<Result<unknown>> => {
@@ -186,7 +200,7 @@ export function Page({ sceneId }: StudioProps) {
   const desk: Desk = {
     panels: [], table: layout, showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
-    t, stage, locale, bring: bringFile, bringModel, space: spaceHands, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
+    t, stage, locale, bring: bringFile, bringModel, bringCharacter, space: spaceHands, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
     saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
@@ -252,7 +266,7 @@ export function Page({ sceneId }: StudioProps) {
   // ── Making an adventure ──
   const making: MakingDesk | null = gameNow && { now: gameNow, sceneId, run: order, menu: openMenu, write: (changes) => tell(stage.editAll(changes)), see: (url) => { const id = typeof url === "string" && url.startsWith("studio:file/") ? url.slice(12) : null; return id ? state.files[id] ?? "" : String(url ?? ""); }, aim: (path) => { setWorkView({ aim: path }); setSaid(t("Haz clic en la sala, donde quieras que sea.")); },
     bring: async (what) => { const made = await bringFile(what); if (made && !made.ok) tell(made); return made?.ok ? made.value : null; } };
-  const people = game?.people ?? [];
+  const people = [...castOf(gameNow).map(({ id }) => ({ id, label: id })), ...(game?.people ?? []).filter(({ id }) => !gameNow?.characters?.[id])];
 
   const one = (pane: Pane) => [pane], panels: Pane[] = [
     { id: "scene", title: t("Escena"), render: () => <>
@@ -291,6 +305,7 @@ export function Page({ sceneId }: StudioProps) {
     ...(piece ? one({ id: "history", title: t("Historial"), render: () => <><HistoryPanel stage={stage} piece={piece} state={state} tell={tell} /></> }) : []),
     ...(game ? one({ id: "debug", title: t("Debug"), render: () => <><DebugPanel game={{ ...game, rooms: roomsOf(gameNow, game.rooms, locale), go: (room, at) => { if (game.rooms.some(({ id }) => id === room)) game.go(room, at); else goTo(room); } }} /></> }) : []),
     ...(making ? one({ id: "room", title: t("Sala"), render: () => <><RoomPanel desk={making} view={view} setView={setWorkView} people={people} /></> }) : []),
+    ...(making ? one({ id: "people", title: t("Personajes"), render: () => <><PeoplePanel desk={making} id={view.who} onId={(who) => setWorkView({ who })} /></> }) : []),
     ...(making ? one({ id: "items", title: t("Objetos"), render: () => <><ItemsPanel desk={making} id={view.item} onId={(item) => setWorkView({ item })} /></> }) : []),
     ...(making ? one({ id: "story", title: t("Historia"), render: () => <><StoryPanel desk={making} owner={view.story ?? view.thing} onOwner={(story) => setWorkView({ story })} /></> }) : []),
     ...(making && written ? one({ id: "check", title: t("Comprobar"), render: () => <><CheckPanel desk={making} written={written} edits={edits} /></> }) : []),

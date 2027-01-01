@@ -4,8 +4,13 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ## [Unreleased]
 
+### Fixed
+
+- The first light of a painted room that had none can be added.
+
 ### Added
 
+- 3D characters: a model and its movements, in one file or in several, seen from close, to be played or to stand in a room (window «Characters», and by orders, `characters.*` and `models.person`).
 - The view in three dimensions (`Shift+D`), for any room: free, from above, from the front, from the side and as in the game, with arrows to move, turn and resize, the corners of the floor, and the picture of the game in a corner. By orders, `space.*`.
 - Rooms with volume: «New 3D room», models that are brought in any format and become GLB, plain shapes, what each one closes, and the camera of the game (`room.new3d`, `things.add.models`, `things.shape.*`, `room.camera`).
 - `game.check` walks the rooms: places nobody gets to, models that are walked through, and those that hide who is played.

@@ -10,6 +10,8 @@ import { charactersOf, copiedThing, madeChoice, madeDialogue, madeItem, madeLine
 import { approachedAt, movedBy, outlined, SINGLE, sizedTo, thingsOf, type Change, type Spot, type Thing } from "./room";
 import { reachIssues } from "./reach";
 import { bodiesOf, carried, extentOf, hasVolume, tallAt } from "./space";
+import { castOf, type Brought } from "./cast";
+import { castCommands } from "./castCommands";
 import { spaceCommands, type SpaceHands } from "./spaceCommands";
 import { slotsOf, storyChange } from "./story";
 import type { WorkView } from "./view";
@@ -27,6 +29,8 @@ export interface AdventureDesk {
   bring(what: "image" | "audio", url?: string): Promise<Result<string> | null>;
   /** A model that the person chooses, or that is at an address, with what it measures next to somebody that tall; `null`, none. */
   bringModel?(tall: number, url?: string): Promise<Result<{ name: string; src: string; size: GameVec3; scale: number; solid: GameVec2[] | true; clips: string[] }> | null>;
+  /** Somebody with volume, with every clip they have. `onto`: the file of somebody that is already in the game, that is given more. */
+  bringCharacter?(url?: string, onto?: string): Promise<Result<Brought> | null>;
   /** Whoever looks at the room from any side. */
   space?: SpaceHands;
   showPanel(id: string, on: boolean): void;
@@ -96,6 +100,7 @@ export function adventureCommands(given: Omit<AdventureDesk, "addThing">): Comma
     { id: "things.story", menu: "room", section: "Lo elegido", label: t("Qué pasa con ello"), keys: "Enter", near: "room", why: nothing, args: "{ id? }", run: onThing((_, __, { path }) => { setView({ story: path }); desk.showPanel("story", true); return done(undefined); }) },
 
     ...spaceCommands(desk),
+    ...castCommands(desk),
 
     order("room.list", "room", "() → every room, with what it is called", () => { const now = tree(); return now ? done(roomsOf(now, [], locale)) : none(); }),
     order("things.list", "room", "{ room? } → what there is in a room besides its pictures, where it is in its pixels, and its paths", inRoom((now, room) => done({ frame: kitOf(now, room).projection.camera.frame, things: thingsOf(now, room, kitOf(now, room)).map((thing) => flat(thing, now)) }))),
@@ -131,7 +136,7 @@ export function adventureCommands(given: Omit<AdventureDesk, "addThing">): Comma
     order("items.remove", "room", "{ id }", ({ id }) => stage.drop(pathOf("items", String(id)))),
 
     { id: "game.check", menu: "game", section: "check", label: t("Comprobar la aventura"), why: noGame, args: "() → what is wrong: rooms and places nobody gets to, models that are walked through or that hide who is played, objects nobody gives, flags nobody sets, texts that are missing…", run: () => { const { written } = desk, now = tree(); if (!written || !now) return none(); desk.showPanel("check", true); return done([...issuesOf(written, stage.getState().edits), ...reachIssues(now), ...missingTexts(now)]); } },
-    order("game.people", "game", "() → the characters that are used in the game, by the name that the viewport knows them by", () => { const now = tree(); return now ? done(charactersOf(now)) : none(); }),
+    order("game.people", "game", "() → the characters that are used in the game, by the name that the viewport knows them by", () => { const now = tree(); return now ? done([...new Set([...castOf(now).map(({ id }) => id), ...charactersOf(now)])]) : none(); }),
   ];
 }
 /** Without something that could be there. */
