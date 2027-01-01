@@ -5,14 +5,14 @@ import { Marked, type Tokens } from "marked";
 import { highlight } from "./highlight";
 
 export interface Heading { id: string; text: string }
-export interface GuidePage { slug: string; title: string; summary: string; markdown: string }
+export interface GuidePage { slug: string; title: string; summary: string; markdown: string; /** Those with the same one go together, under its name. */ section?: string }
 
 const FOLDER = path.join(process.cwd(), "../../docs/guide");
 
 function read(file: string): GuidePage {
   const [, head = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(path.join(FOLDER, file), "utf8").replaceAll("\r\n", "\n")) ?? [];
   const field = (name: string) => new RegExp(`^${name}: (.*)$`, "m").exec(head)?.[1] ?? "";
-  return { slug: file.replace(/^\d+-|\.md$/g, ""), title: field("title"), summary: field("summary"), markdown: body.trim() };
+  return { slug: file.replace(/^\d+-|\.md$/g, ""), title: field("title"), summary: field("summary"), markdown: body.trim(), ...(field("section") ? { section: field("section") } : {}) };
 }
 /** In reading order: the number at the start of each file. */
 export const PAGES: GuidePage[] = readdirSync(FOLDER).filter((file) => /^\d+-.*\.md$/.test(file)).sort().map(read);

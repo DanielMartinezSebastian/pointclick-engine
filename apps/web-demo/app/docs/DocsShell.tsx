@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./docs.module.css";
 
-interface Item { href: string; title: string }
+interface Item { href: string; title: string; section?: string }
 const VERBS: [test: RegExp, verb: string][] = [[/^#/, "Look at"], [/github\.com/, "Open"], [/\.txt$/, "Pick up"], [/^\/demos\/\w/, "Play"], [/^\/(lab|editor)/, "Push"], [/^\/docs/, "Walk to"]];
 const sentence = (link: HTMLAnchorElement) => { const href = link.getAttribute("href") ?? ""; return `${VERBS.find(([test]) => test.test(href))?.[1] ?? "Use"} ${link.dataset.name ?? link.textContent ?? ""}`; };
 
@@ -24,7 +24,7 @@ export function DocsShell({ items, children }: { items: Item[]; children: ReactN
       </header>
       <div className={styles.body}>
         <nav id="guide" className={styles.side} data-open={open || undefined} aria-label="Guide">
-          <ol>{items.map(({ href, title }) => <li key={href}><Link href={href} aria-current={href === here ? "page" : undefined}>{title}</Link></li>)}</ol>
+          <ol>{items.map(({ href, title, section }, i) => <li key={href}>{section && section !== items[i - 1]?.section && <strong>{section}</strong>}<Link href={href} aria-current={href === here ? "page" : undefined}>{title}</Link></li>)}</ol>
         </nav>
         <main id="content" className={styles.main}>
           {children}
