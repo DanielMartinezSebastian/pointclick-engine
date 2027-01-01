@@ -9,9 +9,10 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
-import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, ContextMenu, createEasel, createLayout, beatAt, beatsOf, done, failed, frameChanged, layerOf, layoutCommands, opensMenu, PIXEL_MENU, usePage, withGhosts, type Beat, type Entry, type FrameChange, type MenuAsked, type OpenMenu, type Timeline, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, StepList, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, ContextMenu, createEasel, createLayout, beatAt, beatsOf, done, failed, frameChanged, helpCommands, HelpPanel, layerOf, Palette, layoutCommands, opensMenu, PIXEL_MENU, usePage, withGhosts, type Beat, type Entry, type FrameChange, type MenuAsked, type OpenMenu, type Timeline, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, StepList, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
 import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
+import { LAB_GESTURES, LAB_TOPICS } from "./help";
 import { useHistory } from "./useHistory";
 import { forgetWork, keepWork, openWork, packWork, readWork, type Work } from "./work";
 import SceneStage from "./SceneStage";
@@ -30,7 +31,7 @@ const HEAVY = 300_000;
 /** Every model starts as big as the view, on the floor. */
 const AS_IT_COMES = { sizing: "fit", leanX: 0, leanZ: 0, originX: 0, originY: 0, originZ: 0, cutNear: 0, cutFar: 0 } as const satisfies Partial<Settings>;
 const BAR = 32, table = createLayout("pixel-lab");
-const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["tools", "Herramientas"], ["styles", "Estilos"], ["view", "Vista"], ["export", "Exportar"], ["windows", "Ventanas"]] as const;
+const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["tools", "Herramientas"], ["styles", "Estilos"], ["view", "Vista"], ["export", "Exportar"], ["windows", "Ventanas"], ["help", "Ayuda"]] as const;
 const WORDS = { fold: "Plegar", unfold: "Abrir", close: "Cerrar", loose: "Soltar como ventana", dock: "Volver a su sitio", side: "Paneles", size: "Arrastra para cambiar el tamaño; dos clics, el de siempre" };
 /** The layers that show what is painted. */
 const PAINTED: readonly Layer[] = ["final", "albedo"], UNPAINTED: Layers = [];
@@ -377,6 +378,7 @@ export default function PixelCharacterLab() {
   const ok = (good: boolean, text: string) => <li data-ok={good}>{text}</li>;
 
   const inPanel = (children: ReactNode) => <div className={styles.controls}>{children}</div>;
+  const [finding, setFinding] = useState(false), closeFinding = useCallback(() => setFinding(false), []), same = (word: string) => word;
   const panels: Panel[] = [
     { id: "model", title: flat ? "Imagen" : "Modelo", spot: "left/0", render: () => inPanel(<>
           {section(flat ? "Imagen" : "Modelo", true, <>
@@ -483,6 +485,7 @@ export default function PixelCharacterLab() {
     { id: "scene", title: "Escena", spot: "right/1", render: () => inPanel(<>
           {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
     </>) },
+    { id: "help", title: "Ayuda", spot: "right/1", at: [-arrangement.width.right - 392, 48], render: () => <HelpPanel commands={latest.current} menus={MENUS} run={press} t={same} spanish topics={LAB_TOPICS} gestures={LAB_GESTURES} /> },
   ];
   const sides = sidesOf(arrangement, panels, page); useRoom(BAR, sides, !narrow);
   const touched = countPainted(paint, seenOf(settings), visible), told = (answer: Result<unknown> | Promise<Result<unknown>>) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); });
@@ -518,6 +521,7 @@ export default function PixelCharacterLab() {
     ...panels.map(({ id, title, spot }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id), args: "{ on? }", run: ({ on }) => { table.show({ id, spot }, typeof on === "boolean" ? on : !table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id)); return say(); } })),
     { id: "windows.all", menu: "windows", section: "all", label: "Solo el lienzo", keys: "Shift+Tab", on: arrangement.away.length === 2, run: () => { table.set({ away: arrangement.away.length === 2 ? [] : ["left", "right"] }); return say(); } },
     ...layoutCommands(table, (word) => word, "windows"),
+    ...helpCommands({ t: same, show: () => { if (!table.get().loose.includes("help")) table.set({ loose: [...table.get().loose, "help"] }); }, find: () => setFinding(true), docs: "/docs/editor-drawing" }),
     // For whoever gives orders by name.
     ...([
       ["frames.list", "() → each frame: which one of those that are drawn it is, and for how many times it is seen", () => done({ clip: settings.clip, perSecond: settings.fps, frames: beats.map(({ of, hold }, index) => ({ frame: index, of, hold, painted: countPainted(paint, seenOf(settings), index) })) })],
@@ -556,6 +560,7 @@ export default function PixelCharacterLab() {
     <div className={`pce-studio ${styles.furniture}`}>
       {menu && <ContextMenu t={(word) => word} asked={menu} commands={commands} run={(id, args) => void order(id, args).then((answer) => { if (!answer.ok) setStatus(answer.error.message); })} onClose={closeMenu} />}
       <MenuBar menus={MENUS} commands={commands} run={press} onOpen={() => {}} t={(word) => word} status={`${source.name} · ${settings.size} × ${settings.height || settings.size}`} />
+      {finding && <Palette commands={commands} menus={MENUS} run={press} onClose={closeFinding} t={same} />}
       {!narrow && <Workspace store={table} panels={panels} top={BAR} words={WORDS} />}
     </div>
     <section className={styles.workbench} aria-label="Mesa de trabajo">
