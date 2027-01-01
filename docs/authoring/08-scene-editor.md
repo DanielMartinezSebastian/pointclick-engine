@@ -34,6 +34,12 @@ Lo que no tiene un control propio está en **Contenido**: cualquier valor del ju
 | El dibujo, seleccionando | Copiar, cortar, rellenar, voltear… |
 | El juego, sin editar | Lo que haga el juego |
 
+## Los paneles
+
+- **Tamaño**: se arrastra el borde de cada lateral, la línea entre sus dos mitades o cualquier borde de una ventana suelta. Dos clics, el tamaño de siempre. Con el teclado, el borde enfocado se mueve con las flechas.
+- **Si algo no cabe**: la etiqueta pasa encima de su control, los botones van uno debajo de otro y las pestañas ocupan otra fila. Un nombre largo se acorta con «…» y se lee entero al dejar el ratón encima.
+- **Letra** y «Paneles como al principio», en **Ventanas**.
+
 ## Qué se guarda dónde
 
 - `public/…/studio/`: lo que carga el juego: `game.json`, `art/` (piezas dibujadas) y `files/` (fondos, iconos y sonidos traídos).

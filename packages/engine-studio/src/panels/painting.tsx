@@ -7,6 +7,7 @@ import { grained, lookingTo, tidied, type MirrorKind } from "../paint/fine";
 import { boxPoints, brushed, ellipsePoints, fillPoints, hexAt, linePoints, type PixelChange, type Point } from "../paint/paint";
 import { keyOf, lassoPoints, outlineOf, type Joining, type Selection } from "../paint/select";
 import type { Result } from "../result";
+import type { Entry } from "./ContextMenu";
 import { Range } from "./controls";
 
 export type { Paintable } from "../paint/easel";
@@ -71,6 +72,17 @@ export function useBrush<T>({ easel, target, tool, onTool, size, redraw, eager, 
     },
     up() { const on = now.current; now.current = null; if (on && Object.keys(on.pixels).length) tell(easel.paint(target, on.pixels, on.name)); },
   };
+}
+/** What can be done with what is selected, for the right button. */
+export const PIXEL_MENU: readonly Entry[] = [["pixels.copy"], ["pixels.cut"], ["pixels.paste"], ["pixels.clear"], null, ["pixels.fill"], ["pixels.outline"], ["pixels.replace"], null, ["pixels.flip-x"], ["pixels.flip-y"], ["pixels.right"], null, ["pixels.all"], ["pixels.invert"], ["pixels.none"]];
+/** How much is seen of the frames before and after, over 255. */
+const GHOST = 90;
+/** Those before and after, behind a drawing and on it: red the one that it comes from, blue the one that it goes to. */
+export function withGhosts({ width, height, foot, data }: Paintable, before: Paintable | null | undefined, after: Paintable | null | undefined): void {
+  for (const [other, tint] of [[before, [255, 90, 90]], [after, [90, 150, 255]]] as const) {
+    if (!other) continue;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const u = x - foot.x + other.foot.x, v = y - foot.y + other.foot.y, i = (y * width + x) * 4; if (data[i + 3] || u < 0 || v < 0 || u >= other.width || v >= other.height) continue; const j = (v * other.width + u) * 4; if (!other.data[j + 3]) continue; for (let c = 0; c < 3; c++) data[i + c] = (other.data[j + c]! + tint[c]!) / 2; data[i + 3] = GHOST; }
+  }
 }
 /** A drawing with what is being painted on it, that is not in it yet. */
 export function withLive({ width, data, foot }: Paintable, live: PixelChange | null): Uint8ClampedArray {

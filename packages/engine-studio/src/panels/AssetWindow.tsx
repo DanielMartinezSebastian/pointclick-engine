@@ -11,15 +11,11 @@ import type { Spotted } from "../stage/easelOf";
 import type { Inspected, Piece, Stage } from "../stage/stage";
 import { Check, PaletteEditor, Pick, Range } from "./controls";
 import { countPainted, layerOf } from "../paint/layers";
-import type { Entry, OpenMenu } from "./ContextMenu";
-import { arrowMoves, BrushSettings, Chosen, LayerList, opensMenu, ToolBar, TOOLS, useBrush, useEasel, withLive, type Tool } from "./painting";
+import type { OpenMenu } from "./ContextMenu";
+import { arrowMoves, BrushSettings, Chosen, LayerList, opensMenu, PIXEL_MENU, ToolBar, TOOLS, useBrush, useEasel, withGhosts, withLive, type Tool } from "./painting";
 import { useWords } from "./words";
 
 type Shown = Layer | "environment";
-/** How much is seen of the frames before and after, over 255. */
-const GHOST = 90;
-/** What can be done with what is selected. */
-const CHOICE: readonly Entry[] = [["pixels.copy"], ["pixels.cut"], ["pixels.paste"], ["pixels.clear"], null, ["pixels.fill"], ["pixels.outline"], ["pixels.replace"], null, ["pixels.flip-x"], ["pixels.flip-y"], ["pixels.right"], null, ["pixels.all"], ["pixels.invert"], ["pixels.none"]];
 
 export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, onMenu, tell }: { onMenu: OpenMenu; stage: Stage; easel: Easel<Spotted>; piece: Piece; clips: readonly string[]; /** The one that is seen, and that the orders work on. */ frame: number; onFrame: (index: number) => void; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
   const t = useWords(), canvas = useRef<HTMLCanvasElement>(null), viewer = useRef<HTMLDivElement>(null), [layer, setLayer] = useState<Shown>(piece.lit ? "albedo" : "final"), [turning, setTurning] = useState<number | null>(null), [zoom, setZoom] = useState(4), [tool, setTool] = useState<Tool>("look"), [size, setSize] = useState(1), [ghosts, setGhosts] = useState(false), [seenAs, setSeenAs] = useState<Pick<Inspected, "width" | "height" | "foot"> | null>(null);
@@ -36,11 +32,7 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, onM
     const node = canvas.current; if (!node) return; const paper = node.getContext("2d")!;
     if (layer === "environment") { const made = environment(settings); node.width = made.width; node.height = made.height; node.style.width = `${made.width * 2}px`; paper.putImageData(new ImageData(made.data as Uint8ClampedArray<ArrayBuffer>, made.width, made.height), 0, 0); setSeenAs(null); return; }
     const made = stage.inspect(piece.id, index); if (!made) return; const { width, height, foot } = made, data = withLive({ ...made, data: made.layers[layer] }, brushed.current.live());
-    if (ghosts && count > 1) for (const [far, tint] of [[-1, [255, 90, 90]], [1, [90, 150, 255]]] as const) {
-      // Those before and after, behind this one: red the one that comes from, blue the one that goes to.
-      const other = stage.inspect(piece.id, (index + far + count) % count); if (!other) continue;
-      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const u = x - foot.x + other.foot.x, v = y - foot.y + other.foot.y, i = (y * width + x) * 4; if (data[i + 3] || u < 0 || v < 0 || u >= other.width || v >= other.height) continue; const j = (v * other.width + u) * 4; if (!other.layers[layer][j + 3]) continue; for (let c = 0; c < 3; c++) data[i + c] = (other.layers[layer][j + c]! + tint[c]!) / 2; data[i + 3] = GHOST; }
-    }
+    if (ghosts && count > 1) { const [before, after] = [-1, 1].map((far) => { const other = stage.inspect(piece.id, (index + far + count) % count); return other && { ...other, data: other.layers[layer] }; }); withGhosts({ width, height, foot, data }, before, after); }
     node.width = width; node.height = height; node.style.width = `${width * zoom}px`; paper.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
     setSeenAs((had) => (had && had.width === width && had.height === height && had.foot.x === foot.x && had.foot.y === foot.y ? had : { width, height, foot }));
   }, [stage, piece.id, layer, index, settings, zoom, ghosts, count]);
@@ -51,7 +43,7 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, onM
   const touched = countPainted(piece.paint, piece, index), elsewhere = (piece.paint ?? []).some(({ pixels }) => Object.keys(pixels).some((view) => view !== viewOf(piece))), chosen = of === piece.id ? selection : null, does = (answer: Promise<Result<{ frame: number }>>) => { setTurning(null); tell(answer.then((made) => { if (made.ok) onFrame(made.value.frame); return made; })); };
   return <>
     <ToolBar label={t("Herramientas")} t={t} tool={tool} onTool={pickTool} />
-    <div ref={viewer} className="pce-studio-viewer" data-pixels tabIndex={0} role="group" aria-label={t("El dibujo, de cerca")} onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }} onContextMenu={(e) => { e.preventDefault(); if (opensMenu(tool)) onMenu(e, t("Píxeles"), CHOICE); }} onPointerDownCapture={() => viewer.current?.focus({ preventScroll: true })}
+    <div ref={viewer} className="pce-studio-viewer" data-pixels tabIndex={0} role="group" aria-label={t("El dibujo, de cerca")} onWheel={(e) => { if (e.deltaY) setZoom((z) => Math.max(1, Math.min(24, z + (e.deltaY < 0 ? 1 : -1)))); }} onContextMenu={(e) => { e.preventDefault(); if (opensMenu(tool)) onMenu(e, t("Píxeles"), PIXEL_MENU); }} onPointerDownCapture={() => viewer.current?.focus({ preventScroll: true })}
       onKeyDown={(e) => { const moved = arrowMoves(easel, target, e), found = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && TOOLS.find(([, , , key]) => key === e.key.toLowerCase()); if (moved) tell(moved); else if (found) pickTool(found[0]); else return; e.preventDefault(); e.stopPropagation(); }}>
       <div className="pce-studio-paper"><canvas ref={canvas} data-testid="asset-canvas" data-tool={tool} onPointerDown={(e) => brush.down(e, e.currentTarget)} onPointerMove={(e) => setSpot(brush.move(e, e.currentTarget))} onPointerUp={brush.up} onPointerCancel={brush.up} onPointerLeave={() => setSpot(null)} /><Chosen selection={chosen} picture={seenAs} mirror={mirror?.of === piece.id ? mirror.at : null} /></div>
     </div>

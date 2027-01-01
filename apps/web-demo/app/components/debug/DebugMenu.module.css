@@ -18,7 +18,8 @@
 .picture summary { min-height: 28px; font-weight: 700; cursor: pointer; }
 .picture > * + * { margin-top: 8px; }
 .picture > button { width: 100%; }
-.picture label { display: grid; gap: 4px; }
+.picture label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .picture :is(select, input) { min-width: 0; max-width: 100%; } .picture { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 265px) { .picture .slider.slider { grid-template-columns: minmax(0, 1fr) 54px; gap: 2px 8px; } .picture .slider.slider input { grid-column: 1 / -1; grid-row: 2; } }
 :is(.panel, .picture) .slider { grid-template-columns: 78px minmax(0, 1fr) 58px; align-items: center; gap: 8px; }
 .slider input { width: 100%; min-height: 28px; margin: 0; accent-color: #ff6b5e; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; }

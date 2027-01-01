@@ -6,6 +6,7 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- Panels are as wide as they are wanted, and loose windows are made bigger by their edges. What is in them makes room, what is shortened is read by leaving the mouse on it, and their letters have four sizes.
 - The right button: a menu for what is under the mouse, in the room, on a piece, in their lists and on selected pixels; while painting, it paints with the second colour.
 - Whole adventures are made in the editor: rooms, things to touch, people, exits, objects, floors, walls and lights, over the game itself; what happens with each thing, conversations, and a check of what is wrong. All of it by orders too (`room.*`, `things.*`, `story.*`, `dialogue.*`, `items.*`, `game.check`).
 - Backgrounds, icons and sounds are brought to the game, and saved in its `files/`.

@@ -40,7 +40,7 @@ import { setMeasured } from "../perf/meter";
 import { PerfPanel } from "./PerfWindow";
 import { STYLE } from "./style";
 import { HistoryPanel, Tree, withGroup } from "./TreeWindow";
-import { createLayout, sidesOf, useLayout, useRoom, Workspace, type LayoutStore, type Panel, type Spot } from "./Workspace";
+import { createLayout, sidesOf, useLayout, usePage, useRoom, Workspace, type LayoutStore, type Panel, type Spot } from "./Workspace";
 import { useLocale, useWords } from "./words";
 
 /** The row of the room where the floor is that far. */
@@ -92,7 +92,7 @@ export function Page({ sceneId }: StudioProps) {
   const stage = useMemo(getStage, []), brushes = useMemo(getEasel, []), state = useSyncExternalStore(stage.subscribe, stage.getState, stage.getState), { pieces, selected, picked, clips, undo, redo, edits } = state, here = pieces.filter((piece) => piece.scene === sceneId), piece = here.find(({ id }) => id === selected);
   const locale = useLocale(), asking = useRef<{ input: HTMLInputElement | null; told: ((file: File | null) => void) | null }>({ input: null, told: null });
   const game = useStudioGame(), overrides = useStudioOverrides(), [said, setSaid] = useState(""), [over, setOver] = useState(false), file = useRef<HTMLInputElement>(null);
-  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
+  const t = useWords(), folding = { fold: t("Plegar"), unfold: t("Abrir"), close: t("Cerrar"), loose: t("Soltar como ventana"), dock: t("Volver a su sitio"), side: t("Paneles"), size: t("Arrastra para cambiar el tamaño; dos clics, el de siempre") }, view = useWorkView(), { zoom, grid, hands: moving } = view, lines = useRef<HTMLDivElement>(null), marks = useRef<HTMLDivElement>(null);
   // What was left the last time, as soon as the game has said where it is saved.
   const saved = useSyncExternalStore((told) => getKeeper().subscribe(told), () => getKeeper().getState(), () => NOT_KEPT), known = game !== null, address = game?.project;
   useEffect(() => {
@@ -158,11 +158,11 @@ export function Page({ sceneId }: StudioProps) {
     } catch (error) { return failed("cannot-fetch", error instanceof Error ? error.message : String(error)); }
   };
   useSyncExternalStore(brushes.subscribe, brushes.getState, brushes.getState); useEffect(() => { setWorkView({ frame: 0 }); }, [selected]);
-  const layout = getTable(), arrangement = useLayout(layout);
+  const layout = getTable(), arrangement = useLayout(layout), page = usePage();
   // The first time, whoever makes something new begins by its room.
   const first = game?.opens; useEffect(() => { const spot = first && PLACES[first]; if (spot && layout.get().tabs[spot] === undefined) layout.show({ id: first, spot }, true); }, [first, layout]);
   const desk: Desk = {
-    panels: [], showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
+    panels: [], table: layout, showPanel: (id, on) => { if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
     t, stage, locale, bring: bringFile, easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
@@ -286,7 +286,7 @@ export function Page({ sceneId }: StudioProps) {
     </> },
   ];
   desk.panels = panels.map(({ id, title }) => ({ id, title, seen: layout.seen({ id, spot: PLACES[id]! }, panels.find((one) => PLACES[one.id] === PLACES[id])!.id) }));
-  useRoom(BAR, sidesOf(arrangement, panels.map((panel) => ({ ...panel, spot: PLACES[panel.id]! }))), true);
+  useRoom(BAR, sidesOf(arrangement, panels.map((panel) => ({ ...panel, spot: PLACES[panel.id]! })), page), true);
 
   if (typeof document === "undefined") return null;
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>

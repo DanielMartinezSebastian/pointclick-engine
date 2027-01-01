@@ -8,9 +8,10 @@ import { authoringOf, gridOf, rectAt } from "./native";
 import { applied, edited, editedAll, removed, type ContentTree, type Edits } from "../editor/content";
 import { fileId, fileUrl, usedFiles, withFiles } from "./files";
 import { wrongSettings } from "../editor/fields";
-import { asLayers, frameCleared, frameCopied, layerOf, paintedOn, type Layers } from "../paint/layers";
-import { frameOf, type PixelChange } from "../paint/paint";
-import { beatAfter, beatsOf, LONGEST_HOLD, moved, MOST_BEATS, repeated, timed, withBeats, type Beat, type Timeline } from "../paint/timeline";
+import { frameChanged, type FrameChange } from "../paint/frames";
+import { asLayers, frameCleared, layerOf, paintedOn, type Layers } from "../paint/layers";
+import type { PixelChange } from "../paint/paint";
+import { beatAfter, beatsOf, timed, withBeats, type Timeline } from "../paint/timeline";
 import type { Frame } from "../pixel/pixels";
 import { followed, lookOf, named, noted, revived, type History } from "./history";
 import { packZip, rimOf, type Packed } from "./pack";
@@ -401,15 +402,9 @@ export function createStage(host: StageHost, drawer: Drawer) {
     /** Its painted layers, all of them, as they are given. */
     async wear(id: string, layers: Layers | undefined, stroke = ""): Promise<Result<Piece>> { const found = framed(id, 0); return found.ok ? wear(found.value, layers, stroke) : found; },
     /** What is done with one of its frames. A repeated one is painted apart from the first. */
-    async frame(id: string, index: number, what: { repeat: true } | { remove: true } | { hold: number } | { to: number }): Promise<Result<{ frame: number; frames: number }>> {
-      const found = framed(id, index); if (!found.ok) return found; const piece = found.value, beats = beatsOf(piece); let next: readonly Beat[], at = index, { paint } = piece;
-      if ("repeat" in what) {
-        if (beats.length >= MOST_BEATS) return failed("too-many", `An animation has up to ${MOST_BEATS} frames.`); const made = repeated(beats, index, new Set((paint ?? []).flatMap(({ pixels }) => Object.values(pixels).flatMap((frames) => Object.keys(frames).map((name) => name.split("#").pop()!))))); next = made.beats; at = index + 1;
-        if (paint) paint = frameCopied(paint, frameOf(piece, index), frameOf({ settings: piece.settings, timeline: withBeats(piece, next) }, at));
-      } else if ("remove" in what) { if (beats.length < 2) return failed("only-one", "It is the only frame that it has."); next = beats.filter((_, i) => i !== index); at = Math.min(index, next.length - 1); }
-      else if ("hold" in what) { if (!Number.isInteger(what.hold) || what.hold < 1 || what.hold > LONGEST_HOLD) return failed("bad-value", `A frame lasts from 1 to ${LONGEST_HOLD} times.`); next = beats.map((beat, i) => (i === index ? { ...beat, hold: what.hold } : beat)); }
-      else { if (!Number.isInteger(what.to) || what.to < 0 || what.to >= beats.length) return failed("bad-value", `Its places go from 0 to ${beats.length - 1}.`); next = moved(beats, index, what.to); at = what.to; }
-      const { timeline: _, ...rest } = piece, timeline = withBeats(piece, next); put([{ ...rest, ...(paint ? { paint } : {}), ...(timeline ? { timeline } : {}) }], remember("hold" in what ? `${id} hold ${index}` : "")); const made = await draw(id); return made.ok ? done({ frame: at, frames: next.length }) : made;
+    async frame(id: string, index: number, what: FrameChange): Promise<Result<{ frame: number; frames: number }>> {
+      const found = framed(id, index); if (!found.ok) return found; const piece = found.value, changed = frameChanged(piece, piece.paint, index, what); if (!changed.ok) return changed;
+      const { timeline: _, ...rest } = piece, { timeline, paint, frame: at, frames } = changed.value; put([{ ...rest, ...(paint ? { paint } : {}), ...(timeline ? { timeline } : {}) }], remember("hold" in what ? `${id} hold ${index}` : "")); const made = await draw(id); return made.ok ? done({ frame: at, frames }) : made;
     },
     /** It, as a file of Aseprite, with its layers. */
     aseprite(id: string): Result<Exported> { const piece = find(id); if (!piece) return missing(id); const made = drawer.aseprite?.(piece); return made ? done(made) : failed("nothing-drawn", `"${id}" is not drawn yet.`, "Wait until it is."); },

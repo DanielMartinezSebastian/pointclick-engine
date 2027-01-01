@@ -10,6 +10,7 @@ import type { Spotted } from "../stage/easelOf";
 import { countPainted } from "../paint/layers";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
 import { beatsOf } from "../paint/timeline";
+import { layoutCommands, type Arrangement } from "./layoutCommands";
 import { pixelCommands } from "./pixelCommands";
 import { adventureCommands, goTo, roomsOf, type AdventureDesk } from "./adventureCommands";
 import { measure, measureLayers } from "../perf/meter";
@@ -38,6 +39,8 @@ export interface Desk extends AdventureDesk {
   /** The panels that there are now, and whether each one is seen. */
   panels: readonly { id: string; title: string; seen: boolean }[];
   showSides(on: boolean): void;
+  /** How the panels are. */
+  table?: Arrangement;
   /** Whether the sides are put away. */
   bare: boolean;
   /** Zooms that make sense in this window. */
@@ -188,6 +191,7 @@ export function commandsOf(desk: Desk): Command[] {
 
     ...desk.panels.map(({ id, title, seen }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: seen, args: "{ on? }", run: ({ on }) => { desk.showPanel(id, typeof on === "boolean" ? on : !seen); return say(); } })),
     { id: "windows.all", menu: "windows", section: "all", label: t("Solo el juego"), keys: "Shift+Tab", on: desk.bare, args: "{ on? }", run: ({ on }) => { desk.showSides(typeof on === "boolean" ? !on : desk.bare); return say(); } },
+    ...layoutCommands(desk.table, t, "windows"),
   ];
 }
 
