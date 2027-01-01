@@ -3,6 +3,7 @@
 import type { GameScene, GameVec2, GameVec3, SceneAuthoring, SceneModel } from "@pointclick-engine/engine-core";
 import { modelCorners } from "@pointclick-engine/engine-core/advanced";
 import { pathOf, readAt, type ContentTree } from "./content";
+import { withTouches } from "./touches";
 
 export type Spot = readonly [x: number, y: number];
 export interface Box { x: number; y: number; width: number; height: number }
@@ -107,7 +108,7 @@ export function movedBy(tree: ContentTree, room: string, thing: Thing, dx: numbe
     case "transitions": case "walls": { const { y } = thing.box, z = two((kit.floorZ(y + dy) + kit.floorZ(y + thing.box.height + dy)) / 2); return [[`${path}/position`, [two(kit.projection.viewX(to[0])), entry.position![1], z]]]; }
     case "lights": case "particles": return [[`${path}/position`, hanging(entry.position!)]];
     // It goes along the floor, as high as it was.
-    case "models": return [[`${path}/position`, [two(kit.projection.viewX(to[0])), entry.position![1], two(kit.projection.floorZ(to[1], entry.position![1]))]]];
+    case "models": return withTouches(tree, path, [[`${path}/position`, [two(kit.projection.viewX(to[0])), entry.position![1], two(kit.projection.floorZ(to[1], entry.position![1]))]]]);
     case "camera": return [];
     default: { const [x, y, w, h] = (entry.rect as number[] | undefined) ?? [0, 0, 1, 1]; return [[`${path}/rect`, inFrame(thing.kind, [x! + dx / wide, y! + dy / high, w!, h!])]]; }
   }

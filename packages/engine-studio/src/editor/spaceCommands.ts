@@ -1,11 +1,12 @@
 // The orders of the view in three dimensions: how the room is looked at, and where each thing is in the world.
-import type { GameScene, GameVec3, SceneCameraView } from "@pointclick-engine/engine-core";
+import type { GameScene, GameVec3, SceneCameraView, SceneModel } from "@pointclick-engine/engine-core";
 import { done, failed, type Result } from "../result";
 import { kitOf, nameOf, type AdventureDesk } from "./adventureCommands";
 import type { Args, Command } from "./command";
 import { pathOf, readAt, type ContentTree } from "./content";
 import { approachedFrom, bodiesOf, carried, grown, hasVolume, reshaped, rotated, type Body } from "./space";
 import type { Change } from "./room";
+import { boxAround, touchesOf } from "./touches";
 import type { Grip, SpaceLayer, SpaceView } from "./view";
 
 /** Who looks at the room from wherever one wants. */
@@ -58,10 +59,10 @@ export function spaceCommands(desk: AdventureDesk): Command[] {
     order("space.size", "{ id?, by: number | [x, y, z] }: as many times as big", onBody((now, _, body, { by }) => { const times = typeof by === "number" ? ([by, by, by] as GameVec3) : by; return !isPoint(times) || times.some((n) => n <= 0) ? failed("bad-value", "`by` is a number, or [x, y, z], greater than 0.") : body.sizes.some(Boolean) ? write(grown(now, body, times), `size ${body.path}`) : failed("no-size", "That has no size of its own."); })),
     order("space.points", "{ id?, points: [[x, z], …] }: the outline of a floor, a hole, an area, or of what a model closes", onBody((now, room, body, { points }) => (!Array.isArray(points) || points.length < 3 || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) ? failed("bad-value", "`points` is a list of at least three places: [[x, z], …].") : body.form.what === "outline" || body.kind === "models" ? write(reshaped(now, room, body, points as [number, number][], kitOf(now, room)), `points ${body.path}`) : failed("no-outline", "That has no corners.")))),
     order("space.approach", "{ id?, at: [x, y, z] }: where one goes before using it", onBody((_, __, body, { at }) => { const changes = isPoint(at) ? approachedFrom(body, at) : []; return !isPoint(at) ? failed("bad-value", "`at` is [x, y, z].") : changes.length ? write(changes, `approach ${body.path}`) : failed("no-approach", "Only what is used or talked to has one."); })),
-    { id: "models.touch", menu: "room", section: "Lo elegido", label: t("Que se pueda tocar"), why: noGame ?? (view.thing && /\/models\//.test(view.thing) ? undefined : t("Elige antes un modelo.")), args: "{ id? } → { path }: something to touch as big as a model, in its place", run: onBody((now, room, body, { name }) => {
-      if (body.form.what !== "model") return failed("no-model", "That is not a model."); const ends = [0, 1, 2].map((i) => { const all = (body.form as { corners: readonly GameVec3[] }).corners.map((p) => p[i]!); return [Math.min(...all), Math.max(...all)] as const; }), front = ends[2]![1];
-      const made = desk.addThing("hotspots", { room, place: [ends[0]!.reduce((a, b) => a + b) / 2, ends[1]![0], ends[2]!.reduce((a, b) => a + b) / 2], name: typeof name === "string" ? name : body.id }); if (!made.ok) return made; const path = made.value.path, half = ends.map(([a, b]) => nice(Math.max(0.05, (b - a) / 2 + 0.03))) as GameVec3, feet = (now.scenes[room] as unknown as GameScene).ground.y + 0.2;
-      const put = stage.editAll([[`${path}/position`, ends.map(([a, b]) => nice((a + b) / 2)) as GameVec3], [`${path}/halfSize`, half], [`${path}/approach`, [nice((ends[0]![0] + ends[0]![1]) / 2), nice(feet + 0.95), nice(front + 0.7)]]]); return put.ok && readAt(tree(), path) !== undefined ? done({ path }) : put;
+    { id: "models.touch", menu: "room", section: "Lo elegido", label: t("Que se pueda tocar"), why: noGame ?? (view.thing && /\/models\//.test(view.thing) ? undefined : t("Elige antes un modelo.")), args: "{ id?, name? } → { path }: something to touch as big as a model, in its place, that goes with it from then on. If it already has one, that one", run: onBody((now, room, body, { name }) => {
+      if (body.form.what !== "model") return failed("no-model", "That is not a model."); const [had] = touchesOf(now, room, body.id); if (had) { const path = pathOf("scenes", room, "hotspots", had.id); if (room === sceneId) setView({ thing: path, room: true }); return done({ path }); } const ends = [0, 1, 2].map((i) => { const all = (body.form as { corners: readonly GameVec3[] }).corners.map((p) => p[i]!); return [Math.min(...all), Math.max(...all)] as const; }), front = ends[2]![1];
+      const made = desk.addThing("hotspots", { room, place: [ends[0]!.reduce((a, b) => a + b) / 2, ends[1]![0], ends[2]!.reduce((a, b) => a + b) / 2], name: typeof name === "string" ? name : body.id }); if (!made.ok) return made; const path = made.value.path, { position, halfSize, rotationY } = boxAround(readAt(now, body.path) as SceneModel), feet = (now.scenes[room] as unknown as GameScene).ground.y + 0.2;
+      const put = stage.editAll([[`${path}/model`, body.id], [`${path}/position`, position], [`${path}/halfSize`, halfSize], ...(rotationY ? [[`${path}/rotationY`, rotationY] as const] : []), [`${path}/approach`, [nice((ends[0]![0] + ends[0]![1]) / 2), nice(feet + 0.95), nice(front + 0.7)]]]); return put.ok && readAt(tree(), path) !== undefined ? done({ path }) : put;
     }) },
   ];
 }

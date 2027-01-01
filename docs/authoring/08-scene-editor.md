@@ -42,6 +42,8 @@ Abajo a la derecha se ve siempre lo que verá quien juegue. En una sala pintada,
 **Una sala 3D** se hace con «Nueva sala 3D»: trae suelo, pared, una lámpara y una cámara en perspectiva. Con el botón derecho se añaden modelos (GLB, GLTF, FBX, OBJ, DAE, STL, PLY, 3MF, USDZ o VOX, también arrastrados) y
 formas sencillas para montarla antes de tener los modelos: caja, cilindro, rampa y escalera. Cada modelo cierra el paso por donde ocupa y se puede marcar para subir encima. Para la cámara, se busca el encuadre en «Libre» y se pulsa «Poner aquí la cámara del juego».
 
+Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotspot): se mueven, giran, agrandan, duplican y quitan juntos, y quien va a usarlo sigue yendo a su lado. Si se mueve solo lo que se toca, el modelo se queda donde está. Para unir o soltar algo que ya estaba hecho: «Va con el modelo». Si el modelo pasa a ser un personaje, se queda con lo que pasaba al tocarlo.
+
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
 ## Los personajes 3D

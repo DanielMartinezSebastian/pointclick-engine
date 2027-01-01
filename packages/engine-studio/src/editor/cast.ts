@@ -1,9 +1,10 @@
 // Who has volume: what each clip of a model is for, and how they are written in the game and put in its rooms. Pure.
-import type { GameCharacter, GameSceneNpc, GameVec3, SceneAuthoring, SceneModel } from "@pointclick-engine/engine-core";
+import type { GameCharacter, GameSceneHotspot, GameSceneNpc, GameVec3, SceneAuthoring, SceneModel } from "@pointclick-engine/engine-core";
 import { done, failed, type Result } from "../result";
 import { pathOf, readAt, type ContentTree } from "./content";
 import { freeId, madeThing, type Made } from "./making";
 import type { Change } from "./room";
+import { touchesOf } from "./touches";
 
 /** A clip of a model, by its name in the file. */
 export interface Clip { name: string; seconds: number }
@@ -43,11 +44,14 @@ export function ledBy(tree: ContentTree, id: string, on = true): Result<Change[]
 export function placed(tree: ContentTree, room: string, id: string, kit: SceneAuthoring, wants: { name?: string; place?: GameVec3; at?: readonly [number, number] }, locale: string): Result<Made> {
   if (!known(tree)[id]) return nobody(tree, id); return madeThing(tree, room, "npcs", kit, { name: wants.name ?? id.replace(/-/g, " ").replace(/^./, (first) => first.toUpperCase()), character: id, ...(wants.place ? { place: wants.place } : {}), ...(wants.at ? { at: [...wants.at] } : {}) }, locale);
 }
-/** What was a thing of the room is somebody from now on, in the same place and looking the same way. */
+/** What somebody keeps of what was touched of them when they were a thing. */
+const KEPT = ["visibleWhen", "approach", "approachFacing", "verbs", "defaultVerb", "withItem", "useItem", "useItemDefault"] as const satisfies readonly (keyof GameSceneHotspot & keyof GameSceneNpc)[];
+/** What was a thing of the room is somebody from now on, in the same place and looking the same way. What happened when it was touched happens with them. */
 export function personFrom(tree: ContentTree, room: string, model: SceneModel, brought: Brought, kit: SceneAuthoring, locale: string): Result<Made> {
   const made = madeCharacter(tree, brought, { name: model.id }); if (!made.ok) return made; const there = { ...tree, characters: { ...tree.characters, [made.value.id]: made.value.changes[0]![1] as Record<string, unknown> } }, put = placed(there, room, made.value.id, kit, { place: model.position }, locale); if (!put.ok) return put;
   const angle = (((model.rotation?.[1] ?? 0) - (brought.turn ?? 0)) % 360 + 360) % 360, facing = (["south", "east", "north", "west"] as const)[Math.round(angle / 90) % 4]!;
-  return done({ ...put.value, changes: [...made.value.changes, ...put.value.changes.map(([path, value]): Change => (path === put.value.path ? [path, { ...(value as object), facing }] : path === pathOf("scenes", room, "npcs") ? [path, (value as GameSceneNpc[]).map((one) => (one.id === put.value.id ? { ...one, facing } : one))] : [path, value]))] });
+  const [touch] = touchesOf(tree, room, model.id), own = { facing, ...(touch ? { name: touch.label, ...Object.fromEntries(KEPT.flatMap((key) => (touch[key] === undefined ? [] : [[key, touch[key]]]))) } : {}) };
+  return done({ ...put.value, changes: [...made.value.changes, ...put.value.changes.filter(([path]) => !touch || !path.startsWith("texts/")).map(([path, value]): Change => (path === put.value.path ? [path, { ...(value as object), ...own }] : path === pathOf("scenes", room, "npcs") ? [path, (value as GameSceneNpc[]).map((one) => (one.id === put.value.id ? { ...one, ...own } : one))] : [path, value]))] });
 }
 /** Where somebody is used: the rooms, and whether they are played. */
 export const usesOf = (tree: ContentTree, id: string): string[] => Object.values(tree.scenes).flatMap((scene) => (((scene.npcs ?? []) as GameSceneNpc[]).some(({ characterId }) => characterId === id) ? [String(scene.id)] : []));

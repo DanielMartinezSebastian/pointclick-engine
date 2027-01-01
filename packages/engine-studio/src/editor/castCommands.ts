@@ -7,6 +7,7 @@ import { castOf, gestureName, ledBy, madeCharacter, personFrom, placed, usesOf, 
 import { namesOf, pathOf, readAt, type ContentTree } from "./content";
 import { stopScripts } from "./live";
 import type { Change } from "./room";
+import { touchesOf } from "./touches";
 
 const isPoint = (value: unknown, length: number): value is number[] => Array.isArray(value) && value.length === length && value.every((n) => typeof n === "number" && Number.isFinite(n));
 
@@ -25,10 +26,10 @@ export function castCommands(desk: AdventureDesk): Command[] {
       const put = await stage.batch(async () => { const first = write(done(made.value.changes)); if (!first.ok) return first; if (lead === true) { const led = write(ledBy(tree()!, own)); if (!led.ok) return led; } if (typeof room === "string") { const there = tree()!.scenes[room] ? placed(tree()!, room, own, kitOf(tree()!, room), {}, locale) : failed("no-such-room", `There is no room "${room}".`); return there.ok ? write(done(there.value.changes)) : there; } return first; });
       if (!put.ok) return put; show(own); return done({ id: own, path: made.value.path, clips: brought.value.clips });
     } },
-    { id: "models.person", menu: "room", section: "Lo elegido", label: t("Que sea un personaje"), why: noGame ?? (model?.src ? undefined : t("Elige antes un modelo.")), args: "{ id? } → { path }: a model of a room is somebody from now on, in the same place", run: async ({ id }) => {
+    { id: "models.person", menu: "room", section: "Lo elegido", label: t("Que sea un personaje"), why: noGame ?? (model?.src ? undefined : t("Elige antes un modelo.")), args: "{ id? } → { path }: a model of a room is somebody from now on, in the same place, and what happened when it was touched happens with them", run: async ({ id }) => {
       const now = tree(); if (!now) return none(); const asked = String(id ?? view.thing ?? ""), path = asked.includes("/") ? asked : pathOf("scenes", sceneId, "models", asked), [, room = ""] = namesOf(path), one = readAt(now, path) as SceneModel | undefined; if (!one?.src) return failed("no-model", "That is not a model that was brought.", "`space.list` tells what there is.");
       const brought = await desk.bringCharacter?.(one.src); if (!brought) return done(null); if (!brought.ok) return brought; const made = personFrom(tree()!, room, one, brought.value, kitOf(tree()!, room), locale); if (!made.ok) return made;
-      const put = await stage.batch(async () => { const first = write(done(made.value.changes)); if (!first.ok) return first; const gone = stage.drop(path); return gone.ok ? done(undefined) : gone; }); if (!put.ok) return put;
+      const put = await stage.batch(async () => { const first = write(done(made.value.changes)); if (!first.ok) return first; for (const touch of touchesOf(now, room, one.id)) { const part = stage.drop(pathOf("scenes", room, "hotspots", touch.id)); if (!part.ok) return part; } const gone = stage.drop(path); return gone.ok ? done(undefined) : gone; }); if (!put.ok) return put;
       setView({ thing: made.value.path }); show(String((readAt(tree()!, made.value.path) as { characterId: string }).characterId)); return done({ path: made.value.path });
     } },
 

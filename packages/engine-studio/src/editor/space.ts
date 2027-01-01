@@ -5,6 +5,7 @@ import { areaHeightAt, characterHeightAt, modelCorners, modelOutline, modelPoint
 import type { Piece } from "../stage/stage";
 import { pathOf, readAt, type ContentTree } from "./content";
 import { listPath, outlined, type Change, type Thing, type ThingKind } from "./room";
+import { withTouches } from "./touches";
 
 export type BodyKind = ThingKind | "target" | "piece";
 type Three = readonly [x: boolean, y: boolean, z: boolean];
@@ -109,7 +110,8 @@ export function carried(tree: ContentTree, room: string, body: Body, to: GameVec
     case "camera": { const view = entry as unknown as { position: GameVec3; target: GameVec3 }; return [[`${path}/position`, by(view.position)]]; }
     case "npcs": case "hotspots": return [[`${path}/position`, by(entry.position!)], ...(entry.approach ? [[`${path}/approach`, by(entry.approach as GameVec3, kind === "npcs" ? dy : 0)] as const] : [])];
     case "initialItems": return [[`${path}/item/worldPosition`, by((entry.item as { worldPosition: GameVec3 }).worldPosition)]];
-    case "models": case "transitions": case "walls": case "lights": case "particles": return [[`${path}/position`, by(entry.position!)]];
+    case "models": return withTouches(tree, path, [[`${path}/position`, by(entry.position!)]]);
+    case "transitions": case "walls": case "lights": case "particles": return [[`${path}/position`, by(entry.position!)]];
     case "floor": case "holes": case "areas": {
       const points = (body.form as { points: readonly GameVec2[] }).points.map(([x, z]): GameVec2 => [two(x + dx), two(z + dz)]), height = (entry as { height?: unknown }).height;
       if (kind !== "areas") return reshaped(tree, room, body, points, kit);
@@ -130,7 +132,7 @@ const turned = (direction: GameVec3, by: GameVec3) => modelPoint({ position: STI
 /** Turns it until those degrees. A light that is a cone turns them from where it points now. */
 export function rotated(tree: ContentTree, body: Body, to: GameVec3): Change[] {
   const { kind, path, turns, turn } = body, wanted = to.map((n, i) => (turns[i] ? two(n) : turn[i]!)) as GameVec3; if (!turns.some(Boolean) || wanted.every((n, i) => n === turn[i])) return [];
-  if (kind === "models") return [[`${path}/rotation`, wanted]]; if (kind === "hotspots" || kind === "walls") return [[`${path}/rotationY`, four(radians(wanted[1]))]];
+  if (kind === "models") return withTouches(tree, path, [[`${path}/rotation`, wanted]]); if (kind === "hotspots" || kind === "walls") return [[`${path}/rotationY`, four(radians(wanted[1]))]];
   return body.form.what === "light" && body.form.cone ? [[`${path}/direction`, turned((readAt(tree, path) as SceneLight).direction ?? [0, -1, 0], wanted).map(four)]] : [];
 }
 
@@ -139,7 +141,7 @@ export function grown(tree: ContentTree, body: Body, by: GameVec3): Change[] {
   const { kind, path, sizes } = body, times = by.map((n, i) => (sizes[i] ? Math.max(0.01, Math.abs(n)) : 1)) as GameVec3; if (times.every((n) => n === 1)) return []; const entry = readAt(tree, path) as Entry, scaled = (size: GameVec3, least = 0.05) => size.map((n, i) => Math.max(least, two(n * times[i]!))) as GameVec3;
   switch (kind) {
     // A plain shape is that big; something that was brought keeps saying what it measured.
-    case "models": { const model = entry as unknown as SceneModel; if (!model.src) return [[`${path}/size`, scaled(model.size ?? [1, 1, 1])]]; const { scale = 1 } = model, was = typeof scale === "number" ? ([scale, scale, scale] as GameVec3) : scale, next = was.map((n, i) => Math.max(0.0001, four(n * times[i]!))) as GameVec3, one = next.every((n) => Math.abs(n - next[0]) < 0.0002) ? next[0] : next; return typeof scale === typeof one ? [[`${path}/scale`, one]] : [[path, { ...model, scale: one }]]; }
+    case "models": { const model = entry as unknown as SceneModel; if (!model.src) return withTouches(tree, path, [[`${path}/size`, scaled(model.size ?? [1, 1, 1])]]); const { scale = 1 } = model, was = typeof scale === "number" ? ([scale, scale, scale] as GameVec3) : scale, next = was.map((n, i) => Math.max(0.0001, four(n * times[i]!))) as GameVec3, one = next.every((n) => Math.abs(n - next[0]) < 0.0002) ? next[0] : next; return withTouches(tree, path, typeof scale === typeof one ? [[`${path}/scale`, one]] : [[path, { ...model, scale: one }]]); }
     case "hotspots": case "walls": case "transitions": return [[`${path}/halfSize`, scaled(entry.halfSize!)]];
     case "particles": return [[`${path}/spread`, scaled(entry.spread as GameVec3)]];
     case "lights": { const most = times.reduce((a, b) => (Math.abs(b - 1) > Math.abs(a - 1) ? b : a)); return [[`${path}/radius`, Math.max(0.1, two((entry.radius as number) * most))]]; }

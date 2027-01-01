@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { sceneAuthoring, validateContent, type GameScene, type GameVec3, type SceneModel } from "@pointclick-engine/engine-core";
+import { sceneAuthoring, validateContent, type GameScene, type GameSceneHotspot, type GameVec3, type SceneModel } from "@pointclick-engine/engine-core";
 import { createPlaythrough } from "@pointclick-engine/engine-core/testing";
 import { withWork } from "@pointclick-engine/engine-core/advanced";
 import { done, type Result } from "../../result";
@@ -58,6 +58,16 @@ describe("a room with volume, made by orders", () => {
     await ok("room.camera", { room, position: [0, 6, 13], fov: 50, follow: null }); expect(readAt(stage.content(), "scenes/yard/camera/view")).toMatchObject({ position: [0, 6, 13], fov: 50, target: [0, 1, -0.5] }); expect((await give("room.camera", { room, off: true })).ok).toBe(false);
     const content = withWork(contentOf(WRITTEN), { version: 1, changes: stage.getState().edits, sprites: {} }); expect(validateContent(content).filter(({ severity }) => severity === "error")).toEqual([]);
     const game = createPlaythrough(content, { initialSceneId: "yard" }); try { await game.use(touch.path.split("/").pop()!); expect(game.state().flags.opened).toBe(true); } finally { game.dispose(); }
+  });
+  it("what is touched of a model goes with it: moved, turned, bigger, copied and taken away", async () => {
+    await ok("room.new3d", { id: "yard", go: false }); const crate = await ok("things.add.models", { room: "yard", shape: "box", id: "crate", place: [2, 0, 1] }); stage.editAll([[`${crate.path}/size`, [2, 1, 1]]]);
+    const { path } = await ok("models.touch", { id: crate.path }), touch = () => readAt(stage.content(), path) as GameSceneHotspot; expect(touch()).toMatchObject({ model: "crate", position: [2, 0.5, 1], halfSize: [1.03, 0.53, 0.53], approach: [2, 0.95, 2.2] }); expect((await ok("models.touch", { id: crate.path })).path).toBe(path);
+    await ok("space.move", { id: crate.path, by: [-3, 0.5, -1] }); expect(touch()).toMatchObject({ position: [-1, 1, 0], approach: [-1, 0.95, 1.2] }); await stage.undo(); expect(touch().position).toEqual([2, 0.5, 1]);
+    // A quarter round: its front looks to the right, and whoever uses it goes to that side and looks at it.
+    stage.editAll([[`${path}/approachFacing`, "north"]]); await ok("space.turn", { id: crate.path, to: [0, 90, 0] }); close(touch().approach!, [3.2, 0.95, 1]); expect(touch().approachFacing).toBe("west"); expect(touch().rotationY).toBeCloseTo(Math.PI / 2, 3); expect(touch().halfSize).toEqual([1.03, 0.53, 0.53]);
+    await ok("space.size", { id: crate.path, by: [1, 1, 3] }); close(touch().halfSize, [1.03, 0.53, 1.59]); close(touch().approach!, [4.2, 0.95, 1]); await ok("space.turn", { id: crate.path, to: [0, 0, 90] }); expect(touch().rotationY).toBe(0); close(touch().halfSize, [0.53, 1.03, 1.53]);
+    const copy = await ok("things.duplicate", { id: crate.path }), all = () => readAt(stage.content(), "scenes/yard/hotspots") as GameSceneHotspot[]; expect(all().map(({ model }) => model)).toEqual(["crate", copy.id]); expect(all()[1]!.position[0]).toBeGreaterThan(touch().position[0] + 1);
+    await ok("things.remove", { id: copy.path }); expect(all().length).toBe(1); await stage.undo(); expect(all().length).toBe(2); await ok("things.remove", { id: crate.path }); expect(all().map(({ model }) => model)).toEqual([copy.id]);
   });
   it("the camera of the game goes where one is looking from", async () => { expect((await give("room.camera.here")).ok).toBe(false); setWorkView({ space: "free" }); await ok("room.camera.here"); expect(readAt(stage.content(), "scenes/hall/camera/view/position")).toEqual([1, 2, 3]); await ok("things.remove", { id: "camera" }); expect(readAt(stage.content(), "scenes/hall/camera/view")).toBeUndefined(); });
   it("says what cannot be reached, what is walked through and what hides who is played", async () => {

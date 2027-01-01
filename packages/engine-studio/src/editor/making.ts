@@ -5,6 +5,7 @@ import { gridOf } from "../stage/native";
 import { pathOf, readAt, type ContentTree } from "./content";
 import { depthsOf, feetOf, hasVolume, tallAt } from "./space";
 import { listPath, type Change, type Spot, type ThingKind } from "./room";
+import { touchesOf } from "./touches";
 
 /** What was made: where it is, and what has to be written. */
 export interface Made { path: string; id: string; changes: Change[] }
@@ -91,7 +92,12 @@ export function copiedThing(tree: ContentTree, room: string, kind: ThingKind, id
   const list = (readAt(tree, listPath(room, kind)) ?? []) as readonly Entry[], names = ["scenes", room, ...namesIn(kind)], found = readAt(tree, pathOf(...names, id)); if (found === undefined || kind === "spawn" || kind === "floor" || kind === "camera") return failed("cannot-copy", "That is only once in each room.");
   if (kind === "walls" || kind === "holes") return done({ id: String(list.length), path: pathOf(...names, list.length), changes: [[pathOf(...names), [...list, found]]] });
   if (kind === "initialItems") { const one = found as { item: { id: string } }, all = list as unknown as { item: { id: string } }[]; return done({ id: String(list.length), path: pathOf(...names, list.length), changes: [[pathOf(...names), [...list, { ...one, item: { ...one.item, id: freeId(one.item.id, all.map(({ item }) => item.id)) } }]]] }); }
-  const scene = tree.scenes[room] as unknown as GameScene, other = freeId(id.replace(/-\d+$/, ""), [...list, ...(kind === "hotspots" ? scene.npcs ?? [] : kind === "npcs" ? scene.hotspots ?? [] : [])].map((one) => one.id)); return done({ id: other, path: pathOf(...names, other), changes: [[pathOf(...names, other), { ...(found as Entry), id: other }]] });
+  const scene = tree.scenes[room] as unknown as GameScene, other = freeId(id.replace(/-\d+$/, ""), [...list, ...(kind === "hotspots" ? scene.npcs ?? [] : kind === "npcs" ? scene.hotspots ?? [] : [])].map((one) => one.id)); return done({ id: other, path: pathOf(...names, other), changes: [[pathOf(...names, other), { ...(found as Entry), id: other }], ...(kind === "models" ? touchesCopied(tree, room, id, other) : [])] });
+}
+/** What is touched of a model, for its copy. */
+function touchesCopied(tree: ContentTree, room: string, model: string, copy: string): Change[] {
+  const { hotspots = [], npcs = [] } = tree.scenes[room] as unknown as GameScene, taken = [...hotspots, ...npcs].map(({ id }) => id);
+  return touchesOf(tree, room, model).map((touch): Change => { const id = freeId(touch.id.replace(/-\d+$/, ""), taken); taken.push(id); return [pathOf("scenes", room, "hotspots", id), { ...touch, id, model: copy }]; });
 }
 /** Those of a list without a name are taken away by writing the rest; `null`, it goes by its name. */
 export function restOf(tree: ContentTree, room: string, kind: ThingKind, id: string): Change[] | null {

@@ -44,6 +44,10 @@ it("what each movement is for is changed, and more of them come from other files
   expect(one("a")).toMatchObject({ src: "studio:file/robot-2.glb", clips: { walk: "Robot_Walking", idle: "Robot_Wave", talk: "Talking" }, actions: { "robot-wave": { clip: "Robot_Wave", seconds: 1.5 } } });
   await ok("characters.place", { id: "a" }); expect(gesturesOf(stage.content()!, "a")).toEqual(["robot-wave"]); expect(gesturesOf(stage.content()!, "player")).toEqual([]); await ok("characters.gesture", { id: "a", name: "robot-wave", remove: true }); expect(one("a").actions).toEqual({});
 });
+it("what happened when a model was touched happens with who it becomes", async () => {
+  const touch = await ok("models.touch", { id: "scenes/hall/models/robot", name: "Chatarra" }); await ok("story.write", { path: touch.path, slot: "verbs/look", branches: [{ do: [{ setFlag: "seen" }] }] }); const { path } = await ok("models.person", { id: "scenes/hall/models/robot" }), npc = readAt(stage.content(), path) as GameSceneNpc;
+  expect(npc.verbs).toEqual({ look: [{ do: [{ setFlag: "seen" }] }] }); expect(readAt(stage.content(), `texts/es/${npc.name}`)).toBe("Chatarra"); expect(readAt(stage.content(), "scenes/hall/hotspots")).toEqual([]);
+});
 it("a model of a room becomes somebody, where it was and looking the same way", async () => {
   const { path } = await ok("models.person", { id: "scenes/hall/models/robot" }); expect(asked).toEqual([["/robot.glb"]]);
   // It was turned half round, and its face is a quarter to one side.
