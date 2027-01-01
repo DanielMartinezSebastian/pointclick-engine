@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameScene, GameVec2, GameVec3 } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState } from "@pointclick-engine/engine-core/advanced";
-import { copyGameFrame } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { kitOf, nameOf, SHAPES, THING_NAMES } from "../editor/adventureCommands";
 import type { ContentTree } from "../editor/content";
 import { MAKEABLE } from "../editor/making";
@@ -12,7 +11,9 @@ import { approachedFrom, backdropOf, bodiesOf, bodyOfPiece, carried, feetOf, gro
 import { GRIPS, SPACE_LAYERS, SPACE_VIEWS, type SpaceHands } from "../editor/spaceCommands";
 import { setWorkView, type WorkView } from "../editor/view";
 import type { Result } from "../result";
-import type { Stage, StageState } from "../stage/stage";
+import type { PieceChange, Stage, StageState } from "../stage/stage";
+import { createSpinner } from "../stage/spinner";
+import { pieceSpun } from "../stage/turning";
 import type { Entry, OpenMenu } from "./ContextMenu";
 import { sceneSeen } from "./eye";
 import { COLOURS, thingEntries } from "./RoomLayer";
@@ -27,7 +28,7 @@ const KINDS = { ...COLOURS, target: "#f4f6fb", piece: "#ffc857" }, NAMED: readon
 let drags = 0;
 
 export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell }: { stage: Stage; state: StageState; now: ContentTree; sceneId: string; view: WorkView; run: (id: string, args?: Record<string, unknown>) => void; onMenu: OpenMenu; tell: (answer: Result<unknown> | Promise<Result<unknown>>) => void }) {
-  const t = useWords(), locale = useLocale(), scene = now.scenes[sceneId] as unknown as GameScene, kit = useMemo(() => kitOf(now, sceneId), [now, sceneId]), names = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), small = useRef<HTMLCanvasElement>(null), [lost, setLost] = useState(false);
+  const t = useWords(), locale = useLocale(), scene = now.scenes[sceneId] as unknown as GameScene, kit = useMemo(() => kitOf(now, sceneId), [now, sceneId]), names = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), spinner = useMemo(() => createSpinner(stage), [stage]), [lost, setLost] = useState(false);
   const { pieces, selected } = state, bodies = useMemo((): Body[] => {
     const { poses } = getSceneAnimationState(); return [...bodiesOf(now, sceneId, kit), ...pieces.filter((piece) => piece.scene === sceneId && !piece.hidden).flatMap((piece) => { const pose = poses[`studio:${piece.id}`]; return pose ? [bodyOfPiece(piece, pose, kit)] : []; })];
   }, [now, sceneId, kit, pieces]), chosen = view.thing ?? (selected ? `piece:${selected}` : null);
@@ -39,6 +40,7 @@ export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell
     switch (dragged.what) {
       case "move": return carried(tree, sceneId, body, dragged.to, kit); case "turn": return rotated(tree, body, dragged.to); case "size": return grown(tree, body, dragged.by); case "approach": return approachedFrom(body, dragged.to);
       case "point": { const all = [...outlineOf(body)]; all.splice(dragged.index, dragged.fresh ? 0 : 1, dragged.to); return reshaped(tree, sceneId, body, all, kit); }
+      default: return [];
     }
   };
   const choose = (path: string | null) => { const piece = path?.startsWith("piece:") ? path.slice(6) : null; stage.select(piece); setWorkView({ thing: piece ? null : path, room: true }); };
@@ -48,10 +50,11 @@ export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell
     game: sceneSeen, choose, aimed: (place) => { if (!view.aim) return false; if (place) tell(stage.edit(view.aim, [place[0], Math.round((place[1] + 0.95) * 100) / 100, place[2]])); setWorkView({ aim: null }); return true; },
     drag: (path, dragged, when) => {
       if (when === "first" || !held.current) { const body = bodies.find((one) => one.path === path); if (!body) return; held.current = { tree: now, body, name: `space ${++drags}` }; } const from = held.current!;
-      if (from.body.kind === "piece") { const piece = stage.getState().pieces.find(({ id }) => id === from.body.id), was = state.pieces.find(({ id }) => id === from.body.id); if (when === "first") first.current = was ?? null; if (piece && first.current && dragged.what === "move") tell(stage.change(piece.id, pieceAt(first.current, from.body, dragged.to, kit), when !== "last")); }
+      if (from.body.kind === "piece") { const piece = stage.getState().pieces.find(({ id }) => id === from.body.id), was = state.pieces.find(({ id }) => id === from.body.id); if (when === "first") first.current = was ?? null; const had = first.current; if (piece && had && dragged.what === "move") tell(stage.change(piece.id, pieceAt(had, from.body, dragged.to, kit), when !== "last")); else if (piece && had) { const next = pieceTurned(had, dragged); if (next) spinner.turn(piece.id, next); if (when === "last") spinner.end(piece.id); } }
       else write(changesOf(from, dragged), from.name);
       if (when === "last") held.current = null;
     },
+    freed: () => setWorkView({ space: "free" }),
     cut: (path, index) => { const body = bodies.find((one) => one.path === path), all = body && outlineOf(body); if (body && all && all.length > 3) write(reshaped(now, sceneId, body, all.filter((_, i) => i !== index), kit)); },
     menu: (at, path, place, below) => {
       const body = bodies.find((one) => one.path === path), e = { clientX: at.clientX, clientY: at.clientY, preventDefault: () => undefined } as unknown as Parameters<OpenMenu>[0]; if (body && body.kind !== "piece") choose(body.path);
@@ -70,7 +73,7 @@ export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell
   useEffect(() => {
     const box = frame.current!, canvas = document.createElement("canvas"); canvas.tabIndex = 0; canvas.dataset.testid = "space-canvas"; box.prepend(canvas); let made: SpaceViewer;
     const last = <K extends keyof SpaceHost>(key: K) => ((...args: never[]) => (hosts.current[key] as (...all: never[]) => unknown)(...args)) as SpaceHost[K];
-    try { made = viewer = createSpaceViewer(canvas, { game: last("game"), choose: last("choose"), aimed: last("aimed"), drag: last("drag"), cut: last("cut"), menu: last("menu"), story: last("story"), drawn: last("drawn") }); } catch { canvas.remove(); setLost(true); return; }
+    try { made = viewer = createSpaceViewer(canvas, { game: last("game"), choose: last("choose"), aimed: last("aimed"), drag: last("drag"), cut: last("cut"), freed: last("freed"), menu: last("menu"), story: last("story"), drawn: last("drawn") }); } catch { canvas.remove(); setLost(true); return; }
     // For a test: where a place of the world is in the page.
     Object.assign(canvas, { where: made.where }); const fit = () => made.resize(box.clientWidth, box.clientHeight), watch = new ResizeObserver(fit); watch.observe(box); fit(); return () => { watch.disconnect(); made.dispose(); canvas.remove(); if (viewer === made) viewer = null; };
   }, []);
@@ -78,7 +81,6 @@ export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell
   useEffect(() => {
     const { ground } = scene; /* Whoever looks through the camera does not see it. */ const shown = view.space === "game" ? bodies.filter(({ kind }) => kind !== "camera" && kind !== "target") : bodies; viewer?.show({ room: sceneId, bodies: shown, backdrop, background: seeIn(state, scene.background), pixelated: Boolean(scene.pixelArt), ground: { x: [ground.minX, ground.maxX], z: hasVolume(scene) ? [ground.minZ, ground.maxZ] : [ground.minZ, kit.projection.floorZ(kit.projection.camera.frame[1], kit.FEET_Y)], feet: feetOf(scene) }, chosen, grip: view.grip, snap: view.snap, unseen: view.unseen, colours: KINDS, volume: hasVolume(scene) }, view.space ?? "free");
   }, [bodies, backdrop, scene, kit, sceneId, chosen, state, view.grip, view.snap, view.unseen, view.space]);
-  const looking = !view.unseen.includes("game") && view.space !== "game"; useEffect(() => { if (!looking) return; const copy = () => { if (small.current && document.visibilityState === "visible") copyGameFrame(small.current); }, timer = setInterval(copy, 200); copy(); return () => clearInterval(timer); }, [looking]);
 
   const step = (e: React.KeyboardEvent) => {
     const way = ({ ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: e.altKey ? [0, 1, 0] : [0, 0, -1], ArrowDown: e.altKey ? [0, -1, 0] : [0, 0, 1] } as Record<string, GameVec3>)[e.key], body = bodies.find(({ path }) => path === chosen); if (!way || !body || e.ctrlKey || e.metaKey || (e.target as Element).closest("button, summary")) return;
@@ -94,10 +96,16 @@ export function SpaceLayer({ stage, state, now, sceneId, view, run, onMenu, tell
       <details><summary>{t("Qué se ve")}</summary><div>{SPACE_LAYERS.map(([id, label]) => <label key={id} className="pce-studio-check"><input type="checkbox" checked={!view.unseen.includes(id)} onChange={(e) => run(`space.show.${id}`, { on: e.target.checked })} />{t(label)}</label>)}</div></details>
       <button type="button" title={`${t("Vista 3D de la sala")} (Shift+D)`} aria-label={t("Cerrar")} onClick={() => run("space.open", { on: false })}>×</button>
     </div>
-    {looking && <figure className="pce-studio-space-small"><canvas ref={small} data-testid="space-small" /><figcaption>{t("Lo que verá quien juegue")}</figcaption></figure>}
-    <p className="pce-studio-space-help">{held3 ? <b>{title(held3)} · {held3.at.map((n) => Math.round(n * 100) / 100).join(", ")} </b> : null}{t(view.space === "free" ? "Arrastra el fondo para girar; con el botón central, para moverte; la rueda acerca. Arrastra las flechas de lo elegido para moverlo." : view.space === "game" ? "Así se ve al jugar. Arrastra las flechas de lo elegido para moverlo." : "Arrastra el fondo para moverte; la rueda acerca. Arrastra las flechas de lo elegido para moverlo.")}</p>
+    <p className="pce-studio-space-help">{held3 ? <b>{title(held3)} · {held3.at.map((n) => Math.round(n * 100) / 100).join(", ")} </b> : null}{t("Botón central: gira lo que hay debajo o, sobre el fondo, la escena. Con Mayús, inclina o desplaza. La rueda acerca.")}</p>
   </div>;
 }
+/** What a drawing becomes when it is turned or made bigger in the room. */
+function pieceTurned(piece: StageState["pieces"][number], dragged: Dragged): PieceChange | null {
+  if (dragged.what === "turn") return { angle: ((Math.round(-dragged.to[1]) % 360) + 360) % 360 }; if (dragged.what === "size") { const most = dragged.by.reduce((a, b) => (Math.abs(b - 1) > Math.abs(a - 1) ? b : a)); return { height: Math.max(4, Math.round(piece.height * Math.abs(most))) }; }
+  return dragged.what === "spin" ? spunChange(piece, dragged.dx, dragged.dy, dragged.lean) : null;
+}
+/** With the mouse: round and from higher or, leaning, to its sides. */
+export function spunChange({ angle, settings }: StageState["pieces"][number], dx: number, dy: number, lean: boolean): PieceChange { const { elevation, leanX, leanZ } = settings, next = pieceSpun({ angle, elevation, leanX, leanZ }, dx, dy, lean); return "leanX" in next ? { settings: next } : "elevation" in next ? { angle: next.angle, settings: { elevation: next.elevation } } : next; }
 const SHORT: Readonly<Record<string, Word>> = { free: "Libre", top: "Planta", front: "Frente", side: "Lado", game: "Juego" };
 const outlineOf = ({ form }: Body): readonly GameVec2[] => (form.what === "outline" ? form.points : form.what === "model" ? form.outline ?? [] : []);
 /** What is at an address of the studio, for the page. */

@@ -27,6 +27,7 @@ Pedido por el owner el 31-12-2026: convertir el estudio en parte del motor, poco
 - **E10, hecho** (1-1-2027): personajes 3D traídos desde el editor (`editor/cast.ts` y `castCommands.ts`, puros; `stage/gait.ts`; `panels/PeopleWindow.tsx`), como contenido ([ADR-0030](../decisions/0030-characters-as-content.md)). Prueba: `npm run smoke:studio-people`, con las figuras de `e2e/fixtures` (`make-figure.mjs`).
 - **E11, hecho** (1-1-2027): lo que se toca sigue a su modelo (`GameSceneHotspot.model`, `editor/touches.ts`, puro). Solo lo usa el editor: al jugar no cambia nada.
 - **E12, hecho** (1-1-2027): el editor juega la aventura solo y dice si se puede terminar (`explore/look.ts`, puro; `explore/worker.ts`, aparte de la página, con su propio motor; `editor/exploreCommands.ts`; `panels/EndingSection.tsx`). Prueba: `npm run smoke:studio-ending`, y en un juego de Vite, `smoke:studio-template`.
+- **E13, hecho** (1-1-2027): el botón central gira también modelos, piezas y escena en 3D (`stage/turning.ts`), esquina para el tamaño, «Encoger al alejar», ventana «Vista previa» (`panels/PreviewPanel.tsx`) y modelos sueltos visibles en salas pintadas. Prueba: `smoke:studio-turn`.
 - **Queda**: grupos dentro de grupos, crear etiquetas de animación, capas de mosaicos de Aseprite, hacer personajes que andan desde el editor.
 
 ## La idea que lo sostiene

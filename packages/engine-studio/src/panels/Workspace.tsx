@@ -6,7 +6,7 @@ import { Window } from "./Window";
 export type Side = "left" | "right";
 /** `spot`: `left/0` is the upper half of the left side, and `left/1`, the lower one. */
 export type Spot = `${Side}/${0 | 1}`;
-export interface Panel { id: string; title: string; spot: Spot; render: () => ReactNode }
+export interface Panel { id: string; title: string; spot: Spot; render: () => ReactNode; /** Where it is let loose the first time; from the right and from the bottom, if they are negative. */ at?: [number, number] }
 export interface Layout {
   /** The panel that is seen in each half; `null`, it is folded. */
   tabs: Partial<Record<Spot, string | null>>;
@@ -82,7 +82,7 @@ export function Workspace({ store, panels, top, words }: { store: LayoutStore; p
   };
   return <>
     {column("left")}{column("right")}
-    {panels.filter(({ id }) => layout.loose.includes(id)).map(({ id, title, render }, i) => <Window key={id} text={text} words={words} id={`loose-${id}`} panel={id} title={title} at={[sides.left + 24 + i * 28, top + 24 + i * 28]} onDock={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: id }, away: layout.away.filter((one) => one !== spot.split("/")[0]) }); }} dockLabel={words.dock} onClose={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: layout.tabs[spot] !== undefined ? layout.tabs[spot] : panels.find((one) => one.spot === spot && one.id !== id && !layout.loose.includes(one.id))?.id ?? null } }); }}>{render()}</Window>)}
+    {panels.filter(({ id }) => layout.loose.includes(id)).map(({ id, title, render, at }, i) => <Window key={id} text={text} words={words} id={`loose-${id}`} panel={id} title={title} at={at ?? [sides.left + 24 + i * 28, top + 24 + i * 28]} onDock={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: id }, away: layout.away.filter((one) => one !== spot.split("/")[0]) }); }} dockLabel={words.dock} onClose={() => { const { spot } = panels.find((one) => one.id === id)!; store.set({ loose: layout.loose.filter((one) => one !== id), tabs: { ...layout.tabs, [spot]: layout.tabs[spot] !== undefined ? layout.tabs[spot] : panels.find((one) => one.spot === spot && one.id !== id && !layout.loose.includes(one.id))?.id ?? null } }); }}>{render()}</Window>)}
   </>;
 }
 

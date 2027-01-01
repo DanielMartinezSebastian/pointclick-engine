@@ -1,13 +1,14 @@
 // The room in three dimensions: the same scene that the game draws, seen from any side, with what the game does not draw over it (floor, walls, boxes, lights, the camera) and the arrows
 // that move things. It has its own canvas, and the game does not know of it.
 import {
-  ACESFilmicToneMapping, AmbientLight, BoxGeometry, BufferGeometry, Color, ConeGeometry, DoubleSide, EdgesGeometry, Euler, Float32BufferAttribute, GridHelper, Group, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments, MathUtils, Mesh, MeshBasicMaterial, NearestFilter, Object3D,
+  ACESFilmicToneMapping, AmbientLight, BoxGeometry, BufferGeometry, Color, ConeGeometry, DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments, MathUtils, Mesh, MeshBasicMaterial, NearestFilter, Object3D,
   OrthographicCamera, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, ShapeUtils, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer, WireframeGeometry, type Camera, type Texture,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import type { GameVec2, GameVec3 } from "@pointclick-engine/engine-core";
 import { extentOf, type Backdrop, type Body } from "../editor/space";
+import { degreesOf, spun } from "../stage/turning";
 import type { Grip, SpaceLayer, SpaceView } from "../editor/view";
 
 export interface SpaceScene {
@@ -19,7 +20,7 @@ export interface SpaceScene {
   volume: boolean;
 }
 /** What is being dragged, from how it was when it was taken. */
-export type Dragged = { what: "move"; to: GameVec3 } | { what: "turn"; to: GameVec3 } | { what: "size"; by: GameVec3 } | { what: "point"; index: number; fresh: boolean; to: GameVec2 } | { what: "approach"; to: GameVec3 };
+export type Dragged = { what: "move"; to: GameVec3 } | { what: "turn"; to: GameVec3 } | /** A drawing, as many pixels of the mouse. */ { what: "spin"; dx: number; dy: number; lean: boolean } | { what: "size"; by: GameVec3 } | { what: "point"; index: number; fresh: boolean; to: GameVec2 } | { what: "approach"; to: GameVec3 };
 export interface SpaceHost {
   /** What the game draws, and its camera. */
   game(): { scene: Scene; camera: Camera } | null;
@@ -29,6 +30,8 @@ export interface SpaceHost {
   /** `first`, it has just been taken; `last`, it has been let go. */
   drag(path: string, dragged: Dragged, when: "first" | "on" | "last"): void;
   cut(path: string, index: number): void;
+  /** It is being turned: it can no longer be seen from a fixed side. */
+  freed(): void;
   menu(at: { clientX: number; clientY: number }, path: string | null, /** On the floor. */ place: GameVec3 | null, below: readonly string[]): void;
   story(path: string): void;
   /** Once for each picture: to place what is written over it. */
@@ -49,7 +52,7 @@ export function createSpaceViewer(canvas: HTMLCanvasElement, host: SpaceHost) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.autoClear = false;
   const marks = new Scene(), painted = new Scene(), drawn = new Group(), proxy = new Object3D(); marks.add(drawn, proxy, new AmbientLight());
   const near = new PerspectiveCamera(FOV, 1, 0.1, 600), flat = new OrthographicCamera(-10, 10, 10, -10, -400, 600); let eye: Camera & { isPerspectiveCamera?: boolean } = near;
-  const orbit = new OrbitControls(near, canvas); orbit.zoomToCursor = true; orbit.mouseButtons = { LEFT: 0, MIDDLE: 2, RIGHT: 2 }; orbit.minDistance = 0.3; orbit.maxDistance = 300; orbit.screenSpacePanning = true;
+  const orbit = new OrbitControls(near, canvas); orbit.zoomToCursor = true; orbit.mouseButtons = { LEFT: 0, MIDDLE: 0, RIGHT: 2 }; orbit.minDistance = 0.3; orbit.maxDistance = 300; orbit.screenSpacePanning = true;
   const arrows = new TransformControls(near, canvas), gizmo = arrows.getHelper(); arrows.size = 0.85; marks.add(gizmo);
   const loader = new TextureLoader(), pictures = new Map<string, Texture>(), made: { dispose(): void }[] = [];
   let now: SpaceScene | null = null, view: SpaceView = "free", looked = false, size: [number, number] = [1, 1], request = 0, gone = false, over: string | null = null;
@@ -129,7 +132,7 @@ export function createSpaceViewer(canvas: HTMLCanvasElement, host: SpaceHost) {
     if (!held) { proxy.position.set(...body.at); proxy.rotation.set(...(body.turn.map(MathUtils.degToRad) as GameVec3)); proxy.scale.set(1, 1, 1); }
     arrows.setMode(({ move: "translate", turn: "rotate", size: "scale" } as const)[scene.grip]); arrows.setSpace(scene.grip === "move" ? "world" : "local"); arrows.showX = can[0]; arrows.showY = can[1]; arrows.showZ = can[2]; arrows.translationSnap = scene.snap ? 0.25 : null; arrows.rotationSnap = scene.snap ? MathUtils.degToRad(15) : null; arrows.scaleSnap = scene.snap ? 0.25 : null; if (arrows.object !== proxy) arrows.attach(proxy);
   }
-  const taken = (): Dragged => { const { grip } = now!; return grip === "move" ? { what: "move", to: proxy.position.toArray() as GameVec3 } : grip === "turn" ? { what: "turn", to: new Euler().setFromQuaternion(proxy.quaternion, "XYZ").toArray().slice(0, 3).map((n) => MathUtils.radToDeg(n as number)) as GameVec3 } : { what: "size", by: proxy.scale.toArray() as GameVec3 }; };
+  const taken = (): Dragged => { const { grip } = now!; return grip === "move" ? { what: "move", to: proxy.position.toArray() as GameVec3 } : grip === "turn" ? { what: "turn", to: degreesOf(proxy.quaternion) } : { what: "size", by: proxy.scale.toArray() as GameVec3 }; };
   arrows.addEventListener("dragging-changed", ({ value }) => {
     orbit.enabled = !value; if (value) { const body = now?.bodies.find(({ path }) => path === now!.chosen); held = body ? { path: body.path, body, first: true } : null; return; }
     if (held && !held.first) host.drag(held.path, taken(), "last"); held = null; if (now) hold(now.bodies.find(({ path }) => path === now!.chosen), now);
@@ -149,15 +152,28 @@ export function createSpaceViewer(canvas: HTMLCanvasElement, host: SpaceHost) {
   /** On something that is stood on, or on the floor. */
   function place(): GameVec3 | null { const floor = now && onPlane(now.ground.feet); if (!floor || !now) return null; for (const body of now.bodies) if (body.form.what === "model" && /\/models\//.test(body.path)) { const model = host.game()?.scene.getObjectByName(`model:${body.id}`), [first] = model ? ray.intersectObject(model, true) : [], up = first?.face?.normal.clone().transformDirection(first.object.matrixWorld); if (first && up && up.y > 0.7 && first.point.y > now.ground.feet + 0.05 && first.point.distanceTo(ray.ray.origin) < new Vector3(...floor).distanceTo(ray.ray.origin)) return first.point.toArray().map((n) => Math.round(n * 100) / 100) as GameVec3; } return floor.map((n) => Math.round(n * 100) / 100) as GameVec3; }
   const knobUnder = () => { const [first] = ray.intersectObjects(knobs.map(({ mesh }) => mesh), false); return knobs.find(({ mesh }) => mesh === first?.object); };
+  /** What is turned with the middle button, as if it were taken with the hand. */
+  let round: { body: Body; x: number; y: number; pointer: number; first: boolean } | null = null;
+  const turnIt = (e: PointerEvent, last: boolean) => {
+    const { body, x, y, first } = round!, dx = e.clientX - x, dy = e.clientY - y; if (first && Math.hypot(dx, dy) < 3) return;
+    host.drag(body.path, body.kind === "piece" ? { what: "spin", dx, dy, lean: e.shiftKey } : { what: "turn", to: spun(body.turn, dx, dy, { eye: eye.quaternion, roll: e.shiftKey, upright: !body.turns[0], snap: now?.snap ?? false }) }, last ? "last" : first ? "first" : "on"); round!.first = false;
+  };
+  /** What the middle button takes: what is selected if it is under the mouse, and if not, what was brought. Over the rest, the whole room turns. */
+  const toTurn = (): Body | undefined => { const all = under(), body = (path: string | undefined) => now?.bodies.find((one) => one.path === path); if (all.includes(now?.chosen ?? "")) { const own = body(now!.chosen!); if (own?.turns[1]) return own; } /* The boxes of what can be touched are not in the way: nobody sees them while playing. */ return all.map(body).find((one) => one && ["models", "piece"].includes(one.kind) && one.turns[1]); };
   let pressedAt: { x: number; y: number; button: number } | null = null, pulled: { knob: (typeof knobs)[number]; height: number; first: boolean; pointer: number } | null = null;
   const pull = (e: PointerEvent, last: boolean) => { const one = pulled!; aim(e); const at = onPlane(one.height); if (!at || (last && one.first)) return; const snap = (n: number) => (now?.snap ? Math.round(n * 4) / 4 : Math.round(n * 100) / 100); host.drag(one.knob.path, one.knob.what === "approach" ? { what: "approach", to: [snap(at[0]), one.height, snap(at[2])] } : { what: "point", index: one.knob.index, fresh: one.knob.what === "fresh", to: [snap(at[0]), snap(at[2])] }, last ? "last" : one.first ? "first" : "on"); one.first = false; };
   const down = (e: PointerEvent) => {
     canvas.focus({ preventScroll: true }); aim(e); pressedAt = { x: e.clientX, y: e.clientY, button: e.button }; const knob = arrows.axis ? undefined : knobUnder();
     if (knob && e.button === 0 && e.altKey && knob.what === "point") { host.cut(knob.path, knob.index); pressedAt = null; e.stopImmediatePropagation(); return; }
+    if (e.button === 1) {
+      const body = toTurn(); if (body) { if (body.path !== now?.chosen) host.choose(body.path); round = { body, x: e.clientX, y: e.clientY, pointer: e.pointerId, first: true }; canvas.setPointerCapture(e.pointerId); pressedAt = null; e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (!e.shiftKey) free();
+    }
     if (knob && e.button === 0) { pulled = { knob, height: knob.mesh.position.y, first: true, pointer: e.pointerId }; orbit.enabled = false; canvas.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); }
   };
-  const move = (e: PointerEvent) => { if (pulled) { if (e.pointerId === pulled.pointer) { pull(e, false); e.stopImmediatePropagation(); } return; } if (e.buttons) return; aim(e); over = arrows.axis ? null : under()[0] ?? null; canvas.style.cursor = knobUnder() || arrows.axis ? "grab" : over ? "pointer" : ""; };
+  const move = (e: PointerEvent) => { if (round) { if (e.pointerId === round.pointer) { turnIt(e, false); e.stopImmediatePropagation(); } return; } if (pulled) { if (e.pointerId === pulled.pointer) { pull(e, false); e.stopImmediatePropagation(); } return; } if (e.buttons) return; aim(e); over = arrows.axis ? null : under()[0] ?? null; canvas.style.cursor = knobUnder() || arrows.axis ? "grab" : over ? "pointer" : ""; };
   const up = (e: PointerEvent) => {
+    if (round) { if (!round.first) turnIt(e, true); round = null; pressedAt = null; e.stopImmediatePropagation(); return; }
     if (pulled) { pull(e, true); pulled = null; orbit.enabled = true; pressedAt = null; e.stopImmediatePropagation(); return; }
     const from = pressedAt; pressedAt = null; if (!from || from.button !== 0 || e.button !== 0 || held || arrows.axis || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4) return;
     // With Alt, the next one under it.
@@ -178,10 +194,16 @@ export function createSpaceViewer(canvas: HTMLCanvasElement, host: SpaceHost) {
     else { flat.zoom = 1; flat.top = wanted * 1.15; flat.bottom = -flat.top; flat.position.copy(at).addScaledVector(WAYS[view], 60); shape(); } orbit.target.copy(at); orbit.update();
   }
   function look(next: SpaceView, room: string): void {
-    looked = true; view = next; const known = eyes.get(`${room} ${next}`), { at, reach } = middle(); eye = next === "free" ? near : flat; orbit.object = eye as PerspectiveCamera; orbit.enabled = next !== "game"; orbit.enableRotate = next === "free"; orbit.mouseButtons = { LEFT: next === "free" ? 0 : 2, MIDDLE: 2, RIGHT: 2 }; (arrows as unknown as { camera: Camera }).camera = eye;
+    looked = true; view = next; const known = eyes.get(`${room} ${next}`), { at, reach } = middle(); eye = next === "free" ? near : flat; orbit.object = eye as PerspectiveCamera; orbit.enabled = next !== "game"; orbit.enableRotate = next === "free"; orbit.mouseButtons = { LEFT: next === "free" ? 0 : 2, MIDDLE: 0, RIGHT: 2 }; (arrows as unknown as { camera: Camera }).camera = eye;
     if (next === "game") return; orbit.target.copy(at);
     if (known) { eye.position.copy(known.position); orbit.target.copy(known.target); if (next !== "free") { flat.zoom = known.zoom; flat.top = eyes.get(`${room} ${next} high`)?.zoom ?? 10; flat.bottom = -flat.top; } shape(); orbit.update(); return; }
     if (next === "free") near.position.copy(at).add(new Vector3(-0.6, 0.55, 1)); frameOn(at, reach * (next === "free" ? 0.8 : 0.85));
+  }
+  /** From any side, and from the camera of the game, one begins to go round from where one is looking. */
+  function free(): void {
+    if (view === "free" || !now) return; const ahead = new Vector3(0, 0, -1).applyQuaternion(eye.quaternion), { at } = middle(), target = view === "game" ? at.clone() : orbit.target.clone(), high = eye.isPerspectiveCamera ? 0 : flat.top / flat.zoom;
+    if (view === "game") { ray.setFromCamera(new Vector2(0, 0), eye); if (!eye.isPerspectiveCamera) ray.ray.origin.addScaledVector(ray.ray.direction, -200); const floor = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -now.ground.feet), hit); if (floor && floor.z > now.ground.z[0] - 4) target.copy(floor); }
+    const far = high ? high / Math.tan(MathUtils.degToRad(FOV / 2)) : Math.max(2, eye.position.distanceTo(target)); remember(); eyes.set(`${now.room} free`, { position: target.clone().addScaledVector(ahead, -far), target, zoom: 1 }); look("free", now.room); host.freed();
   }
   function remember(): void { if (!now || !looked || view === "game") return; eyes.set(`${now.room} ${view}`, { position: eye.position.clone(), target: orbit.target.clone(), zoom: view === "free" ? 1 : flat.zoom }); if (view !== "free") eyes.set(`${now.room} ${view} high`, { position: new Vector3(), target: new Vector3(), zoom: flat.top }); }
 
@@ -206,7 +228,7 @@ export function createSpaceViewer(canvas: HTMLCanvasElement, host: SpaceHost) {
     resize(width: number, height: number): void { size = [Math.max(1, width), Math.max(1, height)]; renderer.setSize(...size, false); shape(); },
     fit(path: string | null): void { if (!now) return; const body = now.bodies.find((one) => one.path === path); if (body) { const { middle: at, reach } = extentOf(body); frameOn(new Vector3(...at), reach * 1.5); } else { const { at, reach } = middle(); frameOn(at, reach * 0.8); } },
     eye: () => (view === "free" ? { position: near.position.toArray() as GameVec3, target: orbit.target.toArray() as GameVec3, fov: FOV } : null),
-    dragging: () => held !== null || pulled !== null,
+    dragging: () => held !== null || pulled !== null || round !== null,
     /** For a test: where a place of the world is in the page. */
     where: (at: GameVec3) => { const box = canvas.getBoundingClientRect(), { x, y } = project(at); return [box.left + x, box.top + y] as const; },
     dispose(): void { remember(); gone = true; cancelAnimationFrame(request); arrows.detach(); arrows.dispose(); orbit.dispose(); made.splice(0).forEach((one) => one.dispose()); pictures.forEach((one) => one.dispose()); renderer.dispose(); renderer.forceContextLoss(); for (const [name, listener] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up]] as const) frame!.removeEventListener(name, listener as EventListener, true); canvas.removeEventListener("pointerdown", rightDown); canvas.removeEventListener("contextmenu", right); canvas.removeEventListener("dblclick", twice); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("mousedown", still); },

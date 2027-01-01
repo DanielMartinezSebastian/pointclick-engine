@@ -41,6 +41,8 @@ function carriedWith(touch: GameSceneHotspot, before: SceneModel, after: SceneMo
   return { ...made, approach: next, ...(touch.approachFacing && Math.abs(turn) > 0.001 ? { approachFacing: towards(next, made.position) } : {}) };
 }
 
+/** Only those of the model itself. */
+export const ownOf = (path: string, changes: readonly Change[]): Change[] => changes.filter(([where]) => where === path || where.startsWith(`${path}/`));
 /** Some changes of a model, and what they do to what is touched of it. */
 export function withTouches(tree: ContentTree, path: string, changes: Change[]): Change[] {
   const before = readAt(tree, path) as SceneModel | undefined, room = namesOf(path)[1]!; if (!before) return changes;

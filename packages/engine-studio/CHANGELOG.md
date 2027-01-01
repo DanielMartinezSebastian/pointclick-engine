@@ -11,6 +11,9 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- The middle button turns what is under it also in the view in three dimensions and models in any room, and the room itself from any of its views. With Shift, it leans or moves.
+- A corner to change the size of a piece or a model, and «Make it smaller further away».
+- «Preview» (`Shift+Q`): a window with the game as it will be seen, loose or at a side, from close, full screen, in greys, in a mirror or squinting.
 - Pieces and models have a handle to be turned by, over them; also with `,` and `.`, in their menu, and by order (`edit.turn`).
 - Whether the adventure can be finished: «Check» plays it by itself, in a worker, and tells the shortest way, where one is left without a way out and what hangs; each step can be gone to. By orders, `game.ends`, `game.explore` and `game.step`.
 - What is touched of a model goes with it when it is moved, turned, resized, copied or taken away, and stays with whoever it becomes.

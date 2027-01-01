@@ -29,7 +29,9 @@ Lo que no tiene un control propio está en **Contenido**: cualquier valor del ju
 
 | Para… | Se hace |
 |---|---|
-| Girar, moverse, acercarse | Arrastrar el fondo, el botón central (o el derecho), la rueda |
+| Girar la escena | Arrastrar el fondo con el botón central, desde cualquier vista (pasa a «Libre»); en «Libre», también con el izquierdo |
+| Girar algo | Botón central encima: a los lados gira, arriba y abajo se inclina; con `Mayús`, como una rueda |
+| Moverse, acercarse | El botón derecho, o `Mayús` y el central sobre el fondo; la rueda |
 | Libre, planta, frente, lado, cámara del juego | `5`, `7`, `1`, `3`, `0` |
 | Mover, girar, cambiar el tamaño | `W`, `E`, `R` y las flechas de lo elegido. Con el teclado, las flechas; con `Alt`, arriba y abajo |
 | Ir de cuarto en cuarto y de 15 en 15 grados | `X` |
@@ -46,9 +48,14 @@ Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotsp
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
-## Girar
+## Colocar, girar y encajar
 
-Una pieza o un modelo elegidos tienen encima un botón ↻: se arrastra a los lados. También con la coma y el punto (15°), en su menú del botón derecho, o con el número exacto: «Giro» en el panel **Pieza**, o «Giro (x, y, z)» en **Sala**. Por orden, `edit.turn`.
+El **botón central** gira lo que haya debajo, en la sala y en la vista 3D: a los lados da la vuelta, arriba y abajo se inclina, y con `Mayús` se tumba. Una pieza o un modelo elegidos tienen además un botón ↻ para girarlos y una esquina para el tamaño.
+
+- «Encoger al alejar» cambia el tamaño al mover algo por el suelo, tanto como cambiaría un personaje.
+- **Vista previa** (`Mayús+Q`): una ventana con el juego tal como se verá. Se mueve, se agranda o se deja a un lado. La rueda acerca, al arrastrar se recorre, y los botones encuadran lo elegido o la ponen a pantalla completa. Se puede mirar en grises, en un espejo o entornando los ojos para juzgar si algo encaja. No lleva los menús ni el filtro de pantalla del juego.
+
+También se gira con la coma y el punto (15°), en su menú del botón derecho, o con el número exacto: «Giro» en el panel **Pieza**, o «Giro (x, y, z)» en **Sala**. Por orden, `edit.turn`.
 
 ## ¿Se puede terminar?
 

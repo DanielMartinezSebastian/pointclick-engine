@@ -41,6 +41,8 @@ const BODY = 0.95;
 const ALL: Three = [true, true, true], NONE: Three = [false, false, false], UPRIGHT: Three = [false, true, false], STILL: GameVec3 = [0, 0, 0];
 const two = (n: number) => Math.round(n * 100) / 100 || 0, four = (n: number) => Math.round(n * 10000) / 10000 || 0, round = (at: GameVec3) => at.map(two) as GameVec3, sum = (a: GameVec3, b: GameVec3) => a.map((n, i) => two(n + b[i]!)) as GameVec3, less = (a: GameVec3, b: GameVec3) => a.map((n, i) => n - b[i]!) as GameVec3;
 const degrees = (radians: number) => (radians * 180) / Math.PI, radians = (turned: number) => (turned * Math.PI) / 180;
+/** Which way each one looks, in degrees around y. */
+const FACES = { south: 0, east: 90, north: 180, west: 270 } as const, facingOf = (degrees: number) => (Object.keys(FACES) as (keyof typeof FACES)[])[Math.round((((degrees % 360) + 360) % 360) / 90) % 4]!;
 const NAMELESS: readonly ThingKind[] = ["walls", "holes", "initialItems"];
 
 /** A room that is not seen with the fixed camera of the painted ones: it has its own, or nothing painted. */
@@ -74,7 +76,7 @@ export function bodiesOf(tree: ContentTree, room: string, kit: Kit): Body[] {
   const box = (entry: Entry): { form: Form; turn: GameVec3 } => ({ form: { what: "box", half: entry.halfSize!, turn: entry.rotationY ?? 0 }, turn: [0, degrees(entry.rotationY ?? 0), 0] }), floor = (points: readonly GameVec2[], high = feet): Form => ({ what: "outline", points, heights: points.map(() => high), closed: false });
   const stood = ([x, y, z]: GameVec3): GameVec3 => [x, y - BODY, z], coming = (entry: Entry) => (entry.approach ? { approach: stood(entry.approach as GameVec3) } : {});
   each("hotspots", (one, id, path) => add("hotspots", id, path, one.position!, box(one).form, { turn: box(one).turn, turns: UPRIGHT, sizes: ALL, ...coming(one) }, one.visibleWhen));
-  each("npcs", (one, id, path) => { const at = stood(one.position!); add("npcs", id, path, at, { what: "person", height: (one.height as number | undefined) ?? tallAt(scene, at[2], at[0]) }, coming(one), one.visibleWhen); });
+  each("npcs", (one, id, path) => { const at = stood(one.position!); add("npcs", id, path, at, { what: "person", height: (one.height as number | undefined) ?? tallAt(scene, at[2], at[0]) }, { ...coming(one), turn: [0, FACES[(one.facing as keyof typeof FACES | undefined) ?? "south"], 0], turns: UPRIGHT }, one.visibleWhen); });
   each("transitions", (one, id, path) => add("transitions", id, path, one.position!, { what: "box", half: one.halfSize!, turn: 0 }, { sizes: ALL }, one.when));
   each("initialItems", (one, id, path) => add("initialItems", id, path, (one.item as { worldPosition: GameVec3 }).worldPosition, { what: "box", half: [0.25, 0.25, 0.25], turn: 0 }, {}, one.when));
   { const at = stood(scene.playerSpawn); add("spawn", "spawn", listPath(room, "spawn"), at, { what: "person", height: tallAt(scene, at[2], at[0]) }); }
@@ -93,7 +95,7 @@ export function bodiesOf(tree: ContentTree, room: string, kit: Kit): Body[] {
 /** A piece of the editor, that stands in the room as anything else that is painted. `row`: how far it is, in the floor. */
 export function bodyOfPiece(piece: Piece, pose: { image: string; rect: readonly number[] }, kit: Kit): Body {
   const z = kit.projection.floorZ(piece.depthRow ?? piece.y, kit.FEET_Y), [, , , high] = pose.rect, made = card(kit, pose, "", z), [x, y] = kit.projection.pixelToWorld([piece.x, piece.y], z);
-  return { kind: "piece", id: piece.id, path: `piece:${piece.id}`, at: [x, Math.min(y, made.at[1] + high!), z], form: made.form, turn: STILL, moves: piece.locked ? NONE : ALL, turns: NONE, sizes: NONE, conditional: false };
+  return { kind: "piece", id: piece.id, path: `piece:${piece.id}`, at: [x, Math.min(y, made.at[1] + high!), z], form: made.form, turn: [0, -piece.angle, 0], moves: piece.locked ? NONE : ALL, turns: piece.locked || piece.kind !== "model" ? NONE : UPRIGHT, sizes: piece.locked ? NONE : ALL, conditional: false };
 }
 /** Where a piece has to be to stand there: whatever changes its depth leaves it where it is seen. */
 export function pieceAt(piece: Piece, body: Body, to: GameVec3, kit: Kit): { x: number; y: number; depthRow?: number } {
@@ -132,7 +134,8 @@ const turned = (direction: GameVec3, by: GameVec3) => modelPoint({ position: STI
 /** Turns it until those degrees. A light that is a cone turns them from where it points now. */
 export function rotated(tree: ContentTree, body: Body, to: GameVec3): Change[] {
   const { kind, path, turns, turn } = body, wanted = to.map((n, i) => (turns[i] ? two(n) : turn[i]!)) as GameVec3; if (!turns.some(Boolean) || wanted.every((n, i) => n === turn[i])) return [];
-  if (kind === "models") return withTouches(tree, path, [[`${path}/rotation`, wanted]]); if (kind === "hotspots" || kind === "walls") return [[`${path}/rotationY`, four(radians(wanted[1]))]];
+  if (kind === "models") return withTouches(tree, path, [[`${path}/rotation`, wanted]]); if (kind === "npcs") { const facing = facingOf(wanted[1]); return facing === facingOf(turn[1]) ? [] : [[`${path}/facing`, facing]]; }
+  if (kind === "hotspots" || kind === "walls") return [[`${path}/rotationY`, four(radians(wanted[1]))]];
   return body.form.what === "light" && body.form.cone ? [[`${path}/direction`, turned((readAt(tree, path) as SceneLight).direction ?? [0, -1, 0], wanted).map(four)]] : [];
 }
 

@@ -27,6 +27,8 @@ export interface WorkView {
   space: SpaceView | null; grip: Grip;
   /** By quarters of a unit, and fifteen degrees at a time. */
   snap: boolean;
+  /** What is taken further away is made smaller, as people are (`depthScale`). */
+  shrink: boolean;
   /** What is not shown there. */
   unseen: readonly SpaceLayer[];
   /** Whose story is seen, by its path; which conversation; and which object. */
@@ -34,7 +36,7 @@ export interface WorkView {
   /** Somebody with volume, by the name that the game knows them by. */
   who: string | null;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, unseen: [], story: null, dialogue: null, item: null, who: null };
+const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, shrink: false, unseen: [], story: null, dialogue: null, item: null, who: null };
 
 let current = START;
 const listeners = new Set<() => void>();

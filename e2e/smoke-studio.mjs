@@ -41,7 +41,7 @@ try {
   // With the middle button it turns both ways, and goes on where it is.
   const spot = await page.evaluate(() => { const { x, y, angle, settings } = window.__studio.save().value.pieces[0]; return { x, y, angle, elevation: settings.elevation }; }), hands = await grip();
   await page.mouse.move(hands[0], hands[1]); await page.mouse.down({ button: "middle" }); await page.mouse.move(hands[0] + 100, hands[1] - 40, { steps: 10 }); await page.mouse.up({ button: "middle" }); await idle(); const round = await page.evaluate(() => { const { x, y, angle, settings } = window.__studio.save().value.pieces[0]; return { x, y, angle, elevation: settings.elevation }; });
-  assert.deepEqual(round, { x: spot.x, y: spot.y, angle: (spot.angle + 60) % 360, elevation: spot.elevation - 16 }); pass("it is turned, and with the middle button, freely");
+  assert.deepEqual(round, { x: spot.x, y: spot.y, angle: (spot.angle + 300) % 360, elevation: spot.elevation - 16 }); pass("it is turned, and with the middle button, freely");
   await piece.getByLabel("Movimiento").selectOption({ index: 7 }); await idle(); const step = await shot(); await page.waitForTimeout(330); assert((await differs(step, await shot())) > 200, "it moves"); await piece.getByLabel("Movimiento").selectOption(""); await idle(); pass("its animation is played");
   await page.screenshot({ path: `${out}/model.png` });
   await open("sheets/" + (await import("node:fs")).readdirSync(`${LAB}/sheets`).find((name) => name.endsWith(".png"))); assert.equal(await scene.locator("li").count(), 2); await page.screenshot({ path: `${out}/picture.png` }); pass("a picture is opened too");

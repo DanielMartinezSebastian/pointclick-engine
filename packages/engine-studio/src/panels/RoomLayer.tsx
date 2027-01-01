@@ -9,14 +9,16 @@ import type { Result } from "../result";
 import type { Stage } from "../stage/stage";
 import type { Entry, OpenMenu } from "./ContextMenu";
 import { MAKEABLE } from "../editor/making";
-import { bodiesOf, rotated } from "../editor/space";
+import { bodiesOf, grown, rotated, tallAt } from "../editor/space";
+import { ownOf, withTouches } from "../editor/touches";
+import { calm, spun } from "../stage/turning";
 import { bringInSight, lookAtPixel, lookingAt, moveZoom, roomPoint } from "./eye";
 import { useLocale, useWords } from "./words";
 
 /** One colour for each kind, as in its list. */
 export const COLOURS: Record<ThingKind, string> = { hotspots: "#6ea8ff", npcs: "#b58cff", transitions: "#4fe0ff", initialItems: "#ffb36b", spawn: "#7fd88f", floor: "#7fd88f", holes: "#ff7a8a", areas: "#e8d36b", walls: "#ff7a8a", lights: "#ffc857", particles: "#d9c7ff", overlays: "#c9ced8", planes: "#c9ced8", models: "#ff9f5a", camera: "#f4f6fb" };
 /** What is dragged of it. */
-type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "turn" } | { what: "view" };
+type Part = { what: "all" } | { what: "corner"; x: 0 | 1; y: 0 | 1 } | { what: "point"; index: number; /** It was not there: it is between two that are. */ fresh?: true } | { what: "approach" } | { what: "turn"; /** From its handle, that only notices what is meant. */ calm?: true } | { what: "grow" } | { what: "view" };
 interface Held { part: Part; thing: Thing | null; tree: ContentTree; from: Spot; client: [number, number]; name: string; moved: boolean; pointer: number; /** Where the camera was. */ eye: Spot | null }
 let drags = 0;
 /** What can be done with something of the room, for the right button. `below`: what else there is there. */
@@ -44,22 +46,26 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, t
   const grab = (e: ReactPointerEvent, part: Part, thing: Thing | null) => { const from = place(e); if (!from) return; e.preventDefault(); e.stopPropagation(); layer.current?.focus({ preventScroll: true }); layer.current?.setPointerCapture(e.pointerId); held.current = { part, thing, tree: now, from, client: [e.clientX, e.clientY], name: `drag ${++drags}`, moved: false, pointer: e.pointerId, eye: lookingAt() }; };
   const down = (e: ReactPointerEvent) => {
     const at = place(e); refused.current = false; if (!at) return; if (view.aim) { e.preventDefault(); refused.current = e.button === 2; if (e.button === 0) tell(stage.edit(view.aim, kit.standAt(Math.round(at[0]), Math.round(at[1])))); setWorkView({ aim: null }); return; }
-    if (e.button > 1) return; if (e.button === 1) { grab(e, { what: "view" }, null); return; }
+    if (e.button > 1) return; if (e.button === 1) { const all = under(things, at, frame), one = all.find(({ path }) => path === view.thing) ?? all.find(({ kind }) => kind === "models"), turns = one && bodyOf(now, one)?.turns[1]; if (one && turns) setWorkView({ thing: one.path }); grab(e, { what: one && turns ? "turn" : "view" }, one && turns ? one : null); return; }
     // The one that is selected keeps being it, though something smaller is over it: Alt, the next one under the mouse.
     const all = under(things, at, frame), own = all.findIndex(({ path }) => path === view.thing), found = e.altKey ? all[(own + 1) % all.length] : own >= 0 ? all[own] : all[0]; setWorkView({ thing: found?.path ?? null }); grab(e, { what: found ? "all" : "view" }, found ?? null);
   };
+  const bodyOf = (tree: ContentTree, { path }: Thing) => bodiesOf(tree, sceneId, kit).find((one) => one.path === path), /** With Shift, it goes round like a wheel. */ rolled = useRef(false);
+  /** As much smaller as somebody would be seen there. */
+  const further = (tree: ContentTree, thing: Thing, moved: Change[]): Change[] => { const body = bodyOf(tree, thing), own = ownOf(thing.path, moved), to = own.find(([path]) => path.endsWith("/position"))?.[1] as readonly number[] | undefined, by = body && to ? tallAt(scene as never, to[2]!, to[0]) / tallAt(scene as never, body.at[2], body.at[0]) : 1; return body && Math.abs(by - 1) > 0.005 ? withTouches(tree, thing.path, [...own, ...ownOf(thing.path, grown(tree, body, [by, by, by]))]) : moved; };
   /** What is asked for while something is dragged, worked out from how it was when it was taken. */
   const changesOf = ({ part, thing, tree, from }: Held, to: Spot): Change[] => {
     if (!thing) return []; const dx = Math.round(to[0] - from[0]), dy = Math.round(to[1] - from[1]);
-    if (part.what === "all") return movedBy(tree, sceneId, thing, dx, dy, kit); if (part.what === "approach") return approachedAt(thing, [Math.round(to[0]), Math.round(to[1])], kit);
-    if (part.what === "turn") { const body = bodiesOf(tree, sceneId, kit).find(({ path }) => path === thing.path); return body ? rotated(tree, body, [body.turn[0], (((Math.round(body.turn[1] + (to[0] - from[0]) * pixel * 0.6)) % 360) + 360) % 360, body.turn[2]]) : []; }
+    if (part.what === "all") { const moved = movedBy(tree, sceneId, thing, dx, dy, kit); return view.shrink && thing.kind === "models" ? further(tree, thing, moved) : moved; }
+    if (part.what === "grow") { const body = bodyOf(tree, thing), high = Math.max(4, thing.box.height), by = Math.max(0.05, (high - (to[1] - from[1])) / high); return body ? grown(tree, body, [by, by, by]) : []; } if (part.what === "approach") return approachedAt(thing, [Math.round(to[0]), Math.round(to[1])], kit);
+    if (part.what === "turn") { const body = bodyOf(tree, thing), [mx, my] = [(to[0] - from[0]) * pixel, (to[1] - from[1]) * pixel].map((n) => (part.calm ? calm(n) : n)) as [number, number]; return body ? rotated(tree, body, spun(body.turn, mx, my, { roll: rolled.current, upright: !body.turns[0] })) : []; }
     if (part.what === "point") { const points = [...thing.outline!], next: Spot = [Math.round(to[0]), Math.round(to[1])]; points.splice(part.index, part.fresh ? 0 : 1, next); return outlined(tree, sceneId, thing, points, kit); }
     if (part.what !== "corner") return []; const { box } = thing, x0 = part.x ? box.x : Math.round(to[0]), x1 = part.x ? Math.round(to[0]) : box.x + box.width, y0 = part.y ? box.y : Math.round(to[1]), y1 = part.y ? Math.round(to[1]) : box.y + box.height;
     // A light grows the same to all its sides.
-    const grown: Box = thing.kind === "lights" ? (([cx, cy]) => { const reach = Math.max(2, Math.hypot(to[0] - cx, to[1] - cy)); return { x: cx - reach, y: cy - reach, width: reach * 2, height: reach * 2 }; })(thing.spot) : { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }; return sizedTo(tree, thing, grown, kit);
+    const bigger: Box = thing.kind === "lights" ? (([cx, cy]) => { const reach = Math.max(2, Math.hypot(to[0] - cx, to[1] - cy)); return { x: cx - reach, y: cy - reach, width: reach * 2, height: reach * 2 }; })(thing.spot) : { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }; return sizedTo(tree, thing, bigger, kit);
   };
   const move = (e: ReactPointerEvent) => {
-    const now = held.current, at = place(e); if (!at) return; if (!now) { if (editing && !view.aim) setOver(under(things, at, frame)[0]?.path ?? null); return; } if (now.pointer !== e.pointerId) return;
+    const now = held.current, at = place(e); rolled.current = e.shiftKey; if (!at) return; if (!now) { if (editing && !view.aim) setOver(under(things, at, frame)[0]?.path ?? null); return; } if (now.pointer !== e.pointerId) return;
     if (now.part.what === "view") { if (view.zoom) { moveZoom(e.clientX - now.client[0], e.clientY - now.client[1]); now.client = [e.clientX, e.clientY]; } else if (now.eye) lookAtPixel([now.eye[0] - (e.clientX - now.client[0]) / pixel, now.eye[1] - (e.clientY - now.client[1]) / pixel]); return; }
     if (!now.moved && Math.hypot(e.clientX - now.client[0], e.clientY - now.client[1]) < 3) return; now.moved = true;
     // Once for each frame of the screen: the whole game is looked at each time.
@@ -94,7 +100,8 @@ export function RoomLayer({ stage, now, sceneId, view, zooms, onMenu, onStory, t
       {chosen?.sized && (chosen.kind === "lights" ? knob("size", [chosen.box.x + chosen.box.width, chosen.spot[1]], { what: "corner", x: 1, y: 1 }, { title: t("Alcance") }) : ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([x, y]) => knob(`corner-${x}${y}`, [chosen.box.x + x * chosen.box.width, chosen.box.y + y * chosen.box.height], { what: "corner", x, y }, { title: t("Arrastra para cambiar su tamaño") })))}
       {chosen?.outline?.map((point, i, all) => { const [nx, ny] = all[(i + 1) % all.length]!; return knob(`between-${i}`, [(point[0] + nx) / 2, (point[1] + ny) / 2], { what: "point", index: i + 1, fresh: true }, { soft: true, round: true, title: t("Arrastra para añadir una esquina") }); })}
       {chosen?.outline?.map((point, i) => knob(`point-${i}`, point, { what: "point", index: i }, { title: t("Arrastra la esquina; con el botón derecho, se quita"), cut: () => cut(chosen, i) }))}
-      {chosen?.kind === "models" && <g data-knob="turn" transform={`translate(${chosen.box.x + chosen.box.width / 2} ${Math.max(chosen.box.y - 24 * px, 20 * px)}) scale(${px})`} style={{ cursor: "ew-resize" }} onPointerDown={(e) => { if (e.button === 0) grab(e, { what: "turn" }, chosen); }}><circle r={14} fill="#111a2a" stroke="#ffc857" strokeWidth={1.5} /><text textAnchor="middle" dominantBaseline="central" fontSize={17} fill="#ffc857">↻</text><title>{t("Arrastra a los lados para girarlo")}</title></g>}
+      {chosen?.kind === "models" && <g data-knob="turn" transform={`translate(${chosen.box.x + chosen.box.width / 2} ${Math.max(chosen.box.y - 24 * px, 20 * px)}) scale(${px})`} style={{ cursor: "ew-resize" }} onPointerDown={(e) => { if (e.button === 0) grab(e, { what: "turn", calm: true }, chosen); }}><circle r={14} fill="#111a2a" stroke="#ffc857" strokeWidth={1.5} /><text textAnchor="middle" dominantBaseline="central" fontSize={17} fill="#ffc857">↻</text><title>{t("Arrastra para girarlo; con Mayús, como una rueda")}</title></g>}
+      {chosen?.kind === "models" && <g data-knob="grow" transform={`translate(${chosen.box.x + chosen.box.width} ${Math.max(chosen.box.y, 8 * px)}) scale(${px})`} style={{ cursor: "ns-resize" }} onPointerDown={(e) => { if (e.button === 0) grab(e, { what: "grow" }, chosen); }}><rect x={-7} y={-7} width={14} height={14} fill="#ffc857" stroke="#0a1220" strokeWidth={1.5} /><title>{t("Arrastra arriba o abajo para cambiar su tamaño")}</title></g>}
       {chosen?.approach && knob("approach", chosen.approach, { what: "approach" }, { round: true, title: t("Adónde se va antes de usarlo") })}
     </>}</g>
   </svg>;
