@@ -24,6 +24,8 @@ export interface Step {
   room: string;
   /** What it is done to, the object that it is done with, the room that is gone to, or what is answered. */
   on?: string; item?: string; with?: string; to?: string; answer?: string;
+  /** The part of the floor that is trodden. */
+  area?: string;
   /** The game just after it. In the middle of a conversation there is none. */
   after: GameSnapshot | null;
 }
@@ -56,6 +58,7 @@ function named(action: AgentAction, { scene, things, items, inventory, exits, co
     case "combine": return { ...base, item: of(inventory, action.item)!, with: of(inventory, action.with)! };
     case "pickUp": return { ...base, item: of(items, action.id)! };
     case "choose": return { ...base, answer: conversation?.answers.find(({ answer }) => answer === action.answer)?.text ?? String(action.answer) };
+    case "tread": return { ...base, area: action.area };
     case "go": { const to = exits.find(({ id }) => id === action.exit)?.to; return { ...base, to: to === undefined ? action.exit : room(to) }; }
   }
 }

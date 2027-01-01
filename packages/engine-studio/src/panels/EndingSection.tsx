@@ -18,10 +18,10 @@ export function EndingSection({ desk, edits }: { desk: MakingDesk; edits: Edits 
   const ends = useMemo(() => endsOf(now, from), [now, from]), calls = useMemo(() => callsOf(now), [now]), end = endFor(now, chosen, from), searching = status === "searching", old = found !== null && then !== edits, nameOf = (list: readonly { id: string; label: string }[], id: string) => list.find((one) => one.id === id)?.label ?? id;
   const options = [{ id: NONE, label: t("No lo sé: mirarlo todo") }, ...ends.scene.map((id) => ({ id: `scene:${id}`, label: `${t("Se llega a")}: ${nameOf(rooms, id)}` })), ...ends.item.map((id) => ({ id: `item:${id}`, label: `${t("Se consigue")}: ${nameOf(items, id)}` })), ...ends.emit.map((id) => ({ id: `emit:${id}`, label: `${t("Aviso")}: ${id}` })), ...ends.flag.map((id) => ({ id: `flag:${id}`, label: `${t("Ha pasado")}: ${id}` }))];
   const verbOf = (id: string) => { const own = now.verbs?.find((one) => one.id === id)?.label; return VERBS[id] ? t(VERBS[id]) : wordsOf(now, own, locale) || id; };
-  const said = ({ action, on, item, with: other, to, answer }: Step): string => {
+  const said = ({ action, on, item, with: other, to, answer, area }: Step): string => {
     switch (action.do) {
       case "interact": return item === undefined ? `${verbOf(action.verb)}: ${on}` : `${verbOf(action.verb)}: ${item} → ${on}`;
-      case "item": return `${verbOf(action.verb)}: ${item}`; case "combine": return `${t("Juntar")}: ${item} + ${other}`; case "pickUp": return `${t("Coger")}: ${item}`; case "choose": return `${t("Responder")}: «${answer}»`; case "go": return `${t("Ir a")}: ${to}`;
+      case "item": return `${verbOf(action.verb)}: ${item}`; case "combine": return `${t("Juntar")}: ${item} + ${other}`; case "pickUp": return `${t("Coger")}: ${item}`; case "choose": return `${t("Responder")}: «${answer}»`; case "go": return `${t("Ir a")}: ${to}`; case "tread": return `${t("Pisar")}: ${area}`;
     }
   };
   /** Each room is told when it is come to. */

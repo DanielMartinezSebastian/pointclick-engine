@@ -24,6 +24,10 @@ it("tells the way there with the names of things, and each step is a moment to g
   expect(found.path!.map(({ room, on, item }) => [room, on, item])).toEqual([["Celda", "Felpudo", undefined], ["Celda", "Puerta", "Llave"], ["Patio", "Verja", undefined]]); expect(found.path![1]!.after).toMatchObject({ sceneId: "yard", flags: { looked: true } });
 });
 it("says where one is left without a way out, though the game calls code of its own", async () => { const { finishable, deadEnds } = await look(asked(true)); expect(finishable).toBe(true); expect(deadEnds.map((way) => way.at(-1)!.action)).toEqual([{ do: "interact", verb: "use", on: "drain", item: "key" }]); });
+it("walks over the floor, where something happens", async () => {
+  const game = tree() as unknown as { scenes: Record<string, { ground: object }> }; game.scenes.yard!.ground = { ...game.scenes.yard!.ground, areas: [{ id: "trap", outline: [[-1, -1], [1, -1], [1, 1]], when: { flag: "looked" }, onEnter: [{ when: { not: { flag: "fallen" } }, do: [{ setFlag: "fallen" }] }] }] };
+  const found = await look(askedFor(game as unknown as ContentTree, "flag:fallen", null, "es")); expect(found.path!.at(-1)).toMatchObject({ action: { do: "tread", area: "trap" }, room: "Patio", area: "trap" }); expect(found.complete).toBe(true);
+});
 it("any kind of end, or none", async () => {
   expect((await look(asked(false, "item:key"))).path!.length).toBe(1); expect((await look(asked(false, "scene:yard"))).path!.length).toBe(2); expect((await look(asked(false, "flag:looked"))).path!.length).toBe(1); expect(await look(asked(false, null))).toMatchObject({ finishable: null, complete: true, path: null, deadEnds: [] });
   expect((await look({ ...asked(), from: "yard" })).path!.length).toBe(1); await expect(look({ ...asked(), content: { scenes: [], items: [] } as unknown as GameContent })).rejects.toThrow();
