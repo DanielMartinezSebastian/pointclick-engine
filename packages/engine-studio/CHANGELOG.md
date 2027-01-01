@@ -11,6 +11,7 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Added
 
+- Help (`F1`), and any order, room or panel by its name (`Ctrl+K`), in the editor and in the sprite lab. The room is changed from the bar. `/panels`: `HelpPanel`, `Palette` and `helpCommands`.
 - The middle button turns what is under it also in the view in three dimensions and models in any room, and the room itself from any of its views. With Shift, it leans or moves.
 - A corner to change the size of a piece or a model, and «Make it smaller further away».
 - «Preview» (`Shift+Q`): a window with the game as it will be seen, loose or at a side, from close, full screen, in greys, in a mirror or squinting.

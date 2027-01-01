@@ -10,6 +10,7 @@ import type { Spotted } from "../stage/easelOf";
 import { countPainted } from "../paint/layers";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
 import { beatsOf } from "../paint/timeline";
+import { helpCommands } from "./help";
 import { layoutCommands, type Arrangement } from "./layoutCommands";
 import { pixelCommands } from "./pixelCommands";
 import { adventureCommands, goTo, kitOf, roomsOf, type AdventureDesk } from "./adventureCommands";
@@ -26,7 +27,7 @@ import type { WorkView } from "./view";
 
 export { pressed, runCommand, type Args, type Command } from "./command";
 
-export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["room", "Sala"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"]] as const satisfies readonly (readonly [string, Word])[];
+export const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["room", "Sala"], ["assets", "Assets"], ["draw", "Dibujo"], ["view", "Vista"], ["game", "Juego"], ["play", "Reproducir"], ["windows", "Ventanas"], ["help", "Ayuda"]] as const satisfies readonly (readonly [string, Word])[];
 export type MenuId = (typeof MENUS)[number][0];
 /** What the commands work on. */
 export interface Desk extends Omit<AdventureDesk, "addThing"> {
@@ -59,6 +60,8 @@ export interface Desk extends Omit<AdventureDesk, "addThing"> {
   saved: Kept;
   saveWork(force: boolean): Promise<Result<unknown>>;
   discardWork(): Promise<Result<unknown>>;
+  /** Opens the way to find any order. */
+  find?(): void;
 }
 
 export const LAYERS = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]] as const satisfies readonly (readonly [Exclude<keyof StudioOverrides, "quality">, Word])[];
@@ -205,8 +208,11 @@ export function commandsOf(desk: Desk): Command[] {
     ...(game?.items ?? []).map((item): Command => ({ id: `game.item.${item.id}`, menu: "game", section: "Dar objeto", label: item.label, on: held.includes(item.id), why: held.includes(item.id) ? t("Ya lo llevas.") : undefined, run: () => { game!.give(item.id); return say(); } })),
 
     ...desk.panels.map(({ id, title, seen }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: seen, args: "{ on? }", run: ({ on }) => { desk.showPanel(id, typeof on === "boolean" ? on : !seen); return say(); } })),
+    // Those of a piece are there though there is none, to say what is missing.
+    ...([["piece", "Pieza"], ["asset", "Asset"], ["pixels", "Pixelado"], ["history", "Historial"]] as const).filter(([id]) => desk.panels.length > 0 && !desk.panels.some((one) => one.id === id)).map(([id, label]): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: t(label), why: t("Elige antes una pieza."), run: () => say() })),
     { id: "windows.all", menu: "windows", section: "all", label: t("Solo el juego"), keys: "Shift+Tab", on: desk.bare, args: "{ on? }", run: ({ on }) => { desk.showSides(typeof on === "boolean" ? !on : desk.bare); return say(); } },
     ...layoutCommands(desk.table, t, "windows"),
+    ...helpCommands({ t, show: () => desk.showPanel("help", true), find: () => desk.find?.() }),
   ];
 }
 

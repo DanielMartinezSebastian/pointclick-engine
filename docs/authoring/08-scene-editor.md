@@ -48,6 +48,10 @@ Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotsp
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
+## Encontrar algo
+
+`Ctrl+K` busca cualquier orden, sala o panel por su nombre. `F1` abre la ayuda: cómo se hace cada cosa, con botones que la hacen, y todas las teclas. Los temas están en `engine-studio/src/editor/help.ts`, y nombran las órdenes por su `id`: una prueba avisa si alguna deja de existir. La guía pública, en inglés, es [/docs/editor](../guide/14-editor.md).
+
 ## Colocar, girar y encajar
 
 El **botón central** gira lo que haya debajo, en la sala y en la vista 3D: a los lados da la vuelta, arriba y abajo se inclina, y con `Mayús` se tumba. Una pieza o un modelo elegidos tienen además un botón ↻ para girarlos y una esquina para el tamaño.

@@ -6,6 +6,8 @@ import { done, type Result } from "../../result";
 import { createStage, type Stage } from "../../stage/stage";
 import { adventureCommands, kitOf, type AdventureDesk } from "../adventureCommands";
 import { runCommand } from "../command";
+import { commandsOf, type Desk } from "../commands";
+import { ordersIn, TOPICS } from "../help";
 import { contentOf, readAt, type ContentTree } from "../content";
 import { reachIssues } from "../reach";
 import { backdropOf, bodiesOf, carried } from "../space";
@@ -28,6 +30,8 @@ const give = (id: string, args?: Record<string, unknown>) => runCommand(adventur
 const body = async (id: string, room = "hall") => (await ok<{ things: { id: string; path: string; at: GameVec3; turn?: GameVec3; half?: GameVec3; can: string[] }[] }>("space.list", { room })).things.find((one) => one.id === id)!;
 const close = (a: readonly number[], b: readonly number[], off = 0.03) => a.forEach((n, i) => expect(Math.abs(n - b[i]!)).toBeLessThan(off));
 const nice = (n: number) => Math.round(n * 100) / 100;
+
+it("every order that the help names is in the editor", async () => { const game = { name: "", rooms: [], items: [], held: () => [], where: () => null, go: () => {}, give: () => {} }, whole = { ...desk, game, panels: [{ id: "room", title: "", seen: true }], overrides: {}, zooms: [], saved: { project: true, dirty: false }, table: { get: () => ({ text: 1, width: {} }), set: () => {}, reset: () => {} }, easel: { getState: () => ({ selection: null, colour: "#000000" }), subscribe: () => () => {} }, explorer: { getState: () => ({ status: "idle" }) } } as unknown as Desk, known = new Set(commandsOf(whole).map(({ id }) => id)), panels = /^windows\.(room|layers|items|story|dialogues|debug|play)$/; expect(TOPICS.flatMap(({ steps }) => steps.flatMap(([text]) => ordersIn(text))).filter((id) => !known.has(id) && !panels.test(id))).toEqual([]); });
 
 describe("a painted room, with its depth", () => {
   it("everything goes where it is taken, and nothing else changes", async () => {

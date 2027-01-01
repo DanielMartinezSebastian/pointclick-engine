@@ -1,5 +1,7 @@
 // The furniture of an editor, for a page of one's own: its bar, its panels at both sides and the tools to paint. The sprite lab is made with it.
 export { MenuBar } from "./MenuBar";
+export { HelpPanel, Palette } from "./HelpPanel";
+export { helpCommands, type Gesture, type Topic } from "../editor/help";
 export { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./ContextMenu";
 export { layoutCommands } from "../editor/layoutCommands";
 export { createLayout, sidesOf, useLayout, usePage, useRoom, Workspace, type Layout, type LayoutStore, type Panel, type Side, type Spot, type WorkspaceWords } from "./Workspace";

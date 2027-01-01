@@ -1,13 +1,13 @@
 "use client";
 // The bar of the editor: one menu for each kind of order. It knows nothing of what they do: it draws the list of `commandsOf`.
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Command } from "../editor/command";
 import type { Word } from "./words";
 
 /** Those with a capital are the name of a group, that is read; the rest only draw a line. */
 const titled = (section: string) => /^\p{Lu}/u.test(section);
 
-export function MenuBar({ commands: all, menus: named, run, onOpen, t, status }: { commands: readonly Command[]; /** Which menus there are, in order. */ menus: readonly (readonly [id: string, name: string])[]; run: (id: string) => void; /** A menu is going to be read. */ onOpen: () => void; t: (word: Word | (string & {})) => string; status: string }) {
+export function MenuBar({ commands: all, menus: named, run, onOpen, t, status, children }: { /** Something more, beside what it says. */ children?: ReactNode; commands: readonly Command[]; /** Which menus there are, in order. */ menus: readonly (readonly [id: string, name: string])[]; run: (id: string) => void; /** A menu is going to be read. */ onOpen: () => void; t: (word: Word | (string & {})) => string; status: string }) {
   const commands = all.filter(({ silent }) => !silent);
   const [open, setOpen] = useState<string | null>(null), bar = useRef<HTMLElement>(null), menus = named.filter(([id]) => commands.some((command) => command.menu === id));
   useEffect(() => {
@@ -47,7 +47,7 @@ export function MenuBar({ commands: all, menus: named, run, onOpen, t, status }:
           })}</ul>}
         </li>;
       })}</ul>
-      <output>{status}</output>
+      <div className="pce-studio-bar-end"><output>{status}</output>{children}</div>
     </nav>
   );
 }

@@ -33,6 +33,7 @@ import { castOf } from "../editor/cast";
 import { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./ContextMenu";
 import { CheckPanel, DialoguesPanel, ItemsPanel, RoomPanel } from "./AdventureWindows";
 import { EndingSection } from "./EndingSection";
+import { HelpPanel, Palette } from "./HelpPanel";
 import { PreviewPanel } from "./PreviewPanel";
 import { spunChange } from "./SpaceLayer";
 import { createSpinner } from "../stage/spinner";
@@ -78,7 +79,9 @@ function zoomsNow(): number[] { const own = fitted(); return own ? [2, 3, 4, 5, 
 interface Pane { id: string; title: string; render: () => ReactNode; at?: [number, number] }
 /** Where each panel goes, and in what order. */
 const SEEN = "pce-studio:preview";
-const PLACES: Record<string, Spot> = { scene: "left/0", room: "left/0", items: "left/0", people: "left/0", layers: "left/0", story: "right/0", dialogues: "right/0", check: "right/1", content: "left/1", play: "left/1", debug: "left/1", piece: "right/0", asset: "right/0", pixels: "right/1", history: "right/1", view: "right/1", perf: "right/1", preview: "right/1" };
+const PLACES: Record<string, Spot> = { scene: "left/0", room: "left/0", items: "left/0", people: "left/0", layers: "left/0", story: "right/0", dialogues: "right/0", check: "right/1", content: "left/1", play: "left/1", debug: "left/1", piece: "right/0", asset: "right/0", pixels: "right/1", history: "right/1", view: "right/1", perf: "right/1", preview: "right/1", help: "right/1" };
+/** Those that are opened loose, over what is being done. */
+const LOOSE: readonly string[] = ["preview", "help"];
 const BAR = 32; let table: LayoutStore | null = null;
 const getTable = () => (table ??= createLayout("editor"));
 
@@ -206,11 +209,13 @@ export function Page({ sceneId }: StudioProps) {
   const layout = getTable(), arrangement = useLayout(layout), page = usePage();
   // The first time, whoever makes something new begins by its room.
   const first = game?.opens; useEffect(() => { const spot = first && PLACES[first]; if (spot && layout.get().tabs[spot] === undefined) layout.show({ id: first, spot }, true); }, [first, layout]);
+  const [finding, setFinding] = useState(false), closeFinding = useCallback(() => setFinding(false), []);
   const desk: Desk = {
-    panels: [], table: layout, showPanel: (id, on) => { if (id === "preview" && on && layout.get().tabs[PLACES.preview!] !== id) { const { loose } = layout.get(); layout.set({ loose: [...new Set([...loose, id])] }); } else if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
+    panels: [], table: layout, showPanel: (id, on) => { if (LOOSE.includes(id) && on && layout.get().tabs[PLACES[id]!] !== id) { const { loose } = layout.get(); layout.set({ loose: [...new Set([...loose, id])] }); } else if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
     t, stage, locale, bring: bringFile, bringModel, bringCharacter, space: spaceHands, explorer: getExplorer(), easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
+    find: () => setFinding(true),
     saved, saveWork: async (force) => { setSaid(t("Guardando…")); const made = await getKeeper().save(force); setSaid(made.ok ? `${t("Guardado en")} ${made.value.files[0]}` : ""); return made; }, discardWork: () => getKeeper().discard(),
     copy: async (text) => { try { await navigator.clipboard.writeText(text); setSaid(t("Copiado.")); return done(text); } catch { setSaid(t("No se ha podido copiar.")); return done(text); } },
   }, desks = useRef(desk);
@@ -334,6 +339,7 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Calidad baja, para ir ligero")} value={overrides.quality === "low"} onChange={(low) => setStudioOverrides({ quality: low ? "low" : null })} />
     </> },
     { id: "preview", title: t("Vista previa"), at: [-(arrangement.away.includes("right") ? 0 : arrangement.width.right) - 372, -310], render: () => <PreviewPanel chosen={chosenBody()} /> },
+    { id: "help", title: t("Ayuda"), at: [-(arrangement.away.includes("right") ? 0 : arrangement.width.right) - 392, 48], render: () => <HelpPanel commands={commandsOf(desk)} menus={MENUS} run={order} t={t} spanish={locale.startsWith("es")} /> },
   ];
   desk.panels = panels.map(({ id, title }) => ({ id, title, seen: layout.seen({ id, spot: PLACES[id]! }, panels.find((one) => PLACES[one.id] === PLACES[id])!.id) }));
   useRoom(BAR, sidesOf(arrangement, panels.map((panel) => ({ ...panel, spot: PLACES[panel.id]! })), page), true);
@@ -343,7 +349,8 @@ export function Page({ sceneId }: StudioProps) {
     <style>{STYLE}</style>
     <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
     <input ref={(node) => { asking.current.input = node; if (node) node.oncancel = () => { asking.current.told?.(null); asking.current.told = null; }; }} type="file" hidden data-testid="studio-ask" aria-label={t("Archivo para el juego")} onChange={(e) => { asking.current.told?.(e.target.files?.length ? [...e.target.files] : null); asking.current.told = null; }} />
-    <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")} />
+    <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [gameNow && Object.keys(gameNow.scenes).length > 1 ? "" : roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")}>{gameNow && Object.keys(gameNow.scenes).length > 1 && <select aria-label={t("Ir a otra sala")} title={t("Ir a otra sala")} data-testid="studio-rooms" value={sceneId} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => order(`game.room.${e.target.value}`)}>{roomsOf(gameNow, game?.rooms ?? [], locale).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</MenuBar>
+    {finding && <Palette commands={commandsOf(desk)} menus={MENUS} run={order} onClose={closeFinding} t={t} />}
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
     {outlined && <div ref={marks} className="pce-studio-marks" aria-hidden />}
     {view.space && gameNow?.scenes[sceneId] && <SpaceLayer stage={stage} state={state} now={gameNow} sceneId={sceneId} view={view} run={order} onMenu={openMenu} tell={tell} />}
