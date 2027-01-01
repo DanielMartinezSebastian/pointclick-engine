@@ -133,3 +133,12 @@ npm run smoke:pixel-paint -- http://localhost:3000
 ```
 
 The second one opens the saved files and checks every pixel, and the third one builds, plays, saves and opens a scene. The last one moves over a block of a city and checks that two sections are the same picture as one twice as wide. The models and their licences are in `public/assets/lab/pixel-character/README.md`.
+
+## Como el editor del juego
+
+El taller usa los mismos paneles y las mismas herramientas que `?editor` (`@pointclick-engine/engine-studio/panels`):
+
+- **Fotogramas** (botón derecho en la tira): repetir, adelantar, retrasar, quitar y que duren más. Lo que dura más se exporta tantas veces como dura. Por orden: `frames.*`.
+- **Capas de relieve**, papel cebolla, simetría con su eje a la vista, y menús con el botón derecho.
+- **Nada se pierde**: lo que se hace se guarda solo en el navegador, y vuelve al abrir la página. «Archivo › Guardar el trabajo» lo deja en un ZIP que se abre aquí mismo (`work.ts`). «Volver al Explorador» empieza de nuevo.
+- **Paneles**: se ensanchan por el borde, se sueltan como ventanas y cambian de letra en «Ventanas».

@@ -9,10 +9,11 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
-import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, createEasel, createLayout, done, failed, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, ContextMenu, createEasel, createLayout, beatAt, beatsOf, done, failed, frameChanged, layerOf, layoutCommands, opensMenu, PIXEL_MENU, usePage, withGhosts, type Beat, type Entry, type FrameChange, type MenuAsked, type OpenMenu, type Timeline, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
 import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
 import { useHistory } from "./useHistory";
+import { forgetWork, keepWork, openWork, packWork, readWork, type Work } from "./work";
 import SceneStage from "./SceneStage";
 import StagePanel from "./StagePanel";
 import { drawingOf, useStage, type Playing } from "./useStage";
@@ -30,10 +31,16 @@ const HEAVY = 300_000;
 const AS_IT_COMES = { sizing: "fit", leanX: 0, leanZ: 0, originX: 0, originY: 0, originZ: 0, cutNear: 0, cutFar: 0 } as const satisfies Partial<Settings>;
 const BAR = 32, table = createLayout("pixel-lab");
 const MENUS = [["file", "Archivo"], ["edit", "Edición"], ["tools", "Herramientas"], ["styles", "Estilos"], ["view", "Vista"], ["export", "Exportar"], ["windows", "Ventanas"]] as const;
-const WORDS = { fold: "Plegar", unfold: "Abrir", close: "Cerrar", loose: "Soltar como ventana", dock: "Volver a su sitio", side: "Paneles" };
+const WORDS = { fold: "Plegar", unfold: "Abrir", close: "Cerrar", loose: "Soltar como ventana", dock: "Volver a su sitio", side: "Paneles", size: "Arrastra para cambiar el tamaño; dos clics, el de siempre" };
 /** The layers that show what is painted. */
 const PAINTED: readonly Layer[] = ["final", "albedo"], UNPAINTED: Layers = [];
+/** What has been done by hand: the painted layers, and the order of the frames. */
+interface Art { layers: Layers; timeline?: Timeline }
+const NO_ART: Art = { layers: UNPAINTED };
 const RESTING = [/idle|repos/i, /^stand|rest|breath|survey/i], WALKING = [/^walk(ing)?$|andar|camin/i, /walk/i, /run|corr/i];
+
+/** As many times as each one lasts. */
+const held = (shots: readonly Shot[], beats: readonly Beat[]): Shot[] => shots.flatMap((shot, i) => Array.from({ length: beats[i]?.hold ?? 1 }, () => shot)).map((shot, index) => ({ ...shot, index }));
 
 function save(data: Blob | Uint8Array, name: string, type = "application/octet-stream") {
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart], { type })), anchor = document.createElement("a");
@@ -59,29 +66,34 @@ export default function PixelCharacterLab() {
   const model = useRef<HTMLCanvasElement>(null), pixel = useRef<HTMLCanvasElement>(null), strip = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null);
 
   // ── What is painted by hand, over what the model draws ──
-  const narrow = useMediaQuery("(max-width: 900px)"), arrangement = useLayout(table), [paint, setPainted] = useState<Layers>(UNPAINTED), [tool, setTool] = useState<Tool>("look"), [paper, setPaper] = useState<Pick<Paintable, "width" | "height" | "foot"> | null>(null), [brushSize, setBrushSize] = useState(1), [alone, setAlone] = useState(false), said = useRef(""), stroke = useRef(""), /** What is painted now, also before it is drawn. */ paintNow = useRef(paint);
-  const setPaint = useCallback((layers: Layers, name = "") => { stroke.current = name; paintNow.current = layers; setPainted(layers); }, []), history = useHistory(settings, setSettings, paint, setPaint, stroke);
-  const board = useRef<(index: number) => Board | null>(() => null), [easel] = useState(() => createEasel<number>((index) => board.current(index))), { colour: colour_, selection } = useEasel(easel);
+  const narrow = useMediaQuery("(max-width: 900px)"), arrangement = useLayout(table), page = usePage(), [art, setArt] = useState<Art>(NO_ART), { layers: paint, timeline } = art, [tool, setTool] = useState<Tool>("look"), [paper, setPaper] = useState<Pick<Paintable, "width" | "height" | "foot"> | null>(null), [brushSize, setBrushSize] = useState(1), [alone, setAlone] = useState(false), said = useRef(""), stroke = useRef(""), /** What is painted now, also before it is drawn. */ paintNow = useRef(paint), artNow = useRef(art);
+  const wear = useCallback((next: Art, name = "") => { stroke.current = name; artNow.current = next; paintNow.current = next.layers; setArt(next); }, []), setPaint = useCallback((layers: Layers, name = "") => wear(layers === UNPAINTED ? NO_ART : { ...artNow.current, layers }, name), [wear]), history = useHistory(settings, setSettings, art, wear, stroke);
+  /** The frames as they are seen: some can be repeated, last longer or go in another order. */
+  const beats = useMemo(() => beatsOf({ settings, timeline }), [settings, timeline]), count = beats.length, [ghosts, setGhosts] = useState(false), [menu, setMenu] = useState<MenuAsked | null>(null), closeMenu = useCallback(() => setMenu(null), []), /** What the model came in. */ opened = useRef<readonly File[]>([]), [kept, setKept] = useState(false);
+  const openMenu: OpenMenu = (e, title, entries) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, title, entries }); };
+  const board = useRef<(index: number) => Board | null>(() => null), [easel] = useState(() => createEasel<number>((index) => board.current(index))), { colour: colour_, selection, layer: wanted, mirror } = useEasel(easel), relief = Boolean(layerOf(paint, wanted)?.relief), showsPaint = useCallback((which: Layer) => (relief ? which === "normal" : PAINTED.includes(which)), [relief]);
   useEffect(() => { said.current = status; }, [status]);
   /** The frames as the model draws them: painting does not draw them again. They are those of these settings and of this model. */
   const bare = useRef<{ settings: Settings; revision: number; frames: Map<number, Frame> } | null>(null);
   /** How it is seen: what is painted belongs to it. */
-  const seenOf = useCallback((s: Settings, angle = s.angle) => ({ kind: flat ? ("picture" as const) : ("model" as const), height: 0, angle: ((angle % 360) + 360) % 360, settings: s, frame: [s.size, s.height, s.span, s.targetX, s.targetY, s.targetZ, s.sizing, s.tallUnits].join(" ") }), [flat]);
+  const seenOf = useCallback((s: Settings, angle = s.angle) => ({ kind: flat ? ("picture" as const) : ("model" as const), height: 0, angle: ((angle % 360) + 360) % 360, settings: s, timeline, frame: [s.size, s.height, s.span, s.targetX, s.targetY, s.targetZ, s.sizing, s.tallUnits].join(" ") }), [flat, timeline]);
   /** Any frame, with what is painted on it. */
-  const drawnWith = useCallback((tool: PixelStudio, index: number, s: Settings, angle = s.angle, previous?: Frame): Frame => { return applyLayers(tool.frame(index, s, angle, previous), tool.foot(s), paint, seenOf(s, angle), index); }, [paint, seenOf]);
+  const drawnWith = useCallback((tool: PixelStudio, index: number, s: Settings, angle = s.angle, previous?: Frame): Frame => { return applyLayers(tool.frame(beatAt({ settings: s, timeline }, index).of, s, angle, previous), tool.foot(s), paint, seenOf(s, angle), index); }, [paint, seenOf, timeline]);
   /** One of those that are seen, from those already drawn, before anybody paints on it. */
   const bareFrame = useCallback((index: number, previous?: Frame): Frame | null => {
     const tool = studio.current; if (!tool) return null; if (bare.current?.settings !== settings || bare.current.revision !== revision) bare.current = { settings, revision, frames: new Map() };
     const { frames } = bare.current; let frame = frames.get(index); if (!frame) { frame = tool.frame(index, settings, settings.angle, previous); frames.set(index, frame); } return frame;
   }, [settings, revision]);
-  const finished = useCallback((index: number, previous?: Frame): Frame | null => { const frame = bareFrame(index, previous); return frame && applyLayers(frame, studio.current!.foot(settings), paint, seenOf(settings), index); }, [bareFrame, settings, paint, seenOf]);
+  const finished = useCallback((index: number, previous?: Frame): Frame | null => { const frame = bareFrame(beats[index]?.of ?? index, previous); return frame && applyLayers(frame, studio.current!.foot(settings), paint, seenOf(settings), index); }, [bareFrame, settings, paint, seenOf, beats]);
   const redrawn = useRef(() => {});
-  const visible = frame % settings.frames, brush = useBrush({ easel, target: visible, tool, onTool: setTool, size: brushSize, redraw: () => redrawn.current(), eager: false, tell: (answer) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); }) }), brushed = useRef(brush);
+  const visible = frame % count, brush = useBrush({ easel, target: visible, tool, onTool: setTool, size: brushSize, redraw: () => redrawn.current(), eager: false, tell: (answer) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); }) }), brushed = useRef(brush);
   useEffect(() => {
     brushed.current = brush;
-    board.current = (index) => { const one = Number.isInteger(index) && index >= 0 && index < settings.frames ? finished(index) : null; return one && studio.current ? { id: "drawing", piece: seenOf(settings), index, layers: paintNow.current, picture: { width: one.width, height: one.height, data: one[layer === "albedo" ? "albedo" : "final"], foot: studio.current.foot(settings) }, put: (layers, name) => { setPaint(layers, name); return done(null); } } : null; };
+    board.current = (index) => { const one = Number.isInteger(index) && index >= 0 && index < count ? finished(index) : null; return one && studio.current ? { id: "drawing", piece: seenOf(settings), index, layers: paintNow.current, picture: { width: one.width, height: one.height, data: one[relief ? "normal" : layer === "albedo" ? "albedo" : "final"], foot: studio.current.foot(settings) }, put: (layers, name) => { setPaint(layers, name); return done(null); } } : null; };
   });
-  const pickTool = (next: Tool) => { setTool(next); if (next !== "look") { setPlaying(false); if (!PAINTED.includes(layer)) setLayer("final"); } };
+  const pickTool = (next: Tool) => { setTool(next); if (next !== "look") { setPlaying(false); if (!showsPaint(layer)) setLayer(relief ? "normal" : "final"); } };
+  // What is painted is what is seen.
+  const painting = tool !== "look", reliefNow = useRef(relief); useEffect(() => { if (reliefNow.current === relief) return; reliefNow.current = relief; if (painting) setLayer(relief ? "normal" : "final"); }, [relief, painting]);
 
   const patch = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => { const format = key === "size" ? formatOf(s) : null, next = { ...s, [key]: value, ...(format ? { height: heightIn(format, value as number) } : {}) }; return flat && key === "size" && studio.current ? { ...next, ...studio.current.fit(next, [next.angle]) } : next; });
   const changeView: ChangeView = useCallback((update) => setSettings((s) => ({ ...s, ...update(s) })), []);
@@ -108,53 +120,62 @@ export default function PixelCharacterLab() {
     canvas.getContext("2d")!.putImageData(new ImageData(f[which].slice() as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0);
   }, []);
 
+  const played_ = useRef(playing); useEffect(() => { played_.current = playing; if (!playing) redrawn.current(); }, [playing]);
   const draw = useCallback((index: number) => {
     if (!studio.current) return;
-    if (model.current) studio.current.preview(model.current, index, settings);
-    const one = cycle.current[index] ?? (heavy ? studio.current.frame(index, { ...settings, samples: 1, castShadows: false }) : finished(index)); if (!one) return;
+    if (model.current) studio.current.preview(model.current, beats[index]?.of ?? index, settings);
+    const one = cycle.current[index] ?? (heavy ? studio.current.frame(beats[index]?.of ?? index, { ...settings, samples: 1, castShadows: false }) : finished(index)); if (!one) return;
     const foot = studio.current.foot(settings); setPaper((had) => (had && had.width === one.width && had.height === one.height && had.foot.x === foot.x && had.foot.y === foot.y ? had : { width: one.width, height: one.height, foot }));
-    const live = brushed.current.live(); show(live && PAINTED.includes(layer) ? { ...one, [layer]: withLive({ width: one.width, height: one.height, data: one[layer], foot }, live) } : one, layer);
-  }, [settings, layer, show, heavy, finished]);
-  useEffect(() => { redrawn.current = () => draw(current.current % settings.frames); }, [draw, settings.frames]);
+    const live = brushed.current.live(); const seen = live && showsPaint(layer) ? { ...one, [layer]: withLive({ width: one.width, height: one.height, data: one[layer], foot }, live) } : one;
+    if (!ghosts || played_.current || count < 2) { show(seen, layer); return; }
+    const near = (far: number): Paintable | null => { const other = finished((index + far + count) % count); return other && { width: other.width, height: other.height, foot, data: other[layer] }; }, data = seen[layer].slice(); withGhosts({ width: one.width, height: one.height, foot, data }, near(-1), near(1)); show({ ...seen, [layer]: data }, layer);
+  }, [settings, layer, show, heavy, finished, beats, count, ghosts, showsPaint]);
+  useEffect(() => { redrawn.current = () => draw(current.current % count); }, [draw, count]);
   // As big as there is room for it, in whole pixels.
   useEffect(() => { const box = stage.current; if (!box) return; const watch = new ResizeObserver(() => redrawn.current()); watch.observe(box); return () => watch.disconnect(); }, []);
 
   // The frame in sight, at once; the whole cycle, a little at a time once the hand rests. What is played is what is saved.
   useEffect(() => {
     if (!ready || busy) return;
-    cycle.current = []; draw(current.current % settings.frames); let cancelled = false; const done: Frame[] = [];
+    cycle.current = []; draw(current.current % count); let cancelled = false; const done: Frame[] = [];
     const next = () => {
       if (cancelled || !studio.current) return;
-      const until = performance.now() + 24; while (done.length < settings.frames && performance.now() < until) done.push(finished(done.length, done.at(-1))!);
-      if (done.length < settings.frames) { timer = window.setTimeout(next); return; }
+      const until = performance.now() + 24; while (done.length < count && performance.now() < until) done.push(finished(done.length, done.at(-1))!);
+      if (done.length < count) { timer = window.setTimeout(next); return; }
       cycle.current = done; if (heavy) show(done[current.current % done.length]!, layer); const shots: Shot[] = done.map((f, index) => ({ frame: f, clip: settings.clip, direction: "front", index })), sheet = layOut(shots, trim, studio.current.foot(settings));
       if (strip.current) { const picture = toCanvas(paintSheet(sheet, layer)), up = Math.max(1, Math.floor(96 / Math.max(1, sheet.height))); strip.current.width = picture.width; strip.current.height = picture.height; strip.current.style.width = `${picture.width * up}px`; setFilm(sheet.cells.map(({ at }) => ({ left: at.x * up, top: at.y * up, width: at.width * up, height: at.height * up }))); strip.current.getContext("2d")!.drawImage(picture, 0, 0); }
       setMeasure(audit(sheet, trim, scale));
-      if (staged) setLive(drawingOf(shots, studio.current.foot(settings), settings.fps), source.name, source.credit);
-      if (beside === "engine") { const cells = layOut(shots, "pivot", studio.current.foot(settings)).cells; setEngine({ width: cells[0]!.cut.width, height: cells[0]!.cut.height, fps: settings.fps, frames: cells.map((c) => toCanvas(paintCell(c, "albedo")).toDataURL()), normals: cells.map((c) => toCanvas(paintCell(c, "normal")).toDataURL()) }); }
+      const timedShots = held(shots, beats); if (staged) setLive(drawingOf(timedShots, studio.current.foot(settings), settings.fps), source.name, source.credit);
+      if (beside === "engine") { const cells = layOut(timedShots, "pivot", studio.current.foot(settings)).cells; setEngine({ width: cells[0]!.cut.width, height: cells[0]!.cut.height, fps: settings.fps, frames: cells.map((c) => toCanvas(paintCell(c, "albedo")).toDataURL()), normals: cells.map((c) => toCanvas(paintCell(c, "normal")).toDataURL()) }); }
       setCycleReady((n) => n + 1);
     };
     let timer = window.setTimeout(next, 180); return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [ready, busy, settings, revision, draw, finished, show, heavy, layer, trim, scale, beside, staged, setLive, source]);
+  }, [ready, busy, settings, revision, draw, finished, show, heavy, layer, trim, scale, beside, staged, setLive, source, beats, count]);
 
   useEffect(() => {
     if (!ready || !playing || busy) return;
-    let request = 0, last = 0;
+    let request = 0, last = 0, times = 0;
     const tick = (now: number) => {
-      if (!document.hidden && now - last >= 1000 / settings.fps - 2) { last = now; current.current = (current.current + 1) % settings.frames; draw(current.current); setFrame(current.current); }
+      if (!document.hidden && now - last >= 1000 / settings.fps - 2) { last = now; if (++times < (beats[current.current]?.hold ?? 1)) { request = requestAnimationFrame(tick); return; } times = 0; current.current = (current.current + 1) % count; draw(current.current); setFrame(current.current); }
       request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick); return () => cancelAnimationFrame(request);
-  }, [ready, playing, busy, settings.fps, settings.frames, draw]);
+  }, [ready, playing, busy, settings.fps, count, beats, draw]);
 
   // The one that has been chosen is always in sight in the strip.
-  useEffect(() => { const row = filmRow.current, cell = film[frame % settings.frames]; if (playing || !row || !cell) return; if (cell.left < row.scrollLeft || cell.left + cell.width > row.scrollLeft + row.clientWidth) row.scrollLeft = cell.left - (row.clientWidth - cell.width) / 2; }, [frame, film, playing, settings.frames]);
+  useEffect(() => { const row = filmRow.current, cell = film[frame % count]; if (playing || !row || !cell) return; if (cell.left < row.scrollLeft || cell.left + cell.width > row.scrollLeft + row.clientWidth) row.scrollLeft = cell.left - (row.clientWidth - cell.width) / 2; }, [frame, film, playing, count]);
   /** One of the sprites of a sheet: still, in its animation. Seeing them all in a row, it stays so. */
   const pickSprite = (row: number, column: number) => {
-    const whole = clips.length > 1 && settings.clip === clips.at(-1), clip = whole ? settings.clip : clips[row] ?? settings.clip, before = sheetCuts?.rows.slice(0, row).reduce((n, one) => n + one.length, 0) ?? 0, count = counts[clip] ?? settings.frames, index = Math.min(count - 1, whole || !clips[row] ? before + column : column);
-    setPlaying(false); current.current = index; setFrame(index); if (clip !== settings.clip || settings.frames !== count) setSettings((s) => ({ ...s, clip, frames: count })); else draw(index);
+    const whole = clips.length > 1 && settings.clip === clips.at(-1), clip = whole ? settings.clip : clips[row] ?? settings.clip, before = sheetCuts?.rows.slice(0, row).reduce((n, one) => n + one.length, 0) ?? 0, many = counts[clip] ?? settings.frames, index = Math.min(many - 1, whole || !clips[row] ? before + column : column);
+    setPlaying(false); current.current = index; setFrame(index); if (clip !== settings.clip || settings.frames !== many) setSettings((s) => ({ ...s, clip, frames: many })); else draw(index);
   };
-  const seek = (index: number) => { const next = ((index % settings.frames) + settings.frames) % settings.frames; setPlaying(false); current.current = next; setFrame(next); draw(next); };
+  const seek = (index: number) => { const next = ((index % count) + count) % count; setPlaying(false); current.current = next; setFrame(next); draw(next); };
+
+  /** What is done with a frame: it is repeated, moved, taken away or kept for longer. */
+  const changeFrame = (index: number, what: FrameChange): Result<{ frame: number; frames: number }> => {
+    const made = frameChanged(seenOf(settings), paintNow.current.length ? paintNow.current : undefined, index, what); if (!made.ok) return made; const { timeline: order, paint: layers, frame: at, frames } = made.value;
+    setPlaying(false); wear({ layers: layers ?? UNPAINTED, ...(order ? { timeline: order } : {}) }, "hold" in what ? `hold ${index}` : ""); current.current = at; setFrame(at); return done({ frame: at, frames });
+  };
 
   /** Frames the model without cutting it in any direction that is going to be saved. */
   const fit = (base = settings, count = directions) => { if (studio.current) { const s = studio.current; setSettings((now) => ({ ...now, ...s.fit(base, DIRECTIONS[count].map((d) => base.angle + d.angle)) })); } };
@@ -169,20 +190,30 @@ export default function PixelCharacterLab() {
     if (!files.length || !studio.current) return;
     setBusy(true); setPlaying(false); setStatus(`Abriendo ${files[0]!.name}…`); await new Promise((r) => setTimeout(r, 30));
     try {
+      const before_ = sample ? null : await openWork(files); if (before_) { await goOn(before_.work, before_.files); return; }
       if (await reopen(files)) return;
-      const opened = await studio.current.load(files); if (!mounted.current || !opened) return;
-      if (opened.pictures) { showPicture(Object.assign(opened.pictures, { rows: sample?.rows }), sample); return; }
-      const names = opened.clips.length ? opened.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = opened.clips.length > 0;
+      const model = await studio.current.load(files); if (!mounted.current || !model) return; opened.current = files; setKept(true);
+      if (model.pictures) { showPicture(Object.assign(model.pictures, { rows: sample?.rows }), sample); return; }
+      const names = model.clips.length ? model.clips : ["static"], first = names.find((c) => clipName(c) === sample?.clip) ?? named(names, ...WALKING) ?? names[0]!, animated = model.clips.length > 0;
       const before = flat ? forModel(settings) : settings, base: Settings = { ...before, ...AS_IT_COMES, elevation: sample ? DEFAULTS.elevation : before.elevation, angle: 0, motion: "none", clip: first, frames: animated ? 12 : 1, ...sample?.settings }; if (base.motion !== "none" && base.frames === 1) base.frames = 12;
       const next = { ...base, ...studio.current.fit(base, DIRECTIONS[animated ? directions : 1].map((d) => base.angle + d.angle)) };
       // Its own colours to begin with, unless a palette has been chosen on purpose.
       if ([DEFAULTS.palette, "custom"].includes(next.palette)) { next.palette = "custom"; next.customPalette = ownPalette(16, next); }
       setFlat(false); setClips(names); setChosen([]); setRoles({ rest: named(names, ...RESTING) ?? first, walk: named(names, ...WALKING) ?? first }); setKind(animated && directions >= 4 ? "character" : "object");
-      setBody({ ...studio.current.measure(next), triangles: opened.triangles }); setSettings(next); setSource({ name: sample?.name ?? opened.name, credit: opened.credit, note: `${opened.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-      setStatus(animated ? `${opened.clips.length} ${opened.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
+      setBody({ ...studio.current.measure(next), triangles: model.triangles }); setSettings(next); setSource({ name: sample?.name ?? model.name, credit: model.credit, note: `${model.triangles.toLocaleString("es")} triángulos` }); current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setPlaying(next.frames > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setStatus(animated ? `${model.clips.length} ${model.clips.length === 1 ? "animación disponible" : "animaciones disponibles"}. Encuadrado para que no se corte nada.` : "Modelo cargado, sin animaciones propias. En «Movimiento» puedes hacer que gire, se meza o bote.");
     } catch (error) { if (mounted.current) setStatus(error instanceof Error ? error.message : "No se pudo abrir el archivo."); }
     finally { if (mounted.current) setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
   }
+
+  /** As it was left: what was opened, its settings, what was painted and the order of its frames. */
+  async function goOn(work: Work, files: readonly File[]) {
+    const tool = studio.current; if (!tool) return; if (files.length) { const model = await tool.load(files); if (!mounted.current || !model) return; opened.current = files; const names = model.clips.length ? model.clips : ["static"]; if (model.pictures) { setBody(null); setCanCut(Boolean(model.pictures.whole)); setDirections(1); setKind("object"); } else { setBody({ ...tool.measure(work.settings), triangles: model.triangles }); setClips(names); setRoles({ rest: named(names, ...RESTING) ?? names[0]!, walk: named(names, ...WALKING) ?? names[0]! }); } } else { tool.reset(); opened.current = []; setBody(null); setClips(EXPLORER); setRoles({ rest: "idle", walk: "walk" }); }
+    if (work.flat) { const list = tool.animations(work.settings); setClips(list.map((one) => one.id)); setCounts(Object.fromEntries(list.map((one) => [one.id, one.count]))); setSheetCuts(tool.cuts(work.settings)); }
+    setFlat(work.flat); setChosen([]); setSettings({ ...DEFAULTS, ...work.settings }); setPaletteDraft(work.settings.customPalette.join(" ")); setSource({ name: work.name, credit: work.credit, note: work.note }); current.current = 0; setFrame(0); setRevision((n) => n + 1); easel.none(); history.clear(); wear({ layers: work.layers.length ? work.layers : UNPAINTED, ...(work.timeline ? { timeline: work.timeline } : {}) }); setPlaying(false); setKept(true);
+    setStatus(`«${work.name}», como lo dejaste. Para empezar de nuevo: Archivo › Volver al Explorador.`);
+  }
+  const workNow = (): Work => ({ version: 1, name: source.name, ...(source.credit ? { credit: source.credit } : {}), ...(source.note ? { note: source.note } : {}), flat, settings, layers: paint, ...(timeline ? { timeline } : {}) });
 
   /** A picture, or an animation made of several, takes the place of the model. */
   function showPicture({ name, frames, whole, fps, size, plain, vivid, enlarged, clips: tags, aseprite }: Pictures, sample?: Sample) {
@@ -229,7 +260,7 @@ export default function PixelCharacterLab() {
   }
 
   function resetModel() {
-    if (!studio.current) return; studio.current.reset(); setBody(null); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), ...AS_IT_COMES, clip: "walk", frames: 12, motion: "none", angle: 0 };
+    if (!studio.current) return; studio.current.reset(); opened.current = []; setKept(false); void forgetWork(); setBody(null); setFlat(false); const base: Settings = { ...(flat ? forModel(settings) : settings), ...AS_IT_COMES, clip: "walk", frames: 12, motion: "none", angle: 0 };
     setClips(EXPLORER); setChosen([]); setRoles({ rest: "idle", walk: "walk" }); setSource({ name: "Explorador", note: "modelo de prueba" }); setSettings({ ...base, ...studio.current.fit(base, DIRECTIONS[directions].map((d) => d.angle)) });
     current.current = 0; setFrame(0); setRevision((n) => n + 1); setPaint(UNPAINTED); easel.none(); history.clear(); setStatus("Explorador recuperado. Tus ajustes de dibujo se conservan.");
   }
@@ -265,15 +296,15 @@ export default function PixelCharacterLab() {
   const walkerRows = walker ? rowsOfWays(ways.order, Math.min(ways.first, rowCount - 4)).map(({ way, row }) => ({ way, clip: clips[row]! })) : [], steps = walker ? counts[walkerRows.find(({ way }) => way === "south")!.clip] ?? 1 : 0;
   const exported = useMemo(() => kind === "character" ? [...new Set([roles.rest, roles.walk, ...chosen])] : chosen.length ? chosen : [settings.clip], [kind, roles, chosen, settings.clip]);
   /** Each row of a sheet has its own number of frames; the animation in sight, those chosen. */
-  const framesOf = (clip: string) => clip !== settings.clip && flat ? counts[clip] ?? settings.frames : settings.frames;
-  const total = walker ? (steps + 1) * 4 : exported.reduce((n, clip) => n + framesOf(clip), 0) * directions;
+  const framesOf = (clip: string) => clip !== settings.clip && flat ? counts[clip] ?? settings.frames : settings.frames, beatsFor = (clip: string) => beatsOf({ settings: { ...settings, clip, frames: framesOf(clip) }, timeline });
+  const total = walker ? (steps + 1) * 4 : exported.reduce((n, clip) => n + beatsFor(clip).reduce((sum, { hold }) => sum + hold, 0), 0) * directions;
 
   async function exportAs(what: "frame" | "sheet" | "json" | "gif" | "kit") {
     const tool = studio.current; if (!tool) return;
     setBusy(true); setPlaying(false); setStatus("Dibujando los fotogramas…"); await new Promise((r) => setTimeout(r, 40));
     try {
       const id = slug(source.name), list = DIRECTIONS[directions];
-      if (what === "frame") { const index = current.current % settings.frames, one = cycle.current[index] ?? drawnWith(tool, index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
+      if (what === "frame") { const index = current.current % count, one = cycle.current[index] ?? drawnWith(tool, index, settings); save(await png(enlarge(paintCell(layOut([{ frame: one, clip: settings.clip, direction: "front", index }], "frame", tool.foot(settings)).cells[0]!, layer), scale)), `${id}.png`, "image/png"); }
       else {
         const shots: Shot[] = [], asWalker = walker && what === "kit";
         if (asWalker) for (const { way, clip } of walkerRows) {
@@ -283,7 +314,8 @@ export default function PixelCharacterLab() {
         }
         else for (const clip of what === "gif" ? [settings.clip] : exported) for (const direction of what === "gif" ? [list[0]!] : list) {
           let previous: Frame | undefined;
-          for (let index = 0; index < framesOf(clip); index++) { previous = drawnWith(tool, index, { ...settings, clip, frames: framesOf(clip) }, settings.angle + direction.angle, previous); shots.push({ frame: previous, clip, direction: direction.id, index }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
+          const order_ = beatsFor(clip); let at = 0;
+          for (let index = 0; index < order_.length; index++) { previous = drawnWith(tool, index, { ...settings, clip, frames: framesOf(clip) }, settings.angle + direction.angle, previous); /* One that lasts longer is there as many times: it is played right anywhere. */ for (let n = 0; n < order_[index]!.hold; n++) shots.push({ frame: previous, clip, direction: direction.id, index: at++ }); if (shots.length % 8 === 0) { setStatus(`Dibujando ${shots.length} de ${total}…`); await new Promise((r) => setTimeout(r)); if (!mounted.current) return; } }
         }
         const cut: Trim = what === "gif" ? "set" : kind === "character" && what === "kit" ? "pivot" : trim, sheet = layOut(shots, cut, tool.foot(settings)), job: Job = { sheet, settings, trim: cut, scale, name: source.name, credit: source.credit, directions: (asWalker ? DIRECTIONS[4] : list).map((d) => ({ id: d.id, angle: (settings.angle + d.angle) % 360 })) };
         if (sheet.width * scale > 16384 || sheet.height * scale > 16384) throw new Error("La hoja pasaría de 16.384 píxeles de lado. Baja el aumento, los fotogramas o los movimientos.");
@@ -432,7 +464,7 @@ export default function PixelCharacterLab() {
               <label>Aumento<select aria-label="Aumento" value={scale} onChange={(e) => setScale(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>× {n}</option>)}</select></label></div>
             <label>Recorte<select aria-label="Recorte" value={trim} onChange={(e) => setTrim(e.target.value as Trim)}>{Object.entries(TRIMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
             {clips.length > 1 && <details className={styles.paletteEditor}><summary>Movimientos: {exported.length}</summary><div className={styles.clipList}>{clips.map((c) => <label key={c} className={styles.check}><input type="checkbox" checked={exported.includes(c)} onChange={(e) => setChosen(e.target.checked ? [...exported, c] : exported.filter((x) => x !== c))} /> {clipName(c)}</label>)}</div></details>}
-            <p className={styles.hint}>{total} {total === 1 ? "fotograma" : "fotogramas"}: {walker ? "cuatro direcciones, andando y quieto" : exported.length === 1 ? `${directions} × ${settings.frames}` : `${exported.length} movimientos`}. Lo que se ve en la tira es lo que se guarda.</p>
+            <p className={styles.hint}>{total} {total === 1 ? "fotograma" : "fotogramas"}: {walker ? "cuatro direcciones, andando y quieto" : exported.length === 1 ? `${directions} × ${total / directions}` : `${exported.length} movimientos`}. Lo que se ve en la tira es lo que se guarda.</p>
             <label>Kit para el motor<select aria-label="Kit para el motor" value={kind} disabled={flat && rowCount < 4} onChange={(e) => { const next = e.target.value as typeof kind; setKind(next); if (next === "character" && directions === 1 && !flat) { setDirections(4); fit(settings, 4); } }}><option value="object">Objeto o decorado</option><option value="character">Personaje que anda</option></select></label>
             {walker && <>
               <label>Hacia dónde anda en cada fila<select aria-label="Hacia dónde anda en cada fila" value={ways.order} onChange={(e) => setWays((w) => ({ ...w, order: e.target.value as RowOrder }))}>{Object.entries(ROW_ORDERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
@@ -446,18 +478,19 @@ export default function PixelCharacterLab() {
             <div className={styles.actions}><button onClick={() => void exportAs("sheet")}>Hoja PNG</button><button onClick={() => void exportAs("frame")}>Este fotograma</button></div><div className={styles.actions}><button onClick={() => void exportAs("gif")}>GIF animado</button><button onClick={() => void exportAs("json")}>JSON</button></div>
           </>)}
     </>) },
-    { id: "paint", title: "Capas", spot: "right/1", render: () => <LayerList easel={easel} target={visible} layers={paint} frames={settings.frames} index={visible} has={(id, i) => pixelsOf(paint.find((one) => one.id === id)?.pixels, seenOf(settings), i) !== undefined} onFrame={seek} tell={told} t={(word) => word} /> },
+    { id: "paint", title: "Capas", spot: "right/1", render: () => <LayerList lit easel={easel} target={visible} layers={paint} frames={count} index={visible} has={(id, i) => pixelsOf(paint.find((one) => one.id === id)?.pixels, seenOf(settings), i) !== undefined} onFrame={seek} tell={told} t={(word) => word} /> },
     { id: "scene", title: "Escena", spot: "right/1", render: () => inPanel(<>
           {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
     </>) },
   ];
-  const sides = sidesOf(arrangement, panels); useRoom(BAR, sides, !narrow);
+  const sides = sidesOf(arrangement, panels, page); useRoom(BAR, sides, !narrow);
   const touched = countPainted(paint, seenOf(settings), visible), told = (answer: Result<unknown> | Promise<Result<unknown>>) => void Promise.resolve(answer).then((made) => { if (!made.ok) setStatus(made.error.message); });
 
   // ── What can be done, for the bar, the keys and whoever gives orders by name ──
   const say = (value: unknown = null) => done(value), now = (condition: boolean, why: string) => (condition ? {} : { why }), idle = ready && !busy;
   const commands: Command[] = [
     { id: "file.open", menu: "file", section: "open", label: "Abrir modelo o imagen…", keys: "Ctrl+O", args: "{ url }", run: async ({ url }) => { if (typeof url !== "string") { fileInput.current?.click(); return say(); } const answer = await fetch(url).catch(() => null); if (!answer?.ok) return failed("not-found", `${url}: ${answer?.status ?? "it could not be reached"}.`); await load([new File([await answer.blob()], url.split("/").pop()!.split("?")[0]!)]); return say(); } },
+    { id: "file.save", menu: "file", section: "save", label: "Guardar el trabajo, para seguir otro día", keys: "Ctrl+Shift+S", ...now(idle, "Espera un momento."), args: "() → a ZIP with what was opened, its settings, what is painted and the order of its frames; it is opened here again", run: async () => { const data = await packWork(workNow(), opened.current); save(data, `${slug(source.name)}-taller.zip`, "application/zip"); setStatus("Trabajo guardado. Para seguir, abre aquí ese mismo ZIP."); return done({ bytes: data.length }); } },
     { id: "file.explorer", menu: "file", section: "open", label: "Volver al Explorador", ...now(idle, "Espera un momento."), run: () => { resetModel(); return say(); } },
     ...([["Modelos de prueba", SAMPLES], ["Hojas de prueba", SHEET_SAMPLES]] as const).flatMap(([section, samples]) => samples.map((sample): Command => ({ id: `file.sample.${sample.id}`, menu: "file", section, label: sample.name, ...now(idle, "Espera un momento."), run: async () => { await openSample(sample); return say(); } }))),
     ...([["kit", "Kit completo (ZIP)", "Ctrl+S"], ["sheet", "Hoja PNG"], ["frame", "Este fotograma"], ["gif", "GIF animado"], ["json", "JSON"]] as const).map(([what, label, keys]): Command => ({ id: `export.${what}`, menu: "export", section: "export", label, ...(keys ? { keys } : {}), ...now(idle, "Espera un momento."), run: async () => { await exportAs(what); return say(); } })),
@@ -470,20 +503,26 @@ export default function PixelCharacterLab() {
       if (data === true) return done({ ...made, data: btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")) }); save(bytes, `${slug(source.name)}.aseprite`); setStatus("Guardado para Aseprite: el dibujo debajo y cada capa pintada en la suya."); return done(made);
     } },
     ...pixelCommands({ easel, t: (word) => word, menu: "tools", which: "frame?", now: idle ? visible : null, target: ({ frame: index = visible }) => done(Number(index)) }),
+    ...([["repeat", "Repetir el fotograma", () => ({ repeat: true })], ["earlier", "Adelantar el fotograma", (at) => ({ to: at - 1 })], ["later", "Retrasar el fotograma", (at) => ({ to: at + 1 })], ["remove", "Quitar el fotograma", () => ({ remove: true })]] as [string, string, (at: number) => FrameChange][]).map(([id, label, what]): Command => ({ id: `frames.${id}`, menu: "tools", section: "Fotogramas", label, args: "{ frame? } → the frame that it is now, and how many there are", ...now(idle && (id === "repeat" || count > 1), "Solo hay un fotograma."), run: ({ frame: index = visible }) => changeFrame(Number(index), what(Number(index))) })),
+    { id: "view.ghosts", menu: "view", section: "Mesa", label: "Papel cebolla", on: ghosts, ...now(count > 1, "Solo hay un fotograma."), args: "{ on? }", run: ({ on }) => { setGhosts(typeof on === "boolean" ? on : !ghosts); setPlaying(false); return say(); } },
+    { id: "view.fit", menu: "view", section: "Mesa", label: "Encuadrar", ...now(idle, "Espera un momento."), run: () => { fit(); return say(); } },
     ...TOOLS.map(([id, label, , key]): Command => ({ id: `tool.${id}`, menu: "tools", section: "tools", label, keys: key, on: tool === id, run: () => { pickTool(id); return say(); } })),
     ...STYLES.map((style): Command => ({ id: `style.${style.id}`, menu: "styles", section: "styles", label: style.name, ...now(idle, "Espera un momento."), run: () => { chooseStyle(style.id); return say(); } })),
-    ...Object.entries(LAYERS).map(([id, label]): Command => ({ id: `view.layer.${id}`, menu: "view", section: "Capa a la vista", label, on: layer === id, run: () => { setLayer(id as Layer); if (!PAINTED.includes(id as Layer)) setTool("look"); return say(); } })),
+    ...Object.entries(LAYERS).map(([id, label]): Command => ({ id: `view.layer.${id}`, menu: "view", section: "Capa a la vista", label, on: layer === id, run: () => { setLayer(id as Layer); if (!showsPaint(id as Layer)) setTool("look"); return say(); } })),
     ...([["both", "Modelo y sprite"], ["sprite", "Solo el sprite"]] as const).map(([id, label]): Command => ({ id: `view.${id}`, menu: "view", section: "Mesa", label, on: alone === (id === "sprite"), run: () => { setAlone(id === "sprite"); return say(); } })),
-    { id: "view.play", menu: "view", section: "Mesa", label: playing ? "Pausar" : "Reproducir", keys: " ", on: playing, ...now(settings.frames > 1, "Solo hay un fotograma."), run: () => { setPlaying((on) => !on); return say(); } },
+    { id: "view.play", menu: "view", section: "Mesa", label: playing ? "Pausar" : "Reproducir", keys: " ", on: playing, ...now(count > 1, "Solo hay un fotograma."), run: () => { setPlaying((on) => !on); return say(); } },
     ...panels.map(({ id, title, spot }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id), args: "{ on? }", run: ({ on }) => { table.show({ id, spot }, typeof on === "boolean" ? on : !table.seen({ id, spot }, panels.find((one) => one.spot === spot)!.id)); return say(); } })),
     { id: "windows.all", menu: "windows", section: "all", label: "Solo el lienzo", keys: "Shift+Tab", on: arrangement.away.length === 2, run: () => { table.set({ away: arrangement.away.length === 2 ? [] : ["left", "right"] }); return say(); } },
+    ...layoutCommands(table, (word) => word, "windows"),
     // For whoever gives orders by name.
     ...([
+      ["frames.list", "() → each frame: which one of those that are drawn it is, and for how many times it is seen", () => done({ clip: settings.clip, perSecond: settings.fps, frames: beats.map(({ of, hold }, index) => ({ frame: index, of, hold, painted: countPainted(paint, seenOf(settings), index) })) })],
+      ["frames.hold", "{ frame?, times }: how long it is seen, from 1 to 60 times", ({ frame: index = visible, times }) => changeFrame(Number(index), { hold: Number(times) })], ["frames.move", "{ frame?, to }", ({ frame: index = visible, to }) => changeFrame(Number(index), { to: Number(to) })],
       ["draw.get", "() → every setting of the drawing, and what is open", () => done({ settings, source, clips, flat, layers: Object.keys(LAYERS) })],
       ["draw.set", "{ …settings }: changes some of them. What is wrong is refused", (args) => { const wrong = wrongSettings(args, DEFAULTS); if (wrong) return wrong; setSettings((s) => ({ ...s, ...args })); return say(); }],
       ["draw.controls", "() → every control, with its limits", () => done(SECTIONS.map(({ id, fields }) => ({ id, fields: fields.map((field) => ({ ...field, when: undefined, now: settings[field.key] })) })))],
       ["draw.palette", "{ count }: its own colours, and it is drawn with them", ({ count = 16 }) => { const list = ownPalette(Math.max(2, Math.min(64, Number(count)))); setSettings((s) => ({ ...s, palette: "custom", customPalette: list })); return done(list); }],
-      ["draw.read", "{ frame?, layer? } → { rows, legend, foot }: a frame as text, one letter for each pixel", ({ frame: index = visible, layer: which = "final" }) => { const one = finished(Number(index)); return !one ? failed("not-ready", "Nothing is open yet.") : !(String(which) in LAYERS) ? failed("bad-value", `There is no layer "${String(which)}".`, `There are: ${Object.keys(LAYERS).join(", ")}.`) : done({ ...toText({ width: one.width, height: one.height, data: one[which as Layer] }), foot: studio.current!.foot(settings), frames: settings.frames }); }],
+      ["draw.read", "{ frame?, layer? } → { rows, legend, foot }: a frame as text, one letter for each pixel", ({ frame: index = visible, layer: which = "final" }) => { const one = finished(Number(index)); return !one ? failed("not-ready", "Nothing is open yet.") : !(String(which) in LAYERS) ? failed("bad-value", `There is no layer "${String(which)}".`, `There are: ${Object.keys(LAYERS).join(", ")}.`) : done({ ...toText({ width: one.width, height: one.height, data: one[which as Layer] }), foot: studio.current!.foot(settings), frames: count }); }],
       ["draw.paint", "{ frame?, rows, legend, at? }: as `draw.read` gives it; a space leaves what there is and a dot takes it away. On the layer in use (`pixels.layers`), and only inside what is selected", (args) => { const list = fromText(args as unknown as TextPicture, (args.at as [number, number] | undefined) ?? [0, 0]); if (typeof list === "string") return failed("bad-value", list); const foot = studio.current!.foot(settings), index = Number(args.frame ?? visible); return easel.paint(index, Object.fromEntries(list.map(({ at: [x, y], colour }) => [`${x - foot.x},${y - foot.y}`, colour]))); }],
     ] as [string, string, Command["run"]][]).map(([id, args, run]): Command => ({ id, menu: "edit", section: "orders", label: id, args, silent: true, run })),
   ];
@@ -499,10 +538,19 @@ export default function PixelCharacterLab() {
   }, [order, easel]);
   const press = (id: string) => void order(id).then((answer) => { if (!answer.ok) setStatus(answer.error.message); });
 
+  // ── What was being done the last time, and what is being done now ──
+  const goingOn = useRef(goOn), working = useRef(workNow); useEffect(() => { goingOn.current = goOn; working.current = workNow; });
+  useEffect(() => { if (!ready) return; let gone = false; void readWork().then(async (found) => { if (!found || gone || opened.current.length || !mounted.current) return; setBusy(true); try { await goingOn.current(found.work, found.files); } catch { void forgetWork(); } finally { if (mounted.current) setBusy(false); } }); return () => { gone = true; }; }, [ready]);
+  // The explorer, as it comes, is nobody's work.
+  const touchedOnce = kept || art !== NO_ART || history.undo; useEffect(() => { if (!ready || busy || !touchedOnce) return; const timer = setTimeout(() => void keepWork(working.current(), opened.current), 900); return () => clearTimeout(timer); }, [ready, busy, touchedOnce, settings, art, source, flat]);
+  const frameMenu = (e: React.MouseEvent, index: number) => { seek(index); openMenu(e, `Fotograma ${index + 1}`, [["frames.repeat", { frame: index }], ["frames.earlier", { frame: index }], ["frames.later", { frame: index }], null, ...[1, 2, 4, 8].map((times) => ["frames.hold", { frame: index, times }, `Que dure ${times === 1 ? "lo normal" : `× ${times}`}`] as const), null, ["frames.remove", { frame: index }], ["edit.unpaint"], ["export.frame"]]); };
+  const viewMenu: readonly Entry[] = [["view.fit"], ["view.play"], ["view.ghosts"], null, ["tool.pencil"], ["tool.select"], null, ["view.both"], ["view.sprite"], null, ["export.frame"], ["export.sheet"], ["export.kit"], ["file.save"]];
+
   return <main className={styles.page} data-narrow={narrow || undefined} onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={(e) => { e.preventDefault(); setDropping(false); void load([...e.dataTransfer.files]); }} data-dropping={dropping}>
     <style>{STYLE}</style>
     <h1 className={styles.hidden}>Taller de sprites</h1>
     <div className={`pce-studio ${styles.furniture}`}>
+      {menu && <ContextMenu t={(word) => word} asked={menu} commands={commands} run={(id, args) => void order(id, args).then((answer) => { if (!answer.ok) setStatus(answer.error.message); })} onClose={closeMenu} />}
       <MenuBar menus={MENUS} commands={commands} run={press} onOpen={() => {}} t={(word) => word} status={`${source.name} · ${settings.size} × ${settings.height || settings.size}`} />
       {!narrow && <Workspace store={table} panels={panels} top={BAR} words={WORDS} />}
     </div>
@@ -522,18 +570,19 @@ export default function PixelCharacterLab() {
             </figure>
             <figure className={styles.preview}>
               <figcaption><span>SPRITE <small>{settings.size} × {settings.height || settings.size}</small></span><select aria-label="Capa a la vista" value={layer} onChange={(e) => setLayer(e.target.value as Layer)}>{Object.entries(LAYERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></figcaption>
-              <div ref={stage} data-tool={tool} className={styles.paintable} onContextMenu={(e) => { if (tool !== "look") e.preventDefault(); }} onPointerDownCapture={(e) => { if (tool !== "look" && pixel.current) brush.down(e, pixel.current); }} onPointerMoveCapture={(e) => { if (tool !== "look" && pixel.current) brush.move(e, pixel.current); }} onPointerUpCapture={brush.up} onPointerCancelCapture={brush.up}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy || tool !== "look"} label="Rotar sprite final"><div className="pce-studio-paper"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /><Chosen selection={selection} picture={paper} /></div></OrbitViewer></div>
+              <div ref={stage} data-tool={tool} className={styles.paintable} onContextMenu={(e) => { e.preventDefault(); if (tool === "look") openMenu(e, "El dibujo", viewMenu); else if (opensMenu(tool)) openMenu(e, "Píxeles", PIXEL_MENU); }} onPointerDownCapture={(e) => { if (tool !== "look" && pixel.current) brush.down(e, pixel.current); }} onPointerMoveCapture={(e) => { if (tool !== "look" && pixel.current) brush.move(e, pixel.current); }} onPointerUpCapture={brush.up} onPointerCancelCapture={brush.up}><OrbitViewer className={`${styles.stage} ${styles.pixelStage}`} view={settings} onChange={changeView} onPick={centre} disabled={!ready || busy || tool !== "look"} label="Rotar sprite final"><div className="pce-studio-paper"><canvas ref={pixel} width={96} height={96} aria-label="Sprite a su resolución" /><Chosen selection={selection} picture={paper} mirror={mirror?.at} /></div></OrbitViewer></div>
             </figure>
       </div>
           {measure && <ul className={styles.audit} aria-label="Comprobación del resultado" data-cycle={cycleReady}>
             {ok(measure.square, scale === 1 ? "Píxeles exactos" : `Píxeles exactos de ${scale} × ${scale}`)}{ok(measure.binary, "Bordes limpios, sin medias tintas")}{ok(!colours.length || measure.colours <= colours.length + 1, measure.colours === 1 ? "1 color" : `${measure.colours} colores`)}{ok(measure.tight, trim === "none" ? "Sin recortar" : `Recorte justo: ${measure.largest.width} × ${measure.largest.height} px`)}
           </ul>}
           <div className={styles.transport}>
-            <button disabled={!ready || busy || settings.frames < 2} aria-label={playing ? "Pausar animación" : "Reproducir animación"} onClick={() => setPlaying((p) => !p)}>{playing ? "Ⅱ Pausar" : "▶ Reproducir"}</button>
+            <button disabled={!ready || busy || count < 2} aria-label={playing ? "Pausar animación" : "Reproducir animación"} onClick={() => setPlaying((p) => !p)}>{playing ? "Ⅱ Pausar" : "▶ Reproducir"}</button>
             <button disabled={!ready || busy} aria-label="Fotograma anterior" onClick={() => seek(current.current - 1)}>←</button><button disabled={!ready || busy} aria-label="Fotograma siguiente" onClick={() => seek(current.current + 1)}>→</button>
-            <input aria-label="Fotograma" type="range" min={0} max={settings.frames - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {settings.frames}</output>
+            <input aria-label="Fotograma" type="range" min={0} max={count - 1} value={visible} disabled={!ready || busy} onChange={(e) => seek(Number(e.target.value))} /><output aria-live="off">{String(visible + 1).padStart(2, "0")} / {count}</output>
+            <label className={styles.check}><input type="checkbox" checked={ghosts} disabled={count < 2} onChange={(e) => { setGhosts(e.target.checked); setPlaying(false); }} /> Papel cebolla</label>
           </div>
-          <div ref={filmRow} className={styles.filmScroll} role="group" aria-label="Todos los fotogramas, como se guardan"><div><canvas ref={strip} aria-label="Tira de fotogramas" />{settings.frames > 1 && film.length === settings.frames && film.map((cell, i) => <button key={i} type="button" style={cell} title={`Fotograma ${i + 1}`} aria-label={`Ver el fotograma ${i + 1}`} aria-pressed={i === visible} disabled={!ready || busy} onClick={() => seek(i)} />)}</div></div>
+          <div ref={filmRow} className={styles.filmScroll} role="group" aria-label="Todos los fotogramas, como se guardan"><div><canvas ref={strip} aria-label="Tira de fotogramas" />{count > 1 && film.length === count && film.map((cell, i) => <button key={i} type="button" style={cell} title={`Fotograma ${i + 1}`} aria-label={`Ver el fotograma ${i + 1}`} aria-pressed={i === visible} disabled={!ready || busy} onClick={() => seek(i)} onContextMenu={(e) => frameMenu(e, i)}>{beats[i]!.hold > 1 && <small>× {beats[i]!.hold}</small>}</button>)}</div></div>
       <p role="status" aria-label="Estado del laboratorio" className={styles.status}>{status}</p>
       {narrow && <div className={styles.stack}>{panels.map(({ id, title, render }) => <section key={id} aria-label={title}><h2>{title}</h2>{render()}</section>)}</div>}
       <footer className={styles.footer}><p>Todo se calcula en tu navegador, sin IA generativa. Los modelos y las hojas de prueba son libres: <a href="/assets/lab/pixel-character/README.md">créditos y licencias</a>.</p></footer>
